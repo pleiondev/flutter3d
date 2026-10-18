@@ -54,6 +54,11 @@ dependencies:
   flutter_test:
     sdk: flutter
   vector_math: ^2.2.0
+  # The edges' fakes: `ScriptedSimulation` hands out the plugin contract's
+  # `PublishedState` and `Registration`, and `FakeHubServer` stands in for
+  # the hub's `HubServer`.
+  flutter3d_plugin_api: '>=1.0.0-rc.1 <1.1.0'
+  flutter3d_hub: '>=1.0.0-rc.1 <1.1.0'
 
 dev_dependencies:
   flutter_lints: ^6.0.0
@@ -72,8 +77,6 @@ dev_dependencies:
   # package the engine already reads PNGs with.
   image: ^4.10.1
 
-  # The plugin contract: the loop's phases, the bus and the host.
-  flutter3d_plugin_api: '>=1.0.0-rc.1 <1.1.0'
 
   # The foundation's value types and their crossings into `vector_math`.
   flutter3d_foundation: '>=1.0.0-rc.1 <1.1.0'

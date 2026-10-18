@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **A game's edges come with their fakes.** `ScriptedSimulation` stands in
+  for a view's `SimulationHandle`, `RecordingTelemetrySink` for a
+  `TelemetrySink`, `ScriptedDataSource` for an `EduDataSource`,
+  `RecordingRunTransport` for `RunService`'s transport, `MemoryAssetSource`
+  for an `AssetSource` and `FakeHubServer` for the model hub's
+  `HubServer`. Each extends its seam and keeps its contract, which a test
+  holds it to beside the real implementation where one runs without a
+  network. The simulation itself is still tested for real, on a tape.
 - **A replay refuses a run on another physics backend.** `ReplaySubject`
   gains `physics`, the backend the run steps on; when the tape's
   `Demo.physics` names another, the replay fails before it steps, saying

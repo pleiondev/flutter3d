@@ -4,6 +4,17 @@
 
 library package:flutter3d_testing/flutter3d_testing.dart
 
+final class FakeHubServer extends HubServer
+  FakeHubServer({Iterable<HubModel> models = const <HubModel>[], this.server = 'fake-hub', this.protocol = HubProtocol.version, Iterable<HubReference> withdrawn = const <HubReference>[]})
+  Future<HubHello> hello(HubHelloRequest request)
+  Future<HubModel> resolve(HubResolveRequest request)
+  List<Object> get requests
+  bool offline
+  final HubProtocolVersion protocol
+  final String server
+  void publish(HubModel model)
+  void withdraw(HubReference reference)
+
 final class FlipResult
   FlipResult(this.errors, this.width, this.height)
   final Float64List errors
@@ -25,6 +36,18 @@ final class FrameSubject
   final Scene scene
   int get hashCode
 
+final class MemoryAssetSource extends AssetSource
+  AssetUriResolver get resolveUri
+  Future<Uint8List> read(AssetRead request)
+  List<AssetRead> get reads
+  MemoryAssetSource(this.path, this.bytes, {Map<String, Uint8List> files = const <String, Uint8List>{}, this.version, this.contentHash})
+  String get key
+  final Map<String, Uint8List> files
+  final String path
+  final String? contentHash
+  final Uint8List bytes
+  final int? version
+
 final class PacingReport
   Map<String, Object?> toJson()
   bool get isEven
@@ -45,6 +68,23 @@ final class QualityMeasurement
   final double flip
 
 typedef QualityScene = ({Scene scene, CameraView view, RenderSettings settings}) Function(GraphicsDevice device);
+
+final class RecordingRunTransport
+  Exception? unreachable
+  Future<RunResponse> call(RunRequest request)
+  List<Object?> get bodies
+  List<RunRequest> get requests
+  RecordingRunTransport()
+  int get pending
+  void reply(int status, Map<String, Object?> json)
+  void replyRaw(RunResponse response)
+
+final class RecordingTelemetrySink extends TelemetrySink
+  Future<TelemetrySent> deliver(TelemetryUpload upload)
+  List<TelemetryUpload> get delivered
+  List<TelemetryUpload> get refused
+  RecordingTelemetrySink({this.refusal})
+  String? refusal
 
 final class RenderedFrame
   String toString()
@@ -71,6 +111,31 @@ abstract base class ReplaySubject
   abstract EngineLoop get loop
   abstract FutureOr<FrameSubject> frame(int step)
   abstract GenrePlugin<Object> get genre
+
+final class ScriptedDataSource extends EduDataSource
+  List<int> get sampled
+  Object? sample(int step)
+  ScriptedDataSource({required Map<int, Object?> readings, this.before})
+  final Object? before
+
+final class ScriptedSimulation extends SimulationHandle
+  Future<Object?> ask(String name, {Object? arguments})
+  Future<R> query<R>(R Function(SimWorld world) question)
+  Future<void> close()
+  Future<void> rewindTo(int step)
+  List<SeatInput> get submitted
+  List<int> get rewinds
+  PublishedState get published
+  Registration onPublished(void Function(PublishedState state) listener)
+  ScriptedSimulation({this.simulation = SimulationVersion.engineOnly, this.world, Map<String, Object? Function(Object? arguments)> answers = const <String, Object? Function(Object? arguments)>{}, Iterable<int> keptSteps = const <int>[]})
+  Set<int> get keptSteps
+  bool get isClosed
+  final SimWorld? world
+  final SimulationVersion simulation
+  void answer(String name, Object? Function(Object? arguments) answer)
+  void keep(int step)
+  void publish(PublishedState state)
+  void submit(Object? input, {int seat = 0})
 
 final double defaultFlipPpd
 

@@ -43,9 +43,26 @@
 ///
 /// That is still the right thing to regress against: a change that alters the
 /// picture alters it on both.
+///
+/// ## The edges' fakes
+///
+/// The simulation is tested for real, on a tape; what it talks to outside
+/// itself is not, and for each of those seams this package ships a fake
+/// that keeps the seam's contract: [ScriptedSimulation] for a view's
+/// `SimulationHandle`, [RecordingTelemetrySink] for a `TelemetrySink`,
+/// [ScriptedDataSource] for an `EduDataSource`, [RecordingRunTransport]
+/// for `RunService`'s transport, [MemoryAssetSource] for an `AssetSource`
+/// and [FakeHubServer] for the model hub. Each is an `extends` of the seam,
+/// which is the one way a seam outside its package can be stood in for.
 library;
 
 export 'src/draw.dart';
+export 'src/fakes/fake_hub_server.dart';
+export 'src/fakes/memory_asset_source.dart';
+export 'src/fakes/recording_run_transport.dart';
+export 'src/fakes/recording_telemetry_sink.dart';
+export 'src/fakes/scripted_data_source.dart';
+export 'src/fakes/scripted_simulation.dart';
 export 'src/flip.dart';
 export 'src/golden.dart';
 export 'src/quality_table_builder.dart';
