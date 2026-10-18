@@ -11,18 +11,23 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 /// result does not change with the substep count, which a spring constant's
 /// does — the whole reason the "X" is in XPBD.
 final class ClothSettings {
-  /// Settings for a cloth in standard gravity and still air: eight
-  /// substeps of two iterations, rigid edges, a soft bend, a softer shear,
-  /// one-centimetre collision thickness and self-collision on.
+  /// Settings for a cloth falling at [gravity] in [wind]: eight substeps of
+  /// two iterations, rigid edges, a soft bend, a softer shear,
+  /// one-centimetre collision thickness and self-collision on, unless given.
+  ///
+  /// **The world's two numbers are required.** A sheet that took the
+  /// Earth's gravity and air by default hung at 9.81 in a game whose world
+  /// fell at 24, and nothing said so; [ClothSettings.of] reads them from a
+  /// world.
   const ClothSettings({
-    this.gravity = standardGravity,
+    required this.gravity,
+    required this.wind,
     this.substeps = 8,
     this.iterations = 2,
     this.distanceCompliance = 0.0,
     this.bendCompliance = 1e-3,
     this.shearCompliance = 5e-2,
     this.damping = 0.02,
-    this.wind = const WindSettings(),
     this.collisionThickness = 0.01,
     this.friction = 0.0,
     this.selfCollision = true,
@@ -30,6 +35,21 @@ final class ClothSettings {
     this.selfCollisionFriction = 0.1,
     this.profile = SimulationProfile.deterministic,
   });
+
+  /// Settings for a cloth hung in [world]: its gravity, its wind blowing in
+  /// its air, and its simulation profile, with every other field at the
+  /// default the constructor shows. [inWorld] moves settings already made
+  /// into another world.
+  factory ClothSettings.of(WorldProperties world) => ClothSettings(
+    gravity: world.gravityMagnitude,
+    wind: WindSettings(
+      velocityX: world.wind.x,
+      velocityY: world.wind.y,
+      velocityZ: world.wind.z,
+      airDensity: world.airDensity,
+    ),
+    profile: world.profile,
+  );
 
   /// A copy with the given fields replaced. A `clear…` flag resets that
   /// nullable field to null, which passing null cannot say.
@@ -121,8 +141,7 @@ final class ClothSettings {
   final SimulationProfile profile;
 
   /// Downward acceleration, metres per second squared: the world's the
-  /// cloth hangs in ([inWorld]); [standardGravity] when a game gives it
-  /// none.
+  /// cloth hangs in ([ClothSettings.of], [inWorld]).
   final double gravity;
 
   /// How many substeps one call to `stepCloth` divides its `dt` into.
@@ -276,14 +295,16 @@ final class ClothSettings {
 
 /// A uniform wind field, applied per triangle as drag along its own normal.
 final class WindSettings {
-  /// Still standard air with a drag of 0.3 newtons per square metre per
-  /// metre per second, waiting for a velocity.
+  /// Still air of [airDensity] with a drag of 0.3 newtons per square metre
+  /// per metre per second, waiting for a velocity. The density is the
+  /// world's (`WorldProperties.airDensity`), and required for the reason
+  /// [ClothSettings.gravity] is.
   const WindSettings({
     this.velocityX = 0,
     this.velocityY = 0,
     this.velocityZ = 0,
     this.drag = 0.3,
-    this.airDensity = standardAirDensity,
+    required this.airDensity,
   });
 
   /// A copy with the given fields replaced.
@@ -301,8 +322,8 @@ final class WindSettings {
     airDensity: airDensity ?? this.airDensity,
   );
 
-  /// The density of the air the wind is, kg/m³: [standardAirDensity]
-  /// unless the world says otherwise (`ClothSettings.inWorld`).
+  /// The density of the air the wind is, kg/m³: the world's
+  /// (`ClothSettings.of`, `ClothSettings.inWorld`).
   final double airDensity;
 
   /// The drag the solver applies, newtons per square metre per metre per

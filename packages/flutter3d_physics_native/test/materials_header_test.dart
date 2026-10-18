@@ -46,7 +46,7 @@ void main() {
     same(NativeLiquidProperties.moltenBasalt, Materials.basaltMelt);
     // Decision 3: water at 20 °C, the same on both sides.
     expect(NativeLiquidProperties.water.density, 998.2);
-    final heat = NativeLiquidHeat.water();
+    final heat = NativeLiquidHeat.water(temperature: standardAirTemperature);
     expect(heat.specificHeat, 4182.0);
     expect(heat.conductivity, Materials.water.thermal!.conductivity!.value);
     expect(heat.expansion, Materials.water.thermal!.volumetricExpansion!.value);

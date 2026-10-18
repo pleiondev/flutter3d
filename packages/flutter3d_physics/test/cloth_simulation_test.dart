@@ -3,6 +3,7 @@
 /// for it.
 library;
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -28,7 +29,12 @@ void main() {
     final ball = <ClothObstacle>[
       ClothObstacle(CollisionSphere(0.2), Vector3(0.35, 0.6, 0.35)),
     ];
-    const settings = ClothSettings(wind: WindSettings(velocityZ: 2.0));
+    final settings = ClothSettings.of(WorldProperties.standard).copyWith(
+      wind: WindSettings(
+        velocityZ: 2.0,
+        airDensity: WorldProperties.standard.airDensity,
+      ),
+    );
     final stepped = sheet();
     final cloth = const DartPhysics().cloth(sheet());
     expect(cloth, isA<DartCloth>());

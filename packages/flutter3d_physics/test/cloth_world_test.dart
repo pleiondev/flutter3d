@@ -32,7 +32,7 @@ void main() {
       gravity: Vector3(0.0, -1.62, 0.0),
       wind: Vector3(0.0, 0.0, 6.0),
     );
-    final settings = const ClothSettings().inWorld(storm);
+    final settings = ClothSettings.of(WorldProperties.standard).inWorld(storm);
     // The world keeps its gravity in a `Vector3`, an f32: 1.62 is
     // 1.6200000048 there, and the sheet takes the world's number exactly.
     expect(settings.gravity, storm.gravityMagnitude);
@@ -40,7 +40,10 @@ void main() {
     expect(settings.wind.velocityZ, 6.0);
     // The drag the sheet had is kept: the world says how the air moves, the
     // sheet how much it catches.
-    expect(settings.wind.drag, const WindSettings().drag);
+    expect(
+      settings.wind.drag,
+      WindSettings(airDensity: WorldProperties.standard.airDensity).drag,
+    );
   });
 
   test("a sheet runs under its world's simulation profile", () {
@@ -48,13 +51,14 @@ void main() {
     // an accurate world is stepped by XPBD as if it were a deterministic one.
     final precise = WorldProperties(profile: SimulationProfile.accurate);
     expect(
-      const ClothSettings().inWorld(precise).profile,
+      ClothSettings.of(WorldProperties.standard).inWorld(precise).profile,
       SimulationProfile.accurate,
     );
     expect(
-      const ClothSettings(
-        profile: SimulationProfile.accurate,
-      ).inWorld(WorldProperties()).profile,
+      ClothSettings.of(WorldProperties.standard)
+          .copyWith(profile: SimulationProfile.accurate)
+          .inWorld(WorldProperties())
+          .profile,
       SimulationProfile.deterministic,
     );
   });
@@ -62,12 +66,14 @@ void main() {
   test("the world's wind blows the sheet", () {
     // Mutation: drop the wind from `inWorld` and the two sheets hang alike.
     final still = _meanZ(
-      const ClothSettings().inWorld(WorldProperties.standard),
+      ClothSettings.of(
+        WorldProperties.standard,
+      ).inWorld(WorldProperties.standard),
     );
     final windy = _meanZ(
-      const ClothSettings().inWorld(
-        WorldProperties(wind: Vector3(0.0, 0.0, 6.0)),
-      ),
+      ClothSettings.of(
+        WorldProperties.standard,
+      ).inWorld(WorldProperties(wind: Vector3(0.0, 0.0, 6.0))),
     );
     expect(still, closeTo(0.0, 1e-6));
     // At rest, a sheet under a uniform load across it and its weight down
@@ -84,10 +90,12 @@ void main() {
     final sheet = ClothMesh.grid(cols: 4, rows: 4, height: 1.0);
     final other = ClothMesh.grid(cols: 4, rows: 4, height: 1.0);
     for (var i = 0; i < 30; i++) {
-      stepCloth(sheet, const ClothSettings(), 1 / 60);
+      stepCloth(sheet, ClothSettings.of(WorldProperties.standard), 1 / 60);
       stepCloth(
         other,
-        const ClothSettings().inWorld(WorldProperties.standard),
+        ClothSettings.of(
+          WorldProperties.standard,
+        ).inWorld(WorldProperties.standard),
         1 / 60,
       );
     }
@@ -102,41 +110,47 @@ void main() {
       wind: Vector3(0.0, 0.0, 6.0),
       airDensity: 0.5 * standardAirDensity,
     );
-    final settings = const ClothSettings().inWorld(thin);
+    final settings = ClothSettings.of(WorldProperties.standard).inWorld(thin);
     expect(settings.wind.airDensity, thin.airDensity);
-    expect(settings.wind.effectiveDrag, 0.5 * const WindSettings().drag);
-    expect(const WindSettings().effectiveDrag, const WindSettings().drag);
+    expect(
+      settings.wind.effectiveDrag,
+      0.5 * WindSettings(airDensity: WorldProperties.standard.airDensity).drag,
+    );
+    expect(
+      WindSettings(
+        airDensity: WorldProperties.standard.airDensity,
+      ).effectiveDrag,
+      WindSettings(airDensity: WorldProperties.standard.airDensity).drag,
+    );
     final standard = _meanZ(
-      const ClothSettings().inWorld(
-        WorldProperties(wind: Vector3(0.0, 0.0, 6.0)),
-      ),
+      ClothSettings.of(
+        WorldProperties.standard,
+      ).inWorld(WorldProperties(wind: Vector3(0.0, 0.0, 6.0))),
     );
     // Small leans are linear in the load: half the air, half the lean.
     expect(_meanZ(settings), closeTo(0.5 * standard, 0.05 * standard));
   });
 
   test("a sheet of a material slides by the material's friction", () {
-    final settings = const ClothSettings().inWorld(
+    final settings = ClothSettings.of(
       WorldProperties.standard,
-      material: Materials.cotton,
-    );
+    ).inWorld(WorldProperties.standard, material: Materials.cotton);
     expect(settings.friction, Materials.cotton.mechanical!.friction!.value);
     // A material that says none keeps the friction the settings had.
     expect(
-      const ClothSettings(
-        friction: 0.25,
-      ).inWorld(WorldProperties.standard, material: Materials.air).friction,
+      ClothSettings.of(WorldProperties.standard)
+          .copyWith(friction: 0.25)
+          .inWorld(WorldProperties.standard, material: Materials.air)
+          .friction,
       0.25,
     );
     // And inWorld twice is the last world's, not both.
     final thin = WorldProperties(airDensity: 0.5);
     expect(
-      const ClothSettings()
-          .inWorld(thin)
-          .inWorld(WorldProperties.standard)
-          .wind
-          .effectiveDrag,
-      const WindSettings().drag,
+      ClothSettings.of(
+        WorldProperties.standard,
+      ).inWorld(thin).inWorld(WorldProperties.standard).wind.effectiveDrag,
+      WindSettings(airDensity: WorldProperties.standard.airDensity).drag,
     );
   });
 
@@ -154,9 +168,13 @@ void main() {
     // The same statics either way: the profile changes how the swing is
     // followed, not where the sheet comes to rest.
     final windy = WorldProperties(wind: Vector3(0.0, 0.0, 6.0));
-    final fixed = _meanZ(const ClothSettings().inWorld(windy));
+    final fixed = _meanZ(
+      ClothSettings.of(WorldProperties.standard).inWorld(windy),
+    );
     final accurate = _meanZ(
-      const ClothSettings(profile: SimulationProfile.accurate).inWorld(windy),
+      ClothSettings.of(
+        WorldProperties.standard,
+      ).copyWith(profile: SimulationProfile.accurate).inWorld(windy),
     );
     expect(accurate, closeTo(fixed, 0.1 * fixed));
   });

@@ -164,6 +164,16 @@ const Map<String, String> manualAllowlist = <String, String>{
       'the unit of an argument, as elements-SmokePlume-centerlineSpeed-watts',
   'effects-FireView-plumeDepth-watts':
       'the unit of an argument, as elements-SmokePlume-centerlineSpeed-watts',
+  'physics-ClothSettings-ClothSettings-world':
+      'the arguments a call adds are its world\'s gravity and air, which only '
+      'the caller holds; a literal of the standard world would be the '
+      'default the change took out',
+  'physics-WindSettings-WindSettings-airDensity':
+      'the air a wind blows in is its world\'s, as '
+      'physics-ClothSettings-ClothSettings-world',
+  'physics-ClothStep-ClothStep-settings':
+      'the settings a step takes carry the world\'s gravity and air, as '
+      'physics-ClothSettings-ClothSettings-world',
   'stereo-LessonStereoView-onTick':
       'the closure a caller passes changes its parameter list, which no kind '
       'rewrites, as hardware-BackendOpener\'s',

@@ -12,7 +12,7 @@ library;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show CompiledExpression, ExpressionScope, ExpressionType, parseExpression;
 import 'package:flutter3d_matter/flutter3d_matter.dart'
-    show MatterState, Materials;
+    show MatterState, Materials, WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
@@ -172,9 +172,18 @@ void main() {
     final cloth = NativeClothSimulation(sheet());
     for (var i = 0; i < 30; i++) {
       cloth.step(
-        ClothStep(settings: const ClothSettings(), dt: 1 / 60, obstacles: ball),
+        ClothStep(
+          settings: ClothSettings.of(WorldProperties.standard),
+          dt: 1 / 60,
+          obstacles: ball,
+        ),
       );
-      stepCloth(reference, const ClothSettings(), 1 / 60, obstacles: ball);
+      stepCloth(
+        reference,
+        ClothSettings.of(WorldProperties.standard),
+        1 / 60,
+        obstacles: ball,
+      );
     }
     for (var k = 0; k < reference.positions.length; k++) {
       expect(cloth.mesh.positions[k], closeTo(reference.positions[k], 5e-3));

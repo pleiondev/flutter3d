@@ -210,7 +210,7 @@ final class PendulumLabRun
   Map<String, Object?> stateAt(int step)
   PendulumDivergence? divergenceFrom(PendulumLabRun assignment)
   PendulumLabRun branchAt(int atStep, int throughStep, double Function(int step, double currentLength) lengthAt)
-  factory PendulumLabRun({required double startLength, required int steps, double gravity = standardGravity, double damping = 0.02, double startAngle = 0.6, int checkpointEvery = 25, double Function(int step, double currentLength)? lengthAt})
+  factory PendulumLabRun({required double startLength, required int steps, required double gravity, double damping = 0.02, double startAngle = 0.6, int checkpointEvery = 25, double Function(int step, double currentLength)? lengthAt})
   final DataSourceTrace lengths
   final DigestTrace checkpoints
   final PendulumSimulation pendulum
@@ -218,7 +218,7 @@ final class PendulumLabRun
 
 final class PendulumSimulation
   Map<String, Object?> get state
-  PendulumSimulation({required double length, this.gravity = standardGravity, this.damping = 0.02, double startAngle = 0.6})
+  PendulumSimulation({required double length, required this.gravity, this.damping = 0.02, double startAngle = 0.6})
   double get length
   double omega
   double theta
@@ -271,7 +271,7 @@ final class PendulumLabRun
   Map<String, Object?> stateAt(int step)
   PendulumDivergence? divergenceFrom(PendulumLabRun assignment)
   PendulumLabRun branchAt(int atStep, int throughStep, double Function(int step, double currentLength) lengthAt)
-  factory PendulumLabRun({required double startLength, required int steps, double gravity = standardGravity, double damping = 0.02, double startAngle = 0.6, int checkpointEvery = 25, double Function(int step, double currentLength)? lengthAt})
+  factory PendulumLabRun({required double startLength, required int steps, required double gravity, double damping = 0.02, double startAngle = 0.6, int checkpointEvery = 25, double Function(int step, double currentLength)? lengthAt})
   final DataSourceTrace lengths
   final DigestTrace checkpoints
   final PendulumSimulation pendulum
@@ -279,7 +279,7 @@ final class PendulumLabRun
 
 final class PendulumSimulation
   Map<String, Object?> get state
-  PendulumSimulation({required double length, this.gravity = standardGravity, this.damping = 0.02, double startAngle = 0.6})
+  PendulumSimulation({required double length, required this.gravity, this.damping = 0.02, double startAngle = 0.6})
   double get length
   double omega
   double theta

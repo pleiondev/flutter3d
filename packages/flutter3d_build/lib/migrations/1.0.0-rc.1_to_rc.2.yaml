@@ -5428,3 +5428,55 @@ entries:
       The abstract `engineSpeed` a controller of your own writes is the
       `rpm` it wrote before, under its new name, and `dart fix` renames the
       override with the calls (`game_racing-VehicleController-rpm`).
+
+  - id: education-PendulumLabRun-PendulumLabRun-gravity
+    package: flutter3d_education
+    symbol: PendulumLabRun.PendulumLabRun
+    kind: parameters
+    changes:
+      - add: gravity
+        named: true
+        required: true
+        value: 9.81
+    guidance: >-
+      A lab names the gravity its pendulum swings in: `standardGravity` for
+      the Earth, or its world's. The value old calls get is the Earth's, as
+      the default was.
+
+  - id: education-PendulumSimulation-gravity-required
+    package: flutter3d_education
+    symbol: PendulumSimulation
+    kind: none
+    reason: >-
+      Its `gravity:` became required in the same change as `lengthMeters`
+      became `length` (`education-PendulumSimulation-PendulumSimulation-length`):
+      a call that named no gravity names `gravity: standardGravity` for the
+      Earth, as the default was.
+
+  - id: physics-ClothSettings-ClothSettings-world
+    package: flutter3d_physics
+    symbol: ClothSettings.ClothSettings
+    kind: manual
+    guidance: >-
+      Cloth settings take their world's gravity and wind as required:
+      `ClothSettings.of(world.properties)` reads them from a world, and
+      `.copyWith(…)` sets the rest; `const ClothSettings()` was the Earth's,
+      which is `ClothSettings.of(WorldProperties.standard)`.
+
+  - id: physics-WindSettings-WindSettings-airDensity
+    package: flutter3d_physics
+    symbol: WindSettings.WindSettings
+    kind: manual
+    guidance: >-
+      A wind names the density of its air, the world's:
+      `airDensity: world.properties.airDensity`, or
+      `WorldProperties.standard.airDensity` for the standard air the
+      default was.
+
+  - id: physics-ClothStep-ClothStep-settings
+    package: flutter3d_physics
+    symbol: ClothStep.ClothStep
+    kind: manual
+    guidance: >-
+      A cloth step names its settings, which carry the world's gravity and
+      air: `ClothStep(settings: ClothSettings.of(world.properties), dt: …)`.

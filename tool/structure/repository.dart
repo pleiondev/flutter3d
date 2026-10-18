@@ -3942,6 +3942,20 @@ const Map<String, String> verbAllowed = <String, String>{
       'open, handed in by the widget',
 };
 
+/// Parameters the world-defaults rule lets default to a standard constant,
+/// each with why it is a formula and not a type living in a world.
+const Map<String, String> worldDefaultAllowed = <String, String>{
+  'fallTime(g)':
+      'a formula of physics, the time a body takes to fall under `g`: the '
+      'caller with a world passes its gravity, and one asking about the '
+      'Earth need not',
+  'mistShare(g)':
+      'a formula of physics, the share of a stream torn into mist at a '
+      'speed under `g`, as fallTime',
+  'MistSettings.shareAt(g)':
+      'the same formula as mistShare, at the settings\' own viscosity',
+};
+
 /// `on…` callback names the one-shape rule lets have two shapes, each with
 /// why the two are one meaning.
 const Map<String, String> callbackShapeAllowed = <String, String>{

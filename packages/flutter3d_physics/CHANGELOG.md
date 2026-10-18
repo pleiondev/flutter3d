@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a cloth takes its world's gravity and air.** `ClothSettings`
+  requires `gravity` and `wind`, and `WindSettings` requires `airDensity`,
+  where they defaulted to the standard world's and a game whose world fell
+  at 24 m/s² hung its cloth at 9.81 unless it found the default.
+  `ClothSettings.of(world)` reads all three from a `WorldProperties`, and
+  `ClothStep` requires its `settings`.
 - **Breaking: a collider is heard through a subscription.**
   `Collider.onContact(listener)` answers a `Registration`, and
   `Collider.listeners` reads who hears it; the slot `Collider.listener`, its

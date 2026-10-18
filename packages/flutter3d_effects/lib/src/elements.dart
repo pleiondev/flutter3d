@@ -11,6 +11,7 @@ import 'package:flutter3d_elements/flutter3d_elements.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LinearColor, RigidPose;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show
@@ -76,7 +77,9 @@ final class Liquid {
     properties: NativeLiquidProperties.water,
     optics: LiquidOptics.pureWater,
     heat: temperature == null
-        ? NativeLiquidHeat.water()
+        ? NativeLiquidHeat.water(
+            temperature: WorldProperties.standard.airTemperature,
+          )
         : NativeLiquidHeat.water(temperature: temperature),
     atAirTemperature: temperature == null,
   );

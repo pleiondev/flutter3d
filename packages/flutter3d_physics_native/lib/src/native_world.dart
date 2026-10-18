@@ -502,7 +502,7 @@ final class NativeLiquidHeat {
   /// that does not say all three.
   factory NativeLiquidHeat.of(
     PhysicalMaterial material, {
-    double temperature = standardAirTemperature,
+    required double temperature,
     bool? boils,
   }) {
     final heat = material.thermal;
@@ -529,10 +529,10 @@ final class NativeLiquidHeat {
   /// expansion at 20 °C ([Materials.water]), boiling as water does at one
   /// atmosphere. What a shallow liquid starts as, at the air's temperature:
   /// a game filling a pool in a world passes that world's
-  /// [NativeWorld.airTemperature]; [standardAirTemperature] otherwise.
-  factory NativeLiquidHeat.water({
-    double temperature = standardAirTemperature,
-  }) => NativeLiquidHeat.of(Materials.water, temperature: temperature);
+  /// [NativeWorld.airTemperature]. **Required**: a pool filled at 20 °C in a
+  /// world whose air is at 40 °C started out of step with it, unseen.
+  factory NativeLiquidHeat.water({required double temperature}) =>
+      NativeLiquidHeat.of(Materials.water, temperature: temperature);
 
   /// The same liquid at [temperature], K — for a game pouring it into a
   /// world at that world's [NativeWorld.airTemperature].

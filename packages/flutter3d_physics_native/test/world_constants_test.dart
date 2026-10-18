@@ -102,9 +102,14 @@ void main() {
 
   test('water poured at the air\'s temperature takes the world\'s', () {
     world.setAir(temperature: 250.0, density: 1.3);
-    final heat = NativeLiquidHeat.water().at(world.airTemperature);
+    final heat = NativeLiquidHeat.water(
+      temperature: standardAirTemperature,
+    ).at(world.airTemperature);
     expect(heat.temperature, 250.0);
-    expect(heat.specificHeat, NativeLiquidHeat.water().specificHeat);
+    expect(
+      heat.specificHeat,
+      NativeLiquidHeat.water(temperature: standardAirTemperature).specificHeat,
+    );
     expect(heat.boils, isTrue);
   });
 

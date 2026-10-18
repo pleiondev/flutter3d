@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `NativeLiquidHeat.of` and `NativeLiquidHeat.water` require
+  their `temperature`**, the air's of the world the liquid is poured into
+  (`NativeWorld.airTemperature`), where it defaulted to the standard air's.
 - A parameter named for its unit says what it is: `addHeat(body, heat)`,
   `addHeatAt(body, point, heat)`, `addWater(body, mass)`,
   `setTemperature(body, temperature)`, `setPartTemperature(body, part,

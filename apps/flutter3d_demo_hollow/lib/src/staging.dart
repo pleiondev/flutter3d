@@ -50,7 +50,9 @@ final Liquid _lava = Liquid(
     absorb: Vector3.all(13.82),
     backscatter: Vector3(0.7271, 0.2819, 0.1396),
   ),
-  heat: NativeLiquidHeat.water(),
+  heat: NativeLiquidHeat.water(
+    temperature: WorldProperties.standard.airTemperature,
+  ),
   glow: LinearColor(6.0, 1.6, 0.25),
 );
 

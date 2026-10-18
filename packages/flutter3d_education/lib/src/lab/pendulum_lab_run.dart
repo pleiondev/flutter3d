@@ -1,4 +1,3 @@
-import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
 import 'pendulum.dart';
@@ -81,7 +80,7 @@ final class PendulumLabRun {
   factory PendulumLabRun({
     required double startLength,
     required int steps,
-    double gravity = standardGravity,
+    required double gravity,
     double damping = 0.02,
     double startAngle = 0.6,
     int checkpointEvery = 25,

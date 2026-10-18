@@ -650,8 +650,8 @@ final class NativeLiquidHeat
   NativeLiquidHeat at(double temperature)
   NativeLiquidHeat copyWith({double? temperature, double? specificHeat, double? conductivity, double? expansion, bool? boils})
   const NativeLiquidHeat({required this.temperature, required this.specificHeat, required this.conductivity, required this.expansion, this.boils = false})
-  factory NativeLiquidHeat.of(PhysicalMaterial material, {double temperature = standardAirTemperature, bool? boils})
-  factory NativeLiquidHeat.water({double temperature = standardAirTemperature})
+  factory NativeLiquidHeat.of(PhysicalMaterial material, {required double temperature, bool? boils})
+  factory NativeLiquidHeat.water({required double temperature})
   final bool boils
   final double conductivity
   final double expansion

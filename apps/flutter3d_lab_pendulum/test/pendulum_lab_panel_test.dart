@@ -80,7 +80,10 @@ void main() {
       'the full chain: tap on the surface -> PendulumSimulation.length '
       'changes -> DataSourceTrace records it at that step, not before',
       (tester) async {
-        final pendulum = PendulumSimulation(length: 1.0);
+        final pendulum = PendulumSimulation(
+          gravity: WorldProperties.standard.gravityMagnitude,
+          length: 1.0,
+        );
         final trace = DataSourceTrace();
         var recordedStep = 0;
         trace.record(recordedStep, <String, Object?>{

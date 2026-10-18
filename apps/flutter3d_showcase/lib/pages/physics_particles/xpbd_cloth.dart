@@ -166,9 +166,14 @@ final class XpbdClothDemo extends ShowcaseDemo {
         // its air. Drag 4, not 0.3: until 0.7.4 the wind was added as a
         // velocity, which made 0.3 several hundred times stronger than its
         // value.
-        settings: const ClothSettings(
-          wind: WindSettings(drag: 4.0),
-        ).inWorld(WorldProperties(wind: Vector3(0.0, 0.0, gust))),
+        settings: ClothSettings.of(WorldProperties.standard)
+            .copyWith(
+              wind: WindSettings(
+                drag: 4.0,
+                airDensity: WorldProperties.standard.airDensity,
+              ),
+            )
+            .inWorld(WorldProperties(wind: Vector3(0.0, 0.0, gust))),
         dt: _step,
         obstacles: <ClothObstacle>[_obstacle],
       ),
@@ -208,7 +213,12 @@ final class XpbdClothDemo extends ShowcaseDemo {
     // well below the row it hangs from.
     _obstacle.position.setValues(5.0, 5.0, 5.0);
     for (var i = 0; i < 300; i++) {
-      _simulation!.step(ClothStep(dt: _step));
+      _simulation!.step(
+        ClothStep(
+          settings: ClothSettings.of(WorldProperties.standard),
+          dt: _step,
+        ),
+      );
     }
     final int lastRow = (_rows - 1) * _cols;
     for (var col = 0; col < _cols; col++) {
@@ -221,7 +231,11 @@ final class XpbdClothDemo extends ShowcaseDemo {
     _obstacle.position.setValues(0.68, 1.0, 0.0);
     for (var i = 0; i < 120; i++) {
       _simulation!.step(
-        ClothStep(dt: _step, obstacles: <ClothObstacle>[_obstacle]),
+        ClothStep(
+          settings: ClothSettings.of(WorldProperties.standard),
+          dt: _step,
+          obstacles: <ClothObstacle>[_obstacle],
+        ),
       );
     }
     for (var i = 0; i < _cloth.particleCount; i++) {

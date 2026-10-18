@@ -55,10 +55,9 @@ final class PendulumLab {
     p[5] = 0.0;
     final lab = PendulumLab._(
       mesh,
-      const ClothSettings(
-        damping: 0.0,
-        selfCollision: false,
-      ).inWorld(WorldProperties(profile: loop.profile)),
+      ClothSettings.of(WorldProperties.standard)
+          .copyWith(damping: 0.0, selfCollision: false)
+          .inWorld(WorldProperties(profile: loop.profile)),
     );
     loop
       ..addSystem('lab.pendulum', LoopPhase.physics, lab._step)

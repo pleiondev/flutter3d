@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -39,7 +40,7 @@ void main() {
         spacing: 0.03,
         mass: 0.01,
       );
-      const settings = ClothSettings();
+      final settings = ClothSettings.of(WorldProperties.standard);
       const dt = 1 / 60;
 
       for (var step = 0; step < 300; step++) {
@@ -55,7 +56,7 @@ void main() {
 
     test('edge length error stays under 1% of rest length throughout', () {
       final mesh = ClothMesh.grid(cols: 20, rows: 20, spacing: 0.1);
-      const settings = ClothSettings();
+      final settings = ClothSettings.of(WorldProperties.standard);
       const dt = 1 / 60;
 
       for (var step = 0; step < 300; step++) {
@@ -82,12 +83,13 @@ void main() {
     test('byte-identical across two runs with the same seed and inputs', () {
       ClothMesh run() {
         final mesh = ClothMesh.grid(cols: 8, rows: 8, spacing: 0.12);
-        const settings = ClothSettings(
+        final settings = ClothSettings.of(WorldProperties.standard).copyWith(
           wind: WindSettings(
             velocityX: 2,
             velocityY: 0.3,
             velocityZ: -1,
             drag: 0.4,
+            airDensity: WorldProperties.standard.airDensity,
           ),
         );
         const dt = 1 / 60;
@@ -108,7 +110,7 @@ void main() {
   group('constraint behaviour', () {
     test('a pinned particle never moves', () {
       final mesh = ClothMesh.grid(cols: 5, rows: 5, spacing: 0.1);
-      const settings = ClothSettings();
+      final settings = ClothSettings.of(WorldProperties.standard);
       final before = Float64ListSnapshot(mesh);
 
       for (var step = 0; step < 60; step++) {
@@ -144,7 +146,7 @@ void main() {
       }
       final box = CollisionBox(Vector3(2, 0.1, 2));
       final floor = ClothObstacle(box, Vector3(0.25, 0, 0.25));
-      const settings = ClothSettings();
+      final settings = ClothSettings.of(WorldProperties.standard);
 
       for (var step = 0; step < 300; step++) {
         stepCloth(mesh, settings, 1 / 60, obstacles: [floor]);
@@ -212,7 +214,7 @@ void main() {
       for (var step = 0; step < 120; step++) {
         stepCloth(
           mesh,
-          const ClothSettings(),
+          ClothSettings.of(WorldProperties.standard),
           1 / 60,
           obstacles: [ClothObstacle(field, Vector3(0.25, 0.0, 0.25))],
         );
@@ -258,10 +260,9 @@ void main() {
         final obstacles = [
           ClothObstacle(CollisionSphere(0.5), Vector3(0.0, 0.5, 0.0)),
         ];
-        final settings = ClothSettings(
-          iterations: iterations,
-          friction: friction,
-        );
+        final settings = ClothSettings.of(
+          WorldProperties.standard,
+        ).copyWith(iterations: iterations, friction: friction);
         for (var step = 0; step < 90; step++) {
           stepCloth(mesh, settings, 1 / 60, obstacles: obstacles);
         }
@@ -286,7 +287,12 @@ void main() {
         ClothObstacle(CollisionSphere(radius), Vector3(0.0, radius, 0.0)),
       ];
       for (var step = 0; step < 300; step++) {
-        stepCloth(mesh, const ClothSettings(), 1 / 60, obstacles: obstacles);
+        stepCloth(
+          mesh,
+          ClothSettings.of(WorldProperties.standard),
+          1 / 60,
+          obstacles: obstacles,
+        );
       }
       // Over the top of the ball, every particle lies on the sphere plus the
       // collision margin — on a cube it would sit up to 0.23 further out.
@@ -321,7 +327,12 @@ void main() {
       );
       final obstacles = [ClothObstacle(CollisionSphere(radius), center)];
       for (var step = 0; step < 400; step++) {
-        stepCloth(mesh, const ClothSettings(), 1 / 60, obstacles: obstacles);
+        stepCloth(
+          mesh,
+          ClothSettings.of(WorldProperties.standard),
+          1 / 60,
+          obstacles: obstacles,
+        );
       }
       final p = mesh.positions;
       final t = mesh.triangles;
@@ -357,9 +368,16 @@ void main() {
       // the contacts outside it pumped energy into a sheet wrapped round the
       // ball. With the contacts inside two sweeps it settles at the terminal
       // speed the damping allows, about half a metre a second.
-      for (final wind in const <WindSettings>[
-        WindSettings(velocityX: 0.6, drag: 0.2),
-        WindSettings(drag: 0.0),
+      for (final wind in <WindSettings>[
+        WindSettings(
+          velocityX: 0.6,
+          drag: 0.2,
+          airDensity: WorldProperties.standard.airDensity,
+        ),
+        WindSettings(
+          drag: 0.0,
+          airDensity: WorldProperties.standard.airDensity,
+        ),
       ]) {
         final mesh = freeSheet(48, 0.05, 1.35);
         final obstacles = [
@@ -369,11 +387,9 @@ void main() {
             Vector3(0, -0.5, 0),
           ),
         ];
-        final settings = ClothSettings(
-          bendCompliance: 5e-3,
-          damping: 0.04,
-          wind: wind,
-        );
+        final settings = ClothSettings.of(
+          WorldProperties.standard,
+        ).copyWith(bendCompliance: 5e-3, damping: 0.04, wind: wind);
         var peak = 0.0;
         for (var step = 0; step < 300; step++) {
           stepCloth(mesh, settings, 1 / 60, obstacles: obstacles);
@@ -393,11 +409,15 @@ void main() {
         final mesh = freeSheet(4, 0.1, 0.0);
         stepCloth(
           mesh,
-          ClothSettings(
+          ClothSettings.of(WorldProperties.standard).copyWith(
             gravity: 0.0,
             damping: 0.0,
             substeps: substeps,
-            wind: const WindSettings(velocityY: 1.0, drag: 1.0),
+            wind: WindSettings(
+              velocityY: 1.0,
+              drag: 1.0,
+              airDensity: WorldProperties.standard.airDensity,
+            ),
           ),
           1 / 60,
         );
@@ -413,10 +433,14 @@ void main() {
 
     test('wind is a drag: a free sheet never outruns it', () {
       final mesh = freeSheet(4, 0.1, 0.0);
-      const settings = ClothSettings(
+      final settings = ClothSettings.of(WorldProperties.standard).copyWith(
         gravity: 0.0,
         damping: 0.0,
-        wind: WindSettings(velocityY: 1.0, drag: 1.0),
+        wind: WindSettings(
+          velocityY: 1.0,
+          drag: 1.0,
+          airDensity: WorldProperties.standard.airDensity,
+        ),
       );
       for (var step = 0; step < 3000; step++) {
         stepCloth(mesh, settings, 1 / 60);
@@ -456,7 +480,9 @@ void main() {
         ClothObstacle(CollisionSphere(radius), Vector3(0.0, radius, 0.0)),
         ClothObstacle(CollisionBox(Vector3(10, 0.5, 10)), Vector3(0, -0.5, 0)),
       ];
-      const settings = ClothSettings(substeps: 12, iterations: 4);
+      final settings = ClothSettings.of(
+        WorldProperties.standard,
+      ).copyWith(substeps: 12, iterations: 4);
       for (var step = 0; step < 600; step++) {
         stepCloth(mesh, settings, 1 / 120, obstacles: obstacles);
       }
@@ -500,11 +526,9 @@ void main() {
         mesh.positions[3 * i + 2] -= 1.15;
         mesh.invMass[i] = 20;
       }
-      final settings = ClothSettings(
-        substeps: 12,
-        iterations: 4,
-        selfCollision: selfCollision,
-      );
+      final settings = ClothSettings.of(
+        WorldProperties.standard,
+      ).copyWith(substeps: 12, iterations: 4, selfCollision: selfCollision);
       for (var step = 0; step < steps; step++) {
         stepCloth(mesh, settings, 1 / 60, obstacles: obstacles);
       }
@@ -553,7 +577,9 @@ void main() {
     test('the ball and floor scene stays bounded with it on', () {
       // Measured peak: 0.91 m/s, the same as with it off.
       final mesh = dropped(0, selfCollision: true);
-      const settings = ClothSettings(substeps: 12, iterations: 4);
+      final settings = ClothSettings.of(
+        WorldProperties.standard,
+      ).copyWith(substeps: 12, iterations: 4);
       var peak = 0.0;
       for (var step = 0; step < 300; step++) {
         stepCloth(mesh, settings, 1 / 60, obstacles: obstacles);

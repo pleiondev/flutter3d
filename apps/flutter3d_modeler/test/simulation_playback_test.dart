@@ -30,7 +30,7 @@ SimulationCacheStub _bakeFallingCloth() {
     height: 1.0,
     mass: 0.05,
   );
-  const settings = ClothSettings();
+  final settings = ClothSettings.of(WorldProperties.standard);
   const dt = 1 / 60;
   final floor = ClothObstacle(
     CollisionBox(Vector3(5, 0.05, 5)),

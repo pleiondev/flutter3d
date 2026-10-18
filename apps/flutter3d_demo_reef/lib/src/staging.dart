@@ -122,7 +122,9 @@ Vector3 clearOfSolid(
 final Liquid _seawater = Liquid(
   properties: reefSea,
   optics: LiquidOptics.pureWater,
-  heat: NativeLiquidHeat.water(),
+  heat: NativeLiquidHeat.water(
+    temperature: WorldProperties.standard.airTemperature,
+  ),
   atAirTemperature: true,
 );
 

@@ -24,7 +24,7 @@ final class PendulumSimulation {
   /// is not positive.
   PendulumSimulation({
     required double length,
-    this.gravity = standardGravity,
+    required this.gravity,
     this.damping = 0.02,
     double startAngle = 0.6,
   }) : _length = _checkedLength(length),
@@ -44,8 +44,8 @@ final class PendulumSimulation {
 
   double _length;
 
-  /// Metres per second squared: the pendulum's world's. [standardGravity],
-  /// the Earth's, by default; a lab is free to teach the Moon's instead.
+  /// Metres per second squared: the pendulum's world's, which a lab names
+  /// — [standardGravity] for the Earth, or the Moon's — rather than inherit.
   final double gravity;
 
   /// Linear drag on the angular velocity, 1/s: the angular deceleration per

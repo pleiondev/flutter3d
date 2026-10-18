@@ -16,6 +16,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
@@ -79,9 +80,10 @@ double _apart(ClothMesh a, ClothMesh b) {
 (ClothMesh, double) _both(
   ClothMesh mesh,
   int steps, {
-  ClothSettings settings = const ClothSettings(),
+  ClothSettings? settings,
   List<ClothObstacle> obstacles = const <ClothObstacle>[],
 }) {
+  settings ??= ClothSettings.of(WorldProperties.standard);
   final reference = _copy(mesh);
   final core = NativeClothSimulation(mesh);
   addTearDown(core.dispose);
@@ -129,7 +131,9 @@ void main() {
     final (core, apart) = _both(
       mesh,
       30,
-      settings: const ClothSettings(gravity: 0.0),
+      settings: ClothSettings.of(
+        WorldProperties.standard,
+      ).copyWith(gravity: 0.0),
     );
     expect(apart, lessThan(5e-3));
     // Mutation: the core keeping the lengths it was made at.
@@ -161,7 +165,9 @@ void main() {
     final (core, apart) = _both(
       mesh,
       30,
-      settings: const ClothSettings(friction: 0.5),
+      settings: ClothSettings.of(
+        WorldProperties.standard,
+      ).copyWith(friction: 0.5),
       obstacles: <ClothObstacle>[floor],
     );
     expect(apart, lessThan(5e-3));
@@ -175,8 +181,12 @@ void main() {
 
   test('a flag pinned by two corners blows in the wind as the reference '
       'blows it', () {
-    const settings = ClothSettings(
-      wind: WindSettings(velocityZ: 3.0, drag: 4.0),
+    final settings = ClothSettings.of(WorldProperties.standard).copyWith(
+      wind: WindSettings(
+        velocityZ: 3.0,
+        drag: 4.0,
+        airDensity: WorldProperties.standard.airDensity,
+      ),
     );
     final (still, _) = _both(_sheet(pinCorners: true), 60);
     final (blown, apart) = _both(
@@ -196,7 +206,9 @@ void main() {
     final (core, apart) = _both(
       _sheet(free: true),
       45,
-      settings: const ClothSettings(friction: 0.5),
+      settings: ClothSettings.of(
+        WorldProperties.standard,
+      ).copyWith(friction: 0.5),
       obstacles: <ClothObstacle>[ball],
     );
     expect(apart, lessThan(5e-3));
@@ -224,7 +236,9 @@ void main() {
       final (core, apart) = _both(
         _sheet(free: true),
         45,
-        settings: const ClothSettings(friction: 0.5),
+        settings: ClothSettings.of(
+          WorldProperties.standard,
+        ).copyWith(friction: 0.5),
         obstacles: <ClothObstacle>[at],
       );
       expect(apart, lessThan(5e-3), reason: '$shape');
@@ -250,7 +264,9 @@ void main() {
     final (core, apart) = _both(
       _sheet(free: true, height: 1.0),
       60,
-      settings: const ClothSettings(friction: 0.8),
+      settings: ClothSettings.of(
+        WorldProperties.standard,
+      ).copyWith(friction: 0.8),
       obstacles: <ClothObstacle>[ground],
     );
     expect(apart, lessThan(5e-3));
@@ -271,7 +287,12 @@ void main() {
     mesh.invMass[11] = 1 / 0.05;
     mesh.positions[1] += 1.0;
     for (var i = 0; i < 30; i++) {
-      cloth.step(ClothStep(settings: const ClothSettings(), dt: _dt));
+      cloth.step(
+        ClothStep(
+          settings: ClothSettings.of(WorldProperties.standard),
+          dt: _dt,
+        ),
+      );
     }
     expect(mesh.positions[1], 2.5);
     // The row under the carried end is pulled up after it, and the end let
@@ -280,7 +301,12 @@ void main() {
     expect(mesh.velocities[3 * 11 + 1], isNot(0.0));
     cloth.dispose();
     expect(
-      () => cloth.step(ClothStep(settings: const ClothSettings(), dt: _dt)),
+      () => cloth.step(
+        ClothStep(
+          settings: ClothSettings.of(WorldProperties.standard),
+          dt: _dt,
+        ),
+      ),
       throwsStateError,
     );
     cloth.dispose();

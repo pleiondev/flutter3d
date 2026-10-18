@@ -58,6 +58,7 @@ class _PendulumLabScreenState extends State<_PendulumLabScreen>
   static Vector3 get _pivot => Vector3(0.0, 2.0, 0.0);
 
   final PendulumSimulation _pendulum = PendulumSimulation(
+    gravity: WorldProperties.standard.gravityMagnitude,
     length: 1.2,
     startAngle: 0.9,
   );

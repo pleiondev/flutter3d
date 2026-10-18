@@ -252,7 +252,10 @@ void main() {
     // Taken off, it keeps the value last written.
     world
       ..setShallowLaw(pool, NativeLawProperty.viscosity, null)
-      ..setShallowHeat(pool, NativeLiquidHeat.of(glycerol))
+      ..setShallowHeat(
+        pool,
+        NativeLiquidHeat.of(glycerol, temperature: standardAirTemperature),
+      )
       ..step(1 / 60);
     expect(world.shallowPropertiesOf(pool).viscosity, read.viscosity);
     // A body's property is not a liquid's, nor a liquid's a body's.

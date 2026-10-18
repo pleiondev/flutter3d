@@ -66,10 +66,10 @@ final class DartCloth extends ClothSimulation {
 /// the call; a simulation reads it during [ClothSimulation.step] and does
 /// not keep it.
 final class ClothStep {
-  /// A step of [dt] seconds, nought unless given, with the default
-  /// settings and no obstacles unless given.
+  /// A step of [dt] seconds, nought unless given, with [settings] and no
+  /// obstacles unless given.
   ClothStep({
-    this.settings = const ClothSettings(),
+    required this.settings,
     this.dt = 0.0,
     this.obstacles = const <ClothObstacle>[],
   });

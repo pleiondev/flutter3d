@@ -126,7 +126,8 @@ final class ClothSettings
   ClothSettings copyWith({SimulationProfile? profile, double? gravity, int? substeps, int? iterations, double? distanceCompliance, double? bendCompliance, double? shearCompliance, double? damping, WindSettings? wind, double? collisionThickness, double? friction, bool? selfCollision, double? selfCollisionThickness, double? selfCollisionFriction, bool clearSelfCollisionThickness = false})
   ClothSettings inWorld(WorldProperties world, {PhysicalMaterial? material, MatterState state = MatterState.standard})
   bool operator ==(Object other)
-  const ClothSettings({this.gravity = standardGravity, this.substeps = 8, this.iterations = 2, this.distanceCompliance = 0.0, this.bendCompliance = 1e-3, this.shearCompliance = 5e-2, this.damping = 0.02, this.wind = const WindSettings(), this.collisionThickness = 0.01, this.friction = 0.0, this.selfCollision = true, this.selfCollisionThickness, this.selfCollisionFriction = 0.1, this.profile = SimulationProfile.deterministic})
+  const ClothSettings({required this.gravity, required this.wind, this.substeps = 8, this.iterations = 2, this.distanceCompliance = 0.0, this.bendCompliance = 1e-3, this.shearCompliance = 5e-2, this.damping = 0.02, this.collisionThickness = 0.01, this.friction = 0.0, this.selfCollision = true, this.selfCollisionThickness, this.selfCollisionFriction = 0.1, this.profile = SimulationProfile.deterministic})
+  factory ClothSettings.of(WorldProperties world)
   final SimulationProfile profile
   final WindSettings wind
   final bool selfCollision
@@ -151,7 +152,7 @@ abstract base class ClothSimulation
 
 final class ClothStep
   ClothSettings settings
-  ClothStep({this.settings = const ClothSettings(), this.dt = 0.0, this.obstacles = const <ClothObstacle>[]})
+  ClothStep({required this.settings, this.dt = 0.0, this.obstacles = const <ClothObstacle>[]})
   List<ClothObstacle> obstacles
   double dt
 
@@ -1264,7 +1265,7 @@ final class WindSettings
   WindSettings copyWith({double? velocityX, double? velocityY, double? velocityZ, double? drag, double? airDensity})
   bool get isNone
   bool operator ==(Object other)
-  const WindSettings({this.velocityX = 0, this.velocityY = 0, this.velocityZ = 0, this.drag = 0.3, this.airDensity = standardAirDensity})
+  const WindSettings({this.velocityX = 0, this.velocityY = 0, this.velocityZ = 0, this.drag = 0.3, required this.airDensity})
   double get effectiveDrag
   final double airDensity
   final double drag

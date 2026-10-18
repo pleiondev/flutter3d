@@ -561,6 +561,15 @@ List<Rule> get allRules => <Rule>[
   ),
   (name: 'a callback name has one shape', run: _callbackShapes),
   (
+    name: 'a world-living default is read from the world, not a constant',
+    run: () => _namingRule(
+      (String snapshot, String package) => package == 'flutter3d_matter'
+          ? const <NamingProblem>[]
+          : worldDefaultsIn(snapshot),
+      worldDefaultAllowed,
+    ),
+  ),
+  (
     name: 'one concept has one spelling',
     run: () => _namingRule(
       (String snapshot, String package) => refusedSpellingsIn(snapshot),

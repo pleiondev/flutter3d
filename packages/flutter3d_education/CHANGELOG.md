@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a pendulum names its gravity.** `PendulumSimulation` and
+  `PendulumLabRun` require `gravity`, where it defaulted to the Earth's:
+  `standardGravity` for the Earth, or the world's. `dart fix` adds `gravity:
+  9.81` to an old `PendulumLabRun` call.
 - **Breaking: `PendulumSimulation.lengthMeters` is `length`**, in metres as
   every length is; `dart fix` renames the argument, the getter and the
   setter.

@@ -6,8 +6,8 @@ import 'package:test/test.dart';
 void main() {
   group('PendulumSimulation', () {
     test('a longer pendulum swings slower than a shorter one', () {
-      final short = PendulumSimulation(length: 0.5);
-      final long = PendulumSimulation(length: 2.0);
+      final short = PendulumSimulation(gravity: standardGravity, length: 0.5);
+      final long = PendulumSimulation(gravity: standardGravity, length: 2.0);
       // Both start at the same angle and rest; after the same number of
       // steps the short one has moved further from its start, because its
       // period is shorter — real physics, not a stub that always answers
@@ -25,7 +25,7 @@ void main() {
       // every other world in the engine starts with. Mutation: let `step`
       // use 9.81 rather than `gravity` — fails because the Moon's pendulum
       // swings as fast as the Earth's.
-      final earth = PendulumSimulation(length: 1.0);
+      final earth = PendulumSimulation(gravity: standardGravity, length: 1.0);
       final told = PendulumSimulation(length: 1.0, gravity: standardGravity);
       final moon = PendulumSimulation(length: 1.0, gravity: 1.62);
       expect(earth.gravity, standardGravity);
@@ -42,16 +42,22 @@ void main() {
     });
 
     test('rejects a non-positive length', () {
-      expect(() => PendulumSimulation(length: 0.0), throwsArgumentError);
-      expect(() => PendulumSimulation(length: -1.0), throwsArgumentError);
-      final p = PendulumSimulation(length: 1.0);
+      expect(
+        () => PendulumSimulation(gravity: standardGravity, length: 0.0),
+        throwsArgumentError,
+      );
+      expect(
+        () => PendulumSimulation(gravity: standardGravity, length: -1.0),
+        throwsArgumentError,
+      );
+      final p = PendulumSimulation(gravity: standardGravity, length: 1.0);
       expect(() => p.length = 0.0, throwsArgumentError);
     });
 
     test('a length changed mid-swing keeps the angular momentum', () {
       // Mutation: drop the (L / L')² rescale from the setter — fails, the
       // momentum halving with the length.
-      final p = PendulumSimulation(length: 1.0);
+      final p = PendulumSimulation(gravity: standardGravity, length: 1.0);
       for (var i = 0; i < 20; i++) {
         p.step(labFixedDt);
       }
@@ -64,7 +70,8 @@ void main() {
     });
 
     test('setting the length it already has changes nothing', () {
-      final p = PendulumSimulation(length: 1.0)..omega = 0.3;
+      final p = PendulumSimulation(gravity: standardGravity, length: 1.0)
+        ..omega = 0.3;
       p.length = 1.0;
       expect(p.omega, 0.3);
     });
@@ -76,9 +83,12 @@ void main() {
       // `_pendulum.step(dt)`) — fails, the 120 Hz swing drifting from the
       // 30 Hz one; drop the slack from the clock's comparison — fails, a
       // step lost to rounding.
-      final slow = PendulumSimulation(length: 1.2);
-      final fast = PendulumSimulation(length: 1.2);
-      final recorded = PendulumSimulation(length: 1.2);
+      final slow = PendulumSimulation(gravity: standardGravity, length: 1.2);
+      final fast = PendulumSimulation(gravity: standardGravity, length: 1.2);
+      final recorded = PendulumSimulation(
+        gravity: standardGravity,
+        length: 1.2,
+      );
       final slowClock = LabClock();
       final fastClock = LabClock();
       var slowSteps = 0, fastSteps = 0;
@@ -98,7 +108,7 @@ void main() {
     });
 
     test('a stalled frame is forgiven, not owed', () {
-      final p = PendulumSimulation(length: 1.0);
+      final p = PendulumSimulation(gravity: standardGravity, length: 1.0);
       final clock = LabClock();
       expect(clock.advance(p, 1.0), clock.mostStepsAFrame);
       expect(clock.owed, 0.0);
@@ -107,19 +117,29 @@ void main() {
 
   group('PendulumLabRun', () {
     test('the same length run twice is bit-for-bit the same run', () {
-      final a = PendulumLabRun(startLength: 1.0, steps: 300);
-      final b = PendulumLabRun(startLength: 1.0, steps: 300);
+      final a = PendulumLabRun(
+        gravity: standardGravity,
+        startLength: 1.0,
+        steps: 300,
+      );
+      final b = PendulumLabRun(
+        gravity: standardGravity,
+        startLength: 1.0,
+        steps: 300,
+      );
       expect(a.checkpoints.divergenceFrom(b.checkpoints.digests), isNull);
       expect(a.lengths.toJson(), b.lengths.toJson());
     });
 
     test('two different lengths diverge, and the check names a real step', () {
       final short = PendulumLabRun(
+        gravity: standardGravity,
         startLength: 0.6,
         steps: 300,
         checkpointEvery: 10,
       );
       final long = PendulumLabRun(
+        gravity: standardGravity,
         startLength: 1.4,
         steps: 300,
         checkpointEvery: 10,
@@ -140,11 +160,13 @@ void main() {
     test("ls-e-01's own acceptance: divergenceFrom names the step and the two "
         'lengths that disagreed', () {
       final assignment = PendulumLabRun(
+        gravity: standardGravity,
         startLength: 1.0,
         steps: 300,
         checkpointEvery: 10,
       );
       final student = PendulumLabRun(
+        gravity: standardGravity,
         startLength: 1.4,
         steps: 300,
         checkpointEvery: 10,
@@ -158,13 +180,22 @@ void main() {
     });
 
     test('two runs of the same length report no divergence at all', () {
-      final assignment = PendulumLabRun(startLength: 1.0, steps: 200);
-      final student = PendulumLabRun(startLength: 1.0, steps: 200);
+      final assignment = PendulumLabRun(
+        gravity: standardGravity,
+        startLength: 1.0,
+        steps: 200,
+      );
+      final student = PendulumLabRun(
+        gravity: standardGravity,
+        startLength: 1.0,
+        steps: 200,
+      );
       expect(student.divergenceFrom(assignment), isNull);
     });
 
     test('a "what if" branch leaves the original run untouched', () {
       final original = PendulumLabRun(
+        gravity: standardGravity,
         startLength: 1.0,
         steps: 200,
         checkpointEvery: 20,
@@ -190,13 +221,18 @@ void main() {
     });
 
     test('branchAt refuses a step outside the run', () {
-      final run = PendulumLabRun(startLength: 1.0, steps: 50);
+      final run = PendulumLabRun(
+        gravity: standardGravity,
+        startLength: 1.0,
+        steps: 50,
+      );
       expect(() => run.branchAt(51, 60, (step, l) => l), throwsArgumentError);
       expect(() => run.branchAt(-1, 60, (step, l) => l), throwsArgumentError);
     });
 
     test('toDemo writes a genuine, replayable-shaped .f3drun', () {
       final run = PendulumLabRun(
+        gravity: standardGravity,
         startLength: 1.2,
         steps: 90,
         checkpointEvery: 15,
@@ -224,6 +260,7 @@ void main() {
       'a panel that changes length mid-run is recorded at the step it changed',
       () {
         final run = PendulumLabRun(
+          gravity: standardGravity,
           startLength: 1.0,
           steps: 40,
           lengthAt: (step, currentLength) => step < 20 ? 1.0 : 1.5,

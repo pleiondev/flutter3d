@@ -74,7 +74,7 @@ What `accurate` covers, in the Dart engine only:
   analytic answers: a parabola within 1e-9 m, a linear-drag throw within
   1e-8, and ten turns of a Kepler orbit with e = 0.5 within 1e-5 m and
   1e-8 of its energy.
-- **Cloth** (`ClothSettings(profile:)`). The sheet is integrated, not
+- **Cloth** (`ClothSettings.of(WorldProperties.standard).copyWith(profile:)`). The sheet is integrated, not
   stepped by XPBD. Gravity, the wind and damping are forces. A compliant
   constraint is a spring of stiffness 1/α. A constraint with no compliance
   is held by Lagrange multipliers and projected back onto its length after

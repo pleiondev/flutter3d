@@ -532,6 +532,58 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
   return out;
 }
 
+// ---------------------------------------------------------- world defaults
+
+/// The world's constants a default may not be: what the world a game made
+/// says instead (`WorldProperties`).
+final RegExp _worldConstant = RegExp(
+  r'=\s*(standard(?:Gravity|GravityVector|Air\w*|Atmosphere|Sea\w*|'
+  r'RelativeHumidity|SpeedOfSound))\b',
+);
+
+/// Every parameter in [snapshot] whose default is one of the world's
+/// standard constants (`= standardGravity`), as `Type.member(parameter)`
+/// or `function(parameter)`.
+///
+/// **A default the world never reaches.** About a dozen world-living types
+/// took gravity or air as a number defaulting to the standard one, so a
+/// game whose world fell at 24 m/s² hung its cloth and swung its pendulums
+/// at 9.81 unless its author found each default; the literal rule passed
+/// them, since `standardGravity` is no literal. Such a type reads the
+/// world, or takes the number as required. A formula of physics (a fall's
+/// time under `g`) may default it, listed with why.
+List<NamingProblem> worldDefaultsIn(String snapshot) {
+  final out = <NamingProblem>[];
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in <String>[block.header, ...block.members]) {
+        final isHeader = identical(line, block.header);
+        final inner = parameterListOf(line);
+        if (inner == null) continue;
+        final name = memberName(line);
+        final short = name.contains('.') ? name.split('.').last : name;
+        final subject = isHeader ? short : '$type.$short';
+        for (final part in inner.split(',')) {
+          final m = _worldConstant.firstMatch(part);
+          if (m == null) continue;
+          final p = RegExp(
+            r'([A-Za-z_$][\w$]*)\s*=',
+          ).firstMatch(part.replaceFirst(RegExp(r'^[\s{\[]+'), ''));
+          out.add((
+            subject: '$subject(${p?.group(1) ?? '?'})',
+            what:
+                'defaults to `${m.group(1)}`, which a game\'s own world never '
+                'reaches: read the world (`WorldProperties`), or make the '
+                'number required',
+          ));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 // --------------------------------------------------------------- callbacks
 
 /// The number of parameters a callback field's [type] hands its caller:
@@ -2474,6 +2526,34 @@ List<(String, String)> proveNamingDetectorsWork() {
     'the …Async variant of a synchronous create is the HAL\'s, a getter is no '
         'verb, `close` is a standard teardown, and a `release` that hands '
         'back another object or lets go of a hold ends nothing\'s life',
+  );
+
+  // World constants as defaults.
+  final worldDefaults = worldDefaultsIn(
+    '${lib}final class ClothSettings\n'
+    '  const ClothSettings({this.gravity = standardGravity, this.substeps = 8})\n'
+    '  factory NativeLiquidHeat.water({double temperature = '
+    'standardAirTemperature})\n'
+    '  const WorldTiming({this.stepRate = standardStepRate})\n'
+    '  ClothSettings inWorld(WorldProperties world)\n\n'
+    'double fallTime(double height, {double g = standardGravity})\n',
+  ).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'world defaults',
+    worldDefaults.containsAll(<String>{
+      'ClothSettings.ClothSettings(gravity)',
+      'ClothSettings.water(temperature)',
+      'fallTime(g)',
+    }),
+    'a settings field, a factory and a top-level formula defaulting to the '
+        'standard world',
+  );
+  quiet(
+    'world defaults',
+    worldDefaults.length == 3,
+    'a step rate, a count and a world handed in',
+    'a step rate is no property of a world, and reading the world is the '
+        'rule kept',
   );
 
   // One shape per callback name.

@@ -18,6 +18,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show SimulationProfile;
@@ -75,11 +76,9 @@ double _seriesPeriod(double theta) {
 }
 
 void main() {
-  const settings = ClothSettings(
-    gravity: _g,
-    damping: 0.0,
-    selfCollision: false,
-  );
+  final settings = ClothSettings.of(
+    WorldProperties.standard,
+  ).copyWith(gravity: _g, damping: 0.0, selfCollision: false);
 
   test('under the accurate profile the period is the series, to 1e-4', () {
     final series = _seriesPeriod(_theta);
