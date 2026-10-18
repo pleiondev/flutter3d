@@ -1,5 +1,18 @@
 ## 1.0.0-rc.1
 
+- **An edited project keeps only the later sections flagged safe-to-copy.**
+  `writeProject` wrote back every section it did not read, so a 1.0 editor
+  that moved the objects kept a later section naming them by their old
+  places. A section read from a file is written back unflagged only into
+  the project read with it; once the project is edited, only a section
+  flagged `F3dSectionFlags.safeToCopy` is kept, as `.f3d` does.
+- **A project names a plugin's lighting model by its word, and needs the
+  plugin.** A material's `lightingModel` is `LightingModel.name`
+  (`acme_ink.Ink`), as in `.fmat` and `.f3d`, where it was the shader name
+  (`acme_ink__Ink`, still read). `readProject` refuses a material whose
+  model's plugin is not among its `lightingModels`, naming the plugin,
+  where it opened the material unset and the next save dropped the model.
+
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

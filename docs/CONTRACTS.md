@@ -406,9 +406,10 @@ replayed only on the simulation it names, plugins and subsystems included:
 another with a `ReplayException`.
 A material naming a plugin's lighting model requires that plugin: a
 `.fmat` lists its namespace in `requires`, a `.f3d` names the model in the
-plugin's namespace (`acme_ink.Ink`) in its `materialLighting` record, and a
-reader whose lighting models hold none of the plugin's refuses either,
-naming it, rather than drawing the material with another model.
+plugin's namespace (`acme_ink.Ink`) in its `materialLighting` record, a
+`.f3dproj` names it the same way in a material's `lightingModel`, and a
+reader whose lighting models hold none of the plugin's refuses any of the
+three, naming it, rather than drawing the material with another model.
 `generator` is who wrote it. YAML
 configuration says the same with `format: 1`.
 
