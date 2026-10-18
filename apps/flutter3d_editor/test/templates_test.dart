@@ -168,6 +168,28 @@ void main() {
     }
   });
 
+  test('each copies the game\'s seed application byte for byte', () {
+    // Mutation: rename a call in `flutter3d_game`'s example without running
+    // the level generators. A game created from the editor would start as
+    // the old seed, calling what no longer exists, and not compile.
+    const seed = '../../packages/flutter3d_game/example';
+    for (final template in templates) {
+      for (final (copy, original) in <(String, String)>[
+        ('app.main.dart.txt', '$seed/lib/main.dart'),
+        ('app.test.dart.txt', '$seed/test/widget_test.dart'),
+      ]) {
+        expect(
+          File('${template.where}/$copy').readAsStringSync(),
+          File(original).readAsStringSync(),
+          reason:
+              '${template.where}/$copy is not $original: run the level '
+              'generators in flutter3d_editor_core (dart run '
+              'tool/regenerate_levels.dart)',
+        );
+      }
+    }
+  });
+
   test('and one for every genre this repository has', () {
     // **The acceptance the track is measured by**: a level of each of the four
     // genres can be started from nothing. A fifth genre with no template is a
