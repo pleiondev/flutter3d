@@ -304,9 +304,13 @@ List<NamingProblem> nameCollisionsIn(
 /// rule that passes on the strength of a sentence about the future. An
 /// exemption says why a name is right as it is; a change that is due is
 /// made, and its entry goes.
+///
+/// "Has no … yet" is the same promise turned around: `DemoFile.read`
+/// answered null for a refused demo under "it has no sealed answer of its
+/// own yet", and the sealed answer was a day's work.
 String? promiseIn(String reason) => RegExp(
   r'\b(?:becomes?|will become|will be renamed|to be renamed|is to be|'
-  r'until it is renamed)\b',
+  r'until it is renamed|(?:has|have|is|are) (?:no|not)\b[^.;,]*\byet)\b',
   caseSensitive: false,
 ).firstMatch(reason)?.group(0);
 
@@ -2911,14 +2915,16 @@ List<(String, String)> proveNamingDetectorsWork() {
     promiseIn('builds a level at once; becomes a `create`') == 'becomes' &&
         promiseIn('a Duration with the next change; it will become one') !=
             null &&
-        promiseIn('kept until it is renamed in a minor') != null,
-    '"becomes", "will become" and "until it is renamed"',
+        promiseIn('kept until it is renamed in a minor') != null &&
+        promiseIn('it has no sealed answer of its own yet') != null,
+    '"becomes", "will become", "until it is renamed" and "has no … yet"',
   );
   quiet(
     'promises in exemptions',
     promiseIn('a session made at once over a world in memory') == null &&
-        promiseIn('a measurement the engine reports') == null,
-    'two reasons that say why a name stands',
+        promiseIn('a measurement the engine reports') == null &&
+        promiseIn('absent: no device class remembered yet') == null,
+    'three reasons that say why a name stands',
     'a reason about the present promises nothing',
   );
 

@@ -6964,3 +6964,102 @@ entries:
       The abstract `rayCast` a backend of your own writes is the `raycast` it
       wrote before, under its new name, and `dart fix` renames the override
       with the calls (`physics-WorldRays-raycast-spelling`).
+
+  - id: x4-pad_input-Gamepad-dispose
+    package: pad_input
+    symbol: Gamepad.dispose
+    kind: rename
+    to: Gamepad.close
+    guidance: >-
+      An awaited teardown is `close` across the engine, and `dispose` the
+      synchronous one: `await pad.dispose()` is `await pad.close()`, with
+      the same effect.
+
+  - id: x4-pad_input-Gamepad-disposeInstance
+    package: pad_input
+    symbol: Gamepad.disposeInstance
+    kind: rename
+    to: Gamepad.closeInstance
+    guidance: >-
+      The shared pad is dropped by `closeInstance`, named as its `close`;
+      it lets the platform's listeners go as before.
+
+  - id: x4-pad_input-GamepadPlatform-dispose
+    package: pad_input
+    symbol: GamepadPlatform.dispose
+    kind: rename
+    to: GamepadPlatform.close
+    guidance: >-
+      A platform stops listening in `close`, which `Gamepad.close` calls;
+      a platform of your own overrides `close` where it overrode `dispose`.
+
+  - id: x4-pointer_lock-PointerLock-dispose
+    package: flutter3d_pointer_lock
+    symbol: PointerLock.dispose
+    kind: rename
+    to: PointerLock.close
+    guidance: >-
+      An awaited teardown is `close` across the engine: `await
+      lock.dispose()` is `await lock.close()`, with the same effect.
+
+  - id: x4-pointer_lock-PointerLock-disposeInstance
+    package: flutter3d_pointer_lock
+    symbol: PointerLock.disposeInstance
+    kind: rename
+    to: PointerLock.closeInstance
+    guidance: >-
+      The shared lock is dropped by `closeInstance`, named as its `close`.
+
+  - id: x4-pointer_lock-PointerLock-onStateChanged
+    package: flutter3d_pointer_lock
+    symbol: PointerLock.onStateChanged
+    kind: rename
+    to: PointerLock.stateChanges
+    guidance: >-
+      A getter that hands out a stream is named for what it carries, as
+      `PointerLockPlatform.stateChanges` is; `on…` is a callback's word.
+      The stream is the same.
+
+  - id: x4-pointer_lock-PointerLock-onSupportChanged
+    package: flutter3d_pointer_lock
+    symbol: PointerLock.onSupportChanged
+    kind: rename
+    to: PointerLock.supportChanges
+    guidance: >-
+      The stream of `isSupported`'s changes is `supportChanges`, as
+      `PointerLockPlatform` names it. The stream is the same.
+
+  - id: x4-sim-BodyPose-rotation
+    package: flutter3d_sim
+    symbol: BodyPose.rotation
+    kind: rename
+    to: BodyPose.orientation
+    guidance: >-
+      A body's saved pose says `orientation`, as `RigidBody` and
+      `RigidPose` do: the same quaternion under the body's word.
+
+  - id: x4-game-DemoFile-read
+    package: flutter3d_game
+    symbol: DemoFile.read
+    kind: manual
+    guidance: >-
+      `read` answers a `DemoRead?`: null when no demo is kept, a
+      `DemoFound` holding the run, or a `DemoNotRead` with the reason (and
+      `newer` when a later build wrote it). Read `?.demo` for the run or
+      null, as before: `(await file.read())?.demo`.
+
+  - id: x4-game-DemoFound
+    package: flutter3d_game
+    symbol: DemoFound
+    kind: none
+    reason: >-
+      `DemoRead` and its two cases are new with `DemoFile.read`'s answer
+      (`x4-game-DemoFile-read`): no `switch` written against rc.1 names
+      them.
+
+  - id: x4-game-DemoNotRead
+    package: flutter3d_game
+    symbol: DemoNotRead
+    kind: none
+    reason: >-
+      New with `DemoFound`, as `x4-game-DemoFound` says.

@@ -389,7 +389,7 @@ class _HollowScreenState extends State<_HollowScreen>
     final run = _playing?.run;
     final loop = _loop;
     if (run == null || loop == null) return;
-    final demo = await _runs.read();
+    final demo = (await _runs.read())?.demo;
     if (!mounted) return;
     if (demo == null) {
       setState(() => _told = 'There is no saved run to play back.');

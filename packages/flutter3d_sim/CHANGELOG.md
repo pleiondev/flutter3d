@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `BodyPose.rotation` is `orientation`.** A body's saved pose
+  speaks the body's dialect, as `RigidBody`, `RigidPose` and the native
+  core do; `rotation` is a scene node's word. The record's file keeps its
+  seven numbers, and `dart fix` renames the reads.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

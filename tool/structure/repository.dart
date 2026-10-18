@@ -2081,6 +2081,9 @@ const Map<String, String> closedForGood = <String, String>{
   'CompareFunction':
       'never, always and the six comparisons: every function from less, equal '
       'and greater to pass or fail',
+  'DemoRead':
+      'found or not read: the two answers to whether a document holds a run, '
+      'with the reason inside the refusal, as `SaveRead`',
   'FramebufferOrigin':
       'whether row zero is the top or the bottom: the sign of the y axis',
   'GltfAccessorType':
@@ -2859,9 +2862,8 @@ const Map<String, String> nullAsErrorAllowed = <String, String>{
       'absent: nothing saved in the slot; a document that is there and does '
       'not read is a SaveNotRead, the sealed answer, with its reason',
   'DemoFile.read':
-      'absent or refused, the reason said through onIssue: a demo is a bug '
-      'report a person sends on, and no game branches on why it did not '
-      'read; it has no sealed answer of its own yet',
+      'absent: no demo kept; a document that is there and does not read is '
+      'a DemoNotRead, the sealed answer, with its reason',
   'Storage.read':
       'absent: a key-value store has no document by that name; one it '
       'could not read is reported by the store, and a document\'s reader '

@@ -387,12 +387,27 @@ final class Consents
 
 final class DemoFile
   DemoFile({required this.appName, Storage? storage, IssueSink? onIssue})
-  Future<Demo?> read()
+  DemoRead parse(String text)
+  Future<DemoRead?> read()
   Future<bool> write(Demo demo)
   Future<void> clear()
   final IssueSink onIssue
   final Storage storage
   final String appName
+
+final class DemoFound extends DemoRead
+  const DemoFound(this.demo)
+  final Demo demo
+
+final class DemoNotRead extends DemoRead
+  Demo? get demo
+  const DemoNotRead(this.reason, {this.newer = false})
+  final String reason
+  final bool newer
+
+sealed class DemoRead
+  Demo? get demo
+  const DemoRead()
 
 final class DemoRecording
   Demo demo({required String buildStamp, String? platform, String? recordedBy})

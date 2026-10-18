@@ -104,6 +104,11 @@ const Map<String, String> manualAllowlist = <String, String>{
   'build-ConformanceTest-check':
       'nothing replaces it by design: which check an outcome is lives in '
       'the suite\'s report, not in a test\'s name',
+  'x4-game-DemoFile-read':
+      'a result\'s type changed under the same name, `Demo?` to `DemoRead?`: '
+      'a rewrite to `read().then((r) => r?.demo)` would match its own '
+      'output and apply again, and a caller that switches over the answer '
+      'is what the change is for',
   'sim-InputTapePlayback':
       'which of the two constructors a call means depends on where its '
       'tape came from, a recording or the run itself, which no kind can '

@@ -1,6 +1,6 @@
 ## 1.0.0-rc.1
 
-- **A lock ends with `close()`, and its streams are named as its
+- **Breaking: a lock ends with `close()`, and its streams are named as its
   platform's.** `PointerLock.close` and `closeInstance` are what `dispose`
   and `disposeInstance` were: an awaited teardown is `close` across the
   engine. `onStateChanged` and `onSupportChanged` are `stateChanges` and

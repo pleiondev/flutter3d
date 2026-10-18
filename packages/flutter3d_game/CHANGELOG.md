@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a demo that does not read says so in its answer.**
+  `DemoFile.read` answers a `DemoRead?`, as `SaveFile.read` answers a
+  `SaveRead?`: null only when no demo is kept, a `DemoFound` with the run,
+  or a `DemoNotRead` with the reason and `newer` for one a later build
+  wrote.
+  It answered null for a refused demo too, and a game could not tell a
+  player with nothing to send from one whose file needs the newer build.
+  `parse` reads a document's text the same way.
 - **A cloud and a mouse a test can hold.** `MemoryCloudSaves` versions
   each copy and answers `CloudMoved` to a write over a version that moved,
   as the HTTP store does, which a test of both holds it to;
