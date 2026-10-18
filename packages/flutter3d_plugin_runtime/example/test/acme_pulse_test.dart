@@ -1,7 +1,7 @@
 /// The Wasm render sample: `plugin/acme_pulse.f3dplugin`, whose render step
 /// is driven frame by frame by `plugin/pulse.wasm`, a render module of ABI 3
-/// built from `plugin/pulse.wat` by wabt's `wat2wasm`, with a light type, a
-/// vertex layout and a level-of-detail table of its own.
+/// built from `plugin/pulse.wat` by wabt's `wat2wasm`, with a light type and
+/// a level-of-detail table of its own.
 ///
 ///     dart test test/acme_pulse_test.dart
 ///
@@ -181,7 +181,7 @@ void main() {
     expect(_frame(engine.renderer).nodeFailures, isEmpty);
   });
 
-  test('its light type, vertex layout and level-of-detail table are the '
+  test('its light type and level-of-detail table are the '
       'renderer\'s while it is on', () async {
     // Mutation: register the light type under its bare name. Two plugins'
     // `glowtube` would take one code.
@@ -193,14 +193,6 @@ void main() {
       greaterThanOrEqualTo(LightTypes.firstPluginCode),
     );
     expect(engine.renderer.hooks.lodPolicies, hasLength(1));
-    final layouts =
-        plugin.document.sections['vertexLayouts']!.section
-            as List<DataVertexLayout>;
-    expect(layouts.single.attributes, <String>[
-      'position',
-      'color',
-      'texcoord',
-    ]);
 
     engine.loop.plugins.disable('acme_sample.pulse');
     engine.loop.runSteps(1);

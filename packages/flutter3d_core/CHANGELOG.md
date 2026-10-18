@@ -100,10 +100,12 @@
   The GPU stage is `lighting/pbr.frag` with the hooks switched on, the
   software backend runs the same through `PbrShader.hooked`, and a
   material that injects nothing is the engine's PBR to the pixel.
-- **Breaking: a data plugin's light types, vertex layouts and level-of-detail
-  tables.** `renderDataSections` gains `lightTypesSection`,
-  `vertexLayoutsSection` and `lodTablesSection`; a render step a Wasm
-  module drives is handed its `RenderProgram` (`RuntimeRenderStep.program`).
+- **Breaking: a data plugin's light types and level-of-detail tables.**
+  `renderDataSections` gains `lightTypesSection` and `lodTablesSection`; a
+  render step a Wasm module drives is handed its `RenderProgram`
+  (`RuntimeRenderStep.program`). A plugin's own vertex layouts are not
+  among them: nothing of the engine binds one yet, so the runtime refuses
+  a document that names `vertexLayouts` rather than read and ignore it.
 - **Breaking: the splat sort is placed, not handed a device.**
   `SplatGpuSort.place(device)` (new) asks the hardware layer for the
   drawing device's site (`FrameCompute.placeOnFrame`) and answers null

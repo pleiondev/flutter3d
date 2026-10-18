@@ -3103,9 +3103,9 @@ entries:
     symbol: renderDataSections
     kind: none
     reason: >-
-      The renderer's sections gain `lightTypes`, `vertexLayouts` and
-      `lodTables`; a loader handed the list reads them too, and a document
-      without them reads as before.
+      The renderer's sections gain `lightTypes` and `lodTables`; a loader
+      handed the list reads them too, and a document without them reads as
+      before.
 
   - id: plugin_runtime-DataSections-runtimeKeys
     package: flutter3d_plugin_runtime

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **New: `DataSections.reservedKeys`, and `vertexLayouts` refused.** A
+  `.f3dplugin` naming a key reserved for a later minor is refused when it
+  is read, naming it, and no section may take one: a plugin's own vertex
+  layouts, which nothing of the engine binds yet, were read and ignored,
+  and the minor that binds one would have changed what such a plugin draws.
 - **A world field's name taken is a `NameTakenException`.**
   `WorldFields.add` refused it with an `ArgumentError`, naming both owners;
   it still names both.

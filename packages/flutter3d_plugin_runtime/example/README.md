@@ -25,8 +25,8 @@ same pipeline as a document, read by `DataPluginLoader`.
 `plugin/acme_pulse.f3dplugin` is the Wasm render sample: a render step
 written in the material language (`plugin/pulse.f3dmat`), driven frame by
 frame by `plugin/pulse.wasm`, a render module of Wasm plugin ABI 3 declared
-under `wasmRender`, with a light type, a vertex layout and a
-level-of-detail table of its own as data. The module is built from
+under `wasmRender`, with a light type and a level-of-detail table of its
+own as data. The module is built from
 `plugin/pulse.wat` by an outside toolchain, wabt's `wat2wasm`:
 
 ```bash

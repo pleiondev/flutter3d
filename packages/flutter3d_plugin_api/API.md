@@ -1179,7 +1179,8 @@ A data plugin is a `.f3dplugin` JSON document (`f3d.plugin`,
 | `expressions` | the runtime | `ExpressionSystemSpec`s in the expression language; read and kept, and a plugin that brings one is refused at install, naming the systems, until this build evaluates the language |
 | `entityKinds` | `flutter3d_sim`'s `entityKindsSection` | Entity kinds as `DataEntityKind` |
 | `materials`, `renderSteps`, `bindings`, `pipeline` | `flutter3d_core`'s `renderDataSections` | Materials in the material language, render steps (`DataRenderStep`, `"shaders": {"material": "fog.f3dmat"}`), scene bindings, pipeline nodes |
-| `lightTypes`, `vertexLayouts`, `lodTables` | `flutter3d_core`'s `renderDataSections` | Light types of the plugin's own (`DataLightType`: `name`, `base`, up to four `params` in the row's last `vec4`), vertex layouts held to the engine's attributes (`DataVertexLayout`), levels of detail by distance for the groups named `<id>.<table>` (`DataLodTable`) |
+| `lightTypes`, `lodTables` | `flutter3d_core`'s `renderDataSections` | Light types of the plugin's own (`DataLightType`: `name`, `base`, up to four `params` in the row's last `vec4`), levels of detail by distance for the groups named `<id>.<table>` (`DataLodTable`) |
+| `vertexLayouts` | reserved | Refused when a document is read (`DataSections.reservedKeys`): nothing of the engine binds a plugin's own vertex layout yet, and a key read and ignored now would change what a plugin draws in the minor that binds one |
 | `effects` | `flutter3d_particles`' `effectsSection` | Particle effects |
 | `physicalMaterials`, `materialPairs` | `flutter3d_matter`'s sections | `PhysicalMaterial` bodies and pairs, held to SI and the namespace when read; the document `requires` `f3d.physicalMaterials` |
 

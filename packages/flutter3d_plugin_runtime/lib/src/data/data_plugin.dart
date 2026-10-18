@@ -577,6 +577,14 @@ final class DataPluginDocument {
       }
     }
 
+    for (final key in json.keys) {
+      if (DataSections.reservedKeys.contains(key)) {
+        throw DataPluginFormatException(
+          'the section "$key" is reserved for a later minor of the engine, '
+          'which nothing reads yet; take it out of the document',
+        );
+      }
+    }
     final context = DataSectionContext(plugin: id);
     final sections = <String, DataPluginSection>{
       for (final key in json.keys)
