@@ -186,6 +186,10 @@ final class PassViewport {
       '${coversFullDepth ? '' : ', depth $minDepth..$maxDepth'})';
 }
 
+/// 2^24: a float32 holds every integer up to it exactly, and not the one
+/// after.
+const double _float32ExactLimit = 16777216;
+
 /// What a colour attachment is cleared to: four channels of one kind.
 ///
 /// **An immutable value of doubles, since 1.0.0-rc.1.** It was a
@@ -1004,13 +1008,46 @@ final class RenderPassDescriptor {
   /// [features] lacks: a colour or depth attachment at a layer above zero
   /// (`renderToArrayLayer`), at a mip level above zero (`renderToMipLevel`),
   /// an occlusion query set (`occlusionQuery`), timestamp writes
-  /// (`timestampQuery`) or a view mask (`multiview`).
+  /// (`timestampQuery`), a view mask (`multiview`) or an integer clear with
+  /// a channel past 2^24 (`exactIntegerClear`).
+  ///
+  /// Throws an [ArgumentError] for a colour attachment cleared with a
+  /// [ClearColor] whose kind is not its format's: a float clear on an
+  /// integer target, or an integer one on a float target. Backends disagree
+  /// about what such a clear does (WebGL2 does nothing), so none does it.
+  /// Since 1.0.0-rc.1.
   ///
   /// **For a backend's `beginRenderPass`, beside [checkAttachmentLimit]**,
   /// so that every backend refuses the same descriptors in the same words.
   void checkFeatures(DeviceFeatures features, {required String backend}) {
     void need(bool used, DeviceFeature feature, String what) {
       if (used) features.require(feature, backend: backend, reason: what);
+    }
+
+    for (final (index, target) in colors.indexed) {
+      final clear = target.clearValue;
+      if (clear == null || target.loadAction != LoadAction.clear) continue;
+      final format = target.texture.format;
+      final kind = switch (format.sampleKind) {
+        TextureSampleKind.uint => ClearColorKind.uint,
+        TextureSampleKind.sint => ClearColorKind.sint,
+        _ => ClearColorKind.float,
+      };
+      if (clear.kind != kind) {
+        throw ArgumentError.value(
+          clear,
+          'colors[$index].clearValue',
+          'a ${format.name} target takes a ClearColor of kind ${kind.name}, '
+              'not ${clear.kind.name}',
+        );
+      }
+      need(
+        kind != ClearColorKind.float &&
+            clear.channels.any((double c) => c.abs() > _float32ExactLimit),
+        DeviceFeature.exactIntegerClear,
+        'colors[$index] is cleared to $clear, past 2^24, which a float32 '
+        'clear cannot hold',
+      );
     }
 
     final depth = this.depth;

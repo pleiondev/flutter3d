@@ -723,6 +723,29 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
         ..setStencil(StencilState.disabled),
     ),
   ),
+  // An integer clear one past a float32's last exact integer, on a texture
+  // no backend made: the refusal comes before the backend looks at it.
+  DeviceFeature.exactIntegerClear: (
+    needs: const <DeviceFeature>[],
+    refusalOnly: true,
+    run: (GraphicsDevice d) async => d
+        .beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[
+              ColorTarget(
+                texture: wrapTexture(
+                  backend: Object(),
+                  width: 4,
+                  height: 4,
+                  format: TextureFormat.r32UInt,
+                ),
+                clearValue: const ClearColor.uint(16777217, 0, 0, 0),
+              ),
+            ],
+          ),
+        )
+        .submit(),
+  ),
   DeviceFeature.samplerCompare: (
     needs: const <DeviceFeature>[],
     refusalOnly: false,

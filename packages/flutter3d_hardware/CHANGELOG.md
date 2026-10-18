@@ -125,6 +125,15 @@
   (`ClearColorKind`: `float`, `uint`, `sint`), `channels` reads them back,
   and `ClearColor.fromLinear` takes a `LinearColor`. A trace writes a float
   clear as the four numbers it always did.
+- **A clear is of its target's kind, and an exact integer clear is a
+  feature.** `RenderPassDescriptor.checkFeatures` throws an
+  `ArgumentError` for a colour attachment cleared with a `ClearColor` of
+  another kind than its format's (a float clear on an `r32UInt` target did
+  nothing on WebGL2 and was converted elsewhere), and refuses an integer
+  clear with a channel past 2^24 without `DeviceFeature.exactIntegerClear`
+  (new). The software rasteriser, WebGL2 and WebGPU list it; Impeller
+  clears through four float32s and refuses such a clear, where it used to
+  clear to the nearest float.
 - **Breaking: the viewport is a `PassViewport`.** `PassEncoder.setViewport`,
   `FakePass.setViewport`, `PassState.viewport` and its `copyWith`,
   `RecordedViewport` and `TraceSetViewport` took a `ScreenRect` of whole

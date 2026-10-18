@@ -332,6 +332,8 @@ DeviceFeatures webgpuDeviceFeatures({
   DeviceFeature.pointPrimitives,
   DeviceFeature.indexUint32,
   DeviceFeature.fractionalViewport,
+  // A `GPUColor` is doubles, converted to an integer target's own width.
+  DeviceFeature.exactIntegerClear,
 ]);
 
 /// The `GPUTextureDimension` a texture of [dimension] is allocated as: the

@@ -691,6 +691,18 @@ final class DeviceFeature extends Capability {
     FeatureStability.stable,
   );
 
+  /// A `ClearColor.uint` or `ClearColor.sint` clears every channel exactly,
+  /// past 2^24 too: an `r32UInt` id buffer cleared to 16777217 holds
+  /// 16777217. WebGL2's `clearBufferuiv`, WebGPU's clear value and the
+  /// software rasteriser carry the integer; flutter_gpu takes a float32
+  /// `Vector4`, which holds integers exactly only up to 2^24. Without it,
+  /// `RenderPassDescriptor.checkFeatures` refuses an integer clear with a
+  /// channel past 2^24 rather than clear to the nearest float.
+  static const exactIntegerClear = DeviceFeature._(
+    'exact-integer-clear',
+    FeatureStability.stable,
+  );
+
   // --------------------------------------------------------------- reserved
   // Named, not built. No backend may report these and no call exists yet.
 
@@ -888,6 +900,7 @@ final class DeviceFeature extends Capability {
     fractionalViewport,
     uniformBuffers,
     separateStencilMasks,
+    exactIntegerClear,
     workGraphs,
     samplerFeedback,
   ];

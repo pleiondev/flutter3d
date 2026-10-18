@@ -214,8 +214,10 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
          DeviceFeature.pointPrimitives,
          DeviceFeature.indexUint32,
          // Recorded, as the blend constant's alpha pair is: three of the
-         // four drawing backends have a mask pair per face.
+         // four drawing backends have a mask pair per face and clear an
+         // integer target exactly.
          DeviceFeature.separateStencilMasks,
+         DeviceFeature.exactIntegerClear,
          // True, because a fake has nothing to be incapable with. The real
          // answer is a device property, and the backends disagree.
          DeviceFeature.manualMipmaps,

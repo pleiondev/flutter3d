@@ -282,7 +282,8 @@ have; `blendConstantAlpha`, the half of the blend constant WebGPU cannot
 form, split from `blendConstant`; `fractionalViewport`; `uniformBuffers`
 for `PassEncoder.bindUniformBuffer`; and `separateStencilMasks`, a back
 face whose stencil masks differ from the front's, which WebGPU cannot
-draw. A capability every 1.0 backend accepts
+draw; and `exactIntegerClear`, an integer clear past 2^24, which
+flutter_gpu's float32 clear cannot hold. A capability every 1.0 backend accepts
 cannot become a feature in a minor: the honesty check would then demand a
 refusal from a backend written before it.
 
@@ -511,7 +512,7 @@ its feature is refused by a backend written before it rather than ignored.
 | `StencilState.checkFaces` | `setStencil` | `separateStencilMasks` for a back face whose read or write mask differs from the front's in the eight bits an attachment has |
 | `PrimitiveTypeFeatures.checkFeatures` | `setPrimitiveType` | `primitiveStrips` for a strip, `pointPrimitives` for points |
 | `IndexTypeFeatures.checkFeatures` | `bindIndexBuffer`, `bindIndexData` | `indexUint32` for 32-bit indices |
-| `RenderPassDescriptor.checkFeatures` | `beginRenderPass` | `renderToArrayLayer`, `renderToMipLevel`, `occlusionQuery`, `timestampQuery`, `multiview` for a `viewMask` |
+| `RenderPassDescriptor.checkFeatures` | `beginRenderPass` | `renderToArrayLayer`, `renderToMipLevel`, `occlusionQuery`, `timestampQuery`, `multiview` for a `viewMask`, `exactIntegerClear` for an integer clear with a channel past 2^24; and an `ArgumentError` for a clear whose `ClearColorKind` is not its target format's |
 
 `RenderPassDescriptor.checkAttachmentLimit(limit, backend:)` sits beside the
 last one and throws a `DeviceResourceException`, since a limit is not a
@@ -1115,6 +1116,7 @@ What each reports, at this commit. "if …" is decided when the device opens;
 | `depthBiasClamp` | yes | no | yes | no | no |
 | `depthClamp` | yes | if `EXT_depth_clamp` | if adapter | no | no |
 | `dualSourceBlending` | yes | if `WEBGL_blend_func_extended` | if adapter | no | no |
+| `exactIntegerClear` | yes | yes | yes | no | no |
 | `float32Blendable` | yes | if `EXT_color_buffer_float` and `EXT_float_blend` | if adapter | Metal on macOS | no |
 | `float32Filterable` | yes | if `OES_texture_float_linear` | if adapter | Metal on macOS | no |
 | `float32Renderable` | yes | if `EXT_color_buffer_float` | yes | Metal on macOS | no |
@@ -1322,6 +1324,7 @@ the backend's and the shape is unchanged: an Agility SDK build exports
 | `indexUint32` | always: `R32_UINT` indices |
 | `fractionalViewport` | always: a viewport in floats |
 | `uniformBuffers` | a root constant buffer view at a buffer's GPU address, 256-byte aligned |
+| `exactIntegerClear` | `ClearRenderTargetView` takes four floats, exact only to 2^24: listed by a backend that clears an integer target past it with a draw or a compute write, left out otherwise |
 | `separateStencilMasks` | `D3D12_DEPTH_STENCIL_DESC2`'s mask pair per face, where `OPTIONS14.IndependentFrontAndBackStencilRefMaskSupported`; refused otherwise |
 | `rayQuery` (reserved) | inline `RayQuery`, raytracing tier 1.1; the full DXR pipeline with shader tables has no name in the HAL yet |
 | `meshShaders` (reserved) | amplification and mesh shaders, `OPTIONS7.MeshShaderTier` |

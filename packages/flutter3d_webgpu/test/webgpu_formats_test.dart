@@ -583,6 +583,7 @@ void main() {
         DeviceFeature.pointPrimitives,
         DeviceFeature.indexUint32,
         DeviceFeature.fractionalViewport,
+        DeviceFeature.exactIntegerClear,
       ]) {
         expect(bare.has(yes), isTrue, reason: yes.name);
       }

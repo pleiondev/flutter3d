@@ -432,6 +432,7 @@ final class DepthTarget
   static const depthClamp = DeviceFeature._('depth-clip-control', FeatureStability.stable)
   static const depthResolve = DeviceFeature._('depth-resolve', FeatureStability.reserved)
   static const dualSourceBlending = DeviceFeature._('dual-source-blending', FeatureStability.stable)
+  static const exactIntegerClear = DeviceFeature._('exact-integer-clear', FeatureStability.stable)
   static const float32Blendable = DeviceFeature._('float32-blendable', FeatureStability.stable)
   static const float32Filterable = DeviceFeature._('float32-filterable', FeatureStability.stable)
   static const float32Renderable = DeviceFeature._('float32-renderable', FeatureStability.stable)

@@ -225,6 +225,10 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     DeviceFeature.fractionalViewport,
     // `_stencilFront` and `_stencilBack` carry a mask pair each.
     DeviceFeature.separateStencilMasks,
+    // No clear is rounded: the integer targets it draws into are eight and
+    // sixteen bits wide, which a float holds exactly, and the 32-bit ones
+    // are refused at `createTexture` (see [textureFormatSupport]).
+    DeviceFeature.exactIntegerClear,
   ];
 
   @override

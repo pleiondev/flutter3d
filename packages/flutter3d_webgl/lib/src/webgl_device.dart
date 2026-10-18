@@ -622,6 +622,8 @@ final class WebGlDevice extends GraphicsDevice
       // face; WebGL2's one rule against it is a draw with a different
       // reference per face, which the contract cannot express.
       DeviceFeature.separateStencilMasks,
+      // `clearBufferuiv` and `clearBufferiv` take 32-bit integers.
+      DeviceFeature.exactIntegerClear,
       // WebGL2 samples a hand-built chain correctly as a matter of
       // specification: `texStorage2D` allocates every level and
       // `TEXTURE_MAX_LEVEL` bounds it. The device this capability exists to
