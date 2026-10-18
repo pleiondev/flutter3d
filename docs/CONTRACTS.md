@@ -450,6 +450,26 @@ reading through `FormatSpec.aliases`. `Flutter3dView` builds the registry
 from `coreFormats` and `simFormats` and the formats it is handed
 (`gameFormats` from `flutter3d_game`), and a plugin asks the loop for it.
 
+### The frame graph snapshot
+
+`FrameGraphSnapshot.toJson` writes `{"format": "f3d.frameGraph", "version":
+1, "passes": [...], "skipped": [...], "outputs": [...]}`: what
+`ext.flutter3d.render.graph` and the MCP tool `render.graph` answer, and
+what a bug report carries. A pass that ran has `name`, `reads` and
+`writes` (each a name to the version it read or produced) and `keeps`; a
+pass that did not has `name`, `reason`, `reads` and `writes` by name, and
+for a quarantined one `owner` (worded for a person), `plugin` (the id of
+the plugin that placed it, absent for the application's) and `error`.
+
+It grows as `PassSkip` does, so its readers keep what they do not know:
+
+- **A reason a later minor adds is read and kept by name.**
+  `SkippedPassSnapshot.reason` is null for it and `reasonName` holds the
+  word, written back as it was.
+- **A key a later minor adds is ignored**, at the top and in each pass.
+- **A newer `version` is refused** with a sentence naming both; a minor
+  adds keys and reasons without moving it.
+
 ### Binary containers
 
 `.f3d` and `.f3dproj` are a header and a directory of sections, each entry

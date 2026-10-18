@@ -79,7 +79,10 @@
   `PassSkip` reason and what it declared; the outputs. `toJson` and
   `FrameGraphSnapshot.fromJson` carry it to a tool, `toMermaid` draws it
   with the skipped passes dashed. `Renderer.lastFrameGraph` is the graph of
-  the last frame drawn.
+  the last frame drawn. A reason a later minor adds to `PassSkip` is read
+  and kept by name (`SkippedPassSnapshot.reasonName`, with `reason` null),
+  and a quarantined pass names its plugin's id in `plugin` beside the
+  `owner` sentence; CONTRACTS says what a reader keeps.
 - **An orthographic view's near shadow slabs hold still.** Their ends and
   their radii round onto steps a sixteenth of their length's power of two,
   so a camera panning by less than a step, or a caster rising or falling,

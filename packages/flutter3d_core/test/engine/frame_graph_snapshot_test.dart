@@ -112,6 +112,46 @@ void main() {
     expect(back.skipped.last.reason, PassSkip.starved);
   });
 
+  test('a reason a later minor adds is kept by name, as are the plugin and '
+      'its owner', () {
+    // Mutation: refuse a reason `PassSkip.byName` does not know. `PassSkip`
+    // is open, and a tool built against this version would refuse every
+    // snapshot of a renderer that skips a pass for a reason added since.
+    final back = FrameGraphSnapshot.fromJson(const <String, Object?>{
+      'format': FrameGraphSnapshot.format,
+      'version': FrameGraphSnapshot.version,
+      'later': <String, Object?>{'a': 1},
+      'skipped': <Object?>[
+        <String, Object?>{
+          'name': 'acme.glow',
+          'reason': 'throttled',
+          'later': true,
+        },
+        <String, Object?>{
+          'name': 'acme.ink',
+          'reason': 'failed',
+          'owner': 'plugin "acme"',
+          'plugin': 'acme',
+          'error': 'StateError',
+        },
+      ],
+    });
+    final [throttled, failed] = back.skipped;
+    final written = <Map<String, Object?>>[
+      for (final entry in back.toJson()['skipped']! as List<Object?>)
+        entry! as Map<String, Object?>,
+    ];
+    expect(throttled.reason, isNull);
+    expect(throttled.reasonName, 'throttled');
+    expect(written.first['reason'], 'throttled');
+    expect(back.toMermaid(), contains('acme.glow (throttled)'));
+    // Mutation: drop `plugin`. A tool grouping failures by plugin parses
+    // the owner's sentence, which is worded for a person.
+    expect(failed.reason, PassSkip.failed);
+    expect((failed.owner, failed.plugin), ('plugin "acme"', 'acme'));
+    expect(written.last['plugin'], 'acme');
+  });
+
   test('a document of another format or a newer version is refused', () {
     expect(
       () => FrameGraphSnapshot.fromJson(const <String, Object?>{
