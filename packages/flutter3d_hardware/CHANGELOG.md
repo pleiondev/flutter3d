@@ -156,9 +156,12 @@
   inner device's, and `FakeBackend.reportError` (new) reports one; the
   fake's `dispose` reports `DeviceLossReason.destroyed` on `lost`.
 - **A buffer range binds as a uniform block.**
-  `PassEncoder.bindUniformBuffer(stage, blockName, buffer, offsetInBytes,
-  sizeInBytes)` (new) refuses by `DeviceFeature.uniformBuffers` (new)
-  until a backend overrides it.
+  `PassEncoder.bindUniformBuffer(shader, blockName, buffer, {offsetInBytes,
+  sizeInBytes})` (new) refuses by `DeviceFeature.uniformBuffers` (new)
+  until a backend overrides it. The range is named as every other range
+  binding's is, a null size is the rest of the buffer, and it covers at
+  least the block's declared size, which the backend rounds up where its
+  API needs it.
 - **`PassState` has a field for every setter.** `colorWriteMask` with its
   `colorWriteMaskAttachment`, `depthBias`, `depthClamp` and
   `alphaToCoverage` (new) are carried, compared and emitted by `setState`.

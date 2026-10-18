@@ -615,24 +615,28 @@ abstract base mixin class PassEncoder {
   ) => refuseByDefault(this, DeviceFeature.uniformBytes);
 
   /// Binds [sizeInBytes] bytes of [buffer] from [offsetInBytes] as the
-  /// uniform block [blockName] of [stage] — `DeviceFeature.uniformBuffers`,
-  /// since 1.0.0-rc.1. False when the stage declares no such block, as
-  /// [bindUniformBlock] answers.
+  /// uniform block [blockName] of [shader] — `DeviceFeature.uniformBuffers`,
+  /// since 1.0.0-rc.1. A null [sizeInBytes] means the rest of the buffer, as
+  /// [bindStorageBuffer]'s does. False when the stage declares no such
+  /// block, as [bindUniformBlock] answers.
   ///
   /// The buffer must have been made with `BufferUsage.uniform`; the bytes
   /// are laid out as the block's `UniformMemberLayout` says, as
   /// [bindUniformBytes]'s are. [offsetInBytes] is a multiple of
-  /// `DeviceLimits.minUniformBufferOffsetAlignment` and [sizeInBytes] at most
+  /// `DeviceLimits.minUniformBufferOffsetAlignment`. The range covers at
+  /// least the block's declared size, rounded up by the backend where its
+  /// API needs it (a 256-byte constant buffer view, WebGPU's
+  /// `minBindingSize`), and is at most
   /// `DeviceLimits.maxUniformBufferBindingSize`. The bytes are read when the
   /// draw executes, not when this returns: a `GraphicsDevice.writeBuffer`
   /// before the pass is submitted is what the draw sees.
   bool bindUniformBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String blockName,
-    StorageBuffer buffer,
-    int offsetInBytes,
-    int sizeInBytes,
-  ) => refuseByDefault(this, DeviceFeature.uniformBuffers);
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) => refuseByDefault(this, DeviceFeature.uniformBuffers);
 
   /// An indexed draw whose counts [arguments] holds at [offsetInBytes] — see
   /// `drawIndexedIndirectArguments` for the twenty bytes — against the bound

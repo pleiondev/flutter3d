@@ -845,7 +845,7 @@ Future<void> checkUniformBufferReachesTheStage(GraphicsDevice device) async {
   );
   await _requireSqueezed(device, (PassEncoder pass, ShaderHandle vertex) {
     require(
-      pass.bindUniformBuffer(vertex, 'LineInfo', buffer, 0, 64),
+      pass.bindUniformBuffer(vertex, 'LineInfo', buffer),
       'bindUniformBuffer answered false for LineInfo, which the stage has',
     );
   }, 'bound from a buffer');

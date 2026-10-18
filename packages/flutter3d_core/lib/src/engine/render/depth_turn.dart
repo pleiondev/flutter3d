@@ -234,17 +234,17 @@ abstract base class DepthTurningEncoder extends PassEncoder {
 
   @override
   bool bindUniformBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String blockName,
-    StorageBuffer buffer,
-    int offsetInBytes,
-    int sizeInBytes,
-  ) => _inner.bindUniformBuffer(
-    stage,
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) => _inner.bindUniformBuffer(
+    shader,
     blockName,
     buffer,
-    offsetInBytes,
-    sizeInBytes,
+    offsetInBytes: offsetInBytes,
+    sizeInBytes: sizeInBytes,
   );
 
   @override

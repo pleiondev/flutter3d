@@ -991,19 +991,19 @@ final class _MaskedPass extends PassEncoder with CommandEncoder {
 
   @override
   bool bindUniformBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String blockName,
-    StorageBuffer buffer,
-    int offsetInBytes,
-    int sizeInBytes,
-  ) {
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) {
     _require(DeviceFeature.uniformBuffers);
     return _inner.bindUniformBuffer(
-      stage,
+      shader,
       blockName,
       buffer,
-      offsetInBytes,
-      sizeInBytes,
+      offsetInBytes: offsetInBytes,
+      sizeInBytes: sizeInBytes,
     );
   }
 

@@ -632,7 +632,7 @@ Members with a body, and the feature their default refuses with:
 | `executeBundles(List<RenderBundle>)` | `renderBundles` |
 | `bindStorageBuffer`, `bindStorageTexture` | `renderStageStorage` |
 | `bindUniformBytes(ShaderHandle, String, ByteData)` | `uniformBytes` |
-| `bindUniformBuffer(ShaderHandle stage, String blockName, StorageBuffer buffer, int offsetInBytes, int sizeInBytes)` | `uniformBuffers`; no backend overrides it yet |
+| `bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})` | `uniformBuffers`; a null size is the rest of the buffer, and the range covers at least the block's declared size, rounded up by the backend where its API needs it; no backend overrides it yet |
 | `setBlendColor(LinearColor)` | `blendConstant` (the alpha pair the constant feeds is `blendConstantAlpha`) |
 | `setColorWriteMask(ColorWriteMask, {attachment})` | `colorWriteMask` |
 | `setDepthBias(DepthBias)` | `depthBias` |

@@ -910,7 +910,7 @@ abstract base mixin class PassEncoder
   abstract void setWindingOrder(WindingOrder order)
   bool bindStorageBuffer(ShaderHandle shader, String name, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})
   bool bindStorageTexture(ShaderHandle shader, String name, TextureHandle texture, {int mipLevel = 0, StorageTextureAccess access = StorageTextureAccess.writeOnly})
-  bool bindUniformBuffer(ShaderHandle stage, String blockName, StorageBuffer buffer, int offsetInBytes, int sizeInBytes)
+  bool bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})
   bool bindUniformBytes(ShaderHandle shader, String blockName, ByteData bytes)
   void beginOcclusionQuery(int queryIndex)
   void beginPipelineStatisticsQuery(QuerySet querySet, int queryIndex)
