@@ -99,6 +99,41 @@ void main() {
       );
     });
 
+    test('a section the engine keeps is refused to a compiler from outside, '
+        'by name', () {
+      // Mutation: refuse only two backends sharing a section. A Direct3D 12
+      // backend from outside could ship its own format under `d3d12` in
+      // 1.0, and the engine's writer, when it comes, would lose the section
+      // or that backend would.
+      final registry = MaterialCompilerRegistry();
+      for (final section in <String>[
+        'd3d12',
+        'kernel',
+        'flutter3d.stamp',
+        'webgpu',
+        'material',
+      ]) {
+        expect(
+          () => registry.add(_Compiler('acme', section)),
+          throwsA(
+            isA<NameTakenException>()
+                .having((e) => e.name, 'name', section)
+                .having((e) => e.owner, 'owner', 'the engine'),
+          ),
+        );
+      }
+      expect(MaterialCompilerRegistry.reservedSections, contains('d3d12'));
+      // The engine's own backends write theirs.
+      expect(
+        () => registry.add(const _Compiler('webgpu', 'webgpu')),
+        returnsNormally,
+      );
+      expect(
+        () => registry.add(const _Compiler('cpu', 'material')),
+        returnsNormally,
+      );
+    });
+
     test('a compiler is handed one request and answers its section', () {
       final result = const _Compiler('vulkan', 'vulkan', tag: 7).compile(
         const MaterialCompileRequest(

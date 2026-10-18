@@ -55,7 +55,9 @@ CompiledStage _fakeWgsl(
 );
 
 /// A fifth backend's compiler: writes the stage names into a section of its
-/// own, or refuses as [refusal] says.
+/// own, or refuses as [refusal] says. Standing in for one of the engine's
+/// own backends, it is that backend, since a section the engine keeps is
+/// refused to every other (`MaterialCompilerRegistry.reservedSections`).
 final class _Fifth extends MaterialCompiler {
   _Fifth({this.section = 'fifth', this.refusal, this.buildWrites = false});
 
@@ -65,7 +67,8 @@ final class _Fifth extends MaterialCompiler {
   final List<MaterialCompileRequest> asked = <MaterialCompileRequest>[];
 
   @override
-  String get backend => 'fifth';
+  String get backend =>
+      MaterialCompilerRegistry.reservedSections[section] ?? 'fifth';
 
   @override
   String get bundleSection => section;

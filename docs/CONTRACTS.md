@@ -1031,7 +1031,18 @@ source, and of every plugin material's bundle; a project whose only GPU
 backend is from outside gets its bundle with that section alone. The
 engine's three GPU sections and the `flutter3d.stamp` section are written
 by the build's own tools, and a compiler naming one of them is not asked.
-Two backends never write one section. **In 1.0.0-rc.1 no shipped path hands
+Two backends never write one section.
+
+**The engine keeps seven section names**
+(`MaterialCompilerRegistry.reservedSections`): `impeller`, `webgl`, `webgpu` and `material`, each
+written by the compiler of the engine's backend of that id (`cpu` for
+`material`), and `kernel`, `flutter3d.stamp` and `d3d12`, which no
+compiler writes; `d3d12` is reserved since 1.0 for the engine's own
+Direct3D 12 writer. The registry refuses a compiler of any other backend
+naming one with a `NameTakenException`, and the build refuses a
+`flutter3d_backend:` marker naming one with a `PluginDiscoveryException`
+naming the package, so a backend from outside writes a section of its
+own and never loses it to the engine. **In 1.0.0-rc.1 no shipped path hands
 `runShaderBuild` a registry**: the build hook, `flutter3d shaders` and
 `material_build.dart` call it without one, because the build cannot load a
 package's compiler without importing it. So a backend from outside reaches

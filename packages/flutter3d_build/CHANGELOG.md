@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A `flutter3d_backend:` marker naming a section the engine keeps is
+  refused.** Discovery throws a `PluginDiscoveryException` naming the
+  package for `section: d3d12`, `kernel`, `flutter3d.stamp` or an engine
+  backend's section, and the shader build never asks a compiler for
+  `d3d12`.
 - **Typed uniform blocks, checked at build time.** The material build
   reflects each material's fragment stage with `impellerc`, holds the
   material language's layout of its blocks to the compiler's, and writes
