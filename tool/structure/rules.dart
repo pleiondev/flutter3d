@@ -221,6 +221,10 @@ List<Rule> get allRules => <Rule>[
   ),
   (name: 'a step asks no machine for an answer', run: _portableStepArithmetic),
   (
+    name: 'a bit-exact kernel asks no machine for an answer',
+    run: _portableKernelArithmetic,
+  ),
+  (
     name: 'the view reads what the simulation publishes, not its world',
     run: _noWorldOutsideSimulation,
   ),
@@ -4564,6 +4568,36 @@ List<Finding> _portableStepArithmetic() {
     }
   }
   return found;
+}
+
+/// The kernel language's Dart translation calls no transcendental from
+/// `dart:math`.
+///
+/// **`ComputeRequirement.bitExact` rests on it.** A bit-exact run lands on
+/// the CPU executor, which runs a kernel through this translation, and
+/// HAL.md promises the same bytes on every machine there. `math.sin`,
+/// `math.cos` and `math.pow` are the host's libm on the VM and the engine's
+/// own routine in a browser, for the reason [_portableStepArithmetic] gives;
+/// `Portable` is built from operations the specification pins. Rounding to
+/// f32 hides most of the disagreement, which is why no fixture on one
+/// machine can catch a call drifting back, and why this scan does.
+/// Mutation: put `math.sin` back in `kernel_dart.dart`.
+List<Finding> _portableKernelArithmetic() {
+  final dir = Directory(
+    '${repositoryRoot.path}/packages/flutter3d_shaders/lib/src/kernel',
+  );
+  return <Finding>[
+    for (final file in dartFilesIn(dir))
+      for (final match in _machineArithmetic.allMatches(
+        _withoutComments(file.readAsStringSync()),
+      ))
+        Finding(
+          relative(file, repositoryRoot),
+          'calls `math.${match.group(1)}`, whose answer is the platform\'s '
+          'libm, in the translation a bit-exact kernel runs through. Call '
+          '`Portable.${match.group(1)}`',
+        ),
+  ];
 }
 
 // -------------------------------------- the view reads the published state
