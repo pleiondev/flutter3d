@@ -742,7 +742,10 @@ frame's, and `beginPass`, the one door to a compute pass above this layer
 it). `place(step, load, {besideFrame, needs})` loads a step's work on each
 device in the rule's order and answers the first that takes it;
 `placeHosted(step, load, hasHost:, lanes:, needs:)` is the workload rule for
-work with host code or native lanes of its own; `placeOnFrame(step, takes)` answers at once for
+work with host code or native lanes of its own, and answers a `HostedWork`:
+a `site` and what loading there gave, or with no site, `onLanes` for the
+lanes and otherwise the host code, with `passedOver` whichever runs it;
+`placeOnFrame(step, takes)` answers at once for
 work only the drawing device can run (the splat sort); `placeStorage(step,
 holds)` puts a buffer.
 

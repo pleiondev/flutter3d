@@ -208,6 +208,27 @@ void main() {
     expect(placed.site.device, same(cpu));
   });
 
+  test('work with host code and lanes falls back to its lanes', () async {
+    // Mutation: report `its own host code` whenever the work has some. The
+    // fallback then names code the rule did not run, for the lanes take the
+    // place of host code wherever they are admitted.
+    final drawing = cpuComputeDeviceStandingInForGpu();
+    DeviceRegistry<Object>().adopt(drawing);
+    final compute = FrameCompute.of(drawing)..strict = false;
+    final events = <ComputeFallback>[];
+    compute.fallbacks.listen(events.add);
+    final placed = await compute.placeHosted(
+      'pairs',
+      (GraphicsDevice d) async => throw StateError('no pipeline'),
+      hasHost: true,
+      lanes: const NativeLanes(tolerance: 1e-4),
+    );
+    expect((placed.site, placed.onLanes), (null, true));
+    expect(placed.passedOver.single.backend, drawing.backendName);
+    await _settle();
+    expect(events.single.landedOn, contains('native lanes'));
+  });
+
   test('a bit-exact workload that uses sin is kept off a GPU, and one that '
       'keeps to exact operations is not', () async {
     // Mutation: ignore the requirement, and a replay steps on a GPU whose
@@ -223,14 +244,17 @@ void main() {
       inexactOperations: const <String>{'sin'},
     );
     final loads = <GraphicsDevice>[];
+    final hosted = await compute.placeHosted(
+      'replay',
+      (GraphicsDevice d) async => loads.add(d),
+      hasHost: true,
+      needs: inexact,
+    );
+    expect(hosted.site, isNull);
     expect(
-      await compute.placeHosted(
-        'replay',
-        (GraphicsDevice d) async => loads.add(d),
-        hasHost: true,
-        needs: inexact,
-      ),
-      isNull,
+      hosted.passedOver.single.reason,
+      contains('sin'),
+      reason: 'the device passed over is said even when host code runs it',
     );
     expect(loads, isEmpty, reason: 'a device that cannot meet it is not asked');
 
@@ -245,7 +269,7 @@ void main() {
       hasHost: true,
       needs: exact,
     );
-    expect(computePlacementOf(placed!.site), ComputePlacement.device);
+    expect(computePlacementOf(placed.site!), ComputePlacement.device);
   });
 
   test('work past the portable profile is refused unless it says so', () async {

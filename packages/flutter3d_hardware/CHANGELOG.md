@@ -11,10 +11,16 @@
   lanes hands `FrameCompute.placeHosted` a `NativeLanes` (new), stating
   how far from the CPU kernel the lanes land (`tolerance`); the rule runs
   them after the GPUs and ahead of the CPU executor, refuses them under
-  `ComputeRequirement.bitExact` (`NativeLanes.admits`), and answers null
-  when they are to run. It is no device: `ComputeExecutors.place` never
+  `ComputeRequirement.bitExact` (`NativeLanes.admits`). It is no device: `ComputeExecutors.place` never
   lands a step there, and a refusal names only the three devices. The
   liquid's pair loops are the first work with lanes.
+- **`placeHosted` says which code runs the work.** It answers a
+  `HostedWork` (new): a `site` and the `loaded` work there, or with no
+  site, `onLanes` for the work's native lanes and otherwise its host code,
+  and `passedOver` in every case. It answered a `PlacedWork` or null,
+  where null meant either the lanes or the host code and dropped the
+  devices passed over; work with both was reported as falling back to its
+  host code while the lanes ran it.
 - **Direct3D 12 is the fourth standard the HAL answers to**, beside
   Vulkan, Metal and WebGPU. HAL.md's new "The reference standards" maps
   the vocabulary and every `DeviceFeature` onto it, and each feature a

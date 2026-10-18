@@ -480,7 +480,7 @@ final class WorkloadStep extends ComputeStep {
   ) async {
     _release();
     final frame = FrameCompute.of(device);
-    final PlacedWork<Map<String, ShaderHandle>>? placed;
+    final HostedWork<Map<String, ShaderHandle>> placed;
     try {
       placed = await frame.placeHosted(
         name,
@@ -493,14 +493,14 @@ final class WorkloadStep extends ComputeStep {
       _place(null, const <String, ShaderHandle>{}, refused);
       return refused;
     }
-    if (placed == null) {
+    final site = placed.site;
+    final stages = placed.loaded;
+    if (site == null || stages == null) {
       _onHost = true;
       _place(null, const <String, ShaderHandle>{}, null);
       workload.placed(_binding = WorkloadBinding.host());
       return null;
     }
-    final site = placed.site;
-    final stages = placed.loaded;
     final pipelines = <String, ComputePipelineHandle>{
       for (final MapEntry(key: kernel, value: stage) in stages.entries)
         kernel: await _pipeline(frame, site.device, stage),

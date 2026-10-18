@@ -162,9 +162,11 @@ final class MaterialComputeKernel {
       hasHost: true,
       needs: kernelNeeds(<ComputeKernel>[kernel], requirements),
     );
-    return placed == null
-        ? null
-        : MaterialComputePlacement._(placed.site, placed.loaded);
+    return switch ((placed.site, placed.loaded)) {
+      (final ComputeSite site, final ShaderHandle stage) =>
+        MaterialComputePlacement._(site, stage),
+      _ => null,
+    };
   }
 
   /// The kernel loaded on [device]: the stage a compute pass binds
