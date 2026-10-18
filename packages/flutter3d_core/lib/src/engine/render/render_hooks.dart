@@ -229,7 +229,7 @@ abstract base class HostSkinningHook extends SkinningHook {
       output,
       0,
       ByteData.sublistView(
-        standardVertices(vertices, layout, context.vertexCount),
+        _standardVertices(vertices, layout, context.vertexCount),
       ),
     );
     return true;
@@ -239,7 +239,7 @@ abstract base class HostSkinningHook extends SkinningHook {
 /// [vertices] in [layout], as [vertexCount] vertices of
 /// [VertexLayout.standard]: the attributes the standard layout has, in its
 /// order, copied float for float.
-Float32List standardVertices(
+Float32List _standardVertices(
   Float32List vertices,
   VertexLayout layout,
   int vertexCount,

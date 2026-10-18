@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `standardVertices` is no longer public.** It is the copy a
+  skinning hook's output goes through on its way to the GPU, and was
+  exported by mistake; nothing outside the renderer had a use for it.
 - **Breaking: `FrameGraphError` is `FrameGraphException`, a
   `PluginException`.** A graph that cannot compile — a pass reading what
   nothing writes, a name claimed twice — is made of nodes plugins and data
