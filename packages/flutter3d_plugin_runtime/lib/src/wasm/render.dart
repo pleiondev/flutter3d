@@ -146,6 +146,14 @@ final class WasmRenderNode extends RenderProgram {
         'a render node runs a module decoded as a render module',
       );
     }
+    if (module.memoryMax case final max? when max > spec.limits.memoryPages) {
+      throw WasmException(
+        'plugin "$plugin": ${spec.module} declares a memory of up to $max '
+        'pages, and a render module\'s memory is within '
+        '${spec.limits.memoryPages} pages, its limits\' memoryPages, on every '
+        'runtime',
+      );
+    }
     _imports = WasmRenderImports(
       parameters: spec.parameters.length,
       lights: <String>[

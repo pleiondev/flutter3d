@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A Wasm render module's memory is held to one rule on every runtime.**
+  One that imports `param_floats` exports its memory, and one with a
+  memory declares a maximum within its limits' `memoryPages`: refused by
+  name at decode and when its `WasmRenderNode` is made, where the browser
+  runtime refused both only at the first frame and the interpreter never.
 - **New: `DataSections.reservedKeys`, and `vertexLayouts` refused.** A
   `.f3dplugin` naming a key reserved for a later minor is refused when it
   is read, naming it, and no section may take one: a plugin's own vertex

@@ -570,6 +570,12 @@ for 1.x:
   the declaration** (`parameters`, `lights`), as a step module's fields
   are. A render module drives one render step of its own document, written
   in the material language, through the plugin API's `RenderProgram`.
+- **Its memory is held to one rule on every runtime**, the one a browser
+  can keep: a render module that imports `param_floats` exports its
+  memory, and a render module with a memory declares its maximum, within
+  its limits' `memoryPages`. The first two are refused at decode and the
+  third when its node is made, by name, on the interpreter as in the
+  browser, so a module that runs on one runs on the other.
 - A render node has no I/O and needs no permission of its own; a module
   fetched from a URL, of either kind, runs only with the `sha256` of the
   bytes its declaration pins, and is refused without one or with bytes

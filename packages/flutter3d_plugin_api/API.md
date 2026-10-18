@@ -1255,7 +1255,11 @@ plugin's own), `limits`, `sha256`. The module runs in an instance of its
 own (`WasmRenderNode`, a `RenderProgram`), outside the run's save and
 digest, and only on an engine that draws; its fuel is counted per frame
 (`WasmLimits.fuelPerFrame`), and a trap switches its step's node off with
-the plugin named. The renderer and the runtime meet in this package:
+the plugin named. Its memory follows one rule on every runtime: a module
+that imports `param_floats` exports its memory, and a module with a memory
+declares a maximum within `limits.memoryPages`, refused by name at decode
+and when its node is made, so what runs on the interpreter runs in a
+browser. The renderer and the runtime meet in this package:
 `RenderProgram` and `RenderProgramFrame`, which a render step section asks
 for with `DataSectionContext.renderProgram`. A step module that exports a
 function named `f3d_render_node` is not read for it. The sample is
