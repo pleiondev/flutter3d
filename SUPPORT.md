@@ -60,7 +60,8 @@ What sits behind each level:
   Metal, the sample plugin's render checks and pacing on the Mac, then the
   shooter, the platformer and the racing game on the A55, where a p99 over
   33.3 ms turns the night red; README's nightly badge counts the green nights
-  in a row and says "stale" after 48 hours without a run. Last run by hand
+  in a row against the tag waiting on them (three for rc.1, seven for rc.2)
+  and says "stale" after 48 hours without a run. Last run by hand
   on 2026-10-13 at `e94a04f79`, on an Apple-silicon Mac:
   `flutter3d_impeller/tool/conformance.sh` 46 passed, 0 failed, 11
   declined (the 57 checks; the declines are compute, multiview and array
@@ -73,7 +74,11 @@ What sits behind each level:
   OpenGL ES fallback has not run on a real device; on OpenGL ES 2 mipmaps and
   wireframe are missing, and the device says so through `features`.
 - **Windows.** CI builds the five games and the editor, and runs the native
-  physics core's tests under MSVC. Nobody has played a game on Windows yet.
+  physics core's tests under MSVC. The racing and shooter tapes are played
+  on that MSVC build on every push to main and held to the Mac's digests
+  (`.github/workflows/tape_parity.yml`, the MSVC/x64 column of
+  `doc/parity/c-core.md`; Linux x64 with clang beside it). Nobody has played
+  a game on Windows yet.
   **Which API Impeller draws through there is Flutter's choice**, not
   flutter3d's: Flutter 3.47 made Impeller the default renderer on Windows
   ([flutter#188140](https://github.com/flutter/flutter/pull/188140), in the
