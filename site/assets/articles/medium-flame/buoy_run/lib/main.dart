@@ -13,7 +13,9 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 // Step 4: the widget. The game is made once, not in build().
 void main() => runApp(const MaterialApp(home: BuoyRunScreen()));
 
+/// The screen: the game drawn full size, Flame's layer over the scene.
 class BuoyRunScreen extends StatefulWidget {
+  /// A screen that makes its game once, in its state, not in `build`.
   const BuoyRunScreen({super.key});
 
   @override
@@ -29,13 +31,19 @@ class _BuoyRunScreenState extends State<BuoyRunScreen> {
 }
 
 // Step 3: the game owns its 3D world.
+/// The game: a boat steered past buoys on flat water, collecting each one
+/// it touches.
 class BuoyRun extends FlameGame
     with HasFlutter3d, HasFixedStep, HasCollisionDetection, KeyboardEvents {
   /// Flame's 2D world, laid flat on the water: Flame's y runs along the
   /// scene's z.
   static final BridgePlane water = BridgePlane.ground();
 
+  /// The actions held this step, written by [inputBridge] and read by the
+  /// boat in its fixed step.
   final InputState input = InputState();
+
+  /// Turns Flame's key events into [input]'s actions: the arrow keys move.
   late final FlameInputBridge inputBridge = FlameInputBridge(
     actions: ActionMap(
       actions: ActionSet.common,
@@ -53,11 +61,16 @@ class BuoyRun extends FlameGame
     inputState: input,
   );
 
+  /// The player's boat, made in [onOpen3d] once the device is open.
   late final Boat boat;
+
+  /// The count of buoys collected, on Flame's layer in the top left corner.
   final TextComponent score = TextComponent(
     text: 'Buoys: 0',
     position: Vector2(16, 16),
   );
+
+  /// How many buoys the boat has touched so far.
   int collected = 0;
 
   MeshNode _mesh(Shape shape, LinearColor color) => MeshNode(
@@ -120,6 +133,7 @@ class BuoyRun extends FlameGame
     add(score);
   }
 
+  /// Takes [buoy] out of the game and the scene, and counts it.
   void collect(Buoy buoy) {
     buoy.removeFromParent();
     score.text = 'Buoys: ${++collected}';
@@ -133,8 +147,12 @@ class BuoyRun extends FlameGame
 }
 
 // Step 5: a Flame component with a body in the scene.
+/// The boat: a Flame component moved by the arrow keys at 6 m/s, which
+/// draws as [node] in [scene].
 final class Boat extends Object3dComponent
     with CollisionCallbacks, FixedStepUpdate, HasGameReference<BuoyRun> {
+  /// A boat that draws as [node], 0.8 m wide and 1.6 m long, 0.2 m above
+  /// the water.
   Boat({required super.node, required super.scene})
     : super(
         plane: BuoyRun.water,
@@ -169,7 +187,10 @@ final class Boat extends Object3dComponent
   }
 }
 
+/// A buoy: a component with a round hitbox that the boat collects on
+/// touching it.
 final class Buoy extends Object3dComponent {
+  /// A buoy that draws as [node] at [position] on the water, in metres.
   Buoy({required super.node, required super.scene, super.position})
     : super(
         plane: BuoyRun.water,
