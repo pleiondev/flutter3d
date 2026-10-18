@@ -1,6 +1,6 @@
-/// Applies every migration from flutter3d 0.8 that needs the resolved code,
-/// across a project: the quick fixes the `flutter3d_migrate` diagnostics
-/// offer one at a time in the editor, all at once.
+/// Applies every migration from an earlier flutter3d release that needs the
+/// resolved code, across a project: the quick fixes the `flutter3d_migrate`
+/// diagnostics offer one at a time in the editor, all at once.
 ///
 /// ```
 /// dart pub global run flutter3d_lints:migrate [--dry-run] [--json] <project>
@@ -30,27 +30,43 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:flutter3d_lints/src/migration/migrate_cli.dart';
 import 'package:flutter3d_lints/src/migration/migration_rule.dart';
 import 'package:flutter3d_lints/src/migration/migration_scan.dart';
 import 'package:flutter3d_lints/src/migration/table.g.dart';
 
-const String _usage = '''
-Applies the flutter3d 1.0 migrations that need the resolved code.
-
-  dart run flutter3d_lints:migrate [--dry-run] [--json] <project dir>
-
-  --rules=<file>  check against the rules in this JSON file (a list of
-                  what flutter3d_build's lintsRules writes) instead of
-                  the shipped table: how a test runs a table of its own
-  --automatic     carry out only what a rule writes by itself, and leave
-                  no TODO: the pass `migrate` runs before `dart fix`
-''';
-
 Future<void> main(List<String> args) async {
-  final paths = args.where((String a) => !a.startsWith('--')).toList();
-  if (paths.length != 1 || args.contains('--help')) {
-    stderr.write(_usage);
+  // Answered as every flutter3d command answers (CONTRACTS, "Tools and the
+  // command line"): help is an answer, a command line it does not take a
+  // usage error, a project that is not there a failure.
+  if (args.contains('--help') || args.contains('-h')) {
+    stdout.write(migrateUsage);
+    return;
+  }
+  final unknown = args
+      .where(
+        (String a) =>
+            a.startsWith('-') &&
+            !migrateFlags.contains(a) &&
+            !a.startsWith('--rules='),
+      )
+      .toList();
+  final paths = args.where((String a) => !a.startsWith('-')).toList();
+  if (unknown.isNotEmpty || paths.length != 1) {
+    stderr
+      ..writeln(
+        unknown.isNotEmpty
+            ? 'migrate does not take ${unknown.join(', ')}.'
+            : 'migrate takes one project directory.',
+      )
+      ..writeln()
+      ..write(migrateUsage);
     exitCode = 2;
+    return;
+  }
+  if (!Directory(paths.single).existsSync()) {
+    stderr.writeln('${paths.single} is not a directory: nothing to migrate.');
+    exitCode = 1;
     return;
   }
   final dryRun = args.contains('--dry-run');
@@ -139,9 +155,7 @@ Future<void> main(List<String> args) async {
   }
 
   if (json) {
-    for (final r in reports) {
-      stdout.writeln(jsonEncode(r));
-    }
+    stdout.writeln(jsonEncode(migrateJson(reports)));
     return;
   }
   for (final r in reports) {

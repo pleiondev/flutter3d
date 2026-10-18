@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `migrate --json` prints one document in the `f3d.cli`
+  envelope.** `format`, `version` 1, `command` and `files`, a report a
+  file, where it printed a bare JSON object a line; `flutter3d migrate`
+  reads both, and refuses a newer `version` with a sentence. `--help`
+  prints the usage to stdout and exits 0, an option it does not take
+  exits 2 where it was dropped and the run went on, and a project that is
+  not there exits 1. Its command line is snapshotted in
+  `api/flutter3d_lints.cli` and held to the 1.0 promise, though the
+  package's Dart API is not.
 - **Two import rules.** `avoid_engine_internal_imports` warns on an
   import of an engine package's `internal.dart`, `builtin.dart` or
   `src/` from a project's own code: those are outside semver and change

@@ -300,7 +300,7 @@ List<Rule> get allRules => <Rule>[
     run: _protocolOnlyGrows,
   ),
   (
-    name: 'the flutter3d command is the surface its package commits',
+    name: 'the flutter3d command and migrate are the surfaces they commit',
     run: _cliSurfaceCurrent,
   ),
   (
@@ -7356,16 +7356,30 @@ List<Finding> _migrationNumbers() {
 /// regenerating the snapshot, and this names the file; regenerate it, and
 /// with a release tag before it this asks for the `**Breaking:**` entry
 /// naming the word.
-List<Finding> _cliSurfaceCurrent() {
-  final home = '${repositoryRoot.path}/packages/flutter3d_build';
-  final snapshot = File('$home/api/flutter3d_build.cli');
-  const update =
-      'run `dart tool/cli_surface.dart > api/flutter3d_build.cli` in '
-      'packages/flutter3d_build';
+List<Finding> _cliSurfaceCurrent() => <Finding>[
+  for (final package in cliSurfacePackages) ..._cliSurfaceOf(package),
+];
+
+/// The packages whose command line is snapshotted as `api/<package>.cli`
+/// and printed by their `tool/cli_surface.dart`: the `flutter3d` command,
+/// and `flutter3d_lints:migrate`, which `flutter3d migrate` runs in a
+/// project and reads, and so is held to the promise though its package's
+/// Dart API is not.
+const List<String> cliSurfacePackages = <String>[
+  'flutter3d_build',
+  'flutter3d_lints',
+];
+
+List<Finding> _cliSurfaceOf(String package) {
+  final home = '${repositoryRoot.path}/packages/$package';
+  final snapshot = File('$home/api/$package.cli');
+  final update =
+      'run `dart tool/cli_surface.dart > api/$package.cli` in '
+      'packages/$package';
   if (!snapshot.existsSync()) {
     return <Finding>[
       Finding(
-        'packages/flutter3d_build/api/flutter3d_build.cli',
+        'packages/$package/api/$package.cli',
         'is missing: the command\'s surface is a contract nobody is '
             'watching; $update',
       ),
@@ -7382,7 +7396,7 @@ List<Finding> _cliSurfaceCurrent() {
   if (result.exitCode != 0) {
     return <Finding>[
       Finding(
-        'packages/flutter3d_build/tool/cli_surface.dart',
+        'packages/$package/tool/cli_surface.dart',
         'failed (exit ${result.exitCode}): ${(result.stderr as String).trim()}',
       ),
     ];
@@ -7392,8 +7406,8 @@ List<Finding> _cliSurfaceCurrent() {
   if (result.stdout as String != committed) {
     found.add(
       Finding(
-        'packages/flutter3d_build/api/flutter3d_build.cli',
-        'is not what `flutter3d help --surface` prints now. If the change is '
+        'packages/$package/api/$package.cli',
+        'is not what the command\'s surface prints now. If the change is '
             'deliberate, write it in CHANGELOG.md (a removed command or flag is '
             '**Breaking:**) and $update',
       ),
@@ -7420,7 +7434,7 @@ List<Finding> _cliSurfaceCurrent() {
   if (tags.isEmpty) return found;
   final released = Process.runSync('git', <String>[
     'show',
-    '${tags.first}:packages/flutter3d_build/api/flutter3d_build.cli',
+    '${tags.first}:packages/$package/api/$package.cli',
   ], workingDirectory: repositoryRoot.path);
   if (released.exitCode != 0) return found;
   final gone = cliSurfaceWords(
@@ -7438,7 +7452,7 @@ List<Finding> _cliSurfaceCurrent() {
     }
     found.add(
       Finding(
-        'packages/flutter3d_build/CHANGELOG.md',
+        'packages/$package/CHANGELOG.md',
         '`$word` was in the command\'s surface at ${tags.first} and is gone: '
             'a script that calls it breaks, so the top section needs a '
             '**Breaking:** entry naming `$word`',

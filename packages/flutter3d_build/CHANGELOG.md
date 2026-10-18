@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **`migrate` reads `flutter3d_lints:migrate`'s versioned document.** One
+  `f3d.cli` document or the lines the command printed before, through
+  `lintsMigrateJsonVersion`; a newer version fails the step with a sentence
+  naming both, where a renamed key was a cast error mid-migration.
 - **Typed uniform blocks name what they write by the material accessors'
   scheme.** A class is the stage's name with its first letter raised
   (`acme__Ink` is `Acme__InkParamsBlock`, no longer camel-cased into the

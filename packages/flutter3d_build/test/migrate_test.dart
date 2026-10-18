@@ -53,6 +53,45 @@ entries:
 void main() {
   final table = MigrationTable.parse(_table);
 
+  group('what flutter3d_lints:migrate prints', () {
+    const file =
+        '{"file": "lib/a.dart", "applied": ["x"], "manual": [], '
+        '"hidden": []}';
+
+    test('is read in the envelope, and as the lines it printed before', () {
+      // Mutation: read only the lines. The envelope's one document would
+      // read as one report with no `applied`, and the migration stop.
+      final enveloped = lintsMigrateReports(
+        '{"format": "f3d.cli", "version": 1, "command": "migrate", '
+        '"files": [$file]}\n',
+      );
+      expect(enveloped.single['file'], 'lib/a.dart');
+      expect(lintsMigrateReports('$file\n$file\n'), hasLength(2));
+      expect(lintsMigrateReports(''), isEmpty);
+    });
+
+    test('a newer document is refused with a sentence naming both', () {
+      // Mutation: read any version. A key a later lints renamed is a cast
+      // error in the middle of the migration instead of a sentence.
+      expect(
+        () => lintsMigrateReports(
+          '{"format": "f3d.cli", "version": ${lintsMigrateJsonVersion + 1}, '
+          '"files": []}',
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf(
+              contains('version ${lintsMigrateJsonVersion + 1}'),
+              contains('up to $lintsMigrateJsonVersion'),
+            ),
+          ),
+        ),
+      );
+    });
+  });
+
   group('the table', () {
     test('reads its packages and its entries', () {
       expect(table.from, '0.1.0');

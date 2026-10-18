@@ -624,8 +624,14 @@ was edited by hand, which no run of `init` would make current.
   options and exit codes, for a project without `flutter3d_build`.
 - The four MCP servers' entry points: `dart run flutter3d_mcp:editor_mcp`,
   `:model_mcp`, `:project_mcp` and `dart run flutter3d_build:plugin_mcp`.
-- `dart run flutter3d_lints:migrate --json [--automatic] <project>`, the
-  part of the lints' command `flutter3d migrate` calls.
+- `dart run flutter3d_lints:migrate [--dry-run] [--json] [--automatic]
+  <project>`, which `flutter3d migrate` calls, although the lints' Dart API
+  is outside the promise: its usage, exits and `--json` keys are
+  snapshotted in `packages/flutter3d_lints/api/flutter3d_lints.cli` under
+  the same rule, it answers help, an unknown option and a missing project
+  as every command does, and its `--json` is one `f3d.cli` document
+  (`files`, a report a file), whose newer `version` `flutter3d migrate`
+  refuses with a sentence.
 
 **Outside the contract**, published and usable but free to change in a
 minor: `flutter3d:skills`, `flutter3d_sim:headless_run` and

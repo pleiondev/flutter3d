@@ -238,7 +238,11 @@ carry types of packages that are before 1.0 or take a major a year
 pointycastle), so a release of one of those may break theirs in a minor;
 their CHANGELOGs label such a break, and each still moves with the engine's
 releases. The number says which engine they go with, not that they are
-held to its promise.
+held to its promise. One part of `flutter3d_lints` is held to it all the
+same: the command line of `dart run flutter3d_lints:migrate`, its options,
+exit codes and `--json` document, which `flutter3d migrate` runs in a
+project and reads (`api/flutter3d_lints.cli`, CONTRACTS "Tools and the
+command line"), and the names of its rules.
 
 **Which releases get fixes:**
 
