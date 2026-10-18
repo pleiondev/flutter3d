@@ -767,8 +767,7 @@ List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
         (
           subject: name,
           what:
-              'has ${byArity.length} shapes: ${[for (final MapEntry(key: n, value: where) in byArity.entries) '$n parameter${n == 1 ? '' : 's'} on '
-                    '${(where.toList()..sort()).join(', ')}'].join('; ')}. One name is one callback: rename the one that '
+              'has ${byArity.length} shapes: ${[for (final MapEntry(key: n, value: where) in byArity.entries) '$n parameter${n == 1 ? '' : 's'} on ${(where.toList()..sort()).join(', ')}'].join('; ')}. One name is one callback: rename the one that '
               'means something else',
         ),
   ];
@@ -2232,6 +2231,109 @@ List<NamingProblem> timeVocabularyIn(String snapshot) {
   return out;
 }
 
+// --------------------------------------------------------- settings time
+
+/// A declaration a caller fills in to configure something: a `…Settings`
+/// class, or a widget (its header extends a `…Widget`).
+bool _setByCaller(String type, String header) =>
+    !type.startsWith('_') &&
+    RegExp(r'\bclass\s').hasMatch(header) &&
+    (type.endsWith('Settings') ||
+        RegExp(r'\bextends\s+(?:[\w$]+\.)?[\w$]*Widget\b').hasMatch(header));
+
+/// Whether [name] says it holds a time: `…Seconds`, or a time word.
+bool _namesTime(String name) =>
+    name.endsWith('Seconds') || _timeWord.hasMatch(name);
+
+/// What holds a time in a `double` where a caller sets it, in [snapshot]: a
+/// field, a getter or a named parameter of a `…Settings` class or a widget
+/// whose name says time (`coyoteSeconds`, `fadeTime`).
+///
+/// **A setting's time is a `Duration`.** Seconds in a `double` are the
+/// step's unit: `dt` is one, every timer the step counts down is one, and
+/// the arithmetic stays there. A setting is written once by a person, and a
+/// `Duration` says its unit in the type, cannot be mistaken for frames or
+/// milliseconds, and needs no suffix: `coyote: Duration(milliseconds: 120)`.
+/// The class that reads it converts once, where the setting enters the
+/// step. What a document or a tape writes stays as it is; its reader
+/// converts.
+List<NamingProblem> settingsTimeIn(String snapshot) {
+  final out = <NamingProblem>[];
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      if (!_setByCaller(type, splitAnnotations(block.header).rest)) continue;
+      for (final line in block.members) {
+        final bare = splitAnnotations(line).rest;
+        final field = RegExp(
+          r'^(?:final\s+)?double\??\s+(?:get\s+)?([a-z][\w$]*)$',
+        ).firstMatch(bare.replaceFirst(RegExp(r'\s*=.*$'), ''));
+        if (field != null && _namesTime(field.group(1)!)) {
+          out.add((
+            subject: '$type.${field.group(1)}',
+            what:
+                'holds a time in a `double`: a setting or a widget takes '
+                'time as a `Duration`, named without `Seconds`',
+          ));
+        }
+        for (final p in parametersOf(line)) {
+          if (!p.named || p.name == 'dt') continue;
+          if (!RegExp(r'^double\??$').hasMatch(p.type)) continue;
+          if (!_namesTime(p.name)) continue;
+          out.add((
+            subject: '$type.${memberName(line)}(${p.name})',
+            what:
+                'takes a time in a `double`: a setting or a widget takes '
+                'time as a `Duration`, named without `Seconds`',
+          ));
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/// The public `double` fields of [source]'s `…Settings` classes and
+/// widgets whose doc says they hold seconds ("in seconds", "seconds of
+/// travel"), as `Type.field`: the time [settingsTimeIn] cannot see by name
+/// (`glideAfter`, `lookAhead`). A rate ("per second") is no time.
+List<String> settingsTimeDocsIn(String source) {
+  final out = <String>[];
+  String? type;
+  final doc = StringBuffer();
+  for (final line in source.split('\n')) {
+    final header = RegExp(
+      r'^(?:(?:abstract|base|final|sealed|interface|mixin)\s+)*class\s+'
+      r'([\w$]+)',
+    ).firstMatch(line);
+    if (header != null) {
+      type = _setByCaller(header.group(1)!, line) ? header.group(1) : null;
+      doc.clear();
+      continue;
+    }
+    if (line.startsWith('}')) type = null;
+    final t = line.trimLeft();
+    if (t.startsWith('///')) {
+      doc.write(' ${t.substring(3)}');
+      continue;
+    }
+    if (type != null && !t.startsWith('@')) {
+      final field = RegExp(
+        r'^  (?:final\s+)?double\??\s+([a-z][\w$]*)\s*[;=]',
+      ).firstMatch(line);
+      if (field != null &&
+          RegExp(
+            r'\b(?:in|of) seconds\b|\bseconds of\b',
+            caseSensitive: false,
+          ).hasMatch(doc.toString())) {
+        out.add('$type.${field.group(1)}');
+      }
+    }
+    if (!t.startsWith('@')) doc.clear();
+  }
+  return out;
+}
+
 // ------------------------------------------------------------ singletons
 
 /// The process-wide singletons in [snapshot]: a static `instance` getter or
@@ -3318,6 +3420,60 @@ List<(String, String)> proveNamingDetectorsWork() {
         'positional time',
     'the first three say their clock or unit, a threshold is no time, and '
         'a positional name is not API',
+  );
+
+  // A setting's time is a Duration.
+  final settingsTimes = settingsTimeIn(
+    '${lib}final class RunnerSettings\n'
+    '  const RunnerSettings({this.coyoteSeconds = 0.12, '
+    'this.fade = Duration.zero, this.jumpSpeed = 9.5})\n'
+    '  RunnerSettings copyWith({double? coyoteSeconds, Duration? fade})\n'
+    '  final double coyoteSeconds\n'
+    '  final Duration fade\n'
+    '  final double jumpSpeed\n\n'
+    'final class Toast extends StatelessWidget\n'
+    '  const Toast({double fadeTime = 0.3})\n\n'
+    'final class Runner\n'
+    '  final double dashCooldownSeconds\n',
+  ).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'settings time',
+    settingsTimes.containsAll(<String>{
+      'RunnerSettings.coyoteSeconds',
+      'RunnerSettings.copyWith(coyoteSeconds)',
+      'Toast.Toast(fadeTime)',
+    }),
+    'a settings field and its parameter in seconds, and a widget\'s time '
+        'parameter in a double',
+  );
+  quiet(
+    'settings time',
+    settingsTimes.length == 3,
+    'a Duration, a speed, and a state\'s timer on a class that is neither',
+    'a Duration is the shape asked for, a speed is no time, and a running '
+        'timer is the step\'s, in seconds',
+  );
+  final settingsTimeDocs = settingsTimeDocsIn(
+    'final class FollowSettings extends RigSettings {\n'
+    '  /// How far ahead it aims, in seconds of travel.\n'
+    '  final double lookAhead;\n\n'
+    '  /// How fast it turns, in radians per second.\n'
+    '  final double recenter;\n\n'
+    '  /// How long it waits.\n  final Duration wait;\n}\n\n'
+    'final class Runner {\n'
+    '  /// How long the dash has left, in seconds.\n'
+    '  double dashLeft = 0.0;\n}\n',
+  );
+  fires(
+    'settings time',
+    settingsTimeDocs.contains('FollowSettings.lookAhead'),
+    'a settings field whose doc says seconds and whose name does not',
+  );
+  quiet(
+    'settings time',
+    settingsTimeDocs.length == 1,
+    'a rate per second, a Duration and a timer outside a settings class',
+    'a rate is no time, a Duration is the shape, and a timer is the step\'s',
   );
 
   // Singletons.

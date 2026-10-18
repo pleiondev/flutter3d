@@ -623,6 +623,10 @@ List<Rule> get allRules => <Rule>[
     ),
   ),
   (
+    name: 'a setting or a widget takes time as a Duration',
+    run: _settingsTimeIsDuration,
+  ),
+  (
     name: 'a singleton is process-wide, named, and says so',
     run: _singletonsNamed,
   ),
@@ -8961,6 +8965,59 @@ List<Finding> _thrownTypesArePublic() {
         'tool/structure/repository.dart',
         '`thrownTypeAllowed` names `$key`, which that package no longer '
             'throws unexported: take the entry out',
+      ),
+    );
+  }
+  return found;
+}
+
+/// A public member of a `…Settings` class, or a widget's parameter, that
+/// holds a time is a `Duration` ([settingsTimeIn]): by its name in the
+/// snapshots, and by its doc in the source ([settingsTimeDocsIn]), which
+/// finds the time a name does not say (`glideAfter`). An exemption in
+/// [settingsTimeAllowed] says why; one nothing breaks the rule with any more
+/// is a finding too.
+///
+/// Mutation: make `RunnerSettings.coyote` a `double coyoteSeconds` again,
+/// or `glideAfter` a `double` documented "in seconds", and this names it.
+List<Finding> _settingsTimeIsDuration() {
+  final found = <Finding>[];
+  final seen = <String>{};
+  void judge(String where, String subject, String what) {
+    if (settingsTimeAllowed.containsKey(subject)) {
+      seen.add(subject);
+      return;
+    }
+    found.add(Finding(where, '`$subject` $what'));
+  }
+
+  for (final MapEntry(key: package, value: snapshot)
+      in _publishedSnapshots.entries) {
+    for (final problem in settingsTimeIn(snapshot)) {
+      judge('$package/api/$package.api', problem.subject, problem.what);
+    }
+  }
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries) {
+    final lib = Directory('${dir.path}/lib');
+    if (!lib.existsSync()) continue;
+    for (final file in dartFilesIn(lib)) {
+      for (final subject in settingsTimeDocsIn(file.readAsStringSync())) {
+        judge(
+          '$package/${relative(file, dir)}',
+          subject,
+          'is documented in seconds and held in a `double`: a setting or a '
+              'widget takes time as a `Duration`',
+        );
+      }
+    }
+  }
+  for (final name in settingsTimeAllowed.keys) {
+    if (seen.contains(name)) continue;
+    found.add(
+      Finding(
+        'tool/structure/repository.dart',
+        '`settingsTimeAllowed` names `$name`, which holds no time in a '
+            '`double` any more: take the entry out',
       ),
     );
   }

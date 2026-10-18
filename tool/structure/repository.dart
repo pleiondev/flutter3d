@@ -4102,6 +4102,10 @@ const Map<String, String> timeNameAllowed = <String, String>{
       'in the unit of its cycle\'s `period`, as `AtmosphereKey.time`',
 };
 
+/// Times a caller sets that the settings-time rule lets stay `double`
+/// seconds, each with why.
+const Map<String, String> settingsTimeAllowed = <String, String>{};
+
 /// The process-wide singletons of the published packages, each with why
 /// the engine cannot own it. Each one's doc says "process-wide"; the
 /// engine reaches each through a reference a game or a test can replace

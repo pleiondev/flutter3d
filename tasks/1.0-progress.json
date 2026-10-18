@@ -81,7 +81,7 @@
     "4.3/4.3R": "done",
     "4.3/4.3B": "todo",
     "4.3/4.3N": "done",
-    "4.3/4.3J": "todo",
+    "4.3/4.3J": "done",
     "4.3/4.3U": "todo",
     "4.3/4.3.6": "todo",
     "4.3/4.3Z": "todo"
@@ -124,7 +124,7 @@
     "3.2/3F": "in 1.0.0; probes, external input, profile on the loop, observer path, GeoOrigin",
     "3.2/3G": "in 1.0.0; view time from TimeSource, ProbeBuilder, Binding3D, materials by id, lift on load",
     "3.2/3H": "in 1.0.0; asset identity, hub reference format, protocol snapshot and rule; 60 packages",
-    "4.3/4.3J": "Duration in settings and widgets, after 4.3N"
+    "4.3/4.3J": "Duration in settings and widgets: MovementSettings (coyote, jumpBuffer), RunnerSettings (coyote, wallCoyote, jumpBuffer, dashCooldown, dropThrough, slide, glideAfter), FollowSettings.lookAhead and the modeler's ClipTracksBar.blend; the step keeps double seconds, read once from the settings; argument migrations with a Duration template; rule 'a setting or a widget takes time as a Duration' by name in the snapshots and by doc in the source, empty allowlist. Left: time members of non-Settings definitions (DuckRule, MixSnapshot, ReverbEffect, WeaponDef, MonsterDef, PatrolBrain, RaceState, PoseRecorder, Daylight) stay double seconds"
   },
   "goals": {
     "P1": "todo",
