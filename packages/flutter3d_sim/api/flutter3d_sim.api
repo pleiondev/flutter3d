@@ -393,8 +393,8 @@ final class Blackboard
   void setPoint(String key, Vector3 at)
 
 final class BodyPose
-  const BodyPose(this.name, this.position, this.rotation)
-  final Quaternion rotation
+  const BodyPose(this.name, this.position, this.orientation)
+  final Quaternion orientation
   final String name
   final Vector3 position
 
