@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Typed uniform blocks name what they write by the material accessors'
+  scheme.** A class is the stage's name with its first letter raised
+  (`acme__Ink` is `Acme__InkParamsBlock`, no longer camel-cased into the
+  same class as `acme_Ink`), and a member is named as the shader declares
+  it, `Value` after a name the class or Dart has, through
+  `flutter3d_build_hooks`' `materialMemberName`: `light_color` and
+  `lightColor` are two fields, and a member is the same field in
+  `uniform_blocks.g.dart` as in `materials.g.dart`.
 - **A `flutter3d_backend:` marker naming a section the engine keeps is
   refused.** Discovery throws a `PluginDiscoveryException` naming the
   package for `section: d3d12`, `kernel`, `flutter3d.stamp` or an engine

@@ -89,7 +89,7 @@ String generateMaterialAccessors(
       ..writeln('      });')
       ..writeln();
     for (final uniform in uniforms) {
-      final name = _member(uniform.name);
+      final name = materialMemberName(uniform.name);
       final width = uniform.type.components;
       final defaults = uniform.defaultValue.map(_literal).join(', ');
       out.writeln(
@@ -151,23 +151,35 @@ final RegExp _colorName = RegExp(
 /// The accessor type for material [name]: its name with `Parameters` after it.
 String materialAccessorName(String name) => '${name}Parameters';
 
-/// A uniform's member name, or it with `Value` after it where Dart or the
-/// accessor already has the name.
-String _member(String name) => _taken.contains(name) ? '${name}Value' : name;
+/// A uniform's member name as the source declares it, or it with `Value`
+/// after it where Dart, the accessor or a typed uniform block already has
+/// the name: `rimColor`, `light_color`, `parametersValue`.
+///
+/// **The one scheme for generated material code.** `materials.g.dart` and
+/// `flutter3d_build`'s `uniform_blocks.g.dart` both land in a project and
+/// both describe a material's `MaterialParams`, so a member is the same
+/// field in both, and two names a source keeps apart stay apart: nothing is
+/// camel-cased, so `light_color` and `lightColor` are two fields.
+String materialMemberName(String name) =>
+    _taken.contains(name) ? '${name}Value' : name;
 
 const Set<String> _taken = <String>{
   // The accessor's own.
   'parameters', 'defaults', 'materialName', '_at',
+  // A typed uniform block's own.
+  'name', 'members', 'layout', 'stage',
   // Object's.
   'hashCode', 'runtimeType', 'toString', 'noSuchMethod',
-  // Dart's words the language does not already refuse.
-  'abstract', 'as', 'assert', 'async', 'await', 'base', 'class', 'covariant',
-  'deferred', 'dynamic', 'enum', 'export', 'extends', 'extension',
-  'external', 'factory', 'final', 'finally', 'Function', 'get', 'hide',
-  'implements', 'import', 'interface', 'is', 'late', 'library', 'mixin',
-  'new', 'null', 'of', 'on', 'operator', 'part', 'required', 'rethrow',
-  'sealed', 'set', 'show', 'static', 'super', 'sync', 'this', 'throw', 'try',
-  'type', 'typedef', 'var', 'when', 'with', 'yield',
+  // Dart's reserved and built-in words.
+  'abstract', 'as', 'assert', 'async', 'await', 'base', 'break', 'case',
+  'catch', 'class', 'const', 'continue', 'covariant', 'default', 'deferred',
+  'do', 'dynamic', 'else', 'enum', 'export', 'extends', 'extension',
+  'external', 'factory', 'false', 'final', 'finally', 'for', 'Function',
+  'get', 'hide', 'if', 'implements', 'import', 'in', 'interface', 'is',
+  'late', 'library', 'mixin', 'new', 'null', 'of', 'on', 'operator', 'part',
+  'required', 'rethrow', 'return', 'sealed', 'set', 'show', 'static',
+  'super', 'switch', 'sync', 'this', 'throw', 'true', 'try', 'type',
+  'typedef', 'var', 'void', 'when', 'while', 'with', 'yield',
 };
 
 String _literal(double value) {
