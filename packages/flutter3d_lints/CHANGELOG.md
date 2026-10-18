@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **The `subscription` migration kind.** A slot that held one handler and
+  became a method answering a `Registration`: `x.slot = handler` becomes
+  `x.method(handler)`, and a `null` set or a read of the slot gets a TODO.
 - **Two import rules.** `avoid_engine_internal_imports` warns on an
   import of an engine package's `internal.dart`, `builtin.dart` or
   `src/` from a project's own code: those are outside semver and change

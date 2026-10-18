@@ -319,3 +319,20 @@ final class Tool {
   final int Function(Shift shift) run;
   int runOn(int from, int to) => run(Shift(from, to));
 }
+
+// 0.8: `Fuse.onBlow`, a field holding one handler, which the next one set
+// replaced; a method answering a subscription since.
+
+final class Subscription {
+  Subscription(this.cancel);
+  final void Function() cancel;
+}
+
+final class Fuse {
+  final List<void Function(int amps)> _heard = <void Function(int amps)>[];
+
+  Subscription onBlow(void Function(int amps) heard) {
+    _heard.add(heard);
+    return Subscription(() => _heard.remove(heard));
+  }
+}

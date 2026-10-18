@@ -1,5 +1,7 @@
 ## 1.0.0-rc.1
 
+- **The `subscription` migration kind**, generated into the lints' table
+  and the guide: `to:` names the method a slot became.
 - **Typed uniform blocks, checked at build time.** The material build
   reflects each material's fragment stage with `impellerc`, holds the
   material language's layout of its blocks to the compiler's, and writes

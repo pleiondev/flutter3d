@@ -2,7 +2,8 @@
 /// migration tables: the entries the analyzer plugin and `dart run
 /// flutter3d_lints:migrate` check a resolved project against — `rewrite`,
 /// `implementsToWith`, `subclassModifier`, `regroup`, `enumToClass`,
-/// `recordToClass`, `nullToThrow`, `argument`, `internal` and `manual` —
+/// `recordToClass`, `nullToThrow`, `argument`, `subscription`, `internal`
+/// and `manual` —
 /// the `rename`s of a class, for the creation `dart fix` cannot reach
 /// (`const Old()`), and the `parameters` entries whose positional arguments
 /// became named.
@@ -64,6 +65,7 @@ const Set<String> lintsKinds = <String>{
   'parameters',
   'hookContext',
   'moved',
+  'subscription',
 };
 
 /// A `parameters` entry's positional arguments that became named, by their
@@ -184,6 +186,9 @@ String _message(MigrationEntry e, MigrationTable table) {
       '${toNamedOf(e).values.map((String a) => '`$a:`').join(', ')} of '
           '`${_callable(e)}` ${toNamedOf(e).length == 1 ? 'is a named argument' : 'are named arguments'} '
           'in ${table.toName}, not a positional one.',
+    'subscription' when e.text.isEmpty =>
+      '`${e.symbol}` is the method `${e.to}` in ${table.toName}, which takes '
+          'the handler and answers a `Registration`.',
     'hookContext' when e.text.isEmpty =>
       '`${e.symbol}` takes one `${e.fields['context']}` in ${table.toName}: an '
           'override reads its old parameters from it, and a call builds one.',
@@ -269,7 +274,9 @@ Map<String, Object?> _rule(
     if (e.kind != 'rename' || e.member != null)
       'renamedTo': ?renamed[e.topName],
     'exception': ?e.exception,
-    if (e.kind == 'argument' || (e.kind == 'rename' && e.member == null))
+    if (e.kind == 'argument' ||
+        e.kind == 'subscription' ||
+        (e.kind == 'rename' && e.member == null))
       'to': ?e.to,
     if (e.kind == 'subclassModifier') 'to': _modifier(e),
     if (e.kind == 'rename' && e.member != null) 'to': ?renamedMember(e),

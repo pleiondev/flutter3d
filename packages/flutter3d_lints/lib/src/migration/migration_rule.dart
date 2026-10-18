@@ -79,6 +79,14 @@ enum MigrationKind {
   /// that imports a library its fix names, not one that reached the name
   /// through the project's own re-export.
   moved,
+
+  /// The slot [MigrationRule.member] of [MigrationRule.type], a field or a
+  /// setter that held one handler, is the method [MigrationRule.to], which
+  /// takes the handler and answers a `Registration`: `x.slot = handler`
+  /// becomes `x.to(handler)`. A `null` assigned, which cancelled, and a
+  /// read of the slot get a TODO: the `Registration` the method answered is
+  /// what cancels now.
+  subscription,
 }
 
 /// Which uses of a rule's name a [MigrationKind.manual] rule is about.
@@ -247,7 +255,8 @@ final class MigrationRule {
   /// For [MigrationKind.argument]: the parameter's new name, null where it
   /// kept its own. For [MigrationKind.rename]: the class's new name. For
   /// [MigrationKind.subclassModifier]: the modifier the class took, `base`
-  /// or `final`.
+  /// or `final`. For [MigrationKind.subscription]: the method that takes
+  /// the handler.
   final String? to;
 
   /// For [MigrationKind.argument]: the types (by name) of the values it
