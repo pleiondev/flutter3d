@@ -179,6 +179,9 @@ const Map<String, String> manualAllowlist = <String, String>{
       'knows whether its number was the scene\'s light or nits',
   'effects-LiquidLook-glow-nits':
       'the unit of a value, as effects-Liquid-glow-nits',
+  'particles-ParticleSystem-shiftOrigin':
+      'the same call takes a place where it took an offset, which only the '
+      'caller holds the origin to turn into',
   'stereo-LessonStereoView-onTick':
       'the closure a caller passes changes its parameter list, which no kind '
       'rewrites, as hardware-BackendOpener\'s',

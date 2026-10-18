@@ -501,7 +501,7 @@ you; a server or a test makes one by hand.
 | `capture()`, `restore(snapshot)`, `digest()`, `keep(window:)`, `rewindTo(step)` | Snapshots, digests and rewinding |
 | `recorders`, `playback` | Recording and replaying `InputTape`s |
 | `onStepInput`, `onStepEnd`, `onChange`, `onOriginShift` | Observers, each handed one value |
-| `origin`, `shiftOrigin`, `stageWorld`, `shiftsPhysics` | The floating origin and the collision world it moves |
+| `origin`, `shiftOrigin`, `stageWorld`, `followOrigin` | The floating origin and the collision world it moves |
 | `plugins` (`PluginManager`), `simulationVersion`, `profile` | The plugins, and the version of the simulation the run is |
 
 Step phases run in this order inside every step: `input`, `movers`,

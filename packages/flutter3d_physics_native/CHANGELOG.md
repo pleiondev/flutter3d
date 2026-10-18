@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `NativeWorld.moveOriginTo` is `shiftOrigin`.** Everything that
+  holds scene-space positions shifts its origin with
+  `shiftOrigin(WorldPosition to)`, and a thing that moves with an origin
+  follows it with `followOrigin`, answering a `Registration`: the floating
+  origin had five verbs, one of them taking a delta of three doubles.
 - **Breaking: `NativeLiquidHeat.of` and `NativeLiquidHeat.water` require
   their `temperature`**, the air's of the world the liquid is poured into
   (`NativeWorld.airTemperature`), where it defaulted to the standard air's.

@@ -214,7 +214,7 @@ void main() {
       );
       final before = run.position;
       final eye = run.eye;
-      world.moveOriginTo(const WorldPosition(5000.0, 0.0, 0.0));
+      world.shiftOrigin(const WorldPosition(5000.0, 0.0, 0.0));
       expect(run.position.distanceTo(before), lessThan(1e-3));
       expect(run.eye.distanceTo(eye), lessThan(1e-3));
     });

@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ParticleSystem.shiftOrigin` takes the `WorldPosition` the
+  origin moves to, where it took the offset as three doubles, and the system
+  keeps its `origin`.** Everything that holds scene-space positions shifts
+  its origin with `shiftOrigin(WorldPosition to)`, and a thing that moves
+  with an origin follows it with `followOrigin`, answering a `Registration`:
+  the floating origin had five verbs, one of them taking a delta of three
+  doubles.
 - **Breaking: `ParticleSpin.turnsPerSecond` is `ParticleSpin.rate`, in
   radians a second**, as every angle in the engine is: `turnsPerSecond: 1.2`
   is `rate: 1.2 * 2 * pi`, which `flutter3d_lints:migrate` writes. An effect

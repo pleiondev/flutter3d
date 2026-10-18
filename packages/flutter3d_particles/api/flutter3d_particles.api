@@ -350,6 +350,7 @@ final class ParticleSystem
   Aabb3 boundsOf(Aabb3 footprint)
   ParticleSystem({this.capacity = 2048, math.Random? random, int? seed})
   Registration followOrigin(Scene scene)
+  WorldPosition get origin
   WorldProperties get world
   double boundsInto(Vector3 center)
   double get gravity
@@ -371,7 +372,7 @@ final class ParticleSystem
   void emitTimed(Object key, ParticleEffect effect, Vector3 at, {required double perSecond, required double seconds, Vector3? direction})
   void emitTimedInWorld(Object key, ParticleEffect effect, WorldPosition at, {required Scene scene, required double perSecond, required double seconds, Vector3? direction})
   void resetDropped()
-  void shiftOrigin(double dx, double dy, double dz)
+  void shiftOrigin(WorldPosition to)
   void step(double dt)
   void stopEmitting(Object key)
 

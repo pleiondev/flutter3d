@@ -4,7 +4,7 @@
 /// [EngineLoop] for ten seconds at 60 Hz at the origin and at a site 5 km
 /// out along each axis and along all three, under both profiles. The far
 /// runs move the loop's origin to the site rounded to whole metres, as the
-/// view's shift does, and [EngineLoop.shiftsPhysics] carries the collision
+/// view's shift does, and [EngineLoop.followOrigin] carries the collision
 /// world along. The measure is the largest distance, over every step,
 /// between a body's place in the world and where the run at the origin has
 /// it, carried out to the site.
@@ -63,7 +63,7 @@ List<WorldPosition> _run(_Placement placement, SimulationProfile profile) {
     gravity: Vector3(0.0, -9.81, 0.0),
     profile: profile,
   );
-  loop.shiftsPhysics(world);
+  loop.followOrigin(world);
   if (placement.origin case final o?) loop.shiftOrigin(o);
   // A place in the scene, in the loop's frame: the site plus [x, y, z],
   // taken in doubles relative to the origin and narrowed once.
@@ -188,7 +188,7 @@ void main() {
           });
 
           test('a kilometre from the origin, within 0.1 mm', () {
-            // Mutation: leave `shiftsPhysics` out — the colliders stay in
+            // Mutation: leave `followOrigin` out — the colliders stay in
             // the frame of the first origin while the loop reads them in
             // the second.
             final far = _run((

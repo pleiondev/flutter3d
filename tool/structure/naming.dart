@@ -524,6 +524,18 @@ const Map<String, String> refusedSpellings = <String, String>{
   'options': 'settings, for a value of a …Settings type',
 };
 
+/// One verb per act, as [refusedSpellings] is one word per concept: each
+/// refused method name and the one the engine uses instead.
+///
+/// **The floating origin had five verbs.** A scene and the loop shifted it,
+/// both physics worlds moved it, and three things followed it by three
+/// names; one took a delta of three doubles where the rest took a place.
+const Map<String, String> refusedVerbs = <String, String>{
+  'moveOriginTo': 'shiftOrigin(WorldPosition to)',
+  'shiftsPhysics': 'followOrigin, answering a Registration',
+  'shiftsWithOrigin': 'followOrigin, answering a Registration',
+};
+
 /// Every declared name and parameter in [snapshot] spelled as
 /// [refusedSpellings] refuses, as `Type`, `Type.member` or
 /// `Type.member(parameter)`.
@@ -550,6 +562,14 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
         // A field or a getter: a method named so is a verb (`turn(dx, dy)`
         // turns a camera), which is not the concept.
         if (!isHeader && parameterListOf(line) == null) check(short, subject);
+        if (!isHeader && parameterListOf(line) != null) {
+          if (refusedVerbs[short] case final String use) {
+            out.add((
+              subject: subject,
+              what: 'does with `$short` what the engine does with `$use`',
+            ));
+          }
+        }
         // A positional parameter's name is not API: a caller never writes
         // it, and it is free to change.
         for (final p in parametersOf(line)) {
@@ -2753,7 +2773,8 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  final Quaternion turn\n'
     '  void turn(double dx, double dy)\n'
     '  final Quaternion orientation\n'
-    '  void place(Matrix3 turn, Vector3 at)\n',
+    '  void place(Matrix3 turn, Vector3 at)\n'
+    '  void moveOriginTo(WorldPosition to)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
     'one spelling',
@@ -2762,13 +2783,14 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Part.Part(turn)',
       'Part.Part(spin)',
       'Part.turn',
+      'Part.moveOriginTo',
     }),
     'a ghost tool under the generic name, two named parameters and a field '
-        'under the refused words',
+        'under the refused words, and a refused verb',
   );
   quiet(
     'one spelling',
-    spellings.length == 4,
+    spellings.length == 5,
     'a method named turn, the decided spelling, and a positional turn',
     'a method is a verb, and a positional name is not API',
   );

@@ -82,7 +82,7 @@ part 'subsystems.dart';
 ///   [digest], [rewindTo], the double-step check, a rewind buffer, a
 ///   timeline — with the world as its first part and every plugin's own
 ///   state beside it: a genre's run under its plugin id, a physics world's
-///   origin ([shiftsPhysics]).
+///   origin ([followOrigin]).
 /// * **[published] is what the view reads** (item 19): built after every
 ///   step while anybody reads it ([onPublished], or a frame system reading
 ///   `LoopContext.published`), immutable, with the world's published
@@ -684,8 +684,8 @@ final class EngineLoop extends LoopRegistry {
   WorldPosition get origin => _origin;
 
   /// Calls [hook] whenever the origin moves, before anything else runs: the
-  /// place to move bodies (`CollisionWorld.moveOriginTo`, which
-  /// [shiftsPhysics] installs) and particles (`ParticleSystem.shiftOrigin`)
+  /// place to move bodies (`CollisionWorld.shiftOrigin`, which
+  /// [followOrigin] installs) and particles (`ParticleSystem.shiftOrigin`)
   /// by the opposite of the shift.
   Registration onOriginShift(void Function(OriginShifted shift) hook) {
     _originHooks.add(hook);
@@ -694,12 +694,12 @@ final class EngineLoop extends LoopRegistry {
 
   /// Moves [world]'s colliders and characters with the origin from now on,
   /// and makes its origin part of the snapshots: [onOriginShift] with
-  /// `CollisionWorld.moveOriginTo`, and `CollisionWorld.originPart` added to
+  /// `CollisionWorld.shiftOrigin`, and `CollisionWorld.originPart` added to
   /// [snapshots], so a rewind across a shift puts the bodies back in the
   /// frame they were captured in. The physics hook a game with a world
   /// larger than float32 holds installs once.
-  Registration shiftsPhysics(CollisionWorld world) {
-    final moving = onOriginShift((shift) => world.moveOriginTo(shift.to));
+  Registration followOrigin(CollisionWorld world) {
+    final moving = onOriginShift((shift) => world.shiftOrigin(shift.to));
     final saving = snapshots.add(world.originPart);
     return Registration(() {
       moving.cancel();
@@ -738,7 +738,7 @@ final class EngineLoop extends LoopRegistry {
   ///
   /// **Without this a rewind across a shift left the scene, the particles and
   /// the audio in the frame it was rewound from.** A hook that moves to
-  /// `shift.to` (`CollisionWorld.moveOriginTo`) finds itself there already,
+  /// `shift.to` (`CollisionWorld.shiftOrigin`) finds itself there already,
   /// since the physics origin is a part restored first; a hook that holds
   /// what no snapshot holds moves it back.
   ///

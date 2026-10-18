@@ -93,7 +93,7 @@ void main() {
     final before = run.position;
     // Mutation: read the player's float32 position against the default
     // origin, and moving the world's origin moves the player by as much.
-    world.moveOriginTo(const WorldPosition(100.0, 0.0, -40.0));
+    world.shiftOrigin(const WorldPosition(100.0, 0.0, -40.0));
     expect(run.position.x, closeTo(before.x, 1e-4));
     expect(run.position.z, closeTo(before.z, 1e-4));
     expect(run.eye.x, closeTo(before.x, 1e-4));

@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `CollisionWorld.moveOriginTo` is `shiftOrigin`, and
+  `CollisionWorld.shiftsWithOrigin` is `followOrigin`, answering a
+  `Registration`.** Everything that holds scene-space positions shifts its
+  origin with `shiftOrigin(WorldPosition to)`, and a thing that moves with
+  an origin follows it with `followOrigin`, answering a `Registration`: the
+  floating origin had five verbs, one of them taking a delta of three
+  doubles.
 - **Breaking: `CharacterController.tuning` is `settings`.** A parameter or a
   field that holds a `…Settings` is named `settings`, as every other one is,
   where some were `tuning`, `config` or `options`: the same value under one

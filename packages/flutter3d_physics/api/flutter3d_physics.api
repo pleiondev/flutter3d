@@ -331,6 +331,7 @@ final class CollisionWorld
   Iterable<Collider> get movers
   Iterable<Collider> get statics
   MaterialCatalog get materials
+  Registration followOrigin(Vector3 point)
   SnapshotPart get originPart
   WorldPosition get origin
   WorldProperties properties
@@ -349,13 +350,12 @@ final class CollisionWorld
   set materials(MaterialCatalog value)
   void clear()
   void clearKinematicDeltas()
-  void moveOriginTo(WorldPosition to)
   void overlap(CollisionShape shape, Vector3 position, List<Collider> out, {int mask = Layers.all, Collider? ignore, bool includeTriggers = true})
   void refreshReporter(Collider collider)
   void reindex()
   void remove(Collider collider)
   void removeLater(Collider collider)
-  void shiftsWithOrigin(Vector3 point)
+  void shiftOrigin(WorldPosition to)
   void update()
 
 final class ConstraintForce

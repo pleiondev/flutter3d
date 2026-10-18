@@ -6240,3 +6240,44 @@ entries:
     to: VoxelNavigation.settings
     guidance: >-
       A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: physics-CollisionWorld-moveOriginTo
+    package: flutter3d_physics
+    symbol: CollisionWorld.moveOriginTo
+    kind: rename
+    to: CollisionWorld.shiftOrigin
+    guidance: >-
+      Everything that holds scene-space positions shifts its origin with
+      `shiftOrigin(WorldPosition to)`, as a scene and the loop do: the same
+      call under the one name.
+
+  - id: physics-CollisionWorld-shiftsWithOrigin
+    package: flutter3d_physics
+    symbol: CollisionWorld.shiftsWithOrigin
+    kind: rename
+    to: CollisionWorld.followOrigin
+    guidance: >-
+      A thing that moves with an origin follows it with `followOrigin`,
+      which answers a `Registration` to stop: the same point, held as
+      before, and a call that ignores the answer behaves as it did.
+
+  - id: sim-EngineLoop-shiftsPhysics
+    package: flutter3d_sim
+    symbol: EngineLoop.shiftsPhysics
+    kind: rename
+    to: EngineLoop.followOrigin
+    guidance: >-
+      A world that moves with the loop's origin follows it with
+      `followOrigin`, as particles and characters do: the same
+      `Registration` under the one name.
+
+  - id: particles-ParticleSystem-shiftOrigin
+    package: flutter3d_particles
+    symbol: ParticleSystem.shiftOrigin
+    kind: manual
+    guidance: >-
+      A particle system shifts its origin to a place, as a scene and a
+      physics world do: `shiftOrigin(to)` with the `WorldPosition` the
+      origin moves to, where it took the offset as three doubles; the
+      system keeps its `origin`. A handler that had `OriginShifted.offset`
+      passes `shift.to`, or calls `followOrigin(scene)`, which does it.

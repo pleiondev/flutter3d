@@ -176,7 +176,7 @@ final class _RacingRun extends RestorableRun {
   }
 
   /// The car's float32 position read against the world's origin, which the
-  /// loop moves with its own (`EngineLoop.shiftsPhysics`).
+  /// loop moves with its own (`EngineLoop.followOrigin`).
   @override
   WorldPosition get position =>
       sim.vehicles[0].position.toWorldPosition(origin: sim.collision.origin);

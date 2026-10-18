@@ -2522,7 +2522,7 @@ spent loading, which happened in no game.
 **State goes one way.** The loop's `snapshots` hold every part of the
 state: the loop's world first, then each genre's run under its plugin id
 (`GenrePlugin` adds it, capturing the run's own `save`), a physics world's
-floating origin (`shiftsPhysics`, restored before the bodies written in it),
+floating origin (`followOrigin`, restored before the bodies written in it),
 a data plugin's Wasm memory, and whatever part a plugin adds. `rewindTo`, a
 rollback, the double-step check, a rewind buffer (`RewindBuffer.attach`), the
 run timeline, a replay test and the conformance harness all capture and

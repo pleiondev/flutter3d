@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `EngineLoop.shiftsPhysics` is `followOrigin`.** Everything
+  that holds scene-space positions shifts its origin with
+  `shiftOrigin(WorldPosition to)`, and a thing that moves with an origin
+  follows it with `followOrigin`, answering a `Registration`: the floating
+  origin had five verbs, one of them taking a delta of three doubles.
 - **Breaking: `ExitReachable.config` is `settings`, and `NavMesh.bake`,
   `bakeLevel`, `bakeLevelFor`, `NavMesh.config`, `NavLattice.of` and
   `JumpReach.of` name theirs `settings`.** A parameter or a field that holds

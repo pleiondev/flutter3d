@@ -21,8 +21,8 @@ void main() {
       position: Vector3(100.0, 0.0, 0.0),
     );
     world.add(wall);
-    world.moveOriginTo(const WorldPosition(60.0, 0.0, 0.0));
-    world.moveOriginTo(const WorldPosition(90.0, 0.0, 0.0));
+    world.shiftOrigin(const WorldPosition(60.0, 0.0, 0.0));
+    world.shiftOrigin(const WorldPosition(90.0, 0.0, 0.0));
     expect(world.origin, const WorldPosition(90.0, 0.0, 0.0));
     expect(wall.position.x, closeTo(10.0, 1e-9));
   });
@@ -41,7 +41,7 @@ void main() {
     expect(part.restoresFirst, isTrue);
     final captured = part.capture();
 
-    world.moveOriginTo(const WorldPosition(50.0, 0.0, 0.0));
+    world.shiftOrigin(const WorldPosition(50.0, 0.0, 0.0));
     expect(wall.position.x, closeTo(50.0, 1e-9));
 
     part.restore(SnapshotRestoreContext(captured, version: part.version));

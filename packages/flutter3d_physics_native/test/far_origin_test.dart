@@ -54,7 +54,7 @@ typedef _Placement = ({
 List<WorldPosition> _run(_Placement placement) {
   final world = NativeWorld()..setAir(temperature: 293.15, density: 1e-30);
   try {
-    if (placement.origin case final o?) world.moveOriginTo(o);
+    if (placement.origin case final o?) world.shiftOrigin(o);
     // A place in the scene, in the world's frame: the site plus [x, y, z],
     // taken in doubles relative to the origin and narrowed once.
     Vector3 at(double x, double y, double z) =>
@@ -87,13 +87,13 @@ List<WorldPosition> _run(_Placement placement) {
         anchor: at(4.0, 3.0, 0.0),
         axis: Vector3(0.0, 0.0, 1.0),
       );
-    if (placement.built case final o?) world.moveOriginTo(o);
+    if (placement.built case final o?) world.shiftOrigin(o);
 
     return <WorldPosition>[
       for (var i = 0; i < _steps; i++)
         ...() {
           if (i == _steps ~/ 2) {
-            if (placement.halfway case final o?) world.moveOriginTo(o);
+            if (placement.halfway case final o?) world.shiftOrigin(o);
           }
           world.step(_dt);
           return <WorldPosition>[
@@ -176,7 +176,7 @@ void main() {
 
       test('a kilometre from the origin, within 2 mm', () {
         // Mutation: hand `f3d_world_shift_origin` the new origin rather
-        // than the difference in `NativeWorld.moveOriginTo` — the second
+        // than the difference in `NativeWorld.shiftOrigin` — the second
         // move lands the scene 5 km off.
         final far = _run((
           site: site,

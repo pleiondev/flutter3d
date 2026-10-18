@@ -294,7 +294,7 @@ void main() {
     // the world moved.
     world.gravity = Vector3.zero();
     final far = world.addBody(position: Vector3(10000.0, 0.0, 0.0));
-    world.moveOriginTo(const WorldPosition(10000.0, 0.0, 0.0));
+    world.shiftOrigin(const WorldPosition(10000.0, 0.0, 0.0));
     expect(world.origin, const WorldPosition(10000.0, 0.0, 0.0));
     expect(world.localPositionOf(far), Vector3.zero());
     expect(world.positionOf(far).x, 10000.0);

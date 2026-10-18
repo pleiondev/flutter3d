@@ -3,7 +3,12 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show SnapshotPart, SnapshotRestoreContext, WorldOffset, WorldPosition;
+    show
+        Registration,
+        SnapshotPart,
+        SnapshotRestoreContext,
+        WorldOffset,
+        WorldPosition;
 import 'package:vector_math/vector_math.dart';
 
 import 'character_mover.dart';
@@ -321,32 +326,39 @@ final class CollisionWorld {
 
   final List<WeakReference<Vector3>> _alsoShifted = <WeakReference<Vector3>>[];
 
-  /// Shifts [point] with this world's origin from now on: a position this
-  /// world's colliders do not hold themselves — a character controller's, a
-  /// camera rig's. Held weakly, so a point nobody else holds is let go.
-  void shiftsWithOrigin(Vector3 point) =>
-      _alsoShifted.add(WeakReference<Vector3>(point));
+  /// Shifts [point] with this world's origin, until the answer is cancelled:
+  /// a position this world's colliders do not hold themselves — a character
+  /// controller's, a camera rig's. Held weakly, so a point nobody else holds
+  /// is let go.
+  ///
+  /// **The one way a thing follows an origin**, as `ParticleSystem` and
+  /// `EngineLoop` follow theirs: a subscription with its `Registration`.
+  Registration followOrigin(Vector3 point) {
+    final held = WeakReference<Vector3>(point);
+    _alsoShifted.add(held);
+    return Registration(() => _alsoShifted.remove(held));
+  }
 
   WorldPosition _origin = WorldPosition.origin;
 
   /// The place in the world this world's float32 positions are relative to:
   /// a collider at `(0, 0, 0)` is here. [WorldPosition.origin] until
-  /// [moveOriginTo] moves it.
+  /// [shiftOrigin] moves it.
   WorldPosition get origin => _origin;
 
   /// Moves the origin to [to]: every collider, and every point given to
-  /// [shiftsWithOrigin], moves the other way by the difference, taken in
+  /// [followOrigin], moves the other way by the difference, taken in
   /// doubles, so nothing moves in the world and what is near the new origin
   /// gets float32's full precision back. Kinematic deltas are not touched —
   /// this is not motion.
   ///
   /// **The one origin call of a physics world**, the same as the native
-  /// core's `NativeWorld.moveOriginTo`. The physics hook of item 18:
-  /// `EngineLoop.shiftsPhysics` calls it with `OriginShifted.to`. A backend's
+  /// core's `NativeWorld.shiftOrigin`. The physics hook of item 18:
+  /// `EngineLoop.followOrigin` calls it with `OriginShifted.to`. A backend's
   /// own copy of the world is told through its [mirrors] at the next
   /// [update]; a backend that holds an origin of its own (the native core)
   /// is moved by its own hook.
-  void moveOriginTo(WorldPosition to) {
+  void shiftOrigin(WorldPosition to) {
     final by = to.relativeTo(_origin);
     _origin = to;
     final WorldOffset(:x, :y, :z) = by;
@@ -372,10 +384,10 @@ final class CollisionWorld {
   /// **Why the origin is state.** Every position this world and its
   /// characters hold is relative to it, and a snapshot of a body is a snapshot
   /// of a relative position: restored under another origin it lands
-  /// somewhere else. So the origin goes back first — [moveOriginTo] the one
+  /// somewhere else. So the origin goes back first — [shiftOrigin] the one
   /// captured, which carries the level's static colliders along — and the
   /// bodies' own parts then write their positions over it in the frame they
-  /// were taken in. `EngineLoop.shiftsPhysics` registers it.
+  /// were taken in. `EngineLoop.followOrigin` registers it.
   SnapshotPart get originPart => _CollisionOriginPart(this);
 
   /// Re-indexes everything that moves, without firing any callbacks.
@@ -1152,7 +1164,7 @@ final class _CollisionOriginPart extends SnapshotPart {
   void restore(SnapshotRestoreContext context) {
     final data = context.data;
     if (data case [final num x, final num y, final num z]) {
-      world.moveOriginTo(
+      world.shiftOrigin(
         WorldPosition(x.toDouble(), y.toDouble(), z.toDouble()),
       );
     }

@@ -155,15 +155,27 @@ final class ParticleSystem {
   /// being played. Nothing here calls it, because nothing here plays twice.
   void resetDropped() => _dropped = 0;
 
-  /// The scene's origin moved by (`dx`, `dy`, `dz`) metres: every live
-  /// particle moves the other way in scene space, so none moves in the
-  /// world.
+  /// The place in the world the particles' scene-space positions are
+  /// relative to: [WorldPosition.origin] until [shiftOrigin] moves it, and
+  /// the scene's own while [followOrigin] follows one.
+  WorldPosition get origin => _origin;
+  WorldPosition _origin = WorldPosition.origin;
+
+  /// Moves the origin to [to]: every live particle moves the other way in
+  /// scene space by the difference, taken in doubles, so none moves in the
+  /// world. The same call, with the same argument, as `Scene.shiftOrigin`
+  /// and `CollisionWorld.shiftOrigin`.
   ///
-  /// The particles' hook of item 18: an `EngineLoop.onOriginShift` handler
-  /// calls it with `OriginShifted.offset`, as `CollisionWorld.shiftOrigin`
-  /// is called for the bodies. Emitters placed in the local frame are the
-  /// game's to move, as it moves everything else it placed.
-  void shiftOrigin(double dx, double dy, double dz) {
+  /// [followOrigin] calls it with every shift of a scene. Emitters placed in
+  /// the local frame are the game's to move, as it moves everything else it
+  /// placed.
+  void shiftOrigin(WorldPosition to) {
+    final offset = to.relativeTo(_origin);
+    _origin = to;
+    _shiftBy(offset.x, offset.y, offset.z);
+  }
+
+  void _shiftBy(double dx, double dy, double dz) {
     if (dx == 0.0 && dy == 0.0 && dz == 0.0) return;
     for (var i = 0; i < _alive; i++) {
       final p = _pool[i].position;
@@ -172,7 +184,8 @@ final class ParticleSystem {
   }
 
   /// Moves the particles with every `Scene.shiftOrigin` of [scene], until
-  /// the registration is cancelled: [shiftOrigin] with the shift's offset.
+  /// the registration is cancelled: [shiftOrigin] to the shift's new origin,
+  /// from the scene's origin when following begins.
   ///
   /// **The one way a system follows an origin.** A system can be wanted by
   /// two owners at once — the declarative `Particles3D` that draws it and a
@@ -182,11 +195,9 @@ final class ParticleSystem {
   /// holder, not a handler, and the handler goes when the last holder
   /// cancels.
   Registration followOrigin(Scene scene) {
+    if (!_following.containsKey(scene)) _origin = scene.origin;
     final following = _following[scene] ??= _Following(
-      scene.onOriginShift((shift) {
-        final offset = shift.offset;
-        shiftOrigin(offset.x, offset.y, offset.z);
-      }),
+      scene.onOriginShift((shift) => shiftOrigin(shift.to)),
     );
     following.holders++;
     var cancelled = false;

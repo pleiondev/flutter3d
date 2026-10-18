@@ -2175,10 +2175,10 @@ final class NativeCharacterMove {
 /// value set here is rounded to the nearest float on the way in. Positions
 /// are relative to the world's [origin], held in doubles; a world far
 /// larger than f32 can hold to a millimetre moves its origin to the play
-/// with [moveOriginTo].
+/// with [shiftOrigin].
 ///
 /// **Two kinds of position, and the type says which.** A [WorldPosition]
-/// ([positionOf], [moveOriginTo]) is a place in the world in doubles; every
+/// ([positionOf], [shiftOrigin]) is a place in the world in doubles; every
 /// `Vector3` position this world takes or gives — a body's start, a
 /// kinematic target, an impulse's point, where the wind is sampled — is
 /// origin-local, single precision, relative to [origin].
@@ -2444,9 +2444,9 @@ final class NativeWorld {
   /// world and what is near the new origin gets f32's full precision back.
   ///
   /// **The one origin call of a physics world**, the same as
-  /// `CollisionWorld.moveOriginTo`: what a game's `OriginShifted` hook calls
+  /// `CollisionWorld.shiftOrigin`: what a game's `OriginShifted` hook calls
   /// with `OriginShifted.to`.
-  void moveOriginTo(WorldPosition to) {
+  void shiftOrigin(WorldPosition to) {
     final by = to.relativeTo(origin);
     c.f3d_world_shift_origin(_live, by.x, by.y, by.z);
   }
