@@ -21,7 +21,7 @@ import 'package:flutter3d_shaders/compile.dart';
 import 'package:test/test.dart';
 
 const String _sheen = '''
-f3dmat 3
+f3dmat 4
 material Sheen {
   lighting standard;
   uniform vec3 sheen = vec3(0.3);

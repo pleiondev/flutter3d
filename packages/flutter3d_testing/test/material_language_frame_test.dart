@@ -296,7 +296,7 @@ material LangLambert {
     },
   );
 
-  group('the standard model\'s injection points — version 3', () {
+  group('the standard model\'s injection points — version 4', () {
     LightingModel modelOf(MaterialProgram program) => describeMaterial(
       program,
     ).lightingModel(label: program.name, shaderName: program.name);
@@ -311,7 +311,7 @@ material LangLambert {
       // Mutation: apply the surface hook before the maps in `PbrShader`, or
       // hand the light hook the answer before the pi.
       const source = '''
-f3dmat 3
+f3dmat 4
 material LangStandard {
   lighting standard;
   surface { out albedo = albedo; }
@@ -336,10 +336,10 @@ material LangStandard {
       // Mutation: skip the surface hook or the light hook in `PbrShader`.
       final builtIn = await _render(LightingModel.pbr, null, sun: true);
       const rough =
-          'f3dmat 3\nmaterial LangRough { lighting standard; '
+          'f3dmat 4\nmaterial LangRough { lighting standard; '
           'surface { out roughness = 1.0; out albedo = vec3(0.1, 0.7, 0.1); } }';
       const half =
-          'f3dmat 3\nmaterial LangHalf { lighting standard; '
+          'f3dmat 4\nmaterial LangHalf { lighting standard; '
           'light { return standard * 0.5; } }';
       for (final source in <String>[rough, half]) {
         final parsed = parseMaterial(source);

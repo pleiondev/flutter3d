@@ -1,0 +1,49 @@
+// The rim material in version 4 of the material language: the version 3
+// rim as it is, under the header of the version that opened the standard
+// model, and never rewritten once a release has read it.
+//
+// The rim of version 3: a material that lights itself reads in version 4
+// exactly as it did in version 3.
+f3dmat 4
+material RimGlow version 3 {
+  param float rimPower = 3.0;
+  uniform vec3 rimColor = vec3(0.2, 0.5, 1.0);
+  uniform float breath = 0.0;
+
+  updates {
+    2: rename rim -> rimColor;
+    3: scale rimColor 0.5;
+    3: remove pulse;
+  }
+
+  state {
+    blend additive;
+    depthWrite off;
+    depthLayer 1;
+    doubleSided on;
+    directional off;
+  }
+
+  vertex {
+    out world = world + normal * (0.02 * breath);
+  }
+
+  light {
+    return albedo;
+  }
+
+  ambient {
+    return albedo * (ambient + lightmap) * 0.5;
+  }
+
+  composite {
+    return (direct + indirect) * occlusion + emissive;
+  }
+
+  fragment {
+    let facing = clamp(nDotV, 0.0, 1.0);
+    let rim = pow(1.0 - facing, rimPower);
+    let soft = clamp((sceneDepth - viewDepth) * 4.0, 0.0, 1.0);
+    return vec4(lit * (0.25 + 0.75 * facing) + rimColor * rim, soft);
+  }
+}

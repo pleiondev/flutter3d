@@ -863,10 +863,15 @@ version above the base's newest. So a minor that adds an input or an
 import under a version 1.0 read is caught before a 1.0 build refuses the
 source using it by an unknown name instead of by its version.
 
-**Decided before the tag.** The injection points a material sets in the
-engine's PBR model arrive as `f3dmat 3` if they land before rc.1 is
-tagged, with the version 3 fixture extended and the vocabulary's base
-recorded again; anything after the tag is `f3dmat 4`.
+**A version a release read does not grow.** The published 1.0.0-rc.1
+(2026-10-14) reads `f3dmat 3`, so the injection points a material sets in
+the engine's PBR model, which landed after it, are `f3dmat 4`:
+`lighting standard;`, the `surface` block, the `standard` input and the
+names `StandardLight`, `ShadeSurfaceHook`, `ShadeLightHook` and
+`F3dLightTypeHook`, which a version 3 source may still bind. That release
+refuses a version 4 file by its version, and every version 3 file it read
+reads the same here; the fixtures are `v4/rim_glow.f3dmat` and
+`v4/sheen_standard.f3dmat`.
 
 The kernel language grows the same way, under its own `kernel <N>`. Every
 word its parser reads as its own (a declaration, a statement, a type, a

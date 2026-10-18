@@ -102,8 +102,12 @@
 - **Splats fog in a height fog as the ground does.** The splat contributor
   binds the fog's falloff (`FogInfo.eye.w`), and the stages integrate it
   along the ray where they fogged at the camera's density the whole way.
-- **Injection points in the standard model, in version 3 of the material
-  language.** `lighting standard;` lights a material by the engine's PBR,
+- **Injection points in the standard model, in version 4 of the material
+  language.** Version 3 is what the published 1.0.0-rc.1 read, so it does
+  not grow: `materialLanguageVersion` is 4, and a version 3 source keeps
+  the names the injection points take (`StandardLight`,
+  `ShadeSurfaceHook`, `ShadeLightHook`, `F3dLightTypeHook`).
+  `lighting standard;` lights a material by the engine's PBR,
   with a `surface` block that rewrites the surface once its maps are read,
   a `light` block that answers each light given the model's own answer
   (`standard`), and a `lighttype` of a plugin's lit in the model's loop.

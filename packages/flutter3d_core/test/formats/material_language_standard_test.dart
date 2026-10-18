@@ -1,4 +1,4 @@
-/// Version 3 of the material language's injection points into the
+/// Version 4 of the material language's injection points into the
 /// engine's standard model: `lighting standard;`, a `surface` block, a
 /// `light` block reading `standard`, and a plugin's light type in the
 /// model's loop.
@@ -16,7 +16,7 @@ import 'package:flutter3d_core/formats.dart';
 import 'package:test/test.dart';
 
 const String _sheen = '''
-f3dmat 3
+f3dmat 4
 material Sheen {
   lighting standard;
   uniform vec3 sheen = vec3(0.3);
@@ -61,34 +61,67 @@ void main() {
       // model drew, and the two backends would each guess which wins.
       expect(
         () => parseMaterial('''
-f3dmat 3
+f3dmat 4
 material A { lighting standard; fragment { return vec4(albedo, 1.0); } }
 '''),
         _refused('no fragment body'),
       );
       expect(
         () => parseMaterial('''
-f3dmat 3
+f3dmat 4
 material A { lighting standard; ambient { return albedo; } }
 '''),
         _refused('no ambient block'),
       );
     });
 
-    test('the words are version 3, and come before the blocks', () {
-      // Mutation: read `lighting` in a version 2 file. A build of version 2
-      // would refuse it by an unknown word rather than by its version.
+    test('the words are version 4, and come before the blocks', () {
+      // Mutation: read `lighting` in a version 3 file. The published
+      // 1.0.0-rc.1 reads version 3 without it, and would refuse such a file
+      // by an unknown word rather than by its version.
+      for (final older in <int>[2, 3]) {
+        expect(
+          () =>
+              parseMaterial('f3dmat $older\nmaterial A { lighting standard; }'),
+          _refused('version 4'),
+        );
+        expect(
+          () => parseMaterial(
+            'f3dmat $older\nmaterial A { surface { out albedo = albedo; } }',
+          ),
+          _refused('version 4'),
+        );
+      }
+      // Mutation: reserve the injection points from version 3. A version 3
+      // source that release read with these names would stop reading.
+      for (final name in <String>[
+        'StandardLight',
+        'ShadeSurfaceHook',
+        'ShadeLightHook',
+        'F3dLightTypeHook',
+      ]) {
+        expect(
+          parseMaterial(
+            'f3dmat 3\nmaterial A { fragment { let $name = 1.0; '
+            'return vec4(albedo * $name, alpha); } }',
+          ).body,
+          hasLength(2),
+        );
+        expect(
+          () => parseMaterial(
+            'f3dmat 4\nmaterial A { fragment { let $name = 1.0; '
+            'return vec4(albedo * $name, alpha); } }',
+          ),
+          _refused('already uses'),
+        );
+      }
       expect(
-        () => parseMaterial('f3dmat 2\nmaterial A { lighting standard; }'),
-        _refused('version 3'),
-      );
-      expect(
-        () => parseMaterial('f3dmat 3\nmaterial A { lighting toon; }'),
+        () => parseMaterial('f3dmat 4\nmaterial A { lighting toon; }'),
         _refused('"toon" is not a model'),
       );
       expect(
         () => parseMaterial(
-          'f3dmat 3\nmaterial A { light { return albedo; } '
+          'f3dmat 4\nmaterial A { light { return albedo; } '
           'lighting standard; }',
         ),
         _refused('comes before them'),
@@ -101,21 +134,21 @@ material A { lighting standard; ambient { return albedo; } }
       // outputs would be written to a surface nothing then lights.
       expect(
         () => parseMaterial(
-          'f3dmat 3\nmaterial A { surface { out albedo = albedo; } '
+          'f3dmat 4\nmaterial A { surface { out albedo = albedo; } '
           'fragment { return vec4(albedo, 1.0); } }',
         ),
         _refused('declare "lighting standard;" first'),
       );
       expect(
         () => parseMaterial(
-          'f3dmat 3\nmaterial A { lighting standard; '
+          'f3dmat 4\nmaterial A { lighting standard; '
           'surface { out lit = albedo; } }',
         ),
         _refused('"lit" is not an output'),
       );
       expect(
         () => parseMaterial(
-          'f3dmat 3\nmaterial A { lighting standard; surface { let x = 1.0; } }',
+          'f3dmat 4\nmaterial A { lighting standard; surface { let x = 1.0; } }',
         ),
         _refused('writes nothing'),
       );
@@ -126,14 +159,14 @@ material A { lighting standard; ambient { return albedo; } }
       // itself would read a model it never ran.
       expect(
         () => parseMaterial(
-          'f3dmat 3\nmaterial A { light { return standard; } '
+          'f3dmat 4\nmaterial A { light { return standard; } '
           'fragment { return vec4(lit, 1.0); } }',
         ),
         _refused('"standard" is not bound here'),
       );
       expect(
         () => parseMaterial(
-          'f3dmat 3\nmaterial A { lighting standard; '
+          'f3dmat 4\nmaterial A { lighting standard; '
           'light { let StandardLight = 1.0; return standard; } }',
         ),
         _refused('already uses'),
@@ -180,7 +213,7 @@ material A { lighting standard; ambient { return albedo; } }
       // Mutation: define every hook whatever the source has. A light hook
       // with no body is a link error on every backend.
       final glsl = emitMaterialFragment(
-        parseMaterial('f3dmat 3\nmaterial Plain { lighting standard; }'),
+        parseMaterial('f3dmat 4\nmaterial Plain { lighting standard; }'),
       );
       expect(glsl, isNot(contains('#define F3D_')));
       expect(glsl, contains('#include <lib/pbr.glsl>'));
@@ -211,7 +244,7 @@ material A { lighting standard; ambient { return albedo; } }
       // emitted stage reads the surface as it came.
       final written = evaluateMaterialSurface(
         parseMaterial(
-          'f3dmat 3\nmaterial A { lighting standard; '
+          'f3dmat 4\nmaterial A { lighting standard; '
           'surface { out roughness = 1.0; out metallic = roughness; } }',
         ),
         MaterialSurfaceValues(

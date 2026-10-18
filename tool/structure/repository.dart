@@ -1881,6 +1881,10 @@ const Map<String, String> notAVersionedFormat = <String, String>{
   'packages/flutter3d_core/lib/src/formats/material_language/material_parser.dart#materialLanguageUpdatesVersion':
       'the `.f3dmat` version that brought a material\'s own version, one '
       '`f3dmatFormat` already lists; its fixture is v3/rim_glow.f3dmat',
+  'packages/flutter3d_core/lib/src/formats/material_language/material_parser.dart#materialLanguageStandardVersion':
+      'the `.f3dmat` version that opened the standard model to a material, '
+      'one `f3dmatFormat` already lists; its fixtures are v4/rim_glow.f3dmat '
+      'and v4/sheen_standard.f3dmat',
   'packages/flutter3d_core/lib/src/formats/material_language/material_ast.dart#materialLanguageVariantsVersion':
       'the `.f3dmat` version from which a vertex block has its instanced '
       'and lightmapped halves, 3, one `f3dmatFormat` already lists; its '
@@ -3140,6 +3144,7 @@ const List<String> _coreMaterialLanguage = <String>[
   'materialLanguageFirstVersion',
   'materialLanguageStagesVersion',
   'materialLanguageUpdatesVersion',
+  'materialLanguageStandardVersion',
   'materialLanguageVariantsVersion',
   'materialLanguageVersion',
   'materialLightInputs',

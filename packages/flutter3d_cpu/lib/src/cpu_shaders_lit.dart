@@ -516,7 +516,7 @@ final class _Layers {
 }
 
 /// The injection points of the standard model, as a material lit by it
-/// (`lighting standard;`, version 3 of the material language) fills them:
+/// (`lighting standard;`, version 4 of the material language) fills them:
 /// `lib/pbr.glsl`'s `ShadeSurfaceHook`, `ShadeLightHook` and
 /// `F3dLightTypeHook`, each a method here with the answer of a stage that
 /// defines none by default.
@@ -624,7 +624,7 @@ final class PbrShader extends CpuFragmentShader {
   /// `pbr_layered.frag`: the same stage with `F3D_LAYERED` — `M1`.
   const PbrShader.layered() : layered = true, hooks = null;
 
-  /// `pbr.frag` with a material's injection points — version 3 of the
+  /// `pbr.frag` with a material's injection points — version 4 of the
   /// material language, `lighting standard;` — filled by [hooks].
   const PbrShader.hooked(PbrHooks this.hooks) : layered = false;
 

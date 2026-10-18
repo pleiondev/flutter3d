@@ -41,6 +41,7 @@ String materialVocabularySnapshot() {
   reserve('every', materialGlslWords, 1);
   reserve('every', materialVersion2ReservedNames, 2);
   reserve('every', materialVersion3ReservedNames, 3);
+  reserve('every', materialVersion4ReservedNames, 4);
   reserve('vertex', materialVertexReservedNames, 2);
   reserve('vertex', materialVariantReservedNames, 3);
 

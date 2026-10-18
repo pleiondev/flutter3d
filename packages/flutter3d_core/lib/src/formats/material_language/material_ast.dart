@@ -204,7 +204,7 @@ const List<MaterialInput> materialLightInputs = <MaterialInput>[
 
 /// What a `light` block reads beside [materialInputs] and
 /// [materialLightInputs] in a material lit by the engine's standard model
-/// (`lighting standard;`) — version 3: `standard`, the standard model's own
+/// (`lighting standard;`) — version 4: `standard`, the standard model's own
 /// answer to this light, which the block returns as it is or changes. The
 /// engine multiplies what it returns by the light's radiance, `n·l` and
 /// shadow, as it does the standard model's.
@@ -212,28 +212,28 @@ const MaterialInput materialStandardLightInput = MaterialInput(
   'standard',
   ExpressionType.vec3,
   'f3d_standard',
-  since: 3,
+  since: 4,
 );
 
 /// What a `surface` block may write in a material lit by the standard model
-/// — version 3, with `out name = value;`: the surface the model lights,
+/// — version 4, with `out name = value;`: the surface the model lights,
 /// after the engine has read it and applied its maps, before any light. A
 /// field the block does not write keeps the engine's value; a written
 /// `normal` is made unit length and the view's cosine taken again.
 const List<MaterialInput> materialSurfaceOutputs = <MaterialInput>[
-  MaterialInput('albedo', ExpressionType.vec3, 's.albedo', since: 3),
-  MaterialInput('alpha', ExpressionType.float, 's.alpha', since: 3),
-  MaterialInput('normal', ExpressionType.vec3, 's.n', since: 3),
-  MaterialInput('metallic', ExpressionType.float, 's.metallic', since: 3),
-  MaterialInput('roughness', ExpressionType.float, 's.roughness', since: 3),
-  MaterialInput('occlusion', ExpressionType.float, 's.occlusion', since: 3),
-  MaterialInput('emissive', ExpressionType.vec3, 's.emissive', since: 3),
+  MaterialInput('albedo', ExpressionType.vec3, 's.albedo', since: 4),
+  MaterialInput('alpha', ExpressionType.float, 's.alpha', since: 4),
+  MaterialInput('normal', ExpressionType.vec3, 's.n', since: 4),
+  MaterialInput('metallic', ExpressionType.float, 's.metallic', since: 4),
+  MaterialInput('roughness', ExpressionType.float, 's.roughness', since: 4),
+  MaterialInput('occlusion', ExpressionType.float, 's.occlusion', since: 4),
+  MaterialInput('emissive', ExpressionType.vec3, 's.emissive', since: 4),
 ];
 
-/// The lighting a material can name with `lighting <name>;` — version 3:
+/// The lighting a material can name with `lighting <name>;` — version 4:
 /// `standard`, the engine's metal-rough model, into which the material's
 /// `surface`, `light` and `lighttype` declarations inject. A material that
-/// names none lights itself, as every material before version 3 did.
+/// names none lights itself, as every material before version 4 did.
 const String materialStandardLighting = 'standard';
 
 /// What a `light` block's `lighttype tube = acme.tube;` declaration reads
@@ -1043,7 +1043,7 @@ final class MaterialProgram {
   final String name;
 
   /// The engine's model the material is lit by — `lighting standard;`,
-  /// version 3 ([materialStandardLighting]) — or null for a material that
+  /// version 4 ([materialStandardLighting]) — or null for a material that
   /// lights itself through its own `light` and `fragment` blocks.
   ///
   /// **The standard model with injection points.** A material lit by the
@@ -1059,7 +1059,7 @@ final class MaterialProgram {
   /// Whether the material is lit by the engine's standard model.
   bool get isStandard => lighting == materialStandardLighting;
 
-  /// The `surface` block — version 3, beside `lighting standard`: `let`s
+  /// The `surface` block — version 4, beside `lighting standard`: `let`s
   /// and [MaterialOutput]s of [materialSurfaceOutputs], run once per
   /// fragment before any light. Null for a material without one.
   final List<MaterialStatement>? surface;

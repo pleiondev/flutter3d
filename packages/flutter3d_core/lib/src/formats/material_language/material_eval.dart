@@ -182,7 +182,7 @@ Map<String, List<double>> evaluateMaterialVertex(
   return runner.written;
 }
 
-/// What [program]'s `surface` block writes for one fragment — version 3, a
+/// What [program]'s `surface` block writes for one fragment — version 4, a
 /// material lit by the standard model: each output it names, by name,
 /// computed against the surface as read. An output the block does not
 /// write is absent, and the caller keeps the surface's own; a written
