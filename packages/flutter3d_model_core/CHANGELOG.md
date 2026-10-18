@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `buildSkeleton`, `previewRig`, `fromModelDocument`,
+  `importInto` and `importReportOf` take `settings:`, where they took
+  `options:`.** A parameter or a field that holds a `…Settings` is named
+  `settings`, as every other one is, where some were `tuning`, `config` or
+  `options`: the same value under one name. `dart fix` renames the arguments
+  and the fields.
 - **Breaking: a time in a `double` says seconds in its name.**
   `CurveSample.time` is `CurveSample.timeSeconds`, `KeyShape.time` is
   `KeyShape.timeSeconds`, `KeyTable.duration` is `KeyTable.durationSeconds`,

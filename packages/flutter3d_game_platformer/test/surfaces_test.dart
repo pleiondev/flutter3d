@@ -253,14 +253,14 @@ void main() {
       // skates for the rest of the level, and only a level with two floors in
       // it can see that.
       final run = _Run(floor: 'ice')..run(60);
-      expect(run.runner.body.tuning.groundFriction, lessThan(10.0));
+      expect(run.runner.body.settings.groundFriction, lessThan(10.0));
 
       // Off the level's floor and onto nothing that was authored: the ground
       // probe finds no brush, and the runner is back on its own numbers.
       run.runner.body.teleport(Vector3(0.0, 40.0, 0.0));
       run.run(5);
 
-      expect(run.runner.body.tuning.groundFriction, greaterThan(10.0));
+      expect(run.runner.body.settings.groundFriction, greaterThan(10.0));
     });
   });
 

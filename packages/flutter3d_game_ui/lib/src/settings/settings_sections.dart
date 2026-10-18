@@ -145,7 +145,7 @@ final class ControlsSection extends SettingsSection {
           onTuning: showsTuning
               ? (TuningChange change) => settings.setTuning(
                   change.action,
-                  change.tuning,
+                  change.settings,
                   device: change.device,
                 )
               : null,

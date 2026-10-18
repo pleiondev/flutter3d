@@ -164,7 +164,7 @@ final class Player with KeyHolder, Collector, Damageable, Rider {
   /// There is no crouch-sprint: a player holding both gets the slow one,
   /// because that is what they asked for second and what the body is doing.
   double get crouchThrottle =>
-      _crouched ? (crouchSpeed / body.tuning.walkSpeed).clamp(0.0, 1.0) : 1.0;
+      _crouched ? (crouchSpeed / body.settings.walkSpeed).clamp(0.0, 1.0) : 1.0;
 
   /// Radians of view movement per unit of pointer motion.
   ///

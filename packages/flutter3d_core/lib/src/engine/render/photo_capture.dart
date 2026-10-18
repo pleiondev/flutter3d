@@ -501,7 +501,7 @@ Future<PhotoCaptureReport> capturePhoto({
             clearColor: clearColor,
             layerMask: layerMask,
             cut: true,
-            options: CameraViewSettings(
+            settings: CameraViewSettings(
               depthNear: near,
               // The tile, margin and all, as a window of the photo: drawn
               // through the photo's own projection, so each of its pixels is

@@ -153,7 +153,7 @@ final class NavmeshCrowdsDemo extends ShowcaseDemo {
   );
 
   static NavMesh _bake({required bool broken}) =>
-      NavMesh.bake(_brushes(broken: broken), config: _config);
+      NavMesh.bake(_brushes(broken: broken), settings: _config);
   // #endregion bake
 
   // #region jumps
@@ -169,7 +169,7 @@ final class NavmeshCrowdsDemo extends ShowcaseDemo {
 
   static NavMesh _bakeWithJumps() => NavMesh.bake(
     _brushes(broken: false),
-    config: const NavMeshSettings(cellSize: 0.25),
+    settings: const NavMeshSettings(cellSize: 0.25),
     jumps: _reach,
   );
   // #endregion jumps
@@ -393,7 +393,7 @@ final class NavmeshCrowdsDemo extends ShowcaseDemo {
     );
     final NavMesh whole = NavMesh.bake(
       _brushes(broken: true),
-      config: _config,
+      settings: _config,
       lattice: mended.lattice,
     );
     if (holed.digest != whole.digest) {

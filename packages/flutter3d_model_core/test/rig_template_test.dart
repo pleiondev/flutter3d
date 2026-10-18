@@ -285,13 +285,13 @@ void main() {
 
   group('anim-33d acceptance table (cumulative RigBuildOptions)', () {
     void expectHumanoidCount(RigBuildSettings options, int expectedJoints) {
-      final preview = previewRig(RigTemplate.humanoid, options: options);
+      final preview = previewRig(RigTemplate.humanoid, settings: options);
       expect(preview.jointCount, expectedJoints, reason: '$options');
       final rig = buildSkeleton(
         RigTemplate.humanoid,
         _humanoidMarkers,
         bounds: _humanoidBounds,
-        options: options,
+        settings: options,
         firstObjectId: 1,
       );
       expect(rig.skeleton.jointCount, expectedJoints, reason: '$options');
@@ -339,13 +339,13 @@ void main() {
         toes: true,
         faceBones: true,
       );
-      final preview = previewRig(RigTemplate.quadruped, options: options);
+      final preview = previewRig(RigTemplate.quadruped, settings: options);
       expect(preview.jointCount, 15);
       final rig = buildSkeleton(
         RigTemplate.quadruped,
         _quadrupedMarkers,
         bounds: _quadrupedBounds,
-        options: options,
+        settings: options,
         firstObjectId: 1,
       );
       expect(rig.skeleton.jointCount, 15);
@@ -373,12 +373,12 @@ void main() {
       ),
     ];
     for (final options in combos) {
-      final preview = previewRig(RigTemplate.humanoid, options: options);
+      final preview = previewRig(RigTemplate.humanoid, settings: options);
       final rig = buildSkeleton(
         RigTemplate.humanoid,
         _humanoidMarkers,
         bounds: _humanoidBounds,
-        options: options,
+        settings: options,
         firstObjectId: 1,
       );
       expect(rig.skeleton.jointCount, preview.jointCount, reason: '$options');
@@ -428,7 +428,7 @@ void main() {
         'is refused', () {
       const options = RigBuildSettings(spineCount: 50);
       expect(
-        previewRig(RigTemplate.humanoid, options: options).deformingCount,
+        previewRig(RigTemplate.humanoid, settings: options).deformingCount,
         greaterThan(64),
       );
       expect(
@@ -436,7 +436,7 @@ void main() {
           RigTemplate.humanoid,
           _humanoidMarkers,
           bounds: _humanoidBounds,
-          options: options,
+          settings: options,
           firstObjectId: 1,
         ),
         throwsArgumentError,
@@ -453,7 +453,7 @@ void main() {
         controllers: true,
       );
       expect(
-        previewRig(RigTemplate.humanoid, options: options).deformingCount,
+        previewRig(RigTemplate.humanoid, settings: options).deformingCount,
         lessThanOrEqualTo(64),
       );
       expect(
@@ -461,7 +461,7 @@ void main() {
           RigTemplate.humanoid,
           _humanoidMarkers,
           bounds: _humanoidBounds,
-          options: options,
+          settings: options,
           firstObjectId: 1,
         ),
         returnsNormally,
@@ -473,7 +473,7 @@ void main() {
       'minus 2', () {
     final preview = previewRig(
       RigTemplate.humanoid,
-      options: const RigBuildSettings(faceBones: true),
+      settings: const RigBuildSettings(faceBones: true),
     );
     expect(preview.jointCount, 20);
     expect(preview.deformingCount, 18);
@@ -484,7 +484,7 @@ void main() {
         'joint', () {
       final preview = previewRig(
         RigTemplate.humanoid,
-        options: const RigBuildSettings(controllers: true),
+        settings: const RigBuildSettings(controllers: true),
       );
       expect(preview.controllerCount, 1);
       expect(preview.jointCount, 17);
@@ -493,7 +493,7 @@ void main() {
         RigTemplate.humanoid,
         _humanoidMarkers,
         bounds: _humanoidBounds,
-        options: const RigBuildSettings(controllers: true),
+        settings: const RigBuildSettings(controllers: true),
         firstObjectId: 1,
       );
       expect(rig.objects.length, 18);
@@ -526,7 +526,7 @@ void main() {
         RigTemplate.quadruped,
         _quadrupedMarkers,
         bounds: _quadrupedBounds,
-        options: const RigBuildSettings(controllers: true),
+        settings: const RigBuildSettings(controllers: true),
         firstObjectId: 1,
       );
       final controller = rig.objects.first;
@@ -540,7 +540,7 @@ void main() {
     test('adds four two-bone IkConstraints on a humanoid', () {
       final preview = previewRig(
         RigTemplate.humanoid,
-        options: const RigBuildSettings(ikChains: true),
+        settings: const RigBuildSettings(ikChains: true),
       );
       expect(preview.ikChainCount, 4);
 
@@ -548,7 +548,7 @@ void main() {
         RigTemplate.humanoid,
         _humanoidMarkers,
         bounds: _humanoidBounds,
-        options: const RigBuildSettings(ikChains: true),
+        settings: const RigBuildSettings(ikChains: true),
         firstObjectId: 1,
       );
       expect(rig.skeleton.constraints, hasLength(4));
@@ -587,7 +587,7 @@ void main() {
     test('a no-op on the quadruped template: no elbow/knee to bend around', () {
       final preview = previewRig(
         RigTemplate.quadruped,
-        options: const RigBuildSettings(ikChains: true),
+        settings: const RigBuildSettings(ikChains: true),
       );
       expect(preview.ikChainCount, 0);
 
@@ -595,7 +595,7 @@ void main() {
         RigTemplate.quadruped,
         _quadrupedMarkers,
         bounds: _quadrupedBounds,
-        options: const RigBuildSettings(ikChains: true),
+        settings: const RigBuildSettings(ikChains: true),
         firstObjectId: 1,
       );
       expect(rig.skeleton.constraints, isEmpty);
@@ -614,7 +614,7 @@ void _checkSymmetryAndInverseBind(RigBuildSettings options) {
     RigTemplate.humanoid,
     _humanoidMarkers,
     bounds: _humanoidBounds,
-    options: options,
+    settings: options,
     firstObjectId: 1,
   );
   final project = _projectOf(rig);

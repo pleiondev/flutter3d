@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `CameraView.options` and `DebugDrawGizmos.buildForScene`'s
+  `options` are `settings`.** A parameter or a field that holds a
+  `…Settings` is named `settings`, as every other one is, where some were
+  `tuning`, `config` or `options`: the same value under one name. `dart fix`
+  renames the arguments and the fields.
 - **Breaking: `LightTypes.register` and `LightingModels.register` are
   `add`.** A registry's verb is `add`, as every other registry's is, with
   the same `Registration` in answer. `dart fix` renames the calls and the

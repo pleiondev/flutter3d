@@ -723,8 +723,8 @@ final class CameraNode extends SceneNode
 
 final class CameraView
   CameraNode camera
-  CameraView({required this.camera, this.viewportFraction = const ViewportRect(0.0, 0.0, 1.0, 1.0), this.layerMask = ~0, this.priority = 0, LinearColor? clearColor, this.opaqueSort = SortMode.stateThenDepth, this.transparentSort = SortMode.backToFront, this.cut = false, this.options = const CameraViewSettings()})
-  CameraViewSettings options
+  CameraView({required this.camera, this.viewportFraction = const ViewportRect(0.0, 0.0, 1.0, 1.0), this.layerMask = ~0, this.priority = 0, LinearColor? clearColor, this.opaqueSort = SortMode.stateThenDepth, this.transparentSort = SortMode.backToFront, this.cut = false, this.settings = const CameraViewSettings()})
+  CameraViewSettings settings
   LinearColor clearColor
   SortMode opaqueSort
   SortMode transparentSort
@@ -736,7 +736,7 @@ final class CameraView
   bool get isDue
   bool get isTextureView
   bool get isVisible
-  factory CameraView.texture(GraphicsDevice device, {required CameraNode camera, required int width, required int height, int layerMask = ~0, LinearColor? clearColor, CameraViewSettings options = const CameraViewSettings()})
+  factory CameraView.texture(GraphicsDevice device, {required CameraNode camera, required int width, required int height, int layerMask = ~0, LinearColor? clearColor, CameraViewSettings settings = const CameraViewSettings()})
   final Set<MeshNode> excluded
   int get height
   int get width
@@ -1102,7 +1102,7 @@ extension DebugDrawGizmos on DebugDraw
   void addSkeletonOverlay(List<Vector3> scenePositions, List<int> parents, {LinearColor? color, double boneWidth = 0.02, double crossSize = 0.03, Set<int> problem = const <int>{}})
   void addSphere(Vector3 center, double radius, LinearColor color, {int segments = 24})
   void addTransformedBox(Aabb3 local, Matrix4 transform, LinearColor color)
-  void buildForScene(Scene scene, DebugDrawSettings options, {CameraNode? activeCamera, double aspect = 1.0, Iterable<SceneNode> highlighted = const <SceneNode>[]})
+  void buildForScene(Scene scene, DebugDrawSettings settings, {CameraNode? activeCamera, double aspect = 1.0, Iterable<SceneNode> highlighted = const <SceneNode>[]})
 
 final class DebugDrawSettings
   DebugDrawSettings copyWith({bool? bounds, bool? normals, bool? lightGizmos, bool? axes, bool? cameraFrustums, bool? skeletons, double? normalLength})

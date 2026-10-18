@@ -44,7 +44,7 @@ final class _Shaft {
       body: CharacterController(
         world: world,
         position: Vector3(0.0, 0.9, 0.0),
-        tuning: tuning,
+        settings: tuning,
       ),
       // The floor is a bare box rather than a `Brush`, so the surface lookup
       // never fires — but a table whose fallback forgot the snap would put it

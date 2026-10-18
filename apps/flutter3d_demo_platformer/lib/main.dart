@@ -1099,7 +1099,7 @@ class _GameScreenState extends State<_GameScreen> {
     );
     _drawnAt = InterpolatedVector3(
       initial: runner.body.position,
-      stepLimit: runner.body.tuning.stepHeight,
+      stepLimit: runner.body.settings.stepHeight,
     );
     _drawnYaw.jumpTo(runner.yaw);
     _followCamera?.cut();

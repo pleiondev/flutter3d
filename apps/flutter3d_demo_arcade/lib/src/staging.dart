@@ -274,7 +274,7 @@ extension ArcadeGameStaging on ArcadeGame {
         world: collisionWorld,
         shape: CollisionBox(Vector3(0.4, 0.4, 0.4)),
         position: start,
-        tuning: botTuning,
+        settings: botTuning,
       );
       final actor = actorSystem.spawn(
         body: body,

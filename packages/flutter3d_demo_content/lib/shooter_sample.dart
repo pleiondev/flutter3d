@@ -328,7 +328,7 @@ void stageRoutes(ActorSystem actors, Level level) {
   actors
     ..navMeshes = NavMesh.bakeLevelFor(level, <(double, double)>[
       for (final def in Monsters.byName.values) (def.radius, def.height),
-    ], config: routeConfig)
+    ], settings: routeConfig)
     ..avoidance = const Avoidance();
 }
 

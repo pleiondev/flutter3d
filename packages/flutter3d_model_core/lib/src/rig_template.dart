@@ -519,8 +519,8 @@ List<_BoneSpec> _faceBones() => <_BoneSpec>[
 /// option, five-fingered hands (+30), extra spine segments (+`spineCount
 /// − 1`), toes (+2) and a face (+3). See this file's own class comment for
 /// the acceptance table `anim-33d` builds these against.
-List<_BoneSpec> _humanoidBones(RigBuildSettings options) {
-  final spineChain = _spineChain(math.max(1, options.spineCount));
+List<_BoneSpec> _humanoidBones(RigBuildSettings settings) {
+  final spineChain = _spineChain(math.max(1, settings.spineCount));
 
   final arm = <_BoneSpec>[
     const _BoneSpec('leftShoulder', 'chest', markerKey: 'leftShoulder'),
@@ -545,10 +545,10 @@ List<_BoneSpec> _humanoidBones(RigBuildSettings options) {
     const _BoneSpec('neck', 'chest', markerKey: 'neck', centerline: true),
     const _BoneSpec('head', 'neck', markerKey: 'head', centerline: true),
     ..._mirroredPairs(arm),
-    if (options.fingers) ..._mirroredPairs(_leftFingerBones()),
+    if (settings.fingers) ..._mirroredPairs(_leftFingerBones()),
     ..._mirroredPairs(leg),
-    if (options.toes) ..._mirroredPairs(_leftToeBones()),
-    if (options.faceBones) ..._faceBones(),
+    if (settings.toes) ..._mirroredPairs(_leftToeBones()),
+    if (settings.faceBones) ..._faceBones(),
   ];
 }
 
@@ -580,8 +580,8 @@ List<_BoneSpec> _quadrupedBones() => const <_BoneSpec>[
   _BoneSpec('rightBackPaw', 'rightBackHip', mirrorOf: 'leftBackPaw'),
 ];
 
-List<_BoneSpec> _tableFor(RigTemplate template, RigBuildSettings options) {
-  if (template == RigTemplate.humanoid) return _humanoidBones(options);
+List<_BoneSpec> _tableFor(RigTemplate template, RigBuildSettings settings) {
+  if (template == RigTemplate.humanoid) return _humanoidBones(settings);
   if (template == RigTemplate.quadruped) return _quadrupedBones();
   throw ArgumentError('unknown rig template: ${template.name}');
 }
@@ -596,7 +596,7 @@ List<_BoneSpec> _tableFor(RigTemplate template, RigBuildSettings options) {
 /// never asks for new input markers." Every [_BoneSpec.derive] in this
 /// file reads only markers already in this list, so the set is the same
 /// whichever options end up building the skeleton; this reads it off the
-/// options-free table rather than accepting an `options` parameter nobody
+/// options-free table rather than accepting a `settings` parameter nobody
 /// needs, so the promise is true by construction and not just by
 /// convention.
 List<String> requiredMarkers(RigTemplate template) => <String>[
@@ -664,29 +664,29 @@ List<IkConstraint> _humanoidIkConstraints(
 }
 
 /// How many [IkConstraint]s [buildSkeleton] would add for [template] under
-/// [options] — shared between [previewRig] and [buildSkeleton] itself so
+/// [settings] — shared between [previewRig] and [buildSkeleton] itself so
 /// the two can never disagree.
-int _ikChainCountFor(RigTemplate template, RigBuildSettings options) {
-  if (!options.ikChains) return 0;
+int _ikChainCountFor(RigTemplate template, RigBuildSettings settings) {
+  if (!settings.ikChains) return 0;
   // The quadruped template has no elbow/knee joint — no middle joint for a
   // two-bone chain to bend around — so there is nothing to build there.
   return template == RigTemplate.humanoid ? 4 : 0;
 }
 
-/// [buildSkeleton]'s own preview: [template] and [options], without
+/// [buildSkeleton]'s own preview: [template] and [settings], without
 /// building either the objects or the skeleton — cheap enough to call on
 /// every keystroke of screen 16's own composition card, since it is
 /// nothing but counting [_BoneSpec]s.
 RigPreview previewRig(
   RigTemplate template, {
-  RigBuildSettings options = const RigBuildSettings(),
+  RigBuildSettings settings = const RigBuildSettings(),
 }) {
-  final table = _tableFor(template, options);
+  final table = _tableFor(template, settings);
   return RigPreview(
     jointCount: table.length,
     deformingCount: table.where((bone) => bone.deforming).length,
-    controllerCount: options.controllers ? 1 : 0,
-    ikChainCount: _ikChainCountFor(template, options),
+    controllerCount: settings.controllers ? 1 : 0,
+    ikChainCount: _ikChainCountFor(template, settings),
   );
 }
 
@@ -730,7 +730,7 @@ RigPreview previewRig(
 /// `tut-21`); it never touched the live viewport, which had no such
 /// workaround and simply skinned wrong.
 ///
-/// Throws [ArgumentError] if [options] would build more than 64 deforming
+/// Throws [ArgumentError] if [settings] would build more than 64 deforming
 /// joints (the skinning shader's own per-draw joint budget — see
 /// `ProjectProfile.hardMaxJoints`, `rig_issues.dart`'s own `> 64` check),
 /// a required marker is missing, or a marker lies outside [bounds].
@@ -738,12 +738,12 @@ BuiltRig buildSkeleton(
   RigTemplate template,
   Map<String, Vector3> markers, {
   required Aabb3 bounds,
-  RigBuildSettings options = const RigBuildSettings(),
+  RigBuildSettings settings = const RigBuildSettings(),
   required int firstObjectId,
   String? skeletonName,
   Matrix4? meshWorld,
 }) {
-  final table = _tableFor(template, options);
+  final table = _tableFor(template, settings);
 
   final deformingCount = table.where((bone) => bone.deforming).length;
   if (deformingCount > 64) {
@@ -784,10 +784,10 @@ BuiltRig buildSkeleton(
   // root's own local transform relative to it comes out as a zero
   // translation rather than an arbitrary offset.
   final rootBone = table.firstWhere((bone) => bone.parent == null);
-  final controllerWorld = options.controllers
-      ? _onPlane(markers[rootBone.markerKey!]!, options.mirrorAxis)
+  final controllerWorld = settings.controllers
+      ? _onPlane(markers[rootBone.markerKey!]!, settings.mirrorAxis)
       : Vector3.zero();
-  final controllerId = options.controllers ? nextId++ : null;
+  final controllerId = settings.controllers ? nextId++ : null;
   if (controllerId != null) {
     objects.add(
       ModelObject(
@@ -806,14 +806,14 @@ BuiltRig buildSkeleton(
       _BoneSpec(:final derive?) => derive(markers),
       _BoneSpec(:final mirrorOf?) => _mirrored(
         worldPositions[mirrorOf]!,
-        options.mirrorAxis,
+        settings.mirrorAxis,
       ),
       _ => throw StateError(
         '_BoneSpec always sets exactly one of markerKey/mirrorOf/derive',
       ),
     };
     final world = bone.centerline
-        ? _onPlane(rawWorld, options.mirrorAxis)
+        ? _onPlane(rawWorld, settings.mirrorAxis)
         : rawWorld;
     worldPositions[bone.name] = world;
 
@@ -844,8 +844,8 @@ BuiltRig buildSkeleton(
         ..multiply(mesh),
   ];
 
-  final constraints = options.ikChains && template == RigTemplate.humanoid
-      ? _humanoidIkConstraints(idOf, worldPositions, options.mirrorAxis)
+  final constraints = settings.ikChains && template == RigTemplate.humanoid
+      ? _humanoidIkConstraints(idOf, worldPositions, settings.mirrorAxis)
       : const <IkConstraint>[];
 
   return BuiltRig(

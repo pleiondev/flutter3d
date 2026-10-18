@@ -1,0 +1,27 @@
+# Generated from flutter3d_build/lib/migrations/*.yaml by
+# `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
+# table-stamp: d57bc76323c8a18d
+#
+# Read by `dart fix` and the IDE: see "A break comes with its migration"
+# in CONTRIBUTING.md.
+version: 1
+transforms:
+  - title: 'flutter3d after 1.0.0-rc.1: voxel-VoxelNavigation-VoxelNavigation-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_voxel/flutter3d_voxel.dart']
+      constructor: ''
+      inClass: 'VoxelNavigation'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'config'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: voxel-VoxelNavigation-config-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_voxel/flutter3d_voxel.dart']
+      field: 'config'
+      inClass: 'VoxelNavigation'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'

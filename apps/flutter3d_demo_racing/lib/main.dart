@@ -1107,7 +1107,7 @@ class _RaceScreenState extends State<_RaceScreen>
           // Put the model's lowest point on the road: the sphere's centre is a
           // ride height above the tarmac, and the model hangs from wherever its
           // own origin is.
-          _carLift.add(floor - _cars[i].tuning.rideHeight);
+          _carLift.add(floor - _cars[i].settings.rideHeight);
           // **The player's bodywork reflects the track going past.** A probe
           // under the car's own node, so it goes where the car goes, refreshed
           // one face a frame so the cube is six frames behind at worst; the

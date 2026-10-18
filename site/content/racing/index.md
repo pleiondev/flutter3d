@@ -71,7 +71,7 @@ final car = SphereVehicle(
   ground: field,
   position: position.clone()..y += 0.6,  // the sphere's center floats above the road
   headingYaw: math.atan2(forward.x, forward.z),
-  tuning: const VehicleSettings(maxSpeed: 62.0),
+  settings: const VehicleSettings(maxSpeed: 62.0),
   tireSet: TireSet.slicks,
 );
 
@@ -166,7 +166,7 @@ The order is the platformer's with three insertions. The car list is a `List` an
 ## AI drivers
 
 ```dart
-final ai = AiDriver(track: track, tuning: const AiSettings(skill: 0.9));
+final ai = AiDriver(track: track, settings: const AiSettings(skill: 0.9));
 
 ai.drive(car, simulation.inputs[i], others: cars, playerGap: gap);
 ```
@@ -200,7 +200,7 @@ Recorded at 30 Hz and interpolated with Catmull-Rom on playback, so the tape is 
 ## The chase camera
 
 ```dart
-final camera = ChaseCamera(world: collision, track: track, tuning: const ChaseSettings(
+final camera = ChaseCamera(world: collision, track: track, settings: const ChaseSettings(
   distance: 7.5, height: 2.6, aimHeight: 1.0,
   lag: 9.0,
   headingBlend: 0.65,      // between where the car points and where it is going

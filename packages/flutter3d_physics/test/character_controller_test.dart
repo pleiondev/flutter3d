@@ -675,7 +675,7 @@ void main() {
         world: world,
         shape: CollisionBox(_playerHalf),
         position: Vector3(0.0, 0.9, 0.5),
-        tuning: tuning,
+        settings: tuning,
       );
       var airborne = 0;
       for (var i = 0; i < steps; i++) {
@@ -732,7 +732,7 @@ void main() {
           world: world,
           shape: CollisionBox(_playerHalf),
           position: Vector3(0.0, 3.9, 0.0),
-          tuning: MovementSettings(floorSnapLength: snap),
+          settings: MovementSettings(floorSnapLength: snap),
         );
         var last = 0.0;
         for (var i = 0; i < 200; i++) {
@@ -787,7 +787,7 @@ void main() {
             world: world,
             shape: CollisionBox(_playerHalf),
             position: Vector3(0.0, 0.9, -3.0),
-            tuning: tuning,
+            settings: tuning,
           );
 
           var fell = false;
@@ -849,7 +849,7 @@ void main() {
           world: world,
           shape: CollisionBox(_playerHalf),
           position: Vector3(0.0, 0.9, -3.0),
-          tuning: const MovementSettings(floorSnapLength: 0.5),
+          settings: const MovementSettings(floorSnapLength: 0.5),
         )..solidFilter = (SweptContact c) => c.other != refused;
 
         // Two seconds: at the world's 9.81 the six metres down take until
@@ -890,7 +890,7 @@ void main() {
         world: open,
         shape: CollisionBox(_playerHalf),
         position: Vector3(0.0, 0.9, 0.0),
-        tuning: const MovementSettings(floorSnapLength: 0.5),
+        settings: const MovementSettings(floorSnapLength: 0.5),
       );
       _walk(thrown, 30);
       thrown.velocity.y = 15.0;
@@ -917,7 +917,7 @@ void main() {
         world: shaft,
         shape: CollisionBox(_playerHalf),
         position: Vector3(0.0, 0.9, 0.0),
-        tuning: const MovementSettings(floorSnapLength: 0.5),
+        settings: const MovementSettings(floorSnapLength: 0.5),
       );
       _walk(bonked, 30);
       final pad = bonked.position.y;
@@ -949,7 +949,7 @@ void main() {
         world: world,
         shape: CollisionBox(_playerHalf),
         position: Vector3(0.0, 0.9, 0.5),
-        tuning: const MovementSettings(floorSnapLength: 0.3),
+        settings: const MovementSettings(floorSnapLength: 0.3),
       );
 
       var airborne = 0;

@@ -252,7 +252,7 @@ final class _CircuitReplay {
       );
       Looks.paint(instance.meshes, Looks.carPaint(0));
       carNode = instance.root;
-      lift = -asset.localBounds.min.y - car.tuning.rideHeight;
+      lift = -asset.localBounds.min.y - car.settings.rideHeight;
     }
     return _CircuitReplay._(scene, staged, sky, carNode, lift, InputState());
   }

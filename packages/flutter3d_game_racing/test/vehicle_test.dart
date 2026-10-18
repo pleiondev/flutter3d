@@ -52,7 +52,7 @@ final class FlatGround with GroundField {
     world: world,
     ground: FlatGround(surface: surface, extent: extent),
     position: Vector3(0.0, tuning.rideHeight, 0.0),
-    tuning: tuning,
+    settings: tuning,
     // A table on its own still reads as "what the surfaces are worth", which is
     // what most of this file is about; the tyres it belongs to are the road
     // ones unless a test says otherwise.
@@ -151,7 +151,7 @@ void main() {
 
       expect(speeds.first, lessThan(2.0));
       expect(it.car.speed, greaterThan(30.0));
-      expect(it.car.speed, lessThan(it.car.tuning.maxSpeed));
+      expect(it.car.speed, lessThan(it.car.settings.maxSpeed));
 
       // Monotone: a car that gains speed in fits is a car whose tyre curve is
       // being crossed the wrong way.

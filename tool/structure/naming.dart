@@ -519,6 +519,9 @@ const Map<String, String> refusedSpellings = <String, String>{
   'onRendererReady': 'onCreated, the one creation callback',
   'onSceneCreated': 'onCreated, the one creation callback',
   'onReady': 'onCreated, the one creation callback',
+  'tuning': 'settings, for a value of a …Settings type',
+  'config': 'settings, for a value of a …Settings type',
+  'options': 'settings, for a value of a …Settings type',
 };
 
 /// Every declared name and parameter in [snapshot] spelled as

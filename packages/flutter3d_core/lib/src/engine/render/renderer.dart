@@ -5503,9 +5503,9 @@ final class Renderer with RenderServices {
     final opened = <(CameraNode, Projection)>[];
     final frame = views.isEmpty
         ? settings
-        : views.first.options.settings ?? settings;
+        : views.first.settings.settings ?? settings;
     for (final view in views) {
-      final window = view.options.window;
+      final window = view.settings.window;
       if (window == null) continue;
       if (window.width <= 0 || window.height <= 0) {
         throw ArgumentError(
@@ -5611,7 +5611,7 @@ final class Renderer with RenderServices {
     _evictIdleViewStates();
     _followOrigin(scene);
     _viewState = _stateFor(views.first);
-    settings = views.first.options.settings ?? settings;
+    settings = views.first.settings.settings ?? settings;
     // Without the steps whose addon was switched off; the same object while
     // none was. See `RendererSteps.provide`.
     settings = renderSteps._framed(settings);

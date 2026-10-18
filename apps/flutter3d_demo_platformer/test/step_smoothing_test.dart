@@ -135,7 +135,7 @@ final class _Walk {
     // builds it at load, one the way it did before.
     final smooth = InterpolatedVector3(
       initial: runner.body.position,
-      stepLimit: runner.body.tuning.stepHeight,
+      stepLimit: runner.body.settings.stepHeight,
     );
     final flat = InterpolatedVector3(initial: runner.body.position);
     final out = Vector3.zero();
@@ -194,7 +194,7 @@ void main() {
 
   test('a riser in Ascent is drawn as a climb, not as a jump', () {
     final walk = _Walk();
-    final risers = _risersIn(walk.level, walk.runner.body.tuning.stepHeight);
+    final risers = _risersIn(walk.level, walk.runner.body.settings.stepHeight);
 
     // The first one the runner actually gets over. Not every low ledge is
     // walkable — some are under something, some are the top of a wall — and a

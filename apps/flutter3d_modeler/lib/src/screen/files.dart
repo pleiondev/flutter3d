@@ -525,7 +525,7 @@ extension _FileHandling on _ModelerScreenState {
       final report = importInto(
         before,
         document,
-        options: ImportSettings(
+        settings: ImportSettings(
           scale: choice.unit.scale,
           upAxis: choice.upAxis,
         ),

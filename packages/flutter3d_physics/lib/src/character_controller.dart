@@ -28,7 +28,7 @@ final class CharacterController {
     required this.world,
     CollisionShape? shape,
     Vector3? position,
-    this.tuning = const MovementSettings(),
+    this.settings = const MovementSettings(),
     // Bit one, which a game usually calls its player — a controller is what a
     // game drives an actor with. Named at the call site rather than here, for
     // the reason on [Layers].
@@ -126,7 +126,7 @@ final class CharacterController {
   /// [save] does not carry it, deliberately: it is a reference to a constant
   /// the game owns, so the game saves *which* one it had and reassigns on
   /// restore. The same reasoning as [groundBody].
-  MovementSettings tuning;
+  MovementSettings settings;
 
   /// Centre of the box. The eye sits above this.
   final Vector3 position;
@@ -160,7 +160,7 @@ final class CharacterController {
   ///
   /// **Kept because the controller already knew it and threw it away.** The
   /// probe that decides whether this body is standing on something reads a
-  /// normal to do it — that is what [tuning] compares against — and then
+  /// normal to do it — that is what [settings] compares against — and then
   /// discarded it, so nothing above could tell a flat floor from a ramp. A
   /// platformer that wants a runner to gather speed downhill, or a shooter
   /// that wants a footstep to know which way the ground tilts, had to sweep
@@ -223,7 +223,7 @@ final class CharacterController {
   ///
   /// Buffered rather than acted on immediately, so the request survives the
   /// fraction of a second before landing.
-  void requestJump() => _jumpBuffer = tuning.jumpBufferSeconds;
+  void requestJump() => _jumpBuffer = settings.jumpBufferSeconds;
 
   /// Says that the body is leaving the ground **on purpose**, so the next
   /// ground probe must not pull it back.
@@ -525,7 +525,7 @@ final class CharacterController {
   }
 
   void _accelerate(double dt, Vector3 wishDirection, bool sprint) {
-    final topSpeed = sprint ? tuning.sprintSpeed : tuning.walkSpeed;
+    final topSpeed = sprint ? settings.sprintSpeed : settings.walkSpeed;
     _wish.setValues(wishDirection.x, 0.0, wishDirection.z);
     final wishLength = _wish.length;
 
@@ -541,7 +541,7 @@ final class CharacterController {
         velocity.z = 0.0;
         return;
       }
-      final drop = math.min(speed, tuning.groundFriction * dt);
+      final drop = math.min(speed, settings.groundFriction * dt);
       final scale = (speed - drop) / speed;
       velocity.x *= scale;
       velocity.z *= scale;
@@ -554,7 +554,8 @@ final class CharacterController {
     _wish.scale(1.0 / wishLength);
 
     final acceleration =
-        (_grounded ? tuning.groundAcceleration : tuning.airAcceleration) * dt;
+        (_grounded ? settings.groundAcceleration : settings.airAcceleration) *
+        dt;
 
     // Accelerate only up to the requested speed along the requested direction.
     // Written this way rather than as a straight lerp towards a target velocity
@@ -591,7 +592,7 @@ final class CharacterController {
   /// What this character falls by, m/s² down y: its tuning's own, or the
   /// world's (`CollisionWorld.properties`, its strength — a character stands
   /// up y whatever way its world pulls).
-  double get gravity => tuning.gravity ?? world.properties.gravityMagnitude;
+  double get gravity => settings.gravity ?? world.properties.gravityMagnitude;
 
   void _applyGravity(double dt) {
     if (_grounded && velocity.y <= 0.0) {
@@ -606,14 +607,17 @@ final class CharacterController {
       velocity.y = -1.0;
       return;
     }
-    velocity.y = math.max(-tuning.terminalVelocity, velocity.y - gravity * dt);
+    velocity.y = math.max(
+      -settings.terminalVelocity,
+      velocity.y - gravity * dt,
+    );
   }
 
   void _tryJump() {
     if (_jumpBuffer <= 0.0) return;
     if (!_grounded && _coyote <= 0.0) return;
 
-    velocity.y = tuning.jumpSpeed;
+    velocity.y = settings.jumpSpeed;
     _jumpBuffer = 0.0;
     _coyote = 0.0;
     _grounded = false;
@@ -648,7 +652,7 @@ final class CharacterController {
     _stepPosition.setFrom(position);
     _stepVelocity.setFrom(velocity);
 
-    if (!_moveAxisSwept(_stepPosition, 0.0, tuning.stepHeight, 0.0)) {
+    if (!_moveAxisSwept(_stepPosition, 0.0, settings.stepHeight, 0.0)) {
       // No headroom to step into.
       position.setFrom(_plainPosition);
       velocity.setFrom(_plainVelocity);
@@ -657,7 +661,7 @@ final class CharacterController {
 
     _scratchDelta.setFrom(_delta);
     _slide(_stepPosition, _stepVelocity, _scratchDelta);
-    _moveAxisSwept(_stepPosition, 0.0, -tuning.stepHeight, 0.0);
+    _moveAxisSwept(_stepPosition, 0.0, -settings.stepHeight, 0.0);
 
     // Take the step only if it actually got further along the way the player
     // asked to go. Comparing total distance instead would accept a stumble
@@ -829,8 +833,8 @@ final class CharacterController {
     // standing on — which is what stops a snap from being a body that cannot
     // fall.
     final reach = _grounded && !leftDeliberately
-        ? math.max(tuning.groundProbe, tuning.floorSnapLength)
-        : tuning.groundProbe;
+        ? math.max(settings.groundProbe, settings.floorSnapLength)
+        : settings.groundProbe;
 
     _probe.setValues(0.0, -reach, 0.0);
     // **`allow: solidFilter` is not optional here**, and it is easy to think
@@ -864,7 +868,7 @@ final class CharacterController {
     // noise — true of carrying, and it threw away the answer to every other
     // question about the floor. [groundBody] still narrows it.
     _ground = _hit.collider;
-    _coyote = tuning.coyoteSeconds;
+    _coyote = settings.coyoteSeconds;
   }
 
   /// The step's geometry by [mover]: the whole of this step's motion handed
@@ -880,7 +884,7 @@ final class CharacterController {
     _delta.setValues(velocity.x * dt, velocity.y * dt, velocity.z * dt);
     final moved = mover.move(
       _move
-        ..stepHeight = tuning.stepHeight
+        ..stepHeight = settings.stepHeight
         ..walkableNormalY = _walkableNormalY
         ..mayStep = _grounded,
     );
@@ -901,7 +905,7 @@ final class CharacterController {
     _grounded = true;
     _groundNormal.setFrom(moved.groundNormal);
     _ground = moved.ground;
-    _coyote = tuning.coyoteSeconds;
+    _coyote = settings.coyoteSeconds;
   }
 
   void _setAirborne() {

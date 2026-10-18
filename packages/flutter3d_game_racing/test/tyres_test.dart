@@ -44,7 +44,7 @@ SphereVehicle _car(TireSet tireSet, {String surface = 'asphalt'}) {
     world: CollisionWorld(properties: racingWorld),
     ground: _Ground(surface: surface),
     position: Vector3(0.0, tuning.rideHeight, 0.0),
-    tuning: tuning,
+    settings: tuning,
     tireSet: tireSet,
   );
 }

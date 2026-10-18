@@ -47,8 +47,8 @@ List<AudioBus> busesIn(Iterable<SoundDef> sounds) {
 ///
 /// Called when the settings are loaded and again whenever one changes, which is
 /// the whole of what an application has to do about volume.
-void applySavedVolumes(GameSettings config, Mixer mixer) {
-  for (final bus in <AudioBus>{...settableBuses, ...config.volumes.keys}) {
-    mixer.setVolume(bus, config.volumeOf(bus));
+void applySavedVolumes(GameSettings settings, Mixer mixer) {
+  for (final bus in <AudioBus>{...settableBuses, ...settings.volumes.keys}) {
+    mixer.setVolume(bus, settings.volumeOf(bus));
   }
 }

@@ -582,7 +582,7 @@ final class LevelScene {
       camera: camera,
       width: entity.integer('width') ?? 256,
       height: entity.integer('height') ?? 144,
-      options: CameraViewSettings(refreshEveryFrame: !entity.flag('once')),
+      settings: CameraViewSettings(refreshEveryFrame: !entity.flag('once')),
     );
     final material = entity.string('material');
     for (final batch in batches) {

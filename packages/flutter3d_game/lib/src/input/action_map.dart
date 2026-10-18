@@ -236,13 +236,17 @@ abstract base class ActionBinding {
       final String id => InputSource(id),
       _ => InputSource.none,
     };
-    AxisSettings tuning() => switch (json['tuning']) {
-      final Map<String, Object?> tuning => AxisSettings.fromJson(tuning),
+    AxisSettings settings() => switch (json['tuning']) {
+      final Map<String, Object?> settings => AxisSettings.fromJson(settings),
       _ => AxisSettings.identity,
     };
     return switch (json['kind']) {
       'button' => ButtonBinding(GameAction(name), at('source')),
-      'axis' => AxisBinding(AxisAction(name), at('source'), tuning: tuning()),
+      'axis' => AxisBinding(
+        AxisAction(name),
+        at('source'),
+        settings: settings(),
+      ),
       'axisComposite' => AxisComposite(
         AxisAction(name),
         negative: at('negative'),
@@ -251,7 +255,7 @@ abstract base class ActionBinding {
       'dualAxis' => DualAxisBinding(
         DualAxisAction(name, isDelta: json['delta'] == true),
         at('source'),
-        tuning: tuning(),
+        settings: settings(),
       ),
       'dualAxisComposite' => DualAxisComposite(
         DualAxisAction(name),
@@ -322,11 +326,11 @@ final class ButtonBinding extends ActionBinding {
 /// One analogue number on an [AxisAction]: a trigger, one axis of a stick,
 /// a band under a thumb.
 final class AxisBinding extends ActionBinding {
-  /// A binding of [source] to [action], shaped by [tuning].
+  /// A binding of [source] to [action], shaped by [settings].
   const AxisBinding(
     this.action,
     this.source, {
-    this.tuning = AxisSettings.identity,
+    this.settings = AxisSettings.identity,
   });
 
   @override
@@ -338,7 +342,7 @@ final class AxisBinding extends ActionBinding {
 
   /// How [source] is shaped on its way to [action]; [AxisSettings.identity]
   /// by default.
-  final AxisSettings tuning;
+  final AxisSettings settings;
 
   @override
   List<InputSource> get sources => source == InputSource.none
@@ -350,14 +354,14 @@ final class AxisBinding extends ActionBinding {
 
   @override
   AxisBinding withSource(InputSource source, CompositePart? part) =>
-      AxisBinding(action, source, tuning: tuning);
+      AxisBinding(action, source, settings: settings);
 
   @override
   Map<String, Object?> toJson() => <String, Object?>{
     'kind': 'axis',
     'action': action.name,
     'source': source.id,
-    if (!tuning.isIdentity) 'tuning': tuning.toJson(),
+    if (!settings.isIdentity) 'tuning': settings.toJson(),
   };
 }
 
@@ -419,11 +423,11 @@ final class AxisComposite extends ActionBinding {
 /// A pair of analogue numbers on a [DualAxisAction]: a whole stick, or the
 /// mouse's motion for a delta action such as [DualAxisAction.look].
 final class DualAxisBinding extends ActionBinding {
-  /// A binding of the pair [source] to [action], shaped by [tuning].
+  /// A binding of the pair [source] to [action], shaped by [settings].
   const DualAxisBinding(
     this.action,
     this.source, {
-    this.tuning = AxisSettings.identity,
+    this.settings = AxisSettings.identity,
   });
 
   @override
@@ -435,7 +439,7 @@ final class DualAxisBinding extends ActionBinding {
 
   /// How [source] is shaped on its way to [action]; [AxisSettings.identity]
   /// by default. Only sensitivity and invert apply to a delta action.
-  final AxisSettings tuning;
+  final AxisSettings settings;
 
   @override
   List<InputSource> get sources => source == InputSource.none
@@ -447,7 +451,7 @@ final class DualAxisBinding extends ActionBinding {
 
   @override
   DualAxisBinding withSource(InputSource source, CompositePart? part) =>
-      DualAxisBinding(action, source, tuning: tuning);
+      DualAxisBinding(action, source, settings: settings);
 
   @override
   Map<String, Object?> toJson() => <String, Object?>{
@@ -455,7 +459,7 @@ final class DualAxisBinding extends ActionBinding {
     'action': action.name,
     if (action.isDelta) 'delta': true,
     'source': source.id,
-    if (!tuning.isIdentity) 'tuning': tuning.toJson(),
+    if (!settings.isIdentity) 'tuning': settings.toJson(),
   };
 }
 
@@ -944,22 +948,22 @@ final class ActionMap extends FormatDocument {
     for (final binding in _axes) {
       if (binding.action != action) continue;
       switch (binding) {
-        case AxisBinding(:final source, :final tuning) ||
-                DualAxisBinding(:final source, :final tuning)
+        case AxisBinding(:final source, :final settings) ||
+                DualAxisBinding(:final source, :final settings)
             when device == null || source.device == device:
-          return tuning;
+          return settings;
         default:
       }
     }
     return AxisSettings.identity;
   }
 
-  /// Puts [tuning] on every analogue binding of [action] from [device] (from
+  /// Puts [settings] on every analogue binding of [action] from [device] (from
   /// every device when null). Returns how many it changed — nought tells a
   /// settings screen there was nothing to tune.
   int setTuning(
     InputAction<Object> action,
-    AxisSettings tuning, {
+    AxisSettings settings, {
     String? device,
   }) {
     var changed = 0;
@@ -969,11 +973,15 @@ final class ActionMap extends FormatDocument {
       switch (binding) {
         case AxisBinding(:final source)
             when device == null || source.device == device:
-          _axes[i] = AxisBinding(binding.action, source, tuning: tuning);
+          _axes[i] = AxisBinding(binding.action, source, settings: settings);
           changed++;
         case DualAxisBinding(:final source)
             when device == null || source.device == device:
-          _axes[i] = DualAxisBinding(binding.action, source, tuning: tuning);
+          _axes[i] = DualAxisBinding(
+            binding.action,
+            source,
+            settings: settings,
+          );
           changed++;
         default:
       }

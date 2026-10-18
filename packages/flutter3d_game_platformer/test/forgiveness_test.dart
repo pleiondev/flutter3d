@@ -43,7 +43,7 @@ final class _Ledge {
         world: world,
         position: Vector3(0.0, 0.9, -2.0),
       ),
-      tuning: tuning,
+      settings: tuning,
     );
     runner.events = _heard.bus;
   }
@@ -102,7 +102,7 @@ final class _Floor {
         world: world,
         position: Vector3(0.0, from, 0.0),
       ),
-      tuning: tuning,
+      settings: tuning,
     );
     runner.events = _heard.bus;
   }
@@ -530,7 +530,7 @@ void main() {
             world: world,
             position: Vector3(0.0, 2.4, 0.0),
           ),
-          tuning: RunnerSettings(slopeSpeed: help),
+          settings: RunnerSettings(slopeSpeed: help),
         ),
         world: world,
       );

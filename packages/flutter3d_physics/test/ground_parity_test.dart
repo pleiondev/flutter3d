@@ -170,7 +170,7 @@ CollisionWorld _world() {
 CharacterController _walker(CollisionWorld world) => CharacterController(
   world: world,
   position: Vector3(-2.0, 2.0, -2.0),
-  tuning: const MovementSettings(gravity: 24.0),
+  settings: const MovementSettings(gravity: 24.0),
 );
 
 /// Four crates, so the solver's own path over the ground is in the trace too.

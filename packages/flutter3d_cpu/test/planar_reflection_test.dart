@@ -371,7 +371,7 @@ void main() {
         camera: it.camera,
         width: 8,
         height: 8,
-        options: CameraViewSettings(refreshEveryFrame: false),
+        settings: CameraViewSettings(refreshEveryFrame: false),
       );
       it.scene.addTextureView(texture);
       int drawn() => _render(

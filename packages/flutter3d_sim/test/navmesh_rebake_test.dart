@@ -52,7 +52,7 @@ Set<int> _reachable(NavMesh mesh, int start) {
 }
 
 void main() {
-  final walled = NavMesh.bake(_walled(), config: _tiled);
+  final walled = NavMesh.bake(_walled(), settings: _tiled);
 
   test('a tiled mesh walks no further than an untiled one', () {
     // The tiles cut the floor into more polygons, and they still join up.
@@ -80,7 +80,7 @@ void main() {
       );
       final whole = NavMesh.bake(
         _broken(z),
-        config: _tiled,
+        settings: _tiled,
         lattice: walled.lattice,
       );
       // Mutation: giving the ring outlined again no regions beyond it
@@ -102,7 +102,7 @@ void main() {
     );
     expect(
       rebaked.digest,
-      NavMesh.bake(pillared, config: _tiled, lattice: walled.lattice).digest,
+      NavMesh.bake(pillared, settings: _tiled, lattice: walled.lattice).digest,
     );
     expect(rebaked.polygonsAt(-3.5, 3.5), isEmpty);
   });
@@ -117,7 +117,7 @@ void main() {
       walled
           .rebake(pillared, minX: -6.5, minZ: -6, maxX: -5.5, maxZ: -5)
           .digest,
-      NavMesh.bake(pillared, config: _tiled, lattice: walled.lattice).digest,
+      NavMesh.bake(pillared, settings: _tiled, lattice: walled.lattice).digest,
     );
   });
 
@@ -131,11 +131,11 @@ void main() {
       maxEdgeError: 0.45,
       agentRadius: 0.9,
     );
-    final mesh = NavMesh.bake(_walled(), config: wide);
+    final mesh = NavMesh.bake(_walled(), settings: wide);
     final pillared = <Brush>[..._walled(), _box(-3.5, 0, 1, -2.5, 3, 2)];
     expect(
       mesh.rebake(pillared, minX: -3.5, minZ: 1, maxX: -2.5, maxZ: 2).digest,
-      NavMesh.bake(pillared, config: wide, lattice: mesh.lattice).digest,
+      NavMesh.bake(pillared, settings: wide, lattice: mesh.lattice).digest,
     );
   });
 
@@ -148,10 +148,10 @@ void main() {
       maxEdgeError: 0.45,
       agentRadius: 0.9,
     );
-    final mesh = NavMesh.bake(_walled(), config: small);
+    final mesh = NavMesh.bake(_walled(), settings: small);
     expect(
       mesh.rebake(_broken(-1), minX: 0, minZ: -1, maxX: 0.5, maxZ: 1).digest,
-      NavMesh.bake(_broken(-1), config: small, lattice: mesh.lattice).digest,
+      NavMesh.bake(_broken(-1), settings: small, lattice: mesh.lattice).digest,
     );
   });
 
@@ -162,7 +162,7 @@ void main() {
         .rebake(both, minX: -4, minZ: 3, maxX: -3, maxZ: 4);
     expect(
       rebaked.digest,
-      NavMesh.bake(both, config: _tiled, lattice: walled.lattice).digest,
+      NavMesh.bake(both, settings: _tiled, lattice: walled.lattice).digest,
     );
   });
 
@@ -179,7 +179,7 @@ void main() {
     test('for a mesh baked with jumps', () {
       final jumped = NavMesh.bake(
         <Brush>[_box(-6, -1, -2, -0.75, 0, 2), _box(0.75, -1, -2, 6, 0, 2)],
-        config: _tiled,
+        settings: _tiled,
         jumps: const JumpReach(jumpSpeed: 6, gravity: 20, runSpeed: 6),
       );
       expect(jumped.links, isNotEmpty);

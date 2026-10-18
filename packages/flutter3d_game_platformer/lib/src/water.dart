@@ -98,11 +98,11 @@ final class SwimSettings {
 /// answer would be a mechanism that disagreed with the world after a teleport.
 final class Water extends Mechanism {
   /// Water filling [collider], made a trigger and pointed back here, that a
-  /// runner swims in as [tuning] says.
+  /// runner swims in as [settings] says.
   Water({
     super.name,
     required this.collider,
-    this.tuning = const SwimSettings(),
+    this.settings = const SwimSettings(),
   }) {
     collider
       ..kind = ColliderKind.trigger
@@ -115,7 +115,7 @@ final class Water extends Mechanism {
 
   /// How a runner moves while in this water: buoyancy, sinking, rising,
   /// drag and top speed.
-  final SwimSettings tuning;
+  final SwimSettings settings;
 
   @override
   Vector3 get origin => collider.position.clone();

@@ -75,7 +75,7 @@ DigestTrace _drive(List<VehicleInput> inputs, {int every = 25}) {
     world: world,
     ground: _Ground(),
     position: Vector3(0.0, tuning.rideHeight, 0.0),
-    tuning: tuning,
+    settings: tuning,
     tireSet: TireSet.road,
   );
   final trace = DigestTrace(every: every);

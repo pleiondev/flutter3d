@@ -5786,3 +5786,457 @@ entries:
       The abstract `add` a registry of your own writes is the `register` it
       wrote before, under its new name, and `dart fix` renames the override
       with the calls (`plugin_api-DataSectionRegistry-register-add`).
+
+  - id: core-DebugDrawGizmos-buildForScene-settings-positional
+    package: flutter3d_core
+    symbol: DebugDrawGizmos.buildForScene
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game-ActionMap-setTuning-settings-positional
+    package: flutter3d_game
+    symbol: ActionMap.setTuning
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game-AxisBinding-AxisBinding-settings
+    package: flutter3d_game
+    symbol: AxisBinding.AxisBinding
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game-AxisBinding-tuning-settings
+    package: flutter3d_game
+    symbol: AxisBinding.tuning
+    kind: rename
+    to: AxisBinding.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game-ColorRoles-colorOf-settings-positional
+    package: flutter3d_game
+    symbol: ColorRoles.colorOf
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game-ColorRoles-of-settings-positional
+    package: flutter3d_game
+    symbol: ColorRoles.of
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game-ColorVisionLook-of-settings-positional
+    package: flutter3d_game
+    symbol: ColorVisionLook.of
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game-DualAxisBinding-DualAxisBinding-settings
+    package: flutter3d_game
+    symbol: DualAxisBinding.DualAxisBinding
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game-DualAxisBinding-tuning-settings
+    package: flutter3d_game
+    symbol: DualAxisBinding.tuning
+    kind: rename
+    to: DualAxisBinding.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game-GameSettingsController-setTuning-settings-positional
+    package: flutter3d_game
+    symbol: GameSettingsController.setTuning
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game-applySavedVolumes-settings-positional
+    package: flutter3d_game
+    symbol: applySavedVolumes
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game-colorVisionOf-settings-positional
+    package: flutter3d_game
+    symbol: colorVisionOf
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game-highContrastOf-settings-positional
+    package: flutter3d_game
+    symbol: highContrastOf
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game-wantsHighContrast-settings-positional
+    package: flutter3d_game
+    symbol: wantsHighContrast
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game_platformer-FollowCamera-FollowCamera-settings
+    package: flutter3d_game_platformer
+    symbol: FollowCamera.FollowCamera
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_platformer-FollowCamera-tuning-settings
+    package: flutter3d_game_platformer
+    symbol: FollowCamera.tuning
+    kind: rename
+    to: FollowCamera.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_platformer-Runner-Runner-settings
+    package: flutter3d_game_platformer
+    symbol: Runner.Runner
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_platformer-Runner-tuning-settings
+    package: flutter3d_game_platformer
+    symbol: Runner.tuning
+    kind: rename
+    to: Runner.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_platformer-Water-Water-settings
+    package: flutter3d_game_platformer
+    symbol: Water.Water
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_platformer-Water-tuning-settings
+    package: flutter3d_game_platformer
+    symbol: Water.tuning
+    kind: rename
+    to: Water.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_racing-AiDriver-AiDriver-settings
+    package: flutter3d_game_racing
+    symbol: AiDriver.AiDriver
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_racing-AiDriver-tuning-settings
+    package: flutter3d_game_racing
+    symbol: AiDriver.tuning
+    kind: rename
+    to: AiDriver.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_racing-ChaseCamera-ChaseCamera-settings
+    package: flutter3d_game_racing
+    symbol: ChaseCamera.ChaseCamera
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_racing-ChaseCamera-tuning-settings
+    package: flutter3d_game_racing
+    symbol: ChaseCamera.tuning
+    kind: rename
+    to: ChaseCamera.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_racing-SphereVehicle-SphereVehicle-settings
+    package: flutter3d_game_racing
+    symbol: SphereVehicle.SphereVehicle
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_racing-SphereVehicle-tuning-settings
+    package: flutter3d_game_racing
+    symbol: SphereVehicle.tuning
+    kind: rename
+    to: SphereVehicle.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_strategy-MapCamera-MapCamera-settings
+    package: flutter3d_game_strategy
+    symbol: MapCamera.MapCamera
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_strategy-MapCamera-tuning-settings
+    package: flutter3d_game_strategy
+    symbol: MapCamera.tuning
+    kind: rename
+    to: MapCamera.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_ui-RolesApart-apply-settings-positional
+    package: flutter3d_game_ui
+    symbol: RolesApart.apply
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game_ui-RolesApart-choicesFor-settings-positional
+    package: flutter3d_game_ui
+    symbol: RolesApart.choicesFor
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game_ui-RolesApart-deficiencyOf-settings-positional
+    package: flutter3d_game_ui
+    symbol: RolesApart.deficiencyOf
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: game_ui-TuningChange-TuningChange-settings
+    package: flutter3d_game_ui
+    symbol: TuningChange.TuningChange
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: game_ui-TuningChange-tuning-settings
+    package: flutter3d_game_ui
+    symbol: TuningChange.tuning
+    kind: rename
+    to: TuningChange.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: mcp-ModelSession-import-settings
+    package: flutter3d_mcp
+    symbol: ModelSession.import
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: model_core-buildSkeleton-settings
+    package: flutter3d_model_core
+    symbol: buildSkeleton
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: model_core-fromModelDocument-settings
+    package: flutter3d_model_core
+    symbol: fromModelDocument
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: model_core-importInto-settings
+    package: flutter3d_model_core
+    symbol: importInto
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: model_core-importReportOf-settings
+    package: flutter3d_model_core
+    symbol: importReportOf
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: model_core-previewRig-settings
+    package: flutter3d_model_core
+    symbol: previewRig
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: physics-CharacterController-1-settings
+    package: flutter3d_physics
+    symbol: CharacterController.1
+    kind: parameters
+    changes:
+      - rename: tuning
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: physics-CharacterController-tuning-settings
+    package: flutter3d_physics
+    symbol: CharacterController.tuning
+    kind: rename
+    to: CharacterController.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: sim-ExitReachable-ExitReachable-settings
+    package: flutter3d_sim
+    symbol: ExitReachable.ExitReachable
+    kind: parameters
+    changes:
+      - rename: config
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: sim-ExitReachable-config-settings
+    package: flutter3d_sim
+    symbol: ExitReachable.config
+    kind: rename
+    to: ExitReachable.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: sim-JumpReach-JumpReach-of-settings-positional
+    package: flutter3d_sim
+    symbol: JumpReach.JumpReach.of
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, to `settings`; no
+      call names a positional parameter, and the value is as before.
+
+  - id: sim-NavLattice-NavLattice-of-settings
+    package: flutter3d_sim
+    symbol: NavLattice.NavLattice.of
+    kind: parameters
+    changes:
+      - rename: config
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: sim-NavMesh-bake-settings
+    package: flutter3d_sim
+    symbol: NavMesh.bake
+    kind: parameters
+    changes:
+      - rename: config
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: sim-NavMesh-bakeLevel-settings
+    package: flutter3d_sim
+    symbol: NavMesh.bakeLevel
+    kind: parameters
+    changes:
+      - rename: config
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: sim-NavMesh-bakeLevelFor-settings
+    package: flutter3d_sim
+    symbol: NavMesh.bakeLevelFor
+    kind: parameters
+    changes:
+      - rename: config
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: sim-NavMesh-config-settings
+    package: flutter3d_sim
+    symbol: NavMesh.config
+    kind: rename
+    to: NavMesh.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: voxel-VoxelNavigation-VoxelNavigation-settings
+    package: flutter3d_voxel
+    symbol: VoxelNavigation.VoxelNavigation
+    kind: parameters
+    changes:
+      - rename: config
+        to: settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+
+  - id: voxel-VoxelNavigation-config-settings
+    package: flutter3d_voxel
+    symbol: VoxelNavigation.config
+    kind: rename
+    to: VoxelNavigation.settings
+    guidance: >-
+      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.

@@ -267,7 +267,7 @@ final class ModelSession
   Answer save(String? to, {bool includeHistory = false})
   Answer select({List<int>? objects, int? object, String? level, List<int>? elements})
   Answer undo()
-  Future<Answer> import(String from, {ImportSettings options = const ImportSettings(), bool weld = false, bool fixNormals = false, bool triangulate = false})
+  Future<Answer> import(String from, {ImportSettings settings = const ImportSettings(), bool weld = false, bool fixNormals = false, bool triangulate = false})
   List<int> get objectIds
   List<int> madeSince(List<int> before)
   Map<String, Object?> structured(Answer answer, {List<int> made = const <int>[]})
@@ -688,7 +688,7 @@ final class ModelSession
   Answer save(String? to, {bool includeHistory = false})
   Answer select({List<int>? objects, int? object, String? level, List<int>? elements})
   Answer undo()
-  Future<Answer> import(String from, {ImportSettings options = const ImportSettings(), bool weld = false, bool fixNormals = false, bool triangulate = false})
+  Future<Answer> import(String from, {ImportSettings settings = const ImportSettings(), bool weld = false, bool fixNormals = false, bool triangulate = false})
   List<int> get objectIds
   List<int> madeSince(List<int> before)
   Map<String, Object?> structured(Answer answer, {List<int> made = const <int>[]})

@@ -67,7 +67,7 @@ void main() {
     final pinned = CharacterController(
       world: world,
       position: Vector3(5.0, 20.0, 0.0),
-      tuning: const MovementSettings(gravity: 0.0),
+      settings: const MovementSettings(gravity: 0.0),
     );
     pinned.step(_dt, wishDirection: Vector3.zero());
     expect(pinned.velocity.y, 0.0);

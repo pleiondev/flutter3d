@@ -40,15 +40,15 @@ import 'ai_tuning.dart';
 /// eight drivers is one of these and eight calls, and a replay of a race
 /// reproduces exactly.
 final class AiDriver {
-  /// A driver round [track], driving as [tuning] says.
-  AiDriver({required this.track, this.tuning = const AiSettings()});
+  /// A driver round [track], driving as [settings] says.
+  AiDriver({required this.track, this.settings = const AiSettings()});
 
   /// The road it follows: what it looks ahead along and brakes for.
   final TrackSpline track;
 
   /// How it drives: how far it looks ahead, how hard it corners and brakes,
   /// how much it rubber-bands and how it avoids other cars.
-  final AiSettings tuning;
+  final AiSettings settings;
 
   /// Fills [out] with what this driver wants to do.
   ///
@@ -65,8 +65,8 @@ final class AiDriver {
     final speed = self.speed;
 
     final lookAhead = math.max(
-      tuning.minLookAhead,
-      speed * tuning.lookAheadPerSpeed,
+      settings.minLookAhead,
+      speed * settings.lookAheadPerSpeed,
     );
     final offset = _avoidanceOffset(self, others, at);
 
@@ -88,9 +88,9 @@ final class AiDriver {
       // Negated for the same reason the car negates it — see `_steer` in
       // `SphereVehicle`. The error is in heading, which rises anticlockwise;
       // the wheel is in the driver's terms, where positive is right.
-      ..steer = (-error * tuning.steerGain).clamp(-1.0, 1.0)
+      ..steer = (-error * settings.steerGain).clamp(-1.0, 1.0)
       ..throttle = speed < pace ? 1.0 : 0.0
-      ..brake = speed > pace * tuning.brakeMargin ? 1.0 : 0.0
+      ..brake = speed > pace * settings.brakeMargin ? 1.0 : 0.0
       ..handbrake = false
       ..boost = false;
   }
@@ -100,23 +100,23 @@ final class AiDriver {
     // The worst bend within the horizon, not the one underneath: a driver that
     // brakes for the corner it is in has already arrived too fast.
     var sharpest = 0.0;
-    for (var ahead = 0.0; ahead <= tuning.brakeHorizon; ahead += 5.0) {
+    for (var ahead = 0.0; ahead <= settings.brakeHorizon; ahead += 5.0) {
       final bend = track.center.curvatureAt(at + ahead).abs();
       if (bend > sharpest) sharpest = bend;
     }
 
     final ceiling = sharpest < 1e-4
         ? double.infinity
-        : math.sqrt(tuning.corneringGrip / sharpest);
+        : math.sqrt(settings.corneringGrip / sharpest);
 
-    var pace = ceiling * tuning.skill;
+    var pace = ceiling * settings.skill;
 
     // And the nudge. A positive gap is the player up the road, which makes the
     // number bigger; the clamp is what keeps it a nudge.
     if (playerGap != 0.0) {
-      final band = (playerGap / 100.0 * tuning.rubberBandPer100m).clamp(
-        -tuning.rubberBandClamp,
-        tuning.rubberBandClamp,
+      final band = (playerGap / 100.0 * settings.rubberBandPer100m).clamp(
+        -settings.rubberBandClamp,
+        settings.rubberBandClamp,
       );
       pace *= 1.0 + band;
     }
@@ -143,10 +143,10 @@ final class AiDriver {
       if (identical(other, self)) continue;
 
       final gap = _forwardGap(at, other.trackDistance);
-      if (gap <= 0.0 || gap > tuning.avoidRange) continue;
+      if (gap <= 0.0 || gap > settings.avoidRange) continue;
 
       final theirLateral = _lateralOf(other.position, _here);
-      if ((theirLateral - myLateral).abs() > tuning.avoidWidth) continue;
+      if ((theirLateral - myLateral).abs() > settings.avoidWidth) continue;
 
       // Round whichever side has more road. Steering into the wall to overtake
       // is worse than following.
@@ -154,8 +154,8 @@ final class AiDriver {
       final leftRoom = theirLateral + room;
       final rightRoom = room - theirLateral;
       final target = leftRoom > rightRoom
-          ? theirLateral - tuning.avoidOffset
-          : theirLateral + tuning.avoidOffset;
+          ? theirLateral - settings.avoidOffset
+          : theirLateral + settings.avoidOffset;
 
       return target.clamp(-room + 1.0, room - 1.0);
     }

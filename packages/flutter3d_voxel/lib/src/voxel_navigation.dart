@@ -42,9 +42,9 @@ Brush brushOf(VoxelBox box) => Brush(
 /// baking the edited world whole, digest for digest, which is what the
 /// tests hold it to.
 final class VoxelNavigation {
-  /// Bakes [voxels] whole on [config], which must have tiles.
-  VoxelNavigation(this.voxels, {this.config = voxelNavConfig})
-    : assert(config.tileSize > 0, 'an untiled mesh cannot follow an edit') {
+  /// Bakes [voxels] whole on [settings], which must have tiles.
+  VoxelNavigation(this.voxels, {this.settings = voxelNavConfig})
+    : assert(settings.tileSize > 0, 'an untiled mesh cannot follow an edit') {
     for (final chunk in voxels.chunks) {
       _brushes[chunk] = <Brush>[
         for (final box in boxesOf(voxels, chunk)) brushOf(box),
@@ -57,7 +57,7 @@ final class VoxelNavigation {
   final VoxelWorld voxels;
 
   /// What the mesh is baked to.
-  final NavMeshSettings config;
+  final NavMeshSettings settings;
 
   final Map<ChunkKey, List<Brush>> _brushes = <ChunkKey, List<Brush>>{};
 
@@ -71,8 +71,8 @@ final class VoxelNavigation {
     originX: 0.0,
     originY: 0.0,
     originZ: 0.0,
-    columns: (voxels.sizeX / config.cellSize).ceil(),
-    rows: (voxels.sizeZ / config.cellSize).ceil(),
+    columns: (voxels.sizeX / settings.cellSize).ceil(),
+    rows: (voxels.sizeZ / settings.cellSize).ceil(),
   );
 
   /// The world as brushes, chunk by chunk in [VoxelWorld.chunks]' order.
@@ -82,7 +82,7 @@ final class VoxelNavigation {
 
   /// The world baked whole, as it now is: the reference [follow] answers to.
   NavMesh bakeWhole() =>
-      NavMesh.bake(brushes, config: config, lattice: lattice);
+      NavMesh.bake(brushes, settings: settings, lattice: lattice);
 
   /// Brings the mesh up to [changes]: the changed chunks' brushes rebuilt,
   /// and the tiles over [VoxelChanges.bounds], widened by the agent's

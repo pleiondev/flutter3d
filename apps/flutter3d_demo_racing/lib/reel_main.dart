@@ -129,7 +129,7 @@ Future<_Circuit?> _open(
       );
       Looks.paint(instance.meshes, Looks.carPaint(i));
       node = instance.root;
-      lift = floor - car.tuning.rideHeight;
+      lift = floor - car.settings.rideHeight;
     }
     cars.add((car: car, node: node, lift: lift));
   }

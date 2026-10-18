@@ -195,7 +195,7 @@ void main() {
         Vector2(player.body.velocity.x, player.body.velocity.z).length;
     // Slowed on the first step, and not all at once.
     expect(speed(), lessThan(dry));
-    expect(speed(), greaterThan(player.body.tuning.walkSpeed));
+    expect(speed(), greaterThan(player.body.settings.walkSpeed));
     for (var i = 0; i < 9; i++) {
       _step(level, input);
     }

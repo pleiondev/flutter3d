@@ -58,7 +58,7 @@ final class NavLattice {
   /// The lattice of [brushes]' solid ones and [ground] — `NavGrid.bake`'s.
   factory NavLattice.of(
     Iterable<Brush> brushes, {
-    required NavMeshSettings config,
+    required NavMeshSettings settings,
     Heightfield? ground,
   }) {
     final solid = <Brush>[
@@ -94,7 +94,7 @@ final class NavLattice {
         math.max(box.$5, brush.max.z),
       ),
     );
-    final cs = config.cellSize;
+    final cs = settings.cellSize;
     return NavLattice(
       originX: minX,
       originY: minY,
@@ -211,7 +211,7 @@ final class SpanField {
   /// part baked again agrees with the whole baked once.
   static SpanField rasterise(
     Iterable<Brush> brushes, {
-    required NavMeshSettings config,
+    required NavMeshSettings settings,
     Heightfield? ground,
     required int Function(Brush brush) areaOf,
     required int groundArea,
@@ -222,10 +222,10 @@ final class SpanField {
       for (final brush in brushes)
         if (brush.solid) brush,
     ];
-    final cs = config.cellSize;
-    final ch = config.cellHeight;
+    final cs = settings.cellSize;
+    final ch = settings.cellHeight;
     final grid =
-        lattice ?? NavLattice.of(solid, config: config, ground: ground);
+        lattice ?? NavLattice.of(solid, settings: settings, ground: ground);
     final samples = ground?.copyOfSamples();
     final groundLow = samples == null || samples.isEmpty
         ? null
@@ -264,7 +264,7 @@ final class SpanField {
 
     // Compared as a ratio rather than as an angle, so the only transcendental
     // in the whole bake is this one portable tangent.
-    final steepest = Portable.tan(config.maxSlope);
+    final steepest = Portable.tan(settings.maxSlope);
 
     for (final brush in solid) {
       final lo = brush.min;
@@ -345,7 +345,9 @@ final class SpanField {
             SolidSpan(
               bottom,
               math.max(bottom, topVoxel(ground.heightAt(px, pz))),
-              ground.slopeAt(px, pz) <= config.maxSlope ? groundArea : nullArea,
+              ground.slopeAt(px, pz) <= settings.maxSlope
+                  ? groundArea
+                  : nullArea,
             ),
           );
         }

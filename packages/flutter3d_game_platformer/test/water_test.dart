@@ -30,7 +30,7 @@ const double _dt = 1.0 / 60.0;
         position: Vector3(0.0, 4.0, 0.0),
       ),
     ),
-    tuning: tuning,
+    settings: tuning,
   );
   return (
     runner: Runner(

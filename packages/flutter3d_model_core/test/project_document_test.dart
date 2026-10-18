@@ -424,7 +424,7 @@ void main() {
       final scaled = toModelDocument(
         fromModelDocument(
           document,
-          options: const ImportSettings(scale: 0.001),
+          settings: const ImportSettings(scale: 0.001),
         ),
       ).computeBounds();
 
@@ -442,7 +442,7 @@ void main() {
       final document = cubeAt(Vector3(0.0, 0.0, 1.0));
       final project = fromModelDocument(
         document,
-        options: const ImportSettings(upAxis: UpAxis.z),
+        settings: const ImportSettings(upAxis: UpAxis.z),
       );
       final placed = project.objects.single.transform.getTranslation();
       // Mutation: rotate +90 instead of -90, or about the wrong axis. Both
@@ -472,7 +472,7 @@ void main() {
         );
         final project = fromModelDocument(
           document,
-          options: const ImportSettings(upAxis: UpAxis.z),
+          settings: const ImportSettings(upAxis: UpAxis.z),
         );
         final child = project.objects.firstWhere((o) => o.name == 'child');
         // The child's own local transform is untouched — the rotation lives on

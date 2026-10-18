@@ -125,7 +125,7 @@ final class PadInput {
       const DualAxisBinding(
         DualAxisAction.move,
         InputSource('${InputSource.padPrefix}stick.left'),
-        tuning: AxisSettings(invertY: true),
+        settings: AxisSettings(invertY: true),
       ),
     );
     _bindStick(

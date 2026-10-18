@@ -94,7 +94,7 @@ const List<(int, int)> _directions = <(int, int)>[
 List<NavMeshLink> bakeMeshLinks(
   OpenField open,
   SpanField solid, {
-  required NavMeshSettings config,
+  required NavMeshSettings settings,
   required JumpReach reach,
   required double maxFall,
   required int Function(Vector3 at) polygonAt,
@@ -106,12 +106,12 @@ List<NavMeshLink> bakeMeshLinks(
 
   final columns = open.columns;
   final rows = open.rows;
-  final climb = config.walkableClimb;
-  final height = config.walkableHeight;
-  final maxRise = (reach.maxRise / config.cellHeight).floor();
-  final maxDrop = (maxFall / config.cellHeight).floor();
+  final climb = settings.walkableClimb;
+  final height = settings.walkableHeight;
+  final maxRise = (reach.maxRise / settings.cellHeight).floor();
+  final maxDrop = (maxFall / settings.cellHeight).floor();
   final longest = reach.gapFor(-maxFall) ?? 0.0;
-  final maxCells = (longest / config.cellSize).ceil();
+  final maxCells = (longest / settings.cellSize).ceil();
 
   bool walkable(int span) => open.area[span] != nullArea;
 
@@ -120,13 +120,13 @@ List<NavMeshLink> bakeMeshLinks(
       solid.spans[c].any((s) => s.min < high && s.max > low);
 
   void center(int c, int floor, Vector3 out) => out.setValues(
-    solid.originX + (c % columns + 0.5) * config.cellSize,
-    solid.originY + floor * config.cellHeight,
-    solid.originZ + (c ~/ columns + 0.5) * config.cellSize,
+    solid.originX + (c % columns + 0.5) * settings.cellSize,
+    solid.originY + floor * settings.cellHeight,
+    solid.originZ + (c ~/ columns + 0.5) * settings.cellSize,
   );
 
   void link(int s, int c, int t, int tc, double gap) {
-    final rise = (open.floor[t] - open.floor[s]) * config.cellHeight;
+    final rise = (open.floor[t] - open.floor[s]) * settings.cellHeight;
     if (!reach.takes(rise: rise, gap: gap)) return;
     final start = Vector3.zero();
     final end = Vector3.zero();
@@ -159,7 +159,8 @@ List<NavMeshLink> bakeMeshLinks(
         if (!walkable(s)) continue;
         final from = open.floor[s];
         for (final (dx, dz) in _directions) {
-          final stride = config.cellSize * math.sqrt((dx * dx + dz * dz) * 1.0);
+          final stride =
+              settings.cellSize * math.sqrt((dx * dx + dz * dz) * 1.0);
           var crossed = false;
           for (var k = 1; k <= maxCells; k++) {
             final nx = cx + dx * k;

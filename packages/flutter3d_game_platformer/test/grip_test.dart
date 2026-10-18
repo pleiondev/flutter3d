@@ -21,7 +21,7 @@ final class _Floor {
     world.addBox(Vector3(0.0, -0.5, 0.0), Vector3(200.0, 1.0, 200.0));
     runner = Runner(
       body: CharacterController(world: world, position: Vector3(0.0, 0.9, 0.0)),
-      tuning: tuning,
+      settings: tuning,
     );
     // Stood still until the feet are on the floor.
     for (var i = 0; i < 20; i++) {

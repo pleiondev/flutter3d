@@ -2813,7 +2813,7 @@ List<BoneSegment> boneSegmentsOf(RetargetRig rig)
 
 Aabb3? boundsOfMesh(EditMesh mesh)
 
-BuiltRig buildSkeleton(RigTemplate template, Map<String, Vector3> markers, {required Aabb3 bounds, RigBuildSettings options = const RigBuildSettings(), required int firstObjectId, String? skeletonName, Matrix4? meshWorld})
+BuiltRig buildSkeleton(RigTemplate template, Map<String, Vector3> markers, {required Aabb3 bounds, RigBuildSettings settings = const RigBuildSettings(), required int firstObjectId, String? skeletonName, Matrix4? meshWorld})
 
 List<Listed> clipsOf(ModelProject project)
 
@@ -2855,7 +2855,7 @@ List<double> evaluateShapeDriversLive({required ProjectClip clip, required List<
 
 String formatByteSize(int bytes)
 
-ModelProject fromModelDocument(ModelDocument document, {ImportSettings options = const ImportSettings()})
+ModelProject fromModelDocument(ModelDocument document, {ImportSettings settings = const ImportSettings()})
 
 Map<String, ParamHint> hintsForModifier(Modifier modifier)
 
@@ -2863,9 +2863,9 @@ const List<String> humanoidBoneNames = …
 
 ImageDimensions? imageDimensions(Uint8List bytes)
 
-ImportReport importInto(ModelProject project, ModelDocument document, {ImportSettings options = const ImportSettings()})
+ImportReport importInto(ModelProject project, ModelDocument document, {ImportSettings settings = const ImportSettings()})
 
-ImportReport importReportOf(ModelDocument document, {ImportSettings options = const ImportSettings()})
+ImportReport importReportOf(ModelDocument document, {ImportSettings settings = const ImportSettings()})
 
 bool isProjectFile(Uint8List bytes)
 
@@ -2919,7 +2919,7 @@ List<EdgeVertices> polygonEdgesOf(EditMesh mesh)
 
 AnimationPose poseOf(ModelProject project, ProjectSkeleton skeleton)
 
-RigPreview previewRig(RigTemplate template, {RigBuildSettings options = const RigBuildSettings()})
+RigPreview previewRig(RigTemplate template, {RigBuildSettings settings = const RigBuildSettings()})
 
 const int projectChecksumEntryBytes = 8
 

@@ -242,7 +242,7 @@ final car = SphereVehicle(
   ground: field,
   position: position.clone()..y += 0.6,
   headingYaw: math.atan2(forward.x, forward.z),
-  tuning: tuning,
+  settings: tuning,
   tireSet: tireSet,
 );
 ```
@@ -289,7 +289,7 @@ void readDriver(RacingSimulation simulation) {
 For the rest it is an `AiDriver`, which cannot do anything the player cannot:
 
 ```dart
-final ai = AiDriver(track: track, tuning: const AiSettings(skill: 0.9));
+final ai = AiDriver(track: track, settings: const AiSettings(skill: 0.9));
 
 void driveTheRest(RacingSimulation simulation, RaceState race) {
   final player = race.progress[0];

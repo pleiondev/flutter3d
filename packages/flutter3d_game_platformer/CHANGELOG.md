@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `FollowCamera.tuning`, `Runner.tuning` and `Water.tuning` are
+  `settings`.** A parameter or a field that holds a `…Settings` is named
+  `settings`, as every other one is, where some were `tuning`, `config` or
+  `options`: the same value under one name. `dart fix` renames the arguments
+  and the fields.
 - **Breaking: a time in a `double` says seconds in its name.**
   `Climbable.period` is `Climbable.periodSeconds`, `Crumbling.delay` is
   `Crumbling.delaySeconds`, `PlatformerSimulation.elapsed` is

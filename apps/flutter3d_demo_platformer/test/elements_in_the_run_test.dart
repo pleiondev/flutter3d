@@ -121,12 +121,12 @@ void main() {
     // his own volume; Hoerner's 1.2 for a cylinder; fresh water.
     const rho = 1000.0, mass = 73.0, height = 1.76;
     final width = 2.0 * math.sqrt(mass / 1064.0 / (math.pi * height));
-    final a = runner.tuning.grip * runner.body.gravity * (1.0 - rho / 1064.0);
+    final a = runner.settings.grip * runner.body.gravity * (1.0 - rho / 1064.0);
     final k = 0.5 * rho * 1.2 * width * height / mass;
     final settled =
         (a * k * _dt + math.sqrt(a * a * k * k * _dt * _dt + 4 * k * a)) /
         (2 * k);
-    expect(settled, lessThan(0.9 * runner.body.tuning.walkSpeed));
+    expect(settled, lessThan(0.9 * runner.body.settings.walkSpeed));
     // The water's own flow, which the walker stirs, is the difference.
     expect(speed, closeTo(settled, 0.05 * settled));
   });
@@ -171,7 +171,9 @@ void main() {
 
     final width = 2.0 * math.sqrt(mass / 1064.0 / (math.pi * height));
     final a =
-        runner.tuning.grip * body.gravity * (1.0 - rho / 1064.0 * wet / height);
+        runner.settings.grip *
+        body.gravity *
+        (1.0 - rho / 1064.0 * wet / height);
     final k = 0.5 * rho * 1.2 * width * wet / mass;
     final settled =
         (a * k * _dt + math.sqrt(a * a * k * k * _dt * _dt + 4 * k * a)) /

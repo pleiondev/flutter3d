@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `CharacterController.tuning` is `settings`.** A parameter or a
+  field that holds a `…Settings` is named `settings`, as every other one is,
+  where some were `tuning`, `config` or `options`: the same value under one
+  name. `dart fix` renames the arguments and the fields.
 - **Breaking: a cloth takes its world's gravity and air.** `ClothSettings`
   requires `gravity` and `wind`, and `WindSettings` requires `airDensity`,
   where they defaulted to the standard world's and a game whose world fell

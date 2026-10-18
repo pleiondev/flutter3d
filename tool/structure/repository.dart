@@ -4019,7 +4019,21 @@ const Map<String, String> listenerSlotAllowed = <String, String>{
 
 /// Names the one-spelling rule (`refusedSpellings`) lets stand, as the
 /// subject it reports, each with why the word means something else there.
-const Map<String, String> spellingAllowed = <String, String>{};
+const Map<String, String> spellingAllowed = <String, String>{
+  'PipelineNode.options':
+      'a pipeline node\'s open map of a plugin\'s own keys, as the document '
+      'writes them: no `…Settings` type, and not the engine\'s to name',
+  'PipelineNode.PipelineNode(options)': 'as PipelineNode.options',
+  'MaterialCompileRequest.options':
+      'a backend compiler\'s open map of its own switches, as the build '
+      'hands them on: no `…Settings` type',
+  'MaterialCompileRequest.MaterialCompileRequest(options)':
+      'as MaterialCompileRequest.options',
+  'EnumField.options':
+      'the choices an enum field offers a person, a list of hint values: '
+      'options in the word\'s plain sense, not settings',
+  'EnumField.EnumField(options)': 'as EnumField.options',
+};
 
 /// Unit-suffixed names the units rule lets stand.
 const Map<String, String> unitSuffixAllowed = <String, String>{

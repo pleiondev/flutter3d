@@ -93,7 +93,7 @@ Kinematic. It sweeps and slides, and **nothing ever moves it**. That is what a f
 final body = CharacterController(
   world: world,
   position: startPosition + Vector3(0, 0.9, 0),
-  tuning: const MovementSettings(
+  settings: const MovementSettings(
     walkSpeed: 5.0,
     sprintSpeed: 8.0,
     groundAcceleration: 60.0,

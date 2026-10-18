@@ -54,20 +54,20 @@ final class JumpReach {
     required this.runSpeed,
   }) : assert(gravity > 0.0, 'a body that never comes down does not land');
 
-  /// The reach of a body that moves by [tuning], at its walking pace, in
+  /// The reach of a body that moves by [settings], at its walking pace, in
   /// [world] — the standard world when none is given.
   ///
   /// **The world's gravity, unless the tuning has its own**, as the body
   /// that jumps falls (`MovementSettings.gravity`): a level set on the Moon
   /// bakes the Moon's arcs, so a chaser is handed the gaps it now clears.
   /// Pass the world the level is played in (`CollisionWorld.properties`).
-  factory JumpReach.of(MovementSettings tuning, {WorldProperties? world}) =>
+  factory JumpReach.of(MovementSettings settings, {WorldProperties? world}) =>
       JumpReach(
-        jumpSpeed: tuning.jumpSpeed,
+        jumpSpeed: settings.jumpSpeed,
         gravity:
-            tuning.gravity ??
+            settings.gravity ??
             (world ?? WorldProperties.standard).gravityMagnitude,
-        runSpeed: tuning.walkSpeed,
+        runSpeed: settings.walkSpeed,
       );
 
   /// Upward speed at take-off, metres per second.

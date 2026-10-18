@@ -99,7 +99,7 @@ Every number that decides how it feels is in the tuning beside it, in metres and
 CharacterController(
   world: world,
   position: at,
-  tuning: const MovementSettings(
+  settings: const MovementSettings(
     jumpSpeed: 9.5,     // 8.0 by default: meters per second, straight up
     gravity: 22.0,      // 24.0: lower is floatier
     coyoteTime: 0.15,   // 0.1: how long after a ledge a jump still counts

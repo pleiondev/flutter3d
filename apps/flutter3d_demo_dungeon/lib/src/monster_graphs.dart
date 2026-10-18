@@ -277,7 +277,8 @@ final class MonsterGraphs with ActorGraphs {
       speed = 0.0;
     } else if (wish != null) {
       speed =
-          body.tuning.walkSpeed * math.min(1.0, Vector2(wish.x, wish.z).length);
+          body.settings.walkSpeed *
+          math.min(1.0, Vector2(wish.x, wish.z).length);
     } else {
       speed = Vector2(body.velocity.x, body.velocity.z).length;
     }

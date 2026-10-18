@@ -62,7 +62,7 @@ Every one of those is a number in `RunnerSettings`, and each number has a reason
 | `crouchHeight` | 0.45 | Half of standing, which makes a one-metre gap a crawlspace rather than a decoration |
 
 <div class="why">
-<p>The runner owns its jump and the controller does not mind. <code>CharacterController.tuning.jumpSpeed</code> is still there and still works; what it cannot do is a second jump in the air, a variable height, a wall jump or a cut. Instead of growing four flags on a type a shooter also uses, the runner sets <code>body.velocity.y</code> itself, which is what a kinematic controller is for.</p>
+<p>The runner owns its jump and the controller does not mind. <code>CharacterController.settings.jumpSpeed</code> is still there and still works; what it cannot do is a second jump in the air, a variable height, a wall jump or a cut. Instead of growing four flags on a type a shooter also uses, the runner sets <code>body.velocity.y</code> itself, which is what a kinematic controller is for.</p>
 </div>
 
 ## Surfaces
@@ -152,7 +152,7 @@ Both are ordinary `Brain`s driven by the engine's `ActorSystem`, with no genre-s
 The game layer has no camera type and that is deliberate. A third-person one is a caller reading `position` differently, so it lives here.
 
 ```dart
-final camera = FollowCamera(world: collision, tuning: const FollowSettings(
+final camera = FollowCamera(world: collision, settings: const FollowSettings(
   distance: 7.0, height: 2.6, aimHeight: 1.2,
   lag: 9.0,                 // units a second of the remaining gap
   pitch: -0.22, minPitch: -1.2, maxPitch: 0.9,

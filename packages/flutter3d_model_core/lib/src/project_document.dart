@@ -615,7 +615,7 @@ final class ImportSettings {
 /// belongs to the workspace rather than to the model.
 ModelProject fromModelDocument(
   ModelDocument document, {
-  ImportSettings options = const ImportSettings(),
+  ImportSettings settings = const ImportSettings(),
 }) {
   final nodes = document.nodes;
   final taken = List<bool>.filled(nodes.length, false);
@@ -727,18 +727,18 @@ ModelProject fromModelDocument(
     rights: _rightsOf(document.asset),
   );
 
-  if (options.scale != 1.0 || options.upAxis == UpAxis.z) {
+  if (settings.scale != 1.0 || settings.upAxis == UpAxis.z) {
     // Scale in the file's own axes first, then reorient — unit conversion
     // and "which way is up" are independent facts about the file, and doing
     // them in this order means a mis-set axis never scales a rotation term
     // meant for translation alone.
     var adjustment = Matrix4.identity();
-    if (options.scale != 1.0) {
+    if (settings.scale != 1.0) {
       adjustment = adjustment.multiplied(
-        Matrix4.diagonal3Values(options.scale, options.scale, options.scale),
+        Matrix4.diagonal3Values(settings.scale, settings.scale, settings.scale),
       );
     }
-    if (options.upAxis == UpAxis.z) {
+    if (settings.upAxis == UpAxis.z) {
       adjustment = adjustment.multiplied(Matrix4.rotationX(-math.pi / 2));
     }
     for (final ModelObject root in project.objects.where(
@@ -828,9 +828,9 @@ final class ImportReport {
 /// in alongside the project it produces.
 ImportReport importReportOf(
   ModelDocument document, {
-  ImportSettings options = const ImportSettings(),
+  ImportSettings settings = const ImportSettings(),
 }) {
-  final project = fromModelDocument(document, options: options);
+  final project = fromModelDocument(document, settings: settings);
   return ImportReport(
     project: project,
     issues: List<String>.unmodifiable(document.warnings),

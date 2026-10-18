@@ -232,7 +232,7 @@ final runner = Runner(
   // What this game's floors are made of. The names live in the level
   // document, on the brushes, beside the material that paints them.
   surfaces: Surfaces.common(),
-  tuning: const RunnerSettings(
+  settings: const RunnerSettings(
     jumpSpeed: 9.5,
     airJumpSpeed: 8.2,     // weaker: a double jump is a recovery, not a stair
     airJumps: 1,

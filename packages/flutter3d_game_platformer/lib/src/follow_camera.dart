@@ -161,35 +161,35 @@ final class FollowSettings extends RigSettings {
 /// number, and the application copies them into whatever it is drawing with.
 final class FollowCamera {
   /// A camera orbiting the runner from [yaw] radians, kept out of
-  /// [world]'s walls and framed as [tuning] says.
+  /// [world]'s walls and framed as [settings] says.
   ///
   /// [name] is what a director knows its `virtualCamera` by; [reframe],
   /// when given, replaces the orbit preset with the framing it returns.
   FollowCamera({
     required this.world,
-    this.tuning = const FollowSettings(),
+    this.settings = const FollowSettings(),
     double yaw = 0.0,
     String name = 'follow',
     CameraFraming Function(OrbitFraming preset)? reframe,
   }) : rig = CameraRig(
          world: world,
-         impulseDecay: tuning.impulseDecay,
-         nearClearance: tuning.nearClearance,
-         minDistance: tuning.minDistance,
+         impulseDecay: settings.impulseDecay,
+         nearClearance: settings.nearClearance,
+         minDistance: settings.minDistance,
        ),
        framing = OrbitFraming(
-         distance: tuning.distance,
-         height: tuning.height,
-         aimHeight: tuning.aimHeight,
-         lag: tuning.lag,
-         pitch: tuning.pitch,
-         minPitch: tuning.minPitch,
-         maxPitch: tuning.maxPitch,
-         sensitivity: tuning.sensitivity,
-         lookAhead: tuning.lookAhead,
-         lookAheadLimit: tuning.lookAheadLimit,
-         recenter: tuning.recenter,
-         recenterAbove: tuning.recenterAbove,
+         distance: settings.distance,
+         height: settings.height,
+         aimHeight: settings.aimHeight,
+         lag: settings.lag,
+         pitch: settings.pitch,
+         minPitch: settings.minPitch,
+         maxPitch: settings.maxPitch,
+         sensitivity: settings.sensitivity,
+         lookAhead: settings.lookAhead,
+         lookAheadLimit: settings.lookAheadLimit,
+         recenter: settings.recenter,
+         recenterAbove: settings.recenterAbove,
          yaw: yaw,
        ) {
     _virtualCamera = VirtualCamera(
@@ -204,7 +204,7 @@ final class FollowCamera {
 
   /// The distances, pitch limits, sensitivity and lag it was built with;
   /// read into [rig] and [framing] at construction.
-  final FollowSettings tuning;
+  final FollowSettings settings;
 
   /// The shared half: where the camera actually is, and everything that gets it
   /// there.

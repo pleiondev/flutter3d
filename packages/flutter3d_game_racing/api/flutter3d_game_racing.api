@@ -47,8 +47,8 @@ List<Vector2> trackOutline(TrackSpline track, {double step = 12.0})
 library package:flutter3d_game_racing/flutter3d_game_racing.dart
 
 final class AiDriver
-  AiDriver({required this.track, this.tuning = const AiSettings()})
-  final AiSettings tuning
+  AiDriver({required this.track, this.settings = const AiSettings()})
+  final AiSettings settings
   final TrackSpline track
   void drive(VehicleController self, VehicleInput out, {List<VehicleController> others = const <VehicleController>[], double playerGap = 0.0})
 
@@ -85,7 +85,7 @@ final class BestLapSet extends RacerEvent
   static final EventCodec<BestLapSet> codec
 
 final class ChaseCamera
-  ChaseCamera({required CollisionWorld world, this.track, this.tuning = const ChaseSettings(), String name = 'chase', CameraFraming Function(ChaseFraming preset)? reframe})
+  ChaseCamera({required CollisionWorld world, this.track, this.settings = const ChaseSettings(), String name = 'chase', CameraFraming Function(ChaseFraming preset)? reframe})
   Vector3 get eye
   Vector3 get target
   VirtualCamera get virtualCamera
@@ -94,7 +94,7 @@ final class ChaseCamera
   double get motion
   final CameraRig rig
   final ChaseFraming framing
-  final ChaseSettings tuning
+  final ChaseSettings settings
   final TrackSpline? track
   set motion(double value)
   void aim(VehicleController car)
@@ -390,7 +390,7 @@ final class SphereVehicle with VehicleController
   GroundSample get groundSample
   Map<String, Object?> save()
   Matrix3 get visualBasis
-  SphereVehicle({required this.world, required this.ground, required Vector3 position, double headingYaw = 0.0, this.tuning = const VehicleSettings(), TireSet? tireSet, int layer = RacingLayers.vehicle, int mask = Layers.all, Object? userData})
+  SphereVehicle({required this.world, required this.ground, required Vector3 position, double headingYaw = 0.0, this.settings = const VehicleSettings(), TireSet? tireSet, int layer = RacingLayers.vehicle, int mask = Layers.all, Object? userData})
   TireModel get tires
   TireSet tireSet
   Vector3 get position
@@ -412,7 +412,7 @@ final class SphereVehicle with VehicleController
   final CollisionWorld world
   final GroundField ground
   final Vector3 velocity
-  final VehicleSettings tuning
+  final VehicleSettings settings
   void hurt(double speed)
   void placeAt(VehiclePlacement placement)
   void restore(Map<String, Object?> from)

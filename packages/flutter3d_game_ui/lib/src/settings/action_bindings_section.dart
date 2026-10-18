@@ -41,15 +41,15 @@ final class RebindRequest {
 }
 
 /// What [ActionBindingsSection.onTuning] is asked: shape [action]'s analogue
-/// bindings on [device] with [tuning].
+/// bindings on [device] with [settings].
 ///
 /// An object for [RebindRequest]'s reason: a field added later does not
 /// break a handler.
 final class TuningChange {
-  /// A request to shape [action]'s bindings on [device] with [tuning].
+  /// A request to shape [action]'s bindings on [device] with [settings].
   const TuningChange({
     required this.action,
-    required this.tuning,
+    required this.settings,
     required this.device,
   });
 
@@ -57,7 +57,7 @@ final class TuningChange {
   final InputAction<Object> action;
 
   /// The shaping they take.
-  final AxisSettings tuning;
+  final AxisSettings settings;
 
   /// The device the bindings read, as `InputSource.device` names it.
   final String device;
@@ -66,11 +66,11 @@ final class TuningChange {
   bool operator ==(Object other) =>
       other is TuningChange &&
       other.action == action &&
-      other.tuning == tuning &&
+      other.settings == settings &&
       other.device == device;
 
   @override
-  int get hashCode => Object.hash(action, tuning, device);
+  int get hashCode => Object.hash(action, settings, device);
 }
 
 /// The controls part of a settings screen, over an [ActionMap]: every
@@ -222,11 +222,11 @@ final class ActionBindingsSection extends StatelessWidget {
       if (onTuning != null)
         for (final binding in bindings)
           ...switch (binding) {
-            AxisBinding(:final source, :final tuning) ||
+            AxisBinding(:final source, :final settings) ||
             DualAxisBinding(
               :final source,
-              :final tuning,
-            ) => _tuningRows(label, action, source, tuning, words),
+              :final settings,
+            ) => _tuningRows(label, action, source, settings, words),
             _ => const <Widget>[],
           },
     ];
@@ -255,7 +255,7 @@ final class ActionBindingsSection extends StatelessWidget {
     String label,
     InputAction<Object> action,
     InputSource source,
-    AxisSettings tuning,
+    AxisSettings settings,
     Flutter3dGameLocalizations words,
   ) {
     final change = onTuning!;
@@ -264,13 +264,13 @@ final class ActionBindingsSection extends StatelessWidget {
     return <Widget>[
       SettingsValueSlider(
         label: words.sensitivity(label, on),
-        value: tuning.sensitivity,
+        value: settings.sensitivity,
         min: 0.25,
         max: 4.0,
         onChanged: (double value) => change(
           TuningChange(
             action: action,
-            tuning: tuning.copyWith(sensitivity: value),
+            settings: settings.copyWith(sensitivity: value),
             device: device,
           ),
         ),
@@ -278,11 +278,11 @@ final class ActionBindingsSection extends StatelessWidget {
       if (action is DualAxisAction)
         SettingsSwitchRow(
           label: words.invertVertically(label, on),
-          on: tuning.invertY,
+          on: settings.invertY,
           onChanged: (bool invert) => change(
             TuningChange(
               action: action,
-              tuning: tuning.copyWith(invertY: invert),
+              settings: settings.copyWith(invertY: invert),
               device: device,
             ),
           ),
@@ -291,11 +291,11 @@ final class ActionBindingsSection extends StatelessWidget {
         label: action is DualAxisAction
             ? words.invertHorizontally(label, on)
             : words.invert(label, on),
-        on: tuning.invertX,
+        on: settings.invertX,
         onChanged: (bool invert) => change(
           TuningChange(
             action: action,
-            tuning: tuning.copyWith(invertX: invert),
+            settings: settings.copyWith(invertX: invert),
             device: device,
           ),
         ),

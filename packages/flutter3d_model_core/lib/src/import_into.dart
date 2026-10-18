@@ -48,15 +48,15 @@ import 'project_document.dart';
 /// [document] merged into [project]: every one of its objects added under a
 /// fresh id, its materials and images folded into the existing tables by
 /// content, and its own hierarchy and roots preserved as roots of the
-/// merged project too — at [options]'s own scale and up-axis correction,
+/// merged project too — at [settings]'s own scale and up-axis correction,
 /// the same ones [fromModelDocument] would apply importing the document on
 /// its own.
 ImportReport importInto(
   ModelProject project,
   ModelDocument document, {
-  ImportSettings options = const ImportSettings(),
+  ImportSettings settings = const ImportSettings(),
 }) {
-  final incoming = fromModelDocument(document, options: options);
+  final incoming = fromModelDocument(document, settings: settings);
 
   // Images first: a material's own texture bindings have to be rewritten
   // onto the merged table before two materials can be honestly compared —

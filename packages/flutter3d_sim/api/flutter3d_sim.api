@@ -1084,8 +1084,8 @@ final class ExitKind extends EntityKind
   void validate(EntityCheck check)
 
 final class ExitReachable extends LevelRule
-  const ExitReachable({this.config = const NavMeshSettings()})
-  final NavMeshSettings config
+  const ExitReachable({this.settings = const NavMeshSettings()})
+  final NavMeshSettings settings
   void check(LevelCheck check)
 
 final class Facing
@@ -1577,7 +1577,7 @@ final class JumpReach
   const JumpReach({required this.jumpSpeed, required this.gravity, required this.runSpeed})
   double get maxRise
   double? gapFor(double rise)
-  factory JumpReach.of(MovementSettings tuning, {WorldProperties? world})
+  factory JumpReach.of(MovementSettings settings, {WorldProperties? world})
   final double gravity
   final double jumpSpeed
   final double runSpeed
@@ -2146,7 +2146,7 @@ final class NavLattice
   bool get isEmpty
   bool operator ==(Object other)
   const NavLattice({required this.originX, required this.originY, required this.originZ, required this.columns, required this.rows})
-  factory NavLattice.of(Iterable<Brush> brushes, {required NavMeshSettings config, Heightfield? ground})
+  factory NavLattice.of(Iterable<Brush> brushes, {required NavMeshSettings settings, Heightfield? ground})
   final double originX
   final double originY
   final double originZ
@@ -2169,7 +2169,7 @@ final class NavMesh
   double heightAt(int polygon, double x, double z)
   final List<NavMeshLink> links
   final NavLattice lattice
-  final NavMeshSettings config
+  final NavMeshSettings settings
   int areaOf(int polygon)
   int get digest
   int get maxVerticesPerPolygon
@@ -2183,9 +2183,9 @@ final class NavMesh
   int polygonAt(Vector3 at)
   int polygonVertex(int polygon, int k)
   int polygonVertexCount(int polygon)
-  static List<NavMesh> bakeLevelFor(Level level, Iterable<(double radius, double height)> bodies, {NavMeshSettings config = const NavMeshSettings(), int Function(Brush brush)? areaOf, JumpReach? jumps, double maxFall = 2.0})
-  static NavMesh bake(Iterable<Brush> brushes, {Heightfield? ground, NavMeshSettings config = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0, NavLattice? lattice})
-  static NavMesh bakeLevel(Level level, {NavMeshSettings config = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0})
+  static List<NavMesh> bakeLevelFor(Level level, Iterable<(double radius, double height)> bodies, {NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, JumpReach? jumps, double maxFall = 2.0})
+  static NavMesh bake(Iterable<Brush> brushes, {Heightfield? ground, NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0, NavLattice? lattice})
+  static NavMesh bakeLevel(Level level, {NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0})
   void closestPointOn(int polygon, Vector3 at, Vector3 out)
   void vertexAt(int vertex, Vector3 out)
 

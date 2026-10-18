@@ -123,7 +123,7 @@ void main() {
       final session = ModelSession(ModelHistory(const ModelProject()));
       final answer = await session.import(
         '../flutter3d_samples/assets/teapot.stl',
-        options: const ImportSettings(scale: 0.001),
+        settings: const ImportSettings(scale: 0.001),
       );
       expect(answer.did, isTrue, reason: answer.says);
       expect(session.project.objects.single.geometry, isA<ImportedGeometry>());

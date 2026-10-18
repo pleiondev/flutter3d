@@ -219,7 +219,7 @@ class _AutorigDialogState extends State<_AutorigDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final RigPreview preview = previewRig(_template, options: _options);
+    final RigPreview preview = previewRig(_template, settings: _options);
     return BlocBuilder<ModelerCubit, ModelerState>(
       bloc: widget.cubit,
       builder: (BuildContext context, ModelerState cubitState) {

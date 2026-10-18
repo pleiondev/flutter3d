@@ -306,7 +306,7 @@ void main() {
       // A runner whose wall jump goes nowhere: the tuning is the switch.
       final crippled = Runner(
         body: stage.runner.body,
-        tuning: const RunnerSettings(wallJumpUp: 0.0, wallJumpPush: 0.0),
+        settings: const RunnerSettings(wallJumpUp: 0.0, wallJumpPush: 0.0),
       );
       var best = crippled.position.y;
       for (var i = 0; i < 400; i++) {

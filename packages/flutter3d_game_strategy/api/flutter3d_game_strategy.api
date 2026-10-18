@@ -135,7 +135,7 @@ final class HarvestJob
   static HarvestJob? fromSnapshot(Map<String, Object?> from, {required List<ResourceNode> nodes, required List<Building> buildings})
 
 final class MapCamera
-  MapCamera({required this.ground, this.tuning = const MapCameraSettings(), CollisionWorld? world, String name = 'map', CameraFraming Function(OverheadFraming preset)? reframe})
+  MapCamera({required this.ground, this.settings = const MapCameraSettings(), CollisionWorld? world, String name = 'map', CameraFraming Function(OverheadFraming preset)? reframe})
   Vector3 get eye
   Vector3 get focus
   Vector3 get target
@@ -143,7 +143,7 @@ final class MapCamera
   double get distance
   final CameraRig rig
   final Heightfield ground
-  final MapCameraSettings tuning
+  final MapCameraSettings settings
   final OverheadFraming framing
   void pan(double x, double z)
   void place(double dt)

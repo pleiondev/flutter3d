@@ -19,12 +19,12 @@ import '../nav/navmesh/navmesh_config.dart';
 /// Says nothing of a level with no start or no exit: those are other rules'
 /// to say ([ExactlyOne], [AtLeastOne]).
 final class ExitReachable extends LevelRule {
-  /// A rule baking its mesh for the body [config] describes, the default
+  /// A rule baking its mesh for the body [settings] describes, the default
   /// settings when not given.
-  const ExitReachable({this.config = const NavMeshSettings()});
+  const ExitReachable({this.settings = const NavMeshSettings()});
 
   /// What the mesh is baked as: the body that has to make the walk.
-  final NavMeshSettings config;
+  final NavMeshSettings settings;
 
   @override
   void check(LevelCheck check) {
@@ -33,7 +33,7 @@ final class ExitReachable extends LevelRule {
     final starts = level.ofType(EntityTypes.playerSpawn);
     final exits = level.ofType(EntityTypes.exit);
     if (starts.isEmpty || exits.isEmpty) return;
-    final mesh = NavMesh.bakeLevel(level, config: config);
+    final mesh = NavMesh.bakeLevel(level, settings: settings);
     final from = starts.first.position;
     for (final exit in exits) {
       final route = mesh.route(from, exit.position);

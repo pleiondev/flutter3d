@@ -60,7 +60,7 @@ final class SphereVehicle with VehicleController {
     required this.ground,
     required Vector3 position,
     double headingYaw = 0.0,
-    this.tuning = const VehicleSettings(),
+    this.settings = const VehicleSettings(),
     TireSet? tireSet,
     int layer = RacingLayers.vehicle,
     int mask = Layers.all,
@@ -69,7 +69,7 @@ final class SphereVehicle with VehicleController {
        // ignore: prefer_initializing_formals
        _headingYaw = headingYaw,
        collider = Collider(
-         shape: CollisionSphere(tuning.radius),
+         shape: CollisionSphere(settings.radius),
          position: position,
          kind: ColliderKind.kinematic,
          layer: layer,
@@ -99,7 +99,7 @@ final class SphereVehicle with VehicleController {
   final GroundField ground;
 
   /// The car's size, power, braking and handling numbers.
-  final VehicleSettings tuning;
+  final VehicleSettings settings;
 
   /// What the car is standing on the road with.
   ///
@@ -160,7 +160,7 @@ final class SphereVehicle with VehicleController {
   /// The wheels' speed as a 0..1 fraction of the top speed.
   @override
   double get engineSpeed =>
-      (_wheelSpeed.abs() / tuning.maxSpeed).clamp(0.0, 1.0);
+      (_wheelSpeed.abs() / settings.maxSpeed).clamp(0.0, 1.0);
 
   /// In metres along the track.
   @override
@@ -326,8 +326,8 @@ final class SphereVehicle with VehicleController {
       _grounded = false;
       return;
     }
-    final rideTarget = _ground.height + tuning.rideHeight;
-    _grounded = collider.position.y <= rideTarget + tuning.groundStick;
+    final rideTarget = _ground.height + settings.rideHeight;
+    _grounded = collider.position.y <= rideTarget + settings.groundStick;
   }
 
   /// The car's own set of axes: where it points, flattened onto whatever it is
@@ -379,7 +379,7 @@ final class SphereVehicle with VehicleController {
 
     // Full lock at a standstill closes towards nothing at speed. The falloff is
     // by speed rather than by a table, so there is no seam at a gear change.
-    final authority = tuning.steerFalloff / (tuning.steerFalloff + speed);
+    final authority = settings.steerFalloff / (settings.steerFalloff + speed);
 
     // Negated, and this is the sign the whole game is hung on. Heading counts
     // anticlockwise seen from above — `forward` is `(sin yaw, cos yaw)`, so a
@@ -392,16 +392,16 @@ final class SphereVehicle with VehicleController {
     // read: everything downstream stays self-consistent, the car drives, the AI
     // gets round, every test passes, and the only thing wrong is that the wheel
     // steers the other way.
-    final angle = -tuning.maxSteer * input.steer.clamp(-1.0, 1.0) * authority;
+    final angle = -settings.maxSteer * input.steer.clamp(-1.0, 1.0) * authority;
 
     // The bicycle model: the car turns about a point out to the side, at a rate
     // set by how fast it is going and how far the wheels are turned.
-    var yawRate = forwardSpeed / tuning.wheelBase * Portable.tan(angle);
+    var yawRate = forwardSpeed / settings.wheelBase * Portable.tan(angle);
 
     // And a slide drags the nose round with it. Without this the nose only goes
     // where it is steered, which means a car can never spin and a caught slide
     // never rewards catching it.
-    yawRate += _slipAngle * tuning.slideAlignment * _slideStrength();
+    yawRate += _slipAngle * settings.slideAlignment * _slideStrength();
 
     _headingYaw += yawRate * dt;
   }
@@ -427,16 +427,20 @@ final class SphereVehicle with VehicleController {
       // Locked. The wheels stop; the car does not. Everything that follows from
       // that — the grip budget going to the locked wheels, the back coming
       // round — is the tyre model's doing and not a special case here.
-      _wheelSpeed = approach(_wheelSpeed, 0.0, tuning.brakeStrength * 2.0 * dt);
+      _wheelSpeed = approach(
+        _wheelSpeed,
+        0.0,
+        settings.brakeStrength * 2.0 * dt,
+      );
       return;
     }
 
     if (brake > 0.0) {
-      final target = forwardSpeed > 0.5 ? 0.0 : -tuning.maxReverse;
+      final target = forwardSpeed > 0.5 ? 0.0 : -settings.maxReverse;
       _wheelSpeed = approach(
         _wheelSpeed,
         target,
-        tuning.brakeStrength * brake * dt,
+        settings.brakeStrength * brake * dt,
       );
       return;
     }
@@ -447,19 +451,23 @@ final class SphereVehicle with VehicleController {
       // the power is unchanged, so a wreck still corners and still stops — it
       // simply cannot get down the straight any more.
       _wheelSpeed +=
-          tuning.enginePush *
-          (1.0 - damage * tuning.powerLostWhenWrecked) *
+          settings.enginePush *
+          (1.0 - damage * settings.powerLostWhenWrecked) *
           throttle *
           dt;
       _wheelSpeed = _wheelSpeed.clamp(
-        -tuning.maxReverse,
-        tuning.maxSpeed * (1.0 - damage * tuning.speedLostWhenWrecked),
+        -settings.maxReverse,
+        settings.maxSpeed * (1.0 - damage * settings.speedLostWhenWrecked),
       );
       return;
     }
 
     // Coasting: the wheels fall back to whatever the road is doing.
-    _wheelSpeed = approach(_wheelSpeed, forwardSpeed, tuning.rollingDrag * dt);
+    _wheelSpeed = approach(
+      _wheelSpeed,
+      forwardSpeed,
+      settings.rollingDrag * dt,
+    );
   }
 
   void _measureSlip(double forwardSpeed, double lateralSpeed) {
@@ -492,7 +500,7 @@ final class SphereVehicle with VehicleController {
     // This is what turns a surface the tyres cannot use into wheelspin rather
     // than into speed: on ice the road takes back far less than the engine puts
     // in, and the surplus is wheels going nowhere.
-    _wheelSpeed -= _force.x * tuning.wheelInertia * dt;
+    _wheelSpeed -= _force.x * settings.wheelInertia * dt;
 
     // Under power, the wheels never turn slower than the road beneath them —
     // only a brake can drag a wheel back. Checked against the speed the car
@@ -534,7 +542,7 @@ final class SphereVehicle with VehicleController {
     // hold has to beat.
     final slope = _gravity.dot(_forward).abs();
 
-    if (along.abs() <= tuning.holdSpeed && slope <= tuning.holdSlope) {
+    if (along.abs() <= settings.holdSpeed && slope <= settings.holdSlope) {
       velocity.addScaled(_forward, -along);
       _wheelSpeed = 0.0;
       return;
@@ -542,12 +550,12 @@ final class SphereVehicle with VehicleController {
 
     // Never past a standstill: a resistance that could push the car backwards
     // would be a very confusing engine.
-    final drop = math.min(tuning.rollingResistance * dt, along.abs());
+    final drop = math.min(settings.rollingResistance * dt, along.abs());
     velocity.addScaled(_forward, along > 0.0 ? -drop : drop);
     _wheelSpeed = approach(
       _wheelSpeed,
       velocity.dot(_forward),
-      tuning.rollingDrag * dt,
+      settings.rollingDrag * dt,
     );
   }
 
@@ -573,9 +581,9 @@ final class SphereVehicle with VehicleController {
       // pushes back less. Linear in the shelter rather than in the speed,
       // because what a driver feels is the tow rather than the arithmetic.
       final drag =
-          tuning.airDrag *
+          settings.airDrag *
           _airShare *
-          (1.0 - input.shelter * tuning.slipstream);
+          (1.0 - input.shelter * settings.slipstream);
       velocity.addScaled(velocity, -drag * speedNow * dt);
     }
   }
@@ -664,9 +672,9 @@ final class SphereVehicle with VehicleController {
   void hurt(double speed) => _hurt(speed);
 
   void _hurt(double speed) {
-    final past = speed - tuning.impactShrugged;
+    final past = speed - settings.impactShrugged;
     if (past <= 0.0) return;
-    damage = (damage + past * tuning.impactCost).clamp(0.0, 1.0);
+    damage = (damage + past * settings.impactCost).clamp(0.0, 1.0);
   }
 
   /// Puts the car back together and puts the next set of tyres on it, if it is
@@ -721,8 +729,8 @@ final class SphereVehicle with VehicleController {
   /// a faster machine.
   void _settle(double dt, bool found) {
     if (!found || !_grounded) return;
-    final target = _ground.height + tuning.rideHeight;
-    final blend = easeFactor(tuning.suspensionRate, dt);
+    final target = _ground.height + settings.rideHeight;
+    final blend = easeFactor(settings.suspensionRate, dt);
     collider.position.y += (target - collider.position.y) * blend;
   }
 

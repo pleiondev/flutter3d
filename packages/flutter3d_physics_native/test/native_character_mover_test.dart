@@ -37,8 +37,12 @@ _pair({Vector3? at, MovementSettings tuning = const MovementSettings()}) {
   addTearDown(dynamics.dispose);
   final start = at ?? Vector3(0.0, 0.9, 0.0);
   return (
-    core: CharacterController(world: world, position: start, tuning: tuning),
-    dart: CharacterController(world: _yard(), position: start, tuning: tuning),
+    core: CharacterController(world: world, position: start, settings: tuning),
+    dart: CharacterController(
+      world: _yard(),
+      position: start,
+      settings: tuning,
+    ),
     dynamics: dynamics,
   );
 }
@@ -430,12 +434,12 @@ void main() {
     final core = CharacterController(
       world: world,
       position: Vector3(0, 0.9, 0),
-      tuning: _gameGravity,
+      settings: _gameGravity,
     )..fromAboveLayers = 1 << 3;
     final dart = CharacterController(
       world: platformed()..update(),
       position: Vector3(0, 0.9, 0),
-      tuning: _gameGravity,
+      settings: _gameGravity,
     )..fromAboveLayers = 1 << 3;
     world.update();
     var top = (0.0, 0.0);

@@ -428,7 +428,7 @@ final class CryptWorld {
     world.applyProperties(collision.properties);
     final crypt = CryptWorld._(world, sim, collision, GameRandom(17));
     crypt
-      .._dry = sim.player.body.tuning
+      .._dry = sim.player.body.settings
       .._breaches = sim.breaches?.version ?? 0
       .._walls(sim.breaches?.brushes ?? level.brushes);
     final torches = <(LightFixture, Vector3)>[
@@ -1101,7 +1101,7 @@ final class CryptWorld {
             walkSpeed: _dry.walkSpeed * share,
             sprintSpeed: _dry.sprintSpeed * share,
           );
-    body.tuning = tuning;
+    body.settings = tuning;
     if (share >= 1.0 || !body.isGrounded) return;
     final top = _sim.input.held(GameAction.sprint)
         ? tuning.sprintSpeed

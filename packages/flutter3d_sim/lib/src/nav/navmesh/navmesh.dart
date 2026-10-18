@@ -14,7 +14,7 @@
 /// turns each into a whole number of voxels by one division and one rounding.
 /// Everything after compares and adds integers, sweeps the lattice in one
 /// fixed order, and keeps no map it walks. So [digest] is a fact about the
-/// level and the [config] and not about the machine, and CI holds it fixed on
+/// level and the [settings] and not about the machine, and CI holds it fixed on
 /// every operating system it runs on.
 library;
 
@@ -53,7 +53,7 @@ abstract final class NavArea {
 /// Convex polygons over a level's floors, and which of them touch.
 final class NavMesh {
   NavMesh._({
-    required this.config,
+    required this.settings,
     required this.lattice,
     required this._tileContours,
     required this._vertices,
@@ -66,7 +66,7 @@ final class NavMesh {
   });
 
   /// What the mesh was baked to. Part of [digest].
-  final NavMeshSettings config;
+  final NavMeshSettings settings;
 
   /// The cells the mesh was baked on, which a part baked again keeps.
   final NavLattice lattice;
@@ -116,7 +116,7 @@ final class NavMesh {
 
   /// Most corners one polygon has, as the bake's settings fixed it; at
   /// least three.
-  int get maxVerticesPerPolygon => config.maxVerticesPerPolygon;
+  int get maxVerticesPerPolygon => settings.maxVerticesPerPolygon;
 
   /// Count of vertices the polygons share.
   int get vertexCount => _vertices.length ~/ 3;
@@ -140,9 +140,9 @@ final class NavMesh {
 
   /// A vertex in the world.
   void vertexAt(int vertex, Vector3 out) => out.setValues(
-    originX + latticeX(vertex) * config.cellSize,
-    originY + latticeY(vertex) * config.cellHeight,
-    originZ + latticeZ(vertex) * config.cellSize,
+    originX + latticeX(vertex) * settings.cellSize,
+    originY + latticeY(vertex) * settings.cellHeight,
+    originZ + latticeZ(vertex) * settings.cellSize,
   );
 
   /// How many corners [polygon] has.
@@ -171,8 +171,8 @@ final class NavMesh {
   /// Whether the world point `(x, z)` lies on [polygon] in plan, edges
   /// included.
   bool containsPoint(int polygon, double x, double z) {
-    final u = (x - originX) / config.cellSize;
-    final v = (z - originZ) / config.cellSize;
+    final u = (x - originX) / settings.cellSize;
+    final v = (z - originZ) / settings.cellSize;
     final n = polygonVertexCount(polygon);
     for (var k = 0; k < n; k++) {
       final a = polygonVertex(polygon, k);
@@ -194,8 +194,8 @@ final class NavMesh {
   /// mesh of hundreds of polygons the walk over all of them was most of what
   /// finding its route cost.
   List<int> polygonsAt(double x, double z) {
-    final cx = ((x - originX) / config.cellSize).floor();
-    final cz = ((z - originZ) / config.cellSize).floor();
+    final cx = ((x - originX) / settings.cellSize).floor();
+    final cz = ((z - originZ) / settings.cellSize).floor();
     if (cx < 0 || cz < 0 || cx >= _columns || cz >= _rows) return <int>[];
     final (start, polygons) = _byColumn;
     final c = cz * _columns + cx;
@@ -254,18 +254,18 @@ final class NavMesh {
   /// on, an edge or a rim, the guess is the answer.
   double heightAt(int polygon, double x, double z) {
     final guess = _cornerHeightAt(polygon, x, z);
-    final cx = ((x - originX) / config.cellSize).floor();
-    final cz = ((z - originZ) / config.cellSize).floor();
+    final cx = ((x - originX) / settings.cellSize).floor();
+    final cz = ((z - originZ) / settings.cellSize).floor();
     if (cx < 0 || cz < 0 || cx >= _columns || cz >= _rows) return guess;
     final c = cz * _columns + cx;
-    final voxels = (guess - originY) / config.cellHeight;
+    final voxels = (guess - originY) / settings.cellHeight;
     var best = -1;
-    var distance = config.walkableHeight / 2;
+    var distance = settings.walkableHeight / 2;
     for (var i = _columnStart[c]; i < _columnStart[c + 1]; i++) {
       final d = (_floors[i] - voxels).abs();
       if (d < distance) (best, distance) = (_floors[i], d);
     }
-    return best < 0 ? guess : originY + best * config.cellHeight;
+    return best < 0 ? guess : originY + best * settings.cellHeight;
   }
 
   /// [heightAt]'s first guess: the height of the triangle of [polygon]'s fan
@@ -385,7 +385,7 @@ final class NavMesh {
   /// is wrong.
   int get digest {
     final digest = StateDigest()
-      ..add(config.values)
+      ..add(settings.values)
       ..add(<double>[originX, originY, originZ])
       ..add(_vertices)
       ..add(_polygons)
@@ -421,7 +421,7 @@ final class NavMesh {
   /// `expandRecipes`.
   static NavMesh bakeLevel(
     Level level, {
-    NavMeshSettings config = const NavMeshSettings(),
+    NavMeshSettings settings = const NavMeshSettings(),
     int Function(Brush brush)? areaOf,
     int groundArea = NavArea.ground,
     JumpReach? jumps,
@@ -429,7 +429,7 @@ final class NavMesh {
   }) => bake(
     expandRecipes(level).brushes,
     ground: level.heightfield,
-    config: config,
+    settings: settings,
     areaOf: areaOf,
     groundArea: groundArea,
     jumps: jumps,
@@ -442,11 +442,11 @@ final class NavMesh {
   /// Two radii the lattice erodes by the same number of cells bake the same
   /// polygons, so their bodies share one mesh, baked for the widest radius
   /// and the tallest height among them — which a body of any of them then
-  /// fits. Everything else is [config]'s, and as [bakeLevel].
+  /// fits. Everything else is [settings]'s, and as [bakeLevel].
   static List<NavMesh> bakeLevelFor(
     Level level,
     Iterable<(double radius, double height)> bodies, {
-    NavMeshSettings config = const NavMeshSettings(),
+    NavMeshSettings settings = const NavMeshSettings(),
     int Function(Brush brush)? areaOf,
     JumpReach? jumps,
     double maxFall = 2.0,
@@ -455,7 +455,7 @@ final class NavMesh {
     // map only looked up and then read in sorted order.
     final classes = <int, (double, double)>{};
     for (final (radius, height) in bodies) {
-      final erosion = config.withBody(radius: radius, height: height).erosion;
+      final erosion = settings.withBody(radius: radius, height: height).erosion;
       final (r, h) = classes[erosion] ?? (radius, height);
       classes[erosion] = (math.max(r, radius), math.max(h, height));
     }
@@ -464,7 +464,7 @@ final class NavMesh {
       for (final erosion in order)
         bakeLevel(
           level,
-          config: config.withBody(
+          settings: settings.withBody(
             radius: classes[erosion]!.$1,
             height: classes[erosion]!.$2,
           ),
@@ -493,7 +493,7 @@ final class NavMesh {
   static NavMesh bake(
     Iterable<Brush> brushes, {
     Heightfield? ground,
-    NavMeshSettings config = const NavMeshSettings(),
+    NavMeshSettings settings = const NavMeshSettings(),
     int Function(Brush brush)? areaOf,
     int groundArea = NavArea.ground,
     JumpReach? jumps,
@@ -501,13 +501,13 @@ final class NavMesh {
     NavLattice? lattice,
   }) {
     final grid =
-        lattice ?? NavLattice.of(brushes, config: config, ground: ground);
-    final (across, down) = _tileCounts(config, grid);
+        lattice ?? NavLattice.of(brushes, settings: settings, ground: ground);
+    final (across, down) = _tileCounts(settings, grid);
     final all = (x0: 0, z0: 0, x1: across, z1: down);
     final baked = _bakeWindow(
       brushes,
       ground: ground,
-      config: config,
+      settings: settings,
       areaOf: areaOf ?? (_) => NavArea.ground,
       groundArea: groundArea,
       lattice: grid,
@@ -517,7 +517,7 @@ final class NavMesh {
     );
     final floors = _standingFloors(baked.open);
     final walked = _assemble(
-      config,
+      settings,
       grid,
       baked.contours,
       floors.start,
@@ -525,7 +525,7 @@ final class NavMesh {
     );
     if (jumps == null) return walked;
     return _assemble(
-      config,
+      settings,
       grid,
       baked.contours,
       floors.start,
@@ -534,7 +534,7 @@ final class NavMesh {
         bakeMeshLinks(
           baked.open,
           baked.solid,
-          config: config,
+          settings: settings,
           reach: jumps,
           maxFall: maxFall,
           polygonAt: walked.polygonAt,
@@ -571,7 +571,7 @@ final class NavMesh {
     required double maxX,
     required double maxZ,
   }) {
-    final size = config.tileSize;
+    final size = settings.tileSize;
     if (size <= 0) {
       throw StateError(
         'a mesh baked without tiles is baked again whole: set '
@@ -581,7 +581,7 @@ final class NavMesh {
     if (links.isNotEmpty) {
       throw UnsupportedError('a mesh with jumps is baked again whole');
     }
-    if (config.minIslandCells > 1) {
+    if (settings.minIslandCells > 1) {
       throw UnsupportedError(
         'a mesh that drops islands is baked again whole: an island is a '
         'fact about all of a floor',
@@ -589,9 +589,9 @@ final class NavMesh {
     }
     if (lattice.isEmpty) return this;
 
-    final cs = config.cellSize;
-    final margin = config.erosion + 1;
-    final (across, down) = _tileCounts(config, lattice);
+    final cs = settings.cellSize;
+    final margin = settings.erosion + 1;
+    final (across, down) = _tileCounts(settings, lattice);
     int column(double x) => ((x - originX) / cs).floor().clamp(0, _columns - 1);
     int row(double z) => ((z - originZ) / cs).floor().clamp(0, _rows - 1);
 
@@ -617,7 +617,7 @@ final class NavMesh {
     final baked = _bakeWindow(
       brushes,
       ground: ground,
-      config: config,
+      settings: settings,
       areaOf: areaOf ?? (_) => NavArea.ground,
       groundArea: groundArea,
       lattice: lattice,
@@ -671,13 +671,13 @@ final class NavMesh {
     }
     start[_columns * _rows] = out.length;
     final floors = (start: start, floors: Int32List.fromList(out));
-    return _assemble(config, lattice, contours, floors.start, floors.floors);
+    return _assemble(settings, lattice, contours, floors.start, floors.floors);
   }
 
   /// How many tiles across and down [lattice] is cut into: one by one when
   /// it is not tiled.
-  static (int, int) _tileCounts(NavMeshSettings config, NavLattice lattice) {
-    final size = config.tileSize;
+  static (int, int) _tileCounts(NavMeshSettings settings, NavLattice lattice) {
+    final size = settings.tileSize;
     if (size == 0) return (1, 1);
     return (
       (lattice.columns + size - 1) ~/ size,
@@ -692,7 +692,7 @@ final class NavMesh {
   _bakeWindow(
     Iterable<Brush> brushes, {
     required Heightfield? ground,
-    required NavMeshSettings config,
+    required NavMeshSettings settings,
     required int Function(Brush brush) areaOf,
     required int groundArea,
     required NavLattice lattice,
@@ -703,26 +703,26 @@ final class NavMesh {
     final solid =
         SpanField.rasterise(
             brushes,
-            config: config,
+            settings: settings,
             ground: ground,
             areaOf: areaOf,
             groundArea: groundArea,
             lattice: lattice,
             window: window,
           )
-          ..filterLowHangingObstacles(config.walkableClimb)
-          ..filterLowHeight(config.walkableHeight);
+          ..filterLowHangingObstacles(settings.walkableClimb)
+          ..filterLowHeight(settings.walkableHeight);
 
     final open = OpenField.build(
       solid,
-      height: config.walkableHeight,
-      climb: config.walkableClimb,
+      height: settings.walkableHeight,
+      climb: settings.walkableClimb,
     );
-    erode(open, distanceField(open, config.walkableClimb), config.erosion);
-    dropIslands(open, config.minIslandCells);
+    erode(open, distanceField(open, settings.walkableClimb), settings.erosion);
+    dropIslands(open, settings.minIslandCells);
 
-    final size = config.tileSize;
-    final (across, _) = _tileCounts(config, lattice);
+    final size = settings.tileSize;
+    final (across, _) = _tileCounts(settings, lattice);
     final region = monotoneRegions(
       open,
       tiles: (
@@ -752,7 +752,7 @@ final class NavMesh {
       contours: buildContours(
         open,
         region,
-        maxError: config.maxEdgeError,
+        maxError: settings.maxEdgeError,
         rects: rects,
       ),
     );
@@ -760,7 +760,7 @@ final class NavMesh {
 
   /// The mesh cut from [tileContours], every tile's in tile order.
   static NavMesh _assemble(
-    NavMeshSettings config,
+    NavMeshSettings settings,
     NavLattice lattice,
     List<List<Contour>> tileContours,
     Int32List columnStart,
@@ -769,9 +769,9 @@ final class NavMesh {
   }) {
     final parts = buildPolyMesh(<Contour>[
       for (final tile in tileContours) ...tile,
-    ], maxCorners: config.maxVerticesPerPolygon);
+    ], maxCorners: settings.maxVerticesPerPolygon);
     return NavMesh._(
-      config: config,
+      settings: settings,
       lattice: lattice,
       tileContours: tileContours,
       vertices: parts.vertices,

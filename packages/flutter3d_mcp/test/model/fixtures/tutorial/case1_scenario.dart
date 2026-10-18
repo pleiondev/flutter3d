@@ -31,7 +31,7 @@ Future<ModelProject> case1ImportedProject({
   final session = ModelSession(ModelHistory(const ModelProject()));
   final answer = await session.import(
     stlPath,
-    options: const ImportSettings(scale: 0.001),
+    settings: const ImportSettings(scale: 0.001),
     weld: true,
   );
   if (!answer.did) throw StateError('import refused: ${answer.says}');

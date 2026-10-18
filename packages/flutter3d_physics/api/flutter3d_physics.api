@@ -41,14 +41,14 @@ final class BodyForceContext
   void moveTo(double time, double x, double y, double z, double vx, double vy, double vz)
 
 final class CharacterController
-  CharacterController({required this.world, CollisionShape? shape, Vector3? position, this.tuning = const MovementSettings(), int layer = 1 << 1})
+  CharacterController({required this.world, CollisionShape? shape, Vector3? position, this.settings = const MovementSettings(), int layer = 1 << 1})
   Collider get collider
   Collider? get ground
   Collider? get groundBody
   CollisionShape get shape
   ContactFilter? solidFilter
   Map<String, Object?> save()
-  MovementSettings tuning
+  MovementSettings settings
   Vector3 get groundNormal
   Vector3 get halfExtents
   bool dropThrough

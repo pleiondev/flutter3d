@@ -207,7 +207,7 @@ extension _PlanarPasses on Renderer {
       );
     }
     _renderTextureInfo.params
-      ..[0] = texture.options.exposure
+      ..[0] = texture.settings.exposure
       ..[1] = device.framebufferOrigin == FramebufferOrigin.bottomLeft
           ? 1.0
           : 0.0;

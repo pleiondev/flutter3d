@@ -3205,7 +3205,7 @@ List<ModelTool> get modelTools => <ModelTool>[
       final upAxis = arguments['upAxis'] == 'z' ? UpAxis.z : UpAxis.y;
       return session.import(
         inside,
-        options: ImportSettings(scale: scale, upAxis: upAxis),
+        settings: ImportSettings(scale: scale, upAxis: upAxis),
         weld: arguments['weld'] == true,
         fixNormals: arguments['fixNormals'] == true,
         triangulate: arguments['triangulate'] == true,

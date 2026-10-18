@@ -151,33 +151,33 @@ final class ChaseSettings extends RigSettings {
 /// whatever it is drawing with.
 final class ChaseCamera {
   /// A camera kept out of [world]'s walls, looking up [track] when there is
-  /// one, framed as [tuning] says.
+  /// one, framed as [settings] says.
   ///
   /// [name] is what a director knows its [virtualCamera] by; [reframe], when
   /// given, replaces the chase preset with the framing it returns.
   ChaseCamera({
     required CollisionWorld world,
     this.track,
-    this.tuning = const ChaseSettings(),
+    this.settings = const ChaseSettings(),
     String name = 'chase',
     CameraFraming Function(ChaseFraming preset)? reframe,
   }) : rig = CameraRig(
          world: world,
-         nearClearance: tuning.nearClearance,
-         minDistance: tuning.minDistance,
+         nearClearance: settings.nearClearance,
+         minDistance: settings.minDistance,
        ),
        framing = ChaseFraming(
-         distance: tuning.distance,
-         height: tuning.height,
-         aimHeight: tuning.aimHeight,
-         lag: tuning.lag,
-         headingBlend: tuning.headingBlend,
-         headingFrom: tuning.headingFrom,
-         headingTo: tuning.headingTo,
-         lookAheadWeight: tuning.lookAheadWeight,
-         baseFovY: tuning.baseFovY,
-         fovYPerSpeed: tuning.fovYPerSpeed,
-         maxFov: tuning.maxFov,
+         distance: settings.distance,
+         height: settings.height,
+         aimHeight: settings.aimHeight,
+         lag: settings.lag,
+         headingBlend: settings.headingBlend,
+         headingFrom: settings.headingFrom,
+         headingTo: settings.headingTo,
+         lookAheadWeight: settings.lookAheadWeight,
+         baseFovY: settings.baseFovY,
+         fovYPerSpeed: settings.fovYPerSpeed,
+         maxFov: settings.maxFov,
        ) {
     _virtualCamera = VirtualCamera(
       name,
@@ -212,7 +212,7 @@ final class ChaseCamera {
 
   /// The distances, lag, look-ahead and field of view it was built with;
   /// read once, into [rig] and [framing], at construction.
-  final ChaseSettings tuning;
+  final ChaseSettings settings;
 
   /// Where the camera is, in world metres, as the rig last settled it.
   Vector3 get eye => rig.eye;
@@ -274,7 +274,7 @@ final class ChaseCamera {
     if (circuit != null) {
       // Towards the road ahead, part of the way. Blended rather than aimed at,
       // for the reason in [ChaseSettings.lookAheadWeight].
-      circuit.centerAt(car.trackDistance + tuning.lookAhead, _ahead);
+      circuit.centerAt(car.trackDistance + settings.lookAhead, _ahead);
       framing.ahead = _ahead;
     } else {
       framing.ahead = null;

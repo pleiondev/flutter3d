@@ -21,12 +21,12 @@ final class RoleRings
   final GameSettings Function() settings
 
 final class RolesApart
-  GameSettings apply(Iterable<String> names, GameSettings config)
-  Map<String, int> choicesFor(Iterable<String> names, GameSettings config)
+  GameSettings apply(Iterable<String> names, GameSettings settings)
+  Map<String, int> choicesFor(Iterable<String> names, GameSettings settings)
   const RolesApart(this.roles, {this.within = 20.0})
   final ColorRoles roles
   final double within
-  static ColorVisionDeficiency? deficiencyOf(GameSettings config)
+  static ColorVisionDeficiency? deficiencyOf(GameSettings settings)
 
 final class Spoken<T extends BusEvent>
   const Spoken(this.say)
@@ -545,12 +545,12 @@ final class RoleRings
   final GameSettings Function() settings
 
 final class RolesApart
-  GameSettings apply(Iterable<String> names, GameSettings config)
-  Map<String, int> choicesFor(Iterable<String> names, GameSettings config)
+  GameSettings apply(Iterable<String> names, GameSettings settings)
+  Map<String, int> choicesFor(Iterable<String> names, GameSettings settings)
   const RolesApart(this.roles, {this.within = 20.0})
   final ColorRoles roles
   final double within
-  static ColorVisionDeficiency? deficiencyOf(GameSettings config)
+  static ColorVisionDeficiency? deficiencyOf(GameSettings settings)
 
 final class SettingsOverlay extends StatelessWidget
   Widget build(BuildContext context)
@@ -724,8 +724,8 @@ final class TouchToggle extends StatelessWidget
 
 final class TuningChange
   bool operator ==(Object other)
-  const TuningChange({required this.action, required this.tuning, required this.device})
-  final AxisSettings tuning
+  const TuningChange({required this.action, required this.settings, required this.device})
+  final AxisSettings settings
   final InputAction<Object> action
   final String device
   int get hashCode
@@ -1138,8 +1138,8 @@ final class SettingsSectionContext
 
 final class TuningChange
   bool operator ==(Object other)
-  const TuningChange({required this.action, required this.tuning, required this.device})
-  final AxisSettings tuning
+  const TuningChange({required this.action, required this.settings, required this.device})
+  final AxisSettings settings
   final InputAction<Object> action
   final String device
   int get hashCode

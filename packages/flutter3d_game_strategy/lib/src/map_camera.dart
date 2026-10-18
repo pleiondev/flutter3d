@@ -83,7 +83,7 @@ final class MapCamera {
   /// Builds a camera watching the middle of [ground].
   MapCamera({
     required this.ground,
-    this.tuning = const MapCameraSettings(),
+    this.settings = const MapCameraSettings(),
     CollisionWorld? world,
     String name = 'map',
     CameraFraming Function(OverheadFraming preset)? reframe,
@@ -96,10 +96,10 @@ final class MapCamera {
          startX: ground.origin.x + ground.width / 2.0,
          startZ: ground.origin.z + ground.depth / 2.0,
          groundHeight: ground.heightAt,
-         pitch: tuning.pitch,
-         minDistance: tuning.minDistance,
-         maxDistance: tuning.maxDistance,
-         lag: tuning.lag,
+         pitch: settings.pitch,
+         minDistance: settings.minDistance,
+         maxDistance: settings.maxDistance,
+         lag: settings.lag,
        ) {
     _virtualCamera = VirtualCamera(
       name,
@@ -112,7 +112,7 @@ final class MapCamera {
   final Heightfield ground;
 
   /// The numbers.
-  final MapCameraSettings tuning;
+  final MapCameraSettings settings;
 
   /// The smoothing, the impulses and the first-frame cut.
   final CameraRig rig;

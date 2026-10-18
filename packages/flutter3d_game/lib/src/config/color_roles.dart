@@ -72,29 +72,29 @@ final class ColorRoles {
     return null;
   }
 
-  /// The colour [role] is in [config]: the player's choice, or its own.
-  Color of(ColorRole role, GameSettings config) {
-    final chosen = config.valueOf(role.setting);
+  /// The colour [role] is in [settings]: the player's choice, or its own.
+  Color of(ColorRole role, GameSettings settings) {
+    final chosen = settings.valueOf(role.setting);
     final options = choices(role);
     return chosen > 0 && chosen < options.length ? options[chosen] : role.color;
   }
 
   /// The colour of the role called [name], or [fallback] when there is none.
-  Color colorOf(String name, GameSettings config, {required Color fallback}) {
+  Color colorOf(String name, GameSettings settings, {required Color fallback}) {
     final role = named(name);
-    return role == null ? fallback : of(role, config);
+    return role == null ? fallback : of(role, settings);
   }
 
   /// Of [names] — the roles that are seen together, a level's keys — the
-  /// pairs someone missing a cone runs together, in the colours [config]
+  /// pairs someone missing a cone runs together, in the colours [settings]
   /// gives them. See [ColorVision.confusions].
   List<ColorConfusion> confusions(
     Iterable<String> names,
-    GameSettings config,
+    GameSettings settings,
   ) => ColorVision.confusions(<String, RgbTriple>{
     for (final name in names)
       if (named(name) case final ColorRole role)
-        name: _channels(of(role, config)),
+        name: _channels(of(role, settings)),
   });
 
   static RgbTriple _channels(Color color) =>

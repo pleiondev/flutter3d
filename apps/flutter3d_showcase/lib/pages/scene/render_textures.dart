@@ -151,7 +151,9 @@ final class RenderTexturesDemo extends ShowcaseDemo {
     // #region refresh
     // Every frame, or once and then only when asked: a picture of a room
     // nobody changes does not need taking sixty times a second.
-    _picture.options = _picture.options.copyWith(refreshEveryFrame: everyFrame);
+    _picture.settings = _picture.settings.copyWith(
+      refreshEveryFrame: everyFrame,
+    );
     if (_retakeAsked) {
       _retakeAsked = false;
       _picture.invalidate();

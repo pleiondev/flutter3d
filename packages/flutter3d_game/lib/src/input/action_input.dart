@@ -117,9 +117,9 @@ final class ActionInput {
       if (binding case DualAxisBinding(
         action: final bound,
         source: final from,
-        :final tuning,
+        :final settings,
       ) when bound == action && from == source) {
-        return tuning.shapeDelta(dx, dy);
+        return settings.shapeDelta(dx, dy);
       }
     }
     return ShapedPair(x: dx, y: dy);
@@ -171,7 +171,7 @@ final class ActionInput {
           final v = switch (binding) {
             AxisComposite(:final negative, :final positive) =>
               _held(positive) - _held(negative),
-            AxisBinding(:final source, :final tuning) => tuning.shape(
+            AxisBinding(:final source, :final settings) => settings.shape(
               _analogue[source] ?? 0.0,
             ),
             _ => 0.0,
@@ -194,9 +194,9 @@ final class ActionInput {
               :final right,
             ) =>
               _unit(_held(right) - _held(left), _held(up) - _held(down)),
-            DualAxisBinding(:final source, :final tuning) =>
+            DualAxisBinding(:final source, :final settings) =>
               switch (_pairs[source]) {
-                (final x, final y) => tuning.shapePair(x, y),
+                (final x, final y) => settings.shapePair(x, y),
                 null => ShapedPair.zero,
               },
             _ => ShapedPair.zero,

@@ -63,7 +63,7 @@ final class Runner
     required this.body,
     Health? health,
     Purse? purse,
-    this.tuning = const RunnerSettings(),
+    this.settings = const RunnerSettings(),
     this.surfaces = const Surfaces.plain(),
     double? gravity,
   }) : gravity = gravity ?? body.world.properties.gravityMagnitude,
@@ -84,11 +84,11 @@ final class Runner
     _crouching = CollisionBox(
       Vector3(
         body.shape.boundsHalfExtents.x,
-        tuning.crouchHeight,
+        settings.crouchHeight,
         body.shape.boundsHalfExtents.z,
       ),
     );
-    _ground = body.tuning = _inWorld(body.tuning);
+    _ground = body.settings = _inWorld(body.settings);
     _land();
   }
 
@@ -130,7 +130,7 @@ final class Runner
   final CharacterController body;
 
   /// The jump, dash, wall and crouch numbers this runner plays by.
-  final RunnerSettings tuning;
+  final RunnerSettings settings;
 
   /// What the floors of this game are made of, and what each does.
   ///
@@ -371,7 +371,7 @@ final class Runner
     _face(dt);
 
     final asked =
-        (sprinting ? body.tuning.sprintSpeed : body.tuning.walkSpeed) *
+        (sprinting ? body.settings.sprintSpeed : body.settings.walkSpeed) *
         _slopeScale();
     if (body.isGrounded) {
       shove
@@ -395,10 +395,10 @@ final class Runner
   /// measured — before it, this would be scaling by the floor the runner just
   /// left.
   double _slopeScale() {
-    if (!body.isGrounded || tuning.slopeSpeed <= 0.0) return 1.0;
+    if (!body.isGrounded || settings.slopeSpeed <= 0.0) return 1.0;
     final normal = body.groundNormal;
     final along = _wish.x * normal.x + _wish.z * normal.z;
-    return math.max(0.15, 1.0 + tuning.slopeSpeed * along);
+    return math.max(0.15, 1.0 + settings.slopeSpeed * along);
   }
 
   /// Whether a contact counts, which for this genre is a question about
@@ -434,11 +434,11 @@ final class Runner
     _surfaceTuning = name == null
         ? _ground
         : _inWorld(surfaces.tuningFor(name));
-    body.tuning = _surfaceTuning;
+    body.settings = _surfaceTuning;
   }
 
   /// What the floor alone says, before crouching has its word.
-  late MovementSettings _surfaceTuning = body.tuning;
+  late MovementSettings _surfaceTuning = body.settings;
 
   void _readWish(InputState input, double cameraYaw) {
     final axis = input.dualAxis(DualAxisAction.move);
@@ -517,7 +517,7 @@ final class Runner
       _letGo();
       body.velocity
         ..x = rope.swingVelocity
-        ..y = tuning.jumpSpeed
+        ..y = settings.jumpSpeed
         ..z = 0.0;
       // The same rule as everywhere else in here: the genre wrote the upward
       // speed, so the genre says the ground was left on purpose. It matters
@@ -525,7 +525,7 @@ final class Runner
       // stepping, so what the body last recorded may well be the floor it
       // grabbed the ladder from.
       body.suppressFloorSnap();
-      _airJumpsLeft = tuning.airJumps;
+      _airJumpsLeft = settings.airJumps;
       events?.publish(const Jumped());
       _ownRise = true;
       return;
@@ -586,10 +586,10 @@ final class Runner
         // Fast enough to be worth a slide, or it is a crouch that happened to
         // be moving. The threshold is a walk, so a sprint always slides and a
         // shuffle never does.
-        if (speed > body.tuning.walkSpeed * 0.8) {
-          _sliding = tuning.slideSeconds;
+        if (speed > body.settings.walkSpeed * 0.8) {
+          _sliding = settings.slideSeconds;
           events?.publish(const Slid());
-          _shoveInto(tuning.slideSpeed);
+          _shoveInto(settings.slideSpeed);
         }
       }
     }
@@ -626,16 +626,16 @@ final class Runner
   void _applyCrouchTuning() {
     final floor = _surfaceTuning;
     if (!_crouched) {
-      body.tuning = _gripped(floor);
+      body.settings = _gripped(floor);
       return;
     }
-    body.tuning = _gripped(
+    body.settings = _gripped(
       floor.copyWith(
-        walkSpeed: tuning.crouchSpeed,
-        sprintSpeed: tuning.crouchSpeed,
+        walkSpeed: settings.crouchSpeed,
+        sprintSpeed: settings.crouchSpeed,
         // A slide keeps its speed; a crouch-walk does not slither.
         groundFriction: _sliding > 0.0
-            ? tuning.slideFriction
+            ? settings.slideFriction
             : floor.groundFriction,
         groundAcceleration: _sliding > 0.0
             ? floor.groundAcceleration * 0.2
@@ -664,9 +664,9 @@ final class Runner
   /// measured, rather than worked out from either backend's sliding, and
   /// never past the controller's own acceleration.
   MovementSettings _gripped(MovementSettings moving) {
-    if (tuning.grip <= 0.0) return moving;
+    if (settings.grip <= 0.0) return moving;
     final most =
-        tuning.grip * gravity * (1.0 - _lifted.clamp(0.0, 1.0)) + _rampLoss;
+        settings.grip * gravity * (1.0 - _lifted.clamp(0.0, 1.0)) + _rampLoss;
     if (moving.groundAcceleration <= most) return moving;
     final kept = _grippedTuning;
     if (kept != null && identical(_grippedFrom, moving) && _grippedAt == most) {
@@ -693,7 +693,7 @@ final class Runner
     final wish = math.sqrt(_wish.x * _wish.x + _wish.z * _wish.z);
     if (!body.isGrounded || wish < 1e-6) return null;
     if (body.groundNormal.y >= 1.0 - 1e-6) return null;
-    final t = body.tuning;
+    final t = body.settings;
     final asked =
         (sprinting ? t.sprintSpeed : t.walkSpeed) * math.min(1.0, wish);
     final v = body.velocity;
@@ -734,7 +734,7 @@ final class Runner
     body.velocity
       ..x = 0.0
       ..z = 0.0
-      ..y = -tuning.poundSpeed;
+      ..y = -settings.poundSpeed;
   }
 
   /// The hop off something the runner has just landed on.
@@ -745,13 +745,15 @@ final class Runner
   /// bonus is what makes chaining *worth* aiming for. A bounce scaled by how
   /// fast the runner was falling would reward height instead of timing.
   void bounce() {
-    body.velocity.y = _jumpHeld ? tuning.stompBounceHeld : tuning.stompBounce;
+    body.velocity.y = _jumpHeld
+        ? settings.stompBounceHeld
+        : settings.stompBounce;
     _ownRise = false;
     // Landing on a head is landing, so the body is usually *grounded* at this
     // moment and a floor snap would happily keep it there. Saying so is the
     // only way the controller can tell this apart from a stair edge.
     body.suppressFloorSnap();
-    _airJumpsLeft = tuning.airJumps;
+    _airJumpsLeft = settings.airJumps;
     _coyote = 0.0;
     events?.publish(const Bounced());
   }
@@ -782,21 +784,21 @@ final class Runner
     if (!body.isGrounded) return;
     final under = body.ground;
     if (under == null || under.layer & PlatformerLayers.oneWay == 0) return;
-    _dropping = tuning.dropThroughSeconds;
+    _dropping = settings.dropThroughSeconds;
   }
 
   void _tickTimers(double dt, InputState input) {
     _dropping = math.max(0.0, _dropping - dt);
     if (input.pressed(PlatformerActions.dropThrough)) dropThrough();
     if (body.isGrounded) {
-      _coyote = tuning.coyoteSeconds;
-      _airJumpsLeft = tuning.airJumps;
+      _coyote = settings.coyoteSeconds;
+      _airJumpsLeft = settings.airJumps;
     } else {
       _coyote = math.max(0.0, _coyote - dt);
     }
 
     _buffer = input.pressed(GameAction.jump)
-        ? tuning.jumpBufferSeconds
+        ? settings.jumpBufferSeconds
         : math.max(0.0, _buffer - dt);
 
     _dashCooldown = math.max(0.0, _dashCooldown - dt);
@@ -820,7 +822,7 @@ final class Runner
     for (final side in _sides) {
       _probe
         ..setFrom(side)
-        ..scale(tuning.wallProbe);
+        ..scale(settings.wallProbe);
       // **Through the same filter the body moves by.** Without it this sweep
       // sees the side of a one-way platform as a wall — so a runner falling
       // past its edge slows to a wall slide and can jump off nothing. That is
@@ -846,7 +848,7 @@ final class Runner
     }
 
     if (_onWall) {
-      _wallCoyote = tuning.wallCoyoteSeconds;
+      _wallCoyote = settings.wallCoyoteSeconds;
     } else {
       _wallCoyote = math.max(0.0, _wallCoyote - dt);
       if (_wallCoyote <= 0.0) _wallAway.setZero();
@@ -859,8 +861,8 @@ final class Runner
   /// and is not clamped on the step it happens.
   void _slideDownWall() {
     if (!_onWall || body.isGrounded) return;
-    if (body.velocity.y < -tuning.wallSlideSpeed) {
-      body.velocity.y = -tuning.wallSlideSpeed;
+    if (body.velocity.y < -settings.wallSlideSpeed) {
+      body.velocity.y = -settings.wallSlideSpeed;
     }
   }
 
@@ -886,9 +888,9 @@ final class Runner
     // A point just beyond the wall, at the height a ledge would be.
     _mantleAt
       ..setFrom(body.position)
-      ..x -= _wallAway.x * (half.x + tuning.mantleReach)
-      ..z -= _wallAway.z * (half.z + tuning.mantleReach)
-      ..y = feet + tuning.mantleHigh + half.y;
+      ..x -= _wallAway.x * (half.x + settings.mantleReach)
+      ..z -= _wallAway.z * (half.z + settings.mantleReach)
+      ..y = feet + settings.mantleHigh + half.y;
 
     // Straight down from above the tallest ledge worth taking.
     //
@@ -899,7 +901,7 @@ final class Runner
     // "is there a surface here I could stand on", and the top of a one-way
     // platform is one. Passing the movement filter would make every one-way
     // ledge unmantleable while rising, which is every time.
-    _probe.setValues(0.0, -(tuning.mantleHigh - tuning.mantleLow), 0.0);
+    _probe.setValues(0.0, -(settings.mantleHigh - settings.mantleLow), 0.0);
     if (!body.world.sweep(
       body.shape,
       _mantleAt,
@@ -941,12 +943,12 @@ final class Runner
         // the runner is going, so a long jump aimed anywhere but forwards is a
         // long jump that goes forwards — which is what makes it a commitment
         // rather than a better jump.
-        _shoveInto(tuning.longJumpPush);
-        body.velocity.y = tuning.longJumpUp;
+        _shoveInto(settings.longJumpPush);
+        body.velocity.y = settings.longJumpUp;
         _sliding = 0.0;
         events?.publish(const LongJumped());
       } else {
-        body.velocity.y = tuning.jumpSpeed;
+        body.velocity.y = settings.jumpSpeed;
       }
       // Every jump this genre owns is a departure the controller did not
       // decide, and its floor snap must not treat one as a stair edge. Both
@@ -959,9 +961,9 @@ final class Runner
       // added: a runner who was moving into the wall would otherwise leave with
       // almost nothing sideways and slide straight back onto it.
       body.velocity
-        ..x = _wallAway.x * tuning.wallJumpPush
-        ..y = tuning.wallJumpUp
-        ..z = _wallAway.z * tuning.wallJumpPush;
+        ..x = _wallAway.x * settings.wallJumpPush
+        ..y = settings.wallJumpUp
+        ..z = _wallAway.z * settings.wallJumpPush;
       // Said for the same reason as the branch above, and honestly it
       // can change nothing: this branch is only reachable while airborne —
       // `body.isGrounded || _coyote > 0.0` is tested first — and a body that
@@ -973,7 +975,7 @@ final class Runner
       _onWall = false;
       // The air jump comes back. Two walls facing each other are meant to be
       // climbable; one wall and a spare jump is the same move twice.
-      _airJumpsLeft = tuning.airJumps;
+      _airJumpsLeft = settings.airJumps;
       _buffer = 0.0;
       events?.publish(const Jumped());
       _ownRise = true;
@@ -982,7 +984,7 @@ final class Runner
     } else if (_airJumpsLeft > 0) {
       // The second jump replaces downward speed rather than adding to it, or a
       // jump taken late in a fall does almost nothing and reads as a bug.
-      body.velocity.y = tuning.airJumpSpeed;
+      body.velocity.y = settings.airJumpSpeed;
       _airJumpsLeft -= 1;
     } else {
       return;
@@ -999,7 +1001,7 @@ final class Runner
     // Only a rise the player asked for — see [_ownRise]. Cutting a spring is
     // cutting the level's own arithmetic.
     if (!_ownRise) return;
-    body.velocity.y *= tuning.jumpCut;
+    body.velocity.y *= settings.jumpCut;
   }
 
   void _tryDash(InputState input) {
@@ -1020,8 +1022,8 @@ final class Runner
     if (length == 0.0) return;
 
     body.velocity
-      ..x = x / length * tuning.dashSpeed
-      ..z = z / length * tuning.dashSpeed
+      ..x = x / length * settings.dashSpeed
+      ..z = z / length * settings.dashSpeed
       // A flat dash, so an air dash buys distance rather than height and the
       // ground friction is what ends it.
       ..y = 0.0;
@@ -1030,7 +1032,7 @@ final class Runner
     // did not make. Zeroing the downward speed already ends it in every sense
     // but the one the rest of this file reads.
     _pounding = false;
-    _dashCooldown = tuning.dashCooldownSeconds;
+    _dashCooldown = settings.dashCooldownSeconds;
     events?.publish(const Dashed());
   }
 
@@ -1045,7 +1047,7 @@ final class Runner
   /// that has already made it faster is left alone until it slows to the
   /// limit on its own.
   void _glide(double dt, InputState input) {
-    if (tuning.glideFall <= 0.0) return;
+    if (settings.glideFall <= 0.0) return;
     if (body.isGrounded) {
       _airborneFor = 0.0;
       _gliding = false;
@@ -1056,12 +1058,12 @@ final class Runner
     final wants =
         input.held(GameAction.jump) &&
         body.velocity.y < 0.0 &&
-        _airborneFor >= tuning.glideAfter;
+        _airborneFor >= settings.glideAfter;
     _gliding = wants;
     if (!wants) return;
 
-    if (body.velocity.y < -tuning.glideFall) {
-      body.velocity.y = -tuning.glideFall;
+    if (body.velocity.y < -settings.glideFall) {
+      body.velocity.y = -settings.glideFall;
     }
   }
 
@@ -1079,18 +1081,18 @@ final class Runner
     // in water wins: a runner underwater is not falling.
     _gliding = false;
 
-    final tuning = water.tuning;
+    final settings = water.settings;
     final velocity = body.velocity;
 
     if (input.held(GameAction.jump)) {
-      velocity.y = tuning.riseSpeed;
+      velocity.y = settings.riseSpeed;
     } else {
       // Buoyancy fights gravity rather than replacing it, so a runner who does
       // nothing sinks slowly instead of hanging still — floating by itself
       // reads as a bug the first time somebody wants to reach the bottom.
       velocity.y = math.max(
-        -tuning.sinkSpeed,
-        velocity.y + tuning.buoyancyRatio * gravity * dt,
+        -settings.sinkSpeed,
+        velocity.y + settings.buoyancyRatio * gravity * dt,
       );
     }
 
@@ -1098,7 +1100,7 @@ final class Runner
     // controller has already accelerated this step, and this takes some of it
     // back rather than capping it, so a runner entering fast slows down over a
     // moment instead of stopping at the surface.
-    final slow = math.max(0.0, 1.0 - tuning.drag * dt);
+    final slow = math.max(0.0, 1.0 - settings.drag * dt);
     velocity
       ..x *= slow
       ..z *= slow;
@@ -1132,7 +1134,7 @@ final class Runner
     final v = body.velocity;
     final speed = math.sqrt(v.x * v.x + v.z * v.z);
     if (speed <= asked || speed < 1e-4) return;
-    final slowed = math.max(asked, speed - tuning.dashDrag * dt);
+    final slowed = math.max(asked, speed - settings.dashDrag * dt);
     final scale = slowed / speed;
     v
       ..x *= scale
@@ -1144,7 +1146,7 @@ final class Runner
     yaw = turnedTowards(
       yaw,
       Portable.atan2(_wish.x, _wish.z),
-      tuning.turnRate * dt,
+      settings.turnRate * dt,
     );
   }
 
@@ -1165,7 +1167,7 @@ final class Runner
     body.suppressFloorSnap();
     _buffer = 0.0;
     _coyote = 0.0;
-    _airJumpsLeft = tuning.airJumps;
+    _airJumpsLeft = settings.airJumps;
   }
 
   /// Puts it back with its feet on [feet], upright, still and unhurt.
@@ -1223,8 +1225,8 @@ final class Runner
   }
 
   void _land() {
-    _coyote = tuning.coyoteSeconds;
-    _airJumpsLeft = tuning.airJumps;
+    _coyote = settings.coyoteSeconds;
+    _airJumpsLeft = settings.airJumps;
   }
 
   /// The body, health, purse, keys and facing, with the short-lived timers

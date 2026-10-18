@@ -154,4 +154,4 @@ List<int> gridOrderFrom(RaceState previous) =>
 /// A car is simulated as a sphere whose centre floats `rideHeight` above the
 /// road, and a box model is a metre tall about its middle — so drawn at the
 /// sphere's centre it sits half a metre into the tarmac.
-double liftFor(SphereVehicle car) => 0.5 - car.tuning.rideHeight;
+double liftFor(SphereVehicle car) => 0.5 - car.settings.rideHeight;

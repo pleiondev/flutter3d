@@ -63,7 +63,10 @@ final class _Stage {
     }
     world.update();
     system.navMeshes = <NavMesh>[
-      NavMesh.bake(_rooms(), config: const NavMeshSettings(agentRadius: 0.35)),
+      NavMesh.bake(
+        _rooms(),
+        settings: const NavMeshSettings(agentRadius: 0.35),
+      ),
     ];
     final guard = system.spawn(
       body: CharacterController(world: world, position: Vector3(-4, 0.9, -2)),

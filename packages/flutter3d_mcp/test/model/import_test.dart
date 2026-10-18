@@ -75,13 +75,13 @@ void main() {
       final document = await StlLoader().load(bytes);
       final direct = fromModelDocument(
         document,
-        options: const ImportSettings(scale: 0.001),
+        settings: const ImportSettings(scale: 0.001),
       );
 
       final session = ModelSession(ModelHistory(const ModelProject()));
       final answer = await session.import(
         stlPath,
-        options: const ImportSettings(scale: 0.001),
+        settings: const ImportSettings(scale: 0.001),
       );
       expect(answer.did, isTrue, reason: answer.says);
 

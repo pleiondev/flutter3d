@@ -41,7 +41,7 @@ CharacterController _body(CollisionWorld world, double x) =>
       shape: CollisionBox(Vector3(0.35, 0.35, 0.35)),
       position: Vector3(x, 0.35, 0.0),
       layer: CollisionLayers.actor,
-      tuning: _legs,
+      settings: _legs,
     );
 
 void main() {

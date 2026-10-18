@@ -211,14 +211,14 @@ final class GameSettingsController extends ChangeNotifier
     );
   }
 
-  /// Puts [tuning] on [action]'s analogue bindings from [device] — the
+  /// Puts [settings] on [action]'s analogue bindings from [device] — the
   /// mouse's look sensitivity, the pad's inverted look — and saves.
   void setTuning(
     InputAction<Object> action,
-    AxisSettings tuning, {
+    AxisSettings settings, {
     String? device,
   }) {
-    if (rebinding.actions.setTuning(action, tuning, device: device) == 0) {
+    if (rebinding.actions.setTuning(action, settings, device: device) == 0) {
       return;
     }
     _changed();

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `VoxelNavigation.config` is `settings`.** A parameter or a
+  field that holds a `…Settings` is named `settings`, as every other one is,
+  where some were `tuning`, `config` or `options`: the same value under one
+  name. `dart fix` renames the arguments and the fields.
 - **Breaking: results that were records are final classes.** `VoxelHit`
   answered or held a record, which can never gain a field. Each answers a
   final class now, with the record's field names (a positional `$1` has a

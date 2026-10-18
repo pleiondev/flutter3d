@@ -133,7 +133,7 @@ void main() {
         _rooms(),
         from: from,
         post: post,
-        mesh: NavMesh.bake(_rooms(), config: _body),
+        mesh: NavMesh.bake(_rooms(), settings: _body),
       )..steps(360);
       expect(_flat(walk.position, post), lessThan(0.5 * 0.5));
     });
@@ -145,7 +145,7 @@ void main() {
     });
 
     test('a run restored on the way steps on to the same bits', () {
-      final mesh = NavMesh.bake(_rooms(), config: _body);
+      final mesh = NavMesh.bake(_rooms(), settings: _body);
       final original = _Walk(_rooms(), from: from, post: post, mesh: mesh)
         ..steps(90);
       final saved = jsonDecode(jsonEncode(original.state())) as Map;
@@ -171,13 +171,13 @@ void main() {
       final meshes = NavMesh.bakeLevelFor(
         Level(name: 'rooms', brushes: _rooms()),
         const <(double, double)>[(0.62, 2.4), (0.35, 1.7), (0.38, 1.8)],
-        config: const NavMeshSettings(cellSize: 0.25),
+        settings: const NavMeshSettings(cellSize: 0.25),
       );
-      expect(meshes.map((m) => m.config.agentRadius), <double>[0.35, 0.62]);
+      expect(meshes.map((m) => m.settings.agentRadius), <double>[0.35, 0.62]);
       // The 0.38 body is 1.8 tall and the 0.62 one 2.4: the mesh they share
       // keeps the room the taller needs. Mutation: keeping the first height
       // met for a class rather than the tallest.
-      expect(meshes.map((m) => m.config.agentHeight), <double>[1.7, 2.4]);
+      expect(meshes.map((m) => m.settings.agentHeight), <double>[1.7, 2.4]);
     });
 
     test('a body walks on the narrowest mesh still as wide as it is', () {
@@ -185,14 +185,14 @@ void main() {
         ..navMeshes = NavMesh.bakeLevelFor(
           Level(name: 'rooms', brushes: _rooms()),
           const <(double, double)>[(0.62, 2.4), (0.35, 1.7)],
-          config: const NavMeshSettings(cellSize: 0.25),
+          settings: const NavMeshSettings(cellSize: 0.25),
         ).reversed.toList();
       // Listed widest first. Mutation: taking the first mesh at least as
       // wide, not the narrowest, or one narrower than the body, gives the
       // wrong one here.
-      expect(system.navMeshFor(0.3)!.config.agentRadius, 0.35);
-      expect(system.navMeshFor(0.35)!.config.agentRadius, 0.35);
-      expect(system.navMeshFor(0.4)!.config.agentRadius, 0.62);
+      expect(system.navMeshFor(0.3)!.settings.agentRadius, 0.35);
+      expect(system.navMeshFor(0.35)!.settings.agentRadius, 0.35);
+      expect(system.navMeshFor(0.4)!.settings.agentRadius, 0.62);
       expect(system.navMeshFor(0.7), isNull);
     });
   });
@@ -209,7 +209,7 @@ void main() {
         post: post,
         mesh: NavMesh.bake(
           _pit(),
-          config: _body,
+          settings: _body,
           jumps: JumpReach.of(tuning, world: _world),
         ),
       )..steps(300);
@@ -223,7 +223,7 @@ void main() {
         _pit(),
         from: from,
         post: post,
-        mesh: NavMesh.bake(_pit(), config: _body),
+        mesh: NavMesh.bake(_pit(), settings: _body),
       )..steps(300);
       // The route ends at the near edge, and the body waits there.
       expect(walk.position.y, greaterThan(0.5));

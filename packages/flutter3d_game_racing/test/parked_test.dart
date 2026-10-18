@@ -52,7 +52,7 @@ final class _Slope with GroundField {
     world: world,
     ground: _Slope(grade),
     position: Vector3(0.0, tuning.rideHeight, 0.0),
-    tuning: tuning,
+    settings: tuning,
     tireSet: TireSet.road,
   );
   return (car: car, world: world);

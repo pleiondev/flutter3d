@@ -894,7 +894,7 @@ final class ModelSession {
   /// parent and child alike — is preserved rather than flattened to the top
   /// level.
   ///
-  /// **[options] and the three cleanup flags are the identical choice
+  /// **[settings] and the three cleanup flags are the identical choice
   /// `apps/flutter3d_modeler`'s own import screen offers a person**
   /// (`import_plan.dart`'s `ImportUnit`/`ImportChoice`, `screen/files.dart`'s
   /// `_applyImportCleanup`) — an agent gets a unit and up axis to read a file
@@ -907,7 +907,7 @@ final class ModelSession {
   /// (`tut-01`).
   Future<Answer> import(
     String from, {
-    ImportSettings options = const ImportSettings(),
+    ImportSettings settings = const ImportSettings(),
     bool weld = false,
     bool fixNormals = false,
     bool triangulate = false,
@@ -930,7 +930,7 @@ final class ModelSession {
       return Answer(did: false, says: 'could not read $from: $error');
     }
     final beforeCount = project.objects.length;
-    final report = importInto(project, document, options: options);
+    final report = importInto(project, document, settings: settings);
     if (report.counts.objects == 0) {
       return Answer(
         did: false,
@@ -1506,7 +1506,7 @@ final class ModelSession {
         chosen,
         markerVectors,
         bounds: box,
-        options: RigBuildSettings(
+        settings: RigBuildSettings(
           mirrorAxis: axis,
           spineCount: spineCount,
           fingers: fingers,

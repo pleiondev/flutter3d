@@ -41,7 +41,7 @@ TrackSpline circuit() {
 final class Field {
   Field({int cars = 1, AiSettings tuning = const AiSettings()})
     : track = circuit(),
-      driver = AiDriver(track: circuit(), tuning: tuning) {
+      driver = AiDriver(track: circuit(), settings: tuning) {
     final field = TrackField(track: track);
     race = RaceState(mode: RaceMode.race, track: track, racers: cars, laps: 3);
 

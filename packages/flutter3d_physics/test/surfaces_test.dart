@@ -511,7 +511,7 @@ void main() {
       // was given. Ice becomes stone and the two counts come out equal.
       int stepsToRest(MovementSettings tuning) {
         final world = _room();
-        final body = _body(world)..tuning = tuning;
+        final body = _body(world)..settings = tuning;
         _run(body, 60, wish: Vector3(1.0, 0.0, 0.0));
         var steps = 0;
         while (body.velocity.x.abs() > 0.05 && steps < 600) {
@@ -540,7 +540,7 @@ void main() {
       _run(body, 1);
       final slow = body.velocity.y;
 
-      body.tuning = const MovementSettings(gravity: 96.0);
+      body.settings = const MovementSettings(gravity: 96.0);
       _run(body, 1);
       final fast = body.velocity.y - slow;
 

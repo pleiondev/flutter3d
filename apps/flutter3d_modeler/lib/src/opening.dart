@@ -215,7 +215,7 @@ Future<OpenedModel> openDocument(
   required GraphicsDevice device,
   ImportSettings options = const ImportSettings(),
 }) =>
-    openProject(fromModelDocument(document, options: options), device: device);
+    openProject(fromModelDocument(document, settings: options), device: device);
 
 /// [project] and a stage drawing it, with the materials on.
 ///

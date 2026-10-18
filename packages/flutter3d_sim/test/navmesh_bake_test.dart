@@ -257,7 +257,7 @@ void main() {
 
     test('and two for a body too wide for it', () {
       const wide = NavMeshSettings(agentRadius: 0.8);
-      final mesh = NavMesh.bake(_rooms(), config: wide);
+      final mesh = NavMesh.bake(_rooms(), settings: wide);
       _expectWellFormed(mesh);
       final west = _standingOnPoint(mesh, -4.0, 0.0);
       final east = _standingOnPoint(mesh, 4.0, 0.0);
@@ -299,7 +299,7 @@ void main() {
       // the claim above holds whether or not the link is right. Here there
       // is no erosion and the link is all that keeps the floors apart.
       const thin = NavMeshSettings(agentRadius: 0.0);
-      final mesh = NavMesh.bake(_tallSteps(), config: thin);
+      final mesh = NavMesh.bake(_tallSteps(), settings: thin);
       _expectWellFormed(mesh);
       final bottom = _standingOnPoint(mesh, 0.0, -2.0);
       final top = _standingOnPoint(mesh, 0.0, 3.0);
@@ -362,7 +362,7 @@ void main() {
 
   group('terrain', () {
     final field = _hillside();
-    final mesh = NavMesh.bake(const <Brush>[], ground: field, config: _hills);
+    final mesh = NavMesh.bake(const <Brush>[], ground: field, settings: _hills);
 
     test('walks up a hillside and stops at a bank too steep for it', () {
       _expectWellFormed(mesh);
@@ -407,7 +407,7 @@ void main() {
     ];
     for (final (name, brushes) in scenes) {
       test('$name covers what the grid covers', () {
-        final mesh = NavMesh.bake(brushes, config: tiled);
+        final mesh = NavMesh.bake(brushes, settings: tiled);
         _expectWellFormed(mesh);
         // Mutation: simplifying by 0.9 of a cell rather than under half
         // cuts the corners the erosion leaves round the doorway and the
@@ -417,7 +417,7 @@ void main() {
     }
 
     test('a flat floor is still one walk, in more polygons', () {
-      final mesh = NavMesh.bake(_floor(), config: tiled);
+      final mesh = NavMesh.bake(_floor(), settings: tiled);
       expect(mesh.polygonCount, greaterThan(1));
       expect(_reachable(mesh, 0), hasLength(mesh.polygonCount));
     });
@@ -431,7 +431,7 @@ void main() {
       final mesh = NavMesh.bake(
         const <Brush>[],
         ground: _hillside(),
-        config: hills,
+        settings: hills,
       );
       _expectWellFormed(mesh);
       _expectCoverageMatches(
@@ -484,8 +484,11 @@ void main() {
       ('pillar', () => NavMesh.bake(_pillar()), 'cc1d04ae'),
       (
         'hillside',
-        () =>
-            NavMesh.bake(const <Brush>[], ground: _hillside(), config: _hills),
+        () => NavMesh.bake(
+          const <Brush>[],
+          ground: _hillside(),
+          settings: _hills,
+        ),
         '749064c4',
       ),
     ];

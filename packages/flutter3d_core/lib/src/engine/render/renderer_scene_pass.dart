@@ -350,7 +350,7 @@ extension _ScenePasses on Renderer {
       // part draws one surface at one depth.
       final near = !reversed
           ? camera.projection.near
-          : switch (view.options.depthNear) {
+          : switch (view.settings.depthNear) {
               final pinned? => math.max(pinned, camera.projection.near),
               null => _fittedNear(view, contributors),
             };

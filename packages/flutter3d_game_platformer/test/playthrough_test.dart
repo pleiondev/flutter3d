@@ -109,7 +109,7 @@ final class _Run {
         // The authored point is where the feet go; the body is a box centred
         // on its middle. The dungeon's application does the same sum.
         position: start + Vector3(0.0, 0.9, 0.0),
-        tuning: const MovementSettings(),
+        settings: const MovementSettings(),
       ),
     );
     sim = PlatformerSimulation(

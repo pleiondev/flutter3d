@@ -148,9 +148,9 @@ final class ActorSystem {
   NavMesh? navMeshFor(double radius) {
     NavMesh? best;
     for (final mesh in navMeshes) {
-      final r = mesh.config.agentRadius;
+      final r = mesh.settings.agentRadius;
       if (r < radius) continue;
-      if (best == null || r < best.config.agentRadius) best = mesh;
+      if (best == null || r < best.settings.agentRadius) best = mesh;
     }
     return best;
   }
@@ -607,7 +607,7 @@ final class ActorSystem {
         height: body.shape.boundsHalfExtents.y * 2.0,
         jump: routes.grid.jumpLinks.isEmpty
             ? null
-            : JumpReach.of(body.tuning, world: body.world.properties),
+            : JumpReach.of(body.settings, world: body.world.properties),
       );
       if (target >= 0) return target;
     }
@@ -785,17 +785,17 @@ final class ActorSystem {
             mesh.nearestPolygon(
                   _feet,
                   _onMesh,
-                  within: mesh.config.agentRadius + mesh.config.cellSize,
+                  within: mesh.settings.agentRadius + mesh.settings.cellSize,
                 ) >=
                 0
         ? _onMesh
         : _feet;
     final reach = mesh.links.isEmpty
         ? null
-        : JumpReach.of(body.tuning, world: body.world.properties);
+        : JumpReach.of(body.settings, world: body.world.properties);
     final route = mesh.route(start, _goalFeet, jumps: reach);
     if (route == null) return false;
-    final within = mesh.config.cellSize * 0.5;
+    final within = mesh.settings.cellSize * 0.5;
     if (!route.complete) {
       // As near as there is a way to: stop there rather than pace about it.
       final dx = route.points.last.x - _feet.x;
@@ -893,7 +893,7 @@ final class ActorSystem {
     }
     if (near.isEmpty) return;
     near.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2 - b.$2);
-    final speed = body.tuning.walkSpeed;
+    final speed = body.settings.walkSpeed;
     final AvoidanceVelocity(x: vx, z: vz) = avoid.velocity(
       x: here.x,
       z: here.z,
@@ -953,7 +953,7 @@ final class ActorSystem {
       // makes the reach a number nobody reads.
       final reach = routes.grid.jumpLinks.isEmpty
           ? null
-          : JumpReach.of(body.tuning, world: body.world.properties);
+          : JumpReach.of(body.settings, world: body.world.properties);
       final routed = routes.steer(
         body.position,
         _wish,

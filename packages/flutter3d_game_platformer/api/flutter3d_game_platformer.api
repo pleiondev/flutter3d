@@ -200,7 +200,7 @@ final class EnemyStomped extends GameEvent
   static final EventCodec<EnemyStomped> codec
 
 final class FollowCamera
-  FollowCamera({required this.world, this.tuning = const FollowSettings(), double yaw = 0.0, String name = 'follow', CameraFraming Function(OrbitFraming preset)? reframe})
+  FollowCamera({required this.world, this.settings = const FollowSettings(), double yaw = 0.0, String name = 'follow', CameraFraming Function(OrbitFraming preset)? reframe})
   Vector3 get eye
   Vector3 get target
   VirtualCamera get virtualCamera
@@ -210,7 +210,7 @@ final class FollowCamera
   double get yaw
   final CameraRig rig
   final CollisionWorld world
-  final FollowSettings tuning
+  final FollowSettings settings
   final OrbitFraming framing
   set motion(double value)
   void aim(Vector3 runner, {Vector3? traveling})
@@ -474,7 +474,7 @@ final class Runner with KeyHolder, Damageable, Rider, Gatherer, KeyTaker, Launch
   Difficulty difficulty
   EventRegistry? events
   Map<String, Object?> save()
-  Runner({required this.body, Health? health, Purse? purse, this.tuning = const RunnerSettings(), this.surfaces = const Surfaces.plain(), double? gravity})
+  Runner({required this.body, Health? health, Purse? purse, this.settings = const RunnerSettings(), this.surfaces = const Surfaces.plain(), double? gravity})
   Set<String> get keys
   String? get standingOn
   Vector3 get position
@@ -497,7 +497,7 @@ final class Runner with KeyHolder, Damageable, Rider, Gatherer, KeyTaker, Launch
   final Health health
   final KeyRing keyRing
   final Purse purse
-  final RunnerSettings tuning
+  final RunnerSettings settings
   final Surfaces surfaces
   final Vector3 shove
   final double gravity
@@ -616,10 +616,10 @@ final class Water extends Mechanism
   ActivationOutcome activate(Activation by)
   Map<String, Object?> save()
   Vector3 get origin
-  Water({super.name, required this.collider, this.tuning = const SwimSettings()})
+  Water({super.name, required this.collider, this.settings = const SwimSettings()})
   bool holds(Vector3 point)
   final Collider collider
-  final SwimSettings tuning
+  final SwimSettings settings
   void restore(Map<String, Object?> from)
 
 List<EntityKind> platformerKinds()

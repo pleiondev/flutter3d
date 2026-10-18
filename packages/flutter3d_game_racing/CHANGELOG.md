@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `AiDriver.tuning`, `ChaseCamera.tuning` and
+  `SphereVehicle.tuning` are `settings`.** A parameter or a field that holds
+  a `…Settings` is named `settings`, as every other one is, where some were
+  `tuning`, `config` or `options`: the same value under one name. `dart fix`
+  renames the arguments and the fields.
 - **Breaking: `VehicleController.rpm` is `engineSpeed`, and so is
   `SphereVehicle.rpm`.** It was a fraction from nought to one named after a
   unit it is not in; `dart fix` renames the calls and the overrides.

@@ -53,7 +53,7 @@ const MovementSettings(
 The two forgiveness numbers at the end are the ones a player feels and cannot name. Set both to zero and the game plays as if it were fighting you, with nothing on screen having changed.
 
 <div class="why">
-<p><code>CharacterController.tuning</code> is <strong>not <code>final</code></strong>. That is the whole of what ice, mud, water, a low-gravity room and a slow-effect are made of: assign a different constant and the body changes on the next step, with no state to migrate and nothing to unwind when the effect ends.</p>
+<p><code>CharacterController.settings</code> is <strong>not <code>final</code></strong>. That is the whole of what ice, mud, water, a low-gravity room and a slow-effect are made of: assign a different constant and the body changes on the next step, with no state to migrate and nothing to unwind when the effect ends.</p>
 </div>
 
 ## What a platformer adds on top

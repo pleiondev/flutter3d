@@ -39,11 +39,11 @@ void main() {
     // built with, and every identity the runner caches on goes with it.
     const tuning = MovementSettings();
     final world = CollisionWorld(properties: platformerWorld);
-    final body = CharacterController(world: world, tuning: tuning);
+    final body = CharacterController(world: world, settings: tuning);
     final runner = Runner(body: body);
     expect(runner.gravity, Runner.runGravity);
     expect(body.gravity, Runner.runGravity);
-    expect(identical(body.tuning, tuning), isTrue);
+    expect(identical(body.settings, tuning), isTrue);
   });
 
   test('on the Moon the runner falls by the Moon, and grips by it', () {
@@ -56,7 +56,7 @@ void main() {
     final input = InputState();
     final falling = _runner(gravity: moon, y: 20.0);
     expect(falling.gravity, moon);
-    expect(falling.body.tuning.gravity, moon);
+    expect(falling.body.settings.gravity, moon);
     for (var i = 0; i < 30; i++) {
       step(falling, input);
     }

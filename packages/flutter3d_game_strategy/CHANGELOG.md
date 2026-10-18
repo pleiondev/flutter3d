@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `MapCamera.tuning` is `settings`.** A parameter or a field
+  that holds a `…Settings` is named `settings`, as every other one is, where
+  some were `tuning`, `config` or `options`: the same value under one name.
+  `dart fix` renames the arguments and the fields.
 - **Breaking: `openStrategyLevel` is `createStrategyLevel`.** The level is
   built at once, and `open` is for what waits. `dart fix` renames the calls.
 - **Breaking: a time in a `double` says seconds in its name.**

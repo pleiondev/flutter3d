@@ -218,7 +218,7 @@ final class _Horde extends FlameGame with HasFlutter3d {
             0.9,
             radius * math.sin(angle),
           ),
-          tuning: const MovementSettings(walkSpeed: 2.2),
+          settings: const MovementSettings(walkSpeed: 2.2),
         ),
         brain: brain,
       );

@@ -60,7 +60,7 @@ void main() {
   group('zooming', () {
     test('is bounded at both ends', () {
       const tuning = MapCameraSettings(minDistance: 10.0, maxDistance: 50.0);
-      final camera = MapCamera(ground: _ground(), tuning: tuning);
+      final camera = MapCamera(ground: _ground(), settings: tuning);
 
       camera.zoom(1000.0);
       expect(camera.distance, closeTo(50.0, 1e-9));

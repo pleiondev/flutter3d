@@ -33,17 +33,17 @@ final class RolesApart {
   /// the same threshold `ColorVision.confusions` uses.
   final double within;
 
-  /// The deficiency [config] names, or null for none.
-  static ColorVisionDeficiency? deficiencyOf(GameSettings config) =>
-      colorVisionOf(config)?.deficiency;
+  /// The deficiency [settings] names, or null for none.
+  static ColorVisionDeficiency? deficiencyOf(GameSettings settings) =>
+      colorVisionOf(settings)?.deficiency;
 
   /// For each of [names] that runs into one settled before it, the choice
   /// (an index into `ColorRoles.choices`, the value of its setting) that
-  /// keeps it apart from all of them; empty when [config] names no
+  /// keeps it apart from all of them; empty when [settings] names no
   /// deficiency or nothing collides. A role no choice can save is left out:
   /// it needs a second cue, a letter or a shape, rather than a third colour.
-  Map<String, int> choicesFor(Iterable<String> names, GameSettings config) {
-    final deficiency = deficiencyOf(config);
+  Map<String, int> choicesFor(Iterable<String> names, GameSettings settings) {
+    final deficiency = deficiencyOf(settings);
     if (deficiency == null) return const <String, int>{};
     final sees = ColorVision.simulate(deficiency);
     RgbTriple seen(Color c) => sees.applyEncoded(c.r, c.g, c.b);
@@ -55,7 +55,7 @@ final class RolesApart {
     for (final name in names) {
       final role = roles.named(name);
       if (role == null) continue;
-      final current = roles.of(role, config);
+      final current = roles.of(role, settings);
       if (settled.every((Color other) => apart(current, other))) {
         settled.add(current);
         continue;
@@ -72,11 +72,11 @@ final class RolesApart {
     return moved;
   }
 
-  /// [config] with [choicesFor] written in: each moved role's setting set
+  /// [settings] with [choicesFor] written in: each moved role's setting set
   /// to its choice. The roles it moved are [choicesFor]'s.
-  GameSettings apply(Iterable<String> names, GameSettings config) =>
-      choicesFor(names, config).entries.fold(
-        config,
+  GameSettings apply(Iterable<String> names, GameSettings settings) =>
+      choicesFor(names, settings).entries.fold(
+        settings,
         (GameSettings settings, MapEntry<String, int> moved) =>
             settings.withValue(roles.named(moved.key)!.setting, moved.value),
       );

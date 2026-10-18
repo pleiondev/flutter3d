@@ -64,7 +64,7 @@ final class SortMode {
 ///
 /// **What a view owns.** Its [camera], where it draws ([texture], or the
 /// frame's surface when that is null), its own settings and visibility hook
-/// in [options], and what a frame remembers for the next one: the temporal
+/// in [settings], and what a frame remembers for the next one: the temporal
 /// resolve's history, the reprojection's last view-projection and the
 /// effects carried across frames. Those are kept by the renderer **per
 /// view**, not per renderer and not per [CameraNode], so two views of one
@@ -91,7 +91,7 @@ final class SortMode {
 /// The fields a frame reads directly — [camera], [viewportFraction],
 /// [layerMask], [priority], [clearColor], the two sorts and [cut] — stay
 /// mutable fields, as they were on the descriptor this grew from; anything
-/// added from 1.0 on arrives in [options], so the constructor does not grow.
+/// added from 1.0 on arrives in [settings], so the constructor does not grow.
 final class CameraView {
   /// A view of [camera] onto the frame's surface.
   CameraView({
@@ -103,7 +103,7 @@ final class CameraView {
     this.opaqueSort = SortMode.stateThenDepth,
     this.transparentSort = SortMode.backToFront,
     this.cut = false,
-    this.options = const CameraViewSettings(),
+    this.settings = const CameraViewSettings(),
   }) : clearColor = clearColor ?? defaultClearColor,
        _texture = null,
        _device = null;
@@ -127,7 +127,7 @@ final class CameraView {
     required int height,
     int layerMask = ~0,
     LinearColor? clearColor,
-    CameraViewSettings options = const CameraViewSettings(),
+    CameraViewSettings settings = const CameraViewSettings(),
   }) {
     if (width < 1 || height < 1) {
       throw ArgumentError(
@@ -147,7 +147,7 @@ final class CameraView {
       camera: camera,
       layerMask: layerMask,
       clearColor: clearColor ?? defaultClearColor,
-      options: options,
+      settings: settings,
     );
   }
 
@@ -157,7 +157,7 @@ final class CameraView {
     required this.camera,
     required this.layerMask,
     required this.clearColor,
-    required this.options,
+    required this.settings,
   }) : viewportFraction = const ViewportRect(0.0, 0.0, 1.0, 1.0),
        priority = 0,
        opaqueSort = SortMode.stateThenDepth,
@@ -205,8 +205,8 @@ final class CameraView {
   SortMode transparentSort;
 
   /// Everything about this view that is not one of the fields above, as one
-  /// value — replaced whole, `view.options = view.options.copyWith(...)`.
-  CameraViewSettings options;
+  /// value — replaced whole, `view.settings = view.settings.copyWith(...)`.
+  CameraViewSettings settings;
 
   final TextureHandle? _texture;
   final GraphicsDevice? _device;
@@ -231,7 +231,7 @@ final class CameraView {
 
   /// Whether this view is drawn this frame: [CameraViewSettings.visible]
   /// asked, or true when there is no hook.
-  bool get isVisible => options.visible?.call() ?? true;
+  bool get isVisible => settings.visible?.call() ?? true;
 
   /// Asks for a texture view's picture to be drawn again on the next frame.
   void invalidate() => _generation++;
@@ -244,7 +244,7 @@ final class CameraView {
 
   /// Whether the next frame has to draw this texture view.
   bool get isDue =>
-      options.refreshEveryFrame || _drawnGeneration != _generation;
+      settings.refreshEveryFrame || _drawnGeneration != _generation;
 
   /// Called by the renderer once the picture is in [texture].
   void markDrawn() => _drawnGeneration = _generation;

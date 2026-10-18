@@ -574,7 +574,7 @@ final class TrackElements {
           final right = car.visualBasis.getColumn(0);
           final up = car.visualBasis.getColumn(1);
           final forward = car.visualBasis.getColumn(2);
-          final road = car.position - up * car.tuning.rideHeight;
+          final road = car.position - up * car.settings.rideHeight;
           return RigidPose(
             position:
                 road + right * across + forward * along + up * _tyreRadius,
@@ -707,7 +707,7 @@ final class TrackElements {
   void _wreck(int index, Vector3 velocity, double along) {
     final car = _cars[index];
     final up = car.visualBasis.getColumn(1);
-    final ground = car.position - up * car.tuning.rideHeight;
+    final ground = car.position - up * car.settings.rideHeight;
     // The road under it, from a little behind to well past where it
     // stopped, as slabs the pieces land and roll on: the road and its
     // verges, banked as they are.
@@ -1084,7 +1084,7 @@ final class TrackElements {
       final car = _cars[i];
       final up = car.visualBasis.getColumn(1);
       final p = car.position;
-      final patch = p - up * car.tuning.rideHeight;
+      final patch = p - up * car.settings.rideHeight;
       final speed = car.speed;
       final going = (speed / 25.0).clamp(0.0, 1.0);
       final back = speed > 0.5

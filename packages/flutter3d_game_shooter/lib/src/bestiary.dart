@@ -62,7 +62,7 @@ final class Bestiary {
         ),
         position: position,
         layer: CollisionLayers.actor,
-        tuning: MovementSettings(
+        settings: MovementSettings(
           walkSpeed: def.speed,
           sprintSpeed: def.speed,
           // No jumping and no coyote time: a monster that leaves the ground

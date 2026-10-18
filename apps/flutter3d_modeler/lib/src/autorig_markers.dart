@@ -312,7 +312,7 @@ Future<String?> createRig({
       template,
       markers,
       bounds: bounds,
-      options: options,
+      settings: options,
       firstObjectId: project.nextId,
       skeletonName: skeletonName,
       // `tut-21`: markers are world-space picks, so the object actually

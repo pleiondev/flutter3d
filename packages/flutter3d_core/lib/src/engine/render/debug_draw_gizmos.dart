@@ -416,13 +416,13 @@ extension DebugDrawGizmos on DebugDraw {
     return total;
   }
 
-  /// Fills the buffer with the overlays [options] asks for.
+  /// Fills the buffer with the overlays [settings] asks for.
   ///
   /// [activeCamera] is excluded from the frustum overlay: drawing the frustum of
   /// the camera you are looking through would just outline the screen.
   void buildForScene(
     Scene scene,
-    DebugDrawSettings options, {
+    DebugDrawSettings settings, {
     CameraNode? activeCamera,
     double aspect = 1.0,
     Iterable<SceneNode> highlighted = const <SceneNode>[],
@@ -431,25 +431,25 @@ extension DebugDrawGizmos on DebugDraw {
     // Before anything returns: a game's own lines are added after this, and
     // a world line among them is measured from the scene drawn now.
     origin = scene.origin;
-    if (!options.anyEnabled && highlighted.isEmpty) return;
+    if (!settings.anyEnabled && highlighted.isEmpty) return;
 
     final sceneBounds = scene.computeBounds();
     final sceneSize = sceneBounds.min.x.isFinite
         ? (sceneBounds.max - sceneBounds.min).length
         : 1.0;
-    final normalLength = options.normalLength > 0.0
-        ? options.normalLength
+    final normalLength = settings.normalLength > 0.0
+        ? settings.normalLength
         : math.max(sceneSize * 0.02, 1e-4);
 
-    if (options.axes) {
+    if (settings.axes) {
       addAxes(Matrix4.identity(), size: math.max(sceneSize * 0.5, 0.5));
     }
 
-    if (options.bounds || options.normals) {
+    if (settings.bounds || settings.normals) {
       for (final node in scene.meshes) {
         if (!node.isVisibleInHierarchy) continue;
-        if (options.bounds) addBox(node.worldBounds, DebugColors.bounds);
-        if (options.normals) {
+        if (settings.bounds) addBox(node.worldBounds, DebugColors.bounds);
+        if (settings.normals) {
           final source = node.mesh.source;
           if (source != null) {
             addNormals(
@@ -463,14 +463,14 @@ extension DebugDrawGizmos on DebugDraw {
       }
     }
 
-    if (options.lightGizmos) {
+    if (settings.lightGizmos) {
       final gizmoSize = math.max(sceneSize * 0.05, 0.05);
       for (final light in scene.lights) {
         addLightGizmo(light, size: gizmoSize);
       }
     }
 
-    if (options.cameraFrustums) {
+    if (settings.cameraFrustums) {
       for (final camera in scene.cameras) {
         if (identical(camera, activeCamera)) continue;
         // A camera with no far plane is drawn out to the scene's own size:
@@ -489,7 +489,7 @@ extension DebugDrawGizmos on DebugDraw {
       }
     }
 
-    if (options.skeletons) {
+    if (settings.skeletons) {
       final position = Vector3.zero();
       for (final node in scene.meshes) {
         final skeleton = node.skeleton;

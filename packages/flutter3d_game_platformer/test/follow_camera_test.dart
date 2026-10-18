@@ -542,7 +542,7 @@ void main() {
     Vector3 aimAfter({required double ahead, required Vector3 traveling}) {
       final camera = FollowCamera(
         world: _empty(),
-        tuning: FollowSettings(lookAhead: ahead, recenter: 0.0),
+        settings: FollowSettings(lookAhead: ahead, recenter: 0.0),
       );
       for (var i = 0; i < 240; i++) {
         camera.follow(Vector3.zero(), _frame, traveling: traveling);

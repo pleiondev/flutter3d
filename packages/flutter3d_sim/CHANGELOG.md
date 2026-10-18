@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ExitReachable.config` is `settings`, and `NavMesh.bake`,
+  `bakeLevel`, `bakeLevelFor`, `NavMesh.config`, `NavLattice.of` and
+  `JumpReach.of` name theirs `settings`.** A parameter or a field that holds
+  a `…Settings` is named `settings`, as every other one is, where some were
+  `tuning`, `config` or `options`: the same value under one name. `dart fix`
+  renames the arguments and the fields.
 - **Breaking: `SimulationHandle.dispose`, `IsolateSimulation.dispose` and
   `LocalSimulation.dispose` are `close`.** `dispose()` is synchronous, as
   Flutter's is, and an end that has to be waited for is `Future<void>

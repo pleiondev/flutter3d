@@ -56,8 +56,8 @@ final class VoxelNavigation
   NavLattice get lattice
   NavMesh bakeWhole()
   NavMesh get mesh
-  VoxelNavigation(this.voxels, {this.config = voxelNavConfig})
-  final NavMeshSettings config
+  VoxelNavigation(this.voxels, {this.settings = voxelNavConfig})
+  final NavMeshSettings settings
   final VoxelWorld voxels
   void follow(VoxelChanges changes)
 

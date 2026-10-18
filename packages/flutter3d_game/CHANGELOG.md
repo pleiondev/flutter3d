@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `AxisBinding.tuning` and `DualAxisBinding.tuning` are
+  `settings`, with the parameters of `ActionMap.setTuning`,
+  `GameSettingsController.setTuning`, `ColorRoles`, `ColorVisionLook.of`,
+  `applySavedVolumes`, `colorVisionOf`, `highContrastOf` and
+  `wantsHighContrast`.** A parameter or a field that holds a `…Settings` is
+  named `settings`, as every other one is, where some were `tuning`,
+  `config` or `options`: the same value under one name. `dart fix` renames
+  the arguments and the fields.
 - **Breaking: `DesktopInput.dispose` is `close`.** `dispose()` is
   synchronous, as Flutter's is, and an end that has to be waited for is
   `Future<void> close()`: a `Future` from `dispose` was left unawaited by
