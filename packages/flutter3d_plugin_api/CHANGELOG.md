@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **The registries' docs say a name taken is a `NameTakenException`.**
+  `LoopRegistry.addPhase` and `addSystem`, `EventRegistry.declare`,
+  `ComponentRegistry.register`, `SnapshotRegistry.add` and
+  `EditorHintRegistry`'s three promised an `ArgumentError`, which no
+  registry throws for one any more.
 - **Breaking: `DataSectionRegistry.register` and `VmExtensions.register` are
   `add`.** A registry's verb is `add`, as every other registry's is, with
   the same `Registration` in answer. `dart fix` renames the calls and the

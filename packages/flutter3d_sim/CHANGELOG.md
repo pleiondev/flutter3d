@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **A name taken is a `NameTakenException` in the simulation's registries.**
+  The loop's phases and systems, events, components, snapshot parts,
+  fields, subsystems, probe samplers, questions, entity kinds and behavior
+  kinds refused a name already taken with an `ArgumentError`, which reads
+  as a bug in the caller; two plugins that both thought of one name are
+  data a correct program meets, so it is a `PluginException` an install
+  catches, naming what the name is and whose.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

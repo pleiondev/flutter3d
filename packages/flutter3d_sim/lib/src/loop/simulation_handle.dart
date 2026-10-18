@@ -60,8 +60,9 @@ abstract base class SimulationQueryRegistry extends PluginRegistry {
   /// Lets the engine's registry extend this.
   const SimulationQueryRegistry();
 
-  /// Says how the question [name] is answered. Throws an [ArgumentError]
-  /// when [name] is taken; a plugin's names are prefixed with its id.
+  /// Says how the question [name] is answered. Throws a
+  /// [NameTakenException] when [name] is taken; a plugin's names are
+  /// prefixed with its id.
   Registration add(String name, SimulationAnswer answer);
 
   /// The answer registered under [name]; null when there is none (absent).

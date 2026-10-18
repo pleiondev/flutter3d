@@ -556,11 +556,13 @@ final class _Components extends ComponentRegistry {
     }
     final existing = _world._byName[name];
     if (existing != null && existing != T) {
-      throw ArgumentError.value(
+      throw NameTakenException(
         name,
-        'codec.id',
-        'component name "$name" is already used by $existing; two components '
-            'sharing a name would overwrite each other in every save file',
+        what: 'the component',
+        owner: 'the type $existing',
+        detail:
+            'two components sharing a name would overwrite each other in '
+            'every save file',
       );
     }
     final store = _world._storeOf<T>();

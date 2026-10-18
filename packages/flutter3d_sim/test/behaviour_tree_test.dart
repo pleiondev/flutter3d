@@ -5,6 +5,8 @@ library;
 import 'dart:convert';
 
 import 'package:flutter3d_physics/flutter3d_physics.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show NameTakenException;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -132,11 +134,11 @@ void main() {
     test('a leaf may not take a composite\'s name', () {
       expect(
         () => BehaviorKinds().leaf('sequence', (p) => const _Hold()),
-        throwsArgumentError,
+        throwsA(isA<NameTakenException>()),
       );
       expect(
         () => BehaviorKinds().leaf('wait', (p) => const _Hold()),
-        throwsArgumentError,
+        throwsA(isA<NameTakenException>()),
       );
       // Replacing on purpose is the way a game swaps a standard kind.
       BehaviorKinds().leaf('wait', (p) => const _Hold(), replace: true);

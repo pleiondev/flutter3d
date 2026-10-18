@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **A world field's name taken is a `NameTakenException`.**
+  `WorldFields.add` refused it with an `ArgumentError`, naming both owners;
+  it still names both.
 - **Breaking: `DataSections.register` is `add`.** A registry's verb is
   `add`, as every other registry's is, with the same `Registration` in
   answer. `dart fix` renames the calls and the overrides.

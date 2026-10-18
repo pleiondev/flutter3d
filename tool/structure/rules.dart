@@ -1049,14 +1049,23 @@ List<Finding> _renderNamesNamespaced() {
 /// Where a plugin registry is held to [NameTakenException] for a name
 /// already taken: the plugin API and its runtime, whole, the renderer's
 /// registries, the formats' (lighting models, texture codecs, model
-/// decoders and asset schemes), and the shaders' material compilers. A
-/// registry elsewhere that still throws an `ArgumentError` for one is its
-/// package's to move, and joins here then.
+/// decoders and asset schemes), the shaders' material compilers, the
+/// simulation's loop, events, components, snapshot parts, fields and
+/// subsystems, and the editor's pieces, hints and panels. A registry
+/// elsewhere that still throws an `ArgumentError` for one is its package's
+/// to move, and joins here then.
+///
+/// The docs are held too: an abstract registry whose doc promises an
+/// `ArgumentError` for a taken name tells every plugin to catch the wrong
+/// thing.
 const Map<String, List<String>> takenNameScopes = <String, List<String>>{
   'flutter3d_plugin_api': <String>['lib'],
   'flutter3d_plugin_runtime': <String>['lib'],
   'flutter3d_core': <String>['lib/src/engine/render', 'lib/src/formats'],
   'flutter3d_shaders': <String>['lib'],
+  'flutter3d_sim': <String>['lib/src/loop', 'lib/src/ecs'],
+  'flutter3d_editor_core': <String>['lib'],
+  'flutter3d_editor_widgets': <String>['lib'],
 };
 
 List<Finding> _takenNamesTyped() => <Finding>[
@@ -1065,13 +1074,20 @@ List<Finding> _takenNamesTyped() => <Finding>[
       for (final under in dirs)
         for (final file in dartFilesIn(Directory('${dir.path}/$under')))
           if (file.readAsStringSync() case final source
-              when declaresRegistry(source))
+              when declaresRegistry(source)) ...[
             for (final line in takenNameArgumentErrorsIn(source))
               Finding(
                 '$package/${relative(file, dir)}:$line',
                 'refuses a name already taken with an ArgumentError: a taken '
                     'name is a NameTakenException, naming what it is and whose',
               ),
+            for (final line in takenNameArgumentErrorDocsIn(source))
+              Finding(
+                '$package/${relative(file, dir)}:$line',
+                'says a name already taken is refused with an ArgumentError: '
+                    'it is a NameTakenException, and the doc says so',
+              ),
+          ],
 ];
 
 // ------------------------------------------------- readers and their tables

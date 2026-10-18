@@ -68,10 +68,10 @@ final class EditorHints extends EditorHintRegistry {
   ) {
     for (final existing in into) {
       if (keyOf(existing.value) != key) continue;
-      throw ArgumentError.value(
+      throw NameTakenException(
         key,
-        what,
-        'the $what "$key" is already hinted, by ${existing.owner}',
+        what: 'the $what hint',
+        owner: existing.owner,
       );
     }
     final added = _Hinted<T>(value, _owner, _scope, _store.sequence++);

@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **A panel id taken is a `NameTakenException`.** `EditorPanels.addPanel`
+  refused it with an `ArgumentError`; it is the `PluginException` every
+  other registry throws, naming whose it is.
 - **A panel runs a typed command.** `EditorPanelContext.runCommand` takes
   an `EditorCommandValue`, a plugin's command class or the editor's own,
   so a misspelled key is a compile error in the panel rather than a

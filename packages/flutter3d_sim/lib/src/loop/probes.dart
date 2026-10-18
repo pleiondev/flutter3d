@@ -332,8 +332,8 @@ final class ProbeSamplers extends PluginRegistry {
   final PluginScope? _scope;
   final Map<String, ProbeSampler> _byQuantity;
 
-  /// Reads [quantity] with [sampler] from now on. Throws an [ArgumentError]
-  /// for a quantity another sampler already reads.
+  /// Reads [quantity] with [sampler] from now on. Throws a
+  /// [NameTakenException] for a quantity another sampler already reads.
   Registration add(String quantity, ProbeSampler sampler) {
     // A plugin reads the quantities it owns, which are in its namespace.
     if (_scope?.manifest.nameProblem(quantity, what: 'the probe quantity')
@@ -341,10 +341,10 @@ final class ProbeSamplers extends PluginRegistry {
       throw PluginException(problem);
     }
     if (_byQuantity.containsKey(quantity)) {
-      throw ArgumentError.value(
+      throw NameTakenException(
         quantity,
-        'quantity',
-        'already has a sampler; one reads each quantity',
+        what: 'the probe quantity',
+        detail: 'one sampler reads each quantity',
       );
     }
     _byQuantity[quantity] = sampler;

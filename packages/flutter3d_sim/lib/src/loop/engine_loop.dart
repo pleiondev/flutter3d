@@ -1234,11 +1234,10 @@ final class EngineLoop extends LoopRegistry {
     final before = beforeNamed.map(LoopPhase.currentName).toList();
     for (final existing in _phases) {
       if (existing.phase.name == phase.name) {
-        throw ArgumentError.value(
+        throw NameTakenException(
           phase.name,
-          'phase',
-          'a phase named "${phase.name}" is already in the loop, added by '
-              '${existing.owner}',
+          what: 'the phase',
+          owner: existing.owner,
         );
       }
     }
@@ -1284,11 +1283,11 @@ final class EngineLoop extends LoopRegistry {
     _refuseOutside(scope, name, 'the system');
     final existing = _systems.where((s) => s.name == name).firstOrNull;
     if (existing != null) {
-      throw ArgumentError.value(
+      throw NameTakenException(
         name,
-        'name',
-        'a system named "$name" is already in the loop, in '
-            '${existing.phase.name}, added by ${existing.owner}',
+        what: 'the system',
+        owner: existing.owner,
+        detail: 'it runs in ${existing.phase.name}',
       );
     }
     if (!_phases.any((p) => p.phase == phase)) {

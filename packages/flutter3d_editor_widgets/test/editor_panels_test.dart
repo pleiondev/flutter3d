@@ -98,7 +98,7 @@ void main() {
               builder: (EditorPanelContext panel) => const SizedBox(),
             ),
           ),
-      throwsArgumentError,
+      throwsA(isA<NameTakenException>()),
     );
     for (final registration in scope.registrations) {
       registration.cancel();

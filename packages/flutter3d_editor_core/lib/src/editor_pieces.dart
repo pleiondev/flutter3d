@@ -353,9 +353,9 @@ final class EditorPieces extends EditorRegistry {
   /// declares `PluginPermission.tools`; without it the command stays the
   /// editor's, reachable through its menu and `command.run`.
   ///
-  /// Throws an [ArgumentError] for an empty or dotted name, for one of the
-  /// editor's own, and for a name another owner already registered, naming
-  /// it.
+  /// Throws an [ArgumentError] for an empty or dotted name, and a
+  /// [NameTakenException] for one of the editor's own and for a name
+  /// another owner already registered, naming it.
   Registration addCommand(
     String written,
     CommandReader read, {
@@ -368,20 +368,14 @@ final class EditorPieces extends EditorRegistry {
     }
     final name = published(written, what: 'command');
     if (editorCommandNames.contains(name)) {
-      throw ArgumentError.value(
+      throw NameTakenException(
         name,
-        'name',
-        'is one of the editor\'s own commands',
+        what: 'the command',
+        owner: 'the editor',
+        detail: 'it is one of the editor\'s own commands',
       );
     }
-    for (final existing in _store.commands) {
-      if (existing.name != name) continue;
-      throw ArgumentError.value(
-        name,
-        'name',
-        'the command "$name" is already added, by ${existing.owner}',
-      );
-    }
+    _refuseTakenName(_store.commands, name, 'the command');
     return _store.add(
       _store.commands,
       _Command(
@@ -486,15 +480,16 @@ final class EditorPieces extends EditorRegistry {
   /// Adds [written] to the inspector, its kind published as
   /// `<namespace>.<kind>` through a plugin's view.
   ///
-  /// Throws an [ArgumentError] for a kind one of the editor's own components
-  /// has, and for a kind another owner already added, naming it.
+  /// Throws a [NameTakenException] for a kind one of the editor's own
+  /// components has, and for a kind another owner already added, naming it.
   Registration addComponent(EditorComponent written) {
     final kind = published(written.kind, what: 'component');
     if (builtInComponentKind(kind)) {
-      throw ArgumentError.value(
+      throw NameTakenException(
         kind,
-        'component',
-        'is one of the editor\'s own components',
+        what: 'the component',
+        owner: 'the editor',
+        detail: 'it is one of the editor\'s own components',
       );
     }
     final component = kind == written.kind
@@ -509,10 +504,10 @@ final class EditorPieces extends EditorRegistry {
           );
     for (final existing in _store.components) {
       if (existing.component.kind != kind) continue;
-      throw ArgumentError.value(
+      throw NameTakenException(
         kind,
-        'component',
-        'the component "$kind" is already added, by ${existing.owner}',
+        what: 'the component',
+        owner: existing.owner,
       );
     }
     return _store.add(
@@ -555,16 +550,15 @@ final class EditorPieces extends EditorRegistry {
   ///
   /// **Keyed by the entity type it places, not namespaced**: a type is the
   /// level format's word, read by every genre that speaks it, as
-  /// `EntityKinds` keys its kinds. Throws an [ArgumentError] for a type
+  /// `EntityKinds` keys its kinds. Throws a [NameTakenException] for a type
   /// another owner already offers, naming it.
   Registration addPaletteEntry(PaletteEntry entry) {
     for (final existing in _store.palette) {
       if (existing.entry.type != entry.type) continue;
-      throw ArgumentError.value(
+      throw NameTakenException(
         entry.type,
-        'entry',
-        'the palette already offers "${entry.type}", added by '
-            '${existing.owner}',
+        what: 'the palette entry',
+        owner: existing.owner,
       );
     }
     return _store.add(
@@ -579,11 +573,12 @@ final class EditorPieces extends EditorRegistry {
   /// Draws [gizmo] over every thing of a level it applies to, its name
   /// published as `<namespace>.<name>` through a plugin's view.
   ///
-  /// Throws an [ArgumentError] for an empty or dotted name, and for a name
-  /// another owner already added, naming it.
+  /// Throws an [ArgumentError] for an empty or dotted name, and a
+  /// [NameTakenException] for a name another owner already added, naming
+  /// it.
   Registration addGizmo(String written, EditorGizmo gizmo) {
     final name = published(written, what: 'gizmo');
-    _refuseTaken(_store.gizmos, name, 'gizmo');
+    _refuseTakenName(_store.gizmos, name, 'the gizmo');
     return _store.add(
       _store.gizmos,
       _Gizmo(name, gizmo, _owner, _scope, _store.sequence++),
@@ -678,11 +673,12 @@ final class EditorPieces extends EditorRegistry {
   /// Lets [importer] bring its kind of file into a project, its name
   /// published as `<namespace>.<name>` through a plugin's view.
   ///
-  /// Throws an [ArgumentError] for an empty or dotted name, and for a name
-  /// another owner already added, naming it.
+  /// Throws an [ArgumentError] for an empty or dotted name, and a
+  /// [NameTakenException] for a name another owner already added, naming
+  /// it.
   Registration addImporter(String written, EditorImporter importer) {
     final name = published(written, what: 'importer');
-    _refuseTaken(_store.importers, name, 'importer');
+    _refuseTakenName(_store.importers, name, 'the importer');
     return _store.add(
       _store.importers,
       _Importer(name, importer, _owner, _scope, _store.sequence++),
@@ -715,11 +711,12 @@ final class EditorPieces extends EditorRegistry {
   /// Lists [entry]'s kind of file in the asset browser, its name published
   /// as `<namespace>.<name>` through a plugin's view.
   ///
-  /// Throws an [ArgumentError] for an empty or dotted name, and for a name
-  /// another owner already added, naming it.
+  /// Throws an [ArgumentError] for an empty or dotted name, and a
+  /// [NameTakenException] for a name another owner already added, naming
+  /// it.
   Registration addAssetEntry(String written, AssetBrowserEntry entry) {
     final name = published(written, what: 'asset entry');
-    _refuseTaken(_store.assets, name, 'asset entry');
+    _refuseTakenName(_store.assets, name, 'the asset entry');
     return _store.add(
       _store.assets,
       _Asset(name, entry, _owner, _scope, _store.sequence++),
@@ -927,17 +924,6 @@ final class EditorPieces extends EditorRegistry {
       return mode.preview(input);
     } on Object {
       return const <GizmoMark>[];
-    }
-  }
-
-  void _refuseTaken(List<_Named> taken, String name, String what) {
-    for (final existing in taken) {
-      if (existing.name != name) continue;
-      throw ArgumentError.value(
-        name,
-        what,
-        'the $what "$name" is already added, by ${existing.owner}',
-      );
     }
   }
 

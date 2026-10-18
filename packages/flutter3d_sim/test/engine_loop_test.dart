@@ -163,7 +163,7 @@ void main() {
       ]);
       expect(
         () => loop.addPhase(const LoopPhase.frame('combat')),
-        throwsArgumentError,
+        throwsA(isA<NameTakenException>()),
         reason: 'a name is unique across both kinds',
       );
       expect(

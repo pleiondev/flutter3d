@@ -292,8 +292,8 @@ abstract base class LoopRegistry extends PluginRegistry {
   /// Adds a phase of its own kind, ordered against the others by
   /// [after]/[before], which name phases of the same kind.
   ///
-  /// Throws an [ArgumentError] for a name already used, or a constraint
-  /// naming a phase that does not exist.
+  /// Throws a [NameTakenException] for a name already used, and an
+  /// [ArgumentError] for a constraint naming a phase that does not exist.
   Registration addPhase(
     LoopPhase phase, {
     List<String> after = const <String>[],
@@ -318,8 +318,8 @@ abstract base class LoopRegistry extends PluginRegistry {
   /// writes and neither is ordered against the other, through
   /// [after]/[before] or a chain of them.
   ///
-  /// Throws an [ArgumentError] for a name already used or a phase that does
-  /// not exist.
+  /// Throws a [NameTakenException] for a name already used, and an
+  /// [ArgumentError] for a phase that does not exist.
   Registration addSystem(
     String name,
     LoopPhase phase,

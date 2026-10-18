@@ -268,7 +268,8 @@ abstract base class EventRegistry extends PluginRegistry {
   /// engine's bus asserts it in a debug build, naming the event. Only a
   /// frame-channel event, which no replay sees, may go without.
   ///
-  /// Throws an [ArgumentError] naming both claimants when [name] is taken.
+  /// Throws a [NameTakenException] naming both claimants when [name] is
+  /// taken.
   Registration declare<T extends BusEvent>(
     String name, {
     BusChannel channel = BusChannel.step,

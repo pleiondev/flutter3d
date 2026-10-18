@@ -9,7 +9,7 @@ library;
 import 'dart:convert';
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show ComponentCodec, Entity, SimSpawned;
+    show ComponentCodec, Entity, NameTakenException, SimSpawned;
 import 'package:flutter3d_sim/src/ecs/ecs_world.dart';
 import 'package:flutter3d_sim/src/ecs/snapshots.dart';
 import 'package:flutter3d_sim/src/save/snapshot.dart'
@@ -318,7 +318,7 @@ void main() {
             decode: (_) => _Visual(Object()),
           ),
         ),
-        throwsA(isA<ArgumentError>()),
+        throwsA(isA<NameTakenException>()),
       );
     });
 
