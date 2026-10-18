@@ -60,7 +60,7 @@ final class Wreck {
         NativeCompoundPart(
           NativeShape.box(half),
           at: at,
-          turn: _turn(Vector3(1, 0, 0), lean),
+          orientation: _turn(Vector3(1, 0, 0), lean),
         ),
     ]);
     final body = world.addBody(

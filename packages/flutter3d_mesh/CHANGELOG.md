@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `PlacedMesh.turn` is `PlacedMesh.rotation`**, as a scene node
+  names the angles it is turned by; the same angles in radians. `dart fix`
+  renames the argument and the field.
 - **Breaking: results that were records are final classes.** `ConvexHull`,
   `EditMesh`, `StaticMeshShape`, `closestPointOn`, `importMeshData`,
   `isotropicRemesh`, `mergeAt`, `mergeByDistance`, `separateComponents` and

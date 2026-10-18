@@ -23,7 +23,7 @@ final class BurningWreck {
     required this.body,
     required this.oil,
     required this.at,
-    required this.turn,
+    required this.orientation,
     required this.burning,
   });
 
@@ -41,7 +41,7 @@ final class BurningWreck {
         body: body,
         oil: oil,
         at: Vector3(x.toDouble(), y.toDouble(), z.toDouble()),
-        turn: Quaternion(
+        orientation: Quaternion(
           qx.toDouble(),
           qy.toDouble(),
           qz.toDouble(),
@@ -81,18 +81,23 @@ final class BurningWreck {
   final Vector3 at;
 
   /// How it is turned, in the elements' world.
-  final Quaternion turn;
+  final Quaternion orientation;
 
   /// Whether it burns.
   final bool burning;
 
   /// Writes it as the map [fromJson] reads: `at` as three numbers and
-  /// `turn` as four, x, y, z then w.
+  /// [orientation] as four under `turn`, x, y, z then w.
   Map<String, Object?> toJson() => <String, Object?>{
     'body': body,
     'oil': oil,
     'at': <double>[at.x, at.y, at.z],
-    'turn': <double>[turn.x, turn.y, turn.z, turn.w],
+    'turn': <double>[
+      orientation.x,
+      orientation.y,
+      orientation.z,
+      orientation.w,
+    ],
     'burning': burning,
   };
 }
@@ -182,7 +187,7 @@ final class BurningWrecks {
             body: body.native.raw,
             oil: oil,
             at: world.localPositionOf(body.native),
-            turn: world.orientationOf(body.native),
+            orientation: world.orientationOf(body.native),
             burning: world.isBurning(body.native),
           ),
     ];
@@ -348,7 +353,7 @@ final class WreckLooks {
       final slick = _slicks[wreck.body] ??= _slick();
       slick
         ..setPositionFrom(wreck.at)
-        ..setRotation(wreck.turn);
+        ..setRotation(wreck.orientation);
     }
     _slicks.removeWhere((body, slick) {
       if (seen.contains(body)) return false;

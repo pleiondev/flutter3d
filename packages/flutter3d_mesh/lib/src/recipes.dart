@@ -342,7 +342,7 @@ EditMesh wallSconce() => joinMeshes(<PlacedMesh>[
       segments: 12,
     ).toEditMesh(),
     at: Vector3(0, 0, 0.09),
-    turn: Vector3(math.pi / 2, 0, 0),
+    rotation: Vector3(math.pi / 2, 0, 0),
   ),
   PlacedMesh(
     mesh: const ParametricCylinder(
@@ -397,7 +397,7 @@ EditMesh diningChair({
         size: Vector3(width - 0.06, back - seat, 0.03),
       ).toEditMesh(),
       at: Vector3(0, (back + seat) / 2, z),
-      turn: Vector3(-0.04, 0, 0),
+      rotation: Vector3(-0.04, 0, 0),
     ),
   ]);
 }
@@ -423,7 +423,7 @@ EditMesh stool({double height = 0.65, double top = 0.32}) {
           (height - 0.03) / 2 + 0.002,
           math.sin(i * 2 * math.pi / 3) * radius,
         ),
-        turn: Vector3(
+        rotation: Vector3(
           math.sin(i * 2 * math.pi / 3) * 0.07,
           0,
           -math.cos(i * 2 * math.pi / 3) * 0.07,
@@ -591,7 +591,7 @@ EditMesh mug({double height = 0.095, double radius = 0.0475}) =>
           tubeSegments: 10,
         ).toEditMesh(),
         at: Vector3(radius + 0.018, height * 0.55, 0),
-        turn: Vector3(math.pi / 2, 0, 0),
+        rotation: Vector3(math.pi / 2, 0, 0),
       ),
     ]);
 
@@ -687,7 +687,7 @@ EditMesh door({double width = 0.9, double height = 2.04}) =>
         ).toEditMesh(),
         // At 1050 from the floor, which is where a handle is.
         at: Vector3(width / 2 - 0.07, 1.05, 0.05),
-        turn: Vector3(0, 0, math.pi / 2),
+        rotation: Vector3(0, 0, math.pi / 2),
       ),
     ]);
 
@@ -726,10 +726,10 @@ EditMesh window({double width = 1.2, double height = 1.4}) =>
 ///
 /// **A class rather than a record**, for one reason: most parts are not
 /// turned at all, and a record's fields are all required — every leg of
-/// every chair would carry `turn: null` to say nothing.
+/// every chair would carry `rotation: null` to say nothing.
 final class PlacedMesh {
-  /// [mesh] with its origin moved to [at] and turned by [turn].
-  PlacedMesh({required this.mesh, required this.at, this.turn});
+  /// [mesh] with its origin moved to [at] and turned by [rotation].
+  PlacedMesh({required this.mesh, required this.at, this.rotation});
 
   /// The part as built, in its own space; [joinMeshes] reads it and leaves
   /// it unchanged.
@@ -740,7 +740,7 @@ final class PlacedMesh {
 
   /// Yaw, pitch and roll in radians, applied in that order, or null for a
   /// part that stands as it was built.
-  final Vector3? turn;
+  final Vector3? rotation;
 }
 
 /// Half a sphere, open at the bottom — a pendant shade.
@@ -770,10 +770,10 @@ EditMesh joinMeshes(List<PlacedMesh> parts) {
   final faces = <List<int>>[];
   for (final PlacedMesh part in parts) {
     final Matrix4 place = Matrix4.translation(part.at);
-    if (part.turn case final Vector3 turn) {
-      place.multiply(Matrix4.rotationY(turn.y));
-      place.multiply(Matrix4.rotationX(turn.x));
-      place.multiply(Matrix4.rotationZ(turn.z));
+    if (part.rotation case final Vector3 rotation) {
+      place.multiply(Matrix4.rotationY(rotation.y));
+      place.multiply(Matrix4.rotationX(rotation.x));
+      place.multiply(Matrix4.rotationZ(rotation.z));
     }
     // Live vertices only, and remapped: a mesh that has had a face deleted
     // has gaps in its slots, and copying the gaps would make orphans.

@@ -1095,16 +1095,16 @@ final class ElementsSimulation {
 
   void _publish(ElementEvent event) => _bus?.publish(event);
 
-  /// [solid] at [at], turned [turn], moving at [velocity] and spinning at
-  /// [spin]: dynamic, or [type]. [friction] and [restitution] as the core
+  /// [solid] at [at], turned [orientation], moving at [velocity] and spinning at
+  /// [angularVelocity]: dynamic, or [type]. [friction] and [restitution] as the core
   /// takes them, and what it collides with by [layer] and [mask]. The core's
   /// body; [track] it to be told about it by [listener].
   NativeBody addBody(
     Solid solid, {
     required Vector3 at,
-    Quaternion? turn,
+    Quaternion? orientation,
     Vector3? velocity,
-    Vector3? spin,
+    Vector3? angularVelocity,
     NativeBodyType type = NativeBodyType.dynamic,
     double? friction,
     double? restitution,
@@ -1122,9 +1122,11 @@ final class ElementsSimulation {
       world.setTemperature(native, kelvin);
     }
     if (solid.rounding > 0) world.setRounding(native, solid.rounding);
-    if (turn != null) world.setOrientation(native, turn);
+    if (orientation != null) world.setOrientation(native, orientation);
     if (velocity != null) world.setVelocity(native, velocity);
-    if (spin != null) world.setAngularVelocity(native, spin);
+    if (angularVelocity != null) {
+      world.setAngularVelocity(native, angularVelocity);
+    }
     if (friction != null) world.setFriction(native, friction);
     if (restitution != null) world.setRestitution(native, restitution);
     if (collides != null) {

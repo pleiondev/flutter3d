@@ -523,17 +523,17 @@ final class Elements {
     return water;
   }
 
-  /// [solid] at [at], turned [turn], moving at [velocity] and spinning at
-  /// [spin], drawn by [look]: dynamic, or [type]. [friction] and
+  /// [solid] at [at], turned [orientation], moving at [velocity] and spinning at
+  /// [angularVelocity], drawn by [look]: dynamic, or [type]. [friction] and
   /// [restitution] as the core takes them, and what it collides with by
   /// [layer] and [mask]. [chars] — the look itself when it is a mesh — is
   /// blackened and glows as the body burns.
   TrackedBody addBody(
     Solid solid, {
     required Vector3 at,
-    Quaternion? turn,
+    Quaternion? orientation,
     Vector3? velocity,
-    Vector3? spin,
+    Vector3? angularVelocity,
     SceneNode? look,
     MeshNode? chars,
     NativeBodyType type = NativeBodyType.dynamic,
@@ -544,9 +544,9 @@ final class Elements {
     final native = simulation.addBody(
       solid,
       at: at,
-      turn: turn,
+      orientation: orientation,
       velocity: velocity,
-      spin: spin,
+      angularVelocity: angularVelocity,
       type: type,
       friction: friction,
       restitution: restitution,

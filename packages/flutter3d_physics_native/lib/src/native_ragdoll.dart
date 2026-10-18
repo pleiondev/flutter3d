@@ -653,7 +653,7 @@ final class NativeRagdoll {
     List<RagdollBone> rest, {
     List<RigidPose>? pose,
     List<Vector3>? velocity,
-    List<Vector3>? spin,
+    List<Vector3>? angularVelocity,
     JointTissue tissue = JointTissue.human,
     MuscleTone? tone = MuscleTone.human,
     Vector3? forward,
@@ -758,7 +758,9 @@ final class NativeRagdoll {
       _joints.add(joint);
       _jointOf[i] = joint;
     }
-    if (pose != null) place(pose, velocity: velocity, spin: spin);
+    if (pose != null) {
+      place(pose, velocity: velocity, angularVelocity: angularVelocity);
+    }
     if (tone != null) _toneUp(tone);
   }
 
@@ -825,11 +827,11 @@ final class NativeRagdoll {
   NativeBody bodyOf(int index) => _bodies[index];
 
   /// Puts every bone at [pose] — a pose a bone, in world space — moving at
-  /// [velocity] and turning at [spin] where they are given, nought where not.
+  /// [velocity] and turning at [angularVelocity] where they are given, nought where not.
   void place(
     List<RigidPose> pose, {
     List<Vector3>? velocity,
-    List<Vector3>? spin,
+    List<Vector3>? angularVelocity,
   }) {
     for (var i = 0; i < _bodies.length; i++) {
       // body = bone · inverse(offset).
@@ -839,7 +841,7 @@ final class NativeRagdoll {
         ..setOrientation(_bodies[i], turn)
         ..setPosition(_bodies[i], at)
         ..setVelocity(_bodies[i], velocity?[i] ?? Vector3.zero())
-        ..setAngularVelocity(_bodies[i], spin?[i] ?? Vector3.zero());
+        ..setAngularVelocity(_bodies[i], angularVelocity?[i] ?? Vector3.zero());
     }
   }
 

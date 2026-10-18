@@ -217,7 +217,7 @@ void main() {
         mass: 3.0,
         canRotate: true,
       ),
-    )..applyImpulseAt(Vector3(0.0, 2.0, 1.0), Vector3(0.5, 0.0, 0.1));
+    )..applyImpulse(Vector3(0.0, 2.0, 1.0), at: Vector3(0.5, 0.0, 0.1));
     final native = world.addBody(position: Vector3.zero(), mass: 3.0);
     world
       ..setShape(native, const NativeShape.sphere(0.5))

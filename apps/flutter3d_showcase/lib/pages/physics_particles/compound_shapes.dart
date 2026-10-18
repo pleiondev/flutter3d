@@ -95,7 +95,7 @@ final class CompoundShapesDemo extends ShowcaseDemo {
     (
       part: NativeCompoundPart(
         const NativeShape.capsule(0.035, 0.3),
-        turn: _alongX,
+        orientation: _alongX,
       ),
       mesh: const CapsuleShape(radius: 0.035, height: 0.6).build(),
     ),
@@ -113,7 +113,7 @@ final class CompoundShapesDemo extends ShowcaseDemo {
       (
         part: NativeCompoundPart(
           const NativeShape.cylinder(0.03, 0.3),
-          turn: _alongX,
+          orientation: _alongX,
         ),
         mesh: const CylinderShape(
           radiusTop: 0.03,
@@ -317,7 +317,7 @@ final class CompoundShapesDemo extends ShowcaseDemo {
               name: '${thing.name} part $j',
             )
             ..setPositionFrom(piece.part.at - thing.offset)
-            ..setRotation(piece.part.turn),
+            ..setRotation(piece.part.orientation),
         );
       }
       _nodes.add(node);

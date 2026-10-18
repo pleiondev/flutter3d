@@ -4754,3 +4754,78 @@ entries:
       The Flame component over a rigid body is `FlameRigidBody`, so it does
       not share a name with the simulation's `RigidBodyComponent`, the ECS
       component, in a game that imports both. Same members.
+
+  - id: effects-Elements-addBody-orientation
+    package: flutter3d_effects
+    symbol: Elements.addBody
+    kind: parameters
+    changes:
+      - rename: turn
+        to: orientation
+      - rename: spin
+        to: angularVelocity
+    guidance: >-
+      A simulated body's rotation is its `orientation` and its spin its
+      `angularVelocity`, in every core: same values, same units.
+
+  - id: elements-ElementsSimulation-addBody-orientation
+    package: flutter3d_elements
+    symbol: ElementsSimulation.addBody
+    kind: parameters
+    changes:
+      - rename: turn
+        to: orientation
+      - rename: spin
+        to: angularVelocity
+    guidance: >-
+      A simulated body's rotation is its `orientation` and its spin its
+      `angularVelocity`, in every core: same values, same units.
+
+  - id: game_physics-BurningWreck-BurningWreck-orientation
+    package: flutter3d_game_physics
+    symbol: BurningWreck.BurningWreck
+    kind: parameters
+    changes:
+      - rename: turn
+        to: orientation
+    guidance: >-
+      A simulated body's rotation is its `orientation`. Same value; the
+      published row still writes it under `turn`.
+
+  - id: game_physics-BurningWreck-turn
+    package: flutter3d_game_physics
+    symbol: BurningWreck.turn
+    kind: rename
+    to: BurningWreck.orientation
+    guidance: >-
+      A simulated body's rotation is its `orientation`. Same value; the
+      published row still writes it under `turn`.
+
+  - id: physics-RigidBody-applyImpulseAt
+    package: flutter3d_physics
+    symbol: RigidBody.applyImpulseAt
+    kind: rewrite
+    template: '{target}.applyImpulse({0}, at: {1})'
+    guidance: >-
+      An impulse at a point is `applyImpulse(impulse, at: point)`, as the
+      native core's is: the same change of velocity and the same spin.
+
+  - id: mesh-PlacedMesh-PlacedMesh-rotation
+    package: flutter3d_mesh
+    symbol: PlacedMesh.PlacedMesh
+    kind: parameters
+    changes:
+      - rename: turn
+        to: rotation
+    guidance: >-
+      A placed part is turned by its `rotation`, as a scene node is: the
+      same angles about y, x and z, in radians.
+
+  - id: mesh-PlacedMesh-turn
+    package: flutter3d_mesh
+    symbol: PlacedMesh.turn
+    kind: rename
+    to: PlacedMesh.rotation
+    guidance: >-
+      A placed part is turned by its `rotation`, as a scene node is. Same
+      value.

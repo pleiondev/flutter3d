@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `RigidBody.applyImpulseAt` is `applyImpulse(impulse, at:
+  point)`, and a body takes a force.** The Dart core reads as the native
+  one: `applyImpulse` takes an optional world point, and `applyForce` and
+  `applyTorque` push a body for the next step, gathered between steps and
+  taken as `force · dt` of impulse at the start of the step, where a steady
+  push needed a `BodyForce`. `flutter3d_lints:migrate` rewrites
+  `applyImpulseAt`. `LiquidBody.place` names its rotation `orientation`.
 - **Breaking: a time in a `double` says seconds in its name.**
   `BodyForceContext.time` is `BodyForceContext.timeSeconds`,
   `FluidWorld.time` is `FluidWorld.timeSeconds`, `LiquidBody.place(… time:)`

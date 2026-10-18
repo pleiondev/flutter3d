@@ -75,7 +75,9 @@ final class Bonfire {
           at: alongX
               ? Vector3(fireX, y, fireZ + side)
               : Vector3(fireX + side, y, fireZ),
-          turn: alongX ? null : _turn(Vector3(0.0, 1.0, 0.0), math.pi / 2),
+          orientation: alongX
+              ? null
+              : _turn(Vector3(0.0, 1.0, 0.0), math.pi / 2),
           look: node,
           chars: look,
         );

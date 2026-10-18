@@ -331,8 +331,12 @@ final class Dynamics extends RigidDynamics {
     if (_exact) _syncState();
     final gravity = world.properties.gravity;
     _fell.clear();
+    _forced.clear();
     for (final body in bodies) {
       if (body.isAsleep || !body.isMovable) continue;
+      // What a game pushed with since the last step (`RigidBody.applyForce`),
+      // as velocity: such a body flies the step as one pushed on.
+      if (body.drainForces(dt)) _forced.add(body);
       if (forces.isNotEmpty) _pushByForces(body, dt);
       body.velocity.addScaled(gravity, dt);
       _fell.add(body);
@@ -347,6 +351,7 @@ final class Dynamics extends RigidDynamics {
       _pushed.add(pair.a);
       if (pair.b case final b?) _pushed.add(b);
     }
+    _pushed.addAll(_forced);
     for (final body in bodies) {
       if (body.isAsleep || !body.isMovable) continue;
       if (_exact) {
@@ -992,6 +997,9 @@ final class Dynamics extends RigidDynamics {
 
   /// The bodies a contact pushed on this step.
   final Set<RigidBody> _pushed = <RigidBody>{};
+
+  /// The bodies a game pushed with `applyForce` before this step.
+  final Set<RigidBody> _forced = <RigidBody>{};
 
   /// How much less of a step's gravity, times the step squared, a body
   /// falls in the core's four substeps than added whole: (n − 1) / 2n.

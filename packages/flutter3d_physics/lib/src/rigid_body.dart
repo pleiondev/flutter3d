@@ -20,10 +20,10 @@
 ///
 /// **What a turning body does not do yet: collide as a turned shape.** Its
 /// collider is still the axis-aligned one, and no contact turns it — torque
-/// comes from [RigidBody.applyImpulseAt] and [RigidBody.applyTorqueImpulse]
-/// and nothing else. Contacts that tip a crate are the next piece of the same
-/// work, and until they land a spinning box is drawn turning inside a
-/// collision box that is not.
+/// comes from [RigidBody.applyImpulse] at a point, [RigidBody.applyTorque]
+/// and [RigidBody.applyTorqueImpulse], and nothing else. Contacts that tip a
+/// crate are the next piece of the same work, and until they land a spinning
+/// box is drawn turning inside a collision box that is not.
 ///
 /// ## It lives in the collision world everything else lives in
 ///
@@ -282,32 +282,71 @@ final class RigidBody {
   /// a bullet. Mass is applied here so a caller says how hard rather than how
   /// fast, which is the difference between a rocket that throws a crate and a
   /// rocket that throws a crate and a mountain equally.
-  void applyImpulse(Vector3 impulse) {
-    if (!isMovable) return;
-    wake();
-    velocity.addScaled(impulse, inverseMass);
-  }
-
-  /// An impulse delivered at [worldPoint] rather than through the centre.
   ///
-  /// The same change of velocity as [applyImpulse] — where it lands does not
-  /// change how far the centre is thrown — plus the spin of `r × impulse`,
-  /// with `r` from the centre to the point. A body that does not [rotates]
-  /// takes the first half only, which is what infinite inertia means.
-  void applyImpulseAt(Vector3 impulse, Vector3 worldPoint) {
+  /// Delivered [at] a point in world space rather than through the centre,
+  /// it changes the velocity the same — where it lands does not change how
+  /// far the centre is thrown — and adds the spin of `r × impulse`, with `r`
+  /// from the centre to the point. A body that does not [rotates] takes the
+  /// first half only, which is what infinite inertia means. [at] is read,
+  /// never kept.
+  void applyImpulse(Vector3 impulse, {Vector3? at}) {
     if (!isMovable) return;
     wake();
     velocity.addScaled(impulse, inverseMass);
-    if (!rotates) return;
-    final at = collider.position;
-    final rx = worldPoint.x - at.x;
-    final ry = worldPoint.y - at.y;
-    final rz = worldPoint.z - at.z;
+    if (at == null || !rotates) return;
+    final centre = collider.position;
+    final rx = at.x - centre.x;
+    final ry = at.y - centre.y;
+    final rz = at.z - centre.z;
     _spin(
       ry * impulse.z - rz * impulse.y,
       rz * impulse.x - rx * impulse.z,
       rx * impulse.y - ry * impulse.x,
     );
+  }
+
+  /// Pushes the body with [force], in newtons through its centre, for the
+  /// next step: forces applied between two steps add up, and the step takes
+  /// them as `force · dt` of impulse and forgets them, so a steady push is
+  /// applied again before every step. Nothing, for an immovable body.
+  ///
+  /// The body's own laws, the ones that depend on where it is and how it
+  /// moves (a spring, drag, a planet's pull), are a `BodyForce` on the
+  /// dynamics instead, which the step asks every time it needs them. A
+  /// push applied and then saved before a step is not in the save.
+  void applyForce(Vector3 force) {
+    if (!isMovable) return;
+    wake();
+    _force.add(force);
+    _pending = true;
+  }
+
+  /// Turns the body with [torque], in newton-metres about world axes, for
+  /// the next step, as [applyForce] pushes it. Nothing, for a body that does
+  /// not [rotates].
+  void applyTorque(Vector3 torque) {
+    if (!rotates) return;
+    wake();
+    _torque.add(torque);
+    _pending = true;
+  }
+
+  final Vector3 _force = Vector3.zero();
+  final Vector3 _torque = Vector3.zero();
+  bool _pending = false;
+
+  /// Takes the pushes [applyForce] and [applyTorque] gathered since the last
+  /// step into the velocities, over a step of [dt] seconds, and forgets them.
+  /// Whether there were any. Called by the dynamics at the start of a step,
+  /// not by a game.
+  bool drainForces(double dt) {
+    if (!_pending) return false;
+    _pending = false;
+    velocity.addScaled(_force, inverseMass * dt);
+    if (rotates) _spin(_torque.x * dt, _torque.y * dt, _torque.z * dt);
+    _force.setZero();
+    _torque.setZero();
+    return true;
   }
 
   /// Changes the spin by an angular impulse, in newton-metre-seconds about

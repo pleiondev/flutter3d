@@ -399,11 +399,11 @@ final class NativeClothSimulation extends ClothSimulation
 extension type const NativeCompound(int id)
 
 final class NativeCompoundPart
-  NativeCompoundPart(this.shape, {Vector3? at, Quaternion? turn, this.rounding = 0})
-  NativeCompoundPart.hull(NativeHull this.hull, {Vector3? at, Quaternion? turn, this.rounding = 0})
+  NativeCompoundPart(this.shape, {Vector3? at, Quaternion? orientation, this.rounding = 0})
+  NativeCompoundPart.hull(NativeHull this.hull, {Vector3? at, Quaternion? orientation, this.rounding = 0})
   final NativeHull? hull
   final NativeShape? shape
-  final Quaternion turn
+  final Quaternion orientation
   final Vector3 at
   final double rounding
 
@@ -633,9 +633,9 @@ final class NativeLinkJoint
 final class NativeLinkTurn
   String toString()
   bool operator ==(Object other)
-  const NativeLinkTurn({required this.turn, required this.spin})
-  final Quaternion turn
-  final Vector3 spin
+  const NativeLinkTurn({required this.orientation, required this.angularVelocity})
+  final Quaternion orientation
+  final Vector3 angularVelocity
   int get hashCode
 
 final class NativeLiquid extends FluidSolver
@@ -777,7 +777,7 @@ final class NativePhysics extends PhysicsBackend with JointPhysics, ConstraintPh
 final class NativeRagdoll
   NativeBody bodyOf(int index)
   NativeJoint? jointOf(int index)
-  NativeRagdoll(this.world, List<RagdollBone> rest, {List<RigidPose>? pose, List<Vector3>? velocity, List<Vector3>? spin, JointTissue tissue = JointTissue.human, MuscleTone? tone = MuscleTone.human, Vector3? forward, Vector3? up, NativeDynamics? dynamics, int layer = 1, int mask = 0xffffffff})
+  NativeRagdoll(this.world, List<RagdollBone> rest, {List<RigidPose>? pose, List<Vector3>? velocity, List<Vector3>? angularVelocity, JointTissue tissue = JointTissue.human, MuscleTone? tone = MuscleTone.human, Vector3? forward, Vector3? up, NativeDynamics? dynamics, int layer = 1, int mask = 0xffffffff})
   RagdollJoint? heldAs(int index)
   RigidPose poseOf(int index)
   bool get isAsleep
@@ -785,7 +785,7 @@ final class NativeRagdoll
   final List<RagdollBone> bones
   final NativeWorld world
   void dispose()
-  void place(List<RigidPose> pose, {List<Vector3>? velocity, List<Vector3>? spin})
+  void place(List<RigidPose> pose, {List<Vector3>? velocity, List<Vector3>? angularVelocity})
 
 final class NativeShallowExternal
   bool get wasReset
@@ -895,16 +895,16 @@ final class NativeWheelSettings
 final class NativeWheelState
   String toString()
   bool operator ==(Object other)
-  const NativeWheelState({required this.touching, required this.length, required this.steer, required this.rotation, required this.spin, required this.center, required this.normal, required this.force, required this.lateral, required this.skid})
+  const NativeWheelState({required this.touching, required this.length, required this.steer, required this.rotation, required this.angularVelocity, required this.center, required this.normal, required this.force, required this.lateral, required this.skid})
   final Vector3 center
   final Vector3 normal
   final bool touching
+  final double angularVelocity
   final double force
   final double lateral
   final double length
   final double rotation
   final double skid
-  final double spin
   final double steer
   int get hashCode
 

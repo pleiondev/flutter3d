@@ -786,25 +786,31 @@ final class NativeLinkJoint {
 /// A spherical link's joint as the last step left it —
 /// [NativeWorld.linkTurn].
 final class NativeLinkTurn {
-  /// A link turned by [turn] in its parent's frame, spinning at [spin]
+  /// A link turned by [orientation] in its parent's frame, spinning at [angularVelocity]
   /// radians per second relative to it.
-  const NativeLinkTurn({required this.turn, required this.spin});
+  const NativeLinkTurn({
+    required this.orientation,
+    required this.angularVelocity,
+  });
 
-  /// The link's turn in its parent's frame.
-  final Quaternion turn;
+  /// The link's orientation in its parent's frame.
+  final Quaternion orientation;
 
   /// Its angular velocity relative to the parent, radians per second.
-  final Vector3 spin;
+  final Vector3 angularVelocity;
 
   @override
   bool operator ==(Object other) =>
-      other is NativeLinkTurn && other.turn == turn && other.spin == spin;
+      other is NativeLinkTurn &&
+      other.orientation == orientation &&
+      other.angularVelocity == angularVelocity;
 
   @override
-  int get hashCode => Object.hash(turn, spin);
+  int get hashCode => Object.hash(orientation, angularVelocity);
 
   @override
-  String toString() => 'NativeLinkTurn(turn: $turn, spin: $spin)';
+  String toString() =>
+      'NativeLinkTurn(orientation: $orientation, angularVelocity: $angularVelocity)';
 }
 
 /// The char a fire has left on a body — [NativeWorld.charOf].
@@ -1007,7 +1013,7 @@ final class NativeWheelState {
     required this.length,
     required this.steer,
     required this.rotation,
-    required this.spin,
+    required this.angularVelocity,
     required this.center,
     required this.normal,
     required this.force,
@@ -1028,7 +1034,7 @@ final class NativeWheelState {
   final double rotation;
 
   /// How fast it turns about its axle, in radians per second.
-  final double spin;
+  final double angularVelocity;
 
   /// Its centre, relative to the origin.
   final Vector3 center;
@@ -1053,7 +1059,7 @@ final class NativeWheelState {
       other.length == length &&
       other.steer == steer &&
       other.rotation == rotation &&
-      other.spin == spin &&
+      other.angularVelocity == angularVelocity &&
       other.center == center &&
       other.normal == normal &&
       other.force == force &&
@@ -1066,7 +1072,7 @@ final class NativeWheelState {
     length,
     steer,
     rotation,
-    spin,
+    angularVelocity,
     center,
     normal,
     force,
@@ -1092,22 +1098,22 @@ final class NativeCompoundPart {
   NativeCompoundPart(
     this.shape, {
     Vector3? at,
-    Quaternion? turn,
+    Quaternion? orientation,
     this.rounding = 0,
   }) : hull = null,
        at = at ?? Vector3.zero(),
-       turn = turn ?? Quaternion.identity();
+       orientation = orientation ?? Quaternion.identity();
 
   /// A hull part. Its [at] is where the hull's own origin goes, which
   /// [NativeWorld.createHull] put at its centre of mass.
   NativeCompoundPart.hull(
     NativeHull this.hull, {
     Vector3? at,
-    Quaternion? turn,
+    Quaternion? orientation,
     this.rounding = 0,
   }) : shape = null,
        at = at ?? Vector3.zero(),
-       turn = turn ?? Quaternion.identity();
+       orientation = orientation ?? Quaternion.identity();
 
   /// The part's shape; null for a hull part.
   final NativeShape? shape;
@@ -1121,7 +1127,7 @@ final class NativeCompoundPart {
 
   /// How the part is turned in the compound's frame; unturned when not
   /// given.
-  final Quaternion turn;
+  final Quaternion orientation;
 
   /// How far the part's shape is grown by a ball, rounding its edges and
   /// corners, in metres.
@@ -2611,10 +2617,10 @@ final class NativeWorld {
         reals[r + 4] = part.at.x;
         reals[r + 5] = part.at.y;
         reals[r + 6] = part.at.z;
-        reals[r + 7] = part.turn.x;
-        reals[r + 8] = part.turn.y;
-        reals[r + 9] = part.turn.z;
-        reals[r + 10] = part.turn.w;
+        reals[r + 7] = part.orientation.x;
+        reals[r + 8] = part.orientation.y;
+        reals[r + 9] = part.orientation.z;
+        reals[r + 10] = part.orientation.w;
       }
       final id = c.f3d_world_create_compound(_live, kinds, hulls, reals, n);
       if (id == 0) {
@@ -4563,8 +4569,8 @@ final class NativeWorld {
         throw ArgumentError.value(link, 'link', 'not in this multibody');
       }
       return NativeLinkTurn(
-        turn: Quaternion(out[0], out[1], out[2], out[3]),
-        spin: Vector3(out[4], out[5], out[6]),
+        orientation: Quaternion(out[0], out[1], out[2], out[3]),
+        angularVelocity: Vector3(out[4], out[5], out[6]),
       );
     } finally {
       out.free();
@@ -4695,7 +4701,7 @@ final class NativeWorld {
             length: out[i * c.wheelStateFloats + 1],
             steer: out[i * c.wheelStateFloats + 2],
             rotation: out[i * c.wheelStateFloats + 3],
-            spin: out[i * c.wheelStateFloats + 4],
+            angularVelocity: out[i * c.wheelStateFloats + 4],
             center: Vector3(
               out[i * c.wheelStateFloats + 5],
               out[i * c.wheelStateFloats + 6],

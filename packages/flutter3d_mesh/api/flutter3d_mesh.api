@@ -633,10 +633,10 @@ final class ParametricTorus extends ParametricShape
   final int tubeSegments
 
 final class PlacedMesh
-  PlacedMesh({required this.mesh, required this.at, this.turn})
+  PlacedMesh({required this.mesh, required this.at, this.rotation})
   final EditMesh mesh
   final Vector3 at
-  final Vector3? turn
+  final Vector3? rotation
 
 final class PrincipalInertia
   const PrincipalInertia({required this.moments, required this.axes, required this.mass, required this.centroid})

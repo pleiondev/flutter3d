@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `BurningWreck.turn` is `BurningWreck.orientation`**, as every
+  core names a simulated body's rotation; the published row still writes it
+  under `turn`. `dart fix` renames it.
 - **Breaking: no public `late final` setter.** `SkeletonRagdoll.ragdoll` is
   a getter over a private field: the setter they had worked once and threw
   the second time, and every read compiles as it did.

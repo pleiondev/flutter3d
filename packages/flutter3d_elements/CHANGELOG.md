@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ElementsSimulation.addBody` takes `orientation:` and
+  `angularVelocity:`**, where it took `turn:` and `spin:`, as every core
+  names a simulated body's rotation and spin. `dart fix` renames the
+  arguments.
 - **Breaking: `ElementsSimulation.open` is the unnamed constructor,
   `ElementsSimulation()`.** It makes a world of its own at once; `open` is
   for what waits. `flutter3d_lints:migrate` rewrites the calls.

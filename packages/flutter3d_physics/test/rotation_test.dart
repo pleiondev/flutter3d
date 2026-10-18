@@ -103,9 +103,9 @@ void main() {
       final (dynamics, body) = _floating(canRotate: false);
       body
         ..applyTorqueImpulse(Vector3(5.0, 5.0, 5.0))
-        ..applyImpulseAt(
+        ..applyImpulse(
           Vector3(0.0, 0.0, 10.0),
-          body.position + Vector3(1.0, 0.0, 0.0),
+          at: body.position + Vector3(1.0, 0.0, 0.0),
         );
       for (var i = 0; i < 60; i++) {
         dynamics.step(_dt);
@@ -126,9 +126,9 @@ void main() {
       final (_, a) = _floating(canRotate: false);
       final (_, b) = _floating(canRotate: false);
       a.applyImpulse(Vector3(0.0, 0.0, 6.0));
-      b.applyImpulseAt(
+      b.applyImpulse(
         Vector3(0.0, 0.0, 6.0),
-        b.position + Vector3(1.0, 0.0, 0.0),
+        at: b.position + Vector3(1.0, 0.0, 0.0),
       );
       expect(b.velocity, a.velocity);
     });
@@ -141,9 +141,9 @@ void main() {
       // about -y. Mutation: the cross product's operands swapped turns it
       // the other way.
       final (_, body) = _floating();
-      body.applyImpulseAt(
+      body.applyImpulse(
         Vector3(0.0, 0.0, 2.0),
-        body.position + Vector3(1.0, 0.0, 0.0),
+        at: body.position + Vector3(1.0, 0.0, 0.0),
       );
       expect(body.velocity.z, closeTo(2.0 / 6.0, 1e-6));
       expect(body.angularVelocity.x, closeTo(0.0, 1e-6));
@@ -266,6 +266,51 @@ void main() {
     );
   });
 
+  group('a push for the next step', () {
+    test('a force is force times the step, through the inverse mass', () {
+      // Mutation: apply the force without the step's length, or keep it for
+      // a second step, and the speed is sixty times or twice this.
+      final (dynamics, body) = _floating();
+      body
+        ..applyForce(Vector3(0.0, 0.0, 30.0))
+        ..applyForce(Vector3(0.0, 0.0, 6.0));
+      dynamics.step(_dt);
+      expect(body.velocity.z, closeTo(36.0 * _dt / 6.0, 1e-6));
+      dynamics.step(_dt);
+      expect(
+        body.velocity.z,
+        closeTo(36.0 * _dt / 6.0, 1e-6),
+        reason: 'a push is for one step and is forgotten after it',
+      );
+    });
+
+    test('a torque spins through the inverse tensor for one step', () {
+      // The unit cube of six kilograms has I = 1, so the spin is the
+      // torque times the step. Mutation: spin by the torque itself.
+      final (dynamics, body) = _floating();
+      body.applyTorque(Vector3(0.0, 3.0, 0.0));
+      dynamics.step(_dt);
+      expect(body.angularVelocity.y, closeTo(3.0 * _dt, 1e-6));
+    });
+
+    test('and a body that cannot turn or move takes none of it', () {
+      final (dynamics, stiff) = _floating(canRotate: false);
+      stiff.applyTorque(Vector3(0.0, 3.0, 0.0));
+      dynamics.step(_dt);
+      expect(stiff.angularVelocity, Vector3.zero());
+      final pinned = dynamics.add(
+        RigidBody(
+          world: dynamics.world,
+          shape: CollisionBox(Vector3.all(0.5)),
+          position: Vector3(5.0, 10.0, 0.0),
+          mass: 0.0,
+        ),
+      )..applyForce(Vector3(0.0, 0.0, 30.0));
+      dynamics.step(_dt);
+      expect(pinned.velocity, Vector3.zero());
+    });
+  });
+
   group('a snapshot', () {
     test('resumes the same run, bit for bit', () {
       // Through JSON, as a save on disk is. No contacts in the scene: the
@@ -367,9 +412,9 @@ void main() {
       angularDamping: 0.1,
     ),
   );
-  body.applyImpulseAt(
+  body.applyImpulse(
     Vector3(0.5, 30.0, 0.2),
-    body.position + Vector3(0.3, 0.0, 0.8),
+    at: body.position + Vector3(0.3, 0.0, 0.8),
   );
   return (dynamics, body);
 }

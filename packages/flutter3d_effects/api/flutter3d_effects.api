@@ -54,7 +54,7 @@ final class Elements
   Registration publishTo(EventRegistry bus)
   Scene get scene
   SceneNode? lookOf(TrackedBody body)
-  TrackedBody addBody(Solid solid, {required Vector3 at, Quaternion? turn, Vector3? velocity, Vector3? spin, SceneNode? look, MeshNode? chars, NativeBodyType type = NativeBodyType.dynamic, double? friction, double? restitution, ({int layer, int mask})? collides})
+  TrackedBody addBody(Solid solid, {required Vector3 at, Quaternion? orientation, Vector3? velocity, Vector3? angularVelocity, SceneNode? look, MeshNode? chars, NativeBodyType type = NativeBodyType.dynamic, double? friction, double? restitution, ({int layer, int mask})? collides})
   TrackedBody track(NativeBody native, {SceneNode? look, MeshNode? chars})
   Vector3 get wind
   WaterAtPoint? waterAt(Vector3 at)

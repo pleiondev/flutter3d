@@ -1,0 +1,21 @@
+# Generated from flutter3d_build/lib/migrations/*.yaml by
+# `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
+# table-stamp: 6967b21bed5f464f
+#
+# Read by `dart fix` and the IDE: see "A break comes with its migration"
+# in CONTRIBUTING.md.
+version: 1
+transforms:
+  - title: 'flutter3d after 1.0.0-rc.1: effects-Elements-addBody-orientation'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_effects/flutter3d_effects.dart']
+      method: 'addBody'
+      inClass: 'Elements'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'turn'
+        newName: 'orientation'
+      - kind: 'renameParameter'
+        oldName: 'spin'
+        newName: 'angularVelocity'

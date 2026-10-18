@@ -551,6 +551,13 @@ List<Rule> get allRules => <Rule>[
     ),
   ),
   (
+    name: 'one concept has one spelling',
+    run: () => _namingRule(
+      (String snapshot, String package) => refusedSpellingsIn(snapshot),
+      spellingAllowed,
+    ),
+  ),
+  (
     name: 'a boolean reads as a question, and none is positional',
     run: () => _namingRule(
       (String snapshot, String package) => booleanProblemsIn(snapshot),

@@ -704,7 +704,7 @@ final class LiquidBody with JetReceiver
   final double wallThickness
   set shapes(LiquidShapeSolver solver)
   void add(LiquidLayer layer)
-  void place(Matrix3 turn, Vector3 at, {double? timeSeconds})
+  void place(Matrix3 orientation, Vector3 at, {double? timeSeconds})
   void pour(double amount, {FluidMedium? medium, Map<String, double> concentrations = const {}, Vector3? where, double knock = 0.0})
   void receive(JetLanding landing)
 
@@ -1021,6 +1021,7 @@ final class RigidBody
   Quaternion get orientation
   RigidBody({required CollisionWorld world, required CollisionShape shape, required Vector3 position, this.mass = 1.0, double? restitution, double? friction, PhysicalMaterial? material, this.canRotate = false, Quaternion? orientation, this.angularDamping = 0.0, int layer = 1 << 0, int mask = Layers.all, Object? userData})
   Vector3 get position
+  bool drainForces(double dt)
   bool get isAsleep
   bool get isMovable
   bool get rotates
@@ -1036,8 +1037,9 @@ final class RigidBody
   final double inverseMass
   final double mass
   set orientation(Quaternion value)
-  void applyImpulse(Vector3 impulse)
-  void applyImpulseAt(Vector3 impulse, Vector3 worldPoint)
+  void applyForce(Vector3 force)
+  void applyImpulse(Vector3 impulse, {Vector3? at})
+  void applyTorque(Vector3 torque)
   void applyTorqueImpulse(Vector3 impulse)
   void integrateOrientation(double dt)
   void refreshInertia()

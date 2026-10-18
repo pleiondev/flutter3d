@@ -473,6 +473,62 @@ List<NamingProblem> asyncRegistrationsIn(String snapshot) {
   return out;
 }
 
+// --------------------------------------------------------------- spellings
+
+/// One concept, one spelling: each refused spelling, as a declared name or
+/// a parameter's, and the one the engine uses instead.
+///
+/// **A second word for the same thing is a second vocabulary.** The Dart
+/// physics core said `orientation` and `angularVelocity`, the native core
+/// and the elements `turn` and `spin`; the floating origin was shifted by
+/// one type and moved by another; the ghost tools held the generic names a
+/// reader looking for a replay found first. Each pair is decided once,
+/// here, and the refused word fails wherever a snapshot declares it.
+const Map<String, String> refusedSpellings = <String, String>{
+  'turn': 'orientation, for a simulated body (rotation, for a scene node)',
+  'spin': 'angularVelocity',
+  'Recorder': 'GhostRecorder, beside InputTapeRecorder',
+  'Tape': 'GhostTape, beside InputTape',
+  'Playback': 'GhostPlayback, beside InputTapePlayback',
+};
+
+/// Every declared name and parameter in [snapshot] spelled as
+/// [refusedSpellings] refuses, as `Type`, `Type.member` or
+/// `Type.member(parameter)`.
+List<NamingProblem> refusedSpellingsIn(String snapshot) {
+  final out = <NamingProblem>[];
+  void check(String name, String subject) {
+    final use = refusedSpellings[name];
+    if (use == null) return;
+    out.add((
+      subject: subject,
+      what: 'spells as `$name` a concept the engine spells `$use`',
+    ));
+  }
+
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      check(type, type);
+      for (final line in <String>[block.header, ...block.members]) {
+        final isHeader = identical(line, block.header);
+        final name = memberName(line);
+        final short = name.contains('.') ? name.split('.').last : name;
+        final subject = isHeader ? short : '$type.$short';
+        // A field or a getter: a method named so is a verb (`turn(dx, dy)`
+        // turns a camera), which is not the concept.
+        if (!isHeader && parameterListOf(line) == null) check(short, subject);
+        // A positional parameter's name is not API: a caller never writes
+        // it, and it is free to change.
+        for (final p in parametersOf(line)) {
+          if (p.named) check(p.name, '$subject(${p.name})');
+        }
+      }
+    }
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ units
 
 /// The unit suffixes a public name may not carry: an angle is radians and a
@@ -2258,6 +2314,34 @@ List<(String, String)> proveNamingDetectorsWork() {
     'the …Async variant of a synchronous create is the HAL\'s, a getter is no '
         'verb, `close` is a standard teardown, and a `release` that hands '
         'back another object or lets go of a hold ends nothing\'s life',
+  );
+
+  // One concept, one spelling.
+  final spellings = refusedSpellingsIn(
+    '${lib}final class Recorder\n  Recorder({double hz = 15.0})\n\n'
+    'final class Part\n'
+    '  Part(this.shape, {Quaternion? turn, Vector3? spin})\n'
+    '  final Quaternion turn\n'
+    '  void turn(double dx, double dy)\n'
+    '  final Quaternion orientation\n'
+    '  void place(Matrix3 turn, Vector3 at)\n',
+  ).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'one spelling',
+    spellings.containsAll(<String>{
+      'Recorder',
+      'Part.Part(turn)',
+      'Part.Part(spin)',
+      'Part.turn',
+    }),
+    'a ghost tool under the generic name, two named parameters and a field '
+        'under the refused words',
+  );
+  quiet(
+    'one spelling',
+    spellings.length == 4,
+    'a method named turn, the decided spelling, and a positional turn',
+    'a method is a verb, and a positional name is not API',
   );
 
   // Exemptions that promise a change.

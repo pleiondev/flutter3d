@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `Elements.addBody` takes `orientation:` and
+  `angularVelocity:`**, where it took `turn:` and `spin:`. `dart fix`
+  renames the arguments.
 - **Breaking: no public `late final` setter.** `LiquidView.sheetNode` and
   `LiquidView.surfaceNode` are getters over a private field: the setter they
   had worked once and threw the second time, and every read compiles as it

@@ -430,7 +430,7 @@ final class SkeletonRagdoll {
       rest,
       pose: now,
       velocity: velocity,
-      spin: spin,
+      angularVelocity: spin,
       tissue: tissue,
       tone: tone,
       forward: _forwardAtBind,

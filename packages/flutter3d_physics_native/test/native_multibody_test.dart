@@ -133,8 +133,8 @@ void main() {
     }
     final turn = world.linkTurn(swing, 1);
     // Falling from level, it has turned about z, the negative way.
-    expect(turn.turn.z, lessThan(-0.05));
-    expect(turn.spin.z, lessThan(-0.5));
+    expect(turn.orientation.z, lessThan(-0.05));
+    expect(turn.angularVelocity.z, lessThan(-0.5));
   });
 
   test('a cone keeps a ball joint from swinging out past it', () {

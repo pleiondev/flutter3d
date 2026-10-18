@@ -51,8 +51,8 @@ library package:flutter3d_game_physics/flutter3d_game_physics.dart
 
 final class BurningWreck
   Map<String, Object?> toJson()
-  const BurningWreck({required this.body, required this.oil, required this.at, required this.turn, required this.burning})
-  final Quaternion turn
+  const BurningWreck({required this.body, required this.oil, required this.at, required this.orientation, required this.burning})
+  final Quaternion orientation
   final Vector3 at
   final bool burning
   final bool oil
@@ -357,8 +357,8 @@ library package:flutter3d_game_physics/wrecks.dart
 
 final class BurningWreck
   Map<String, Object?> toJson()
-  const BurningWreck({required this.body, required this.oil, required this.at, required this.turn, required this.burning})
-  final Quaternion turn
+  const BurningWreck({required this.body, required this.oil, required this.at, required this.orientation, required this.burning})
+  final Quaternion orientation
   final Vector3 at
   final bool burning
   final bool oil

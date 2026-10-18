@@ -784,9 +784,9 @@ final class TrackElements {
       final body = _elements.addBody(
         solid,
         at: stays ? ground + up * 0.16 : ground + up * 0.6 + out * 0.6,
-        turn: stays ? lying : null,
+        orientation: stays ? lying : null,
         velocity: thrown,
-        spin: tumbling,
+        angularVelocity: tumbling,
         look: node,
         type: stays ? NativeBodyType.fixed : NativeBodyType.dynamic,
       );
@@ -891,7 +891,7 @@ final class TrackElements {
         density: _stone,
       ),
       at: _frame.position - _frame.up * 0.25,
-      turn: Quaternion.fromRotation(
+      orientation: Quaternion.fromRotation(
         Matrix3.columns(_frame.right, _frame.up, _frame.forward),
       ),
       type: NativeBodyType.fixed,

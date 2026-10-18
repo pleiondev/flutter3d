@@ -208,7 +208,7 @@ final class ElementsSimulation
   List<TrackedBody> get bodies
   List<WaterBody> get waters
   Map<String, Object?> saveElements()
-  NativeBody addBody(Solid solid, {required Vector3 at, Quaternion? turn, Vector3? velocity, Vector3? spin, NativeBodyType type = NativeBodyType.dynamic, double? friction, double? restitution, ({int layer, int mask})? collides})
+  NativeBody addBody(Solid solid, {required Vector3 at, Quaternion? orientation, Vector3? velocity, Vector3? angularVelocity, NativeBodyType type = NativeBodyType.dynamic, double? friction, double? restitution, ({int layer, int mask})? collides})
   Registration addElement(ElementHook hook)
   Registration publishTo(EventRegistry bus)
   SnapshotPart snapshotPart({String id = 'elements'})

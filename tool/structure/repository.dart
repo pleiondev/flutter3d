@@ -3942,6 +3942,10 @@ const Map<String, String> verbAllowed = <String, String>{
       'open, handed in by the widget',
 };
 
+/// Names the one-spelling rule (`refusedSpellings`) lets stand, as the
+/// subject it reports, each with why the word means something else there.
+const Map<String, String> spellingAllowed = <String, String>{};
+
 /// Unit-suffixed names the units rule lets stand.
 const Map<String, String> unitSuffixAllowed = <String, String>{
   // Measurements the engine reports, which docs/CONTRACTS.md ("Time") lets

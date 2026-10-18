@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: rotation is `orientation` and spin `angularVelocity` in every
+  core.** `NativeCompoundPart.turn`, `NativeLinkTurn.turn` and
+  `NativeLinkTurn.spin`, `NativeWheelState.spin` and `NativeRagdoll`'s and
+  `NativeRagdoll.place`'s `spin:` are renamed so, with the same values and
+  units.
 - **Breaking: a time in a `double` says seconds in its name.**
   `NativeWorld.setSleep(… time:)` takes `timeSeconds:`; the value and its
   unit are what they were. `dart fix` carries each rename out.
