@@ -366,7 +366,7 @@ final class MemoryBinaryStorage extends BinaryStorage
   Future<void> remove(String name)
   Future<void> write(String name, Uint8List contents)
   Iterable<String> get names
-  MemoryBinaryStorage([Map<String, Uint8List>? documents])
+  MemoryBinaryStorage({Map<String, Uint8List>? documents})
   String? refusal
 
 final class MemoryPhotoShelf extends PhotoShelf

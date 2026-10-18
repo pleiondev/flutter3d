@@ -357,6 +357,7 @@ List<Rule> get allRules => <Rule>[
     name: 'a type somebody implements is a base class, not an interface',
     run: _noNewInterfaces,
   ),
+  (name: 'an edge of the engine ships its fake', run: _edgesHaveFakes),
   (name: 'a public enum or sealed type is decided', run: _closedSetsDecided),
   (
     name: 'a hook an outside author implements takes one context',
@@ -8077,6 +8078,109 @@ Map<String, String> get _publishedSnapshots => <String, String>{
         when file.existsSync())
       entry.key: file.readAsStringSync(),
 };
+
+/// Every public `abstract base` seam a published package's implementations
+/// do I/O, async work or a platform call behind ([edgeSeamsIn]) names its
+/// fake in [edgeFakes], or says in [edgesWithoutFakes] why a test needs
+/// none.
+///
+/// **Why the fake is the engine's to ship.** The simulation is `final` and
+/// is tested for real, on a tape. An edge is `abstract base`, so it can gain
+/// a member with a default after 1.0, and for the same reason a test cannot
+/// `implements` it and a mocking library cannot mock it: the only stand-in
+/// is a class that `extends` it, and a game writing its own is a game
+/// writing a second, untested implementation of the contract. So the fake
+/// lives in `flutter3d_testing` or beside the seam, and it is checked to
+/// exist, to be concrete and to extend the seam it is named for.
+///
+/// Mutation: take `MemoryCloudSaves` out of the game's snapshot, or make it
+/// `implements CloudSaveStore`, and this names it; add a `Future` to a new
+/// `abstract base class` without a row and this names that.
+List<Finding> _edgesHaveFakes() {
+  final found = <Finding>[];
+  final snapshots = _publishedSnapshots;
+  final edges = <String, String>{
+    for (final MapEntry(key: package, value: text) in snapshots.entries)
+      for (final seam in edgeSeamsIn(text)) seam: package,
+  };
+  for (final MapEntry(key: seam, value: package) in edges.entries) {
+    if (edgeFakes.containsKey(seam) || edgesWithoutFakes.containsKey(seam)) {
+      continue;
+    }
+    found.add(
+      Finding(
+        '$package/api/$package.api',
+        '`$seam` is an abstract base seam whose implementations wait on '
+            'something outside the process, and no fake stands in for it. '
+            'Ship one that extends it, in flutter3d_testing or beside the '
+            'seam, and name it in `edgeFakes`; or say in `edgesWithoutFakes` '
+            'why a test needs none',
+      ),
+    );
+  }
+  bool declares(String text, String seam) => parseApi(
+    text,
+  ).values.any((ApiLibrary library) => library.declarations.containsKey(seam));
+  for (final MapEntry(key: seam, value: named) in edgeFakes.entries) {
+    final [package, fake] = named.split(':');
+    final home = <String>[
+      for (final MapEntry(key: p, value: text) in snapshots.entries)
+        if (declares(text, seam)) p,
+    ];
+    if (home.isEmpty) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          '`edgeFakes` names `$seam`, which no published snapshot declares. '
+              'Take the entry out',
+        ),
+      );
+      continue;
+    }
+    if (package != 'flutter3d_testing' && !home.contains(package)) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          '`$fake`, the fake of `$seam`, is in $package, which is neither '
+              'flutter3d_testing nor ${home.join(' or ')}, where the seam is',
+        ),
+      );
+      continue;
+    }
+    final text = snapshots[package];
+    if (text == null || !standsInFor(text, fake, seam)) {
+      found.add(
+        Finding(
+          '$package/api/$package.api',
+          '`$fake` is named as the fake of `$seam`, and the snapshot has no '
+              'concrete class of that name that extends `$seam` or mixes it '
+              'in',
+        ),
+      );
+    }
+  }
+  for (final seam in edgesWithoutFakes.keys) {
+    if (edges.containsKey(seam)) continue;
+    found.add(
+      Finding(
+        'tool/structure/repository.dart',
+        '`edgesWithoutFakes` names `$seam`, which no snapshot declares as an '
+            'edge seam any more. Take the entry out',
+      ),
+    );
+  }
+  for (final seam in edgeFakes.keys) {
+    if (edgesWithoutFakes.containsKey(seam)) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          '`$seam` is in both `edgeFakes` and `edgesWithoutFakes`',
+        ),
+      );
+    }
+  }
+  return found;
+}
 
 /// No published type is an `interface class`, except a marker or a value
 /// shape [interfaceClassAllowed] names with its reason.

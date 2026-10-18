@@ -12,7 +12,7 @@ void main() {
     game.state.changes.listen(states.add);
     await game.start();
     await game.start();
-    expect(await game.hotSwap(), 'Reloaded');
+    expect(await game.hotSwap(), game.swapReply);
     await game.stop();
     await game.start();
     await pumpEventQueue();
@@ -48,7 +48,7 @@ void main() {
     final game = ScriptedPlayedGame()..post('level.up');
     await game.stop();
     await game.start();
-    game.post('player.died', <String, Object?>{'at': 3});
+    game.post('player.died', data: <String, Object?>{'at': 3});
     expect(game.events.value.map((PostedEvent e) => e.sequence), <int>[1, 2]);
     for (var i = 0; i <= ScriptedPlayedGame.consoleLimit; i++) {
       game.print('line $i');

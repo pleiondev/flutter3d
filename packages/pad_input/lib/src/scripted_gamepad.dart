@@ -39,11 +39,11 @@ final class ScriptedGamepad extends GamepadPlatform {
   int get reads => _reads;
 
   /// The pad in [slot], to set what it does; null when none is plugged in.
-  PadSnapshot? pad([int slot = 0]) => _slots[slot];
+  PadSnapshot? pad({int slot = 0}) => _slots[slot];
 
   /// Plugs a pad into [slot] and says so; answers the pad, at rest, to set
   /// what it does. A slot already holding one keeps it.
-  PadSnapshot plug([int slot = 0]) {
+  PadSnapshot plug({int slot = 0}) {
     final held = _slots[slot];
     if (held != null) return held;
     final pad = PadSnapshot()..isConnected = true;
@@ -53,7 +53,7 @@ final class ScriptedGamepad extends GamepadPlatform {
   }
 
   /// Pulls the pad out of [slot]: zeroed first, then announced.
-  void unplug([int slot = 0]) {
+  void unplug({int slot = 0}) {
     final pad = _slots[slot];
     if (pad == null) return;
     pad.disconnect();
@@ -75,7 +75,4 @@ final class ScriptedGamepad extends GamepadPlatform {
       context.out.copyFrom(pad);
     }
   }
-
-  @override
-  Future<void> dispose() => _connections.close();
 }

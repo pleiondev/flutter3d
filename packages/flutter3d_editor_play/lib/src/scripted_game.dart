@@ -44,7 +44,7 @@ final class ScriptedPlayedGame with PlayedGame {
   String? refusal;
 
   /// What [hotSwap] answers while the game runs. Settable.
-  String swapReply = 'Reloaded';
+  String swapReply = 'Swapped in the new code';
 
   /// What [hotRestart] answers while the game runs. Settable.
   String restartReply = 'Restarted';
@@ -81,7 +81,7 @@ final class ScriptedPlayedGame with PlayedGame {
 
   /// The game posts an event of [kind] with [data], numbered after the last
   /// one this game posted.
-  void post(String kind, [Map<String, Object?> data = const {}]) =>
+  void post(String kind, {Map<String, Object?> data = const {}}) =>
       events.value = appendCapped(
         events.value,
         PostedEvent(

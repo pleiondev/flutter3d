@@ -166,25 +166,30 @@ void main() {
 
     test('answers what was registered, and rewinds to what it keeps', () async {
       final sim = ScriptedSimulation(
-        answers: <String, Object? Function(Object?)>{
-          'game.double': (Object? n) => (n! as int) * 2,
+        answers: <String, SimulationAnswer>{
+          'game.double': (SimulationQuestion q) => (q.arguments! as int) * 2,
         },
         keptSteps: <int>[30],
       );
       expect(await sim.ask('game.double', arguments: 21), 42);
       await sim.rewindTo(30);
       expect(sim.rewinds, <int>[30]);
-      expect(() => sim.answer('game.double', (_) => 0), throwsArgumentError);
+      expect(() => sim.answer('game.double', (SimulationQuestion q) => 0), throwsArgumentError);
     });
 
-    test('runs a closure against the world it was given', () async {
+    test('asks and queries the world it was given', () async {
+      // Mutation: hand `ask` an empty world in place of `world` — an answer
+      // the plugin registers reads nothing.
       final world = EcsWorld()..spawn();
-      final sim = ScriptedSimulation(world: world);
-      expect(await sim.query<int>((SimWorld w) => w.length), 1);
-      expect(
-        ScriptedSimulation().query<int>((SimWorld w) => w.length),
-        throwsA(isA<SimulationCapabilityException>()),
+      final sim = ScriptedSimulation(
+        world: world,
+        answers: <String, SimulationAnswer>{
+          'game.count': (SimulationQuestion q) => q.world.length,
+        },
       );
+      expect(await sim.query<int>((SimWorld w) => w.length), 1);
+      expect(await sim.ask('game.count'), 1);
+      expect(await ScriptedSimulation().query<int>((SimWorld w) => w.length), 0);
     });
   });
 
@@ -322,6 +327,20 @@ void main() {
           (ServiceRefused<ShareBundle> r) => r.reason,
           'reason',
           contains('/v1/shares/K3'),
+        ),
+      );
+    });
+
+    test('a reply that is not JSON is a refusal saying so', () async {
+      final wire = RecordingRunTransport()
+        ..replyRaw(const RunResponse(502, '<html>bad gateway</html>'));
+      final answer = await RunService(base: base, transport: wire.call).open('K3');
+      expect(
+        answer,
+        isA<ServiceRefused<ShareBundle>>().having(
+          (ServiceRefused<ShareBundle> r) => r.reason,
+          'reason',
+          contains('not JSON'),
         ),
       );
     });

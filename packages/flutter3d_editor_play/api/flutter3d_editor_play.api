@@ -103,7 +103,7 @@ final class ScriptedPlayedGame with PlayedGame
   int get swaps
   static const int consoleLimit = 2000
   void exit(int exitCode)
-  void post(String kind, [Map<String, Object?> data = const {}])
+  void post(String kind, {Map<String, Object?> data = const {}})
   void print(String line)
 
 final class Watched<T>
@@ -269,7 +269,7 @@ final class ScriptedPlayedGame with PlayedGame
   int get swaps
   static const int consoleLimit = 2000
   void exit(int exitCode)
-  void post(String kind, [Map<String, Object?> data = const {}])
+  void post(String kind, {Map<String, Object?> data = const {}})
   void print(String line)
 
 typedef StartFlutter = Future<Process> Function(List<String> arguments, String workingDirectory);

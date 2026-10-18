@@ -95,7 +95,7 @@ final class MemoryStorage extends Storage {
 /// [StorageException] a full disk throws.
 final class MemoryBinaryStorage extends BinaryStorage {
   /// A store over a copy of [documents], or an empty one.
-  MemoryBinaryStorage([Map<String, Uint8List>? documents])
+  MemoryBinaryStorage({Map<String, Uint8List>? documents})
     : _documents = <String, Uint8List>{
         for (final MapEntry(:key, :value)
             in (documents ?? const <String, Uint8List>{}).entries)

@@ -20,6 +20,7 @@ void main() {
     expect(tracker.pose.value.orientation, Quaternion.identity());
     await tracker.start();
     tracker.turnTo(turned);
+    expect(tracker.isFollowing, isTrue);
     await tracker.stop();
     expect(tracker.pose.value, same(turned));
     expect((tracker.starts, tracker.stops), (1, 1));

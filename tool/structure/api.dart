@@ -2131,6 +2131,75 @@ bool _isInterfaceClass(String bare) {
       (m.contains('mixin') && !m.contains('base'));
 }
 
+/// Every `abstract base` class [snapshot] declares that stands at an edge
+/// of the engine: one extending `PlatformInterface`, which is a platform
+/// call, or one with an instance member answering a `Future` or a `Stream`,
+/// which is I/O or async work. Once each, however many of its libraries
+/// declare it.
+///
+/// **The shape, not the name.** What makes a seam an edge is that what
+/// stands behind it waits on something outside the process, and a member
+/// that answers later is how a signature says so. A static member says
+/// nothing about the implementations, and a getter of a function that
+/// answers a `Future` is a callback handed around, not a wait.
+Set<String> edgeSeamsIn(String snapshot) => <String>{
+  for (final library in parseApi(snapshot).values)
+    for (final entry in library.declarations.entries)
+      if (_isEdgeSeam(entry.value)) entry.key,
+};
+
+bool _isEdgeSeam(ApiBlock block) {
+  final bare = splitAnnotations(block.header).rest;
+  final m = _modifiers(bare);
+  if (!m.contains('abstract') || !m.contains('base')) return false;
+  if (bare.split(' ').skip(m.length).firstOrNull != 'class') return false;
+  if (RegExp(r'\bextends\s+PlatformInterface\b').hasMatch(bare)) return true;
+  return block.members.any(_answersLater);
+}
+
+bool _answersLater(String member) {
+  final rest = member.startsWith('abstract ')
+      ? member.substring('abstract '.length)
+      : member;
+  if (!rest.startsWith('Future<') && !rest.startsWith('Stream<')) {
+    return false;
+  }
+  // The type's own closing bracket, so a nested `Future<List<int>>` is read
+  // whole; a function type after it is a callback, not an answer.
+  var depth = 0;
+  for (var i = rest.indexOf('<'); i < rest.length; i++) {
+    if (rest[i] == '<') depth++;
+    if (rest[i] == '>' && --depth == 0) {
+      return !rest.substring(i + 1).trimLeft().startsWith('Function');
+    }
+  }
+  return false;
+}
+
+/// Whether [snapshot] declares [fake] as a class a test can make — not
+/// abstract — that stands in for [seam] the one way a `base` type allows:
+/// `extends` it or mixes it in with `with`. An `implements` does not count,
+/// and is what a `base` seam refuses outside its library anyway.
+bool standsInFor(String snapshot, String fake, String seam) {
+  for (final library in parseApi(snapshot).values) {
+    final block = library.declarations[fake];
+    if (block == null) continue;
+    final bare = splitAnnotations(block.header).rest;
+    final m = _modifiers(bare);
+    if (m.contains('abstract') || m.contains('sealed')) continue;
+    final clause = RegExp(
+      r'\bclass\s+[\w$]+(?:<[^>]*>)?\s+(.*)$',
+    ).firstMatch(bare)?.group(1);
+    if (clause == null) continue;
+    final inherited = clause.split(' implements ').first;
+    if (!RegExp(r'^(?:extends|with)\b').hasMatch(inherited)) continue;
+    if (RegExp('\\b${RegExp.escape(seam)}\\b').hasMatch(inherited)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// Every type a snapshot declares as an `enum` or a `sealed` class, with
 /// which of the two it is, once each however many of its libraries declare
 /// it.
@@ -2770,6 +2839,56 @@ List<(String, String)> proveApiDetectorsWork() {
       'found $interfaces, where a base class, a sealed class, a base mixin '
           'class, a plain mixin and a member named interfaceName are not '
           'interfaces and a name declared in two libraries is one type',
+    ));
+  }
+
+  // Edge seams. Mutation: drop the `base` test and an abstract interface
+  // with a future is one; drop the static skip and a base class whose only
+  // future is a static factory is; read any `Future` prefix and a getter of a
+  // callback answering one is; drop the `PlatformInterface` test and a
+  // platform with no future is missed; drop the nesting and
+  // `Future<List<int>>` is read as a callback.
+  final edges = edgeSeamsIn(
+    '${lib}abstract base class Ab\n  abstract Future<void> f()\n'
+    'abstract base class Cd\n  Stream<int> get s\n'
+    'abstract base class Ef extends PlatformInterface\n  abstract bool get b\n'
+    'abstract base class Gh\n  static Future<Gh> open()\n  void g()\n'
+    'abstract interface class Ij\n  abstract Future<void> f()\n'
+    'abstract base class Kl\n  Future<void> Function() get onDone\n'
+    'final class Mn\n  Future<void> close()\n'
+    'abstract base mixin class Op\n  abstract Future<List<int>> read()\n'
+    'library package:p/q.dart\nabstract base class Ab\n  Future<void> f()\n',
+  );
+  if (!edges.containsAll(<String>{'Ab', 'Cd', 'Ef', 'Op'}) ||
+      edges.length != 4) {
+    broken.add((
+      'edge seams',
+      'found $edges, where a base class or base mixin class with a future, a '
+          'stream or a platform behind it is an edge, and an interface, a '
+          'final class, a static factory and a callback getter are not',
+    ));
+  }
+
+  // Fakes. Mutation: accept `implements` and `Qr` stands in; accept an
+  // abstract class and `St` does; match the name anywhere and `Uv`, which
+  // extends `AbFoo`, does; read only `extends` and `Wx`, which mixes the
+  // seam in, is missed.
+  const fakes =
+      '${lib}final class Pq extends Ab\n'
+      'final class Qr implements Ab\n'
+      'abstract base class St extends Ab\n'
+      'final class Uv extends AbFoo\n'
+      'final class Wx with Ab\n'
+      'final class Yz<T> extends Ab with Other\n';
+  final standing = <String>{
+    for (final name in <String>['Pq', 'Qr', 'St', 'Uv', 'Wx', 'Yz', 'Missing'])
+      if (standsInFor(fakes, name, 'Ab')) name,
+  };
+  if (standing.length != 3 || !standing.containsAll(<String>{'Pq', 'Wx', 'Yz'})) {
+    broken.add((
+      'edge fakes',
+      'found $standing standing in for Ab, where only a concrete class that '
+          'extends it or mixes it in does',
     ));
   }
 

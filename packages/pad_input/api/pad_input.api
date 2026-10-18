@@ -95,16 +95,15 @@ final class PadSnapshot
   void setDown(PadButton button, {required bool down, double? pressure})
 
 final class ScriptedGamepad extends GamepadPlatform
-  Future<void> dispose()
-  PadSnapshot plug([int slot = 0])
-  PadSnapshot? pad([int slot = 0])
+  PadSnapshot plug({int slot = 0})
+  PadSnapshot? pad({int slot = 0})
   ScriptedGamepad()
   Stream<PadConnection> get connectionChanges
   bool get isSupported
   int get reads
   void read(PadSnapshot out)
   void readPad(PadReadContext context)
-  void unplug([int slot = 0])
+  void unplug({int slot = 0})
 
 final class UnsupportedGamepad extends GamepadPlatform
   Stream<PadConnection> get connectionChanges

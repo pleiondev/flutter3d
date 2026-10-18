@@ -127,12 +127,12 @@ final class ScriptedSimulation extends SimulationHandle
   List<int> get rewinds
   PublishedState get published
   Registration onPublished(void Function(PublishedState state) listener)
-  ScriptedSimulation({this.simulation = SimulationVersion.engineOnly, this.world, Map<String, Object? Function(Object? arguments)> answers = const <String, Object? Function(Object? arguments)>{}, Iterable<int> keptSteps = const <int>[]})
+  ScriptedSimulation({this.simulation = SimulationVersion.engineOnly, SimWorld? world, Map<String, SimulationAnswer> answers = const <String, SimulationAnswer>{}, Iterable<int> keptSteps = const <int>[]})
   Set<int> get keptSteps
   bool get isClosed
-  final SimWorld? world
+  final SimWorld world
   final SimulationVersion simulation
-  void answer(String name, Object? Function(Object? arguments) answer)
+  void answer(String name, SimulationAnswer answer)
   void keep(int step)
   void publish(PublishedState state)
   void submit(Object? input, {int seat = 0})

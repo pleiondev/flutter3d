@@ -1940,6 +1940,78 @@ const Map<String, String> notAVersionedFormat = <String, String>{
 
 // ------------------------------------------------------- 1.0: base classes
 
+/// The fake each edge seam ships, as `<package>:<class>`: the class a
+/// test makes in place of what stands behind the seam.
+///
+/// **An edge is where the engine waits on the world**: a seam with a member
+/// answering a `Future` or a `Stream`, or one over `PlatformInterface`
+/// (`edgeSeamsIn`). The simulation itself is `final` and is tested for
+/// real, on a tape; an edge is `abstract base`, so a test cannot `implements`
+/// it, and a mocking library cannot either. So the engine ships the
+/// stand-in, beside the seam where its package is above the test kit or a
+/// plugin of its own, and in `flutter3d_testing` for the seams a game's
+/// simulation meets. A seam can be named here without being found by shape,
+/// as `EduDataSource` is: a sensor read synchronously, once a step.
+const Map<String, String> edgeFakes = <String, String>{
+  'SimulationHandle': 'flutter3d_testing:ScriptedSimulation',
+  'TelemetrySink': 'flutter3d_testing:RecordingTelemetrySink',
+  'EduDataSource': 'flutter3d_testing:ScriptedDataSource',
+  'AssetSource': 'flutter3d_testing:MemoryAssetSource',
+  'HubServer': 'flutter3d_testing:FakeHubServer',
+  'AudioBackend': 'flutter3d_audio_core:SilentBackend',
+  'GraphicsDevice': 'flutter3d_hardware:FakeBackend',
+  'DeviceClassMemory': 'flutter3d_core:InMemoryDeviceClassMemory',
+  'PluginSource': 'flutter3d_plugin_runtime:MemoryPluginSource',
+  'PeerWire': 'flutter3d_net:LoopbackWire',
+  'Storage': 'flutter3d_app:MemoryStorage',
+  'BinaryStorage': 'flutter3d_app:MemoryBinaryStorage',
+  'PhotoShelf': 'flutter3d_app:MemoryPhotoShelf',
+  'XrSession': 'flutter3d_app:FakeXrSession',
+  'XrSwapchain': 'flutter3d_app:FakeXrSwapchain',
+  'CloudSaveStore': 'flutter3d_game:MemoryCloudSaves',
+  'MouseCapture': 'flutter3d_game:ScriptedMouseCapture',
+  'GamepadPlatform': 'pad_input:ScriptedGamepad',
+  'PointerLockPlatform': 'flutter3d_pointer_lock:ScriptedPointerLock',
+  'HeadTracker': 'flutter3d_stereo:ScriptedHeadTracker',
+  'PlayedGame': 'flutter3d_editor_play:ScriptedPlayedGame',
+};
+
+/// Seams `edgeSeamsIn` finds by shape that ship no fake, each with why a
+/// test needs none.
+///
+/// Keep this to seams whose waiting is the engine's own work rather than
+/// the world's: a decoder that answers later because it decodes on another
+/// isolate is tested on real bytes, read through a fake source.
+const Map<String, String> edgesWithoutFakes = <String, String>{
+  'ModelDecoder':
+      'decodes bytes it is handed, later only because it may decode on '
+      'another isolate; a test decodes real bytes, read through '
+      '`MemoryAssetSource`',
+  'TextureCodec':
+      'decodes an image it is handed, on another isolate when it can; a test '
+      'decodes real bytes',
+  'CheckedModelWriter':
+      'encodes a model to bytes in memory, and writes no file; a test reads '
+      'its output back',
+  'ComputeStep':
+      'a render node that records work on a device; the device is the edge, '
+      'and `FakeBackend` or `cpuTestDevice` stands in for it',
+  'Flutter3dPlugin':
+      'the plugin contract: a test installs the plugin into a real '
+      '`EngineLoop` and steps it, which is the point of the contract',
+  'SimulationBakeRequest':
+      'bakes a simulation on the processor, later only because it is long; '
+      'a test runs the bake',
+  'EditorImporter':
+      'turns bytes it is handed into a model; a test imports real bytes',
+  'RunSession':
+      'a game extends it with its own levels; what it waits on is `SaveFile` '
+      'over a `Storage`, and `MemoryStorage` stands in for that',
+  'PhotoSaving':
+      'opened by a `PhotoShelf` and never made by a caller; '
+      '`MemoryPhotoShelf` hands out the one a test needs',
+};
+
 /// `interface class` types that stay interfaces, by name, with the reason.
 ///
 /// Decision 5 of `tasks/1.0-api-review.md`: a type somebody outside
@@ -2797,6 +2869,7 @@ const Map<String, String> nullAsErrorAllowed = <String, String>{
   'MemoryStorage.read': 'absent, as Storage.read',
   'FileStorage.read': 'absent, as Storage.read',
   'BinaryStorage.read': 'absent, as Storage.read',
+  'MemoryBinaryStorage.read': 'absent, as Storage.read',
   'FileBinaryStorage.read': 'absent, as Storage.read',
   'DeviceClassMemory.read':
       'absent: no device class remembered yet, so the picker measures one',

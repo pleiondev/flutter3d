@@ -22,7 +22,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 ///
 /// ```dart
 /// final sim = ScriptedSimulation(
-///   answers: {'game.score': (_) => 12},
+///   answers: {'game.score': (question) => 12},
 /// );
 /// final hud = Hud(sim);
 /// sim.publish(PublishedState(step: 1, seconds: 1 / 60));
@@ -30,26 +30,28 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 /// expect(sim.submitted.single.input, 'jump');
 /// ```
 final class ScriptedSimulation extends SimulationHandle {
-  /// A handle that runs [simulation], answers [answers] by name, runs
-  /// [SimulationHandle.query] against [world] when one is given, and can
-  /// rewind to the steps in [keptSteps].
+  /// A handle that runs [simulation], answers [answers] by name against
+  /// [world] (an empty one when none is given), and can rewind to the steps
+  /// in [keptSteps].
+  ///
+  /// An answer has the shape the simulation's own registry takes, so a test
+  /// can hand in the very [SimulationAnswer] its plugin registers.
   ScriptedSimulation({
     this.simulation = SimulationVersion.engineOnly,
-    this.world,
-    Map<String, Object? Function(Object? arguments)> answers =
-        const <String, Object? Function(Object? arguments)>{},
+    SimWorld? world,
+    Map<String, SimulationAnswer> answers = const <String, SimulationAnswer>{},
     Iterable<int> keptSteps = const <int>[],
-  }) : _answers = Map<String, Object? Function(Object? arguments)>.of(answers),
+  }) : world = world ?? EcsWorld(),
+       _answers = Map<String, SimulationAnswer>.of(answers),
        _kept = Set<int>.of(keptSteps);
 
   @override
   final SimulationVersion simulation;
 
-  /// The world [query] runs against; null for a handle with none, which
-  /// refuses every closure.
-  final SimWorld? world;
+  /// The world [query] and [ask] run against.
+  final SimWorld world;
 
-  final Map<String, Object? Function(Object? arguments)> _answers;
+  final Map<String, SimulationAnswer> _answers;
   final Set<int> _kept;
   final List<void Function(PublishedState state)> _listeners =
       <void Function(PublishedState state)>[];
@@ -89,7 +91,7 @@ final class ScriptedSimulation extends SimulationHandle {
   /// Registers [answer] as the question [name], as a plugin does in the
   /// simulation's `SimulationQueryRegistry`. Throws an [ArgumentError] when
   /// [name] is taken, as the registry does.
-  void answer(String name, Object? Function(Object? arguments) answer) {
+  void answer(String name, SimulationAnswer answer) {
     if (_answers.containsKey(name)) {
       throw ArgumentError.value(name, 'name', 'is already answered');
     }
@@ -125,20 +127,14 @@ final class ScriptedSimulation extends SimulationHandle {
         ),
       );
     }
-    return Future<Object?>.sync(() => answer(arguments));
+    return Future<Object?>.sync(
+      () => answer(SimulationQuestion(world, arguments: arguments)),
+    );
   }
 
   @override
   Future<R> query<R>(R Function(SimWorld world) question) {
     if (_closed) return Future<R>.error(_disposed);
-    final world = this.world;
-    if (world == null) {
-      return Future<R>.error(
-        const SimulationCapabilityException(
-          'this scripted simulation was given no world to ask',
-        ),
-      );
-    }
     return Future<R>.sync(() => question(world));
   }
 
