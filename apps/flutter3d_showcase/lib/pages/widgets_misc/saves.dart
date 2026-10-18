@@ -244,7 +244,7 @@ final class SavesDemo extends ShowcaseDemo {
       ..steps = 960;
     await autosave.checkpoint(); // a run that moved: written
     out.writesAfter.add(storage.writes - before);
-    out.writtenSchema = (await saves.readRecord())?.schema ?? -1;
+    out.writtenSchema = (await saves.read())?.record?.schema ?? -1;
     // #endregion autosave
 
     // #region sync
@@ -269,7 +269,7 @@ final class SavesDemo extends ShowcaseDemo {
       )
       ..revision += 1;
     out.outcomes.add((await sync.sync()).outcome); // the further run is kept
-    out.coinsAfterDownload = (await saves.readRecord())!.run.data.integer(
+    out.coinsAfterDownload = (await saves.read())!.record!.run.data.integer(
       'coins',
     );
 
@@ -298,8 +298,8 @@ final class SavesDemo extends ShowcaseDemo {
     // #endregion sync
 
     // Both sides now hold the run this device kept.
-    final SaveRecord? local = await saves.readRecord();
-    final SaveRecord? there = saves.parse(cloud.document ?? '');
+    final SaveRecord? local = (await saves.read())?.record;
+    final SaveRecord? there = saves.parse(cloud.document ?? '').record;
     out
       ..inSyncAtEnd =
           resolveSaves(local: local, remote: there, base: sync.base) ==

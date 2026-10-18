@@ -171,7 +171,7 @@ abstract base class RunSession<L> {
   ///
   /// Returns whether it resumed, which is what a title card wants to say.
   Future<bool> begin() async {
-    final saved = await saves.read();
+    final saved = (await saves.read())?.record;
     if (saved == null) {
       startFresh();
       await load(firstLevel);

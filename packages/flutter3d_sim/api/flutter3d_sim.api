@@ -2651,11 +2651,13 @@ final class SaveFound extends SaveRead
 typedef SaveMigration = Map<String, Object?> Function(Map<String, Object?> run);
 
 final class SaveNotRead extends SaveRead
+  SaveRecord? get record
   const SaveNotRead(this.reason, {this.newer = false})
   final String reason
   final bool newer
 
 sealed class SaveRead
+  SaveRecord? get record
   const SaveRead()
 
 final class SaveRecord

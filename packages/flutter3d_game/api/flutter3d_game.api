@@ -879,13 +879,12 @@ final class RunTimeline
   void stepOnce()
 
 final class SaveFile
-  Future<SaveRecord?> read()
-  Future<SaveRecord?> readRecord()
+  Future<SaveRead?> read()
   Future<bool> write(String level, Snapshot run, {int step = 0})
   Future<bool> writeRecord(SaveRecord record)
   Future<void> clear()
   SaveFile({required this.appName, Storage? storage, IssueSink? onIssue, this.schema = const SaveSchema(), this.slot = defaultSlot})
-  SaveRecord? parse(String text)
+  SaveRead parse(String text)
   String get documentName
   final IssueSink onIssue
   final SaveSchema schema

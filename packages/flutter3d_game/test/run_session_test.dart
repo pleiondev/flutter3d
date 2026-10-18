@@ -260,7 +260,7 @@ void main() {
 
       await game.save();
 
-      expect((await game.saves.read())?.level, 'one');
+      expect((await game.saves.read())?.record?.level, 'one');
     });
   });
 

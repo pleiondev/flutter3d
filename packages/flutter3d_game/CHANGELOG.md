@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `SaveFile.read` answers a `SaveRead`.** Null is only "nothing
+  saved"; a document that is there and is not a save this build can use is
+  a `SaveNotRead` with the reason, and `newer` when a later build wrote it,
+  where it was null too and a broken or newer save looked like none.
+  `SaveFile.parse` answers the same type, and `SaveFile.readRecord`, the
+  same call under a second name, goes (`flutter3d_lints:migrate` rewrites
+  it to `read().then((r) => r?.record)`). `SaveRead.record` is the record
+  or null for a caller that resumes or starts fresh.
 - **Breaking: `tick` goes.** `step` is the fixed simulation step, `update`
   the variable frame and `advance` playback: `PadInput.tick` is
   `PadInput.update`. `dart fix` renames the calls and the overrides.

@@ -190,8 +190,8 @@ void main() async {
       final report = await sync.sync();
 
       expect(report.outcome, SyncOutcome.uploaded);
-      expect(saves.parse(store.document!)!.run.data['coins'], 5);
-      expect(sync.base, (await saves.readRecord())!.digest);
+      expect(saves.parse(store.document!).record!.run.data['coins'], 5);
+      expect(sync.base, (await saves.read())!.record!.digest);
     });
 
     test('a new device takes the run from the cloud', () async {
@@ -200,8 +200,8 @@ void main() async {
       final report = await sync.sync();
 
       expect(report.outcome, SyncOutcome.downloaded);
-      expect((await saves.read())!.run.data['coins'], 9);
-      expect((await saves.readRecord())!.step, 300);
+      expect((await saves.read())!.record!.run.data['coins'], 9);
+      expect((await saves.read())!.record!.step, 300);
     });
 
     test('the further run wins when both moved', () async {
@@ -209,7 +209,7 @@ void main() async {
       store.document = SaveFile.encode(_run(2, step: 900));
 
       expect((await sync.sync()).outcome, SyncOutcome.downloaded);
-      expect((await saves.read())!.run.data['coins'], 2);
+      expect((await saves.read())!.record!.run.data['coins'], 2);
     });
 
     test('equal runs say so and send nothing', () async {
@@ -230,7 +230,7 @@ void main() async {
       await saves.writeRecord(_run(3, step: 200));
 
       expect((await sync.sync()).outcome, SyncOutcome.uploaded);
-      expect(saves.parse(store.document!)!.run.data['coins'], 3);
+      expect(saves.parse(store.document!).record!.run.data['coins'], 3);
     });
 
     test('two runs equally far along wait for the player', () async {
@@ -240,14 +240,14 @@ void main() async {
       final asked = await sync.sync();
       expect(asked.outcome, SyncOutcome.ask);
       expect(
-        (await saves.read())!.run.data['coins'],
+        (await saves.read())!.record!.run.data['coins'],
         1,
         reason: 'nothing moved yet',
       );
 
       final kept = await sync.settle(asked, keepLocal: true);
       expect(kept.outcome, SyncOutcome.uploaded);
-      expect(saves.parse(store.document!)!.run.data['coins'], 1);
+      expect(saves.parse(store.document!).record!.run.data['coins'], 1);
     });
 
     test(
@@ -262,7 +262,7 @@ void main() async {
         final report = await sync.sync();
 
         expect(report.outcome, SyncOutcome.downloaded);
-        expect((await saves.read())!.run.data['coins'], 7);
+        expect((await saves.read())!.record!.run.data['coins'], 7);
         expect(store.calls, <String>[
           'fetch save.json',
           'put save.json',

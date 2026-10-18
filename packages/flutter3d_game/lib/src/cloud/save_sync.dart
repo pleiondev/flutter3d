@@ -262,7 +262,7 @@ final class SaveSync {
             );
         }
     }
-    final local = await saves.readRecord();
+    final local = (await saves.read())?.record;
     switch (resolveSaves(local: local, remote: remote, base: base)) {
       case SaveResolution.inSync:
         await _agreed(local?.digest);

@@ -1300,12 +1300,18 @@ List<NamingProblem> nullAsErrorIn(String snapshot) {
   void check(String line, String? type) {
     final bare = splitAnnotations(line).rest;
     final m = RegExp(
-      r'^(?:static\s+)?(?:Future<|FutureOr<)?([\w$<>, ?]+?\?)>?\s+'
+      r'^(?:static\s+|abstract\s+)?(?:Future<|FutureOr<)?([\w$<>, ?]+?\?)>?\s+'
       r'([A-Za-z_$][\w$]*)(?:<[^(]*>)?\(',
     ).firstMatch(bare);
     if (m == null) return;
-    if (type != null && !bare.startsWith('static ')) return;
     final name = m.group(2)!;
+    // An instance reader is read too when it waits for its document: a
+    // file or a store read by `read…` or `load…` that answers null for a
+    // document it could not read is the same silence as a static one.
+    final waitsToRead =
+        RegExp(r'^(?:abstract\s+)?Future<').hasMatch(bare) &&
+        RegExp(r'^(read|load)\w*$').hasMatch(name);
+    if (type != null && !bare.startsWith('static ') && !waitsToRead) return;
     if (!readingVerb.hasMatch(name)) return;
     final subject = type == null ? name : '$type.$name';
     if (!seen.add(subject)) return;
@@ -2117,20 +2123,34 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  static Blackboard? tryParse(String text)\n'
     '  Blackboard? read(int at)\n'
     '  static int? byName(String name)\n\n'
+    'final class SaveFile\n'
+    '  Future<SaveRecord?> readRecord()\n'
+    '  abstract Future<String?> loadText(String name)\n'
+    '  Future<int?> count()\n'
+    '  Future<SaveRead> read()\n\n'
     'Future<TextureHandle?> uploadEncodedImage(Uint8List bytes)\n\n'
     'TextureHandle uploadRgba8(Rgba8Image image)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
     'null as an error',
-    nulls.containsAll(<String>{'Blackboard.fromJson', 'uploadEncodedImage'}),
-    'a static fromJson and a top-level upload that answer null',
+    nulls.containsAll(<String>{
+      'Blackboard.fromJson',
+      'uploadEncodedImage',
+      'SaveFile.readRecord',
+      'SaveFile.loadText',
+    }),
+    'a static fromJson, a top-level upload, and an instance read and load '
+        'that wait and answer null',
   );
   quiet(
     'null as an error',
-    nulls.length == 2,
-    'a tryParse, an instance read, a byName and an upload that throws',
-    'a try name and a lookup answer null by their idiom, and an instance '
-        'member is its object\'s business',
+    nulls.length == 4,
+    'a tryParse, an instance read that does not wait, a byName, an upload '
+        'that throws, a wait that reads nothing and a read that answers a '
+        'sealed result',
+    'a try name and a lookup answer null by their idiom, a synchronous '
+        'instance member is its object\'s business, and a sealed answer '
+        'says why',
   );
 
   // Constructors that cannot grow.

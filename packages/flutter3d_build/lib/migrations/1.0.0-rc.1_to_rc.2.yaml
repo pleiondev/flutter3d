@@ -4517,3 +4517,34 @@ entries:
       length, so a call that left it out shook nothing before and shakes
       now, which is what it asked for; a call that passes `seconds` is
       unchanged.
+  - id: game-SaveFile-readRecord
+    package: flutter3d_game
+    symbol: SaveFile.readRecord
+    kind: rewrite
+    template: '{target}.read().then((SaveRead? read) => read?.record)'
+    imports: [package:flutter3d_game/flutter3d_game.dart]
+    guidance: >-
+      `read` answers what `readRecord` did, as a `SaveRead`: a `SaveFound`
+      with the record, or a `SaveNotRead` saying why the document is not a
+      save, and null only when nothing is saved. `?.record` is the record
+      `readRecord` answered.
+
+  - id: game-SaveFile-read
+    package: flutter3d_game
+    symbol: SaveFile.read
+    kind: manual
+    guidance: >-
+      `read` answers a `SaveRead?`: null when nothing is saved, a
+      `SaveFound` holding the record, or a `SaveNotRead` with the reason
+      (and `newer` when a later build wrote it). Switch over it to tell a
+      broken or newer save from none, or read `?.record` for the record or
+      null, as before.
+
+  - id: game-SaveFile-parse
+    package: flutter3d_game
+    symbol: SaveFile.parse
+    kind: manual
+    guidance: >-
+      `parse` answers a `SaveRead`: a `SaveFound` holding the record or a
+      `SaveNotRead` with the reason. `.record` is the record or null, as
+      before.

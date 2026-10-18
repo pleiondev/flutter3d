@@ -36,7 +36,7 @@ void main() {
       onIssue: log.add,
     );
 
-    expect(await saves.read(), isNull);
+    expect(await saves.read(), isA<SaveNotRead>());
     expect(log.issues, hasLength(1));
     expect(log.summary, contains('save'));
   });
@@ -55,7 +55,11 @@ void main() {
           onIssue: log.add,
         );
 
-        expect(await saves.read(), isNull, reason: '$text was read as a save');
+        expect(
+          await saves.read(),
+          isA<SaveNotRead>(),
+          reason: '$text was read as a save',
+        );
         expect(log.isNotEmpty, isTrue, reason: '$text was refused in silence');
       }
     },
@@ -71,7 +75,7 @@ void main() {
       onIssue: log.add,
     );
 
-    expect((await saves.read())?.level, 'a.json');
+    expect((await saves.read())?.record?.level, 'a.json');
     expect(log.isEmpty, isTrue, reason: 'it complained about a good save');
   });
 

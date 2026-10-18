@@ -148,6 +148,10 @@ final class SaveRecord {
 /// `switch` over it may name every case.
 sealed class SaveRead {
   const SaveRead();
+
+  /// The save when one was found, otherwise null: for a caller that only
+  /// resumes or starts fresh. A `switch` over the cases also has the reason.
+  SaveRecord? get record;
 }
 
 /// The document held a save, brought up to the game's schema.
@@ -156,6 +160,7 @@ final class SaveFound extends SaveRead {
   const SaveFound(this.record, {required this.upgradedFrom});
 
   /// The save, at the schema this build writes.
+  @override
   final SaveRecord record;
 
   /// The schema the document was written at. Less than `record.schema` when
@@ -174,6 +179,10 @@ final class SaveNotRead extends SaveRead {
   /// From a newer build: somebody's real progress, to be left alone rather
   /// than overwritten. See [SaveRefused.newer].
   final bool newer;
+
+  /// Nothing: the document held no save this build can use.
+  @override
+  SaveRecord? get record => null;
 }
 
 /// Which of two copies of a save to keep.

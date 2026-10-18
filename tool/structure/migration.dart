@@ -132,6 +132,12 @@ const Map<String, String> manualAllowlist = <String, String>{
       'of a closure, and the body reads them by name',
   'hardware-ComputeOpener':
       "a function literal's parameter list, as hardware-BackendOpener's",
+  'game-SaveFile-read':
+      'the same name answers another type: what a caller does with a save '
+      'that is there and not readable is its own choice, and `?.record` '
+      'is only the answer for a caller that starts fresh either way',
+  'game-SaveFile-parse':
+      'the same name answers another type, as game-SaveFile-read\'s',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

@@ -40,10 +40,10 @@ void main() async {
     expect(await saves.write('assets/levels/first_steps.json', run), isTrue);
     final read = await saves.read();
 
-    expect(read, isNotNull);
-    expect(read!.level, 'assets/levels/first_steps.json');
-    expect(read.run.data['deaths'], 2);
-    expect(read.run.data['elapsed'], 41.5);
+    expect(read, isA<SaveFound>());
+    expect(read!.record!.level, 'assets/levels/first_steps.json');
+    expect(read.record!.run.data['deaths'], 2);
+    expect(read.record!.run.data['elapsed'], 41.5);
   });
 
   test('a save without a level is refused', () async {
@@ -53,7 +53,7 @@ void main() async {
     // save being stale.
     await storage.write('save.json', '{"run": {"deaths": 3}}');
 
-    expect(await saves.read(), isNull);
+    expect(await saves.read(), isA<SaveNotRead>());
   });
 
   test(
@@ -61,7 +61,7 @@ void main() async {
     () async {
       await storage.write('save.json', '{"level": "a.json", "run": ');
 
-      expect(await saves.read(), isNull);
+      expect(await saves.read(), isA<SaveNotRead>());
     },
   );
 
@@ -108,7 +108,10 @@ void main() async {
       '{"level": "a.json", "run": {"version": 99, "deaths": 3}}',
     );
 
-    expect(await reader.read(), isNull);
+    expect(
+      await reader.read(),
+      isA<SaveNotRead>().having((SaveNotRead r) => r.newer, 'newer', isTrue),
+    );
     expect(said.single, contains('newer than this build'));
   });
 
@@ -128,8 +131,8 @@ void main() async {
 
       final read = await saves.read();
 
-      expect(read, isNotNull);
-      expect(read!.run.data['deaths'], 3);
+      expect(read, isA<SaveFound>());
+      expect(read!.record!.run.data['deaths'], 3);
     },
   );
 
@@ -152,7 +155,7 @@ void main() async {
       ),
     );
 
-    final read = await reader.readRecord();
+    final read = (await reader.read())?.record;
 
     expect(read!.run.data, <String, Object?>{'hearts': 3});
     expect(read.schema, 1);

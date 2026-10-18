@@ -2783,6 +2783,24 @@ const Map<String, String> nameCollisionAllowed = <String, String>{
 /// the whole document over, or text a person typed that `double.tryParse`
 /// would answer null for too.
 const Map<String, String> nullAsErrorAllowed = <String, String>{
+  'SaveFile.read':
+      'absent: nothing saved in the slot; a document that is there and does '
+      'not read is a SaveNotRead, the sealed answer, with its reason',
+  'DemoFile.read':
+      'absent or refused, the reason said through onIssue: a demo is a bug '
+      'report a person sends on, and no game branches on why it did not '
+      'read; it has no sealed answer of its own yet',
+  'Storage.read':
+      'absent: a key-value store has no document by that name; one it '
+      'could not read is reported by the store, and a document\'s reader '
+      'above it (SaveFile, SettingsFile) answers its own refusals',
+  'MemoryStorage.read': 'absent, as Storage.read',
+  'FileStorage.read': 'absent, as Storage.read',
+  'BinaryStorage.read': 'absent, as Storage.read',
+  'FileBinaryStorage.read': 'absent, as Storage.read',
+  'DeviceClassMemory.read':
+      'absent: no device class remembered yet, so the picker measures one',
+  'InMemoryDeviceClassMemory.read': 'absent, as DeviceClassMemory.read',
   'ConformanceReportFile.readIn':
       'absent: a plugin whose suite has not run, or does not call '
       'runPluginConformance, has no report; a file that is there and does '

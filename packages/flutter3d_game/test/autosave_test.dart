@@ -91,7 +91,7 @@ void main() async {
     expect(storage.writes, 1, reason: 'leaving a pause writes nothing');
     expect(await autosave.paused(now: true), isTrue);
     expect(storage.writes, 2);
-    expect((await saves.read())!.run.data['coins'], 3);
+    expect((await saves.read())!.record!.run.data['coins'], 3);
   });
 
   test('the same run is not written twice', () async {
@@ -112,7 +112,7 @@ void main() async {
     game.level!.steps = 4200;
     await autosave.checkpoint();
 
-    expect((await saves.readRecord())!.step, 4200);
+    expect((await saves.read())!.record!.step, 4200);
   });
 
   test('going to the background writes the run', () async {
@@ -121,12 +121,12 @@ void main() async {
     // does not always deliver before it kills a backgrounded game.
     game.level!.coins = 7;
     autosave.didChangeAppLifecycleState(AppLifecycleState.inactive);
-    expect((await saves.read())!.run.data['coins'], 7);
+    expect((await saves.read())!.record!.run.data['coins'], 7);
 
     game.level!.coins = 8;
     autosave.didChangeAppLifecycleState(AppLifecycleState.resumed);
     expect(
-      (await saves.read())!.run.data['coins'],
+      (await saves.read())!.record!.run.data['coins'],
       7,
       reason: 'coming back is not',
     );
@@ -140,7 +140,7 @@ void main() async {
     WidgetsBinding.instance.handleAppLifecycleStateChanged(
       AppLifecycleState.inactive,
     );
-    expect((await saves.read())!.run.data['coins'], 5);
+    expect((await saves.read())!.record!.run.data['coins'], 5);
 
     autosave.dispose();
     WidgetsBinding.instance.handleAppLifecycleStateChanged(
@@ -150,6 +150,6 @@ void main() async {
     WidgetsBinding.instance.handleAppLifecycleStateChanged(
       AppLifecycleState.inactive,
     );
-    expect((await saves.read())!.run.data['coins'], 5);
+    expect((await saves.read())!.record!.run.data['coins'], 5);
   });
 }

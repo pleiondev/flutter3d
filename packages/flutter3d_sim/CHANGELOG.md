@@ -1,5 +1,7 @@
 ## 1.0.0-rc.1
 
+- **`SaveRead.record`** is the save a `SaveFound` holds, or null for a
+  `SaveNotRead`: for a caller that only resumes or starts fresh.
 - **Breaking: a time in a `double` says seconds in its name.**
   `GhostFrame.time` is `GhostFrame.timeSeconds`, `PulseLight.period` is
   `PulseLight.periodSeconds`, `RunStats.elapsed` is

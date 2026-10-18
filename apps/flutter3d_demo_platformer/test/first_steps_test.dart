@@ -631,7 +631,7 @@ void main() async {
 
       await saves.write('assets/levels/first_steps.json', first.sim.save());
 
-      final read = await saves.read();
+      final read = (await saves.read())?.record;
       expect(read, isNotNull);
       expect(read!.level, 'assets/levels/first_steps.json');
 

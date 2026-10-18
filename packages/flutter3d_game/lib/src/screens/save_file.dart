@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart'
-    show SaveFound, SaveNotRead, SaveRecord, SaveSchema, Snapshot;
+    show SaveNotRead, SaveRead, SaveRecord, SaveSchema, Snapshot;
 
 import 'settings_file.dart';
 
@@ -105,20 +105,23 @@ final class SaveFile {
   /// same run as the last one.
   String? _written;
 
-  /// The run that was saved — its [SaveRecord.level] and [SaveRecord.run],
-  /// with the step and digest beside them — or null if there is nothing to
-  /// resume.
+  /// The run that was saved, as a [SaveRead], or null when nothing is saved
+  /// in this slot.
   ///
-  /// A class rather than a record, so a later release can say more about a
-  /// save without changing this signature; it is [readRecord].
+  /// A [SaveFound] holds the [SaveRecord] (its level and run, with the step,
+  /// the digest and the schema it was written at) brought up to [schema]. A
+  /// document that is there and is not a save this build can use is a
+  /// [SaveNotRead] saying why, with `newer` set when a later build wrote it;
+  /// the reason is said through [onIssue] as well. [SaveRead.record] is the
+  /// run or null, for a caller that only resumes or starts fresh.
   ///
-  /// **Never throws**, on the same argument as [SettingsFile.read]: a save that
-  /// cannot be read is a run that has to start again, and that is a much
+  /// **Null only for absent.** "Your progress could not be read" and "you
+  /// have no progress" are different screens, and a newer build's save is
+  /// somebody's real run, to be left alone rather than written over.
+  /// **Never throws**, on the same argument as [SettingsFile.read]: a save
+  /// that cannot be read is a run that has to start again, and that is a much
   /// smaller loss than a game that will not launch.
-  Future<SaveRecord?> read() => readRecord();
-
-  /// [read], with the step, the digest and the schema it was written at.
-  Future<SaveRecord?> readRecord() async {
+  Future<SaveRead?> read() async {
     final text = await storage.read(documentName);
     return text == null ? null : parse(text);
   }
@@ -126,25 +129,24 @@ final class SaveFile {
   /// Reads a save document from wherever it came from — this device's storage
   /// or a cloud copy — migrating it to [schema] on the way.
   ///
-  /// Null, with an issue said, when it is not a save this build can use.
-  SaveRecord? parse(String text) {
+  /// A [SaveNotRead], with the reason also said through [onIssue], when it is
+  /// not a save this build can use.
+  SaveRead parse(String text) {
     final Object? json;
     try {
       json = jsonDecode(text);
-    } catch (error) {
+    } on FormatException catch (error) {
       onIssue(Issue('save: could not be read, starting fresh ($error)'));
-      return null;
+      return SaveNotRead('the document is not JSON (${error.message})');
     }
-    switch (SaveRecord.read(json, schema)) {
-      case SaveFound(:final record):
-        return record;
-      case SaveNotRead(:final reason):
-        // A save from a *newer* build is the case the versions exist for:
-        // "starting fresh" without a word would silently discard a run the
-        // player can still open by going back to the build that wrote it.
-        onIssue(Issue('save: $reason, starting fresh'));
-        return null;
+    final read = SaveRecord.read(json, schema);
+    if (read case SaveNotRead(:final reason)) {
+      // A save from a *newer* build is the case the versions exist for:
+      // "starting fresh" without a word would silently discard a run the
+      // player can still open by going back to the build that wrote it.
+      onIssue(Issue('save: $reason, starting fresh'));
     }
+    return read;
   }
 
   /// Writes the run, and says whether it managed to.
