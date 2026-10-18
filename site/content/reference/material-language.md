@@ -231,18 +231,26 @@ final stage = await ripples.load(device); // bind target, params; dispatch
 
 ## Typed accessors
 
-The build writes `lib/materials.g.dart`, with an extension type per material that declares a `uniform`. It is a typed view over the same `RenderMaterial.parameters` map:
+The build writes `lib/materials.g.dart`, with an extension type per material that declares a `uniform`, named for the material. It is a typed view over the same `RenderMaterial.parameters` map. For the `Kelp` material at the top of this page it is, abridged:
 
-```dart
-import 'package:flutter3d_effects/flutter3d_effects.dart';
+```dart fragment
+extension type KelpParameters(MaterialParameters parameters) {
+  static const String materialName = 'Kelp';
+  static MaterialParameters defaults() => ...;
 
-final seabed = SeabedParameters(material.parameters)
-  ..time = seconds
-  ..eye = camera.position
-  ..level = 0.0;
+  /// `uniform float time`, 0.0 by default.
+  double get time => ...;
+  set time(double value) => ...;
+}
 ```
 
-A misspelt member is a compile error rather than a uniform that silently never moves. Each member says its GLSL type and default, and `SeabedParameters.defaults()` is a fresh map of the defaults. The file is generated only in a package whose pubspec names `vector_math`. The string map stays, because it is what the renderer binds and what a data plugin, which has no Dart, writes. `flutter3d_effects` ships `SeabedParameters` and `LiquidParameters`, which `SeabedLook` and `LiquidLook` use internally.
+and a game moves the sway with it:
+
+```dart
+final kelp = KelpParameters(material.parameters)..time = seconds;
+```
+
+A misspelt member is a compile error rather than a uniform that silently never moves. Each member says its GLSL type and default, and `KelpParameters.defaults()` is a fresh map of the defaults. The file is generated only in a package whose pubspec names `vector_math`. The string map stays, because it is what the renderer binds and what a data plugin, which has no Dart, writes. The accessors `flutter3d_effects` generates for its own water and seabed are its own and not exported: a game sets those through `LiquidLook` and `SeabedLook`, which take light in lux and nits rather than the shader's scale.
 
 ## What each backend does
 

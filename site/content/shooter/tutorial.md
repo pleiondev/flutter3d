@@ -145,7 +145,7 @@ abstract final class Monsters {
   static const MonsterDef tank = MonsterDef(
     name: 'tank', health: 320.0, speed: 2.2,
     radius: 0.62, height: 2.4, sightRange: 22.0,
-    painChance: 0.15, painCooldown: 1.4, hurtDuration: 0.18,
+    painChance: 0.15, painCooldownSeconds: 1.4, hurtSeconds: 0.18,
     attack: WeaponDef(
       name: 'slam', behavior: MeleeBehavior(arc: 1.745), // 100°, in radians
       ammo: AmmoType.none, damage: 34.0, shotsPerSecond: 0.7,
@@ -159,7 +159,7 @@ abstract final class Monsters {
 }
 ```
 
-`painChance` and `painCooldown` are what stop a tank from being staggered into a corner by a pistol: it flinches 15% of the time and no more often than every 1.4 s, so it keeps coming.
+`painChance` and `painCooldownSeconds` are what stop a tank from being staggered into a corner by a pistol: it flinches 15% of the time and no more often than every 1.4 s, so it keeps coming.
 
 ## Compose the level vocabulary {.step}
 

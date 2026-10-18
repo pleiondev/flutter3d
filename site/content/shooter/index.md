@@ -189,21 +189,21 @@ A monster's attack is a `WeaponDef`, the same type the player's shotgun is. That
 stateDiagram-v2
     [*] --> idle
     idle --> alert: sees the player
-    alert --> chase: alertDuration elapsed
+    alert --> chase: alertSeconds elapsed
     chase --> attack: in range and in sight
     attack --> chase: out of range
     chase --> idle: lost them
     idle --> hurt: took damage, painChance roll passed
     chase --> hurt: took damage, painChance roll passed
     attack --> hurt: took damage, painChance roll passed
-    hurt --> chase: hurtDuration elapsed
+    hurt --> chase: hurtSeconds elapsed
     chase --> dead: health reached zero
     attack --> dead: health reached zero
     hurt --> dead: health reached zero
     dead --> [*]
 ```
 
-`alertDuration` is the pause between noticing and moving. That beat makes a monster look as if it decided to move, where without it the monster would jump straight into motion. `painChance` and `painCooldown` decide whether being shot interrupts what it was doing: a tank flinches 15% of the time and no more often than every 1.4 s, so it keeps coming.
+`alertSeconds` is the pause between noticing and moving. That beat makes a monster look as if it decided to move, where without it the monster would jump straight into motion. `painChance` and `painCooldownSeconds` decide whether being shot interrupts what it was doing: a tank flinches 15% of the time and no more often than every 1.4 s, so it keeps coming.
 
 ### The bestiary
 

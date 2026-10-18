@@ -10,7 +10,7 @@ final pond = elements.addWater(
     origin: Vector3(-4.0, 0.0, -4.0), cell: 0.25, nx: 32, nz: 32,
   ),
   properties: NativeLiquidProperties.water,
-  heat: NativeLiquidHeat.water(),
+  heat: NativeLiquidHeat.water(temperature: elements.world.airTemperature),
   bed: const Bed(roughness: Bed.naturalStream),
 )..fillBasin(from: Vector3.zero(), level: 0.4);
 final crate = elements.track(elements.addBody(

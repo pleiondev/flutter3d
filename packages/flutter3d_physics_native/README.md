@@ -75,6 +75,9 @@ The loops over pairs of neighbours that a spilt liquid's substep is made of (its
 
 ```dart
 // flutter3d_effects, which speaks to devices; this package names none.
+import 'package:flutter3d_effects/flutter3d_effects.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+
 final liquid = await placeKernelLiquid(FrameCompute.of(device));
 final world = FluidWorld(gravity: gravity, solver: liquid);
 ```

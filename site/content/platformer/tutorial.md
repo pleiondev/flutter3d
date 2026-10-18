@@ -237,10 +237,10 @@ final runner = Runner(
     airJumpSpeed: 8.2,     // weaker: a double jump is a recovery, not a stair
     airJumps: 1,
     jumpCut: 0.45,         // variable jump height — the one control that matters
-    coyoteTime: 0.12,
-    jumpBufferTime: 0.12,
+    coyote: Duration(milliseconds: 120),
+    jumpBuffer: Duration(milliseconds: 120),
     dashSpeed: 18.0,
-    dashCooldown: 0.55,
+    dashCooldown: Duration(milliseconds: 550),
     wallJumpUp: 9.0,
     wallJumpPush: 7.5,     // the push is what stops a chimney becoming a ladder
     mantleHigh: 1.5,       // under a jump's 1.88 m, on purpose

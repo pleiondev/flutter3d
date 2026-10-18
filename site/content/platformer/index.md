@@ -33,7 +33,7 @@ stateDiagram-v2
     airborne --> mantle: ledge within reach
     mantle --> grounded
     grounded --> slide: dash while crouched
-    slide --> grounded: slideTime elapsed
+    slide --> grounded: slide runs out
     slide --> airborne: long jump
     grounded --> crouch: crouch
     crouch --> grounded: stand, if there is headroom
@@ -48,17 +48,17 @@ Every one of those is a number in `RunnerSettings`, and each number has a reason
 | `jumpSpeed` | 9.5 | About 1.88 m of height |
 | `airJumpSpeed` | 8.2 | Weaker, so a double jump reads as a recovery instead of a second staircase |
 | `jumpCut` | 0.45 | What is left of upward speed when the button comes up early: **variable jump height**. Why that is the control that matters is in the [tutorial](/platformer/tutorial/) |
-| `coyoteTime` | 0.12 | A jump stays legal after walking off an edge |
-| `jumpBufferTime` | 0.12 | A press stays alive just before landing |
+| `coyote` | 120 ms | A jump stays legal after walking off an edge |
+| `jumpBuffer` | 120 ms | A press stays alive just before landing |
 | `wallJumpUp` / `wallJumpPush` | 9.0 / 7.5 | The push is what stops a chimney becoming a ladder |
-| `wallCoyoteTime` | 0.12 | Coyote time again: the player pressed jump when they were on the wall |
+| `wallCoyote` | 120 ms | Coyote time again: the player pressed jump when they were on the wall |
 | `mantleLow` / `mantleHigh` | 0.35 / 1.5 | Below the low figure the controller's step-up already handles it; above the high one, deliberately under a jump's 1.88 m, a mantle is for the ledge you *just* missed |
-| `dashSpeed` / `dashCooldown` | 18.0 / 0.55 | On the press edge only. A dash you can hold is a second walk speed |
-| `slideSpeed` / `slideTime` | 11.0 / 0.55 | Faster than a sprint or nobody slides; short-lived or it replaces running |
+| `dashSpeed` / `dashCooldown` | 18.0 / 550 ms | On the press edge only. A dash you can hold is a second walk speed |
+| `slideSpeed` / `slide` | 11.0 / 550 ms | Faster than a sprint or nobody slides; short-lived or it replaces running |
 | `longJumpUp` / `longJumpPush` | 6.0 / 12.0 | A low, long arc: crosses gaps a normal jump cannot and reaches ledges it can. Worth learning, though not strictly better |
 | `poundSpeed` | 26.0 | Well past terminal velocity, because the point is that it arrives *now* |
 | `stompBounce` / `stompBounceHeld` | 7.5 / 11.0 | The held figure is above a standing jump, so a chain of stomps climbs |
-| `dropThroughTime` | 0.25 | About 40 cm of fall, enough to clear any platform a level authors |
+| `dropThrough` | 250 ms | About 40 cm of fall, enough to clear any platform a level authors |
 | `crouchHeight` | 0.45 | Half of standing, which makes a one-metre gap a crawlspace rather than a decoration |
 
 <div class="why">

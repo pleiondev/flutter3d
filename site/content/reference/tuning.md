@@ -45,12 +45,12 @@ const MovementSettings(
   gravity: 24.0,             // 9.81 feels like a documentary
   jumpSpeed: 8.0,            // straight up, meters per second
   stepHeight: 0.4,           // a kerb it walks over instead of into
-  coyoteTime: 0.1,           // a jump still counts this long after a ledge
-  jumpBufferTime: 0.1,       // and this long before landing
+  coyote: Duration(milliseconds: 100),     // a jump still counts this long after a ledge
+  jumpBuffer: Duration(milliseconds: 100), // and this long before landing
 );
 ```
 
-The two forgiveness numbers at the end are the ones a player feels and cannot name. Set both to zero and the game plays as if it were fighting you, with nothing on screen having changed.
+The two forgiveness windows at the end are the ones a player feels and cannot name. Set both to `Duration.zero` and the game plays as if it were fighting you, with nothing on screen having changed.
 
 <div class="why">
 <p><code>CharacterController.settings</code> is <strong>not <code>final</code></strong>. That is the whole of what ice, mud, water, a low-gravity room and a slow-effect are made of: assign a different constant and the body changes on the next step, with no state to migrate and nothing to unwind when the effect ends.</p>
@@ -65,8 +65,8 @@ The two forgiveness numbers at the end are the ones a player feels and cannot na
 | `jumpSpeed` | 9.5 | Higher than the base body's 8.0 |
 | `airJumps`, `airJumpSpeed` | 1, 8.2 | The double jump, weaker than the first |
 | `jumpCut` | 0.45 | Releasing the button keeps this fraction of the rise, which is what makes a tap a small hop |
-| `coyoteTime`, `jumpBufferTime` | 0.12, 0.12 | Slightly more forgiving than the base body |
-| `dashSpeed`, `dashCooldown` | 18.0, 0.55 | |
+| `coyote`, `jumpBuffer` | 120 ms, 120 ms | Slightly more forgiving than the base body |
+| `dashSpeed`, `dashCooldown` | 18.0, 550 ms | |
 | `wallSlideSpeed`, `wallJumpUp`, `wallJumpPush` | 3.2, 9.0, 7.5 | Falling speed against a wall, and the two halves of the jump off it |
 | `stompBounce`, `stompBounceHeld` | 7.5, 11.0 | Landing on something, and landing on it holding jump |
 | `mantleLow`, `mantleHigh`, `mantleReach` | 0.35, 1.5, 0.45 | The band of ledge heights it will pull itself onto |
@@ -103,7 +103,7 @@ const WeaponDef(
 
 `AmmoType.none` exists so a starting weapon can never run out. A player stranded with nothing to fire is a player reloading a save.
 
-A monster is a `MonsterDef`: `health`, `speed`, `attack`, `radius`, `height`, and then `sightRange` (26 m), `turnRate` (6.0 rad/s), `painChance` (1.0) and `painCooldown` (0.2). The last two are what make a heavy monster feel heavy: a `painChance` under one means some hits do not interrupt it, and it keeps walking at you.
+A monster is a `MonsterDef`: `health`, `speed`, `attack`, `radius`, `height`, and then `sightRange` (26 m), `turnRate` (6.0 rad/s), `painChance` (1.0) and `painCooldownSeconds` (0.2). The last two are what make a heavy monster feel heavy: a `painChance` under one means some hits do not interrupt it, and it keeps walking at you.
 
 The catalogue is handed to `Bestiary` rather than reached for, so a second shooter brings its own and inherits none of this one's.
 

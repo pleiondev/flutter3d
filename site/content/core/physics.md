@@ -103,8 +103,8 @@ final body = CharacterController(
     terminalVelocity: -55.0,
     jumpSpeed: 7.5,
     stepHeight: 0.4,
-    coyoteTime: 0.12,
-    jumpBufferTime: 0.12,
+    coyote: Duration(milliseconds: 120),
+    jumpBuffer: Duration(milliseconds: 120),
     groundProbe: 0.15,
     floorSnapLength: 0.3,
   ),
@@ -117,7 +117,7 @@ body.step(dt, wishDirection: wish, sprint: input.held(GameAction.sprint));
 | Member | What it is for |
 |---|---|
 | `isGrounded`, `ground`, `groundBody` | What is underfoot, and whether it is a mover |
-| `requestJump()` | Buffers a jump; `jumpBufferTime` decides how long |
+| `requestJump()` | Buffers a jump; `jumpBuffer` decides how long |
 | `tryResize(shape, keepFeet: true)` | Crouch and stand, refused when there is no headroom |
 | `teleport(to)` | A cut, not a move, no sweep, no carry |
 | `solidFilter` | A `ContactFilter` that decides what counts as solid *for this body* |

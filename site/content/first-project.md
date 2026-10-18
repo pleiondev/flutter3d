@@ -93,7 +93,7 @@ This is the part a level cannot express. The body in the template is a `Characte
 CharacterController(world: world, position: at)
 ```
 
-Every number that decides how it feels is in the tuning beside it, in metres and seconds:
+Every number that decides how it feels is in the tuning beside it, in metres and seconds, with the windows of time as `Duration`s:
 
 ```dart
 CharacterController(
@@ -102,7 +102,7 @@ CharacterController(
   settings: const MovementSettings(
     jumpSpeed: 9.5,     // 8.0 by default: meters per second, straight up
     gravity: 22.0,      // 24.0: lower is floatier
-    coyoteTime: 0.15,   // 0.1: how long after a ledge a jump still counts
+    coyote: Duration(milliseconds: 150), // 100 ms: how long after a ledge a jump still counts
   ),
 )
 ```

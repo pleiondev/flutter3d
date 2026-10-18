@@ -103,17 +103,21 @@ by less than that does not fail it.
 
 ## On another device
 
-`renderFrame`, `testReplay` and `expectReplayMatches` take `device:`, the
-function that opens a device at a size, in the shape every backend's `open`
-has. The frame is drawn there instead of on the software rasteriser:
+`renderFrame`, `testReplay` and `expectReplayMatches` take `device:`, a
+`BackendOpener`: the function that opens a device for a `DeviceRequest`,
+which carries the frame's size. A backend's own `open` takes the size as
+named arguments, so the opener passes them on. The frame is drawn there
+instead of on the software rasteriser:
 
 ```dart
+import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart';
 
 final frame = await renderFrame(
   width: 320,
   height: 180,
-  device: WebGpuDevice.open,
+  device: (DeviceRequest request) =>
+      WebGpuDevice.open(width: request.width, height: request.height),
   build: buildCrypt,
 );
 ```
