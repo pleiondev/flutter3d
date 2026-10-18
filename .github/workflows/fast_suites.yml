@@ -1,0 +1,77 @@
+# **Analysis and the plain-Dart suites on a Flutter other than the one CI
+# pins.** `ci.yml`'s jobs run Flutter 3.47.0, and SUPPORT promises the
+# packages from 3.44.0: a floor nothing ran was a floor nobody could vouch
+# for. Called from two places, so the steps exist once:
+#
+#   - `ci.yml`'s `floor` job, on every push, with the floor SUPPORT states;
+#   - `canary.yml`, weekly, with Flutter beta, so a break in the next stable
+#     is an issue some weeks before it is a release.
+#
+# `tool/ci.sh --fast` is the work, for the reason ci.yml gives for the rest:
+# what runs here is what anybody can run. Analysis reads the shader bundles
+# the packages declare as assets, so the compilers the `check` job pins are
+# installed here as well, at the same versions.
+name: fast suites
+
+on:
+  workflow_call:
+    inputs:
+      flutter-version:
+        description: A Flutter release, or empty for the channel's newest.
+        type: string
+        default: ''
+      channel:
+        type: string
+        default: stable
+    outputs:
+      flutter:
+        description: The Flutter the suites ran on, as `flutter --version` names it.
+        value: ${{ jobs.fast.outputs.flutter }}
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    # flutter3d_build alone measured near nine minutes on a developer's
+    # machine; the rest of the thirty-odd suites take about as long again.
+    timeout-minutes: 60
+    outputs:
+      flutter: ${{ steps.flutter.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ inputs.flutter-version }}
+          channel: ${{ inputs.channel }}
+          cache: true
+
+      # Printed and handed out, so a red run and the issue the canary files
+      # say which Flutter it was, and not only which channel.
+      - id: flutter
+        run: |
+          flutter --version
+          echo "version=$(flutter --version --machine | jq -r '.frameworkVersion')" >> "$GITHUB_OUTPUT"
+
+      # impellerc, for the shader bundles; the `check` job says why.
+      - run: flutter precache --linux
+
+      # The two compilers of the example's and the sample plugin's bundles,
+      # pinned where the `check` job pins them and for its reason.
+      - name: glslang
+        run: |
+          curl -fsSL https://github.com/KhronosGroup/glslang/releases/download/16.5.0/glslang-16.5.0-linux-x86_64-release.tar.gz \
+            | sudo tar -xz -C /usr/local bin/glslang bin/glslangValidator
+          glslangValidator --version
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/naga
+          key: naga-30.0.1
+      - name: naga
+        run: |
+          command -v naga || cargo install naga-cli --version 30.0.1 --locked
+          naga --version
+
+      # `pub get` here resolves against the committed lock file where it can
+      # and moves a package only where this SDK refuses the locked version,
+      # which is what a user on this Flutter gets.
+      - run: tool/ci.sh --fast

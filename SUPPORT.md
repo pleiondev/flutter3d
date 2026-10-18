@@ -264,8 +264,13 @@ goes in, and its replacement, and a structure rule checks the wording.
   package on the same floor.
 - **What CI runs** is Flutter 3.47.0 on the stable channel, and Dart 3.13.0
   with no Flutter for the plain Dart packages (the `flat-dart` job). The
-  workspace resolves against one lock file, so the declared floor itself is
-  not exercised.
+  floor itself, Flutter 3.44.0, has a job of its own (`floor`): analysis and
+  the plain-Dart suites, through `tool/ci.sh --fast`. The applications, the
+  browser suites and the goldens run on 3.47.0 only.
+- **The next Flutter** is watched by a weekly canary
+  (`.github/workflows/canary.yml`) that runs the same analysis and suites on
+  the beta channel and opens an issue when it goes red, closing it when beta
+  is green again.
 - **Supported** is the Flutter stable CI runs and every stable release after
   it within the same Flutter major. A new Flutter stable is taken into CI in
   the next minor at the latest.

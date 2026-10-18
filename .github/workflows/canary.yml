@@ -1,0 +1,51 @@
+# **Flutter beta, once a week, with an issue when it breaks.** The `floor`
+# job in ci.yml holds the oldest Flutter SUPPORT promises; this holds the
+# next one. Beta is what the next stable is cut from, so a break found here
+# is some weeks of warning instead of a release day spent finding it.
+#
+# The same analysis and plain-Dart suites as the floor, through
+# `fast_suites.yml`. A red run opens an issue, or comments on the one still
+# open, and a green run closes it (`tool/canary_issue.sh`): a canary whose
+# only voice is a red mark in the Actions tab is one nobody hears, since a
+# scheduled run notifies only whoever last edited this file.
+name: canary
+
+on:
+  schedule:
+    # Monday 05:00 UTC, a quiet hour for the shared runners.
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: canary
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  beta:
+    uses: ./.github/workflows/fast_suites.yml
+    with:
+      channel: beta
+
+  issue:
+    needs: beta
+    # Red as well as green; a cancelled run is told to the script, which
+    # leaves the issue alone.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: file, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULT: ${{ needs.beta.result }}
+          FLUTTER: ${{ needs.beta.outputs.flutter }}
+        run: tool/canary_issue.sh "$RESULT" "${FLUTTER:-beta}"
