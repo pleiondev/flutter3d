@@ -626,8 +626,8 @@ final class FrameCompute
   ComputeSite get frame
   ComputeSite? placeOnFrame(String step, bool Function(GraphicsDevice device) takes)
   Future<ComputeSite> placeStorage(String step, bool Function(GraphicsDevice device) holds)
+  Future<HostedWork<T>> placeHosted<T>(String step, Future<T> Function(GraphicsDevice device) load, {required bool hasHost, NativeLanes? lanes, ComputeNeeds needs = ComputeNeeds.none})
   Future<PlacedWork<T>> place<T>(String step, Future<T> Function(GraphicsDevice device) load, {bool besideFrame = true, ComputeNeeds needs = ComputeNeeds.none})
-  Future<PlacedWork<T>?> placeHosted<T>(String step, Future<T> Function(GraphicsDevice device) load, {required bool hasHost, NativeLanes? lanes, ComputeNeeds needs = ComputeNeeds.none})
   Future<T> cached<T>(GraphicsDevice on, Object key, Future<T> Function() make, {void Function(T value)? release})
   Stream<ComputeFallback> get fallbacks
   bool get isDisposed
@@ -745,6 +745,13 @@ abstract base class GraphicsDevice with TextureAllocator
   void waitFence(GpuFence fence, int value)
   void writeBuffer(StorageBuffer target, int offsetInBytes, ByteData bytes)
   void writeTexture(TextureHandle target, ByteData data, {TextureRegion? region, int mipLevel = 0, int? bytesPerRow})
+
+final class HostedWork<T>
+  String toString()
+  final ComputeSite? site
+  final List<PassedOver> passedOver
+  final T? loaded
+  final bool onLanes
 
 final class ImageExtent
   String toString()
