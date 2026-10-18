@@ -381,9 +381,10 @@ final class LiquidLoopsContext {
 /// `FrameCompute.placeHosted` and builds one of these on the kernels
 /// ([liquidPairKernels]) where they land, a device with compute that reads
 /// back in the same turn; or on the work's own native lanes, the loops in C
-/// on the processor's vector lanes ([KernelLiquid.native]), which the
-/// hardware layer places as `ComputePlacement.nativeSimd` where the run
-/// allows it.
+/// on the processor's vector lanes, which the hardware layer places as
+/// `ComputePlacement.nativeSimd` where the run allows it. Only that answer
+/// builds them (`kernelLiquidOnLanes`, in `package:flutter3d_physics_native/
+/// internal.dart`): nothing in this library hands out the lanes.
 ///
 /// **Under a bit-exact profile** (`SimulationProfile.deterministic`) the
 /// work requires `ComputeRequirement.bitExact`: a GPU is passed over, the
@@ -400,8 +401,7 @@ final class LiquidLoopsContext {
 final class KernelLiquid extends FluidSolver {
   /// A solver whose pair loops [loops] makes for each fluid's constants,
   /// run by [backend]; the rest of a step is [rest]'s. What a placement of
-  /// the kernels builds (`placeKernelLiquid` in `flutter3d_effects`), and
-  /// [KernelLiquid.native] for the native lanes.
+  /// the kernels builds (`placeKernelLiquid` in `flutter3d_effects`).
   KernelLiquid({
     required LiquidPairLoops Function(LiquidLoopsContext context) loops,
     required this.backend,
@@ -416,24 +416,9 @@ final class KernelLiquid extends FluidSolver {
        backend = nativeBackend,
        isNativeLanes = true;
 
-  /// The native lanes for a run under [profile], or null where they are
-  /// refused — a bit-exact profile, whose bytes must be the CPU kernel's on
-  /// every machine — or not there: the browser, a build with no C compiler.
-  static KernelLiquid? native({
-    SimulationProfile profile = SimulationProfile.deterministic,
-    FluidSolver rest = const DartFluid(),
-  }) {
-    if (profile.isBitExact || !isNativeLanesBuilt) return null;
-    return KernelLiquid._lanes(
-      loops: (LiquidLoopsContext context) =>
-          openLiquidLanes(context.constants.list) ??
-          (throw StateError('the native lanes went away')),
-      rest: rest,
-    );
-  }
-
-  /// What [backend] says of the native lanes.
-  static const String nativeBackend = 'its own host code';
+  /// What [backend] says of the native lanes, in the words the hardware
+  /// layer's fallback report uses.
+  static const String nativeBackend = 'its native lanes';
 
   /// How far one substep on the native lanes may land from the CPU
   /// kernel's: each position within this share of the particles' spacing,
@@ -452,8 +437,8 @@ final class KernelLiquid extends FluidSolver {
   static bool get isNativeLanesBuilt =>
       openLiquidLanes(Float64List(12)) != null;
 
-  /// Whether the pair loops run on the native lanes ([KernelLiquid.native])
-  /// rather than as kernels on a device.
+  /// Whether the pair loops run on the native lanes rather than as kernels
+  /// on a device.
   final bool isNativeLanes;
 
   /// What runs them, by its name for people: a device's backend, or
@@ -756,4 +741,29 @@ final class _Substeps {
     }
     return (start, Int32List.fromList(list));
   }
+}
+
+/// The liquid with its pair loops on the native lanes, for a run under
+/// [profile]; null where they are refused — a bit-exact profile, whose
+/// bytes must be the CPU kernel's on every machine — or not there: the
+/// browser, a build with no C compiler.
+///
+/// **What the hardware layer's answer builds, and nothing else.** Where
+/// the loops run is not this package's to choose: `placeKernelLiquid` in
+/// `flutter3d_effects` calls this when `FrameCompute.placeHosted` answers
+/// that the lanes run the work, so a GPU the rule put first is never
+/// passed over by a caller reaching for the lanes. Exported only by
+/// `package:flutter3d_physics_native/internal.dart`, and a structure rule
+/// names any other importer.
+KernelLiquid? kernelLiquidOnLanes({
+  SimulationProfile profile = SimulationProfile.deterministic,
+  FluidSolver rest = const DartFluid(),
+}) {
+  if (profile.isBitExact || !KernelLiquid.isNativeLanesBuilt) return null;
+  return KernelLiquid._lanes(
+    loops: (LiquidLoopsContext context) =>
+        openLiquidLanes(context.constants.list) ??
+        (throw StateError('the native lanes went away')),
+    rest: rest,
+  );
 }

@@ -18,6 +18,8 @@ import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
         LiquidPairLoops,
         liquidPairKernels,
         liquidParamFloats;
+import 'package:flutter3d_physics_native/internal.dart'
+    show kernelLiquidOnLanes;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show SimulationProfile;
 import 'package:flutter3d_shaders/kernel.dart';
@@ -73,19 +75,25 @@ Future<KernelLiquid> placeKernelLiquid(
       inexactOperations: const <String>{'/', 'sqrt'},
     ),
   );
-  if (placed == null) {
+  return switch (placed) {
     // The rule chose the lanes, which it does only where the run is not
-    // bit-exact: KernelLiquid.native answers them for such a run.
-    return KernelLiquid.native(profile: profile, rest: rest) ??
-        (throw StateError('the native lanes were placed and are not there'));
-  }
-  final site = placed.site;
-  return KernelLiquid(
-    loops: (LiquidLoopsContext context) =>
-        _KernelLoops(site, placed.loaded, context.constants, context.origin),
-    backend: site.device.backendName,
-    rest: rest,
-  );
+    // bit-exact.
+    HostedWork(onLanes: true) =>
+      kernelLiquidOnLanes(profile: profile, rest: rest) ??
+          (throw StateError('the native lanes were placed and are not there')),
+    HostedWork(
+      site: final ComputeSite site,
+      loaded: final LoadedShaderLibrary library,
+    ) =>
+      KernelLiquid(
+        loops: (LiquidLoopsContext context) =>
+            _KernelLoops(site, library, context.constants, context.origin),
+        backend: site.device.backendName,
+        rest: rest,
+      ),
+    // The work has no host code, so the rule never answers it.
+    _ => throw StateError('"${KernelLiquid.workName}" was left to host code'),
+  };
 }
 
 /// The pair loops as kernels on a placed device that reads back in the
