@@ -279,8 +279,10 @@ of them; `byName` reads a name a report wrote.
 **Named before the freeze, since 1.0.0-rc.1**: `primitiveStrips`,
 `pointPrimitives` and `indexUint32`, which every backend had been assumed to
 have; `blendConstantAlpha`, the half of the blend constant WebGPU cannot
-form, split from `blendConstant`; `fractionalViewport`; and `uniformBuffers`
-for `PassEncoder.bindUniformBuffer`. A capability every 1.0 backend accepts
+form, split from `blendConstant`; `fractionalViewport`; `uniformBuffers`
+for `PassEncoder.bindUniformBuffer`; and `separateStencilMasks`, a back
+face whose stencil masks differ from the front's, which WebGPU cannot
+draw. A capability every 1.0 backend accepts
 cannot become a feature in a minor: the honesty check would then demand a
 refusal from a backend written before it.
 
@@ -506,6 +508,7 @@ its feature is refused by a backend written before it rather than ignored.
 | `BlendState.checkFeatures` | `setBlend` | `blendConstant` for any of the four constant-reading factors, then `blendConstantAlpha` for the alpha pair, `minMaxBlend`, `dualSourceBlending` |
 | `DepthBias.checkFeatures` | `setDepthBias` | `depthBias`, and `depthBiasClamp` for a non-zero clamp |
 | `PassViewport.checkFeatures` | `setViewport` | `fractionalViewport` for a rectangle off whole pixels |
+| `StencilState.checkFaces` | `setStencil` | `separateStencilMasks` for a back face whose read or write mask differs from the front's in the eight bits an attachment has |
 | `PrimitiveTypeFeatures.checkFeatures` | `setPrimitiveType` | `primitiveStrips` for a strip, `pointPrimitives` for points |
 | `IndexTypeFeatures.checkFeatures` | `bindIndexBuffer`, `bindIndexData` | `indexUint32` for 32-bit indices |
 | `RenderPassDescriptor.checkFeatures` | `beginRenderPass` | `renderToArrayLayer`, `renderToMipLevel`, `occlusionQuery`, `timestampQuery`, `multiview` for a `viewMask` |
@@ -1140,6 +1143,7 @@ What each reports, at this commit. "if …" is decided when the device opens;
 | `rg11b10Renderable` | no | if `EXT_color_buffer_float` | if adapter | no | no |
 | `samplerBorderColor` | yes | no | no | no | no |
 | `samplerCompare`, `samplerLodClamp` | yes | yes | yes | no | no |
+| `separateStencilMasks` | yes | yes | no | yes | no |
 | `shaderF16`, `subgroups` | no | no | if adapter | no | no |
 | `sharedBuffers`, `sharedFences`, `sharedTextures` | no | no | no | no | no |
 | `stencil` | yes | yes | yes | if there is a depth-stencil format | no |
@@ -1318,6 +1322,7 @@ the backend's and the shape is unchanged: an Agility SDK build exports
 | `indexUint32` | always: `R32_UINT` indices |
 | `fractionalViewport` | always: a viewport in floats |
 | `uniformBuffers` | a root constant buffer view at a buffer's GPU address, 256-byte aligned |
+| `separateStencilMasks` | `D3D12_DEPTH_STENCIL_DESC2`'s mask pair per face, where `OPTIONS14.IndependentFrontAndBackStencilRefMaskSupported`; refused otherwise |
 | `rayQuery` (reserved) | inline `RayQuery`, raytracing tier 1.1; the full DXR pipeline with shader tables has no name in the HAL yet |
 | `meshShaders` (reserved) | amplification and mesh shaders, `OPTIONS7.MeshShaderTier` |
 | `bindlessResources` (reserved) | shader model 6.6 `ResourceDescriptorHeap`, resource binding tier 3 |

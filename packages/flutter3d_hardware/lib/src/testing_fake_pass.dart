@@ -215,6 +215,7 @@ final class FakePass extends PassEncoder
 
   @override
   void setStencil(StencilState front, {StencilState? back}) {
+    StencilState.checkFaces(front, back, features, backend: _name);
     stencilFront = front;
     stencilBack = back ?? front;
     commands.add(RecordedStencil(front, back));

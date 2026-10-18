@@ -618,6 +618,10 @@ final class WebGlDevice extends GraphicsDevice
       DeviceFeature.primitiveStrips,
       DeviceFeature.pointPrimitives,
       DeviceFeature.indexUint32,
+      // `stencilFuncSeparate` and `stencilMaskSeparate` take a mask per
+      // face; WebGL2's one rule against it is a draw with a different
+      // reference per face, which the contract cannot express.
+      DeviceFeature.separateStencilMasks,
       // WebGL2 samples a hand-built chain correctly as a matter of
       // specification: `texStorage2D` allocates every level and
       // `TEXTURE_MAX_LEVEL` bounds it. The device this capability exists to

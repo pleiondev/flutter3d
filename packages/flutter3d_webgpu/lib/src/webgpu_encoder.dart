@@ -210,6 +210,9 @@ abstract base class WebGpuRecorder extends PassEncoder {
 
   @override
   void setStencil(StencilState front, {StencilState? back}) {
+    // One mask pair per pipeline: a back face with masks of its own is
+    // refused by name, where it used to be drawn with the front's.
+    StencilState.checkFaces(front, back, _device.features, backend: _backend);
     _stencilFront = front;
     // Null means "the same on both faces", which is what every caller in this
     // engine wants. WebGPU states the two separately and has no way to say

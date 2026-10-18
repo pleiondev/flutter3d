@@ -137,6 +137,9 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
     DeviceFeature.primitiveStrips,
     DeviceFeature.pointPrimitives,
     DeviceFeature.indexUint32,
+    // `setStencilConfig` takes a `targetFace`, and each face's config
+    // carries its own read and write masks.
+    DeviceFeature.separateStencilMasks,
     // Per family, flutter_gpu's own answer.
     if (context.supportsTextureCompression(gpu.TextureCompressionFamily.bc))
       DeviceFeature.textureCompressionBC,

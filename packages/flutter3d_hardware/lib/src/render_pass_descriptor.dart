@@ -721,6 +721,35 @@ final class StencilState {
   /// problem that cannot be caught by running the tests.
   static int narrowReference(int value) => value & 0xFF;
 
+  /// Throws [UnsupportedCapabilityException] when [back] reads or writes
+  /// other bits than [front] and [features] lacks
+  /// `DeviceFeature.separateStencilMasks` — since 1.0.0-rc.1. A null [back]
+  /// is the front on both faces and needs nothing; only the eight bits
+  /// [narrowReference] keeps are compared, since no attachment has more.
+  ///
+  /// **For a backend's `PassEncoder.setStencil`**, so that one whose API has
+  /// a single mask pair for both faces refuses the back face's masks by name
+  /// rather than draw it with the front's.
+  static void checkFaces(
+    StencilState front,
+    StencilState? back,
+    DeviceFeatures features, {
+    required String backend,
+  }) {
+    if (back == null ||
+        ((back.readMask ^ front.readMask) |
+                    (back.writeMask ^ front.writeMask)) &
+                0xFF ==
+            0) {
+      return;
+    }
+    features.require(
+      DeviceFeature.separateStencilMasks,
+      backend: backend,
+      reason: 'it has one stencil mask pair for both faces',
+    );
+  }
+
   /// How the reference value is compared against what is stored. The
   /// reference is the *new* value in [CompareFunction]'s wording: `less`
   /// passes when the reference is below the stored value.

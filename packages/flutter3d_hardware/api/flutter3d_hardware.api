@@ -469,6 +469,7 @@ final class DepthTarget
   static const samplerCompare = DeviceFeature._('sampler-compare', FeatureStability.stable)
   static const samplerFeedback = DeviceFeature._('sampler-feedback', FeatureStability.reserved)
   static const samplerLodClamp = DeviceFeature._('sampler-lod-clamp', FeatureStability.stable)
+  static const separateStencilMasks = DeviceFeature._('separate-stencil-masks', FeatureStability.stable)
   static const shaderF16 = DeviceFeature._('shader-f16', FeatureStability.stable)
   static const shaderInt64 = DeviceFeature._('shader-int64', FeatureStability.reserved)
   static const sharedBuffers = DeviceFeature._('shared-buffers', FeatureStability.stable)
@@ -1371,6 +1372,7 @@ final class StencilState
   int get hashCode
   static const StencilState disabled = StencilState()
   static int narrowReference(int value)
+  static void checkFaces(StencilState front, StencilState? back, DeviceFeatures features, {required String backend})
 
 final class StorageBuffer
   bool get isDisposed

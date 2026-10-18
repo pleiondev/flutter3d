@@ -640,6 +640,7 @@ void main() {
       final full = webgpuDeviceFeatures(granted: all);
       for (final no in <DeviceFeature>[
         DeviceFeature.blendConstantAlpha,
+        DeviceFeature.separateStencilMasks,
         DeviceFeature.wireframe,
         DeviceFeature.renderStageStorage,
         DeviceFeature.samplerBorderColor,

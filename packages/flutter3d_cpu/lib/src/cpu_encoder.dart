@@ -291,6 +291,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
 
   @override
   void setStencil(StencilState front, {StencilState? back}) {
+    StencilState.checkFaces(front, back, _features, backend: cpuBackendName);
     _stencilFront = front;
     _stencilBack = back ?? front;
   }

@@ -792,6 +792,7 @@ final class _MaskedPass extends PassEncoder with CommandEncoder {
         (back != null && back != StencilState.disabled)) {
       _require(DeviceFeature.stencil);
     }
+    StencilState.checkFaces(front, back, _features, backend: _backend);
     _inner.setStencil(front, back: back);
   }
 

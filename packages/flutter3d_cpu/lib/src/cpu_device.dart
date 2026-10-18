@@ -223,6 +223,8 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     // Window positions are measured from the viewport's corner in doubles,
     // so a fractional corner or size moves them by exactly the fraction.
     DeviceFeature.fractionalViewport,
+    // `_stencilFront` and `_stencilBack` carry a mask pair each.
+    DeviceFeature.separateStencilMasks,
   ];
 
   @override

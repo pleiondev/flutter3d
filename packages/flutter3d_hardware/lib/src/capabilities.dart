@@ -675,10 +675,26 @@ final class DeviceFeature extends Capability {
     FeatureStability.stable,
   );
 
+  // 1.0.0-rc.1, too: promises one standard cannot keep, named before the
+  // freeze for the reason the block above `primitiveStrips` gives.
+
+  /// A `PassEncoder.setStencil` whose back face reads or writes other bits
+  /// than its front: `StencilState.readMask` and `writeMask` per face.
+  /// Vulkan, Metal, OpenGL ES and flutter_gpu state them per face; WebGPU
+  /// has one pair per pipeline, and so has Direct3D 12 without
+  /// `IndependentFrontAndBackStencilRefMaskSupported`. A backend without it
+  /// refuses differing masks (`StencilState.checkFaces`) rather than draw
+  /// both faces with the front's. The compare and the three operations are
+  /// per face everywhere and need nothing.
+  static const separateStencilMasks = DeviceFeature._(
+    'separate-stencil-masks',
+    FeatureStability.stable,
+  );
+
   // --------------------------------------------------------------- reserved
   // Named, not built. No backend may report these and no call exists yet.
 
-  /// LocalRay queries against an acceleration structure from any stage.
+  /// Ray queries against an acceleration structure from any stage.
   static const rayQuery = DeviceFeature._(
     'ray-query',
     FeatureStability.reserved,
@@ -871,6 +887,7 @@ final class DeviceFeature extends Capability {
     blendConstantAlpha,
     fractionalViewport,
     uniformBuffers,
+    separateStencilMasks,
     workGraphs,
     samplerFeedback,
   ];

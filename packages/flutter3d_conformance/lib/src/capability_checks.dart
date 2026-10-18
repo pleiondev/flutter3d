@@ -708,6 +708,21 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       ),
     ),
   ),
+  // A back face that writes other bits than the front: a device with one
+  // mask pair for both faces refuses it rather than draw with the front's.
+  DeviceFeature.separateStencilMasks: (
+    needs: const <DeviceFeature>[DeviceFeature.stencil],
+    refusalOnly: false,
+    run: (GraphicsDevice d) async => _inPass(
+      d,
+      (CommandEncoder p) => p
+        ..setStencil(
+          const StencilState(),
+          back: const StencilState(writeMask: 0x0F),
+        )
+        ..setStencil(StencilState.disabled),
+    ),
+  ),
   DeviceFeature.samplerCompare: (
     needs: const <DeviceFeature>[],
     refusalOnly: false,

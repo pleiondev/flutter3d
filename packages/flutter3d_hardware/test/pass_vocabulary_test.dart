@@ -192,4 +192,53 @@ void main() {
       );
     });
   });
+
+  group('stencil faces', () {
+    test('a back face with its own masks needs its feature', () {
+      // Mutation: make `checkFaces` compare only `writeMask`. WebGPU would
+      // then draw a back face with the front's read mask without a word.
+      const front = StencilState(passOp: StencilOperation.invert);
+      StencilState.checkFaces(
+        front,
+        null,
+        DeviceFeatures.none,
+        backend: 'Null',
+      );
+      StencilState.checkFaces(
+        front,
+        const StencilState(compare: CompareFunction.never),
+        DeviceFeatures.none,
+        backend: 'Null',
+      );
+      for (final back in <StencilState>[
+        const StencilState(readMask: 0x0F),
+        const StencilState(writeMask: 0xF0),
+      ]) {
+        expect(
+          () => StencilState.checkFaces(
+            front,
+            back,
+            DeviceFeatures.none,
+            backend: 'Null',
+          ),
+          _refusedFor(DeviceFeature.separateStencilMasks),
+        );
+        StencilState.checkFaces(
+          front,
+          back,
+          _only(DeviceFeature.separateStencilMasks),
+          backend: 'Null',
+        );
+      }
+    });
+
+    test('bits above the eighth meet no attachment and differ in nothing', () {
+      StencilState.checkFaces(
+        const StencilState(writeMask: 0xFFFFFFFF),
+        const StencilState(),
+        DeviceFeatures.none,
+        backend: 'Null',
+      );
+    });
+  });
 }
