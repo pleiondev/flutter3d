@@ -52,9 +52,24 @@ void main() {
     expect(badge['schemaVersion'], 1);
     expect(badge['label'], 'nightly');
     expect(badge['color'], 'brightgreen');
-    // The tag waits for seven of these; the badge says how many there are.
-    expect(badge['message'], 'passing, 3 nights in a row');
+    // rc.1 waits for three of these and rc.2 for seven; the badge says how
+    // many there are against the tag still waiting.
+    expect(badge['message'], 'passing, 3 of 7 nights for rc.2');
   });
+
+  test(
+    'the count is read against rc.1, then rc.2, then stands alone',
+    () async {
+      // Mutation: compare with `<=` at either line, or swap the two tags, and
+      // one of these names the wrong tag or a goal already met.
+      final nights = [for (var i = 0; i < 9; i++) _run(6 + 24 * i, 'success')];
+      Future<Object?> after(int n) async =>
+          (await _badge(nights.sublist(0, n)))['message'];
+      expect(await after(2), 'passing, 2 of 3 nights for rc.1');
+      expect(await after(6), 'passing, 6 of 7 nights for rc.2');
+      expect(await after(7), 'passing, 7 nights in a row');
+    },
+  );
 
   test('a red night is red whatever came before it', () async {
     final badge = await _badge([_run(6, 'failure'), _run(30, 'success')]);
@@ -83,7 +98,7 @@ void main() {
       _run(25, 'success'),
     ]);
     expect(badge['color'], 'brightgreen');
-    expect(badge['message'], 'passing, 1 night in a row');
+    expect(badge['message'], 'passing, 1 of 3 nights for rc.1');
   });
 
   test('no run at all is said plainly', () async {
