@@ -939,6 +939,7 @@ class _GameScreenState extends State<_GameScreen>
   /// journals and each step's event digest, so a divergence is found to the
   /// event. Kept after the run ends, for the level a bug report names.
   DemoRecording? _demo;
+  Registration? _demoAttached;
 
   /// Whether [_demo] is still being written.
   bool _demoOpen = false;
@@ -962,7 +963,8 @@ class _GameScreenState extends State<_GameScreen>
       start: start,
       seed: start.data.integer('random'),
       simulation: shooterSimulationVersion,
-    )..attach(_loop);
+    );
+    _demoAttached = _demo!.attach(_loop);
     _demoOpen = true;
     // The last few seconds, for the kill camera: a new level has none yet, and
     // the recorder is put back if a kill camera took it out.
@@ -1106,7 +1108,8 @@ class _GameScreenState extends State<_GameScreen>
   /// place. The recording that was open, or null when none was.
   DemoRecording? _endRecording() {
     final demo = _demoOpen ? _demo : null;
-    demo?.detach();
+    _demoAttached?.cancel();
+    _demoAttached = null;
     _demoOpen = false;
     return demo;
   }

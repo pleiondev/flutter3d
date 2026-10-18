@@ -2759,8 +2759,8 @@ that plays a whole level and asserts where it ended.
   rounded to a millimetre, an absent body written as one null. Nothing in it
   is simulated, so it plays on every build. The tools fall back to it when
   the tape is refused. The platformer's ghost races the runner's track from
-  it (`PoseRecord.track` gives the racing ghost's `Tape`, drawn by the same
-  `Playback`), and the editor's run page and `f3drun_info` say what it holds.
+  it (`PoseRecord.track` gives the racing ghost's `GhostTape`, drawn by the same
+  `GhostPlayback`), and the editor's run page and `f3drun_info` say what it holds.
 
 The strategy genre's `MatchDemo` carries the same two fields. Its format 1
 was refused outright, because it predates the map's water and fires in a

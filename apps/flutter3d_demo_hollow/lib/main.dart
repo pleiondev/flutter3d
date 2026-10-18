@@ -161,6 +161,7 @@ class _HollowScreenState extends State<_HollowScreen>
   /// from the moment the valley opened.
   final DemoFile _runs = DemoFile(appName: 'hollow');
   DemoRecording? _recording;
+  Registration? _attached;
   void Function()? _stopCheckpoints;
 
   /// What the window last said about the run file, beside what the valley
@@ -343,7 +344,8 @@ class _HollowScreenState extends State<_HollowScreen>
       checkpointEvery: 120,
       simulation: hollowSimulation,
       bodies: run.poses,
-    )..attach(loop);
+    );
+    _attached = recording.attach(loop);
     _stopCheckpoints = loop.onStepEnd((summary) {
       if (!summary.resimulated) recording.observe(run.save);
     }).cancel;
@@ -353,7 +355,8 @@ class _HollowScreenState extends State<_HollowScreen>
   void _stopRecording() {
     _stopCheckpoints?.call();
     _stopCheckpoints = null;
-    _recording?.detach();
+    _attached?.cancel();
+    _attached = null;
     _recording = null;
   }
 

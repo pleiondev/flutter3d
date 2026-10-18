@@ -477,6 +477,7 @@ class _GameScreenState extends State<_GameScreen> {
   /// rewind buffer here, this game has none of the dungeon's kill camera to
   /// share one with — its checkpoints, and `HR3`'s edits made under it.
   DemoRecording? _demo;
+  Registration? _demoAttached;
 
   /// Starts writing the run down, from the state the level is in now.
   ///
@@ -512,13 +513,14 @@ class _GameScreenState extends State<_GameScreen> {
     _demo = demo;
     // The loop's input, its journal — the plugins as they stand and every
     // switch after — and each step's event digest, all into the one file.
-    demo.attach(_loop);
+    _demoAttached = demo.attach(_loop);
   }
 
   /// Stops the demo's recording.
   DemoRecording? _endRecording() {
     final demo = _demo;
-    demo?.detach();
+    _demoAttached?.cancel();
+    _demoAttached = null;
     _demo = null;
     return demo;
   }
@@ -581,7 +583,7 @@ class _GameScreenState extends State<_GameScreen> {
 
   /// The ghost being raced: where its runner was through the level, the
   /// level it was run in, and what draws it.
-  Tape? _ghostTrack;
+  GhostTape? _ghostTrack;
   String? _ghostLevel;
   Ghost? _ghost;
 
@@ -1345,7 +1347,7 @@ class _GameScreenState extends State<_GameScreen> {
     // The ghost on the run's own clock: both started at the top together.
     if ((_ghost, _ghostTrack, _sim) case (
       final Ghost ghost,
-      final Tape track,
+      final GhostTape track,
       final PlatformerSimulation sim,
     )) {
       ghost.showAt(sim.elapsedSeconds, track);

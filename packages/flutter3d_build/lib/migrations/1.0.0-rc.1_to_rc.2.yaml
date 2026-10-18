@@ -3785,12 +3785,13 @@ entries:
   - id: game_racing-GhostRecorder-tick
     package: flutter3d_game_racing
     symbol: GhostRecorder.tick
-    kind: rename
-    to: GhostRecorder.record
+    kind: rewrite
+    template: '{target}.recordVehicle({0}, {1})'
+    imports: [package:flutter3d_game_racing/flutter3d_game_racing.dart]
     guidance: >-
-      One verb per clock: `step` is the fixed simulation step, `update` the
-      variable frame, `advance` playback, and `tick` is none of them. Same
-      behaviour under the new name.
+      The racing kit's recorder is the engine's `GhostRecorder`, which the
+      kit re-exports; `recordVehicle(time, car)` is the kit's extension on
+      it that reads the car's place, heading and up, as `tick` did.
 
   - id: game_racing-RaceState-elapsed
     package: flutter3d_game_racing
@@ -4399,11 +4400,12 @@ entries:
   - id: sim-Tape-duration
     package: flutter3d_sim
     symbol: Tape.duration
-    kind: rename
-    to: Tape.durationSeconds
+    kind: rewrite
+    template: '({target}.isEmpty ? 0.0 : {target}.poses.last.timeSeconds)'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      A ghost tape has one length, `seconds`, what the recorded thing took.
+      Where its last sample landed, a little before the finish, is
+      `poses.last.timeSeconds`.
 
   - id: sim-XrPlane-lost
     package: flutter3d_sim
@@ -4609,3 +4611,107 @@ entries:
       `stepLimit: Duration(microseconds: 200)`, and a read is
       `stepLimit?.inMicroseconds`. A manifest still writes
       `"stepMicroseconds"` in its `budget`.
+
+  - id: sim-Recorder
+    package: flutter3d_sim
+    symbol: Recorder
+    kind: rename
+    to: GhostRecorder
+    guidance: >-
+      The pose recorder is named for what it records, a ghost: a recording
+      of a run that replays its inputs is an `InputTapeRecorder`. Same
+      members.
+
+  - id: sim-Tape
+    package: flutter3d_sim
+    symbol: Tape
+    kind: rename
+    to: GhostTape
+    guidance: >-
+      A ghost's recording of places is a `GhostTape`, beside the
+      `InputTape` that replays a run's inputs. Same members, less
+      `duration` (`sim-Tape-duration`).
+
+  - id: sim-Playback
+    package: flutter3d_sim
+    symbol: Playback
+    kind: rename
+    to: GhostPlayback
+    guidance: >-
+      A ghost tape is played by a `GhostPlayback`, beside the
+      `InputTapePlayback` that replays a run. Same members.
+
+  - id: game_racing-GhostPlayer
+    package: flutter3d_game_racing
+    symbol: GhostPlayer
+    kind: rename
+    to: GhostPlayback
+    guidance: >-
+      The racing kit's names for the engine's ghost tools were a second set:
+      it re-exports `GhostRecorder`, `GhostTape` and `GhostPlayback` as the
+      engine names them.
+
+  - id: game_racing-GhostRecorder-frameCount
+    package: flutter3d_game_racing
+    symbol: GhostRecorder.frameCount
+    kind: rewrite
+    template: '{target}.length'
+    guidance: >-
+      The racing kit's recorder is the engine's `GhostRecorder`, whose count
+      of samples kept is `length`.
+
+  - id: game_kit-BestRun-best-GhostTape
+    package: flutter3d_game_kit
+    symbol: BestRun.best
+    kind: none
+    reason: >-
+      Its type is `Tape` renamed to `GhostTape`, which the rename of that type
+      (`sim-Tape`) carries; every call passes and reads the same value.
+
+  - id: game_kit-Ghost-showAt-GhostTape
+    package: flutter3d_game_kit
+    symbol: Ghost.showAt
+    kind: none
+    reason: >-
+      Its parameter's type is `Tape` renamed to `GhostTape`, which the rename of that type
+      (`sim-Tape`) carries; every call passes and reads the same value.
+
+  - id: game_kit-RunGhost-ghost-GhostTape
+    package: flutter3d_game_kit
+    symbol: RunGhost.ghost
+    kind: none
+    reason: >-
+      Its type is `Tape` renamed to `GhostTape`, which the rename of that type
+      (`sim-Tape`) carries; every call passes and reads the same value.
+
+  - id: game_kit-ghostOfRun-GhostTape
+    package: flutter3d_game_kit
+    symbol: ghostOfRun
+    kind: none
+    reason: >-
+      Its `replay` function's type is `Tape` renamed to `GhostTape`, which the rename of that type
+      (`sim-Tape`) carries; every call passes and reads the same value.
+
+  - id: game_kit-tapeFromJson-GhostTape
+    package: flutter3d_game_kit
+    symbol: tapeFromJson
+    kind: none
+    reason: >-
+      Its result's type is `Tape` renamed to `GhostTape`, which the rename of that type
+      (`sim-Tape`) carries; every call passes and reads the same value.
+
+  - id: game_kit-tapeToJson-GhostTape
+    package: flutter3d_game_kit
+    symbol: tapeToJson
+    kind: none
+    reason: >-
+      Its parameter's type is `Tape` renamed to `GhostTape`, which the rename of that type
+      (`sim-Tape`) carries; every call passes and reads the same value.
+
+  - id: sim-PoseRecord-track-GhostTape
+    package: flutter3d_sim
+    symbol: PoseRecord.track
+    kind: none
+    reason: >-
+      Its result's type is `Tape` renamed to `GhostTape`, which the rename of that type
+      (`sim-Tape`) carries; every call passes and reads the same value.

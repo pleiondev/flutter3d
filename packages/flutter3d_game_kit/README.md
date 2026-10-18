@@ -192,7 +192,7 @@ usable alone:
 
 | Piece | What it does |
 |---|---|
-| `Ghost` | a node put where a `Tape` was at a moment of it — standing on a model's floor, turned by its facing, lifted along the track's own up — and hidden before the track starts and after it ends |
+| `Ghost` | a node put where a `GhostTape` was at a moment of it — standing on a model's floor, turned by its facing, lifted along the track's own up — and hidden before the track starts and after it ends |
 | `Ghost.look`, `Ghost.haunt`, `Ghost.build` | the ghost's material (translucent, unlit, writing no depth), every part of a model made of it, and a ghost of the game's own model or of a fallback while that loads |
 | `ghostOfRun` | the track of one body through a shared run: the tape played again through the game's own staging when it can be, the run's pose record when it cannot (other physics, another simulation, a level edited as it went), and the reason when neither will do |
 | `BestRun` | the best run made in one place, sampled as it is played and kept between launches in `Storage`: against the record rather than the session, never throwing on a document that will not read |

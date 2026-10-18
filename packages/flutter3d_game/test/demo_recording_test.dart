@@ -376,7 +376,8 @@ void main() {
       levelHash: _level(1.0).digestHex,
       start: toy.save(),
       seed: 0,
-    )..attach(loop);
+    );
+    final attached = recording.attach(loop);
     for (var step = 0; step < 6; step++) {
       _play(input, step);
       if (step.isEven) {
@@ -389,7 +390,7 @@ void main() {
       }
       loop.runSteps(1);
     }
-    recording.detach();
+    attached.cancel();
     final file = _sent(recording);
 
     // Mutation: leave `probes:` out of `demo()` and a run's chart is gone

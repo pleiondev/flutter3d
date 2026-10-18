@@ -37,7 +37,7 @@ final class _Storage extends Storage {
 }
 
 /// Four metres along x in one second, facing nought.
-Tape _straight() => Tape(
+GhostTape _straight() => GhostTape(
   poses: <GhostFrame>[
     GhostFrame(timeSeconds: 0.0, yaw: 0.0)..position.setValues(0.0, 0.0, 0.0),
     GhostFrame(timeSeconds: 1.0, yaw: 0.0)..position.setValues(4.0, 0.0, 0.0),
@@ -105,7 +105,7 @@ void main() {
       //
       // Mutation: add `lift` to y alone — this fails.
       final tilted = Vector3(1.0, 1.0, 0.0)..normalize();
-      final track = Tape(
+      final track = GhostTape(
         poses: <GhostFrame>[
           GhostFrame(timeSeconds: 0.0, yaw: 0.0)..up.setFrom(tilted),
           GhostFrame(timeSeconds: 1.0, yaw: 0.0)..up.setFrom(tilted),
@@ -194,7 +194,7 @@ void main() {
       final run = BestRun(
         storage: storage,
         name: 'best.json',
-        encode: (Tape tape) => <String, Object?>{
+        encode: (GhostTape tape) => <String, Object?>{
           ...tapeToJson(tape),
           'took': tape.seconds,
         },

@@ -163,6 +163,7 @@ class _ReefScreenState extends State<_ReefScreen>
   /// from the moment it began.
   final DemoFile _runs = DemoFile(appName: 'reef');
   DemoRecording? _recording;
+  Registration? _attached;
   void Function()? _stopCheckpoints;
 
   /// What the window last said about the run file, beside what the dive
@@ -367,7 +368,8 @@ class _ReefScreenState extends State<_ReefScreen>
       checkpointEvery: 120,
       simulation: reefSimulation,
       bodies: run.poses,
-    )..attach(loop);
+    );
+    _attached = recording.attach(loop);
     _stopCheckpoints = loop.onStepEnd((summary) {
       if (!summary.resimulated) recording.observe(run.save);
     }).cancel;
@@ -377,7 +379,8 @@ class _ReefScreenState extends State<_ReefScreen>
   void _stopRecording() {
     _stopCheckpoints?.call();
     _stopCheckpoints = null;
-    _recording?.detach();
+    _attached?.cancel();
+    _attached = null;
     _recording = null;
   }
 

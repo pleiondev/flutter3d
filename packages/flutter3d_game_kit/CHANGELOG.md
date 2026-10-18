@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a ghost track is a `GhostTape`.** `BestRun`, `Ghost`,
+  `RunGhost`, `ghostOfRun`, `tapeFromJson` and `tapeToJson` name the
+  engine's renamed type; the values are the same.
 - **Breaking: the plugins are `flutter3d_game_kit.reactions` and
   `flutter3d_game_kit.soundtrack`** by default, where they were
   `flutter3d_addon_reactions` and `flutter3d_addon_soundtrack`. A run

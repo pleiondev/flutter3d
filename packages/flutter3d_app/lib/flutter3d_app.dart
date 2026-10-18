@@ -113,6 +113,8 @@ export 'package:flutter3d_sim/flutter3d_sim.dart'
         InputAction,
         InputFrame,
         InputState,
+        InputTape,
+        InputTapePlayback,
         InputTapeRecorder,
         IsolateSimulation,
         JsonLinearColorWriter,

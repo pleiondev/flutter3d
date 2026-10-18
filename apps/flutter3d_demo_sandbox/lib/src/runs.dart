@@ -66,6 +66,7 @@ final class SandboxRuns {
 
   DemoRecording? _recording;
   Registration? _observer;
+  Registration? _attached;
 
   /// How many steps the run being recorded holds.
   int get steps => _recording?.steps ?? 0;
@@ -83,7 +84,8 @@ final class SandboxRuns {
       seed: sandboxTerrain.seed,
       simulation: sandboxSimulation,
       bodies: run.poses,
-    )..attach(loop);
+    );
+    _attached = recording.attach(loop);
     _recording = recording;
     _observer = loop.onStepEnd((StepEventSummary summary) {
       if (!summary.resimulated) recording.observe(run.state);
@@ -129,7 +131,8 @@ final class SandboxRuns {
   void _stop() {
     _observer?.cancel();
     _observer = null;
-    _recording?.detach();
+    _attached?.cancel();
+    _attached = null;
     _recording = null;
   }
 

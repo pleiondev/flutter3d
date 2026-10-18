@@ -2,7 +2,7 @@
 ///
 /// Three pieces, each usable alone:
 ///
-/// * [Ghost] — a translucent, unlit, untouchable node put where a [Tape] was
+/// * [Ghost] — a translucent, unlit, untouchable node put where a [GhostTape] was
 ///   at a moment of it, or hidden before it starts and after it ends;
 /// * [ghostOfRun] — the track of one body through a shared run: the tape
 ///   played again when it can be, the run's pose record when it cannot, and

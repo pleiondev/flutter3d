@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the ghost tools are named for ghosts.** `Recorder` is
+  `GhostRecorder`, `Tape` is `GhostTape` and `Playback` is `GhostPlayback`:
+  a recording of places, beside the `InputTapeRecorder`, `InputTape` and
+  `InputTapePlayback` that replay a run, which a reader looking for "record"
+  met second. `GhostTape` has one length, `seconds`;
+  `GhostTape.durationSeconds` goes, and where the last sample landed is
+  `poses.last.timeSeconds`. `PoseRecord.track` answers a `GhostTape`. `dart fix` renames the types.
 - **`SaveRead.record`** is the save a `SaveFound` holds, or null for a
   `SaveNotRead`: for a caller that only resumes or starts fresh.
 - **Breaking: a time in a `double` says seconds in its name.**

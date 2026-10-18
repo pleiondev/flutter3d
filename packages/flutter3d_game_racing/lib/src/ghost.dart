@@ -3,29 +3,15 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 
 import 'vehicle/vehicle_controller.dart';
 
-/// A recorded lap.
-typedef GhostTape = Tape;
-
-/// Reads a recorded lap back, smoothly — Catmull-Rom between samples, angles
-/// the short way round, and no place in the collision world. See [Playback].
-typedef GhostPlayer = Playback;
-
-/// Writes down where a car was, a few times a second.
+/// Writes down where a car was: the engine's [GhostRecorder], told what a
+/// car is.
 ///
-/// A wrapper on [Recorder] and not a copy of one: what is here is the single
-/// line that knows what a car is — where a vehicle keeps its heading, its
-/// position and its own idea of up.
-final class GhostRecorder {
-  /// A recorder that keeps at most [hz] samples a second, 15 by default.
-  GhostRecorder({double hz = 15.0}) : _recorder = Recorder(hz: hz);
-
-  final Recorder _recorder;
-
-  /// How many samples have been kept since the last [reset], a count.
-  int get frameCount => _recorder.length;
-
-  /// Records the car's place at [time], if enough time has passed.
-  void record(double time, VehicleController vehicle) => _recorder.record(
+/// The one line that knows a vehicle: where it keeps its heading, its
+/// position and its own idea of up. A lap is the engine's [GhostTape] and
+/// is played back by its [GhostPlayback].
+extension GhostOfACar on GhostRecorder {
+  /// Records [vehicle]'s place at [time], if enough time has passed.
+  void recordVehicle(double time, VehicleController vehicle) => record(
     time,
     position: vehicle.position,
     yaw: vehicle.headingYaw,
@@ -33,12 +19,6 @@ final class GhostRecorder {
     // makes a ghost on a banked corner lean with the road.
     up: vehicle.visualBasis.getColumn(1),
   );
-
-  /// Ends the recording and hands over the lap.
-  GhostTape finish(double lapTime) => _recorder.finish(lapTime);
-
-  /// Throws the recording away and starts again. For the next lap.
-  void reset() => _recorder.reset();
 }
 
 /// The lap a tape is, and the document it is kept as.

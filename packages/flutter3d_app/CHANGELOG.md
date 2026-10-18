@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **The app shows the whole input-tape triple.** `InputTape` and
+  `InputTapePlayback` are exported beside `InputTapeRecorder`, so the two
+  imports of the quickstart can play back what they record.
 - **Breaking: a time in a `double` says seconds in its name.**
   `FakeXrSession.period` is `FakeXrSession.periodSeconds`,
   `FakeXrSession.startTime` is `FakeXrSession.startSeconds`,

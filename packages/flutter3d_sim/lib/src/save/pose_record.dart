@@ -53,7 +53,7 @@ final class PoseRecordFrame {
 /// numbers. The racing ghost's [GhostFrame] would carry one body with a facing
 /// and an up; a crate tumbling end over end has a rotation no yaw can say, so a
 /// body here is a place and a quaternion, and [track] turns one of them back
-/// into the ghost's [Tape] for anything already drawing ghosts.
+/// into the ghost's [GhostTape] for anything already drawing ghosts.
 final class PoseRecord {
   /// A record of [frames] taken every [every] steps of [stepSeconds]
   /// seconds, naming [bodies]; both lists are copied unmodifiable.
@@ -184,11 +184,11 @@ final class PoseRecord {
     ],
   };
 
-  /// [body]'s path as the ghost's [Tape]: its place and, from its rotation,
-  /// a facing about the vertical and an up — what [Playback] draws. Frames
-  /// the body was absent from are left out. [Tape.seconds] is the record's
+  /// [body]'s path as the ghost's [GhostTape]: its place and, from its rotation,
+  /// a facing about the vertical and an up — what [GhostPlayback] draws. Frames
+  /// the body was absent from are left out. [GhostTape.seconds] is the record's
   /// length.
-  Tape track(String body) {
+  GhostTape track(String body) {
     final index = bodies.indexOf(body);
     final rotation = Quaternion.identity();
     final poses = <GhostFrame>[];
@@ -211,7 +211,7 @@ final class PoseRecord {
         poses.add(pose);
       }
     }
-    return Tape(poses: poses, seconds: lastStep * stepSeconds);
+    return GhostTape(poses: poses, seconds: lastStep * stepSeconds);
   }
 
   static double _round(double value, double scale) =>

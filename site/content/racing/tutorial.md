@@ -351,7 +351,7 @@ _camera
 final recorder = GhostRecorder(hz: 30.0);
 
 // each frame
-recorder.tick(race.elapsed, cars[0]);
+recorder.recordVehicle(race.elapsedSeconds, cars[0]);
 
 // on a completed lap
 final tape = recorder.finish(player.lapTime);
@@ -359,7 +359,7 @@ await file.writeAsString(jsonEncode(tape.toJson()));
 ```
 
 ```dart
-final ghost = GhostPlayer(ghostTapeFromJson(
+final ghost = GhostPlayback(ghostTapeFromJson(
   jsonDecode(text) as Map<String, Object?>,
 ));
 if (ghost.sampleAt(time, frame)) {

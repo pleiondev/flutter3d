@@ -11,9 +11,9 @@ import 'pose.dart';
 ///
 /// [seconds] is what the recorded thing took, and is the reason anybody keeps
 /// the tape: a lap time, a run's clock, a personal best.
-final class Tape {
+final class GhostTape {
   /// A recording of [poses] of a thing that took [seconds].
-  const Tape({required this.poses, required this.seconds});
+  const GhostTape({required this.poses, required this.seconds});
 
   /// The samples in time order, a few a second.
   final List<GhostFrame> poses;
@@ -24,9 +24,8 @@ final class Tape {
   /// Whether the recording holds no pose.
   bool get isEmpty => poses.isEmpty;
 
-  /// How long the recording runs for, which is not always [seconds]: the last
-  /// sample lands before the finish rather than on it.
-  double get durationSeconds => poses.isEmpty ? 0.0 : poses.last.timeSeconds;
+  // One length, [seconds]: where the last sample landed is
+  // `poses.last.timeSeconds`, a little before the finish.
 
   /// **A tape does not write itself down, and that is not an omission.**
   ///

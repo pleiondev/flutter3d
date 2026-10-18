@@ -581,6 +581,7 @@ class _RaceScreenState extends State<_RaceScreen>
   /// and event digests ([DemoRecording.attach]), its checkpoints and where
   /// the cars were.
   DemoRecording? _demo;
+  Registration? _demoAttached;
 
   /// The digest of the circuit raced now, kept past its recording for
   /// [_remoteBugReport].
@@ -613,13 +614,15 @@ class _RaceScreenState extends State<_RaceScreen>
             Quaternion.fromRotation(_cars[i].visualBasis),
           ),
       ],
-    )..attach(_loop);
+    );
+    _demoAttached = _demo!.attach(_loop);
   }
 
   /// Stops the demo's recording.
   DemoRecording? _endRecording() {
     final demo = _demo;
-    demo?.detach();
+    _demoAttached?.cancel();
+    _demoAttached = null;
     _demo = null;
     return demo;
   }

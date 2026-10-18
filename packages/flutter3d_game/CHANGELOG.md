@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the ghost tools are re-exported under their new names.**
+  `Recorder`, `Tape` and `Playback` from `flutter3d_sim` are
+  `GhostRecorder`, `GhostTape` and `GhostPlayback`; `dart fix` renames them.
+- **`DemoRecording.attach` answers a `Registration`**, as
+  `RewindBuffer.attach` does: cancelling it stops recording through the
+  loop, and `detach` goes.
 - **Breaking: `openRegistryFor` is `registryFor`.** The registry is made at
   once from a level's rules. `dart fix` renames the calls.
 - **Breaking: `SaveFile.read` answers a `SaveRead`.** Null is only "nothing

@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the kit names the engine's ghost tools as the engine does.**
+  The typedefs `GhostTape` and `GhostPlayer` and the kit's own
+  `GhostRecorder` go: the kit re-exports the engine's `GhostRecorder`,
+  `GhostTape`, `GhostPlayback` and `GhostFrame`, and
+  `GhostOfACar.recordVehicle(time, car)` records a car's place, heading and
+  up, where `GhostRecorder.record(time, car)` did. `GhostPlayer` is
+  `GhostPlayback` and `frameCount` is `length`.
 - **Breaking: a time in a `double` says seconds in its name.**
   `GhostDocument.lapTime` is `GhostDocument.lapSeconds`, `RaceState.elapsed`
   is `RaceState.elapsedSeconds`, `RacerProgress.lapTime` is

@@ -5,10 +5,10 @@
 library package:flutter3d_game_kit/flutter3d_game_kit.dart
 
 final class BestRun
-  BestRun({required this.storage, required this.name, double hz = 15.0, this.fewestPoses = 4, Map<String, Object?> Function(Tape tape)? encode, Tape Function(Map<String, Object?> json)? decode})
+  BestRun({required this.storage, required this.name, double hz = 15.0, this.fewestPoses = 4, Map<String, Object?> Function(GhostTape tape)? encode, GhostTape Function(Map<String, Object?> json)? decode})
   Future<void> get saved
   Future<void> load()
-  Tape? best
+  GhostTape? best
   bool finished(double seconds)
   double? get record
   final Storage storage
@@ -68,7 +68,7 @@ final class Footsteps
 
 final class Ghost
   Ghost(this.node, {this.floor = 0.0, this.facing = 0.0})
-  bool showAt(double seconds, Tape track, {double lift = 0.0})
+  bool showAt(double seconds, GhostTape track, {double lift = 0.0})
   final SceneNode node
   final double facing
   final double floor
@@ -194,7 +194,7 @@ final class ReactionsPlugin extends Flutter3dPlugin
 
 final class RunGhost
   final GhostNote note
-  final Tape? ghost
+  final GhostTape? ghost
 
 final class ScreenFlash
   ScreenFlash({required this.fadePerSecond})
@@ -256,23 +256,23 @@ final class Voice
   static const Voice end = Voice._('end')
   static const Voice follow = Voice._('follow')
 
-RunGhost ghostOfRun(Level level, Demo demo, {required String body, required SimulationVersion simulation, required Tape Function() replay, PhysicsBackend physics = const DartPhysics()})
+RunGhost ghostOfRun(Level level, Demo demo, {required String body, required SimulationVersion simulation, required GhostTape Function() replay, PhysicsBackend physics = const DartPhysics()})
 
 const FormatSpec ghostTapeFormat = FormatSpec(id: 'f3d.ghostTape', version: ghostTapeFormatVersion, suffixes: <String>['.best.json'], fixture: 'test/fixtures/v<N>/run.best.json')
 
 const int ghostTapeFormatVersion = 1
 
-Tape tapeFromJson(Map<String, Object?> json)
+GhostTape tapeFromJson(Map<String, Object?> json)
 
-Map<String, Object?> tapeToJson(Tape tape)
+Map<String, Object?> tapeToJson(GhostTape tape)
 
 library package:flutter3d_game_kit/ghost.dart
 
 final class BestRun
-  BestRun({required this.storage, required this.name, double hz = 15.0, this.fewestPoses = 4, Map<String, Object?> Function(Tape tape)? encode, Tape Function(Map<String, Object?> json)? decode})
+  BestRun({required this.storage, required this.name, double hz = 15.0, this.fewestPoses = 4, Map<String, Object?> Function(GhostTape tape)? encode, GhostTape Function(Map<String, Object?> json)? decode})
   Future<void> get saved
   Future<void> load()
-  Tape? best
+  GhostTape? best
   bool finished(double seconds)
   double? get record
   final Storage storage
@@ -282,7 +282,7 @@ final class BestRun
 
 final class Ghost
   Ghost(this.node, {this.floor = 0.0, this.facing = 0.0})
-  bool showAt(double seconds, Tape track, {double lift = 0.0})
+  bool showAt(double seconds, GhostTape track, {double lift = 0.0})
   final SceneNode node
   final double facing
   final double floor
@@ -308,17 +308,17 @@ final class GhostNote
 
 final class RunGhost
   final GhostNote note
-  final Tape? ghost
+  final GhostTape? ghost
 
-RunGhost ghostOfRun(Level level, Demo demo, {required String body, required SimulationVersion simulation, required Tape Function() replay, PhysicsBackend physics = const DartPhysics()})
+RunGhost ghostOfRun(Level level, Demo demo, {required String body, required SimulationVersion simulation, required GhostTape Function() replay, PhysicsBackend physics = const DartPhysics()})
 
 const FormatSpec ghostTapeFormat = FormatSpec(id: 'f3d.ghostTape', version: ghostTapeFormatVersion, suffixes: <String>['.best.json'], fixture: 'test/fixtures/v<N>/run.best.json')
 
 const int ghostTapeFormatVersion = 1
 
-Tape tapeFromJson(Map<String, Object?> json)
+GhostTape tapeFromJson(Map<String, Object?> json)
 
-Map<String, Object?> tapeToJson(Tape tape)
+Map<String, Object?> tapeToJson(GhostTape tape)
 
 library package:flutter3d_game_kit/reactions.dart
 

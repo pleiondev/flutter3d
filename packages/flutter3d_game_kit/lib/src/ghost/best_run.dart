@@ -28,9 +28,9 @@ final class BestRun {
     required this.name,
     double hz = 15.0,
     this.fewestPoses = 4,
-    Map<String, Object?> Function(Tape tape)? encode,
-    Tape Function(Map<String, Object?> json)? decode,
-  }) : _recorder = Recorder(hz: hz),
+    Map<String, Object?> Function(GhostTape tape)? encode,
+    GhostTape Function(Map<String, Object?> json)? decode,
+  }) : _recorder = GhostRecorder(hz: hz),
        _encode = encode ?? tapeToJson,
        _decode = decode ?? tapeFromJson;
 
@@ -44,12 +44,12 @@ final class BestRun {
   /// in it went through a wall, and a ghost of it slides across the map.
   final int fewestPoses;
 
-  final Recorder _recorder;
-  final Map<String, Object?> Function(Tape tape) _encode;
-  final Tape Function(Map<String, Object?> json) _decode;
+  final GhostRecorder _recorder;
+  final Map<String, Object?> Function(GhostTape tape) _encode;
+  final GhostTape Function(Map<String, Object?> json) _decode;
 
   /// The run to race against, or null the first time anybody plays here.
-  Tape? best;
+  GhostTape? best;
 
   /// The time to beat, in seconds, or null before anybody has finished.
   ///
@@ -105,7 +105,7 @@ final class BestRun {
   Future<void> get saved => _saved;
   Future<void> _saved = Future<void>.value();
 
-  void _write(Tape tape) {
+  void _write(GhostTape tape) {
     _saved = () async {
       try {
         await storage.write(name, jsonEncode(_encode(tape)));
@@ -140,7 +140,7 @@ const FormatSpec ghostTapeFormat = FormatSpec(
 
 /// A tape as [BestRun] keeps it when the game names no format of its own:
 /// the envelope ([ghostTapeFormat]), then `seconds` and `frames`.
-Map<String, Object?> tapeToJson(Tape tape) => <String, Object?>{
+Map<String, Object?> tapeToJson(GhostTape tape) => <String, Object?>{
   ...ghostTapeFormat.envelope(),
   'seconds': tape.seconds,
   'frames': <Map<String, Object?>>[
@@ -153,9 +153,9 @@ Map<String, Object?> tapeToJson(Tape tape) => <String, Object?>{
 ///
 /// Throws a [DocumentFormatException] for another format's document or a
 /// version newer than [ghostTapeFormatVersion].
-Tape tapeFromJson(Map<String, Object?> json) {
+GhostTape tapeFromJson(Map<String, Object?> json) {
   final run = ghostTapeFormat.read(json, refuse: DocumentFormatException.new);
-  return Tape(
+  return GhostTape(
     seconds: (run['seconds']! as num).toDouble(),
     poses: <GhostFrame>[
       for (final frame in run['frames']! as List<Object?>)

@@ -9,7 +9,7 @@
 - **Breaking: `BestRun.load` is asynchronous**, because `Storage` is.
   `BestRun.saved` is the write `finished` started.
 
-- **One ghost for every game.** `Ghost` puts a node where a `Tape` was at a
+- **One ghost for every game.** `Ghost` puts a node where a `GhostTape` was at a
   moment of it and hides it outside the track. It stands on a model's floor,
   turns by its facing and lifts along the track's own up, so the same class
   draws a runner on its feet and a car leaning into a banked corner.

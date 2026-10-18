@@ -250,7 +250,7 @@ physical gamepad, a locked pointer or a touchscreen to show anything, and
 | fixed-step | Fixed step and interpolation | `FixedStep`, `GameLoop`, `Interpolated*`, `PauseGate` | unknown |
 | ecs-world | The ECS world | `EcsWorld`, `remapEntitySave` | remap 0.7.0 |
 | step-systems | Systems and events | `EngineLoop.addSystem`, `DirectBus` | 0.5.0 |
-| replay-digest | Replays and digests | `Demo`, `Recorder`, `Playback`, `StateDigest`, `Divergence` | 0.7.0 |
+| replay-digest | Replays and digests | `Demo`, `GhostRecorder`, `GhostPlayback`, `StateDigest`, `Divergence` | 0.7.0 |
 | portable-math | Portable determinism | `Portable`, `GameRandom` | 0.5.1 |
 | rewind | Rewinding | `RewindBuffer`, `Snapshot`, `StepTimeTrace` | 0.7.0 |
 | headless-run | Running without a screen | `HeadlessGame`, `HeadlessRun` (library only; the `bin/` tool is native) | 0.7.0 |
@@ -294,7 +294,7 @@ physical gamepad, a locked pointer or a touchscreen to show anything, and
 | navmesh-crowds | Navigation meshes and crowds | `NavMesh.bake/route/rebake`, `JumpReach`, `NavMeshLink`, `Avoidance` | `flutter3d_sim` CL 1.0.0 "A level bakes into a navigation mesh as well as a grid." |
 | behaviour-trees | Behaviour trees | `BehaviorTree.read`, `BehaviorKinds`, `BehaviorBrain`, `Blackboard`, `BehaviorOverlay` | `flutter3d_sim` CL 1.0.0 "Behaviour trees and utility choices as data." |
 | cutscenes | Cutscenes | `Sequence.read`, `SequencePlayer`, `SequenceSignal`, skip by stepping, the picture through `flutter3d_camera` `SequenceView` | `flutter3d_sim` CL 1.0.0 "A cutscene is a document played in the fixed step." |
-| sharing-ghosts | Sharing runs and racing ghosts | `ShareBundle`, `RunService` over an in-memory transport, `Playback` | `flutter3d_sim` CL 1.0.0 "A level can be shared behind a short code." |
+| sharing-ghosts | Sharing runs and racing ghosts | `ShareBundle`, `RunService` over an in-memory transport, `GhostPlayback` | `flutter3d_sim` CL 1.0.0 "A level can be shared behind a short code." |
 | terrain-erosion | Terrain erosion | `erodeThermally`, `erodeHydraulically`, `Heightfield` | `flutter3d_sim` CL 1.0.0 "`erodeThermally` and `erodeHydraulically` shape a `Heightfield`." |
 | playtest-heatmaps | Playtest heatmaps | `resimulate`, `Heatmap.bin`, `HeadlessGame` | `flutter3d_sim` CL 1.0.0 "bins trails into cells" |
 | time-travel | A time-travel debugger | `RunTimeline.scrubTo/returnToPresent/branchHere/tracks`, `EntityTracks`, `bisectTapes`, `ReplaySide` | `flutter3d_game` CL 1.0.0 "`RunTimeline` scrubs without cutting." |

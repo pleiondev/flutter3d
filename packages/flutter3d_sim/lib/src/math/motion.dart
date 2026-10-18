@@ -15,7 +15,7 @@ const double _twoPi = 2.0 * math.pi;
 
 /// The shortest way round from one angle to another, in radians.
 ///
-/// **Seven copies before this existed**: `Interpolated`, `Playback` and
+/// **Seven copies before this existed**: `Interpolated`, `GhostPlayback` and
 /// `ActorSystem` here, `AiDriver` and `ChaseCamera` in the racing package, and
 /// twice in the platformer written as a `while` loop instead. The result is in
 /// `(-π, π]`, so adding it to `from` never goes the long way about — which is a

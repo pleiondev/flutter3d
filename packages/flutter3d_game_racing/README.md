@@ -33,14 +33,14 @@ None of those show up in a screenshot, and a plain test can reach all of them.
 | `RaceState`, `RacingSimulation` | Laps, checkpoints, positions, the lights, and the recovery that puts a car back when it has left the world. |
 | `AiDriver` | Something to race. Aims up the road and brakes for what is coming, with a rubber band. |
 | `ChaseCamera` | A camera that leans into corners and widens with speed. It respects reduce-motion, because this camera moves more than the other two genres' cameras. |
-| `GhostRecorder`, `GhostTape`, `GhostPlayer` | A lap recorded as places rather than as inputs, so it survives the car being tuned. |
+| `GhostOfACar.recordVehicle` | A lap recorded as places rather than as inputs, so it survives the car being tuned: the engine's `GhostRecorder` told where a car keeps its heading and its up, played by `GhostPlayback`. |
 | `SkyPreset` | The hour a circuit is raced at, and the haze that follows from it. |
 
 ## A note on the ghost
 
 For as long as this package existed, the ghost was written and tested but
 nothing called it. The application now records a lap, keeps it and draws it.
-The engine half (`Pose`, `Tape`, `Recorder`, `Playback`) has moved down to
+The engine half (`Pose`, `GhostTape`, `GhostRecorder`, `GhostPlayback`) has moved down to
 `flutter3d_game`, because a place, a facing and an up have nothing to do with
 racing. What stayed here is the vehicle the ghost is read from and the format
 of the file it is written to: `lapTime` is a word the layer below is not allowed

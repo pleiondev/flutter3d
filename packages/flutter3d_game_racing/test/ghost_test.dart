@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
-import 'package:flutter3d_sim/flutter3d_sim.dart' show GhostFrame;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -87,11 +86,11 @@ void main() {
       for (var step = 0; step < 600; step++) {
         final time = step / 60.0;
         car.position.setValues(time * 20.0, 0.0, 0.0);
-        recorder.record(time, car);
+        recorder.recordVehicle(time, car);
       }
 
       // Ten seconds at ten a second, plus the one at the start.
-      expect(recorder.frameCount, closeTo(100, 2));
+      expect(recorder.length, closeTo(100, 2));
     });
 
     test('the first moment is recorded, not skipped', () {
@@ -100,15 +99,15 @@ void main() {
       final car = ScriptedCar();
       final recorder = GhostRecorder();
 
-      recorder.record(0.0, car);
+      recorder.recordVehicle(0.0, car);
 
-      expect(recorder.frameCount, 1);
+      expect(recorder.length, 1);
     });
 
     test('a tape remembers what the lap took', () {
       final car = ScriptedCar();
       final recorder = GhostRecorder();
-      recorder.record(0.0, car);
+      recorder.recordVehicle(0.0, car);
 
       final tape = recorder.finish(84.5);
 
@@ -117,11 +116,11 @@ void main() {
 
     test('resetting throws the lap away', () {
       final car = ScriptedCar();
-      final recorder = GhostRecorder()..record(0.0, car);
+      final recorder = GhostRecorder()..recordVehicle(0.0, car);
 
       recorder.reset();
 
-      expect(recorder.frameCount, 0);
+      expect(recorder.length, 0);
     });
   });
 
@@ -132,13 +131,13 @@ void main() {
       for (var step = 0; step <= 600; step++) {
         final time = step / 60.0;
         car.position.setValues(time * speed, 0.0, 0.0);
-        recorder.record(time, car);
+        recorder.recordVehicle(time, car);
       }
       return recorder.finish(10.0);
     }
 
     test('a recorded moment plays back as it was recorded', () {
-      final player = GhostPlayer(straightLine());
+      final player = GhostPlayback(straightLine());
       final out = GhostFrame();
 
       for (final frame in player.tape.poses) {
@@ -152,7 +151,7 @@ void main() {
       // At ten a second and twenty metres a second the frames are two metres
       // apart, so the ghost would jump two metres at a time — a shape that
       // teleports rather than drives.
-      final player = GhostPlayer(straightLine());
+      final player = GhostPlayback(straightLine());
       final out = GhostFrame();
 
       for (var time = 0.0; time < 9.9; time += 0.017) {
@@ -176,10 +175,10 @@ void main() {
           0.0,
           radius * math.sin(angle),
         );
-        recorder.record(time, car);
+        recorder.recordVehicle(time, car);
       }
 
-      final player = GhostPlayer(recorder.finish(6.0));
+      final player = GhostPlayback(recorder.finish(6.0));
       final out = GhostFrame();
 
       var worst = 0.0;
@@ -205,11 +204,11 @@ void main() {
       car
         ..headingYaw = 3.1
         ..position.setValues(0.0, 0.0, 0.0);
-      recorder.record(0.0, car);
+      recorder.recordVehicle(0.0, car);
       car.headingYaw = -3.1;
-      recorder.record(0.1, car);
+      recorder.recordVehicle(0.1, car);
 
-      final player = GhostPlayer(recorder.finish(1.0));
+      final player = GhostPlayback(recorder.finish(1.0));
       final out = GhostFrame();
       player.sampleAt(0.05, out);
 
@@ -218,27 +217,30 @@ void main() {
     });
 
     test('the ghost is not there before it started or after it ended', () {
-      final player = GhostPlayer(straightLine());
+      final player = GhostPlayback(straightLine());
       final out = GhostFrame();
 
       expect(player.sampleAt(-0.5, out), isFalse);
-      expect(player.sampleAt(player.tape.durationSeconds + 0.5, out), isFalse);
+      expect(
+        player.sampleAt(player.tape.poses.last.timeSeconds + 0.5, out),
+        isFalse,
+      );
     });
 
     test('an empty tape draws nothing rather than throwing', () {
-      final player = GhostPlayer(const GhostTape(poses: [], seconds: 0.0));
+      final player = GhostPlayback(const GhostTape(poses: [], seconds: 0.0));
 
       expect(player.sampleAt(0.0, GhostFrame()), isFalse);
     });
 
     test('the ghost leans with the road it was recorded on', () {
       final car = ScriptedCar()..up = Vector3(0.2, 0.98, 0.0).normalized();
-      final recorder = GhostRecorder()..record(0.0, car);
+      final recorder = GhostRecorder()..recordVehicle(0.0, car);
       car.position.setValues(10.0, 0.0, 0.0);
-      recorder.record(1.0, car);
+      recorder.recordVehicle(1.0, car);
 
       final out = GhostFrame();
-      GhostPlayer(recorder.finish(1.0)).sampleAt(0.5, out);
+      GhostPlayback(recorder.finish(1.0)).sampleAt(0.5, out);
 
       expect(out.up.y, lessThan(1.0));
       expect(out.up.length, closeTo(1.0, 1e-6));
@@ -254,7 +256,7 @@ void main() {
         car
           ..headingYaw = time * 0.3
           ..position.setValues(time * 20.0, time * 0.5, time * 3.0);
-        recorder.record(time, car);
+        recorder.recordVehicle(time, car);
       }
       final tape = recorder.finish(5.0);
 

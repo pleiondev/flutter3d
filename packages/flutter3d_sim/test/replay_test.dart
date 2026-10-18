@@ -19,8 +19,12 @@ import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// A recording of something driving in a circle, sampled at [hz].
-Tape _circle({double hz = 15.0, double seconds = 4.0, double radius = 20.0}) {
-  final recorder = Recorder(hz: hz);
+GhostTape _circle({
+  double hz = 15.0,
+  double seconds = 4.0,
+  double radius = 20.0,
+}) {
+  final recorder = GhostRecorder(hz: hz);
   for (var t = 0.0; t <= seconds; t += 1.0 / 120.0) {
     final angle = t / seconds * 2 * math.pi;
     recorder.record(
@@ -64,7 +68,7 @@ void main() {
     });
 
     test('and starting again forgets what came before', () {
-      final recorder = Recorder()
+      final recorder = GhostRecorder()
         ..record(0.0, position: Vector3.zero(), yaw: 0.0)
         ..record(1.0, position: Vector3.zero(), yaw: 0.0);
       expect(recorder.length, 2);
@@ -79,7 +83,7 @@ void main() {
   group('playing back', () {
     test('says nothing before it started and after it ended', () {
       // Which is how a caller knows not to draw anything.
-      final playback = Playback(_circle(seconds: 4.0));
+      final playback = GhostPlayback(_circle(seconds: 4.0));
       final out = GhostFrame();
 
       expect(playback.sampleAt(-1.0, out), isFalse);
@@ -96,7 +100,9 @@ void main() {
       // Measured against the circle it was recorded from: a straight-line blend
       // sits inside the arc, and by a distance that is easy to state.
       const radius = 20.0;
-      final playback = Playback(_circle(hz: 8.0, seconds: 4.0, radius: radius));
+      final playback = GhostPlayback(
+        _circle(hz: 8.0, seconds: 4.0, radius: radius),
+      );
       final out = GhostFrame();
 
       var worst = 0.0;
@@ -120,7 +126,7 @@ void main() {
       // using the end sample twice halves the slope there — so a recording that
       // began at speed plays back easing away from the line, which is not what
       // happened.
-      final playback = Playback(_circle(hz: 8.0, seconds: 4.0));
+      final playback = GhostPlayback(_circle(hz: 8.0, seconds: 4.0));
       final out = GhostFrame();
       final start = GhostFrame();
 
@@ -147,7 +153,7 @@ void main() {
       // A plain blend between 3.1 and −3.1 radians turns almost the whole way
       // round the wrong way — once a lap, wherever the track happens to point
       // south, and exactly where somebody is watching.
-      final tape = Tape(
+      final tape = GhostTape(
         seconds: 1.0,
         poses: <GhostFrame>[
           GhostFrame(timeSeconds: 0.0, yaw: math.pi - 0.1),
@@ -156,7 +162,7 @@ void main() {
       );
       final out = GhostFrame();
 
-      Playback(tape).sampleAt(0.5, out);
+      GhostPlayback(tape).sampleAt(0.5, out);
 
       // Halfway between them the short way is the wrap point itself.
       final fromWrap = (out.yaw.abs() - math.pi).abs();
@@ -171,7 +177,7 @@ void main() {
       // Not always the world's up: a body on a banked corner leans with the
       // surface, and a playback that assumed vertical would stand it upright
       // through a turn it was clearly leaning into.
-      final tape = Tape(
+      final tape = GhostTape(
         seconds: 1.0,
         poses: <GhostFrame>[
           GhostFrame(timeSeconds: 0.0)..up.setValues(0.0, 1.0, 0.0),
@@ -180,7 +186,7 @@ void main() {
       );
       final out = GhostFrame();
 
-      Playback(tape).sampleAt(0.5, out);
+      GhostPlayback(tape).sampleAt(0.5, out);
 
       expect(out.up.length, closeTo(1.0, 1e-6), reason: 'the up is not a unit');
       expect(out.up.x, closeTo(out.up.y, 1e-6), reason: 'halfway is halfway');

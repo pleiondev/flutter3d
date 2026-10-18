@@ -21,7 +21,7 @@ game knows rather than infers.
 | `RaceState`, `RacingSimulation` | laps, checkpoints, positions, lights, and recovery when a car has left the world |
 | `AiDriver` | aims up the road, brakes for what is coming, with a rubber band |
 | `ChaseCamera` | leans into corners, widens with speed, answers reduce-motion |
-| `GhostRecorder` | a lap recorded as places rather than inputs, over the engine's `Pose`, `Tape`, `Recorder` and `Playback` |
+| `GhostOfACar.recordVehicle` | a lap recorded as places rather than inputs, through the engine's `GhostRecorder`, `GhostTape` and `GhostPlayback` |
 
 ## Ask the track, not the collision world
 
@@ -42,7 +42,7 @@ plain test and none appears in a screenshot.
 ## What a layer may say
 
 A ghost is recorded as places rather than inputs, so it survives the car being
-tuned. Its engine half — `Pose`, `Tape`, `Recorder`, `Playback` — is in
+tuned. Its engine half — `Pose`, `GhostTape`, `GhostRecorder`, `GhostPlayback` — is in
 `flutter3d_game`, because a place, a facing and an up have nothing to do with
 racing. What stays here is the vehicle it is read off and the shape of the file:
 **`lapTime` is a word the layer below is not allowed to say**, and

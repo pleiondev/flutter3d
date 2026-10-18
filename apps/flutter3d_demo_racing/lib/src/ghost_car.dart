@@ -8,7 +8,7 @@ import 'looks.dart';
 /// The best lap somebody has driven here, kept between launches.
 ///
 /// **Two hundred and ninety lines of ghost were written, tested and never
-/// used.** `GhostRecorder`, `GhostTape` and `GhostPlayer` have been in the
+/// used.** `GhostRecorder`, `GhostTape` and `GhostPlayback` have been in the
 /// racing package since it existed, and the game called none of them. The
 /// keeping — against the record rather than the session, never throwing on a
 /// file that will not read — is the ghost addon's [BestRun]; what is here is
@@ -56,7 +56,7 @@ final class GhostKeeper {
   /// simulation resets it as it counts the lap — so the lap is closed with
   /// [RacerProgress.lastLap] and the sample that follows belongs to the new
   /// one, taken at the line rather than a sixtieth of a second past it. A
-  /// frame stamped nought after a four-second tape is dropped by `Recorder`,
+  /// frame stamped nought after a four-second tape is dropped by `GhostRecorder`,
   /// whose next sample is not due for another fifteenth.
   bool stepped(RacerProgress player, VehicleController car, bool lapped) {
     final record = lapped && finished(player.lastLap);

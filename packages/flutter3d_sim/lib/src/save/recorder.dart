@@ -9,9 +9,9 @@ import 'tape.dart';
 /// replay is looked at is a shape moving in the distance, and the difference
 /// between a sample every sixtieth of a second and every fifteenth is invisible
 /// once the gaps are interpolated — while the file is a quarter of the size.
-final class Recorder {
+final class GhostRecorder {
   /// A recorder writing [hz] poses a second, fifteen by default.
-  Recorder({this.hz = 15.0});
+  GhostRecorder({this.hz = 15.0});
 
   /// Poses written per second of the run, in hertz.
   final double hz;
@@ -44,8 +44,8 @@ final class Recorder {
   }
 
   /// Ends the recording and hands over what was recorded.
-  Tape finish(double seconds) =>
-      Tape(poses: List<GhostFrame>.of(_poses), seconds: seconds);
+  GhostTape finish(double seconds) =>
+      GhostTape(poses: List<GhostFrame>.of(_poses), seconds: seconds);
 
   /// Throws the recording away and starts again.
   void reset() {

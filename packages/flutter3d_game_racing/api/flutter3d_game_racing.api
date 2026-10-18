@@ -143,16 +143,8 @@ extension GhostDocument on GhostTape
   Map<String, Object?> toJson()
   double get lapSeconds
 
-typedef GhostPlayer = Playback;
-
-final class GhostRecorder
-  GhostRecorder({double hz = 15.0})
-  GhostTape finish(double lapTime)
-  int get frameCount
-  void record(double time, VehicleController vehicle)
-  void reset()
-
-typedef GhostTape = Tape;
+extension GhostOfACar on GhostRecorder
+  void recordVehicle(double time, VehicleController vehicle)
 
 final class GripTable extends SurfaceTable<double>
   const GripTable(super.byName, {super.fallback = 1.0})
@@ -597,3 +589,9 @@ const double racingGravity = 20.0
 const SimulationVersion racingSimulationVersion = SimulationVersion(genre: 'racing')
 
 final WorldProperties racingWorld
+
+export package:flutter3d_sim/flutter3d_sim.dart show GhostFrame, GhostPlayback, GhostRecorder, GhostTape
+  GhostFrame
+  GhostPlayback
+  GhostRecorder
+  GhostTape

@@ -11,12 +11,12 @@ import 'tape.dart';
 /// world, is not stepped, and cannot be hit. A replay that could be collided
 /// with would be a body from a previous run blocking the one being made, which
 /// is the one thing it must never do.
-final class Playback {
+final class GhostPlayback {
   /// A playback of [tape].
-  Playback(this.tape);
+  GhostPlayback(this.tape);
 
   /// The recording played back, its poses in time order.
-  final Tape tape;
+  final GhostTape tape;
 
   /// Fills [out] with where the body was at [time].
   ///

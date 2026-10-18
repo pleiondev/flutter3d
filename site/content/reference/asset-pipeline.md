@@ -249,7 +249,7 @@ Finds a smaller set of lights that lights the level the way it is lit now. Every
 
 | Option | |
 |---|---|
-| `--poses <file.json>` | Where players stood, as the list a game's `Recorder` writes while it plays a run back. Repeatable. Without it, the views are four headings from every player spawn |
+| `--poses <file.json>` | Where players stood, as the list a game's `GhostRecorder` writes while it plays a run back. Repeatable. Without it, the views are four headings from every player spawn |
 | `--state <file.json>` | A lighting state the level must still look right under, such as the noon sun, or a night with no lights at all. Repeatable; the level is judged under each, so a lamp the sun drowns out is kept for the night. Its lights are read as a level's are, at the `version` the file says: a state without `"version": 5` is read in the pre-1.0 light unit and lifted to candela and lux, so write `"version": 5` in a state whose numbers are already candela |
 | `-o`, `--out <path>` | Where to write. By default the input is overwritten |
 | `--preview <dir>` | `before.png` and `after.png` of the first view |

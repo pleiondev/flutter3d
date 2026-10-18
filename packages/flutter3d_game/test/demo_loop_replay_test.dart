@@ -96,7 +96,8 @@ void main() {
       start: toy.save(),
       seed: 0,
       checkpointEvery: 5,
-    )..attach(loop);
+    );
+    final attached = recording.attach(loop);
     loop.onStepEnd((_) => recording.observe(toy.save));
 
     for (var frame = 0; frame < 40; frame++) {
@@ -104,7 +105,7 @@ void main() {
       if (frame == 20) loop.plugins.disable('wind');
       loop.frame(1.0 / 60.0);
     }
-    recording.detach();
+    attached.cancel();
     final demo = Demo.fromJson(
       jsonDecode(jsonEncode(recording.demo(buildStamp: 'test').toJson()))
           as Map<String, Object?>,

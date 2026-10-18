@@ -159,7 +159,7 @@ RunTransport _inMemory(Map<String, Map<String, Object?>> store) =>
 /// Where the runner of a shared run was: [demo]'s tape played into a fresh
 /// run of [level], the position written down as it goes. Refused, with the
 /// reason, when the run was recorded in another version of the level.
-({Tape? ghost, String says}) _ghostOf(Level level, Demo demo) {
+({GhostTape? ghost, String says}) _ghostOf(Level level, Demo demo) {
   if (demo.levelHash != level.digestHex) {
     return (
       ghost: null,
@@ -168,7 +168,7 @@ RunTransport _inMemory(Map<String, Map<String, Object?>> store) =>
   }
   final input = InputState();
   final run = _start(level, input);
-  final recorder = Recorder(hz: 30.0);
+  final recorder = GhostRecorder(hz: 30.0);
   const dt = 1.0 / 60.0;
   final String? refused = demo.refusalOn(SimulationVersion.engineOnly);
   if (refused != null) return (ghost: null, says: refused);
@@ -211,7 +211,7 @@ final class SharingGhostsDemo extends ShowcaseDemo {
   late final Level _level;
   late final Level _edited;
   String _code = '';
-  Tape? _ghost;
+  GhostTape? _ghost;
   String _ghostSays = '';
   String _bundleRefused = '';
   String _editedSays = '';
@@ -355,8 +355,8 @@ final class SharingGhostsDemo extends ShowcaseDemo {
     _liveInput.setStickAxis(0.75, 0.0);
     _live.step(dt);
     _you.setPosition(_live.position.x, 0.45, _live.position.z + 1.0);
-    final Tape? ghost = edited ? null : _ghost;
-    if (ghost != null && Playback(ghost).sampleAt(_clock, _at)) {
+    final GhostTape? ghost = edited ? null : _ghost;
+    if (ghost != null && GhostPlayback(ghost).sampleAt(_clock, _at)) {
       _ghostNode
         ..isVisible = true
         ..setPosition(_at.position.x, 0.45, _at.position.z - 1.0);
@@ -384,7 +384,7 @@ final class SharingGhostsDemo extends ShowcaseDemo {
   void verify(Scene scene, FrameResult frame) {
     // #region check
     // Filed, opened by its code, and played to a ghost.
-    final Tape? ghost = _ghost;
+    final GhostTape? ghost = _ghost;
     if (_code.length != 6 || ghost == null) {
       throw StateError('the run did not come back as a ghost: "$_ghostSays"');
     }

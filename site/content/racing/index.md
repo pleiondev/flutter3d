@@ -188,10 +188,10 @@ It brakes for the sharpest bend within the horizon rather than the one it is in,
 
 ```dart
 final recorder = GhostRecorder(hz: 30.0);
-recorder.tick(race.elapsed, car);
+recorder.recordVehicle(race.elapsedSeconds, car);
 final tape = recorder.finish(lapTime);
 
-final player = GhostPlayer(tape);
+final player = GhostPlayback(tape);
 if (player.sampleAt(time, frame)) { /* place the ghost */ }
 ```
 

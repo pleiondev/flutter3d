@@ -5,10 +5,10 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 ///
 /// **Not in the collision world, not stepped, and it cannot be hit.** A ghost
 /// that could be collided with would be a past run blocking the one being
-/// played, which is the one thing it must never do. [Playback] says the same
+/// played, which is the one thing it must never do. [GhostPlayback] says the same
 /// in its own words; this is the half of it that is made of geometry.
 ///
-/// The track is a [Tape]: from a [Recorder] as the run is played, from a
+/// The track is a [GhostTape]: from a [GhostRecorder] as the run is played, from a
 /// replay played again headless, or from a run's pose record
 /// (`PoseRecord.track`) when its tape cannot be replayed — see [ghostOfRun].
 final class Ghost {
@@ -67,8 +67,8 @@ final class Ghost {
   /// recording ran out reads as something parked in the way. [lift] raises it
   /// along the track's own up rather than the world's, which on a slope or a
   /// banked corner differ by most of a metre. Returns whether it is shown.
-  bool showAt(double seconds, Tape track, {double lift = 0.0}) {
-    if (!Playback(track).sampleAt(seconds, _at)) {
+  bool showAt(double seconds, GhostTape track, {double lift = 0.0}) {
+    if (!GhostPlayback(track).sampleAt(seconds, _at)) {
       node.isVisible = false;
       return false;
     }

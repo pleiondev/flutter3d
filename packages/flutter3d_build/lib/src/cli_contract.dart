@@ -432,7 +432,7 @@ removed, close pairs are merged, and the rest are retuned, keeping only
 changes whose picture stays close to the original.
 
   --poses <file.json>   where players stood: a JSON list of poses
-                        ({"t", "p": [x, y, z], "y"}), as a game's Recorder
+                        ({"t", "p": [x, y, z], "y"}), as a game's GhostRecorder
                         writes them while it plays a .f3drun back. May be
                         given more than once. Without one, the views are four
                         headings from every player spawn.

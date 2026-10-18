@@ -64,6 +64,7 @@ final class WaterRuns {
 
   DemoRecording? _recording;
   Registration? _observer;
+  Registration? _attached;
 
   /// How many steps the run being recorded holds.
   int get steps => _recording?.steps ?? 0;
@@ -81,7 +82,8 @@ final class WaterRuns {
       seed: start.data.integer('random', orElse: 7),
       simulation: waterSimulation,
       bodies: run.poses,
-    )..attach(loop);
+    );
+    _attached = recording.attach(loop);
     _recording = recording;
     _observer = loop.onStepEnd((StepEventSummary summary) {
       if (!summary.resimulated) recording.observe(run.save);
@@ -127,7 +129,8 @@ final class WaterRuns {
   void _stop() {
     _observer?.cancel();
     _observer = null;
-    _recording?.detach();
+    _attached?.cancel();
+    _attached = null;
     _recording = null;
   }
 

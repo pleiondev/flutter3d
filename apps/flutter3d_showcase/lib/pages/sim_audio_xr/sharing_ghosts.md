@@ -58,7 +58,7 @@ server is handled like any other refusal.
 The pose track is not sent. A bundle carries a tape and a starting state,
 and the simulation is deterministic, so the friend's machine plays the tape
 into a fresh run of the level and writes down where the runner was, thirty
-times a second. A `Playback` of that track gives the ghost's place at any
+times a second. A `GhostPlayback` of that track gives the ghost's place at any
 moment, interpolated between samples.
 
 {{code ghost}}

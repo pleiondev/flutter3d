@@ -398,6 +398,7 @@ final class DemoRecording
   Demo demo({required String buildStamp, String? platform, String? recordedBy})
   DemoRecording({required this.level, required this.levelHash, required this.start, required int seed, int checkpointEvery = 25, SimulationVersion? simulation, this.bodies, int poseEvery = 4, double stepSeconds = 1.0 / 60.0, this.physics = const DartPhysics()})
   List<DemoLevelSwap> get levelSwaps
+  Registration attach(EngineLoop loop)
   SimulationVersion get simulation
   bool branched({required int stepsAgo})
   bool levelSwapped(Level next, {required int stepsAgo})
@@ -410,8 +411,6 @@ final class DemoRecording
   final String level
   final String levelHash
   int get steps
-  void attach(EngineLoop loop)
-  void detach()
   void observe(Snapshot Function() after)
 
 final class DemoReplay
@@ -2331,7 +2330,7 @@ export package:flutter3d_physics/flutter3d_physics.dart show BodyForce, BodyForc
   WorldRays
   WorldSweeps
 
-export package:flutter3d_sim/flutter3d_sim.dart show ActionDeclaration, ActionKind, ActionSet, Activated, Activation, ActivationOutcome, Actor, ActorCue, ActorCueKind, ActorDied, ActorDirector, ActorGesture, ActorHurt, ActorStride, ActorStrides, ActorStridesRestore, ActorSystem, AtLeastOne, Automap, Avoidance, AvoidanceNeighbor, AvoidanceVelocity, AxisAction, BehaviorBrain, BehaviorChildren, BehaviorComposite, BehaviorCompositeTick, BehaviorContext, BehaviorKinds, BehaviorLeaf, BehaviorParameters, BehaviorPathStep, BehaviorStatus, BehaviorTree, BehaviorTreeRead, BehaviorView, BehaviorsRead, Blackboard, BodyPose, Brain, BrainHurt, BrainNoise, Breaches, Brush, Button, ButtonKind, ButtonPair, CameraKey, CatchUp, CatmullRom, CollisionLayers, CompositeBuilder, Consideration, ConsiderationBuilder, ContactEvent, Cutscene, CutsceneKind, Damage, Damageable, DataSourceTrace, Demo, DemoLevelSwap, DeterminismCheck, Difficulty, DigestTrace, DisplayTime, Divergence, Door, DoorKind, DualAxisAction, DualAxisValue, EcsWorld, EngineLoop, EntityCheck, EntityComponent, EntityDef, EntityKind, EntityKindRegistry, EntityKinds, EntityLayout, EntityRegistry, EntitySpawn, EntityTracks, EntityTypes, EventBus, EventDivergence, EventTrace, ExactlyOne, Exit, ExitKind, ExitReachable, Facing, FadeKey, Fixture, FlameFlicker, FlowField, FocusPoint, FrameCadence, FrameSpan, GameAction, GameEvent, GameOrder, GameRandom, GenrePlugin, GenrePublishContext, GenreRestoreContext, GenreStepContext, GhostFrame, HasBehaviorTree, HeadlessGame, HeadlessRun, HeadlessStart, Health, Heightfield, HttpTelemetrySink, InputAction, InputFrame, InputState, InputTape, InputTapePlayback, InputTapeRecorder, IsolateSimulation, JsonLinearColorWriter, JsonPost, JumpLink, JumpReach, KeyHolder, KeyRing, LeafBuilder, Level, LevelCheck, LevelCollision, LevelDiff, LevelFormatException, LevelIssue, LevelLight, LevelMaterial, LevelRecipe, LevelRule, LevelRules, LevelScope, LevelValidator, LevelVisibility, Lift, LiftKind, LightBehavior, LightFixture, LightFixtureKind, Lightmap, LightmapFace, LightmapLayout, LightmapTexel, LightmapUv, LocalSimulation, LogTime, LoopChange, LoopPluginChange, LoopStepRate, LoopTimeScale, ManualTime, Mechanism, MechanismEvents, MechanismWorld, Mind, Mover, MoverState, MovingPlatform, NavArea, NavGrid, NavLattice, NavMesh, NavMeshLink, NavMeshRoute, NavMeshSettings, Navigation, NothingToDo, OpenKind, OrderedGame, PlatformKind, Playback, PlayerSpawnKind, PlayerStart, PoseRecord, PoseRecordFrame, PoseRecorder, Powers, Prefab, PreparedUpload, Probe, ProbeBody, ProbePoint, ProbeRegion, ProbeSample, ProbeSampler, ProbeSamplers, ProbeSection, PublishedActor, PublishedWorlds, PulseLight, ReflectionProbeKind, Refused, RenderSettingsPatch, RestorableRun, RewindBuffer, RewindPoint, Rider, RoomScatter, RunOutcome, RunRequest, RunResponse, RunService, RunTransport, SaveFound, SaveMigration, SaveNotRead, SaveRead, SaveRecord, SaveRefused, SaveSchema, SaveUpgrade, SaveUpgraded, Scoring, Sequence, SequencePlayer, SequenceRead, SequenceSignal, ServiceAnswer, ServiceDone, ServiceRefused, ShadowCasting, ShareBundle, ShareStatus, SharedBundle, Signal, SignalCue, SimQueries, SimulationAnswer, SimulationFactory, SimulationHandle, SimulationQueryRegistry, SimulationQuestion, SimulationSetup, Snapshot, Snapshots, SpawnContext, SteadyLight, StepDivergence, StepEventSummary, StepSpan, SubtitleCue, SurfaceTable, Takeable, Tally, Tape, TelemetryConsent, TelemetryReceipt, TelemetrySent, TelemetrySink, TelemetryUpload, TelemetryUploader, TimeSource, TrackSample, TriggerKind, TriggerVolume, UnorderedAccess, UnorderedAccessException, WorldTiming, XrControl, XrControlReading, XrHand, XrPlane, XrPlaneOrientation, XrPoseInput, XrSceneMesh
+export package:flutter3d_sim/flutter3d_sim.dart show ActionDeclaration, ActionKind, ActionSet, Activated, Activation, ActivationOutcome, Actor, ActorCue, ActorCueKind, ActorDied, ActorDirector, ActorGesture, ActorHurt, ActorStride, ActorStrides, ActorStridesRestore, ActorSystem, AtLeastOne, Automap, Avoidance, AvoidanceNeighbor, AvoidanceVelocity, AxisAction, BehaviorBrain, BehaviorChildren, BehaviorComposite, BehaviorCompositeTick, BehaviorContext, BehaviorKinds, BehaviorLeaf, BehaviorParameters, BehaviorPathStep, BehaviorStatus, BehaviorTree, BehaviorTreeRead, BehaviorView, BehaviorsRead, Blackboard, BodyPose, Brain, BrainHurt, BrainNoise, Breaches, Brush, Button, ButtonKind, ButtonPair, CameraKey, CatchUp, CatmullRom, CollisionLayers, CompositeBuilder, Consideration, ConsiderationBuilder, ContactEvent, Cutscene, CutsceneKind, Damage, Damageable, DataSourceTrace, Demo, DemoLevelSwap, DeterminismCheck, Difficulty, DigestTrace, DisplayTime, Divergence, Door, DoorKind, DualAxisAction, DualAxisValue, EcsWorld, EngineLoop, EntityCheck, EntityComponent, EntityDef, EntityKind, EntityKindRegistry, EntityKinds, EntityLayout, EntityRegistry, EntitySpawn, EntityTracks, EntityTypes, EventBus, EventDivergence, EventTrace, ExactlyOne, Exit, ExitKind, ExitReachable, Facing, FadeKey, Fixture, FlameFlicker, FlowField, FocusPoint, FrameCadence, FrameSpan, GameAction, GameEvent, GameOrder, GameRandom, GenrePlugin, GenrePublishContext, GenreRestoreContext, GenreStepContext, GhostFrame, GhostPlayback, GhostRecorder, GhostTape, HasBehaviorTree, HeadlessGame, HeadlessRun, HeadlessStart, Health, Heightfield, HttpTelemetrySink, InputAction, InputFrame, InputState, InputTape, InputTapePlayback, InputTapeRecorder, IsolateSimulation, JsonLinearColorWriter, JsonPost, JumpLink, JumpReach, KeyHolder, KeyRing, LeafBuilder, Level, LevelCheck, LevelCollision, LevelDiff, LevelFormatException, LevelIssue, LevelLight, LevelMaterial, LevelRecipe, LevelRule, LevelRules, LevelScope, LevelValidator, LevelVisibility, Lift, LiftKind, LightBehavior, LightFixture, LightFixtureKind, Lightmap, LightmapFace, LightmapLayout, LightmapTexel, LightmapUv, LocalSimulation, LogTime, LoopChange, LoopPluginChange, LoopStepRate, LoopTimeScale, ManualTime, Mechanism, MechanismEvents, MechanismWorld, Mind, Mover, MoverState, MovingPlatform, NavArea, NavGrid, NavLattice, NavMesh, NavMeshLink, NavMeshRoute, NavMeshSettings, Navigation, NothingToDo, OpenKind, OrderedGame, PlatformKind, PlayerSpawnKind, PlayerStart, PoseRecord, PoseRecordFrame, PoseRecorder, Powers, Prefab, PreparedUpload, Probe, ProbeBody, ProbePoint, ProbeRegion, ProbeSample, ProbeSampler, ProbeSamplers, ProbeSection, PublishedActor, PublishedWorlds, PulseLight, ReflectionProbeKind, Refused, RenderSettingsPatch, RestorableRun, RewindBuffer, RewindPoint, Rider, RoomScatter, RunOutcome, RunRequest, RunResponse, RunService, RunTransport, SaveFound, SaveMigration, SaveNotRead, SaveRead, SaveRecord, SaveRefused, SaveSchema, SaveUpgrade, SaveUpgraded, Scoring, Sequence, SequencePlayer, SequenceRead, SequenceSignal, ServiceAnswer, ServiceDone, ServiceRefused, ShadowCasting, ShareBundle, ShareStatus, SharedBundle, Signal, SignalCue, SimQueries, SimulationAnswer, SimulationFactory, SimulationHandle, SimulationQueryRegistry, SimulationQuestion, SimulationSetup, Snapshot, Snapshots, SpawnContext, SteadyLight, StepDivergence, StepEventSummary, StepSpan, SubtitleCue, SurfaceTable, Takeable, Tally, TelemetryConsent, TelemetryReceipt, TelemetrySent, TelemetrySink, TelemetryUpload, TelemetryUploader, TimeSource, TrackSample, TriggerKind, TriggerVolume, UnorderedAccess, UnorderedAccessException, WorldTiming, XrControl, XrControlReading, XrHand, XrPlane, XrPlaneOrientation, XrPoseInput, XrSceneMesh
   ActionDeclaration
   ActionKind
   ActionSet
@@ -2440,6 +2439,9 @@ export package:flutter3d_sim/flutter3d_sim.dart show ActionDeclaration, ActionKi
   GenreRestoreContext
   GenreStepContext
   GhostFrame
+  GhostPlayback
+  GhostRecorder
+  GhostTape
   HasBehaviorTree
   HeadlessGame
   HeadlessRun
@@ -2511,7 +2513,6 @@ export package:flutter3d_sim/flutter3d_sim.dart show ActionDeclaration, ActionKi
   OpenKind
   OrderedGame
   PlatformKind
-  Playback
   PlayerSpawnKind
   PlayerStart
   PoseRecord
@@ -2585,7 +2586,6 @@ export package:flutter3d_sim/flutter3d_sim.dart show ActionDeclaration, ActionKi
   SurfaceTable
   Takeable
   Tally
-  Tape
   TelemetryConsent
   TelemetryReceipt
   TelemetrySent

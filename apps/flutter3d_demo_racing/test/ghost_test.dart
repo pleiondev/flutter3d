@@ -3,7 +3,7 @@
 ///     flutter test test/ghost_test.dart
 ///
 /// **Two hundred and ninety lines of ghost were written, tested and never
-/// used.** `GhostRecorder`, `GhostTape` and `GhostPlayer` have been in the
+/// used.** `GhostRecorder`, `GhostTape` and `GhostPlayback` have been in the
 /// racing package since it existed, with a test file of their own — and the
 /// game called none of them. Nothing recorded a lap, nothing kept one and
 /// nothing drew one. This file is about the half that was missing: whether a
@@ -19,7 +19,6 @@ import 'package:flutter3d_demo_racing/src/ghost_car.dart';
 import 'package:flutter3d_game_kit/ghost.dart' show Ghost;
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
-import 'package:flutter3d_sim/flutter3d_sim.dart' show GhostFrame;
 import 'package:flutter_test/flutter_test.dart';
 
 final class _Storage extends Storage {

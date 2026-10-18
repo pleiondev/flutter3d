@@ -26,7 +26,7 @@ RunGhost ghostOfRun(
   Demo demo, {
   required String body,
   required SimulationVersion simulation,
-  required Tape Function() replay,
+  required GhostTape Function() replay,
   PhysicsBackend physics = const DartPhysics(),
 }) {
   if (demo.levelHash != level.digestHex) {
@@ -76,7 +76,7 @@ final class RunGhost {
   const RunGhost._(this.ghost, this.note);
 
   /// The body's track through the run; null when there is no ghost.
-  final Tape? ghost;
+  final GhostTape? ghost;
 
   /// What the ghost is — how long, and where it came from — or why there is
   /// none.

@@ -1258,6 +1258,25 @@ final class GhostFrame
   final Vector3 up
   void setFrom(GhostFrame other)
 
+final class GhostPlayback
+  GhostPlayback(this.tape)
+  bool sampleAt(double time, GhostFrame out)
+  final GhostTape tape
+
+final class GhostRecorder
+  GhostRecorder({this.hz = 15.0})
+  GhostTape finish(double seconds)
+  final double hz
+  int get length
+  void record(double time, {required Vector3 position, required double yaw, Vector3? up})
+  void reset()
+
+final class GhostTape
+  bool get isEmpty
+  const GhostTape({required this.poses, required this.seconds})
+  final List<GhostFrame> poses
+  final double seconds
+
 final class GivenOrder
   String toString()
   const GivenOrder(this.verb, this.arguments)
@@ -2256,11 +2275,6 @@ final class PlatformKind extends EntityKind
   void spawn(EntitySpawn spawn)
   void validate(EntityCheck check)
 
-final class Playback
-  Playback(this.tape)
-  bool sampleAt(double time, GhostFrame out)
-  final Tape tape
-
 final class PlayerSpawnKind extends EntityKind
   const PlayerSpawnKind()
 
@@ -2270,9 +2284,9 @@ final class PlayerStart
   final double yaw
 
 final class PoseRecord
+  GhostTape track(String body)
   Map<String, Object?> toJson()
   PoseRecord({required this.every, required this.stepSeconds, required List<String> bodies, required List<PoseRecordFrame> frames})
-  Tape track(String body)
   bool get isEmpty
   factory PoseRecord.fromJson(Map<String, Object?> json)
   final List<PoseRecordFrame> frames
@@ -2432,14 +2446,6 @@ final class PulseLight extends LightBehavior
   double at(double time, double seed)
   final double depth
   final double periodSeconds
-
-final class Recorder
-  Recorder({this.hz = 15.0})
-  Tape finish(double seconds)
-  final double hz
-  int get length
-  void record(double time, {required Vector3 position, required double yaw, Vector3? up})
-  void reset()
 
 final class ReflectionProbeKind extends EntityKind
   const ReflectionProbeKind()
@@ -3048,13 +3054,6 @@ base class Tally
   int operator [](String what)
   void clear()
   void restore(Map<String, Object?> from)
-
-final class Tape
-  bool get isEmpty
-  const Tape({required this.poses, required this.seconds})
-  double get durationSeconds
-  final List<GhostFrame> poses
-  final double seconds
 
 sealed class TapeBisection
   Map<String, Object?> toJson()

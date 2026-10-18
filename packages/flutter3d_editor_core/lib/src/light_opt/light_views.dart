@@ -19,7 +19,7 @@ const double lightViewEyeHeight = 1.6;
 /// inputs, and where the player stood is only known by playing that tape
 /// through the game's own simulation — which a level editor that knows no
 /// genre cannot do. A game that can play its runs hands the poses it passed
-/// through (a `Recorder` running during playback writes exactly these), and
+/// through (a `GhostRecorder` running during playback writes exactly these), and
 /// the optimizer judges the lights from where players actually are.
 ///
 /// Yaw nought looks down -Z and a positive yaw turns anticlockwise seen from

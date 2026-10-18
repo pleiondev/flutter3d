@@ -23,7 +23,7 @@ import 'staging.dart';
 /// and where the runner's feet are.
 ///
 /// [hz] samples a second, and the track is interpolated between them —
-/// see [Playback].
+/// see [GhostPlayback].
 RunGhost ghostOf(Level level, Demo demo, {double hz = 30.0}) => ghostOfRun(
   level,
   demo,
@@ -39,7 +39,7 @@ RunGhost ghostOf(Level level, Demo demo, {double hz = 30.0}) => ghostOfRun(
     staged.sim.restore(demo.start);
 
     const dt = 1.0 / 60.0;
-    final recorder = Recorder(hz: hz);
+    final recorder = GhostRecorder(hz: hz);
     final feet = Vector3.zero();
     void note(int step) {
       final runner = staged.runner;

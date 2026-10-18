@@ -180,7 +180,11 @@ final class DemoRecording {
   /// replay starts from the engine's defaults. So is a time scale other than
   /// one. Steps run again after a rollback are not recorded twice: the loop
   /// marks them resimulated and the recorder skips them.
-  void attach(EngineLoop loop) {
+  ///
+  /// Cancelling the answer stops recording through [loop], as
+  /// `RewindBuffer.attach`'s does; the recording keeps what it has and may
+  /// be attached again.
+  Registration attach(EngineLoop loop) {
     if (_loop != null) {
       throw StateError('a recording is attached to one loop at a time');
     }
@@ -199,10 +203,12 @@ final class DemoRecording {
     if (loop.timeScale != 1.0) {
       _loopChanges.add(LoopTimeScale(step: at, scale: loop.timeScale));
     }
+    return Registration(() {
+      if (identical(_loop, loop)) _detach();
+    });
   }
 
-  /// Stops recording through the loop [attach] was given.
-  void detach() {
+  void _detach() {
     final loop = _loop;
     if (loop == null) return;
     loop.recorders.remove(recorder);

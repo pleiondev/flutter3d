@@ -301,7 +301,7 @@ void main() {
   });
 
   test('the ghost is drawn where the track was, and nowhere outside it', () {
-    final track = Tape(
+    final track = GhostTape(
       poses: <GhostFrame>[
         GhostFrame(timeSeconds: 0.0, yaw: 0.0)
           ..position.setValues(0.0, 0.0, 0.0),
@@ -327,6 +327,6 @@ void main() {
     final main = File('lib/main.dart').readAsStringSync();
     expect(main, contains('ShareStrip('));
     expect(main, contains('_haunt(level, device)'));
-    expect(main, contains('ghost.showAt(sim.elapsed, track)'));
+    expect(main, contains('ghost.showAt(sim.elapsedSeconds, track)'));
   });
 }
