@@ -20,6 +20,7 @@ import 'src/pointer_lock_platform_interface.dart';
 
 export 'src/pointer_lock_platform_interface.dart'
     show CaptureState, PointerLockPlatform;
+export 'src/scripted_pointer_lock.dart';
 
 /// Pointer capture, and the motion accumulated while it is held.
 final class PointerLock {

@@ -1,5 +1,7 @@
 ## 1.0.0-rc.1
 
+- **`ScriptedHeadTracker`, a head a test turns.** A pose is seen only while
+  the tracker follows it, as a sensor nobody listens to reports nothing.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

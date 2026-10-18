@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **The stores a test needs are in memory.** `MemoryBinaryStorage` stands
+  in for a `BinaryStorage` and keeps a copy of what it is handed, as a disk
+  does, so a reused buffer cannot change a save; `refusal` makes a write
+  throw the `StorageException` a full disk throws. `MemoryPhotoShelf` keeps
+  a picture once it is closed, nothing of one abandoned, and answers a
+  refusal rather than throwing. Both are tested beside the real stores.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

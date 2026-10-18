@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **A cloud and a mouse a test can hold.** `MemoryCloudSaves` versions
+  each copy and answers `CloudMoved` to a write over a version that moved,
+  as the HTTP store does, which a test of both holds it to;
+  `writeElsewhere` is the other device and `unavailable` the network down.
+  `ScriptedMouseCapture` gathers motion only while it holds the pointer,
+  keeps the last fragment over a release and announces a lost focus, as the
+  platform's capture does.
 - **Breaking: `AxisBinding.tuning` and `DualAxisBinding.tuning` are
   `settings`, with the parameters of `ActionMap.setTuning`,
   `GameSettingsController.setTuning`, `ColorRoles`, `ColorVisionLook.of`,

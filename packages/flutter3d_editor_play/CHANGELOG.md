@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **`ScriptedPlayedGame`, a run for testing the Play panel.** It starts
+  through `PlayStarting` to `PlayRunning`, or stops at -1 saying why, answers
+  a hot reload only while running, numbers its events across runs and caps
+  its console as `FlutterRun` and `AttachedRun` do.
 - **Breaking: `PlayedGame.dispose`, `AttachedRun.dispose` and
   `FlutterRun.dispose` are `close`.** `dispose()` is synchronous, as
   Flutter's is, and an end that has to be waited for is `Future<void>

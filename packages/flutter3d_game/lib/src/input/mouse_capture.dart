@@ -8,6 +8,7 @@
 /// no public signature of this package names it.
 library;
 
+import 'dart:async';
 import 'dart:ui' show Offset;
 
 import 'package:flutter3d_pointer_lock/flutter3d_pointer_lock.dart';
@@ -44,6 +45,75 @@ abstract base class MouseCapture {
 
   /// Gives the pointer back.
   Future<void> release();
+}
+
+/// A [MouseCapture] a test drives: it takes the pointer when asked, unless
+/// told not to, gathers the motion a test [move]s it by while it holds it,
+/// and lets go when asked or when [loseFocus] takes it away.
+///
+/// **As the platform behaves.** Motion is gathered only while the pointer is
+/// held — a mouse that is not captured moves a cursor, not the camera — and
+/// [drainDelta] hands it over once and forgets it. A capture starts from no
+/// motion; a release keeps what was gathered and not yet taken, so the last
+/// fragment before it still reaches the step. A capture the platform
+/// refuses ([isSupported] false, or [refuses] set, as a browser refuses one
+/// with no user gesture before it) changes nothing and reports nothing.
+/// Every change of [isCaptured] is announced on [changes].
+final class ScriptedMouseCapture extends MouseCapture {
+  /// A capture on a platform that can, or cannot ([isSupported]), take the
+  /// pointer.
+  ScriptedMouseCapture({this.isSupported = true});
+
+  @override
+  final bool isSupported;
+
+  /// Whether the next [capture] is refused, as a browser refuses one with
+  /// no user gesture. Settable.
+  bool refuses = false;
+
+  final StreamController<bool> _changes = StreamController<bool>.broadcast(
+    sync: true,
+  );
+  bool _captured = false;
+  Offset _delta = Offset.zero;
+
+  @override
+  bool get isCaptured => _captured;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
+
+  /// Moves the mouse by [delta]: gathered while the pointer is held, a
+  /// cursor's motion and dropped while it is not.
+  void move(Offset delta) {
+    if (_captured) _delta += delta;
+  }
+
+  /// Takes the pointer away, as Escape or a lost focus does.
+  void loseFocus() => _set(false);
+
+  @override
+  Offset drainDelta() {
+    final delta = _delta;
+    _delta = Offset.zero;
+    return delta;
+  }
+
+  @override
+  Future<void> capture() async {
+    if (!isSupported || refuses || _captured) return;
+    _delta = Offset.zero;
+    _set(true);
+  }
+
+  @override
+  Future<void> release() async => _set(false);
+
+  void _set(bool captured) {
+    if (captured == _captured) return;
+    _captured = captured;
+    _changes.add(captured);
+  }
 }
 
 /// The platform's capture, through `flutter3d_pointer_lock`.

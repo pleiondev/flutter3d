@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **`ScriptedPointerLock`, a platform a test drives.** A capture is granted
+  unless refused, motion is reported only while the pointer is held, and
+  `loseFocus` is the release nobody asked for; it installs as
+  `PointerLockPlatform.instance`.
 * **The package carries the engine's number.** It moves from 0.5.1 to
   `1.0.0-rc.1`, the version every package of flutter3d is at, though it
   names none of them: it is released with the engine, so its number says

@@ -13,5 +13,6 @@ export 'src/attached_run.dart';
 export 'src/game_events.dart' hide engineGameEventLog;
 export 'src/level_push.dart';
 export 'src/play_state.dart';
+export 'src/scripted_game.dart';
 export 'src/vm_connect.dart';
 export 'src/watched.dart';

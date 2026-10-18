@@ -697,6 +697,16 @@ final class LiveLevel
   final void Function(LevelPresent change) present
   final void Function(LevelSwapped swap)? swapped
 
+final class MemoryCloudSaves extends CloudSaveStore
+  CloudDocument writeElsewhere(String slot, String document)
+  CloudDocument? copyOf(String slot)
+  Future<CloudFetch> fetch(String slot)
+  Future<CloudPut> put(CloudPutRequest request)
+  List<CloudPutRequest> get puts
+  MemoryCloudSaves({this.name = 'the test cloud'})
+  String? unavailable
+  final String name
+
 abstract base class MouseCapture
   abstract Future<void> capture()
   abstract Future<void> release()
@@ -923,6 +933,18 @@ final class SaveSync
   static const FormatSpec stateFormat = FormatSpec(id: 'f3d.cloudSaves', version: stateVersion, fixture: 'test/fixtures/v<N>/cloud_saves.json')
   static const String stateName = 'cloud_saves.json'
   static const int stateVersion = 1
+
+final class ScriptedMouseCapture extends MouseCapture
+  Future<void> capture()
+  Future<void> release()
+  Offset drainDelta()
+  ScriptedMouseCapture({this.isSupported = true})
+  Stream<bool> get changes
+  bool get isCaptured
+  bool refuses
+  final bool isSupported
+  void loseFocus()
+  void move(Offset delta)
 
 sealed class ScrubAnswer
   Map<String, Object?> toJson()

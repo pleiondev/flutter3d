@@ -48,6 +48,7 @@ export 'src/gamepad_platform_interface.dart'
     show GamepadPlatform, PadConnection, PadReadContext, UnsupportedGamepad;
 export 'src/pad_button.dart';
 export 'src/pad_snapshot.dart';
+export 'src/scripted_gamepad.dart';
 
 /// The gamepad a player is holding.
 final class Gamepad {

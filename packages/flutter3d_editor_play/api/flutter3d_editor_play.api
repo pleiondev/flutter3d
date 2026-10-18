@@ -82,6 +82,30 @@ final class PostedEventPage
   final int next
   int get hashCode
 
+final class ScriptedPlayedGame with PlayedGame
+  Future<String?> hotRestart()
+  Future<String?> hotSwap()
+  Future<void> close()
+  Future<void> start()
+  Future<void> stop()
+  ScriptedPlayedGame({this.title = 'scripted game', this.ownsTheGame = true, this.appId = 'scripted', this.vmService = 'ws://127.0.0.1:0/scripted=/ws'})
+  String restartReply
+  String swapReply
+  String? refusal
+  final String appId
+  final String title
+  final String vmService
+  final Watched<List<PostedEvent>> events
+  final Watched<List<String>> console
+  final Watched<PlayState> state
+  final bool ownsTheGame
+  int get restarts
+  int get swaps
+  static const int consoleLimit = 2000
+  void exit(int exitCode)
+  void post(String kind, [Map<String, Object?> data = const {}])
+  void print(String line)
+
 final class Watched<T>
   Future<void> close()
   Stream<T> get changes
@@ -223,6 +247,30 @@ final class PostedEventPage
   int get hashCode
 
 typedef RunFlutter = Future<ProcessResult> Function(List<String> arguments);
+
+final class ScriptedPlayedGame with PlayedGame
+  Future<String?> hotRestart()
+  Future<String?> hotSwap()
+  Future<void> close()
+  Future<void> start()
+  Future<void> stop()
+  ScriptedPlayedGame({this.title = 'scripted game', this.ownsTheGame = true, this.appId = 'scripted', this.vmService = 'ws://127.0.0.1:0/scripted=/ws'})
+  String restartReply
+  String swapReply
+  String? refusal
+  final String appId
+  final String title
+  final String vmService
+  final Watched<List<PostedEvent>> events
+  final Watched<List<String>> console
+  final Watched<PlayState> state
+  final bool ownsTheGame
+  int get restarts
+  int get swaps
+  static const int consoleLimit = 2000
+  void exit(int exitCode)
+  void post(String kind, [Map<String, Object?> data = const {}])
+  void print(String line)
 
 typedef StartFlutter = Future<Process> Function(List<String> arguments, String workingDirectory);
 

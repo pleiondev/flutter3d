@@ -361,6 +361,20 @@ final class Material3D extends StatefulWidget
   final double? roughness
   final void Function(engine.RenderMaterial material)? onCreated
 
+final class MemoryBinaryStorage extends BinaryStorage
+  Future<Uint8List?> read(String name)
+  Future<void> remove(String name)
+  Future<void> write(String name, Uint8List contents)
+  Iterable<String> get names
+  MemoryBinaryStorage([Map<String, Uint8List>? documents])
+  String? refusal
+
+final class MemoryPhotoShelf extends PhotoShelf
+  Future<PhotoSaving> open(String name)
+  Map<String, Uint8List> get photos
+  MemoryPhotoShelf({this.refusal})
+  String? refusal
+
 final class MemoryPressureRelease extends StatefulWidget
   State<MemoryPressureRelease> createState()
   const MemoryPressureRelease({required this.renderer, required this.child, this.onReleased, super.key})

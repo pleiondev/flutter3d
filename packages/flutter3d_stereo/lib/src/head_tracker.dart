@@ -38,6 +38,57 @@ abstract base class HeadTracker {
   Future<void> stop() async {}
 }
 
+/// A [HeadTracker] a test turns by hand: the head is where [turnTo] put it,
+/// and only while the tracker follows it.
+///
+/// **As a sensor behaves.** A pose given while the tracker is stopped is
+/// not seen, as a sensor nobody listens to reports nothing; [stop] leaves
+/// the pose where it was, and [start] may follow it. [starts] and [stops]
+/// count the calls, for a test of who turned the tracker on.
+final class ScriptedHeadTracker extends HeadTracker {
+  /// A stopped tracker at the identity pose.
+  ScriptedHeadTracker();
+
+  final ValueNotifier<RigidPose> _pose = ValueNotifier<RigidPose>(
+    RigidPose.identity(),
+  );
+  bool _following = false;
+  int _starts = 0;
+  int _stops = 0;
+
+  @override
+  ValueListenable<RigidPose> get pose => _pose;
+
+  /// Whether the tracker follows the head now.
+  bool get isFollowing => _following;
+
+  /// How many times [start] was called.
+  int get starts => _starts;
+
+  /// How many times [stop] was called.
+  int get stops => _stops;
+
+  /// The head turns to [pose]: seen when the tracker follows it.
+  void turnTo(RigidPose pose) {
+    if (_following) _pose.value = pose;
+  }
+
+  @override
+  Future<void> start() async {
+    _starts++;
+    _following = true;
+  }
+
+  @override
+  Future<void> stop() async {
+    _stops++;
+    _following = false;
+  }
+
+  /// Releases [pose]. Nothing may be called after it.
+  void dispose() => _pose.dispose();
+}
+
 /// A head tracked by the device's own rotation sensor.
 ///
 /// Three degrees of freedom and no more: the sensor says which way the phone is

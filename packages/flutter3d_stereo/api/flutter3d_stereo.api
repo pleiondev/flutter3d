@@ -63,6 +63,17 @@ final class LessonStereoView extends StatefulWidget
   final StereoViewer? viewer
   final void Function(EngineFrame frame)? onFrame
 
+final class ScriptedHeadTracker extends HeadTracker
+  Future<void> start()
+  Future<void> stop()
+  ScriptedHeadTracker()
+  ValueListenable<RigidPose> get pose
+  bool get isFollowing
+  int get starts
+  int get stops
+  void dispose()
+  void turnTo(RigidPose pose)
+
 final class SensorHeadTracker extends HeadTracker
   Future<void> start()
   Future<void> stop()

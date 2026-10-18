@@ -84,6 +84,51 @@ final class MemoryStorage extends Storage {
   Future<void> remove(String name) async => documents.remove(name);
 }
 
+/// A [BinaryStorage] in memory: what a test or a preview hands a class that
+/// autosaves bytes.
+///
+/// **Keeps a copy, as a disk does.** What [write] is handed is copied in and
+/// what [read] answers is a copy out, so a caller that reuses its buffer
+/// after a write — or changes what it read — does not change what is kept,
+/// which a test against a store that kept the caller's list would never
+/// notice. [refusal], when set, makes every [write] throw the
+/// [StorageException] a full disk throws.
+final class MemoryBinaryStorage extends BinaryStorage {
+  /// A store over a copy of [documents], or an empty one.
+  MemoryBinaryStorage([Map<String, Uint8List>? documents])
+    : _documents = <String, Uint8List>{
+        for (final MapEntry(:key, :value)
+            in (documents ?? const <String, Uint8List>{}).entries)
+          key: Uint8List.fromList(value),
+      };
+
+  final Map<String, Uint8List> _documents;
+
+  /// Why a [write] is refused; null lets every write through. Settable, so
+  /// a test can fill the disk between two saves.
+  String? refusal;
+
+  /// The names of the documents kept, in the order they were first written.
+  Iterable<String> get names => _documents.keys;
+
+  @override
+  Future<Uint8List?> read(String name) async => switch (_documents[name]) {
+    final Uint8List kept => Uint8List.fromList(kept),
+    null => null,
+  };
+
+  @override
+  Future<void> write(String name, Uint8List contents) async {
+    if (refusal case final String why) {
+      throw StorageException(name, why);
+    }
+    _documents[name] = Uint8List.fromList(contents);
+  }
+
+  @override
+  Future<void> remove(String name) async => _documents.remove(name);
+}
+
 /// A write a [Storage] or a [BinaryStorage] could not make, with what the
 /// platform said.
 ///

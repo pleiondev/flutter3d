@@ -126,3 +126,57 @@ final class CloudUnavailable implements CloudFetch, CloudPut {
   /// Why, in a sentence [SaveSync] can show the player.
   final String reason;
 }
+
+/// A [CloudSaveStore] in memory, for a test of what syncs and what is
+/// kept: one place, shared by however many devices a test plays.
+///
+/// **Versions as a real store keeps them.** Each copy gets a new version
+/// when it is written, and a write naming a version that is no longer the
+/// copy's — or naming none where a copy already is — answers [CloudMoved]
+/// and keeps nothing, so two devices racing to sync are caught here as they
+/// are by Play Games or an `ETag`. [writeElsewhere] is the other device.
+/// [unavailable], when set, answers every call with [CloudUnavailable], as a
+/// network that is down does; nothing here throws.
+final class MemoryCloudSaves extends CloudSaveStore {
+  /// A store called [name], empty.
+  MemoryCloudSaves({this.name = 'the test cloud'});
+
+  @override
+  final String name;
+
+  /// Why the store cannot be reached; null when it can. Settable.
+  String? unavailable;
+
+  final Map<String, CloudDocument> _copies = <String, CloudDocument>{};
+  final List<CloudPutRequest> _puts = <CloudPutRequest>[];
+  int _versions = 0;
+
+  /// Every write asked of the store, kept or not, oldest first.
+  List<CloudPutRequest> get puts => List<CloudPutRequest>.unmodifiable(_puts);
+
+  /// The copy kept under [slot], or null.
+  CloudDocument? copyOf(String slot) => _copies[slot];
+
+  /// Writes [document] under [slot] as another device would, moving the
+  /// copy's version past whatever this device last saw.
+  CloudDocument writeElsewhere(String slot, String document) =>
+      _copies[slot] = CloudDocument(document, version: _nextVersion());
+
+  @override
+  Future<CloudFetch> fetch(String slot) async {
+    if (unavailable case final String why) return CloudUnavailable(why);
+    return _copies[slot] ?? const CloudEmpty();
+  }
+
+  @override
+  Future<CloudPut> put(CloudPutRequest request) async {
+    _puts.add(request);
+    if (unavailable case final String why) return CloudUnavailable(why);
+    final kept = _copies[request.slot];
+    if (kept?.version != request.replacing) return const CloudMoved();
+    final copy = writeElsewhere(request.slot, request.document);
+    return CloudStored(version: copy.version);
+  }
+
+  String _nextVersion() => 'v${++_versions}';
+}

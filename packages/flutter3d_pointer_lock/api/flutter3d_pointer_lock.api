@@ -31,3 +31,17 @@ abstract base class PointerLockPlatform extends PlatformInterface
   abstract bool get isSupported
   static PointerLockPlatform get instance
   static set instance(PointerLockPlatform instance)
+
+final class ScriptedPointerLock extends PointerLockPlatform
+  Future<void> capture()
+  Future<void> release()
+  Future<void> reset()
+  List<String> get calls
+  ScriptedPointerLock({this.isSupported = true})
+  Stream<CaptureState> get stateChanges
+  Stream<Offset> get deltas
+  bool get isCaptured
+  bool refuses
+  final bool isSupported
+  void loseFocus()
+  void move(Offset delta)

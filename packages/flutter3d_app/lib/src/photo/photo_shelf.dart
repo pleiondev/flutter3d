@@ -54,6 +54,62 @@ abstract base class PhotoSaving {
   Future<void> abandon() async {}
 }
 
+/// A [PhotoShelf] in memory: each picture closed on it is kept by name, and
+/// one given up on leaves nothing behind.
+///
+/// **What a real shelf promises, without a disk.** The bytes arrive in
+/// pieces and are kept only once [PhotoSaving.close] is called; a picture
+/// abandoned halfway is not kept at all, as `FilePhotoShelf` deletes its
+/// `.part`; and [PhotoSaving.close] never throws — a shelf told to refuse
+/// ([refusal]) answers `kept: false` with the reason, as a full disk does.
+final class MemoryPhotoShelf extends PhotoShelf {
+  /// A shelf keeping every picture, or refusing each saying [refusal].
+  MemoryPhotoShelf({this.refusal});
+
+  /// Why a picture is not kept; null keeps every one. Settable.
+  String? refusal;
+
+  final Map<String, Uint8List> _photos = <String, Uint8List>{};
+
+  /// Every picture kept, by its name, in the order it was closed.
+  Map<String, Uint8List> get photos =>
+      Map<String, Uint8List>.unmodifiable(_photos);
+
+  @override
+  Future<PhotoSaving> open(String name) async => _MemorySaving(this, name);
+}
+
+/// One picture on its way to a [MemoryPhotoShelf].
+final class _MemorySaving extends PhotoSaving {
+  _MemorySaving(this._shelf, this._name);
+
+  final MemoryPhotoShelf _shelf;
+  final String _name;
+  final BytesBuilder _bytes = BytesBuilder();
+  bool _done = false;
+
+  @override
+  void add(Uint8List bytes) {
+    if (!_done) _bytes.add(bytes);
+  }
+
+  @override
+  Future<PhotoSaved> close() async {
+    _done = true;
+    if (_shelf.refusal case final String why) {
+      return PhotoSaved(kept: false, message: why);
+    }
+    _shelf._photos[_name] = _bytes.takeBytes();
+    return PhotoSaved(kept: true, message: 'Kept $_name', where: _name);
+  }
+
+  @override
+  Future<void> abandon() async {
+    _done = true;
+    _bytes.clear();
+  }
+}
+
 /// What happened to a picture.
 final class PhotoSaved {
   /// An outcome saying [message]; no place to show and not shared unless
