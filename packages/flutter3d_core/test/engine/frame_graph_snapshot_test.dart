@@ -211,7 +211,7 @@ void main() {
 
   test('the renderer keeps the last drawn frame\'s graph', () {
     // Mutation: drop `_lastFrameGraph = frameGraph`. The editor's
-    // `render_graph` answers that nothing was drawn.
+    // `render.graph` answers that nothing was drawn.
     final device = FakeBackend();
     final camera = CameraNode();
     final scene = Scene()

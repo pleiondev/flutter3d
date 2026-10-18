@@ -13,10 +13,11 @@
 - **Breaking: `ToolTableServer.shutdown` is `ToolTableServer.close`.** A
   server ends with `close`, as a connection does; it stops answering and
   closes the channel as before. `dart fix` renames the calls.
-- **`render_graph` (`render.graph`) in the level editor's server.** The
-  running game's last frame graph: the passes that ran with the resource
-  versions they read and wrote, the ones left out with why, as JSON and as
-  a Mermaid flowchart.
+- **`render.graph` in the level editor's server.** The running game's last
+  frame graph: the passes that ran with the resource versions they read and
+  wrote, the ones left out with why, as JSON and as a Mermaid flowchart.
+  Published under the name it is written with, so no alias promises a name
+  no release had.
 - **A plugin's editor command reaches an agent only with the `tools`
   permission, and is never safer than it says.** `shareCommands` offers a
   command as a tool of its own only when its plugin declares

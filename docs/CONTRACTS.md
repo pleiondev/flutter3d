@@ -587,7 +587,10 @@ for 1.x:
 MCP tools and VM service extensions are snapshotted (`api/*.mcp`,
 `api/*.vm`) with their input and output schemas. A rename keeps the old name
 as an alias until the next major: a call to it is answered, `tools/list`
-does not offer it, and the snapshot holds it as an `alias` line. Each server
+does not offer it, and the snapshot holds it as an `alias` line. An alias
+is only ever a name a release published (the structure rule *an MCP alias
+is a name a release published*): a tool added since is written under the
+name it is published with, so it brings no alias. Each server
 announces its schema version. **What a refusal says is not a contract**: a
 tool that declines answers with `isError` and a sentence, and the sentence
 may be reworded in any release. A client that has to tell refusals apart

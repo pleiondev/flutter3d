@@ -296,6 +296,10 @@ List<Rule> get allRules => <Rule>[
     run: _schemaBreaksLabelled,
   ),
   (
+    name: 'an MCP alias is a name a release published',
+    run: _aliasesWerePublished,
+  ),
+  (
     name: 'a server protocol only grows within its major',
     run: _protocolOnlyGrows,
   ),
@@ -6762,6 +6766,56 @@ List<Finding> _schemaBreaksLabelled() => _breaksSinceRelease(
   diff: 'dart run api_snapshot:schema_snapshot --diff',
   versionsIn: schemaVersions,
 );
+
+/// Every `alias` line of a package's `api/<package>.mcp` names a tool or an
+/// alias the snapshot had at the newest release tag ([inventedAliases]).
+///
+/// **The kit made an alias of every written name it published under
+/// another**, so a tool new since the release, written `render_graph` and
+/// published as `render.graph`, arrived with an alias no release ever
+/// published, promised until 2.0 like the 224 that keep pre-1.0 names
+/// answering. A new tool's written name is its published one.
+///
+/// Mutation: write `render.graph` as `render_graph` again and regenerate
+/// the snapshot, and this names the alias.
+List<Finding> _aliasesWerePublished() {
+  final tags =
+      <String>[
+        for (final tag
+            in ((Process.runSync('git', <String>[
+                      'tag',
+                      '--list',
+                      'v*',
+                    ], workingDirectory: repositoryRoot.path).stdout
+                    as String)
+                .split('\n')))
+          if (parseVersion(tag.trim().replaceFirst('v', '')) != null)
+            tag.trim(),
+      ]..sort(
+        (String a, String b) =>
+            compareVersionTexts(b.substring(1), a.substring(1))!,
+      );
+  if (tags.isEmpty) return const <Finding>[];
+  return <Finding>[
+    for (final MapEntry(key: name, value: dir) in _publishedPackages.entries)
+      if (File('${dir.path}/api/$name.mcp') case final now
+          when now.existsSync())
+        for (final alias in inventedAliases(switch (Process.runSync(
+          'git',
+          <String>['show', '${tags.first}:${relative(now, repositoryRoot)}'],
+          workingDirectory: repositoryRoot.path,
+        )) {
+          final shown when shown.exitCode == 0 => shown.stdout as String,
+          _ => '',
+        }, now.readAsStringSync()))
+          Finding(
+            '${relative(now, repositoryRoot)}',
+            'aliases `$alias`, a name ${tags.first} never published: an alias '
+                'is an old name kept for a rename, promised until the next '
+                'major. Publish the tool under the name it is written with',
+          ),
+  ];
+}
 
 /// A server protocol, `api/<package>.hub`, only grows within its major
 /// since the last release: the tools rule above, over the model hub's

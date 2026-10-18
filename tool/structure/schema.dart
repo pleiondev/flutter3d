@@ -909,5 +909,50 @@ List<(String, String)> proveSchemaDetectorsWork() {
   if (schemaVersions(server)['s'] != '1.0.0') {
     broken.add(('schema versions', 'read ${schemaVersions(server)}'));
   }
+
+  // An alias is an old name a release published.
+  final invented = inventedAliases(
+    '$server$tool',
+    '$server  alias go_fast -> go\n  alias walk -> go\n\n$tool',
+    alsoPublished: const <String>{'walk'},
+  );
+  if (invented.join(',') != 's/go_fast') {
+    broken.add(('invented aliases', 'found ${invented.join(', ')}'));
+  }
+  if (inventedAliases(
+    '$server  alias go_fast -> go\n\n$tool',
+    '$server  alias go_fast -> go\n\n$tool',
+  ).isNotEmpty) {
+    broken.add(('invented aliases', 'flagged an alias the release had'));
+  }
   return broken;
+}
+
+/// Each alias of [after] that names neither a tool nor an alias of
+/// [before], as `server/alias`: an old name no release published, which
+/// the kit made of a tool's written name. [alsoPublished] are names a
+/// release published elsewhere (another snapshot of the package).
+///
+/// **An alias is promised until the next major**, so one that was never a
+/// published name is a promise nobody asked for: the tool it points at is
+/// new, and its written name should have been its published one.
+List<String> inventedAliases(
+  String before,
+  String after, {
+  Set<String> alsoPublished = const <String>{},
+}) {
+  final old = parseSchema(before).values;
+  final published = <String>{
+    ...alsoPublished,
+    for (final block in old)
+      if (block.kind == 'tool') block.name,
+    for (final block in old)
+      if (block.kind == 'server') ...block.aliases.keys,
+  };
+  return <String>[
+    for (final block in parseSchema(after).values)
+      if (block.kind == 'server')
+        for (final alias in block.aliases.keys)
+          if (!published.contains(alias)) '${block.name}/$alias',
+  ];
 }
