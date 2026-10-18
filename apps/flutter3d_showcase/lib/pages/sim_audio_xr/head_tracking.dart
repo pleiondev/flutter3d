@@ -113,7 +113,7 @@ final class HeadTrackingDemo extends ShowcaseDemo {
         scene: _scene,
         rig: _rig,
         settings: () => const RenderSettings().forStereo(),
-        onBeforeFrame: _applyHead,
+        onBeforeDraw: _applyHead,
       ),
     );
   }

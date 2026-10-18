@@ -57,7 +57,7 @@ final class ViewerProfilesDemo extends ShowcaseDemo {
       scene: _scene,
       rig: _rig,
       settings: () => const RenderSettings().forStereo(),
-      onBeforeFrame: () {},
+      onBeforeDraw: () {},
       viewer: _viewer,
       screen: _screen,
     );

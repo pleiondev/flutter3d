@@ -48,7 +48,7 @@ final class StereoRigDemo extends ShowcaseDemo {
       scene: _scene,
       rig: _rig,
       settings: () => const RenderSettings().forStereo(),
-      onBeforeFrame: () {},
+      onBeforeDraw: () {},
     );
     // #endregion surface
   }

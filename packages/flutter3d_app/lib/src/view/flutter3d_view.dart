@@ -1149,7 +1149,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
               settings: () => eyes.length > 1
                   ? widget.view.settings.forStereo()
                   : widget.view.settings,
-              onBeforeFrame: () {},
+              onBeforeDraw: () {},
               onFrame: (FrameInfo frame) {
                 _drawn = frame.result;
                 final xr = _xr;

@@ -63,7 +63,7 @@ void main() {
           renderer: it.renderer,
           scene: it.scene,
           view: it.view,
-          onBeforeFrame: () => order.add('camera'),
+          onBeforeDraw: () => order.add('camera'),
           settings: () {
             order.add('settings');
             return const RenderSettings();
@@ -97,7 +97,7 @@ void main() {
             renderer: it.renderer,
             scene: it.scene,
             view: it.view,
-            onBeforeFrame: () {},
+            onBeforeDraw: () {},
             settings: () {
               asked++;
               return const RenderSettings();
@@ -138,7 +138,7 @@ void main() {
               renderer: it.renderer,
               scene: it.scene,
               view: it.view,
-              onBeforeFrame: () {},
+              onBeforeDraw: () {},
               settings: () => const RenderSettings(),
               presentFrame: _presentFrame,
             ),
@@ -167,7 +167,7 @@ void main() {
           renderer: it.renderer,
           scene: it.scene,
           view: it.view,
-          onBeforeFrame: () {},
+          onBeforeDraw: () {},
           settings: () => const RenderSettings(),
           onFrame: (FrameInfo frame) => frames.add(frame.result!),
           presentFrame:

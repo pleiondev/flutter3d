@@ -36,7 +36,8 @@ final class StereoSurface extends StatelessWidget {
     required this.scene,
     required this.rig,
     required this.settings,
-    required this.onBeforeFrame,
+    required this.onBeforeDraw,
+    this.onFrame,
     this.fovY = 1.0,
     this.viewer,
     this.screen,
@@ -59,7 +60,11 @@ final class StereoSurface extends StatelessWidget {
 
   /// Called every frame before it is drawn: place the rig, advance the
   /// simulation.
-  final VoidCallback onBeforeFrame;
+  final VoidCallback onBeforeDraw;
+
+  /// Called every frame after [onBeforeDraw], with the frame the view is
+  /// drawing, as `Flutter3dView.onFrame` is.
+  final void Function(EngineFrame frame)? onFrame;
 
   /// What one eye sees vertically, in radians, while no runtime has said
   /// otherwise, and while no [viewer] is given.
@@ -116,7 +121,10 @@ final class StereoSurface extends StatelessWidget {
             views: rig.views,
             settings: settings().forStereo(),
           ),
-          onFrame: (EngineFrame f) => onBeforeFrame(),
+          onFrame: (EngineFrame f) {
+            onBeforeDraw();
+            onFrame?.call(f);
+          },
           onListenerMoved: onListenerMoved,
         );
       },

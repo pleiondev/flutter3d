@@ -48,7 +48,7 @@ typedef FramePresenter =
 /// view*, so it is only right if it is worked out after the camera has moved.
 /// It manages that today by placing its camera in the tick, before `setState`,
 /// and computing the colour in the parent's `build`. The crypt cannot: it
-/// places its camera in [onBeforeFrame], which runs *after* the parent has
+/// places its camera in [onBeforeDraw], which runs *after* the parent has
 /// built, so anything it derived there would describe the frame before.
 ///
 /// So the two games do the same thing in two different places, and only one of
@@ -67,7 +67,7 @@ final class SceneSurface extends StatefulWidget {
     required this.scene,
     required this.view,
     required this.settings,
-    required this.onBeforeFrame,
+    required this.onBeforeDraw,
     required this.presentFrame,
     this.moreViews = const <CameraView>[],
     this.onFrame,
@@ -82,7 +82,7 @@ final class SceneSurface extends StatefulWidget {
 
   /// The frame-rate cap — `A1.5`: on a refresh [FrameCadence.due] skips, the
   /// surface presents the picture it already has, without calling
-  /// [onBeforeFrame] or drawing. Null, the default, draws whenever it is
+  /// [onBeforeDraw] or drawing. Null, the default, draws whenever it is
   /// built.
   ///
   /// The refresh is the scheduler's current frame timestamp. A parent that
@@ -110,14 +110,14 @@ final class SceneSurface extends StatefulWidget {
 
   /// What this frame should be drawn with.
   ///
-  /// Called after [onBeforeFrame] and immediately before the frame, so anything
+  /// Called after [onBeforeDraw] and immediately before the frame, so anything
   /// derived from where the camera ended up is derived from where it actually
   /// ended up.
   final RenderSettings Function() settings;
 
   /// The last thing to happen before the frame: place the camera, sync the
   /// visuals, advance whatever is drawn but not simulated.
-  final VoidCallback onBeforeFrame;
+  final VoidCallback onBeforeDraw;
 
   /// `presentFrame`, normally — see [FramePresenter] for why this is a
   /// parameter rather than an import.
@@ -207,7 +207,7 @@ class _SceneSurfaceState extends State<SceneSurface> {
       :scene,
       :view,
       :settings,
-      :onBeforeFrame,
+      :onBeforeDraw,
       :presentFrame,
       :moreViews,
       :onFrame,
@@ -232,7 +232,7 @@ class _SceneSurfaceState extends State<SceneSurface> {
             !_due(cadence)) {
           return presentFrame(renderer.device, last.frame);
         }
-        onBeforeFrame();
+        onBeforeDraw();
         final frame = renderer.render(
           width: width,
           height: height,

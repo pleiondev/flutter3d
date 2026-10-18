@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_app/flutter3d_app.dart' show EngineFrame;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter3d_stereo/flutter3d_stereo.dart';
@@ -123,7 +124,7 @@ void main() {
             scene: scene,
             rig: rig,
             player: player,
-            onTick: () => ticks++,
+            onFrame: (EngineFrame _) => ticks++,
           ),
         ),
       );

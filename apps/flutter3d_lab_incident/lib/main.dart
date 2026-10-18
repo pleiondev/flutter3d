@@ -186,7 +186,7 @@ class _IncidentScreenState extends State<_IncidentScreen>
             scene: _scene,
             view: CameraView(camera: _camera),
             settings: () => const RenderSettings(),
-            onBeforeFrame: () {},
+            onBeforeDraw: () {},
             // Required since the package merge: what hands a finished frame
             // to Flutter is the backend's own, reached through the same
             // barrel `openDevice` is.

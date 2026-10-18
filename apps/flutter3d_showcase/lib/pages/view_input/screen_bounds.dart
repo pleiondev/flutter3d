@@ -165,7 +165,7 @@ final class ScreenBoundsDemo extends ShowcaseDemo {
               scene: _scene,
               view: context.view,
               settings: () => const RenderSettings(),
-              onBeforeFrame: () =>
+              onBeforeDraw: () =>
                   context.orbit.syncProjectionDepth(context.camera),
               presentFrame: presentFrame,
             ),

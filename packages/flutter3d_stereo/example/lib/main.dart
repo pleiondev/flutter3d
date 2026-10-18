@@ -198,7 +198,7 @@ class _StereoScreenState extends State<_StereoScreen>
         renderer: renderer,
         scene: scene,
         rig: _rig,
-        onBeforeFrame: () => _rig.applyHead(_tracker.pose.value),
+        onBeforeDraw: () => _rig.applyHead(_tracker.pose.value),
         settings: () => const RenderSettings(exposure: 1.2),
       ),
     );

@@ -336,7 +336,7 @@ class _LessonScreenState extends State<LessonScreen> {
             rig: rig,
             player: player,
             nodes: nodes,
-            onTick: widgetSurfaces.tickAll,
+            onFrame: (EngineFrame _) => widgetSurfaces.tickAll(),
           ),
       },
     );

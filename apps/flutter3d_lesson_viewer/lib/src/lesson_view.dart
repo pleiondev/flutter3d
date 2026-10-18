@@ -318,7 +318,7 @@ class _LessonViewState extends State<LessonView> {
                                     // replays the orbit's own last-known state — so
                                     // calling it again on an unrelated rebuild costs
                                     // nothing.
-                                    onBeforeFrame: () => _orbit.orbit.apply(),
+                                    onBeforeDraw: () => _orbit.orbit.apply(),
                                     presentFrame: presentFrame,
                                   );
                                 },

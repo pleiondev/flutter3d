@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `PrivacySection.onChanged` is `onAnswered`.** It is handed
+  nothing, where every other `onChanged` is handed the new value. `dart fix`
+  renames it.
 - **Breaking: results that were records are final classes.** `TouchButton`
   answered or held a record, which can never gain a field. Each answers a
   final class now, with the record's field names (a positional `$1` has a

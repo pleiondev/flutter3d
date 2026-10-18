@@ -13,7 +13,7 @@ StereoSurface(
   renderer: renderer,
   scene: scene,
   rig: rig,
-  onBeforeFrame: () => rig.applyHead(tracker.pose.value),
+  onBeforeDraw: () => rig.applyHead(tracker.pose.value),
   settings: () => const RenderSettings(exposure: 1.2),
 );
 ```

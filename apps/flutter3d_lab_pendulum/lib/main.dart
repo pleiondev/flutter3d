@@ -352,7 +352,7 @@ class _PendulumLabScreenState extends State<_PendulumLabScreen>
           scene: _scene,
           view: CameraView(camera: _camera),
           settings: () => const RenderSettings(),
-          onBeforeFrame: () {},
+          onBeforeDraw: () {},
           presentFrame: presentFrame,
         ),
       ),

@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `Flutter3dFlameWidget.onRendererReady` is `onCreated`**, the
+  name every widget of the engine gives the callback handed what it made.
+  `dart fix` renames it.
 - **Breaking: `RigidBodyComponent` is `FlameRigidBody`.** The simulation's
   ECS component over a rigid body took the name, and a game imports both.
   Same members; `dart fix` renames it.

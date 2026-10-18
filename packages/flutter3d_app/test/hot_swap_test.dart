@@ -376,7 +376,7 @@ material Paint {
           renderer: it.renderer,
           scene: it.scene,
           view: it.view,
-          onBeforeFrame: () {},
+          onBeforeDraw: () {},
           settings: () => const RenderSettings(),
           presentFrame:
               (

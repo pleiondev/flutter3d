@@ -182,7 +182,7 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
           onTick: _onTick,
           // The meteors' fires draw through the 3D layer's renderer, which
           // there is only once the scene is built.
-          onRendererReady: (Renderer renderer) => unawaited(
+          onCreated: (Renderer renderer) => unawaited(
             _game.meteors?.drawFires(renderer, rootBundle.load) ??
                 Future<void>.value(),
           ),

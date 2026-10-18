@@ -44,7 +44,7 @@ SceneSurface(
   renderer: renderer,
   scene: loaded.scene,
   view: _view,
-  onBeforeFrame: _placeCamera,
+  onBeforeDraw: _placeCamera,
   settings: () => RenderSettings(
     reflections: const ReflectionSettings(),
     fog: fogFromLevel,

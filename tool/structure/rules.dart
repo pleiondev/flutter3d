@@ -559,6 +559,7 @@ List<Rule> get allRules => <Rule>[
       listenerSlotAllowed,
     ),
   ),
+  (name: 'a callback name has one shape', run: _callbackShapes),
   (
     name: 'one concept has one spelling',
     run: () => _namingRule(
@@ -8509,6 +8510,37 @@ List<Finding> _exceptionsHaveTheRoot() {
 /// `halfAngle` to `halfAngleDegrees`, `isGrounded` to `grounded`,
 /// `f3dVersion` to `kF3dVersion`, drop a field from a settings class's
 /// `copyWith`), regenerate the snapshot, and the rule names it.
+/// Every `on…` callback name has one shape across the published snapshots,
+/// less what [callbackShapeAllowed] excuses with its reason
+/// ([callbackShapeProblemsIn]).
+///
+/// Mutation: give `SceneSurface.onBeforeDraw` back its old name,
+/// `onBeforeFrame`, regenerate the snapshot, and the rule names it beside
+/// `Flutter3dView.onBeforeFrame`, which is handed the engine's frame.
+List<Finding> _callbackShapes() {
+  final found = <Finding>[];
+  final used = <String>{};
+  for (final problem in callbackShapeProblemsIn(_publishedSnapshots)) {
+    if (callbackShapeAllowed.containsKey(problem.subject)) {
+      used.add(problem.subject);
+      continue;
+    }
+    found.add(Finding('api/', '`${problem.subject}` ${problem.what}'));
+  }
+  for (final name in callbackShapeAllowed.keys) {
+    if (!used.contains(name)) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          '`callbackShapeAllowed` names `$name`, which has one shape now: '
+              'take the entry out',
+        ),
+      );
+    }
+  }
+  return found;
+}
+
 List<Finding> _namingRule(
   List<NamingProblem> Function(String snapshot, String package) detect,
   Map<String, String> allowed, {

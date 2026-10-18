@@ -5139,3 +5139,74 @@ entries:
       `elements.listener = l` is `elements.listen(l)`, which answers a
       `Registration`: keep it and `cancel()` it where `listener = null`
       stopped the listener.
+
+  - id: flame_flutter3d-Flutter3dFlameWidget-Flutter3dFlameWidget-onCreated
+    package: flame_flutter3d
+    symbol: Flutter3dFlameWidget.Flutter3dFlameWidget
+    kind: parameters
+    changes:
+      - rename: onRendererReady
+        to: onCreated
+    guidance: >-
+      The callback handed what a widget made is `onCreated` on every widget of the engine: the same renderer, at the same moment.
+
+  - id: flame_flutter3d-Flutter3dFlameWidget-onRendererReady
+    package: flame_flutter3d
+    symbol: Flutter3dFlameWidget.onRendererReady
+    kind: rename
+    to: Flutter3dFlameWidget.onCreated
+    guidance: >-
+      The callback handed what a widget made is `onCreated` on every widget of the engine: the same renderer, at the same moment.
+
+  - id: stereo-StereoSurface-StereoSurface-onBeforeDraw
+    package: flutter3d_stereo
+    symbol: StereoSurface.StereoSurface
+    kind: parameters
+    changes:
+      - rename: onBeforeFrame
+        to: onBeforeDraw
+    guidance: >-
+      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+
+  - id: stereo-StereoSurface-onBeforeFrame
+    package: flutter3d_stereo
+    symbol: StereoSurface.onBeforeFrame
+    kind: rename
+    to: StereoSurface.onBeforeDraw
+    guidance: >-
+      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+
+  - id: game_ui-PrivacySection-PrivacySection-onAnswered
+    package: flutter3d_game_ui
+    symbol: PrivacySection.PrivacySection
+    kind: parameters
+    changes:
+      - rename: onChanged
+        to: onAnswered
+    guidance: >-
+      A callback handed nothing after the player answered is `onAnswered`: `onChanged` is handed the new value on every other widget. Called at the same moment.
+
+  - id: game_ui-PrivacySection-onChanged
+    package: flutter3d_game_ui
+    symbol: PrivacySection.onChanged
+    kind: rename
+    to: PrivacySection.onAnswered
+    guidance: >-
+      A callback handed nothing after the player answered is `onAnswered`: `onChanged` is handed the new value on every other widget. Called at the same moment.
+
+  - id: stereo-LessonStereoView-onTick
+    package: flutter3d_stereo
+    symbol: LessonStereoView.onTick
+    kind: manual
+    guidance: >-
+      `onTick: f` is `onFrame: (EngineFrame frame) => f()`: the per-frame
+      callback is `onFrame` and is handed the frame being drawn, as a
+      view's is. It is called after the lesson step is applied, as before.
+
+  - id: stereo-LessonStereoView-LessonStereoView-onTick
+    package: flutter3d_stereo
+    symbol: LessonStereoView.LessonStereoView
+    kind: none
+    reason: >-
+      Its `onTick:` is the one change, which `stereo-LessonStereoView-onTick`
+      describes.

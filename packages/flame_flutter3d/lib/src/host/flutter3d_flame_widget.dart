@@ -63,7 +63,7 @@ final class BorrowedRenderer {
 /// device, its renderer is handed to [HasFlutter3d.attachRenderer], and its
 /// [HasFlutter3d.renderSettings] and [HasFlutter3d.clearColor] draw the
 /// frame. [camera], [buildScene], [settings], [clearColor] and
-/// [onRendererReady] are for a game without it, and override it where given.
+/// [onCreated] are for a game without it, and override it where given.
 ///
 /// **One clock.** A [BridgeClock] is added to [game] once it loads, and every
 /// Flame frame — after every other component in [game] has updated — calls
@@ -86,7 +86,7 @@ final class Flutter3dFlameWidget extends StatelessWidget {
     this.camera,
     this.buildScene,
     this.existing,
-    this.onRendererReady,
+    this.onCreated,
     this.onTick,
     this.clearColor,
     this.settings,
@@ -132,7 +132,7 @@ final class Flutter3dFlameWidget extends StatelessWidget {
   /// contributor that draws particles. Without it a bridged game saw the
   /// device in [buildScene] and never the renderer, which this widget made
   /// and kept.
-  final void Function(Renderer renderer)? onRendererReady;
+  final void Function(Renderer renderer)? onCreated;
 
   /// Called every time Flame updates [game], after its own components have,
   /// with that update's `dt`: the seam a physics step, an actor system step,
@@ -290,7 +290,7 @@ class _Flutter3dFlameHostState extends State<_Flutter3dFlameHost> {
 
   void _rendererReady(Renderer renderer) {
     _owner?.attachRenderer(renderer);
-    _config.onRendererReady?.call(renderer);
+    _config.onCreated?.call(renderer);
   }
 
   RenderSettings Function() get _settings =>
@@ -378,7 +378,7 @@ class _Flutter3dFlameHostState extends State<_Flutter3dFlameHost> {
         'This game\'s world is open on another device; close3d() it first.',
       );
       _ready = (renderer: kept, scene: owner.scene);
-      _config.onRendererReady?.call(kept);
+      _config.onCreated?.call(kept);
     } else if (existing != null) {
       // Already open: build the scene synchronously rather than through the
       // async `openDevice` path nothing here needs a second time.
@@ -527,7 +527,7 @@ class _Flutter3dFlameHostState extends State<_Flutter3dFlameHost> {
                   settings: _settings,
                   // The game's part of the canvas, read each frame: a split
                   // screen opened or closed mid-game.
-                  onBeforeFrame: () {
+                  onBeforeDraw: () {
                     final owner = _owner;
                     if (owner != null) {
                       _view.viewportFraction = owner.viewport3d;

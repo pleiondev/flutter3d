@@ -482,7 +482,7 @@ class _HollowScreenState extends State<_HollowScreen>
                     nadir: LinearColor(0.30, 0.32, 0.30),
                   ),
                 ),
-                onBeforeFrame: _placeCamera,
+                onBeforeDraw: _placeCamera,
                 presentFrame: presentFrame,
               ),
               Positioned(

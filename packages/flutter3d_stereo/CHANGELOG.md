@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one callback name has one shape.**
+  `StereoSurface.onBeforeFrame` is `onBeforeDraw`, as the app's surface
+  names its hook before a draw, and `StereoSurface.onFrame` hands the frame
+  the view is drawing. `LessonStereoView.onTick` is `onFrame`, handed the
+  `EngineFrame` as a view's `onFrame` is. `onBeforeFrame` and `onTick` meant
+  something else, with another type, on the views and in Flame.
 - **Breaking: a time in a `double` says seconds in its name.**
   `HolderXrSession.period` is `HolderXrSession.periodSeconds`; the value and
   its unit are what they were. `dart fix` carries each rename out.

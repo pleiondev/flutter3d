@@ -153,6 +153,9 @@ const Map<String, String> manualAllowlist = <String, String>{
   'effects-Elements-listener':
       'a slot read becomes a list read or a kept subscription, as '
       'physics-Collider-listener\'s',
+  'stereo-LessonStereoView-onTick':
+      'the closure a caller passes changes its parameter list, which no kind '
+      'rewrites, as hardware-BackendOpener\'s',
   'effects-Elements-listener-setter':
       'an assignment becomes a call whose `Registration` has to be kept, as '
       'physics-Collider-listener-setter\'s',

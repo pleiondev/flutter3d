@@ -1893,7 +1893,7 @@ class _RaceScreenState extends State<_RaceScreen>
                 // "unverified against glass" line `LessonStereoView`'s own
                 // doc comment already draws for its lens numbers.
                 fovY: _chase?.fovY ?? _lens.fovY,
-                onBeforeFrame: () {},
+                onBeforeDraw: () {},
                 settings: () => _raceSettings().forStereo(),
               )
             else
@@ -1901,7 +1901,7 @@ class _RaceScreenState extends State<_RaceScreen>
                 renderer: renderer,
                 scene: scene,
                 view: _view,
-                onBeforeFrame: () {},
+                onBeforeDraw: () {},
                 settings: _shownSettings,
                 presentFrame: presentFrame,
               ),

@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **`SceneSurface.onBeforeFrame` is `onBeforeDraw`.** A surface's hook
+  before each draw is handed nothing; `onBeforeFrame` is the views' and is
+  handed the engine's frame, so one name had two types.
 - **The app shows the whole input-tape triple.** `InputTape` and
   `InputTapePlayback` are exported beside `InputTapeRecorder`, so the two
   imports of the quickstart can play back what they record.

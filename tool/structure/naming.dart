@@ -490,6 +490,9 @@ const Map<String, String> refusedSpellings = <String, String>{
   'Recorder': 'GhostRecorder, beside InputTapeRecorder',
   'Tape': 'GhostTape, beside InputTape',
   'Playback': 'GhostPlayback, beside InputTapePlayback',
+  'onRendererReady': 'onCreated, the one creation callback',
+  'onSceneCreated': 'onCreated, the one creation callback',
+  'onReady': 'onCreated, the one creation callback',
 };
 
 /// Every declared name and parameter in [snapshot] spelled as
@@ -527,6 +530,71 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
     }
   }
   return out;
+}
+
+// --------------------------------------------------------------- callbacks
+
+/// The number of parameters a callback field's [type] hands its caller:
+/// `VoidCallback` none, `ValueChanged<T>` one, `R Function(A, B)` two;
+/// null for a type that is not a function.
+int? callbackArity(String type) {
+  final t = type.trim().replaceFirst(RegExp(r'\?$'), '');
+  if (t == 'VoidCallback') return 0;
+  if (RegExp(r'^ValueChanged<').hasMatch(t)) return 1;
+  final m = RegExp(r'Function\((.*)\)$').firstMatch(t);
+  if (m == null) return null;
+  final inner = m.group(1)!.trim();
+  if (inner.isEmpty) return 0;
+  var depth = 0;
+  var count = 1;
+  for (final c in inner.split('')) {
+    if ('(<{['.contains(c)) depth++;
+    if (')>}]'.contains(c)) depth--;
+    if (c == ',' && depth == 0) count++;
+  }
+  return count;
+}
+
+/// Each `on…` callback name the [snapshots] (package to text) declare as a
+/// field with more than one shape — handed nothing in one place and a value
+/// in another — as the name, with its shapes and where each is declared.
+///
+/// **One name, one meaning.** `onBeforeFrame` was handed the engine's frame
+/// on the views and nothing on the surfaces, `onTick` the step's seconds on
+/// Flame and nothing on the stereo view: a reader who learnt one guessed
+/// the other wrong, and a closure written for one did not compile for the
+/// other. A value type may differ by what the widget holds (`onCreated`
+/// hands what was created); the shape may not.
+List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
+  final shapes = <String, Map<int, Set<String>>>{};
+  for (final MapEntry(key: package, value: snapshot) in snapshots.entries) {
+    for (final library in parseApi(snapshot).values) {
+      for (final MapEntry(key: type, value: block)
+          in library.declarations.entries) {
+        for (final member in block.members) {
+          final m = RegExp(
+            r'^final\s+(.+)\s+(on[A-Z][\w$]*)$',
+          ).firstMatch(splitAnnotations(member).rest);
+          if (m == null) continue;
+          final arity = callbackArity(m.group(1)!);
+          if (arity == null) continue;
+          ((shapes[m.group(2)!] ??= <int, Set<String>>{})[arity] ??= <String>{})
+              .add('$package:$type');
+        }
+      }
+    }
+  }
+  return <NamingProblem>[
+    for (final MapEntry(key: name, value: byArity) in shapes.entries)
+      if (byArity.length > 1)
+        (
+          subject: name,
+          what:
+              'has ${byArity.length} shapes: ${[for (final MapEntry(key: n, value: where) in byArity.entries) '$n parameter${n == 1 ? '' : 's'} on '
+                    '${(where.toList()..sort()).join(', ')}'].join('; ')}. One name is one callback: rename the one that '
+              'means something else',
+        ),
+  ];
 }
 
 // --------------------------------------------------------------- listeners
@@ -2382,6 +2450,34 @@ List<(String, String)> proveNamingDetectorsWork() {
     'the …Async variant of a synchronous create is the HAL\'s, a getter is no '
         'verb, `close` is a standard teardown, and a `release` that hands '
         'back another object or lets go of a hold ends nothing\'s life',
+  );
+
+  // One shape per callback name.
+  final shapes = callbackShapeProblemsIn(<String, String>{
+    'flutter3d_app':
+        '${lib}final class Flutter3dView extends StatefulWidget\n'
+        '  final void Function(EngineFrame frame)? onBeforeFrame\n'
+        '  final void Function(Flutter3dEngine engine)? onCreated\n\n'
+        'final class SceneSurface extends StatefulWidget\n'
+        '  final VoidCallback onBeforeFrame\n'
+        '  final void Function(engine.RenderMaterial material)? onCreated\n'
+        '  final ValueChanged<double>? onSlide\n',
+    'flutter3d_stereo':
+        '${lib}final class Slider extends StatelessWidget\n'
+        '  final void Function(double value) onSlide\n'
+        '  final int onCount\n',
+  }).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'callback shapes',
+    shapes.contains('onBeforeFrame'),
+    'one name handed a frame on a view and nothing on a surface',
+  );
+  quiet(
+    'callback shapes',
+    shapes.length == 1,
+    'a creation callback handed two kinds of created thing, a value '
+        'callback written two ways, and a field that is no function',
+    'the shape is one parameter in each, whatever its type',
   );
 
   // Listener slots and callbacks without on.

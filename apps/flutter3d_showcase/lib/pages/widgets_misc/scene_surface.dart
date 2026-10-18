@@ -46,7 +46,7 @@ final class SceneSurfaceDemo extends ShowcaseDemo {
         scene: _scene,
         view: context.view,
         settings: () => const RenderSettings(),
-        onBeforeFrame: () {},
+        onBeforeDraw: () {},
         presentFrame: presentFrame,
       );
   // #endregion surface

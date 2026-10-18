@@ -542,7 +542,7 @@ class _SandboxScreenState extends State<SandboxScreen>
               scene: playing.scene,
               view: _view,
               settings: _settings,
-              onBeforeFrame: _placeCamera,
+              onBeforeDraw: _placeCamera,
               presentFrame: presentFrame,
             ),
             // In photo mode the picture is the world, and the bar is all

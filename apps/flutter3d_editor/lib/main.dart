@@ -2241,7 +2241,7 @@ class _EditorScreenState extends State<EditorScreen>
             // the rooms either way.
             shadows: const ShadowSettings(enabled: false),
           ),
-          onBeforeFrame: () {
+          onBeforeDraw: () {
             // The tick ends a preview that is over; a frame only
             // reads it, so nothing is said from inside a paint.
             if (_preview?.placeOn(_camera, _previewed) ?? false) {

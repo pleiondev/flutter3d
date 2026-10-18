@@ -294,7 +294,7 @@ base class FlameRigidBody extends Object3dComponent with CollisionCallbacks, Ste
 
 final class Flutter3dFlameWidget extends StatelessWidget
   Widget build(BuildContext context)
-  const Flutter3dFlameWidget({super.key, required this.game, this.camera, this.buildScene, this.existing, this.onRendererReady, this.onTick, this.clearColor, this.settings, this.width = 1280, this.height = 720, this.overlayBuilderMap, this.initialActiveOverlays, this.focusNode, this.autofocus = true})
+  const Flutter3dFlameWidget({super.key, required this.game, this.camera, this.buildScene, this.existing, this.onCreated, this.onTick, this.clearColor, this.settings, this.width = 1280, this.height = 720, this.overlayBuilderMap, this.initialActiveOverlays, this.focusNode, this.autofocus = true})
   final BorrowedRenderer? existing
   final CameraNode? camera
   final FlameGame game
@@ -307,7 +307,7 @@ final class Flutter3dFlameWidget extends StatelessWidget
   final bool autofocus
   final int height
   final int width
-  final void Function(Renderer renderer)? onRendererReady
+  final void Function(Renderer renderer)? onCreated
   final void Function(double dt)? onTick
 
 final class GridArrival

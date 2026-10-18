@@ -3942,6 +3942,15 @@ const Map<String, String> verbAllowed = <String, String>{
       'open, handed in by the widget',
 };
 
+/// `on…` callback names the one-shape rule lets have two shapes, each with
+/// why the two are one meaning.
+const Map<String, String> callbackShapeAllowed = <String, String>{
+  'onTap':
+      'Flutter\'s own: a button\'s `onTap` is a `VoidCallback`, and a tap on '
+      'a 3D object hands where it landed (`Tap3D`); both are "it was '
+      'tapped", the second with the point a 2D tap has no need of',
+};
+
 /// Listener-typed fields and setters the event-style rule lets stand, each
 /// with why it holds no subscriber.
 const Map<String, String> listenerSlotAllowed = <String, String>{

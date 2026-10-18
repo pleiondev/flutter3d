@@ -17,7 +17,7 @@ import '../transform/plane.dart';
 /// This component advances [system] in its [update], so a paused game
 /// pauses its fire. It draws through a [MeshParticleContributor] once
 /// [drawWith] is given the renderer, which `Flutter3dFlameWidget`'s
-/// `onRendererReady` hands over; without one (a test, a server) the
+/// `onCreated` hands over; without one (a test, a server) the
 /// particles still live and die, and nothing is drawn.
 ///
 /// **Light added or light taken away.** Drawn with the default blend, a

@@ -507,9 +507,9 @@ final class PhotoSteerContext
 
 final class PrivacySection extends StatefulWidget
   State<PrivacySection> createState()
-  const PrivacySection({super.key, required this.consents, this.onChanged})
+  const PrivacySection({super.key, required this.consents, this.onAnswered})
   final Consents consents
-  final VoidCallback? onChanged
+  final VoidCallback? onAnswered
 
 final class RebindRequest
   bool get isCancel
@@ -1098,9 +1098,9 @@ final class MouseSection extends SettingsSection
 
 final class PrivacySection extends StatefulWidget
   State<PrivacySection> createState()
-  const PrivacySection({super.key, required this.consents, this.onChanged})
+  const PrivacySection({super.key, required this.consents, this.onAnswered})
   final Consents consents
-  final VoidCallback? onChanged
+  final VoidCallback? onAnswered
 
 final class RebindRequest
   bool get isCancel

@@ -559,7 +559,7 @@ class _ReefScreenState extends State<_ReefScreen>
                     color: LinearColor(0.45, 0.85, 0.95),
                   ),
                 ),
-                onBeforeFrame: _placeCamera,
+                onBeforeDraw: _placeCamera,
                 presentFrame: presentFrame,
               ),
               Positioned(

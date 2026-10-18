@@ -14,7 +14,7 @@ SceneSurface(
   scene: scene,
   view: view,
   settings: () => currentSettings,   // a function, called per frame
-  onBeforeFrame: placeTheCamera,
+  onBeforeDraw: placeTheCamera,
 )
 ```
 

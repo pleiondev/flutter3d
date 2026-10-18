@@ -1943,7 +1943,7 @@ class _GameScreenState extends State<_GameScreen>
                 renderer: renderer,
                 scene: loaded.scene,
                 view: _view,
-                onBeforeFrame: _placeCamera,
+                onBeforeDraw: _placeCamera,
                 // Kept for the photo, which draws the same frame larger.
                 settings: _frameSettings = () => RenderSettings(
                   // The player's colour vision, from the settings panel: a

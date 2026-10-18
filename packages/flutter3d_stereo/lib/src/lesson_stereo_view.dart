@@ -5,7 +5,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart'
-    show Flutter3dAppLocalizations;
+    show EngineFrame, Flutter3dAppLocalizations;
 
 import 'lesson_player.dart';
 import 'stereo_rig.dart';
@@ -34,7 +34,7 @@ final class LessonStereoView extends StatefulWidget {
     this.nodes = const <String, SceneNode>{},
     this.restPositions = const <String, Vector3>{},
     this.viewer = StereoViewer.cardboardV2,
-    this.onTick,
+    this.onFrame,
   });
 
   /// The renderer the pair is drawn with; borrowed, never disposed here.
@@ -64,13 +64,13 @@ final class LessonStereoView extends StatefulWidget {
   /// [StereoSurface.viewer].
   final StereoViewer? viewer;
 
-  /// Called once a frame, alongside [LessonPlayer.applyCurrent] — a
+  /// Called once a frame, after [LessonPlayer.applyCurrent] — a
   /// `WidgetSurface` on the lesson's own scene needs `tick()` called the
   /// same way, and this widget does not reach for `WidgetSurfaceVisuals` to
   /// do it: the caller, which already resolved the level's `widget_surface`
   /// entities into nodes, hands the one call back in rather than this
   /// widget growing a dependency to make it itself.
-  final VoidCallback? onTick;
+  final void Function(EngineFrame frame)? onFrame;
 
   @override
   State<LessonStereoView> createState() => _LessonStereoViewState();
@@ -87,14 +87,14 @@ class _LessonStereoViewState extends State<LessonStereoView> {
           scene: widget.scene,
           rig: widget.rig,
           settings: () => const RenderSettings().forStereo(),
-          onBeforeFrame: () {
+          onBeforeDraw: () {
             widget.player.applyCurrent(
               widget.rig,
               nodes: widget.nodes,
               restPositions: widget.restPositions,
             );
-            widget.onTick?.call();
           },
+          onFrame: widget.onFrame,
           viewer: widget.viewer,
         ),
         Positioned(

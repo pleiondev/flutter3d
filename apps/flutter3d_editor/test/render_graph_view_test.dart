@@ -184,7 +184,7 @@ void main() {
             renderer: it.renderer,
             scene: it.scene,
             view: it.view,
-            onBeforeFrame: () {},
+            onBeforeDraw: () {},
             settings: () => const RenderSettings(),
             onFrame: (FrameInfo frame) => kept = frame.result,
             presentFrame:
