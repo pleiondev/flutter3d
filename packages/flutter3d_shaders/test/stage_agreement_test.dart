@@ -111,7 +111,7 @@ void main() {
   });
 
   test('the WebGPU section is refused when a varying is never written', () {
-    PackedStage packed(String glsl) => (
+    PackedStage packed(String glsl) => PackedStage(
       wgsl: '',
       prepared: PreparedStage(
         glsl: glsl,

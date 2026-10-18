@@ -103,31 +103,171 @@ final class WgslPrepareException extends Flutter3dFormatException {
 /// types with real `VertexFormat`s live, is not imported here either. The
 /// generated table names `VertexFormat.<format>`, and the analyser checks the
 /// spelling at the only place it can be wrong.
-typedef PreparedAttribute = ({String name, int location, String format});
+final class PreparedAttribute {
+  /// The input [name] at [location], of the vertex format named [format].
+  const PreparedAttribute({
+    required this.name,
+    required this.location,
+    required this.format,
+  });
+
+  /// The name the GLSL declares.
+  final String name;
+
+  /// The `@location` the packer gave it.
+  final int location;
+
+  /// A `VertexFormat`'s name.
+  final String format;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PreparedAttribute &&
+      other.name == name &&
+      other.location == location &&
+      other.format == format;
+
+  @override
+  int get hashCode => Object.hash(name, location, format);
+
+  @override
+  String toString() => 'PreparedAttribute($name @$location $format)';
+}
 
 /// One member of a uniform block, laid out by std140.
-typedef PreparedMember = ({String name, int offsetInBytes, int sizeInBytes});
+final class PreparedMember {
+  /// The member [name], [sizeInBytes] long at [offsetInBytes].
+  const PreparedMember({
+    required this.name,
+    required this.offsetInBytes,
+    required this.sizeInBytes,
+  });
+
+  /// The name the block declares.
+  final String name;
+
+  /// Where std140 puts it, from the start of the block.
+  final int offsetInBytes;
+
+  /// How many bytes it takes.
+  final int sizeInBytes;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PreparedMember &&
+      other.name == name &&
+      other.offsetInBytes == offsetInBytes &&
+      other.sizeInBytes == sizeInBytes;
+
+  @override
+  int get hashCode => Object.hash(name, offsetInBytes, sizeInBytes);
+
+  @override
+  String toString() =>
+      'PreparedMember($name +$offsetInBytes $sizeInBytes bytes)';
+}
 
 /// One uniform block and where it is bound.
-typedef PreparedBlock = ({
-  String name,
-  int group,
-  int binding,
-  int sizeInBytes,
-  List<PreparedMember> members,
-});
+final class PreparedBlock {
+  /// The block [name] at [binding] of [group], [sizeInBytes] long, holding
+  /// [members].
+  const PreparedBlock({
+    required this.name,
+    required this.group,
+    required this.binding,
+    required this.sizeInBytes,
+    required this.members,
+  });
+
+  /// The block's type name.
+  final String name;
+
+  /// The bind group: [vertexGroup] or [fragmentGroup].
+  final int group;
+
+  /// The binding inside [group].
+  final int binding;
+
+  /// The whole block, padded as std140 pads it.
+  final int sizeInBytes;
+
+  /// The members, in the order the block declares them.
+  final List<PreparedMember> members;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PreparedBlock &&
+      other.name == name &&
+      other.group == group &&
+      other.binding == binding &&
+      other.sizeInBytes == sizeInBytes &&
+      _same(other.members, members);
+
+  @override
+  int get hashCode =>
+      Object.hash(name, group, binding, sizeInBytes, Object.hashAll(members));
+
+  @override
+  String toString() =>
+      'PreparedBlock($name @$group:$binding $sizeInBytes bytes, $members)';
+}
 
 /// One texture-and-sampler pair and the two bindings it takes.
 ///
 /// [dimension] is a `WebGpuTextureDimension`'s name, for the reason
 /// [PreparedAttribute] gives about `format`.
-typedef PreparedSampler = ({
-  String name,
-  int group,
-  int textureBinding,
-  int samplerBinding,
-  String dimension,
-});
+final class PreparedSampler {
+  /// The pair [name] in [group], at [textureBinding] and [samplerBinding],
+  /// of the texture dimension named [dimension].
+  const PreparedSampler({
+    required this.name,
+    required this.group,
+    required this.textureBinding,
+    required this.samplerBinding,
+    required this.dimension,
+  });
+
+  /// The sampler's name in the material language.
+  final String name;
+
+  /// The bind group: [vertexGroup] or [fragmentGroup].
+  final int group;
+
+  /// The texture's binding inside [group].
+  final int textureBinding;
+
+  /// The sampler's binding inside [group].
+  final int samplerBinding;
+
+  /// A `WebGpuTextureDimension`'s name.
+  final String dimension;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PreparedSampler &&
+      other.name == name &&
+      other.group == group &&
+      other.textureBinding == textureBinding &&
+      other.samplerBinding == samplerBinding &&
+      other.dimension == dimension;
+
+  @override
+  int get hashCode =>
+      Object.hash(name, group, textureBinding, samplerBinding, dimension);
+
+  @override
+  String toString() =>
+      'PreparedSampler($name @$group:$textureBinding/$samplerBinding '
+      '$dimension)';
+}
+
+bool _same<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
 
 /// One stage, ready for glslang, beside the reflection nothing downstream can
 /// recover.
@@ -389,13 +529,15 @@ PreparedStage prepareStage(
         _layOutBlock(found, group: group, binding: binding++, from: from),
       );
     } else if (found is _Sampler) {
-      samplers.add((
-        name: found.name,
-        group: group,
-        textureBinding: binding++,
-        samplerBinding: binding++,
-        dimension: found.dimension,
-      ));
+      samplers.add(
+        PreparedSampler(
+          name: found.name,
+          group: group,
+          textureBinding: binding++,
+          samplerBinding: binding++,
+          dimension: found.dimension,
+        ),
+      );
     }
   }
 
@@ -414,7 +556,7 @@ PreparedStage prepareStage(
 
   final attributes = <PreparedAttribute>[
     for (final (name, location) in _numberInOrder(scan.attributes, from: from))
-      (
+      PreparedAttribute(
         name: name,
         location: location,
         format: _vertexFormat(scan.attributeType(name), name: name, from: from),
@@ -569,10 +711,16 @@ PreparedBlock _layOutBlock(
       from: from,
     );
     offset = _roundUp(offset, align);
-    members.add((name: member.name, offsetInBytes: offset, sizeInBytes: size));
+    members.add(
+      PreparedMember(
+        name: member.name,
+        offsetInBytes: offset,
+        sizeInBytes: size,
+      ),
+    );
     offset += size;
   }
-  return (
+  return PreparedBlock(
     name: found.name,
     group: group,
     binding: binding,

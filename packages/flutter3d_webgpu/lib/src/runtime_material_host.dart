@@ -49,14 +49,14 @@ PackedStage webGpuMaterialHost({WebGpuSectionStages? stages}) {
       );
     }
   }
-  return (
+  return PackedStage(
     wgsl: unlit.wgsl,
     prepared: PreparedStage(
       // Nothing reads it: the WGSL is already compiled.
       glsl: '',
       attributes: <PreparedAttribute>[
         for (final attribute in unlit.attributes)
-          (
+          PreparedAttribute(
             name: attribute.name,
             location: attribute.location,
             format: attribute.format.name,
@@ -64,14 +64,14 @@ PackedStage webGpuMaterialHost({WebGpuSectionStages? stages}) {
       ],
       blocks: <PreparedBlock>[
         for (final block in unlit.blocks)
-          (
+          PreparedBlock(
             name: block.name,
             group: block.group,
             binding: block.binding,
             sizeInBytes: block.sizeInBytes,
             members: <PreparedMember>[
               for (final member in block.members)
-                (
+                PreparedMember(
                   name: member.name,
                   offsetInBytes: member.offsetInBytes,
                   sizeInBytes: member.sizeInBytes,
@@ -81,7 +81,7 @@ PackedStage webGpuMaterialHost({WebGpuSectionStages? stages}) {
       ],
       samplers: <PreparedSampler>[
         for (final sampler in unlit.samplers)
-          (
+          PreparedSampler(
             name: sampler.name,
             group: sampler.group,
             textureBinding: sampler.textureBinding,

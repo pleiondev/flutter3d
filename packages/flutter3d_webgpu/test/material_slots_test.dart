@@ -66,7 +66,7 @@ void main() {
   const from = 'acme_sample/hair.f3dmat';
   final resolved = resolveIncludes(glsl, shaders.sources, from: from);
   final locations = bundleVaryingLocations(shaders, <BundleStageSource>[
-    (file: '$from#acme_sample_Hair', fragment: true, resolved: resolved),
+    BundleStageSource(file: '$from#acme_sample_Hair', fragment: true, resolved: resolved),
   ]);
   // What the material binds beyond the engine, in the table's order: its
   // blocks, then its textures.
@@ -135,7 +135,7 @@ void main() {
       final document = wgslSectionDocument(
         vertex: const <String, PackedStage>{},
         fragment: <String, PackedStage>{
-          'acme_sample_Hair': (wgsl: compiled.wgsl, prepared: prepared),
+          'acme_sample_Hair': PackedStage(wgsl: compiled.wgsl, prepared: prepared),
         },
       );
       final stage = decodeWebGpuSection(
@@ -186,7 +186,7 @@ void main() {
       final document = wgslSectionDocument(
         vertex: const <String, PackedStage>{},
         fragment: <String, PackedStage>{
-          'acme_sample_Hair': (wgsl: compiled.wgsl, prepared: prepared),
+          'acme_sample_Hair': PackedStage(wgsl: compiled.wgsl, prepared: prepared),
         },
       );
       final stage = decodeWebGpuSection(

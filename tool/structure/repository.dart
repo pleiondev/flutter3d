@@ -3827,8 +3827,6 @@ const Map<String, String> recordInResultAllowed = <String, String>{
   'BehaviorPathStep':
       'one step of a debug path through a tree: node, kind, label, status',
   'BrushFace': 'a brush face\'s plane frame and extent, fixed geometry',
-  'BundleStageSource':
-      'a shader file, its stage and its resolved path, read by the bundle writer',
   'ButtonPair':
       'two actions of an axis, negative and positive; an axis has two ends',
   'ChangedBounds': 'a pixel rectangle: left, top, right, bottom',
@@ -3856,14 +3854,8 @@ const Map<String, String> recordInResultAllowed = <String, String>{
       'the four fields the shallow-water solver keeps per cell; the core\'s cell layout',
   'PackedLane': 'an image and the channel packed from it, a pair',
   'PackedMap': 'a texture and its sampler, a pair',
-  'PackedStage': 'WGSL text and its prepared stage, a pair',
   'Picked': 'a piece kind and an index, a pair',
   'PlatformerSnapshotPart': 'a save and a restore function, a pair',
-  'PreparedAttribute':
-      'a vertex attribute: name, location, format; the shader reflection\'s own row',
-  'PreparedBlock': 'a uniform block as the shader reflection reports it',
-  'PreparedMember': 'a block member: name, offset, size',
-  'PreparedSampler': 'a sampler binding as the shader reflection reports it',
   'QualityScene':
       'a function type returning a scene, a view and settings to render',
   'ScreenBounds': 'a screen rectangle: left, top, right, bottom',

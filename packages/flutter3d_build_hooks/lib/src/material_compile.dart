@@ -527,7 +527,7 @@ ByteData _impeller(
     // engine's own fragment stages meet at the same locations.
     final locations = bundleVaryingLocations(engine, <BundleStageSource>[
       for (final stage in stages)
-        (
+        BundleStageSource(
           file: '$source#${stage.name}',
           fragment: stage.fragment,
           resolved: resolved[stage.name]!,
@@ -550,7 +550,7 @@ ByteData _impeller(
         fragment: stage.fragment,
       );
       checkStd140Offsets(stage.name, prepared, compiled.offsets);
-      (stage.fragment ? fragment : vertex)[stage.name] = (
+      (stage.fragment ? fragment : vertex)[stage.name] = PackedStage(
         wgsl: compiled.wgsl,
         prepared: prepared,
       );

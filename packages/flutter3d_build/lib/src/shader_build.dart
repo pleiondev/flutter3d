@@ -652,7 +652,7 @@ ByteData _webgpu(
       );
       final compiled = compile(prepared, name: name, fragment: stage.fragment);
       checkStd140Offsets(name, prepared, compiled.offsets);
-      (stage.fragment ? fragment : vertex)[name] = (
+      (stage.fragment ? fragment : vertex)[name] = PackedStage(
         wgsl: compiled.wgsl,
         prepared: prepared,
       );

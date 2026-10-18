@@ -77,7 +77,24 @@ final class WgslSectionException extends Flutter3dFormatException {
 /// `tool/generate_shaders.dart` prints these as Dart source for the engine's
 /// built-in table, `tool/pack_wgsl_section.dart` encodes them as JSON for a
 /// loadable bundle — and the two must mean the same pair by it.
-typedef PackedStage = ({String wgsl, PreparedStage prepared});
+final class PackedStage {
+  /// The [wgsl] the compilers made of [prepared].
+  const PackedStage({required this.wgsl, required this.prepared});
+
+  /// The WGSL text of the stage.
+  final String wgsl;
+
+  /// The GLSL it was made from and the reflection the preparation handed
+  /// out.
+  final PreparedStage prepared;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PackedStage && other.wgsl == wgsl && other.prepared == prepared;
+
+  @override
+  int get hashCode => Object.hash(wgsl, prepared);
+}
 
 /// The section document for [vertex] and [fragment], as JSON text.
 ///

@@ -42,30 +42,30 @@ void main() {
   const prepared = PreparedStage(
     glsl: '// not read here; the WGSL is what travels',
     attributes: <PreparedAttribute>[
-      (name: 'position', location: 0, format: 'float32x3'),
-      (name: 'joints', location: 3, format: 'uint32x4'),
+      PreparedAttribute(name: 'position', location: 0, format: 'float32x3'),
+      PreparedAttribute(name: 'joints', location: 3, format: 'uint32x4'),
     ],
     blocks: <PreparedBlock>[
-      (
+      PreparedBlock(
         name: 'FrameInfo',
         group: vertexGroup,
         binding: 0,
         sizeInBytes: 80,
         members: <PreparedMember>[
-          (name: 'mvp', offsetInBytes: 0, sizeInBytes: 64),
-          (name: 'tint', offsetInBytes: 64, sizeInBytes: 16),
+          PreparedMember(name: 'mvp', offsetInBytes: 0, sizeInBytes: 64),
+          PreparedMember(name: 'tint', offsetInBytes: 64, sizeInBytes: 16),
         ],
       ),
     ],
     samplers: <PreparedSampler>[
-      (
+      PreparedSampler(
         name: 'base_color_texture',
         group: vertexGroup,
         textureBinding: 1,
         samplerBinding: 2,
         dimension: twoDimensional,
       ),
-      (
+      PreparedSampler(
         name: 'sky_texture',
         group: vertexGroup,
         textureBinding: 3,
@@ -74,7 +74,7 @@ void main() {
       ),
     ],
   );
-  const PackedStage stage = (
+  const PackedStage stage = PackedStage(
     wgsl:
         '@vertex fn main() -> @builtin(position) vec4<f32> '
         '{ return vec4<f32>(0.0); }',
@@ -154,7 +154,7 @@ void main() {
       attributes: <PreparedAttribute>[],
       blocks: <PreparedBlock>[],
       samplers: <PreparedSampler>[
-        (
+        PreparedSampler(
           name: 'volume_texture',
           group: fragmentGroup,
           textureBinding: 0,
@@ -166,7 +166,7 @@ void main() {
     expect(
       () => wgslSectionDocument(
         vertex: <String, PackedStage>{},
-        fragment: <String, PackedStage>{'Volume': (wgsl: '', prepared: odd)},
+        fragment: <String, PackedStage>{'Volume': PackedStage(wgsl: '', prepared: odd)},
       ),
       throwsA(
         isA<WgslSectionException>().having(

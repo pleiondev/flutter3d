@@ -90,24 +90,24 @@ fn main(@location(5) v_texcoord: vec2<f32>, @location(7) v_world_position: vec3<
 }
 ''';
 
-final PackedStage _host = (
+final PackedStage _host = PackedStage(
   wgsl: _hostWgsl,
   prepared: const PreparedStage(
     glsl: '',
     attributes: <PreparedAttribute>[],
     blocks: <PreparedBlock>[
-      (
+      PreparedBlock(
         name: 'FragInfo',
         group: 1,
         binding: 0,
         sizeInBytes: 16,
         members: <PreparedMember>[
-          (name: 'base_color', offsetInBytes: 0, sizeInBytes: 16),
+          PreparedMember(name: 'base_color', offsetInBytes: 0, sizeInBytes: 16),
         ],
       ),
     ],
     samplers: <PreparedSampler>[
-      (
+      PreparedSampler(
         name: 'base_color_texture',
         group: 1,
         textureBinding: 1,

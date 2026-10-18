@@ -20,7 +20,34 @@ import 'glsl_translate.dart';
 import 'source_package.dart';
 
 /// One stage of a bundle, with its `#include`s already expanded.
-typedef BundleStageSource = ({String file, bool fragment, String resolved});
+final class BundleStageSource {
+  /// The stage read from [file], a fragment stage when [fragment], whose
+  /// source with its includes expanded is [resolved].
+  const BundleStageSource({
+    required this.file,
+    required this.fragment,
+    required this.resolved,
+  });
+
+  /// The shader file the stage was read from.
+  final String file;
+
+  /// Whether it is a fragment stage.
+  final bool fragment;
+
+  /// The source with every `#include` expanded.
+  final String resolved;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BundleStageSource &&
+      other.file == file &&
+      other.fragment == fragment &&
+      other.resolved == resolved;
+
+  @override
+  int get hashCode => Object.hash(file, fragment, resolved);
+}
 
 /// A location per varying name, agreeing with [engine]'s.
 ///

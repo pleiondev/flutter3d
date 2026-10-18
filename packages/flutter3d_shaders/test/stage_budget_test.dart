@@ -22,14 +22,14 @@ layout(location = 0) out vec4 frag_color;
 void main() { frag_color = vec4(1.0); }
 ''';
 
-PackedStage _stage({int textures = 0, int blocks = 0}) => (
+PackedStage _stage({int textures = 0, int blocks = 0}) => PackedStage(
   wgsl: '',
   prepared: PreparedStage(
     glsl: _fragment,
     attributes: const <PreparedAttribute>[],
     blocks: <PreparedBlock>[
       for (var i = 0; i < blocks; i++)
-        (
+        PreparedBlock(
           name: 'Block$i',
           group: 1,
           binding: i,
@@ -39,7 +39,7 @@ PackedStage _stage({int textures = 0, int blocks = 0}) => (
     ],
     samplers: <PreparedSampler>[
       for (var i = 0; i < textures; i++)
-        (
+        PreparedSampler(
           name: 'map_$i',
           group: 2,
           textureBinding: 2 * i,

@@ -146,7 +146,13 @@ final class BundleSectionFormatException extends Flutter3dFormatException
   const BundleSectionFormatException(this.message)
   final String message
 
-typedef BundleStageSource = ({String file, bool fragment, String resolved});
+final class BundleStageSource
+  bool operator ==(Object other)
+  const BundleStageSource({required this.file, required this.fragment, required this.resolved})
+  final String file
+  final String resolved
+  final bool fragment
+  int get hashCode
 
 final class CompiledStage
   CompiledStage({required this.spirv, required this.target, required this.text, required this.offsets})
@@ -180,15 +186,52 @@ abstract final class MaterialStageBudget
   static const int textures = 16
   static const int uniformBlocks = 12
 
-typedef PackedStage = ({String wgsl, PreparedStage prepared});
+final class PackedStage
+  bool operator ==(Object other)
+  const PackedStage({required this.wgsl, required this.prepared})
+  final PreparedStage prepared
+  final String wgsl
+  int get hashCode
 
-typedef PreparedAttribute = ({String name, int location, String format});
+final class PreparedAttribute
+  String toString()
+  bool operator ==(Object other)
+  const PreparedAttribute({required this.name, required this.location, required this.format})
+  final String format
+  final String name
+  final int location
+  int get hashCode
 
-typedef PreparedBlock = ({String name, int group, int binding, int sizeInBytes, List<PreparedMember> members});
+final class PreparedBlock
+  String toString()
+  bool operator ==(Object other)
+  const PreparedBlock({required this.name, required this.group, required this.binding, required this.sizeInBytes, required this.members})
+  final List<PreparedMember> members
+  final String name
+  final int binding
+  final int group
+  final int sizeInBytes
+  int get hashCode
 
-typedef PreparedMember = ({String name, int offsetInBytes, int sizeInBytes});
+final class PreparedMember
+  String toString()
+  bool operator ==(Object other)
+  const PreparedMember({required this.name, required this.offsetInBytes, required this.sizeInBytes})
+  final String name
+  final int offsetInBytes
+  final int sizeInBytes
+  int get hashCode
 
-typedef PreparedSampler = ({String name, int group, int textureBinding, int samplerBinding, String dimension});
+final class PreparedSampler
+  String toString()
+  bool operator ==(Object other)
+  const PreparedSampler({required this.name, required this.group, required this.textureBinding, required this.samplerBinding, required this.dimension})
+  final String dimension
+  final String name
+  final int group
+  final int samplerBinding
+  final int textureBinding
+  int get hashCode
 
 final class PreparedStage
   const PreparedStage({required this.glsl, required this.attributes, required this.blocks, required this.samplers})
@@ -1025,15 +1068,52 @@ abstract final class MaterialStageBudget
   static const int textures = 16
   static const int uniformBlocks = 12
 
-typedef PackedStage = ({String wgsl, PreparedStage prepared});
+final class PackedStage
+  bool operator ==(Object other)
+  const PackedStage({required this.wgsl, required this.prepared})
+  final PreparedStage prepared
+  final String wgsl
+  int get hashCode
 
-typedef PreparedAttribute = ({String name, int location, String format});
+final class PreparedAttribute
+  String toString()
+  bool operator ==(Object other)
+  const PreparedAttribute({required this.name, required this.location, required this.format})
+  final String format
+  final String name
+  final int location
+  int get hashCode
 
-typedef PreparedBlock = ({String name, int group, int binding, int sizeInBytes, List<PreparedMember> members});
+final class PreparedBlock
+  String toString()
+  bool operator ==(Object other)
+  const PreparedBlock({required this.name, required this.group, required this.binding, required this.sizeInBytes, required this.members})
+  final List<PreparedMember> members
+  final String name
+  final int binding
+  final int group
+  final int sizeInBytes
+  int get hashCode
 
-typedef PreparedMember = ({String name, int offsetInBytes, int sizeInBytes});
+final class PreparedMember
+  String toString()
+  bool operator ==(Object other)
+  const PreparedMember({required this.name, required this.offsetInBytes, required this.sizeInBytes})
+  final String name
+  final int offsetInBytes
+  final int sizeInBytes
+  int get hashCode
 
-typedef PreparedSampler = ({String name, int group, int textureBinding, int samplerBinding, String dimension});
+final class PreparedSampler
+  String toString()
+  bool operator ==(Object other)
+  const PreparedSampler({required this.name, required this.group, required this.textureBinding, required this.samplerBinding, required this.dimension})
+  final String dimension
+  final String name
+  final int group
+  final int samplerBinding
+  final int textureBinding
+  int get hashCode
 
 final class PreparedStage
   const PreparedStage({required this.glsl, required this.attributes, required this.blocks, required this.samplers})

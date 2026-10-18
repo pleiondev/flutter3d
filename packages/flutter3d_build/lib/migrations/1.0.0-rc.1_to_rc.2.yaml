@@ -6964,3 +6964,96 @@ entries:
       The abstract `rayCast` a backend of your own writes is the `raycast` it
       wrote before, under its new name, and `dart fix` renames the override
       with the calls (`physics-WorldRays-raycast-spelling`).
+
+  - id: x3-shaders-BundleStageSource-class
+    package: flutter3d_shaders
+    symbol: BundleStageSource
+    kind: recordToClass
+    fields:
+      file: file
+      fragment: fragment
+      resolved: resolved
+    wave: 4
+    guidance: >-
+      `BundleStageSource` is a final class with the same fields and `==`. A
+      literal `(file: …, fragment: …, resolved: …)` becomes
+      `BundleStageSource(file: …, fragment: …, resolved: …)`; only a
+      destructuring pattern names the class.
+
+  - id: x3-shaders-PackedStage-class
+    package: flutter3d_shaders
+    symbol: PackedStage
+    kind: recordToClass
+    fields:
+      wgsl: wgsl
+      prepared: prepared
+    wave: 4
+    guidance: >-
+      `PackedStage` is a final class with the same fields and `==`. A literal
+      `(wgsl: …, prepared: …)` becomes `PackedStage(wgsl: …, prepared: …)`;
+      only a destructuring pattern names the class.
+
+  - id: x3-shaders-PreparedAttribute-class
+    package: flutter3d_shaders
+    symbol: PreparedAttribute
+    kind: recordToClass
+    fields:
+      name: name
+      location: location
+      format: format
+    wave: 4
+    guidance: >-
+      `PreparedAttribute` is a final class with the same fields and `==`. A
+      literal `(name: …, location: …, format: …)` becomes
+      `PreparedAttribute(name: …, location: …, format: …)`; only a
+      destructuring pattern names the class.
+
+  - id: x3-shaders-PreparedBlock-class
+    package: flutter3d_shaders
+    symbol: PreparedBlock
+    kind: recordToClass
+    fields:
+      name: name
+      group: group
+      binding: binding
+      sizeInBytes: sizeInBytes
+      members: members
+    wave: 4
+    guidance: >-
+      `PreparedBlock` is a final class with the same fields and `==`. A
+      literal `(name: …, group: …, binding: …, sizeInBytes: …, members: …)`
+      becomes `PreparedBlock(name: …, group: …, binding: …, sizeInBytes: …,
+      members: …)`; only a destructuring pattern names the class.
+
+  - id: x3-shaders-PreparedMember-class
+    package: flutter3d_shaders
+    symbol: PreparedMember
+    kind: recordToClass
+    fields:
+      name: name
+      offsetInBytes: offsetInBytes
+      sizeInBytes: sizeInBytes
+    wave: 4
+    guidance: >-
+      `PreparedMember` is a final class with the same fields and `==`. A
+      literal `(name: …, offsetInBytes: …, sizeInBytes: …)` becomes
+      `PreparedMember(name: …, offsetInBytes: …, sizeInBytes: …)`; only a
+      destructuring pattern names the class.
+
+  - id: x3-shaders-PreparedSampler-class
+    package: flutter3d_shaders
+    symbol: PreparedSampler
+    kind: recordToClass
+    fields:
+      name: name
+      group: group
+      textureBinding: textureBinding
+      samplerBinding: samplerBinding
+      dimension: dimension
+    wave: 4
+    guidance: >-
+      `PreparedSampler` is a final class with the same fields and `==`. A
+      literal `(name: …, group: …, textureBinding: …, samplerBinding: …,
+      dimension: …)` becomes `PreparedSampler(name: …, group: …,
+      textureBinding: …, samplerBinding: …, dimension: …)`; only a
+      destructuring pattern names the class.

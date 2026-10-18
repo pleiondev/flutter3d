@@ -120,7 +120,7 @@ void main(List<String> args) {
       _fail(error.message);
     }
 
-    (entry.fragment ? fragment : vertex)[name] = (
+    (entry.fragment ? fragment : vertex)[name] = PackedStage(
       wgsl: compiled.wgsl,
       prepared: prepared,
     );
