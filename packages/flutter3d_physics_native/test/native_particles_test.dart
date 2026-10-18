@@ -1,5 +1,7 @@
 // Particles on the CPU — P9, phase 10: the core's own. On a GPU they are
 // held to these in `flutter3d_effects/test/visual_workloads_test.dart`.
+import 'package:flutter3d_matter/flutter3d_matter.dart'
+    show standardGravityVector;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -23,6 +25,7 @@ List<NativeParticle> _spray() => <NativeParticle>[
 ];
 
 final ParticleForces _weather = ParticleForces(
+  gravity: standardGravityVector,
   wind: Vector3(2.0, 0.0, 1.0),
   drag: 0.5,
   floorY: 0.0,
@@ -42,7 +45,13 @@ void main() {
       ),
     ]);
     // It lives thirty steps of a sixtieth, then stays where it died.
-    p.step(ParticleCloudStep(forces: ParticleForces(), dt: 1 / 60, steps: 60));
+    p.step(
+      ParticleCloudStep(
+        forces: ParticleForces(gravity: standardGravityVector),
+        dt: 1 / 60,
+        steps: 60,
+      ),
+    );
     final out = p.read();
     const h = 1 / 60;
     expect(out[0], closeTo(3.0 * 30 * h, 1e-5));

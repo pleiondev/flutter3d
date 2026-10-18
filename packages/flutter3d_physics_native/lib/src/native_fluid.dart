@@ -3,7 +3,6 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:vector_math/vector_math.dart';
 
 import 'core/core.dart' as c;
@@ -11,27 +10,32 @@ import 'native_world.dart';
 
 /// How fluid moves, inside the tank from [tankMin] to [tankMax].
 ///
-/// Its gravity is its [world]'s, read when the settings are made, or
-/// [standardGravityVector] without one — see `ClothSettings`, which is made
-/// the same way.
+/// Its gravity is required, or read from a world by [FluidSettings.of] —
+/// see `CoreClothSettings`, which is made the same way.
 final class FluidSettings {
-  /// Settings for a tank from [tankMin] to [tankMax], whose [gravity] is
-  /// [world]'s when not given, or [standardGravityVector] with neither; the
-  /// rest take the defaults shown.
+  /// Settings for a tank from [tankMin] to [tankMax] falling at [gravity];
+  /// the rest take the defaults shown.
   FluidSettings({
     required this.tankMin,
     required this.tankMax,
-    NativeWorld? world,
-    Vector3? gravity,
+    required this.gravity,
     this.viscosity = 0.01,
     this.relaxation = 10.0,
     this.substeps = 2,
     this.iterations = 4,
-  }) : gravity = gravity ?? world?.gravity ?? standardGravityVector;
+  });
 
-  /// A copy with the given fields replaced. A `clear…` flag resets that
-  /// nullable field to null, which passing null cannot say.
-  // ignore: avoid-incomplete-copy-with, the world only seeds the defaults and is not kept
+  /// Settings for a tank from [tankMin] to [tankMax] in [world], falling at
+  /// its gravity, with every other field at the default the constructor
+  /// shows.
+  factory FluidSettings.of(
+    NativeWorld world, {
+    required Vector3 tankMin,
+    required Vector3 tankMax,
+  }) =>
+      FluidSettings(tankMin: tankMin, tankMax: tankMax, gravity: world.gravity);
+
+  /// A copy with the given fields replaced.
   FluidSettings copyWith({
     Vector3? tankMin,
     Vector3? tankMax,
@@ -40,11 +44,10 @@ final class FluidSettings {
     double? relaxation,
     int? substeps,
     int? iterations,
-    bool clearGravity = false,
   }) => FluidSettings(
     tankMin: tankMin ?? this.tankMin,
     tankMax: tankMax ?? this.tankMax,
-    gravity: clearGravity ? null : (gravity ?? this.gravity),
+    gravity: gravity ?? this.gravity,
     viscosity: viscosity ?? this.viscosity,
     relaxation: relaxation ?? this.relaxation,
     substeps: substeps ?? this.substeps,

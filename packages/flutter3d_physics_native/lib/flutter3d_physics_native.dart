@@ -13,17 +13,8 @@ export 'src/core/load.dart';
 export 'src/fire_exposure.dart';
 export 'src/liquid_kernels.dart';
 export 'src/liquid_lanes.dart' show LiquidPairLoops;
-// The core's own ClothMesh and ClothSettings by the names CoreClothMesh and
-// CoreClothSettings: flutter3d_physics, which a game imports beside this,
-// has the plain names for the cloth every backend steps.
 export 'src/native_cloth.dart'
-    hide
-        ClothMesh,
-        ClothPacked,
-        ClothSettings,
-        createCoreCloth,
-        packClothBalls,
-        writeClothSettings;
+    hide ClothPacked, createCoreCloth, packClothBalls, writeClothSettings;
 export 'src/native_cloth_simulation.dart' hide packClothObstacles;
 export 'src/native_debris.dart'
     hide packDebrisBodies, packDebrisStatics, writeDebrisSettings;

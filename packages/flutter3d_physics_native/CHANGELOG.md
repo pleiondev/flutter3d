@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the core's cloth, debris, fluid and particles fall as their
+  world does or as they are told, never by the Earth's gravity unasked.**
+  `CoreClothSettings`, `DebrisSettings`, `FluidSettings` and
+  `ParticleForces` take `gravity` as required, and each has `of(world)`,
+  which reads a `NativeWorld`'s gravity (and, for the cloth, its wind);
+  without either they fell at 9.81 in a world that fell at 24.
+  `CoreClothMesh` and `CoreClothSettings` are classes of their own where
+  they were aliases over classes the library hid, so their members are in
+  the API snapshot, and an edge is a `ClothEdge`.
 - **Breaking: `NativeWorld.moveOriginTo` is `shiftOrigin`.** Everything that
   holds scene-space positions shifts its origin with
   `shiftOrigin(WorldPosition to)`, and a thing that moves with an origin

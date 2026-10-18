@@ -572,12 +572,19 @@ List<Rule> get allRules => <Rule>[
   ),
   (
     name: 'a world-living default is read from the world, not a constant',
-    run: () => _namingRule(
-      (String snapshot, String package) => package == 'flutter3d_matter'
-          ? const <NamingProblem>[]
-          : worldDefaultsIn(snapshot),
-      worldDefaultAllowed,
-    ),
+    run: () => <Finding>[
+      ..._namingRule(
+        (String snapshot, String package) => package == 'flutter3d_matter'
+            ? const <NamingProblem>[]
+            : worldDefaultsIn(snapshot),
+        worldDefaultAllowed,
+      ),
+      ..._worldFallbacksInSources(),
+    ],
+  ),
+  (
+    name: 'a typedef that renames a type renames one its package exports',
+    run: _typedefsNameExportedTypes,
   ),
   (
     name: 'one concept has one spelling',
@@ -9071,6 +9078,67 @@ List<Finding> _thrownTypesArePublic() {
             'throws unexported: take the entry out',
       ),
     );
+  }
+  return found;
+}
+
+/// No published package's `lib/` falls back to one of the world's standard
+/// constants in an initializer or a body ([worldFallbacksIn]), which the
+/// snapshot rule beside it cannot see. `flutter3d_matter` declares them and
+/// the world that holds them, and is not read.
+///
+/// Mutation: give `CoreClothSettings` back `gravity ?? world?.gravity ??
+/// standardGravityVector`, and this names its file and line.
+List<Finding> _worldFallbacksInSources() => <Finding>[
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries)
+    if (package != 'flutter3d_matter' &&
+        Directory('${dir.path}/lib').existsSync())
+      for (final file in dartFilesIn(Directory('${dir.path}/lib')))
+        for (final fallback in worldFallbacksIn(file.readAsStringSync()))
+          Finding(
+            '$package/${relative(file, dir)}',
+            'falls back to the standard world at $fallback, which a game\'s '
+                'own world never reaches: read the world '
+                '(`WorldProperties`, `NativeWorld`), or make the number '
+                'required',
+          ),
+];
+
+/// Every typedef in a published snapshot that renames a class renames one
+/// its package exports ([hiddenTypedefTargetsIn]): an alias over a hidden
+/// class prints a name and none of its members.
+///
+/// Mutation: hide `CoreClothSettings` from the physics_native barrel and
+/// export `typedef CoreClothSettings = ClothSettings` over it again, and
+/// this names the alias.
+List<Finding> _typedefsNameExportedTypes() {
+  final found = <Finding>[];
+  final declaration = RegExp(
+    r'^(?:(?:abstract|base|final|sealed|interface|mixin)\s+)*'
+    r'(?:class|mixin|enum)\s+([A-Z][\w$]*)',
+    multiLine: true,
+  );
+  for (final MapEntry(key: package, value: snapshot)
+      in _publishedSnapshots.entries) {
+    final dir = _publishedPackages[package];
+    if (dir == null || !Directory('${dir.path}/lib').existsSync()) continue;
+    final printed = <String>{
+      for (final library in parseApi(snapshot).values)
+        ...library.declarations.keys,
+    };
+    final hidden = <String>{
+      for (final file in dartFilesIn(Directory('${dir.path}/lib')))
+        for (final m in declaration.allMatches(file.readAsStringSync()))
+          if (!printed.contains(m.group(1))) m.group(1)!,
+    };
+    for (final problem in hiddenTypedefTargetsIn(snapshot, hidden)) {
+      found.add(
+        Finding(
+          '$package/api/$package.api',
+          '`${problem.subject}` ${problem.what}',
+        ),
+      );
+    }
   }
   return found;
 }

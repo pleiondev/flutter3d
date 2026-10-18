@@ -3835,6 +3835,9 @@ const Map<String, String> recordInResultAllowed = <String, String>{
       'two actions of an axis, negative and positive; an axis has two ends',
   'ChangedBounds': 'a pixel rectangle: left, top, right, bottom',
   'ChunkKey': 'integer chunk coordinates, x, y, z',
+  'ClothEdge':
+      'the two point indices a cloth constraint joins: an edge has two ends, '
+      'a fixed pair',
   'CommandTarget':
       'the four ways an MCP command names its target; a new way is a new tool argument, not a field',
   'DescribedElement':
@@ -4214,9 +4217,13 @@ const Map<String, String> settingsAllowed = <String, String>{
       'component is shown, as a `.f3dplugin`\'s `bindings:` writes it, not a '
       'setting',
   'DebrisSettings':
-      'its defaults come from the world it is given (`world.gravity`), which '
-      'a `const` constructor cannot read',
-  'FluidSettings': 'as `DebrisSettings`: defaults from the world',
+      'the core\'s step block as the C side lays it out: its gravity is a '
+      '`Vector3`, which has no `const` constructor, and `of(world)` reads '
+      'it from a `NativeWorld`',
+  'FluidSettings': 'as `DebrisSettings`: a `Vector3` gravity and tank',
+  'CoreClothSettings':
+      'as `DebrisSettings`: a `Vector3` gravity and wind, read from a '
+      '`NativeWorld` by `of(world)`',
 };
 
 /// Each published package's public `double` fields and getters whose doc

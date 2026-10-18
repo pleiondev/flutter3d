@@ -3,12 +3,15 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_matter/flutter3d_matter.dart'
+    show standardGravityVector;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// A tank a metre long, half a metre wide.
 FluidSettings _tank() => FluidSettings(
+  gravity: standardGravityVector,
   tankMin: Vector3(-0.5, 0.0, -0.25),
   tankMax: Vector3(0.5, 2.0, 0.25),
 );

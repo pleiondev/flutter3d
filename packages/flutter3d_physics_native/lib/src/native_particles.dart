@@ -3,7 +3,6 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:vector_math/vector_math.dart';
 
 import 'core/core.dart' as c;
@@ -13,22 +12,24 @@ import 'native_world.dart';
 /// second, and a floor at [floorY] they bounce off with [restitution] and
 /// lose [friction] of their sliding speed on.
 ///
-/// The gravity is the [world]'s, read when the forces are made, or
-/// [standardGravityVector] without one — see `ClothSettings`.
+/// The gravity is required, or read from a world by [ParticleForces.of] —
+/// see `CoreClothSettings`.
 final class ParticleForces {
-  /// Forces whose [gravity] is [world]'s when not given, or
-  /// [standardGravityVector] with neither; still air, no drag and no floor
-  /// unless given.
+  /// Forces falling at [gravity]; still air, no drag and no floor unless
+  /// given.
   ParticleForces({
-    NativeWorld? world,
-    Vector3? gravity,
+    required this.gravity,
     Vector3? wind,
     this.drag = 0.0,
     this.floorY = double.negativeInfinity,
     this.restitution = 0.0,
     this.friction = 0.0,
-  }) : gravity = gravity ?? world?.gravity ?? standardGravityVector,
-       wind = wind ?? Vector3.zero();
+  }) : wind = wind ?? Vector3.zero();
+
+  /// Forces in [world], falling at its gravity, in still air with no drag
+  /// and no floor.
+  factory ParticleForces.of(NativeWorld world) =>
+      ParticleForces(gravity: world.gravity);
 
   /// Gravity, m/s².
   final Vector3 gravity;

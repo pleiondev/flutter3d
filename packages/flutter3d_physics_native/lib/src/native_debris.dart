@@ -12,14 +12,13 @@ import 'native_world.dart';
 /// How debris moves. Eight substeps of four impulse passes keep a heap of a
 /// thousand from sinking into itself by more than a tenth of a radius.
 ///
-/// The gravity is the [world]'s, read when the settings are made, or
-/// [standardGravityVector] without one — see `ClothSettings`.
+/// The gravity is required, or read from a world by [DebrisSettings.of] —
+/// see `CoreClothSettings`.
 final class DebrisSettings {
-  /// Settings whose [gravity] is [world]'s when not given, or
-  /// [standardGravityVector] with neither; the rest take the defaults shown.
+  /// Settings for debris falling at [gravity]; the rest take the defaults
+  /// shown.
   DebrisSettings({
-    NativeWorld? world,
-    Vector3? gravity,
+    required this.gravity,
     this.friction = MaterialCatalog.defaultFriction,
     this.restitution = 0.2,
     this.linearDamping = 0.0,
@@ -27,11 +26,14 @@ final class DebrisSettings {
     this.maxSpeed = 50.0,
     this.substeps = 8,
     this.iterations = 4,
-  }) : gravity = gravity ?? world?.gravity ?? standardGravityVector;
+  });
 
-  /// A copy with the given fields replaced. A `clear…` flag resets that
-  /// nullable field to null, which passing null cannot say.
-  // ignore: avoid-incomplete-copy-with, the world only seeds the defaults and is not kept
+  /// Settings for debris in [world], falling at its gravity, with every
+  /// other field at the default the constructor shows.
+  factory DebrisSettings.of(NativeWorld world) =>
+      DebrisSettings(gravity: world.gravity);
+
+  /// A copy with the given fields replaced.
   DebrisSettings copyWith({
     Vector3? gravity,
     double? friction,
@@ -41,9 +43,8 @@ final class DebrisSettings {
     double? maxSpeed,
     int? substeps,
     int? iterations,
-    bool clearGravity = false,
   }) => DebrisSettings(
-    gravity: clearGravity ? null : (gravity ?? this.gravity),
+    gravity: gravity ?? this.gravity,
     friction: friction ?? this.friction,
     restitution: restitution ?? this.restitution,
     linearDamping: linearDamping ?? this.linearDamping,

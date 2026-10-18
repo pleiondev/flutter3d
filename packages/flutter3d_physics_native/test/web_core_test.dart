@@ -12,7 +12,7 @@ library;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show CompiledExpression, ExpressionScope, ExpressionType, parseExpression;
 import 'package:flutter3d_matter/flutter3d_matter.dart'
-    show MatterState, Materials, WorldProperties;
+    show MatterState, Materials, WorldProperties, standardGravityVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
@@ -111,7 +111,11 @@ void main() {
         ),
       ])
       ..step(
-        ParticleCloudStep(forces: ParticleForces(), dt: 1 / 60, steps: 30),
+        ParticleCloudStep(
+          forces: ParticleForces(gravity: standardGravityVector),
+          dt: 1 / 60,
+          steps: 30,
+        ),
       );
     expect(particles.read()[0], closeTo(0.5, 1e-5));
     particles.dispose();
@@ -128,7 +132,10 @@ void main() {
     for (var i = 0; i < 120; i++) {
       debris.step(
         DebrisSystemStep(
-          settings: DebrisSettings(restitution: 0.0),
+          settings: DebrisSettings(
+            gravity: standardGravityVector,
+            restitution: 0.0,
+          ),
           dt: 1 / 60,
         ),
       );
@@ -139,7 +146,12 @@ void main() {
       CoreClothMesh.grid(columns: 6, rows: 6, pinned: <int>{0, 5}),
     );
     for (var i = 0; i < 60; i++) {
-      cloth.step(ClothSystemStep(settings: CoreClothSettings(), dt: 1 / 60));
+      cloth.step(
+        ClothSystemStep(
+          settings: CoreClothSettings(gravity: standardGravityVector),
+          dt: 1 / 60,
+        ),
+      );
     }
     expect(cloth.read()!.points[1], 0.0);
     cloth.dispose();
@@ -153,6 +165,7 @@ void main() {
     water.step(
       FluidSystemStep(
         settings: FluidSettings(
+          gravity: standardGravityVector,
           tankMin: Vector3(-1.0, 0.0, -1.0),
           tankMax: Vector3(1.0, 2.0, 1.0),
         ),

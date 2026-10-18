@@ -4,19 +4,26 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:vector_math/vector_math.dart';
 
 import 'core/core.dart' as c;
 import 'native_world.dart';
 
+/// The two point indices a cloth's constraint holds at the distance they
+/// start at, by their place in [CoreClothMesh.points].
+typedef ClothEdge = (int, int);
+
 /// The points of a cloth and the constraints between them, each held at
-/// the distance it starts at.
-final class ClothMesh {
+/// the distance it starts at, as the core steps them.
+///
+/// **`Core` in its name**: `flutter3d_physics` has a `ClothMesh` of its own,
+/// the one `PhysicsBackend.cloth` steps on either backend, and a game
+/// imports both libraries.
+final class CoreClothMesh {
   /// A mesh of [points] and their [inverseMasses], held by [edges] at
   /// their [compliances]. Throws an [ArgumentError] when there is not one
   /// inverse mass a point or one compliance an edge.
-  ClothMesh({
+  CoreClothMesh({
     required this.points,
     required this.inverseMasses,
     required this.edges,
@@ -35,7 +42,7 @@ final class ClothMesh {
   /// structural edges at [stretch] compliance, and its diagonals and
   /// edges skipping a point at [bend]. The points in [pinned], by row and
   /// column as `row * columns + column`, stay where they are.
-  factory ClothMesh.grid({
+  factory CoreClothMesh.grid({
     required int columns,
     required int rows,
     double width = 1.0,
@@ -57,7 +64,7 @@ final class ClothMesh {
     final inverse = <double>[
       for (var k = 0; k < count; k++) pinned.contains(k) ? 0.0 : count / mass,
     ];
-    final edges = <(int, int)>[];
+    final edges = <ClothEdge>[];
     final compliances = <double>[];
     const links = <(int, int, bool)>[
       (1, 0, true),
@@ -78,7 +85,7 @@ final class ClothMesh {
         }
       }
     }
-    return ClothMesh(
+    return CoreClothMesh(
       points: points,
       inverseMasses: inverse,
       edges: edges,
@@ -94,28 +101,28 @@ final class ClothMesh {
 
   /// The pairs of point indices each constraint holds at the distance they
   /// start at.
-  final List<(int, int)> edges;
+  final List<ClothEdge> edges;
 
   /// Per edge, m/N; nought holds it rigid.
   final List<double> compliances;
 }
 
-/// How cloth moves. Sixteen substeps hold a sheet to under 2% stretch.
+/// How cloth moves on the core's own step. Sixteen substeps hold a sheet to
+/// under 2% stretch.
 ///
-/// **Its gravity and its wind are its world's.** Given a [world], a sheet
-/// falls as that world does and its air moves with that world's wind (at
-/// the world's origin — `NativeWorld.windAt`); given neither, it falls by
-/// [standardGravityVector] in still air. Read when the settings are made,
-/// and the settings are handed to every step — so a game that changes its
-/// world's gravity or wind mid-run makes them again and the cloth follows
-/// from that step on. The wind moves the cloth only with a [drag].
-final class ClothSettings {
-  /// Settings whose [gravity] and [wind] are [world]'s when not given, or
-  /// [standardGravityVector] and still air with neither; the rest take the
-  /// defaults shown.
-  ClothSettings({
-    NativeWorld? world,
-    Vector3? gravity,
+/// **Its gravity is required, or read from its world.** A sheet that fell by
+/// the Earth's gravity when given no world hung at 9.81 in a game whose
+/// world fell at 24, and nothing said so. [CoreClothSettings.of] reads a
+/// [NativeWorld]'s gravity and its wind (at the world's origin —
+/// `NativeWorld.windAt`) when the settings are made, and the settings are
+/// handed to every step, so a game that changes its world's gravity or wind
+/// mid-run makes them again and the cloth follows from that step on. The
+/// wind moves the cloth only with a [drag].
+final class CoreClothSettings {
+  /// Settings for a cloth falling at [gravity] in [wind] (still air when
+  /// not given); the rest take the defaults shown.
+  CoreClothSettings({
+    required this.gravity,
     Vector3? wind,
     this.drag = 0.0,
     this.damping = 0.5,
@@ -123,13 +130,17 @@ final class ClothSettings {
     this.thickness = 0.01,
     this.friction = 0.3,
     this.substeps = 16,
-  }) : gravity = gravity ?? world?.gravity ?? standardGravityVector,
-       wind = wind ?? world?.windAt(Vector3.zero()) ?? Vector3.zero();
+  }) : wind = wind ?? Vector3.zero();
 
-  /// A copy with the given fields replaced. A `clear…` flag resets that
-  /// nullable field to null, which passing null cannot say.
-  // ignore: avoid-incomplete-copy-with, the world only seeds the defaults and is not kept
-  ClothSettings copyWith({
+  /// Settings for a cloth hung in [world]: its gravity and its wind at its
+  /// origin, with every other field at the default the constructor shows.
+  factory CoreClothSettings.of(NativeWorld world) => CoreClothSettings(
+    gravity: world.gravity,
+    wind: world.windAt(Vector3.zero()),
+  );
+
+  /// A copy with the given fields replaced.
+  CoreClothSettings copyWith({
     Vector3? gravity,
     Vector3? wind,
     double? drag,
@@ -138,11 +149,9 @@ final class ClothSettings {
     double? thickness,
     double? friction,
     int? substeps,
-    bool clearGravity = false,
-    bool clearWind = false,
-  }) => ClothSettings(
-    gravity: clearGravity ? null : (gravity ?? this.gravity),
-    wind: clearWind ? null : (wind ?? this.wind),
+  }) => CoreClothSettings(
+    gravity: gravity ?? this.gravity,
+    wind: wind ?? this.wind,
     drag: drag ?? this.drag,
     damping: damping ?? this.damping,
     floorY: floorY ?? this.floorY,
@@ -178,14 +187,6 @@ final class ClothSettings {
   /// given.
   final int substeps;
 }
-
-/// [ClothMesh] as the package's library exports it: `flutter3d_physics`
-/// has a `ClothMesh` of its own, the one `PhysicsBackend.cloth` steps on
-/// either backend, and a game imports both libraries.
-typedef CoreClothMesh = ClothMesh;
-
-/// [ClothSettings] as the package's library exports it; see [CoreClothMesh].
-typedef CoreClothSettings = ClothSettings;
 
 /// What a read gives: the step the points are from, counted from one, and
 /// four floats a point — position xyz, inverse mass.
@@ -295,7 +296,7 @@ final class ClothSystemStep {
   ClothSystemStep({required this.settings, required this.dt});
 
   /// How the cloth behaves.
-  ClothSettings settings;
+  CoreClothSettings settings;
 
   /// The step, in seconds.
   double dt;
@@ -305,7 +306,7 @@ final class ClothSystemStep {
 final class ClothPacked {
   /// [mesh]'s points, edges and compliances copied into the core's memory.
   /// Throws a [StateError] when the core has no memory for them.
-  ClothPacked(ClothMesh mesh)
+  ClothPacked(CoreClothMesh mesh)
     : points = c.F32s.alloc(mesh.points.length * 4),
       edges = c.U32s.alloc(mesh.edges.isEmpty ? 2 : mesh.edges.length * 2),
       compliance = c.F32s.alloc(mesh.edges.isEmpty ? 1 : mesh.edges.length) {
@@ -344,7 +345,7 @@ final class ClothPacked {
 /// caller frees with `f3d_cloth_destroy`. Throws an [ArgumentError] for a
 /// mesh of no points, an edge out of range or from a point to itself, or
 /// when the core has no memory.
-int createCoreCloth(ClothMesh mesh) {
+int createCoreCloth(CoreClothMesh mesh) {
   final packed = ClothPacked(mesh);
   try {
     final cloth = c.f3d_cloth_create(
@@ -368,7 +369,7 @@ int createCoreCloth(ClothMesh mesh) {
   }
 }
 
-/// The core's colouring of a [ClothMesh]'s edges: what [NativeCloth]
+/// The core's colouring of a [CoreClothMesh]'s edges: what [NativeCloth]
 /// solves, colour by colour, and what a cloth stepped elsewhere solves in
 /// the same order — `clothKernels`, one dispatch a colour.
 ///
@@ -377,7 +378,7 @@ int createCoreCloth(ClothMesh mesh) {
 /// a GPU would choose.
 final class ClothColoring {
   /// The colouring the core makes of [mesh].
-  factory ClothColoring.of(ClothMesh mesh) {
+  factory ClothColoring.of(CoreClothMesh mesh) {
     final core = createCoreCloth(mesh);
     final edges = c.f3d_cloth_edge_count(core);
     final colours = c.f3d_cloth_colour_count(core);
@@ -450,7 +451,7 @@ c.F32s packClothBalls(List<ClothBall> balls) {
 
 /// [settings] as the core's `F3dClothSettings` in a block of the core's memory the
 /// caller frees.
-int writeClothSettings(ClothSettings settings) {
+int writeClothSettings(CoreClothSettings settings) {
   final s = c.coreAlloc(c.F3dClothSettingsLayout.size);
   for (var k = 0; k < 3; k++) {
     c.writeF32(
@@ -472,7 +473,7 @@ int writeClothSettings(ClothSettings settings) {
 /// the fallback where there is none.
 final class NativeCloth implements ClothSystem {
   /// The core's cloth of [mesh]; throws as [createCoreCloth] does.
-  NativeCloth(ClothMesh mesh) : _c = createCoreCloth(mesh) {
+  NativeCloth(CoreClothMesh mesh) : _c = createCoreCloth(mesh) {
     _finalizer.attach(this, _c, detach: this);
   }
 

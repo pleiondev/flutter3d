@@ -1,5 +1,7 @@
 // Debris on the CPU — P9, phase 10: the core's own through the binding. On
 // a GPU it is held to this in `flutter3d_effects/test/visual_workloads_test.dart`.
+import 'package:flutter3d_matter/flutter3d_matter.dart'
+    show standardGravityVector;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -28,7 +30,10 @@ void main() {
       ),
     ]);
     expect(d.read(), isNull);
-    final settings = DebrisSettings(restitution: 0.0);
+    final settings = DebrisSettings(
+      gravity: standardGravityVector,
+      restitution: 0.0,
+    );
     for (var i = 0; i < 120; i++) {
       d.step(DebrisSystemStep(settings: settings, dt: 1 / 60));
     }

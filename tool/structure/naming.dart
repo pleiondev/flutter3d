@@ -713,6 +713,60 @@ List<NamingProblem> worldDefaultsIn(String snapshot) {
   return out;
 }
 
+/// Every fallback to one of the world's standard constants in [source]'s
+/// initializers and bodies (`gravity ?? world?.gravity ??
+/// standardGravityVector`), as `line N: standardGravityVector`.
+///
+/// **The default the snapshot cannot print.** [worldDefaultsIn] reads a
+/// parameter's `= standardGravity`; a nullable parameter that falls back in
+/// an initializer list shows only `Vector3? gravity`, so the core's cloth,
+/// debris, fluid and particles fell at 9.81 without a world and the rule
+/// passed them. A type reads its world, or takes the number as required.
+List<String> worldFallbacksIn(String source) {
+  final pattern = RegExp(
+    r'\?\?\s*(standard(?:Gravity|GravityVector|Air\w*|Atmosphere|Sea\w*|'
+    r'RelativeHumidity|SpeedOfSound))\b',
+  );
+  final lines = source.split('\n');
+  return <String>[
+    for (var i = 0; i < lines.length; i++)
+      if (!lines[i].trimLeft().startsWith('//'))
+        for (final m in pattern.allMatches(lines[i]))
+          'line ${i + 1}: ${m.group(1)}',
+  ];
+}
+
+// ---------------------------------------------------------- hidden typedefs
+
+/// Every typedef in [snapshot] that only renames a type, `typedef Alias =
+/// Target`, whose target is one of [hidden]: a class the package declares
+/// and does not export, so the snapshot holds its name and none of its
+/// members.
+///
+/// **An alias over a hidden class is a class nobody can review.** The
+/// core's cloth settings were `typedef CoreClothSettings = ClothSettings`
+/// over a class its library hid; the snapshot printed the alias, a reader
+/// resolved `ClothSettings` to the Dart solver's class of the same name,
+/// and the native one's fallback to the standard gravity was invisible. A
+/// type a package hands out is exported under its own name.
+List<NamingProblem> hiddenTypedefTargetsIn(
+  String snapshot,
+  Set<String> hidden,
+) => <NamingProblem>[
+  for (final m in RegExp(
+    r'^typedef ([\w$]+) = ([\w$]+);?$',
+    multiLine: true,
+  ).allMatches(snapshot))
+    if (hidden.contains(m.group(2)))
+      (
+        subject: m.group(1)!,
+        what:
+            'renames `${m.group(2)}`, a class its package hides, so the '
+            'snapshot prints none of its members: export the class under '
+            'the name it is handed out by',
+      ),
+];
+
 // --------------------------------------------------------------- callbacks
 
 /// The number of parameters a callback field's [type] hands its caller:
@@ -2817,6 +2871,45 @@ List<(String, String)> proveNamingDetectorsWork() {
     'a step rate, a count and a world handed in',
     'a step rate is no property of a world, and reading the world is the '
         'rule kept',
+  );
+  final fallbacks = worldFallbacksIn(
+    '  }) : gravity = gravity ?? world?.gravity ?? standardGravityVector,\n'
+    '       air = air ?? standardAirDensity;\n'
+    '  // gravity ?? standardGravity, in a comment\n'
+    '  final g = world?.gravity ?? fallbackGravity;\n',
+  );
+  fires(
+    'world fallbacks',
+    fallbacks.length == 2 && fallbacks.first == 'line 1: standardGravityVector',
+    'two initializers falling back to the standard gravity and air',
+  );
+  quiet(
+    'world fallbacks',
+    !fallbacks.any(
+      (String f) => f.startsWith('line 3') || f.startsWith('line 4'),
+    ),
+    'a comment and a fallback to a value of the world\'s',
+    'a comment is no code, and a name that is not a standard constant is '
+        'the caller\'s',
+  );
+
+  // Aliases over hidden classes.
+  final aliases = hiddenTypedefTargetsIn(
+    '${lib}typedef CoreClothSettings = ClothSettings;\n'
+    'typedef VoiceId = Object;\n'
+    'typedef PoseSource = Matrix4 Function();\n',
+    <String>{'ClothSettings', 'Matrix4'},
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'hidden typedef targets',
+    aliases.contains('CoreClothSettings'),
+    'an alias over a class the package hides',
+  );
+  quiet(
+    'hidden typedef targets',
+    aliases.length == 1,
+    'an alias over a visible type and a function type',
+    'only a bare rename of a hidden class hides members',
   );
 
   // One shape per callback name.
