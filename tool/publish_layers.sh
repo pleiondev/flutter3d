@@ -29,12 +29,17 @@
 # it stopped. When an upload fails it stops before the next layer and prints
 # plan B (`tasks/1.0-publish.md`, "Plan B: when a package goes up broken").
 #
-# **Not every package is the 1.0 set.** `pad_input` and `flutter3d_pointer_lock`
-# keep their 0.5 line, and `flame_multiplayer_dashwire`, `flutter3d_lints`,
-# `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's
-# number outside the 1.0 promise (SUPPORT.md says why). They go up in their
-# layer like the rest, at the version their pubspec says, and the dry run
-# marks each with a `*`.
+# **Every package carries the engine's number, not every one its promise.**
+# `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play`
+# and `flutter3d_education_lti` are outside the 1.0 promise (SUPPORT.md says
+# why). They go up in their layer like the rest, at the version their pubspec
+# says, and the dry run marks each with a `*`.
+#
+# **Not before the number is chosen.** The version uploaded is the pubspec's,
+# and the pubspecs move to the next publication's number on the day it is
+# set as `nextPublication` in tool/structure/repository.dart. While that is
+# null they still say the number 45 packages went up under on 2026-10-14, so
+# `--publish` refuses to start; a dry run works either way.
 #
 # Publishing needs `flutter pub login` done first. Nothing here pushes or tags.
 set -uo pipefail
@@ -55,7 +60,7 @@ while [ $# -gt 0 ]; do
     --to) TO="${2#L}"; shift ;;
     --layer) FROM="${2#L}"; TO="${2#L}"; shift ;;
     -h|--help)
-      sed -n '2,39p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -121,6 +126,17 @@ on_pub() {
     grep -Fq "\"version\":\"$2\""
 }
 
+# The version a fix of a broken upload goes out under: one more pre-release
+# field on a candidate (1.0.0-rc.2 -> 1.0.0-rc.2.1, which sorts above it and
+# below 1.0.0-rc.3), a patch on a release (1.0.0 -> 1.0.1). Never build
+# metadata.
+fix_version() {
+  case "$1" in
+    *-*) echo "$1.1" ;;
+    *) echo "$1" | awk -F. '{ print $1 "." $2 "." $3 + 1 }' ;;
+  esac
+}
+
 plan_b() {
   cat <<EOF
 
@@ -129,14 +145,23 @@ Stopped at $1. Nothing after it was uploaded.
 Plan B (tasks/1.0-publish.md, "Plan B: when a package goes up broken"):
   - If the upload itself failed, fix it and run this again with --from ${2}:
     what pub.dev already has is skipped.
-  - If a version went up broken, do not retract it on the day. Publish the
-    same version with build metadata, $3+1, with the fix and a CHANGELOG
-    line. Siblings asking for ^1.0.0-rc.1 take it on their next resolve.
+  - If a version went up broken, do not retract it on the day. Publish that
+    package alone as $(fix_version "$3"), with the fix and a CHANGELOG section
+    for it; no other package moves. Siblings asking for ^1.0.0-rc.1 take it
+    on their next resolve.
   - Retract (within 7 days) only a version that does harm when resolved.
 EOF
 }
 
 if [ "$PUBLISH" = 1 ]; then
+  # The number the 45 of 2026-10-14 carry cannot be uploaded again, and the
+  # rest do not go up under it either.
+  if grep -Eq '^const String\? nextPublication = null;' \
+    tool/structure/repository.dart; then
+    echo "publish_layers: nextPublication is null in tool/structure/repository.dart;" >&2
+    echo "  choose the number and move the pubspecs to it first (tasks/1.0-publish.md)." >&2
+    exit 1
+  fi
   # A compiled shader bundle rides in the archive (the .pubignore negations),
   # and nothing in pub sees that it is older than its sources: 1.0.0-rc.1 of
   # flutter3d_impeller went up that way. Refuse before anything is uploaded.
@@ -167,8 +192,8 @@ while read -r layer names; do
     # A package outside the 1.0 set, by name (SUPPORT.md).
     shown="$version"
     case "$name" in
-      pad_input|flutter3d_pointer_lock|flame_multiplayer_dashwire|\
-      flutter3d_lints|flutter3d_editor_play|flutter3d_education_lti)
+      flame_multiplayer_dashwire|flutter3d_lints|flutter3d_editor_play|\
+      flutter3d_education_lti)
         shown="$version*" ;;
     esac
     if on_pub "$name" "$version"; then

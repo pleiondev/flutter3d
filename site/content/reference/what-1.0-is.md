@@ -9,7 +9,7 @@ description: What the 1.0 line promises, what it is made of, and why a project o
 ## Two candidates, then 1.0.0
 
 - **`1.0.0-rc.1`** is reliability and the shape of the API. Everything you can write against it is the 1.0 contract.
-- **`1.0.0-rc.2`** is breadth on top of that contract: the viewer widget, text and sprites, video on a surface, the model hub's client, more lighting models, terrain, WebXR. Each of these adds to rc.1 and changes nothing in it.
+- **`1.0.0-rc.2`** is breadth on top of that contract: the viewer widget, text and sprites, video on a surface, the model hub's client that downloads and caches models, more lighting models, terrain, WebXR. Each of these adds to rc.1 and changes nothing in it: the hub's contract (the `<uuid>@<n>` reference, its refusals, the cache policy and the server protocol) is already published in `flutter3d_hub`, so the client in rc.2 fills it in.
 - **1.0.0** follows rc.2, never rc.1. Between the two candidates a break is still allowed, with its migration; at 1.0.0 the contract freezes.
 
 Until 1.0.0 is out, pub.dev's default version is 0.8.x, so ask for `^1.0.0-rc.1` by name. That constraint admits 1.0.0 when it follows.
@@ -20,7 +20,7 @@ Every public name of every published package is in a committed snapshot under th
 
 The command line is held the same way. `flutter3d help --surface` prints every subcommand, flag and `--json` key, `api/flutter3d_build.cli` commits that list, and the structure check fails when the two differ, because a CI script calling `flutter3d convert` compiles against nothing and would otherwise find out last.
 
-The published packages, all but `pad_input` and `flutter3d_pointer_lock`, are at one version, `1.0.0-rc.1`, and move together at a minor or a major. A patch goes only to the package that needs it. After 1.0.0 you may see `flutter3d_impeller` at 1.0.1 beside the rest at 1.0.0, and every `^1.0.0` reaches it. [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) has the version policy in full, and which platforms each backend is supported on.
+The published packages are at one version, `1.0.0-rc.1`, the platform plugins `pad_input` and `flutter3d_pointer_lock` included, and move together at a minor or a major. A patch goes only to the package that needs it. After 1.0.0 you may see `flutter3d_impeller` at 1.0.1 beside the rest at 1.0.0, and every `^1.0.0` reaches it. [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) has the version policy in full, and which platforms each backend is supported on.
 
 ## Four backends behind one HAL
 
