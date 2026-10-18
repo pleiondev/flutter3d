@@ -835,9 +835,9 @@ List<Finding> _platformCallsCatchMissing() => <Finding>[
 
 /// Every tree in the workspace is held to `public_member_api_docs` as an
 /// error: the root's options make it one, and every other analysis options
-/// file under `packages/`, `apps/`, `examples/` and `tool/` reaches the root
-/// through its includes and sets the rule to nothing less on the way
-/// ([docRuleIn]).
+/// file under `packages/`, `apps/`, `examples/`, `tool/` and `site/` reaches
+/// the root through its includes and sets the rule to nothing less on the
+/// way ([docRuleIn]).
 ///
 /// **The apps, the demos, the examples and the tools are held too.** They
 /// were let off once, by a file of their own, on the argument that nothing
@@ -847,6 +847,11 @@ List<Finding> _platformCallsCatchMissing() => <Finding>[
 /// a package. A tree that is let off again is let off in its options, which
 /// is where this looks.
 ///
+/// **So are the site's articles.** An article's sample, such as the Flame
+/// article's `buoy_run`, is a project a reader copies whole, and the root's
+/// analysis already reads it; an options file of its own must not let it
+/// off either. The built site under `site/dist/` is a copy and is skipped.
+///
 /// `cloud/` is the one tree left out: its three services sit outside the pub
 /// workspace, the root's options exclude them, and `tool/ci.sh` analyses each
 /// under its own `package:lints` after its own `pub get`.
@@ -855,7 +860,9 @@ List<Finding> _platformCallsCatchMissing() => <Finding>[
 /// `public_member_api_docs: ignore` under its errors and point
 /// `apps/flutter3d_demo_reef/analysis_options.yaml` at it, and this names
 /// both files; point the reef's `include:` at
-/// `package:flutter_lints/flutter.yaml` instead, and this names the reef's.
+/// `package:flutter_lints/flutter.yaml` instead, and this names the reef's;
+/// give `site/assets/articles/medium-flame/buoy_run/` an options file that
+/// includes only `package:flutter_lints/flutter.yaml`, and this names it.
 List<Finding> _everyTreeHeldToDocs() {
   final rootOptions = File('${repositoryRoot.path}/analysis_options.yaml');
   final found = <Finding>[
@@ -871,9 +878,15 @@ List<Finding> _everyTreeHeldToDocs() {
   // `ephemeral/` holds links to every plugin's own sources, options and all,
   // and those are the plugins' trees, not ours.
   final skipped = RegExp(
-    r'/(build|\.dart_tool|node_modules|Pods|ephemeral|\.symlinks)/',
+    r'/(build|\.dart_tool|node_modules|Pods|ephemeral|\.symlinks)/|/site/dist/',
   );
-  for (final where in const <String>['packages', 'apps', 'examples', 'tool']) {
+  for (final where in const <String>[
+    'packages',
+    'apps',
+    'examples',
+    'tool',
+    'site',
+  ]) {
     final dir = Directory('${repositoryRoot.path}/$where');
     if (!dir.existsSync()) continue;
     for (final file
