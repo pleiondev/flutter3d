@@ -115,7 +115,7 @@ final class WebGamepad extends GamepadPlatform {
   }
 
   @override
-  Future<void> dispose() async {
+  Future<void> close() async {
     for (final listener in _listeners) {
       web.window.removeEventListener(listener.type, listener.callback);
     }

@@ -32,7 +32,7 @@ final class FakePad extends GamepadPlatform {
   void read(PadSnapshot out) => out.copyFrom(state);
 
   @override
-  Future<void> dispose() async => _connections.close();
+  Future<void> close() async => _connections.close();
 }
 
 void main() {

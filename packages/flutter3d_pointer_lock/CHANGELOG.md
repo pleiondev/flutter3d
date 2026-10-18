@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **A lock ends with `close()`, and its streams are named as its
+  platform's.** `PointerLock.close` and `closeInstance` are what `dispose`
+  and `disposeInstance` were: an awaited teardown is `close` across the
+  engine. `onStateChanged` and `onSupportChanged` are `stateChanges` and
+  `supportChanges`, as `PointerLockPlatform` names them: a getter that
+  hands out a stream is named for what it carries, and `on…` is a
+  callback's word. `dart fix` renames each use.
 - **`ScriptedPointerLock`, a platform a test drives.** A capture is granted
   unless refused, motion is reported only while the pointer is held, and
   `loseFocus` is the release nobody asked for; it installs as
@@ -8,8 +15,8 @@
   `1.0.0-rc.1`, the version every package of flutter3d is at, though it
   names none of them: it is released with the engine, so its number says
   which engine it goes with, and the engine asks for it with the same
-  `'>=1.0.0-rc.1 <1.1.0'` it asks of every sibling. The API is unchanged;
-  an application that pinned `^0.5.0` moves the pin, which `migrate` does.
+  `'>=1.0.0-rc.1 <1.1.0'` it asks of every sibling.
+  An application that pinned `^0.5.0` moves the pin, which `migrate` does.
 
 ## 0.5.1
 

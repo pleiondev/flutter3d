@@ -25225,3 +25225,59 @@ entries:
       the session and the arguments calls `runOn(session, arguments)`, which
       builds the call with the tool's own name: `tool.run(session, args)` is
       `tool.runOn(session, args)`.
+
+  - id: x4-pad_input-Gamepad-dispose
+    package: pad_input
+    symbol: Gamepad.dispose
+    kind: rename
+    to: close
+    guidance: >-
+      An awaited teardown is `close` across the engine, and `dispose` the
+      synchronous one: `await pad.dispose()` is `await pad.close()`, with
+      the same effect.
+
+  - id: x4-pad_input-Gamepad-disposeInstance
+    package: pad_input
+    symbol: Gamepad.disposeInstance
+    kind: rename
+    to: closeInstance
+    guidance: >-
+      The shared pad is dropped by `closeInstance`, named as its `close`;
+      it lets the platform's listeners go as before.
+
+  - id: x4-pad_input-GamepadPlatform-dispose
+    package: pad_input
+    symbol: GamepadPlatform.dispose
+    kind: rename
+    to: close
+    guidance: >-
+      A platform stops listening in `close`, which `Gamepad.close` calls;
+      a platform written for 0.5 overrides `close` where it overrode
+      `dispose`.
+
+  - id: x4-pointer_lock-PointerLock-dispose
+    package: pointer_lock
+    symbol: PointerLock.dispose
+    kind: rename
+    to: close
+    guidance: >-
+      An awaited teardown is `close` across the engine: `await
+      lock.dispose()` is `await lock.close()`, with the same effect.
+
+  - id: x4-pointer_lock-PointerLock-disposeInstance
+    package: pointer_lock
+    symbol: PointerLock.disposeInstance
+    kind: rename
+    to: closeInstance
+    guidance: >-
+      The shared lock is dropped by `closeInstance`, named as its `close`.
+
+  - id: x4-pointer_lock-PointerLock-onStateChanged
+    package: pointer_lock
+    symbol: PointerLock.onStateChanged
+    kind: rename
+    to: stateChanges
+    guidance: >-
+      A getter that hands out a stream is named for what it carries, as
+      `PointerLockPlatform.stateChanges` is; `on…` is a callback's word.
+      The stream is the same.

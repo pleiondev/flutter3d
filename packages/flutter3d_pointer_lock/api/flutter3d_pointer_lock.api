@@ -9,15 +9,15 @@ enum CaptureState
 
 final class PointerLock
   Future<void> capture()
-  Future<void> dispose()
+  Future<void> close()
   Future<void> release()
   Offset drainDelta()
   PointerLock({PointerLockPlatform? platform})
-  Stream<CaptureState> get onStateChanged
-  Stream<bool> get onSupportChanged
+  Stream<CaptureState> get stateChanges
+  Stream<bool> get supportChanges
   bool get isCaptured
   bool get isSupported
-  static Future<void> disposeInstance()
+  static Future<void> closeInstance()
   static PointerLock get instance
 
 abstract base class PointerLockPlatform extends PlatformInterface

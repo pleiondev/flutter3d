@@ -15,21 +15,21 @@ void main() {
     platform.move(const Offset(2, 3));
     expect(lock.isCaptured, isTrue);
     expect(lock.drainDelta(), const Offset(2, 3));
-    await lock.dispose();
+    await lock.close();
   });
 
   test('a lost focus is a release nobody asked for', () async {
     final platform = ScriptedPointerLock();
     final lock = PointerLock(platform: platform);
     final heard = <CaptureState>[];
-    final listening = lock.onStateChanged.listen(heard.add);
+    final listening = lock.stateChanges.listen(heard.add);
     await lock.capture();
     platform.loseFocus();
     await pumpEventQueue();
     expect(heard, <CaptureState>[CaptureState.captured, CaptureState.released]);
     expect(lock.isCaptured, isFalse);
     await listening.cancel();
-    await lock.dispose();
+    await lock.close();
   });
 
   test('a refused capture leaves the pointer free and says nothing', () async {
@@ -41,6 +41,6 @@ void main() {
     expect(lock.isCaptured, isFalse);
     // A lock resets the platform when it is made, for a hot restart.
     expect(platform.calls, <String>['reset', 'capture']);
-    await lock.dispose();
+    await lock.close();
   });
 }

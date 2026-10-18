@@ -93,7 +93,7 @@ abstract base class GamepadPlatform extends PlatformInterface {
   }
 
   /// Stops listening. Called when the last owner goes away.
-  Future<void> dispose() async {}
+  Future<void> close() async {}
 }
 
 /// What [GamepadPlatform.readPad] is handed: the slot to read and the

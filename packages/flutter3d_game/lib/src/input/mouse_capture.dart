@@ -129,7 +129,7 @@ final class _PlatformCapture extends MouseCapture {
   bool get isCaptured => _lock.isCaptured;
 
   @override
-  Stream<bool> get changes => _lock.onStateChanged.map(
+  Stream<bool> get changes => _lock.stateChanges.map(
     (CaptureState state) => state == CaptureState.captured,
   );
 

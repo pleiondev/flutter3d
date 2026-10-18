@@ -33,7 +33,7 @@ final class _Platform extends GamepadPlatform {
   }
 
   @override
-  Future<void> dispose() async {}
+  Future<void> close() async {}
 }
 
 void main() {
