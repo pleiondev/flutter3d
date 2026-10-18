@@ -134,11 +134,6 @@ Future<void> expectMatchesGolden(
   );
 }
 
-/// The reference image as RGBA bytes, with the size it was recorded at.
-///
-/// The size comes back because comparing byte counts is not comparing sizes: a
-/// 480 × 360 golden and a 360 × 480 frame hold the same number of bytes, pass
-/// that check, and then diff as though every row were shifted.
 /// Whether this run is on a CI machine: `CI` set in the environment to
 /// anything but empty, `false` or `0`, as GitHub Actions, GitLab and the
 /// rest set it.
@@ -147,6 +142,11 @@ bool _onCi() {
   return said != null && said.isNotEmpty && said != 'false' && said != '0';
 }
 
+/// The reference image as RGBA bytes, with the size it was recorded at.
+///
+/// The size comes back because comparing byte counts is not comparing sizes: a
+/// 480 × 360 golden and a 360 × 480 frame hold the same number of bytes, pass
+/// that check, and then diff as though every row were shifted.
 Future<({Uint8List pixels, int width, int height})> _readPng(File file) async {
   final codec = await ui.instantiateImageCodec(file.readAsBytesSync());
   final image = (await codec.getNextFrame()).image;
