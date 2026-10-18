@@ -777,16 +777,16 @@ final class ModeRinging
   int get count
 
 final class MovementSettings
-  MovementSettings copyWith({double? walkSpeed, double? sprintSpeed, double? groundAcceleration, double? groundFriction, double? airAcceleration, double? gravity, bool clearGravity = false, double? terminalVelocity, double? jumpSpeed, double? stepHeight, double? coyoteSeconds, double? jumpBufferSeconds, double? groundProbe, double? floorSnapLength})
+  MovementSettings copyWith({double? walkSpeed, double? sprintSpeed, double? groundAcceleration, double? groundFriction, double? airAcceleration, double? gravity, bool clearGravity = false, double? terminalVelocity, double? jumpSpeed, double? stepHeight, Duration? coyote, Duration? jumpBuffer, double? groundProbe, double? floorSnapLength})
   bool operator ==(Object other)
-  const MovementSettings({this.walkSpeed = 6.0, this.sprintSpeed = 10.0, this.groundAcceleration = 70.0, this.groundFriction = 55.0, this.airAcceleration = 14.0, this.gravity, this.terminalVelocity = 55.0, this.jumpSpeed = 8.0, this.stepHeight = 0.4, this.coyoteSeconds = 0.1, this.jumpBufferSeconds = 0.1, this.groundProbe = 0.08, this.floorSnapLength = 0.0})
+  const MovementSettings({this.walkSpeed = 6.0, this.sprintSpeed = 10.0, this.groundAcceleration = 70.0, this.groundFriction = 55.0, this.airAcceleration = 14.0, this.gravity, this.terminalVelocity = 55.0, this.jumpSpeed = 8.0, this.stepHeight = 0.4, this.coyote = const Duration(milliseconds: 100), this.jumpBuffer = const Duration(milliseconds: 100), this.groundProbe = 0.08, this.floorSnapLength = 0.0})
+  final Duration coyote
+  final Duration jumpBuffer
   final double airAcceleration
-  final double coyoteSeconds
   final double floorSnapLength
   final double groundAcceleration
   final double groundFriction
   final double groundProbe
-  final double jumpBufferSeconds
   final double jumpSpeed
   final double sprintSpeed
   final double stepHeight

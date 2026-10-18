@@ -223,7 +223,7 @@ final class CharacterController {
   ///
   /// Buffered rather than acted on immediately, so the request survives the
   /// fraction of a second before landing.
-  void requestJump() => _jumpBuffer = settings.jumpBufferSeconds;
+  void requestJump() => _jumpBuffer = _seconds(settings.jumpBuffer);
 
   /// Says that the body is leaving the ground **on purpose**, so the next
   /// ground probe must not pull it back.
@@ -868,7 +868,7 @@ final class CharacterController {
     // noise — true of carrying, and it threw away the answer to every other
     // question about the floor. [groundBody] still narrows it.
     _ground = _hit.collider;
-    _coyote = settings.coyoteSeconds;
+    _coyote = _seconds(settings.coyote);
   }
 
   /// The step's geometry by [mover]: the whole of this step's motion handed
@@ -905,7 +905,7 @@ final class CharacterController {
     _grounded = true;
     _groundNormal.setFrom(moved.groundNormal);
     _ground = moved.ground;
-    _coyote = settings.coyoteSeconds;
+    _coyote = _seconds(settings.coyote);
   }
 
   void _setAirborne() {
@@ -914,3 +914,10 @@ final class CharacterController {
     _groundNormal.setValues(0.0, 1.0, 0.0);
   }
 }
+
+/// [span] in seconds, as the step's timers count: a setting is a
+/// `Duration`, the step's arithmetic `double` seconds, and this is the one
+/// place the two meet. Exact for any whole number of microseconds, so
+/// `Duration(milliseconds: 100)` is the `0.1` the timers were set from.
+double _seconds(Duration span) =>
+    span.inMicroseconds / Duration.microsecondsPerSecond;

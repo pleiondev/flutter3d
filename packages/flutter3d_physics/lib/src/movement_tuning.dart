@@ -17,8 +17,8 @@ final class MovementSettings {
     this.terminalVelocity = 55.0,
     this.jumpSpeed = 8.0,
     this.stepHeight = 0.4,
-    this.coyoteSeconds = 0.1,
-    this.jumpBufferSeconds = 0.1,
+    this.coyote = const Duration(milliseconds: 100),
+    this.jumpBuffer = const Duration(milliseconds: 100),
     this.groundProbe = 0.08,
     this.floorSnapLength = 0.0,
   });
@@ -69,17 +69,19 @@ final class MovementSettings {
   /// The tallest lip the player walks over instead of into, in metres.
   final double stepHeight;
 
-  /// How long after walking off an edge a jump still works, in seconds.
+  /// How long after walking off an edge a jump still works.
   ///
   /// Without it the controls feel broken and the player blames themselves. It
-  /// costs one timer, and every platformer worth playing has it.
-  final double coyoteSeconds;
+  /// costs one timer, and every platformer worth playing has it. The
+  /// controller reads it as seconds once, when the timer starts, and steps
+  /// the timer in `double` seconds as every other clock in the step does.
+  final Duration coyote;
 
   /// How long before landing a jump can be asked for and still happen.
   ///
   /// The other half of the same problem: pressing jump a frame early should not
   /// silently do nothing.
-  final double jumpBufferSeconds;
+  final Duration jumpBuffer;
 
   /// How far below the feet still counts as standing on something.
   ///
@@ -133,8 +135,8 @@ final class MovementSettings {
     double? terminalVelocity,
     double? jumpSpeed,
     double? stepHeight,
-    double? coyoteSeconds,
-    double? jumpBufferSeconds,
+    Duration? coyote,
+    Duration? jumpBuffer,
     double? groundProbe,
     double? floorSnapLength,
   }) => MovementSettings(
@@ -147,8 +149,8 @@ final class MovementSettings {
     terminalVelocity: terminalVelocity ?? this.terminalVelocity,
     jumpSpeed: jumpSpeed ?? this.jumpSpeed,
     stepHeight: stepHeight ?? this.stepHeight,
-    coyoteSeconds: coyoteSeconds ?? this.coyoteSeconds,
-    jumpBufferSeconds: jumpBufferSeconds ?? this.jumpBufferSeconds,
+    coyote: coyote ?? this.coyote,
+    jumpBuffer: jumpBuffer ?? this.jumpBuffer,
     groundProbe: groundProbe ?? this.groundProbe,
     floorSnapLength: floorSnapLength ?? this.floorSnapLength,
   );
@@ -166,8 +168,8 @@ final class MovementSettings {
           other.terminalVelocity == terminalVelocity &&
           other.jumpSpeed == jumpSpeed &&
           other.stepHeight == stepHeight &&
-          other.coyoteSeconds == coyoteSeconds &&
-          other.jumpBufferSeconds == jumpBufferSeconds &&
+          other.coyote == coyote &&
+          other.jumpBuffer == jumpBuffer &&
           other.groundProbe == groundProbe &&
           other.floorSnapLength == floorSnapLength;
 
@@ -182,8 +184,8 @@ final class MovementSettings {
     terminalVelocity,
     jumpSpeed,
     stepHeight,
-    coyoteSeconds,
-    jumpBufferSeconds,
+    coyote,
+    jumpBuffer,
     groundProbe,
     floorSnapLength,
   );

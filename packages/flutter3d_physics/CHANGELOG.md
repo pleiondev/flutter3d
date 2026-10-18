@@ -42,14 +42,19 @@
 - **Breaking: a time in a `double` says seconds in its name.**
   `BodyForceContext.time` is `BodyForceContext.timeSeconds`,
   `FluidWorld.time` is `FluidWorld.timeSeconds`, `LiquidBody.place(… time:)`
-  takes `timeSeconds:`, `MovementSettings.copyWith(… coyoteTime:)` takes
-  `coyoteSeconds:`, `MovementSettings.copyWith(… jumpBufferTime:)` takes
-  `jumpBufferSeconds:`, `MovementSettings.coyoteTime` is
-  `MovementSettings.coyoteSeconds`, `MovementSettings.jumpBufferTime` is
-  `MovementSettings.jumpBufferSeconds`, `ParticleFluid.capillaryTime` is
+  takes `timeSeconds:`, `ParticleFluid.capillaryTime` is
   `ParticleFluid.capillarySeconds`, `ParticleFluid.retire(… elapsed:)` takes
   `elapsedSeconds:` and `Puddle.age` is `Puddle.ageSeconds`; the value and
   its unit are what they were. `dart fix` carries each rename out.
+- **Breaking: a setting's time is a `Duration`.**
+  `MovementSettings.coyoteTime` is `MovementSettings.coyote` and
+  `MovementSettings.jumpBufferTime` is `MovementSettings.jumpBuffer`, each a
+  `Duration` where it was seconds in a `double`, in the constructor, in
+  `copyWith` and as a field: `coyoteTime: 0.1` is
+  `coyote: Duration(milliseconds: 100)`. `CharacterController` reads each
+  as seconds when it starts the timer and counts it down in `double`
+  seconds as before, so a run with the defaults is bit for bit what it
+  was. `flutter3d_lints:migrate` rewrites the arguments.
 - **Breaking: no public `late final` setter.**
   `CharacterController.collider`, `RigidBody.collider`,
   `TubeMeniscus.apexCurvature` and `TubeMeniscus.wallRise` are getters over
