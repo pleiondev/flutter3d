@@ -532,6 +532,74 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
   return out;
 }
 
+// ------------------------------------------------------------ light values
+
+/// Names of a light's amount: a value spelled so is in a photometric unit
+/// (lux, candela, nits) or is a linear exposure, and says which.
+final RegExp _lightName = RegExp(
+  r'^(?:light|glow|exposure|illuminance|luminance|'
+  r'sun(?:Color|Intensity|Illuminance|Light|Luminance))$',
+);
+
+/// Every public field, getter and named parameter in [snapshot] that holds
+/// an amount of light (a `double`, a `LinearColor` or a `Vector3` named
+/// `light`, `glow`, `exposure`, `illuminance`, `luminance` or `sun…`), as
+/// `Type.member` or `Type.member(parameter)`.
+///
+/// **The renderer's own scale leaked out under these names.** The elements'
+/// sun took "colour times intensity" in the scene's scale and a liquid's
+/// glow was "linear, in the scene's light": neither lux nor nits, and a
+/// game lighting its world in lux lit its water some five thousand times
+/// too bright. Each such name outside the core's light and camera types is
+/// listed with the unit it is in.
+List<NamingProblem> lightValuesIn(String snapshot) {
+  final out = <NamingProblem>[];
+  bool lightType(String t) =>
+      RegExp(r'^(?:double|LinearColor|Vector3)\??$').hasMatch(t.trim());
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in <String>[block.header, ...block.members]) {
+        final isHeader = identical(line, block.header);
+        final bare = splitAnnotations(line).rest;
+        final name = memberName(line);
+        final short = name.contains('.') ? name.split('.').last : name;
+        final subject = isHeader ? short : '$type.$short';
+        if (!isHeader && parameterListOf(line) == null) {
+          final field = RegExp(
+            r'^(?:static\s+)?(?:final\s+|const\s+|late\s+)*([\w$<>?]+)\s+'
+            r'(?:get\s+)?([\w$]+)(?:\s*=.*)?$',
+          ).firstMatch(bare);
+          if (field != null &&
+              _lightName.hasMatch(field.group(2)!) &&
+              lightType(field.group(1)!)) {
+            out.add((subject: '$type.${field.group(2)}', what: _lightWhat));
+          }
+        }
+        final setter = RegExp(
+          r'^set\s+([\w$]+)\(\s*([\w$<>?]+)\s',
+        ).firstMatch(bare);
+        if (setter != null &&
+            _lightName.hasMatch(setter.group(1)!) &&
+            lightType(setter.group(2)!)) {
+          out.add((subject: '$type.${setter.group(1)}=', what: _lightWhat));
+        }
+        for (final p in parametersOf(line)) {
+          if (p.named && _lightName.hasMatch(p.name) && lightType(p.type)) {
+            out.add((subject: '$subject(${p.name})', what: _lightWhat));
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+const String _lightWhat =
+    'is an amount of light: say in `lightUnitsAllowed` which unit it is in '
+    '(lux, candela, nits, or a linear exposure), and take that unit, never '
+    'the renderer\'s own scale';
+
 // ---------------------------------------------------------- world defaults
 
 /// The world's constants a default may not be: what the world a game made
@@ -2526,6 +2594,32 @@ List<(String, String)> proveNamingDetectorsWork() {
     'the …Async variant of a synchronous create is the HAL\'s, a getter is no '
         'verb, `close` is a standard teardown, and a `release` that hands '
         'back another object or lets go of a hold ends nothing\'s life',
+  );
+
+  // Amounts of light.
+  final lights = lightValuesIn(
+    '${lib}final class LiquidLook\n'
+    '  void sun({required Vector3 along, required LinearColor light})\n'
+    '  set glow(LinearColor value)\n'
+    '  final double sunIntensity\n'
+    '  static Vector3 get sunDirection\n'
+    '  final double exposureCompensationSteps\n'
+    '  void light(LightNode node)\n',
+  ).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'light values',
+    lights.containsAll(<String>{
+      'LiquidLook.sun(light)',
+      'LiquidLook.glow=',
+      'LiquidLook.sunIntensity',
+    }),
+    'a light in a named parameter, a glow setter and a sun\'s intensity',
+  );
+  quiet(
+    'light values',
+    lights.length == 3,
+    'a direction, a longer name and a method named light',
+    'a direction is no amount of light, and a method is a verb',
   );
 
   // World constants as defaults.

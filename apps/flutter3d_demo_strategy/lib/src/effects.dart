@@ -41,7 +41,11 @@ final class MapEffects {
     _look = LiquidLook.of(liquid)
       ..optics = _optics
       ..wind = _world.wind.length
-      ..sun(along: sunAlong, light: sunLight.toLinearColor());
+      ..sun(
+        along: sunAlong,
+        color: sunLight.toLinearColor(),
+        illuminance: LightNode.defaultIntensity,
+      );
     _river = LiquidView(
       world: _world.world,
       liquid: _world.river,

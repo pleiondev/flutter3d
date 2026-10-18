@@ -137,7 +137,11 @@ final class WaterRun {
       water.setEdge(side, NativeEdgeFlow.free);
     }
     // The sun the water glints with, as the scene's.
-    elements.sun(along: sun.along, light: sun.light.toLinearColor());
+    elements.sun(
+      along: sun.along,
+      color: sun.light.toLinearColor(),
+      illuminance: LightNode.defaultIntensity,
+    );
     _build();
     bonfire = Bonfire(elements, _device);
   }

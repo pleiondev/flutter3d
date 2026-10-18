@@ -561,6 +561,15 @@ List<Rule> get allRules => <Rule>[
   ),
   (name: 'a callback name has one shape', run: _callbackShapes),
   (
+    name: 'an amount of light names its photometric unit',
+    run: () => _namingRule(
+      (String snapshot, String package) => package == 'flutter3d_core'
+          ? const <NamingProblem>[]
+          : lightValuesIn(snapshot),
+      lightUnitsAllowed,
+    ),
+  ),
+  (
     name: 'a world-living default is read from the world, not a constant',
     run: () => _namingRule(
       (String snapshot, String package) => package == 'flutter3d_matter'

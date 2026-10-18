@@ -5480,3 +5480,97 @@ entries:
     guidance: >-
       A cloth step names its settings, which carry the world's gravity and
       air: `ClothStep(settings: ClothSettings.of(world.properties), dt: …)`.
+
+  - id: effects-Elements-sun-lux
+    package: flutter3d_effects
+    symbol: Elements.sun
+    kind: parameters
+    changes:
+      - rename: light
+        to: color
+      - add: illuminance
+        named: true
+        required: true
+        value: 5790.583578
+    guidance: >-
+      The sun is lit in lux, as a directional `LightNode` is: `color` is its
+      colour and `illuminance` its lux on a surface facing it. A light that
+      was colour times the renderer's own intensity is that colour at
+      `illuminance: LightNode.defaultIntensity` (the value `dart fix`
+      writes), the same picture; a sun of 15 000 lux is
+      `illuminance: 15000`.
+
+  - id: effects-LiquidLook-sun-lux
+    package: flutter3d_effects
+    symbol: LiquidLook.sun
+    kind: parameters
+    changes:
+      - rename: light
+        to: color
+      - add: illuminance
+        named: true
+        required: true
+        value: 5790.583578
+    guidance: >-
+      The sun is lit in lux, as a directional `LightNode` is: `color` is its
+      colour and `illuminance` its lux on a surface facing it. A light that
+      was colour times the renderer's own intensity is that colour at
+      `illuminance: LightNode.defaultIntensity` (the value `dart fix`
+      writes), the same picture; a sun of 15 000 lux is
+      `illuminance: 15000`.
+
+  - id: effects-SeabedLook-sun-lux
+    package: flutter3d_effects
+    symbol: SeabedLook.sun
+    kind: parameters
+    changes:
+      - rename: light
+        to: color
+      - add: illuminance
+        named: true
+        required: true
+        value: 5790.583578
+    guidance: >-
+      The sun is lit in lux, as a directional `LightNode` is: `color` is its
+      colour and `illuminance` its lux on a surface facing it. A light that
+      was colour times the renderer's own intensity is that colour at
+      `illuminance: LightNode.defaultIntensity` (the value `dart fix`
+      writes), the same picture; a sun of 15 000 lux is
+      `illuminance: 15000`.
+
+  - id: effects-LiquidParameters-internal
+    package: flutter3d_effects
+    symbol: LiquidParameters
+    kind: internal
+    instead: >-
+      Set what the look draws through `LiquidLook` and `SeabedLook`, which
+      take light in lux and nits: the accessors wrote the shader's own
+      scale.
+
+  - id: effects-SeabedParameters-internal
+    package: flutter3d_effects
+    symbol: SeabedParameters
+    kind: internal
+    instead: >-
+      Set what the look draws through `LiquidLook` and `SeabedLook`, which
+      take light in lux and nits: the accessors wrote the shader's own
+      scale.
+
+  - id: effects-Liquid-glow-nits
+    package: flutter3d_effects
+    symbol: Liquid.glow
+    kind: manual
+    guidance: >-
+      A liquid's glow is in nits, each channel's luminance, as an emissive
+      material's is: a glow written in the scene's light is that colour
+      times `RenderMaterial.defaultEmissiveStrength` (1843.2), the same
+      picture.
+
+  - id: effects-LiquidLook-glow-nits
+    package: flutter3d_effects
+    symbol: LiquidLook.glow
+    kind: manual
+    guidance: >-
+      The glow is in nits, each channel's luminance: a value written in the
+      scene's light is that colour times
+      `RenderMaterial.defaultEmissiveStrength` (1843.2), the same picture.

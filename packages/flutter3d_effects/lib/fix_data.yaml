@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: e947efcfb8ec5bdd
+# table-stamp: 091b23f99bdf7997
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -28,3 +28,51 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'power'
+  - title: 'flutter3d after 1.0.0-rc.1: effects-Elements-sun-lux'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_effects/flutter3d_effects.dart']
+      method: 'sun'
+      inClass: 'Elements'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'light'
+        newName: 'color'
+      - kind: 'addParameter'
+        index: 0
+        name: 'illuminance'
+        style: required_named
+        argumentValue:
+          expression: '5790.583578'
+  - title: 'flutter3d after 1.0.0-rc.1: effects-LiquidLook-sun-lux'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_effects/flutter3d_effects.dart']
+      method: 'sun'
+      inClass: 'LiquidLook'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'light'
+        newName: 'color'
+      - kind: 'addParameter'
+        index: 0
+        name: 'illuminance'
+        style: required_named
+        argumentValue:
+          expression: '5790.583578'
+  - title: 'flutter3d after 1.0.0-rc.1: effects-SeabedLook-sun-lux'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_effects/flutter3d_effects.dart']
+      method: 'sun'
+      inClass: 'SeabedLook'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'light'
+        newName: 'color'
+      - kind: 'addParameter'
+        index: 0
+        name: 'illuminance'
+        style: required_named
+        argumentValue:
+          expression: '5790.583578'

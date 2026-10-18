@@ -136,7 +136,11 @@ final class RiverWater {
       // would lay out its stretches ahead of when the game does.
       _course = Course(seed: game.course.seed) {
     elements
-      ..sun(along: -_toSun, light: _sunLight.toLinearColor())
+      ..sun(
+        along: -_toSun,
+        color: _sunLight.toLinearColor(),
+        illuminance: LightNode.defaultIntensity,
+      )
       ..sky(zenith: _zenith.toLinearColor(), horizon: _horizon.toLinearColor());
   }
 

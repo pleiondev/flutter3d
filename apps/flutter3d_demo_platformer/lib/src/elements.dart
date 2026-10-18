@@ -95,7 +95,11 @@ final class LevelElements {
       final sunlight = Vector3(color.r, color.g, color.b)
         ..scale(light.intensity / LevelLight.defaultIntensity);
       _sun = (along: light.direction, light: sunlight);
-      elements.sun(along: light.direction, light: sunlight.toLinearColor());
+      elements.sun(
+        along: light.direction,
+        color: sunlight.toLinearColor(),
+        illuminance: LightNode.defaultIntensity,
+      );
       break;
     }
     if (run == null) return;
@@ -183,7 +187,11 @@ final class LevelElements {
     if (glow != null) look.glow = glow;
     final sun = _sun;
     if (sun != null) {
-      look.sun(along: sun.along, light: sun.light.toLinearColor());
+      look.sun(
+        along: sun.along,
+        color: sun.light.toLinearColor(),
+        illuminance: LightNode.defaultIntensity,
+      );
     }
     // Metal mirrors the fog dimly, water brighter towards its horizon.
     look.sky(

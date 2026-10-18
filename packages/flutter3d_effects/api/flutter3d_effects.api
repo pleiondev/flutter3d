@@ -78,7 +78,7 @@ final class Elements
   void remove(Object thing)
   void restoreElements(Map<String, Object?> saved)
   void sky({required LinearColor zenith, required LinearColor horizon})
-  void sun({required Vector3 along, required LinearColor light})
+  void sun({required Vector3 along, LinearColor color = LinearColor.white, required double illuminance})
   void update(double dt, {required Vector3 eye, double pixel = 0.001, List<NativeEvent>? events, CameraNode? camera, double aspect = 16 / 9})
 
 final class ElementsQuality
@@ -188,7 +188,7 @@ final class LiquidLook
   static const String asset = 'packages/flutter3d_effects/assets/liquid.f3dshaders'
   static const String model = 'Liquid'
   void sky({required LinearColor zenith, required LinearColor horizon})
-  void sun({required Vector3 along, required LinearColor light})
+  void sun({required Vector3 along, LinearColor color = LinearColor.white, required double illuminance})
   void update({required double seconds, required Vector3 eye, double pixel = 0.001})
 
 final class LiquidOptics
@@ -197,32 +197,6 @@ final class LiquidOptics
   final Vector3 absorb
   final Vector3 backscatter
   static final LiquidOptics pureWater
-
-extension type LiquidParameters(MaterialParameters parameters)
-  Vector3 get absorb
-  Vector3 get eye
-  Vector3 get glow
-  Vector3 get horizon
-  Vector3 get scatter
-  Vector3 get sunColor
-  Vector3 get toSun
-  Vector3 get zenith
-  double get chop
-  double get pixel
-  double get time
-  set absorb(Vector3 value)
-  set chop(double value)
-  set eye(Vector3 value)
-  set glow(Vector3 value)
-  set horizon(Vector3 value)
-  set pixel(double value)
-  set scatter(Vector3 value)
-  set sunColor(Vector3 value)
-  set time(double value)
-  set toSun(Vector3 value)
-  set zenith(Vector3 value)
-  static MaterialParameters defaults()
-  static const String materialName = 'Liquid'
 
 final class LiquidView
   Float32List get sheetVertices
@@ -290,28 +264,8 @@ final class SeabedLook
   static Future<SeabedLook> load({required GraphicsDevice device, required Renderer renderer, required ByteData bundle})
   static const String asset = 'packages/flutter3d_effects/assets/seabed.f3dshaders'
   static const String model = 'Seabed'
-  void sun({required Vector3 along, required LinearColor light})
+  void sun({required Vector3 along, LinearColor color = LinearColor.white, required double illuminance})
   void update({required double seconds, required Vector3 eye, required double level})
-
-extension type SeabedParameters(MaterialParameters parameters)
-  Vector3 get absorb
-  Vector3 get eye
-  Vector3 get scatter
-  Vector3 get sunColor
-  Vector3 get toSun
-  double get chop
-  double get level
-  double get time
-  set absorb(Vector3 value)
-  set chop(double value)
-  set eye(Vector3 value)
-  set level(double value)
-  set scatter(Vector3 value)
-  set sunColor(Vector3 value)
-  set time(double value)
-  set toSun(Vector3 value)
-  static MaterialParameters defaults()
-  static const String materialName = 'Seabed'
 
 base class ShallowWaterWorkload extends ComputeWorkload
   List<WorkloadBuffer> get buffers

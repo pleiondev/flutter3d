@@ -198,7 +198,11 @@ class _ReefScreenState extends State<_ReefScreen>
               renderer: renderer,
               bundle: await rootBundle.load(LiquidLook.asset),
             )
-            ..sun(along: _sunAlong, light: _sunLight.toLinearColor())
+            ..sun(
+              along: _sunAlong,
+              color: _sunLight.toLinearColor(),
+              illuminance: LightNode.defaultIntensity,
+            )
             // Open sea over sand: clear and blue-green.
             ..optics = LiquidOptics.pureWater;
       final floor =
@@ -207,7 +211,11 @@ class _ReefScreenState extends State<_ReefScreen>
               renderer: renderer,
               bundle: await rootBundle.load(SeabedLook.asset),
             )
-            ..sun(along: _sunAlong, light: _sunLight.toLinearColor())
+            ..sun(
+              along: _sunAlong,
+              color: _sunLight.toLinearColor(),
+              illuminance: LightNode.defaultIntensity,
+            )
             ..optics = LiquidOptics.pureWater;
       final scene = Scene()
         ..ambientIntensity = 0.5 * LightNode.defaultIntensity
@@ -250,7 +258,11 @@ class _ReefScreenState extends State<_ReefScreen>
                 ),
               ),
             )
-            ..sun(along: _sunAlong, light: _sunLight.toLinearColor());
+            ..sun(
+              along: _sunAlong,
+              color: _sunLight.toLinearColor(),
+              illuminance: LightNode.defaultIntensity,
+            );
       final run = ReefRun(
         device: device,
         scene: scene,

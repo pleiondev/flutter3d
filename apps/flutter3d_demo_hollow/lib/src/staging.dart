@@ -53,7 +53,8 @@ final Liquid _lava = Liquid(
   heat: NativeLiquidHeat.water(
     temperature: WorldProperties.standard.airTemperature,
   ),
-  glow: LinearColor(6.0, 1.6, 0.25),
+  // Nits a channel: some 11 000 in the red, a lit sign's brightness.
+  glow: LinearColor(11059.2, 2949.12, 460.8),
 );
 
 /// The river's water: a mountain stream's, clear.

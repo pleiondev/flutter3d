@@ -3942,6 +3942,37 @@ const Map<String, String> verbAllowed = <String, String>{
       'open, handed in by the widget',
 };
 
+/// Amounts of light outside the core's light and camera types, each with
+/// the photometric unit it is in (`lightValuesIn`).
+const Map<String, String> lightUnitsAllowed = <String, String>{
+  'Daylight.sunIntensity':
+      'lux: the sun at noon before the air takes its share',
+  'SceneLighting.exposure':
+      'a linear exposure, as `RenderSettings.exposure` takes it (CONTRACTS, '
+      '"Light"); EV100 is `PhysicalCamera`\'s',
+  'SceneLighting.copyWith(exposure)': 'a linear exposure, as above',
+  'LightShading.displayOf(exposure)':
+      'a linear exposure, as `RenderSettings.exposure` takes it',
+  'Light3D.sunColor':
+      'a colour, unitless: the chromaticity a sun shines with, its amount '
+      'being `sunIlluminance`',
+  'Light3D.sunIlluminance': 'lux: the illuminance a default sun gives',
+  'SkyPreset.sunColor':
+      'a colour, unitless: the chromaticity `sunIntensity` multiplies',
+  'SkyPreset.sunIntensity':
+      'the track file\'s own number, in the level format\'s light scale, read '
+      'as the file writes it and turned into lux where the level is built: '
+      'a format\'s field, which changes with the format\'s version',
+  'SkyPreset.exposure':
+      'a linear exposure, as `RenderSettings.exposure` takes it',
+  'Elements.sun(illuminance)': 'lux, on a surface facing the sun',
+  'LiquidLook.sun(illuminance)': 'lux, on a surface facing the sun',
+  'SeabedLook.sun(illuminance)': 'lux, on a surface facing the sun',
+  'Liquid.glow': 'nits, each channel\'s luminance',
+  'Liquid.copyWith(glow)': 'nits, each channel\'s luminance',
+  'LiquidLook.glow=': 'nits, each channel\'s luminance',
+};
+
 /// Parameters the world-defaults rule lets default to a standard constant,
 /// each with why it is a formula and not a type living in a world.
 const Map<String, String> worldDefaultAllowed = <String, String>{
@@ -4042,12 +4073,6 @@ const Map<String, String> timeNameAllowed = <String, String>{
       'in the unit of its cycle\'s `period`, whatever the caller chose',
   'AtmosphereComponent.time':
       'in the unit of its cycle\'s `period`, as `AtmosphereKey.time`',
-  'LiquidParameters.time':
-      'the generated accessor of the `.f3dmat` uniform `time`, named as the '
-      'material names it',
-  'SeabedParameters.time':
-      'the generated accessor of the `.f3dmat` uniform `time`, as '
-      '`LiquidParameters.time`',
 };
 
 /// The process-wide singletons of the published packages, each with why
@@ -4101,9 +4126,10 @@ const Map<String, String> settingsAllowed = <String, String>{
 /// names no unit, counted on the day the rule landed (1113 in all) and
 /// written down since to five. The rule holds each package at or under its
 /// number, so the table only shrinks. The five left are the `float` uniforms
-/// of `flutter3d_effects`'s generated `materials.g.dart`: what unit they have
-/// is written, where at all, in the `.f3dmat` comment above each uniform, and
-/// the accessor generator does not carry that comment into the doc yet.
+/// of `flutter3d_effects`'s generated `materials.g.dart` (the package's own,
+/// not exported): what unit they have is written, where at all, in the
+/// `.f3dmat` comment above each uniform, and the accessor generator does not
+/// carry that comment into the doc yet.
 const Map<String, int> unitsUndocumentedPending = <String, int>{
   'flutter3d_effects': 5,
 };

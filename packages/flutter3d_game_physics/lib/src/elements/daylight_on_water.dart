@@ -23,7 +23,8 @@ extension DaylightOnWater on Daylight {
     water
       ..sun(
         along: -up,
-        light: (air.sunlight(up)..scale(sunIntensity)).toLinearColor(),
+        color: air.sunlight(up).toLinearColor(),
+        illuminance: sunIntensity,
       )
       ..sky(
         zenith: seen.sample(Vector3(0.0, 1.0, 0.0)).toLinearColor(),

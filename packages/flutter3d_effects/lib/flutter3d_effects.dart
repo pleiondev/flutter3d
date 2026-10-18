@@ -25,8 +25,6 @@ export 'src/liquid_kernel_placement.dart';
 export 'src/liquid_look.dart';
 export 'src/liquid_shapes.dart';
 export 'src/liquid_view.dart';
-// Item 22: the typed accessors of the package's two materials.
-export 'src/materials.g.dart';
 export 'src/physics_hearing.dart';
 export 'src/seabed_look.dart';
 export 'src/shallow_water_workload.dart';

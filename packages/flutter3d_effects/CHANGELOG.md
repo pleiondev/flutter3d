@@ -1,5 +1,15 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the elements' sun is in lux and a liquid's glow in nits.**
+  `Elements.sun`, `LiquidLook.sun` and `SeabedLook.sun` take the sun's
+  `color` and its `illuminance` in lux, as a directional `LightNode` does,
+  where they took "colour times intensity" in the renderer's own scale;
+  `Liquid.glow` and `LiquidLook.glow` are each channel's luminance in nits,
+  as an emissive material's is. Both are turned into the renderer's scale
+  inside. `LiquidParameters` and `SeabedParameters`, which wrote the
+  shader's scale, are the package's own now. A colour written in the old
+  scale is the same picture at `illuminance: LightNode.defaultIntensity`, or
+  times 1843.2 nits for a glow.
 - **Breaking: a heat release is in watts.** `FireView.plumeDepth` takes a
   fire's power in W, and `FireView.watts` is `FireView.power`;
   `Blackbody.color` and `efficacy` name their parameter `temperature`.

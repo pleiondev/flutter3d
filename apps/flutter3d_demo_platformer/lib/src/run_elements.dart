@@ -205,7 +205,8 @@ final class RunElements {
       conductivity: 1.5,
       expansion: 3e-5,
     ),
-    glow: LinearColor(1.3, 0.3, 0.04),
+    // Nits a channel: some 2 400 in the red where the crust breaks.
+    glow: LinearColor(2396.16, 552.96, 73.728),
   );
 
   /// Cistern water, as the drawing colours it.

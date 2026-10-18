@@ -68,7 +68,11 @@ Future<HollowRun> _open(
           scene: scene,
           load: rootBundle.load,
         )
-        ..sun(along: _sunAlong, light: LinearColor(2.0, 1.9, 1.75));
+        ..sun(
+          along: _sunAlong,
+          color: LinearColor(2.0, 1.9, 1.75),
+          illuminance: LightNode.defaultIntensity,
+        );
   return HollowRun(
     device: device,
     scene: scene,

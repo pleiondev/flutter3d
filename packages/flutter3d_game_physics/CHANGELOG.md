@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **The day lights its water in lux.** `DaylightOnWater.lightWater` hands
+  the water the sun's colour and its illuminance, where it handed the colour
+  times the lux as the renderer's own scale and lit the water some five
+  thousand times too bright.
 - **Breaking: `BurningWreck.turn` is `BurningWreck.orientation`**, as every
   core names a simulated body's rotation; the published row still writes it
   under `turn`. `dart fix` renames it.

@@ -179,7 +179,8 @@ final class TrackElements {
     _elements
       ..sun(
         along: -sky.directionToSun,
-        light: _rgb(sky.sunColor.scaled(sky.sunIntensity)).toLinearColor(),
+        color: _rgb(sky.sunColor.scaled(sky.sunIntensity)).toLinearColor(),
+        illuminance: LightNode.defaultIntensity,
       )
       ..sky(
         zenith: _rgb(sky.zenith).toLinearColor(),

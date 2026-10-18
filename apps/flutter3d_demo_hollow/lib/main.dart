@@ -231,7 +231,11 @@ class _HollowScreenState extends State<_HollowScreen>
                 ),
               ),
             )
-            ..sun(along: _sunAlong, light: LinearColor(2.0, 1.9, 1.75));
+            ..sun(
+              along: _sunAlong,
+              color: LinearColor(2.0, 1.9, 1.75),
+              illuminance: LightNode.defaultIntensity,
+            );
       final run = HollowRun(
         device: device,
         scene: scene,

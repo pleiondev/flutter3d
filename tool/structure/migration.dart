@@ -174,6 +174,11 @@ const Map<String, String> manualAllowlist = <String, String>{
   'physics-ClothStep-ClothStep-settings':
       'the settings a step takes carry the world\'s gravity and air, as '
       'physics-ClothSettings-ClothSettings-world',
+  'effects-Liquid-glow-nits':
+      'the same field takes the same colour in another unit: only the caller '
+      'knows whether its number was the scene\'s light or nits',
+  'effects-LiquidLook-glow-nits':
+      'the unit of a value, as effects-Liquid-glow-nits',
   'stereo-LessonStereoView-onTick':
       'the closure a caller passes changes its parameter list, which no kind '
       'rewrites, as hardware-BackendOpener\'s',

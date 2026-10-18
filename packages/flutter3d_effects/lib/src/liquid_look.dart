@@ -138,12 +138,20 @@ final class LiquidLook {
   /// Munk measured the sea's slopes ([rippleSteepness]).
   set wind(double speed) => _params.chop = rippleSteepness(speed);
 
-  /// The sun: the direction its light travels along, and its colour times
-  /// its intensity.
-  void sun({required Vector3 along, required LinearColor light}) {
+  /// The sun: the direction its light travels [along], its [color], and
+  /// its [illuminance] in lux on a surface facing it, as a directional
+  /// `LightNode`'s intensity is (a clear noon is about 100 000, an overcast
+  /// day a few thousand). Turned into the renderer's own light scale here.
+  void sun({
+    required Vector3 along,
+    LinearColor color = LinearColor.white,
+    required double illuminance,
+  }) {
     _params
       ..toSun = (-along).normalized()
-      ..sunColor = light.toVector3();
+      ..sunColor = color
+          .scaled(illuminance / LightNode.defaultIntensity)
+          .toVector3();
   }
 
   /// What the liquid does to light: pure water's at first.
@@ -154,9 +162,12 @@ final class LiquidLook {
   }
 
   /// Light the liquid gives off itself, as molten rock does: brightest
-  /// where its flow breaks the crust. Nought for anything cold.
-  /// Linear, in the scene's light.
-  set glow(LinearColor value) => _params.glow = value.toVector3();
+  /// where its flow breaks the crust. Nought for anything cold. Linear,
+  /// each channel's luminance in nits, as an emissive material's is (a lit
+  /// sign is a few thousand); turned into the renderer's scale here.
+  set glow(LinearColor value) => _params.glow = value
+      .scaled(1.0 / RenderMaterial.defaultEmissiveStrength)
+      .toVector3();
 
   /// The sky the water mirrors: what the scene's sky draws overhead and at
   /// the horizon.

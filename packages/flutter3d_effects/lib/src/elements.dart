@@ -96,7 +96,8 @@ final class Liquid {
   /// takes heat.
   final NativeLiquidHeat heat;
 
-  /// The light the liquid gives off itself, linear, or null for none.
+  /// The light the liquid gives off itself, linear, each channel's
+  /// luminance in nits ([LiquidLook.glow]), or null for none.
   final LinearColor? glow;
 
   /// Whether [heat]'s temperature is the air's of the world the liquid is
@@ -422,15 +423,20 @@ final class Elements {
     _scene = value;
   }
 
-  ({Vector3 along, LinearColor light})? _sun;
+  ({Vector3 along, LinearColor color, double illuminance})? _sun;
   ({LinearColor zenith, LinearColor horizon})? _sky;
 
-  /// The sun every water is lit by: the direction its light travels, and
-  /// its colour times its intensity.
-  void sun({required Vector3 along, required LinearColor light}) {
-    _sun = (along: along.clone(), light: light);
+  /// The sun every water is lit by: the direction its light travels
+  /// [along], its [color], and its [illuminance] in lux on a surface facing
+  /// it, as a directional `LightNode`'s intensity is.
+  void sun({
+    required Vector3 along,
+    LinearColor color = LinearColor.white,
+    required double illuminance,
+  }) {
+    _sun = (along: along.clone(), color: color, illuminance: illuminance);
     for (final w in _waters) {
-      w.look.sun(along: along, light: light);
+      w.look.sun(along: along, color: color, illuminance: illuminance);
     }
   }
 
@@ -510,7 +516,13 @@ final class Elements {
     final glow = liquid.glow;
     if (glow != null) look.glow = glow;
     final sun = _sun, sky = _sky;
-    if (sun != null) look.sun(along: sun.along, light: sun.light);
+    if (sun != null) {
+      look.sun(
+        along: sun.along,
+        color: sun.color,
+        illuminance: sun.illuminance,
+      );
+    }
     if (sky != null) look.sky(zenith: sky.zenith, horizon: sky.horizon);
     final view = LiquidView(
       world: world,
