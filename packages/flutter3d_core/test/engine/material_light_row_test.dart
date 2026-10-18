@@ -124,7 +124,7 @@ void main() {
     // Mutation: bind the member as the material holds it and every model
     // reads minus one, a type no light has.
     expect(bound()!['f3d_lighttype_tube'], <double>[-1]);
-    final registration = renderer.lightTypes.register(const _Tube());
+    final registration = renderer.lightTypes.add(const _Tube());
     expect(
       renderer.lightTypes.codeNamed('acme.tube'),
       LightTypes.firstPluginCode,

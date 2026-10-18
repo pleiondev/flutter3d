@@ -176,6 +176,6 @@ abstract base class SubsystemRegistry extends PluginRegistry
   Map<String, int> get versions
   abstract List<SubsystemDeclaration> get declared
   abstract List<SubsystemDeclaration> get running
-  abstract Registration register(Subsystem subsystem)
+  abstract Registration add(Subsystem subsystem)
   abstract SubsystemRegistry forPlugin(PluginScope scope)
   const SubsystemRegistry()

@@ -375,7 +375,7 @@ final class ArcadeGame extends TransparentFlameGame
     final body = bot.actor.body;
     // At once rather than when the bot leaves the tree, which is a frame
     // later: nothing should be told it touched a bot already gone.
-    if (body != null) _colliderComponents.unregister(body.collider);
+    if (body != null) _colliderComponents.remove(body.collider);
     wardrobe.forget(bot.visual);
     actorSystem.remove(bot.actor);
     bot.removeFromParent();

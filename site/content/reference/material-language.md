@@ -90,7 +90,7 @@ material Hatch {
 }
 ```
 
-These hooks are how a [registered lighting model](/core/rendering/) is written: `MaterialBindings.lightingModel` builds a `LightingModel` from the source, and `LightingModels.register` makes its name one a material file may use.
+These hooks are how a [registered lighting model](/core/rendering/) is written: `MaterialBindings.lightingModel` builds a `LightingModel` from the source, and `LightingModels.add` makes its name one a material file may use.
 
 ### Injecting into the standard model
 

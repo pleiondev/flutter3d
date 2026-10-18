@@ -47,7 +47,7 @@ const Map<String, Object?> _recordedVersion = <String, Object?>{
 /// in them, and the default profile.
 void _registerWarming(EngineLoop loop) {
   loop.fields.declare(heatField);
-  loop.subsystems.register(Warming());
+  loop.subsystems.add(Warming());
 }
 
 void main() {

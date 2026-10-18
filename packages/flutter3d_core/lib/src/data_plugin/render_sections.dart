@@ -772,7 +772,7 @@ final class _LightTypesSection extends DataSection {
       return;
     }
     for (final type in types) {
-      registry.register(
+      registry.add(
         _DataLightTypeHook(
           LightType.custom(
             '${step.context.plugin}.${type.name}',

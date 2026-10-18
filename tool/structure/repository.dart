@@ -3936,6 +3936,10 @@ const Map<String, String> verbAllowed = <String, String>{
   'EditorSession.openExperiment':
       'a session made at once over an experiment in memory',
   'ModelSession.open': 'a session made at once over a model in memory',
+  'ComponentRegistry.register':
+      'declares the codec of a component type for the world\'s life, by its '
+      'type argument (`register<Health>(codec)`): a type made known, not an '
+      'entry a `Registration` takes back, and it answers nothing',
   'Gamepad.dispose':
       'a 0.x platform plugin, outside the 1.0 set: its teardown waits for '
       'the method channel to stop the platform\'s listener, and its own '

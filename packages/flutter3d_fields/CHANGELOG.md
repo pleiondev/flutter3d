@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `SubsystemRegistry.register` is `add`.** A registry's verb is
+  `add`, as every other registry's is, with the same `Registration` in
+  answer. `dart fix` renames the calls and the overrides.
 - **New: fields, as a contract of their own.** A `FieldDeclaration` names a
   3D grid of one quantity (a namespaced id, as a body's material state names
   one, in a `Unit`), its `FieldGrid` and `FieldTransform` in world

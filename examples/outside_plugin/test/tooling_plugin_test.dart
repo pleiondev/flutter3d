@@ -109,7 +109,7 @@ void main() {
       _refusalOf(
         _Tooling((host) {
           host.registry<FieldRegistry>().declare(heatField);
-          host.registry<SubsystemRegistry>().register(Warming());
+          host.registry<SubsystemRegistry>().add(Warming());
         }),
       ),
       _refused('the subsystem "${Warming.id}"'),

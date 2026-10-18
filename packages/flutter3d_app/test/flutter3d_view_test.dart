@@ -409,7 +409,7 @@ final class _InkPlugin extends Flutter3dPlugin {
 
   @override
   void install(PluginHost host) {
-    host.registry<LightingModels>().register(
+    host.registry<LightingModels>().add(
       const LightingModel('Ink', 'acme_ink__Ink'),
     );
     host.registry<TextureCodecs>().add(const _PixCodec());

@@ -25,12 +25,12 @@ final class ColliderRegistry {
       <Collider, PositionComponent>{};
 
   /// Which registration of a collider is the live one: a watch left over
-  /// from an earlier one, or from before [unregister], does nothing.
+  /// from an earlier one, or from before [remove], does nothing.
   final Expando<Object> _tickets = Expando<Object>();
 
   /// [collider] belongs to [component] while [component] is in a game,
-  /// until [unregister] is called.
-  void register(Collider collider, PositionComponent component) {
+  /// until [remove] is called.
+  void add(Collider collider, PositionComponent component) {
     final ticket = _tickets[collider] = Object();
     _components[collider] = component;
     _watch(collider, component, ticket);
@@ -53,7 +53,7 @@ final class ColliderRegistry {
   }
 
   /// [collider] belongs to nothing any more.
-  void unregister(Collider collider) {
+  void remove(Collider collider) {
     _tickets[collider] = null;
     _components.remove(collider);
   }

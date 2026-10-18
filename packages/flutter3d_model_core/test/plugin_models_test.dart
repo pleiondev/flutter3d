@@ -18,7 +18,7 @@ import 'package:test/test.dart';
 
 const LightingModel _ink = LightingModel('Ink', 'acme_ink__Ink');
 
-LightingModels _engine() => LightingModels()..register(_ink);
+LightingModels _engine() => LightingModels()..add(_ink);
 
 ModelHistory _painted() => ModelHistory(
   ModelProject(

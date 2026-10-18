@@ -124,7 +124,7 @@ final class _Acme extends Flutter3dPlugin {
   void install(PluginHost host) {
     final fields = host.registry<FieldRegistry>()..declare(_water());
     views?['acme'] = fields;
-    host.registry<SubsystemRegistry>().register(subsystem ?? _soak());
+    host.registry<SubsystemRegistry>().add(subsystem ?? _soak());
   }
 }
 
@@ -134,7 +134,7 @@ void main() {
       final plain = _loop();
       final registered = _loop();
       registered.fields.declare(_water());
-      registered.subsystems.register(
+      registered.subsystems.add(
         _soak(switchedOnBy: const <SimulationProfile>[_wet]),
       );
 
@@ -170,9 +170,7 @@ void main() {
     test('runs in its phase, and the version names it', () {
       final loop = _loop(profile: _wet);
       loop.fields.declare(_water());
-      loop.subsystems.register(
-        _soak(switchedOnBy: const <SimulationProfile>[_wet]),
-      );
+      loop.subsystems.add(_soak(switchedOnBy: const <SimulationProfile>[_wet]));
       expect(loop.systemsIn(LoopPhase.fields), <String>['acme.soak']);
       expect(loop.subsystems.versions, <String, int>{'acme.soak': 2});
       expect(loop.simulationVersion.subsystems, <String, int>{'acme.soak': 2});
@@ -191,7 +189,7 @@ void main() {
 
     test('its field is in the snapshots: a rollback puts it back', () {
       final loop = _loop()..fields.declare(_water());
-      loop.subsystems.register(_soak());
+      loop.subsystems.add(_soak());
       loop.runSteps(2);
       final saved = loop.capture();
       final digest = loop.digest();
@@ -209,7 +207,7 @@ void main() {
 
     test('the view reads the copy the last step published', () {
       final loop = _loop()..fields.declare(_water());
-      loop.subsystems.register(_soak());
+      loop.subsystems.add(_soak());
       final published = loop.fields.published('acme.water')!;
       expect(published.valueAt(0, 0, 0), 0);
       expect(published.isWritable, isFalse);
@@ -252,8 +250,8 @@ void main() {
       Object? readRefused;
       Object? undeclared;
       loop.subsystems
-        ..register(_soak())
-        ..register(
+        ..add(_soak())
+        ..add(
           _soak(
             id: 'acme.drip',
             writes: const <String>[],
@@ -308,25 +306,21 @@ void main() {
         ),
       );
       expect(
-        () =>
-            loop.subsystems.register(_soak(writes: const <String>['acme.mud'])),
+        () => loop.subsystems.add(_soak(writes: const <String>['acme.mud'])),
         refused('nobody declared'),
       );
       expect(
-        () => loop.subsystems.register(
+        () => loop.subsystems.add(
           _soak(writes: const <String>[], reads: const <String>['acme.glow']),
         ),
         refused('held in texture3D'),
       );
       expect(
-        () => loop.subsystems.register(_soak(id: 'acme.other')),
+        () => loop.subsystems.add(_soak(id: 'acme.other')),
         refused('whose writer is simulation "acme.soak"'),
       );
-      loop.subsystems.register(_soak());
-      expect(
-        () => loop.subsystems.register(_soak()),
-        refused('already registered'),
-      );
+      loop.subsystems.add(_soak());
+      expect(() => loop.subsystems.add(_soak()), refused('already registered'));
       expect(() => loop.fields.declare(_water()), refused('already declared'));
     });
   });
@@ -416,7 +410,7 @@ void main() {
       // The application names its own profiles as it likes.
       final loop = _loop()..fields.declare(_water());
       expect(
-        () => loop.subsystems.register(
+        () => loop.subsystems.add(
           _soak(switchedOnBy: <SimulationProfile>[named('fast')]),
         ),
         returnsNormally,

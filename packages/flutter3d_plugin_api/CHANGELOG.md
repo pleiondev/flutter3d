@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `DataSectionRegistry.register` and `VmExtensions.register` are
+  `add`.** A registry's verb is `add`, as every other registry's is, with
+  the same `Registration` in answer. `dart fix` renames the calls and the
+  overrides.
 - **Breaking: a time in a `double` says seconds in its name.**
   `ExternalStateInput.quantity(… receivedTime:)` takes `receivedSeconds:`,
   `ExternalStateInput.quantity(… sourceTime:)` takes `sourceSeconds:`,

@@ -163,7 +163,7 @@ VmExtensionHandler _dispatchTo(String name) =>
 /// The engine's VM service extensions, as a registry plugins add theirs to.
 ///
 /// **A plugin's extensions are `ext.flutter3d.<pluginId>.<verb>`.** Through
-/// the view [forPlugin] hands a plugin, [register] takes the verb and puts
+/// the view [forPlugin] hands a plugin, [add] takes the verb and puts
 /// the plugin's id in front, so a plugin's extension never takes a name the
 /// engine may want in a later minor, and switching the plugin off switches
 /// its extensions off.
@@ -186,7 +186,7 @@ base class VmExtensions extends PluginRegistry {
   /// answered by [handler], with the keys it [answers] with and the old
   /// names it keeps as [aliases] (verbs too, through a plugin's view), as
   /// [registerFlutter3dExtension] describes.
-  Registration register(
+  Registration add(
     String verb,
     VmExtensionHandler handler, {
     Set<String> answers = const <String>{},

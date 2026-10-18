@@ -35,7 +35,7 @@ final class Diffuse extends Subsystem {
 
 // In a plugin's install:
 host.registry<FieldRegistry>().declare(heat);
-host.registry<SubsystemRegistry>().register(Diffuse());
+host.registry<SubsystemRegistry>().add(Diffuse());
 ```
 
 ## A field

@@ -23,7 +23,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 final class DataSections extends DataSectionRegistry {
   /// A registry holding [sections], registered by the application.
   DataSections([Iterable<DataSection> sections = const <DataSection>[]]) {
-    sections.forEach(register);
+    sections.forEach(add);
   }
 
   /// The keys of a `.f3dplugin` document the runtime reads itself, which no
@@ -45,7 +45,7 @@ final class DataSections extends DataSectionRegistry {
   final List<DataSection> _sections = <DataSection>[];
 
   @override
-  Registration register(DataSection section) => _register(section, null);
+  Registration add(DataSection section) => _register(section, null);
 
   Registration _register(DataSection section, PluginScope? scope) {
     final name = section.name;
@@ -97,8 +97,7 @@ final class _PluginSections extends DataSectionRegistry {
   final PluginScope _scope;
 
   @override
-  Registration register(DataSection section) =>
-      _sections._register(section, _scope);
+  Registration add(DataSection section) => _sections._register(section, _scope);
 
   @override
   DataSection? operator [](String name) => _sections[name];

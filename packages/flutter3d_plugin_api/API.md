@@ -223,7 +223,7 @@ The rules of D23 ([namespaces](../../docs/CONTRACTS.md#namespaces-d23)):
   of `AssetSources.reservedSchemes` (`http`, `https`, `file`, `asset`,
   `data`, `blob`, `package`, `hub`, `f3d`), a set frozen at 1.0.0.
 - **A VM extension is `ext.flutter3d.<namespace>.<verb>`**:
-  `VmExtensions.register(verb, handler)` through the plugin's view puts the
+  `VmExtensions.add(verb, handler)` through the plugin's view puts the
   id in front (`nameOf(verb)`).
 
 ## The plugin API version
@@ -569,7 +569,7 @@ A `Subsystem` has a `declaration` and `step(SubsystemContext)`;
 it declared among its writes, read-only for one among its reads, a
 `StateError` for any other.
 
-`host.registry<SubsystemRegistry>().register(subsystem)` checks the
+`host.registry<SubsystemRegistry>().add(subsystem)` checks the
 declaration against the fields declared so far (each field it writes names
 it as the writer and is held in host memory) and adds its step to its phase
 when it runs under the loop's profile; one that does not is kept in
@@ -974,7 +974,7 @@ material Hatch version 3 {
 ```
 
 **Registering.** A compiled lit model becomes one a material file may name
-through `host.registry<LightingModels>().register(model)`;
+through `host.registry<LightingModels>().add(model)`;
 `LightingModelAddon` is the plugin base for shipping models with their
 stages (`ToonLightingAddon` is one). A data plugin's `materials` section is
 compiled at run time by `RuntimeShaders` where the backend compiles at run
@@ -998,7 +998,7 @@ by a `LightTypeHook` registered with `host.registry<LightTypes>()`:
 | `LightTypeHook.type` | The type it packs |
 | `LightTypeHook.pack(LightPackContext)` | Fills the light's row; by default the row stays as the base packed it |
 | `LightPackContext` | `light` (`LightNode`), `row` (16 floats: position and type code, color and intensity, direction and range, the base's cone or half-height with a free component), `code` |
-| `LightTypes.register(hook)` | Gives the type a code from `LightTypes.firstPluginCode` (16) up, in registration order per renderer |
+| `LightTypes.add(hook)` | Gives the type a code from `LightTypes.firstPluginCode` (16) up, in registration order per renderer |
 | `LightTypes.codeOf(type)`, `codeNamed(name)`, `hookOf(type)` | Lookups |
 
 Refused: a built-in type, a type another hook packs (`ArgumentError`), a
@@ -1352,7 +1352,7 @@ each seam this document describes:
 @override
 void install(PluginHost host) {
   host.registry<FieldRegistry>().declare(heatField);
-  final subsystems = host.registry<SubsystemRegistry>()..register(warming);
+  final subsystems = host.registry<SubsystemRegistry>()..add(warming);
   if (!subsystems.running.any((d) => d.id == Warming.id)) return;
   host.registry<SnapshotRegistry>().add(warming.pendingPart);
   host.events.onStep<ContactEvent>(

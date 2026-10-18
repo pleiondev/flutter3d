@@ -197,8 +197,8 @@ final class ColliderRegistry
   ColliderRegistry()
   CollisionBridge bridge({required Collider collider, required CollisionCallbacks component, PhysicsStepComponent? stepper})
   PositionComponent? componentFor(Collider collider)
-  void register(Collider collider, PositionComponent component)
-  void unregister(Collider collider)
+  void add(Collider collider, PositionComponent component)
+  void remove(Collider collider)
 
 final class CollisionBridge with CollisionListener
   CollisionBridge({required this.collider, required this.component, required this.resolveOther, this.stepper, BridgePlane? plane})

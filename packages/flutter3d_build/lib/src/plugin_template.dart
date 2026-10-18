@@ -974,7 +974,7 @@ final class {{class}} extends Flutter3dPlugin {
   @override
   void install(PluginHost host) {
     host.registry<FieldRegistry>().declare({{camel}}Field);
-    host.registry<SubsystemRegistry>().register(
+    host.registry<SubsystemRegistry>().add(
       {{pascal}}Decay(halfLife: halfLife),
     );
   }
@@ -1274,7 +1274,7 @@ Registration register{{stem}}Backend(
         {{stem}}Device.open(width: request.width, height: request.height),
     asFallback: asFallback,
   );
-  final compiler = compilers?.register(const {{stem}}MaterialCompiler());
+  final compiler = compilers?.add(const {{stem}}MaterialCompiler());
   return Registration(() {
     compiler?.cancel();
     backend.cancel();
@@ -1290,6 +1290,7 @@ Registration register{{stem}}Backend(
 /// [MaterialCompileRequest.stages] (the material as GLSL) or from
 /// `compileStage` in `package:flutter3d_shaders/compile.dart`.
 final class {{stem}}MaterialCompiler extends MaterialCompiler {
+  /// Keeps no state: one compiler serves every material.
   const {{stem}}MaterialCompiler();
 
   /// The device's `backendId`, which the registry matches exactly.

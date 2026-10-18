@@ -18,7 +18,7 @@ import 'package:test/test.dart';
 
 const LightingModel _ink = LightingModel('Ink', 'acme_ink__Ink');
 
-LightingModels _withInk() => LightingModels()..register(_ink);
+LightingModels _withInk() => LightingModels()..add(_ink);
 
 MaterialDocument _inked() => MaterialDocument(
   surface: SurfaceMaterial(name: 'ink'),

@@ -202,7 +202,7 @@ final class OutsidePlugin extends Flutter3dPlugin {
   @override
   void install(PluginHost host) {
     host.registry<FieldRegistry>().declare(heatField);
-    final subsystems = host.registry<SubsystemRegistry>()..register(warming);
+    final subsystems = host.registry<SubsystemRegistry>()..add(warming);
     // Under a profile that leaves the solver off, the contacts are not its
     // to hear: nothing would lay their heat down, and nothing heard may be
     // state the default simulation does not have.

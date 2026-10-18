@@ -272,7 +272,7 @@ final class LightingModel {
   /// **A name like every other registration's**, with the dot a shader's
   /// entry point cannot carry made `__` in the stage, so the two are one
   /// word spelled twice. `__` is refused in plugin ids and in model names
-  /// (`PluginManifest.idProblem`, [LightingModels.register]), which keeps
+  /// (`PluginManifest.idProblem`, [LightingModels.add]), which keeps
   /// the spelling one to one: `acme` + `ink__Glow` and `acme_ink` + `Glow`
   /// cannot both exist.
   String get name => switch (shaderName.lastIndexOf('__')) {
@@ -696,7 +696,7 @@ final class LightingModels extends PluginRegistry {
   /// else — and, through a plugin's view, a [PluginException] for a name outside
   /// the plugin's namespace. Registering the same model again is counted,
   /// not refused. [shipped] takes nothing.
-  Registration register(LightingModel model) {
+  Registration add(LightingModel model) {
     if (_store.frozen) {
       throw StateError(
         'LightingModels.shipped is the built-in models alone; register '

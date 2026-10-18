@@ -74,7 +74,7 @@ void main() {
       expect(registry.forBackend('vulkan'), isNotNull);
       expect(registry.forBackend('metal'), isNull);
 
-      final replacing = registry.register(
+      final replacing = registry.add(
         const _Compiler('vulkan', 'vulkan', tag: 2),
       );
       expect((registry.forBackend('vulkan')! as _Compiler).tag, 2);
@@ -88,7 +88,7 @@ void main() {
         const _Compiler('vulkan', 'spirv'),
       ]);
       expect(
-        () => registry.register(const _Compiler('metal', 'spirv')),
+        () => registry.add(const _Compiler('metal', 'spirv')),
         throwsA(
           isA<NameTakenException>().having(
             (e) => e.message,

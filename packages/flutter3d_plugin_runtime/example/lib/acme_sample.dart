@@ -399,10 +399,10 @@ final class AcmeSamplePlugin extends Flutter3dPlugin {
       ..addNode(smear ?? SmearNode(), step: smearStep)
       ..addComputeStep(SparksStep())
       ..addNode(const SparksNode());
-    host.registry<LightTypes>().register(const TubeHook());
+    host.registry<LightTypes>().add(const TubeHook());
     host.registry<LightingModels>()
-      ..register(hairModel)
-      ..register(decalStage);
+      ..add(hairModel)
+      ..add(decalStage);
     host.registry<RenderHooks>()
       ..addDrawListHook(const HideHook())
       ..addLodPolicy(const CoarsePolicy());

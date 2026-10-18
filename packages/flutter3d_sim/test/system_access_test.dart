@@ -270,7 +270,7 @@ void main() {
       Subsystem solver(SubsystemDeclaration declaration) =>
           Subsystem.of(declaration, (SubsystemContext _) {});
       loop.subsystems
-        ..register(
+        ..add(
           solver(
             const SubsystemDeclaration(
               id: 'game.burn',
@@ -279,7 +279,7 @@ void main() {
             ),
           ),
         )
-        ..register(
+        ..add(
           solver(
             const SubsystemDeclaration(
               id: 'game.melt',

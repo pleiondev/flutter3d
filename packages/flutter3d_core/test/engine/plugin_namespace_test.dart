@@ -262,7 +262,7 @@ void main() {
       renderer,
       _Plugin(
         'acme_glow.glow',
-        (host) => host.registry<LightingModels>().register(ink),
+        (host) => host.registry<LightingModels>().add(ink),
       ),
     );
     expect(renderer.lightingModels.named('acme_glow.Ink'), same(ink));
@@ -273,7 +273,7 @@ void main() {
         _renderer(),
         _Plugin(
           'acme_glow.glow',
-          (host) => host.registry<LightingModels>().register(
+          (host) => host.registry<LightingModels>().add(
             const LightingModel('Ink', 'Ink'),
           ),
         ),
@@ -285,7 +285,7 @@ void main() {
   test(
     'a plugin\'s model is <namespace>.<Name>, its stage the dot made __',
     () {
-      // Mutation: drop the `__` test from `LightingModels.register`, and
+      // Mutation: drop the `__` test from `LightingModels.add`, and
       // `acme_glow.in__k` comes in under a stage another plugin could spell.
       expect(
         const LightingModel('Ink', 'acme_glow__Ink').name,
@@ -308,7 +308,7 @@ void main() {
             _renderer(),
             _Plugin(
               'acme_glow.glow',
-              (host) => host.registry<LightingModels>().register(
+              (host) => host.registry<LightingModels>().add(
                 LightingModel('Ink', stage),
               ),
             ),
@@ -327,7 +327,7 @@ void main() {
       renderer,
       _Plugin(
         'acme_glow.glow',
-        (host) => host.registry<LightingModels>().register(ink),
+        (host) => host.registry<LightingModels>().add(ink),
       ),
     );
     // Mutation: drop the alias loop from `LightingModels.named`, and a

@@ -240,7 +240,7 @@ void main() {
         element,
         allOf(
           contains('host.registry<FieldRegistry>().declare(myGlowField)'),
-          contains('host.registry<SubsystemRegistry>().register('),
+          contains('host.registry<SubsystemRegistry>().add('),
           contains("writer: FieldAccess.simulation(MyGlowDecay.id)"),
           isNot(contains('elements')),
         ),

@@ -124,7 +124,7 @@ final class _LoopSubsystems extends SubsystemRegistry {
   final List<SubsystemDeclaration> _running;
 
   @override
-  Registration register(Subsystem subsystem) {
+  Registration add(Subsystem subsystem) {
     final declaration = subsystem.declaration;
     final id = declaration.id;
     if (declaration.problem case final problem?) {

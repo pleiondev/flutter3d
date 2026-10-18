@@ -36,7 +36,7 @@ Registration registerGpuBackend(
       FilterQuality quality = FilterQuality.none,
     }) => GpuFrameImage(frame: frame, fit: fit, quality: quality),
   );
-  final compiler = compilers?.register(const ImpellerSectionCompiler());
+  final compiler = compilers?.add(const ImpellerSectionCompiler());
   return Registration(() {
     compiler?.cancel();
     opener.cancel();

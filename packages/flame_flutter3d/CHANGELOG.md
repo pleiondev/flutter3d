@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ColliderRegistry.register` is `add` and
+  `ColliderRegistry.unregister` is `remove`.** A registry's verb is `add`,
+  as every other registry's is, with the same `Registration` in answer.
+  `dart fix` renames the calls and the overrides.
 - **Breaking: `Flutter3dFlameWidget.onRendererReady` is `onCreated`**, the
   name every widget of the engine gives the callback handed what it made.
   `dart fix` renames it.

@@ -74,7 +74,7 @@ final class DataSections extends DataSectionRegistry
   DataSectionRegistry forPlugin(PluginScope scope)
   DataSections([Iterable<DataSection> sections = const <DataSection>[]])
   List<String> get names
-  Registration register(DataSection section)
+  Registration add(DataSection section)
   static const Set<String> runtimeKeys = <String>{'f3dplugin', 'manifest', 'phases', 'events', 'wasm', 'wasmRender', 'expressions'}
 
 final class ExpressionSystemSpec

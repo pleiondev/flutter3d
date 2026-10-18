@@ -189,7 +189,7 @@ final class MaterialCompilerRegistry {
   /// A registry holding [compilers], registered in order, so a later one
   /// for the same backend wins.
   MaterialCompilerRegistry([Iterable<MaterialCompiler> compilers = const []]) {
-    compilers.forEach(register);
+    compilers.forEach(add);
   }
 
   final List<MaterialCompiler> _compilers = <MaterialCompiler>[];
@@ -218,7 +218,7 @@ final class MaterialCompilerRegistry {
   /// Throws a [NameTakenException] when another compiler for another
   /// backend already writes the same [MaterialCompiler.bundleSection]: two
   /// backends reading one section would read each other's bytes.
-  Registration register(MaterialCompiler compiler) {
+  Registration add(MaterialCompiler compiler) {
     for (final other in _compilers) {
       if (other.backend != compiler.backend &&
           other.bundleSection == compiler.bundleSection) {

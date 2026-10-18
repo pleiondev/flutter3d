@@ -395,6 +395,17 @@ List<NamingProblem> verbProblemsIn(String snapshot) {
                 'a permissive variant says so in its name',
           ));
         }
+        // **A registry's verbs are `add` and `remove`.** Sixty-four
+        // registries added and eight registered, so a reader of one asked
+        // which word the next one used.
+        if (!isHeader && (short == 'register' || short == 'unregister')) {
+          out.add((
+            subject: subject,
+            what:
+                'is a registry\'s `$short`: a registry\'s verbs are `add` '
+                'and `remove`, answering a `Registration`',
+          ));
+        }
         // **`dispose` is synchronous, as Flutter's is.** A caller writes
         // `x.dispose();` in a widget's own `dispose` and moves on; one that
         // returned a `Future` left that call unawaited and its errors with
@@ -2573,6 +2584,7 @@ List<(String, String)> proveNamingDetectorsWork() {
     'final class Game\n  void open3d(GraphicsDevice device)\n'
     '  factory Game.open()\n\n'
     'final class Speakers\n  Future<void> dispose()\n\n'
+    'final class Models\n  Registration register(Model model)\n\n'
     'Registry openRegistryFor(Object rules)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
@@ -2587,6 +2599,7 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Game.open3d',
       'Game.open',
       'Speakers.dispose',
+      'Models.register',
       'GlowNode.release',
       'Upload',
     }),
@@ -2594,6 +2607,7 @@ List<(String, String)> proveNamingDetectorsWork() {
         'asynchronous create, a synchronous open on a type and at the top, '
         'one with a digit after open and a synchronous factory open, '
         'a dispose that answers a Future, '
+        'a registry that registers, '
         'a node that ends its life with `release`, and `release` beside '
         '`dispose`',
   );

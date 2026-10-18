@@ -42,7 +42,7 @@ Registration registerWebGlBackend(
       quality: quality,
     ),
   );
-  final compiler = compilers?.register(const WebGlSectionCompiler());
+  final compiler = compilers?.add(const WebGlSectionCompiler());
   return Registration(() {
     compiler?.cancel();
     opener.cancel();

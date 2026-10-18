@@ -27,7 +27,7 @@ import 'host_field.dart';
 final class SubsystemDeclaration {
   /// A subsystem [id] at [version], in the fields phase and reading and
   /// writing nothing unless told otherwise. Checks nothing: [problem] says
-  /// what is wrong, and `SubsystemRegistry.register` refuses it.
+  /// what is wrong, and `SubsystemRegistry.add` refuses it.
   const SubsystemDeclaration({
     required this.id,
     required this.version,
@@ -214,7 +214,7 @@ final class _FunctionSubsystem extends Subsystem {
 
 /// The subsystems of one engine: `host.registry<SubsystemRegistry>()`.
 ///
-/// **Registered, then run where the profile says.** [register] checks a
+/// **Registered, then run where the profile says.** [add] checks a
 /// subsystem's declaration against the fields declared so far (each field
 /// it writes names it as the writer, each it reads is held in host memory)
 /// and, when it [SubsystemDeclaration.runsUnder] the loop's profile, adds
@@ -237,7 +237,7 @@ abstract base class SubsystemRegistry extends PluginRegistry {
   /// field it names that nobody declared, that is not held in host memory,
   /// or whose writer is another; a [PluginException] for a plugin's id
   /// outside its namespace (`PluginManifest.nameProblem`).
-  Registration register(Subsystem subsystem);
+  Registration add(Subsystem subsystem);
 
   /// Every subsystem registered, running or not, in the order it was.
   List<SubsystemDeclaration> get declared;

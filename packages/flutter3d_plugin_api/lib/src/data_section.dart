@@ -187,7 +187,7 @@ final class DataSectionContext {
 ///
 /// **One per engine**, handed to the loop among its registries and to the
 /// loader that reads documents for it. A subsystem registers its sections
-/// with the application's assembly (`registry.register(effectsSection)`),
+/// with the application's assembly (`registry.add(effectsSection)`),
 /// and a compiled plugin may teach the engine a section of its own in
 /// `install`, which goes again when the plugin is switched off.
 abstract base class DataSectionRegistry extends PluginRegistry {
@@ -197,7 +197,7 @@ abstract base class DataSectionRegistry extends PluginRegistry {
   /// Reads [section] from every data plugin read after this. Throws a
   /// [NameTakenException] when another section already has its name, and
   /// an [ArgumentError] when the name is one of the runtime's own keys.
-  Registration register(DataSection section);
+  Registration add(DataSection section);
 
   /// The section registered under [name], or null.
   DataSection? operator [](String name);

@@ -50,7 +50,7 @@ void main() {
   group('light types', () {
     test('a hooked type is packed by its hook, with a code of its own', () {
       final types = LightTypes();
-      types.register(const _TubeHook());
+      types.add(const _TubeHook());
       final code = types.codeOf(_tube);
       expect(code, greaterThanOrEqualTo(LightTypes.firstPluginCode));
       expect(types.codeOf(LightType.spot), 2);
@@ -77,17 +77,17 @@ void main() {
 
     test('codes are never handed out twice', () {
       final types = LightTypes();
-      final first = types.register(const _TubeHook());
+      final first = types.add(const _TubeHook());
       final code = types.codeOf(_tube);
       first.cancel();
-      types.register(const _TubeHook());
+      types.add(const _TubeHook());
       expect(types.codeOf(_tube), code + 1);
     });
 
     test('a built-in type, and a plugin\'s outside its namespace, refused', () {
       final types = LightTypes();
       expect(
-        () => types.register(_Bare(LightType.point)),
+        () => types.add(_Bare(LightType.point)),
         throwsA(isA<NameTakenException>()),
       );
       final renderer = Renderer.create(device: FakeBackend());
@@ -146,7 +146,7 @@ final class _Bare extends LightTypeHook {
 /// Registers [hook] with [renderer]'s light types as the plugin [id] would.
 void _scopedRegister(Renderer renderer, String id, LightTypeHook hook) {
   final scoped = renderer.lightTypes.forPlugin(_Scope(id));
-  scoped.register(hook);
+  scoped.add(hook);
 }
 
 final class _Scope extends PluginScope {

@@ -231,7 +231,7 @@ abstract base class DataSectionRegistry extends PluginRegistry
   abstract DataSection? operator [](String name)
   abstract DataSectionRegistry forPlugin(PluginScope scope)
   abstract List<String> get names
-  abstract Registration register(DataSection section)
+  abstract Registration add(DataSection section)
   const DataSectionRegistry()
 
 final class Delivered<T extends BusEvent>
@@ -929,7 +929,7 @@ final class VersionRange
 typedef VmExtensionHandler = Future<developer.ServiceExtensionResponse> Function(String method, Map<String, String> parameters);
 
 base class VmExtensions extends PluginRegistry
-  Registration register(String verb, VmExtensionHandler handler, {Set<String> answers = const <String>{}, List<String> aliases = const <String>[]})
+  Registration add(String verb, VmExtensionHandler handler, {Set<String> answers = const <String>{}, List<String> aliases = const <String>[]})
   String nameOf(String verb)
   VmExtensions forPlugin(PluginScope scope)
   VmExtensions()

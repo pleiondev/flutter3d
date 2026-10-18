@@ -64,7 +64,7 @@ Object? _install(String id, void Function(PluginHost host) registers) =>
 final Map<String, void Function(PluginHost host, String name)> _registries =
     <String, void Function(PluginHost host, String name)>{
       'a data section': (host, name) =>
-          host.registry<DataSectionRegistry>().register(_Section(name)),
+          host.registry<DataSectionRegistry>().add(_Section(name)),
       'a world field': (host, name) => host.registry<WorldFields>().add(
         ListWorldField(name, Float64List(4)),
       ),

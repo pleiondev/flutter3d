@@ -5695,3 +5695,94 @@ entries:
       The abstract `close` a game of your own writes is the `dispose` it
       wrote before, under its new name, and `dart fix` renames the override
       with the calls (`editor_play-PlayedGame-dispose-close`).
+
+  - id: core-LightTypes-register-add
+    package: flutter3d_core
+    symbol: LightTypes.register
+    kind: rename
+    to: LightTypes.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
+
+  - id: core-LightingModels-register-add
+    package: flutter3d_core
+    symbol: LightingModels.register
+    kind: rename
+    to: LightingModels.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
+
+  - id: fields-SubsystemRegistry-register-add
+    package: flutter3d_fields
+    symbol: SubsystemRegistry.register
+    kind: rename
+    to: SubsystemRegistry.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
+
+  - id: plugin_api-DataSectionRegistry-register-add
+    package: flutter3d_plugin_api
+    symbol: DataSectionRegistry.register
+    kind: rename
+    to: DataSectionRegistry.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
+
+  - id: plugin_api-VmExtensions-register-add
+    package: flutter3d_plugin_api
+    symbol: VmExtensions.register
+    kind: rename
+    to: VmExtensions.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
+
+  - id: plugin_runtime-DataSections-register-add
+    package: flutter3d_plugin_runtime
+    symbol: DataSections.register
+    kind: rename
+    to: DataSections.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
+
+  - id: shaders-MaterialCompilerRegistry-register-add
+    package: flutter3d_shaders
+    symbol: MaterialCompilerRegistry.register
+    kind: rename
+    to: MaterialCompilerRegistry.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
+
+  - id: flame_flutter3d-ColliderRegistry-register-add
+    package: flame_flutter3d
+    symbol: ColliderRegistry.register
+    kind: rename
+    to: ColliderRegistry.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
+
+  - id: flame_flutter3d-ColliderRegistry-unregister-remove
+    package: flame_flutter3d
+    symbol: ColliderRegistry.unregister
+    kind: rename
+    to: ColliderRegistry.remove
+    guidance: >-
+      What a registry added it removes, as every other registry does: the
+      same call under the new name.
+
+  - id: fields-SubsystemRegistry-add-abstract
+    package: flutter3d_fields
+    symbol: SubsystemRegistry.add
+    kind: none
+    reason: >-
+      The abstract `add` a registry of your own writes is the `register` it
+      wrote before, under its new name, and `dart fix` renames the override
+      with the calls (`fields-SubsystemRegistry-register-add`).
+
+  - id: plugin_api-DataSectionRegistry-add-abstract
+    package: flutter3d_plugin_api
+    symbol: DataSectionRegistry.add
+    kind: none
+    reason: >-
+      The abstract `add` a registry of your own writes is the `register` it
+      wrote before, under its new name, and `dart fix` renames the override
+      with the calls (`plugin_api-DataSectionRegistry-register-add`).

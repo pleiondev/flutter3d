@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `MaterialCompilerRegistry.register` is `add`.** A registry's
+  verb is `add`, as every other registry's is, with the same `Registration`
+  in answer. `dart fix` renames the calls and the overrides.
 - **`light_shafts.frag` and `volumetric_fog.frag` pick a cascade by the way
   along the ray from the eye's plane**, which is the depth along the axis
   through an orthographic lens, where the renderer cuts the cascades.

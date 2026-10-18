@@ -250,10 +250,10 @@ void main() {
     test('a built-in name is refused to anything but the built-in model', () {
       final models = LightingModels();
       expect(
-        () => models.register(const LightingModel('Mine', 'Pbr')),
+        () => models.add(const LightingModel('Mine', 'Pbr')),
         throwsA(isA<NameTakenException>()),
       );
-      final again = models.register(LightingModel.pbr);
+      final again = models.add(LightingModel.pbr);
       again.cancel();
       expect(models.named('Pbr'), same(LightingModel.pbr));
     });

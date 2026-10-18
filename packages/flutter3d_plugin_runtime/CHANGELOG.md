@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `DataSections.register` is `add`.** A registry's verb is
+  `add`, as every other registry's is, with the same `Registration` in
+  answer. `dart fix` renames the calls and the overrides.
 - **Breaking: a time in a `double` says seconds in its name.**
   `WasmRenderImports.time` is `WasmRenderImports.timeSeconds`; the value and
   its unit are what they were. `dart fix` carries each rename out.

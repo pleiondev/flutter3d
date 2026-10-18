@@ -46,7 +46,7 @@ final class MaterialCompilerRegistry
   List<MaterialCompiler> get compilers
   MaterialCompiler? forBackend(String backend)
   MaterialCompilerRegistry([Iterable<MaterialCompiler> compilers = const []])
-  Registration register(MaterialCompiler compiler)
+  Registration add(MaterialCompiler compiler)
   Set<String> get backends
 
 abstract final class MaterialStageBudget

@@ -2610,7 +2610,7 @@ final class LightTypes extends PluginRegistry
   LightTypes forPlugin(PluginScope scope)
   LightTypes()
   List<LightTypeHook> get hooks
-  Registration register(LightTypeHook hook)
+  Registration add(LightTypeHook hook)
   int codeOf(LightType type)
   int? codeNamed(String name)
   static const int firstPluginCode = 16
@@ -2672,7 +2672,7 @@ final class LightingModels extends PluginRegistry
   LightingModels()
   List<LightingModel> get all
   List<LightingModel> get registered
-  Registration register(LightingModel model)
+  Registration add(LightingModel model)
   static final LightingModels shipped
 
 final class LineStripNode extends MeshNode
@@ -7314,7 +7314,7 @@ final class LightingModels extends PluginRegistry
   LightingModels()
   List<LightingModel> get all
   List<LightingModel> get registered
-  Registration register(LightingModel model)
+  Registration add(LightingModel model)
   static final LightingModels shipped
 
 final class MaterialBindings

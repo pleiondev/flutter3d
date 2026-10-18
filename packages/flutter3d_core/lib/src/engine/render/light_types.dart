@@ -134,7 +134,7 @@ final class LightTypes extends PluginRegistry {
   /// Throws a [NameTakenException] for a built-in type and for a type
   /// another hook packs; through a plugin's view, a [PluginException] for a
   /// type named outside the plugin's namespace.
-  Registration register(LightTypeHook hook) {
+  Registration add(LightTypeHook hook) {
     final type = hook.type;
     if (LightType.values.contains(type)) {
       throw NameTakenException(

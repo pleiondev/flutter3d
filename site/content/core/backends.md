@@ -81,7 +81,7 @@ Registration registerVulkanBackend(
     (DeviceRequest request) =>
         VulkanDevice.open(width: request.width, height: request.height),
   );
-  final compiler = compilers?.register(const VulkanMaterialCompiler());
+  final compiler = compilers?.add(const VulkanMaterialCompiler());
   return Registration(() {
     compiler?.cancel();
     backend.cancel();

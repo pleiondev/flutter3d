@@ -22,7 +22,7 @@ void main() {
       final bot = PositionComponent();
       await game.add(bot);
       await game.ready();
-      registry.register(collider, bot);
+      registry.add(collider, bot);
       expect(registry.componentFor(collider), same(bot));
 
       bot.removeFromParent();
@@ -48,7 +48,7 @@ void main() {
       final squad = PositionComponent();
       await game.addAll(<Component>[bot, squad]);
       await game.ready();
-      registry.register(collider, bot);
+      registry.add(collider, bot);
 
       bot.parent = squad;
       await game.ready();
@@ -65,7 +65,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(registry.componentFor(collider), same(bot), reason: 'back');
 
-      registry.unregister(collider);
+      registry.remove(collider);
       bot.removeFromParent();
       await game.ready();
       await game.add(bot);
@@ -106,7 +106,7 @@ void main() {
       await game.addAll(<Component>[ship, bot]);
       await game.ready();
       registry
-        ..register(marker, bot)
+        ..add(marker, bot)
         ..bridge(collider: body.collider, component: ship);
 
       world.update();
@@ -152,7 +152,7 @@ void main() {
       await game.addAll(<Component>[stepper, ship, bot]);
       await game.ready();
       registry
-        ..register(marker, bot)
+        ..add(marker, bot)
         ..bridge(collider: body.collider, component: ship, stepper: stepper);
 
       game.update(3 / 60);
@@ -184,7 +184,7 @@ void main() {
       final bot = PositionComponent();
       await game.add(bot);
       await game.ready();
-      registry.register(crate, bot);
+      registry.add(crate, bot);
 
       final plane = BridgePlane.ground();
       final hit = registry.raycast(
@@ -237,7 +237,7 @@ void main() {
       await game.addAll(<Component>[ship, bot]);
       await game.ready();
       registry
-        ..register(marker, bot)
+        ..add(marker, bot)
         ..bridge(collider: body.collider, component: ship);
 
       world.update();
@@ -270,7 +270,7 @@ void main() {
       await game.addAll(<Component>[bot, ship]);
       await game.ready();
       ColliderRegistry()
-        ..register(hull, ship)
+        ..add(hull, ship)
         ..bridge(collider: body.collider, component: bot);
 
       world.update();

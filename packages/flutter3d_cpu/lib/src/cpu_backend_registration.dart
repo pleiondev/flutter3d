@@ -48,7 +48,7 @@ Registration registerCpuBackend(
     'the software rasteriser',
     (DeviceRequest _) async => cpuComputeDevice(),
   );
-  final compiler = compilers?.register(const CpuSectionCompiler());
+  final compiler = compilers?.add(const CpuSectionCompiler());
   return Registration(() {
     compiler?.cancel();
     compute.cancel();

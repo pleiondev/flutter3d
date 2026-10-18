@@ -445,7 +445,7 @@ final class _VmVisitor extends RecursiveAstVisitor<void> {
     ];
     switch (node.methodName.name) {
       // A forwarder — the engine's own `registerFlutter3dExtension` handing
-      // its parameters on to `dart:developer`, or `VmExtensions.register`
+      // its parameters on to `dart:developer`, or `VmExtensions.add`
       // handing a plugin's handler on — names nothing of its own; the calls
       // of it are what the snapshot lists.
       case 'registerExtension' || 'registerFlutter3dExtension'

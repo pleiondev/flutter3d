@@ -1,0 +1,17 @@
+# Generated from flutter3d_build/lib/migrations/*.yaml by
+# `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
+# table-stamp: ba0371cb437a00af
+#
+# Read by `dart fix` and the IDE: see "A break comes with its migration"
+# in CONTRIBUTING.md.
+version: 1
+transforms:
+  - title: 'flutter3d after 1.0.0-rc.1: fields-SubsystemRegistry-register-add'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_fields/flutter3d_fields.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'register'
+      inClass: 'SubsystemRegistry'
+    changes:
+      - kind: 'rename'
+        newName: 'add'

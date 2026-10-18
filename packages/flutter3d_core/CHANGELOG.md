@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `LightTypes.register` and `LightingModels.register` are
+  `add`.** A registry's verb is `add`, as every other registry's is, with
+  the same `Registration` in answer. `dart fix` renames the calls and the
+  overrides.
 - **Breaking: `EnvironmentDepth.meters` is `EnvironmentDepth.distances`**,
   in metres as every length is. `dart fix` renames the argument and the
   field.

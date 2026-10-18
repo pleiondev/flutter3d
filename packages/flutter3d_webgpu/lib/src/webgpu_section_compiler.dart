@@ -29,8 +29,8 @@ import 'package:flutter3d_shaders/translate.dart'
 /// refused, and the build writes the section with those two programs
 /// (`flutter3d_build`'s material step).
 ///
-/// Registered with `MaterialCompilerRegistry.register` beside the device, as
-/// `compilers.register(const WebGpuSectionCompiler())`.
+/// Registered with `MaterialCompilerRegistry.add` beside the device, as
+/// `compilers.add(const WebGpuSectionCompiler())`.
 final class WebGpuSectionCompiler extends MaterialCompiler {
   /// The compiler; it holds no state, so one constant serves every device.
   const WebGpuSectionCompiler();

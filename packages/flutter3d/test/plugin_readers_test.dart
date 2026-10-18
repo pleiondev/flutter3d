@@ -58,7 +58,7 @@ void main() {
       'table, and is refused without it', () async {
     const ink = LightingModel('Ink', 'acme_ink__Ink');
     final renderer = Renderer.create(device: FakeBackend());
-    renderer.lightingModels.register(ink);
+    renderer.lightingModels.add(ink);
     final path = _material(
       '{"fmat": 1, "name": "page", "lighting": "acme_ink.Ink"}',
     );

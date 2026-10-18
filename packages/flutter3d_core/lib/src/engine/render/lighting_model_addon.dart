@@ -92,7 +92,7 @@ abstract base class LightingModelAddon extends Flutter3dPlugin {
       host.maybeRegistry<RendererSteps>()?.addMaterials(library);
     }
     for (final model in models) {
-      lighting.register(model);
+      lighting.add(model);
     }
   }
 }
