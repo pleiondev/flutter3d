@@ -176,6 +176,12 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
   /// existed, byte for byte.
   @override
   void setStencil(StencilState front, {StencilState? back}) {
+    StencilState.checkFaces(
+      front,
+      back,
+      _features,
+      backend: impellerBackendName,
+    );
     if (back == null) {
       _pass.setStencilConfig(_stencilOf(front));
       return;

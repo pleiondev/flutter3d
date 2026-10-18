@@ -221,6 +221,10 @@ List<Rule> get allRules => <Rule>[
   ),
   (name: 'a step asks no machine for an answer', run: _portableStepArithmetic),
   (
+    name: 'a bit-exact kernel asks no machine for an answer',
+    run: _portableKernelArithmetic,
+  ),
+  (
     name: 'the view reads what the simulation publishes, not its world',
     run: _noWorldOutsideSimulation,
   ),
@@ -4579,6 +4583,36 @@ List<Finding> _portableStepArithmetic() {
   return found;
 }
 
+/// The kernel language's Dart translation calls no transcendental from
+/// `dart:math`.
+///
+/// **`ComputeRequirement.bitExact` rests on it.** A bit-exact run lands on
+/// the CPU executor, which runs a kernel through this translation, and
+/// HAL.md promises the same bytes on every machine there. `math.sin`,
+/// `math.cos` and `math.pow` are the host's libm on the VM and the engine's
+/// own routine in a browser, for the reason [_portableStepArithmetic] gives;
+/// `Portable` is built from operations the specification pins. Rounding to
+/// f32 hides most of the disagreement, which is why no fixture on one
+/// machine can catch a call drifting back, and why this scan does.
+/// Mutation: put `math.sin` back in `kernel_dart.dart`.
+List<Finding> _portableKernelArithmetic() {
+  final dir = Directory(
+    '${repositoryRoot.path}/packages/flutter3d_shaders/lib/src/kernel',
+  );
+  return <Finding>[
+    for (final file in dartFilesIn(dir))
+      for (final match in _machineArithmetic.allMatches(
+        _withoutComments(file.readAsStringSync()),
+      ))
+        Finding(
+          relative(file, repositoryRoot),
+          'calls `math.${match.group(1)}`, whose answer is the platform\'s '
+          'libm, in the translation a bit-exact kernel runs through. Call '
+          '`Portable.${match.group(1)}`',
+        ),
+  ];
+}
+
 // -------------------------------------- the view reads the published state
 
 /// No library outside [simulationStack] reaches into a run's live world.
@@ -4659,6 +4693,10 @@ const Map<String, String> namesComputeBackends = <String, String>{
       'device and presenting its frames, so nothing above it names WebGPU',
   'flutter3d/example/lib/src/spike/backend_web.dart':
       'the example\'s own composition root, which opens WebGPU to show it',
+  'flutter3d_effects/lib/src/liquid_kernel_placement.dart':
+      'the liquid\'s placement: it builds the native lanes when '
+      '`FrameCompute.placeHosted` answers that they run the work, and only '
+      'then',
 };
 
 /// **An engine wire message carries the reserved key.** In the
@@ -4737,7 +4775,10 @@ List<Finding> _wireMessagesUnderTheKey() {
 /// `workloadCandidates`, the test seam `computePlacementOf`), asks no
 /// device whether it is software (`isSoftware`), and names nothing of
 /// WebGPU's or wgpu's (a `WebGpu…` or `Wgpu…` name, an import of
-/// `flutter3d_webgpu` or `flutter3d_wgpu`). A simulation hands its compute
+/// `flutter3d_webgpu` or `flutter3d_wgpu`), and reaches for no work's
+/// native lanes on its own (`KernelLiquid.native`, gone, or an import of
+/// `flutter3d_physics_native/internal.dart`, which builds them from the
+/// hardware layer's answer). A simulation hands its compute
 /// over as a `ComputeWorkload`, a step asks `FrameCompute` and is told a
 /// `ComputeSite`, and the backends add the devices; so a GPU, the CPU and
 /// the sidecar are reached only through the hardware layer, and a game
@@ -4745,16 +4786,22 @@ List<Finding> _wireMessagesUnderTheKey() {
 /// the composition roots that open a device, each with its reason.
 ///
 /// Mutation: give `LiquidView` back a `steppedAt` answering a
-/// `ComputePlacement`, or import `flutter3d_wgpu` into `flutter3d_effects`
-/// to register the sidecar there, and this names the file.
+/// `ComputePlacement`, import `flutter3d_wgpu` into `flutter3d_effects`
+/// to register the sidecar there, or import
+/// `flutter3d_physics_native/internal.dart` into the showcase's liquids
+/// page to build the lanes there, and this names the file.
 List<Finding> _placementBehindHardware() {
   final names = RegExp(
     r'\b(?:ComputePlacement|ComputeExecutors?|executorFor|placeWorkload|'
     r'workloadCandidates|computePlacementOf|isSoftware|Wgpu\w*|WebGpu\w*|'
-    r'register(?:Wgpu|WebGpu)\w*)\b',
+    r'register(?:Wgpu|WebGpu)\w*|KernelLiquid\.native)\b',
   );
   final imports = RegExp(
     r"^\s*(?:import|export)\s+'package:flutter3d_(?:webgpu|wgpu)/",
+    multiLine: true,
+  );
+  final lanes = RegExp(
+    r"^\s*(?:import|export)\s+'package:flutter3d_physics_native/internal\.dart'",
     multiLine: true,
   );
   final found = <Finding>[];
@@ -4788,6 +4835,7 @@ List<Finding> _placementBehindHardware() {
       final named = <String>{
         for (final m in names.allMatches(code)) m.group(0)!,
         if (imports.hasMatch(text)) 'an import of a compute backend',
+        if (lanes.hasMatch(text)) 'an import of the liquid\'s native lanes',
       };
       if (named.isEmpty) continue;
       if (namesComputeBackends.containsKey(path)) {

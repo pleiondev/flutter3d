@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **A refusal the device makes late reaches the app.** `Flutter3dView`
+  listens on its device's `errors`: the first refusal of each operation (a
+  stage WebGPU would not compile, a pipeline it found invalid) is logged as
+  an error and, in a debug build, reported through
+  `FlutterError.reportError`. Since `beginFrame` stopped throwing them it
+  showed nowhere in a running app.
 - **The stores a test needs are in memory.** `MemoryBinaryStorage` stands
   in for a `BinaryStorage` and keeps a copy of what it is handed, as a disk
   does, so a reused buffer cannot change a save; `refusal` makes a write

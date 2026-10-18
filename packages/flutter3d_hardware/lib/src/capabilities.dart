@@ -675,10 +675,38 @@ final class DeviceFeature extends Capability {
     FeatureStability.stable,
   );
 
+  // 1.0.0-rc.1, too: promises one standard cannot keep, named before the
+  // freeze for the reason the block above `primitiveStrips` gives.
+
+  /// A `PassEncoder.setStencil` whose back face reads or writes other bits
+  /// than its front: `StencilState.readMask` and `writeMask` per face.
+  /// Vulkan, Metal, OpenGL ES and flutter_gpu state them per face; WebGPU
+  /// has one pair per pipeline, and so has Direct3D 12 without
+  /// `IndependentFrontAndBackStencilRefMaskSupported`. A backend without it
+  /// refuses differing masks (`StencilState.checkFaces`) rather than draw
+  /// both faces with the front's. The compare and the three operations are
+  /// per face everywhere and need nothing.
+  static const separateStencilMasks = DeviceFeature._(
+    'separate-stencil-masks',
+    FeatureStability.stable,
+  );
+
+  /// A `ClearColor.uint` or `ClearColor.sint` clears every channel exactly,
+  /// past 2^24 too: an `r32UInt` id buffer cleared to 16777217 holds
+  /// 16777217. WebGL2's `clearBufferuiv`, WebGPU's clear value and the
+  /// software rasteriser carry the integer; flutter_gpu takes a float32
+  /// `Vector4`, which holds integers exactly only up to 2^24. Without it,
+  /// `RenderPassDescriptor.checkFeatures` refuses an integer clear with a
+  /// channel past 2^24 rather than clear to the nearest float.
+  static const exactIntegerClear = DeviceFeature._(
+    'exact-integer-clear',
+    FeatureStability.stable,
+  );
+
   // --------------------------------------------------------------- reserved
   // Named, not built. No backend may report these and no call exists yet.
 
-  /// LocalRay queries against an acceleration structure from any stage.
+  /// Ray queries against an acceleration structure from any stage.
   static const rayQuery = DeviceFeature._(
     'ray-query',
     FeatureStability.reserved,
@@ -871,6 +899,8 @@ final class DeviceFeature extends Capability {
     blendConstantAlpha,
     fractionalViewport,
     uniformBuffers,
+    separateStencilMasks,
+    exactIntegerClear,
     workGraphs,
     samplerFeedback,
   ];

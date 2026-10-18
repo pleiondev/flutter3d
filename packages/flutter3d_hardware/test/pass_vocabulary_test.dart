@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show UnsupportedCapabilityException;
+import 'package:flutter3d_hardware/backend.dart' show wrapTexture;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:test/test.dart';
 
@@ -106,6 +107,82 @@ void main() {
       expect(ClearColorKind.byName('sint'), ClearColorKind.sint);
       expect(ClearColorKind.byName('half'), isNull);
     });
+
+    RenderPassDescriptor cleared(TextureFormat format, ClearColor? clear) =>
+        RenderPassDescriptor(
+          colors: <ColorTarget>[
+            ColorTarget(
+              texture: wrapTexture(
+                backend: Object(),
+                width: 1,
+                height: 1,
+                format: format,
+              ),
+              clearValue: clear,
+            ),
+          ],
+        );
+
+    test('a clear of the wrong kind for its target is refused', () {
+      // Mutation: drop the kind check. WebGL2 then clears an r32UInt id
+      // buffer with clearBufferfv, which does nothing, while WebGPU and the
+      // software rasteriser convert the floats.
+      for (final (format, clear) in <(TextureFormat, ClearColor)>[
+        (TextureFormat.r32UInt, const ClearColor(0, 0, 0, 0)),
+        (TextureFormat.r32UInt, const ClearColor.sint(1, 0, 0, 0)),
+        (TextureFormat.r32SInt, const ClearColor.uint(1, 0, 0, 0)),
+        (TextureFormat.r8g8b8a8UNormInt, const ClearColor.uint(1, 0, 0, 0)),
+      ]) {
+        expect(
+          () => cleared(
+            format,
+            clear,
+          ).checkFeatures(DeviceFeatures.none, backend: 'Null'),
+          throwsArgumentError,
+          reason: '$clear on ${format.name}',
+        );
+      }
+      cleared(
+        TextureFormat.r32UInt,
+        const ClearColor.uint(7, 0, 0, 0),
+      ).checkFeatures(DeviceFeatures.none, backend: 'Null');
+      cleared(
+        TextureFormat.r32UInt,
+        null,
+      ).checkFeatures(DeviceFeatures.none, backend: 'Null');
+      cleared(
+        TextureFormat.r16g16b16a16Float,
+        const ClearColor(0.5, 0, 0, 1),
+      ).checkFeatures(DeviceFeatures.none, backend: 'Null');
+    });
+
+    test('an integer past 2^24 needs exact integer clears', () {
+      // Mutation: compare against 2^24 with `>=`. 16777216 is a float32's
+      // last exact integer, and Impeller would refuse a clear it can give.
+      cleared(
+        TextureFormat.r32UInt,
+        const ClearColor.uint(16777216, 0, 0, 0),
+      ).checkFeatures(DeviceFeatures.none, backend: 'Null');
+      for (final clear in <ClearColor>[
+        const ClearColor.uint(0, 0, 0, 16777217),
+        const ClearColor.sint(-16777217, 0, 0, 0),
+      ]) {
+        final format = clear.kind == ClearColorKind.uint
+            ? TextureFormat.r32g32b32a32UInt
+            : TextureFormat.r32SInt;
+        expect(
+          () => cleared(
+            format,
+            clear,
+          ).checkFeatures(DeviceFeatures.none, backend: 'Null'),
+          _refusedFor(DeviceFeature.exactIntegerClear),
+        );
+        cleared(format, clear).checkFeatures(
+          _only(DeviceFeature.exactIntegerClear),
+          backend: 'Null',
+        );
+      }
+    });
   });
 
   group('topologies and index widths', () {
@@ -188,6 +265,55 @@ void main() {
           DeviceFeature.blendConstant,
           DeviceFeature.blendConstantAlpha,
         ]),
+        backend: 'Null',
+      );
+    });
+  });
+
+  group('stencil faces', () {
+    test('a back face with its own masks needs its feature', () {
+      // Mutation: make `checkFaces` compare only `writeMask`. WebGPU would
+      // then draw a back face with the front's read mask without a word.
+      const front = StencilState(passOp: StencilOperation.invert);
+      StencilState.checkFaces(
+        front,
+        null,
+        DeviceFeatures.none,
+        backend: 'Null',
+      );
+      StencilState.checkFaces(
+        front,
+        const StencilState(compare: CompareFunction.never),
+        DeviceFeatures.none,
+        backend: 'Null',
+      );
+      for (final back in <StencilState>[
+        const StencilState(readMask: 0x0F),
+        const StencilState(writeMask: 0xF0),
+      ]) {
+        expect(
+          () => StencilState.checkFaces(
+            front,
+            back,
+            DeviceFeatures.none,
+            backend: 'Null',
+          ),
+          _refusedFor(DeviceFeature.separateStencilMasks),
+        );
+        StencilState.checkFaces(
+          front,
+          back,
+          _only(DeviceFeature.separateStencilMasks),
+          backend: 'Null',
+        );
+      }
+    });
+
+    test('bits above the eighth meet no attachment and differ in nothing', () {
+      StencilState.checkFaces(
+        const StencilState(writeMask: 0xFFFFFFFF),
+        const StencilState(),
+        DeviceFeatures.none,
         backend: 'Null',
       );
     });

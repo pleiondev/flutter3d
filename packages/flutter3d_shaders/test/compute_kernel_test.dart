@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/kernel.dart';
 import 'package:test/test.dart';
@@ -213,11 +214,11 @@ compute Ripples {
       double f32(double v) => (Float32List(1)..[0] = v)[0];
       expect(
         _eval('let x = 0.5; out[0] = sin(x);', type: 'f32'),
-        f32(math.sin(f32(0.5))),
+        f32(Portable.sin(f32(0.5))),
       );
       expect(
         _eval('let x = 0.25; out[0] = cos(x);', type: 'f32'),
-        f32(math.cos(f32(0.25))),
+        f32(Portable.cos(f32(0.25))),
       );
       expect(
         _eval('let x = 2.0; out[0] = pow(x, 0.5);', type: 'f32'),
@@ -229,7 +230,7 @@ compute Ripples {
           'out[0] = v.y;',
           type: 'f32',
         ),
-        f32(f32(math.sin(0.5)) + 8.0),
+        f32(f32(Portable.sin(0.5)) + 8.0),
       );
       expect(() => _eval('out[0] = sin(1u);'), _refusedAt(5, 'sin()'));
       expect(

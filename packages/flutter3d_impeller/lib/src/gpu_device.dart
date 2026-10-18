@@ -1574,8 +1574,9 @@ final class GpuRenderBackend extends GraphicsDevice
               loadAction: color.loadAction.toGpu(),
               storeAction: color.storeAction.toGpu(),
               // flutter_gpu's clear is four float32s for every kind of
-              // target, so an integer clear past 2^24 is as exact here as
-              // the API allows and no more.
+              // target, so this device does not list `exactIntegerClear`,
+              // and `checkFeatures` has refused an integer clear past 2^24
+              // before it gets here.
               clearValue: _clearOf(color.clearValue),
               // A cube face is a slice here, in the same +X, −X, +Y, −Y, +Z,
               // −Z order `overwrite` takes one in. flutter_gpu validates both

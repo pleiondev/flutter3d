@@ -273,6 +273,49 @@ void main() {
     expect(find.textContaining('could not start'), findsOneWidget);
   });
 
+  testWidgets('a refusal the device makes late reaches the app once', (
+    tester,
+  ) async {
+    // Mutation: leave the `errors` subscription out of `_watchDevice`. A
+    // stage WebGPU refuses to compile is then reported on a stream nobody
+    // hears, and a running app shows nothing at all.
+    final device = FakeBackend();
+    Flutter3dEngine? engine;
+    await tester.pumpWidget(_view(device, onCreated: (e) => engine = e));
+    await tester.pump();
+    final logged = <LogRecord>[];
+    engine!.log.listen(logged.add);
+    final reported = <FlutterErrorDetails>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    DeviceError refusal(String operation) => DeviceError(
+      kind: DeviceErrorKind.shaderCompile,
+      operation: operation,
+      message: 'expected an expression',
+      exception: DeviceResourceException(
+        operation: operation,
+        backend: 'FakeBackend',
+        reason: 'expected an expression',
+      ),
+    );
+    device
+      ..reportError(refusal('the WGSL of "Lit"'))
+      ..reportError(refusal('the WGSL of "Lit"'))
+      ..reportError(refusal('the WGSL of "Unlit"'));
+    await tester.pump();
+    FlutterError.onError = previous;
+    expect(
+      reported.map((FlutterErrorDetails d) => d.exception),
+      hasLength(2),
+      reason: 'each operation is reported once, however often it repeats',
+    );
+    expect(
+      logged.where((LogRecord r) => r.level == LogLevel.error),
+      hasLength(2),
+    );
+    expect(logged.first.message, contains('the WGSL of "Lit"'));
+  });
+
   testWidgets('particles that follow the origin move with a shift', (
     tester,
   ) async {

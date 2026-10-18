@@ -131,20 +131,21 @@ void main() {
     final drawing = FakeBackend();
     registry.adopt(drawing);
     final compute = FrameCompute.of(drawing);
-    expect(
-      await compute.placeHosted(
-        'water',
-        (GraphicsDevice d) async => true,
-        hasHost: true,
-      ),
-      isNull,
+    final hosted = await compute.placeHosted(
+      'water',
+      (GraphicsDevice d) async => true,
+      hasHost: true,
     );
+    expect(hosted.site, isNull);
+    expect(hosted.onLanes, isFalse);
+    expect(hosted.loaded, isNull);
     final placed = await compute.placeHosted(
       'water',
       (GraphicsDevice d) async => true,
       hasHost: false,
     );
-    expect(computePlacementOf(placed!.site), ComputePlacement.cpu);
+    expect(computePlacementOf(placed.site!), ComputePlacement.cpu);
+    expect(placed.loaded, isTrue);
   });
 
   test('native lanes run work where it may, and never bit-exact', () async {
@@ -160,14 +161,15 @@ void main() {
     registry.adopt(drawing);
     final compute = FrameCompute.of(drawing);
     const lanes = NativeLanes(tolerance: 1e-4);
+    final fast = await compute.placeHosted(
+      'pairs',
+      (GraphicsDevice d) async => true,
+      hasHost: false,
+      lanes: lanes,
+    );
     expect(
-      await compute.placeHosted(
-        'pairs',
-        (GraphicsDevice d) async => true,
-        hasHost: false,
-        lanes: lanes,
-      ),
-      isNull,
+      (fast.site, fast.onLanes),
+      (null, true),
       reason: 'the lanes come ahead of the CPU executor',
     );
     final strict = await compute.placeHosted(
@@ -179,7 +181,8 @@ void main() {
         requirements: <ComputeRequirement>{ComputeRequirement.bitExact},
       ),
     );
-    expect(computePlacementOf(strict!.site), ComputePlacement.cpu);
+    expect(computePlacementOf(strict.site!), ComputePlacement.cpu);
+    expect(strict.onLanes, isFalse);
     expect(
       lanes.admits(
         const ComputeNeeds(

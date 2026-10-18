@@ -432,6 +432,7 @@ final class DepthTarget
   static const depthClamp = DeviceFeature._('depth-clip-control', FeatureStability.stable)
   static const depthResolve = DeviceFeature._('depth-resolve', FeatureStability.reserved)
   static const dualSourceBlending = DeviceFeature._('dual-source-blending', FeatureStability.stable)
+  static const exactIntegerClear = DeviceFeature._('exact-integer-clear', FeatureStability.stable)
   static const float32Blendable = DeviceFeature._('float32-blendable', FeatureStability.stable)
   static const float32Filterable = DeviceFeature._('float32-filterable', FeatureStability.stable)
   static const float32Renderable = DeviceFeature._('float32-renderable', FeatureStability.stable)
@@ -469,6 +470,7 @@ final class DepthTarget
   static const samplerCompare = DeviceFeature._('sampler-compare', FeatureStability.stable)
   static const samplerFeedback = DeviceFeature._('sampler-feedback', FeatureStability.reserved)
   static const samplerLodClamp = DeviceFeature._('sampler-lod-clamp', FeatureStability.stable)
+  static const separateStencilMasks = DeviceFeature._('separate-stencil-masks', FeatureStability.stable)
   static const shaderF16 = DeviceFeature._('shader-f16', FeatureStability.stable)
   static const shaderInt64 = DeviceFeature._('shader-int64', FeatureStability.reserved)
   static const sharedBuffers = DeviceFeature._('shared-buffers', FeatureStability.stable)
@@ -624,8 +626,8 @@ final class FrameCompute
   ComputeSite get frame
   ComputeSite? placeOnFrame(String step, bool Function(GraphicsDevice device) takes)
   Future<ComputeSite> placeStorage(String step, bool Function(GraphicsDevice device) holds)
+  Future<HostedWork<T>> placeHosted<T>(String step, Future<T> Function(GraphicsDevice device) load, {required bool hasHost, NativeLanes? lanes, ComputeNeeds needs = ComputeNeeds.none})
   Future<PlacedWork<T>> place<T>(String step, Future<T> Function(GraphicsDevice device) load, {bool besideFrame = true, ComputeNeeds needs = ComputeNeeds.none})
-  Future<PlacedWork<T>?> placeHosted<T>(String step, Future<T> Function(GraphicsDevice device) load, {required bool hasHost, NativeLanes? lanes, ComputeNeeds needs = ComputeNeeds.none})
   Future<T> cached<T>(GraphicsDevice on, Object key, Future<T> Function() make, {void Function(T value)? release})
   Stream<ComputeFallback> get fallbacks
   bool get isDisposed
@@ -743,6 +745,13 @@ abstract base class GraphicsDevice with TextureAllocator
   void waitFence(GpuFence fence, int value)
   void writeBuffer(StorageBuffer target, int offsetInBytes, ByteData bytes)
   void writeTexture(TextureHandle target, ByteData data, {TextureRegion? region, int mipLevel = 0, int? bytesPerRow})
+
+final class HostedWork<T>
+  String toString()
+  final ComputeSite? site
+  final List<PassedOver> passedOver
+  final T? loaded
+  final bool onLanes
 
 final class ImageExtent
   String toString()
@@ -910,7 +919,7 @@ abstract base mixin class PassEncoder
   abstract void setWindingOrder(WindingOrder order)
   bool bindStorageBuffer(ShaderHandle shader, String name, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})
   bool bindStorageTexture(ShaderHandle shader, String name, TextureHandle texture, {int mipLevel = 0, StorageTextureAccess access = StorageTextureAccess.writeOnly})
-  bool bindUniformBuffer(ShaderHandle stage, String blockName, StorageBuffer buffer, int offsetInBytes, int sizeInBytes)
+  bool bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})
   bool bindUniformBytes(ShaderHandle shader, String blockName, ByteData bytes)
   void beginOcclusionQuery(int queryIndex)
   void beginPipelineStatisticsQuery(QuerySet querySet, int queryIndex)
@@ -1371,6 +1380,7 @@ final class StencilState
   int get hashCode
   static const StencilState disabled = StencilState()
   static int narrowReference(int value)
+  static void checkFaces(StencilState front, StencilState? back, DeviceFeatures features, {required String backend})
 
 final class StorageBuffer
   bool get isDisposed

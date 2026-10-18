@@ -426,6 +426,54 @@ Future<void> checkFractionalViewportIsNotRounded(GraphicsDevice device) async {
   );
 }
 
+/// The front face writes the stencil's low four bits and the back face its
+/// high four, in one draw of [_halves]: the left triangle winds counter-
+/// clockwise and faces front, the right one faces back. A draw that passes
+/// only where the stored value is `0x0F` then lands on the left alone.
+Future<void> checkStencilMasksPerFace(GraphicsDevice device) async {
+  _needs(device, <DeviceFeature>[
+    DeviceFeature.stencil,
+    DeviceFeature.separateStencilMasks,
+  ], 'both faces write through one mask pair');
+  final target = _target(device);
+  final pass = _pass(device, target, depth: _depth(device))
+    ..setDepthCompare(CompareFunction.always)
+    ..setDepthWrite(enabled: false)
+    ..setStencilReference(0xFF)
+    ..setStencil(
+      const StencilState(
+        passOp: StencilOperation.setToReferenceValue,
+        writeMask: 0x0F,
+      ),
+      back: const StencilState(
+        passOp: StencilOperation.setToReferenceValue,
+        writeMask: 0xF0,
+      ),
+    );
+  _bind(device, pass, _halves());
+  pass
+    ..draw()
+    ..setStencilReference(0x0F)
+    ..setStencil(const StencilState(compare: CompareFunction.equal));
+  _draw(device, pass, _whole, const <double>[0, 0, 1, 1]);
+  pass
+    ..setStencil(StencilState.disabled)
+    ..submit();
+  final left = await _pixel(device, target, 1, 4);
+  final right = await _pixel(device, target, 6, 4);
+  const blue = <double>[0, 0, 1, 1];
+  // Mutation: have `CpuEncoder.setStencil` keep the front state for both
+  // faces, as WebGPU's single mask pair would. The right comes back blue.
+  require(
+    _is(left, blue) && _is(right, _green),
+    'with the front face writing 0x0F and the back face 0xF0, a draw '
+    'passing where the stencil equals 0x0F drew $left on the front-facing '
+    'left and $right on the back-facing right: blue on the left only was '
+    'expected. Blue on the right means the back face wrote through the '
+    "front's mask; red on the left means no mask let anything through.",
+  );
+}
+
 /// A viewport twice the target's width, starting a target's width to its
 /// left, puts the right half of clip space over the whole target.
 Future<void> checkViewportBeyondTheTarget(GraphicsDevice device) async {
@@ -845,7 +893,7 @@ Future<void> checkUniformBufferReachesTheStage(GraphicsDevice device) async {
   );
   await _requireSqueezed(device, (PassEncoder pass, ShaderHandle vertex) {
     require(
-      pass.bindUniformBuffer(vertex, 'LineInfo', buffer, 0, 64),
+      pass.bindUniformBuffer(vertex, 'LineInfo', buffer),
       'bindUniformBuffer answered false for LineInfo, which the stage has',
     );
   }, 'bound from a buffer');
@@ -983,6 +1031,10 @@ List<ConformanceCheck> get drawOutputChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'a fractional viewport is not rounded',
     run: checkFractionalViewportIsNotRounded,
+  ),
+  ConformanceCheck(
+    name: 'each face writes the stencil bits its mask names',
+    run: checkStencilMasksPerFace,
   ),
   ConformanceCheck(
     name: 'a viewport past the target draws its window of the frame',

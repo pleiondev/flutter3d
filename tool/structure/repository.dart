@@ -3619,6 +3619,7 @@ const List<String> _computeDoor = <String>[
   'ComputeFallbackError',
   'ComputeNeeds',
   'FrameCompute',
+  'HostedWork',
   'NativeLanes',
   'PassedOver',
   'PlacedWork',

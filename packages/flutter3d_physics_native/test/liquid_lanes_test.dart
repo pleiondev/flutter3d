@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
+import 'package:flutter3d_physics_native/internal.dart';
 import 'package:flutter3d_physics_native/src/liquid_lanes.dart'
     show liquidLanesWidth;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
@@ -79,8 +80,8 @@ void main() {
     // Their bytes are not the CPU kernel's, and a replay checks bytes.
     // Mutation: hand them out whatever the profile, and a deterministic
     // match diverges between an AVX2 machine and a phone.
-    expect(KernelLiquid.native(), isNull);
-    final loose = KernelLiquid.native(profile: SimulationProfile.accurate);
+    expect(kernelLiquidOnLanes(), isNull);
+    final loose = kernelLiquidOnLanes(profile: SimulationProfile.accurate);
     if (KernelLiquid.isNativeLanesBuilt) {
       expect(loose!.isNativeLanes, isTrue);
       expect(loose.backend, KernelLiquid.nativeBackend);
@@ -97,7 +98,7 @@ void main() {
       // past the reach, or the particle itself), and a width parts from the
       // others by far more.
       final motion = _block();
-      final liquid = KernelLiquid.native(profile: SimulationProfile.accurate)!;
+      final liquid = kernelLiquidOnLanes(profile: SimulationProfile.accurate)!;
       final widths = <int>[1, 2, 4, 8];
       final runs = <int, Float64List>{};
       for (final lanes in widths) {

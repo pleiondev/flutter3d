@@ -11,10 +11,16 @@
   lanes hands `FrameCompute.placeHosted` a `NativeLanes` (new), stating
   how far from the CPU kernel the lanes land (`tolerance`); the rule runs
   them after the GPUs and ahead of the CPU executor, refuses them under
-  `ComputeRequirement.bitExact` (`NativeLanes.admits`), and answers null
-  when they are to run. It is no device: `ComputeExecutors.place` never
+  `ComputeRequirement.bitExact` (`NativeLanes.admits`). It is no device: `ComputeExecutors.place` never
   lands a step there, and a refusal names only the three devices. The
   liquid's pair loops are the first work with lanes.
+- **`placeHosted` says which code runs the work.** It answers a
+  `HostedWork` (new): a `site` and the `loaded` work there, or with no
+  site, `onLanes` for the work's native lanes and otherwise its host code,
+  and `passedOver` in every case. It answered a `PlacedWork` or null,
+  where null meant either the lanes or the host code and dropped the
+  devices passed over; work with both was reported as falling back to its
+  host code while the lanes ran it.
 - **Direct3D 12 is the fourth standard the HAL answers to**, beside
   Vulkan, Metal and WebGPU. HAL.md's new "The reference standards" maps
   the vocabulary and every `DeviceFeature` onto it, and each feature a
@@ -125,6 +131,15 @@
   (`ClearColorKind`: `float`, `uint`, `sint`), `channels` reads them back,
   and `ClearColor.fromLinear` takes a `LinearColor`. A trace writes a float
   clear as the four numbers it always did.
+- **A clear is of its target's kind, and an exact integer clear is a
+  feature.** `RenderPassDescriptor.checkFeatures` throws an
+  `ArgumentError` for a colour attachment cleared with a `ClearColor` of
+  another kind than its format's (a float clear on an `r32UInt` target did
+  nothing on WebGL2 and was converted elsewhere), and refuses an integer
+  clear with a channel past 2^24 without `DeviceFeature.exactIntegerClear`
+  (new). The software rasteriser, WebGL2 and WebGPU list it; Impeller
+  clears through four float32s and refuses such a clear, where it used to
+  clear to the nearest float.
 - **Breaking: the viewport is a `PassViewport`.** `PassEncoder.setViewport`,
   `FakePass.setViewport`, `PassState.viewport` and its `copyWith`,
   `RecordedViewport` and `TraceSetViewport` took a `ScreenRect` of whole
@@ -155,10 +170,22 @@
   `beginFrame` never throws a deferred error. `RecordingDevice` forwards its
   inner device's, and `FakeBackend.reportError` (new) reports one; the
   fake's `dispose` reports `DeviceLossReason.destroyed` on `lost`.
+- **A back face's stencil masks are a feature.**
+  `DeviceFeature.separateStencilMasks` (new) is listed by the software
+  rasteriser, WebGL2 and Impeller, which state a mask pair per face.
+  `StencilState.checkFaces` (new) is what a backend's `setStencil` calls:
+  without the feature, a back face whose read or write mask differs from
+  the front's is refused by name. WebGPU has one pair for both faces and
+  refuses it, where it used to draw the back face with the front's masks.
+  Breaking for outside backends that draw a stencil: list the feature or
+  call the check.
 - **A buffer range binds as a uniform block.**
-  `PassEncoder.bindUniformBuffer(stage, blockName, buffer, offsetInBytes,
-  sizeInBytes)` (new) refuses by `DeviceFeature.uniformBuffers` (new)
-  until a backend overrides it.
+  `PassEncoder.bindUniformBuffer(shader, blockName, buffer, {offsetInBytes,
+  sizeInBytes})` (new) refuses by `DeviceFeature.uniformBuffers` (new)
+  until a backend overrides it. The range is named as every other range
+  binding's is, a null size is the rest of the buffer, and it covers at
+  least the block's declared size, which the backend rounds up where its
+  API needs it.
 - **`PassState` has a field for every setter.** `colorWriteMask` with its
   `colorWriteMaskAttachment`, `depthBias`, `depthClamp` and
   `alphaToCoverage` (new) are carried, compared and emitted by `setState`.

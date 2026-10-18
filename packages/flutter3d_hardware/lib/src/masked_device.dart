@@ -792,6 +792,7 @@ final class _MaskedPass extends PassEncoder with CommandEncoder {
         (back != null && back != StencilState.disabled)) {
       _require(DeviceFeature.stencil);
     }
+    StencilState.checkFaces(front, back, _features, backend: _backend);
     _inner.setStencil(front, back: back);
   }
 
@@ -991,19 +992,19 @@ final class _MaskedPass extends PassEncoder with CommandEncoder {
 
   @override
   bool bindUniformBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String blockName,
-    StorageBuffer buffer,
-    int offsetInBytes,
-    int sizeInBytes,
-  ) {
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) {
     _require(DeviceFeature.uniformBuffers);
     return _inner.bindUniformBuffer(
-      stage,
+      shader,
       blockName,
       buffer,
-      offsetInBytes,
-      sizeInBytes,
+      offsetInBytes: offsetInBytes,
+      sizeInBytes: sizeInBytes,
     );
   }
 

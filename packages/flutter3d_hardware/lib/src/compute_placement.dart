@@ -479,7 +479,8 @@ final class ComputeFallback {
   /// least one of them [PassedOver.didFail].
   final List<PassedOver> passedOver;
 
-  /// Where it runs instead: a backend's name, or `its own host code`.
+  /// Where it runs instead: a backend's name, `its native lanes` or `its
+  /// own host code`.
   final String landedOn;
 
   /// The fallback in a sentence, with each failure's reason.
@@ -518,9 +519,9 @@ final class ComputeFallbackError extends Error {
       'FrameCompute.strict to false to do so here.';
 }
 
-/// What [FrameCompute.place] and [FrameCompute.placeHosted] answer: where
-/// the work landed, what loading it there gave — its kernels' stages, say
-/// — and every device passed over on the way.
+/// What [FrameCompute.place] answers: where the work landed, what loading
+/// it there gave — its kernels' stages, say — and every device passed over
+/// on the way.
 final class PlacedWork<T> {
   const PlacedWork._(this.site, this.loaded, this.passedOver);
 
@@ -536,6 +537,42 @@ final class PlacedWork<T> {
 
   @override
   String toString() => 'PlacedWork($site)';
+}
+
+/// What [FrameCompute.placeHosted] answers — since 1.0.0-rc.1: a device
+/// and what loading the work there gave, or the work's own code, its
+/// native lanes or its host code; and every device passed over on the way,
+/// whichever runs it.
+///
+/// **An outcome, not a placement**, as [ComputeSite] is: the caller is told
+/// which runs the work and builds that, never the rule's order.
+final class HostedWork<T> {
+  const HostedWork._({
+    required this.site,
+    required this.loaded,
+    required this.onLanes,
+    required this.passedOver,
+  });
+
+  /// The device it runs on, or null when its own code runs it.
+  final ComputeSite? site;
+
+  /// What the load gave on [site]'s device; null when [site] is.
+  final T? loaded;
+
+  /// Whether the work's [NativeLanes] run it: [site] is null and the rule
+  /// admitted the lanes. False with a null [site] means its host code.
+  final bool onLanes;
+
+  /// The devices tried, in order, each with why it was not used.
+  final List<PassedOver> passedOver;
+
+  @override
+  String toString() => switch ((site, onLanes)) {
+    (final ComputeSite at, _) => 'HostedWork($at)',
+    (null, true) => 'HostedWork(its native lanes)',
+    (null, false) => 'HostedWork(its host code)',
+  };
 }
 
 /// What [FrameCompute] found trying candidates in turn: what loaded where,
@@ -662,21 +699,22 @@ final class FrameCompute {
   /// Places the work called [step] that has an implementation of its own on
   /// the host when [hasHost]: as [place], by the workload rule
   /// ([ComputeExecutors.placeWorkload]) — the GPUs first, then that host
-  /// code, then the CPU executor for work with none. Null when its host
-  /// code is to run it. [needs] as for [place]; the work's own host code
-  /// meets every requirement, being the work's own reference.
+  /// code, then the CPU executor for work with none. [needs] as for
+  /// [place]; the work's own host code meets every requirement, being the
+  /// work's own reference.
   ///
   /// **Native lanes** ([lanes], `ComputePlacement.nativeSimd`): work that
   /// brings its own code on the processor's vector lanes, built here, says
   /// so, and the lanes take the place of host code — after the GPUs, ahead
   /// of the CPU executor — wherever [needs] admit them
   /// ([NativeLanes.admits]); under [ComputeRequirement.bitExact] they are
-  /// refused and the work is placed as work without them. Null then means
-  /// the lanes are to run it, or its host code where it has that too and
-  /// the lanes were refused.
+  /// refused and the work is placed as work without them.
+  ///
+  /// The answer says which runs it: a [HostedWork.site], or with none, the
+  /// lanes ([HostedWork.onLanes]) or the host code.
   ///
   /// Throws [ComputePlacementException] when nothing takes it.
-  Future<PlacedWork<T>?> placeHosted<T>(
+  Future<HostedWork<T>> placeHosted<T>(
     String step,
     Future<T> Function(GraphicsDevice device) load, {
     required bool hasHost,
@@ -705,15 +743,15 @@ final class FrameCompute {
       step,
       tried.passed,
       chosen?.device.backendName ??
-          (onLanes && !hasHost
+          (onLanes
               ? 'its native lanes (${ComputePlacement.nativeSimd.name})'
               : 'its own host code'),
     );
-    if (chosen == null) return null;
-    return PlacedWork._(
-      ComputeSite._(chosen, device),
-      tried.loaded[chosen] as T,
-      List<PassedOver>.unmodifiable(tried.passed),
+    return HostedWork<T>._(
+      site: chosen == null ? null : ComputeSite._(chosen, device),
+      loaded: chosen == null ? null : tried.loaded[chosen] as T,
+      onLanes: chosen == null && onLanes,
+      passedOver: List<PassedOver>.unmodifiable(tried.passed),
     );
   }
 

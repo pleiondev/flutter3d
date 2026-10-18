@@ -108,6 +108,11 @@ const Map<String, Map<String, String>> restrictedLibraryUsers =
             'the C core runs laws and expressions compiled to the internal '
             'bytecode, so the Dart side compiles them to it',
       },
+      'package:flutter3d_physics_native/internal.dart': <String, String>{
+        'flutter3d_effects':
+            'the liquid\'s placement builds the native lanes once '
+            '`FrameCompute.placeHosted` answers that they run the work',
+      },
       'package:flutter3d_shaders/internal.dart': <String, String>{
         'flutter3d_core':
             'the renderer fills the engine\'s own uniform blocks, typed',

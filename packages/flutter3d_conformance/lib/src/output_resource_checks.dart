@@ -164,6 +164,63 @@ Future<void> checkBufferTextureCopyRoundTrips(GraphicsDevice device) async {
   _same(await device.readBuffer(out), _sixteen(), 'a texture-to-buffer copy');
 }
 
+/// An `r32UInt` target cleared to 16777217, 2^24 + 1, holds 16777217: the
+/// first integer a float32 cannot hold, so a backend that clears through
+/// floats leaves 16777216.
+Future<void> checkIntegerClearIsExact(GraphicsDevice device) async {
+  _needs(device, <DeviceFeature>[
+    DeviceFeature.exactIntegerClear,
+    DeviceFeature.buffers,
+    DeviceFeature.bufferTextureCopy,
+  ], 'no integer clear past 2^24 is promised or can be read back');
+  const format = TextureFormat.r32UInt;
+  if (!device.textureFormatSupport(format).renderable) {
+    decline(device, 'does not draw into ${format.name}');
+  }
+  const id = 16777217;
+  final target = device.createTexture(
+    const RenderTargetDescriptor(width: 4, height: 1, format: format),
+  );
+  device
+      .beginRenderPass(
+        RenderPassDescriptor(
+          colors: <ColorTarget>[
+            ColorTarget(
+              texture: target,
+              clearValue: const ClearColor.uint(id, 0, 0, 0),
+            ),
+          ],
+        ),
+      )
+      .submit();
+  final out = device.createBuffer(
+    BufferDescriptor(
+      lengthInBytes: 256,
+      usage: BufferUsage.copyDestination | BufferUsage.hostReadable,
+    ),
+  );
+  device.beginTransferPass()
+    ..copyTextureToBuffer(
+      TextureCopyLocation(target),
+      out,
+      const BufferTextureLayout(bytesPerRow: 256),
+      width: 4,
+      height: 1,
+    )
+    ..submit();
+  final bytes = await device.readBuffer(out);
+  final got = <int>[
+    for (var x = 0; x < 4; x++) bytes.getUint32(x * 4, Endian.little),
+  ];
+  // Mutation: have the software rasteriser clear through a `Float32List`.
+  // Every texel comes back 16777216.
+  require(
+    got.every((int v) => v == id),
+    'an r32UInt target cleared to $id read back as $got: a clear that '
+    'passes through a float32 lands on 16777216',
+  );
+}
+
 /// A mapped buffer hands back its bytes, and bytes written through a map
 /// are what a copy then carries.
 Future<void> checkMappedBuffersCarryBytes(GraphicsDevice device) async {
@@ -947,6 +1004,10 @@ List<ConformanceCheck> get resourceOutputChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'a copy between a buffer and a texture keeps the bytes',
     run: checkBufferTextureCopyRoundTrips,
+  ),
+  ConformanceCheck(
+    name: 'an integer clear keeps every bit past 2^24',
+    run: checkIntegerClearIsExact,
   ),
   ConformanceCheck(
     name: 'a mapped buffer carries its bytes both ways',

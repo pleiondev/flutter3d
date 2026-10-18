@@ -79,6 +79,8 @@ const Map<String, String> outputChecks = <String, String>{
   'blend-constant-alpha': 'a blend constant reaches the blend, or is refused',
   'fractional-viewport': 'a fractional viewport is not rounded',
   'uniform-buffers': 'a uniform buffer reaches the block it is bound to',
+  'separate-stencil-masks': 'each face writes the stencil bits its mask names',
+  'exact-integer-clear': 'an integer clear keeps every bit past 2^24',
 };
 
 /// The 1.0 features no check here can compare yet, and why: each needs a

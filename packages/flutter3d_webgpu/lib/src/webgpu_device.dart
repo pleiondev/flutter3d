@@ -741,7 +741,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
   /// `[Invalid ShaderModule "X"] is invalid due to a previous error`, naming
   /// neither the line nor what was wrong with it. `getCompilationInfo` has the
   /// line and the column and is a promise, so the verdict cannot reach a caller
-  /// standing here. It is thrown at the next [beginFrame] as a
+  /// standing here. It goes to [errors] at the next [beginFrame] as a
   /// [ShaderCompileException] instead (see `webgpu_error_ledger.dart`), and a
   /// test — `open_test.dart` is the one that asks a browser what it makes of
   /// the generated WGSL — reads it sooner from [debugDrainErrors]. The WGSL a
@@ -1030,8 +1030,8 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
   /// Asynchronous because the verdicts are: every scope [_guard] opened is a
   /// promise, and this waits for the ones outstanding before answering. A test
   /// that draws and then asks gets the truth, and takes what it read: the next
-  /// [beginFrame] does not throw it again. Production does not need to ask;
-  /// [beginFrame] hands the same complaints over as a typed refusal.
+  /// [beginFrame] does not report it again. Production does not need to ask;
+  /// [errors] carries the same complaints as typed refusals.
   Future<String?> debugDrainErrors({String where = ''}) =>
       _ledger.debugDrain(where);
 

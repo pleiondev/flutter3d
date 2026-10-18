@@ -11,12 +11,22 @@
 /// and zero, and a kernel whose bytes must match on every placement keeps
 /// to `+`, `-`, `*`, the integers and guarded indices.
 ///
+/// **`sin`, `cos` and `pow` go through `Portable`**, not `dart:math`, whose
+/// answers are the VM's libm or the browser's own and differ between them.
+/// `Portable` is built from operations the specification pins, so this
+/// translation gives the same bytes on every machine, which is what
+/// `ComputeRequirement.bitExact` promises; its double is within two units
+/// in the last place, so the f32 it rounds to is the nearest one for all
+/// but rare arguments.
+///
 /// Closures rather than a walk over the tree per invocation, so the tree is
 /// read once per kernel and a dispatch costs calls, not switches.
 library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
+
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 
 import 'kernel_ast.dart';
 
@@ -601,7 +611,7 @@ final class CompiledKernel {
       case 'pow':
         final a = args[0];
         final b = args[1];
-        double g(double x, double y) => roundToF32(math.pow(x, y).toDouble());
+        double g(double x, double y) => roundToF32(Portable.pow(x, y));
         if (type.isVector) {
           return (f) {
             final x = a(f)! as Float32List;
@@ -619,8 +629,8 @@ final class CompiledKernel {
           'ceil' => (v) => v.ceilToDouble(),
           'round' => roundHalfEven,
           'trunc' => (v) => v.truncateToDouble(),
-          'sin' => (v) => roundToF32(math.sin(v)),
-          'cos' => (v) => roundToF32(math.cos(v)),
+          'sin' => (v) => roundToF32(Portable.sin(v)),
+          'cos' => (v) => roundToF32(Portable.cos(v)),
           _ => (v) => roundToF32(math.sqrt(v)),
         };
         if (type.isVector) return (f) => _map(a(f)! as Float32List, g);

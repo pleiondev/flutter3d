@@ -357,6 +357,12 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
 
   @override
   void setStencil(StencilState front, {StencilState? back}) {
+    StencilState.checkFaces(
+      front,
+      back,
+      _device.features,
+      backend: webglBackendName,
+    );
     _stencilFront = front;
     _stencilBack = back ?? front;
     _applyStencil();

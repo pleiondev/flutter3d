@@ -43,7 +43,7 @@
   at a time on the processor's AVX2, AVX-512F or NEON lanes, chosen at
   run time, built by the hook as a library apart from the core (with -O3,
   never failing the build) and taken as the work's own host code where
-  the run need not replay (`KernelLiquid.native`). Held to the CPU kernel within
+  the run need not replay. Held to the CPU kernel within
   `KernelLiquid.nativeTolerance`, a part in ten thousand of a spacing and
   of the fastest velocity a substep; refused under a bit-exact profile.
   `KernelLiquid.isNativeLanes` and `backend` say which ran.
@@ -52,8 +52,12 @@
   `ComputePlacement.nativeSimd`, which any work with lanes of its own can
   be placed on, and which nothing above the hardware layer names. The
   open set and `KernelLiquid.executor` are gone; `KernelLiquid` takes no
-  `executor`, and `KernelLiquid.nativeBackend` is what `backend` says of
-  the lanes.
+  `executor`, and `KernelLiquid.nativeBackend` (`its native lanes`) is
+  what `backend` says of the lanes. Nothing public hands the lanes out:
+  `kernelLiquidOnLanes`, in `package:flutter3d_physics_native/internal.dart`
+  (not covered by semver for applications), is what the liquid's
+  placement builds them with once `FrameCompute.placeHosted` answers that
+  they run the work.
 - **A 1.0 snapshot is committed bytes, not a round trip.** A world of
   every subsystem (a car, a chain of links, joints, a hull, a mesh, a
   compound, fire, a stream with spray and bubbles) is kept as the 1.0 core

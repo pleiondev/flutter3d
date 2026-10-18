@@ -177,9 +177,9 @@ halShapes = <({String line, bool present, String why})>[
   ),
   (
     line:
-        'bool bindUniformBuffer(ShaderHandle stage, String blockName, StorageBuffer buffer, int offsetInBytes, int sizeInBytes)',
+        'bool bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})',
     present: true,
-    why: 'a buffer range binds as a block, with a refusing default',
+    why: 'a buffer range binds as a block, named like every other range',
   ),
   (
     line: 'abstract bool bindUniformBuffer(',
