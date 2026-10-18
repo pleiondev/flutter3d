@@ -222,11 +222,11 @@ final class FollowCamera
   void widen(double radians)
 
 final class FollowSettings extends RigSettings
-  FollowSettings copyWith({double? distance, double? height, double? aimHeight, double? lag, double? nearClearance, double? minDistance, double? pitch, double? minPitch, double? maxPitch, double? sensitivity, double? impulseDecay, double? lookAhead, double? lookAheadLimit, double? recenter, double? recenterAbove})
+  FollowSettings copyWith({double? distance, double? height, double? aimHeight, double? lag, double? nearClearance, double? minDistance, double? pitch, double? minPitch, double? maxPitch, double? sensitivity, double? impulseDecay, Duration? lookAhead, double? lookAheadLimit, double? recenter, double? recenterAbove})
   bool operator ==(Object other)
-  const FollowSettings({super.distance = 7.0, super.height = 2.6, super.aimHeight = 1.2, super.lag = 9.0, this.pitch = -0.22, this.minPitch = -1.2, this.maxPitch = 0.9, this.sensitivity = 0.0035, super.nearClearance = 0.35, super.minDistance = 1.2, this.impulseDecay = 9.0, this.lookAhead = 0.34, this.lookAheadLimit = 4.0, this.recenter = 1.6, this.recenterAbove = 3.0})
+  const FollowSettings({super.distance = 7.0, super.height = 2.6, super.aimHeight = 1.2, super.lag = 9.0, this.pitch = -0.22, this.minPitch = -1.2, this.maxPitch = 0.9, this.sensitivity = 0.0035, super.nearClearance = 0.35, super.minDistance = 1.2, this.impulseDecay = 9.0, this.lookAhead = const Duration(milliseconds: 340), this.lookAheadLimit = 4.0, this.recenter = 1.6, this.recenterAbove = 3.0})
+  final Duration lookAhead
   final double impulseDecay
-  final double lookAhead
   final double lookAheadLimit
   final double maxPitch
   final double minPitch
@@ -520,21 +520,23 @@ abstract base class RunnerEvent extends GameEvent
   const RunnerEvent()
 
 final class RunnerSettings
-  RunnerSettings copyWith({double? jumpSpeed, double? airJumpSpeed, int? airJumps, double? jumpCut, double? coyoteSeconds, double? slopeSpeed, double? glideFall, double? glideAfter, double? dropThroughSeconds, double? stompBounce, double? stompBounceHeld, double? crouchHeight, double? crouchSpeed, double? slideSpeed, double? slideSeconds, double? slideFriction, double? longJumpUp, double? longJumpPush, double? poundSpeed, double? jumpBufferSeconds, double? dashSpeed, double? dashCooldownSeconds, double? dashDrag, double? turnRate, double? wallProbe, double? wallSlideSpeed, double? wallJumpUp, double? wallJumpPush, double? wallCoyoteSeconds, double? mantleLow, double? mantleHigh, double? mantleReach, double? grip})
+  RunnerSettings copyWith({double? jumpSpeed, double? airJumpSpeed, int? airJumps, double? jumpCut, Duration? coyote, double? slopeSpeed, double? glideFall, Duration? glideAfter, Duration? dropThrough, double? stompBounce, double? stompBounceHeld, double? crouchHeight, double? crouchSpeed, double? slideSpeed, Duration? slide, double? slideFriction, double? longJumpUp, double? longJumpPush, double? poundSpeed, Duration? jumpBuffer, double? dashSpeed, Duration? dashCooldown, double? dashDrag, double? turnRate, double? wallProbe, double? wallSlideSpeed, double? wallJumpUp, double? wallJumpPush, Duration? wallCoyote, double? mantleLow, double? mantleHigh, double? mantleReach, double? grip})
   bool operator ==(Object other)
-  const RunnerSettings({this.jumpSpeed = 9.5, this.airJumpSpeed = 8.2, this.airJumps = 1, this.jumpCut = 0.45, this.coyoteSeconds = 0.12, this.slopeSpeed = 0.34, this.glideFall = 4.0, this.glideAfter = 0.2, this.dropThroughSeconds = 0.25, this.stompBounce = 7.5, this.stompBounceHeld = 11.0, this.crouchHeight = 0.45, this.crouchSpeed = 2.4, this.slideSpeed = 11.0, this.slideSeconds = 0.55, this.slideFriction = 6.0, this.longJumpUp = 6.0, this.longJumpPush = 12.0, this.poundSpeed = 26.0, this.jumpBufferSeconds = 0.12, this.dashSpeed = 18.0, this.dashCooldownSeconds = 0.55, this.dashDrag = 40.0, this.turnRate = 16.0, this.wallProbe = 0.14, this.wallSlideSpeed = 3.2, this.wallJumpUp = 9.0, this.wallJumpPush = 7.5, this.wallCoyoteSeconds = 0.12, this.mantleLow = 0.35, this.mantleHigh = 1.5, this.mantleReach = 0.45, this.grip = 0.68})
+  const RunnerSettings({this.jumpSpeed = 9.5, this.airJumpSpeed = 8.2, this.airJumps = 1, this.jumpCut = 0.45, this.coyote = const Duration(milliseconds: 120), this.slopeSpeed = 0.34, this.glideFall = 4.0, this.glideAfter = const Duration(milliseconds: 200), this.dropThrough = const Duration(milliseconds: 250), this.stompBounce = 7.5, this.stompBounceHeld = 11.0, this.crouchHeight = 0.45, this.crouchSpeed = 2.4, this.slideSpeed = 11.0, this.slide = const Duration(milliseconds: 550), this.slideFriction = 6.0, this.longJumpUp = 6.0, this.longJumpPush = 12.0, this.poundSpeed = 26.0, this.jumpBuffer = const Duration(milliseconds: 120), this.dashSpeed = 18.0, this.dashCooldown = const Duration(milliseconds: 550), this.dashDrag = 40.0, this.turnRate = 16.0, this.wallProbe = 0.14, this.wallSlideSpeed = 3.2, this.wallJumpUp = 9.0, this.wallJumpPush = 7.5, this.wallCoyote = const Duration(milliseconds: 120), this.mantleLow = 0.35, this.mantleHigh = 1.5, this.mantleReach = 0.45, this.grip = 0.68})
+  final Duration coyote
+  final Duration dashCooldown
+  final Duration dropThrough
+  final Duration glideAfter
+  final Duration jumpBuffer
+  final Duration slide
+  final Duration wallCoyote
   final double airJumpSpeed
-  final double coyoteSeconds
   final double crouchHeight
   final double crouchSpeed
-  final double dashCooldownSeconds
   final double dashDrag
   final double dashSpeed
-  final double dropThroughSeconds
-  final double glideAfter
   final double glideFall
   final double grip
-  final double jumpBufferSeconds
   final double jumpCut
   final double jumpSpeed
   final double longJumpPush
@@ -544,13 +546,11 @@ final class RunnerSettings
   final double mantleReach
   final double poundSpeed
   final double slideFriction
-  final double slideSeconds
   final double slideSpeed
   final double slopeSpeed
   final double stompBounce
   final double stompBounceHeld
   final double turnRate
-  final double wallCoyoteSeconds
   final double wallJumpPush
   final double wallJumpUp
   final double wallProbe

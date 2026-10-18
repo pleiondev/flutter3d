@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: c2bc4c79b161e8e9
+# table-stamp: e2d2fad7638f8963
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -429,50 +429,6 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-MovementSettings-MovementSettings'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
-      constructor: ''
-      inClass: 'MovementSettings'
-    changes:
-      - kind: 'renameParameter'
-        oldName: 'coyoteTime'
-        newName: 'coyoteSeconds'
-      - kind: 'renameParameter'
-        oldName: 'jumpBufferTime'
-        newName: 'jumpBufferSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-MovementSettings-copyWith'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
-      method: 'copyWith'
-      inClass: 'MovementSettings'
-    changes:
-      - kind: 'renameParameter'
-        oldName: 'coyoteTime'
-        newName: 'coyoteSeconds'
-      - kind: 'renameParameter'
-        oldName: 'jumpBufferTime'
-        newName: 'jumpBufferSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-MovementSettings-coyoteTime'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
-      field: 'coyoteTime'
-      inClass: 'MovementSettings'
-    changes:
-      - kind: 'rename'
-        newName: 'coyoteSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-MovementSettings-jumpBufferTime'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
-      field: 'jumpBufferTime'
-      inClass: 'MovementSettings'
-    changes:
-      - kind: 'rename'
-        newName: 'jumpBufferSeconds'
   - title: 'flutter3d after 1.0.0-rc.1: physics-ParticleFluid-capillaryTime'
     date: 2026-10-14
     element:

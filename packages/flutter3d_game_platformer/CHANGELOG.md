@@ -15,21 +15,21 @@
   `Climbable.period` is `Climbable.periodSeconds`, `Crumbling.delay` is
   `Crumbling.delaySeconds`, `PlatformerSimulation.elapsed` is
   `PlatformerSimulation.elapsedSeconds`, `Runner.dashCooldown` is
-  `Runner.dashCooldownSeconds`, `RunnerSettings.copyWith(… coyoteTime:)`
-  takes `coyoteSeconds:`, `RunnerSettings.copyWith(… dashCooldown:)` takes
-  `dashCooldownSeconds:`, `RunnerSettings.copyWith(… dropThroughTime:)`
-  takes `dropThroughSeconds:`, `RunnerSettings.copyWith(… jumpBufferTime:)`
-  takes `jumpBufferSeconds:`, `RunnerSettings.copyWith(… slideTime:)` takes
-  `slideSeconds:`, `RunnerSettings.copyWith(… wallCoyoteTime:)` takes
-  `wallCoyoteSeconds:`, `RunnerSettings.coyoteTime` is
-  `RunnerSettings.coyoteSeconds`, `RunnerSettings.dashCooldown` is
-  `RunnerSettings.dashCooldownSeconds`, `RunnerSettings.dropThroughTime` is
-  `RunnerSettings.dropThroughSeconds`, `RunnerSettings.jumpBufferTime` is
-  `RunnerSettings.jumpBufferSeconds`, `RunnerSettings.slideTime` is
-  `RunnerSettings.slideSeconds`, `RunnerSettings.wallCoyoteTime` is
-  `RunnerSettings.wallCoyoteSeconds` and `stagePlatformer(… elapsed:)` takes
+  `Runner.dashCooldownSeconds` and `stagePlatformer(… elapsed:)` takes
   `elapsedSeconds:`; the value and its unit are what they were. `dart fix`
   carries each rename out.
+- **Breaking: a setting's time is a `Duration`.** `RunnerSettings.coyoteTime`
+  is `RunnerSettings.coyote`, `dropThroughTime` is `dropThrough`,
+  `jumpBufferTime` is `jumpBuffer`, `slideTime` is `slide` and
+  `wallCoyoteTime` is `wallCoyote`; `RunnerSettings.dashCooldown`,
+  `RunnerSettings.glideAfter` and `FollowSettings.lookAhead` keep their
+  names. Each was seconds in a `double` and is a `Duration` now, in the
+  constructor, in `copyWith` and as a field: `coyoteTime: 0.12` is
+  `coyote: Duration(milliseconds: 120)`. The runner and the camera read
+  each one as seconds once and step in `double` seconds as before, so a
+  run with the defaults is bit for bit what it was. `flutter3d_lints:migrate`
+  rewrites the arguments; a read that wants seconds is
+  `.inMicroseconds / Duration.microsecondsPerSecond`.
 - **Breaking: no public `late final` setter.** `FollowCamera.virtualCamera`
   is a getter over a private field: the setter they had worked once and
   threw the second time, and every read compiles as it did.

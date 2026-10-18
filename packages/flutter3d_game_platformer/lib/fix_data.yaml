@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: c2bc4c79b161e8e9
+# table-stamp: e2d2fad7638f8963
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -180,110 +180,6 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'dashCooldownSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-RunnerSettings-RunnerSettings'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
-      constructor: ''
-      inClass: 'RunnerSettings'
-    changes:
-      - kind: 'renameParameter'
-        oldName: 'coyoteTime'
-        newName: 'coyoteSeconds'
-      - kind: 'renameParameter'
-        oldName: 'dashCooldown'
-        newName: 'dashCooldownSeconds'
-      - kind: 'renameParameter'
-        oldName: 'dropThroughTime'
-        newName: 'dropThroughSeconds'
-      - kind: 'renameParameter'
-        oldName: 'jumpBufferTime'
-        newName: 'jumpBufferSeconds'
-      - kind: 'renameParameter'
-        oldName: 'slideTime'
-        newName: 'slideSeconds'
-      - kind: 'renameParameter'
-        oldName: 'wallCoyoteTime'
-        newName: 'wallCoyoteSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-RunnerSettings-copyWith'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
-      method: 'copyWith'
-      inClass: 'RunnerSettings'
-    changes:
-      - kind: 'renameParameter'
-        oldName: 'coyoteTime'
-        newName: 'coyoteSeconds'
-      - kind: 'renameParameter'
-        oldName: 'dashCooldown'
-        newName: 'dashCooldownSeconds'
-      - kind: 'renameParameter'
-        oldName: 'dropThroughTime'
-        newName: 'dropThroughSeconds'
-      - kind: 'renameParameter'
-        oldName: 'jumpBufferTime'
-        newName: 'jumpBufferSeconds'
-      - kind: 'renameParameter'
-        oldName: 'slideTime'
-        newName: 'slideSeconds'
-      - kind: 'renameParameter'
-        oldName: 'wallCoyoteTime'
-        newName: 'wallCoyoteSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-RunnerSettings-coyoteTime'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
-      field: 'coyoteTime'
-      inClass: 'RunnerSettings'
-    changes:
-      - kind: 'rename'
-        newName: 'coyoteSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-RunnerSettings-dashCooldown'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
-      field: 'dashCooldown'
-      inClass: 'RunnerSettings'
-    changes:
-      - kind: 'rename'
-        newName: 'dashCooldownSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-RunnerSettings-dropThroughTime'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
-      field: 'dropThroughTime'
-      inClass: 'RunnerSettings'
-    changes:
-      - kind: 'rename'
-        newName: 'dropThroughSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-RunnerSettings-jumpBufferTime'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
-      field: 'jumpBufferTime'
-      inClass: 'RunnerSettings'
-    changes:
-      - kind: 'rename'
-        newName: 'jumpBufferSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-RunnerSettings-slideTime'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
-      field: 'slideTime'
-      inClass: 'RunnerSettings'
-    changes:
-      - kind: 'rename'
-        newName: 'slideSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-RunnerSettings-wallCoyoteTime'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
-      field: 'wallCoyoteTime'
-      inClass: 'RunnerSettings'
-    changes:
-      - kind: 'rename'
-        newName: 'wallCoyoteSeconds'
   - title: 'flutter3d after 1.0.0-rc.1: game_platformer-stagePlatformer'
     date: 2026-10-14
     element:

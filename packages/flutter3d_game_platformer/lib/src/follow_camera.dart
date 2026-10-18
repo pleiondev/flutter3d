@@ -17,7 +17,7 @@ final class FollowSettings extends RigSettings {
     super.nearClearance = 0.35,
     super.minDistance = 1.2,
     this.impulseDecay = 9.0,
-    this.lookAhead = 0.34,
+    this.lookAhead = const Duration(milliseconds: 340),
     this.lookAheadLimit = 4.0,
     this.recenter = 1.6,
     this.recenterAbove = 3.0,
@@ -37,7 +37,7 @@ final class FollowSettings extends RigSettings {
     double? maxPitch,
     double? sensitivity,
     double? impulseDecay,
-    double? lookAhead,
+    Duration? lookAhead,
     double? lookAheadLimit,
     double? recenter,
     double? recenterAbove,
@@ -95,7 +95,7 @@ final class FollowSettings extends RigSettings {
   /// How fast a kick, a widening and a shake fade, per second.
   final double impulseDecay;
 
-  /// How far ahead of the runner the camera aims, in seconds of travel.
+  /// How far ahead of the runner the camera aims, as a span of its travel.
   ///
   /// **The camera watched where the runner was.** It followed a point on the
   /// body, so a player sprinting right saw the same amount of level ahead of
@@ -103,13 +103,13 @@ final class FollowSettings extends RigSettings {
   /// fraction of a second up the road puts the landing on screen before the
   /// jump has to be committed to.
   ///
-  /// In seconds rather than metres, so it widens by itself as the runner
+  /// A time rather than a distance, so it widens by itself as the runner
   /// speeds up: a walk needs almost none of this and a sprint needs all of it,
   /// and a fixed distance is wrong at one end or the other.
   ///
   /// A third of a second is about two metres at a sprint. Zero is the old
   /// behaviour exactly.
-  final double lookAhead;
+  final Duration lookAhead;
 
   /// How far ahead it may ever aim, in metres.
   ///
@@ -186,7 +186,8 @@ final class FollowCamera {
          minPitch: settings.minPitch,
          maxPitch: settings.maxPitch,
          sensitivity: settings.sensitivity,
-         lookAhead: settings.lookAhead,
+         lookAhead:
+             settings.lookAhead.inMicroseconds / Duration.microsecondsPerSecond,
          lookAheadLimit: settings.lookAheadLimit,
          recenter: settings.recenter,
          recenterAbove: settings.recenterAbove,

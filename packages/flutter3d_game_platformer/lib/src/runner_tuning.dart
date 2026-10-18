@@ -6,31 +6,31 @@ final class RunnerSettings {
     this.airJumpSpeed = 8.2,
     this.airJumps = 1,
     this.jumpCut = 0.45,
-    this.coyoteSeconds = 0.12,
+    this.coyote = const Duration(milliseconds: 120),
     this.slopeSpeed = 0.34,
     this.glideFall = 4.0,
-    this.glideAfter = 0.2,
-    this.dropThroughSeconds = 0.25,
+    this.glideAfter = const Duration(milliseconds: 200),
+    this.dropThrough = const Duration(milliseconds: 250),
     this.stompBounce = 7.5,
     this.stompBounceHeld = 11.0,
     this.crouchHeight = 0.45,
     this.crouchSpeed = 2.4,
     this.slideSpeed = 11.0,
-    this.slideSeconds = 0.55,
+    this.slide = const Duration(milliseconds: 550),
     this.slideFriction = 6.0,
     this.longJumpUp = 6.0,
     this.longJumpPush = 12.0,
     this.poundSpeed = 26.0,
-    this.jumpBufferSeconds = 0.12,
+    this.jumpBuffer = const Duration(milliseconds: 120),
     this.dashSpeed = 18.0,
-    this.dashCooldownSeconds = 0.55,
+    this.dashCooldown = const Duration(milliseconds: 550),
     this.dashDrag = 40.0,
     this.turnRate = 16.0,
     this.wallProbe = 0.14,
     this.wallSlideSpeed = 3.2,
     this.wallJumpUp = 9.0,
     this.wallJumpPush = 7.5,
-    this.wallCoyoteSeconds = 0.12,
+    this.wallCoyote = const Duration(milliseconds: 120),
     this.mantleLow = 0.35,
     this.mantleHigh = 1.5,
     this.mantleReach = 0.45,
@@ -43,31 +43,31 @@ final class RunnerSettings {
     double? airJumpSpeed,
     int? airJumps,
     double? jumpCut,
-    double? coyoteSeconds,
+    Duration? coyote,
     double? slopeSpeed,
     double? glideFall,
-    double? glideAfter,
-    double? dropThroughSeconds,
+    Duration? glideAfter,
+    Duration? dropThrough,
     double? stompBounce,
     double? stompBounceHeld,
     double? crouchHeight,
     double? crouchSpeed,
     double? slideSpeed,
-    double? slideSeconds,
+    Duration? slide,
     double? slideFriction,
     double? longJumpUp,
     double? longJumpPush,
     double? poundSpeed,
-    double? jumpBufferSeconds,
+    Duration? jumpBuffer,
     double? dashSpeed,
-    double? dashCooldownSeconds,
+    Duration? dashCooldown,
     double? dashDrag,
     double? turnRate,
     double? wallProbe,
     double? wallSlideSpeed,
     double? wallJumpUp,
     double? wallJumpPush,
-    double? wallCoyoteSeconds,
+    Duration? wallCoyote,
     double? mantleLow,
     double? mantleHigh,
     double? mantleReach,
@@ -77,31 +77,31 @@ final class RunnerSettings {
     airJumpSpeed: airJumpSpeed ?? this.airJumpSpeed,
     airJumps: airJumps ?? this.airJumps,
     jumpCut: jumpCut ?? this.jumpCut,
-    coyoteSeconds: coyoteSeconds ?? this.coyoteSeconds,
+    coyote: coyote ?? this.coyote,
     slopeSpeed: slopeSpeed ?? this.slopeSpeed,
     glideFall: glideFall ?? this.glideFall,
     glideAfter: glideAfter ?? this.glideAfter,
-    dropThroughSeconds: dropThroughSeconds ?? this.dropThroughSeconds,
+    dropThrough: dropThrough ?? this.dropThrough,
     stompBounce: stompBounce ?? this.stompBounce,
     stompBounceHeld: stompBounceHeld ?? this.stompBounceHeld,
     crouchHeight: crouchHeight ?? this.crouchHeight,
     crouchSpeed: crouchSpeed ?? this.crouchSpeed,
     slideSpeed: slideSpeed ?? this.slideSpeed,
-    slideSeconds: slideSeconds ?? this.slideSeconds,
+    slide: slide ?? this.slide,
     slideFriction: slideFriction ?? this.slideFriction,
     longJumpUp: longJumpUp ?? this.longJumpUp,
     longJumpPush: longJumpPush ?? this.longJumpPush,
     poundSpeed: poundSpeed ?? this.poundSpeed,
-    jumpBufferSeconds: jumpBufferSeconds ?? this.jumpBufferSeconds,
+    jumpBuffer: jumpBuffer ?? this.jumpBuffer,
     dashSpeed: dashSpeed ?? this.dashSpeed,
-    dashCooldownSeconds: dashCooldownSeconds ?? this.dashCooldownSeconds,
+    dashCooldown: dashCooldown ?? this.dashCooldown,
     dashDrag: dashDrag ?? this.dashDrag,
     turnRate: turnRate ?? this.turnRate,
     wallProbe: wallProbe ?? this.wallProbe,
     wallSlideSpeed: wallSlideSpeed ?? this.wallSlideSpeed,
     wallJumpUp: wallJumpUp ?? this.wallJumpUp,
     wallJumpPush: wallJumpPush ?? this.wallJumpPush,
-    wallCoyoteSeconds: wallCoyoteSeconds ?? this.wallCoyoteSeconds,
+    wallCoyote: wallCoyote ?? this.wallCoyote,
     mantleLow: mantleLow ?? this.mantleLow,
     mantleHigh: mantleHigh ?? this.mantleHigh,
     mantleReach: mantleReach ?? this.mantleReach,
@@ -161,8 +161,7 @@ final class RunnerSettings {
   final double jumpCut;
 
   /// How long after walking off a ledge a jump still counts.
-  /// In seconds.
-  final double coyoteSeconds;
+  final Duration coyote;
 
   /// How much faster a runner goes straight downhill, and slower straight up,
   /// as a fraction of its speed on the flat.
@@ -200,23 +199,22 @@ final class RunnerSettings {
   /// that a jump cannot, fast enough that a player still has to aim.
   final double glideFall;
 
-  /// How long after leaving the ground a glide may begin, in seconds.
+  /// How long after leaving the ground a glide may begin.
   ///
   /// **Not immediately**, or a held jump button turns every jump into a float
   /// and the arc of a jump — the thing a platformer is made of — stops
   /// existing. A fifth of a second is past the apex of a short hop and well
   /// inside a long one.
-  final double glideAfter;
+  final Duration glideAfter;
 
   /// How long before landing a jump can be asked for and still happen.
-  /// In seconds.
-  final double jumpBufferSeconds;
+  final Duration jumpBuffer;
 
   /// How fast a dash throws the runner, in metres per second.
   final double dashSpeed;
 
-  /// How long before the next dash, in seconds.
-  final double dashCooldownSeconds;
+  /// How long before the next dash.
+  final Duration dashCooldown;
 
   /// How fast speed above walking pace bleeds off, in m/s².
   ///
@@ -255,8 +253,7 @@ final class RunnerSettings {
 
   /// How long after leaving a wall a wall jump still counts. Coyote time again,
   /// for the same reason: the player pressed jump when they were on the wall.
-  /// In seconds.
-  final double wallCoyoteSeconds;
+  final Duration wallCoyote;
 
   /// The shortest ledge worth pulling up onto.
   ///
@@ -280,7 +277,7 @@ final class RunnerSettings {
   /// centimetres, and any thickness a level authors is well under that. Too
   /// short and the runner lands back on the platform it just left, which reads
   /// as the input being eaten.
-  final double dropThroughSeconds;
+  final Duration dropThrough;
 
   /// Half the body's height while crouched.
   ///
@@ -300,8 +297,7 @@ final class RunnerSettings {
   final double slideSpeed;
 
   /// How long a slide lasts before it becomes an ordinary crouch.
-  /// In seconds.
-  final double slideSeconds;
+  final Duration slide;
 
   /// How quickly a slide bleeds off. Low: a slide that stops in its own length
   /// is a stumble.
@@ -347,28 +343,28 @@ final class RunnerSettings {
           other.airJumpSpeed == airJumpSpeed &&
           other.airJumps == airJumps &&
           other.jumpCut == jumpCut &&
-          other.coyoteSeconds == coyoteSeconds &&
+          other.coyote == coyote &&
           other.slopeSpeed == slopeSpeed &&
           other.glideFall == glideFall &&
           other.glideAfter == glideAfter &&
-          other.jumpBufferSeconds == jumpBufferSeconds &&
+          other.jumpBuffer == jumpBuffer &&
           other.dashSpeed == dashSpeed &&
-          other.dashCooldownSeconds == dashCooldownSeconds &&
+          other.dashCooldown == dashCooldown &&
           other.dashDrag == dashDrag &&
           other.turnRate == turnRate &&
           other.wallProbe == wallProbe &&
           other.wallSlideSpeed == wallSlideSpeed &&
           other.wallJumpUp == wallJumpUp &&
           other.wallJumpPush == wallJumpPush &&
-          other.wallCoyoteSeconds == wallCoyoteSeconds &&
+          other.wallCoyote == wallCoyote &&
           other.mantleLow == mantleLow &&
           other.stompBounce == stompBounce &&
           other.stompBounceHeld == stompBounceHeld &&
-          other.dropThroughSeconds == dropThroughSeconds &&
+          other.dropThrough == dropThrough &&
           other.crouchHeight == crouchHeight &&
           other.crouchSpeed == crouchSpeed &&
           other.slideSpeed == slideSpeed &&
-          other.slideSeconds == slideSeconds &&
+          other.slide == slide &&
           other.slideFriction == slideFriction &&
           other.longJumpUp == longJumpUp &&
           other.longJumpPush == longJumpPush &&
@@ -383,28 +379,28 @@ final class RunnerSettings {
     airJumpSpeed,
     airJumps,
     jumpCut,
-    coyoteSeconds,
+    coyote,
     slopeSpeed,
     glideFall,
     glideAfter,
-    jumpBufferSeconds,
+    jumpBuffer,
     dashSpeed,
-    dashCooldownSeconds,
+    dashCooldown,
     dashDrag,
     turnRate,
     wallProbe,
     wallSlideSpeed,
     wallJumpUp,
     wallJumpPush,
-    wallCoyoteSeconds,
+    wallCoyote,
     mantleLow,
     stompBounce,
     stompBounceHeld,
-    dropThroughSeconds,
+    dropThrough,
     crouchHeight,
     crouchSpeed,
     slideSpeed,
-    slideSeconds,
+    slide,
     slideFriction,
     longJumpUp,
     longJumpPush,

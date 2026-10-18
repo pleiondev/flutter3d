@@ -3659,98 +3659,164 @@ entries:
   - id: game_platformer-RunnerSettings-RunnerSettings
     package: flutter3d_game_platformer
     symbol: RunnerSettings.RunnerSettings
-    kind: parameters
-    changes:
-      - rename: coyoteTime
-        to: coyoteSeconds
-      - rename: dashCooldown
-        to: dashCooldownSeconds
-      - rename: dropThroughTime
-        to: dropThroughSeconds
-      - rename: jumpBufferTime
-        to: jumpBufferSeconds
-      - rename: slideTime
-        to: slideSeconds
-      - rename: wallCoyoteTime
-        to: wallCoyoteSeconds
-    guidance: >-
-      A time in a `double` is seconds and its name says so: the named
-      arguments are renamed, with the same value and unit.
+    kind: none
+    reason: >-
+      The constructor changed only in the times it takes, which are
+      `Duration`s now; the entries for each of them
+      (`RunnerSettings.coyoteTime`, `dashCooldown`, `dropThroughTime`,
+      `glideAfter`, `jumpBufferTime`, `slideTime`, `wallCoyoteTime`) rewrite
+      the arguments.
 
   - id: game_platformer-RunnerSettings-copyWith
     package: flutter3d_game_platformer
     symbol: RunnerSettings.copyWith
-    kind: parameters
-    changes:
-      - rename: coyoteTime
-        to: coyoteSeconds
-      - rename: dashCooldown
-        to: dashCooldownSeconds
-      - rename: dropThroughTime
-        to: dropThroughSeconds
-      - rename: jumpBufferTime
-        to: jumpBufferSeconds
-      - rename: slideTime
-        to: slideSeconds
-      - rename: wallCoyoteTime
-        to: wallCoyoteSeconds
-    guidance: >-
-      A time in a `double` is seconds and its name says so: the named
-      arguments are renamed, with the same value and unit.
+    kind: none
+    reason: >-
+      The `copyWith` changed only in the times it takes, which are `Duration`s
+      now; the entries for each of them (`RunnerSettings.coyoteTime`,
+      `dashCooldown`, `dropThroughTime`, `glideAfter`, `jumpBufferTime`,
+      `slideTime`, `wallCoyoteTime`) rewrite the arguments.
 
   - id: game_platformer-RunnerSettings-coyoteTime
     package: flutter3d_game_platformer
     symbol: RunnerSettings.coyoteTime
-    kind: rename
-    to: RunnerSettings.coyoteSeconds
+    kind: argument
+    arguments: [coyoteTime]
+    to: coyote
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      `RunnerSettings.coyoteTime` is `RunnerSettings.coyote`, a `Duration`,
+      where it was seconds in a `double`: a time a setting holds is a
+      `Duration`. `coyoteTime: 0.12` is `coyote: Duration(milliseconds: 120)`,
+      and a read that wants seconds is `.inMicroseconds /
+      Duration.microsecondsPerSecond`. The runner steps its timers in seconds
+      as before, from the same value.
 
   - id: game_platformer-RunnerSettings-dashCooldown
     package: flutter3d_game_platformer
     symbol: RunnerSettings.dashCooldown
-    kind: rename
-    to: RunnerSettings.dashCooldownSeconds
+    kind: argument
+    arguments: [dashCooldown]
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      `RunnerSettings.dashCooldown` is a `Duration`, where it was seconds in a
+      `double`: a time a setting holds is a `Duration`. `dashCooldown: 0.55`
+      is `dashCooldown: Duration(milliseconds: 550)`, and a read that wants
+      seconds is `.inMicroseconds / Duration.microsecondsPerSecond`. The
+      runner steps its timers in seconds as before, from the same value.
 
   - id: game_platformer-RunnerSettings-dropThroughTime
     package: flutter3d_game_platformer
     symbol: RunnerSettings.dropThroughTime
-    kind: rename
-    to: RunnerSettings.dropThroughSeconds
+    kind: argument
+    arguments: [dropThroughTime]
+    to: dropThrough
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      `RunnerSettings.dropThroughTime` is `RunnerSettings.dropThrough`, a
+      `Duration`, where it was seconds in a `double`: a time a setting holds
+      is a `Duration`. `dropThroughTime: 0.25` is `dropThrough:
+      Duration(milliseconds: 250)`, and a read that wants seconds is
+      `.inMicroseconds / Duration.microsecondsPerSecond`. The runner steps its
+      timers in seconds as before, from the same value.
 
   - id: game_platformer-RunnerSettings-jumpBufferTime
     package: flutter3d_game_platformer
     symbol: RunnerSettings.jumpBufferTime
-    kind: rename
-    to: RunnerSettings.jumpBufferSeconds
+    kind: argument
+    arguments: [jumpBufferTime]
+    to: jumpBuffer
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      `RunnerSettings.jumpBufferTime` is `RunnerSettings.jumpBuffer`, a
+      `Duration`, where it was seconds in a `double`: a time a setting holds
+      is a `Duration`. `jumpBufferTime: 0.12` is `jumpBuffer:
+      Duration(milliseconds: 120)`, and a read that wants seconds is
+      `.inMicroseconds / Duration.microsecondsPerSecond`. The runner steps its
+      timers in seconds as before, from the same value.
 
   - id: game_platformer-RunnerSettings-slideTime
     package: flutter3d_game_platformer
     symbol: RunnerSettings.slideTime
-    kind: rename
-    to: RunnerSettings.slideSeconds
+    kind: argument
+    arguments: [slideTime]
+    to: slide
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      `RunnerSettings.slideTime` is `RunnerSettings.slide`, a `Duration`,
+      where it was seconds in a `double`: a time a setting holds is a
+      `Duration`. `slideTime: 0.55` is `slide: Duration(milliseconds: 550)`,
+      and a read that wants seconds is `.inMicroseconds /
+      Duration.microsecondsPerSecond`. The runner steps its timers in seconds
+      as before, from the same value.
 
   - id: game_platformer-RunnerSettings-wallCoyoteTime
     package: flutter3d_game_platformer
     symbol: RunnerSettings.wallCoyoteTime
-    kind: rename
-    to: RunnerSettings.wallCoyoteSeconds
+    kind: argument
+    arguments: [wallCoyoteTime]
+    to: wallCoyote
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      `RunnerSettings.wallCoyoteTime` is `RunnerSettings.wallCoyote`, a
+      `Duration`, where it was seconds in a `double`: a time a setting holds
+      is a `Duration`. `wallCoyoteTime: 0.12` is `wallCoyote:
+      Duration(milliseconds: 120)`, and a read that wants seconds is
+      `.inMicroseconds / Duration.microsecondsPerSecond`. The runner steps its
+      timers in seconds as before, from the same value.
+
+  - id: game_platformer-RunnerSettings-glideAfter
+    package: flutter3d_game_platformer
+    symbol: RunnerSettings.glideAfter
+    kind: argument
+    arguments: [glideAfter]
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      `RunnerSettings.glideAfter` is a `Duration`, where it was seconds in a
+      `double`: a time a setting holds is a `Duration`. `glideAfter: 0.2` is
+      `glideAfter: Duration(milliseconds: 200)`, and a read that wants seconds
+      is `.inMicroseconds / Duration.microsecondsPerSecond`. The runner
+      compares it with the time airborne in seconds, as before.
+
+  - id: game_platformer-FollowSettings-FollowSettings
+    package: flutter3d_game_platformer
+    symbol: FollowSettings.FollowSettings
+    kind: none
+    reason: >-
+      The constructor changed only in the times it takes, which are
+      `Duration`s now; the entries for each of them
+      (`FollowSettings.lookAhead`) rewrite the arguments.
+
+  - id: game_platformer-FollowSettings-copyWith
+    package: flutter3d_game_platformer
+    symbol: FollowSettings.copyWith
+    kind: none
+    reason: >-
+      The `copyWith` changed only in the times it takes, which are `Duration`s
+      now; the entries for each of them (`FollowSettings.lookAhead`) rewrite
+      the arguments.
+
+  - id: game_platformer-FollowSettings-lookAhead
+    package: flutter3d_game_platformer
+    symbol: FollowSettings.lookAhead
+    kind: argument
+    arguments: [lookAhead]
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      `FollowSettings.lookAhead` is a `Duration`, where it was seconds in a
+      `double`: a time a setting holds is a `Duration`. `lookAhead: 0.34` is
+      `lookAhead: Duration(milliseconds: 340)`, and a read that wants seconds
+      is `.inMicroseconds / Duration.microsecondsPerSecond`. The camera aims
+      that span of the runner's travel ahead, as before;
+      `OrbitFraming.lookAhead` stays seconds.
 
   - id: game_platformer-stagePlatformer
     package: flutter3d_game_platformer
@@ -4154,46 +4220,52 @@ entries:
   - id: physics-MovementSettings-MovementSettings
     package: flutter3d_physics
     symbol: MovementSettings.MovementSettings
-    kind: parameters
-    changes:
-      - rename: coyoteTime
-        to: coyoteSeconds
-      - rename: jumpBufferTime
-        to: jumpBufferSeconds
-    guidance: >-
-      A time in a `double` is seconds and its name says so: the named
-      arguments are renamed, with the same value and unit.
+    kind: none
+    reason: >-
+      The constructor changed only in the times it takes, which are
+      `Duration`s now; the entries for each of them
+      (`MovementSettings.coyoteTime`, `jumpBufferTime`) rewrite the arguments.
 
   - id: physics-MovementSettings-copyWith
     package: flutter3d_physics
     symbol: MovementSettings.copyWith
-    kind: parameters
-    changes:
-      - rename: coyoteTime
-        to: coyoteSeconds
-      - rename: jumpBufferTime
-        to: jumpBufferSeconds
-    guidance: >-
-      A time in a `double` is seconds and its name says so: the named
-      arguments are renamed, with the same value and unit.
+    kind: none
+    reason: >-
+      The `copyWith` changed only in the times it takes, which are `Duration`s
+      now; the entries for each of them (`MovementSettings.coyoteTime`,
+      `jumpBufferTime`) rewrite the arguments.
 
   - id: physics-MovementSettings-coyoteTime
     package: flutter3d_physics
     symbol: MovementSettings.coyoteTime
-    kind: rename
-    to: MovementSettings.coyoteSeconds
+    kind: argument
+    arguments: [coyoteTime]
+    to: coyote
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      `MovementSettings.coyoteTime` is `MovementSettings.coyote`, a
+      `Duration`, where it was seconds in a `double`: a time a setting holds
+      is a `Duration`. `coyoteTime: 0.1` is `coyote: Duration(milliseconds:
+      100)`, and a read that wants seconds is `.inMicroseconds /
+      Duration.microsecondsPerSecond`. The controller steps its timers in
+      seconds as before, from the same value.
 
   - id: physics-MovementSettings-jumpBufferTime
     package: flutter3d_physics
     symbol: MovementSettings.jumpBufferTime
-    kind: rename
-    to: MovementSettings.jumpBufferSeconds
+    kind: argument
+    arguments: [jumpBufferTime]
+    to: jumpBuffer
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      `MovementSettings.jumpBufferTime` is `MovementSettings.jumpBuffer`, a
+      `Duration`, where it was seconds in a `double`: a time a setting holds
+      is a `Duration`. `jumpBufferTime: 0.1` is `jumpBuffer:
+      Duration(milliseconds: 100)`, and a read that wants seconds is
+      `.inMicroseconds / Duration.microsecondsPerSecond`. The controller steps
+      its timers in seconds as before, from the same value.
 
   - id: physics-ParticleFluid-capillaryTime
     package: flutter3d_physics

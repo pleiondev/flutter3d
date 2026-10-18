@@ -250,6 +250,16 @@ final class Runner
   /// The numbers for ordinary ground, kept so a surface can be left again.
   late MovementSettings _ground;
 
+  // [settings]' times in seconds, read once: a setting is a `Duration`, and
+  // the step counts its timers down in `double` seconds by `dt`.
+  late final double _coyoteSeconds = _seconds(settings.coyote);
+  late final double _wallCoyoteSeconds = _seconds(settings.wallCoyote);
+  late final double _jumpBufferSeconds = _seconds(settings.jumpBuffer);
+  late final double _glideAfterSeconds = _seconds(settings.glideAfter);
+  late final double _dropThroughSeconds = _seconds(settings.dropThrough);
+  late final double _slideSeconds = _seconds(settings.slide);
+  late final double _dashCooldownSeconds = _seconds(settings.dashCooldown);
+
   /// What the feet were on last step, so the tuning is looked up when it
   /// changes rather than on every one of the sixty.
   /// The surface name of the floor underfoot, or null on unnamed ground.
@@ -587,7 +597,7 @@ final class Runner
         // be moving. The threshold is a walk, so a sprint always slides and a
         // shuffle never does.
         if (speed > body.settings.walkSpeed * 0.8) {
-          _sliding = settings.slideSeconds;
+          _sliding = _slideSeconds;
           events?.publish(const Slid());
           _shoveInto(settings.slideSpeed);
         }
@@ -784,21 +794,21 @@ final class Runner
     if (!body.isGrounded) return;
     final under = body.ground;
     if (under == null || under.layer & PlatformerLayers.oneWay == 0) return;
-    _dropping = settings.dropThroughSeconds;
+    _dropping = _dropThroughSeconds;
   }
 
   void _tickTimers(double dt, InputState input) {
     _dropping = math.max(0.0, _dropping - dt);
     if (input.pressed(PlatformerActions.dropThrough)) dropThrough();
     if (body.isGrounded) {
-      _coyote = settings.coyoteSeconds;
+      _coyote = _coyoteSeconds;
       _airJumpsLeft = settings.airJumps;
     } else {
       _coyote = math.max(0.0, _coyote - dt);
     }
 
     _buffer = input.pressed(GameAction.jump)
-        ? settings.jumpBufferSeconds
+        ? _jumpBufferSeconds
         : math.max(0.0, _buffer - dt);
 
     _dashCooldown = math.max(0.0, _dashCooldown - dt);
@@ -848,7 +858,7 @@ final class Runner
     }
 
     if (_onWall) {
-      _wallCoyote = settings.wallCoyoteSeconds;
+      _wallCoyote = _wallCoyoteSeconds;
     } else {
       _wallCoyote = math.max(0.0, _wallCoyote - dt);
       if (_wallCoyote <= 0.0) _wallAway.setZero();
@@ -1032,7 +1042,7 @@ final class Runner
     // did not make. Zeroing the downward speed already ends it in every sense
     // but the one the rest of this file reads.
     _pounding = false;
-    _dashCooldown = settings.dashCooldownSeconds;
+    _dashCooldown = _dashCooldownSeconds;
     events?.publish(const Dashed());
   }
 
@@ -1058,7 +1068,7 @@ final class Runner
     final wants =
         input.held(GameAction.jump) &&
         body.velocity.y < 0.0 &&
-        _airborneFor >= settings.glideAfter;
+        _airborneFor >= _glideAfterSeconds;
     _gliding = wants;
     if (!wants) return;
 
@@ -1225,7 +1235,7 @@ final class Runner
   }
 
   void _land() {
-    _coyote = settings.coyoteSeconds;
+    _coyote = _coyoteSeconds;
     _airJumpsLeft = settings.airJumps;
   }
 
@@ -1273,3 +1283,9 @@ final class Runner
     _rampLoss = from.number('rampLoss');
   }
 }
+
+/// [span] in seconds, as the step's timers count. Exact for any whole
+/// number of microseconds, so `Duration(milliseconds: 120)` is the `0.12`
+/// the timers were set from before the settings were `Duration`s.
+double _seconds(Duration span) =>
+    span.inMicroseconds / Duration.microsecondsPerSecond;
