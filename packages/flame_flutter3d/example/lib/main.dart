@@ -258,7 +258,7 @@ final class HybridGame extends TransparentFlameGame with KeyboardEvents {
 
 /// The crate: a physics body the scene and Flame both follow, and the
 /// Flame-side collision callbacks `CollisionBridge` calls.
-final class _CrateComponent extends RigidBodyComponent {
+final class _CrateComponent extends FlameRigidBody {
   _CrateComponent({
     required super.body,
     required super.node,

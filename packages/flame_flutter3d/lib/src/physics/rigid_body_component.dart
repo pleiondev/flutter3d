@@ -21,12 +21,12 @@ import 'physics_step_component.dart';
 /// **[body] is built and stepped elsewhere.** Constructing a [RigidBody]
 /// already adds it to the [CollisionWorld] it names, and almost every caller
 /// also hands it to a [Dynamics] the way `Dynamics.add` wants — so by the
-/// time a [RigidBodyComponent] wraps one, both have very likely already
+/// time a [FlameRigidBody] wraps one, both have very likely already
 /// happened. This component never calls `Dynamics.step` itself: exactly one
 /// thing should step a shared simulation once a frame, the way a single
 /// `ActorSystemComponent` would centralize `ActorSystem.step` rather than
 /// letting every actor-bridging component step its own copy — a hundred
-/// `RigidBodyComponent`s each stepping the same `Dynamics` is a hundred steps
+/// `FlameRigidBody`s each stepping the same `Dynamics` is a hundred steps
 /// a frame, and the bug that produces is "everything moves too fast," which
 /// is a strange place to have to go looking for "a component and a game loop
 /// both call step."
@@ -39,11 +39,11 @@ import 'physics_step_component.dart';
 /// nothing here supports writing a Flame position back onto a [RigidBody]'s
 /// [Collider], because [Collider.moveTo] is [Dynamics]'s to call, not a
 /// transform bridge's.
-base class RigidBodyComponent extends Object3dComponent
+base class FlameRigidBody extends Object3dComponent
     with CollisionCallbacks, StepFollower {
   /// A component drawing [body] through [node] in [scene] on [plane], the
   /// physics moving Flame; the rest is as [Object3dComponent]'s.
-  RigidBodyComponent({
+  FlameRigidBody({
     required this.body,
     required super.node,
     required super.scene,

@@ -346,7 +346,7 @@ final class ActorVisuals {
   ///
   /// **There was `add` and nothing else.** `ActorSystem.remove` exists, and an
   /// actor removed through it kept its `SceneNode` here for ever — so the next
-  /// [sync] read `actor.position!` on an entity whose `Body` component was
+  /// [sync] read `actor.position!` on an entity whose `CharacterBody` component was
   /// gone and threw from inside the render path. It was latent only because
   /// nothing calls `ActorSystem.remove` today, which is the worst kind of
   /// latent: the first caller finds out in a frame rather than at a compile.

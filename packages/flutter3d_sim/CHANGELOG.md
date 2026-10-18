@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the ECS names a character a character and a rigid body a rigid
+  body.** `Body`, the component holding an actor's `CharacterController`, is
+  `CharacterBody`, and `Physical`, the one holding a `RigidBody`, is
+  `RigidBodyComponent`; `ActorCodecs` names them. A save writes them under
+  `body` and `physical`, as before. `dart fix` renames them.
 - **Breaking: the ghost tools are named for ghosts.** `Recorder` is
   `GhostRecorder`, `Tape` is `GhostTape` and `Playback` is `GhostPlayback`:
   a recording of places, beside the `InputTapeRecorder`, `InputTape` and

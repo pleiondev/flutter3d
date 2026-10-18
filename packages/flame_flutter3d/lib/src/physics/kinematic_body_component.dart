@@ -9,7 +9,7 @@ import '../transform/object3d_component.dart';
 /// A collider Flame moves: a lift, an escalator's step, a platform on a
 /// path, moved with Flame's own effects and carrying whoever stands on it.
 ///
-/// **The other way round from `RigidBodyComponent`.** A rigid body is moved
+/// **The other way round from `FlameRigidBody`.** A rigid body is moved
 /// by the solver and Flame reads where it went; a lift is moved by the game,
 /// a `MoveEffect` up and down or a `MoveAlongPathEffect` round a loop, and
 /// the world has to be told. Written into the collider by hand, the lift

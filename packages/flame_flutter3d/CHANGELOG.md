@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `RigidBodyComponent` is `FlameRigidBody`.** The simulation's
+  ECS component over a rigid body took the name, and a game imports both.
+  Same members; `dart fix` renames it.
 - **Breaking: no public `late final` setter.**
   `FlameChaseCamera.virtualCamera` and `ViewCamera.virtualCamera` are
   getters over a private field: the setter they had worked once and threw

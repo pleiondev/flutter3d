@@ -140,7 +140,7 @@ the scene, round its craft.
 key goes through the map's buttons, its composites and its slots, as it does
 on the keyboard.
 
-`RigidBodyComponent` and `ActorComponent` carry a body across.
+`FlameRigidBody` and `ActorComponent` carry a body across.
 `PhysicsStepComponent` and `ActorSystemComponent` step the shared world
 once, in fixed steps, the game's own when it has `HasFixedStep`, and a
 component handed its stepper is drawn between two steps. A body can be

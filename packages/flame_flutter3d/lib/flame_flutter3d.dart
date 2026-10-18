@@ -4,7 +4,7 @@
 /// keeps the two reconciled: transforms and lifecycle
 /// ([Flutter3dFlameWidget], [BridgePlane], [Object3dComponent]), the actor
 /// system ([ActorComponent], [ActorSystemComponent]), physics
-/// ([RigidBodyComponent], [PhysicsStepComponent], [CollisionBridge]), input
+/// ([FlameRigidBody], [PhysicsStepComponent], [CollisionBridge]), input
 /// ([FlameInputBridge]) and camera ([CameraSyncController],
 /// [CameraSyncComponent], [FlameChaseCamera], [BridgeProjector]) and an endless
 /// world built piece by piece ([ChunkStreamer]). See

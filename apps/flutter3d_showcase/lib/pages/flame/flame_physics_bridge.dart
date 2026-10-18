@@ -1,4 +1,4 @@
-/// `RigidBodyComponent` and `CollisionBridge` carrying a falling
+/// `FlameRigidBody` and `CollisionBridge` carrying a falling
 /// `RigidBody`'s own physics, and its landing, onto Flame.
 ///
 /// Quoted by `flame_physics_bridge.md` and shown whole in the Source tab.
@@ -15,7 +15,7 @@ import 'package:flutter3d_showcase/src/demo/flame_layer.dart';
 
 /// Hears about the crate's landing the way any Flame component would, and
 /// tells whoever is watching.
-final class _TrackingRigidBodyComponent extends RigidBodyComponent {
+final class _TrackingRigidBodyComponent extends FlameRigidBody {
   _TrackingRigidBodyComponent({
     required super.body,
     required super.node,

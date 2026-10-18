@@ -209,7 +209,7 @@ dynamics.push(
 
 Gravity defaults to the character controller's, because a crate that falls slower than the player who dropped it reads as a bug in the crate. `positionIterations` is several cheap passes rather than one aggressive one: in a tall stack, the fraction the bottom crate moves is a new overlap for the one above, and a single hard correction throws the pile apart.
 
-Bodies sleep when they stop, and wake when something touches them. A `Physical` component carries a body in a snapshot, so the next kind of moving thing cannot be left out of a save by omission.
+Bodies sleep when they stop, and wake when something touches them. A `RigidBodyComponent` carries a body in a snapshot, so the next kind of moving thing cannot be left out of a save by omission.
 
 ## Which engine runs it
 

@@ -1,6 +1,6 @@
 # Bridging a falling rigid body and its collision
 
-`RigidBodyComponent` bridges one `flutter3d_physics` `RigidBody` the same way
+`FlameRigidBody` bridges one `flutter3d_physics` `RigidBody` the same way
 `Object3dComponent` bridges any other transform — the solver decides where
 the body is, and the Flame side only ever reads it. `CollisionBridge`
 re-fires flutter3d's own collision events as Flame's `CollisionCallbacks`.
@@ -20,7 +20,7 @@ it, since `Dynamics.step` ignores triggers entirely.
 
 ## Step 2: Bridge the body and its collisions
 
-`RigidBodyComponent` wraps the body; `CollisionBridge` attaches itself to the
+`FlameRigidBody` wraps the body; `CollisionBridge` attaches itself to the
 body's own collider and relays what it touches. The trigger has no Flame
 component of its own, so a stand-in answers `resolveOther` for it — without
 one, the bridge would have nothing to hand back and would call nothing at

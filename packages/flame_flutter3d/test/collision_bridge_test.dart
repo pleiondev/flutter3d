@@ -1,5 +1,5 @@
 /// A [CollisionBridge] re-fires flutter3d's own [CollisionListener] events as
-/// calls into a [RigidBodyComponent]'s Flame-side [CollisionCallbacks], and
+/// calls into a [FlameRigidBody]'s Flame-side [CollisionCallbacks], and
 /// stays silent when the caller's own registry has nothing bridged for the
 /// other side.
 library;
@@ -31,13 +31,13 @@ void main() {
       position: Vector3(0.2, 0.0, 0.0),
     );
 
-    final componentA = RigidBodyComponent(
+    final componentA = FlameRigidBody(
       body: bodyA,
       node: SceneNode(),
       scene: scene,
       plane: plane,
     );
-    final componentB = RigidBodyComponent(
+    final componentB = FlameRigidBody(
       body: bodyB,
       node: SceneNode(),
       scene: scene,
@@ -85,13 +85,13 @@ void main() {
       position: Vector3(0.2, 0.0, 0.5),
     );
 
-    final componentA = RigidBodyComponent(
+    final componentA = FlameRigidBody(
       body: bodyA,
       node: SceneNode(),
       scene: scene,
       plane: plane,
     );
-    final componentB = RigidBodyComponent(
+    final componentB = FlameRigidBody(
       body: bodyB,
       node: SceneNode(),
       scene: scene,
@@ -145,7 +145,7 @@ void main() {
       position: Vector3(0.2, 0.0, 0.0),
     );
 
-    final componentA = RigidBodyComponent(
+    final componentA = FlameRigidBody(
       body: bodyA,
       node: SceneNode(),
       scene: scene,
@@ -179,13 +179,13 @@ void main() {
       position: Vector3(0.2, 0.0, 0.0),
     );
 
-    final componentA = RigidBodyComponent(
+    final componentA = FlameRigidBody(
       body: bodyA,
       node: SceneNode(),
       scene: scene,
       plane: plane,
     );
-    final componentB = RigidBodyComponent(
+    final componentB = FlameRigidBody(
       body: bodyB,
       node: SceneNode(),
       scene: scene,
@@ -259,15 +259,15 @@ void main() {
 /// only in the registry.
 ({
   CollisionWorld world,
-  RigidBodyComponent a,
-  RigidBodyComponent b,
+  FlameRigidBody a,
+  FlameRigidBody b,
   CollisionBridge bridge,
 })
 _pair() {
   final world = CollisionWorld();
   final scene = Scene();
   final plane = BridgePlane.ground();
-  RigidBodyComponent at(double x) => RigidBodyComponent(
+  FlameRigidBody at(double x) => FlameRigidBody(
     body: RigidBody(
       world: world,
       shape: CollisionBox(Vector3(0.5, 0.5, 0.5)),

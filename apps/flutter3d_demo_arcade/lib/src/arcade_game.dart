@@ -74,13 +74,13 @@ RigidDynamics arcadeDynamics(CollisionWorld world) =>
 /// A ship over a floating meteor yard, and the bots patrolling it.
 ///
 /// **One [FlameGame], five bridges, one shared [CollisionWorld].** The ship
-/// is a [RigidBodyComponent] moved by [Dynamics]; the bots are
+/// is a [FlameRigidBody] moved by [Dynamics]; the bots are
 /// [ActorComponent]s moved by [ActorSystem]; both kinds of collider live in
 /// the same [ArcadeGame.collisionWorld], so a [CollisionBridge] on the
 /// ship's collider sees a bot as an ordinary solid body without either
 /// side knowing the other's component type.
 ///
-/// **Why a bot is not also a [RigidBodyComponent].** One physical collider
+/// **Why a bot is not also a [FlameRigidBody].** One physical collider
 /// cannot be both a [CharacterController]'s and a [RigidBody]'s — the two
 /// classes each register their own with [CollisionWorld.add] and neither
 /// reads the other's state. Since the ECS bridge is the one that has to
@@ -485,13 +485,13 @@ final class ArcadeGame extends TransparentFlameGame
   }
 }
 
-/// The player's ship: a [RigidBodyComponent] that blinks for half a second
+/// The player's ship: a [FlameRigidBody] that blinks for half a second
 /// after a contact, proving the physics bridge's [CollisionBridge] actually
 /// reached Flame rather than only flutter3d's own [CollisionListener].
 ///
 /// The blink is counted down in the game's steps, since whether the ship can
 /// be hit again depends on it, and only shown in its frames.
-final class ShipComponent extends RigidBodyComponent with FixedStepUpdate {
+final class ShipComponent extends FlameRigidBody with FixedStepUpdate {
   /// The ship for [body], drawn as [node] in [scene] and mapped onto Flame's
   /// plane by [plane].
   ShipComponent({

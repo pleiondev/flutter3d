@@ -49,7 +49,7 @@ void main() {
 
     // Real movement through `Dynamics.step`: the body's own position moved,
     // and the Flame side and the scene node both followed it — proof the
-    // transform bridge (`Object3dComponent.update`, which `RigidBodyComponent`
+    // transform bridge (`Object3dComponent.update`, which `FlameRigidBody`
     // extends) actually ran, not just the physics.
     // Forward is up the screen, which the top-down camera shows as -Z.
     expect(game.ship.body.position.z, lessThan(startZ));

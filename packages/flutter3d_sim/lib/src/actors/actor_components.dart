@@ -34,9 +34,9 @@ import 'brain.dart';
 import 'health.dart';
 
 /// The capsule that walks, slides along walls and falls off ledges.
-final class Body {
+final class CharacterBody {
   /// The component holding [controller].
-  Body(this.controller);
+  CharacterBody(this.controller);
 
   /// The controller that moves the actor, owning its collider.
   final CharacterController controller;
@@ -71,12 +71,13 @@ final class Facing {
 
 /// A body the world pushes around: a crate, a barrel, anything with mass.
 ///
-/// Not [Body], which is a `CharacterController` — something driven by a brain
-/// or by a player and never moved by physics. A `Physical` is the other kind:
-/// nothing decides for it, and everything happens to it.
-final class Physical {
+/// Not [CharacterBody], which is a `CharacterController` — something driven
+/// by a brain or by a player and never moved by physics. A
+/// `RigidBodyComponent` is the other kind: nothing decides for it, and
+/// everything happens to it.
+final class RigidBodyComponent {
   /// The component holding [body].
-  Physical(this.body);
+  RigidBodyComponent(this.body);
 
   /// The rigid body the world moves; restored in place.
   final RigidBody body;
@@ -114,15 +115,18 @@ abstract final class ActorCodecs {
   /// The capsule's state as `CharacterController.save` writes it: `at`, its
   /// centre in the simulation's local frame, `velocity` and the rest.
   /// Restored in place: the controller owns a collider in a live world.
-  static final InPlaceCodec<Body> body = InPlaceCodec<Body>.of(
-    id: 'body',
-    encode: (value) => value.controller.save(),
-    restore: (context) {
-      final value = context.value;
-      final data = context.data;
-      if (data is Map) value.controller.restore(data.cast<String, Object?>());
-    },
-  );
+  static final InPlaceCodec<CharacterBody> body =
+      InPlaceCodec<CharacterBody>.of(
+        id: 'body',
+        encode: (value) => value.controller.save(),
+        restore: (context) {
+          final value = context.value;
+          final data = context.data;
+          if (data is Map) {
+            value.controller.restore(data.cast<String, Object?>());
+          }
+        },
+      );
 
   /// The health as `Health.save` writes it: `current`, `armour`, `mourned`.
   static final InPlaceCodec<Vitality> vitality = InPlaceCodec<Vitality>.of(
@@ -156,15 +160,16 @@ abstract final class ActorCodecs {
   );
 
   /// The rigid body, as `RigidBody.save` writes it. Restored in place.
-  static final InPlaceCodec<Physical> physical = InPlaceCodec<Physical>.of(
-    id: 'physical',
-    encode: (value) => value.body.save(),
-    restore: (context) {
-      final value = context.value;
-      final data = context.data;
-      if (data is Map) value.body.restore(data.cast<String, Object?>());
-    },
-  );
+  static final InPlaceCodec<RigidBodyComponent> physical =
+      InPlaceCodec<RigidBodyComponent>.of(
+        id: 'physical',
+        encode: (value) => value.body.save(),
+        restore: (context) {
+          final value = context.value;
+          final data = context.data;
+          if (data is Map) value.body.restore(data.cast<String, Object?>());
+        },
+      );
 
   /// How the body moved this step: `steppedUp`, the height of the stair it
   /// climbed in metres, and `grounded`. In place and never restored: it is
@@ -213,10 +218,10 @@ abstract final class ActorCodecs {
 /// way, through `entities.components`.
 void registerActorComponents(EcsWorld entities) {
   entities.components
-    ..register<Body>(ActorCodecs.body, published: true)
+    ..register<CharacterBody>(ActorCodecs.body, published: true)
     ..register<Vitality>(ActorCodecs.vitality, published: true)
     ..register<Facing>(ActorCodecs.facing, published: true)
-    ..register<Physical>(ActorCodecs.physical)
+    ..register<RigidBodyComponent>(ActorCodecs.physical)
     ..register<Thinking>(ActorCodecs.thinking)
     ..register<Gait>(ActorCodecs.gait, published: true)
     ..exclude<Gait>(

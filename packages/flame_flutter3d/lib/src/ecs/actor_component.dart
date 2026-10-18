@@ -76,7 +76,7 @@ final class ActorComponent extends Object3dComponent
   final Actor actor;
 
   /// What steps [actor], when this should draw between its steps; see
-  /// `RigidBodyComponent.stepper`. Null draws it where it is.
+  /// `FlameRigidBody.stepper`. Null draws it where it is.
   ///
   /// An [ActorSystemComponent], or the game itself when the game steps its
   /// own simulation in `HasFixedStep.fixedUpdate` — any [StepClock].
@@ -103,7 +103,7 @@ final class ActorComponent extends Object3dComponent
   }
 
   /// Carries the actor's body across too, still moving; see
-  /// `RigidBodyComponent.shiftScene`.
+  /// `FlameRigidBody.shiftScene`.
   @override
   void shiftScene(Vector3 by) {
     super.shiftScene(by);

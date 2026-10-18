@@ -249,7 +249,7 @@ void main() {
     'an actor is told what its body touched, as a crate is',
     FlameGame.new,
     (game) async {
-      // Mutation: accept only a RigidBodyComponent as the bridged side.
+      // Mutation: accept only a FlameRigidBody as the bridged side.
       final world = CollisionWorld();
       final system = ActorSystem(world: world, random: GameRandom(1));
       final body = CharacterController(world: world, position: Vector3.zero());
@@ -279,7 +279,7 @@ void main() {
   );
 }
 
-final class _Ship extends RigidBodyComponent {
+final class _Ship extends FlameRigidBody {
   _Ship(RigidBody body, this.onTouch)
     : super(
         body: body,

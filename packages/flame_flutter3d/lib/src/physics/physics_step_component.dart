@@ -16,7 +16,7 @@ import 'rigid_body_component.dart';
 /// its [CollisionWorld]'s contacts.
 ///
 /// **The physics half of what [ActorSystemComponent] is for actors.** A
-/// [RigidBodyComponent] never steps anything, for the reason that class
+/// [FlameRigidBody] never steps anything, for the reason that class
 /// gives: a hundred bridged crates each stepping the shared world would
 /// step it a hundred times a frame. Something has to step it once, and every
 /// game that used the bridge wrote this component for itself: the arcade,
@@ -40,7 +40,7 @@ import 'rigid_body_component.dart';
 /// its `maxStepsPerFrame` of them, and keeps the remainder for the next
 /// frame; contacts are dispatched after each step, so none is missed
 /// between two. [alpha] is how far the frame is past the last step, and a
-/// [RigidBodyComponent] handed this component draws its body that far
+/// [FlameRigidBody] handed this component draws its body that far
 /// between its last two places rather than jumping from one to the next.
 ///
 /// **Order it before whatever reads the result.** Flame updates components
@@ -98,7 +98,7 @@ final class PhysicsStepComponent extends Component
   final Set<StepFollower> _followers = <StepFollower>{};
 
   /// [body] is told where its body was before each step, so it can draw
-  /// between that and where the step put it. [RigidBodyComponent] does
+  /// between that and where the step put it. [FlameRigidBody] does
   /// this for itself when handed this component.
   @override
   void follow(StepFollower body) => _followers.add(body);

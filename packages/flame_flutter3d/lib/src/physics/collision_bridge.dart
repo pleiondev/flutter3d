@@ -17,7 +17,7 @@ import 'physics_step_component.dart';
 ///
 /// Constructing one attaches it: `collider.listener = this` happens in the
 /// constructor, so a caller wires a bridge into the world simply by building
-/// it, the same way `RigidBodyComponent` needs no separate "activate" step
+/// it, the same way `FlameRigidBody` needs no separate "activate" step
 /// once it exists.
 ///
 /// ## The reference mismatch, and why nothing here papers over it
@@ -28,7 +28,7 @@ import 'physics_step_component.dart';
 /// back to hand one over — a caller has to say how to find it, and
 /// [resolveOther] is that answer: a lookup into whatever registry of
 /// collider-to-component the caller already keeps (one entry per bridged
-/// [RigidBodyComponent], typically). **When [resolveOther] returns null —
+/// [FlameRigidBody], typically). **When [resolveOther] returns null —
 /// the other side of the contact is level geometry, a physics-only body
 /// with no Flame component, or anything else nothing on the Flame side
 /// represents — this bridge calls nothing.** There is no
@@ -90,7 +90,7 @@ final class CollisionBridge with CollisionListener {
   final Collider collider;
 
   /// The Flame-side component [collider] belongs to — the target every
-  /// relayed callback lands on. A `RigidBodyComponent`, an `ActorComponent`,
+  /// relayed callback lands on. A `FlameRigidBody`, an `ActorComponent`,
   /// or any component with Flame's collision callbacks.
   ///
   /// **Any of them, not only a rigid body's.** An actor's body has a

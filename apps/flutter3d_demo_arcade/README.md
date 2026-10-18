@@ -14,7 +14,7 @@ wins.
 
 ## Which bridge does what
 
-- Transform: `ShipComponent` (a `RigidBodyComponent`) keeps the ship's
+- Transform: `ShipComponent` (a `FlameRigidBody`) keeps the ship's
   flutter3d collider and its Flame position in step, on one `BridgePlane`.
 - ECS: three bots are `flutter3d_sim` `Actor`s wrapped in `ActorComponent`.
   They patrol under a `PatrolBrain` that an `ActorSystem` actually steps (via
@@ -30,4 +30,4 @@ wins.
 
 The doc comments in `lib/main.dart` and `lib/src/arcade_game.dart` explain the
 non-obvious design calls, in particular why a bot is an `ActorComponent` and
-never a `RigidBodyComponent`.
+never a `FlameRigidBody`.

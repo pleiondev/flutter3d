@@ -1,4 +1,4 @@
-/// A [RigidBodyComponent] keeps a real [RigidBody]'s position mirrored onto
+/// A [FlameRigidBody] keeps a real [RigidBody]'s position mirrored onto
 /// both a flutter3d [SceneNode] and its own Flame [position], every frame.
 library;
 
@@ -18,7 +18,7 @@ void main() {
       shape: CollisionBox(Vector3(0.5, 0.5, 0.5)),
       position: Vector3.zero(),
     );
-    final component = RigidBodyComponent(
+    final component = FlameRigidBody(
       body: body,
       node: SceneNode(),
       scene: Scene(),
@@ -39,7 +39,7 @@ void main() {
       );
       final scene = Scene();
       final node = SceneNode();
-      final component = RigidBodyComponent(
+      final component = FlameRigidBody(
         body: body,
         node: node,
         scene: scene,
@@ -66,7 +66,7 @@ void main() {
     final scene = Scene();
     final node = SceneNode();
     final plane = BridgePlane.ground();
-    final component = RigidBodyComponent(
+    final component = FlameRigidBody(
       body: body,
       node: node,
       scene: scene,
@@ -98,7 +98,7 @@ void main() {
     final scene = Scene();
     final node = SceneNode();
     final plane = BridgePlane.ground();
-    final component = RigidBodyComponent(
+    final component = FlameRigidBody(
       body: body,
       node: node,
       scene: scene,
@@ -136,7 +136,7 @@ void main() {
         ),
       );
       final stepper = PhysicsStepComponent(dynamics: dynamics, world: world);
-      final crate = RigidBodyComponent(
+      final crate = FlameRigidBody(
         body: body,
         node: SceneNode(),
         scene: Scene(),
@@ -173,7 +173,7 @@ void main() {
           mass: 1.0,
         ),
       );
-      final crate = RigidBodyComponent(
+      final crate = FlameRigidBody(
         body: body,
         node: SceneNode(),
         scene: Scene(),

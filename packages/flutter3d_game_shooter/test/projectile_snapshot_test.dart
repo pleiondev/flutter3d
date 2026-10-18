@@ -145,7 +145,7 @@ void main() {
         position: Vector3(0.0, 0.0, 0.0),
       );
       final actor = entities.spawn();
-      entities.set(actor, Body(body));
+      entities.set(actor, CharacterBody(body));
       // What `ActorSystem.spawn` does: the collider says who it is.
       body.collider.userData = Actor(entities, actor);
       final system = ProjectileSystem(world: world, entities: entities);

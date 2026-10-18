@@ -231,7 +231,7 @@ void main() {
     test('an actor removed takes its node out of the scene', () {
       // **There was `add` and no counterpart.** An actor removed through
       // `ActorSystem.remove` kept its node here for ever, and the next `sync`
-      // read `actor.position!` on an entity whose `Body` was gone — a throw
+      // read `actor.position!` on an entity whose `CharacterBody` was gone — a throw
       // from inside the render path. Latent only because nothing calls that
       // method today, which is the worst kind of latent.
       //

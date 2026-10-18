@@ -116,7 +116,7 @@ final class ProjectileSystem {
       if (identical(value, owner)) return <String, Object?>{'named': key};
     }
     if (owner.userData case final Actor actor) {
-      final body = entities.get<Body>(actor.entity);
+      final body = entities.get<CharacterBody>(actor.entity);
       if (identical(body?.controller.collider, owner)) {
         return <String, Object?>{
           'entity': <int>[actor.entity.index, actor.entity.generation],
@@ -130,7 +130,10 @@ final class ProjectileSystem {
   Collider? _ownerNamed(Object? key) => switch (key) {
     {'named': final String name} => _named[name],
     {'entity': [final int index, final int generation]} =>
-      entities.get<Body>(Entity.of(index, generation))?.controller.collider,
+      entities
+          .get<CharacterBody>(Entity.of(index, generation))
+          ?.controller
+          .collider,
     _ => null,
   };
 

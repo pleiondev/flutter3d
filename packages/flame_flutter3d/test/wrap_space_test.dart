@@ -151,7 +151,7 @@ void main() {
         position: Vector3(10.5, 0.0, -3.0),
         mass: 1.0,
       )..velocity.setValues(4.0, 0.0, 0.0);
-      final ship = RigidBodyComponent(
+      final ship = FlameRigidBody(
         body: body,
         node: SceneNode(),
         scene: Scene(),

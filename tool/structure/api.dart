@@ -1279,7 +1279,7 @@ const List<BuildAllowance> buildAllowances = <BuildAllowance>[
       'Model3dComponent.view',
       'Node3dComponent',
       'Object3dComponent',
-      'RigidBodyComponent',
+      'FlameRigidBody',
       'StepFollower',
       'Tap3dCallbacks',
     ],

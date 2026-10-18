@@ -88,7 +88,8 @@ final class Actor with Damageable, Rider {
   /// facing. An actor used to be forced to have all four components because
   /// `spawn` required them, which is the thing an entity-component design
   /// exists to stop: an entity has what it needs and the systems ask.
-  CharacterController? get body => entities.get<Body>(entity)?.controller;
+  CharacterController? get body =>
+      entities.get<CharacterBody>(entity)?.controller;
 
   /// Health, or null for something that cannot be hurt.
   Health? get health => entities.get<Vitality>(entity)?.health;

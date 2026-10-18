@@ -143,7 +143,7 @@ void main() {
       dynamics: it.dynamics,
       world: it.world,
     );
-    final crate = RigidBodyComponent(
+    final crate = FlameRigidBody(
       body: it.body,
       stepper: stepper,
       node: SceneNode(),
@@ -177,7 +177,7 @@ void main() {
       ),
     );
     final stepper = PhysicsStepComponent(dynamics: dynamics, world: world);
-    final crate = RigidBodyComponent(
+    final crate = FlameRigidBody(
       body: body,
       node: SceneNode(),
       scene: Scene(),

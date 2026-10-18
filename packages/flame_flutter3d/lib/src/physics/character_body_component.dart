@@ -70,7 +70,7 @@ base class CharacterBodyComponent extends Object3dComponent
 
   /// The world [body]'s collider leaves when this component leaves the game;
   /// null leaves it to whoever built it. A despawned character otherwise
-  /// stayed in the world, unseen and solid — `RigidBodyComponent.removeFrom`
+  /// stayed in the world, unseen and solid — `FlameRigidBody.removeFrom`
   /// says the same of a crate, and is taken out the same way.
   final CollisionWorld? removeFrom;
 
@@ -94,7 +94,7 @@ base class CharacterBodyComponent extends Object3dComponent
   bool _stepped = false;
 
   /// Carries the body across too, still moving; see
-  /// `RigidBodyComponent.shiftScene`.
+  /// `FlameRigidBody.shiftScene`.
   @override
   void shiftScene(Vector3 by) {
     super.shiftScene(by);

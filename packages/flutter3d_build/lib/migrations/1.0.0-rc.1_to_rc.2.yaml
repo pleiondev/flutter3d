@@ -4715,3 +4715,42 @@ entries:
     reason: >-
       Its result's type is `Tape` renamed to `GhostTape`, which the rename of that type
       (`sim-Tape`) carries; every call passes and reads the same value.
+
+  - id: sim-Body
+    package: flutter3d_sim
+    symbol: Body
+    kind: rename
+    to: CharacterBody
+    guidance: >-
+      The component holding an actor's `CharacterController` is named for
+      the character it moves: a reader of `get<Body>(e)` expected a rigid
+      body. Same member, `controller`; a save writes it under `body`, as
+      before.
+
+  - id: sim-Physical
+    package: flutter3d_sim
+    symbol: Physical
+    kind: rename
+    to: RigidBodyComponent
+    guidance: >-
+      The component holding a `RigidBody` says so. Same member, `body`; a
+      save writes it under `physical`, as before.
+
+  - id: sim-ActorCodecs-component-names
+    package: flutter3d_sim
+    symbol: ActorCodecs
+    kind: none
+    reason: >-
+      `ActorCodecs.body` and `ActorCodecs.physical` name the renamed
+      component types (`sim-Body`, `sim-Physical`), which their renames
+      carry; the codecs and the ids they write are the same.
+
+  - id: flame_flutter3d-RigidBodyComponent
+    package: flame_flutter3d
+    symbol: RigidBodyComponent
+    kind: rename
+    to: FlameRigidBody
+    guidance: >-
+      The Flame component over a rigid body is `FlameRigidBody`, so it does
+      not share a name with the simulation's `RigidBodyComponent`, the ECS
+      component, in a game that imports both. Same members.

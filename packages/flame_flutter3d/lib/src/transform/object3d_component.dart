@@ -28,7 +28,7 @@ enum SyncDirection {
   /// This component's flutter3d [SceneNode] is authoritative; its position
   /// and rotation are copied onto the Flame side every frame. What every
   /// existing flutter3d system already owns — a rigid body, an actor — is
-  /// scene-authoritative, so [RigidBodyComponent] and [ActorComponent] both
+  /// scene-authoritative, so [FlameRigidBody] and [ActorComponent] both
   /// default to this.
   sceneToFlame,
 

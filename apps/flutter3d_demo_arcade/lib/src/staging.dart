@@ -237,7 +237,7 @@ extension ArcadeGameStaging on ArcadeGame {
 
   /// The current [level]'s bots, one to a lane — see this class's own doc
   /// comment for why each is an [ActorComponent] rather than a
-  /// [RigidBodyComponent].
+  /// [FlameRigidBody].
   ///
   /// The lanes run across the yard, spread evenly from its top to a few
   /// metres short of [ArcadeGame.shipStart], so no bot starts on top of

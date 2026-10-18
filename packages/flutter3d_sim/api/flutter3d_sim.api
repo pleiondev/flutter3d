@@ -87,9 +87,9 @@ final class Actor with Damageable, Rider
 
 abstract final class ActorCodecs
   static final ComponentCodec<Facing> facing
-  static final InPlaceCodec<Body> body
+  static final InPlaceCodec<CharacterBody> body
   static final InPlaceCodec<Gait> gait
-  static final InPlaceCodec<Physical> physical
+  static final InPlaceCodec<RigidBodyComponent> physical
   static final InPlaceCodec<Thinking> thinking
   static final InPlaceCodec<Vitality> vitality
 
@@ -392,10 +392,6 @@ final class Blackboard
   void set(String key, Object? value)
   void setPoint(String key, Vector3 at)
 
-final class Body
-  Body(this.controller)
-  final CharacterController controller
-
 final class BodyPose
   const BodyPose(this.name, this.position, this.rotation)
   final Quaternion rotation
@@ -550,6 +546,10 @@ final class CatmullRom
   int get segmentCount
   void sampleAt(double s, Vector3 out)
   void tangentAt(double s, Vector3 out)
+
+final class CharacterBody
+  CharacterBody(this.controller)
+  final CharacterController controller
 
 abstract final class CollisionLayers
   static const int actor = 1 << 2
@@ -2266,10 +2266,6 @@ final class Pace
   void note({required int dropped, required double dt, required double stepSeconds})
   void reset(int dropped)
 
-final class Physical
-  Physical(this.body)
-  final RigidBody body
-
 final class PlatformKind extends EntityKind
   const PlatformKind()
   void spawn(EntitySpawn spawn)
@@ -2562,6 +2558,10 @@ final class RewindPoint
 abstract base mixin class Rider
   Rider()
   abstract Collider? get carriedBy
+
+final class RigidBodyComponent
+  RigidBodyComponent(this.body)
+  final RigidBody body
 
 final class RoomDoor
   const RoomDoor({required this.side, required this.offset, required this.width, required this.height, this.sill})

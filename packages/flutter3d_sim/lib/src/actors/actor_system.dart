@@ -335,7 +335,7 @@ final class ActorSystem {
     final made = entity ?? entities.spawn();
     if (body != null) {
       entities
-        ..set(made, Body(body))
+        ..set(made, CharacterBody(body))
         ..set(made, Gait(body));
     }
     if (health != null) entities.set(made, Vitality(health));

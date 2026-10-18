@@ -31,7 +31,7 @@ final class _Room {
       ),
     );
     registerActorComponents(entities);
-    entities.set(entities.spawn(), Physical(crate));
+    entities.set(entities.spawn(), RigidBodyComponent(crate));
     sim = GameSimulation(
       random: GameRandom(1),
       player: player,
@@ -114,7 +114,7 @@ void main() {
   });
 
   test('the snapshot carries it', () {
-    // `Physical` is a component, so `EcsWorld.save()` writes it and refuses to
+    // `RigidBodyComponent` is a component, so `EcsWorld.save()` writes it and refuses to
     // write the next one nobody registered.
     final room = _Room()..walk(60);
     room.walk(60, z: 1.0);

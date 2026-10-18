@@ -280,6 +280,18 @@ final class FlameInputBridge
   void bindButton(ButtonComponent button, GameAction action)
   void onDragUpdate(DragUpdateEvent event)
 
+base class FlameRigidBody extends Object3dComponent with CollisionCallbacks, StepFollower
+  FlameRigidBody({required this.body, required super.node, required super.scene, required super.plane, this.stepper, this.removeFrom, super.direction, super.elevation, super.position, super.size, super.anchor, super.angle, super.scale, super.children, super.priority, super.key})
+  final PhysicsStepComponent? stepper
+  final RigidBody body
+  final RigidDynamics? removeFrom
+  void onMount()
+  void onRemove()
+  void rememberPlace()
+  void shiftScene(Vector3 by)
+  void teleport(Vector3 to)
+  void update(double dt)
+
 final class Flutter3dFlameWidget extends StatelessWidget
   Widget build(BuildContext context)
   const Flutter3dFlameWidget({super.key, required this.game, this.camera, this.buildScene, this.existing, this.onRendererReady, this.onTick, this.clearColor, this.settings, this.width = 1280, this.height = 720, this.overlayBuilderMap, this.initialActiveOverlays, this.focusNode, this.autofocus = true})
@@ -581,18 +593,6 @@ base class ProjectedViewfinder extends Viewfinder
   Vector2 localToGlobal(Vector2 point, {Vector2? output})
   final BridgePlane plane
   final BridgeProjector projector
-  void update(double dt)
-
-base class RigidBodyComponent extends Object3dComponent with CollisionCallbacks, StepFollower
-  RigidBodyComponent({required this.body, required super.node, required super.scene, required super.plane, this.stepper, this.removeFrom, super.direction, super.elevation, super.position, super.size, super.anchor, super.angle, super.scale, super.children, super.priority, super.key})
-  final PhysicsStepComponent? stepper
-  final RigidBody body
-  final RigidDynamics? removeFrom
-  void onMount()
-  void onRemove()
-  void rememberPlace()
-  void shiftScene(Vector3 by)
-  void teleport(Vector3 to)
   void update(double dt)
 
 base class Rotate3dEffect extends ComponentEffect<Node3dComponent>

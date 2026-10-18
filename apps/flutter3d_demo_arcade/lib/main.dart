@@ -9,7 +9,7 @@
 /// no genre package behind this because there is no genre here to reuse — the
 /// point of this app is `packages/flame_flutter3d`, wired up for real:
 ///
-/// * **Transform** — the ship is a `RigidBodyComponent` (`ShipComponent`), so
+/// * **Transform** — the ship is a `FlameRigidBody` (`ShipComponent`), so
 ///   its 3D collider is what actually moves and the Flame position is a read
 ///   of that, not the other way round.
 /// * **ECS** — each level's bots are `flutter3d_sim` `Actor`s under a
@@ -30,7 +30,7 @@
 ///
 /// See `lib/src/arcade_game.dart`'s own doc comment for the one non-obvious
 /// design call this app makes: a bot is an `ActorComponent`, never a
-/// `RigidBodyComponent`, because one physical collider cannot honestly be
+/// `FlameRigidBody`, because one physical collider cannot honestly be
 /// both.
 library;
 
