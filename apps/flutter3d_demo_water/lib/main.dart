@@ -403,7 +403,7 @@ class _Panel extends StatelessWidget {
                 ? 'Bonfire cold'
                 : 'Bonfire: ${run.elements.fireView.burning} '
                       '${run.elements.fireView.burning == 1 ? 'log' : 'logs'} burning, '
-                      '${(run.elements.fireView.watts / 1000).round()} kW going up',
+                      '${(run.elements.fireView.power / 1000).round()} kW going up',
           ),
           Text(said),
           const SizedBox(height: 6),

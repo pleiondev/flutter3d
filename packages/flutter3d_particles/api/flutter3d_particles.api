@@ -336,9 +336,9 @@ final class ParticleSizeOverLife extends ParticleAffector
   void apply(ParticleStep given)
 
 final class ParticleSpin extends ParticleAffector
-  const ParticleSpin({required this.turnsPerSecond, this.randomizeStart = true})
+  const ParticleSpin({required this.rate, this.randomizeStart = true})
   final bool randomizeStart
-  final double turnsPerSecond
+  final double rate
   void apply(ParticleStep step)
 
 final class ParticleStep

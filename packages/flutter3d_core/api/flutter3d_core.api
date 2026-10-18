@@ -1479,8 +1479,8 @@ final class EnvironmentCube
   final int levels
 
 final class EnvironmentDepth
-  EnvironmentDepth({required this.width, required this.height, required this.meters, this.view = 0})
-  final Float32List meters
+  EnvironmentDepth({required this.width, required this.height, required this.distances, this.view = 0})
+  final Float32List distances
   final int height
   final int view
   final int width

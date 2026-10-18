@@ -198,7 +198,7 @@ final class CarVoice {
   void update({required bool offRoad}) {
     // Idling counts as revs: an engine at rest is not silent, and a car whose
     // note appears only once it is moving sounds like it was pushed.
-    final revs = math.max(0.12, vehicle.rpm);
+    final revs = math.max(0.12, vehicle.engineSpeed);
     _engine.update(revs, at: vehicle.position);
 
     // Both slips, because a car can be sideways, or spinning its wheels, or

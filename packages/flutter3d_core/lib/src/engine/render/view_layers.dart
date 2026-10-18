@@ -153,17 +153,17 @@ final class ProjectionLayerNode extends RenderNode {
 ///
 /// Infinity where the runtime saw nothing: nothing there occludes.
 final class EnvironmentDepth {
-  /// [meters] over [width] × [height], which must hold exactly as many.
+  /// [distances] over [width] × [height], which must hold exactly as many.
   EnvironmentDepth({
     required this.width,
     required this.height,
-    required this.meters,
+    required this.distances,
     this.view = 0,
   }) {
-    if (width < 1 || height < 1 || meters.length != width * height) {
+    if (width < 1 || height < 1 || distances.length != width * height) {
       throw ArgumentError(
         'a depth image of ${width}x$height holds ${width * height} '
-        'distances, not ${meters.length}',
+        'distances, not ${distances.length}',
       );
     }
   }
@@ -175,7 +175,7 @@ final class EnvironmentDepth {
   final int height;
 
   /// The distances, in meters.
-  final Float32List meters;
+  final Float32List distances;
 
   /// Which of the frame's views it was measured from.
   final int view;
@@ -224,13 +224,13 @@ final class EnvironmentDepthNode extends RenderNode {
         EnvironmentDepth(
           width: 1,
           height: 1,
-          meters: Float32List.fromList(<double>[double.infinity]),
+          distances: Float32List.fromList(<double>[double.infinity]),
         );
     final texture = frame.device.createTextureFromPixels(
       width: image.width,
       height: image.height,
       format: TextureFormat.r32Float,
-      pixels: ByteData.sublistView(image.meters),
+      pixels: ByteData.sublistView(image.distances),
     );
     _uploaded.add((frame.device, texture));
     while (_uploaded.length > _kept) {

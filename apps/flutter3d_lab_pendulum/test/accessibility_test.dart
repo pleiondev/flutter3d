@@ -30,7 +30,7 @@ final class _Lab {
             child: Scaffold(
               backgroundColor: LabTheme.background,
               body: PendulumLabControls(
-                lengthMeters: length,
+                length: length,
                 onChangeLength: (value) => length.value = value,
                 running: running,
                 child: const SizedBox.expand(),
@@ -171,7 +171,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: PendulumLabPanel(
-            lengthMeters: ValueNotifier<double>(1.2),
+            length: ValueNotifier<double>(1.2),
             onChangeLength: (_) {},
           ),
         ),
@@ -196,7 +196,7 @@ void main() {
                 width: 360,
                 height: 220,
                 child: PendulumLabPanel(
-                  lengthMeters: ValueNotifier<double>(1.2),
+                  length: ValueNotifier<double>(1.2),
                   onChangeLength: (_) {},
                 ),
               ),

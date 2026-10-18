@@ -121,7 +121,7 @@ void main() {
       // Applied twice at the same age it must answer the same angle. An
       // accumulating implementation would double it, and the number of
       // sub-steps a frame takes would then change how fast particles spin.
-      const spin = ParticleSpin(turnsPerSecond: 1.0);
+      const spin = ParticleSpin(rate: 2.0 * math.pi);
       final particle = Particle()
         ..lifetimeSeconds = 1.0
         ..ageSeconds = 0.25
@@ -135,7 +135,7 @@ void main() {
     test('two particles of one burst do not turn together', () {
       // The tell this exists to avoid: a sheet of aligned squares rotating in
       // step, which draws the eye to the grid.
-      const spin = ParticleSpin(turnsPerSecond: 1.0);
+      const spin = ParticleSpin(rate: 2.0 * math.pi);
       final a = Particle()
         ..lifetimeSeconds = 1.0
         ..ageSeconds = 0.3

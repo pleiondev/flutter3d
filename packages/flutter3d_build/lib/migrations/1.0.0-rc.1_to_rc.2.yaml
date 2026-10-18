@@ -5210,3 +5210,221 @@ entries:
     reason: >-
       Its `onTick:` is the one change, which `stereo-LessonStereoView-onTick`
       describes.
+
+  - id: effects-Blackbody-color-unit-word
+    package: flutter3d_effects
+    symbol: Blackbody.color
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: effects-Blackbody-efficacy-unit-word
+    package: flutter3d_effects
+    symbol: Blackbody.efficacy
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-ElementFields-addHeat-unit-word
+    package: flutter3d_elements
+    symbol: ElementFields.addHeat
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-ElementFields-addHeatAt-unit-word
+    package: flutter3d_elements
+    symbol: ElementFields.addHeatAt
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-ElementFields-addWater-unit-word
+    package: flutter3d_elements
+    symbol: ElementFields.addWater
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-ElementFields-setTemperature-unit-word
+    package: flutter3d_elements
+    symbol: ElementFields.setTemperature
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-NativeElementFields-addHeat-unit-word
+    package: flutter3d_elements
+    symbol: NativeElementFields.addHeat
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-NativeElementFields-addHeatAt-unit-word
+    package: flutter3d_elements
+    symbol: NativeElementFields.addHeatAt
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-NativeElementFields-addWater-unit-word
+    package: flutter3d_elements
+    symbol: NativeElementFields.addWater
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-NativeElementFields-setTemperature-unit-word
+    package: flutter3d_elements
+    symbol: NativeElementFields.setTemperature
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-Fires-douse-unit-word
+    package: flutter3d_elements
+    symbol: Fires.douse
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-Solid-at-unit-word
+    package: flutter3d_elements
+    symbol: Solid.at
+    kind: none
+    reason: >-
+      Only a positional parameter it names was renamed, for what the number is rather than its unit; no call names a positional parameter, and the value and unit are as before.
+
+  - id: elements-SmokePlume-centerlineSpeed-watts
+    package: flutter3d_elements
+    symbol: SmokePlume.centerlineSpeed
+    kind: manual
+    guidance: >-
+      A heat release is in watts, as a `NativeFire`'s `power` is: the kilowatts the correlation is written in are converted inside. Pass a fire's `power`, or multiply a number in kW by 1000.
+
+  - id: elements-SmokePlume-depth-watts
+    package: flutter3d_elements
+    symbol: SmokePlume.depth
+    kind: manual
+    guidance: >-
+      A heat release is in watts, as a `NativeFire`'s `power` is: the kilowatts the correlation is written in are converted inside. Pass a fire's `power`, or multiply a number in kW by 1000.
+
+  - id: elements-SmokePlume-halfWidth-watts
+    package: flutter3d_elements
+    symbol: SmokePlume.halfWidth
+    kind: manual
+    guidance: >-
+      A heat release is in watts, as a `NativeFire`'s `power` is: the kilowatts the correlation is written in are converted inside. Pass a fire's `power`, or multiply a number in kW by 1000.
+
+  - id: elements-SmokePlume-virtualOrigin-watts
+    package: flutter3d_elements
+    symbol: SmokePlume.virtualOrigin
+    kind: manual
+    guidance: >-
+      A heat release is in watts, as a `NativeFire`'s `power` is: the kilowatts the correlation is written in are converted inside. Pass a fire's `power`, or multiply a number in kW by 1000.
+
+  - id: effects-FireView-plumeDepth-watts
+    package: flutter3d_effects
+    symbol: FireView.plumeDepth
+    kind: manual
+    guidance: >-
+      A heat release is in watts, as a `NativeFire`'s `power` is: the kilowatts the correlation is written in are converted inside. Pass a fire's `power`, or multiply a number in kW by 1000.
+
+  - id: effects-FireView-watts
+    package: flutter3d_effects
+    symbol: FireView.watts
+    kind: rename
+    to: FireView.power
+    guidance: >-
+      The heat going up from every fire is the view's `power`, in watts, as
+      each fire's is: a name says what the number is, not its unit.
+
+  - id: core-EnvironmentDepth-EnvironmentDepth-distances
+    package: flutter3d_core
+    symbol: EnvironmentDepth.EnvironmentDepth
+    kind: parameters
+    changes:
+      - rename: meters
+        to: distances
+    guidance: >-
+      A depth image holds `distances`, in metres as every length is: a name
+      says what the numbers are, not their unit. The same list.
+
+  - id: core-EnvironmentDepth-meters
+    package: flutter3d_core
+    symbol: EnvironmentDepth.meters
+    kind: rename
+    to: EnvironmentDepth.distances
+    guidance: >-
+      A depth image holds `distances`, in metres as every length is. The
+      same list.
+
+  - id: education-PendulumSimulation-PendulumSimulation-length
+    package: flutter3d_education
+    symbol: PendulumSimulation.PendulumSimulation
+    kind: parameters
+    changes:
+      - rename: lengthMeters
+        to: length
+    guidance: >-
+      A length is in metres, as the contract says, and its name says what
+      it is: `length`. The same value.
+
+  - id: education-PendulumSimulation-lengthMeters
+    package: flutter3d_education
+    symbol: PendulumSimulation.lengthMeters
+    kind: rename
+    to: PendulumSimulation.length
+    guidance: >-
+      A length is in metres, as the contract says, and its name says what
+      it is: `length`. The same value.
+
+  - id: education-PendulumSimulation-lengthMeters-setter
+    package: flutter3d_education
+    symbol: PendulumSimulation.lengthMeters=
+    kind: rename
+    to: PendulumSimulation.length
+    guidance: >-
+      A length is in metres, and its name says what it is: `length`. The
+      same value.
+
+  - id: game_racing-VehicleController-rpm
+    package: flutter3d_game_racing
+    symbol: VehicleController.rpm
+    kind: rename
+    to: VehicleController.engineSpeed
+    guidance: >-
+      The engine's speed is a fraction from nought to one, which `rpm` was
+      named against: `engineSpeed` is the same fraction. A controller of
+      your own renames its override.
+
+  - id: game_racing-SphereVehicle-rpm
+    package: flutter3d_game_racing
+    symbol: SphereVehicle.rpm
+    kind: rename
+    to: SphereVehicle.engineSpeed
+    guidance: >-
+      The engine's speed is a fraction from nought to one: `engineSpeed`,
+      the same fraction.
+
+  - id: particles-ParticleSpin-turnsPerSecond
+    package: flutter3d_particles
+    symbol: ParticleSpin
+    kind: argument
+    arguments: [turnsPerSecond]
+    to: rate
+    template: '{value} * 2 * pi'
+    imports: ['dart:math show pi']
+    guidance: >-
+      A spin is in radians a second, as every angle is: `turnsPerSecond: 1.2`
+      is `rate: 1.2 * 2 * pi`. An effect document still writes whole turns
+      as `turnsPerSecond`.
+
+  - id: game_racing-VehicleController-engineSpeed-abstract
+    package: flutter3d_game_racing
+    symbol: VehicleController.engineSpeed
+    kind: none
+    reason: >-
+      The abstract `engineSpeed` a controller of your own writes is the
+      `rpm` it wrote before, under its new name, and `dart fix` renames the
+      override with the calls (`game_racing-VehicleController-rpm`).

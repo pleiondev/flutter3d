@@ -88,7 +88,7 @@ final class PendulumLabRun {
     double Function(int step, double currentLength)? lengthAt,
   }) {
     final pendulum = PendulumSimulation(
-      lengthMeters: startLength,
+      length: startLength,
       gravity: gravity,
       damping: damping,
       startAngle: startAngle,
@@ -121,9 +121,9 @@ final class PendulumLabRun {
 
     for (var step = fromStep + 1; step <= steps; step++) {
       if (lengthAt != null) {
-        pendulum.lengthMeters = lengthAt(step, pendulum.lengthMeters);
+        pendulum.length = lengthAt(step, pendulum.length);
       }
-      lengths.record(step, <String, Object?>{'length': pendulum.lengthMeters});
+      lengths.record(step, <String, Object?>{'length': pendulum.length});
       pendulum.step(labFixedDt);
       checkpoints.observe(step, pendulum.state);
       states.add(Map<String, Object?>.of(pendulum.state));
@@ -184,7 +184,7 @@ final class PendulumLabRun {
     }
     final at = _states[atStep];
     final branchPendulum = PendulumSimulation(
-      lengthMeters: at['length']! as double,
+      length: at['length']! as double,
       gravity: pendulum.gravity,
       damping: pendulum.damping,
       startAngle: at['theta']! as double,

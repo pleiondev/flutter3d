@@ -44,7 +44,7 @@ final class ParticleModifiersDemo extends ShowcaseDemo {
       const ParticleDrag(0.4),
       ParticleWind(Vector3(0.6, 0.0, 0.0)),
       const ParticleTurbulence(strength: 1.5, scale: 0.8),
-      const ParticleSpin(turnsPerSecond: 1.2),
+      const ParticleSpin(rate: 1.2 * 2.0 * math.pi),
     ];
     // #endregion affectors
 

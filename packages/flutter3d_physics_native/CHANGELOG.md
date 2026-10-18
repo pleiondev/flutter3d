@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- A parameter named for its unit says what it is: `addHeat(body, heat)`,
+  `addHeatAt(body, point, heat)`, `addWater(body, mass)`,
+  `setTemperature(body, temperature)`, `setPartTemperature(body, part,
+  temperature)`, `NativeExplosion.tnt(mass)` and
+  `NativeLaw.at(temperature)`.
 - **Breaking: rotation is `orientation` and spin `angularVelocity` in every
   core.** `NativeCompoundPart.turn`, `NativeLinkTurn.turn` and
   `NativeLinkTurn.spin`, `NativeWheelState.spin` and `NativeRagdoll`'s and

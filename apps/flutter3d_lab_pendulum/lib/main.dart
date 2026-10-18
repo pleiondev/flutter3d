@@ -58,7 +58,7 @@ class _PendulumLabScreenState extends State<_PendulumLabScreen>
   static Vector3 get _pivot => Vector3(0.0, 2.0, 0.0);
 
   final PendulumSimulation _pendulum = PendulumSimulation(
-    lengthMeters: 1.2,
+    length: 1.2,
     startAngle: 0.9,
   );
   final ValueNotifier<double> _length = ValueNotifier<double>(1.2);
@@ -192,10 +192,7 @@ class _PendulumLabScreenState extends State<_PendulumLabScreen>
       child: Transform.flip(
         flipX: true,
         flipY: true,
-        child: PendulumLabPanel(
-          lengthMeters: _length,
-          onChangeLength: _setLength,
-        ),
+        child: PendulumLabPanel(length: _length, onChangeLength: _setLength),
       ),
     )..setPosition(Vector3(1.6, 1.9, -1.6));
     scene.add(panel.node);
@@ -221,13 +218,13 @@ class _PendulumLabScreenState extends State<_PendulumLabScreen>
   /// The one number the lab changes, from the panel in the scene or from
   /// the keyboard and screen reader through [PendulumLabControls] alike.
   void _setLength(double value) {
-    _pendulum.lengthMeters = value;
+    _pendulum.length = value;
     _length.value = value;
   }
 
   void _placeBob() {
     final theta = _pendulum.theta;
-    final length = _pendulum.lengthMeters;
+    final length = _pendulum.length;
     _bob.setPositionFrom(
       Vector3(
         _pivot.x + length * math.sin(theta),
@@ -342,7 +339,7 @@ class _PendulumLabScreenState extends State<_PendulumLabScreen>
     return Scaffold(
       backgroundColor: LabTheme.background,
       body: PendulumLabControls(
-        lengthMeters: _length,
+        length: _length,
         onChangeLength: _setLength,
         running: _running,
         onScenePointerDown: (PointerDownEvent event) =>

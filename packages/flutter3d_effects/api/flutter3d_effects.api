@@ -12,8 +12,8 @@ final class Audible
   final int key
 
 abstract final class Blackbody
-  static LinearColor color(double kelvin)
-  static double efficacy(double kelvin)
+  static LinearColor color(double temperature)
+  static double efficacy(double temperature)
 
 final class ClothWorkload extends _VisualWorkload<NativeCloth> with ClothSystem
   ClothFrame? read({bool wait = true})
@@ -118,7 +118,7 @@ final class FireView
   List<LightNode> get firelight
   List<StepBudget> get wanted
   Scene get scene
-  double watts
+  double power
   final FireDetail detail
   final FireLights lights
   final double smokeAlbedo
@@ -128,7 +128,7 @@ final class FireView
   int get tongues
   set scene(Scene value)
   static const double woodSoot = SmokePlume.woodSoot
-  static double plumeDepth(double kw, double base, double z, {double sootYield = woodSoot})
+  static double plumeDepth(double power, double base, double z, {double sootYield = woodSoot})
   void forget(NativeBody body)
   void update(double dt)
   void watch(NativeBody body, MeshNode look, {LinearColor? fresh, LinearColor? charred})

@@ -57,7 +57,7 @@ final class _Car with VehicleController {
   double impactThisStep = 0.0;
 
   @override
-  double rpm = 0.0;
+  double engineSpeed = 0.0;
 
   @override
   double trackDistance = 0.0;
@@ -112,12 +112,12 @@ double loudnessOf(SilentBackend backend, String asset) {
 void main() {
   group('the engine', () {
     test('is heard even at rest', () {
-      // Mutation: drive the note straight from `rpm`. A car on the grid has
+      // Mutation: drive the note straight from `engineSpeed`. A car on the grid has
       // none, so the field would sit in silence until the lights went out and
       // the first thing anybody heard would be four engines starting at once.
       final it = _heard();
       it.car
-        ..rpm = 0.0
+        ..engineSpeed = 0.0
         ..velocity.setZero();
 
       it.voice.update(offRoad: false);
@@ -131,11 +131,11 @@ void main() {
 
       // Read from the mix rather than from the voices: at nine tenths of the
       // revs the low band is mixed to nothing and has no voice to ask.
-      it.car.rpm = 0.2;
+      it.car.engineSpeed = 0.2;
       it.voice.update(offRoad: false);
       final low = it.voice.engine.rateOf(0);
 
-      it.car.rpm = 0.9;
+      it.car.engineSpeed = 0.9;
       it.voice.update(offRoad: false);
       final high = it.voice.engine.rateOf(0);
 

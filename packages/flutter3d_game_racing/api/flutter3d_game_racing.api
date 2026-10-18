@@ -398,9 +398,9 @@ final class SphereVehicle with VehicleController
   bool get isGrounded
   bool pitStop(TireSet set)
   double damage
+  double get engineSpeed
   double get headingYaw
   double get impactThisStep
-  double get rpm
   double get scrapedThisStep
   double get slipAngle
   double get slipRatio
@@ -508,9 +508,9 @@ abstract base mixin class VehicleController
   abstract Vector3 get position
   abstract Vector3 get velocity
   abstract bool get isGrounded
+  abstract double get engineSpeed
   abstract double get headingYaw
   abstract double get impactThisStep
-  abstract double get rpm
   abstract double get slipAngle
   abstract double get slipRatio
   abstract double get speed

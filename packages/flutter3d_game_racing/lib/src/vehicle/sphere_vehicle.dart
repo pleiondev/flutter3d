@@ -159,7 +159,8 @@ final class SphereVehicle with VehicleController {
 
   /// The wheels' speed as a 0..1 fraction of the top speed.
   @override
-  double get rpm => (_wheelSpeed.abs() / tuning.maxSpeed).clamp(0.0, 1.0);
+  double get engineSpeed =>
+      (_wheelSpeed.abs() / tuning.maxSpeed).clamp(0.0, 1.0);
 
   /// In metres along the track.
   @override

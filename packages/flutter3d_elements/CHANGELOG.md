@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a heat release is in watts.** `SmokePlume.virtualOrigin`,
+  `centerlineSpeed`, `halfWidth` and `depth` take a fire's power in W, as
+  `NativeFire.power` is, and convert to the kilowatts Heskestad's and
+  McCaffrey's correlations are written in inside; a number in kW is
+  multiplied by 1000. A parameter named for its unit says what it is:
+  `ElementFields` and `NativeElementFields` take `addHeat(body, heat)`,
+  `addWater(body, mass)` and `setTemperature(body, temperature)`, with
+  `Fires.douse(body, mass)` and `Solid.at(temperature)`.
 - **Breaking: the elements are heard through a subscription, and their
   callbacks are spelled `on…`.** `ElementsSimulation.listen(listener)`
   answers a `Registration`, where the field `ElementsSimulation.listener`

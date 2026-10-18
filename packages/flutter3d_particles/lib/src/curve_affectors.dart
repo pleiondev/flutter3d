@@ -55,16 +55,15 @@ final class ParticleColorGradient extends ParticleAffector {
 /// happened to take, and the fixed timestep exists precisely so that nothing
 /// does. It also means an affector applied twice in one step is harmless.
 final class ParticleSpin extends ParticleAffector {
-  /// Spins each particle at up to [turnsPerSecond], from a random angle
-  /// unless [randomizeStart] is false.
-  const ParticleSpin({
-    required this.turnsPerSecond,
-    this.randomizeStart = true,
-  });
+  /// Spins each particle at up to [rate], from a random angle unless
+  /// [randomizeStart] is false.
+  const ParticleSpin({required this.rate, this.randomizeStart = true});
 
-  /// The fastest a particle spins, in whole turns a second. Each takes a signed
-  /// fraction of it from its own seed, so half of a burst turns each way.
-  final double turnsPerSecond;
+  /// The fastest a particle spins, in radians per second, as every angle in
+  /// the engine is. Each takes a signed fraction of it from its own seed, so
+  /// half of a burst turns each way. An effect document writes it as
+  /// `turnsPerSecond`, whole turns, as it always has.
+  final double rate;
 
   /// Whether a particle starts at a random angle rather than at zero.
   final bool randomizeStart;
@@ -72,9 +71,9 @@ final class ParticleSpin extends ParticleAffector {
   @override
   void apply(ParticleStep step) {
     final particle = step.particle;
-    final spin = (particle.seed * 2.0 - 1.0) * turnsPerSecond;
+    final spin = (particle.seed * 2.0 - 1.0) * rate;
     final start = randomizeStart ? particle.seed * _tau : 0.0;
-    particle.rotation = start + spin * particle.ageSeconds * _tau;
+    particle.rotation = start + spin * particle.ageSeconds;
   }
 }
 

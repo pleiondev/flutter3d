@@ -78,7 +78,7 @@ final class _Car with VehicleController {
   double impactThisStep = 0.0;
 
   @override
-  double rpm = 0.0;
+  double engineSpeed = 0.0;
 
   @override
   double trackDistance = 0.0;

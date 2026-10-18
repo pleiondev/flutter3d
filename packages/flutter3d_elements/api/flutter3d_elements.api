@@ -87,12 +87,12 @@ abstract base class ElementFields
   double waterOf(ElementBody body)
   set wind(Vector3 value)
   void addForce(ElementBody body, Vector3 force)
-  void addHeat(ElementBody body, double joules)
-  void addHeatAt(ElementBody body, WorldPosition point, double joules)
+  void addHeat(ElementBody body, double heat)
+  void addHeatAt(ElementBody body, WorldPosition point, double heat)
   void addQuantity(ElementBody body, FieldQuantity quantity, Quantity amount)
-  void addWater(ElementBody body, double kilograms)
+  void addWater(ElementBody body, double mass)
   void applyImpulse(ElementBody body, Vector3 impulse, {WorldPosition? at})
-  void setTemperature(ElementBody body, double kelvin)
+  void setTemperature(ElementBody body, double temperature)
 
 final class ElementFireLost extends BusEvent
   String get name
@@ -292,7 +292,7 @@ final class Firebrands
 final class Fires
   double? fuelLeft(TrackedBody body)
   int explode(Vector3 at, NativeExplosion explosion)
-  void douse(TrackedBody body, double kilograms)
+  void douse(TrackedBody body, double mass)
   void ignite(TrackedBody body, {required Igniter by, Vector3? at})
   void setBurner(TrackedBody body, NativeBurner? burner, {double? fuel})
 
@@ -340,22 +340,22 @@ final class NativeElementFields extends ElementFields
   final NativeWorld world
   set wind(Vector3 value)
   void addForce(ElementBody body, Vector3 force)
-  void addHeat(ElementBody body, double joules)
-  void addHeatAt(ElementBody body, WorldPosition point, double joules)
-  void addWater(ElementBody body, double kilograms)
+  void addHeat(ElementBody body, double heat)
+  void addHeatAt(ElementBody body, WorldPosition point, double heat)
+  void addWater(ElementBody body, double mass)
   void applyImpulse(ElementBody body, Vector3 impulse, {WorldPosition? at})
-  void setTemperature(ElementBody body, double kelvin)
+  void setTemperature(ElementBody body, double temperature)
 
 abstract final class SmokePlume
   static const double extinction = 8700.0
   static const double woodSoot = 0.015 / 1.5e7
-  static double centerlineSpeed(double kw, double z)
-  static double depth(double kw, double base, double z, {double sootYield = woodSoot})
-  static double halfWidth(double kw, double base, double z)
-  static double virtualOrigin(double kw, double base)
+  static double centerlineSpeed(double power, double z)
+  static double depth(double power, double base, double z, {double sootYield = woodSoot})
+  static double halfWidth(double power, double base, double z)
+  static double virtualOrigin(double power, double base)
 
 final class Solid
-  Solid at(double kelvin)
+  Solid at(double temperature)
   Solid rounded(double radius)
   Solid.box(Vector3 half, {required NativeMaterial material, required double density})
   Solid.capsule(double radius, double halfLength, {required NativeMaterial material, required double density})

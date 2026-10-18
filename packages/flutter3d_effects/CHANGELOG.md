@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a heat release is in watts.** `FireView.plumeDepth` takes a
+  fire's power in W, and `FireView.watts` is `FireView.power`;
+  `Blackbody.color` and `efficacy` name their parameter `temperature`.
 - **Breaking: `Elements.listen(listener)` answers a `Registration`**, where
   the getter and setter `Elements.listener` held one listener.
 - **Breaking: `Elements.addBody` takes `orientation:` and

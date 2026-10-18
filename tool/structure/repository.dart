@@ -3984,6 +3984,22 @@ const Map<String, String> unitSuffixAllowed = <String, String>{
       'a value of the editor\'s `NumberUnit`: the widget that shows an angle '
       'to a person in degrees, which is where the contract says the '
       'conversion belongs',
+  'meters':
+      'a value of the editor\'s `NumberUnit`, the length shown to a person '
+      'beside `degrees`: a display unit, not a number\'s name',
+  'kelvin':
+      '`Unit.kelvin`, the unit itself among the dimensioned units a quantity '
+      'carries: the one place a unit is the thing named',
+  'celsius':
+      '`Unit.celsius`, a unit a quantity converts from at the edge, as '
+      '`Unit.kelvin`: the unit itself, not a number in it',
+  'zeroCelsius':
+      'the constant 273.15 K, a fixed point a conversion reads, named for '
+      'what it is',
+  'percent':
+      '`Unit.percent`, a unit a quantity converts from; a conformance '
+      'fuzzer\'s whole-number chance; and `FrameDifference.percent`, the '
+      'share of pixels a golden report prints for a person',
 };
 
 /// Booleans the boolean rule lets stand.

@@ -153,6 +153,17 @@ const Map<String, String> manualAllowlist = <String, String>{
   'effects-Elements-listener':
       'a slot read becomes a list read or a kept subscription, as '
       'physics-Collider-listener\'s',
+  'elements-SmokePlume-centerlineSpeed-watts':
+      'the same call takes the same number in another unit: only the caller '
+      'knows whether it holds a fire\'s watts or its own kilowatts',
+  'elements-SmokePlume-depth-watts':
+      'the unit of an argument, as elements-SmokePlume-centerlineSpeed-watts',
+  'elements-SmokePlume-halfWidth-watts':
+      'the unit of an argument, as elements-SmokePlume-centerlineSpeed-watts',
+  'elements-SmokePlume-virtualOrigin-watts':
+      'the unit of an argument, as elements-SmokePlume-centerlineSpeed-watts',
+  'effects-FireView-plumeDepth-watts':
+      'the unit of an argument, as elements-SmokePlume-centerlineSpeed-watts',
   'stereo-LessonStereoView-onTick':
       'the closure a caller passes changes its parameter list, which no kind '
       'rewrites, as hardware-BackendOpener\'s',

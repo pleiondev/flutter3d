@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `VehicleController.rpm` is `engineSpeed`, and so is
+  `SphereVehicle.rpm`.** It was a fraction from nought to one named after a
+  unit it is not in; `dart fix` renames the calls and the overrides.
 - **Breaking: the kit names the engine's ghost tools as the engine does.**
   The typedefs `GhostTape` and `GhostPlayer` and the kit's own
   `GhostRecorder` go: the kit re-exports the engine's `GhostRecorder`,

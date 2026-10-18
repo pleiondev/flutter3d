@@ -218,13 +218,13 @@ final class PendulumLabRun
 
 final class PendulumSimulation
   Map<String, Object?> get state
-  PendulumSimulation({required double lengthMeters, this.gravity = standardGravity, this.damping = 0.02, double startAngle = 0.6})
-  double get lengthMeters
+  PendulumSimulation({required double length, this.gravity = standardGravity, this.damping = 0.02, double startAngle = 0.6})
+  double get length
   double omega
   double theta
   final double damping
   final double gravity
-  set lengthMeters(double value)
+  set length(double value)
   void step(double dt)
 
 const FormatSpec experimentFormat = FormatSpec(id: 'f3d.experiment', version: experimentVersion, suffixes: <String>['.f3d.experiment'], fixture: 'test/fixtures/v<N>/pendulum.f3d.experiment')
@@ -279,13 +279,13 @@ final class PendulumLabRun
 
 final class PendulumSimulation
   Map<String, Object?> get state
-  PendulumSimulation({required double lengthMeters, this.gravity = standardGravity, this.damping = 0.02, double startAngle = 0.6})
-  double get lengthMeters
+  PendulumSimulation({required double length, this.gravity = standardGravity, this.damping = 0.02, double startAngle = 0.6})
+  double get length
   double omega
   double theta
   final double damping
   final double gravity
-  set lengthMeters(double value)
+  set length(double value)
   void step(double dt)
 
 LabDivergence? firstLabDivergence(DataSourceTrace assignment, DataSourceTrace student, {required String path, double tolerance = 1e-9})

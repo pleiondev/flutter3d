@@ -706,10 +706,11 @@ final class _EffectReader {
         return ParticleSizeCurve(ParticleCurve(keys));
       case 'spin':
         return ParticleSpin(
-          turnsPerSecond: _number(
-            _required(json, 'turnsPerSecond'),
-            'turnsPerSecond',
-          ),
+          // Whole turns in the document, radians in the affector.
+          rate:
+              _number(_required(json, 'turnsPerSecond'), 'turnsPerSecond') *
+              2.0 *
+              math.pi,
           randomizeStart: switch (json['randomizeStart'] ?? true) {
             final bool value => value,
             _ => throw EffectFormatException(

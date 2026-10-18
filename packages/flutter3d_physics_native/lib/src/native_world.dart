@@ -1797,10 +1797,8 @@ final class NativeExplosion {
   /// A charge of [mass] kg releasing [energy] joules.
   const NativeExplosion({required this.energy, required this.mass});
 
-  /// [kilograms] of TNT: 4.184 MJ each, the TNT equivalent's definition.
-  const NativeExplosion.tnt(double kilograms)
-    : energy = kilograms * 4.184e6,
-      mass = kilograms;
+  /// [mass] of TNT: 4.184 MJ each, the TNT equivalent's definition.
+  const NativeExplosion.tnt(double mass) : energy = mass * 4.184e6, mass = mass;
 
   /// The charge's energy, in joules.
   final double energy;
@@ -4983,20 +4981,23 @@ final class NativeWorld {
 
   /// Sets it, the same all through; the next step decides whether that
   /// lights a fire or puts one out.
-  void setTemperature(NativeBody body, double kelvin) =>
-      _check(c.f3d_body_set_temperature(_live, body.raw, kelvin), body, kelvin);
+  void setTemperature(NativeBody body, double temperature) => _check(
+    c.f3d_body_set_temperature(_live, body.raw, temperature),
+    body,
+    temperature,
+  );
 
   /// Joules into [body] over the next step, or out of it.
-  void addHeat(NativeBody body, double joules) =>
-      _check(c.f3d_body_add_heat(_live, body.raw, joules), body, joules);
+  void addHeat(NativeBody body, double heat) =>
+      _check(c.f3d_body_add_heat(_live, body.raw, heat), body, heat);
 
   /// Joules into [body] where [point] is: into the part of a compound
   /// whose centre is nearest it, into any other body whole. A torch held to
   /// one end of a beam.
-  void addHeatAt(NativeBody body, Vector3 point, double joules) => _check(
-    c.f3d_body_add_heat_at(_live, body.raw, point.x, point.y, point.z, joules),
+  void addHeatAt(NativeBody body, Vector3 point, double heat) => _check(
+    c.f3d_body_add_heat_at(_live, body.raw, point.x, point.y, point.z, heat),
     body,
-    joules,
+    heat,
   );
 
   /// A compound's part [part]'s temperature, K. Each part of a compound
@@ -5010,12 +5011,13 @@ final class NativeWorld {
     return _out[0];
   }
 
-  /// Sets a compound's part [part] to [kelvin] all through; part nought of
+  /// Sets a compound's part [part] to [temperature] all through; part nought of
   /// any other body is the body. Throws an [ArgumentError] for a part the
   /// body does not have, or a temperature not finite and above nought.
-  void setPartTemperature(NativeBody body, int part, double kelvin) {
-    if (c.f3d_body_set_part_temperature(_live, body.raw, part, kelvin) == 0) {
-      throw ArgumentError('part $part of $body at $kelvin K');
+  void setPartTemperature(NativeBody body, int part, double temperature) {
+    if (c.f3d_body_set_part_temperature(_live, body.raw, part, temperature) ==
+        0) {
+      throw ArgumentError('part $part of $body at $temperature K');
     }
   }
 
@@ -5030,8 +5032,8 @@ final class NativeWorld {
 
   /// Kilograms of water onto [body] at the air's temperature, or off it.
   /// Water holds the body at its boiling point until it has boiled away.
-  void addWater(NativeBody body, double kilograms) =>
-      _check(c.f3d_body_add_water(_live, body.raw, kilograms), body, kilograms);
+  void addWater(NativeBody body, double mass) =>
+      _check(c.f3d_body_add_water(_live, body.raw, mass), body, mass);
 
   /// Kilograms of water on [body].
   double waterOf(NativeBody body) {

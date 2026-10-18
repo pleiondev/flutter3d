@@ -137,7 +137,7 @@ abstract base mixin class VehicleController {
   double get impactThisStep;
 
   /// The engine's speed, from nought to one, for whoever is making the noise.
-  double get rpm;
+  double get engineSpeed;
 
   /// How far along the track the car was last seen, in metres.
   ///

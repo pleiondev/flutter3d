@@ -12,10 +12,10 @@ import 'lab_theme.dart';
 /// field, `wg-01`'s own honest limit: only a tap is proven to reach a widget
 /// hosted on a `WidgetSurface`, not a drag or a keystroke.
 final class PendulumLabPanel extends StatelessWidget {
-  /// The panel for the length [lengthMeters] holds, nudged by [step] a tap.
+  /// The panel for the length [length] holds, nudged by [step] a tap.
   const PendulumLabPanel({
     super.key,
-    required this.lengthMeters,
+    required this.length,
     required this.onChangeLength,
     this.step = 0.1,
     this.minLength = 0.2,
@@ -24,7 +24,7 @@ final class PendulumLabPanel extends StatelessWidget {
 
   /// The pendulum's length in metres, as the lab holds it; read to show the
   /// readout, never written here.
-  final ValueListenable<double> lengthMeters;
+  final ValueListenable<double> length;
 
   /// Called with the new length in metres, already clamped to
   /// [minLength]..[maxLength]; the lab sets the simulation from it.
@@ -40,7 +40,7 @@ final class PendulumLabPanel extends StatelessWidget {
   final double maxLength;
 
   void _nudge(double by) {
-    final next = (lengthMeters.value + by).clamp(minLength, maxLength);
+    final next = (length.value + by).clamp(minLength, maxLength);
     onChangeLength(next);
   }
 
@@ -62,7 +62,7 @@ final class PendulumLabPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               ValueListenableBuilder<double>(
-                valueListenable: lengthMeters,
+                valueListenable: length,
                 builder: (context, length, _) => MergeSemantics(
                   child: Column(
                     children: <Widget>[

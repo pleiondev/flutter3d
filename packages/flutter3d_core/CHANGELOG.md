@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `EnvironmentDepth.meters` is `EnvironmentDepth.distances`**,
+  in metres as every length is. `dart fix` renames the argument and the
+  field.
 - **Breaking: a renderer is heard through a subscription, and its callbacks
   are spelled `on…`.** `Renderer.listen(listener)` answers a `Registration`,
   beside any other listener, where `Renderer.listener` held one.

@@ -29,8 +29,11 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 /// pendulum, the same order of integrator the rest of the engine steps
 /// with.
 final class _Pendulum {
-  _Pendulum({required double lengthMeters, double startAngle = 0.6})
-    : _length = lengthMeters,
+  _Pendulum({required double length, double startAngle = 0.6})
+    : // A private field behind a public parameter name, which an
+      // initializing formal cannot be.
+      // ignore: prefer_initializing_formals
+      _length = length,
       theta = startAngle,
       omega = 0.0;
 
@@ -44,11 +47,11 @@ final class _Pendulum {
   double theta;
   double omega;
 
-  double get lengthMeters => _length;
+  double get length => _length;
 
   /// A string drawn in or let out through the pivot keeps the bob's angular
   /// momentum, m·L²·ω: the swing turns (L / L′)² as fast.
-  set lengthMeters(double value) {
+  set length(double value) {
     if (value == _length) return;
     final ratio = _length / value;
     omega *= ratio * ratio;
@@ -91,8 +94,8 @@ final class PendulumLabDemo extends ShowcaseDemo {
   int _step = 0;
   double _owed = 0.0;
   double _pause = 0.0;
-  _Pendulum _assignmentLive = _Pendulum(lengthMeters: 1.0);
-  _Pendulum _studentLive = _Pendulum(lengthMeters: 1.0);
+  _Pendulum _assignmentLive = _Pendulum(length: 1.0);
+  _Pendulum _studentLive = _Pendulum(length: 1.0);
   DigestTrace _assignmentTrace = DigestTrace(every: _every);
   DigestTrace _studentTrace = DigestTrace(every: _every);
 
@@ -153,8 +156,8 @@ final class PendulumLabDemo extends ShowcaseDemo {
     _step = 0;
     _owed = 0.0;
     _pause = 0.0;
-    _assignmentLive = _Pendulum(lengthMeters: 1.0);
-    _studentLive = _Pendulum(lengthMeters: 1.0);
+    _assignmentLive = _Pendulum(length: 1.0);
+    _studentLive = _Pendulum(length: 1.0);
     _assignmentTrace = DigestTrace(every: _every);
     _studentTrace = DigestTrace(every: _every);
     for (final MeshNode lamp in _lamps) {
@@ -180,7 +183,7 @@ final class PendulumLabDemo extends ShowcaseDemo {
         // says.
         _assignmentLive.step(1 / 60);
         _assignmentTrace.observe(_step, _assignmentLive.state);
-        if (_step == changeAt.round()) _studentLive.lengthMeters = newLength;
+        if (_step == changeAt.round()) _studentLive.length = newLength;
         _studentLive.step(1 / 60);
         _studentTrace.observe(_step, _studentLive.state);
         // #endregion live
@@ -205,7 +208,7 @@ final class PendulumLabDemo extends ShowcaseDemo {
 
   void _place(int i, _Pendulum p) {
     final double x = _pivotX[i];
-    final double length = p.lengthMeters * 2.0;
+    final double length = p.length * 2.0;
     final double dx = length * math.sin(p.theta);
     final double dy = -length * math.cos(p.theta);
     _bobs[i].setPosition(x + dx, _pivotY + dy, 0.0);
@@ -244,7 +247,7 @@ final class PendulumLabDemo extends ShowcaseDemo {
   static String _run() {
     // #region assignment
     final assignment = DigestTrace(every: 10);
-    final assignmentPendulum = _Pendulum(lengthMeters: 1.0);
+    final assignmentPendulum = _Pendulum(length: 1.0);
     for (var step = 1; step <= 60; step++) {
       assignmentPendulum.step(1 / 60);
       assignment.observe(step, assignmentPendulum.state);
@@ -253,10 +256,10 @@ final class PendulumLabDemo extends ShowcaseDemo {
 
     // #region student
     // A student who changed the length partway through the run.
-    final studentPendulum = _Pendulum(lengthMeters: 1.0);
+    final studentPendulum = _Pendulum(length: 1.0);
     final student = DigestTrace(every: 10);
     for (var step = 1; step <= 60; step++) {
-      if (step == 30) studentPendulum.lengthMeters = 1.3;
+      if (step == 30) studentPendulum.length = 1.3;
       studentPendulum.step(1 / 60);
       student.observe(step, studentPendulum.state);
     }

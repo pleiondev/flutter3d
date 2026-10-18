@@ -124,8 +124,7 @@ final class Firebrands {
   /// the wind, as hot as the flame of [made].
   void _loft(NativeFire fire, NativeMaterial made) {
     final tip = fire.at + fire.axis * fire.reach;
-    final kw = fire.power / 1000.0;
-    final rising = SmokePlume.centerlineSpeed(kw, fire.reach);
+    final rising = SmokePlume.centerlineSpeed(fire.power, fire.reach);
     final hot = made.flameTemperature > 0.0
         ? made.flameTemperature
         : fire.sootTemperature;

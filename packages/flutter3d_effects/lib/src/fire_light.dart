@@ -38,25 +38,25 @@ final class FireLights {
 /// observer, by temperature: what a flame's soot, nearly a blackbody, looks
 /// like.
 abstract final class Blackbody {
-  /// Lumens a watt radiated at [kelvin] is worth: 683 lm/W
+  /// Lumens a watt radiated at [temperature] is worth: 683 lm/W
   /// (`Photometric.luminousEfficacy`) times the share
   /// of Planck's spectrum the photopic eye sees, ∫V(λ)B(λ,T)dλ / ∫B dλ —
   /// about 16 at a tungsten filament's 2856 K, a thousandth of that near
   /// 1300 K, and a nineteen-thousandth at 1100 K, where a hot stone has only
   /// just begun to glow.
-  static double efficacy(double kelvin) => _of(kelvin).efficacy;
+  static double efficacy(double temperature) => _of(temperature).efficacy;
 
   /// Its colour in linear sRGB, the brightest channel one, opaque.
-  static LinearColor color(double kelvin) => _of(kelvin).color;
+  static LinearColor color(double temperature) => _of(temperature).color;
 
   static final Map<int, ({double efficacy, LinearColor color})> _seen =
       <int, ({double efficacy, LinearColor color})>{};
 
   /// Planck's spectrum against the CIE 1931 colour matching functions,
   /// 360 to 830 nm a nanometre at a time, by kelvin.
-  static ({double efficacy, LinearColor color}) _of(double kelvin) =>
-      _seen.putIfAbsent(kelvin.round().clamp(1, 1000000), () {
-        final t = kelvin.round().clamp(1, 1000000).toDouble();
+  static ({double efficacy, LinearColor color}) _of(double temperature) =>
+      _seen.putIfAbsent(temperature.round().clamp(1, 1000000), () {
+        final t = temperature.round().clamp(1, 1000000).toDouble();
         var x = 0.0, y = 0.0, z = 0.0;
         for (var nm = 360; nm <= 830; nm++) {
           final b = _planck(nm * 1e-9, t) * 1e-9;

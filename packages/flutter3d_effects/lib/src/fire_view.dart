@@ -567,7 +567,7 @@ final class FireView {
 
   /// The heat going up from every fire together, W, as of the last
   /// [update].
-  double watts = 0.0;
+  double power = 0.0;
 
   /// How many fires there were.
   int burning = 0;
@@ -614,7 +614,7 @@ final class FireView {
       ..airDensity = _world.airDensity;
     final fires = _world.fires();
     burning = fires.length;
-    watts = fires.fold(0.0, (sum, f) => sum + f.power);
+    power = fires.fold(0.0, (sum, f) => sum + f.power);
     // A compound's parts each burn: one key a part, numbered within its
     // body, so a fire keeps its key when another one goes out.
     final parts = <int, int>{};
@@ -840,11 +840,11 @@ final class FireView {
 
   /// [SmokePlume.virtualOrigin].
   static double _origin(double kw, double base) =>
-      SmokePlume.virtualOrigin(kw, base);
+      SmokePlume.virtualOrigin(kw * 1000.0, base);
 
   /// [SmokePlume.centerlineSpeed].
   static double _plumeAt(double kw, double z) =>
-      SmokePlume.centerlineSpeed(kw, z);
+      SmokePlume.centerlineSpeed(kw * 1000.0, z);
 
   /// kg of soot per joule a wood fire makes, [SmokePlume.woodSoot]: what
   /// [plumeDepth] takes when it is not told.
@@ -852,23 +852,23 @@ final class FireView {
 
   /// [SmokePlume.halfWidth].
   static double _halfWidth(double kw, double base, double z) =>
-      SmokePlume.halfWidth(kw, base, z);
+      SmokePlume.halfWidth(kw * 1000.0, base, z);
 
-  /// The plume's optical depth across its middle [z] m over a fire of [kw]
-  /// on a base [base] across, making [sootYield] kg of soot a joule
-  /// ([NativeFire.sootYield]): what each puff of its smoke is drawn as dark
-  /// as, and what a game asks to know how much a column of smoke hides.
-  /// [SmokePlume.depth], which the simulation's watcher reads too
-  /// (`ElementsSimulation.seenThroughSmoke`).
+  /// The plume's optical depth across its middle [z] m over a fire
+  /// releasing [power] W on a base [base] across, making [sootYield] kg of
+  /// soot a joule ([NativeFire.sootYield]): what each puff of its smoke is
+  /// drawn as dark as, and what a game asks to know how much a column of
+  /// smoke hides. [SmokePlume.depth], which the simulation's watcher reads
+  /// too (`ElementsSimulation.seenThroughSmoke`).
   static double plumeDepth(
-    double kw,
+    double power,
     double base,
     double z, {
     double sootYield = woodSoot,
-  }) => _plumeDepth(kw, base, z, sootYield);
+  }) => SmokePlume.depth(power, base, z, sootYield: sootYield);
 
   static double _plumeDepth(double kw, double base, double z, double soot) =>
-      SmokePlume.depth(kw, base, z, sootYield: soot);
+      SmokePlume.depth(kw * 1000.0, base, z, sootYield: soot);
 
   /// Puffs a second off a flame [tip] m tall, each standing for as long a
   /// stretch of the plume as it is wide: u / 2b there.

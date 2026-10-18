@@ -6,8 +6,8 @@ import 'package:test/test.dart';
 void main() {
   group('PendulumSimulation', () {
     test('a longer pendulum swings slower than a shorter one', () {
-      final short = PendulumSimulation(lengthMeters: 0.5);
-      final long = PendulumSimulation(lengthMeters: 2.0);
+      final short = PendulumSimulation(length: 0.5);
+      final long = PendulumSimulation(length: 2.0);
       // Both start at the same angle and rest; after the same number of
       // steps the short one has moved further from its start, because its
       // period is shorter — real physics, not a stub that always answers
@@ -25,12 +25,9 @@ void main() {
       // every other world in the engine starts with. Mutation: let `step`
       // use 9.81 rather than `gravity` — fails because the Moon's pendulum
       // swings as fast as the Earth's.
-      final earth = PendulumSimulation(lengthMeters: 1.0);
-      final told = PendulumSimulation(
-        lengthMeters: 1.0,
-        gravity: standardGravity,
-      );
-      final moon = PendulumSimulation(lengthMeters: 1.0, gravity: 1.62);
+      final earth = PendulumSimulation(length: 1.0);
+      final told = PendulumSimulation(length: 1.0, gravity: standardGravity);
+      final moon = PendulumSimulation(length: 1.0, gravity: 1.62);
       expect(earth.gravity, standardGravity);
       for (var i = 0; i < 30; i++) {
         earth.step(labFixedDt);
@@ -45,30 +42,30 @@ void main() {
     });
 
     test('rejects a non-positive length', () {
-      expect(() => PendulumSimulation(lengthMeters: 0.0), throwsArgumentError);
-      expect(() => PendulumSimulation(lengthMeters: -1.0), throwsArgumentError);
-      final p = PendulumSimulation(lengthMeters: 1.0);
-      expect(() => p.lengthMeters = 0.0, throwsArgumentError);
+      expect(() => PendulumSimulation(length: 0.0), throwsArgumentError);
+      expect(() => PendulumSimulation(length: -1.0), throwsArgumentError);
+      final p = PendulumSimulation(length: 1.0);
+      expect(() => p.length = 0.0, throwsArgumentError);
     });
 
     test('a length changed mid-swing keeps the angular momentum', () {
       // Mutation: drop the (L / L')² rescale from the setter — fails, the
       // momentum halving with the length.
-      final p = PendulumSimulation(lengthMeters: 1.0);
+      final p = PendulumSimulation(length: 1.0);
       for (var i = 0; i < 20; i++) {
         p.step(labFixedDt);
       }
-      final before = p.lengthMeters * p.lengthMeters * p.omega;
+      final before = p.length * p.length * p.omega;
       expect(before, isNot(0.0));
-      p.lengthMeters = 0.5;
-      expect(p.lengthMeters * p.lengthMeters * p.omega, closeTo(before, 1e-12));
+      p.length = 0.5;
+      expect(p.length * p.length * p.omega, closeTo(before, 1e-12));
       // Shortened to half, it turns four times as fast.
       expect(p.omega, closeTo(4.0 * before, 1e-12));
     });
 
     test('setting the length it already has changes nothing', () {
-      final p = PendulumSimulation(lengthMeters: 1.0)..omega = 0.3;
-      p.lengthMeters = 1.0;
+      final p = PendulumSimulation(length: 1.0)..omega = 0.3;
+      p.length = 1.0;
       expect(p.omega, 0.3);
     });
   });
@@ -79,9 +76,9 @@ void main() {
       // `_pendulum.step(dt)`) — fails, the 120 Hz swing drifting from the
       // 30 Hz one; drop the slack from the clock's comparison — fails, a
       // step lost to rounding.
-      final slow = PendulumSimulation(lengthMeters: 1.2);
-      final fast = PendulumSimulation(lengthMeters: 1.2);
-      final recorded = PendulumSimulation(lengthMeters: 1.2);
+      final slow = PendulumSimulation(length: 1.2);
+      final fast = PendulumSimulation(length: 1.2);
+      final recorded = PendulumSimulation(length: 1.2);
       final slowClock = LabClock();
       final fastClock = LabClock();
       var slowSteps = 0, fastSteps = 0;
@@ -101,7 +98,7 @@ void main() {
     });
 
     test('a stalled frame is forgiven, not owed', () {
-      final p = PendulumSimulation(lengthMeters: 1.0);
+      final p = PendulumSimulation(length: 1.0);
       final clock = LabClock();
       expect(clock.advance(p, 1.0), clock.mostStepsAFrame);
       expect(clock.owed, 0.0);

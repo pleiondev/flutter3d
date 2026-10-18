@@ -45,7 +45,7 @@ void main() {
       view.update(0.1);
     }
     expect(view.burning, 1);
-    expect(view.watts, greaterThan(0.0));
+    expect(view.power, greaterThan(0.0));
     expect(view.tongues, greaterThan(0));
     expect(view.puffs, greaterThan(0));
     expect(view.firelight.single.intensity, greaterThan(0.0));
@@ -80,7 +80,7 @@ void main() {
     final u = 1.11 * math.pow(kw, 1 / 3) * math.pow(z, -1 / 3);
     final soot = 0.015 / 15.0 * kw;
     expect(
-      FireView.plumeDepth(kw, base, z),
+      FireView.plumeDepth(kw * 1000.0, base, z),
       closeTo(2.0 * 8.7 * soot / (math.pi * b * u), 1e-9),
     );
     // A tyre's fire of the same heat makes 0.092 of what burns soot, at its
@@ -90,19 +90,19 @@ void main() {
     final rubber = NativeMaterial.rubber();
     expect(
       FireView.plumeDepth(
-            kw,
+            kw * 1000.0,
             base,
             z,
             sootYield: rubber.sootYield / rubber.heatOfCombustion,
           ) /
-          FireView.plumeDepth(kw, base, z),
+          FireView.plumeDepth(kw * 1000.0, base, z),
       closeTo((0.092 / (rubber.heatOfCombustion / 1e6)) / (0.015 / 15.0), 1e-3),
     );
     // Higher up, wider and slower, it thins as z^(−2/3) once z₀ is small
     // beside z. Mutation: the plume's speed taken as constant — it thins
     // as 1/z instead.
-    final far = FireView.plumeDepth(kw, base, 40.0);
-    final ratio = far / FireView.plumeDepth(kw, base, 20.0);
+    final far = FireView.plumeDepth(kw * 1000.0, base, 40.0);
+    final ratio = far / FireView.plumeDepth(kw * 1000.0, base, 20.0);
     expect(ratio, closeTo(math.pow(2.0, -2 / 3), 0.03));
   });
 }

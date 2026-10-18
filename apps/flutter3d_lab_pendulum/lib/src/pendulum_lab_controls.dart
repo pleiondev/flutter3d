@@ -24,7 +24,7 @@ class PendulumLabControls extends StatefulWidget {
   /// panel in it does.
   const PendulumLabControls({
     super.key,
-    required this.lengthMeters,
+    required this.length,
     required this.onChangeLength,
     required this.running,
     required this.child,
@@ -36,7 +36,7 @@ class PendulumLabControls extends StatefulWidget {
 
   /// The pendulum's length in metres, as the lab holds it; read to show the
   /// readout, never written here.
-  final ValueListenable<double> lengthMeters;
+  final ValueListenable<double> length;
 
   /// Called with the new length in metres, already clamped to
   /// [minLength]..[maxLength]; the lab sets the simulation from it.
@@ -90,7 +90,7 @@ class _PendulumLabControlsState extends State<PendulumLabControls> {
     super.dispose();
   }
 
-  double _nudged(double by) => (widget.lengthMeters.value + by)
+  double _nudged(double by) => (widget.length.value + by)
       .clamp(widget.minLength, widget.maxLength)
       .toDouble();
 
@@ -134,7 +134,7 @@ class _PendulumLabControlsState extends State<PendulumLabControls> {
         FocusTraversalOrder(
           order: const NumericFocusOrder(1),
           child: ValueListenableBuilder<double>(
-            valueListenable: widget.lengthMeters,
+            valueListenable: widget.length,
             // The pointer's way in, a tap on the panel in the scene, sits
             // under the slider's name: it changes the same one number.
             builder: (context, length, scene) => Semantics(

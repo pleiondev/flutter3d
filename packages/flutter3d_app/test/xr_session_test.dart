@@ -260,7 +260,7 @@ void main() {
         final depth = EnvironmentDepth(
           width: 2,
           height: 1,
-          meters: Float32List.fromList(<double>[1.5, 2.5]),
+          distances: Float32List.fromList(<double>[1.5, 2.5]),
         );
         final session = FakeXrSession(
           frameAt: (session, index) {

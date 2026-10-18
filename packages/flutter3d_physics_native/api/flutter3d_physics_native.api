@@ -497,7 +497,7 @@ final class NativeEventKind
 
 final class NativeExplosion
   const NativeExplosion({required this.energy, required this.mass})
-  const NativeExplosion.tnt(double kilograms)
+  const NativeExplosion.tnt(double mass)
   final double energy
   final double mass
 
@@ -600,7 +600,7 @@ final class NativeJointType
 
 final class NativeLaw
   Uint8List get bytecode
-  double at(double kelvin)
+  double at(double temperature)
   final Expression expression
   final PropertyLaw law
   static NativeLaw? of(PropertyLaw law)
@@ -1017,10 +1017,10 @@ final class NativeWorld
   set threads(int count)
   set wind(Vector3 value)
   void addForce(NativeBody body, Vector3 force)
-  void addHeat(NativeBody body, double joules)
-  void addHeatAt(NativeBody body, Vector3 point, double joules)
+  void addHeat(NativeBody body, double heat)
+  void addHeatAt(NativeBody body, Vector3 point, double heat)
   void addTorque(NativeBody body, Vector3 torque)
-  void addWater(NativeBody body, double kilograms)
+  void addWater(NativeBody body, double mass)
   void applyImpulse(NativeBody body, Vector3 impulse, {Vector3? at})
   void applyProperties(WorldProperties properties, {WorldProperties? previous})
   void clearWindGrid()
@@ -1066,7 +1066,7 @@ final class NativeWorld
   void setMaterial(NativeBody body, NativeMaterial material)
   void setMesh(NativeBody body, NativeMesh mesh)
   void setOrientation(NativeBody body, Quaternion value)
-  void setPartTemperature(NativeBody body, int part, double kelvin)
+  void setPartTemperature(NativeBody body, int part, double temperature)
   void setPosition(NativeBody body, Vector3 value)
   void setRestitution(NativeBody body, double restitution)
   void setRounding(NativeBody body, double radius)
@@ -1084,7 +1084,7 @@ final class NativeWorld
   void setShallowWalls(NativeShallowLiquid water, List<bool> walls)
   void setShape(NativeBody body, NativeShape shape)
   void setSleep({required double speed, required double timeSeconds})
-  void setTemperature(NativeBody body, double kelvin)
+  void setTemperature(NativeBody body, double temperature)
   void setVelocity(NativeBody body, Vector3 value)
   void setWaterRest({double energy = 5e-4, double seconds = 1})
   void setWheel(NativeVehicle vehicle, int wheel, {double steer = 0.0, double drive = 0.0, double brake = 0.0})

@@ -152,12 +152,12 @@ final class NativeLaw {
   /// The bytecode the core loads.
   Uint8List get bytecode => _program.encode();
 
-  /// The value at [kelvin] as the Dart interpreter computes it: what the
+  /// The value at [temperature] as the Dart interpreter computes it: what the
   /// core's interpreter answers, to the bit.
-  double at(double kelvin) => _program.inputs.isEmpty
+  double at(double temperature) => _program.inputs.isEmpty
       ? _program.run(const <List<double>>[]).single
       : _program.run(<List<double>>[
-          <double>[kelvin],
+          <double>[temperature],
         ]).single;
 }
 

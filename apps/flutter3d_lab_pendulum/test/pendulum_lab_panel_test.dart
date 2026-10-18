@@ -26,7 +26,7 @@ void main() {
       final length = ValueNotifier<double>(1.0);
       await tester.pumpWidget(
         MaterialApp(
-          home: PendulumLabPanel(lengthMeters: length, onChangeLength: (_) {}),
+          home: PendulumLabPanel(length: length, onChangeLength: (_) {}),
         ),
       );
       expect(find.text('1.00 m'), findsOneWidget);
@@ -40,7 +40,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: PendulumLabPanel(
-            lengthMeters: length,
+            length: length,
             onChangeLength: (v) => changedTo = v,
           ),
         ),
@@ -60,7 +60,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: PendulumLabPanel(
-            lengthMeters: length,
+            length: length,
             onChangeLength: (v) => changedTo = v,
             maxLength: 3.0,
           ),
@@ -77,21 +77,21 @@ void main() {
   group('edu-04: a tap on a real WidgetSurface changes a real pendulum, '
       'and it is recorded at the step it changed', () {
     testWidgets(
-      'the full chain: tap on the surface -> PendulumSimulation.lengthMeters '
+      'the full chain: tap on the surface -> PendulumSimulation.length '
       'changes -> DataSourceTrace records it at that step, not before',
       (tester) async {
-        final pendulum = PendulumSimulation(lengthMeters: 1.0);
+        final pendulum = PendulumSimulation(length: 1.0);
         final trace = DataSourceTrace();
         var recordedStep = 0;
         trace.record(recordedStep, <String, Object?>{
-          'length': pendulum.lengthMeters,
+          'length': pendulum.length,
         });
 
         void increase() {
-          pendulum.lengthMeters += 0.1;
+          pendulum.length += 0.1;
           recordedStep++;
           trace.record(recordedStep, <String, Object?>{
-            'length': pendulum.lengthMeters,
+            'length': pendulum.length,
           });
         }
 
@@ -139,7 +139,7 @@ void main() {
         surface.pipeline.announcePointer(pointer, added: false);
 
         expect(
-          pendulum.lengthMeters,
+          pendulum.length,
           closeTo(1.1, 1e-9),
           reason:
               'the tap reached the real callback through the real '

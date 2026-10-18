@@ -152,13 +152,17 @@ void main() {
     );
     // Mutation: take the chord as the plume's radius, not its width — the
     // line through the axis is dimmed half as much.
-    final kw = f.power / 1000.0;
     final base = math.max(f.base, 0.01);
     expect(
       through,
       closeTo(
         math.exp(
-          -FireView.plumeDepth(kw, base, high - f.at.y, sootYield: f.sootYield),
+          -FireView.plumeDepth(
+            f.power,
+            base,
+            high - f.at.y,
+            sootYield: f.sootYield,
+          ),
         ),
         1e-6,
       ),

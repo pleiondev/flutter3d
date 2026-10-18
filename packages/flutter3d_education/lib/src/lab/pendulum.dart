@@ -19,15 +19,15 @@ import 'package:flutter3d_matter/flutter3d_matter.dart';
 /// 0.9 rad, 5.3 %. A student timing a swing from the default start against
 /// T₀ is two per cent out for that reason, not for the integrator's.
 final class PendulumSimulation {
-  /// A pendulum [lengthMeters] long, held at rest [startAngle] radians from
+  /// A pendulum [length] long, held at rest [startAngle] radians from
   /// vertical (0.6 by default). Throws an [ArgumentError] for a length that
   /// is not positive.
   PendulumSimulation({
-    required double lengthMeters,
+    required double length,
     this.gravity = standardGravity,
     this.damping = 0.02,
     double startAngle = 0.6,
-  }) : _length = _checkedLength(lengthMeters),
+  }) : _length = _checkedLength(length),
        theta = startAngle,
        omega = 0.0;
 
@@ -35,7 +35,7 @@ final class PendulumSimulation {
     if (value <= 0.0) {
       throw ArgumentError.value(
         value,
-        'lengthMeters',
+        'length',
         'a pendulum needs a positive length',
       );
     }
@@ -73,8 +73,8 @@ final class PendulumSimulation {
   /// four times as fast, which is why a child on a swing pumps by standing
   /// up at the bottom. Keeping ω as it was would make energy out of nothing
   /// whenever the string was let out.
-  double get lengthMeters => _length;
-  set lengthMeters(double value) {
+  double get length => _length;
+  set length(double value) {
     final next = _checkedLength(value);
     if (next == _length) return;
     final ratio = _length / next;

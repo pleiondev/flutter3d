@@ -374,11 +374,13 @@ final class Solid {
     };
   }
 
-  /// This solid put in the world at [kelvin], not at the air's temperature:
+  /// This solid put in the world at [temperature], not at the air's temperature:
   /// a bomb torn from its melt, a brand out of a flame, a casting from the
   /// mould. [ElementsSimulation.addBody] sets it.
-  Solid at(double kelvin) {
-    if (!(kelvin > 0.0)) throw ArgumentError.value(kelvin, 'kelvin');
+  Solid at(double temperature) {
+    if (!(temperature > 0.0)) {
+      throw ArgumentError.value(temperature, 'temperature');
+    }
     return Solid._(
       shape,
       volume,
@@ -386,7 +388,7 @@ final class Solid {
       density,
       parts: parts,
       rounding: rounding,
-      temperature: kelvin,
+      temperature: temperature,
     );
   }
 
@@ -830,9 +832,9 @@ final class Fires {
     return pushed;
   }
 
-  /// [kilograms] of water thrown on [body].
-  void douse(TrackedBody body, double kilograms) =>
-      _elements.world.addWater(body.native, kilograms);
+  /// [mass] of water thrown on [body].
+  void douse(TrackedBody body, double mass) =>
+      _elements.world.addWater(body.native, mass);
 
   /// The flames held this step, and their time run down.
   void _hold(double dt) {
@@ -1386,7 +1388,7 @@ final class ElementsSimulation {
       if (miss >= b) continue;
       final chord = 2.0 * math.sqrt(b * b - miss * miss);
       tau +=
-          SmokePlume.depth(kw, base, z, sootYield: f.sootYield) *
+          SmokePlume.depth(f.power, base, z, sootYield: f.sootYield) *
           chord /
           (2.0 * b);
     }

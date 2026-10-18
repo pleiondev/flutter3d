@@ -675,22 +675,46 @@ List<NamingProblem> listenerProblemsIn(String snapshot) {
 /// four budgets had become `int` microseconds while the rule read only
 /// milliseconds. A measurement the engine reports may stay integral
 /// microseconds (a pass's GPU time), and is listed in `unitSuffixAllowed`.
+///
+/// **And the multiples and miscounts beside them.** A heat release in
+/// kilowatts, a spin in turns a second and a value named `rpm` that was a
+/// fraction from nought to one all passed while the rule read angles and
+/// times only: a name that says a unit not the contract's is a number in
+/// the wrong unit, or a name that lies about its number.
 final RegExp unitSuffix = RegExp(
   r'(?:[a-z0-9](?:Deg|Degrees|Millis|Ms|Msec|Millisecond|Milliseconds|Micros|'
-  r'Microseconds)$)'
-  r'|^(?:degrees|deg|millis|ms|msec|micros|microseconds)$',
+  r'Microseconds|Kw|Kilowatt|Kilowatts|Kmh|Mph|Rpm|Turns|TurnsPerSecond|'
+  r'Celsius|Fahrenheit|Grams|Cm|Mm|Meters|Metres|Percent)$)'
+  r'|^(?:degrees|deg|millis|ms|msec|micros|microseconds|kw|kilowatts?|kmh|'
+  r'mph|rpm|turns|turnsPerSecond|celsius|fahrenheit|grams|cm|mm|percent)$',
 );
 
-/// Every declared name and parameter in [snapshot] with a unit suffix.
+/// A contract unit's own word as a whole name (CONTRACTS, "Names"): the
+/// unit is the contract's, and a name says what the number is —
+/// `temperature`, `heat`, `mass` — not what it is measured in.
+final RegExp unitWordName = RegExp(
+  r'^(?:kelvin|joules|kilograms|newtons|pascals|watts|meters|metres)$',
+);
+
+/// Every declared name and parameter in [snapshot] with a unit suffix, or
+/// named a contract unit's word.
 List<NamingProblem> unitSuffixesIn(String snapshot) => <NamingProblem>[
   for (final id in _declaredNamesIn(snapshot).toList()..sort())
     if (unitSuffix.hasMatch(id))
       (
         subject: id,
         what:
-            'names a unit the engine does not use: an angle is radians and '
-            'a time is seconds (docs/CONTRACTS.md); convert where the number '
-            'comes in, and drop the suffix',
+            'names a unit the engine does not use: an angle is radians, a '
+            'time is seconds, a power watts and a fraction a fraction '
+            '(docs/CONTRACTS.md); convert where the number comes in, and '
+            'drop the suffix',
+      )
+    else if (unitWordName.hasMatch(id))
+      (
+        subject: id,
+        what:
+            'is named for its unit, which the contract already fixes: name '
+            'what the number is (`temperature`, `heat`, `mass`)',
       ),
 ];
 
@@ -2591,7 +2615,12 @@ List<(String, String)> proveNamingDetectorsWork() {
     '${lib}final class Cone\n  const Cone({this.halfAngleDegrees = 25.0})\n'
     '  final double sunElevationDeg\n  void observe(int step, double ms)\n'
     '  final double fovY\n  final double reloadSeconds\n'
-    '  final int budgetMicros\n',
+    '  final int budgetMicros\n'
+    '  static double depth(double kw, double base)\n'
+    '  double get rpm\n'
+    '  void setTemperature(int body, double kelvin)\n'
+    '  final double turnsPerSecond\n'
+    '  void addHeat(int body, double heat)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
     'unit suffixes',
@@ -2600,14 +2629,21 @@ List<(String, String)> proveNamingDetectorsWork() {
       'sunElevationDeg',
       'ms',
       'budgetMicros',
+      'kw',
+      'rpm',
+      'kelvin',
+      'turnsPerSecond',
     }),
     'a parameter in degrees, a field in degrees, a parameter in milliseconds, '
-        'a budget in microseconds',
+        'a budget in microseconds, a power in kilowatts, a fraction named '
+        'rpm, a temperature named kelvin and a spin in turns',
   );
   quiet(
     'unit suffixes',
-    !units.contains('fovY') && !units.contains('reloadSeconds'),
-    '`fovY` and `reloadSeconds`',
+    !units.contains('fovY') &&
+        !units.contains('reloadSeconds') &&
+        !units.contains('heat'),
+    '`fovY`, `reloadSeconds` and a heat named for what it is',
     'radians and seconds are the engine\'s units and may be named',
   );
 

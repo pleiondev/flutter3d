@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ParticleSpin.turnsPerSecond` is `ParticleSpin.rate`, in
+  radians a second**, as every angle in the engine is: `turnsPerSecond: 1.2`
+  is `rate: 1.2 * 2 * pi`, which `flutter3d_lints:migrate` writes. An effect
+  document still writes whole turns under `turnsPerSecond`.
 - **Breaking: a time in a `double` says seconds in its name.**
   `Particle.age` is `Particle.ageSeconds` and `Particle.lifetime` is
   `Particle.lifetimeSeconds`; the value and its unit are what they were.

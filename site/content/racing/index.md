@@ -87,7 +87,7 @@ Vector3 get position;      Vector3 get velocity;
 double get headingYaw;     Matrix3 get visualBasis;
 double get speed;          double get slipAngle;
 double get slipRatio;      bool get grounded;
-double get rpm;            double get trackDistance;
+double get engineSpeed;            double get trackDistance;
 Collider get collider;
 void step(VehicleStep context);           // dt, input
 void placeAt(VehiclePlacement placement); // position, headingYaw, trackDistance
@@ -219,7 +219,7 @@ The field of view opens with speed, and the camera looks ahead along the track r
 ## What it does not do
 
 - **No four-wheel model.** One sphere, one contact patch, no per-corner suspension and no wheel that can leave the ground alone.
-- **No gearbox.** `rpm` is derived from wheel speed for the sound to read; there are no ratios and no shifts.
+- **No gearbox.** `engineSpeed` is derived from wheel speed for the sound to read; there are no ratios and no shifts.
 - **No tire wear, no fuel.** Damage there is, and it only slows the car: a wreck still corners and still stops.
 - **No pit lane, no flags, no penalties.** `offRoad` is reported and the car is put back; nothing takes a time away.
 - **No split screen.** `CameraView` supports it; nothing in this package assumes one camera, and nobody has written the other one.

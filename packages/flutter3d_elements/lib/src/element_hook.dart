@@ -93,17 +93,17 @@ abstract base class ElementFields {
   double surfaceTemperatureOf(ElementBody body) =>
       throw _refuse('surfaceTemperatureOf');
 
-  /// Sets [body]'s mean temperature to [kelvin], K, from the next step.
+  /// Sets [body]'s mean temperature to [temperature], K, from the next step.
   /// Throws an [UnsupportedCapabilityException] unless the backend
   /// overrides it.
-  void setTemperature(ElementBody body, double kelvin) =>
+  void setTemperature(ElementBody body, double temperature) =>
       throw _refuse('setTemperature');
 
   /// Joules into [body] over the next step, or out of it.
-  void addHeat(ElementBody body, double joules) => throw _refuse('addHeat');
+  void addHeat(ElementBody body, double heat) => throw _refuse('addHeat');
 
   /// Joules into [body] where [point] is.
-  void addHeatAt(ElementBody body, WorldPosition point, double joules) =>
+  void addHeatAt(ElementBody body, WorldPosition point, double heat) =>
       throw _refuse('addHeatAt');
 
   // Water.
@@ -112,8 +112,7 @@ abstract base class ElementFields {
   double waterOf(ElementBody body) => throw _refuse('waterOf');
 
   /// Kilograms of water onto [body], or off it.
-  void addWater(ElementBody body, double kilograms) =>
-      throw _refuse('addWater');
+  void addWater(ElementBody body, double mass) => throw _refuse('addWater');
 
   /// The radiant heat falling on [body] from every fire, W/m²: each fire's
   /// on the point of [body] its flame sees, summed, and nothing from a fire
@@ -300,16 +299,16 @@ final class NativeElementFields extends ElementFields {
       world.surfaceTemperatureOf(body.native);
 
   @override
-  void setTemperature(ElementBody body, double kelvin) =>
-      world.setTemperature(body.native, kelvin);
+  void setTemperature(ElementBody body, double temperature) =>
+      world.setTemperature(body.native, temperature);
 
   @override
-  void addHeat(ElementBody body, double joules) =>
-      world.addHeat(body.native, joules);
+  void addHeat(ElementBody body, double heat) =>
+      world.addHeat(body.native, heat);
 
   @override
-  void addHeatAt(ElementBody body, WorldPosition point, double joules) =>
-      world.addHeatAt(body.native, _local(point), joules);
+  void addHeatAt(ElementBody body, WorldPosition point, double heat) =>
+      world.addHeatAt(body.native, _local(point), heat);
 
   /// The fires burning now.
   List<NativeFire> fires() => world.fires();
@@ -318,8 +317,8 @@ final class NativeElementFields extends ElementFields {
   double waterOf(ElementBody body) => world.waterOf(body.native);
 
   @override
-  void addWater(ElementBody body, double kilograms) =>
-      world.addWater(body.native, kilograms);
+  void addWater(ElementBody body, double mass) =>
+      world.addWater(body.native, mass);
 
   /// Each fire's radiant heat, Modak's point source at the middle of its
   /// flame ([FireExposure.fluxFrom]), on the first point of [body] a ray
