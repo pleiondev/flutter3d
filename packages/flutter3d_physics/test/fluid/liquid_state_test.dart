@@ -42,7 +42,11 @@ double _settle({
       mass: 7800 * 4 / 3 * math.pi * _r * _r * _r,
     ),
   );
-  final world = FluidWorld(gravity: gravity, step: step, profile: profile);
+  final world = FluidWorld(
+    world: WorldProperties(gravity: gravity),
+    dt: step,
+    profile: profile,
+  );
   final vat = LiquidBody(
     shape: _vat(0.05, 0.4),
     medium: FluidMedium.glycerol,
@@ -53,8 +57,8 @@ double _settle({
   world.float(ball);
   for (var i = 0; i < steps; i++) {
     vat.place(Matrix3.identity(), Vector3.zero());
-    world.advance(world.step);
-    dynamics.step(world.step);
+    world.update(world.dt);
+    dynamics.step(world.dt);
   }
   return ball.velocity.y;
 }

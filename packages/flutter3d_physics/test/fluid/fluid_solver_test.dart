@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -109,7 +110,7 @@ RevolvedVessel _tube(double r, double h) =>
     source.place(Matrix3.rotationX(1.3), Vector3(0, 0.1, -0.1045));
     target.place(Matrix3.identity(), Vector3.zero());
     vat.place(Matrix3.identity(), Vector3(0.3, 0, 0));
-    world.advance(world.step);
+    world.update(world.dt);
   }
   return (source: source, target: target);
 }
@@ -130,7 +131,10 @@ void main() {
   test('a world is made on its backend, and steps everything on it', () {
     final backend = _Backend();
     {
-      final world = FluidWorld(gravity: Vector3(0, -9.81, 0), backend: backend);
+      final world = FluidWorld(
+        world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
+        backend: backend,
+      );
       expect(world.solver, same(backend.fluid));
       _pour(world);
       // Mutations: a stream made with no solver, particles made with

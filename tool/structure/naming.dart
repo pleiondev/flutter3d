@@ -566,6 +566,11 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries) {
       check(type, type);
+      // A type that steps itself through time is simulated, and its turn is
+      // `orientation`: `rotation` stays a scene node's word.
+      final simulated = block.members.any(
+        (String m) => memberName(m) == 'step' && parameterListOf(m) != null,
+      );
       for (final line in <String>[block.header, ...block.members]) {
         final isHeader = identical(line, block.header);
         final name = memberName(line);
@@ -574,6 +579,17 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
         // A field or a getter: a method named so is a verb (`turn(dx, dy)`
         // turns a camera), which is not the concept.
         if (!isHeader && parameterListOf(line) == null) check(short, subject);
+        if (!isHeader &&
+            simulated &&
+            short == 'rotation' &&
+            parameterListOf(line) == null) {
+          out.add((
+            subject: subject,
+            what:
+                'spells as `rotation` the turn of a type that steps itself: '
+                'a simulated body says `orientation`',
+          ));
+        }
         if (!isHeader && parameterListOf(line) != null) {
           if (refusedVerbs[short] case final String use) {
             out.add((
@@ -2994,6 +3010,24 @@ List<(String, String)> proveNamingDetectorsWork() {
     }),
     'a ghost tool under the generic name, two named parameters and a field '
         'under the refused words, and a refused verb',
+  );
+  final stepped = refusedSpellingsIn(
+    '${lib}final class Vessel\n'
+    '  final Matrix3 rotation\n'
+    '  int step(double dt)\n\n'
+    'final class Node\n'
+    '  final Quaternion rotation\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'one spelling',
+    stepped.contains('Vessel.rotation'),
+    'a stepped type holding its turn as rotation',
+  );
+  quiet(
+    'one spelling',
+    !stepped.contains('Node.rotation'),
+    'a scene node\'s rotation',
+    'rotation is a scene node\'s word',
   );
   quiet(
     'one spelling',

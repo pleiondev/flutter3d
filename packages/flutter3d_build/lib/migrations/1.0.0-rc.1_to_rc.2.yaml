@@ -7063,3 +7063,60 @@ entries:
     kind: none
     reason: >-
       New with `DemoFound`, as `x4-game-DemoFound` says.
+
+  - id: x4-physics-FluidWorld-FluidWorld-world
+    package: flutter3d_physics
+    symbol: FluidWorld.FluidWorld
+    kind: manual
+    guidance: >-
+      A world of liquids is made in a world and takes its gravity and its
+      air from it: `FluidWorld(gravity: g, step: s)` is
+      `FluidWorld(world: WorldProperties(gravity: g), dt: s)`, or the
+      `CollisionWorld.properties` the rigid bodies are in. Set `world` to
+      another to change the gravity mid-run, where the shared vector was
+      changed in place.
+
+  - id: x4-physics-FluidWorld-step
+    package: flutter3d_physics
+    symbol: FluidWorld.step
+    kind: rename
+    to: FluidWorld.dt
+    guidance: >-
+      The fixed step's length is `dt`, as every loop in the engine names
+      it; `step` is a count of steps. The same seconds.
+
+  - id: x4-physics-FluidWorld-advance
+    package: flutter3d_physics
+    symbol: FluidWorld.advance
+    kind: rename
+    to: FluidWorld.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is
+      playback. It runs the same whole steps and answers how many.
+
+  - id: x4-physics-LiquidBody-rotation
+    package: flutter3d_physics
+    symbol: LiquidBody.rotation
+    kind: rename
+    to: LiquidBody.orientation
+    guidance: >-
+      A vessel stepped through time is a simulated body, and its turn is
+      `orientation`, as `place` names it: the same matrix.
+
+  - id: x4-physics-LiquidBody-clock
+    package: flutter3d_physics
+    symbol: LiquidBody.clock
+    kind: rename
+    to: LiquidBody.timeSeconds
+    guidance: >-
+      A time in a `double` says seconds in its name: the same seconds the
+      liquid has been stepped through.
+
+  - id: x4-physics-FluidWorld-gravity
+    package: flutter3d_physics
+    symbol: FluidWorld.gravity
+    kind: none
+    reason: >-
+      It reads as before, the world's gravity as a `Vector3`; it is a copy
+      now, so a change to it changes nothing, and the gravity is changed by
+      setting `world` (`x4-physics-FluidWorld-FluidWorld-world`).

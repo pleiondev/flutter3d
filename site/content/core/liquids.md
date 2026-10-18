@@ -13,8 +13,7 @@ import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
 final world = FluidWorld(
-  gravity: Vector3(0, -9.81, 0),
-  world: worldProperties,                 // its air: temperature, pressure, humidity, wind
+  world: worldProperties,                 // its gravity and its air
   floor: [
     PlaneObstacle(
       normal: Vector3(0, 1, 0),
@@ -33,8 +32,8 @@ final tube = LiquidBody(
 world.bodies.add(tube);
 
 // Every frame: where the glass is, then the time that passed.
-tube.place(rotation, position);
-world.advance(dt);
+tube.place(orientation, position);
+world.update(dt);
 ```
 
 Draw it with `liquidMeshes(tube)` from `flutter3d_effects`, and `jetMesh(jet)` and `particleMesh(...)` from `flutter3d_core`'s geometry. The chemistry bench is built this way; its [article](/education/chemlab/) shows what that looks like.

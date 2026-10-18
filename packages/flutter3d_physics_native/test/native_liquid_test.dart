@@ -19,6 +19,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
@@ -89,7 +90,7 @@ double _apart(List<Vector3> a, List<Vector3> b) {
   int steps = 480,
 }) {
   final world = FluidWorld(
-    gravity: Vector3(0, -9.81, 0),
+    world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
     floor: [PlaneObstacle(normal: Vector3(0, 1, 0), offset: -0.01)],
     solver: solver,
   );
@@ -112,7 +113,7 @@ double _apart(List<Vector3> a, List<Vector3> b) {
   for (var i = 0; i < steps; i++) {
     source.place(Matrix3.rotationX(1.3), Vector3(0, 0.1, -0.1045));
     target.place(Matrix3.identity(), Vector3.zero());
-    world.advance(world.step);
+    world.update(world.dt);
   }
   return (world: world, source: source, target: target, total: total);
 }
@@ -132,7 +133,7 @@ void main() {
       // A world made now is on it.
       expect(
         FluidWorld(
-          gravity: Vector3(0, -9.81, 0),
+          world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
           backend: start.backend,
         ).solver,
         same(start.backend.fluid),
@@ -432,8 +433,8 @@ void main() {
         modes: 2,
       );
       final world = FluidWorld(
-        gravity: Vector3(0, -9.81, 0),
-        step: 1 / 2000,
+        world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
+        dt: 1 / 2000,
         solver: solver,
       );
       final a = tube(0.12), b = tube(0.08);
@@ -453,7 +454,7 @@ void main() {
       for (var i = 0; i < seconds * 2000; i++) {
         a.place(Matrix3.identity(), Vector3.zero());
         b.place(Matrix3.identity(), Vector3(0.2, 0, 0));
-        world.advance(world.step);
+        world.update(world.dt);
         out.add(a.height - b.height);
       }
       return out;
@@ -499,7 +500,11 @@ void main() {
       final gravity = Vector3(0, -9.81, 0);
       final collisions = CollisionWorld();
       final dynamics = Dynamics(world: collisions, gravity: gravity);
-      final world = FluidWorld(gravity: gravity, step: 1 / 960, solver: solver);
+      final world = FluidWorld(
+        world: WorldProperties(gravity: gravity),
+        dt: 1 / 960,
+        solver: solver,
+      );
       final water = LiquidBody(
         shape: _tube(0.2, 0.3),
         medium: FluidMedium.water,
@@ -543,8 +548,8 @@ void main() {
       for (var i = 0; i < 960 * 2; i++) {
         water.place(Matrix3.identity(), Vector3.zero());
         glycerol.place(Matrix3.identity(), Vector3(1.0, 0, 0));
-        world.advance(world.step);
-        dynamics.step(world.step);
+        world.update(world.dt);
+        dynamics.step(world.dt);
         path.add([for (final b in bodies) b.position.clone()]);
       }
       return path;

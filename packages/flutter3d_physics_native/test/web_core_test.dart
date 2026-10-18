@@ -210,7 +210,10 @@ void main() {
     double pour(FluidSolver solver) {
       RevolvedVessel tube(double r) =>
           RevolvedVessel([Vector2(0, 0), Vector2(r, 0), Vector2(r, 0.1)]);
-      final world = FluidWorld(gravity: Vector3(0, -9.81, 0), solver: solver);
+      final world = FluidWorld(
+        world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
+        solver: solver,
+      );
       final source = LiquidBody(
         shape: tube(0.008),
         medium: FluidMedium.water,
@@ -229,7 +232,7 @@ void main() {
       for (var i = 0; i < 240; i++) {
         source.place(Matrix3.rotationX(1.3), Vector3(0, 0.1, -0.1045));
         target.place(Matrix3.identity(), Vector3.zero());
-        world.advance(world.step);
+        world.update(world.dt);
       }
       return target.volume;
     }
@@ -247,7 +250,10 @@ void main() {
       final gravity = Vector3(0, -9.81, 0);
       final collisions = CollisionWorld();
       final dynamics = Dynamics(world: collisions, gravity: gravity);
-      final world = FluidWorld(gravity: gravity, solver: solver);
+      final world = FluidWorld(
+        world: WorldProperties(gravity: gravity),
+        solver: solver,
+      );
       final a = LiquidBody(
         shape: tube(),
         medium: FluidMedium.water,
@@ -282,8 +288,8 @@ void main() {
       for (var i = 0; i < 240; i++) {
         a.place(Matrix3.identity(), Vector3.zero());
         b.place(Matrix3.identity(), Vector3(0.2, 0, 0));
-        world.advance(world.step);
-        dynamics.step(world.step);
+        world.update(world.dt);
+        dynamics.step(world.dt);
       }
       return (a.height - b.height, ball.position.y);
     }

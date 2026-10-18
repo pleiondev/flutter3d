@@ -119,7 +119,11 @@ final class LiquidsDemo extends ShowcaseDemo {
     // Two tubes four centimetres across, one filled to twelve centimetres and
     // one to six, joined at their floors by a pipe of eight millimetres bore
     // and three centimetres long.
-    _vessels = FluidWorld(gravity: _gravity, step: 1 / 120, solver: solver);
+    _vessels = FluidWorld(
+      world: WorldProperties(gravity: _gravity),
+      dt: 1 / 120,
+      solver: solver,
+    );
     LiquidBody water(RevolvedVessel shape, double radius, double level) =>
         LiquidBody(
           shape: shape,
@@ -164,7 +168,7 @@ final class LiquidsDemo extends ShowcaseDemo {
     // tube catches is added to it; what misses lands on the bench as
     // particles.
     _pouring = FluidWorld(
-      gravity: _gravity,
+      world: WorldProperties(gravity: _gravity),
       floor: <JetObstacle>[
         PlaneObstacle(normal: Vector3(0.0, 1.0, 0.0), offset: 0.0),
       ],
@@ -263,23 +267,23 @@ final class LiquidsDemo extends ShowcaseDemo {
   }
 
   void _runVessels(double seconds) {
-    for (var i = 0; i < (seconds / _vessels.step).round(); i++) {
+    for (var i = 0; i < (seconds / _vessels.dt).round(); i++) {
       for (final _Glass g in <_Glass>[_left, _right, _basin]) {
         g.body.place(g.turn, g.at, timeSeconds: _vessels.timeSeconds);
       }
-      _vessels.advance(_vessels.step);
-      _dynamics.step(_vessels.step);
+      _vessels.update(_vessels.dt);
+      _dynamics.step(_vessels.dt);
     }
   }
 
   void _runPour(double seconds) {
-    for (var i = 0; i < (seconds / _pouring.step).round(); i++) {
+    for (var i = 0; i < (seconds / _pouring.dt).round(); i++) {
       // Tipped over half a second, to seventy-five degrees.
       _source.tilt = math.min(1.3, 2.6 * _pouring.timeSeconds);
       for (final _Glass g in <_Glass>[_source, _target]) {
         g.body.place(g.turn, g.at, timeSeconds: _pouring.timeSeconds);
       }
-      _pouring.advance(_pouring.step);
+      _pouring.update(_pouring.dt);
     }
   }
   // #endregion step

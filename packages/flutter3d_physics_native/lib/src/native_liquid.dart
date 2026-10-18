@@ -315,7 +315,7 @@ List<double> _vessel(
   body.position.x - origin.x,
   body.position.y - origin.y,
   body.position.z - origin.z,
-  ...body.rotation.storage,
+  ...body.orientation.storage,
   thickness,
   shape.floor,
   shape.top,

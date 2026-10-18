@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -161,7 +162,7 @@ void main() {
     // and a spill loses liquid; drop the amounts and a puddle has no
     // colour.
     final world = FluidWorld(
-      gravity: Vector3(0, -9.81, 0),
+      world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
       particleSpacing: 0.002,
       floor: [PlaneObstacle(normal: Vector3(0, 1, 0), offset: 0)],
     );
@@ -184,7 +185,7 @@ void main() {
     // Drops a splash throws off are retired as they come to lie, too.
     bool any() => fluid.count + fluid.drops.length > 0;
     for (var frame = 0; frame < 120 && any(); frame++) {
-      world.advance(1 / 60);
+      world.update(1 / 60);
       final gone = fluid.retire(
         elapsedSeconds: 1 / 60,
         after: 0.25,

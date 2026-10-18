@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `FluidWorld` and `LiquidBody` speak the world's
+  vocabulary.** A `FluidWorld` is made in a `WorldProperties` and takes its
+  gravity and its air from it, where it took a gravity of its own and fell
+  back to the standard air; setting `world` changes both from the next
+  step. Its step's length is `dt` and a frame is handed to `update`, where
+  they were `step` and `advance`. A `LiquidBody`'s turn is `orientation`
+  and its time `timeSeconds`, where they were `rotation` and `clock`.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

@@ -436,7 +436,7 @@ final class Bench {
   /// The liquids, under the bench's [gravity], over the bench's top, on
   /// [physics].
   late final FluidWorld world = FluidWorld(
-    gravity: Vector3(0, -gravity, 0),
+    world: WorldProperties(gravity: Vector3(0, -gravity, 0)),
     particleSpacing: 0.001,
     // The top is phenolic resin, as a laboratory bench's is: water beads
     // on it, and its edge holds a drop that lands there.
@@ -1021,7 +1021,7 @@ final class Bench {
         timeSeconds: now,
       );
     }
-    world.advance(seconds);
+    world.update(seconds);
     _settle(seconds);
     if (transfer != null && before != null && seconds > 0.0) {
       transfer.flow =

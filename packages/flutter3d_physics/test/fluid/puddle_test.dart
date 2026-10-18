@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -78,7 +79,9 @@ void main() {
   test('a glass emptied on the bench lies there, every drop of it', () {
     // Mutation: leave the bench out of the receivers, and what ran out is
     // thousands of particles.
-    final world = FluidWorld(gravity: Vector3(0, -g, 0));
+    final world = FluidWorld(
+      world: WorldProperties(gravity: Vector3(0, -g, 0)),
+    );
     final bench = _bench();
     world.puddles.add(bench);
     final glass = LiquidBody(
@@ -96,7 +99,7 @@ void main() {
     final turn = Matrix3.rotationZ(2.5);
     for (var i = 0; i < 240 * 4; i++) {
       glass.place(turn, Vector3(0, 0.12, 0));
-      world.advance(world.step);
+      world.update(world.dt);
     }
     expect(glass.volume, lessThan(total * 0.02));
     expect(world.volume, closeTo(total, total * 1e-9));

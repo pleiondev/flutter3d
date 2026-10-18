@@ -109,6 +109,11 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a rewrite to `read().then((r) => r?.demo)` would match its own '
       'output and apply again, and a caller that switches over the answer '
       'is what the change is for',
+  'x4-physics-FluidWorld-FluidWorld-world':
+      'the gravity a call passed moves inside the `WorldProperties` it now '
+      'makes, an argument of another constructor, which no kind writes; a '
+      'default world in its place would pour a lab on the Moon at the '
+      'Earth\'s gravity',
   'sim-InputTapePlayback':
       'which of the two constructors a call means depends on where its '
       'tape came from, a recording or the run itself, which no kind can '

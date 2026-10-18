@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -55,7 +56,7 @@ void main() {
       mass: 600 * 8 * half * half * half,
     );
     dynamics.add(block);
-    final world = FluidWorld(gravity: gravity);
+    final world = FluidWorld(world: WorldProperties(gravity: gravity));
     final vat = LiquidBody(
       shape: _vat(0.2, 0.3),
       medium: FluidMedium.water,
@@ -68,8 +69,8 @@ void main() {
     var samples = 0;
     for (var i = 0; i < 240 * 6; i++) {
       vat.place(Matrix3.identity(), Vector3.zero());
-      world.advance(world.step);
-      dynamics.step(world.step);
+      world.update(world.dt);
+      dynamics.step(world.dt);
       // Over the last second, as it bobs about its level.
       if (i >= 240 * 5) {
         under += FloatingBody(block).submergedIn(vat);
@@ -95,7 +96,10 @@ void main() {
       mass: 7800 * 4 / 3 * math.pi * r * r * r,
     );
     dynamics.add(ball);
-    final world = FluidWorld(gravity: gravity, step: 1 / 2000);
+    final world = FluidWorld(
+      world: WorldProperties(gravity: gravity),
+      dt: 1 / 2000,
+    );
     final vat = LiquidBody(
       shape: _vat(0.05, 0.4),
       medium: FluidMedium.glycerol,
@@ -106,8 +110,8 @@ void main() {
     world.float(ball);
     for (var i = 0; i < 2000; i++) {
       vat.place(Matrix3.identity(), Vector3.zero());
-      world.advance(world.step);
-      dynamics.step(world.step);
+      world.update(world.dt);
+      dynamics.step(world.dt);
     }
     final stokes = stokesSpeed(FluidMedium.glycerol, r, 7800, 9.81);
     expect(-ball.velocity.y, closeTo(stokes, stokes * 0.03));
@@ -133,7 +137,10 @@ void main() {
     ball.angularVelocity.setValues(0, 1, 0);
     dynamics.add(ball);
     const dt = 1 / 20000;
-    final world = FluidWorld(gravity: gravity, step: dt);
+    final world = FluidWorld(
+      world: WorldProperties(gravity: gravity),
+      dt: dt,
+    );
     final vat = LiquidBody(
       shape: _vat(0.05, 0.4),
       medium: FluidMedium.glycerol,
@@ -146,7 +153,7 @@ void main() {
     final steps = (tau / dt).round();
     for (var i = 0; i < steps; i++) {
       vat.place(Matrix3.identity(), Vector3.zero());
-      world.advance(dt);
+      world.update(dt);
       dynamics.step(dt);
     }
     expect(ball.angularVelocity.y, closeTo(math.exp(-1), math.exp(-1) * 0.02));
@@ -154,7 +161,9 @@ void main() {
 
   test('a body under the surface raises the level by its volume', () {
     final collisions = CollisionWorld();
-    final world = FluidWorld(gravity: Vector3(0, -9.81, 0));
+    final world = FluidWorld(
+      world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
+    );
     final vat = LiquidBody(
       shape: _vat(0.1, 0.3),
       medium: FluidMedium.water,
@@ -173,7 +182,7 @@ void main() {
       ),
     );
     vat.place(Matrix3.identity(), Vector3.zero());
-    world.advance(world.step);
+    world.update(world.dt);
     final rise = 4 / 3 * math.pi * 0.027e-3 / (math.pi * 0.01);
     expect(vat.height - before, closeTo(rise, rise * 0.01));
   });

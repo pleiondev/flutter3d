@@ -1,3 +1,4 @@
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show SimulationProfile;
@@ -83,12 +84,15 @@ void main() {
 
   test('a world that must replay takes only answers given at once', () {
     expect(
-      () => FluidWorld(gravity: Vector3(0, -9.81, 0), shapes: _Later()),
+      () => FluidWorld(
+        world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
+        shapes: _Later(),
+      ),
       throwsArgumentError,
     );
     expect(
       FluidWorld(
-        gravity: Vector3(0, -9.81, 0),
+        world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
         shapes: _Later(),
         profile: SimulationProfile.accurate,
       ).shapes,

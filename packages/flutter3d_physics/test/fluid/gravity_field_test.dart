@@ -1,5 +1,6 @@
 import 'package:flutter3d_fields/flutter3d_fields.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -79,7 +80,10 @@ void main() {
     final field = AttractorGravity(
       attractors: [Attractor(position: Vector3.zero(), mu: 9.81)],
     );
-    final world = FluidWorld(gravity: Vector3.zero(), field: field);
+    final world = FluidWorld(
+      world: WorldProperties(gravity: Vector3.zero()),
+      field: field,
+    );
     final glass = LiquidBody(
       shape: RevolvedVessel([
         Vector2(0, 0),
@@ -95,9 +99,9 @@ void main() {
       glass.place(
         Matrix3.identity(),
         Vector3(1, 0, 0),
-        timeSeconds: world.timeSeconds + world.step,
+        timeSeconds: world.timeSeconds + world.dt,
       );
-      world.advance(world.step);
+      world.update(world.dt);
     }
     expect(glass.up.x, closeTo(1.0, 1e-6));
   });
