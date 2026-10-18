@@ -63,7 +63,7 @@ void main() {
     input = DesktopInput(state: state, capture: MouseCapture.platform());
   });
 
-  tearDown(() => input.dispose());
+  tearDown(() => input.close());
 
   test('a held key repeating does not latch a second press', () {
     // The comment on `handleKeyEvent` names the bug: "treating the repeat as a

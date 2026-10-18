@@ -116,7 +116,7 @@ final class PlaySession
   Future<Answer> stop()
   Future<Answer> swap({bool restart = false})
   Future<String?> sendSaved(String document)
-  Future<void> dispose()
+  Future<void> close()
   PlaySession({required this.levelPath, this.projectRootOf = projectRootOnDisk, this.newRun = _newRun, this.devices = flutterDevices, this.push = pushLevel, this.waitFor = const Duration(minutes: 3), this.ask = callGameExtension, this.runFlutter = _runFlutterIn})
   String status({int lines = 40})
   String? get vmService
@@ -357,7 +357,7 @@ final class PlaySession
   Future<Answer> stop()
   Future<Answer> swap({bool restart = false})
   Future<String?> sendSaved(String document)
-  Future<void> dispose()
+  Future<void> close()
   PlaySession({required this.levelPath, this.projectRootOf = projectRootOnDisk, this.newRun = _newRun, this.devices = flutterDevices, this.push = pushLevel, this.waitFor = const Duration(minutes: 3), this.ask = callGameExtension, this.runFlutter = _runFlutterIn})
   String status({int lines = 40})
   String? get vmService

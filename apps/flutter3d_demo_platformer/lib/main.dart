@@ -1705,7 +1705,7 @@ class _GameScreenState extends State<_GameScreen> {
     unawaited(_screen.close());
     _settings.dispose();
     _keyboard.dispose();
-    unawaited(_devices.dispose());
+    unawaited(_devices.close());
     _elements?.dispose();
     super.dispose();
   }

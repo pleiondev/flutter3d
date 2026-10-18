@@ -821,7 +821,7 @@ class _GameScreenState extends State<_GameScreen>
       // The screen is gone and nothing below will adopt this backend, so it is
       // shut down here — its own doc warns that an engine left initialized
       // blocks a later open().
-      unawaited(speakers.dispose());
+      unawaited(speakers.close());
       return;
     }
     _soloud = speakers.backend;
@@ -1240,11 +1240,11 @@ class _GameScreenState extends State<_GameScreen>
     _elementSounds.silence();
     _elements?.dispose();
     _audio.stopAll();
-    unawaited(_soloud?.dispose());
+    unawaited(_soloud?.close());
     _settings.dispose();
     _keyboard.dispose();
     _ticker?.dispose();
-    _devices.dispose();
+    _devices.close();
     super.dispose();
   }
 

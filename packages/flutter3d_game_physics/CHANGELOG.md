@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `PartySession.dispose` is `close`, as `RoomSession.close`
+  is.** `dispose()` is synchronous, as Flutter's is, and an end that has to
+  be waited for is `Future<void> close()`: a `Future` from `dispose` was
+  left unawaited by every caller that wrote it in a widget's own `dispose`.
+  `dart fix` renames the calls and the overrides.
 - **The day lights its water in lux.** `DaylightOnWater.lightWater` hands
   the water the sun's colour and its illuminance, where it handed the colour
   times the lux as the renderer's own scale and lit the water some five

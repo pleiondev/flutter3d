@@ -143,5 +143,5 @@ abstract base class SimulationHandle {
   );
 
   /// Lets the simulation go. Nothing published after this is delivered.
-  Future<void> dispose() async {}
+  Future<void> close() async {}
 }

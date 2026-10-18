@@ -8,7 +8,7 @@ base class AudioSceneComponent extends Component with UpdatesAtRoot
   AudioEmitter play(SoundDef sound, {Vector3? at})
   AudioScene get scene
   AudioSceneComponent({required this.bank, this.maxVoices = 16, this.opener, int priority = BridgePriority.audio})
-  Future<void> dispose()
+  Future<void> close()
   Future<void> open()
   bool get isOpen
   bool get isPaused

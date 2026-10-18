@@ -89,7 +89,7 @@ final class SoLoudBackend extends AudioBackend {
   /// attached to an engine nobody had re-initialised and played nothing, which
   /// looks exactly like a game with no sound.
   @override
-  Future<void> dispose() async {
+  Future<void> close() async {
     _sources.clear();
     _sampleRates.clear();
     _failed.clear();

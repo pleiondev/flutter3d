@@ -373,7 +373,7 @@ final class XrDriver {
   }
 
   /// Ends the session and takes away what the driver added.
-  Future<void> dispose() async {
+  Future<void> close() async {
     _running = false;
     for (final step in _steps) {
       step.cancel();

@@ -128,7 +128,7 @@ void main() {
       game.update(1 / 60);
       expect(speakers.backend.started.single.asset, 'boom.wav');
 
-      await audio.dispose();
+      await audio.close();
       expect(speakers.closed, isTrue);
       expect(audio.isOpen, isFalse);
       await audio.open();
@@ -256,7 +256,7 @@ void main() {
       await game.ready();
 
       final opening = audio.open();
-      await audio.dispose();
+      await audio.close();
       await opening;
       expect(audio.isOpen, isFalse);
       expect(speakers.closed, isTrue, reason: 'the late device is let go');

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 091b23f99bdf7997
+# table-stamp: 078f3247907a8a92
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -25,3 +25,12 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'orientation'
+  - title: 'flutter3d after 1.0.0-rc.1: game_physics-PartySession-dispose-close'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_physics/flutter3d_game_physics.dart', 'package:flutter3d_game_physics/party.dart']
+      method: 'dispose'
+      inClass: 'PartySession'
+    changes:
+      - kind: 'rename'
+        newName: 'close'

@@ -395,6 +395,21 @@ List<NamingProblem> verbProblemsIn(String snapshot) {
                 'a permissive variant says so in its name',
           ));
         }
+        // **`dispose` is synchronous, as Flutter's is.** A caller writes
+        // `x.dispose();` in a widget's own `dispose` and moves on; one that
+        // returned a `Future` left that call unawaited and its errors with
+        // nobody. An end that has to be waited for is `close()`.
+        if (!isHeader &&
+            short == 'dispose' &&
+            RegExp(r'(^|\W)(Future|FutureOr)<').hasMatch(returns)) {
+          out.add((
+            subject: subject,
+            what:
+                'is a `dispose` that answers a `Future`: `dispose` is '
+                'synchronous, and an end that has to be waited for is '
+                '`Future<void> close()`',
+          ));
+        }
         if (RegExp(r'^create([A-Z]|$)').hasMatch(short) &&
             !short.endsWith('Async') &&
             RegExp(r'(^|\s)Future<').hasMatch(returns)) {
@@ -2557,6 +2572,7 @@ List<(String, String)> proveNamingDetectorsWork() {
     'final class PointerLock\n  Future<void> release()\n\n'
     'final class Game\n  void open3d(GraphicsDevice device)\n'
     '  factory Game.open()\n\n'
+    'final class Speakers\n  Future<void> dispose()\n\n'
     'Registry openRegistryFor(Object rules)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
@@ -2570,12 +2586,14 @@ List<(String, String)> proveNamingDetectorsWork() {
       'openRegistryFor',
       'Game.open3d',
       'Game.open',
+      'Speakers.dispose',
       'GlowNode.release',
       'Upload',
     }),
     'two teardown verbs, a lone shutdown, a take-prefixed method, an '
         'asynchronous create, a synchronous open on a type and at the top, '
         'one with a digit after open and a synchronous factory open, '
+        'a dispose that answers a Future, '
         'a node that ends its life with `release`, and `release` beside '
         '`dispose`',
   );

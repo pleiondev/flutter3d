@@ -10,7 +10,7 @@ final class AudioDeviceException extends ResourceException
   final String message
 
 final class SoLoudBackend extends AudioBackend
-  Future<void> dispose()
+  Future<void> close()
   Future<void> open()
   Future<void> preload(String asset)
   List<String> get failedAssets
@@ -25,7 +25,7 @@ final class SoLoudBackend extends AudioBackend
   void update(VoiceUpdate update)
 
 final class Speakers
-  Future<void> dispose()
+  Future<void> close()
   const Speakers({required this.backend, required this.scene})
   final AudioBackend backend
   final AudioScene scene

@@ -133,5 +133,5 @@ final class Speakers {
 
   /// Stops the scene's voices and closes the device; nothing is played
   /// after this.
-  Future<void> dispose() => backend.dispose();
+  Future<void> close() => backend.close();
 }

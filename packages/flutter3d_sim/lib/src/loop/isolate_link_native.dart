@@ -243,7 +243,7 @@ void _work(_Start start) {
       case [LinkWords.close]:
         clock?.cancel();
         publishing.cancel();
-        unawaited(handle.dispose());
+        unawaited(handle.close());
         inbox.close();
         Isolate.exit();
     }

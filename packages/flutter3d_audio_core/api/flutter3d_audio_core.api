@@ -13,7 +13,7 @@ abstract base class Attenuation
 
 abstract base class AudioBackend
   AudioBackend()
-  Future<void> dispose()
+  Future<void> close()
   Future<void> open()
   abstract Future<void> preload(String asset)
   abstract VoiceId? start(VoiceStart voice)
@@ -256,7 +256,7 @@ final class ReverbEffect extends BusEffect
   int get hashCode
 
 final class SilentBackend extends AudioBackend
-  Future<void> dispose()
+  Future<void> close()
   Future<void> preload(String asset)
   List<SilentVoice> get live
   SilentBackend()

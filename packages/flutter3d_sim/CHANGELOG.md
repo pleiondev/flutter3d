@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `SimulationHandle.dispose`, `IsolateSimulation.dispose` and
+  `LocalSimulation.dispose` are `close`.** `dispose()` is synchronous, as
+  Flutter's is, and an end that has to be waited for is `Future<void>
+  close()`: a `Future` from `dispose` was left unawaited by every caller
+  that wrote it in a widget's own `dispose`. `dart fix` renames the calls
+  and the overrides.
 - **Breaking: the ECS names a character a character and a rigid body a rigid
   body.** `Body`, the component holding an actor's `CharacterController`, is
   `CharacterBody`, and `Physical`, the one holding a `RigidBody`, is

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `XrDriver.dispose` is `close`.** `dispose()` is synchronous,
+  as Flutter's is, and an end that has to be waited for is `Future<void>
+  close()`: a `Future` from `dispose` was left unawaited by every caller
+  that wrote it in a widget's own `dispose`. `dart fix` renames the calls
+  and the overrides.
 - **`SceneSurface.onBeforeFrame` is `onBeforeDraw`.** A surface's hook
   before each draw is handed nothing; `onBeforeFrame` is the views' and is
   handed the engine's frame, so one name had two types.

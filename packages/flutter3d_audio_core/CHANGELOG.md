@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `AudioBackend.dispose` and `SilentBackend.dispose` are
+  `close`.** `dispose()` is synchronous, as Flutter's is, and an end that
+  has to be waited for is `Future<void> close()`: a `Future` from `dispose`
+  was left unawaited by every caller that wrote it in a widget's own
+  `dispose`. `dart fix` renames the calls and the overrides.
 - **Breaking: `AudioListener.right` is a public `final` field.** The
   listener derives it whenever it is aimed and refreshes it in place, so it
   is live state and says so by its shape; a read compiles as before.

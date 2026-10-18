@@ -307,7 +307,7 @@ class _LevelScreenState extends State<LevelScreen> {
 
   @override
   void dispose() {
-    _keys.dispose().ignore();
+    _keys.close().ignore();
     _status.dispose();
     _landed.dispose();
     super.dispose();

@@ -267,5 +267,5 @@ final class DesktopInput {
 
   /// Stops listening for capture changes. The [capture] itself is left as it
   /// is.
-  Future<void> dispose() => _stateSubscription.cancel();
+  Future<void> close() => _stateSubscription.cancel();
 }

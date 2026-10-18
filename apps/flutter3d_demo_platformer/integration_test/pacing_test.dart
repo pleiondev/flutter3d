@@ -208,7 +208,7 @@ void main() {
         reason: 'the isolate published no step',
       );
       expect(apart.published.probe(_probeId('position', 'x')), isNotNull);
-      await apart.dispose();
+      await apart.close();
     }
 
     binding.reportData = <String, Object?>{

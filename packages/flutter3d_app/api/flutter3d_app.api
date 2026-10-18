@@ -831,7 +831,7 @@ final class XrCylinderLayer extends XrLayer
   final double radius
 
 final class XrDriver
-  Future<void> dispose()
+  Future<void> close()
   Future<void> endFrame()
   Future<void> start({InputState? input})
   List<CameraView> get views

@@ -85,7 +85,7 @@ base class AudioSceneComponent extends Component with UpdatesAtRoot {
     if (isRemoved || isRemoving || _disposed) {
       // Gone, or disposed, while the device was opening: nothing will let it
       // go after this.
-      await opened.dispose();
+      await opened.close();
       return;
     }
     _scene.stopAll();
@@ -165,14 +165,14 @@ base class AudioSceneComponent extends Component with UpdatesAtRoot {
   /// still opening is disposed when it arrives. The game goes on, silent,
   /// and [open] does nothing after this. Called when the component is
   /// removed.
-  Future<void> dispose() async {
+  Future<void> close() async {
     final speakers = _speakers;
     _disposed = true;
     _speakers = null;
     _opening = null;
     _scene.stopAll();
     _scene = AudioScene(backend: SilentBackend());
-    await speakers?.dispose();
+    await speakers?.close();
   }
 
   /// The listener onto the camera and the mix worked out, from the game's
@@ -201,7 +201,7 @@ base class AudioSceneComponent extends Component with UpdatesAtRoot {
   void onRemove() {
     _lifecycle?.dispose();
     _lifecycle = null;
-    dispose();
+    close();
     super.onRemove();
   }
 }

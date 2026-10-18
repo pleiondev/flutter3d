@@ -211,7 +211,7 @@ final class FlutterRun with PlayedGame {
 
   /// Stops the run if there is one and lets go of the process.
   @override
-  Future<void> dispose() async {
+  Future<void> close() async {
     await stop();
     await _stopListening();
     await state.close();

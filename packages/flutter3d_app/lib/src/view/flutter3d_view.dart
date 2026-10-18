@@ -664,7 +664,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
         );
         await driver.start(input: loop.input);
         if (!mounted) {
-          unawaited(driver.dispose());
+          unawaited(driver.close());
           return;
         }
         _xr = driver;
@@ -1083,7 +1083,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
     unawaited(_losses?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.dispose();
-    unawaited(_xr?.dispose());
+    unawaited(_xr?.close());
     unawaited(_placed?.dispose());
     _engine?._dispose();
     _ownFocus?.dispose();

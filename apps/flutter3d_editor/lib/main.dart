@@ -1843,12 +1843,12 @@ class _EditorScreenState extends State<EditorScreen>
     _layoutWrite?.cancel();
     _liveMaterials.dispose();
     unawaited(_gameMaterials?.dispose());
-    unawaited(_run?.dispose());
+    unawaited(_run?.close());
     _openRunChannel?.dispose();
     _shaders?.dispose();
     _ticker?.dispose();
     _keyboard.dispose();
-    unawaited(_keys.dispose());
+    unawaited(_keys.close());
     unawaited(_cubit.close());
     super.dispose();
   }
@@ -2340,7 +2340,7 @@ class _EditorScreenState extends State<EditorScreen>
     }
     final run = gameFor(path, _run);
     if (!identical(run, _run)) {
-      unawaited(_run?.dispose());
+      unawaited(_run?.close());
       _run = run;
     }
     if (run.state.value case PlayIdle() || PlayStopped()) {
@@ -2370,7 +2370,7 @@ class _EditorScreenState extends State<EditorScreen>
           when owned.ownsTheGame && owned.state.value is! PlayStopped =>
         null,
       final other => () {
-        unawaited(other?.dispose());
+        unawaited(other?.close());
         return _run = AttachedRun(uri);
       }(),
     };

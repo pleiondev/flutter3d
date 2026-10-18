@@ -422,7 +422,7 @@ final class DemoReplay
 final class DesktopInput
   DesktopInput({required this.state, MouseCapture? capture, ActionMap? actions})
   Future<void> captureMouse()
-  Future<void> dispose()
+  Future<void> close()
   Future<void> releaseMouse()
   KeyEventResult handleKeyEvent(KeyEvent event)
   bool get isCaptured

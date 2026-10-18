@@ -107,7 +107,7 @@ abstract base mixin class PlayedGame {
 
   /// Stops the run if there is one and lets go of everything this holds.
   /// Nothing may be called after it.
-  Future<void> dispose();
+  Future<void> close();
 }
 
 /// The lines of the console a session keeps, with [line] added and the

@@ -98,5 +98,5 @@ final class PartySession<G> {
   void _watchFull() => seat.full.then((_) => _full = true);
 
   /// Leaves the party.
-  Future<void> dispose() => seat.socket.close();
+  Future<void> close() => seat.socket.close();
 }

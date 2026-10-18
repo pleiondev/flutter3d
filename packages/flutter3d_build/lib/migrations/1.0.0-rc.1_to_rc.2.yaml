@@ -5574,3 +5574,124 @@ entries:
       The glow is in nits, each channel's luminance: a value written in the
       scene's light is that colour times
       `RenderMaterial.defaultEmissiveStrength` (1843.2), the same picture.
+
+  - id: flame_flutter3d_audio-AudioSceneComponent-dispose-close
+    package: flame_flutter3d_audio
+    symbol: AudioSceneComponent.dispose
+    kind: rename
+    to: AudioSceneComponent.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: audio-SoLoudBackend-dispose-close
+    package: flutter3d_audio
+    symbol: SoLoudBackend.dispose
+    kind: rename
+    to: SoLoudBackend.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: audio-Speakers-dispose-close
+    package: flutter3d_audio
+    symbol: Speakers.dispose
+    kind: rename
+    to: Speakers.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: audio_core-AudioBackend-dispose-close
+    package: flutter3d_audio_core
+    symbol: AudioBackend.dispose
+    kind: rename
+    to: AudioBackend.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: audio_core-SilentBackend-dispose-close
+    package: flutter3d_audio_core
+    symbol: SilentBackend.dispose
+    kind: rename
+    to: SilentBackend.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: editor_play-AttachedRun-dispose-close
+    package: flutter3d_editor_play
+    symbol: AttachedRun.dispose
+    kind: rename
+    to: AttachedRun.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: editor_play-FlutterRun-dispose-close
+    package: flutter3d_editor_play
+    symbol: FlutterRun.dispose
+    kind: rename
+    to: FlutterRun.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: editor_play-PlayedGame-dispose-close
+    package: flutter3d_editor_play
+    symbol: PlayedGame.dispose
+    kind: rename
+    to: PlayedGame.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: game-DesktopInput-dispose-close
+    package: flutter3d_game
+    symbol: DesktopInput.dispose
+    kind: rename
+    to: DesktopInput.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: game_physics-PartySession-dispose-close
+    package: flutter3d_game_physics
+    symbol: PartySession.dispose
+    kind: rename
+    to: PartySession.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: mcp-PlaySession-dispose-close
+    package: flutter3d_mcp
+    symbol: PlaySession.dispose
+    kind: rename
+    to: PlaySession.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: sim-IsolateSimulation-dispose-close
+    package: flutter3d_sim
+    symbol: IsolateSimulation.dispose
+    kind: rename
+    to: IsolateSimulation.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: sim-LocalSimulation-dispose-close
+    package: flutter3d_sim
+    symbol: LocalSimulation.dispose
+    kind: rename
+    to: LocalSimulation.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: sim-SimulationHandle-dispose-close
+    package: flutter3d_sim
+    symbol: SimulationHandle.dispose
+    kind: rename
+    to: SimulationHandle.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: editor_play-PlayedGame-close-abstract
+    package: flutter3d_editor_play
+    symbol: PlayedGame.close
+    kind: none
+    reason: >-
+      The abstract `close` a game of your own writes is the `dispose` it
+      wrote before, under its new name, and `dart fix` renames the override
+      with the calls (`editor_play-PlayedGame-dispose-close`).

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `DesktopInput.dispose` is `close`.** `dispose()` is
+  synchronous, as Flutter's is, and an end that has to be waited for is
+  `Future<void> close()`: a `Future` from `dispose` was left unawaited by
+  every caller that wrote it in a widget's own `dispose`. `dart fix` renames
+  the calls and the overrides.
 - **Breaking: the ghost tools are re-exported under their new names.**
   `Recorder`, `Tape` and `Playback` from `flutter3d_sim` are
   `GhostRecorder`, `GhostTape` and `GhostPlayback`; `dart fix` renames them.

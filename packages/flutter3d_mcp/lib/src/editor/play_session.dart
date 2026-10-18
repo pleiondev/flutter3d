@@ -156,7 +156,7 @@ final class PlaySession {
       );
     }
     _postedBefore += running?.events.value.lastOrNull?.sequence ?? 0;
-    unawaited(running?.dispose());
+    unawaited(running?.close());
     final run = _run = newRun(root, device);
     await run.start();
     await _settled(run);
@@ -354,7 +354,7 @@ final class PlaySession {
   }
 
   /// Stops the running game, if any, and lets go of it.
-  Future<void> dispose() async => _run?.dispose();
+  Future<void> close() async => _run?.close();
 
   /// The last seconds the running game kept, as a `.f3drun` in its
   /// project's `test/tapes/` under [name] — the run an agent just watched

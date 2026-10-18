@@ -51,7 +51,7 @@ Future<PlacedSimulation> placeSimulation(
       loop,
       applyInput: (SeatInput input) => apply?.call(input),
     );
-    return PlacedSimulation._(local, null, local.dispose);
+    return PlacedSimulation._(local, null, local.close);
   }
   if (isolates) {
     final apart = await IsolateSimulation.open(
@@ -60,13 +60,13 @@ Future<PlacedSimulation> placeSimulation(
       ownsClock: false,
       debugName: placement.debugName,
     );
-    return PlacedSimulation._(apart, apart.advance, apart.dispose);
+    return PlacedSimulation._(apart, apart.advance, apart.close);
   }
   final SimulationSetup setup = factory(placement.arguments);
   final here = setup.local();
   return PlacedSimulation._(
     here,
     (double seconds) => setup.loop.frame(seconds),
-    here.dispose,
+    here.close,
   );
 }

@@ -67,7 +67,7 @@ abstract base class AudioBackend {
 
   /// Frees what the backend holds and closes the device; the backend is not
   /// used after this. Nothing to free by default.
-  Future<void> dispose() async {}
+  Future<void> close() async {}
 }
 
 /// A backend that mixes the bus tree itself: what [AudioBackend] grows into
@@ -284,7 +284,7 @@ final class SilentBackend extends AudioBackend {
   bool _disposed = false;
 
   @override
-  Future<void> dispose() async => _disposed = true;
+  Future<void> close() async => _disposed = true;
 
   @override
   Future<void> preload(String asset) async => preloaded.add(asset);

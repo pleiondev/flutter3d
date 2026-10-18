@@ -178,7 +178,7 @@ final class AttachedRun with PlayedGame {
   }
 
   @override
-  Future<void> dispose() async {
+  Future<void> close() async {
     await stop();
     await state.close();
     await console.close();

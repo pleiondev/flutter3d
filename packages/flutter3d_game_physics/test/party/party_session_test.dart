@@ -76,7 +76,7 @@ void main() {
     final all = <PartySession<int>>[first, second, third];
     addTearDown(() async {
       for (final it in all) {
-        await it.dispose();
+        await it.close();
       }
     });
     // Mutation: the size asked for rather than the relay's.
@@ -90,7 +90,7 @@ void main() {
 
   test('a machine on another simulation is turned away by the relay', () async {
     final host = await _open(base, simulation: _game, code: 'VERSN');
-    addTearDown(host.dispose);
+    addTearDown(host.close);
     // Mutation: the session asks without its version, as the party sessions
     // used to. The relay then compares nothing, and the build on other
     // rules is seated in a game that parts at its first contact.

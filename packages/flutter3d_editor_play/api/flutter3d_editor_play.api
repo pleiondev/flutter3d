@@ -8,7 +8,7 @@ final class AttachedRun with PlayedGame
   AttachedRun(this.vmService, {ConnectVmService this._connect = connectVmService})
   Future<String?> hotRestart()
   Future<String?> hotSwap()
-  Future<void> dispose()
+  Future<void> close()
   Future<void> start()
   Future<void> stop()
   String get title
@@ -55,7 +55,7 @@ abstract base mixin class PlayedGame
   PlayedGame()
   abstract Future<String?> hotRestart()
   abstract Future<String?> hotSwap()
-  abstract Future<void> dispose()
+  abstract Future<void> close()
   abstract Future<void> start()
   abstract Future<void> stop()
   abstract String get title
@@ -113,7 +113,7 @@ final class AttachedRun with PlayedGame
   AttachedRun(this.vmService, {ConnectVmService this._connect = connectVmService})
   Future<String?> hotRestart()
   Future<String?> hotSwap()
-  Future<void> dispose()
+  Future<void> close()
   Future<void> start()
   Future<void> stop()
   String get title
@@ -141,7 +141,7 @@ final class FlutterRun with PlayedGame
   FlutterRun({required this.projectRoot, this.device, StartFlutter this._start = _startFlutter, KillFlutter this._kill = _killFlutter, ConnectVmService this._connect = connectVmService})
   Future<String?> hotRestart()
   Future<String?> hotSwap()
-  Future<void> dispose()
+  Future<void> close()
   Future<void> start()
   Future<void> stop()
   String get title
@@ -195,7 +195,7 @@ abstract base mixin class PlayedGame
   PlayedGame()
   abstract Future<String?> hotRestart()
   abstract Future<String?> hotSwap()
-  abstract Future<void> dispose()
+  abstract Future<void> close()
   abstract Future<void> start()
   abstract Future<void> stop()
   abstract String get title

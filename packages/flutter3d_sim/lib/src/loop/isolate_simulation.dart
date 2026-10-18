@@ -201,7 +201,7 @@ final class IsolateSimulation extends SimulationHandle {
       _call(LinkWords.rewind, 'a rewind to step $step', <Object?>[step]);
 
   @override
-  Future<void> dispose() async {
+  Future<void> close() async {
     if (_disposed) return;
     _disposed = true;
     _listeners.clear();

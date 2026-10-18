@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `PlayedGame.dispose`, `AttachedRun.dispose` and
+  `FlutterRun.dispose` are `close`.** `dispose()` is synchronous, as
+  Flutter's is, and an end that has to be waited for is `Future<void>
+  close()`: a `Future` from `dispose` was left unawaited by every caller
+  that wrote it in a widget's own `dispose`. `dart fix` renames the calls
+  and the overrides.
 - **The engine's number, outside the 1.0 promise.** Its signatures carry
   types of a package before 1.0 or of one that takes a major a year, so a
   release of that package may break this API in a minor, and the break is

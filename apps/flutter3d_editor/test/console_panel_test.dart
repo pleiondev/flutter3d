@@ -46,7 +46,7 @@ final class _Game with PlayedGame {
   Future<void> stop() async {}
 
   @override
-  Future<void> dispose() async {}
+  Future<void> close() async {}
 }
 
 Widget _console(EditorLog log, {PlayedGame? game}) => MaterialApp(

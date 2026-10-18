@@ -1525,7 +1525,7 @@ final class InterpolatedVector3
 final class IsolateSimulation extends SimulationHandle
   Future<Object?> ask(String name, {Object? arguments})
   Future<R> query<R>(R Function(SimWorld world) question)
-  Future<void> dispose()
+  Future<void> close()
   Future<void> rewindTo(int step)
   PublishedState get published
   Registration onPublished(void Function(PublishedState state) listener)
@@ -1930,7 +1930,7 @@ final class LightmapUv
 final class LocalSimulation extends SimulationHandle
   Future<Object?> ask(String name, {Object? arguments})
   Future<R> query<R>(R Function(SimWorld world) question)
-  Future<void> dispose()
+  Future<void> close()
   Future<void> rewindTo(int step)
   LocalSimulation(this.loop, {required this.applyInput, int history = 0})
   PublishedState get published
@@ -2867,7 +2867,7 @@ typedef SimulationFactory = SimulationSetup Function(Object? arguments);
 
 abstract base class SimulationHandle
   Future<Object?> ask(String name, {Object? arguments})
-  Future<void> dispose()
+  Future<void> close()
   Future<void> rewindTo(int step)
   abstract Future<R> query<R>(R Function(SimWorld world) question)
   abstract PublishedState get published

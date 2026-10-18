@@ -109,7 +109,7 @@ final class FuelCell
   static const FuelCell road = FuelCell(standsTo: 48.0 / 3.6)
 
 final class PartySession<G>
-  Future<void> dispose()
+  Future<void> close()
   String get code
   bool get isFull
   final G game
@@ -244,7 +244,7 @@ export package:flutter3d_net/flutter3d_net.dart show PartySeat
 library package:flutter3d_game_physics/party.dart
 
 final class PartySession<G>
-  Future<void> dispose()
+  Future<void> close()
   String get code
   bool get isFull
   final G game

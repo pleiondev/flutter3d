@@ -101,7 +101,7 @@ final class AudioCubit extends Cubit<AudioReady> {
       // Nobody wants what just opened, and [close] will never see it — the
       // backend has to go down here, or the engine it leaves initialized
       // blocks the next open().
-      unawaited(speakers.dispose());
+      unawaited(speakers.close());
       return;
     }
     _backend = speakers.backend;
@@ -137,7 +137,7 @@ final class AudioCubit extends Cubit<AudioReady> {
   Future<void> close() {
     scene.stopAll();
     // The backend is this cubit's to shut down: it opened it.
-    unawaited(_backend?.dispose());
+    unawaited(_backend?.close());
     return super.close();
   }
 }

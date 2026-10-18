@@ -110,5 +110,5 @@ final class PartyRaceSession {
   }
 
   /// Leaves the party and closes its connection to the relay.
-  Future<void> dispose() => _party.dispose();
+  Future<void> dispose() => _party.close();
 }

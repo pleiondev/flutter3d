@@ -108,7 +108,7 @@ void main() {
 
   tearDown(() async {
     for (final each in opened) {
-      await each.dispose();
+      await each.close();
     }
     opened.clear();
   });
@@ -218,7 +218,7 @@ void main() {
     // Mutation: send the question to an isolate that has exited — the
     // future never completes.
     final handle = await open();
-    await handle.dispose();
+    await handle.close();
     await expectLater(
       handle.ask('test.count'),
       throwsA(isA<SimulationCapabilityException>()),
@@ -231,7 +231,7 @@ void main() {
     local.loop.runSteps(2);
     await local.rewindTo(1);
     expect(await local.ask('test.count'), 1);
-    await local.dispose();
+    await local.close();
   });
 
   test('in a browser it refuses, and says to build it here', () async {

@@ -863,7 +863,7 @@ class _RaceScreenState extends State<_RaceScreen>
     // their devices here; without it the `PointerLock` state subscription
     // `DesktopInput` opens outlives the screen, and a hot restart leaves the
     // old one listening.
-    unawaited(_devices.dispose());
+    unawaited(_devices.close());
     _keyboard.dispose();
     _ticker?.dispose();
     _timings.stop();
@@ -871,7 +871,7 @@ class _RaceScreenState extends State<_RaceScreen>
       voice.stop();
     }
     _elements?.dispose();
-    unawaited(_speakers?.dispose());
+    unawaited(_speakers?.close());
     _hudPanel?.dispose();
     _hudReading.dispose();
     super.dispose();
@@ -959,7 +959,7 @@ class _RaceScreenState extends State<_RaceScreen>
       // The screen is gone and `dispose` has already run past `_speakers`, so
       // the backend has to go down here — its own doc warns that an engine
       // left initialized blocks a later open().
-      unawaited(speakers.dispose());
+      unawaited(speakers.close());
       return;
     }
 

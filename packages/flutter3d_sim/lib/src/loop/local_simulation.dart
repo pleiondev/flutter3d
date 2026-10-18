@@ -142,7 +142,7 @@ final class LocalSimulation extends SimulationHandle {
   }
 
   @override
-  Future<void> dispose() async {
+  Future<void> close() async {
     if (_disposed) return;
     _disposed = true;
     _publishing.cancel();

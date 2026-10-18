@@ -2409,7 +2409,7 @@ const Map<String, String> hookParametersAllowed = <String, String>{
   'NativeParticleCloud.dispose': 'flutter3d_physics_native: $_endsItself',
   'NativeParticleCloud.read': 'flutter3d_physics_native: $_readsItself',
   'PhotoSaving.close': 'flutter3d_app: $_endsItself',
-  'PlayedGame.dispose': 'flutter3d_editor_play: $_endsItself',
+  'PlayedGame.close': 'flutter3d_editor_play: $_endsItself',
   'PlayedGame.hotRestart': 'flutter3d_editor_play: $_command',
   'PlayedGame.hotSwap': 'flutter3d_editor_play: $_command',
   'PlayedGame.start': 'flutter3d_editor_play: $_command',
@@ -3936,6 +3936,15 @@ const Map<String, String> verbAllowed = <String, String>{
   'EditorSession.openExperiment':
       'a session made at once over an experiment in memory',
   'ModelSession.open': 'a session made at once over a model in memory',
+  'Gamepad.dispose':
+      'a 0.x platform plugin, outside the 1.0 set: its teardown waits for '
+      'the method channel to stop the platform\'s listener, and its own '
+      'minor decides its shape',
+  'GamepadPlatform.dispose':
+      'the platform interface of the same 0.x plugin, as Gamepad.dispose',
+  'PointerLock.dispose':
+      'a 0.x platform plugin, as Gamepad.dispose: it waits for the platform '
+      'to let the pointer go',
   'HasFlutter3d.open3d':
       'a step of Flame\'s own lifecycle, paired with `close3d` and the '
       '`onOpen3d` hook a game overrides: the device it opens on is already '
