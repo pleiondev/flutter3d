@@ -13,8 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> _pump(
   WidgetTester tester, {
   String? clipName,
-  double blendSeconds = 0.15,
-  ValueChanged<double>? onBlendChanged,
+  Duration blend = const Duration(milliseconds: 150),
+  ValueChanged<Duration>? onBlendChanged,
   VoidCallback? onPreview,
 }) => tester.pumpWidget(
   MaterialApp(
@@ -27,7 +27,7 @@ Future<void> _pump(
         height: ModelerMetrics.retargetTracksBar,
         child: ClipTracksBar(
           clipName: clipName,
-          blendSeconds: blendSeconds,
+          blend: blend,
           onBlendChanged: onBlendChanged ?? (_) {},
           onPreview: onPreview,
         ),
@@ -62,12 +62,12 @@ void main() {
   });
 
   testWidgets('dragging the slider reports the new duration', (tester) async {
-    final reported = <double>[];
+    final reported = <Duration>[];
     await _pump(tester, clipName: 'mocap walk', onBlendChanged: reported.add);
 
     await tester.drag(find.byType(Slider), const Offset(40, 0));
 
     expect(reported, isNotEmpty);
-    expect(reported.last, greaterThan(0.15));
+    expect(reported.last, greaterThan(const Duration(milliseconds: 150)));
   });
 }

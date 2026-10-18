@@ -373,7 +373,7 @@ class _ModelerScreenState extends State<ModelerScreen>
   bool _retargetLockFeet = true;
   double _retargetGroundY = 0.0;
   double _retargetFootTolerance = 1e-3;
-  double _retargetBlendSeconds = 0.15;
+  Duration _retargetBlend = const Duration(milliseconds: 150);
 
   /// Which of the target's own clips `retarget.apply` last appended, and
   /// its name — null before anything has landed. `ClipTracksBar`'s own

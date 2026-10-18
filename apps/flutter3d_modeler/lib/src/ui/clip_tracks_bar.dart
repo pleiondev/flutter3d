@@ -22,7 +22,7 @@ class ClipTracksBar extends StatelessWidget {
   const ClipTracksBar({
     super.key,
     required this.clipName,
-    required this.blendSeconds,
+    required this.blend,
     required this.onBlendChanged,
     required this.onPreview,
   });
@@ -31,13 +31,13 @@ class ClipTracksBar extends StatelessWidget {
   /// disables the row rather than drawing a slider for nothing to preview.
   final String? clipName;
 
-  /// The crossfade's own duration, in seconds — `TimelinePlayback.
-  /// crossFadeTo`'s own `duration` argument.
-  final double blendSeconds;
+  /// How long the crossfade takes: `TimelinePlayback.crossFadeTo`'s
+  /// `duration`, which the screen hands on in seconds.
+  final Duration blend;
 
-  /// Called with a new [blendSeconds] as the slider moves, from 0 to 1
+  /// Called with a new [blend] as the slider moves, from nothing to one
   /// second; never called while the row is disabled.
-  final ValueChanged<double> onBlendChanged;
+  final ValueChanged<Duration> onBlendChanged;
 
   /// "Preview" was pressed — null when [clipName] is null, the same
   /// disabled state the row's own controls already show.
@@ -45,6 +45,8 @@ class ClipTracksBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double seconds =
+        blend.inMicroseconds / Duration.microsecondsPerSecond;
     final ThemeData theme = Theme.of(context);
     final bool enabled = clipName != null;
     final AppLocalizations l = AppLocalizations.of(context);
@@ -67,16 +69,23 @@ class ClipTracksBar extends StatelessWidget {
           Expanded(
             flex: 3,
             child: Slider(
-              value: blendSeconds.clamp(0.0, 1.0),
+              value: seconds.clamp(0.0, 1.0),
               min: 0.0,
               max: 1.0,
-              onChanged: enabled ? onBlendChanged : null,
+              onChanged: enabled
+                  ? (double v) => onBlendChanged(
+                      Duration(
+                        microseconds: (v * Duration.microsecondsPerSecond)
+                            .round(),
+                      ),
+                    )
+                  : null,
             ),
           ),
           SizedBox(
             width: 34,
             child: Text(
-              '${blendSeconds.toStringAsFixed(2)}s',
+              '${seconds.toStringAsFixed(2)}s',
               textAlign: TextAlign.right,
               style: theme.textTheme.bodySmall?.copyWith(
                 fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],

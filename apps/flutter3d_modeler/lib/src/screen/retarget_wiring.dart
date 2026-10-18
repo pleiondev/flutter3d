@@ -242,7 +242,7 @@ extension _RetargetWiring on _ModelerScreenState {
   void _setRetargetGroundY(double v) => setState(() => _retargetGroundY = v);
   void _setRetargetFootTolerance(double v) =>
       setState(() => _retargetFootTolerance = v);
-  void _setRetargetBlend(double v) => setState(() => _retargetBlendSeconds = v);
+  void _setRetargetBlend(Duration v) => setState(() => _retargetBlend = v);
 
   /// `ClipTracksBar.onPreview`: crossfades the live preview onto the
   /// applied clip over the blend slider's own duration.
@@ -254,7 +254,7 @@ extension _RetargetWiring on _ModelerScreenState {
       state.project,
       state.stage.sync,
       clipIndex,
-      duration: _retargetBlendSeconds,
+      duration: _retargetBlend.inMicroseconds / Duration.microsecondsPerSecond,
     );
   }
 
@@ -290,7 +290,7 @@ extension _RetargetWiring on _ModelerScreenState {
   /// retargetTracksBar` tall.
   Widget _retargetBottom() => ClipTracksBar(
     clipName: _retargetAppliedClipName,
-    blendSeconds: _retargetBlendSeconds,
+    blend: _retargetBlend,
     onBlendChanged: _setRetargetBlend,
     onPreview: _retargetAppliedClipIndex == null ? null : _previewRetargetBlend,
   );
