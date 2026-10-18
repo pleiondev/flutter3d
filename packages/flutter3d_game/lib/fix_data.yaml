@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -181,3 +181,58 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'update'
+  - title: 'flutter3d after 1.0.0-rc.1: game-openRegistryFor'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart']
+      function: 'openRegistryFor'
+    changes:
+      - kind: 'rename'
+        newName: 'registryFor'
+  - title: 'flutter3d after 1.0.0-rc.1: game-DesktopInput-dispose-close'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart']
+      method: 'dispose'
+      inClass: 'DesktopInput'
+    changes:
+      - kind: 'rename'
+        newName: 'close'
+  - title: 'flutter3d after 1.0.0-rc.1: game-AxisBinding-AxisBinding-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart']
+      constructor: ''
+      inClass: 'AxisBinding'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'tuning'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game-AxisBinding-tuning-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart']
+      field: 'tuning'
+      inClass: 'AxisBinding'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game-DualAxisBinding-DualAxisBinding-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart']
+      constructor: ''
+      inClass: 'DualAxisBinding'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'tuning'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game-DualAxisBinding-tuning-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart']
+      field: 'tuning'
+      inClass: 'DualAxisBinding'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'

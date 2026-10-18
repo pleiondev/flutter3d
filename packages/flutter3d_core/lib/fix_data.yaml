@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -2325,3 +2325,234 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'seconds'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-RenderListener-on'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: ''
+      inClass: 'RenderListener'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'drawn'
+        newName: 'onDrawn'
+      - kind: 'renameParameter'
+        oldName: 'skipped'
+        newName: 'onSkipped'
+      - kind: 'renameParameter'
+        oldName: 'overTime'
+        newName: 'onOverTime'
+      - kind: 'renameParameter'
+        oldName: 'held'
+        newName: 'onHeld'
+      - kind: 'renameParameter'
+        oldName: 'refused'
+        newName: 'onRefused'
+      - kind: 'renameParameter'
+        oldName: 'stalled'
+        newName: 'onStalled'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-drawn'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'drawn'
+      inClass: 'RenderListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onDrawn'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-skipped'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'skipped'
+      inClass: 'RenderListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onSkipped'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-overTime'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'overTime'
+      inClass: 'RenderListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onOverTime'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-held'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'held'
+      inClass: 'RenderListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onHeld'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-refused'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'refused'
+      inClass: 'RenderListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onRefused'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-stalled'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'stalled'
+      inClass: 'RenderListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onStalled'
+  - title: 'flutter3d after 1.0.0-rc.1: core-EnvironmentDepth-EnvironmentDepth-distances'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: ''
+      inClass: 'EnvironmentDepth'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'meters'
+        newName: 'distances'
+  - title: 'flutter3d after 1.0.0-rc.1: core-EnvironmentDepth-meters'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'meters'
+      inClass: 'EnvironmentDepth'
+    changes:
+      - kind: 'rename'
+        newName: 'distances'
+  - title: 'flutter3d after 1.0.0-rc.1: core-LightTypes-register-add'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'register'
+      inClass: 'LightTypes'
+    changes:
+      - kind: 'rename'
+        newName: 'add'
+  - title: 'flutter3d after 1.0.0-rc.1: core-LightingModels-register-add'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'register'
+      inClass: 'LightingModels'
+    changes:
+      - kind: 'rename'
+        newName: 'add'
+  - title: 'flutter3d after 1.0.0-rc.1: core-ModelPerspectiveCamera-ModelPerspectiveCamera-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: ''
+      inClass: 'ModelPerspectiveCamera'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'yfov'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-ModelPerspectiveCamera-yfov-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'yfov'
+      inClass: 'ModelPerspectiveCamera'
+    changes:
+      - kind: 'rename'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-OffAxisProjection-OffAxisProjection-symmetric-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: 'symmetric'
+      inClass: 'OffAxisProjection'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-OrbitController-OrbitController-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: ''
+      inClass: 'OrbitController'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'framingFovY'
+        newName: 'framingFieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-OrbitController-frameBounds-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'frameBounds'
+      inClass: 'OrbitController'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-OrbitController-framingFovY-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'framingFovY'
+      inClass: 'OrbitController'
+    changes:
+      - kind: 'rename'
+        newName: 'framingFieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-PerspectiveProjection-PerspectiveProjection-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: ''
+      inClass: 'PerspectiveProjection'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-PerspectiveProjection-PerspectiveProjection-infinite-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: 'infinite'
+      inClass: 'PerspectiveProjection'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-PerspectiveProjection-copyWith-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'copyWith'
+      inClass: 'PerspectiveProjection'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-PerspectiveProjection-fovY-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'fovY'
+      inClass: 'PerspectiveProjection'
+    changes:
+      - kind: 'rename'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: core-TriangleBvh-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/geometry.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'raycast'
+      inClass: 'TriangleBvh'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'
+  - title: 'flutter3d after 1.0.0-rc.1: core-mergeSplats-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart']
+      function: 'mergeSplats'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'half'
+        newName: 'halfExtent'

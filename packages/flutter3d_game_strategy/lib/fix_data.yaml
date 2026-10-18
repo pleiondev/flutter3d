@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -102,3 +102,30 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'cooldownSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: game_strategy-openStrategyLevel'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_strategy/flutter3d_game_strategy.dart']
+      function: 'openStrategyLevel'
+    changes:
+      - kind: 'rename'
+        newName: 'createStrategyLevel'
+  - title: 'flutter3d after 1.0.0-rc.1: game_strategy-MapCamera-MapCamera-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_strategy/flutter3d_game_strategy.dart']
+      constructor: ''
+      inClass: 'MapCamera'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'tuning'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game_strategy-MapCamera-tuning-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_strategy/flutter3d_game_strategy.dart']
+      field: 'tuning'
+      inClass: 'MapCamera'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'

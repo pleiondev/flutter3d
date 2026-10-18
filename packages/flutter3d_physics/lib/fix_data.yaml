@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -482,3 +482,121 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'capillarySeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CharacterController-1-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      constructor: ''
+      inClass: 'CharacterController'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'tuning'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CharacterController-tuning-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      field: 'tuning'
+      inClass: 'CharacterController'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionWorld-moveOriginTo'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'moveOriginTo'
+      inClass: 'CollisionWorld'
+    changes:
+      - kind: 'rename'
+        newName: 'shiftOrigin'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionWorld-shiftsWithOrigin'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'shiftsWithOrigin'
+      inClass: 'CollisionWorld'
+    changes:
+      - kind: 'rename'
+        newName: 'followOrigin'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionBox-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'raycast'
+      inClass: 'CollisionBox'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionCapsule-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'raycast'
+      inClass: 'CollisionCapsule'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionHeightfield-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'raycast'
+      inClass: 'CollisionHeightfield'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionShape-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'raycast'
+      inClass: 'CollisionShape'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionShape-raycastBounds-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'raycastBounds'
+      inClass: 'CollisionShape'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCastBounds'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionSphere-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'raycast'
+      inClass: 'CollisionSphere'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionWedge-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'raycast'
+      inClass: 'CollisionWedge'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionWorld-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'raycast'
+      inClass: 'CollisionWorld'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'
+  - title: 'flutter3d after 1.0.0-rc.1: physics-WorldRays-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'raycast'
+      inClass: 'WorldRays'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'

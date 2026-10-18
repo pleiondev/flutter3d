@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -492,3 +492,77 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'timeSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: model_core-buildSkeleton-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_model_core/flutter3d_model_core.dart']
+      function: 'buildSkeleton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'options'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: model_core-fromModelDocument-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_model_core/flutter3d_model_core.dart']
+      function: 'fromModelDocument'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'options'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: model_core-importInto-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_model_core/flutter3d_model_core.dart']
+      function: 'importInto'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'options'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: model_core-importReportOf-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_model_core/flutter3d_model_core.dart']
+      function: 'importReportOf'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'options'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: model_core-previewRig-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_model_core/flutter3d_model_core.dart']
+      function: 'previewRig'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'options'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: model_core-ImpostorAtlas-cameraFor-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_model_core/flutter3d_model_core.dart']
+      method: 'cameraFor'
+      inClass: 'ImpostorAtlas'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: model_core-ImpostorCard-ImpostorCard-framing-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_model_core/flutter3d_model_core.dart']
+      constructor: 'framing'
+      inClass: 'ImpostorCard'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: model_core-bakeImpostor-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_model_core/flutter3d_model_core.dart']
+      function: 'bakeImpostor'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'

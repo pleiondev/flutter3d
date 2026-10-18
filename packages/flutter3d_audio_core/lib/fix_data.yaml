@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -42,3 +42,21 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'isAlive'
+  - title: 'flutter3d after 1.0.0-rc.1: audio_core-AudioBackend-dispose-close'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_audio/flutter3d_audio.dart', 'package:flutter3d_audio_core/flutter3d_audio_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'dispose'
+      inClass: 'AudioBackend'
+    changes:
+      - kind: 'rename'
+        newName: 'close'
+  - title: 'flutter3d after 1.0.0-rc.1: audio_core-SilentBackend-dispose-close'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_audio/flutter3d_audio.dart', 'package:flutter3d_audio_core/flutter3d_audio_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'dispose'
+      inClass: 'SilentBackend'
+    changes:
+      - kind: 'rename'
+        newName: 'close'

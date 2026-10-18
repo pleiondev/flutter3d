@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -145,3 +145,13 @@ transforms:
               value: 'arguments[1]'
       - kind: 'removeParameter'
         index: 1
+  - title: 'flutter3d after 1.0.0-rc.1: editor_core-Picking-through-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_editor_core/flutter3d_editor_core.dart']
+      method: 'through'
+      inClass: 'Picking'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'

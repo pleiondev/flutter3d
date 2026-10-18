@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -293,3 +293,69 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'elapsed'
         newName: 'elapsedSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-FollowCamera-FollowCamera-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      constructor: ''
+      inClass: 'FollowCamera'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'tuning'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-FollowCamera-tuning-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      field: 'tuning'
+      inClass: 'FollowCamera'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Runner-Runner-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      constructor: ''
+      inClass: 'Runner'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'tuning'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Runner-tuning-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      field: 'tuning'
+      inClass: 'Runner'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Water-Water-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      constructor: ''
+      inClass: 'Water'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'tuning'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Water-tuning-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      field: 'tuning'
+      inClass: 'Water'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-FollowCamera-extraFovY-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      getter: 'extraFovY'
+      inClass: 'FollowCamera'
+    changes:
+      - kind: 'rename'
+        newName: 'extraFieldOfView'

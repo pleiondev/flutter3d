@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -16,3 +16,35 @@ transforms:
         newElement:
           uris: ['package:flutter3d_education/lesson.dart']
           function: 'orderedSteps'
+  - title: 'flutter3d after 1.0.0-rc.1: education-PendulumSimulation-PendulumSimulation-length'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_education/flutter3d_education.dart', 'package:flutter3d_education/lab.dart']
+      constructor: ''
+      inClass: 'PendulumSimulation'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'lengthMeters'
+        newName: 'length'
+  - title: 'flutter3d after 1.0.0-rc.1: education-PendulumSimulation-lengthMeters'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_education/flutter3d_education.dart', 'package:flutter3d_education/lab.dart']
+      getter: 'lengthMeters'
+      inClass: 'PendulumSimulation'
+    changes:
+      - kind: 'rename'
+        newName: 'length'
+  - title: 'flutter3d after 1.0.0-rc.1: education-PendulumLabRun-PendulumLabRun-gravity'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_education/flutter3d_education.dart', 'package:flutter3d_education/lab.dart']
+      constructor: ''
+      inClass: 'PendulumLabRun'
+    changes:
+      - kind: 'addParameter'
+        index: 0
+        name: 'gravity'
+        style: required_named
+        argumentValue:
+          expression: '9.81'

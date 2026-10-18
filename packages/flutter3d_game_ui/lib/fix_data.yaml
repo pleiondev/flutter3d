@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -154,3 +154,60 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'LicenseSection'
+  - title: 'flutter3d after 1.0.0-rc.1: game_ui-PrivacySection-PrivacySection-onAnswered'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_ui/flutter3d_game_ui.dart', 'package:flutter3d_game_ui/settings.dart']
+      constructor: ''
+      inClass: 'PrivacySection'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'onChanged'
+        newName: 'onAnswered'
+  - title: 'flutter3d after 1.0.0-rc.1: game_ui-PrivacySection-onChanged'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_ui/flutter3d_game_ui.dart', 'package:flutter3d_game_ui/settings.dart']
+      field: 'onChanged'
+      inClass: 'PrivacySection'
+    changes:
+      - kind: 'rename'
+        newName: 'onAnswered'
+  - title: 'flutter3d after 1.0.0-rc.1: game_ui-TuningChange-TuningChange-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_ui/flutter3d_game_ui.dart', 'package:flutter3d_game_ui/settings.dart']
+      constructor: ''
+      inClass: 'TuningChange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'tuning'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game_ui-TuningChange-tuning-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_ui/flutter3d_game_ui.dart', 'package:flutter3d_game_ui/settings.dart']
+      field: 'tuning'
+      inClass: 'TuningChange'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: game_ui-Lens-at-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_ui/flutter3d_game_ui.dart', 'package:flutter3d_game_ui/screens.dart']
+      method: 'at'
+      inClass: 'Lens'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'extraFovY'
+        newName: 'extraFieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: game_ui-Lens-fovYAt-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_ui/flutter3d_game_ui.dart', 'package:flutter3d_game_ui/screens.dart']
+      method: 'fovYAt'
+      inClass: 'Lens'
+    changes:
+      - kind: 'rename'
+        newName: 'fieldOfViewAt'

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -42,3 +42,85 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
+  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-SimulationObserver-on'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
+      constructor: ''
+      inClass: 'SimulationObserver'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'restore'
+        newName: 'onRestore'
+      - kind: 'renameParameter'
+        oldName: 'replay'
+        newName: 'onReplay'
+      - kind: 'renameParameter'
+        oldName: 'show'
+        newName: 'onShow'
+      - kind: 'renameParameter'
+        oldName: 'readings'
+        newName: 'onReadings'
+  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-restore'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
+      field: 'restore'
+      inClass: 'SimulationObserver'
+    changes:
+      - kind: 'rename'
+        newName: 'onRestore'
+  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-replay'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
+      field: 'replay'
+      inClass: 'SimulationObserver'
+    changes:
+      - kind: 'rename'
+        newName: 'onReplay'
+  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-show'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
+      field: 'show'
+      inClass: 'SimulationObserver'
+    changes:
+      - kind: 'rename'
+        newName: 'onShow'
+  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-readings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
+      field: 'readings'
+      inClass: 'SimulationObserver'
+    changes:
+      - kind: 'rename'
+        newName: 'onReadings'
+  - title: 'flutter3d after 1.0.0-rc.1: net-findParty-onLeft'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_net/flutter3d_net.dart']
+      function: 'findParty'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'left'
+        newName: 'onLeft'
+  - title: 'flutter3d after 1.0.0-rc.1: net-joinParty-onLeft'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_net/flutter3d_net.dart']
+      function: 'joinParty'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'left'
+        newName: 'onLeft'
+  - title: 'flutter3d after 1.0.0-rc.1: net-observeParty-onLeft'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_net/flutter3d_net.dart']
+      function: 'observeParty'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'left'
+        newName: 'onLeft'

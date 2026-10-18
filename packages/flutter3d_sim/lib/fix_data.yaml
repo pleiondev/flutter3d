@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -550,15 +550,6 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'elapsedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-Tape-duration'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
-      getter: 'duration'
-      inClass: 'Tape'
-    changes:
-      - kind: 'rename'
-        newName: 'durationSeconds'
   - title: 'flutter3d after 1.0.0-rc.1: sim-XrPlane-lost'
     date: 2026-10-14
     element:
@@ -599,3 +590,166 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'displayTime'
         newName: 'displaySeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-Recorder'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_sim/flutter3d_sim.dart']
+      class: 'Recorder'
+    changes:
+      - kind: 'rename'
+        newName: 'GhostRecorder'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-Tape'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      class: 'Tape'
+    changes:
+      - kind: 'rename'
+        newName: 'GhostTape'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-Playback'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      class: 'Playback'
+    changes:
+      - kind: 'rename'
+        newName: 'GhostPlayback'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-Body'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_sim/flutter3d_sim.dart']
+      class: 'Body'
+    changes:
+      - kind: 'rename'
+        newName: 'CharacterBody'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-Physical'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_sim/flutter3d_sim.dart']
+      class: 'Physical'
+    changes:
+      - kind: 'rename'
+        newName: 'RigidBodyComponent'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-IsolateSimulation-dispose-close'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'dispose'
+      inClass: 'IsolateSimulation'
+    changes:
+      - kind: 'rename'
+        newName: 'close'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-LocalSimulation-dispose-close'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'dispose'
+      inClass: 'LocalSimulation'
+    changes:
+      - kind: 'rename'
+        newName: 'close'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-SimulationHandle-dispose-close'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'dispose'
+      inClass: 'SimulationHandle'
+    changes:
+      - kind: 'rename'
+        newName: 'close'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-ExitReachable-ExitReachable-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      constructor: ''
+      inClass: 'ExitReachable'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'config'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-ExitReachable-config-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'config'
+      inClass: 'ExitReachable'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-NavLattice-NavLattice-of-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      constructor: 'of'
+      inClass: 'NavLattice'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'config'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-NavMesh-bake-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'bake'
+      inClass: 'NavMesh'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'config'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-NavMesh-bakeLevel-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'bakeLevel'
+      inClass: 'NavMesh'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'config'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-NavMesh-bakeLevelFor-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'bakeLevelFor'
+      inClass: 'NavMesh'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'config'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-NavMesh-config-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'config'
+      inClass: 'NavMesh'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-EngineLoop-shiftsPhysics'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'shiftsPhysics'
+      inClass: 'EngineLoop'
+    changes:
+      - kind: 'rename'
+        newName: 'followOrigin'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-CameraKey-CameraKey-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      constructor: ''
+      inClass: 'CameraKey'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: sim-CameraKey-fovY-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'fovY'
+      inClass: 'CameraKey'
+    changes:
+      - kind: 'rename'
+        newName: 'fieldOfView'

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: ff5772a3c77c0712
+# table-stamp: c2bc4c79b161e8e9
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -78,3 +78,48 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'captureRest'
+  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-RigidBodyComponent'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      class: 'RigidBodyComponent'
+    changes:
+      - kind: 'rename'
+        newName: 'FlameRigidBody'
+  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-Flutter3dFlameWidget-Flutter3dFlameWidget-onCreated'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      constructor: ''
+      inClass: 'Flutter3dFlameWidget'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'onRendererReady'
+        newName: 'onCreated'
+  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-Flutter3dFlameWidget-onRendererReady'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      field: 'onRendererReady'
+      inClass: 'Flutter3dFlameWidget'
+    changes:
+      - kind: 'rename'
+        newName: 'onCreated'
+  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-ColliderRegistry-register-add'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      method: 'register'
+      inClass: 'ColliderRegistry'
+    changes:
+      - kind: 'rename'
+        newName: 'add'
+  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-ColliderRegistry-unregister-remove'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      method: 'unregister'
+      inClass: 'ColliderRegistry'
+    changes:
+      - kind: 'rename'
+        newName: 'remove'
