@@ -971,7 +971,10 @@ scopes and `uncapturederror` reach it at the start of the next frame. A
 refusal the device does not survive is a `DeviceLoss`, never both.
 **`beginFrame` throws none of them**, on any backend, since 1.0.0-rc.1;
 WebGPU threw the last frame's refusals there before, a term no other backend
-kept.
+kept. `Flutter3dView` listens on the device it draws with: each operation's
+first refusal goes to the engine's log as an error and, in a debug build,
+to `FlutterError.reportError`. A stream nobody hears drops what it carries,
+so code that opens a device without the view listens itself.
 
 **What is frozen**: one owner and one `dispose` per handle, deferred
 destruction, `lost` as the one place a loss is reported, `errors` as the one

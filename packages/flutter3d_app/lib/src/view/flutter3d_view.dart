@@ -22,7 +22,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
+import 'package:flutter/foundation.dart'
+    show kDebugMode, ValueListenable, ValueNotifier;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
@@ -490,6 +491,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
   Object? _pendingRestore;
   bool _hasPendingRestore = false;
   StreamSubscription<DeviceLoss>? _losses;
+  StreamSubscription<DeviceError>? _errors;
   late final FrameCadence _cadence = FrameCadence(time: widget.time);
 
   /// What an XR session's clock is asked with, set before every frame.
@@ -839,6 +841,31 @@ class _Flutter3dViewState extends State<Flutter3dView>
     _losses = engine.device.lost.listen(
       (DeviceLoss loss) => unawaited(_onLoss(engine, loss)),
     );
+    // What the API refused after the call returned: a stage WebGPU would not
+    // compile arrives here at the next frame, and the device's broadcast
+    // stream drops it when nobody listens. Once per operation, since a
+    // refusal repeats every frame that asks again.
+    final heard = <String>{};
+    unawaited(_errors?.cancel());
+    _errors = engine.device.errors.listen((DeviceError error) {
+      if (!heard.add(error.operation)) return;
+      engine.log.error(
+        'the device refused ${error.operation}',
+        source: _source,
+        error: error.exception,
+      );
+      if (kDebugMode) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error.exception,
+            library: 'flutter3d',
+            context: ErrorDescription(
+              'the device refused ${error.operation} after the call returned',
+            ),
+          ),
+        );
+      }
+    });
   }
 
   Future<void> _onLoss(Flutter3dEngine engine, DeviceLoss loss) async {
@@ -1081,6 +1108,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
     _warmUpYield?.cancel();
     _warmUpYield = null;
     unawaited(_losses?.cancel());
+    unawaited(_errors?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.dispose();
     unawaited(_xr?.close());
