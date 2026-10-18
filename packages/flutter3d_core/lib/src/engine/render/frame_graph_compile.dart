@@ -31,12 +31,12 @@ final class FrameGraph {
   /// colour target, the scene depth, the swapchain image.
   void addExternal(ResourceId id) => _external.add(id.name);
 
-  /// Adds [node] to the graph. Throws a [FrameGraphError] when a node of the
+  /// Adds [node] to the graph. Throws a [FrameGraphException] when a node of the
   /// same name is already in it.
   void addNode(FrameGraphNode node) {
     for (final existing in _nodes) {
       if (existing.name == node.name) {
-        throw FrameGraphError(
+        throw FrameGraphException(
           'two nodes are called "${node.name}"; names appear in errors and in '
           'the profiler, so they have to tell the two apart',
         );
@@ -74,7 +74,7 @@ final class FrameGraph {
 
   /// Works out which nodes run and in what order to produce [outputs].
   ///
-  /// Throws [FrameGraphError] for anything a person can fix: a resource nobody
+  /// Throws [FrameGraphException] for anything a person can fix: a resource nobody
   /// produces, a cycle, a requested output that does not exist. All of it at
   /// compile rather than mid-frame, which is the difference between a message
   /// naming two passes and a blank screen.
@@ -266,7 +266,7 @@ final class FrameGraph {
       // is the kind that gets diagnosed as a driver problem.
       for (final id in d.keeps) {
         if (!d.writes.any((w) => w.name == id.name)) continue;
-        throw FrameGraphError(
+        throw FrameGraphException(
           '"${node.name}" both writes and keeps "$id". A write says the pixels '
           'are this frame\'s and a keep says they may not be; one name cannot '
           'mean both',
@@ -278,7 +278,7 @@ final class FrameGraph {
       final d = declared[node]!;
       for (final id in <ResourceId>[...d.reads, ...d.optionalReads]) {
         if (known.contains(id.name)) continue;
-        throw FrameGraphError(
+        throw FrameGraphException(
           '"${node.name}" reads "$id", which nothing writes and which is not '
           'registered as external. Either a pass is missing or the name is '
           'misspelled — both look identical at runtime, which is why this is '
@@ -288,7 +288,7 @@ final class FrameGraph {
     }
     for (final id in outputs) {
       if (known.contains(id.name)) continue;
-      throw FrameGraphError('the frame asks for "$id", which nothing produces');
+      throw FrameGraphException('the frame asks for "$id", which nothing produces');
     }
 
     // A name nobody carries, checked here for the same reason a misspelled
@@ -301,7 +301,7 @@ final class FrameGraph {
     final registered = <String>{for (final node in _nodes) node.name};
     for (final name in disabled) {
       if (registered.contains(name)) continue;
-      throw FrameGraphError(
+      throw FrameGraphException(
         'nothing registered is called "$name", so switching it off would '
         'change nothing and look like it worked. Registered this frame: '
         '${(registered.toList()..sort()).join(", ")}',
@@ -309,7 +309,7 @@ final class FrameGraph {
     }
     for (final name in disabled) {
       if (!undisableable.contains(name)) continue;
-      throw FrameGraphError(
+      throw FrameGraphException(
         '"$name" cannot be switched off: it is the only thing that produces '
         'the frame, or the only thing that answers a request already taken. '
         'For a frame whose bytes are the numbers rather than a photograph of '
@@ -558,7 +558,7 @@ final class FrameGraph {
     void visit(int i) {
       if (state[i] == 2) return;
       if (state[i] == 1) {
-        throw FrameGraphError(
+        throw FrameGraphException(
           'these passes depend on each other in a loop: '
           '${stack.join(" -> ")} -> ${active[i].name}',
         );

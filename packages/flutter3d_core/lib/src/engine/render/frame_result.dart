@@ -361,7 +361,7 @@ final class FrameResult {
   /// The two nulls are deliberately one: a caller holding a name from
   /// [passes] is asking about a pass that ran, and a caller holding a name
   /// from nowhere has a question this frame cannot answer. Telling those
-  /// apart is `FrameGraphError`'s job, at compile, where a name nothing
+  /// apart is `FrameGraphException`'s job, at compile, where a name nothing
   /// carries is refused outright.
   PassSkip? skipReasonOf(String name) {
     for (final entry in skipped) {

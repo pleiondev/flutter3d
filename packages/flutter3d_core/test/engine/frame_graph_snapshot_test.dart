@@ -8,6 +8,8 @@ library;
 import 'dart:convert';
 
 import 'package:flutter3d_core/flutter3d_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show PluginException;
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:test/test.dart';
 
@@ -75,6 +77,22 @@ CompiledFrameGraph _compiled() {
 }
 
 void main() {
+  test('a graph that cannot compile is a PluginException, not an Error', () {
+    // Mutation: extend Error again. A node a plugin supplies can make the
+    // graph uncompilable, which is data, and a host catching a plugin's
+    // refusals, or every Flutter3dException, would let it through.
+    final graph = FrameGraph()
+      ..addNode(const _Node('composite', reads: <ResourceId>[_color]));
+    expect(
+      () => graph.compile(outputs: const <ResourceId>[_frame]),
+      throwsA(
+        isA<FrameGraphException>()
+            .having((e) => e, 'refusal', isA<PluginException>())
+            .having((e) => e.message, 'message', contains('"color"')),
+      ),
+    );
+  });
+
   test('the passes that ran carry the versions they read and wrote', () {
     // Mutation: write the names without their versions. The composite's
     // read of color@1 cannot be told from the scene's write.

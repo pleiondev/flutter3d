@@ -102,7 +102,7 @@ void main() {
 
       expect(
         () => graph.compile(outputs: <ResourceId>[bloom]),
-        throwsA(isA<FrameGraphError>()),
+        throwsA(isA<FrameGraphException>()),
       );
     });
   });

@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `FrameGraphError` is `FrameGraphException`, a
+  `PluginException`.** A graph that cannot compile — a pass reading what
+  nothing writes, a name claimed twice — is made of nodes plugins and data
+  documents supply, so it is data a correct program can be handed, not a
+  bug: it extended `Error`, which no well-behaved catcher handles. The
+  same message under the new name; `dart fix` renames every use, and a
+  catcher of `PluginException` or `Flutter3dException` now sees it.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

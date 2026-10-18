@@ -279,7 +279,7 @@ void main() {
         expect(
           () => resources.endNode(0),
           throwsA(
-            isA<FrameGraphError>().having(
+            isA<FrameGraphException>().having(
               (e) => e.message,
               'message',
               allOf(contains('cube shadow'), contains('atlas')),
@@ -828,7 +828,7 @@ void main() {
           format: TextureFormat.r16g16b16a16Float,
         ),
       );
-      expect(() => resources.endNode(0), throwsA(isA<FrameGraphError>()));
+      expect(() => resources.endNode(0), throwsA(isA<FrameGraphException>()));
       // Nothing was released by the throw itself — `endNode` gives up before it
       // gets that far, which is precisely why the caller has to.
       expect(source.released, isEmpty);
@@ -861,7 +861,7 @@ void main() {
       expect(
         () => resources.texture(color),
         throwsA(
-          isA<FrameGraphError>().having(
+          isA<FrameGraphException>().having(
             (e) => e.message,
             'message',
             contains('colour'),
@@ -916,7 +916,7 @@ void main() {
       expect(
         () => resources.tryTexture(color),
         throwsA(
-          isA<FrameGraphError>().having(
+          isA<FrameGraphException>().having(
             (e) => e.message,
             'message',
             contains('outside any node'),
@@ -928,7 +928,7 @@ void main() {
       expect(
         () => resources.tryTexture(color),
         throwsA(
-          isA<FrameGraphError>().having(
+          isA<FrameGraphException>().having(
             (e) => e.message,
             'message',
             contains('without declaring'),
