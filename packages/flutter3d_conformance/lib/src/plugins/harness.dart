@@ -141,11 +141,12 @@ final class PluginCheckOutcome {
 /// of its own without moving where a plugin wrote it.
 final class PluginBudget {
   /// A budget with either limit left null when the plugin does not promise it.
-  const PluginBudget({this.stepMicroseconds, this.eventsPerStep});
+  const PluginBudget({this.stepLimit, this.eventsPerStep});
 
-  /// The most the plugin may add to one step, in microseconds, measured as
-  /// the median over several batches on the machine running the suite.
-  final int? stepMicroseconds;
+  /// The most the plugin may add to one step, measured as the median over
+  /// several batches on the machine running the suite. The manifest writes
+  /// it as whole microseconds, `stepMicroseconds`.
+  final Duration? stepLimit;
 
   /// The most events the plugin's step may publish in any one step.
   final int? eventsPerStep;
@@ -157,7 +158,10 @@ final class PluginBudget {
     final raw = manifest.extra['budget'];
     if (raw is! Map) return null;
     return PluginBudget(
-      stepMicroseconds: raw['stepMicroseconds'] as int?,
+      stepLimit: switch (raw['stepMicroseconds']) {
+        final int micros => Duration(microseconds: micros),
+        _ => null,
+      },
       eventsPerStep: raw['eventsPerStep'] as int?,
     );
   }

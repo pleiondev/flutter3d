@@ -147,7 +147,7 @@ final class PhysicalMaterial {
   /// not judge whether the numbers are plausible: [problems] does.
   factory PhysicalMaterial.fromJson(Map<String, Object?> json) {
     final body = json.containsKey('format')
-        ? format.open(json, refuse: MaterialFormatException.new)
+        ? format.read(json, refuse: MaterialFormatException.new)
         : json;
     final id = switch (body['id']) {
       final String said when _idShape.hasMatch(said) => said,

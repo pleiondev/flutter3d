@@ -16,7 +16,7 @@ const double _dt = 1 / 60;
 
 /// A tree's crown of dry thatch alight, in a breeze along x.
 ({ElementsSimulation elements, NativeBody crown}) _burningCrown() {
-  final elements = ElementsSimulation.open();
+  final elements = ElementsSimulation();
   elements.world.wind = Vector3(4.0, 0.0, 0.0);
   final crown = elements.track(
     elements.addBody(

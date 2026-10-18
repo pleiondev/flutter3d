@@ -240,7 +240,7 @@ final class Elements {
     FireLights lights = const FireLights.clusters(),
     PhysicsHearing Function(NativeWorld world)? hearing,
   }) => over(
-    ElementsSimulation.open(),
+    ElementsSimulation(),
     device: device,
     renderer: renderer,
     scene: scene,

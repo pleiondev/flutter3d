@@ -362,7 +362,7 @@ base class ToolTableServer<S, A> {
   Future<void> get done => _wire.done;
 
   /// Stops answering and closes the channel.
-  Future<void> shutdown() => _wire.shutdown();
+  Future<void> close() => _wire.shutdown();
 
   /// This server's own tool names and aliases.
   late final Set<String> _ownNames = <String>{

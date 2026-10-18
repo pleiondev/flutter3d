@@ -175,7 +175,7 @@ final class GameSettings {
     Map<String, Object?> json, {
     ActionMap Function()? defaultActions,
   }) {
-    final lifted = format.open(json, refuse: GameSettingsFormatException.new);
+    final lifted = format.read(json, refuse: GameSettingsFormatException.new);
     final actions = lifted['actions'];
     return GameSettings(
       volumes: <AudioBus, double>{

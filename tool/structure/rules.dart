@@ -8532,6 +8532,18 @@ List<Finding> _namingRule(
       ),
     );
   }
+  for (final MapEntry(key: name, value: reason) in allowed.entries) {
+    if (promiseIn(reason) case final String words) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          'the exemption for `$name` promises a change ("$words"): an '
+              'exemption says why the name stands, so make the change now '
+              'and take the entry out, or say why it stays',
+        ),
+      );
+    }
+  }
   return found;
 }
 

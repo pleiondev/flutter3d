@@ -522,7 +522,7 @@ final class FrameCapture extends FormatDocument {
         'this JSON names no "format", so it is not a frame capture',
       );
     }
-    final json = format.open(document, refuse: FrameCaptureFormatException.new);
+    final json = format.read(document, refuse: FrameCaptureFormatException.new);
     final width = json['width'];
     final height = json['height'];
     if (width is! int || height is! int) {

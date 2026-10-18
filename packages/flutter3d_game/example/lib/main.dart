@@ -198,7 +198,7 @@ Future<RunStatus<WalkableLevel>> openLevel(
       device: device,
       // Every type the document names is accepted and none is given a
       // meaning, until there is something to spawn them into.
-      registry: openRegistryFor(level),
+      registry: registryFor(level),
     );
     _addParts(level, loaded, device);
     final spawn = LevelWalk.spawnIn(level);

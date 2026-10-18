@@ -35,7 +35,7 @@
 ///   between a listener and a source.
 /// * **The walk a level starts with**: [LevelWalk], a body that collides,
 ///   jumps and runs, turns where it is dragged and carries a camera at eye
-///   height, and [openRegistryFor], which accepts every type a level names
+///   height, and [registryFor], which accepts every type a level names
 ///   before a game has taught it any.
 ///
 /// **What is deliberately not here**: widgets. The touch controls, the

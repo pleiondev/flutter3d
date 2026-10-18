@@ -335,7 +335,7 @@ final class InputTape extends FormatDocument {
     };
     // A newer tape, another format's document or a `requires` this build does
     // not know is refused here, with the reason.
-    final lifted = format.open(json, refuse: InputTapeFormatException.new);
+    final lifted = format.read(json, refuse: InputTapeFormatException.new);
     final frames = <InputFrame>[
       for (final frame in json['frames'] as List<Object?>? ?? const <Object?>[])
         InputFrame.fromJson(

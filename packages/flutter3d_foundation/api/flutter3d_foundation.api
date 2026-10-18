@@ -270,7 +270,7 @@ typedef FormatRefusal = Flutter3dFormatException Function(String message);
 final class FormatSpec
   Map<String, Object?> envelope({int? version, List<String> requires = const <String>[], String generator = defaultGenerator})
   Map<String, Object?> lift(Map<String, Object?> document, {required int from})
-  Map<String, Object?> open(Map<String, Object?> document, {required FormatRefusal refuse})
+  Map<String, Object?> read(Map<String, Object?> document, {required FormatRefusal refuse})
   String toString()
   bool claims(Map<String, Object?> document)
   const FormatSpec({required this.id, required this.version, this.suffixes = const <String>[], this.fixture, this.since = 1, this.migrations = const <FormatMigration>[], this.aliases = const <String>[], this.legacyVersionKey, this.understands = const <String>{}, this.enveloped = true, this.magic})

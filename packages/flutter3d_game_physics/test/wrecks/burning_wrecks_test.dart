@@ -22,7 +22,7 @@ import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 ElementsSimulation _open() {
-  final elements = ElementsSimulation.open();
+  final elements = ElementsSimulation();
   addTearDown(elements.dispose);
   return elements;
 }

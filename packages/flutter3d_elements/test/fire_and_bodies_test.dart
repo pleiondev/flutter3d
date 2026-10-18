@@ -54,7 +54,7 @@ void main() {
       // its player from every fire by hand. Mutation: measure from the
       // body's middle, not its surface — the flux falls by the square of a
       // distance 0.3 m longer.
-      final elements = ElementsSimulation.open();
+      final elements = ElementsSimulation();
       addTearDown(elements.dispose);
       _brazier(elements);
       final stander = _stander(elements, 2.0);
@@ -89,7 +89,7 @@ void main() {
 
     test('and nothing from a fire a wall stands between', () {
       // Mutation: drop the ray — the wall lets the whole flame through.
-      final elements = ElementsSimulation.open();
+      final elements = ElementsSimulation();
       addTearDown(elements.dispose);
       _brazier(elements);
       final stander = _stander(elements, 3.0);
@@ -117,7 +117,7 @@ void main() {
       // what burns a body beside the fire is the column under it. Mutation:
       // take the middle of the whole flame — it stands above the stone, and
       // the stone, between it and the body, lets nothing through.
-      final elements = ElementsSimulation.open();
+      final elements = ElementsSimulation();
       addTearDown(elements.dispose);
       // A bonfire on a stone block, some 900 kW: a flame metres long.
       final block = elements.track(
@@ -200,7 +200,7 @@ void main() {
     test('burns as long as its fuel lasts, then goes out and says so', () {
       // Racing's wrecks burnt until a timer had the marshals put them out.
       // Mutation: never take the fuel off — the burner burns for ever.
-      final elements = ElementsSimulation.open();
+      final elements = ElementsSimulation();
       addTearDown(elements.dispose);
       final out = <NativeBody>[];
       elements.listener = ElementsListener(burnerOut: (e) => out.add(e.body));
@@ -234,7 +234,7 @@ void main() {
     test('and a save carries what is left of it', () {
       // Mutation: leave the fuel out of the save — the restored burner
       // burns for ever.
-      final elements = ElementsSimulation.open();
+      final elements = ElementsSimulation();
       addTearDown(elements.dispose);
       final heap = elements.track(
         elements.addBody(
@@ -302,7 +302,7 @@ void main() {
       // A volcano's bomb is torn from its melt: as hot as the melt is in the
       // catalogue. Mutation: drop the temperature in `addBody` — the bomb
       // starts as cold as the air.
-      final elements = ElementsSimulation.open();
+      final elements = ElementsSimulation();
       addTearDown(elements.dispose);
       final melt = Materials.basaltMelt;
       final bomb = elements.addBody(

@@ -292,6 +292,24 @@ List<NamingProblem> nameCollisionsIn(
   return out;
 }
 
+// ------------------------------------------------------------ exemptions
+
+/// The words in an exemption's [reason] that promise a change instead of
+/// saying why the name stands ("becomes a `create`", "will be renamed"), or
+/// null when it promises none.
+///
+/// **A promise in an allowlist is a rename nobody owns.** Three verbs sat in
+/// `verbAllowed` with "becomes a `read`" and "becomes a `create`" as their
+/// reasons through a release, the same trap `_recordResultsPending` was: a
+/// rule that passes on the strength of a sentence about the future. An
+/// exemption says why a name is right as it is; a change that is due is
+/// made, and its entry goes.
+String? promiseIn(String reason) => RegExp(
+  r'\b(?:becomes?|will become|will be renamed|to be renamed|is to be|'
+  r'until it is renamed)\b',
+  caseSensitive: false,
+).firstMatch(reason)?.group(0);
+
 // ------------------------------------------------------------------ verbs
 
 /// The verbs that end an object's life. A type keeps one: `dispose`, or
@@ -366,7 +384,7 @@ List<NamingProblem> verbProblemsIn(String snapshot) {
           ));
         }
         final returns = bare.substring(0, bare.indexOf(short)).trim();
-        if (RegExp(r'^open([A-Z]|$)').hasMatch(short) &&
+        if (RegExp(r'^open([A-Z0-9]|$)').hasMatch(short) &&
             parameterListOf(line) != null &&
             !RegExp(r'(^|\W)(Future|FutureOr|Stream)<').hasMatch(returns)) {
           out.add((
@@ -2201,6 +2219,8 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  void release()\n\n'
     'final class Pool\n  void release(TextureHandle texture)\n\n'
     'final class PointerLock\n  Future<void> release()\n\n'
+    'final class Game\n  void open3d(GraphicsDevice device)\n'
+    '  factory Game.open()\n\n'
     'Registry openRegistryFor(Object rules)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
@@ -2212,11 +2232,14 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Server.shutdown',
       'Server.openLocal',
       'openRegistryFor',
+      'Game.open3d',
+      'Game.open',
       'GlowNode.release',
       'Upload',
     }),
     'two teardown verbs, a lone shutdown, a take-prefixed method, an '
         'asynchronous create, a synchronous open on a type and at the top, '
+        'one with a digit after open and a synchronous factory open, '
         'a node that ends its life with `release`, and `release` beside '
         '`dispose`',
   );
@@ -2235,6 +2258,23 @@ List<(String, String)> proveNamingDetectorsWork() {
     'the …Async variant of a synchronous create is the HAL\'s, a getter is no '
         'verb, `close` is a standard teardown, and a `release` that hands '
         'back another object or lets go of a hold ends nothing\'s life',
+  );
+
+  // Exemptions that promise a change.
+  fires(
+    'promises in exemptions',
+    promiseIn('builds a level at once; becomes a `create`') == 'becomes' &&
+        promiseIn('a Duration with the next change; it will become one') !=
+            null &&
+        promiseIn('kept until it is renamed in a minor') != null,
+    '"becomes", "will become" and "until it is renamed"',
+  );
+  quiet(
+    'promises in exemptions',
+    promiseIn('a session made at once over a world in memory') == null &&
+        promiseIn('a measurement the engine reports') == null,
+    'two reasons that say why a name stands',
+    'a reason about the present promises nothing',
   );
 
   // Registrations that answer later.

@@ -218,8 +218,8 @@ final class ElementsSimulation
   double get clock
   double heatFluxAt(Vector3 at)
   double seenThroughSmoke(Vector3 from, Vector3 to)
+  factory ElementsSimulation()
   factory ElementsSimulation.adopt(NativeWorld world)
-  factory ElementsSimulation.open()
   final NativeWorld world
   final bool steps
   late final ElementFields fields

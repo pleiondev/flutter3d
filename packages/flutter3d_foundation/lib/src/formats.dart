@@ -114,7 +114,7 @@ final class FormatSpec {
   /// anything else is refused, naming it.
   final Set<String> understands;
 
-  /// Whether a document of this format starts with the JSON envelope ([open]
+  /// Whether a document of this format starts with the JSON envelope ([read]
   /// and [envelope] are for it). False for a format whose file is bytes, or
   /// text that is not JSON (the material language): its envelope is its own
   /// magic and version, and it is in the registry for its id, suffixes,
@@ -153,7 +153,7 @@ final class FormatSpec {
 
   /// The version [document] was written at: `version`, else the legacy key,
   /// else 1 — a document from before the key existed is the first version.
-  /// A 0 or a negative is what it says, for [open] to refuse, and so is
+  /// A 0 or a negative is what it says, for [read] to refuse, and so is
   /// anything that is not a finite whole number, read as 0.
   int versionOf(Map<String, Object?> document) {
     final said =
@@ -189,7 +189,7 @@ final class FormatSpec {
   /// * a `requires` entry this build does not [understands].
   ///
   /// The result is a fresh map: [document] is not changed.
-  Map<String, Object?> open(
+  Map<String, Object?> read(
     Map<String, Object?> document, {
     required FormatRefusal refuse,
   }) {

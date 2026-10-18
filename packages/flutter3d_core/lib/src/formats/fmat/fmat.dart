@@ -126,7 +126,7 @@ MaterialDocument readFmat(
   // would otherwise open drawn with the scene's model.
   final provided = lightingPluginsIn(lightingModels);
   final declared = parsed['requires'];
-  fmatFormat.open(<String, Object?>{
+  fmatFormat.read(<String, Object?>{
     ...parsed,
     if (declared == null || declared is List)
       'requires': <Object?>{

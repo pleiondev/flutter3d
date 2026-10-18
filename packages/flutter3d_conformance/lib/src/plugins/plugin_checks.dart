@@ -675,7 +675,7 @@ List<PluginCheckOutcome> _budget(PluginSession session) {
       said.add('at most $most events a step of $events allowed');
     }
 
-    final micros = budget.stepMicroseconds;
+    final micros = budget.stepLimit?.inMicroseconds;
     if (micros != null) {
       // Two loops stepped in alternating batches, so a machine slowing down
       // mid-run slows both sides. The median of each side, and nothing added

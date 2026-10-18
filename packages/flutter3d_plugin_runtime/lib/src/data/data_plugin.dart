@@ -234,7 +234,7 @@ final class DataPluginDocument {
     // not know is refused by the spec; every older one is lifted through
     // [_migrations] before a key is read (decision 8 of
     // `tasks/1.0-stability.md`).
-    final json = format.open(
+    final json = format.read(
       _withoutUnderstood(document, sections),
       refuse: DataPluginFormatException.new,
     );
@@ -288,7 +288,7 @@ final class DataPluginDocument {
   static const int formatVersion = 4;
 
   /// Entry `i` lifts a document from version `i + 1` to `i + 2`. 1 → 2 is the
-  /// identity: [FormatSpec.open] has read the version from `f3dplugin`.
+  /// identity: [FormatSpec.read] has read the version from `f3dplugin`.
   static const List<FormatMigration> _migrations = <FormatMigration>[
     _identity,
     _scriptsToExpressions,

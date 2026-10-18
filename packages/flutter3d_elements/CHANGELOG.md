@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ElementsSimulation.open` is the unnamed constructor,
+  `ElementsSimulation()`.** It makes a world of its own at once; `open` is
+  for what waits. `flutter3d_lints:migrate` rewrites the calls.
 - **Breaking: no public `late final` setter.** `ElementsSimulation.fires` is
   a getter over a private field: the setter they had worked once and threw
   the second time, and every read compiles as it did.

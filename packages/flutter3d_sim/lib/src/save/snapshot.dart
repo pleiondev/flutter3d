@@ -80,7 +80,7 @@ final class Snapshot {
         '"requires" must be a list of names, not $other',
       ),
     };
-    final lifted = format.open(<String, Object?>{
+    final lifted = format.read(<String, Object?>{
       for (final entry in json.entries)
         if (entry.key != 'requires') entry.key: entry.value,
     }, refuse: SnapshotFormatException.new);

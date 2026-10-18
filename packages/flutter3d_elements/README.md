@@ -4,7 +4,7 @@ Water, fire and bodies in a world of the physics core's, stepped with
 nothing that draws them.
 
 ```dart
-final elements = ElementsSimulation.open();
+final elements = ElementsSimulation();
 final pond = elements.addWater(
   ground: ElementHeightfield.flat(
     origin: Vector3(-4.0, 0.0, -4.0), cell: 0.25, nx: 32, nz: 32,

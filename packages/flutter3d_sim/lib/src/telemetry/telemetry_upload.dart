@@ -69,7 +69,7 @@ final class TelemetryUpload extends FormatDocument {
     // `tasks/1.0-stability.md`): older formats are lifted step by step.
     // Mutation: skip the chain and an old upload reads with new meanings.
     // A newer one is refused by the spec, naming both versions.
-    final json = format.open(
+    final json = format.read(
       document,
       refuse: TelemetryUploadFormatException.new,
     );

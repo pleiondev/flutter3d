@@ -348,7 +348,7 @@ final class ExperimentDocument extends FormatDocument {
   /// Reads a document, lifted from any earlier version, or throws a
   /// [DocumentFormatException] saying what is wrong.
   factory ExperimentDocument.fromJson(Map<String, Object?> json) {
-    final document = experimentFormat.open(
+    final document = experimentFormat.read(
       json,
       refuse: DocumentFormatException.new,
     );

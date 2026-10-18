@@ -162,9 +162,9 @@ List<ConformanceCheck> get xrChecks
 library package:flutter3d_conformance/plugins.dart
 
 final class PluginBudget
-  const PluginBudget({this.stepMicroseconds, this.eventsPerStep})
+  const PluginBudget({this.stepLimit, this.eventsPerStep})
+  final Duration? stepLimit
   final int? eventsPerStep
-  final int? stepMicroseconds
   static PluginBudget? of(PluginManifest manifest)
 
 final class PluginCheckOutcome

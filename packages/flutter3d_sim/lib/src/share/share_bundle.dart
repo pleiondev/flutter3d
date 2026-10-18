@@ -63,7 +63,7 @@ final class ShareBundle extends FormatDocument {
     // does not know is refused by the spec; every older format is lifted
     // through [_migrations] before a field is read (decision 8 of
     // `tasks/1.0-stability.md`).
-    final json = format.open(document, refuse: ShareFormatException.new);
+    final json = format.read(document, refuse: ShareFormatException.new);
     final game = json['game'];
     if (game is! String || game.isEmpty) {
       throw const ShareFormatException('the bundle names no game');

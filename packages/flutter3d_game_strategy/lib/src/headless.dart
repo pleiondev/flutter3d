@@ -28,7 +28,7 @@ import 'unit.dart';
 /// last `select`, and a run put back to a saved state must send the same
 /// ones.
 ///
-/// The map is read by [openStrategyLevel], so a level is a strategy map
+/// The map is read by [createStrategyLevel], so a level is a strategy map
 /// document with its heightfield; [workers] and [seed] are passed on.
 final class StrategyHeadlessGame extends OrderedGame {
   /// A game on [seed], with [workers] in each block when given.
@@ -106,7 +106,7 @@ final class StrategyHeadlessGame extends OrderedGame {
     final level = start.level;
     final input = start.input;
     return _StrategyRun(
-      openStrategyLevel(level, workers: workers, seed: seed).match,
+      createStrategyLevel(level, workers: workers, seed: seed).match,
       input,
     );
   }

@@ -3931,23 +3931,17 @@ const Map<String, String> verbAllowed = <String, String>{
       'a value of an open set, not a call: the answer "take the remote copy" '
       'a comparison gives, named as the enum value it was, beside '
       '`keepLocal`',
-  // Found when the rule learned a lone non-standard teardown and a
-  // synchronous `open`; each is renamed (or made to wait) with a migration
-  // before 1.0.0, and leaves the list then.
-  'ToolTableServer.shutdown':
-      'a server\'s teardown beside `LoopbackMcpServer.close`; becomes `close`',
-  'FormatSpec.open':
-      'reads a document a caller already holds; becomes a `read`',
-  'openStrategyLevel': 'builds a level at once; becomes a `create`',
-  'openRegistryFor':
-      'a permissive registry made at once; its name says neither',
+  // A synchronous `open` that stays: a session over a document already in
+  // memory, which a tool opens and closes as it would one read from disk.
   'SimSession.open': 'a session made at once over a world in memory',
   'EditorSession.open': 'a session made at once over a document in memory',
   'EditorSession.openExperiment':
       'a session made at once over an experiment in memory',
   'ModelSession.open': 'a session made at once over a model in memory',
-  'ElementsSimulation.open':
-      'a native world made at once, beside the asynchronous loader',
+  'HasFlutter3d.open3d':
+      'a step of Flame\'s own lifecycle, paired with `close3d` and the '
+      '`onOpen3d` hook a game overrides: the device it opens on is already '
+      'open, handed in by the widget',
 };
 
 /// Unit-suffixed names the units rule lets stand.
@@ -3967,10 +3961,6 @@ const Map<String, String> unitSuffixAllowed = <String, String>{
   'micros':
       'a time the engine measured (`GpuPassTiming`, `FramePass`, '
       '`CapturedPass`, a frame handed to `recordFrame`): a measurement',
-  'stepMicroseconds':
-      'a conformance budget for a plugin\'s step, held by the conformance '
-      'suite\'s own check rather than set by an application; it becomes a '
-      '`Duration` with the suite\'s next change of shape',
   'degrees':
       'a value of the editor\'s `NumberUnit`: the widget that shows an angle '
       'to a person in degrees, which is where the contract says the '

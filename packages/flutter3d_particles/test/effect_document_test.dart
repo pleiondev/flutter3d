@@ -257,7 +257,7 @@ void main() {
           'f3dfx': EffectDocument.formatVersion + 1,
           'effects': <Object?>[],
         }),
-        // The format's own sentence (`FormatSpec.open`): "… is newer than
+        // The format's own sentence (`FormatSpec.read`): "… is newer than
         // this build reads (2): update flutter3d to open it".
         _refusal('newer than this build reads'),
       );

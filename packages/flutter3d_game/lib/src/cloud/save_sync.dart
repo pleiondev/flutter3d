@@ -178,7 +178,7 @@ final class SaveSync {
         _state = <String, Object?>{
           for (final MapEntry(:key, :value)
               in stateFormat
-                  .open(json, refuse: DocumentFormatException.new)
+                  .read(json, refuse: DocumentFormatException.new)
                   .entries)
             if (!FormatSpec.envelopeKeys.contains(key)) key: value,
         };

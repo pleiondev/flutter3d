@@ -302,7 +302,7 @@ final class SaveSlots {
     }
     final Map<String, Object?> opened;
     try {
-      opened = indexFormat.open(json, refuse: DocumentFormatException.new);
+      opened = indexFormat.read(json, refuse: DocumentFormatException.new);
     } on DocumentFormatException catch (error) {
       // A newer build's index: its ids are still the slots on this device,
       // so they are listed, and it is left as it is for that build.

@@ -694,7 +694,7 @@ final class ActionMap extends FormatDocument {
     }
     // A newer version, another format or a `requires` this build does not
     // know is refused by the spec, naming both versions.
-    final lifted = format.open(json, refuse: ActionMapFormatException.new);
+    final lifted = format.read(json, refuse: ActionMapFormatException.new);
     final map = ActionMap(
       actions: fresh.actions,
       unknown: FormatDocument.unknownIn(lifted, known: _known),

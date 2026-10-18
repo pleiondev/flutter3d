@@ -440,7 +440,7 @@ final class Demo {
     // Another format's document, a newer version or a `requires` this build
     // does not know is refused by the spec with the reason; an older version
     // is lifted through the chain.
-    final json = format.open(written, refuse: DemoFormatException.new);
+    final json = format.read(written, refuse: DemoFormatException.new);
     final level = json['level'];
     if (level is! String || level.isEmpty) {
       throw const DemoFormatException('the demo names no level');

@@ -200,7 +200,7 @@ Map<String, Object?> convertReportDocument(Iterable<ConvertReport> reports) =>
 List<Map<String, Object?>> convertReportsFrom(Object? json) {
   final list = switch (json) {
     final List<Object?> bare => bare,
-    final Map<String, Object?> document => switch (convertReportFormat.open(
+    final Map<String, Object?> document => switch (convertReportFormat.read(
       document,
       refuse: DocumentFormatException.new,
     )['reports']) {

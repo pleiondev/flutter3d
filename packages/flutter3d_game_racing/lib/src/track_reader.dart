@@ -42,7 +42,7 @@ final class TrackDocument extends FormatDocument {
     // A newer track, another format's document or a `requires` this build
     // does not know is refused by the spec, naming both versions; an older
     // one is lifted through the chain before a field is read.
-    final json = format.open(document, refuse: LevelFormatException.new);
+    final json = format.read(document, refuse: LevelFormatException.new);
 
     final track = json['track'];
     if (track == null) {

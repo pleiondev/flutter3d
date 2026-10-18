@@ -1,5 +1,7 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `openStrategyLevel` is `createStrategyLevel`.** The level is
+  built at once, and `open` is for what waits. `dart fix` renames the calls.
 - **Breaking: a time in a `double` says seconds in its name.**
   `StrategyUnit.cooldown` is `StrategyUnit.cooldownSeconds`; the value and
   its unit are what they were. `dart fix` carries each rename out.

@@ -135,7 +135,7 @@ final class LevelWalk {
 /// meaning, each an [OpenKind]: a level names things a game does not spawn
 /// yet, and they are coordinates with words attached until there is
 /// something to spawn them into.
-EntityRegistry openRegistryFor(Level level) => EntityRegistry(<EntityKind>[
+EntityRegistry registryFor(Level level) => EntityRegistry(<EntityKind>[
   for (final type in level.entities.map((EntityDef e) => e.type).toSet())
     OpenKind(type),
 ]);

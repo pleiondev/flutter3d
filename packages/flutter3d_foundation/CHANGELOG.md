@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `FormatSpec.open` is `FormatSpec.read`.** It checks a document
+  the caller already holds and lifts it to the version this build writes:
+  nothing is opened and nothing waits. Same arguments and refusals; `dart
+  fix` renames the calls.
 - **`FormatDocument.nestedUnknownIn` and `FormatDocument.writeNested`
   keep a nested object's unknown keys.** For the objects an editor
   rewrites, a pipeline's nodes and a plugin's entries: what a later minor

@@ -10,7 +10,7 @@ import 'package:test/test.dart';
 const FormatSpec _spec = FormatSpec(id: 'f3d.test', version: 3);
 
 Map<String, Object?> _open(Map<String, Object?> document) =>
-    _spec.open(document, refuse: DocumentFormatException.new);
+    _spec.read(document, refuse: DocumentFormatException.new);
 
 void main() {
   test('a document without a version is the first version', () {

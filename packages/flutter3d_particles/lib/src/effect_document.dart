@@ -432,7 +432,7 @@ final class EffectDocument extends FormatDocument {
     // A newer document, another format's or a `requires` this build does
     // not know is refused by the spec; every older one is lifted before a
     // key is read.
-    final json = format.open(
+    final json = format.read(
       document,
       refuse: (String message) => EffectFormatException('$from: $message'),
     );
@@ -487,7 +487,7 @@ final class EffectDocument extends FormatDocument {
 
   /// Entry `i` lifts a document from version `i + 1` to `i + 2`.
   ///
-  /// 1 → 2 is the identity: [FormatSpec.open] has read the version from
+  /// 1 → 2 is the identity: [FormatSpec.read] has read the version from
   /// `f3dfx` already, and the effects are written the same way in both.
   static const List<FormatMigration> _migrations = <FormatMigration>[_identity];
 

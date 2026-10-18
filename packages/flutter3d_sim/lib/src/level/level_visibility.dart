@@ -71,7 +71,7 @@ final class LevelVisibility extends FormatDocument {
   /// The envelope is checked first: another format's document, or a table
   /// from a newer build, is refused with both version numbers.
   factory LevelVisibility.fromJson(Map<String, Object?> json) {
-    final document = format.open(json, refuse: VisibilityFormatException.new);
+    final document = format.read(json, refuse: VisibilityFormatException.new);
     final cellSize = document['cellSize'];
     final origin = document['origin'];
     final counts = document['counts'];

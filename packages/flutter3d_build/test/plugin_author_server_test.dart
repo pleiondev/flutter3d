@@ -144,7 +144,7 @@ void main() {
       StreamChannelController<String>().local,
       session: PluginWorkshop(),
     );
-    addTearDown(server.shutdown);
+    addTearDown(server.close);
     expect(server.tools.map((t) => t.name), <String>[
       'plugin.create',
       'plugin.conformance',

@@ -143,7 +143,7 @@ final class Level extends FormatDocument {
     // nobody here understands is refused before a field is read. The
     // namespaces the caller understands are taken out of `requires` for the
     // check only; the document keeps them.
-    final checked = format.open(<String, Object?>{
+    final checked = format.read(<String, Object?>{
       ...document,
       if (document['requires'] case final List<Object?> requires)
         'requires': <Object?>[

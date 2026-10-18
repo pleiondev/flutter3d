@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ToolTableServer.shutdown` is `ToolTableServer.close`.** A
+  server ends with `close`, as a connection does; it stops answering and
+  closes the channel as before. `dart fix` renames the calls.
 - **`render_graph` (`render.graph`) in the level editor's server.** The
   running game's last frame graph: the passes that ran with the resource
   versions they read and wrote, the ones left out with why, as JSON and as

@@ -154,7 +154,7 @@ Map<String, Object?> tapeToJson(Tape tape) => <String, Object?>{
 /// Throws a [DocumentFormatException] for another format's document or a
 /// version newer than [ghostTapeFormatVersion].
 Tape tapeFromJson(Map<String, Object?> json) {
-  final run = ghostTapeFormat.open(json, refuse: DocumentFormatException.new);
+  final run = ghostTapeFormat.read(json, refuse: DocumentFormatException.new);
   return Tape(
     seconds: (run['seconds']! as num).toDouble(),
     poses: <GhostFrame>[

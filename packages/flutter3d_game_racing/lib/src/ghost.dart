@@ -86,7 +86,7 @@ const FormatSpec ghostFormat = FormatSpec(
 /// from before the envelope reads as version 1; one from a newer build, or
 /// another format's document, throws a [DocumentFormatException] saying which.
 GhostTape ghostTapeFromJson(Map<String, Object?> json) {
-  final lap = ghostFormat.open(json, refuse: DocumentFormatException.new);
+  final lap = ghostFormat.read(json, refuse: DocumentFormatException.new);
   return GhostTape(
     seconds: (lap['lapTime']! as num).toDouble(),
     poses: <GhostFrame>[

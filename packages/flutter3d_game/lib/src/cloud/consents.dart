@@ -81,7 +81,7 @@ final class Consents {
       try {
         _telemetry = switch (jsonDecode(text)) {
           final Map<String, Object?> json => TelemetryConsent.fromJson(
-            telemetryFormat.open(json, refuse: DocumentFormatException.new),
+            telemetryFormat.read(json, refuse: DocumentFormatException.new),
           ),
           _ => const TelemetryConsent.notAsked(),
         };

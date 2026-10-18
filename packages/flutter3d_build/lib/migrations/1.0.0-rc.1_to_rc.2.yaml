@@ -4548,3 +4548,64 @@ entries:
       `parse` answers a `SaveRead`: a `SaveFound` holding the record or a
       `SaveNotRead` with the reason. `.record` is the record or null, as
       before.
+
+  - id: mcp-ToolTableServer-shutdown
+    package: flutter3d_mcp
+    symbol: ToolTableServer.shutdown
+    kind: rename
+    to: ToolTableServer.close
+    guidance: >-
+      A server ends with `close`, as a connection does. Same behaviour: it
+      stops answering and closes the channel.
+
+  - id: foundation-FormatSpec-open
+    package: flutter3d_foundation
+    symbol: FormatSpec.open
+    kind: rename
+    to: FormatSpec.read
+    guidance: >-
+      Checking a document a caller already holds against its format and
+      lifting it is a read: nothing is opened and nothing waits. Same
+      arguments, same refusals.
+
+  - id: game_strategy-openStrategyLevel
+    package: flutter3d_game_strategy
+    symbol: openStrategyLevel
+    kind: rename
+    to: createStrategyLevel
+    guidance: >-
+      The level is built at once, so it is created: an `open` waits for a
+      device, a session or a file. Same arguments, same result.
+
+  - id: game-openRegistryFor
+    package: flutter3d_game
+    symbol: openRegistryFor
+    kind: rename
+    to: registryFor
+    guidance: >-
+      The registry is made at once from the level's rules, so its name says
+      what it answers. Same argument, same result.
+
+  - id: elements-ElementsSimulation-open
+    package: flutter3d_elements
+    symbol: ElementsSimulation.ElementsSimulation.open
+    kind: rewrite
+    template: 'ElementsSimulation()'
+    imports: [package:flutter3d_elements/flutter3d_elements.dart]
+    guidance: >-
+      A simulation with a world of its own is the unnamed constructor:
+      it is made at once, and an `open` waits. `ElementsSimulation.adopt`
+      and `over` are as they were.
+
+  - id: conformance-PluginBudget-stepMicroseconds
+    package: flutter3d_conformance
+    symbol: PluginBudget
+    kind: argument
+    arguments: [stepMicroseconds]
+    to: stepLimit
+    template: 'Duration(microseconds: {value})'
+    guidance: >-
+      A budget a caller sets is a `Duration`: `stepMicroseconds: 200` is
+      `stepLimit: Duration(microseconds: 200)`, and a read is
+      `stepLimit?.inMicroseconds`. A manifest still writes
+      `"stepMicroseconds"` in its `budget`.

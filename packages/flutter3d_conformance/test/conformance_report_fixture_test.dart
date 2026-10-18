@@ -16,7 +16,7 @@ import 'package:test/test.dart';
 
 void main() {
   test('the version 1 report opens, its badge and outcomes in place', () {
-    final report = conformanceReportFormat.open(
+    final report = conformanceReportFormat.read(
       jsonDecode(
             File('test/fixtures/v1/glow.conformance.json').readAsStringSync(),
           )

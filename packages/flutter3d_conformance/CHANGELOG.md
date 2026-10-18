@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `PluginBudget.stepMicroseconds` is `PluginBudget.stepLimit`, a
+  `Duration`.** A budget a caller sets is a `Duration`; the manifest still
+  writes `"stepMicroseconds"` in whole microseconds.
 - **Breaking: a plugin that draws earns its badge with the render checks.**
   `plugin.render`, the eighth of `pluginCheckNames`, finds whether the
   plugin places nodes in the frame; one that does earns `conformant@1.0`

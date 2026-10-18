@@ -367,7 +367,7 @@ final class MatchDemo {
     // A newer match, a `Demo` or anything else that is not one, or a
     // `requires` this build does not know, is refused by the spec; an older
     // match is lifted through the chain.
-    final Map<String, Object?> json = format.open(
+    final Map<String, Object?> json = format.read(
       written,
       refuse: DemoFormatException.new,
     );

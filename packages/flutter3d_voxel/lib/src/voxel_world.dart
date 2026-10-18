@@ -94,7 +94,7 @@ final class VoxelWorld {
   /// envelope (no `format`) reads as version 1, and keys this build does not
   /// know are kept and written back by [toJson].
   factory VoxelWorld.fromJson(Map<String, Object?> json) {
-    final opened = format.open(json, refuse: VoxelFormatException.new);
+    final opened = format.read(json, refuse: VoxelFormatException.new);
     final size = opened['chunks'];
     final terrain = opened['terrain'];
     if (size is! List ||
@@ -270,7 +270,7 @@ final class VoxelWorld {
   /// Refused when [json] was saved over other terrain or another size: its
   /// edits are deltas against blocks this world does not have.
   void restoreEdits(Map<String, Object?> json) {
-    final opened = format.open(json, refuse: VoxelFormatException.new);
+    final opened = format.read(json, refuse: VoxelFormatException.new);
     final terrain = opened['terrain'];
     final size = opened['chunks'];
     if (terrain is Map &&

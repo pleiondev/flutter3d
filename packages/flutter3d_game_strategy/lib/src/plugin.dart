@@ -43,7 +43,7 @@ import 'step_phases.dart';
 ///
 /// [headless] is the [HeadlessGame] a tool plays this genre through —
 /// [StrategyHeadlessGame] by default, which opens a map with
-/// [openStrategyLevel] and takes side nought's orders as an [OrderedGame]:
+/// [createStrategyLevel] and takes side nought's orders as an [OrderedGame]:
 /// a strategy has no body the stick walks, so its selection is sent by
 /// orders written into the input, and a run played that way replays as any
 /// other does.

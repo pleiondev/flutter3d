@@ -1,5 +1,7 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `openRegistryFor` is `registryFor`.** The registry is made at
+  once from a level's rules. `dart fix` renames the calls.
 - **Breaking: `SaveFile.read` answers a `SaveRead`.** Null is only "nothing
   saved"; a document that is there and is not a save this build can use is
   a `SaveNotRead` with the reason, and `newer` when a later build wrote it,

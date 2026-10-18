@@ -239,7 +239,7 @@ void main() {
       }
       Map<String, Object?> body(Map<String, Object?> d) => <String, Object?>{
         for (final MapEntry(:key, :value)
-            in spec.open(d, refuse: DocumentFormatException.new).entries)
+            in spec.read(d, refuse: DocumentFormatException.new).entries)
           if (!FormatSpec.envelopeKeys.contains(key) &&
               key != spec.legacyVersionKey)
             key: value,

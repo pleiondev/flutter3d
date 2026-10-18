@@ -463,7 +463,7 @@ final class UnitType
   static const UnitType tank = UnitType(name: 'tank', radius: 0.9, speed: 2.2, sight: 22.0, health: 260.0, damage: 26.0, range: 5.0, reload: 1.6)
   static const UnitType worker = UnitType()
 
-StrategyOpening openStrategyLevel(Level level, {MatchGoal? goal, int? workers, int seed = 1})
+StrategyOpening createStrategyLevel(Level level, {MatchGoal? goal, int? workers, int seed = 1})
 
 StrategyOrder orderFromJson(Map<String, Object?> from)
 

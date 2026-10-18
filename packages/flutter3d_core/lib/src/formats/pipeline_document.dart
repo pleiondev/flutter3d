@@ -222,7 +222,7 @@ final class PipelineDocument extends FormatDocument {
   /// Reads a document, lifted from any earlier version, or throws a
   /// [DocumentFormatException] saying what is wrong.
   factory PipelineDocument.fromJson(Map<String, Object?> json) {
-    final document = pipelineFormat.open(
+    final document = pipelineFormat.read(
       json,
       refuse: DocumentFormatException.new,
     );

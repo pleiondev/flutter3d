@@ -70,7 +70,7 @@ Future<List<ServerSurface>> liveSurfaces(String package) async {
       'aliases': server.aliases,
       'tools': <Object?>[for (final t in server.offeredSpecs) t.toJson()],
     });
-    await server.shutdown();
+    await server.close();
   }
   return out;
 }

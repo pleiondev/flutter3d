@@ -35,7 +35,7 @@ final class _Scope extends PluginScope {
 void main() {
   group('the envelope', () {
     test('an older document is lifted, a newer one refused naming both', () {
-      final lifted = _level.open(<String, Object?>{
+      final lifted = _level.read(<String, Object?>{
         'version': 1,
         'name': 'first',
       }, refuse: DocumentFormatException.new);
@@ -43,7 +43,7 @@ void main() {
 
       // Mutation: drop the upper bound and the newer document is read.
       expect(
-        () => _level.open(<String, Object?>{
+        () => _level.read(<String, Object?>{
           'format': 'f3d.level',
           'version': 3,
         }, refuse: DocumentFormatException.new),
@@ -56,7 +56,7 @@ void main() {
         ),
       );
       expect(
-        () => _level.open(<String, Object?>{
+        () => _level.read(<String, Object?>{
           'format': 'f3d.save',
         }, refuse: DocumentFormatException.new),
         throwsA(isA<DocumentFormatException>()),

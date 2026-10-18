@@ -273,7 +273,7 @@ void main() {
     expect(tools.tools, isEmpty);
 
     await client.shutdown();
-    await server.shutdown();
+    await server.close();
   });
 
   test('a running server offers the project\'s tools after its own and '
@@ -316,7 +316,7 @@ void main() {
     ]);
 
     await client.shutdown();
-    await server.shutdown();
+    await server.close();
     // Mutation: keep listening after shutdown. A plugin switched on later
     // registers a tool on a server whose channel is closed.
     expect(

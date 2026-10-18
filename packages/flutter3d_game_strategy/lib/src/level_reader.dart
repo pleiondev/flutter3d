@@ -71,7 +71,7 @@ MatchGoal strategyGoalOf(Level level) => MatchGoal(
 /// [workers] overrides how many stand in each block. [seed] is the one the
 /// dice start on. [goal] defaults to [strategyGoalOf]. Every side but
 /// nought is played by a [Bot].
-StrategyOpening openStrategyLevel(
+StrategyOpening createStrategyLevel(
   Level level, {
   MatchGoal? goal,
   int? workers,

@@ -992,7 +992,7 @@ final class ElementsSimulation {
   }
 
   /// A world of its own, which [step] steps.
-  factory ElementsSimulation.open() =>
+  factory ElementsSimulation() =>
       ElementsSimulation._(NativeWorld(), steps: true);
 
   /// [world], which the game steps itself: followed and its elements

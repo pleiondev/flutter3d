@@ -1102,8 +1102,6 @@ Future<Level> loadLevelAsset(String asset, {AssetBundle? bundle})
 
 void lockLandscapeForTouch({Playing? playing})
 
-EntityRegistry openRegistryFor(Level level)
-
 LinearColor outlineColorOf(Color color)
 
 void postToolEvent(String kind, Map<String, Object?> data)
@@ -1113,6 +1111,8 @@ void registerLevelExtension(LiveLevel live)
 Registration registerTimelineExtensions(RunTimeline timeline, {StepTimeTrace? frameTimes, Map<String, Object?> Function()? bugReport, EntityLayout? entityLayout, String? trackedPart})
 
 void registerTuningExtensions(InputState input, Tunables tunables)
+
+EntityRegistry registryFor(Level level)
 
 VoidCallback replayAfterHotSwap(RunTimeline timeline, {double seconds = 3.0, void Function(CodeReplay replay)? onReplayed, HotSwap? hotSwap})
 
