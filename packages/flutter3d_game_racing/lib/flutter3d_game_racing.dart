@@ -18,7 +18,7 @@ library;
 
 // The engine's ghost tools, which a lap is recorded and played with.
 export 'package:flutter3d_sim/flutter3d_sim.dart'
-    show GhostFrame, GhostPlayback, GhostRecorder, GhostTape;
+    show GhostPlayback, GhostRecorder, GhostTape;
 
 export 'src/actions.dart';
 export 'src/ai/ai_driver.dart';

@@ -169,7 +169,7 @@ const Map<String, String> reexportsAllowed = <String, String>{
       'lab is written with the lab library, `flutter3d_app` and `flutter3d`',
   'flutter3d_game_racing -> flutter3d_sim':
       'the ghost tools a lap is recorded and played with (`GhostRecorder`, '
-      '`GhostTape`, `GhostPlayback`, `GhostFrame`), by name: the kit\'s '
+      '`GhostTape`, `GhostPlayback`), by name: the kit\'s '
       '`recordVehicle` and its lap document are written over them',
   'flutter3d_game_physics -> flutter3d_net':
       'a party\'s seat, which the game\'s `stage` callback is handed: the '

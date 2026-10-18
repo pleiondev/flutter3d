@@ -185,6 +185,9 @@ const Map<String, String> manualAllowlist = <String, String>{
   'stereo-LessonStereoView-onTick':
       'the closure a caller passes changes its parameter list, which no kind '
       'rewrites, as hardware-BackendOpener\'s',
+  'education-PendulumSimulation-lengthMeters-setter':
+      'an assignment to a renamed setter, which no `dart fix` transform '
+      'names apart from its getter: the snapshot keeps the pair as one',
   'effects-Elements-listener-setter':
       'an assignment becomes a call whose `Registration` has to be kept, as '
       'physics-Collider-listener-setter\'s',

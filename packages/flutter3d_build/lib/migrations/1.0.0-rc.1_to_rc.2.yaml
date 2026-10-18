@@ -5382,11 +5382,10 @@ entries:
   - id: education-PendulumSimulation-lengthMeters-setter
     package: flutter3d_education
     symbol: PendulumSimulation.lengthMeters=
-    kind: rename
-    to: PendulumSimulation.length
+    kind: manual
     guidance: >-
-      A length is in metres, and its name says what it is: `length`. The
-      same value.
+      `pendulum.lengthMeters = x` is `pendulum.length = x`: a length is in
+      metres, and its name says what it is. The same value.
 
   - id: game_racing-VehicleController-rpm
     package: flutter3d_game_racing
@@ -6133,13 +6132,22 @@ entries:
 
   - id: physics-CharacterController-1-settings
     package: flutter3d_physics
-    symbol: CharacterController.1
+    symbol: CharacterController.CharacterController
     kind: parameters
     changes:
       - rename: tuning
         to: settings
     guidance: >-
-      A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
+      A parameter that takes a `…Settings` is named `settings`, as every
+      other one is: the same value under the new name.
+
+  - id: physics-CharacterController-1-settings-unnamed
+    package: flutter3d_physics
+    symbol: CharacterController.1
+    kind: none
+    reason: >-
+      The constructor's `tuning:` is the one change, which
+      `physics-CharacterController-1-settings` carries.
 
   - id: physics-CharacterController-tuning-settings
     package: flutter3d_physics
