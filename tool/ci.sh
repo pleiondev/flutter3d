@@ -39,31 +39,48 @@
 #     web build below is here rather than there for the opposite reason —
 #     anything that runs `flutter` can do it.
 #
-# Two ways to run part of it:
+# Three ways to run part of it:
 #
 #   tool/ci.sh --dry-run             every step's name and command, run none
 #   tool/ci.sh --only 'tool|root'    the steps whose name matches, the rest
 #                                    named as skipped
+#   tool/ci.sh --fast                analysis and the plain-Dart suites, with
+#                                    the shader bundles analysis reads
 #
 # `--dry-run` is how a change to this file, or to the workflow that calls it,
 # is proved to resolve without forty minutes of suites; `--only` is the step
-# that went red, run again by its own name.
+# that went red, run again by its own name. `--fast` is what
+# .github/workflows/fast_suites.yml runs on the Flutter SUPPORT names as the
+# floor and, every week, on Flutter beta: the question there is whether the
+# packages still compile and their simulation still steps on another SDK, and
+# the applications, browsers and goldens would answer it slower and no better.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 DRY_RUN=false
 ONLY=""
+FAST=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=true; shift ;;
     --only) ONLY="$2"; shift 2 ;;
+    --fast) FAST=true; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
 
+# What `--fast` runs: these steps by name, and every suite the package loop
+# runs under `dart test`, which it marks through `fast_step`.
+FAST_STEPS='^(pub get|shaders|example shaders|plugin example shaders|effects materials|analyze)$'
+FAST_SUITE=false
+
 FAILED=()
 step() {
   local name="$1"; shift
+  if [[ "$FAST" == true && "$FAST_SUITE" != true ]] && ! [[ "$name" =~ $FAST_STEPS ]]; then
+    [[ "$DRY_RUN" == true ]] || echo "── $name (skipped: not --fast)"
+    return
+  fi
   if [[ -n "$ONLY" ]] && ! [[ "$name" =~ $ONLY ]]; then
     [[ "$DRY_RUN" == true ]] || echo "── $name (skipped: not --only)"
     return
@@ -77,6 +94,12 @@ step() {
   if ! "$@"; then
     FAILED+=("$name")
   fi
+}
+
+fast_step() {
+  FAST_SUITE=true
+  step "$@"
+  FAST_SUITE=false
 }
 
 in_dir() {
@@ -314,6 +337,9 @@ done
 # it was plain, which is the one thing those packages exist to make impossible.
 # `--flat-dart` prints the list the rules are held to, so there is one list.
 FLAT_DART="$(dart run tool/structure.dart --flat-dart)"
+# Empty would send every plain package to `flutter test` below, and leave
+# `--fast` with almost nothing to run while saying nothing about it.
+[[ -n "$FLAT_DART" ]] || FAILED+=("the plain-Dart list")
 
 # It walks `packages/`; the programs under `tool/` have a loop of their own
 # below, after the services.
@@ -348,7 +374,7 @@ for package in packages/*/; do
   if [ "$name" = "flutter3d_physics" ] ||
      [ "$name" = "flutter3d_audio_core" ] ||
      printf '%s\n' "$FLAT_DART" | grep -qx "$name"; then
-    step "test $name" in_dir "$package" dart test
+    fast_step "test $name" in_dir "$package" dart test
   else
     step "test $name" in_dir "$package" flutter test
   fi

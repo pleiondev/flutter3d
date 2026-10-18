@@ -60,7 +60,8 @@ What sits behind each level:
   Metal, the sample plugin's render checks and pacing on the Mac, then the
   shooter, the platformer and the racing game on the A55, where a p99 over
   33.3 ms turns the night red; README's nightly badge counts the green nights
-  in a row and says "stale" after 48 hours without a run. Last run by hand
+  in a row against the tag waiting on them (three for rc.1, seven for rc.2)
+  and says "stale" after 48 hours without a run. Last run by hand
   on 2026-10-13 at `e94a04f79`, on an Apple-silicon Mac:
   `flutter3d_impeller/tool/conformance.sh` 46 passed, 0 failed, 11
   declined (the 57 checks; the declines are compute, multiview and array
@@ -73,7 +74,11 @@ What sits behind each level:
   OpenGL ES fallback has not run on a real device; on OpenGL ES 2 mipmaps and
   wireframe are missing, and the device says so through `features`.
 - **Windows.** CI builds the five games and the editor, and runs the native
-  physics core's tests under MSVC. Nobody has played a game on Windows yet.
+  physics core's tests under MSVC. The racing and shooter tapes are played
+  on that MSVC build on every push to main and held to the Mac's digests
+  (`.github/workflows/tape_parity.yml`, the MSVC/x64 column of
+  `doc/parity/c-core.md`; Linux x64 with clang beside it). Nobody has played
+  a game on Windows yet.
   **Which API Impeller draws through there is Flutter's choice**, not
   flutter3d's: Flutter 3.47 made Impeller the default renderer on Windows
   ([flutter#188140](https://github.com/flutter/flutter/pull/188140), in the
@@ -264,8 +269,13 @@ goes in, and its replacement, and a structure rule checks the wording.
   package on the same floor.
 - **What CI runs** is Flutter 3.47.0 on the stable channel, and Dart 3.13.0
   with no Flutter for the plain Dart packages (the `flat-dart` job). The
-  workspace resolves against one lock file, so the declared floor itself is
-  not exercised.
+  floor itself, Flutter 3.44.0, has a job of its own (`floor`): analysis and
+  the plain-Dart suites, through `tool/ci.sh --fast`. The applications, the
+  browser suites and the goldens run on 3.47.0 only.
+- **The next Flutter** is watched by a weekly canary
+  (`.github/workflows/canary.yml`) that runs the same analysis and suites on
+  the beta channel and opens an issue when it goes red, closing it when beta
+  is green again.
 - **Supported** is the Flutter stable CI runs and every stable release after
   it within the same Flutter major. A new Flutter stable is taken into CI in
   the next minor at the latest.

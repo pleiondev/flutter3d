@@ -15,8 +15,9 @@
 #
 # **The A55 is the red line** (decision 53): the three demos of the release
 # proof, each held to p99 ≤ 33.3 ms with `tool/pacing.sh --fail-on`, and a
-# demo over it turns the night red. The tag waits for seven green nights in a
-# row, which `nightly-badge.yml` counts and README's badge shows; a badge
+# demo over it turns the night red. rc.1 waits for three green nights in a
+# row and rc.2 for seven, which `nightly-badge.yml` counts and README's badge
+# shows; a badge
 # with no run for 48 hours says "stale" rather than keeping its colour.
 #
 # Every step after the first runs whether the one before it passed

@@ -245,6 +245,19 @@ jobs:
           sdk: '3.13.0'
       - run: tool/flat_dart_check.sh
 
+  # **The floor SUPPORT states, which every pubspec declares and the jobs
+  # here never ran.** Every other job pins 3.47.0, so a package that reached
+  # for something newer than 3.44 would be green here and broken for a user
+  # on the oldest Flutter it says it supports. Analysis and the plain-Dart
+  # suites, in `fast_suites.yml`, which the weekly beta canary calls too.
+  # When this goes red, either the package moves back inside the floor or
+  # the floor moves up, in every pubspec and in SUPPORT, as a minor.
+  floor:
+    uses: ./.github/workflows/fast_suites.yml
+    with:
+      flutter-version: '3.44.0'
+      channel: stable
+
   # **A second engine opens the files this one writes, which nothing here had
   # ever checked.** The design plan's line is "the exported file opens in Godot
   # and Unity", and K2 closed on 2026-09-09 with: headless Godot in CI —

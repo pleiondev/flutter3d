@@ -1,0 +1,113 @@
+# **The C core's tapes on two machines nobody here owns.** P3 of the release
+# proof holds the racing and shooter tapes, a thousand steps each with the
+# world's digest every hundred, to the same bits on every target a game
+# ships to; `doc/parity/c-core.md` is the table. A Mac filled its reference
+# column and the two browser columns. Linux on x86-64 with clang and Windows
+# on x86-64 with MSVC are what GitHub's hosted runners are, so their columns
+# come from here.
+#
+# Each runner plays the tapes on the library the package's build hook makes
+# with that machine's own compiler (`digest_platforms.sh tapes vm`), then
+# `tool/tape_parity_column.sh` holds every digest to the table's reference
+# column and writes the runner's column. The column, the digests and the log
+# are kept as an artefact either way: a red run is a column with the
+# differing digests in it, which is the table's next edit or the core's next
+# bug, and the log says which.
+#
+# Not part of ci.yml: the digests move whenever the physics does, by design,
+# and the table follows only once the Mac has played the tapes again, so a
+# pull request that changes a step would be red for a reason its author
+# cannot fix on that pull request. On main, on a tag, and by hand.
+name: tape parity
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tapes:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            column: clang/x64 Linux
+            artefact: tape-parity-linux-x64
+          - os: windows-latest
+            column: MSVC/x64
+            artefact: tape-parity-windows-msvc-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Line endings as committed: the tapes' levels are staged from the
+      # checkout, and Windows' git would otherwise hand the scripts to bash
+      # with a carriage return on every line.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      # The hook builds with clang on Linux; installed rather than trusted to
+      # the image, and its version printed for the column's sake.
+      - name: clang
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+          clang --version
+
+      # The hook finds MSVC by itself, as in ci.yml's `physics-native-windows`;
+      # this puts `cl` on the path too, so the log can say which one.
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - if: runner.os == 'Windows'
+        run: (cl 2>&1 || true) | head -n 1
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: play the tapes
+        working-directory: packages/flutter3d_physics_native
+        run: tool/digest_platforms.sh tapes vm
+
+      - name: the column
+        if: success() || failure()
+        env:
+          COLUMN: ${{ matrix.column }}
+        run: |
+          out=packages/flutter3d_physics_native/build/tape_parity
+          status=0
+          tool/tape_parity_column.sh "$out/vm.txt" "$COLUMN" > "$out/column.md" || status=$?
+          {
+            echo "### $COLUMN at \`${GITHUB_SHA::9}\`"
+            echo
+            cat "$out/column.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artefact }}
+          path: |
+            packages/flutter3d_physics_native/build/tape_parity/column.md
+            packages/flutter3d_physics_native/build/tape_parity/vm.txt
+            packages/flutter3d_physics_native/build/tape_parity/vm.log
+          retention-days: 90
+          if-no-files-found: warn
