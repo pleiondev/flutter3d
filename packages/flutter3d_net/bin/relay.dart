@@ -97,7 +97,9 @@ import 'package:flutter3d_net/flutter3d_net.dart'
 /// `protocol=<major>.<minor>` — the protocol the machine speaks. One whose
 /// major is not this relay's is closed with a reason naming the major to
 /// update to; a lower or higher minor is let in, since within a major the
-/// protocol only grows. A machine that names no protocol is let in as
+/// protocol only grows, down to `WireHello.lowestProtocolMinor`: 3.0 sent
+/// the relay's messages bare, and is closed with a reason naming 3.1. A
+/// machine that names no protocol is let in as
 /// before: the relay forwards what it cannot read, and the machines' own
 /// hello (`PeerRoom`) judges each other. A party's welcome names the
 /// relay's protocol as `"protocol": [major, minor]`, and `joinParty`
@@ -522,13 +524,28 @@ String _simulationOf(HttpRequest request) =>
     request.uri.queryParameters['simulation'] ?? 'none';
 
 /// Closes [socket] when [request] names a protocol whose major is not this
-/// relay's, with a reason naming the major to update to; whether it did.
-/// A request naming no protocol, or one this relay cannot read, is let in.
+/// relay's, or a minor of it below `WireHello.lowestProtocolMinor`, with a
+/// reason naming the version to update to; whether it did. A request
+/// naming no protocol, or one this relay cannot read, is let in.
 Future<bool> _refusedProtocol(WebSocket socket, HttpRequest request) async {
   final named = request.uri.queryParameters['protocol'];
-  final major = int.tryParse(named?.split('.').first ?? '');
+  final parts = (named ?? '').split('.');
+  final major = int.tryParse(parts.first);
+  final minor = parts.length > 1 ? int.tryParse(parts[1]) : null;
   const ours = WireHello.currentProtocolMajor;
-  if (major == null || major == ours) return false;
+  if (major == ours) {
+    const floor = WireHello.lowestProtocolMinor;
+    if (minor == null || minor >= floor) return false;
+    await socket.close(
+      WebSocketStatus.policyViolation,
+      _cut(
+        'this relay speaks protocol $ours.$floor and up, and this machine '
+        '$named, whose messages are bare: update to protocol $ours.$floor',
+      ),
+    );
+    return true;
+  }
+  if (major == null) return false;
   await socket.close(
     WebSocketStatus.policyViolation,
     _cut(

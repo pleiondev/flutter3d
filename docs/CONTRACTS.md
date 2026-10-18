@@ -497,6 +497,12 @@ grows: a message may gain a key, never lose or change one, which the
 structure check holds against the base the major was recorded with. A game's
 own messages are its own, in the channel it opens on a `PeerRoom`.
 
+**The floor of protocol 3 is 3.1.** The published `1.0.0-rc.1` spoke 3.0,
+whose relay and party messages were bare where 3.1 puts them under `f3d`.
+Every 1.x machine and relay refuses 3.0 as it refuses another major, with a
+sentence naming 3.1 (`WireHello.lowestProtocolMinor`); from 3.1 on, two
+minors of the major play together at the lower of the two.
+
 WebRTC carries reliable messages on the ordered, retransmitting channel
 `f3d.reliable` and unreliable ones on the unordered `f3d.unreliable`, which
 never retransmits (in a browser it may, until `flutter_webrtc` passes the

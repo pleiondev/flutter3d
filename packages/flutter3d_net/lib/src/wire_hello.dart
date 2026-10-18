@@ -11,9 +11,9 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 /// **The protocol, major and minor.** Within a major the protocol only
 /// grows: a minor adds messages and optional fields, and never changes or
 /// takes away one a lower minor sends. So two machines whose majors agree
-/// play together whatever their minors, each reading what it knows and
-/// passing over what it does not, and [sharedMinor] is the minor both
-/// speak. A different major is refused.
+/// play together whatever their minors above the major's floor, each
+/// reading what it knows and passing over what it does not, and
+/// [sharedMinor] is the minor both speak. A different major is refused.
 ///
 /// **The simulation, exactly.** [simulation] is the game's
 /// [SimulationVersion]: the engine's number, the genre's, and every
@@ -41,9 +41,13 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 /// party's messages carry this hello, and a party machine acts on nothing
 /// from a machine whose hello it has not accepted. The relay signs
 /// everything it forwards in a party with the sender's slot, `from`, so a
-/// machine cannot speak as another. Protocol 3.0 never left a pre-release,
-/// so no machine a 1.x build meets sends its bare shapes; from 3.1 on the
-/// rule above holds as written.
+/// machine cannot speak as another.
+///
+/// **3.1 is the floor of major 3.** The published `1.0.0-rc.1` spoke 3.0,
+/// whose relay and party messages were bare, so a 3.0 machine and a 3.1
+/// machine would misread each other while their majors agree. A minor below
+/// [lowestProtocolMinor] is refused like another major, naming 3.1; from
+/// there on the rule above holds as written.
 final class WireHello {
   /// A hello naming [simulation], and this build's protocol unless told
   /// another, as a test of an older machine does.
@@ -62,6 +66,10 @@ final class WireHello {
   /// major began. 1: the relay's, the route's and the party's messages
   /// carry the reserved key, and a party says this hello.
   static const int currentProtocolMinor = 1;
+
+  /// The lowest minor of [currentProtocolMajor] this build plays with. 1:
+  /// protocol 3.0 sent the relay's and the party's messages bare.
+  static const int lowestProtocolMinor = 1;
 
   /// The hello of a game that names no simulation: this build's protocol
   /// and the engine's simulation alone, which meets only another that
@@ -133,6 +141,15 @@ final class WireHello {
           : protocolMajor;
       return 'the other machine speaks protocol ${other.protocol} and this '
           'one $protocol: update $behind game to protocol $major';
+    }
+    if (other.protocolMajor == currentProtocolMajor &&
+        (other.protocolMinor < lowestProtocolMinor ||
+            protocolMinor < lowestProtocolMinor)) {
+      final behind = other.protocolMinor < protocolMinor ? 'the other' : 'this';
+      return 'the other machine speaks protocol ${other.protocol} and this '
+          'one $protocol, whose messages $protocolMajor.0 sent bare: '
+          'update $behind game to protocol '
+          '$protocolMajor.$lowestProtocolMinor';
     }
     if (other.simulation == simulation) return null;
     final theirs = other.simulation.describe();

@@ -285,11 +285,21 @@ void main() {
       contains('update to protocol $major'),
     );
 
+    // Mutation: the floor not held — a build of the published 3.0 sends
+    // its messages bare, and is let into a room it cannot read.
+    final published = await WebSocketTransport.connect(asking('$major.0'));
+    expect(
+      await published.closed.timeout(const Duration(seconds: 5)),
+      contains('update to protocol $major.${WireHello.lowestProtocolMinor}'),
+    );
+
     // Mutation: minors compared — within a major the protocol only grows,
     // so a build a few minors on still meets this relay's room.
     final first = await WebSocketTransport.connect(asking('$major.9'));
     addTearDown(first.close);
-    final second = await WebSocketTransport.connect(asking('$major.0'));
+    final second = await WebSocketTransport.connect(
+      asking('$major.${WireHello.lowestProtocolMinor}'),
+    );
     addTearDown(second.close);
     final heard = Completer<Map<String, Object?>>();
     second.listen(heard.complete);

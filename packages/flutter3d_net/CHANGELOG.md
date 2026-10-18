@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Protocol 3.0 is refused.** The published `1.0.0-rc.1` sent the relay's
+  and the party's messages bare under protocol 3.0, and a hello let any two
+  minors of one major play, so a 3.0 machine and a 3.1 machine misread each
+  other. `WireHello.refusal`, the relay's `protocol=` check and `joinParty`
+  refuse a minor below `WireHello.lowestProtocolMinor` (1) with a sentence
+  naming 3.1.
+
 - **Breaking: event callbacks are spelled `on…`.** `SimulationObserver`'s
   `restore`, `replay`, `show` and `readings` are `onRestore`, `onReplay`,
   `onShow` and `onReadings`, and the `left:` of `findParty`, `joinParty` and
@@ -33,8 +40,8 @@
   envelope `{"f3d": "route", "to": n, "body": …}` (`PeerWire.routeFrame`,
   new): `PeerWire.party` puts an engine message with a `to` in it, as the
   observer's are, and a game's own `to` now reaches everybody instead of
-  being routed by the relay. Protocol 3.0 never left a pre-release, so no
-  released machine speaks the old shapes.
+  being routed by the relay. The published `1.0.0-rc.1` spoke the old
+  shapes as 3.0, which is refused (above).
 - **The relay signs what it forwards in a party.** Every message gets
   `from` set to the slot of the socket it came from, whatever the socket
   wrote there, so one machine cannot speak as another; a binary frame goes

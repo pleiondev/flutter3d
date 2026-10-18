@@ -313,9 +313,9 @@ Future<PartySeat> _seat(
 String? _relayRefusal(Object? protocol, {bool bare = false}) {
   const ours =
       '${WireHello.currentProtocolMajor}.${WireHello.currentProtocolMinor}';
-  final (major, theirs) = switch (protocol) {
-    [final int major, final int minor] => (major, '$major.$minor'),
-    _ => (null, null),
+  final (major, minor, theirs) = switch (protocol) {
+    [final int major, final int minor] => (major, minor, '$major.$minor'),
+    _ => (null, null, null),
   };
   if (bare) {
     return 'it speaks protocol ${theirs ?? 'from before versions'}, whose '
@@ -326,7 +326,12 @@ String? _relayRefusal(Object? protocol, {bool bare = false}) {
     return 'its welcome names no protocol and this machine speaks $ours: '
         'update the relay to protocol $ours';
   }
-  if (major == WireHello.currentProtocolMajor) return null;
+  if (major == WireHello.currentProtocolMajor) {
+    return minor! >= WireHello.lowestProtocolMinor
+        ? null
+        : 'it speaks protocol $theirs, whose messages are bare, and this '
+              'machine $ours: update the relay to protocol $ours';
+  }
   return major > WireHello.currentProtocolMajor
       ? 'it speaks protocol $theirs and this machine $ours: update this game '
             'to protocol $major'
