@@ -306,7 +306,7 @@ void main() {
       settle(slow, PlacedCar(going: Vector3(0.0, 0.0, 5.0)));
       settle(fast, PlacedCar(going: Vector3(0.0, 0.0, 50.0)));
 
-      expect(fast.fovY, greaterThan(slow.fovY));
+      expect(fast.fieldOfView, greaterThan(slow.fieldOfView));
     });
 
     test('and stops widening before it becomes a fish-eye', () {
@@ -317,8 +317,8 @@ void main() {
       settle(camera, PlacedCar(going: Vector3(0.0, 0.0, 400.0)));
 
       expect(
-        camera.fovY,
-        lessThanOrEqualTo(const ChaseSettings().maxFov + 1e-9),
+        camera.fieldOfView,
+        lessThanOrEqualTo(const ChaseSettings().maxFieldOfView + 1e-9),
       );
     });
 
@@ -328,15 +328,15 @@ void main() {
       );
       final car = PlacedCar(going: Vector3(0.0, 0.0, 30.0));
       settle(camera, car);
-      final resting = camera.fovY;
+      final resting = camera.fieldOfView;
 
       camera
         ..widen(0.25)
         ..follow(car, 1 / 60);
-      expect(camera.fovY, greaterThan(resting));
+      expect(camera.fieldOfView, greaterThan(resting));
 
       settle(camera, car, seconds: 3.0);
-      expect(camera.fovY, closeTo(resting, 1e-3));
+      expect(camera.fieldOfView, closeTo(resting, 1e-3));
     });
   });
 
@@ -388,7 +388,12 @@ void main() {
         camera.target.clone(),
         Vector3(0.0, 1.0, 0.0),
       );
-      final projection = makePerspectiveMatrix(camera.fovY, 4 / 3, 0.3, 1000.0);
+      final projection = makePerspectiveMatrix(
+        camera.fieldOfView,
+        4 / 3,
+        0.3,
+        1000.0,
+      );
       // Typed: `Matrix4.operator*` returns `dynamic`, so `transform` below it
       // would be a call the compiler cannot check.
       final Matrix4 viewProjection = projection * view;
@@ -444,7 +449,7 @@ void main() {
         ..cut()
         ..follow(car, 1 / 60);
 
-      expect(camera.rig.extraFovY, 0.0);
+      expect(camera.rig.extraFieldOfView, 0.0);
       expect(camera.eye.distanceTo(camera.rig.eye), 0.0);
     });
   });

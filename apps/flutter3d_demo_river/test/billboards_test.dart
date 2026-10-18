@@ -128,7 +128,7 @@ void main() {
     final it = cpuTestDevice(width: 160, height: 90);
     late final RiverGame game;
     final camera = CameraNode(
-      projection: const PerspectiveProjection(fovY: 0.85, far: 400.0),
+      projection: const PerspectiveProjection(fieldOfView: 0.85, far: 400.0),
     );
     await tester.runAsync(() async {
       game = await initializeGame(() => RiverGame(billboards: true));

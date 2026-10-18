@@ -103,7 +103,7 @@ void main() {
       );
 
       final camera = CameraNode(
-        projection: const PerspectiveProjection(fovY: _fovY),
+        projection: const PerspectiveProjection(fieldOfView: _fovY),
       );
       final scene = Scene()..add(camera);
       final result = renderer.render(

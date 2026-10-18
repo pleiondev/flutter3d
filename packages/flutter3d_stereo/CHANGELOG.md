@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `HolderXrSession.fovY`, `StereoSurface.fovY`. The same values
+  under the one name; serialized keys are unchanged, and `dart fix` renames
+  the calls, the arguments and the overrides.
 - **Breaking: one callback name has one shape.**
   `StereoSurface.onBeforeFrame` is `onBeforeDraw`, as the app's surface
   names its hook before a draw, and `StereoSurface.onFrame` hands the frame

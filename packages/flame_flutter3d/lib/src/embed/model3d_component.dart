@@ -173,18 +173,18 @@ base class Model3dComponent extends PositionComponent {
     _framedAspect = aspect;
     final center = bounds.center;
     final radius = math.max(bounds.max.distanceTo(bounds.min) / 2.0, 1e-3);
-    const fovY = math.pi / 4.0;
+    const fieldOfView = math.pi / 4.0;
     // The narrower of the two angles decides: a tall component is limited
     // by its width.
     final halfFov = math.min(
-      fovY / 2.0,
-      math.atan(math.tan(fovY / 2.0) * aspect),
+      fieldOfView / 2.0,
+      math.atan(math.tan(fieldOfView / 2.0) * aspect),
     );
     final distance = radius / math.sin(halfFov);
     final eye = center + viewFrom.normalized() * distance;
     camera3d
       ..projection = PerspectiveProjection(
-        fovY: fovY,
+        fieldOfView: fieldOfView,
         near: math.max(distance - radius * 2.0, distance * 0.01),
         far: distance + radius * 2.0,
       )

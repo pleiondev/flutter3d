@@ -112,7 +112,11 @@ MorphTarget _slideTarget(MeshData mesh) => MorphTarget(
   scene.add(sun);
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 0.9, near: 0.1, far: 100.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 0.9,
+      near: 0.1,
+      far: 100.0,
+    ),
   );
   if (frameTheGround) {
     camera

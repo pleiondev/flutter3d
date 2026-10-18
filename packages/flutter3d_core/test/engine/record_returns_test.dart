@@ -34,7 +34,7 @@ void main() {
     final mesh = const PlaneShape(width: 2, depth: 2).build();
     final hit = TriangleBvh.fromMesh(
       mesh,
-    ).raycast(LocalRay(Vector3(0.1, 1.0, 0.2), Vector3(0.0, -1.0, 0.0)));
+    ).rayCast(LocalRay(Vector3(0.1, 1.0, 0.2), Vector3(0.0, -1.0, 0.0)));
     expect(hit, isA<TriangleHit>());
     expect(hit!.distance, closeTo(1.0, 1e-9));
     expect(hit.point.y, closeTo(0.0, 1e-9));

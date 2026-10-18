@@ -145,7 +145,7 @@ bool _isVisible(TriangleBvh bvh, Vector3 from, Vector3 to) {
   if (remaining <= 0.0) return true;
 
   final ray = LocalRay(origin, direction);
-  final hit = bvh.raycast(ray, maxDistance: remaining);
+  final hit = bvh.rayCast(ray, maxDistance: remaining);
   return hit == null;
 }
 

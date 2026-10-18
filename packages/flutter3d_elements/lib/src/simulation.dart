@@ -296,15 +296,15 @@ final class Solid {
     );
   }
 
-  /// A box reaching [half] metres from its middle along each axis, of
+  /// A box reaching [halfExtents] metres from its middle along each axis, of
   /// [material] at [density] kg/m³.
   Solid.box(
-    Vector3 half, {
+    Vector3 halfExtents, {
     required NativeMaterial material,
     required double density,
   }) : this._(
-         NativeShape.box(half),
-         8.0 * half.x * half.y * half.z,
+         NativeShape.box(halfExtents),
+         8.0 * halfExtents.x * halfExtents.y * halfExtents.z,
          material,
          density,
        );

@@ -43,13 +43,17 @@ abstract final class GoldenStages {
     CameraNode camera,
     Vector3 eye,
     Vector3 target, {
-    double fovY = math.pi / 4,
+    double fieldOfView = math.pi / 4,
     double near = 0.1,
     double far = 200.0,
     Vector3? up,
   }) {
     camera
-      ..projection = PerspectiveProjection(fovY: fovY, near: near, far: far)
+      ..projection = PerspectiveProjection(
+        fieldOfView: fieldOfView,
+        near: near,
+        far: far,
+      )
       ..setPosition(eye.x, eye.y, eye.z)
       ..lookAt(target, up: up);
   }
@@ -1055,7 +1059,7 @@ abstract final class GoldenStages {
         stage.camera,
         Vector3(0.0, 4.0, distance),
         Vector3(0.0, 1.6, 0.0),
-        fovY: 40 * math.pi / 180,
+        fieldOfView: 40 * math.pi / 180,
         near: 0.5,
         far: distance * 4,
       ),
@@ -1758,7 +1762,7 @@ abstract final class GoldenStages {
         stage.camera,
         Vector3(0.8, 1.5, 2.6),
         Vector3(-0.2, 1.1, -3.0),
-        fovY: 1.1,
+        fieldOfView: 1.1,
       ),
     );
   }
@@ -2277,7 +2281,7 @@ abstract final class GoldenStages {
     stage.scene.ambientIntensity = 0.2 * LightNode.defaultIntensity;
     final watcher = CameraNode(name: 'watcher')
       ..projection = const PerspectiveProjection(
-        fovY: math.pi / 4,
+        fieldOfView: math.pi / 4,
         near: 0.1,
         far: 50.0,
       )
@@ -2489,7 +2493,7 @@ abstract final class GoldenStages {
         stage.camera,
         Vector3(0.0, 1.6, 4.0),
         Vector3(0.6, 2.4, -20.0),
-        fovY: math.pi / 3,
+        fieldOfView: math.pi / 3,
         far: 500.0,
       ),
     );
@@ -2547,7 +2551,7 @@ abstract final class GoldenStages {
         stage.camera,
         Vector3(0.0, 1.6, 0.0),
         Vector3(3.0, 5.0, -10.0),
-        fovY: math.pi / 3,
+        fieldOfView: math.pi / 3,
         far: 500.0,
       ),
     );

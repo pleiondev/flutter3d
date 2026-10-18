@@ -869,7 +869,7 @@ final class ImpostorAtlas
   ImpostorPick pick(double cameraYaw)
   ImpostorView viewAt(int index)
   List<ImpostorView> get views
-  SnapshotCamera cameraFor(int index, {required Vector3 center, required double distance, double fovY = math.pi / 8})
+  SnapshotCamera cameraFor(int index, {required Vector3 center, required double distance, double fieldOfView = math.pi / 8})
   String toString()
   final int angles
   final int columns
@@ -886,7 +886,7 @@ final class ImpostorBake
 final class ImpostorCard
   List<Vector3> cornersAt(Vector3 center, double cameraYaw)
   const ImpostorCard({required this.width, required this.height})
-  factory ImpostorCard.framing({required double distance, double fovY = math.pi / 8})
+  factory ImpostorCard.framing({required double distance, double fieldOfView = math.pi / 8})
   final double height
   final double width
 
@@ -2793,7 +2793,7 @@ ProjectClip bakeIk({required ModelProject project, required ProjectClip clip, re
 
 BakeIkJobRequest? bakeIkJobRequestFor(ModelProject project, int clipIndex, IkConstraint constraint, {required double fps})
 
-Future<ImpostorBake> bakeImpostor({required ModelProject project, required ImpostorAtlas atlas, required Vector3 center, required double distance, required TileDevice tileDevice, double fovY = math.pi / 8, RenderSettings settings = const RenderSettings(), LinearColor? clearColor})
+Future<ImpostorBake> bakeImpostor({required ModelProject project, required ImpostorAtlas atlas, required Vector3 center, required double distance, required TileDevice tileDevice, double fieldOfView = math.pi / 8, RenderSettings settings = const RenderSettings(), LinearColor? clearColor})
 
 ProjectClip bakeLookAt({required ModelProject project, required ProjectClip clip, required LookAtConstraint constraint, required double fps})
 

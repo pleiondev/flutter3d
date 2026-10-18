@@ -15,7 +15,7 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const base = PerspectiveProjection(fovY: 1.2);
+  const base = PerspectiveProjection(fieldOfView: 1.2);
   const aspect = 480 / 360;
 
   group('a 2x2 grid', () {
@@ -90,7 +90,11 @@ void main() {
 
   group('delegation to base', () {
     test('near, far and field of view all come from base', () {
-      const wide = PerspectiveProjection(fovY: 1.5, near: 0.2, far: 500.0);
+      const wide = PerspectiveProjection(
+        fieldOfView: 1.5,
+        near: 0.2,
+        far: 500.0,
+      );
       final tile = TiledProjection(
         wide,
         tileX: 0,

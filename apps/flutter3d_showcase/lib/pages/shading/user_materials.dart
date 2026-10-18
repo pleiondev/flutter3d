@@ -127,7 +127,7 @@ material ToonInstances {
     // #endregion bind
 
     final CameraNode eye =
-        CameraNode(projection: const PerspectiveProjection(fovY: 0.7))
+        CameraNode(projection: const PerspectiveProjection(fieldOfView: 0.7))
           ..setPosition(0.0, 0.0, 5.0)
           ..lookAt(Vector3.zero());
     final Scene probe = _scene(context.device)..add(eye);

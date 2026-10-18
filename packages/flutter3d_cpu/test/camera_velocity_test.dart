@@ -135,10 +135,10 @@ void main() {
     // width at that depth is 5·tan(fov/2)·aspect: in UV that is half of
     // 0.2 / (that half width), and negative because it went left.
     // The default camera's vertical field of view.
-    const fovY = math.pi / 4;
-    final halfWidth = 5.0 * math.tan(fovY / 2) * (_width / _height);
+    const fieldOfView = math.pi / 4;
+    final halfWidth = 5.0 * math.tan(fieldOfView / 2) * (_width / _height);
     // The box's front face is half a metre nearer than its centre.
-    final nearHalfWidth = 4.5 * math.tan(fovY / 2) * (_width / _height);
+    final nearHalfWidth = 4.5 * math.tan(fieldOfView / 2) * (_width / _height);
     expect(center.x, lessThan(0.0));
     expect(
       -center.x,
@@ -191,9 +191,10 @@ void main() {
 
       // The box's centre moved 0.3 m right at five metres: in UV, half of
       // 0.3 over the half width there, and positive because it went right.
-      const fovY = math.pi / 4;
-      final halfWidth = 5.0 * math.tan(fovY / 2) * (_width / _height);
-      final nearHalfWidth = 4.5 * math.tan(fovY / 2) * (_width / _height);
+      const fieldOfView = math.pi / 4;
+      final halfWidth = 5.0 * math.tan(fieldOfView / 2) * (_width / _height);
+      final nearHalfWidth =
+          4.5 * math.tan(fieldOfView / 2) * (_width / _height);
       // The box's new centre, a little right of the frame's.
       final x = (_width / 2 + 0.3 / (2 * halfWidth) * _width).round();
       final at = _at(v, x, _height ~/ 2);
@@ -238,8 +239,8 @@ void main() {
       // The batch's own node stays put; one instance moves.
       batch.setTransform(0, Matrix4.translationValues(0.3, 0.0, -5.0));
       final v = _velocity(it);
-      const fovY = math.pi / 4;
-      final halfWidth = 5.0 * math.tan(fovY / 2) * (_width / _height);
+      const fieldOfView = math.pi / 4;
+      final halfWidth = 5.0 * math.tan(fieldOfView / 2) * (_width / _height);
       final x = (_width / 2 + 0.3 / (2 * halfWidth) * _width).round();
       expect(_at(v, x, _height ~/ 2).x, greaterThan(0.1 / halfWidth));
     });

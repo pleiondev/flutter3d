@@ -260,7 +260,7 @@ class _HollowScreenState extends State<_HollowScreen>
         return;
       }
       if (!mounted) {
-        await speakers.dispose();
+        await speakers.close();
         return;
       }
       _speakers = speakers;
@@ -433,7 +433,7 @@ class _HollowScreenState extends State<_HollowScreen>
     _ticker?.dispose();
     _keyboard.dispose();
     _sound?.stop();
-    unawaited(_speakers?.dispose());
+    unawaited(_speakers?.close());
     _playing?.run.dispose();
     super.dispose();
   }

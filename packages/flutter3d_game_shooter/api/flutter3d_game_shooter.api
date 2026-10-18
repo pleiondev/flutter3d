@@ -161,11 +161,11 @@ final class FiredBy
   final Collider collider
 
 final class FirstPersonCamera
-  FirstPersonCamera({double fovY = 1.0, String name = 'eyes', CameraFraming Function(FirstPersonFraming preset)? reframe})
+  FirstPersonCamera({double fieldOfView = 1.0, String name = 'eyes', CameraFraming Function(FirstPersonFraming preset)? reframe})
   Vector3 get eye
   Vector3 get target
   VirtualCamera get virtualCamera
-  double get fovY
+  double get fieldOfView
   final CameraRig rig
   final FirstPersonFraming framing
   void aim(Player player, Vector3 position)

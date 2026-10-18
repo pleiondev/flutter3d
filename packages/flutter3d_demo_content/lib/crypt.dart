@@ -672,7 +672,7 @@ final class CryptWorld {
         (z - plan.culvertZ).abs() < CryptVault.ledgeHalfWide) {
       return CryptVault.ledgeTop;
     }
-    final found = _collision.raycast(
+    final found = _collision.rayCast(
       Vector3(x, 1.5, z),
       Vector3(0.0, -1.0, 0.0),
       3.0,
@@ -691,13 +691,13 @@ final class CryptWorld {
   /// that is the level's own stone, and how far off; [far] if nothing, and
   /// nought if it starts inside something.
   double _ray(Vector3 from, Vector3 along, double far) {
-    if (!_collision.raycast(from, along, far, _hit)) return far;
+    if (!_collision.rayCast(from, along, far, _hit)) return far;
     return _hit.collider?.kind == ColliderKind.static ? _hit.distance : 0.0;
   }
 
   /// The floor straight under [at], if the ray finds one facing up.
   double? _floor(Vector3 at) {
-    if (!_collision.raycast(at, Vector3(0.0, -1.0, 0.0), 4.0, _hit)) {
+    if (!_collision.rayCast(at, Vector3(0.0, -1.0, 0.0), 4.0, _hit)) {
       return null;
     }
     if (_hit.collider?.kind != ColliderKind.static || _hit.normal.y < 0.8) {

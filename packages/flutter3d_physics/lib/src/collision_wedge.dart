@@ -304,7 +304,7 @@ final class CollisionWedge extends CollisionShape {
   ) => field.overlapsWedge(fieldPosition, this, position);
 
   @override
-  double raycast(
+  double rayCast(
     Vector3 position,
     Vector3 origin,
     Vector3 direction,

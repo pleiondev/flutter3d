@@ -3500,8 +3500,8 @@ final class ModelPart
   final int? skinIndex
 
 final class ModelPerspectiveCamera extends ModelCameraProjection
-  const ModelPerspectiveCamera({required this.yfov, this.aspectRatio, required this.znear, this.zfar})
-  final double yfov
+  const ModelPerspectiveCamera({required this.fieldOfView, this.aspectRatio, required this.znear, this.zfar})
+  final double fieldOfView
   final double znear
   final double? aspectRatio
   final double? zfar
@@ -3762,7 +3762,7 @@ final class OffAxisProjection extends Projection
   const OffAxisProjection({required this.tanLeft, required this.tanRight, required this.tanDown, required this.tanUp, this.near = 0.1, this.far = 1000.0})
   double? get verticalFieldOfView
   factory OffAxisProjection.fromAngles({required double left, required double right, required double down, required double up, double near = 0.1, double far = 1000.0})
-  factory OffAxisProjection.symmetric({double fovY = math.pi / 4, double aspect = 1.0, double near = 0.1, double far = 1000.0})
+  factory OffAxisProjection.symmetric({double fieldOfView = math.pi / 4, double aspect = 1.0, double near = 0.1, double far = 1000.0})
   final double far
   final double near
   final double tanDown
@@ -3781,7 +3781,7 @@ final class OpenPath
 
 final class OrbitController
   ClipDistances suggestedDepthRange()
-  OrbitController(this.node, {Vector3? target, this.distance = 3.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.05, this.maxDistance = 1e5, this.framingFovY = math.pi / 4})
+  OrbitController(this.node, {Vector3? target, this.distance = 3.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.05, this.maxDistance = 1e5, this.framingFieldOfView = math.pi / 4})
   SceneNode node
   bool get isTurning
   double distance
@@ -3792,11 +3792,11 @@ final class OrbitController
   double rotateSensitivity
   double yaw
   final Vector3 target
-  final double framingFovY
+  final double framingFieldOfView
   void advance(double seconds)
   void animateTo({double? yaw, double? pitch, double seconds = 0.25})
   void apply()
-  void frameBounds(Aabb3 bounds, {double fovY = math.pi / 4, double margin = 1.25})
+  void frameBounds(Aabb3 bounds, {double fieldOfView = math.pi / 4, double margin = 1.25})
   void pan(double deltaX, double deltaY, {double viewportHeight = 600.0})
   void rotate(double deltaYaw, double deltaPitch)
   void syncProjectionDepth(CameraNode camera)
@@ -3924,12 +3924,12 @@ final class PassedMarker
 
 final class PerspectiveProjection extends Projection
   Matrix4 toMatrix(double aspect)
-  PerspectiveProjection copyWith({double? fovY, double? near, double? far})
-  const PerspectiveProjection({this.fovY = math.pi / 4, this.near = 0.1, this.far = 1000.0})
-  const PerspectiveProjection.infinite({this.fovY = math.pi / 4, this.near = 0.1})
+  PerspectiveProjection copyWith({double? fieldOfView, double? near, double? far})
+  const PerspectiveProjection({this.fieldOfView = math.pi / 4, this.near = 0.1, this.far = 1000.0})
+  const PerspectiveProjection.infinite({this.fieldOfView = math.pi / 4, this.near = 0.1})
   double? get verticalFieldOfView
   final double far
-  final double fovY
+  final double fieldOfView
   final double near
 
 final class PhotoCaptureReport
@@ -5768,7 +5768,7 @@ final class TransparencyMode
   static const TransparencyMode weightedBlended = TransparencyMode._(1, 'weightedBlended')
 
 final class TriangleBvh
-  TriangleHit? raycast(LocalRay ray, {double maxDistance = double.infinity})
+  TriangleHit? rayCast(LocalRay ray, {double maxDistance = double.infinity})
   factory TriangleBvh.fromArrays(Float32List positions, Uint32List indices, {int leafSize = 4})
   factory TriangleBvh.fromMesh(MeshData mesh, {int leafSize = 4})
   final Float32List positions
@@ -6351,7 +6351,7 @@ const int maxPayload = payloadMask
 
 Future<int> measureFrameMicros(FutureOr<void> Function() frame, {int warmUp = 2, int frames = 8})
 
-SplatCloud mergeSplats(List<SplatCloud> parts, {required Vector3 center, required double half, required int grid})
+SplatCloud mergeSplats(List<SplatCloud> parts, {required Vector3 center, required double halfExtent, required int grid})
 
 Matrix4 mirrorAcrossPlane(Vector3 normal, Vector3 point)
 
@@ -7812,8 +7812,8 @@ final class ModelOrthographicCamera extends ModelCameraProjection
   final double znear
 
 final class ModelPerspectiveCamera extends ModelCameraProjection
-  const ModelPerspectiveCamera({required this.yfov, this.aspectRatio, required this.znear, this.zfar})
-  final double yfov
+  const ModelPerspectiveCamera({required this.fieldOfView, this.aspectRatio, required this.znear, this.zfar})
+  final double fieldOfView
   final double znear
   final double? aspectRatio
   final double? zfar
@@ -8566,7 +8566,7 @@ Map<VertexStageVariant, String> materialVertexVariantStages(MaterialProgram prog
 
 Set<VertexStageVariant> materialVertexVariants(MaterialProgram program)
 
-SplatCloud mergeSplats(List<SplatCloud> parts, {required Vector3 center, required double half, required int grid})
+SplatCloud mergeSplats(List<SplatCloud> parts, {required Vector3 center, required double halfExtent, required int grid})
 
 const List<FormatSpec> modelFormats = <FormatSpec>[f3dFormat, fmatFormat, f3dmatFormat, f3dsplatFormat]
 
@@ -8907,7 +8907,7 @@ final class TorusShape extends DerivedShape
   final int tubeSegments
 
 final class TriangleBvh
-  TriangleHit? raycast(LocalRay ray, {double maxDistance = double.infinity})
+  TriangleHit? rayCast(LocalRay ray, {double maxDistance = double.infinity})
   factory TriangleBvh.fromArrays(Float32List positions, Uint32List indices, {int leafSize = 4})
   factory TriangleBvh.fromMesh(MeshData mesh, {int leafSize = 4})
   final Float32List positions

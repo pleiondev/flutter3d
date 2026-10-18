@@ -84,7 +84,7 @@ void main() {
       expect(inertiaFor(ball, 3.0).x, closeTo(0.5, 1e-12));
 
       final normal = Vector3.zero();
-      final at = ball.raycast(
+      final at = ball.rayCast(
         Vector3.zero(),
         Vector3(-5.0, 0.0, 0.0),
         Vector3(1.0, 0.0, 0.0),

@@ -352,7 +352,7 @@ void _placeCamera(double dt) {
   _camera
     ..setPositionFrom(camera.eye)
     ..lookAt(camera.target)
-    ..projection = _lens.copyWith(fovY: _lens.fovY + camera.extraFovY);
+    ..projection = _lens.copyWith(fieldOfView: _lens.fieldOfView + camera.extraFieldOfView);
 
   // Along the camera's own forward rather than through a yaw: aimAt reads an
   // angle as a first-person camera's, and this one is not.

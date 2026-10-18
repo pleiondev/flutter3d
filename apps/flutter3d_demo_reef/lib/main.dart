@@ -285,7 +285,7 @@ class _ReefScreenState extends State<_ReefScreen>
         return;
       }
       if (!mounted) {
-        await speakers.dispose();
+        await speakers.close();
         return;
       }
       _speakers = speakers;
@@ -488,7 +488,7 @@ class _ReefScreenState extends State<_ReefScreen>
     _ticker?.dispose();
     _keyboard.dispose();
     _sound?.stop();
-    unawaited(_speakers?.dispose());
+    unawaited(_speakers?.close());
     _playing?.run.dispose();
     super.dispose();
   }

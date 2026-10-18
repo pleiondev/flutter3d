@@ -67,7 +67,7 @@ void main() {
       // what the runner's feet and the car's tyre both do.
       final hit = RayHit();
       expect(
-        world.raycast(
+        world.rayCast(
           Vector3(0.0, 2.0, 0.0),
           Vector3(0.0, -1.0, 0.0),
           5.0,

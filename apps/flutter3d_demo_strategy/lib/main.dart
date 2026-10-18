@@ -464,7 +464,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     if (!mounted) {
       _effects?.dispose();
       renderer.dispose();
-      unawaited(speakers.then((Speakers? it) => it?.dispose()));
+      unawaited(speakers.then((Speakers? it) => it?.close()));
       return device.dispose();
     }
     unawaited(_listen(speakers));
@@ -515,7 +515,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   Future<void> _listen(Future<Speakers?> opening) async {
     final speakers = await opening;
     if (!mounted) {
-      await speakers?.dispose();
+      await speakers?.close();
       return;
     }
     _speakers = speakers;
@@ -777,7 +777,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   void dispose() {
     _ticker?.dispose();
     _sound?.stop();
-    unawaited(_speakers?.dispose());
+    unawaited(_speakers?.close());
     _effects?.dispose();
     _world?.dispose();
     final renderer = _renderer;

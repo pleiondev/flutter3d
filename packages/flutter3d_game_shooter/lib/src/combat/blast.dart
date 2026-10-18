@@ -108,7 +108,7 @@ final class BlastResolver {
   }
 
   bool _blockedByGeometry(Vector3 center, double distance) {
-    if (!world.raycast(
+    if (!world.rayCast(
       center,
       _toTarget,
       distance,

@@ -203,7 +203,11 @@ void main() {
     final splats = SplatContributor(_cloud(3000, extent: 1.5, size: 0.12));
     renderer.renderSteps.addContributor(splats);
     final camera = CameraNode(
-      projection: const PerspectiveProjection(fovY: 0.9, near: 0.1, far: 60.0),
+      projection: const PerspectiveProjection(
+        fieldOfView: 0.9,
+        near: 0.1,
+        far: 60.0,
+      ),
     );
     final scene = Scene()..add(camera);
 

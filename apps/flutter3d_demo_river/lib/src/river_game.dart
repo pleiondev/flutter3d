@@ -169,7 +169,11 @@ final class RiverGame extends FlameGame
   @override
   CameraNode createCamera3d() => CameraNode(
     name: 'eye',
-    projection: const PerspectiveProjection(fovY: 0.85, near: 0.5, far: 400.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 0.85,
+      near: 0.5,
+      far: 400.0,
+    ),
   );
 
   /// How thick the haze is, per metre.

@@ -56,14 +56,14 @@ extension _F3dWriteBundle on F3dWriter {
       final (nameOffset, nameLength) = _string(camera.name);
       final (kind, a, b, near, far, flags) = switch (camera.projection) {
         ModelPerspectiveCamera(
-          :final yfov,
+          :final fieldOfView,
           :final aspectRatio,
           :final znear,
           :final zfar,
         ) =>
           (
             0,
-            yfov,
+            fieldOfView,
             aspectRatio ?? 0.0,
             znear,
             zfar ?? 0.0,

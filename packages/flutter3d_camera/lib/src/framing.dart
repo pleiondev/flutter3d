@@ -74,7 +74,7 @@ final class FollowFraming extends CameraFraming {
     Vector3? deadZone,
     Vector3? damping,
     this.lag = 9.0,
-    this.fovY = 1.0,
+    this.fieldOfView = 1.0,
   }) : offset = offset ?? Vector3(0.0, 3.0, 8.0),
        aim = aim ?? Vector3(0.0, 1.0, 0.0),
        deadZone = deadZone ?? Vector3.zero(),
@@ -103,7 +103,7 @@ final class FollowFraming extends CameraFraming {
   final double lag;
 
   /// The field of view it asks for, in radians.
-  double fovY;
+  double fieldOfView;
 
   /// The point that is followed: the subject, held back by the dead zone and
   /// the damping. Exposed because a test asking whether the dead zone holds
@@ -131,7 +131,7 @@ final class FollowFraming extends CameraFraming {
     wanted.target
       ..setFrom(_anchor)
       ..add(aim);
-    wanted.fovY = fovY;
+    wanted.fieldOfView = fieldOfView;
   }
 
   @override
@@ -151,7 +151,7 @@ final class LookAtFraming extends CameraFraming {
     Vector3? deadZone,
     Vector3? damping,
     this.lag = double.infinity,
-    this.fovY = 1.0,
+    this.fieldOfView = 1.0,
   }) : from = from.clone(),
        aim = aim ?? Vector3(0.0, 1.0, 0.0),
        deadZone = deadZone ?? Vector3.zero(),
@@ -177,7 +177,7 @@ final class LookAtFraming extends CameraFraming {
   final double lag;
 
   /// The field of view it asks for, in radians.
-  double fovY;
+  double fieldOfView;
 
   final Vector3 _watched = Vector3.zero();
   bool _watching = false;
@@ -200,7 +200,7 @@ final class LookAtFraming extends CameraFraming {
     }
     wanted.eye.setFrom(from);
     wanted.target.setFrom(_watched);
-    wanted.fovY = fovY;
+    wanted.fieldOfView = fieldOfView;
   }
 
   @override
@@ -244,7 +244,7 @@ final class GroupFraming extends CameraFraming {
     this.maxDistance = 120.0,
     this.aspect = 16.0 / 9.0,
     this.lag = 6.0,
-    this.fovY = 1.0,
+    this.fieldOfView = 1.0,
   }) : targets = targets ?? <FramedTarget>[];
 
   /// What has to be in the picture.
@@ -277,7 +277,7 @@ final class GroupFraming extends CameraFraming {
   final double lag;
 
   /// The vertical field of view it asks for, in radians.
-  double fovY;
+  double fieldOfView;
 
   /// How far it stood back on the last frame, in metres.
   double get distance => _distance;
@@ -313,7 +313,7 @@ final class GroupFraming extends CameraFraming {
 
     // The narrower half-angle decides: a wide group on a tall screen has to
     // fit its width, and a tall one on a wide screen its height.
-    final halfV = fovY / 2.0;
+    final halfV = fieldOfView / 2.0;
     final halfH = math.atan(math.tan(halfV) * aspect);
     final half = math.min(halfV, halfH);
     _distance = (reach * padding / math.sin(half)).clamp(
@@ -328,7 +328,7 @@ final class GroupFraming extends CameraFraming {
       middle.y + math.sin(pitch) * _distance,
       middle.z + math.cos(yaw) * back,
     );
-    wanted.fovY = fovY;
+    wanted.fieldOfView = fieldOfView;
   }
 }
 

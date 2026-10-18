@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `ImpostorAtlas.cameraFor`,
+  `ImpostorCard.framing`, `bakeImpostor`. The same values under
+  the one name; serialized keys are unchanged, and `dart fix` renames the
+  calls, the arguments and the overrides.
 - **Breaking: `buildSkeleton`, `previewRig`, `fromModelDocument`,
   `importInto` and `importReportOf` take `settings:`, where they took
   `options:`.** A parameter or a field that holds a `…Settings` is named

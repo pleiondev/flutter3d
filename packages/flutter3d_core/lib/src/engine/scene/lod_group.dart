@@ -397,7 +397,7 @@ final class LodGroup extends SceneNode {
     // fallback stays for a projection that answers null and is not the
     // orthographic case handled above, which is a projection this engine does
     // not ship.
-    final fovY =
+    final fieldOfView =
         verticalFieldOfView ?? projection.verticalFieldOfView ?? math.pi / 4;
 
     final eye = camera.readWorldPosition();
@@ -408,7 +408,7 @@ final class LodGroup extends SceneNode {
 
     // The half-height of the view volume at the object's distance; the sphere's
     // diameter over that is the fraction of the frame it covers.
-    final halfHeight = math.tan(fovY * 0.5) * distance;
+    final halfHeight = math.tan(fieldOfView * 0.5) * distance;
     if (halfHeight <= 0.0) return 1.0;
     return math.min(1.0, radius / halfHeight);
   }
@@ -434,13 +434,13 @@ final class LodGroup extends SceneNode {
       return height <= 0.0 ? double.infinity : viewportHeight / height;
     }
 
-    final fovY =
+    final fieldOfView =
         verticalFieldOfView ?? projection.verticalFieldOfView ?? math.pi / 4;
     final node = _levels.first.node;
     final distance =
         (node.worldBoundsCenter - camera.readWorldPosition()).length -
         node.worldBoundsRadius;
-    final viewHeight = 2.0 * math.tan(fovY * 0.5) * distance;
+    final viewHeight = 2.0 * math.tan(fieldOfView * 0.5) * distance;
     return viewHeight <= 0.0 ? double.infinity : viewportHeight / viewHeight;
   }
 

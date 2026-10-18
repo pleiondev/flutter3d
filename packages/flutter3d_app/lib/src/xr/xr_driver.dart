@@ -306,7 +306,7 @@ final class XrDriver {
       eye
         ..setPosition(at.x, at.y, at.z)
         ..setRotation(view.pose.orientation)
-        ..projection = view.fov.projection(
+        ..projection = view.fieldOfView.projection(
           near: settings.near,
           far: settings.far,
         );

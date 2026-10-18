@@ -100,7 +100,7 @@ abstract final class Picking {
 
   /// The direction a click at [at] points, given a camera.
   ///
-  /// [forward], [right] and [up] are the camera's own axes, [fovY] its vertical
+  /// [forward], [right] and [up] are the camera's own axes, [fieldOfView] its vertical
   /// field of view in radians, and [size] the viewport in pixels. Returns a
   /// unit vector in world space.
   ///
@@ -114,9 +114,9 @@ abstract final class Picking {
     required Vector3 forward,
     required Vector3 right,
     required Vector3 up,
-    required double fovY,
+    required double fieldOfView,
   }) {
-    final halfHeight = math.tan(fovY / 2.0);
+    final halfHeight = math.tan(fieldOfView / 2.0);
     final halfWidth = halfHeight * (size.x / size.y);
     final x = (at.x / size.x) * 2.0 - 1.0;
     final y = 1.0 - (at.y / size.y) * 2.0;

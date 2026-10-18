@@ -513,7 +513,7 @@ final class CollisionHeightfield extends CollisionShape {
   /// a bounding box covering most of it, and testing every triangle in that box
   /// is the whole field for a ray that touches four of it.
   @override
-  double raycast(
+  double rayCast(
     Vector3 position,
     Vector3 origin,
     Vector3 direction,

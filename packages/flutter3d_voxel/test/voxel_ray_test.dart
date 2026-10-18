@@ -17,7 +17,7 @@ VoxelWorld _plot() => VoxelWorld(
 
 void main() {
   test('looking down finds the top block, through its top face', () {
-    final hit = _plot().raycast(Vector3(5.5, 7.2, 5.5), Vector3(0, -1, 0), 10)!;
+    final hit = _plot().rayCast(Vector3(5.5, 7.2, 5.5), Vector3(0, -1, 0), 10)!;
     expect((hit.x, hit.y, hit.z), (5, 3, 5));
     expect((hit.normalX, hit.normalY, hit.normalZ), (0, 1, 0));
     // A `Vector3` holds single precision.
@@ -28,7 +28,7 @@ void main() {
   test('a shallow ray meets the first block on its way, not one past it', () {
     final world = _plot()..edit(9, 4, 5, 6);
     // Nearly level, rising along -x then meeting the block's side.
-    final hit = world.raycast(
+    final hit = world.rayCast(
       Vector3(20.5, 4.6, 5.5),
       Vector3(-1, -0.01, 0.003),
       30,
@@ -42,13 +42,13 @@ void main() {
 
   test('nothing within reach, or nowhere to look, is no hit', () {
     final world = _plot();
-    expect(world.raycast(Vector3(5.5, 9, 5.5), Vector3(0, -1, 0), 4.9), isNull);
-    expect(world.raycast(Vector3(5.5, 9, 5.5), Vector3(0, 1, 0), 40), isNull);
-    expect(world.raycast(Vector3(5.5, 9, 5.5), Vector3.zero(), 40), isNull);
+    expect(world.rayCast(Vector3(5.5, 9, 5.5), Vector3(0, -1, 0), 4.9), isNull);
+    expect(world.rayCast(Vector3(5.5, 9, 5.5), Vector3(0, 1, 0), 40), isNull);
+    expect(world.rayCast(Vector3(5.5, 9, 5.5), Vector3.zero(), 40), isNull);
   });
 
   test('a ray that starts inside a block hits it with no face', () {
-    final hit = _plot().raycast(Vector3(2.5, 1.5, 2.5), Vector3(1, 0, 0), 3)!;
+    final hit = _plot().rayCast(Vector3(2.5, 1.5, 2.5), Vector3(1, 0, 0), 3)!;
     expect((hit.x, hit.y, hit.z), (2, 1, 2));
     expect((hit.normalX, hit.normalY, hit.normalZ), (0, 0, 0));
   });

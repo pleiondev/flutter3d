@@ -68,7 +68,11 @@ Future<({double tall, double wide})> _drawn(String path) async {
     )..lookAt(Vector3(-0.3, -0.3, -1.0)),
   );
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: _fovY, near: 0.1, far: 60.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: _fovY,
+      near: 0.1,
+      far: 60.0,
+    ),
   )..setPosition(0.0, 1.5, _distance);
   camera.lookAt(Vector3(0.0, 1.5, 0.0));
   scene.add(camera);

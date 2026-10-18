@@ -31,28 +31,28 @@ final class Lens {
   /// to draw it unchanged at every aspect. A unitless ratio.
   final double? designAspect;
 
-  /// [base] opened up by [extraFovY] radians, for speed.
+  /// [base] opened up by [extraFieldOfView] radians, for speed.
   ///
   /// Only the field of view moves. A widening that also reset the far plane
   /// would be the same fault in a smaller place.
-  PerspectiveProjection widened(double extraFovY) =>
-      base.copyWith(fovY: base.fovY + extraFovY);
+  PerspectiveProjection widened(double extraFieldOfView) =>
+      base.copyWith(fieldOfView: base.fieldOfView + extraFieldOfView);
 
   /// The vertical field of view at [aspect], width over height.
   ///
   /// Out of `Portable`'s arithmetic rather than the platform's: a lens is the
   /// view, not the run, but a replay drawn on two machines should frame the
   /// same picture.
-  double fovYAt(double aspect) {
+  double fieldOfViewAt(double aspect) {
     final design = designAspect;
     if (design == null || aspect <= 0.0 || aspect >= design) {
-      return base.fovY;
+      return base.fieldOfView;
     }
-    final halfWidth = Portable.tan(base.fovY / 2.0) * design;
+    final halfWidth = Portable.tan(base.fieldOfView / 2.0) * design;
     return 2.0 * Portable.atan(halfWidth / aspect);
   }
 
-  /// [base] for a screen of [aspect], opened by [extraFovY] radians.
-  PerspectiveProjection at(double aspect, {double extraFovY = 0.0}) =>
-      base.copyWith(fovY: fovYAt(aspect) + extraFovY);
+  /// [base] for a screen of [aspect], opened by [extraFieldOfView] radians.
+  PerspectiveProjection at(double aspect, {double extraFieldOfView = 0.0}) =>
+      base.copyWith(fieldOfView: fieldOfViewAt(aspect) + extraFieldOfView);
 }

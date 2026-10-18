@@ -85,7 +85,7 @@ final class RenderTexturesDemo extends ShowcaseDemo {
     // of its own. The texture sets its aspect.
     _watcher = CameraNode(name: 'watcher')
       ..projection = const PerspectiveProjection(
-        fovY: math.pi / 4,
+        fieldOfView: math.pi / 4,
         near: 0.1,
         far: 50.0,
       )

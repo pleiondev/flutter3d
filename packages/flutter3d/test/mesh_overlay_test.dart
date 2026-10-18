@@ -87,9 +87,11 @@ void main() {
     }
 
     test('through a perspective lens, the pixel a field of view gives', () {
-      const fovY = 0.9;
-      final overlay = through(const PerspectiveProjection(fovY: fovY));
-      final expected = 2 * math.tan(fovY / 2) / 300.0;
+      const fieldOfView = 0.9;
+      final overlay = through(
+        const PerspectiveProjection(fieldOfView: fieldOfView),
+      );
+      final expected = 2 * math.tan(fieldOfView / 2) / 300.0;
       // Ten units away, so ten of the pixel at one unit.
       expect(
         overlay.worldSize(1.0, Vector3.zero()),

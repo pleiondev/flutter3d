@@ -40,15 +40,15 @@ abstract base mixin class WorldMirror {
 /// of `tasks/1.0-api-review.md`), so a member added in a minor arrives with a
 /// default body and every implementation keeps compiling.
 abstract base class WorldRays {
-  /// Rays; a subclass says how it casts them in [raycast].
+  /// Rays; a subclass says how it casts them in [rayCast].
   const WorldRays();
 
   /// The nearest solid thing the query's ray meets, into its
   /// [RayQuery.out]; whether it met one.
-  bool raycast(RayQuery query);
+  bool rayCast(RayQuery query);
 }
 
-/// What [WorldRays.raycast] is handed: a ray from [origin] along
+/// What [WorldRays.rayCast] is handed: a ray from [origin] along
 /// [direction] within [maxDistance], meeting things on a layer in [mask] but
 /// not [ignore], and the hit to write into [out].
 ///

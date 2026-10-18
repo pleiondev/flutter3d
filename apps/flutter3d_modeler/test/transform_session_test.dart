@@ -204,7 +204,7 @@ void main() {
     PickingView fixedView() => PickingView(
       camera: CameraNode(
         projection: PerspectiveProjection(
-          fovY: math.pi / 4,
+          fieldOfView: math.pi / 4,
           near: 0.1,
           far: 100.0,
         ),

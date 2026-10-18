@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `FirstPersonCamera`,
+  `FirstPersonCamera.fovY`. The same values under the one name; serialized
+  keys are unchanged, and `dart fix` renames the calls, the arguments and
+  the overrides.
 - **Breaking: a time in a `double` says seconds in its name.**
   `ChaseBrain.attackCooldown` is `ChaseBrain.attackCooldownSeconds`,
   `ChaseBrain.painCooldown` is `ChaseBrain.painCooldownSeconds`,

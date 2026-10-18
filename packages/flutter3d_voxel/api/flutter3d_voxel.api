@@ -62,7 +62,7 @@ final class VoxelNavigation
   void follow(VoxelChanges changes)
 
 extension VoxelRays on VoxelWorld
-  VoxelHit? raycast(Vector3 origin, Vector3 direction, double maxDistance)
+  VoxelHit? rayCast(Vector3 origin, Vector3 direction, double maxDistance)
 
 final class VoxelTerrain
   Int32List heights(int sizeX, int sizeZ, {required int maxHeight})

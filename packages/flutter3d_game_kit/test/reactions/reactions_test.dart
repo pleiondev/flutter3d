@@ -116,12 +116,12 @@ void main() {
     Felt.kick(Vector3(0.0, -1.0, 0.0)).applyTo(kicked);
     final widened = CameraRig(world: CollisionWorld());
     const Felt.widen(0.2).applyTo(widened);
-    expect(widened.extraFovY, greaterThan(0.0));
-    expect(kicked.extraFovY, 0.0);
+    expect(widened.extraFieldOfView, greaterThan(0.0));
+    expect(kicked.extraFieldOfView, 0.0);
 
     final shaken = CameraRig(world: CollisionWorld());
     const Felt.shake(0.5, seconds: 0.4).applyTo(shaken);
-    expect(shaken.extraFovY, 0.0, reason: 'a shake is not a widening');
+    expect(shaken.extraFieldOfView, 0.0, reason: 'a shake is not a widening');
     expect(const Felt.shake(0.5).jolt, Jolt.shake);
     expect(Jolt.widen.toString(), 'widen');
   });

@@ -102,17 +102,17 @@ abstract base class Projection {
 /// clusters, the depth pyramid — takes the renderer's own stand-in for an
 /// infinite one; see `withDepthPlanes`.
 final class PerspectiveProjection extends Projection {
-  /// A perspective of [fovY] radians, 45 degrees by default, between
+  /// A perspective of [fieldOfView] radians, 45 degrees by default, between
   /// [near] and [far] metres.
   ///
-  /// Asserts that [fovY] lies strictly between nought and pi; a value like
+  /// Asserts that [fieldOfView] lies strictly between nought and pi; a value like
   /// 60 is degrees and fails.
   const PerspectiveProjection({
-    this.fovY = math.pi / 4,
+    this.fieldOfView = math.pi / 4,
     this.near = 0.1,
     this.far = 1000.0,
   }) : assert(
-         fovY > 0.0 && fovY < math.pi,
+         fieldOfView > 0.0 && fieldOfView < math.pi,
          'fovYRadians is in radians, and a field of view of 180 degrees or '
          'more has no projection. A value like 60 or 90 here is degrees: '
          'multiply by pi / 180.',
@@ -123,11 +123,11 @@ final class PerspectiveProjection extends Projection {
   /// The same as passing `far: double.infinity`, named so that a reader
   /// sees the choice rather than a number that happens to be infinite.
   const PerspectiveProjection.infinite({
-    this.fovY = math.pi / 4,
+    this.fieldOfView = math.pi / 4,
     this.near = 0.1,
   }) : far = double.infinity,
        assert(
-         fovY > 0.0 && fovY < math.pi,
+         fieldOfView > 0.0 && fieldOfView < math.pi,
          'fovYRadians is in radians, and a field of view of 180 degrees or '
          'more has no projection. A value like 60 or 90 here is degrees: '
          'multiply by pi / 180.',
@@ -138,12 +138,12 @@ final class PerspectiveProjection extends Projection {
   /// In radians.
   ///
   /// The engine's one name for it; only a glTF camera keeps the format's own
-  /// `yfov` (`ModelPerspectiveCamera.yfov`).
-  final double fovY;
+  /// `fieldOfView` (`ModelPerspectiveCamera.yfov`).
+  final double fieldOfView;
 
-  /// [fovY], in radians.
+  /// [fieldOfView], in radians.
   @override
-  double? get verticalFieldOfView => fovY;
+  double? get verticalFieldOfView => fieldOfView;
 
   /// Distance from the eye to the near clip plane, in metres.
   @override
@@ -162,7 +162,7 @@ final class PerspectiveProjection extends Projection {
       throw ArgumentError('Expected 0 < near < far, got near=$near far=$far.');
     }
 
-    final f = 1.0 / math.tan(fovY / 2.0);
+    final f = 1.0 / math.tan(fieldOfView / 2.0);
     final m = Matrix4.zero();
 
     // setEntry takes (row, column). The two depth terms below sit in different
@@ -179,12 +179,15 @@ final class PerspectiveProjection extends Projection {
 
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
-  PerspectiveProjection copyWith({double? fovY, double? near, double? far}) =>
-      PerspectiveProjection(
-        fovY: fovY ?? this.fovY,
-        near: near ?? this.near,
-        far: far ?? this.far,
-      );
+  PerspectiveProjection copyWith({
+    double? fieldOfView,
+    double? near,
+    double? far,
+  }) => PerspectiveProjection(
+    fieldOfView: fieldOfView ?? this.fieldOfView,
+    near: near ?? this.near,
+    far: far ?? this.far,
+  );
 }
 
 /// A parallel projection: a view volume [height] world units tall whose
@@ -301,12 +304,12 @@ final class OffAxisProjection extends Projection {
   /// The frustum a [PerspectiveProjection] of this shape would have, for
   /// comparing the two and for a stereo pair that wants a symmetric fallback.
   factory OffAxisProjection.symmetric({
-    double fovY = math.pi / 4,
+    double fieldOfView = math.pi / 4,
     double aspect = 1.0,
     double near = 0.1,
     double far = 1000.0,
   }) {
-    final up = math.tan(fovY / 2.0);
+    final up = math.tan(fieldOfView / 2.0);
     final right = up * aspect;
     return OffAxisProjection(
       tanLeft: -right,

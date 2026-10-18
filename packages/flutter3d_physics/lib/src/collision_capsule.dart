@@ -122,7 +122,7 @@ final class CollisionCapsule extends CollisionShape {
       (ny * halfHeight).abs() + radius;
 
   @override
-  double raycast(
+  double rayCast(
     Vector3 position,
     Vector3 origin,
     Vector3 direction,
@@ -132,7 +132,7 @@ final class CollisionCapsule extends CollisionShape {
       // Through the bounds, which for an upright capsule differ from the truth
       // only at the rounded caps. A monster shot at the very top of the head is
       // the only case, and it resolves in the player's favour.
-      raycastBounds(position, origin, direction, maxDistance, outNormal);
+      rayCastBounds(position, origin, direction, maxDistance, outNormal);
 
   @override
   int get expandedPlaneCount => CollisionShape.boundsPlaneCount;

@@ -350,7 +350,7 @@ final class _AscentReplay {
     camera
       ..setPositionFrom(follow.eye)
       ..lookAt(follow.target)
-      ..projection = ascentLens.widened(follow.extraFovY);
+      ..projection = ascentLens.widened(follow.extraFieldOfView);
     if (camera.parent == null) scene.add(camera);
   }
 

@@ -107,7 +107,11 @@ Future<Uint8List> _renderPatch(
         );
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.0, near: 0.1, far: 200.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.0,
+      near: 0.1,
+      far: 200.0,
+    ),
   );
   camera.lookAt(Vector3(0.0, 0.0, -1.0));
   final scene = Scene()

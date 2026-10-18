@@ -212,7 +212,7 @@ void main() {
       // terrain's: the dug block is a hole to the physics too.
       final down = RayHit();
       expect(
-        again.physics.raycast(
+        again.physics.rayCast(
           Vector3(dug.x + 0.5, 30, dug.z + 0.5),
           Vector3(0, -1, 0),
           40,

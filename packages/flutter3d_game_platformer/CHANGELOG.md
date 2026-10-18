@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `FollowCamera.extraFovY`. The same values under the one name;
+  serialized keys are unchanged, and `dart fix` renames the calls, the
+  arguments and the overrides.
 - **Breaking: `FollowCamera.tuning`, `Runner.tuning` and `Water.tuning` are
   `settings`.** A parameter or a field that holds a `…Settings` is named
   `settings`, as every other one is, where some were `tuning`, `config` or

@@ -175,7 +175,7 @@ class WeightPaintSession {
         joint == null) {
       return null;
     }
-    final hit = surface.raycast(view.rayThrough(at));
+    final hit = surface.rayCast(view.rayThrough(at));
     if (hit == null) return null;
 
     final double radius = view.worldWidthAt(

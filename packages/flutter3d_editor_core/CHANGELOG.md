@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `Picking.through`. The same values under the one name;
+  serialized keys are unchanged, and `dart fix` renames the calls, the
+  arguments and the overrides.
 - **An editor plugin's menus, toolbar and tool modes.** `EditorPieces`
   takes `addMenuItem` (an `EditorMenuItem` under a menu, with an
   `EditorShortcut`), `addToolbarItem` (an `EditorToolbarItem` that runs a

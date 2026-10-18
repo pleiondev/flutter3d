@@ -187,7 +187,7 @@ void main() {
       registry.add(crate, bot);
 
       final plane = BridgePlane.ground();
-      final hit = registry.raycast(
+      final hit = registry.rayCast(
         world,
         plane,
         Vector2(0.0, -2.0),
@@ -197,7 +197,7 @@ void main() {
       expect(hit.point.x, closeTo(4.5, 1e-6));
       expect(hit.point.y, closeTo(-2.0, 1e-6));
 
-      final past = registry.raycast(
+      final past = registry.rayCast(
         world,
         plane,
         Vector2(0.0, -2.0),
@@ -207,7 +207,7 @@ void main() {
       expect(past.collider, same(wall));
       expect(past.component, isNull, reason: 'the level is nobody');
       expect(
-        registry.raycast(world, plane, Vector2(0.0, 5.0), Vector2(20.0, 5.0)),
+        registry.rayCast(world, plane, Vector2(0.0, 5.0), Vector2(20.0, 5.0)),
         isNull,
       );
     },

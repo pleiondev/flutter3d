@@ -38,7 +38,7 @@ final class MeshPicker {
 
   /// The face [ray] hits first, or [EditMesh.none].
   int faceAt(LocalRay ray, {double maxDistance = double.infinity}) =>
-      bvh.raycast(ray, maxDistance: maxDistance)?.face ?? EditMesh.none;
+      bvh.rayCast(ray, maxDistance: maxDistance)?.face ?? EditMesh.none;
 
   /// The vertex nearest the line [ray] runs along, within [radius] of it.
   ///
@@ -129,7 +129,7 @@ final class MeshPicker {
   /// How far along the ray the surface is, or infinity when nothing blocks.
   double _surfaceDepth(LocalRay ray, bool visibleOnly, double radius) {
     if (!visibleOnly) return double.infinity;
-    final hit = bvh.raycast(ray);
+    final hit = bvh.rayCast(ray);
     // A vertex *on* the surface the ray hit is in front of it by a hair or
     // behind it by one, depending on where in the face the ray landed; the
     // radius is the slack that keeps a corner of the very face somebody

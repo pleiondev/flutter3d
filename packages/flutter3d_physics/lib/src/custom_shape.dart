@@ -19,7 +19,7 @@ part of 'collision_shape.dart';
 ///
 /// ## What it gets by default, and may do better
 ///
-/// * Moving through the world ([expandedPlanes]) and rays ([raycast]) take
+/// * Moving through the world ([expandedPlanes]) and rays ([rayCast]) take
 ///   the bounding box, as the box, sphere and capsule do; override with the
 ///   shape's real faces for a body that slides along them.
 /// * Against ground ([overlapsHeightfield]), the field's own prisms grown by

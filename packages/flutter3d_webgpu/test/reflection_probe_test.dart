@@ -140,7 +140,11 @@ _room(WebGpuDevice device) {
     ..add(ReflectionProbeNode(faceSize: 32, levels: 2)..excluded.add(ball));
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 0.6, near: 0.1, far: 60.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 0.6,
+      near: 0.1,
+      far: 60.0,
+    ),
   )..setPosition(0.0, 0.0, 6.0);
   camera.lookAt(Vector3.zero());
   scene.add(camera);

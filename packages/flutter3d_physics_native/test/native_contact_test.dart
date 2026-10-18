@@ -407,7 +407,7 @@ void main() {
         final direction = Vector3(next() - 0.5, next() - 0.5, next() - 0.5)
           ..normalize();
         final mine = world.rayCast(origin, direction, 40.0);
-        final theirs = reference.raycast(origin, direction, 40.0, hit);
+        final theirs = reference.rayCast(origin, direction, 40.0, hit);
         // Neither sees a shape its ray starts inside, alike; a ray starting
         // inside one is left out of the comparison.
         if (world

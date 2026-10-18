@@ -1411,7 +1411,7 @@ class _GameScreenState extends State<_GameScreen> {
         eye: camera.eye,
         target: camera.target,
         anchor: runner.body.position,
-        fieldOfView: ascentLens.base.fovY + camera.extraFovY,
+        fieldOfView: ascentLens.base.fieldOfView + camera.extraFieldOfView,
       ),
     );
   }
@@ -1673,7 +1673,7 @@ class _GameScreenState extends State<_GameScreen> {
     _camera
       ..setPositionFrom(camera.eye)
       ..lookAt(camera.target)
-      ..projection = ascentLens.widened(camera.extraFovY);
+      ..projection = ascentLens.widened(camera.extraFieldOfView);
     // The ears follow this camera: the view says where it ended up after the
     // frame, through [_listenerMoved].
   }

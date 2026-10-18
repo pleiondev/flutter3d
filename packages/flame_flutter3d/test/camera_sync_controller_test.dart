@@ -176,7 +176,7 @@ void main() {
     //
     // Mutation: ignore the offset.
     final camera = CameraNode(
-      projection: const PerspectiveProjection(fovY: 0.9),
+      projection: const PerspectiveProjection(fieldOfView: 0.9),
     );
     final viewfinder = Viewfinder()
       ..position = Vector2(3.0, -4.0)

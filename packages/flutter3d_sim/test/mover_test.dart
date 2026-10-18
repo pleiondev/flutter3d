@@ -359,7 +359,7 @@ void _removalTests() {
 
       final hit = RayHit();
       expect(
-        () => world.raycast(
+        () => world.rayCast(
           Vector3(-5.0, 0.0, 0.0),
           Vector3(1.0, 0.0, 0.0),
           40.0,
@@ -424,7 +424,7 @@ void _removalTests() {
 
       final hit = RayHit();
       expect(
-        () => world.raycast(
+        () => world.rayCast(
           Vector3(0.0, 0.0, -8.0),
           Vector3(0.0, 0.0, 1.0),
           30.0,

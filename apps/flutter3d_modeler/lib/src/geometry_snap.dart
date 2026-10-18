@@ -21,7 +21,7 @@
 /// an edge have no area, so "near" for them means "within a few pixels of the
 /// line the drag is pointing along" — a scan over [MeshPicker.vertexNear] and
 /// [MeshPicker.edgeNear]. A face has area, so the same question a click
-/// already asks of it — [MeshBvh.raycast], the same tree walk [MeshPicker
+/// already asks of it — [MeshBvh.rayCast], the same tree walk [MeshPicker
 /// .faceAt] wraps — answers exactly where a face snap belongs: the point on
 /// the face's own plane, inside its own bounds, that the drag's ray actually
 /// passes through, not a projection that could land outside the face
@@ -225,7 +225,7 @@ SnapTarget? findSnapTarget({
     }
 
     if (levels.contains(SnapLevel.face)) {
-      final hit = source.picker.bvh.raycast(local.ray);
+      final hit = source.picker.bvh.rayCast(local.ray);
       if (hit != null) {
         final world = _toWorld(hit.point, source.objectToWorld);
         final distance = (world - near).length;

@@ -309,8 +309,12 @@ final class XrFieldOfView {
 /// One view a runtime wants drawn for a frame: an eye, or a camera of a
 /// phone's AR.
 final class XrView {
-  /// The view at [index], seen from [pose] through [fov].
-  const XrView({required this.index, required this.pose, required this.fov});
+  /// The view at [index], seen from [pose] through [fieldOfView].
+  const XrView({
+    required this.index,
+    required this.pose,
+    required this.fieldOfView,
+  });
 
   /// Which of the frame's views it is, from nought: the left eye before the
   /// right. Its layer in the projection layer's image.
@@ -320,7 +324,7 @@ final class XrView {
   final RigidPose pose;
 
   /// How wide it sees.
-  final XrFieldOfView fov;
+  final XrFieldOfView fieldOfView;
 }
 
 /// A controller or a tracked hand, as one frame reads it.

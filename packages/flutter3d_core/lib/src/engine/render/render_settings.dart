@@ -1020,11 +1020,11 @@ final class DepthOfFieldSettings {
     required double aspect,
   }) {
     final given = focalLength;
-    final fovY = verticalFieldOfView;
-    if (fovY == null || fovY <= 0.0 || aspect <= 0.0) {
+    final fieldOfView = verticalFieldOfView;
+    if (fieldOfView == null || fieldOfView <= 0.0 || aspect <= 0.0) {
       return ThinLens(focalLength: given ?? 0.05, sensorWidth: sensorWidth);
     }
-    final across = 2.0 * aspect * math.tan(fovY / 2.0);
+    final across = 2.0 * aspect * math.tan(fieldOfView / 2.0);
     return given == null
         ? ThinLens(focalLength: sensorWidth / across, sensorWidth: sensorWidth)
         : ThinLens(focalLength: given, sensorWidth: given * across);

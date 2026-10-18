@@ -61,7 +61,7 @@ void main() {
     world.update();
     final hit = RayHit();
     expect(
-      world.raycast(Vector3(0.0, 3.0, 0.0), Vector3(0.0, -1.0, 0.0), 10.0, hit),
+      world.rayCast(Vector3(0.0, 3.0, 0.0), Vector3(0.0, -1.0, 0.0), 10.0, hit),
       isTrue,
     );
     expect(hit.distance, closeTo(3.0, 1e-4));

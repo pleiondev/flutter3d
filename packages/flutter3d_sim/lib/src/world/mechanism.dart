@@ -266,7 +266,7 @@ final class MechanismWorld {
     double reach = 2.5,
     Collider? ignore,
   }) {
-    collisions.raycast(
+    collisions.rayCast(
       eye,
       forward,
       reach,

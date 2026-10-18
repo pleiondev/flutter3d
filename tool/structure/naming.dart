@@ -522,6 +522,11 @@ const Map<String, String> refusedSpellings = <String, String>{
   'tuning': 'settings, for a value of a …Settings type',
   'config': 'settings, for a value of a …Settings type',
   'options': 'settings, for a value of a …Settings type',
+  'fovY': 'fieldOfView',
+  'yfov': 'fieldOfView',
+  'fov': 'fieldOfView',
+  'maxFov': 'maxFieldOfView',
+  'half': 'halfExtents, or halfExtent for one number',
 };
 
 /// One verb per act, as [refusedSpellings] is one word per concept: each
@@ -534,6 +539,9 @@ const Map<String, String> refusedVerbs = <String, String>{
   'moveOriginTo': 'shiftOrigin(WorldPosition to)',
   'shiftsPhysics': 'followOrigin, answering a Registration',
   'shiftsWithOrigin': 'followOrigin, answering a Registration',
+  'raycast': 'rayCast',
+  'raycastBounds': 'rayCastBounds',
+  'raycastAll': 'rayCastAll',
 };
 
 /// Every declared name and parameter in [snapshot] spelled as

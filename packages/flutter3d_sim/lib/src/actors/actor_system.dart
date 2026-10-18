@@ -1049,7 +1049,7 @@ final class ActorSystem {
     if (distance < GeometryTolerance.sameSurface) return true;
     _aim.scale(1.0 / distance);
 
-    return !world.raycast(
+    return !world.rayCast(
       _eye,
       _aim,
       distance,

@@ -193,7 +193,7 @@ final class ColliderRayHit
   int get hashCode
 
 final class ColliderRegistry
-  ColliderRayHit? raycast(CollisionWorld world, BridgePlane plane, Vector2 from, Vector2 to, {double lift = 0.0, int mask = Layers.all, Collider? ignore, bool includeTriggers = false})
+  ColliderRayHit? rayCast(CollisionWorld world, BridgePlane plane, Vector2 from, Vector2 to, {double lift = 0.0, int mask = Layers.all, Collider? ignore, bool includeTriggers = false})
   ColliderRegistry()
   CollisionBridge bridge({required Collider collider, required CollisionCallbacks component, PhysicsStepComponent? stepper})
   PositionComponent? componentFor(Collider collider)

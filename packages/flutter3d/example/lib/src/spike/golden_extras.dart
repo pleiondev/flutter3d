@@ -900,7 +900,7 @@ abstract final class GoldenExtras {
     final scene = Scene();
     final camera = CameraNode(
       // Narrower than the world camera, the way a real view model is.
-      projection: const PerspectiveProjection(fovY: 0.95),
+      projection: const PerspectiveProjection(fieldOfView: 0.95),
     );
     scene.add(camera);
     scene.add(

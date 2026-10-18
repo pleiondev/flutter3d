@@ -40,7 +40,7 @@ final class GltfCamerasLightsDemo extends ShowcaseDemo {
       ],
       cameras: <ModelCamera>[
         const ModelCamera(
-          projection: ModelPerspectiveCamera(yfov: 0.9, znear: 0.1),
+          projection: ModelPerspectiveCamera(fieldOfView: 0.9, znear: 0.1),
           name: 'framing',
         ),
       ],

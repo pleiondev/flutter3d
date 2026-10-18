@@ -146,7 +146,7 @@ void main() {
 
     test('finds a box straight ahead and reports where', () {
       final hit = RayHit();
-      final found = world.raycast(
+      final found = world.rayCast(
         Vector3.zero(),
         Vector3(0.0, 0.0, -1.0),
         50.0,
@@ -163,7 +163,7 @@ void main() {
       final hit = RayHit();
 
       expect(
-        world.raycast(Vector3.zero(), Vector3(1.0, 0.0, 0.0), 50.0, hit),
+        world.rayCast(Vector3.zero(), Vector3(1.0, 0.0, 0.0), 50.0, hit),
         isFalse,
       );
     });
@@ -172,7 +172,7 @@ void main() {
       final hit = RayHit();
 
       expect(
-        world.raycast(Vector3.zero(), Vector3(0.0, 0.0, -1.0), 3.0, hit),
+        world.rayCast(Vector3.zero(), Vector3(0.0, 0.0, -1.0), 3.0, hit),
         isFalse,
       );
     });
@@ -180,7 +180,7 @@ void main() {
     test('reports the nearest of several', () {
       world.addBox(Vector3(0.0, 0.0, -2.0), Vector3.all(0.5), userData: 'near');
       final hit = RayHit();
-      world.raycast(Vector3.zero(), Vector3(0.0, 0.0, -1.0), 50.0, hit);
+      world.rayCast(Vector3.zero(), Vector3(0.0, 0.0, -1.0), 50.0, hit);
 
       expect(hit.collider?.userData, 'near');
     });
@@ -194,7 +194,7 @@ void main() {
 
       final hit = RayHit();
       final direction = Vector3(1.0, 0.0, 1.0)..normalize();
-      final found = world.raycast(Vector3.zero(), direction, 200.0, hit);
+      final found = world.rayCast(Vector3.zero(), direction, 200.0, hit);
 
       expect(found, isTrue);
       expect(hit.collider?.userData, 'far');
@@ -205,7 +205,7 @@ void main() {
       world.addBox(Vector3(0.0, -3.0, 0.0), Vector3.all(1.0), userData: 'down');
 
       final hit = RayHit();
-      final found = world.raycast(
+      final found = world.rayCast(
         Vector3.zero(),
         Vector3(0.0, -1.0, 0.0),
         10.0,
@@ -230,11 +230,11 @@ void main() {
 
       final hit = RayHit();
       expect(
-        world.raycast(Vector3.zero(), Vector3(0.0, 0.0, -1.0), 50.0, hit),
+        world.rayCast(Vector3.zero(), Vector3(0.0, 0.0, -1.0), 50.0, hit),
         isFalse,
       );
       expect(
-        world.raycast(
+        world.rayCast(
           Vector3.zero(),
           Vector3(0.0, 0.0, -1.0),
           50.0,
@@ -258,7 +258,7 @@ void main() {
 
       final hit = RayHit();
       expect(
-        world.raycast(
+        world.rayCast(
           Vector3.zero(),
           Vector3(0.0, 0.0, -1.0),
           50.0,
@@ -268,7 +268,7 @@ void main() {
         isFalse,
       );
       expect(
-        world.raycast(
+        world.rayCast(
           Vector3.zero(),
           Vector3(0.0, 0.0, -1.0),
           50.0,
@@ -971,7 +971,7 @@ void main() {
     final rays = _Rays();
     final world = CollisionWorld()..rays = rays;
     final ignored = Collider(shape: CollisionSphere(0.1));
-    world.raycast(
+    world.rayCast(
       Vector3(1.0, 2.0, 3.0),
       Vector3(0.0, -1.0, 0.0),
       5.0,
@@ -979,7 +979,7 @@ void main() {
       mask: _Layer.world,
       ignore: ignored,
     );
-    world.raycast(Vector3.zero(), Vector3(1.0, 0.0, 0.0), 9.0, RayHit());
+    world.rayCast(Vector3.zero(), Vector3(1.0, 0.0, 0.0), 9.0, RayHit());
 
     expect(rays.asked, <String>[
       '(1.0, 2.0, 3.0) 5.0 1 true',
@@ -995,7 +995,7 @@ final class _Rays extends WorldRays {
   final Set<RayQuery> queries = <RayQuery>{};
 
   @override
-  bool raycast(RayQuery query) {
+  bool rayCast(RayQuery query) {
     queries.add(query);
     final o = query.origin;
     // Fixed digits: the browser writes 1.0 as "1".

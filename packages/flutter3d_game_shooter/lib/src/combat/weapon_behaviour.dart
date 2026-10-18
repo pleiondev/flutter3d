@@ -203,7 +203,7 @@ final class MeleeBehavior extends WeaponBehavior {
   ) {
     final hit = RayHit();
     final direction = (target.position - shot.origin)..normalize();
-    if (!shot.world.raycast(
+    if (!shot.world.rayCast(
       shot.origin,
       direction,
       distance,

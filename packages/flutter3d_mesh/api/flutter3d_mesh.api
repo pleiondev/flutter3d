@@ -366,7 +366,7 @@ final class MeshBrush
 
 final class MeshBvh
   MeshBvh(EditMesh mesh, MeshLayoutPlan plan)
-  MeshHit? raycast(LocalRay ray, {double maxDistance = double.infinity})
+  MeshHit? rayCast(LocalRay ray, {double maxDistance = double.infinity})
   Selection facesInAabb(Aabb3 box)
   Selection facesInFrustum(Frustum frustum)
   TriangleBvh get triangles
@@ -717,7 +717,7 @@ final class SculptMesh
   void rebuildSpatialGrid()
 
 final class SculptMeshBvh
-  TriangleHit? raycast(LocalRay ray, {double maxDistance = double.infinity})
+  TriangleHit? rayCast(LocalRay ray, {double maxDistance = double.infinity})
   factory SculptMeshBvh.build(SculptMesh mesh)
   void refit()
 

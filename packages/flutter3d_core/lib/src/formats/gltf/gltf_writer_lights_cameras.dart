@@ -63,7 +63,7 @@ extension _GltfWriterLightsCameras on GltfWriter {
           if (camera.name != null) 'name': camera.name,
           'type': 'perspective',
           'perspective': <String, Object?>{
-            'yfov': p.yfov,
+            'yfov': p.fieldOfView,
             if (p.aspectRatio != null) 'aspectRatio': p.aspectRatio,
             'znear': p.znear,
             if (p.zfar != null) 'zfar': p.zfar,

@@ -16,7 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 final class _World extends FlameGame with HasFlutter3d {
   @override
   CameraNode createCamera3d() =>
-      CameraNode(projection: const PerspectiveProjection(fovY: 0.9, far: 200.0))
+      CameraNode(
+          projection: const PerspectiveProjection(fieldOfView: 0.9, far: 200.0),
+        )
         ..setPosition(0.0, 6.0, 6.0)
         ..lookAt(Vector3(0.0, 0.0, -10.0));
 }

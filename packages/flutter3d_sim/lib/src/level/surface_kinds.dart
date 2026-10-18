@@ -133,7 +133,7 @@ final class ReflectorKind extends _SurfaceKind {
 ///  * `material` — the level material whose surfaces show the picture, as
 ///    light they give off.
 ///  * `width`, `height` — the picture in pixels; 256 by 144.
-///  * `fovY` — vertical degrees; sixty.
+///  * `fieldOfView` — vertical degrees; sixty.
 ///  * `once` — true to take the picture once rather than every frame.
 final class CameraScreenKind extends _SurfaceKind {
   /// The `camera_screen` kind.

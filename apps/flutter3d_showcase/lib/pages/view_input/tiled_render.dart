@@ -21,7 +21,7 @@ final class TiledRenderDemo extends ShowcaseDemo {
   double gap = 0.0;
 
   // #region base
-  final Projection _base = const PerspectiveProjection(fovY: 0.9);
+  final Projection _base = const PerspectiveProjection(fieldOfView: 0.9);
   // #endregion base
 
   static const int _largestGrid = 4;

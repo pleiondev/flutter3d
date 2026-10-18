@@ -100,7 +100,9 @@ double _spread(Float32List frame) {
 }
 
 const OrthographicProjection _ortho = OrthographicProjection(height: 6.0);
-const PerspectiveProjection _perspective = PerspectiveProjection(fovY: 1.2);
+const PerspectiveProjection _perspective = PerspectiveProjection(
+  fieldOfView: 1.2,
+);
 
 void main() {
   test('an orthographic matrix is told from a perspective one', () {

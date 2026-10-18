@@ -51,7 +51,7 @@ const int _tileHeight = _fullHeight ~/ _tiles;
   final camera =
       CameraNode(
           name: 'eye',
-          projection: const PerspectiveProjection(fovY: 0.9),
+          projection: const PerspectiveProjection(fieldOfView: 0.9),
         )
         ..setPosition(2.2, 1.4, 3.4)
         ..lookAt(Vector3.zero());

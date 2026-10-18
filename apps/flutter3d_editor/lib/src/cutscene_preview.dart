@@ -34,11 +34,11 @@ final class CutscenePreview {
   /// left on the last key.
   bool placeOn(CameraNode camera, double seconds) {
     final step = seconds * sequence.stepsPerSecond;
-    final fovY = _view.cameraAt(step, _at, _look);
+    final fieldOfView = _view.cameraAt(step, _at, _look);
     camera
       ..setPosition(_at.x, _at.y, _at.z)
       ..lookAt(_look, up: Vector3(0.0, 1.0, 0.0))
-      ..projection = PerspectiveProjection(fovY: fovY);
+      ..projection = PerspectiveProjection(fieldOfView: fieldOfView);
     return seconds < this.seconds;
   }
 }

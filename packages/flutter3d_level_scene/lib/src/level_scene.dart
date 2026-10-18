@@ -572,7 +572,7 @@ final class LevelScene {
         CameraNode(
             name: entity.name,
             projection: PerspectiveProjection(
-              fovY: (entity.number('fov') ?? 60.0) * math.pi / 180.0,
+              fieldOfView: (entity.number('fov') ?? 60.0) * math.pi / 180.0,
             ),
           )
           ..setPositionFrom(entity.position)

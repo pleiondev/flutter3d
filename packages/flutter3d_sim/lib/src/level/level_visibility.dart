@@ -481,7 +481,7 @@ final class LevelVisibility extends FormatDocument {
               break;
             }
             direction.scale(1.0 / distance);
-            if (!world.raycast(from, direction, distance, hit)) {
+            if (!world.rayCast(from, direction, distance, hit)) {
               visible = true;
               break;
             }

@@ -131,7 +131,7 @@ final class SoundOcclusion {
     _origin.setFrom(from);
     var factor = 1.0;
     while (_lastObstacles < maxObstacles && remaining > step) {
-      if (!world.raycast(_origin, _direction, remaining, _hit, mask: mask)) {
+      if (!world.rayCast(_origin, _direction, remaining, _hit, mask: mask)) {
         break;
       }
       _lastObstacles++;

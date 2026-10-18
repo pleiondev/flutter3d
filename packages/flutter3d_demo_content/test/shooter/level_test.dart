@@ -686,7 +686,7 @@ void main() {
       level.addTo(world);
 
       final hit = RayHit();
-      world.raycast(
+      world.rayCast(
         Vector3(0.0, 0.0, 10.0),
         Vector3(0.0, 0.0, -1.0),
         50.0,

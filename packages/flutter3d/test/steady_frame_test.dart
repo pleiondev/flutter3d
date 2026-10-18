@@ -89,7 +89,11 @@ _room() {
   );
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.05, near: 0.1, far: 200.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.05,
+      near: 0.1,
+      far: 200.0,
+    ),
   )..setPosition(0.0, 1.5, 6.0);
   camera.lookAt(Vector3(0.0, 1.0, -6.0));
   scene.add(camera);

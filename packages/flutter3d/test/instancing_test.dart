@@ -106,7 +106,11 @@ List<Matrix4> _placements() => <Matrix4>[
   scene.root.add(sun);
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.0, near: 0.1, far: 100.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.0,
+      near: 0.1,
+      far: 100.0,
+    ),
   )..setPosition(6.0, 6.0, 8.0);
   camera.lookAt(Vector3(0.0, 0.0, 0.0));
   scene.root.add(camera);

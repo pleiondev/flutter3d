@@ -366,7 +366,7 @@ void main() {
       // Along the surface, a hair above it, right across four cells. Every
       // join it crosses is a vertical face of some prism.
       expect(
-        world.raycast(
+        world.rayCast(
           Vector3(-2.0, 0.001, 0.37),
           Vector3(1.0, 0.0, 0.0),
           6.0,
@@ -384,7 +384,7 @@ void main() {
       final world = worldOf(field);
       final hit = RayHit();
       expect(
-        world.raycast(
+        world.rayCast(
           Vector3(3.25, 20.0, -1.6),
           Vector3(0.0, -1.0, 0.0),
           40.0,
@@ -407,7 +407,7 @@ void main() {
       final hit = RayHit();
       // Fired level, well above the flat ground and well below the ridge.
       expect(
-        world.raycast(
+        world.rayCast(
           Vector3(-8.0, 0.0, 0.5),
           Vector3(1.0, 0.0, 0.0),
           20.0,
@@ -424,7 +424,7 @@ void main() {
       final world = worldOf(ground((column, row) => 0.0));
       final hit = RayHit();
       expect(
-        world.raycast(
+        world.rayCast(
           Vector3(-8.0, 5.0, 0.5),
           Vector3(1.0, 0.0, 0.0),
           20.0,
@@ -438,7 +438,7 @@ void main() {
       final world = worldOf(ground((column, row) => 0.0));
       final hit = RayHit();
       expect(
-        world.raycast(
+        world.rayCast(
           Vector3(0.5, 5.0, 0.5),
           Vector3(0.0, 1.0, 0.0),
           40.0,

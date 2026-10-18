@@ -171,7 +171,7 @@ void main() {
       final pelvis = _joint(ragdoll, 'Body');
       final away = Vector3(pelvis.x - player.x, 0.0, pelvis.z - player.z)
         ..normalize();
-      clear[actor] = !level.loaded.collision.raycast(
+      clear[actor] = !level.loaded.collision.rayCast(
         pelvis,
         away,
         1.5,
@@ -287,7 +287,7 @@ void main() {
       final pelvis = _joint(ragdoll, 'Body');
       final away = Vector3(pelvis.x - player.x, 0.0, pelvis.z - player.z)
         ..normalize();
-      clear[actor] = !level.loaded.collision.raycast(
+      clear[actor] = !level.loaded.collision.rayCast(
         pelvis,
         away,
         1.5,

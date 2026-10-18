@@ -80,7 +80,7 @@ void main() {
       Eye.left,
       const StereoScreen(width: 0.1324, height: 0.0745),
     );
-    final through = frame.views[0].fov.projection();
+    final through = frame.views[0].fieldOfView.projection();
     expect(through.tanLeft, closeTo(lens.tanLeft, 1e-12));
     expect(through.tanUp, closeTo(lens.tanUp, 1e-12));
     await session.end();
@@ -99,7 +99,10 @@ void main() {
       // each eye sits 1.6 m above where it should.
       expect(at.distanceTo(view.pose.position), lessThan(1e-6));
       final projection = eye.projection as OffAxisProjection;
-      expect(projection.tanRight, closeTo(math.tan(view.fov.right), 1e-12));
+      expect(
+        projection.tanRight,
+        closeTo(math.tan(view.fieldOfView.right), 1e-12),
+      );
     }
     expect(
       rig.head.readWorldPosition().distanceTo(

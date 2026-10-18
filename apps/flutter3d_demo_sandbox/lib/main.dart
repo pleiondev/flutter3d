@@ -439,7 +439,7 @@ class _SandboxScreenState extends State<SandboxScreen>
     _ticker?.dispose();
     _lifecycle.dispose();
     _keyboard.dispose();
-    unawaited(_keys.dispose());
+    unawaited(_keys.close());
     _runs.dispose();
     _run.dispose();
     super.dispose();

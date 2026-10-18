@@ -102,7 +102,7 @@ void main() {
     (game) async {
       // Mutation: sync a perspective camera by position alone.
       final camera = CameraNode(
-        projection: const PerspectiveProjection(fovY: 0.9),
+        projection: const PerspectiveProjection(fieldOfView: 0.9),
       );
       final player = _Jumper();
       await game.world.add(player);

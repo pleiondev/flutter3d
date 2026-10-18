@@ -56,7 +56,7 @@ extension _F3dBundle on F3dDocument {
                     zfar: f(16),
                   )
                 : ModelPerspectiveCamera(
-                    yfov: f(4),
+                    fieldOfView: f(4),
                     aspectRatio: flags & 1 != 0 ? f(8) : null,
                     znear: f(12),
                     zfar: flags & 2 != 0 ? f(16) : null,

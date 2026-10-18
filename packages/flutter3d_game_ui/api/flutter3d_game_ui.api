@@ -399,10 +399,10 @@ final class KeyPhotoControls extends PhotoControls
   void steer(PhotoSteerContext context)
 
 final class Lens
-  PerspectiveProjection at(double aspect, {double extraFovY = 0.0})
-  PerspectiveProjection widened(double extraFovY)
+  PerspectiveProjection at(double aspect, {double extraFieldOfView = 0.0})
+  PerspectiveProjection widened(double extraFieldOfView)
   const Lens(this.base, {this.designAspect})
-  double fovYAt(double aspect)
+  double fieldOfViewAt(double aspect)
   final PerspectiveProjection base
   final double? designAspect
 
@@ -1005,10 +1005,10 @@ final class EndingTally
   final String value
 
 final class Lens
-  PerspectiveProjection at(double aspect, {double extraFovY = 0.0})
-  PerspectiveProjection widened(double extraFovY)
+  PerspectiveProjection at(double aspect, {double extraFieldOfView = 0.0})
+  PerspectiveProjection widened(double extraFieldOfView)
   const Lens(this.base, {this.designAspect})
-  double fovYAt(double aspect)
+  double fieldOfViewAt(double aspect)
   final PerspectiveProjection base
   final double? designAspect
 

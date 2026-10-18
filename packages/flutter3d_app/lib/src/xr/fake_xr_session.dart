@@ -178,7 +178,7 @@ final class FakeXrSession extends XrSession {
               position: Vector3(x, 1.6, 0.0),
               orientation: Quaternion.identity(),
             ),
-            fov: i == 0
+            fieldOfView: i == 0
                 ? const XrFieldOfView(
                     left: -0.94,
                     right: 0.79,

@@ -963,7 +963,7 @@ class _SpikePageState extends State<_SpikePage>
     // and the wedge opens across it towards the viewer.
     final camera = _frustumCamera ??= CameraNode(
       projection: PerspectiveProjection(
-        fovY: 0.7,
+        fieldOfView: 0.7,
         near: radius * 0.35,
         far: radius * 3.0,
       ),

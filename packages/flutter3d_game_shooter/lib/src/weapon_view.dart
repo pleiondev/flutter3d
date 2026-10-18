@@ -72,7 +72,7 @@ final class WeaponView {
     _camera.lookAt(Vector3(0.0, 0.0, -1.0));
     _camera.projection = PerspectiveProjection(
       // 55 degrees against the world's 90.
-      fovY: 55.0 * math.pi / 180.0,
+      fieldOfView: 55.0 * math.pi / 180.0,
       near: 0.01,
       far: 10.0,
     );

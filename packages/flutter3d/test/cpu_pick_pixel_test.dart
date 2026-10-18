@@ -33,7 +33,11 @@ _twoBoxes() {
     name: name,
   )..setPosition(x, 0.0, -6.0);
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.0, near: 0.1, far: 100.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.0,
+      near: 0.1,
+      far: 100.0,
+    ),
   );
   camera.lookAt(Vector3(0.0, 0.0, -1.0));
   final scene = Scene()

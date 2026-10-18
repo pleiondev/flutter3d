@@ -262,7 +262,7 @@ void _frames() {
       // at 0.999999 reversed paints over the wall and the post.
       final (:scene, :camera) = world(
         projection: const PerspectiveProjection(
-          fovY: 1.2,
+          fieldOfView: 1.2,
           near: 0.3,
           far: 500.0,
         ),
@@ -291,7 +291,7 @@ void _frames() {
       for (final reversed in <bool>[false, true]) {
         final (:scene, :camera) = world(
           projection: const PerspectiveProjection.infinite(
-            fovY: 1.2,
+            fieldOfView: 1.2,
             near: 0.3,
           ),
           wallAt: 20000.0,
@@ -343,7 +343,7 @@ void _nearFit() {
         );
       final camera = CameraNode(
         projection: const PerspectiveProjection(
-          fovY: 1.2,
+          fieldOfView: 1.2,
           near: near,
           far: 500.0,
         ),
@@ -486,7 +486,7 @@ const double _lowZ = -2.0;
 CameraNode _shadowCamera() =>
     CameraNode(
         projection: const PerspectiveProjection(
-          fovY: 0.85,
+          fieldOfView: 0.85,
           near: 0.2,
           far: 400.0,
         ),
@@ -720,7 +720,7 @@ void _crossFade() {
       );
       scene.add(group);
       final camera = scene.add(CameraNode())
-        ..projection = const PerspectiveProjection(fovY: math.pi / 2);
+        ..projection = const PerspectiveProjection(fieldOfView: math.pi / 2);
       camera.lookAt(Vector3(0.0, 0.0, -1.0));
       return (group: group, camera: camera);
     }

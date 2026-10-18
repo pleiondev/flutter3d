@@ -62,12 +62,17 @@ double microseconds(int iterations, void Function() body) {
   return stopwatch.elapsedMicroseconds / iterations;
 }
 
-/// A camera at [eye] looking at [target], with [fovY] degrees across.
-CameraNode cameraAt(Scene scene, Vector3 eye, Vector3 target, double fovY) {
+/// A camera at [eye] looking at [target], with [fieldOfView] degrees across.
+CameraNode cameraAt(
+  Scene scene,
+  Vector3 eye,
+  Vector3 target,
+  double fieldOfView,
+) {
   final camera = scene.add(
     CameraNode()
       ..projection = PerspectiveProjection(
-        fovY: fovY * pi / 180.0,
+        fieldOfView: fieldOfView * pi / 180.0,
         near: 0.5,
         far: 100000.0,
       ),

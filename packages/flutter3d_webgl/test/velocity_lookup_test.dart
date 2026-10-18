@@ -57,7 +57,7 @@ void main() {
       name: 'box',
     );
     final camera = CameraNode(
-      projection: const PerspectiveProjection(fovY: 1.0),
+      projection: const PerspectiveProjection(fieldOfView: 1.0),
     )..setPosition(0.0, 0.0, 6.0);
     final scene = Scene()
       ..add(box)

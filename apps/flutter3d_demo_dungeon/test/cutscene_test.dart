@@ -127,11 +127,15 @@ void main() {
     final cutscene = level.staged.sim.cutscene!;
     final at = Vector3.zero();
     final look = Vector3.zero();
-    final fovY = SequenceView(
+    final fieldOfView = SequenceView(
       cutscene.player.sequence,
     ).cameraOf(cutscene.player, at, look)!;
     final camera = CameraNode(
-      projection: PerspectiveProjection(fovY: fovY, near: 0.05, far: 200.0),
+      projection: PerspectiveProjection(
+        fieldOfView: fieldOfView,
+        near: 0.05,
+        far: 200.0,
+      ),
     )..setPositionFrom(at);
     camera.lookAt(look);
     final scene = level.loaded.scene..add(camera);

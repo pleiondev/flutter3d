@@ -153,16 +153,20 @@ void main() {
     // whose arms are one line each, and where sending two of the three verbs
     // to the same camera method would look right and read wrong.
     //
-    // `extraFovY` is the only one of the three that is observable from outside,
+    // `extraFieldOfView` is the only one of the three that is observable from outside,
     // so it is used as the discriminator in both directions.
     final widened = FollowCamera(world: CollisionWorld());
     const Felt.widen(0.2).applyTo(widened.rig);
-    expect(widened.extraFovY, greaterThan(0.0), reason: 'a widen did nothing');
+    expect(
+      widened.extraFieldOfView,
+      greaterThan(0.0),
+      reason: 'a widen did nothing',
+    );
 
     final jolted = FollowCamera(world: CollisionWorld());
     Felt.kick(Vector3(0.0, -1.0, 0.0)).applyTo(jolted.rig);
-    expect(jolted.extraFovY, 0.0, reason: 'a kick widened the view');
+    expect(jolted.extraFieldOfView, 0.0, reason: 'a kick widened the view');
     const Felt.shake(0.5, seconds: 0.4).applyTo(jolted.rig);
-    expect(jolted.extraFovY, 0.0, reason: 'a shake widened the view');
+    expect(jolted.extraFieldOfView, 0.0, reason: 'a shake widened the view');
   });
 }

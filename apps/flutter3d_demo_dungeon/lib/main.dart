@@ -469,7 +469,7 @@ class _GameScreenState extends State<_GameScreen>
         world: loaded.collision,
         eye: _eye.clone(),
         target: _target.clone(),
-        fieldOfView: const PerspectiveProjection().fovY,
+        fieldOfView: const PerspectiveProjection().fieldOfView,
       ),
     );
   }
@@ -2249,14 +2249,14 @@ class _GameScreenState extends State<_GameScreen>
     // A cutscene with a camera of its own has the view until it ends, drawn
     // between the two steps either side of this frame like everything else.
     final cutscene = _sim?.cutscene;
-    final fovY = cutscene == null
+    final fieldOfView = cutscene == null
         ? null
         : _viewOf(
             cutscene,
           ).cameraOf(cutscene.player, _eye, _target, alpha: _loop.alpha);
-    if (fovY != null) {
+    if (fieldOfView != null) {
       _camera
-        ..projection = PerspectiveProjection(fovY: fovY)
+        ..projection = PerspectiveProjection(fieldOfView: fieldOfView)
         ..setPositionFrom(_eye)
         ..lookAt(_target);
       return;

@@ -357,7 +357,7 @@ abstract final class SmokePlume
 final class Solid
   Solid at(double temperature)
   Solid rounded(double radius)
-  Solid.box(Vector3 half, {required NativeMaterial material, required double density})
+  Solid.box(Vector3 halfExtents, {required NativeMaterial material, required double density})
   Solid.capsule(double radius, double halfLength, {required NativeMaterial material, required double density})
   Solid.cylinder(double radius, double halfHeight, {required NativeMaterial material, required double density})
   Solid.sphere(double radius, {required NativeMaterial material, required double density})

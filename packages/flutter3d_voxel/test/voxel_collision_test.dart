@@ -101,7 +101,7 @@ void main() {
     expect(collision.collidersOf((x: 1, y: 0, z: 1)), untouched);
     final hit = RayHit();
     expect(
-      physics.raycast(Vector3(3.5, 40, 3.5), Vector3(0, -1, 0), 80, hit),
+      physics.rayCast(Vector3(3.5, 40, 3.5), Vector3(0, -1, 0), 80, hit),
       isTrue,
     );
     expect(hit.point.y, closeTo(top.toDouble(), 1e-9), reason: 'one lower');
@@ -111,7 +111,7 @@ void main() {
     }
     collision.refresh(world.drainChanges().chunks);
     expect(
-      physics.raycast(Vector3(3.5, 40, 3.5), Vector3(0, -1, 0), 80, hit),
+      physics.rayCast(Vector3(3.5, 40, 3.5), Vector3(0, -1, 0), 80, hit),
       isFalse,
     );
 

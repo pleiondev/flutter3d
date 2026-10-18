@@ -65,7 +65,11 @@ _ball() {
   );
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.0, near: 0.1, far: 60.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.0,
+      near: 0.1,
+      far: 60.0,
+    ),
   );
   camera.lookAt(Vector3(0.0, 0.0, -1.0));
   scene.add(camera);

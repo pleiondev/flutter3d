@@ -155,7 +155,7 @@ void main() {
         // way up its face, chosen off-centre so a bug that reads the wrong
         // axis or flips a sign lands somewhere else on the widget and is
         // caught by the same assertion.
-        world.raycast(
+        world.rayCast(
           Vector3(-1.0, 2.0, -5.0),
           Vector3(0.0, 0.0, 1.0),
           20.0,

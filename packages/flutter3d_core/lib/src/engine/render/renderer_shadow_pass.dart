@@ -547,7 +547,7 @@ extension _ShadowPasses on Renderer {
       // `atan(tan(θ)) == θ`, so this is the cone's own opening angle taken
       // the long way round — the tangent is what the shader and the filter
       // want, and it is stored once rather than derived in three places.
-      fovY: isSpot ? 2.0 * math.atan(spotTanHalf) : math.pi / 2,
+      fieldOfView: isSpot ? 2.0 * math.atan(spotTanHalf) : math.pi / 2,
       near: 0.05,
       far: range,
     ).toMatrix(1.0);

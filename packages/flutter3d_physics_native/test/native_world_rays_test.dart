@@ -52,11 +52,11 @@ void main() {
     Collider? ignore,
   }) {
     final core = RayHit();
-    world.raycast(origin, direction, 50.0, core, mask: mask, ignore: ignore);
+    world.rayCast(origin, direction, 50.0, core, mask: mask, ignore: ignore);
     final rays = world.rays;
     world.rays = null;
     final own = RayHit();
-    world.raycast(origin, direction, 50.0, own, mask: mask, ignore: ignore);
+    world.rayCast(origin, direction, 50.0, own, mask: mask, ignore: ignore);
     world.rays = rays;
     return (core, own);
   }
@@ -107,7 +107,7 @@ void main() {
 
   test('a ray that asks for triggers is the world\'s own', () {
     final hit = RayHit();
-    world.raycast(
+    world.rayCast(
       Vector3(0.0, 1.0, 0.0),
       Vector3(-1.0, 0.0, 0.0),
       50.0,
@@ -116,7 +116,7 @@ void main() {
     );
     expect(hit.collider, same(sensor));
     final solid = RayHit();
-    world.raycast(Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0), 2.0, solid);
+    world.rayCast(Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0), 2.0, solid);
     expect(solid.didHit, isFalse, reason: 'the core holds no trigger');
   });
 
@@ -151,7 +151,7 @@ void main() {
       for (var i = 0; i < 180; i++) {
         if (rays) {
           for (var k = 0; k < 5; k++) {
-            w.raycast(Vector3(4, 3, k * 0.2), Vector3(0, -1, 0), 5.0, hit);
+            w.rayCast(Vector3(4, 3, k * 0.2), Vector3(0, -1, 0), 5.0, hit);
           }
         }
         d.step(1.0 / 60.0);
@@ -176,7 +176,7 @@ void main() {
     bool atHead() =>
         // Between the crouched body's top at 0.9 and the standing one's at
         // 1.8 — and under the standing box's top had it only moved down.
-        w.raycast(Vector3(-3.0, 1.2, 0.0), Vector3(1.0, 0.0, 0.0), 6.0, hit);
+        w.rayCast(Vector3(-3.0, 1.2, 0.0), Vector3(1.0, 0.0, 0.0), 6.0, hit);
     expect(atHead(), isTrue, reason: 'standing, its head is met');
     expect(body.tryResize(CollisionBox(Vector3(0.35, 0.45, 0.35))), isTrue);
     // As the step that crouched it ends: a body is made again in the core
@@ -207,14 +207,14 @@ void main() {
     final hit = RayHit();
     final ragdoll = bone();
     expect(
-      world.raycast(Vector3(-4.0, 0.5, 0.0), Vector3(1.0, 0.0, 0.0), 5.0, hit),
+      world.rayCast(Vector3(-4.0, 0.5, 0.0), Vector3(1.0, 0.0, 0.0), 5.0, hit),
       isTrue,
     );
     expect(hit.collider, isNull, reason: 'nobody\'s collider stands for it');
     ragdoll.dispose();
     bone(layer: 1 << 7);
     expect(
-      world.raycast(
+      world.rayCast(
         Vector3(-4.0, 0.5, 0.0),
         Vector3(1.0, 0.0, 0.0),
         5.0,
@@ -251,7 +251,7 @@ void main() {
         w
           ..update()
           ..clearKinematicDeltas();
-        if (rays) w.raycast(Vector3(5, 5, 0), Vector3(0, -1, 0), 10.0, hit);
+        if (rays) w.rayCast(Vector3(5, 5, 0), Vector3(0, -1, 0), 10.0, hit);
       }
       return d.snapshot();
     }
@@ -332,7 +332,7 @@ void main() {
       d.step(1.0 / 60.0);
       w.update();
       body.teleport(Vector3(10.0, 0.9, 10.0));
-      if (ray) w.raycast(Vector3(0, 5, 0), Vector3(0, -1, 0), 10.0, RayHit());
+      if (ray) w.rayCast(Vector3(0, 5, 0), Vector3(0, -1, 0), 10.0, RayHit());
       return d.saveState();
     }
 

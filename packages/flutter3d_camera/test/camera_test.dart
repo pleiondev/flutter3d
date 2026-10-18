@@ -161,7 +161,7 @@ void main() {
       for (final target in framing.targets) {
         final to = (target.position - shot.eye)..normalize();
         final angle = math.acos(axis.dot(to).clamp(-1.0, 1.0));
-        expect(angle, lessThan(shot.fovY / 2.0));
+        expect(angle, lessThan(shot.fieldOfView / 2.0));
       }
       expect(framing.distance, greaterThan(20.0));
     });
@@ -238,10 +238,10 @@ void main() {
         ..velocity.setValues(0.0, 0.0, 30.0)
         ..speed = 30.0;
       camera.update(_frame);
-      expect(camera.shot.fovY, closeTo(1.05 + 30.0 * 0.006, 1e-9));
+      expect(camera.shot.fieldOfView, closeTo(1.05 + 30.0 * 0.006, 1e-9));
       camera.rig.widen(0.2);
       camera.update(_frame);
-      expect(camera.shot.fovY, greaterThan(1.05 + 30.0 * 0.006 + 0.1));
+      expect(camera.shot.fieldOfView, greaterThan(1.05 + 30.0 * 0.006 + 0.1));
     });
 
     test(
@@ -440,7 +440,7 @@ void main() {
       final toEye = director.shot.eye - director.shot.target;
       final reach = toEye.length;
       toEye.scale(1.0 / reach);
-      expect(world.raycast(director.shot.target, toEye, reach, hit), isFalse);
+      expect(world.rayCast(director.shot.target, toEye, reach, hit), isFalse);
     });
 
     test('two cameras of one name are refused', () {

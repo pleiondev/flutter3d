@@ -85,7 +85,7 @@ extension _GltfLightsAndCameras on GltfLoader {
   }
 
   static const ModelPerspectiveCamera _fallbackProjection =
-      ModelPerspectiveCamera(yfov: 0.8, znear: 0.1);
+      ModelPerspectiveCamera(fieldOfView: 0.8, znear: 0.1);
 
   ModelCamera _cameraFrom(
     Map<String, Object?> camera,
@@ -98,9 +98,9 @@ extension _GltfLightsAndCameras on GltfLoader {
     if (type == 'perspective') {
       final perspective = camera['perspective'];
       final p = perspective is Map ? perspective.cast<String, Object?>() : null;
-      final yfov = _asDouble(p?['yfov']);
+      final fieldOfView = _asDouble(p?['yfov']);
       final znear = _asDouble(p?['znear']);
-      if (p == null || yfov == null || znear == null) {
+      if (p == null || fieldOfView == null || znear == null) {
         warnings.add(
           'cameras[$index] is a perspective camera missing "perspective", '
           '"yfov" or "znear"; a default 45-degree camera was used instead.',
@@ -113,7 +113,7 @@ extension _GltfLightsAndCameras on GltfLoader {
       return ModelCamera(
         name: name is String ? name : null,
         projection: ModelPerspectiveCamera(
-          yfov: yfov,
+          fieldOfView: fieldOfView,
           aspectRatio: _asDouble(p['aspectRatio']),
           znear: znear,
           zfar: _asDouble(p['zfar']),

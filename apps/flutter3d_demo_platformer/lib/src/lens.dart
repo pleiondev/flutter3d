@@ -16,4 +16,6 @@ import 'package:flutter3d_game_ui/screens.dart' show Lens;
 /// the camera — so both numbers above were overwritten on the first frame and
 /// never seen again. One base and one operation, so there is no second base
 /// to disagree with the first; `Lens` itself is `flutter3d_game_ui/screens.dart`'.
-const Lens ascentLens = Lens(PerspectiveProjection(fovY: 1.05, far: 220.0));
+const Lens ascentLens = Lens(
+  PerspectiveProjection(fieldOfView: 1.05, far: 220.0),
+);

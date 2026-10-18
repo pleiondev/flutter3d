@@ -86,7 +86,7 @@ void main() {
 
       for (final ray in rays) {
         final expected = _bruteForceRaycast(mesh, ray);
-        final actual = bvh.raycast(ray);
+        final actual = bvh.rayCast(ray);
         if (expected == null) {
           expect(actual, isNull, reason: 'ray $ray');
         } else {
@@ -128,8 +128,8 @@ void main() {
       ];
 
       for (final ray in rays) {
-        final afterRefit = bvh.raycast(ray);
-        final afterRebuild = rebuilt.raycast(ray);
+        final afterRefit = bvh.rayCast(ray);
+        final afterRebuild = rebuilt.rayCast(ray);
         if (afterRebuild == null) {
           expect(afterRefit, isNull, reason: 'ray $ray');
         } else {
@@ -167,7 +167,7 @@ void main() {
 
       final ray = LocalRay(Vector3(3.3, 10, 3.7), Vector3(0, -1, 0));
       final expected = _bruteForceRaycast(mesh, ray)!;
-      final actual = bvh.raycast(ray)!;
+      final actual = bvh.rayCast(ray)!;
 
       expect(actual.triangle, expected.triangle);
       expect(actual.distance, closeTo(expected.distance, 1e-6));

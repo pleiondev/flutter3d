@@ -91,7 +91,11 @@ _scene({required double weight, required bool told}) {
   scene.add(sun);
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 0.7, near: 0.1, far: 100.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 0.7,
+      near: 0.1,
+      far: 100.0,
+    ),
   )..setPosition(_slide, 0.0, 6.0);
   camera.lookAt(Vector3(_slide, 0.0, 0.0));
   scene.add(camera);

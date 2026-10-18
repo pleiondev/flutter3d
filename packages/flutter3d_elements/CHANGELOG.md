@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `Solid.box`. The same values under the one name;
+  serialized keys are unchanged, and `dart fix` renames the calls, the
+  arguments and the overrides.
 - **Breaking: a heat release is in watts.** `SmokePlume.virtualOrigin`,
   `centerlineSpeed`, `halfWidth` and `depth` take a fire's power in W, as
   `NativeFire.power` is, and convert to the kilowatts Heskestad's and

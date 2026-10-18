@@ -42,7 +42,7 @@ void main() {
       eye: Vector3(0.0, 2.0, 6.0),
       target: Vector3.zero(),
       anchor: Vector3.zero(),
-      lens: const PerspectiveProjection(fovY: 1.05),
+      lens: const PerspectiveProjection(fieldOfView: 1.05),
     );
     // Mutation: letting the keys photo mode has no use for fall through
     // drives the car the picture stopped.

@@ -100,7 +100,7 @@ final class PhotoModeDemo extends ShowcaseDemo {
   late final MeshNode _spinner;
   final CameraNode _lens = CameraNode(
     name: 'photo lens',
-    projection: const PerspectiveProjection(fovY: 0.9),
+    projection: const PerspectiveProjection(fieldOfView: 0.9),
   );
 
   /// Whether photo mode is on in the viewport.

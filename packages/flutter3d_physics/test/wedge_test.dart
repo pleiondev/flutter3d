@@ -135,7 +135,7 @@ void main() {
       // plane walk the sweep does. A shot that grazes a ramp hits the ramp.
       final wedge = CollisionWedge(Vector3(2.0, 1.0, 3.0));
       final normal = Vector3.zero();
-      final distance = wedge.raycast(
+      final distance = wedge.rayCast(
         Vector3.zero(),
         Vector3(0.0, 5.0, 0.0),
         Vector3(0.0, -1.0, 0.0),
@@ -157,7 +157,7 @@ void main() {
         final wedge = CollisionWedge(Vector3(2.0, 1.0, 3.0));
         final normal = Vector3.zero();
 
-        final distance = wedge.raycast(
+        final distance = wedge.rayCast(
           Vector3.zero(),
           Vector3(-1.6, 5.0, 0.0),
           Vector3(0.0, -1.0, 0.0),

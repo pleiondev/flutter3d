@@ -309,7 +309,7 @@ final class CameraDirector {
     if (reach <= 1e-4) return;
     toEye.scale(1.0 / reach);
     final hit = RayHit();
-    if (!walls.raycast(blended.target, toEye, reach, hit, mask: wallMask)) {
+    if (!walls.rayCast(blended.target, toEye, reach, hit, mask: wallMask)) {
       return;
     }
     final pulled = math.max(minDistance, hit.distance - nearClearance);

@@ -165,7 +165,7 @@ class _RaceScreenState extends State<_RaceScreen>
   /// starts with `Scene()` for the same reason, which is how this was found.
   Scene _scene = Scene();
   static const PerspectiveProjection _lens = PerspectiveProjection(
-    fovY: 1.05,
+    fieldOfView: 1.05,
     near: 0.3,
     far: 1600.0,
   );
@@ -1449,7 +1449,7 @@ class _RaceScreenState extends State<_RaceScreen>
         eye: chase.eye,
         target: chase.target,
         anchor: _cars[0].position,
-        lens: _lens.copyWith(fovY: chase.fovY),
+        lens: _lens.copyWith(fieldOfView: chase.fieldOfView),
       ),
     );
   }
@@ -1685,11 +1685,11 @@ class _RaceScreenState extends State<_RaceScreen>
       ..setPositionFrom(chase.eye)
       ..lookAt(chase.target);
     // `StereoRig` reads its own field of view from `StereoSurface`'s own
-    // `fovY` every frame (`fitToViewport`, called from
+    // `fieldOfView` every frame (`fitToViewport`, called from
     // `build()`) — `chase.fovY` reaches it there instead of through
     // `.projection`, which only [_camera] itself has.
     if (_rig == null) {
-      _camera.projection = _lens.copyWith(fovY: chase.fovY);
+      _camera.projection = _lens.copyWith(fieldOfView: chase.fieldOfView);
     }
     // In photo mode the chase camera still follows the stopped car, and the
     // photo camera is put on the node after it.
@@ -1892,7 +1892,7 @@ class _RaceScreenState extends State<_RaceScreen>
                 // reads well through a headset is unmeasured, the same
                 // "unverified against glass" line `LessonStereoView`'s own
                 // doc comment already draws for its lens numbers.
-                fovY: _chase?.fovY ?? _lens.fovY,
+                fieldOfView: _chase?.fieldOfView ?? _lens.fieldOfView,
                 onBeforeDraw: () {},
                 settings: () => _raceSettings().forStereo(),
               )

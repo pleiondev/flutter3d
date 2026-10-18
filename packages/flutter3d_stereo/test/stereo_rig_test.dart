@@ -154,8 +154,8 @@ void main() {
 
     test('the vertical angle is the one the eyes actually have', () {
       final rig = inScene();
-      rig.fitToViewport(width: 1000, height: 500, fovY: 0.9);
-      expect(rig.fovY, closeTo(0.9, 1e-9));
+      rig.fitToViewport(width: 1000, height: 500, fieldOfView: 0.9);
+      expect(rig.fieldOfView, closeTo(0.9, 1e-9));
     });
   });
 }

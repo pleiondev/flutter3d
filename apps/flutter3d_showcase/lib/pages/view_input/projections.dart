@@ -35,7 +35,7 @@ final class ProjectionsDemo extends ShowcaseDemo {
     // #endregion box
 
     // #region perspective
-    _projection = const PerspectiveProjection(fovY: 0.9);
+    _projection = const PerspectiveProjection(fieldOfView: 0.9);
     // #endregion perspective
     context.camera.projection = _projection;
 
@@ -51,7 +51,7 @@ final class ProjectionsDemo extends ShowcaseDemo {
   void _choose(int value) {
     choice = value;
     _projection = value == 0
-        ? const PerspectiveProjection(fovY: 0.9)
+        ? const PerspectiveProjection(fieldOfView: 0.9)
         : const OrthographicProjection(height: 3.0);
   }
   // #endregion orthographic

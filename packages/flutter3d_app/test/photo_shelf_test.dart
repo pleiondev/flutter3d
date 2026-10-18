@@ -21,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
   );
   final camera = CameraNode(
     name: 'eye',
-    projection: const PerspectiveProjection(fovY: 0.9),
+    projection: const PerspectiveProjection(fieldOfView: 0.9),
   )..setPosition(0.0, 0.0, 3.0);
   final scene = Scene()
     ..add(

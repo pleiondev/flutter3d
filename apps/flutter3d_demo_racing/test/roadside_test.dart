@@ -114,7 +114,7 @@ void main() {
     final eye = at + facing * 14.0;
     final camera = CameraNode(
       projection: const PerspectiveProjection(
-        fovY: 1.05,
+        fieldOfView: 1.05,
         near: 0.3,
         far: 400.0,
       ),

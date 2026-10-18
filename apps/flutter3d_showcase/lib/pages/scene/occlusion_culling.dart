@@ -122,7 +122,7 @@ final class OcclusionCullingDemo extends ShowcaseDemo {
         CameraNode(
             name: 'lookout',
             projection: const PerspectiveProjection(
-              fovY: 60 * math.pi / 180,
+              fieldOfView: 60 * math.pi / 180,
               near: 0.1,
               far: 30.0,
             ),

@@ -82,7 +82,7 @@ Future<RenderedFrame> _renderDocument(ModelDocument document) async {
   );
 
   final camera = scene.add(
-    CameraNode(projection: const PerspectiveProjection(fovY: 0.8)),
+    CameraNode(projection: const PerspectiveProjection(fieldOfView: 0.8)),
   );
   final orbit = OrbitController(camera, yaw: 0.7, pitch: 0.35)
     ..frameBounds(bounds);

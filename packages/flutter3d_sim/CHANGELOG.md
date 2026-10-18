@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `CameraKey`, `CameraKey.fovY`. The same values under
+  the one name; serialized keys are unchanged, and `dart fix` renames the
+  calls, the arguments and the overrides.
 - **Breaking: `EngineLoop.shiftsPhysics` is `followOrigin`.** Everything
   that holds scene-space positions shifts its origin with
   `shiftOrigin(WorldPosition to)`, and a thing that moves with an origin

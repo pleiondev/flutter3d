@@ -117,9 +117,9 @@ void main() {
   });
 
   test('a normal turned away from the eye is held at the grazing edge', () {
-    const fovY = math.pi / 3.0;
-    final perspective = makePerspectiveMatrix(fovY, 1.0, 0.1, 100.0);
-    final pixel = 2.0 * _depth * math.tan(fovY / 2.0) / _size;
+    const fieldOfView = math.pi / 3.0;
+    final perspective = makePerspectiveMatrix(fieldOfView, 1.0, 0.1, 100.0);
+    final pixel = 2.0 * _depth * math.tan(fieldOfView / 2.0) / _size;
     // The middle pixel: its two slices run straight across and straight
     // down, and the eye looks squarely at the wall.
     double visibility(Vector3 normal) => _shade(

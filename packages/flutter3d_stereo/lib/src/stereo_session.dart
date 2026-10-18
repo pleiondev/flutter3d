@@ -27,7 +27,7 @@ import 'stereo_viewer.dart';
 /// A phone in a holder, or held up, as an inline XR session: the head from
 /// a [HeadTracker], the eyes [interpupillaryDistance] apart, and each eye's
 /// frustum from the holder's lenses ([viewer] over [screen]) or a centered
-/// pair [fovY] tall at [aspect] without one.
+/// pair [fieldOfView] tall at [aspect] without one.
 ///
 /// **The same boundary as a headset's.** A view, a lesson or a game that
 /// drives an `XrSession` drives this one the same way; what differs is
@@ -42,7 +42,7 @@ final class HolderXrSession extends XrSession {
     this.viewer,
     this.screen,
     this.interpupillaryDistance = 0.064,
-    this.fovY = 1.0,
+    this.fieldOfView = 1.0,
     this.aspect = 1.0,
     this.periodSeconds = 1 / 60,
     this.eyeHeight = 1.6,
@@ -62,7 +62,7 @@ final class HolderXrSession extends XrSession {
   final double interpupillaryDistance;
 
   /// Each eye's vertical field of view without a [viewer], radians.
-  final double fovY;
+  final double fieldOfView;
 
   /// Each eye's width over its height without a [viewer], a unitless
   /// ratio.
@@ -139,7 +139,7 @@ final class HolderXrSession extends XrSession {
                   turn.transformed(Vector3(_offsetOf(eye), 0.0, 0.0)),
               orientation: head.orientation,
             ),
-            fov: _fovOf(eye, shown),
+            fieldOfView: _fovOf(eye, shown),
           ),
       ],
     );
@@ -153,7 +153,10 @@ final class HolderXrSession extends XrSession {
   XrFieldOfView _fovOf(Eye eye, StereoScreen shown) {
     final projection = switch (viewer) {
       final holder? => holder.projectionFor(eye, shown),
-      null => OffAxisProjection.symmetric(fovY: fovY, aspect: aspect),
+      null => OffAxisProjection.symmetric(
+        fieldOfView: fieldOfView,
+        aspect: aspect,
+      ),
     };
     return XrFieldOfView(
       left: Portable.atan(projection.tanLeft),
@@ -204,7 +207,7 @@ extension StereoRigSession on StereoRig {
       final turn = back.multiplied(view.pose.orientation.asRotationMatrix());
       applyEye(
         eye,
-        projection: view.fov.projection(near: near, far: far),
+        projection: view.fieldOfView.projection(near: near, far: far),
         offset: offset,
         rotation: Quaternion.fromRotation(turn),
       );

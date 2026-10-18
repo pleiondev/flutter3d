@@ -1,5 +1,19 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `CameraRig.extraFovY`, `CameraShot`,
+  `CameraShot.fovY`, `ChaseFraming`, `ChaseFraming.baseFovY`,
+  `ChaseFraming.fovYPerSpeed`, `ChaseFraming.maxFov`,
+  `FirstPersonFraming`, `FirstPersonFraming.fovY`,
+  `FollowFraming`, `FollowFraming.fovY`,
+  `GroupFraming`, `GroupFraming.fovY`,
+  `LookAtFraming`, `LookAtFraming.fovY`,
+  `OrbitFraming`, `OrbitFraming.fovY`,
+  `OverheadFraming`, `OverheadFraming.fovY`. The same values
+  under the one name; serialized keys are unchanged, and `dart fix` renames
+  the calls, the arguments and the overrides.
 - **Breaking: a time in a `double` says seconds in its name.**
   `ImpulseShake.time` is `ImpulseShake.timeSeconds`; the value and its unit
   are what they were. `dart fix` carries each rename out.

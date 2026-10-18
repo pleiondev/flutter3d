@@ -186,7 +186,7 @@ void main() {
         up: LogicalKeyboardKey.space,
         down: LogicalKeyboardKey.keyC,
       ),
-      lens: const PerspectiveProjection(fovY: 1.05, far: 220.0),
+      lens: const PerspectiveProjection(fieldOfView: 1.05, far: 220.0),
     );
     _open(mode);
     final node = CameraNode();
@@ -195,11 +195,14 @@ void main() {
     // Mutation: a fresh `PerspectiveProjection` in `applyTo` — the game's far
     // plane is lost the moment photo mode opens.
     expect(projection.far, 220.0);
-    expect(projection.fovY, closeTo(1.05, 1e-9));
+    expect(projection.fieldOfView, closeTo(1.05, 1e-9));
 
     mode.key(_down(LogicalKeyboardKey.equal), onCapture: (_) {});
     mode.applyTo(node);
-    expect((node.projection as PerspectiveProjection).fovY, lessThan(1.05));
+    expect(
+      (node.projection as PerspectiveProjection).fieldOfView,
+      lessThan(1.05),
+    );
   });
 
   test('enter takes a new lens, and a field of view over it', () {
@@ -209,7 +212,7 @@ void main() {
       eye: Vector3(0.0, 2.0, 6.0),
       target: Vector3.zero(),
       anchor: Vector3.zero(),
-      lens: const PerspectiveProjection(fovY: 0.8, near: 0.3),
+      lens: const PerspectiveProjection(fieldOfView: 0.8, near: 0.3),
     );
     final node = CameraNode();
     mode.applyTo(node);
@@ -217,7 +220,7 @@ void main() {
     // Mutation: ignore `lens` in `enter`, and a chase camera widened by speed
     // is photographed through the lens it started with.
     expect(projection.near, 0.3);
-    expect(projection.fovY, closeTo(0.8, 1e-9));
+    expect(projection.fieldOfView, closeTo(0.8, 1e-9));
     // The gaze runs from the eye towards the target.
     expect(
       mode.gaze!.dot(Vector3(0.0, -2.0, -6.0).normalized()),

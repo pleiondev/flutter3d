@@ -204,7 +204,7 @@ final class FollowCamera
   Vector3 get eye
   Vector3 get target
   VirtualCamera get virtualCamera
-  double get extraFovY
+  double get extraFieldOfView
   double get motion
   double get pitch
   double get yaw

@@ -45,7 +45,7 @@ final sun = scene.firstLightOfType(LightType.directional);
 
 ```dart
 final camera = CameraNode(
-  projection: const PerspectiveProjection(fovY: 1.05, near: 0.1, far: 220.0),
+  projection: const PerspectiveProjection(fieldOfView: 1.05, near: 0.1, far: 220.0),
   name: 'player',
 )
   ..setPositionFrom(eye)

@@ -260,8 +260,13 @@ final class CutscenesDemo extends ShowcaseDemo {
     // Drawn between two steps: alpha is how far the frame is past the last.
     final double alpha = _carry * stepsPerSecond;
     final Vector3 eye = Vector3.zero(), look = Vector3.zero();
-    final double? fovY = _view.cameraOf(_player, eye, look, alpha: alpha);
-    if (fovY != null) {
+    final double? fieldOfView = _view.cameraOf(
+      _player,
+      eye,
+      look,
+      alpha: alpha,
+    );
+    if (fieldOfView != null) {
       context.camera
         ..setPosition(eye.x, eye.y, eye.z)
         ..lookAt(look);

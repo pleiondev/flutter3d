@@ -26,13 +26,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
 
 const Size viewport = Size(800.0, 600.0);
-const double fovY = math.pi / 4.0;
+const double fieldOfView = math.pi / 4.0;
 const double eyeZ = 5.0;
 
 /// Where [world] lands on screen, worked out here rather than asked of the code
 /// under test.
 Offset screenOf(Vector3 world) {
-  final focal = 1.0 / math.tan(fovY / 2.0);
+  final focal = 1.0 / math.tan(fieldOfView / 2.0);
   final depth = eyeZ - world.z;
   final aspect = viewport.width / viewport.height;
   return Offset(
@@ -45,7 +45,11 @@ Offset screenOf(Vector3 world) {
 /// which is where a node with no rotation already looks.
 PickingView viewLookingAtTheCube({double near = 0.1}) => PickingView(
   camera: CameraNode(
-    projection: PerspectiveProjection(fovY: fovY, near: near, far: 100.0),
+    projection: PerspectiveProjection(
+      fieldOfView: fieldOfView,
+      near: near,
+      far: 100.0,
+    ),
   )..setPosition(0.0, 0.0, eyeZ),
   size: viewport,
 );

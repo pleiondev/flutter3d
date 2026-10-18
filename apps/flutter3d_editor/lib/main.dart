@@ -902,7 +902,9 @@ class _EditorScreenState extends State<EditorScreen>
       forward: _fly.forward,
       right: _fly.right,
       up: _fly.up,
-      fovY: projection is PerspectiveProjection ? projection.fovY : math.pi / 4,
+      fieldOfView: projection is PerspectiveProjection
+          ? projection.fieldOfView
+          : math.pi / 4,
     );
   }
 

@@ -82,7 +82,7 @@ final class SculptMeshBvh {
   }
 
   /// The nearest triangle [ray] hits, or null — the same shape
-  /// [TriangleBvh.raycast] itself answers with.
-  TriangleHit? raycast(LocalRay ray, {double maxDistance = double.infinity}) =>
-      _bvh.raycast(ray, maxDistance: maxDistance);
+  /// [TriangleBvh.rayCast] itself answers with.
+  TriangleHit? rayCast(LocalRay ray, {double maxDistance = double.infinity}) =>
+      _bvh.rayCast(ray, maxDistance: maxDistance);
 }

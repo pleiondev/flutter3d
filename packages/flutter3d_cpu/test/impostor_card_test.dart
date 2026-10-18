@@ -249,7 +249,7 @@ Future<Uint8List> shot(
     // [kFar] — the subject is a few dozen pixels, which is the size an
     // impostor is actually looked at.
     projection: PerspectiveProjection(
-      fovY: 2 * math.atan(frame / (2 * kFar)),
+      fieldOfView: 2 * math.atan(frame / (2 * kFar)),
       near: 1,
       far: kFar * 4,
     ),
@@ -305,10 +305,10 @@ void main() {
       atlas: ImpostorAtlas(size: 192),
       center: Vector3(0, centerY, 0),
       distance: bakeDistance,
-      fovY: bakeFov,
+      fieldOfView: bakeFov,
       tileDevice: cpuDevice,
     );
-    card = ImpostorCard.framing(distance: bakeDistance, fovY: bakeFov);
+    card = ImpostorCard.framing(distance: bakeDistance, fieldOfView: bakeFov);
     empty = await shot(
       const ModelProject(),
       yaw: 0,

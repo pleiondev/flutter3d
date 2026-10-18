@@ -85,7 +85,7 @@ Future<Uint8List> _look(
     projection: const PerspectiveProjection(
       // Narrow, so the whole frame is well inside one face and the edges never
       // come into shot. What is being read is which face, not how it filters.
-      fovY: 0.35,
+      fieldOfView: 0.35,
       near: 0.3,
       far: 100.0,
     ),

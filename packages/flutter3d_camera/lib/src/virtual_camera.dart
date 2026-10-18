@@ -102,7 +102,7 @@ final class VirtualCamera {
     );
     shot.eye.setFrom(rig.eye);
     shot.target.setFrom(rig.target);
-    shot.fovY = _wanted.fovY + rig.extraFovY;
+    shot.fieldOfView = _wanted.fieldOfView + rig.extraFieldOfView;
     shot.roll = _wanted.roll;
   }
 

@@ -130,9 +130,9 @@ void main() {
       // where it is drawn misses, and one on empty space ten units to the
       // left hits.
       final down = LocalRay(vm.Vector3(10, 5, 0), vm.Vector3(0, -1, 0));
-      expect(surface.raycast(down), isNotNull);
+      expect(surface.rayCast(down), isNotNull);
       final atOrigin = LocalRay(vm.Vector3(0, 5, 0), vm.Vector3(0, -1, 0));
-      expect(surface.raycast(atOrigin), isNull);
+      expect(surface.rayCast(atOrigin), isNull);
     });
 
     test('is kept between clicks, and rebuilt when the version moves', () {

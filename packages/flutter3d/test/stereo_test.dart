@@ -263,7 +263,7 @@ void main() {
       // angle.
       final world = _world();
       final symmetric = OffAxisProjection.symmetric(
-        fovY: _eyeProjection(left: true).verticalFieldOfView!,
+        fieldOfView: _eyeProjection(left: true).verticalFieldOfView!,
         near: 0.1,
         far: 100.0,
       );

@@ -197,7 +197,7 @@ final class CollisionBox extends CollisionShape
   bool overlapsHeightfield(Vector3 position, CollisionHeightfield field, Vector3 fieldPosition)
   bool overlapsSphere(Vector3 position, CollisionSphere sphere, Vector3 spherePosition)
   bool overlapsWedge(Vector3 position, CollisionWedge wedge, Vector3 wedgePosition)
-  double raycast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
+  double rayCast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
   final Vector3 boundsHalfExtents
   final Vector3 halfExtents
   int expandedPlanes(Vector3 position, Vector3 half, Float64List out)
@@ -213,7 +213,7 @@ final class CollisionCapsule extends CollisionShape
   bool overlapsSphere(Vector3 position, CollisionSphere sphere, Vector3 spherePosition)
   bool overlapsWedge(Vector3 position, CollisionWedge wedge, Vector3 wedgePosition)
   double get totalHalfHeight
-  double raycast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
+  double rayCast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
   double supportAlong(double nx, double ny, double nz)
   final double halfHeight
   final double radius
@@ -239,7 +239,7 @@ final class CollisionHeightfield extends CollisionShape
   double get depth
   double get width
   double heightAt(Vector3 position, double x, double z)
-  double raycast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
+  double rayCast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
   double sample(int column, int row)
   final double cellSize
   final double highest
@@ -273,8 +273,8 @@ abstract base class CollisionShape
   bool overlapsSphere(Vector3 position, CollisionSphere sphere, Vector3 spherePosition)
   bool overlapsWedge(Vector3 position, CollisionWedge wedge, Vector3 wedgePosition)
   const CollisionShape()
-  double raycast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
-  double raycastBounds(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
+  double rayCast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
+  double rayCastBounds(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
   double supportAlong(double nx, double ny, double nz)
   int boundsExpandedPlanes(Vector3 position, Vector3 half, Float64List out)
   int get partPlaneCount
@@ -294,7 +294,7 @@ final class CollisionSphere extends CollisionShape
   bool overlapsHeightfield(Vector3 position, CollisionHeightfield field, Vector3 fieldPosition)
   bool overlapsSphere(Vector3 position, CollisionSphere sphere, Vector3 spherePosition)
   bool overlapsWedge(Vector3 position, CollisionWedge wedge, Vector3 wedgePosition)
-  double raycast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
+  double rayCast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
   double supportAlong(double nx, double ny, double nz)
   final double radius
   int expandedPlanes(Vector3 position, Vector3 half, Float64List out)
@@ -313,7 +313,7 @@ final class CollisionWedge extends CollisionShape
   bool overlapsSphere(Vector3 position, CollisionSphere sphere, Vector3 spherePosition)
   bool overlapsWedge(Vector3 position, CollisionWedge wedge, Vector3 wedgePosition)
   double get gradient
-  double raycast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
+  double rayCast(Vector3 position, Vector3 origin, Vector3 direction, double maxDistance, Vector3 outNormal)
   final Vector3 boundsHalfExtents
   final Vector3 halfExtents
   final WedgeUphill uphill
@@ -338,7 +338,7 @@ final class CollisionWorld
   WorldRays? rays
   WorldSweeps? sweeps
   bool depenetrate(Vector3 center, Vector3 halfExtents, Vector3 out, {int mask = Layers.all, Collider? ignore, ContactFilter? allow})
-  bool raycast(Vector3 origin, Vector3 direction, double maxDistance, RayHit out, {int mask = Layers.all, Collider? ignore, bool includeTriggers = false})
+  bool rayCast(Vector3 origin, Vector3 direction, double maxDistance, RayHit out, {int mask = Layers.all, Collider? ignore, bool includeTriggers = false})
   bool sweep(CollisionShape shape, Vector3 origin, Vector3 delta, SweepHit out, {int mask = Layers.all, Collider? ignore, ContactFilter? allow})
   final List<WorldMirror> mirrors
   final PhysicsBackend backend
@@ -1279,7 +1279,7 @@ abstract base mixin class WorldMirror
   abstract void mirror()
 
 abstract base class WorldRays
-  abstract bool raycast(RayQuery query)
+  abstract bool rayCast(RayQuery query)
   const WorldRays()
 
 abstract base class WorldSweeps

@@ -10,7 +10,7 @@
 ///   attached to it.
 /// * [VoxelNavigation] keeps a tiled navigation mesh on them, baking again
 ///   only the tiles an edit reaches.
-/// * [VoxelRays.raycast] finds the block a player looks at.
+/// * [VoxelRays.rayCast] finds the block a player looks at.
 ///
 /// An edit is one call and the consumers each take what changed:
 ///

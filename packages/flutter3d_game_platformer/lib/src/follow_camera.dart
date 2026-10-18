@@ -246,7 +246,7 @@ final class FollowCamera {
 
   /// Extra field of view, in radians, that decays away. Read by the
   /// application, which owns the projection.
-  double get extraFovY => rig.extraFovY;
+  double get extraFieldOfView => rig.extraFieldOfView;
 
   /// Knocks the camera along [direction] by its length, in metres.
   ///

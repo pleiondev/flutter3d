@@ -60,7 +60,11 @@ Future<({int width, int height, int pixels})> _shapeOf(
     )..lookAt(Vector3(-0.3, -0.6, -1.0)),
   );
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 0.9, near: 0.05, far: 40.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 0.9,
+      near: 0.05,
+      far: 40.0,
+    ),
   )..setPosition(0.0, 1.0, 4.0);
   camera.lookAt(Vector3(0.0, 1.0, 0.0));
   scene.add(camera);

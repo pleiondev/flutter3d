@@ -28,8 +28,8 @@ void main() {
     const bare = PerspectiveProjection();
 
     expect(
-      ascentLens.base.fovY,
-      greaterThan(bare.fovY),
+      ascentLens.base.fieldOfView,
+      greaterThan(bare.fieldOfView),
       reason:
           'a narrow lens in a third-person platformer hides the ledge '
           'you are aiming at',
@@ -50,7 +50,7 @@ void main() {
     // instead of from `base` — the far plane jumps back to a kilometre here.
     final wide = ascentLens.widened(0.12);
 
-    expect(wide.fovY, closeTo(ascentLens.base.fovY + 0.12, 1e-9));
+    expect(wide.fieldOfView, closeTo(ascentLens.base.fieldOfView + 0.12, 1e-9));
     expect(wide.far, ascentLens.base.far, reason: 'the far plane moved');
     expect(wide.near, ascentLens.base.near, reason: 'the near plane moved');
   });
@@ -59,7 +59,7 @@ void main() {
     // The property that makes it safe to call every frame: a camera at rest
     // must be looking through exactly what the level was authored for, not
     // through something a rounding away from it.
-    expect(ascentLens.widened(0.0).fovY, ascentLens.base.fovY);
+    expect(ascentLens.widened(0.0).fieldOfView, ascentLens.base.fieldOfView);
     expect(ascentLens.widened(0.0).far, ascentLens.base.far);
   });
 }

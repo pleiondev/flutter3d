@@ -326,7 +326,7 @@ final class DiagnosticRenderer {
   }) async {
     final camera = CameraNode(
       projection: const PerspectiveProjection(
-        fovY: 1.2,
+        fieldOfView: 1.2,
         near: 0.05,
         far: 200.0,
       ),

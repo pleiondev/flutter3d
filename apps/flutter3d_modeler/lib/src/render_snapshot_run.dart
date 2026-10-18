@@ -78,8 +78,8 @@ SnapshotCamera snapshotCameraFor(ModelProject project) {
   final double radius = box == null
       ? 1.0
       : math.max(box.min.distanceTo(box.max) / 2, 1e-5);
-  const double fovY = math.pi / 4;
-  final double distance = radius / math.sin(fovY / 2) * 1.2;
+  const double fieldOfView = math.pi / 4;
+  final double distance = radius / math.sin(fieldOfView / 2) * 1.2;
   // The iso view's own yaw and pitch, the ones `RenderProjectView.iso`
   // carries.
   const double yaw = math.pi / 4;
@@ -93,7 +93,7 @@ SnapshotCamera snapshotCameraFor(ModelProject project) {
     position: center + offset,
     target: center,
     projection: PerspectiveProjection(
-      fovY: fovY,
+      fieldOfView: fieldOfView,
       near: math.max(distance * 0.01, 1e-6),
       far: distance * 10.0 + 10.0,
     ),

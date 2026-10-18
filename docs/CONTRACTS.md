@@ -2,7 +2,7 @@
 
 Every number the engine takes or gives has a unit, and in 1.0 it is the same
 unit everywhere. This page is that promise. A public member whose unit is
-not the one below says so in its name (`fovYDegrees` would, `fovY` does not
+not the one below says so in its name (`fieldOfViewDegrees` would, `fieldOfView` does not
 need to) and in its doc comment, and a format that stores numbers refers to
 this page rather than restating it.
 
@@ -20,7 +20,7 @@ pretending otherwise.
   points towards the viewer, and a camera with no rotation looks down
   negative Z. glTF uses the same frame, so an imported model needs no
   conversion.
-- **Angles are radians.** A field of view is `fovY`, the vertical angle, in
+- **Angles are radians.** A field of view is `fieldOfView`, the vertical angle, in
   radians. A rotation is a quaternion or radians about an axis; there are no
   degrees in a signature. A widget that shows an angle to a person converts
   at the widget.
@@ -1138,7 +1138,7 @@ rules hold them over every published API snapshot (`tool/structure/naming.dart`)
   is parsed. A read that empties what it reads is `drain`. `make`, `take`
   and `get` are not verbs here, except the ECS's own `get`/`set`.
 - **Units are not in names** unless the unit is not the contract's: no
-  `Degrees`, `Deg`, `Millis` or `Ms`. A field of view is `fovY`, in radians.
+  `Degrees`, `Deg`, `Millis` or `Ms`. A field of view is `fieldOfView`, in radians.
   A file that stores degrees or milliseconds keeps them, and its reader and
   writer convert.
 - **A boolean reads as a question**: a getter starts with `is`, `has`,

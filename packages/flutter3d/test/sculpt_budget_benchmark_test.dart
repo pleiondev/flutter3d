@@ -384,7 +384,7 @@ void main() {
 
       final swRaycast = Stopwatch()..start();
       ray.origin.setValues(cx, 1.0, cz);
-      bvh.raycast(ray);
+      bvh.rayCast(ray);
       swRaycast.stop();
 
       if (iteration >= 0) {

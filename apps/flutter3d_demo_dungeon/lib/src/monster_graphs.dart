@@ -504,7 +504,7 @@ final class MonsterClips {
       // it down through a metre, against the world and nothing that walks.
       groundAt: (at) {
         final from = Vector3(at.x, at.y + 0.5, at.z);
-        return collision.raycast(
+        return collision.rayCast(
               from,
               Vector3(0.0, -1.0, 0.0),
               1.0,

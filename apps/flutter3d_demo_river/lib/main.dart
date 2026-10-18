@@ -99,7 +99,7 @@ class _RiverScreenState extends State<RiverScreen> {
 
   @override
   void dispose() {
-    unawaited(_game.sound.dispose());
+    unawaited(_game.sound.close());
     // Its worlds and meshes go before the device they are drawn on.
     _water.close();
     // The world lives with the game, not the widget: it goes here.

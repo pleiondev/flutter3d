@@ -45,15 +45,15 @@ Vector4 _shade({
   Vector3? stripNormal,
 }) {
   final aspect = width / height;
-  const fovY = math.pi / 3.0;
-  final projection = makePerspectiveMatrix(fovY, aspect, 0.1, 100.0);
+  const fieldOfView = math.pi / 3.0;
+  final projection = makePerspectiveMatrix(fieldOfView, aspect, 0.1, 100.0);
   final view = makeViewMatrix(
     Vector3.zero(),
     Vector3(0.0, 0.0, -1.0),
     Vector3(0.0, 1.0, 0.0),
   );
   final viewProjection = projection.multiplied(view);
-  final pixel = 2.0 * _depth * math.tan(fovY / 2.0) / height;
+  final pixel = 2.0 * _depth * math.tan(fieldOfView / 2.0) / height;
   final radius = pixel * _reach;
 
   final cx = width ~/ 2;

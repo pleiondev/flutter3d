@@ -334,14 +334,14 @@ abstract base class CollisionShape {
   ///
   /// A ray that starts inside reports zero rather than missing — a shot fired
   /// from inside a monster still hits it. By default the bounding box
-  /// ([raycastBounds]).
-  double raycast(
+  /// ([rayCastBounds]).
+  double rayCast(
     Vector3 position,
     Vector3 origin,
     Vector3 direction,
     double maxDistance,
     Vector3 outNormal,
-  ) => raycastBounds(position, origin, direction, maxDistance, outNormal);
+  ) => rayCastBounds(position, origin, direction, maxDistance, outNormal);
 
   /// The inertia of a body of [mass] kilograms shaped like this, about its
   /// centre, in kilogram square metres: what `inertiaFor` answers for a shape
@@ -362,7 +362,7 @@ abstract base class CollisionShape {
   /// The slab test, inherited by the shapes whose bounds are a good enough
   /// stand-in for them. It lives here rather than on the world because it is a
   /// property of a shape, not of a level.
-  double raycastBounds(
+  double rayCastBounds(
     Vector3 position,
     Vector3 origin,
     Vector3 direction,

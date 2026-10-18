@@ -55,7 +55,7 @@ final class CollisionQueriesDemo extends ShowcaseDemo {
     // #endregion world
 
     // #region raycast
-    _world.raycast(Vector3(0.0, 1.0, 5.0), Vector3(0.0, 0.0, -1.0), 10.0, _ray);
+    _world.rayCast(Vector3(0.0, 1.0, 5.0), Vector3(0.0, 0.0, -1.0), 10.0, _ray);
     // #endregion raycast
 
     // #region sweep

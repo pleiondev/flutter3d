@@ -514,10 +514,10 @@ typedef ButtonPair = ({GameAction negative, GameAction positive});
 final class CameraKey
   String toString()
   bool operator ==(Object other)
-  const CameraKey({required this.step, required this.at, required this.look, required this.fovY})
+  const CameraKey({required this.step, required this.at, required this.look, required this.fieldOfView})
   final Vector3 at
   final Vector3 look
-  final double fovY
+  final double fieldOfView
   final int step
   int get hashCode
 

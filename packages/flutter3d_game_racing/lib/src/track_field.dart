@@ -190,7 +190,7 @@ final class TrackField implements GroundField {
       ..y += probeAbove;
     _ray.reset();
 
-    final hit = world.raycast(
+    final hit = world.rayCast(
       _origin,
       _down,
       probeAbove + probeBelow,

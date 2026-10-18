@@ -127,8 +127,8 @@ final class MeshBvh {
   }
 
   /// The nearest face [ray] hits.
-  MeshHit? raycast(LocalRay ray, {double maxDistance = double.infinity}) {
-    final hit = _tree.raycast(ray, maxDistance: maxDistance);
+  MeshHit? rayCast(LocalRay ray, {double maxDistance = double.infinity}) {
+    final hit = _tree.rayCast(ray, maxDistance: maxDistance);
     if (hit == null) return null;
     return MeshHit(
       face: _faceOfTriangle[hit.triangle],

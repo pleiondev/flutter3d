@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `XrView`, `XrView.fov`. The same values under the one
+  name; serialized keys are unchanged, and `dart fix` renames the calls, the
+  arguments and the overrides.
 - **Breaking: `XrDriver.dispose` is `close`.** `dispose()` is synchronous,
   as Flutter's is, and an end that has to be waited for is `Future<void>
   close()`: a `Future` from `dispose` was left unawaited by every caller

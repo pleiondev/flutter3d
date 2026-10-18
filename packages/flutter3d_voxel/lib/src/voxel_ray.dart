@@ -70,7 +70,7 @@ extension VoxelRays on VoxelWorld {
   /// asks. Amanatides and Woo's walk: from voxel to voxel across whichever
   /// face is nearest along the ray, so no block is stepped over however
   /// shallow the angle.
-  VoxelHit? raycast(Vector3 origin, Vector3 direction, double maxDistance) {
+  VoxelHit? rayCast(Vector3 origin, Vector3 direction, double maxDistance) {
     final length = direction.length;
     if (length == 0.0) return null;
     final dir = direction / length;

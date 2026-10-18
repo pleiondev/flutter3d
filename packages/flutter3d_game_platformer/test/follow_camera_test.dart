@@ -428,12 +428,12 @@ void main() {
     test('a widened view narrows again', () {
       final camera = FollowCamera(world: _empty());
       camera.widen(0.3);
-      expect(camera.extraFovY, greaterThan(0.2));
+      expect(camera.extraFieldOfView, greaterThan(0.2));
 
       for (var i = 0; i < 90; i++) {
         camera.follow(Vector3.zero(), 1.0 / 60.0);
       }
-      expect(camera.extraFovY, lessThan(0.01));
+      expect(camera.extraFieldOfView, lessThan(0.01));
     });
   });
 

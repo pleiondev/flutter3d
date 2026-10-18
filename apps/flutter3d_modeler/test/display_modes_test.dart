@@ -95,13 +95,18 @@ void main() {
       // and switching to it shows two world units whatever was being looked at
       // — a model framed at ten metres vanishes and one framed at a centimetre
       // fills the screen.
-      final shown = 2.0 * orbit.distance * math.tan(perspective.fovY / 2);
+      final shown =
+          2.0 * orbit.distance * math.tan(perspective.fieldOfView / 2);
       expect(ortho.height, closeTo(shown, 1e-6));
     });
 
     test('switching back does not lose the field of view', () {
       final camera = CameraNode();
-      final orbit = OrbitController(camera, distance: 4.0, framingFovY: 0.6);
+      final orbit = OrbitController(
+        camera,
+        distance: 4.0,
+        framingFieldOfView: 0.6,
+      );
       useLens(camera, ViewLens.orthographic, orbit);
       useLens(camera, ViewLens.perspective, orbit);
 
@@ -110,7 +115,7 @@ void main() {
       // widens to forty-five degrees the first time somebody looks at it
       // orthographically and back.
       expect(
-        (camera.projection as PerspectiveProjection).fovY,
+        (camera.projection as PerspectiveProjection).fieldOfView,
         closeTo(0.6, 1e-9),
       );
     });

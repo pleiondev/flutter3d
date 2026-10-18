@@ -24,7 +24,7 @@ final class HolderXrSession extends XrSession
   Future<XrFrame> waitFrame()
   Future<void> end()
   Future<void> start(XrSessionRequest request)
-  HolderXrSession({required this.tracker, this.viewer, this.screen, this.interpupillaryDistance = 0.064, this.fovY = 1.0, this.aspect = 1.0, this.periodSeconds = 1 / 60, this.eyeHeight = 1.6})
+  HolderXrSession({required this.tracker, this.viewer, this.screen, this.interpupillaryDistance = 0.064, this.fieldOfView = 1.0, this.aspect = 1.0, this.periodSeconds = 1 / 60, this.eyeHeight = 1.6})
   Set<XrCapability> get capabilities
   Stream<XrSessionState> get states
   String get runtimeName
@@ -34,7 +34,7 @@ final class HolderXrSession extends XrSession
   final StereoViewer? viewer
   final double aspect
   final double eyeHeight
-  final double fovY
+  final double fieldOfView
   final double interpupillaryDistance
   final double periodSeconds
   void endFrame(XrFrameEnd end)
@@ -74,7 +74,7 @@ final class StereoRig
   CameraNode camera(Eye eye)
   StereoRig({this.interpupillaryDistance = 0.064, this.near = 0.05, this.far = 500.0, String? name})
   Vector3 gaze([Vector3? out])
-  double get fovY
+  double get fieldOfView
   final SceneNode head
   final SceneNode stage
   final double far
@@ -85,7 +85,7 @@ final class StereoRig
   void applyHead(RigidPose pose)
   void dispose()
   void faceYaw(double yawRadians)
-  void fitToViewport({required int width, required int height, double fovY = 1.0})
+  void fitToViewport({required int width, required int height, double fieldOfView = 1.0})
 
 extension StereoRigSession on StereoRig
   void applyFrame(XrFrame frame)
@@ -102,7 +102,7 @@ final class StereoScreen
 
 final class StereoSurface extends StatelessWidget
   Widget build(BuildContext context)
-  const StereoSurface({super.key, required this.renderer, required this.scene, required this.rig, required this.settings, required this.onBeforeDraw, this.onFrame, this.fovY = 1.0, this.viewer, this.screen, this.onListenerMoved})
+  const StereoSurface({super.key, required this.renderer, required this.scene, required this.rig, required this.settings, required this.onBeforeDraw, this.onFrame, this.fieldOfView = 1.0, this.viewer, this.screen, this.onListenerMoved})
   final RenderSettings Function() settings
   final Renderer renderer
   final Scene scene
@@ -110,7 +110,7 @@ final class StereoSurface extends StatelessWidget
   final StereoScreen? screen
   final StereoViewer? viewer
   final VoidCallback onBeforeDraw
-  final double fovY
+  final double fieldOfView
   final void Function(EngineFrame frame)? onFrame
   final void Function(ListenerPose ears)? onListenerMoved
 

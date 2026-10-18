@@ -217,7 +217,7 @@ void main() {
     final scene = Scene();
     final camera = CameraNode(
       projection: const PerspectiveProjection(
-        fovY: 1.05,
+        fieldOfView: 1.05,
         near: 0.1,
         far: 100.0,
       ),

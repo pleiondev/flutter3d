@@ -109,7 +109,7 @@ void main() {
       forward: camera.forward,
       right: camera.right,
       up: camera.up,
-      fovY: 1.05,
+      fieldOfView: 1.05,
     );
 
     expect(
@@ -140,7 +140,7 @@ void main() {
       forward: camera.forward,
       right: camera.right,
       up: camera.up,
-      fovY: 1.05,
+      fieldOfView: 1.05,
     );
 
     expect(Picking.brushAt(brushes, camera.position, ray(80.0)), 1);
@@ -159,7 +159,7 @@ void main() {
       forward: forward,
       right: right,
       up: up,
-      fovY: math.pi / 4,
+      fieldOfView: math.pi / 4,
     );
 
     test('is straight ahead in the middle of the window', () {
@@ -198,7 +198,7 @@ void main() {
         forward: forward,
         right: right,
         up: up,
-        fovY: math.pi / 4,
+        fieldOfView: math.pi / 4,
       );
       final tall = Picking.through(
         Vector2(300.0, 300.0),
@@ -206,7 +206,7 @@ void main() {
         forward: forward,
         right: right,
         up: up,
-        fovY: math.pi / 4,
+        fieldOfView: math.pi / 4,
       );
 
       expect(wide.x, greaterThan(tall.x));

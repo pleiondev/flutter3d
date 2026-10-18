@@ -1027,9 +1027,9 @@ final class XrSwapchainRequest
   final int width
 
 final class XrView
-  const XrView({required this.index, required this.pose, required this.fov})
+  const XrView({required this.index, required this.pose, required this.fieldOfView})
   final RigidPose pose
-  final XrFieldOfView fov
+  final XrFieldOfView fieldOfView
   final int index
 
 String? applicationDirectory({required String appName, required TargetPlatform platform, required Map<String, String> environment, required String temporary})

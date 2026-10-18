@@ -156,7 +156,7 @@ void _expectPerspectiveCamera(ModelCamera camera) {
   final projection = camera.projection;
   expect(projection, isA<ModelPerspectiveCamera>());
   projection as ModelPerspectiveCamera;
-  expect(projection.yfov, closeTo(0.8, 1e-6));
+  expect(projection.fieldOfView, closeTo(0.8, 1e-6));
   expect(projection.aspectRatio, closeTo(1.777, 1e-6));
   expect(projection.znear, closeTo(0.1, 1e-6));
   expect(projection.zfar, closeTo(100.0, 1e-6));

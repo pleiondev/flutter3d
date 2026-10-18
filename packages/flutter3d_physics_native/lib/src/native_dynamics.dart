@@ -1147,7 +1147,7 @@ final class NativeWorldRays extends WorldRays {
   final NativeDynamics dynamics;
 
   @override
-  bool raycast(RayQuery query) {
+  bool rayCast(RayQuery query) {
     final RayQuery(:out, :ignore) = query;
     out.reset();
     dynamics.placeMovers();

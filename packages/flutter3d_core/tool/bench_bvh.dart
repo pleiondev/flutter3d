@@ -76,7 +76,7 @@ void main() {
     final perRay =
         milliseconds(3, () {
           for (final ray in rays) {
-            bvh.raycast(ray);
+            bvh.rayCast(ray);
           }
         }) /
         rays.length;

@@ -413,7 +413,7 @@ look back; a patch does not change it.
 | `LightType` | `directional`, `point`, `spot`, `area`, and `LightType.custom(name, base:)` for a plugin's own |
 | `Light3D` | The widget: `.sun()` (15 000 lux), `.directional()`, `.point()` and `.lamp()` (an 800-lumen bulb, about 63.7 cd), `.spot()` (`innerConeAngle`, `outerConeAngle`; 800 lumens poured into its cone by default); a plain `Light3D(type: …)` with no `intensity` takes its type's default in its type's unit |
 | `CameraNode`, `Camera3D`, `OrbitCamera3D`, `OrbitController` | A camera, its widgets, and an orbiting controller |
-| `PerspectiveProjection` | `fovY` (radians, the vertical angle), `near`, `far`; `.infinite()` |
+| `PerspectiveProjection` | `fieldOfView` (radians, the vertical angle), `near`, `far`; `.infinite()` |
 | `PhysicalCamera`, `ThinLens` | Exposure and depth of field from aperture, shutter and sensor |
 | `Atmosphere`, `PhysicalSky`, `SkySettings` | Sky, sun and ambient, photometric |
 | `flutter3d_camera` | Virtual cameras (`VirtualCamera`, framings, blends, shakes) that the genres' cameras are presets of |

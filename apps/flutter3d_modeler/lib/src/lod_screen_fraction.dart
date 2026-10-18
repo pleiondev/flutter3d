@@ -41,12 +41,12 @@ double screenFractionForSize({
     return diameterMeters / projection.height;
   }
 
-  final double fovY = projection.verticalFieldOfView ?? math.pi / 4;
+  final double fieldOfView = projection.verticalFieldOfView ?? math.pi / 4;
   // Inside the sphere the object fills the frame — see `LodGroup`'s own
   // comment for why the formula below would otherwise divide by a distance
   // smaller than the radius and blow up.
   if (distanceMeters <= radius) return 1.0;
-  final double halfHeight = math.tan(fovY * 0.5) * distanceMeters;
+  final double halfHeight = math.tan(fieldOfView * 0.5) * distanceMeters;
   if (halfHeight <= 0.0) return 1.0;
   return math.min(1.0, radius / halfHeight);
 }
@@ -96,7 +96,7 @@ double sizeForScreenFraction({
     return screenFraction * projection.height;
   }
 
-  final double fovY = projection.verticalFieldOfView ?? math.pi / 4;
-  final double halfHeight = math.tan(fovY * 0.5) * distanceMeters;
+  final double fieldOfView = projection.verticalFieldOfView ?? math.pi / 4;
+  final double halfHeight = math.tan(fieldOfView * 0.5) * distanceMeters;
   return screenFraction * halfHeight * 2.0;
 }

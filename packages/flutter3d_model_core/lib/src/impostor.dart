@@ -161,14 +161,14 @@ final class ImpostorAtlas {
     int index, {
     required Vector3 center,
     required double distance,
-    double fovY = math.pi / 8,
+    double fieldOfView = math.pi / 8,
   }) {
     final double yaw = viewAt(index).yaw;
     return SnapshotCamera(
       position: center + Vector3(math.sin(yaw), 0, math.cos(yaw)) * distance,
       target: center,
       projection: PerspectiveProjection(
-        fovY: fovY,
+        fieldOfView: fieldOfView,
         near: math.max(distance * 0.01, 1e-6),
         far: distance * 10 + 10,
       ),
@@ -196,7 +196,7 @@ final class ImpostorCard {
   /// A card [width] by [height] metres.
   const ImpostorCard({required this.width, required this.height});
 
-  /// The card a bake at [distance] through [fovY] actually fills.
+  /// The card a bake at [distance] through [fieldOfView] actually fills.
   ///
   /// **Not the model's own bounds, and this is the mistake worth naming.** A
   /// cell holds a picture of the model taken from [distance] through a fixed
@@ -209,9 +209,9 @@ final class ImpostorCard {
   /// back at the size it was taken at.
   factory ImpostorCard.framing({
     required double distance,
-    double fovY = math.pi / 8,
+    double fieldOfView = math.pi / 8,
   }) {
-    final double side = 2 * distance * math.tan(fovY / 2);
+    final double side = 2 * distance * math.tan(fieldOfView / 2);
     return ImpostorCard(width: side, height: side);
   }
 
@@ -280,7 +280,7 @@ final class ImpostorBake {
 /// than inside a job that has no idea it is filling an atlas.
 ///
 /// **Bake from the distance the impostor will be shown at, through whatever
-/// [fovY] frames the subject there.** The perspective is baked into
+/// [fieldOfView] frames the subject there.** The perspective is baked into
 /// the picture: a card baked from eight metres and shown from three hundred
 /// carries eight metres' worth of convergence into a view that has almost
 /// none, and the silhouette is visibly the wrong shape rather than merely
@@ -296,7 +296,7 @@ Future<ImpostorBake> bakeImpostor({
   required TileDevice tileDevice,
 
   /// In radians.
-  double fovY = math.pi / 8,
+  double fieldOfView = math.pi / 8,
   RenderSettings settings = const RenderSettings(),
 
   /// The background, linear as `CameraView.clearColor` is.
@@ -314,7 +314,7 @@ Future<ImpostorBake> bakeImpostor({
           i,
           center: center,
           distance: distance,
-          fovY: fovY,
+          fieldOfView: fieldOfView,
         ),
         settings: settings,
         clearColor: clearColor ?? LinearColor.transparent,

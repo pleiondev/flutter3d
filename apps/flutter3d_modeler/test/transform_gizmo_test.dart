@@ -29,8 +29,11 @@ final Vector3 _eye = Vector3(0.0, 0.0, 10.0);
 final Vector3 _oblique = Vector3(7.0, 6.0, 8.0);
 
 /// The view a 720-pixel-tall viewport with a 0.9 radian field of view gives.
-GizmoView _view([Vector3? eye]) =>
-    GizmoView.perspective(eye: eye ?? _eye, fovY: 0.9, viewportHeight: 720.0);
+GizmoView _view([Vector3? eye]) => GizmoView.perspective(
+  eye: eye ?? _eye,
+  fieldOfView: 0.9,
+  viewportHeight: 720.0,
+);
 
 /// Which way [from] has to point to aim at [target].
 Vector3 _at(Vector3 target, [Vector3? from]) =>

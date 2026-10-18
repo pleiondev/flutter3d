@@ -127,7 +127,7 @@ final class _Shown {
 
     final camera = CameraNode(
       projection: const PerspectiveProjection(
-        fovY: 1.05,
+        fieldOfView: 1.05,
         near: 0.3,
         far: 1600.0,
       ),

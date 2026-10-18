@@ -220,7 +220,7 @@ BakedMap bakeNormalMap({
   final LocalRay ray = LocalRay.zero();
   rasterizeUv(low, size, (BakeSample sample) {
     ray.setFrom(sample.position + sample.normal.scaled(shell), -sample.normal);
-    final hit = high.raycast(ray, maxDistance: shell * 2);
+    final hit = high.rayCast(ray, maxDistance: shell * 2);
     if (hit == null) return;
     final Vector3 there = _triangleNormal(high, hit.triangle);
     // Into the texel's own frame: three dot products, since the frame is
@@ -316,7 +316,7 @@ BakedMap bakeAmbientOcclusion({
         sample.bitangent,
       );
       ray.setFrom(sample.position + sample.normal.scaled(bias), direction);
-      if (high.raycast(ray, maxDistance: distance) == null) open += 1;
+      if (high.rayCast(ray, maxDistance: distance) == null) open += 1;
     }
     map.write(sample.x, sample.y, <double>[open / samples]);
   });
@@ -408,7 +408,7 @@ BakedMap bakeThickness({
         sample.bitangent,
       );
       ray.setFrom(sample.position + inward.scaled(bias), direction);
-      final hit = high.raycast(ray, maxDistance: distance);
+      final hit = high.rayCast(ray, maxDistance: distance);
       total += hit == null ? 1.0 : (hit.distance / distance).clamp(0.0, 1.0);
     }
     map.write(sample.x, sample.y, <double>[total / samples]);

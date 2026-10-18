@@ -325,10 +325,10 @@ EndingSheet(
 );
 
 const Lens lens = Lens(
-  PerspectiveProjection(fovY: 1.05, far: 220.0),
+  PerspectiveProjection(fieldOfView: 1.05, far: 220.0),
   designAspect: 16 / 9,
 );
-camera.projection = lens.at(width / height, extraFovY: speedWidening);
+camera.projection = lens.at(width / height, extraFieldOfView: speedWidening);
 ```
 
 And in a test, the list held to the record on disk:
@@ -343,7 +343,7 @@ expect(credits.disagreementsWith(record), isEmpty);
 ### The lens by aspect
 
 `Lens.base` is drawn as written on a screen at least `designAspect` wide.
-On a narrower one, a handset held upright or a square window, `fovYAt` opens
+On a narrower one, a handset held upright or a square window, `fieldOfViewAt` opens
 the vertical field of view until the horizontal one is what it was at the
 design aspect, so what the player was shown on a wide screen is still there
 on a tall one. With no `designAspect` the lens ignores the screen, which is

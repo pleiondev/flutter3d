@@ -121,7 +121,11 @@ Future<Uint8List> _drawFromTheStart(
     ..aim(aim);
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.2, near: 0.05, far: 200.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.2,
+      near: 0.05,
+      far: 200.0,
+    ),
   )..setPositionFrom(eye);
   camera.lookAt(eye + aim);
   scene.add(camera);

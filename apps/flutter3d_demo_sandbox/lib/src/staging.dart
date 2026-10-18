@@ -236,7 +236,7 @@ final class SandboxRun {
   }
 
   /// The block looked at, within [reach], or null.
-  VoxelHit? get target => blocks.raycast(eye, gaze, reach);
+  VoxelHit? get target => blocks.rayCast(eye, gaze, reach);
 
   /// One step of play, in the order [install] runs it: the hotbar, the
   /// look, a dig, a place, a flint or a bucket if one was asked for, then

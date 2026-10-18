@@ -24,9 +24,9 @@ final class OrbitController {
     this.pitch = 0.35,
     this.minDistance = 0.05,
     this.maxDistance = 1e5,
-    this.framingFovY = math.pi / 4,
+    this.framingFieldOfView = math.pi / 4,
   }) : target = target ?? Vector3.zero(),
-       orthoHeight = 2.0 * distance * math.tan(framingFovY * 0.5) {
+       orthoHeight = 2.0 * distance * math.tan(framingFieldOfView * 0.5) {
     apply();
   }
 
@@ -63,7 +63,7 @@ final class OrbitController {
   /// [orthoHeight] is held at that same value — so switching a viewport from
   /// one lens to the other leaves the model the size it already was, which is
   /// the whole point of having both.
-  final double framingFovY;
+  final double framingFieldOfView;
 
   /// The world height an orthographic lens shows, in the units the scene is in.
   ///
@@ -131,7 +131,7 @@ final class OrbitController {
   /// orbit angle instead of only the one it was computed at.
   void frameBounds(
     Aabb3 bounds, {
-    double fovY = math.pi / 4,
+    double fieldOfView = math.pi / 4,
     double margin = 1.25,
   }) {
     target
@@ -150,7 +150,7 @@ final class OrbitController {
     // which is far closer than anybody orbits by hand and still far enough
     // out for the near plane `suggestedDepthRange` derives from it.
     minDistance = math.min(minDistance, radius * 0.1);
-    distance = (radius / math.sin(fovY * 0.5) * margin).clamp(
+    distance = (radius / math.sin(fieldOfView * 0.5) * margin).clamp(
       minDistance,
       maxDistance,
     );
@@ -161,7 +161,7 @@ final class OrbitController {
     // middle, so matching the diameter would frame the model eight per cent
     // larger in one lens than the other, and switching between them would make
     // it jump.
-    orthoHeight = 2.0 * distance * math.tan(fovY * 0.5);
+    orthoHeight = 2.0 * distance * math.tan(fieldOfView * 0.5);
     apply();
   }
 

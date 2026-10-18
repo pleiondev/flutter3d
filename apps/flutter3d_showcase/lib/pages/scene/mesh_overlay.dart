@@ -68,7 +68,7 @@ final class MeshOverlayDemo extends ShowcaseDemo {
     final values = cameraWorld.storage;
     final Vector3 right = Vector3(values[0], values[1], values[2]);
     final Vector3 up = Vector3(values[4], values[5], values[6]);
-    final double fovY =
+    final double fieldOfView =
         context.camera.projection.verticalFieldOfView ?? math.pi / 4;
     _overlay
       ..clear()
@@ -76,7 +76,7 @@ final class MeshOverlayDemo extends ShowcaseDemo {
         eye: context.camera.readWorldPosition(),
         right: right,
         up: up,
-        pixel: 2.0 * math.tan(fovY * 0.5) / _viewportHeight,
+        pixel: 2.0 * math.tan(fieldOfView * 0.5) / _viewportHeight,
       );
     _writeGeometry();
   }

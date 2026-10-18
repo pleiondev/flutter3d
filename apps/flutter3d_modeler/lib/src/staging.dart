@@ -424,8 +424,8 @@ final class ModelerStage {
       up: Vector3(m[4], m[5], m[6]),
       pixel: switch (projection) {
         OrthographicProjection(height: final shown) => shown / height,
-        PerspectiveProjection(:final fovY) =>
-          2.0 * math.tan(fovY * 0.5) / height,
+        PerspectiveProjection(:final fieldOfView) =>
+          2.0 * math.tan(fieldOfView * 0.5) / height,
         _ => 2.0 * math.tan(math.pi / 8) / height,
       },
       perspective: projection is! OrthographicProjection,

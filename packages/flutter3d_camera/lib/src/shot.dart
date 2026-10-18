@@ -8,17 +8,21 @@ import 'package:vector_math/vector_math.dart';
 /// **Two points and two numbers, not a matrix.** That is what every camera in
 /// the engine already answered with, and what a renderer's camera node takes:
 /// `setPositionFrom(shot.eye)`, `lookAt(shot.target)`, a projection made from
-/// [fovY]. A matrix would be one more thing to take apart before anybody could
+/// [fieldOfView]. A matrix would be one more thing to take apart before anybody could
 /// blend it.
 ///
 /// Mutable and reused: a director writes into one shot every frame rather than
 /// handing out a new one, and a caller that keeps a shot copies it with
 /// [setFrom].
 final class CameraShot {
-  /// A shot at [eye] looking at [target], [fovY] radians wide.
-  CameraShot({Vector3? eye, Vector3? target, this.fovY = 1.0, this.roll = 0.0})
-    : eye = eye ?? Vector3.zero(),
-      target = target ?? Vector3(0.0, 0.0, -1.0);
+  /// A shot at [eye] looking at [target], [fieldOfView] radians wide.
+  CameraShot({
+    Vector3? eye,
+    Vector3? target,
+    this.fieldOfView = 1.0,
+    this.roll = 0.0,
+  }) : eye = eye ?? Vector3.zero(),
+       target = target ?? Vector3(0.0, 0.0, -1.0);
 
   /// Where the camera is.
   final Vector3 eye;
@@ -27,7 +31,7 @@ final class CameraShot {
   final Vector3 target;
 
   /// The vertical field of view, in radians.
-  double fovY;
+  double fieldOfView;
 
   /// The turn about the line of sight, in radians, for a camera that leans
   /// into a corner. Nought is level; most cameras never change it, and a
@@ -38,7 +42,7 @@ final class CameraShot {
   void setFrom(CameraShot other) {
     eye.setFrom(other.eye);
     target.setFrom(other.target);
-    fovY = other.fovY;
+    fieldOfView = other.fieldOfView;
     roll = other.roll;
   }
 
@@ -72,7 +76,7 @@ final class CameraShot {
     dir.normalize();
     final reach = fromReach + (toReach - fromReach) * w;
 
-    final fovNow = from.fovY + (to.fovY - from.fovY) * w;
+    final fovNow = from.fieldOfView + (to.fieldOfView - from.fieldOfView) * w;
     final rollNow = from.roll + (to.roll - from.roll) * w;
     eye.setValues(
       from.eye.x + (to.eye.x - from.eye.x) * w,
@@ -82,11 +86,11 @@ final class CameraShot {
     target
       ..setFrom(eye)
       ..addScaled(dir, math.max(reach, 1e-3));
-    fovY = fovNow;
+    fieldOfView = fovNow;
     roll = rollNow;
   }
 
   @override
   String toString() =>
-      'CameraShot(eye: $eye, target: $target, fov: ${fovY.toStringAsFixed(3)})';
+      'CameraShot(eye: $eye, target: $target, fieldOfView: ${fieldOfView.toStringAsFixed(3)})';
 }

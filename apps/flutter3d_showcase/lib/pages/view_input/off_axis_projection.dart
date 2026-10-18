@@ -34,7 +34,7 @@ final class OffAxisProjectionDemo extends ShowcaseDemo {
 
     // #region symmetric
     final OffAxisProjection symmetric = OffAxisProjection.symmetric(
-      fovY: 0.9,
+      fieldOfView: 0.9,
       aspect: 16 / 9,
     );
     // #endregion symmetric
@@ -58,7 +58,7 @@ final class OffAxisProjectionDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     final OffAxisProjection symmetric = OffAxisProjection.symmetric(
-      fovY: 0.9,
+      fieldOfView: 0.9,
       aspect: 16 / 9,
     );
     _off = symmetric.copyWith(

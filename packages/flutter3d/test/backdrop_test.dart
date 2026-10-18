@@ -71,7 +71,11 @@ CpuDevice _uploads() => CpuDevice(
   );
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.0, near: 0.3, far: 500.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.0,
+      near: 0.3,
+      far: 500.0,
+    ),
   )..lookAt(Vector3(0.0, 0.0, 1.0));
   scene.add(camera);
   return (scene: scene, camera: camera, device: device);

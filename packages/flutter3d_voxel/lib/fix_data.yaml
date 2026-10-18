@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 33ca4fa199122d3b
+# table-stamp: a7ce984dbb495d98
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -25,3 +25,12 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: voxel-VoxelRays-raycast-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_voxel/flutter3d_voxel.dart']
+      method: 'raycast'
+      inExtension: 'VoxelRays'
+    changes:
+      - kind: 'rename'
+        newName: 'rayCast'

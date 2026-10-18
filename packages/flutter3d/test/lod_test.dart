@@ -28,7 +28,7 @@ MeshNode level(String name) =>
   scene.add(group);
 
   final camera = scene.add(CameraNode(name: 'camera'))
-    ..projection = const PerspectiveProjection(fovY: math.pi / 2);
+    ..projection = const PerspectiveProjection(fieldOfView: math.pi / 2);
   camera.setPosition(0.0, 0.0, 5.0);
   camera.lookAt(Vector3.zero());
 
@@ -163,7 +163,7 @@ void main() {
       );
       final scene = Scene()..add(group);
       final camera = scene.add(CameraNode())
-        ..projection = const PerspectiveProjection(fovY: math.pi / 2);
+        ..projection = const PerspectiveProjection(fieldOfView: math.pi / 2);
       final edge = group.levels.first.node.worldBoundsRadius / 0.2;
 
       camera.setPosition(0.0, 0.0, edge * 1.02);
@@ -216,7 +216,7 @@ void main() {
       );
       scene.add(group);
       final camera = scene.add(CameraNode())
-        ..projection = const PerspectiveProjection(fovY: math.pi / 2);
+        ..projection = const PerspectiveProjection(fieldOfView: math.pi / 2);
       return (scene: scene, group: group, camera: camera);
     }
 
@@ -466,7 +466,7 @@ void main() {
       scene.add(group);
 
       final camera = scene.add(CameraNode())
-        ..projection = const PerspectiveProjection(fovY: math.pi / 2);
+        ..projection = const PerspectiveProjection(fieldOfView: math.pi / 2);
 
       camera.setPosition(0.0, 0.0, 1.5);
       camera.lookAt(Vector3.zero());
@@ -503,8 +503,8 @@ void main() {
       // hardcoded angle, the wide camera would agree with the narrow one — and
       // an object seen through a wide lens covers less of the frame, not the
       // same.
-      final narrow = OffAxisProjection.symmetric(fovY: math.pi / 6);
-      final wide = OffAxisProjection.symmetric(fovY: math.pi / 2);
+      final narrow = OffAxisProjection.symmetric(fieldOfView: math.pi / 6);
+      final wide = OffAxisProjection.symmetric(fieldOfView: math.pi / 2);
 
       camera.projection = narrow;
       final throughNarrow = group.screenFraction(camera);
@@ -526,11 +526,11 @@ void main() {
       camera.setPosition(0.0, 0.0, 12.0);
       camera.lookAt(Vector3.zero());
 
-      camera.projection = const PerspectiveProjection(fovY: 1.1);
+      camera.projection = const PerspectiveProjection(fieldOfView: 1.1);
       final perspective = group.select(camera);
       final perspectiveFraction = group.screenFraction(camera);
 
-      camera.projection = OffAxisProjection.symmetric(fovY: 1.1);
+      camera.projection = OffAxisProjection.symmetric(fieldOfView: 1.1);
       expect(group.select(camera), perspective);
       expect(group.screenFraction(camera), closeTo(perspectiveFraction, 1e-12));
     });

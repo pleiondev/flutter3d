@@ -609,7 +609,7 @@ typedef Picked = ({Piece kind, int index});
 
 abstract final class Picking
   static Handle? at(List<Handle> handles, Vector3 from, Vector3 along, {double prefer = 1.2})
-  static Vector3 through(Vector2 at, {required Vector2 size, required Vector3 forward, required Vector3 right, required Vector3 up, required double fovY})
+  static Vector3 through(Vector2 at, {required Vector2 size, required Vector3 forward, required Vector3 right, required Vector3 up, required double fieldOfView})
   static double? hit(Vector3 min, Vector3 max, Vector3 from, Vector3 along)
   static int? brushAt(List<Brush> brushes, Vector3 from, Vector3 along)
 

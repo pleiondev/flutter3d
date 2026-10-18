@@ -114,7 +114,7 @@ final class CameraRig {
 
   /// Extra field of view, in radians, that decays away. Read by whoever owns
   /// the projection.
-  double get extraFovY => _fovY;
+  double get extraFieldOfView => _fovY;
   double _fovY = 0.0;
 
   /// Whether the camera has been put anywhere yet.
@@ -228,7 +228,7 @@ final class CameraRig {
     toEye.scale(1.0 / reach);
 
     final hit = RayHit();
-    if (!world.raycast(_target, toEye, reach, hit, mask: wallMask)) return;
+    if (!world.rayCast(_target, toEye, reach, hit, mask: wallMask)) return;
 
     final pulled = math.max(minDistance, hit.distance - nearClearance);
     _shown

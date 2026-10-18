@@ -437,19 +437,19 @@ void _frame(
       ? 1.0
       : math.max(box.min.distanceTo(box.max) / 2, 1e-5);
 
-  final fovY = switch (camera.projection) {
-    PerspectiveProjection(:final fovY) => fovY,
+  final fieldOfView = switch (camera.projection) {
+    PerspectiveProjection(:final fieldOfView) => fieldOfView,
     _ => math.pi / 4,
   };
   // A margin over the tight fit, so an object's silhouette does not touch
   // the frame's own edge.
-  final distance = radius / math.sin(fovY / 2) * 1.2;
+  final distance = radius / math.sin(fieldOfView / 2) * 1.2;
   // The depth range from where the camera ended up, the same reasoning
   // `OrbitController.suggestedDepthRange` gives: a fixed 0.1..1000 spends its
   // precision on empty space for a small model and clips it outright once the
   // camera is closer than a tenth of a metre.
   camera.projection = PerspectiveProjection(
-    fovY: fovY,
+    fieldOfView: fieldOfView,
     near: math.max(distance * 0.01, 1e-6),
     far: distance * 10.0 + 10.0,
   );

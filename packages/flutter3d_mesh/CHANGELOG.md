@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `MeshBvh.raycast`, `SculptMeshBvh.raycast`. The same values
+  under the one name; serialized keys are unchanged, and `dart fix` renames
+  the calls, the arguments and the overrides.
 - **Breaking: `PlacedMesh.turn` is `PlacedMesh.rotation`**, as a scene node
   names the angles it is turned by; the same angles in radians. `dart fix`
   renames the argument and the field.

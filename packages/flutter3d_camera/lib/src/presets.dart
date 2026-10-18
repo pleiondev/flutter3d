@@ -40,9 +40,9 @@ final class ChaseFraming extends CameraFraming {
     this.headingFrom = 4.0,
     this.headingTo = 14.0,
     this.lookAheadWeight = 0.35,
-    this.baseFovY = 1.05,
-    this.fovYPerSpeed = 0.006,
-    this.maxFov = 1.45,
+    this.baseFieldOfView = 1.05,
+    this.fieldOfViewPerSpeed = 0.006,
+    this.maxFieldOfView = 1.45,
   });
 
   /// How far behind the subject the camera sits, in metres.
@@ -76,14 +76,14 @@ final class ChaseFraming extends CameraFraming {
 
   /// The field of view standing still, how much wider per metre a second, and
   /// the widest it may get, in radians.
-  final double baseFovY;
+  final double baseFieldOfView;
 
   /// How much wider the field of view gets per metre a second of speed, in
   /// radians.
-  final double fovYPerSpeed;
+  final double fieldOfViewPerSpeed;
 
   /// The widest the field of view may get, in radians.
-  final double maxFov;
+  final double maxFieldOfView;
 
   /// Where the subject is. Written by the game before every update.
   final Vector3 position = Vector3.zero();
@@ -131,7 +131,10 @@ final class ChaseFraming extends CameraFraming {
       position.z - math.cos(_heading) * distance,
     );
 
-    wanted.fovY = math.min(baseFovY + speed * fovYPerSpeed, maxFov);
+    wanted.fieldOfView = math.min(
+      baseFieldOfView + speed * fieldOfViewPerSpeed,
+      maxFieldOfView,
+    );
   }
 
   double _headingNow() {
@@ -173,7 +176,7 @@ final class OrbitFraming extends CameraFraming {
     this.lookAheadLimit = 4.0,
     this.recenter = 1.6,
     this.recenterAbove = 3.0,
-    this.fovY = 1.0,
+    this.fieldOfView = 1.0,
     double yaw = 0.0,
   }) : _pitch = pitch, // ignore: prefer_initializing_formals
        _yaw = yaw; // ignore: prefer_initializing_formals
@@ -217,7 +220,7 @@ final class OrbitFraming extends CameraFraming {
   final double recenterAbove;
 
   /// The field of view it asks for, in radians.
-  double fovY;
+  double fieldOfView;
 
   /// Where the subject is. Written by the game before every update.
   final Vector3 subject = Vector3.zero();
@@ -258,7 +261,7 @@ final class OrbitFraming extends CameraFraming {
       wanted.target.y + height - math.sin(_pitch) * distance,
       wanted.target.z - math.cos(_yaw) * distance * cosPitch,
     );
-    wanted.fovY = fovY;
+    wanted.fieldOfView = fieldOfView;
   }
 
   void _aimAhead(Vector3 target, Vector3? moving) {
@@ -315,7 +318,7 @@ final class OverheadFraming extends CameraFraming {
     this.minDistance = 12.0,
     this.maxDistance = 90.0,
     this.lag = 12.0,
-    this.fovY = 1.0,
+    this.fieldOfView = 1.0,
   }) : _distance = (minDistance + maxDistance) / 2.0 {
     _focus.setValues(
       startX ?? (minX + maxX) / 2.0,
@@ -354,7 +357,7 @@ final class OverheadFraming extends CameraFraming {
   final double lag;
 
   /// The field of view it asks for, in radians.
-  double fovY;
+  double fieldOfView;
 
   /// Where the view is pointed, on the ground.
   Vector3 get focus => _focus.clone();
@@ -385,7 +388,7 @@ final class OverheadFraming extends CameraFraming {
     final double back = Portable.cos(pitch) * _distance;
     final double up = Portable.sin(pitch) * _distance;
     wanted.eye.setValues(_focus.x, _focus.y + up, _focus.z + back);
-    wanted.fovY = fovY;
+    wanted.fieldOfView = fieldOfView;
   }
 }
 
@@ -397,8 +400,8 @@ final class OverheadFraming extends CameraFraming {
 /// still adds is what a head feels: a kick, a shake, a widening, and a blend
 /// when the view leaves the head for another camera and comes back.
 final class FirstPersonFraming extends CameraFraming {
-  /// A first-person view [fovY] radians wide.
-  FirstPersonFraming({this.fovY = 1.0});
+  /// A first-person view [fieldOfView] radians wide.
+  FirstPersonFraming({this.fieldOfView = 1.0});
 
   /// Where the eye is. Written by the game before every update.
   final Vector3 eye = Vector3.zero();
@@ -408,7 +411,7 @@ final class FirstPersonFraming extends CameraFraming {
   final Vector3 direction = Vector3(0.0, 0.0, -1.0);
 
   /// The field of view it asks for, in radians.
-  double fovY;
+  double fieldOfView;
 
   /// Infinite, as a rate per second: the eye goes where it is put, with
   /// no smoothing.
@@ -422,6 +425,6 @@ final class FirstPersonFraming extends CameraFraming {
     wanted.target
       ..setFrom(eye)
       ..add(direction);
-    wanted.fovY = fovY;
+    wanted.fieldOfView = fieldOfView;
   }
 }

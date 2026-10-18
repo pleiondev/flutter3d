@@ -52,7 +52,7 @@ extension on bool {
 /// Where a ray fired straight down over `(x, z)` lands, or null if on nothing.
 double? _landing(CollisionWorld world, double x, double z) {
   final hit = RayHit();
-  final met = world.raycast(
+  final met = world.rayCast(
     Vector3(x, 100.0, z),
     Vector3(0.0, -1.0, 0.0),
     200.0,
@@ -69,7 +69,7 @@ void main() {
 
     final hit = RayHit();
     expect(
-      world.raycast(
+      world.rayCast(
         Vector3(3.0, 50.0, 3.0),
         Vector3(0.0, -1.0, 0.0),
         100.0,

@@ -190,7 +190,7 @@ final class VoxelWorldDemo extends ShowcaseDemo {
   /// down.
   double _groundAt(int x, int z) {
     final RayHit hit = RayHit();
-    _world.raycast(
+    _world.rayCast(
       Vector3(x + 0.5, 40.0, z + 0.5),
       Vector3(0.0, -1.0, 0.0),
       60.0,

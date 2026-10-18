@@ -48,7 +48,7 @@ void main() {
 
   test('a ray down an axis hits the near face of a cube', () {
     final bvh = TriangleBvh.fromMesh(cube);
-    final hit = bvh.raycast(LocalRay(Vector3(0, 0, 5), Vector3(0, 0, -1)));
+    final hit = bvh.rayCast(LocalRay(Vector3(0, 0, 5), Vector3(0, 0, -1)));
 
     expect(hit, isNotNull);
     expect(hit!.distance, closeTo(4.5, 1e-5));
@@ -77,7 +77,7 @@ void main() {
       );
       final ray = LocalRay(origin, (target - origin)..normalize());
 
-      final byTree = bvh.raycast(ray);
+      final byTree = bvh.rayCast(ray);
       final byScan = scan(sphere, ray);
 
       if (byScan == null) {
@@ -96,7 +96,7 @@ void main() {
     final bvh = TriangleBvh.fromMesh(sphere);
     final ray = LocalRay(Vector3.zero(), Vector3(0, 1, 0));
 
-    final hit = bvh.raycast(ray);
+    final hit = bvh.rayCast(ray);
     expect(hit, isNotNull);
     expect(hit!.distance, closeTo(1.0, 0.01));
   });
@@ -105,8 +105,8 @@ void main() {
     final bvh = TriangleBvh.fromMesh(cube);
     final ray = LocalRay(Vector3(0, 0, 5), Vector3(0, 0, -1));
 
-    expect(bvh.raycast(ray, maxDistance: 4.0), isNull);
-    expect(bvh.raycast(ray, maxDistance: 5.0), isNotNull);
+    expect(bvh.rayCast(ray, maxDistance: 4.0), isNull);
+    expect(bvh.rayCast(ray, maxDistance: 5.0), isNotNull);
   });
 
   test('refit follows vertices that moved, without a rebuild', () {
@@ -125,7 +125,7 @@ void main() {
     bvh.refit();
 
     expect(bvh.nodeCount, nodes, reason: 'a refit is not a rebuild');
-    final hit = bvh.raycast(LocalRay(Vector3(3, 0, 5), Vector3(0, 0, -1)));
+    final hit = bvh.rayCast(LocalRay(Vector3(3, 0, 5), Vector3(0, 0, -1)));
     // Mutation: skip the `refit` call and this is null — every box still
     // bounds the cube where it was, and the ray misses all of them.
     expect(hit, isNotNull);
@@ -136,7 +136,7 @@ void main() {
     final empty = MeshBuilder(VertexLayout.standard).build();
     final bvh = TriangleBvh.fromMesh(empty);
 
-    expect(bvh.raycast(LocalRay(Vector3.zero(), Vector3(0, 0, -1))), isNull);
+    expect(bvh.rayCast(LocalRay(Vector3.zero(), Vector3(0, 0, -1))), isNull);
     expect(
       collectInAabb(bvh, Aabb3.minMax(Vector3.all(-9), Vector3.all(9))),
       isEmpty,

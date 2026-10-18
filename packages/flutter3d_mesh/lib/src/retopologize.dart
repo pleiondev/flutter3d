@@ -138,8 +138,8 @@ void _shrinkWrap(EditMesh mesh, TriangleBvh sourceBvh) {
 
     final outward = LocalRay(position - normal * margin, normal);
     final inward = LocalRay(position + normal * margin, -normal);
-    final fromOutward = sourceBvh.raycast(outward, maxDistance: margin * 2);
-    final fromInward = sourceBvh.raycast(inward, maxDistance: margin * 2);
+    final fromOutward = sourceBvh.rayCast(outward, maxDistance: margin * 2);
+    final fromInward = sourceBvh.rayCast(inward, maxDistance: margin * 2);
 
     final Vector3? landed = switch ((fromOutward, fromInward)) {
       (final o?, final i?) =>

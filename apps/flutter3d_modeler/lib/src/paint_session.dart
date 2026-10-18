@@ -125,7 +125,7 @@ class PaintSession {
     final int? objectId = _objectId;
     final Matrix4? toObject = _toObject;
     if (surface == null || objectId == null || toObject == null) return false;
-    final hit = surface.raycast(view.rayThrough(at));
+    final hit = surface.rayCast(view.rayThrough(at));
     if (hit == null) return false;
 
     final double radius = view.worldWidthAt(

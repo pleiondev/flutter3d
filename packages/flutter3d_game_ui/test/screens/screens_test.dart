@@ -198,46 +198,46 @@ void main() {
   });
 
   group('the lens', () {
-    const base = PerspectiveProjection(fovY: 1.05, far: 220.0);
+    const base = PerspectiveProjection(fieldOfView: 1.05, far: 220.0);
 
     test('widens only the field of view', () {
       const lens = Lens(base);
       final wide = lens.widened(0.12);
       // Mutation: build `widened` from `const PerspectiveProjection()` — the
       // far plane jumps back to the default and the second line fails.
-      expect(wide.fovY, closeTo(1.17, 1e-9));
+      expect(wide.fieldOfView, closeTo(1.17, 1e-9));
       expect(wide.far, base.far);
       expect(wide.near, base.near);
     });
 
     test('with no design aspect, ignores the screen', () {
       const lens = Lens(base);
-      expect(lens.fovYAt(0.5), base.fovY);
-      expect(lens.at(0.5).fovY, base.fovY);
+      expect(lens.fieldOfViewAt(0.5), base.fieldOfView);
+      expect(lens.at(0.5).fieldOfView, base.fieldOfView);
     });
 
     test('keeps the horizontal view on a screen narrower than designed', () {
       const lens = Lens(base, designAspect: 16.0 / 9.0);
-      double across(double fovY, double aspect) =>
-          2.0 * math.atan(math.tan(fovY / 2.0) * aspect);
+      double across(double fieldOfView, double aspect) =>
+          2.0 * math.atan(math.tan(fieldOfView / 2.0) * aspect);
 
       // Wide enough: drawn as written.
-      expect(lens.fovYAt(2.0), base.fovY);
-      expect(lens.fovYAt(16.0 / 9.0), base.fovY);
+      expect(lens.fieldOfViewAt(2.0), base.fieldOfView);
+      expect(lens.fieldOfViewAt(16.0 / 9.0), base.fieldOfView);
 
       // Upright: the vertical view opens until the horizontal one is what it
       // was at the design aspect. Mutation: multiply by `aspect` rather than
-      // divide in `fovYAt` — the view narrows instead.
-      final upright = lens.fovYAt(9.0 / 16.0);
-      expect(upright, greaterThan(base.fovY));
+      // divide in `fieldOfViewAt` — the view narrows instead.
+      final upright = lens.fieldOfViewAt(9.0 / 16.0);
+      expect(upright, greaterThan(base.fieldOfView));
       expect(
         across(upright, 9.0 / 16.0),
         // `Portable`'s tangent against the platform's: close, not the same
         // bits.
-        closeTo(across(base.fovY, 16.0 / 9.0), 1e-6),
+        closeTo(across(base.fieldOfView, 16.0 / 9.0), 1e-6),
       );
       expect(
-        lens.at(9.0 / 16.0, extraFovY: 0.1).fovY,
+        lens.at(9.0 / 16.0, extraFieldOfView: 0.1).fieldOfView,
         closeTo(upright + 0.1, 1e-9),
       );
       expect(lens.at(9.0 / 16.0).far, base.far);

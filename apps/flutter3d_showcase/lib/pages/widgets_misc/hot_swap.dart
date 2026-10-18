@@ -193,7 +193,7 @@ final class HotSwapDemo extends ShowcaseDemo {
   /// the page's own.
   Future<(List<int>, List<int>)> _shoot(DemoContext context) async {
     final CameraNode eye =
-        CameraNode(projection: const PerspectiveProjection(fovY: 0.8))
+        CameraNode(projection: const PerspectiveProjection(fieldOfView: 0.8))
           ..setPosition(0.0, 0.0, 4.0)
           ..lookAt(Vector3.zero());
     _scene.add(eye);

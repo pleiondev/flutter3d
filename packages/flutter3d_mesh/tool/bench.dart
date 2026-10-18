@@ -143,7 +143,7 @@ void main() {
       Vector3(0, 1, 0),
       Vector3(0.001, -1, 0.001)..normalize(),
     );
-    bench('MeshBvh.raycast', 2000, () => bvh.raycast(ray));
+    bench('MeshBvh.raycast', 2000, () => bvh.rayCast(ray));
 
     // Coming the other way: what opening a file costs, over the drawable mesh
     // the plan just produced.

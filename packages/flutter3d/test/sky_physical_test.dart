@@ -71,7 +71,11 @@ SkySettings _sky({
 
 CameraNode _camera(Vector3 looking) {
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.0, near: 0.3, far: 500.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.0,
+      near: 0.3,
+      far: 500.0,
+    ),
   )..lookAt(looking);
   return camera;
 }

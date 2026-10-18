@@ -99,7 +99,11 @@ void main() {
       );
 
     final camera = CameraNode(
-      projection: const PerspectiveProjection(fovY: 1.0, near: 0.1, far: 100.0),
+      projection: const PerspectiveProjection(
+        fieldOfView: 1.0,
+        near: 0.1,
+        far: 100.0,
+      ),
     )..setPosition(0.0, 1.0, -6.0);
     camera.lookAt(Vector3(0.0, 0.5, -12.0));
     scene.add(camera);
@@ -146,7 +150,7 @@ void main() {
       forward: (Vector3(0.0, 0.5, -12.0) - eye)..normalize(),
       right: Vector3(1.0, 0.0, 0.0),
       up: Vector3(0.0, 1.0, 0.0),
-      fovY: 1.0,
+      fieldOfView: 1.0,
     );
     expect(Picking.brushAt(editing.level.brushes, eye, along), 1);
   });

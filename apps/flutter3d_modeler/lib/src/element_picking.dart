@@ -269,7 +269,7 @@ Selection pickElementAt(
   Matrix4? objectToWorld,
 }) {
   final ray = _intoMesh(view.rayThrough(at), objectToWorld);
-  final hit = picker.bvh.raycast(ray.ray);
+  final hit = picker.bvh.rayCast(ray.ray);
 
   // Face mode is answered here rather than at the bottom, and it is the same
   // answer: deleting this branch outright leaves every test in this file green,

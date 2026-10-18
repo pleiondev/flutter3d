@@ -119,7 +119,7 @@ final class PhotoMode {
         eye: eye,
         target: target,
         anchor: anchor ?? eye,
-        fieldOfView: fieldOfView ?? this.lens.fovY,
+        fieldOfView: fieldOfView ?? this.lens.fieldOfView,
       );
     said = null;
   }
@@ -168,7 +168,7 @@ final class PhotoMode {
     node
       ..setPositionFrom(camera.eye)
       ..lookAt(camera.target, up: camera.up)
-      ..projection = lens.copyWith(fovY: camera.fieldOfView);
+      ..projection = lens.copyWith(fieldOfView: camera.fieldOfView);
   }
 
   /// [game] with the chosen filter on it.

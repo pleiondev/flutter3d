@@ -112,7 +112,7 @@ List<SceneNode> addRoadsideTo(
   double groundAt(double x, double z, double fallback) {
     if (ground == null) return fallback;
     final from = Vector3(x, fallback + 200.0, z);
-    if (!ground.raycast(from, down, 400.0, hit)) return fallback;
+    if (!ground.rayCast(from, down, 400.0, hit)) return fallback;
     return hit.point.y;
   }
 

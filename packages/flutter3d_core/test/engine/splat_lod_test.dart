@@ -132,7 +132,7 @@ void main() {
       final merged = mergeSplats(
         <SplatCloud>[one],
         center: Vector3.zero(),
-        half: 20,
+        halfExtent: 20,
         grid: 4,
       );
       expect(merged.count, 1);
@@ -152,7 +152,7 @@ void main() {
       final merged = mergeSplats(
         <SplatCloud>[cloud],
         center: Vector3.zero(),
-        half: 20,
+        halfExtent: 20,
         grid: 1,
       );
       expect(merged.count, 1);

@@ -29,7 +29,10 @@ Future<({Uint8List rgba, int drawCalls})> _frame({
 
   final camera =
       CameraNode(
-          projection: const PerspectiveProjection(fovY: 0.85, far: 400.0),
+          projection: const PerspectiveProjection(
+            fieldOfView: 0.85,
+            far: 400.0,
+          ),
         )
         ..setPosition(0.0, flightHeight + 11.0, -game.distance + 11.0)
         ..lookAt(Vector3(0.0, 0.0, -game.distance - 9.0));

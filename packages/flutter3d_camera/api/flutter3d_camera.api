@@ -78,7 +78,7 @@ final class CameraRig
   Vector3 get freeEye
   Vector3 get target
   bool get isPlaced
-  double get extraFovY
+  double get extraFieldOfView
   double motion
   final CollisionWorld world
   final double impulseDecay
@@ -93,9 +93,9 @@ final class CameraRig
   void widen(double radians)
 
 final class CameraShot
-  CameraShot({Vector3? eye, Vector3? target, this.fovY = 1.0, this.roll = 0.0})
+  CameraShot({Vector3? eye, Vector3? target, this.fieldOfView = 1.0, this.roll = 0.0})
   String toString()
-  double fovY
+  double fieldOfView
   double roll
   final Vector3 eye
   final Vector3 target
@@ -103,7 +103,7 @@ final class CameraShot
   void setFrom(CameraShot other)
 
 final class ChaseFraming extends CameraFraming
-  ChaseFraming({this.distance = 8.0, this.height = 3.0, this.aimHeight = 1.0, this.lag = 7.0, this.headingBlend = 0.75, this.headingFrom = 4.0, this.headingTo = 14.0, this.lookAheadWeight = 0.35, this.baseFovY = 1.05, this.fovYPerSpeed = 0.006, this.maxFov = 1.45})
+  ChaseFraming({this.distance = 8.0, this.height = 3.0, this.aimHeight = 1.0, this.lag = 7.0, this.headingBlend = 0.75, this.headingFrom = 4.0, this.headingTo = 14.0, this.lookAheadWeight = 0.35, this.baseFieldOfView = 1.05, this.fieldOfViewPerSpeed = 0.006, this.maxFieldOfView = 1.45})
   Vector3? ahead
   double facing
   double get heading
@@ -111,30 +111,30 @@ final class ChaseFraming extends CameraFraming
   final Vector3 position
   final Vector3 velocity
   final double aimHeight
-  final double baseFovY
+  final double baseFieldOfView
   final double distance
-  final double fovYPerSpeed
+  final double fieldOfViewPerSpeed
   final double headingBlend
   final double headingFrom
   final double headingTo
   final double height
   final double lag
   final double lookAheadWeight
-  final double maxFov
+  final double maxFieldOfView
   void frame(FramingStep step)
 
 final class FirstPersonFraming extends CameraFraming
-  FirstPersonFraming({this.fovY = 1.0})
-  double fovY
+  FirstPersonFraming({this.fieldOfView = 1.0})
+  double fieldOfView
   double get lag
   final Vector3 direction
   final Vector3 eye
   void frame(FramingStep step)
 
 final class FollowFraming extends CameraFraming
-  FollowFraming({Vector3? offset, Vector3? aim, Vector3? deadZone, Vector3? damping, this.lag = 9.0, this.fovY = 1.0})
+  FollowFraming({Vector3? offset, Vector3? aim, Vector3? deadZone, Vector3? damping, this.lag = 9.0, this.fieldOfView = 1.0})
   Vector3 get anchor
-  double fovY
+  double fieldOfView
   final Vector3 aim
   final Vector3 damping
   final Vector3 deadZone
@@ -156,9 +156,9 @@ final class FramingStep
   double dt
 
 final class GroupFraming extends CameraFraming
-  GroupFraming({List<FramedTarget>? targets, this.yaw = 0.0, this.pitch = 0.6, this.padding = 1.15, this.minDistance = 4.0, this.maxDistance = 120.0, this.aspect = 16.0 / 9.0, this.lag = 6.0, this.fovY = 1.0})
+  GroupFraming({List<FramedTarget>? targets, this.yaw = 0.0, this.pitch = 0.6, this.padding = 1.15, this.minDistance = 4.0, this.maxDistance = 120.0, this.aspect = 16.0 / 9.0, this.lag = 6.0, this.fieldOfView = 1.0})
   double aspect
-  double fovY
+  double fieldOfView
   double get distance
   double maxDistance
   double minDistance
@@ -191,8 +191,8 @@ final class ImpulseTable
   void on<T extends BusEvent>(ImpulseRule<T> rule)
 
 final class LookAtFraming extends CameraFraming
-  LookAtFraming({required Vector3 from, Vector3? aim, Vector3? deadZone, Vector3? damping, this.lag = double.infinity, this.fovY = 1.0})
-  double fovY
+  LookAtFraming({required Vector3 from, Vector3? aim, Vector3? deadZone, Vector3? damping, this.lag = double.infinity, this.fieldOfView = 1.0})
+  double fieldOfView
   final Vector3 aim
   final Vector3 damping
   final Vector3 deadZone
@@ -203,9 +203,9 @@ final class LookAtFraming extends CameraFraming
   void frame(FramingStep step)
 
 final class OrbitFraming extends CameraFraming
-  OrbitFraming({this.distance = 7.0, this.height = 2.6, this.aimHeight = 1.2, this.lag = 9.0, double pitch = -0.22, this.minPitch = -1.2, this.maxPitch = 0.9, this.sensitivity = 0.0035, this.lookAhead = 0.34, this.lookAheadLimit = 4.0, this.recenter = 1.6, this.recenterAbove = 3.0, this.fovY = 1.0, double yaw = 0.0})
+  OrbitFraming({this.distance = 7.0, this.height = 2.6, this.aimHeight = 1.2, this.lag = 9.0, double pitch = -0.22, this.minPitch = -1.2, this.maxPitch = 0.9, this.sensitivity = 0.0035, this.lookAhead = 0.34, this.lookAheadLimit = 4.0, this.recenter = 1.6, this.recenterAbove = 3.0, this.fieldOfView = 1.0, double yaw = 0.0})
   Vector3? traveling
-  double fovY
+  double fieldOfView
   double get pitch
   double get yaw
   final Vector3 subject
@@ -224,9 +224,9 @@ final class OrbitFraming extends CameraFraming
   void look(Vector2 delta)
 
 final class OverheadFraming extends CameraFraming
-  OverheadFraming({required this.minX, required this.minZ, required this.maxX, required this.maxZ, required this.groundHeight, double? startX, double? startZ, this.pitch = 0.95, this.minDistance = 12.0, this.maxDistance = 90.0, this.lag = 12.0, this.fovY = 1.0})
+  OverheadFraming({required this.minX, required this.minZ, required this.maxX, required this.maxZ, required this.groundHeight, double? startX, double? startZ, this.pitch = 0.95, this.minDistance = 12.0, this.maxDistance = 90.0, this.lag = 12.0, this.fieldOfView = 1.0})
   Vector3 get focus
-  double fovY
+  double fieldOfView
   double get distance
   final double Function(double x, double z) groundHeight
   final double lag

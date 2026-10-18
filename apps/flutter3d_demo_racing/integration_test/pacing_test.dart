@@ -283,7 +283,11 @@ final class _CircuitReplay {
   final InputState input;
 
   final CameraNode camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.05, near: 0.3, far: 1600),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.05,
+      near: 0.3,
+      far: 1600,
+    ),
   );
   final Vector3 _gaze = Vector3(0.0, 0.0, 1.0);
   final Vector3 _at = Vector3.zero();
@@ -320,7 +324,7 @@ final class _CircuitReplay {
       ..setPositionFrom(chase.eye)
       ..lookAt(chase.target)
       ..projection = PerspectiveProjection(
-        fovY: chase.fovY,
+        fieldOfView: chase.fieldOfView,
         near: 0.3,
         far: 1600,
       );

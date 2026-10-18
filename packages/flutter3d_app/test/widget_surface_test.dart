@@ -219,7 +219,7 @@ void main() {
       final world = CollisionWorld()
         ..addBox(Vector3(0.0, 1.0, 0.0), Vector3(2.0, 1.0, 0.1));
       final hit = RayHit();
-      world.raycast(
+      world.rayCast(
         Vector3(-0.5, 0.75, -5.0),
         Vector3(0.0, 0.0, 1.0),
         20.0,

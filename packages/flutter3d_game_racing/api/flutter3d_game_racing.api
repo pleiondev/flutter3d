@@ -89,7 +89,7 @@ final class ChaseCamera
   Vector3 get eye
   Vector3 get target
   VirtualCamera get virtualCamera
-  double get fovY
+  double get fieldOfView
   double get heading
   double get motion
   final CameraRig rig
@@ -105,17 +105,17 @@ final class ChaseCamera
   void widen(double radians)
 
 final class ChaseSettings extends RigSettings
-  ChaseSettings copyWith({double? distance, double? height, double? aimHeight, double? lag, double? nearClearance, double? minDistance, double? headingBlend, double? headingFrom, double? headingTo, double? lookAhead, double? lookAheadWeight, double? baseFovY, double? fovYPerSpeed, double? maxFov})
+  ChaseSettings copyWith({double? distance, double? height, double? aimHeight, double? lag, double? nearClearance, double? minDistance, double? headingBlend, double? headingFrom, double? headingTo, double? lookAhead, double? lookAheadWeight, double? baseFieldOfView, double? fieldOfViewPerSpeed, double? maxFieldOfView})
   bool operator ==(Object other)
-  const ChaseSettings({super.distance = 8.0, super.height = 3.0, super.aimHeight = 1.0, super.lag = 7.0, this.headingBlend = 0.75, this.headingFrom = 4.0, this.headingTo = 14.0, this.lookAhead = 26.0, this.lookAheadWeight = 0.35, this.baseFovY = 1.05, this.fovYPerSpeed = 0.006, this.maxFov = 1.45, super.nearClearance = 0.4, super.minDistance = 2.0})
-  final double baseFovY
-  final double fovYPerSpeed
+  const ChaseSettings({super.distance = 8.0, super.height = 3.0, super.aimHeight = 1.0, super.lag = 7.0, this.headingBlend = 0.75, this.headingFrom = 4.0, this.headingTo = 14.0, this.lookAhead = 26.0, this.lookAheadWeight = 0.35, this.baseFieldOfView = 1.05, this.fieldOfViewPerSpeed = 0.006, this.maxFieldOfView = 1.45, super.nearClearance = 0.4, super.minDistance = 2.0})
+  final double baseFieldOfView
+  final double fieldOfViewPerSpeed
   final double headingBlend
   final double headingFrom
   final double headingTo
   final double lookAhead
   final double lookAheadWeight
-  final double maxFov
+  final double maxFieldOfView
   int get hashCode
 
 final class CheckpointPassed extends RacerEvent

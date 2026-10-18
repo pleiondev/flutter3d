@@ -90,7 +90,7 @@ RenderPreset _preset({int ssaa = 1, int tilesX = 1, int tilesY = 1}) =>
       camera: SnapshotCamera(
         position: Vector3(2.2, 1.4, 3.4),
         target: Vector3.zero(),
-        projection: const PerspectiveProjection(fovY: 0.9),
+        projection: const PerspectiveProjection(fieldOfView: 0.9),
       ),
       ssaa: ssaa,
       tilesX: tilesX,

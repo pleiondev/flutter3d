@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: one concept has one spelling.** A field of view is
+  `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
+  `rayCast` and half a size is `halfExtents`, as the rest of the engine
+  names them: `CollisionBox.raycast`, `CollisionCapsule.raycast`,
+  `CollisionHeightfield.raycast`, `CollisionShape.raycast`,
+  `CollisionShape.raycastBounds`, `CollisionSphere.raycast`,
+  `CollisionWedge.raycast`, `CollisionWorld.raycast`, `WorldRays.raycast`.
+  The same values under the one name; serialized keys are unchanged, and
+  `dart fix` renames the calls, the arguments and the overrides.
 - **Breaking: `CollisionWorld.moveOriginTo` is `shiftOrigin`, and
   `CollisionWorld.shiftsWithOrigin` is `followOrigin`, answering a
   `Registration`.** Everything that holds scene-space positions shifts its

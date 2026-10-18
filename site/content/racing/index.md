@@ -206,7 +206,7 @@ final camera = ChaseCamera(world: collision, track: track, settings: const Chase
   headingBlend: 0.65,      // between where the car points and where it is going
   headingFrom: 6.0, headingTo: 26.0,
   lookAhead: 22.0, lookAheadWeight: 0.35,
-  baseFovY: 1.05, fovYPerSpeed: 0.0045, maxFov: 1.35,
+  baseFieldOfView: 1.05, fieldOfViewPerSpeed: 0.0045, maxFieldOfView: 1.35,
   nearClearance: 0.4, minDistance: 2.0,
 ));
 camera.follow(car, dt);

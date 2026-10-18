@@ -33,7 +33,11 @@ Offset _screenOf(Vector3 world) {
 
 PickingView _view() => PickingView(
   camera: CameraNode(
-    projection: PerspectiveProjection(fovY: _fovY, near: 0.1, far: 100.0),
+    projection: PerspectiveProjection(
+      fieldOfView: _fovY,
+      near: 0.1,
+      far: 100.0,
+    ),
   )..setPosition(0.0, 0.0, _eyeZ),
   size: _viewport,
 );

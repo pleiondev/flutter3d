@@ -39,7 +39,7 @@ final scene = AudioScene(
   backend: SoLoudBackend()..open(),
   maxVoices: 24,
   // The walls belong to the physics; this package must not learn about them.
-  occlusion: (from, to) => world.raycast(from, to) ? 0.3 : 1.0,
+  occlusion: (from, to) => world.rayCast(from, to) ? 0.3 : 1.0,
 );
 
 await scene.preload(<SoundDef>[Sounds.pistol, Sounds.door]);

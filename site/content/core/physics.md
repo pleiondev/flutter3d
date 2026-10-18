@@ -73,7 +73,7 @@ if (world.sweep(shape, from, delta, hit, mask: CollisionLayers.world)) {
 }
 
 final ray = RayHit();
-if (world.raycast(origin, direction, 30.0, ray, mask: CollisionLayers.world)) {
+if (world.rayCast(origin, direction, 30.0, ray, mask: CollisionLayers.world)) {
   // ray.collider, ray.point, ray.normal, ray.distance
 }
 

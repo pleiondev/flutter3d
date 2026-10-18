@@ -183,7 +183,7 @@ final class GizmoView {
     this.perspective = true,
   });
 
-  /// A camera with a vertical field of view of [fovY] looking at a
+  /// A camera with a vertical field of view of [fieldOfView] looking at a
   /// viewport [viewportHeight] logical pixels tall.
   ///
   /// The same conversion `MeshOverlay.lookFrom` documents, written out here
@@ -192,9 +192,12 @@ final class GizmoView {
   /// test a drag without a device.
   factory GizmoView.perspective({
     required Vector3 eye,
-    required double fovY,
+    required double fieldOfView,
     required double viewportHeight,
-  }) => GizmoView(eye: eye, pixel: 2.0 * math.tan(fovY / 2.0) / viewportHeight);
+  }) => GizmoView(
+    eye: eye,
+    pixel: 2.0 * math.tan(fieldOfView / 2.0) / viewportHeight,
+  );
 
   /// An orthographic camera showing [height] metres over a viewport
   /// [viewportHeight] logical pixels tall.

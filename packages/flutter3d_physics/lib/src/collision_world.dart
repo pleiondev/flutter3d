@@ -772,7 +772,7 @@ final class CollisionWorld {
   /// Exact per shape, unlike [sweep]: this decides whether a shot hit, and a
   /// bounding box would let the player kill a monster by shooting past its
   /// shoulder.
-  bool raycast(
+  bool rayCast(
     Vector3 origin,
     Vector3 direction,
     double maxDistance,
@@ -783,7 +783,7 @@ final class CollisionWorld {
   }) {
     final rays = this.rays;
     if (rays != null && !includeTriggers) {
-      return rays.raycast(
+      return rays.rayCast(
         (_rayQuery ??= RayQuery(
             origin: origin,
             direction: direction,
@@ -806,7 +806,7 @@ final class CollisionWorld {
       if (!includeTriggers && !other.isSolid) return;
       if ((mask & other.layer) == 0) return;
 
-      final distance = other.shape.raycast(
+      final distance = other.shape.rayCast(
         other.position,
         origin,
         direction,

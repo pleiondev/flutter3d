@@ -119,7 +119,7 @@ void main() {
           final distance = direction.length;
           if (distance <= 0.0) continue;
           direction.scale(1.0 / distance);
-          if (world.raycast(p, direction, distance, hit)) continue;
+          if (world.rayCast(p, direction, distance, hit)) continue;
           unblocked++;
           // The question a frame asks, with the query margin: an eye at p,
           // a batch whose box is the point q.

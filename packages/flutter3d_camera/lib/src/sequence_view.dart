@@ -64,12 +64,12 @@ final class SequenceView {
     if (keys.length == 1 || step <= keys.first.step) {
       at.setFrom(keys.first.at);
       look.setFrom(keys.first.look);
-      return keys.first.fovY;
+      return keys.first.fieldOfView;
     }
     if (step >= keys.last.step) {
       at.setFrom(keys.last.at);
       look.setFrom(keys.last.look);
-      return keys.last.fovY;
+      return keys.last.fieldOfView;
     }
     var i = 0;
     while (keys[i + 1].step <= step) {
@@ -86,7 +86,7 @@ final class SequenceView {
 
     _path!.sampleAt(along(_path), at);
     _looks!.sampleAt(along(_looks), look);
-    return a.fovY + (b.fovY - a.fovY) * f;
+    return a.fieldOfView + (b.fieldOfView - a.fieldOfView) * f;
   }
 
   /// What the subtitles say at [step], or null: the one that started last

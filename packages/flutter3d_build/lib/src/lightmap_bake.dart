@@ -231,7 +231,7 @@ final class LightmapBaker {
             }
             final cosine = n.dot(toLight);
             if (cosine <= 0.0 || attenuation <= 0.0) continue;
-            if (world.raycast(origin, toLight, reach, hit)) continue;
+            if (world.rayCast(origin, toLight, reach, hit)) continue;
             final scale = strengths[l] * attenuation * cosine;
             final color = colors[l];
             out[at] += color.x * scale;
@@ -286,7 +286,7 @@ final class LightmapBaker {
               ..scale(radius * math.cos(angle))
               ..addScaled(v, radius * math.sin(angle))
               ..addScaled(n, up);
-            if (!world.raycast(origin, direction, 200.0, hit)) continue;
+            if (!world.rayCast(origin, direction, 200.0, hit)) continue;
             final brush = hit.collider?.userData;
             if (brush is! Brush) continue;
             final index = indexOf[brush];

@@ -19,12 +19,12 @@ import 'player.dart';
 /// [virtualCamera] can go into a `CameraDirector` beside a camera standing
 /// back from the body, so a death blends out of the eyes rather than cutting.
 final class FirstPersonCamera {
-  /// A view [fovY] radians wide, known to a director as [name].
+  /// A view [fieldOfView] radians wide, known to a director as [name].
   FirstPersonCamera({
-    double fovY = 1.0,
+    double fieldOfView = 1.0,
     String name = 'eyes',
     CameraFraming Function(FirstPersonFraming preset)? reframe,
-  }) : framing = FirstPersonFraming(fovY: fovY),
+  }) : framing = FirstPersonFraming(fieldOfView: fieldOfView),
        // Open air: the eye is inside a body the physics already keeps out of
        // the walls, and a ray from a point in front of the face back to the
        // eye finds the wall the player is pressed against.
@@ -62,7 +62,7 @@ final class FirstPersonCamera {
 
   /// The field of view to draw with, in radians, widened by anything that
   /// asked for it.
-  double get fovY => virtualCamera.shot.fovY;
+  double get fieldOfView => virtualCamera.shot.fieldOfView;
 
   /// Places the view for a frame, from [player] standing at [position].
   ///

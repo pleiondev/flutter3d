@@ -85,7 +85,9 @@ final class ViewModelDemo extends ShowcaseDemo {
       );
     _handCamera = CameraNode(
       name: 'hand camera',
-      projection: PerspectiveProjection(fovY: fovDegrees * math.pi / 180.0),
+      projection: PerspectiveProjection(
+        fieldOfView: fovDegrees * math.pi / 180.0,
+      ),
     );
     handsScene.add(_handCamera);
     // #endregion hands
@@ -104,7 +106,7 @@ final class ViewModelDemo extends ShowcaseDemo {
     _bob += dt;
     _tool.setPosition(0.22, -0.2 + math.sin(_bob * 2.4) * 0.02, -0.5);
     _handCamera.projection = PerspectiveProjection(
-      fovY: fovDegrees * math.pi / 180.0,
+      fieldOfView: fovDegrees * math.pi / 180.0,
     );
     // #endregion motion
   }

@@ -112,7 +112,7 @@ final class RenderInspectionDemo extends ShowcaseDemo {
     _scene = _build(context.device);
     // #region probe
     final CameraNode eye =
-        CameraNode(projection: const PerspectiveProjection(fovY: 0.8))
+        CameraNode(projection: const PerspectiveProjection(fieldOfView: 0.8))
           ..setPosition(0.0, 0.8, 4.0)
           ..lookAt(Vector3.zero());
     _scene.add(eye);

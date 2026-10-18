@@ -110,7 +110,7 @@ Future<Uint8List> forest(
   final camera = CameraNode(
     name: 'forest',
     projection: PerspectiveProjection(
-      fovY: 40 * math.pi / 180,
+      fieldOfView: 40 * math.pi / 180,
       near: 0.5,
       far: distance * 4,
     ),

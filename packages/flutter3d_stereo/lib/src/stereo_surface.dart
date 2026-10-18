@@ -38,7 +38,7 @@ final class StereoSurface extends StatelessWidget {
     required this.settings,
     required this.onBeforeDraw,
     this.onFrame,
-    this.fovY = 1.0,
+    this.fieldOfView = 1.0,
     this.viewer,
     this.screen,
     this.onListenerMoved,
@@ -68,7 +68,7 @@ final class StereoSurface extends StatelessWidget {
 
   /// What one eye sees vertically, in radians, while no runtime has said
   /// otherwise, and while no [viewer] is given.
-  final double fovY;
+  final double fieldOfView;
 
   /// The holder the phone is in, when it is in one.
   ///
@@ -111,7 +111,11 @@ final class StereoSurface extends StatelessWidget {
                 ),
           );
         } else {
-          rig.fitToViewport(width: width, height: height, fovY: fovY);
+          rig.fitToViewport(
+            width: width,
+            height: height,
+            fieldOfView: fieldOfView,
+          );
         }
         return Flutter3dView(
           device: DeviceSettings(device: renderer.device, renderer: renderer),

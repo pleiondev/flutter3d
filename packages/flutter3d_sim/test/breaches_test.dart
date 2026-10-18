@@ -102,7 +102,7 @@ void main() {
       final hit = RayHit();
       final through = Vector3(1.0, 0.0, 0.0);
       expect(
-        world.raycast(Vector3(4.0, 1.0, 4.0), through, 10.0, hit),
+        world.rayCast(Vector3(4.0, 1.0, 4.0), through, 10.0, hit),
         isTrue,
         reason: 'the wall is whole',
       );
@@ -113,12 +113,12 @@ void main() {
       world.update();
 
       expect(
-        world.raycast(Vector3(4.0, 1.0, 4.0), through, 10.0, hit),
+        world.rayCast(Vector3(4.0, 1.0, 4.0), through, 10.0, hit),
         isFalse,
         reason: 'a ray from A reaches B through the hole',
       );
       expect(
-        world.raycast(Vector3(4.0, 1.0, 1.0), through, 10.0, hit),
+        world.rayCast(Vector3(4.0, 1.0, 1.0), through, 10.0, hit),
         isTrue,
         reason: 'beside the hole the wall still stands',
       );
@@ -162,7 +162,7 @@ void main() {
       expect(_volume(restored.brushes), closeTo(cut, 1e-4));
       final hit = RayHit();
       expect(
-        world2.raycast(
+        world2.rayCast(
           Vector3(4.0, 1.0, 4.0),
           Vector3(1.0, 0.0, 0.0),
           10.0,

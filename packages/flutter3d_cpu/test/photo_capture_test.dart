@@ -58,7 +58,7 @@ const int _height = 360;
   final camera =
       CameraNode(
           name: 'eye',
-          projection: const PerspectiveProjection(fovY: 0.9),
+          projection: const PerspectiveProjection(fieldOfView: 0.9),
         )
         ..setPosition(2.2, 1.4, 3.4)
         ..lookAt(Vector3.zero());
@@ -237,7 +237,7 @@ void main() {
       )..setPositionFrom(at);
       final camera = CameraNode(
         name: 'eye',
-        projection: const PerspectiveProjection(fovY: 0.9),
+        projection: const PerspectiveProjection(fieldOfView: 0.9),
       )..lookAt(Vector3(0.0, 0.0, -1.0));
       final scene = Scene()
         ..add(cube('near', Vector3(-1.0, 0.0, -4.0)))
@@ -306,7 +306,7 @@ void main() {
         )..setPositionFrom(at);
     final lens = CameraNode(
       name: 'photo lens',
-      projection: const PerspectiveProjection(fovY: 0.9),
+      projection: const PerspectiveProjection(fieldOfView: 0.9),
     );
     final scene = Scene()
       ..ambientColor = const LinearColor(0.5, 0.55, 0.65)

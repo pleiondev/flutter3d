@@ -167,12 +167,12 @@ final class StereoRig {
   void fitToViewport({
     required int width,
     required int height,
-    double fovY = 1.0,
+    double fieldOfView = 1.0,
   }) {
     if (_projectionsAreGiven) return;
     final aspect = height <= 0 ? 1.0 : (width / 2) / height;
     final projection = OffAxisProjection.symmetric(
-      fovY: fovY,
+      fieldOfView: fieldOfView,
       aspect: aspect,
       near: near,
       far: far,
@@ -204,5 +204,5 @@ final class StereoRig {
 
   /// The angle each eye sees vertically, in radians, for anything sizing
   /// against the frame.
-  double get fovY => _left.projection.verticalFieldOfView ?? math.pi / 4;
+  double get fieldOfView => _left.projection.verticalFieldOfView ?? math.pi / 4;
 }

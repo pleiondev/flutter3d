@@ -34,7 +34,11 @@ Demo _demo({int steps = 10}) {
 FrameSubject _emptyScene(FrameRequest request) {
   final scene = Scene();
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.2, near: 0.05, far: 200.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.2,
+      near: 0.05,
+      far: 200.0,
+    ),
   )..setPositionFrom(Vector3(0.0, 0.0, 5.0));
   camera.lookAt(Vector3.zero());
   scene.add(camera);

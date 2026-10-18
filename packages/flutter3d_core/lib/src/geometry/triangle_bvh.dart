@@ -6,7 +6,7 @@ import 'intersections.dart';
 import 'mesh_data.dart';
 import 'vertex_layout.dart';
 
-/// Where a ray met a mesh, as [TriangleBvh.raycast] answers it: which
+/// Where a ray met a mesh, as [TriangleBvh.rayCast] answers it: which
 /// [triangle], in the mesh's own index order, how far along the ray, and
 /// the [point].
 final class TriangleHit {
@@ -340,7 +340,7 @@ final class TriangleBvh {
   ///
   /// Returns the triangle's number in the mesh's own index order — what a
   /// caller maps back to a face — with the distance and the point.
-  TriangleHit? raycast(LocalRay ray, {double maxDistance = double.infinity}) {
+  TriangleHit? rayCast(LocalRay ray, {double maxDistance = double.infinity}) {
     if (_nodes == 0) return null;
 
     var bestDistance = maxDistance;

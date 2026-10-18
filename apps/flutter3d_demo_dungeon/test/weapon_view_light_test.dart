@@ -67,7 +67,11 @@ Future<Uint8List> _drawn({required bool stepped}) async {
   // nothing.
   final world = Scene();
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.2, near: 0.05, far: 50.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.2,
+      near: 0.05,
+      far: 50.0,
+    ),
   );
   world.add(camera);
 

@@ -67,13 +67,13 @@ final class CollisionBox extends CollisionShape {
   ) => field.overlapsBox(fieldPosition, this, position);
 
   @override
-  double raycast(
+  double rayCast(
     Vector3 position,
     Vector3 origin,
     Vector3 direction,
     double maxDistance,
     Vector3 outNormal,
-  ) => raycastBounds(position, origin, direction, maxDistance, outNormal);
+  ) => rayCastBounds(position, origin, direction, maxDistance, outNormal);
 
   @override
   int get expandedPlaneCount => CollisionShape.boundsPlaneCount;

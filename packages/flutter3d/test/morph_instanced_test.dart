@@ -120,7 +120,11 @@ MeshData _shapes() {
   scene.add(sun);
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 1.0, near: 0.1, far: 100.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 1.0,
+      near: 0.1,
+      far: 100.0,
+    ),
   )..setPosition(0.0, 1.6, 8.0);
   camera.lookAt(Vector3.zero());
   scene.add(camera);

@@ -86,7 +86,7 @@ void main() {
     final world = CollisionWorld()
       ..addBox(Vector3(0.0, 1.0, 0.0), Vector3(2.0, 1.0, 0.1));
     final hit = RayHit();
-    world.raycast(Vector3(0.0, 1.0, -5.0), Vector3(0.0, 0.0, 1.0), 20.0, hit);
+    world.rayCast(Vector3(0.0, 1.0, -5.0), Vector3(0.0, 0.0, 1.0), 20.0, hit);
     expect(hit.didHit, isTrue);
 
     final uv = surface.uvAt(hit.point, epsilon: 0.06);

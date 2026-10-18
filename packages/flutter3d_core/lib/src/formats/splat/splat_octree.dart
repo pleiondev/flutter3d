@@ -256,7 +256,7 @@ _Built _build(
     mergeSplats(
       <SplatCloud>[for (final child in children) child.splats],
       center: center,
-      half: half,
+      halfExtent: half,
       grid: grid,
     ),
     children,
@@ -289,7 +289,7 @@ SplatCloud _subset(SplatCloud cloud, Int32List indices) {
 const int _kCell = 14;
 
 /// The splats of [parts] merged into at most `grid³`, one per occupied cell
-/// of a [grid]³ lattice over the cube of half-size [half] about [center].
+/// of a [grid]³ lattice over the cube of halfExtent-size [halfExtent] about [center].
 ///
 /// Each merged splat is the moment match of its cell: the mean and
 /// covariance of the cell's Gaussians weighted by opacity times footprint,
@@ -302,15 +302,15 @@ const int _kCell = 14;
 SplatCloud mergeSplats(
   List<SplatCloud> parts, {
   required Vector3 center,
-  required double half,
+  required double halfExtent,
   required int grid,
 }) {
   final cells = Float64List(grid * grid * grid * _kCell);
   final occupied = <int>[];
   final covariance = Float32List(6);
-  final scale = half > 0 ? grid / (2 * half) : 0.0;
+  final scale = halfExtent > 0 ? grid / (2 * halfExtent) : 0.0;
   int cellOf(double v, double at) =>
-      ((v - at + half) * scale).floor().clamp(0, grid - 1);
+      ((v - at + halfExtent) * scale).floor().clamp(0, grid - 1);
 
   for (final part in parts) {
     for (var i = 0; i < part.count; i++) {

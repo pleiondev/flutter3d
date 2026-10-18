@@ -240,9 +240,10 @@ void main() {
     });
 
     test('zooming in lengthens the lens, and a wider frame shortens it', () {
-      double focal(double fovY, double aspect) => const DepthOfFieldSettings()
-          .lensFor(verticalFieldOfView: fovY, aspect: aspect)
-          .focalLength;
+      double focal(double fieldOfView, double aspect) =>
+          const DepthOfFieldSettings()
+              .lensFor(verticalFieldOfView: fieldOfView, aspect: aspect)
+              .focalLength;
       expect(focal(math.pi / 8.0, 1.0), greaterThan(focal(math.pi / 4.0, 1.0)));
       expect(focal(math.pi / 4.0, 16 / 9), lessThan(focal(math.pi / 4.0, 1.0)));
     });

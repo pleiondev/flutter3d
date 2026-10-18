@@ -90,7 +90,7 @@ final class ColliderRegistry {
   /// own raycast, which knows only Flame's hitboxes and none of the level.
   /// [mask] is the layers it can see, as a collider's is; triggers are
   /// seen only when asked for.
-  ColliderRayHit? raycast(
+  ColliderRayHit? rayCast(
     CollisionWorld world,
     BridgePlane plane,
     Vector2 from,
@@ -106,7 +106,7 @@ final class ColliderRegistry {
     if (length == 0.0) return null;
     along.scale(1.0 / length);
     final hit = RayHit();
-    if (!world.raycast(
+    if (!world.rayCast(
       start,
       along,
       length,
@@ -126,7 +126,7 @@ final class ColliderRegistry {
   }
 }
 
-/// What a [ColliderRegistry.raycast] met first: the collider, where on the
+/// What a [ColliderRegistry.rayCast] met first: the collider, where on the
 /// plane, and the component it belongs to.
 final class ColliderRayHit {
   /// [collider] met at [point], belonging to [component].

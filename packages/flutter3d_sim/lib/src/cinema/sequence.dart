@@ -39,12 +39,12 @@ import 'package:vector_math/vector_math.dart';
 /// A class rather than a record, so a key can take another field in a
 /// minor (an easing of its own, a roll) without breaking a reader.
 final class CameraKey {
-  /// A key reached on [step]; [fovY] is in radians.
+  /// A key reached on [step]; [fieldOfView] is in radians.
   const CameraKey({
     required this.step,
     required this.at,
     required this.look,
-    required this.fovY,
+    required this.fieldOfView,
   });
 
   /// The step it is reached on.
@@ -58,7 +58,7 @@ final class CameraKey {
 
   /// The vertical field of view, in radians, read from the document's
   /// degrees.
-  final double fovY;
+  final double fieldOfView;
 
   /// Equal to another with the same fields, as the record it was compared.
   @override
@@ -67,14 +67,14 @@ final class CameraKey {
       other.step == step &&
       other.at == at &&
       other.look == look &&
-      other.fovY == fovY;
+      other.fieldOfView == fieldOfView;
 
   @override
-  int get hashCode => Object.hash(step, at, look, fovY);
+  int get hashCode => Object.hash(step, at, look, fieldOfView);
 
   @override
   String toString() =>
-      'CameraKey(step: $step, at: $at, look: $look, fovY: $fovY)';
+      'CameraKey(step: $step, at: $at, look: $look, fieldOfView: $fieldOfView)';
 }
 
 /// One subtitle: shown from step [from] up to, not including, step [to].
@@ -421,12 +421,14 @@ final class Sequence {
           if (step == null || at == null || look == null || degrees == null) {
             continue;
           }
-          final fovY = degrees * math.pi / 180.0;
+          final fieldOfView = degrees * math.pi / 180.0;
           if (cameraKeys.isNotEmpty && step <= cameraKeys.last.step) {
             problems.add('$where.t: after the key before it');
             continue;
           }
-          cameraKeys.add(CameraKey(step: step, at: at, look: look, fovY: fovY));
+          cameraKeys.add(
+            CameraKey(step: step, at: at, look: look, fieldOfView: fieldOfView),
+          );
         }
       }
     }

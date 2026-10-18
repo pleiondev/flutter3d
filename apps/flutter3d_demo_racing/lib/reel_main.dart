@@ -227,7 +227,11 @@ Future<int> _ford() async {
   );
 
   final camera = CameraNode(
-    projection: const PerspectiveProjection(fovY: 0.9, near: 0.3, far: 1600.0),
+    projection: const PerspectiveProjection(
+      fieldOfView: 0.9,
+      near: 0.3,
+      far: 1600.0,
+    ),
   );
   circuit.scene.add(camera);
   final gaze = Vector3(0.0, 0.0, 1.0);

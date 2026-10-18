@@ -56,7 +56,7 @@ const double _boxZ = -20.0;
 CameraNode _camera() =>
     CameraNode(
         projection: const PerspectiveProjection(
-          fovY: 0.85,
+          fieldOfView: 0.85,
           near: 0.5,
           far: 400.0,
         ),

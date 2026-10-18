@@ -6281,3 +6281,606 @@ entries:
       origin moves to, where it took the offset as three doubles; the
       system keeps its `origin`. A handler that had `OriginShifted.offset`
       passes `shift.to`, or calls `followOrigin(scene)`, which does it.
+
+  - id: app-XrView-XrView-spelling
+    package: flutter3d_app
+    symbol: XrView.XrView
+    kind: parameters
+    changes:
+      - rename: fov
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: app-XrView-fov-spelling
+    package: flutter3d_app
+    symbol: XrView.fov
+    kind: rename
+    to: XrView.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-CameraRig-extraFovY-spelling
+    package: flutter3d_camera
+    symbol: CameraRig.extraFovY
+    kind: rename
+    to: CameraRig.extraFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-CameraShot-CameraShot-spelling
+    package: flutter3d_camera
+    symbol: CameraShot.CameraShot
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-CameraShot-fovY-spelling
+    package: flutter3d_camera
+    symbol: CameraShot.fovY
+    kind: rename
+    to: CameraShot.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-ChaseFraming-ChaseFraming-spelling
+    package: flutter3d_camera
+    symbol: ChaseFraming.ChaseFraming
+    kind: parameters
+    changes:
+      - rename: maxFov
+        to: maxFieldOfView
+      - rename: fovYPerSpeed
+        to: fieldOfViewPerSpeed
+      - rename: baseFovY
+        to: baseFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-ChaseFraming-baseFovY-spelling
+    package: flutter3d_camera
+    symbol: ChaseFraming.baseFovY
+    kind: rename
+    to: ChaseFraming.baseFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-ChaseFraming-fovYPerSpeed-spelling
+    package: flutter3d_camera
+    symbol: ChaseFraming.fovYPerSpeed
+    kind: rename
+    to: ChaseFraming.fieldOfViewPerSpeed
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-ChaseFraming-maxFov-spelling
+    package: flutter3d_camera
+    symbol: ChaseFraming.maxFov
+    kind: rename
+    to: ChaseFraming.maxFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-FirstPersonFraming-FirstPersonFraming-spelling
+    package: flutter3d_camera
+    symbol: FirstPersonFraming.FirstPersonFraming
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-FirstPersonFraming-fovY-spelling
+    package: flutter3d_camera
+    symbol: FirstPersonFraming.fovY
+    kind: rename
+    to: FirstPersonFraming.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-FollowFraming-FollowFraming-spelling
+    package: flutter3d_camera
+    symbol: FollowFraming.FollowFraming
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-FollowFraming-fovY-spelling
+    package: flutter3d_camera
+    symbol: FollowFraming.fovY
+    kind: rename
+    to: FollowFraming.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-GroupFraming-GroupFraming-spelling
+    package: flutter3d_camera
+    symbol: GroupFraming.GroupFraming
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-GroupFraming-fovY-spelling
+    package: flutter3d_camera
+    symbol: GroupFraming.fovY
+    kind: rename
+    to: GroupFraming.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-LookAtFraming-LookAtFraming-spelling
+    package: flutter3d_camera
+    symbol: LookAtFraming.LookAtFraming
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-LookAtFraming-fovY-spelling
+    package: flutter3d_camera
+    symbol: LookAtFraming.fovY
+    kind: rename
+    to: LookAtFraming.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-OrbitFraming-OrbitFraming-spelling
+    package: flutter3d_camera
+    symbol: OrbitFraming.OrbitFraming
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-OrbitFraming-fovY-spelling
+    package: flutter3d_camera
+    symbol: OrbitFraming.fovY
+    kind: rename
+    to: OrbitFraming.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-OverheadFraming-OverheadFraming-spelling
+    package: flutter3d_camera
+    symbol: OverheadFraming.OverheadFraming
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-OverheadFraming-fovY-spelling
+    package: flutter3d_camera
+    symbol: OverheadFraming.fovY
+    kind: rename
+    to: OverheadFraming.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-ModelPerspectiveCamera-ModelPerspectiveCamera-spelling
+    package: flutter3d_core
+    symbol: ModelPerspectiveCamera.ModelPerspectiveCamera
+    kind: parameters
+    changes:
+      - rename: yfov
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-ModelPerspectiveCamera-yfov-spelling
+    package: flutter3d_core
+    symbol: ModelPerspectiveCamera.yfov
+    kind: rename
+    to: ModelPerspectiveCamera.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-OffAxisProjection-OffAxisProjection-symmetric-spelling
+    package: flutter3d_core
+    symbol: OffAxisProjection.OffAxisProjection.symmetric
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-OrbitController-OrbitController-spelling
+    package: flutter3d_core
+    symbol: OrbitController.OrbitController
+    kind: parameters
+    changes:
+      - rename: framingFovY
+        to: framingFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-OrbitController-frameBounds-spelling
+    package: flutter3d_core
+    symbol: OrbitController.frameBounds
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-OrbitController-framingFovY-spelling
+    package: flutter3d_core
+    symbol: OrbitController.framingFovY
+    kind: rename
+    to: OrbitController.framingFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-PerspectiveProjection-PerspectiveProjection-spelling
+    package: flutter3d_core
+    symbol: PerspectiveProjection.PerspectiveProjection
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-PerspectiveProjection-PerspectiveProjection-infinite-spelling
+    package: flutter3d_core
+    symbol: PerspectiveProjection.PerspectiveProjection.infinite
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-PerspectiveProjection-copyWith-spelling
+    package: flutter3d_core
+    symbol: PerspectiveProjection.copyWith
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-PerspectiveProjection-fovY-spelling
+    package: flutter3d_core
+    symbol: PerspectiveProjection.fovY
+    kind: rename
+    to: PerspectiveProjection.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: core-TriangleBvh-raycast-spelling
+    package: flutter3d_core
+    symbol: TriangleBvh.raycast
+    kind: rename
+    to: TriangleBvh.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: core-mergeSplats-spelling
+    package: flutter3d_core
+    symbol: mergeSplats
+    kind: parameters
+    changes:
+      - rename: half
+        to: halfExtent
+    guidance: >-
+      Half of a size is `halfExtents` (one number, `halfExtent`), as every shape names it: the same value under the one name.
+
+  - id: editor_core-Picking-through-spelling
+    package: flutter3d_editor_core
+    symbol: Picking.through
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: elements-Solid-Solid-box-spelling
+    package: flutter3d_elements
+    symbol: Solid.Solid.box
+    kind: none
+    reason: >-
+      Only a positional parameter or a type it names was renamed for one
+      spelling of a concept; no call names a positional parameter, and a
+      type's rename carries its own fix.
+
+  - id: game_platformer-FollowCamera-extraFovY-spelling
+    package: flutter3d_game_platformer
+    symbol: FollowCamera.extraFovY
+    kind: rename
+    to: FollowCamera.extraFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_racing-ChaseCamera-fovY-spelling
+    package: flutter3d_game_racing
+    symbol: ChaseCamera.fovY
+    kind: rename
+    to: ChaseCamera.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_racing-ChaseSettings-ChaseSettings-spelling
+    package: flutter3d_game_racing
+    symbol: ChaseSettings.ChaseSettings
+    kind: parameters
+    changes:
+      - rename: maxFov
+        to: maxFieldOfView
+      - rename: fovYPerSpeed
+        to: fieldOfViewPerSpeed
+      - rename: baseFovY
+        to: baseFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_racing-ChaseSettings-baseFovY-spelling
+    package: flutter3d_game_racing
+    symbol: ChaseSettings.baseFovY
+    kind: rename
+    to: ChaseSettings.baseFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_racing-ChaseSettings-copyWith-spelling
+    package: flutter3d_game_racing
+    symbol: ChaseSettings.copyWith
+    kind: parameters
+    changes:
+      - rename: maxFov
+        to: maxFieldOfView
+      - rename: fovYPerSpeed
+        to: fieldOfViewPerSpeed
+      - rename: baseFovY
+        to: baseFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_racing-ChaseSettings-fovYPerSpeed-spelling
+    package: flutter3d_game_racing
+    symbol: ChaseSettings.fovYPerSpeed
+    kind: rename
+    to: ChaseSettings.fieldOfViewPerSpeed
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_racing-ChaseSettings-maxFov-spelling
+    package: flutter3d_game_racing
+    symbol: ChaseSettings.maxFov
+    kind: rename
+    to: ChaseSettings.maxFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_shooter-FirstPersonCamera-FirstPersonCamera-spelling
+    package: flutter3d_game_shooter
+    symbol: FirstPersonCamera.FirstPersonCamera
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_shooter-FirstPersonCamera-fovY-spelling
+    package: flutter3d_game_shooter
+    symbol: FirstPersonCamera.fovY
+    kind: rename
+    to: FirstPersonCamera.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_ui-Lens-at-spelling
+    package: flutter3d_game_ui
+    symbol: Lens.at
+    kind: parameters
+    changes:
+      - rename: extraFovY
+        to: extraFieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_ui-Lens-fovYAt-spelling
+    package: flutter3d_game_ui
+    symbol: Lens.fovYAt
+    kind: rename
+    to: Lens.fieldOfViewAt
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_ui-Lens-widened-spelling
+    package: flutter3d_game_ui
+    symbol: Lens.widened
+    kind: none
+    reason: >-
+      Only a positional parameter or a type it names was renamed for one
+      spelling of a concept; no call names a positional parameter, and a
+      type's rename carries its own fix.
+
+  - id: mesh-MeshBvh-raycast-spelling
+    package: flutter3d_mesh
+    symbol: MeshBvh.raycast
+    kind: rename
+    to: MeshBvh.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: mesh-SculptMeshBvh-raycast-spelling
+    package: flutter3d_mesh
+    symbol: SculptMeshBvh.raycast
+    kind: rename
+    to: SculptMeshBvh.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: model_core-ImpostorAtlas-cameraFor-spelling
+    package: flutter3d_model_core
+    symbol: ImpostorAtlas.cameraFor
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: model_core-ImpostorCard-ImpostorCard-framing-spelling
+    package: flutter3d_model_core
+    symbol: ImpostorCard.ImpostorCard.framing
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: model_core-bakeImpostor-spelling
+    package: flutter3d_model_core
+    symbol: bakeImpostor
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: physics-CollisionBox-raycast-spelling
+    package: flutter3d_physics
+    symbol: CollisionBox.raycast
+    kind: rename
+    to: CollisionBox.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: physics-CollisionCapsule-raycast-spelling
+    package: flutter3d_physics
+    symbol: CollisionCapsule.raycast
+    kind: rename
+    to: CollisionCapsule.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: physics-CollisionHeightfield-raycast-spelling
+    package: flutter3d_physics
+    symbol: CollisionHeightfield.raycast
+    kind: rename
+    to: CollisionHeightfield.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: physics-CollisionShape-raycast-spelling
+    package: flutter3d_physics
+    symbol: CollisionShape.raycast
+    kind: rename
+    to: CollisionShape.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: physics-CollisionShape-raycastBounds-spelling
+    package: flutter3d_physics
+    symbol: CollisionShape.raycastBounds
+    kind: rename
+    to: CollisionShape.rayCastBounds
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: physics-CollisionSphere-raycast-spelling
+    package: flutter3d_physics
+    symbol: CollisionSphere.raycast
+    kind: rename
+    to: CollisionSphere.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: physics-CollisionWedge-raycast-spelling
+    package: flutter3d_physics
+    symbol: CollisionWedge.raycast
+    kind: rename
+    to: CollisionWedge.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: physics-CollisionWorld-raycast-spelling
+    package: flutter3d_physics
+    symbol: CollisionWorld.raycast
+    kind: rename
+    to: CollisionWorld.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: physics-WorldRays-raycast-spelling
+    package: flutter3d_physics
+    symbol: WorldRays.raycast
+    kind: rename
+    to: WorldRays.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: sim-CameraKey-CameraKey-spelling
+    package: flutter3d_sim
+    symbol: CameraKey.CameraKey
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: sim-CameraKey-fovY-spelling
+    package: flutter3d_sim
+    symbol: CameraKey.fovY
+    kind: rename
+    to: CameraKey.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: stereo-HolderXrSession-fovY-spelling
+    package: flutter3d_stereo
+    symbol: HolderXrSession.fovY
+    kind: rename
+    to: HolderXrSession.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: stereo-StereoSurface-fovY-spelling
+    package: flutter3d_stereo
+    symbol: StereoSurface.fovY
+    kind: rename
+    to: StereoSurface.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: voxel-VoxelRays-raycast-spelling
+    package: flutter3d_voxel
+    symbol: VoxelRays.raycast
+    kind: rename
+    to: VoxelRays.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
+
+  - id: physics-WorldRays-rayCast-abstract
+    package: flutter3d_physics
+    symbol: WorldRays.rayCast
+    kind: none
+    reason: >-
+      The abstract `rayCast` a backend of your own writes is the `raycast` it
+      wrote before, under its new name, and `dart fix` renames the override
+      with the calls (`physics-WorldRays-raycast-spelling`).

@@ -595,7 +595,7 @@ DigestTrace _play(InputTape tape, {int every = 25}) {
     // broadphase packs a cell's three coordinates into one integer — which is
     // the shape of every defect this repository has found that only a browser
     // could see.
-    world.raycast(body.position, down, 4.0, floor);
+    world.rayCast(body.position, down, 4.0, floor);
 
     input.endStep();
 

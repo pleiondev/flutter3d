@@ -167,7 +167,7 @@ final class Hitscan {
     Collider? ignore,
     int mask,
   ) {
-    final found = world.raycast(
+    final found = world.rayCast(
       origin,
       _direction,
       weapon.range,

@@ -58,7 +58,7 @@ void main() {
     test('a ray at the top of a box finds the top of the box', () {
       final it = staged(EditMesh.cuboid());
 
-      final hit = it.bvh.raycast(
+      final hit = it.bvh.rayCast(
         LocalRay(Vector3(0, 0, 5), Vector3(0, 0, -1)),
       )!;
 
@@ -90,7 +90,7 @@ void main() {
           random.nextDouble() * 2 - 1,
         );
         final ray = LocalRay(from, (towards - from)..normalize());
-        final tree = it.bvh.raycast(ray)?.face ?? EditMesh.none;
+        final tree = it.bvh.rayCast(ray)?.face ?? EditMesh.none;
         if (tree != EditMesh.none) hits++;
         expect(tree, scanForFace(mesh, it.plan, ray), reason: 'ray $i');
       }
@@ -101,7 +101,7 @@ void main() {
     test('a refit follows the vertices and keeps the tree', () {
       final it = staged(EditMesh.cuboid());
       final ray = LocalRay(Vector3(3, 0, 5), Vector3(0, 0, -1));
-      expect(it.bvh.raycast(ray), isNull);
+      expect(it.bvh.rayCast(ray), isNull);
 
       edit(it.mesh, () {
         translateSelection(
@@ -116,7 +116,7 @@ void main() {
 
       // Mutation: leave the tree alone after a drag, and every box still bounds
       // the box where it was — the ray misses a mesh it goes straight through.
-      final hit = it.bvh.raycast(ray);
+      final hit = it.bvh.rayCast(ray);
       expect(hit, isNotNull);
       expect(hit!.face, 0);
       expect(hit.distance, closeTo(4.5, 1e-5));
@@ -140,7 +140,7 @@ void main() {
       it.bvh.rebuild(it.mesh, it.plan);
 
       expect(it.bvh.triangleCount, 20);
-      final hit = it.bvh.raycast(
+      final hit = it.bvh.rayCast(
         LocalRay(Vector3(0, 0, 5), Vector3(0, 0, -1)),
       )!;
       expect(hit.face, 0);

@@ -85,7 +85,7 @@ final class CollisionSphere extends CollisionShape {
   }
 
   @override
-  double raycast(
+  double rayCast(
     Vector3 position,
     Vector3 origin,
     Vector3 direction,

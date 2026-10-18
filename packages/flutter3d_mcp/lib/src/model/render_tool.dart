@@ -458,10 +458,10 @@ SnapshotCamera _framedOn(ModelProject project, RenderProjectView view) {
   final double radius = box == null
       ? 1.0
       : math.max(box.min.distanceTo(box.max) / 2, 1e-5);
-  const double fovY = math.pi / 4;
+  const double fieldOfView = math.pi / 4;
 
   /// How far back the camera stands to fit [radius], in metres.
-  final double distance = radius / math.sin(fovY / 2) * 1.2;
+  final double distance = radius / math.sin(fieldOfView / 2) * 1.2;
 
   /// The pitch's cosine, a unitless ratio.
   final double cosPitch = math.cos(view.pitch);
@@ -474,7 +474,7 @@ SnapshotCamera _framedOn(ModelProject project, RenderProjectView view) {
     position: center + offset,
     target: center,
     projection: PerspectiveProjection(
-      fovY: fovY,
+      fieldOfView: fieldOfView,
       near: math.max(distance * 0.01, 1e-6),
       far: distance * 10.0 + 10.0,
     ),

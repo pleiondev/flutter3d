@@ -338,7 +338,7 @@ chase.follow(cars[0], dt);
 _camera
   ..setPositionFrom(chase.eye)
   ..lookAt(chase.target)
-  ..projection = _lens.copyWith(fovY: chase.fovY);
+  ..projection = _lens.copyWith(fieldOfView: chase.fieldOfView);
 ```
 
 <div class="why">

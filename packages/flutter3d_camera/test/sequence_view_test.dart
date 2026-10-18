@@ -62,10 +62,10 @@ void main() {
 
   test('the camera is on each key on its step', () {
     for (final key in view.sequence.cameraKeys) {
-      final fovY = view.cameraAt(key.step.toDouble(), at, look);
+      final fieldOfView = view.cameraAt(key.step.toDouble(), at, look);
       expect(at.distanceTo(key.at), lessThan(1e-9));
       expect(look.distanceTo(key.look), lessThan(1e-9));
-      expect(fovY, key.fovY);
+      expect(fieldOfView, key.fieldOfView);
     }
   });
 
@@ -73,14 +73,14 @@ void main() {
     // Halfway from (0, 10) to (10, 0), the chord passes 7.07 from the
     // middle; the curve through the three keys bows out past it, to 7.96.
     // Mutation: moving the camera in a straight line between keys.
-    final fovY = view.cameraAt(60, at, look);
+    final fieldOfView = view.cameraAt(60, at, look);
     expect(at.x, greaterThan(5.0));
     expect(at.z, greaterThan(5.0));
     expect(Vector2(at.x, at.z).length, greaterThan(7.5));
     // Mutation: interpolating the field of view by the next key's step
     // rather than the fraction between the two. The file says 42.5 degrees
     // halfway; the reader hands the engine radians.
-    expect(fovY, closeTo(radians(42.5), 1e-9));
+    expect(fieldOfView, closeTo(radians(42.5), 1e-9));
   });
 
   test('the subtitles read the one that started last', () {
@@ -117,7 +117,7 @@ void main() {
     expect(view.fadeOf(player, alpha: 1.0), closeTo(1.0 - 1 / 60, 1e-9));
     expect(
       view.cameraOf(player, at, look, alpha: 0.0),
-      view.sequence.cameraKeys.first.fovY,
+      view.sequence.cameraKeys.first.fieldOfView,
     );
     expect(view.subtitleOf(player), isNull);
   });

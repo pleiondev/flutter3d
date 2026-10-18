@@ -39,7 +39,7 @@ void main() {
       // `0..1` ceiling.
       final camera = CameraNode(
         projection: const PerspectiveProjection(
-          fovY: 1.0,
+          fieldOfView: 1.0,
           near: 0.05,
           far: 50.0,
         ),

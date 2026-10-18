@@ -18,9 +18,9 @@ final class ChaseSettings extends RigSettings {
     this.headingTo = 14.0,
     this.lookAhead = 26.0,
     this.lookAheadWeight = 0.35,
-    this.baseFovY = 1.05,
-    this.fovYPerSpeed = 0.006,
-    this.maxFov = 1.45,
+    this.baseFieldOfView = 1.05,
+    this.fieldOfViewPerSpeed = 0.006,
+    this.maxFieldOfView = 1.45,
     super.nearClearance = 0.4,
     super.minDistance = 2.0,
   });
@@ -39,9 +39,9 @@ final class ChaseSettings extends RigSettings {
     double? headingTo,
     double? lookAhead,
     double? lookAheadWeight,
-    double? baseFovY,
-    double? fovYPerSpeed,
-    double? maxFov,
+    double? baseFieldOfView,
+    double? fieldOfViewPerSpeed,
+    double? maxFieldOfView,
   }) => ChaseSettings(
     distance: distance ?? this.distance,
     height: height ?? this.height,
@@ -54,9 +54,9 @@ final class ChaseSettings extends RigSettings {
     headingTo: headingTo ?? this.headingTo,
     lookAhead: lookAhead ?? this.lookAhead,
     lookAheadWeight: lookAheadWeight ?? this.lookAheadWeight,
-    baseFovY: baseFovY ?? this.baseFovY,
-    fovYPerSpeed: fovYPerSpeed ?? this.fovYPerSpeed,
-    maxFov: maxFov ?? this.maxFov,
+    baseFieldOfView: baseFieldOfView ?? this.baseFieldOfView,
+    fieldOfViewPerSpeed: fieldOfViewPerSpeed ?? this.fieldOfViewPerSpeed,
+    maxFieldOfView: maxFieldOfView ?? this.maxFieldOfView,
   );
 
   /// How far the camera swings from behind the nose towards behind the
@@ -95,19 +95,19 @@ final class ChaseSettings extends RigSettings {
   final double lookAheadWeight;
 
   /// The field of view standing still, in radians.
-  final double baseFovY;
+  final double baseFieldOfView;
 
   /// How much wider it gets per metre per second.
   ///
   /// The cheapest trick in the genre and the one that does the most: speed on a
   /// screen is not how fast the numbers change, it is how fast the edges of the
   /// frame move.
-  final double fovYPerSpeed;
+  final double fieldOfViewPerSpeed;
 
   /// The widest it is allowed to get. Past about a fifth of a turn the picture
   /// reads as a fish-eye rather than as speed.
   /// In radians.
-  final double maxFov;
+  final double maxFieldOfView;
 
   @override
   bool operator ==(Object other) =>
@@ -118,9 +118,9 @@ final class ChaseSettings extends RigSettings {
           other.headingTo == headingTo &&
           other.lookAhead == lookAhead &&
           other.lookAheadWeight == lookAheadWeight &&
-          other.baseFovY == baseFovY &&
-          other.fovYPerSpeed == fovYPerSpeed &&
-          other.maxFov == maxFov;
+          other.baseFieldOfView == baseFieldOfView &&
+          other.fieldOfViewPerSpeed == fieldOfViewPerSpeed &&
+          other.maxFieldOfView == maxFieldOfView;
 
   @override
   int get hashCode => Object.hash(
@@ -129,9 +129,9 @@ final class ChaseSettings extends RigSettings {
     headingTo,
     lookAhead,
     lookAheadWeight,
-    baseFovY,
-    fovYPerSpeed,
-    maxFov,
+    baseFieldOfView,
+    fieldOfViewPerSpeed,
+    maxFieldOfView,
   );
 }
 
@@ -175,9 +175,9 @@ final class ChaseCamera {
          headingFrom: settings.headingFrom,
          headingTo: settings.headingTo,
          lookAheadWeight: settings.lookAheadWeight,
-         baseFovY: settings.baseFovY,
-         fovYPerSpeed: settings.fovYPerSpeed,
-         maxFov: settings.maxFov,
+         baseFieldOfView: settings.baseFieldOfView,
+         fieldOfViewPerSpeed: settings.fieldOfViewPerSpeed,
+         maxFieldOfView: settings.maxFieldOfView,
        ) {
     _virtualCamera = VirtualCamera(
       name,
@@ -222,7 +222,7 @@ final class ChaseCamera {
 
   /// The field of view to draw with, in radians. Widened by speed, and by
   /// anything that asked for a kick of it.
-  double get fovY => virtualCamera.shot.fovY;
+  double get fieldOfView => virtualCamera.shot.fieldOfView;
 
   /// Which way the camera is facing, in radians. What the last frame settled on.
   double get heading => framing.heading;

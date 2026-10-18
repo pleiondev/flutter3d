@@ -205,7 +205,7 @@ extension _ProModesWiring on _ModelerScreenState {
           worldTransformOf(state.project, source.id),
           source.version,
         )
-        .raycast(view.rayThrough(at));
+        .rayCast(view.rayThrough(at));
     if (hit == null) {
       _cubit.say(l.retopoMissed, refusal: true);
       return;
