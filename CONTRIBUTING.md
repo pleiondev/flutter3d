@@ -57,6 +57,33 @@ The test count in `ARCHITECTURE.md` §13 is checked by a scan, so a change that
 adds tests updates that number too. `dart run tool/structure.dart` says what the
 number should be.
 
+### Testing a game: real simulation, fake edges
+
+The whole guide is on the site, at
+[Testing a game](https://flutter3d.pleion.dev/reference/testing-a-game/). In
+short:
+
+- **Don't mock the simulation, drive it on a tape.** `EngineLoop`, `EcsWorld`,
+  `InputState`, `EventBus`, `RewindBuffer` and navigation are `final`, and a
+  test runs the real ones, with an `InputTape`, `ManualTime` and the headless
+  game. A mock of the loop agrees with every bug the loop has.
+- **Fake the edges with the fakes the engine ships.** Every seam where the
+  engine waits on the world is an `abstract base class` with a fake that
+  extends it and keeps its contract: `ScriptedSimulation`,
+  `RecordingTelemetrySink`, `ScriptedDataSource`, `RecordingRunTransport`,
+  `MemoryAssetSource` and `FakeHubServer` in `flutter3d_testing`, and the rest
+  beside their seam (`MemoryStorage`, `MemoryCloudSaves`, `ScriptedGamepad`
+  and so on).
+- **There is no `implements`-mock.** A `final` class can't be implemented
+  outside its library and a `base` one can only be extended, so a mocking
+  library's `implements` does not compile. Use the shipped fake, or a class
+  that `extends` the seam.
+
+A new edge seam names its fake in `edgeFakes` in
+`tool/structure/repository.dart`, with a test that the fake keeps the seam's
+contract, or says in `edgesWithoutFakes` why a test needs none; the rule
+`an edge of the engine ships its fake` fails otherwise.
+
 ## Architecture is checked by scans, not by review
 
 `dart run tool/structure.dart` holds 151 rules about how the repository is

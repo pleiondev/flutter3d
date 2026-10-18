@@ -274,6 +274,7 @@ const NAV = [
       { file: 'reference/what-1.0-is.md', url: '/reference/what-1.0-is/', title: 'What 1.0 is, and why migrate' },
       { file: 'reference/migrating-to-1.0.md', url: '/reference/migrating-to-1.0/', title: 'Migrating from 0.8' },
       { file: 'reference/testing.md', url: '/reference/testing/', title: 'Testing' },
+      { file: 'reference/testing-a-game.md', url: '/reference/testing-a-game/', title: 'Testing a game' },
       { file: 'reference/packages.md', url: '/reference/packages/', title: 'Package index' },
       { file: 'reference/plugins.md', url: '/reference/plugins/', title: 'Plugin catalogue' },
       { file: 'reference/asset-pipeline.md', url: '/reference/asset-pipeline/', title: 'The asset pipeline' },
