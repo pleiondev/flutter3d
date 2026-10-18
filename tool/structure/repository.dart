@@ -2699,7 +2699,7 @@ const Map<String, String> hookValueParameters = <String, String>{
   'SimQuery': 'flutter3d_plugin_api: $_engineImplements',
   'SimulationFactory':
       'flutter3d_sim: a simulation made from its configuration document, $_codec',
-  'SimulationObserver.readings':
+  'SimulationObserver.onReadings':
       'flutter3d_net: one step\'s readings, $_valueChanged',
   'SnapshotRegistry': 'flutter3d_plugin_api: $_engineImplements',
   'Spoken': 'flutter3d_game_ui: a sentence for an event, $_ofItsInput',
@@ -3940,6 +3940,14 @@ const Map<String, String> verbAllowed = <String, String>{
       'a step of Flame\'s own lifecycle, paired with `close3d` and the '
       '`onOpen3d` hook a game overrides: the device it opens on is already '
       'open, handed in by the widget',
+};
+
+/// Listener-typed fields and setters the event-style rule lets stand, each
+/// with why it holds no subscriber.
+const Map<String, String> listenerSlotAllowed = <String, String>{
+  'SpatialQuery.listener':
+      'the ears a query is answered for, an `AudioListener` pose: a '
+      'position, not a callback, and a query has one pair',
 };
 
 /// Names the one-spelling rule (`refusedSpellings`) lets stand, as the

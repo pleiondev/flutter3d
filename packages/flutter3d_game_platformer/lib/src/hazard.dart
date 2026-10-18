@@ -20,7 +20,7 @@ final class Hazard extends Mechanism with CollisionListener {
     collider
       ..kind = ColliderKind.trigger
       ..userData = this
-      ..listener = this;
+      ..onContact(this);
   }
 
   /// The trigger volume that hurts whoever overlaps it.

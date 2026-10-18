@@ -179,17 +179,17 @@ final class ElementWetted extends ElementBodyEvent
   static const String eventName = 'elements.wetted'
 
 final class ElementsListener
-  const ElementsListener({this.caught, this.out, this.burntOut, this.wetted, this.burnerOut, this.exploded, this.budget, this.seen, this.lost})
+  const ElementsListener({this.onCaught, this.onOut, this.onBurntOut, this.onWetted, this.onBurnerOut, this.onExploded, this.onOverBudget, this.onFireSeen, this.onFireLost})
   factory ElementsListener.toBus(EventRegistry bus)
-  final void Function(ElementBurnerOut event)? burnerOut
-  final void Function(ElementBurntOut event)? burntOut
-  final void Function(ElementCaught event)? caught
-  final void Function(ElementExploded event)? exploded
-  final void Function(ElementFireLost event)? lost
-  final void Function(ElementFireSeen event)? seen
-  final void Function(ElementOut event)? out
-  final void Function(ElementWetted event)? wetted
-  final void Function(ElementsOverBudget event)? budget
+  final void Function(ElementBurnerOut event)? onBurnerOut
+  final void Function(ElementBurntOut event)? onBurntOut
+  final void Function(ElementCaught event)? onCaught
+  final void Function(ElementExploded event)? onExploded
+  final void Function(ElementFireLost event)? onFireLost
+  final void Function(ElementFireSeen event)? onFireSeen
+  final void Function(ElementOut event)? onOut
+  final void Function(ElementWetted event)? onWetted
+  final void Function(ElementsOverBudget event)? onOverBudget
 
 final class ElementsOverBudget extends BusEvent
   String get name
@@ -200,16 +200,17 @@ final class ElementsOverBudget extends BusEvent
   static const String eventName = 'elements.overBudget'
 
 final class ElementsSimulation
-  ElementsListener? listener
   Fires get fires
   Follower follow(RigidPose Function() pose, {required NativeShape shape, ({int layer, int mask})? collides})
   List<ElementHook> get elements
+  List<ElementsListener> get listeners
   List<NativeEvent> events
   List<TrackedBody> get bodies
   List<WaterBody> get waters
   Map<String, Object?> saveElements()
   NativeBody addBody(Solid solid, {required Vector3 at, Quaternion? orientation, Vector3? velocity, Vector3? angularVelocity, NativeBodyType type = NativeBodyType.dynamic, double? friction, double? restitution, ({int layer, int mask})? collides})
   Registration addElement(ElementHook hook)
+  Registration listen(ElementsListener listener)
   Registration publishTo(EventRegistry bus)
   SnapshotPart snapshotPart({String id = 'elements'})
   TrackedBody track(NativeBody native)

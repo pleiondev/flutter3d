@@ -322,12 +322,12 @@ final class Elements {
   /// What is heard, or null for a game that hears nothing.
   final PhysicsHearing? hearing;
 
-  /// What the elements tell the game ([ElementsListener]); null for none.
-  /// The simulation's: the callbacks about the world are told as it steps,
-  /// the drawing's ([ElementsListener.budget], [ElementsListener.seen],
-  /// [ElementsListener.lost]) as this draws.
-  ElementsListener? get listener => simulation.listener;
-  set listener(ElementsListener? value) => simulation.listener = value;
+  /// Tells [listener] what the elements do, until the answer is cancelled:
+  /// [ElementsSimulation.listen]. The callbacks about the world are told as
+  /// the simulation steps, the drawing's ([ElementsListener.onOverBudget],
+  /// [ElementsListener.onFireSeen], [ElementsListener.onFireLost]) as this
+  /// draws.
+  Registration listen(ElementsListener listener) => simulation.listen(listener);
 
   /// Which steps are taken ([ElementsSteps]); set, every view takes it at
   /// once.
@@ -372,7 +372,7 @@ final class Elements {
       simulation.seenThroughSmoke(from, to);
 
   void _watch(CameraNode camera, double aspect) {
-    final l = listener;
+    final heard = simulation.listeners;
     final m = camera.viewProjection(aspect);
     final now = <NativeBody>{};
     for (final f in world.fires()) {
@@ -381,11 +381,17 @@ final class Elements {
       final w = c.w;
       if (w > 0.0 && c.x.abs() <= w && c.y.abs() <= w) {
         now.add(f.body);
-        if (!_inSight.contains(f.body)) l?.seen?.call(ElementFireSeen(f));
+        if (!_inSight.contains(f.body)) {
+          for (final l in heard) {
+            l.onFireSeen?.call(ElementFireSeen(f));
+          }
+        }
       }
     }
     for (final gone in _inSight.difference(now)) {
-      l?.lost?.call(ElementFireLost(gone));
+      for (final l in heard) {
+        l.onFireLost?.call(ElementFireLost(gone));
+      }
     }
     _inSight
       ..clear()
@@ -671,16 +677,15 @@ final class Elements {
       }
     }
     if (_steps.sound) hearing?.update(dt, events: events);
-    final l = listener;
-    if (l?.budget != null) {
+    for (final l in simulation.listeners) {
+      final over = l.onOverBudget;
+      if (over == null) continue;
       for (final StepBudget(:step, :wanted, :holds) in fireView.wanted) {
-        if (wanted > holds) l!.budget!(ElementsOverBudget(step, wanted, holds));
+        if (wanted > holds) over(ElementsOverBudget(step, wanted, holds));
       }
       for (final w in _waters) {
         for (final StepBudget(:step, :wanted, :holds) in w.view.wanted) {
-          if (wanted > holds) {
-            l!.budget!(ElementsOverBudget(step, wanted, holds));
-          }
+          if (wanted > holds) over(ElementsOverBudget(step, wanted, holds));
         }
       }
     }

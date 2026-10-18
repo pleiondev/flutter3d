@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a collider is heard through a subscription.**
+  `Collider.onContact(listener)` answers a `Registration`, and
+  `Collider.listeners` reads who hears it; the slot `Collider.listener`, its
+  setter and the constructor's `listener:` go. A slot held one listener and
+  the next one set replaced it silently, so a trigger and the Flame
+  component wrapping it could not both hear one collider.
 - **Breaking: `RigidBody.applyImpulseAt` is `applyImpulse(impulse, at:
   point)`, and a body takes a force.** The Dart core reads as the native
   one: `applyImpulse` takes an optional world point, and `applyForce` and

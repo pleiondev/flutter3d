@@ -33,7 +33,7 @@ final class Spring extends Mechanism with CollisionListener {
     collider
       ..kind = ColliderKind.trigger
       ..userData = this
-      ..listener = this;
+      ..onContact(this);
   }
 
   /// The trigger pad whoever stands on is thrown from.

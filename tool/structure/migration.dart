@@ -138,6 +138,24 @@ const Map<String, String> manualAllowlist = <String, String>{
       'is only the answer for a caller that starts fresh either way',
   'game-SaveFile-parse':
       'the same name answers another type, as game-SaveFile-read\'s',
+  'physics-Collider-listener':
+      'a slot read becomes a list read or a kept subscription, which only '
+      'the caller knows it wants',
+  'physics-Collider-listener-setter':
+      'an assignment becomes a call whose `Registration` has to be kept '
+      'where the slot was cleared, a statement no kind can find',
+  'physics-Collider-Collider-listener':
+      'a constructor argument becomes a cascade after the construction, '
+      'which no kind writes',
+  'elements-ElementsSimulation-listener':
+      'an assignment becomes a call whose `Registration` has to be kept, as '
+      'physics-Collider-listener-setter\'s',
+  'effects-Elements-listener':
+      'a slot read becomes a list read or a kept subscription, as '
+      'physics-Collider-listener\'s',
+  'effects-Elements-listener-setter':
+      'an assignment becomes a call whose `Registration` has to be kept, as '
+      'physics-Collider-listener-setter\'s',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

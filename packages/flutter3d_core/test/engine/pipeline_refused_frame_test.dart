@@ -50,7 +50,7 @@ void main() {
       ..add(CameraNode());
     final told = <PipelineRefusedException>[];
     final renderer = Renderer.create(device: device)
-      ..listener = RenderListener(refused: told.add);
+      ..listen(RenderListener(onRefused: told.add));
 
     final perFrame = <List<PipelineRefusedException>>[];
     for (var frame = 0; frame < 12; frame++) {
@@ -78,7 +78,7 @@ void main() {
     // Mutation: drop `refused:` from `RenderListener.toBus`, and nothing is
     // published.
     final published = <Object>[];
-    final listener = RenderListener(refused: published.add);
+    final listener = RenderListener(onRefused: published.add);
     const refusal = PipelineRefusedException(
       pipeline: _refused,
       backend: 'FakeBackend',

@@ -74,7 +74,7 @@ void main() {
     final scene = Scene()..add(camera);
     final renderer = Renderer.create(device: device);
     final bus = _Bus();
-    renderer.listener = RenderListener.toBus(bus, frameBudget: Duration.zero);
+    renderer.listen(RenderListener.toBus(bus, frameBudget: Duration.zero));
     final result = renderer.render(
       width: 16,
       height: 16,
@@ -101,7 +101,7 @@ void main() {
     final elements = await _open();
     addTearDown(elements.dispose);
     final bus = _Bus();
-    elements.listener = ElementsListener.toBus(bus);
+    elements.listen(ElementsListener.toBus(bus));
     final crate = elements.addBody(
       Solid.box(
         Vector3.all(0.1),

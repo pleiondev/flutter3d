@@ -89,7 +89,7 @@ final class PartySeat {
 ///
 /// The relay's own messages ([RelayMessages]) — the welcome, who left —
 /// arrive on the socket, and the seat's wire passes on only what machines
-/// sent, each with the slot the relay signed it with. [left] is told of a
+/// sent, each with the slot the relay signed it with. [onLeft] is told of a
 /// slot whose machine went away.
 ///
 /// **The welcome's protocol is read.** A relay of another protocol major,
@@ -117,7 +117,7 @@ Future<PartySeat> joinParty(
   String? owner,
   String terms = '',
   SimulationVersion? simulation,
-  void Function(int slot)? left,
+  void Function(int slot)? onLeft,
   Duration timeout = const Duration(seconds: 10),
 }) => _seat(
   relay.replace(
@@ -130,7 +130,7 @@ Future<PartySeat> joinParty(
     },
   ),
   code: code,
-  left: left,
+  onLeft: onLeft,
   timeout: timeout,
 );
 
@@ -145,7 +145,7 @@ Future<PartySeat> observeParty(
   String code, {
   required String owner,
   SimulationVersion? simulation,
-  void Function(int slot)? left,
+  void Function(int slot)? onLeft,
   Duration timeout = const Duration(seconds: 10),
 }) => _seat(
   relay.replace(
@@ -153,7 +153,7 @@ Future<PartySeat> observeParty(
     queryParameters: <String, String>{'owner': owner, ..._versions(simulation)},
   ),
   code: code,
-  left: left,
+  onLeft: onLeft,
   timeout: timeout,
 );
 
@@ -173,7 +173,7 @@ Future<PartySeat> findParty(
   int size = 4,
   String terms = '',
   SimulationVersion? simulation,
-  void Function(int slot)? left,
+  void Function(int slot)? onLeft,
   Duration timeout = const Duration(seconds: 10),
 }) => _seat(
   relay.replace(
@@ -185,7 +185,7 @@ Future<PartySeat> findParty(
       ..._versions(simulation),
     },
   ),
-  left: left,
+  onLeft: onLeft,
   timeout: timeout,
 );
 
@@ -219,7 +219,7 @@ Map<String, String> _versions(SimulationVersion? simulation) =>
 Future<PartySeat> _seat(
   Uri at, {
   String? code,
-  void Function(int slot)? left,
+  void Function(int slot)? onLeft,
   required Duration timeout,
 }) async {
   final socket = await WebSocketTransport.connect(at);
@@ -271,7 +271,7 @@ Future<PartySeat> _seat(
       case {RelayMessages.event: RelayMessages.full}:
         if (!full.isCompleted) full.complete();
       case {RelayMessages.event: RelayMessages.left, 'slot': final int slot}:
-        left?.call(slot);
+        onLeft?.call(slot);
       default:
         // An event of a later minor: within a major the relay only adds,
         // and what this build does not know it passes over.

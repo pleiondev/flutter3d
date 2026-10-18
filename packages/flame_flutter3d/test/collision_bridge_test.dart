@@ -227,9 +227,9 @@ void main() {
     world.update();
 
     expect(a.collidingWith(b), isFalse, reason: 'a detached bridge relayed');
-    expect(a.body.collider.listener, isNull);
+    expect(a.body.collider.listeners, isNot(contains(bridge)));
 
-    // Mutation: clear the listener unconditionally, and a second bridge put
+    // Mutation: clear every listener on detach, and a second bridge put
     // on the same collider is torn off by the first one's detach.
     final second = CollisionBridge(
       collider: a.body.collider,
@@ -237,7 +237,7 @@ void main() {
       resolveOther: (Collider other) => b,
     );
     bridge.detach();
-    expect(a.body.collider.listener, same(second));
+    expect(a.body.collider.listeners, contains(second));
   });
 
   testWithFlameGame('a component removed from its game hears nothing', (

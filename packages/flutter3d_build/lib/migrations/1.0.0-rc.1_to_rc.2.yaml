@@ -4829,3 +4829,313 @@ entries:
     guidance: >-
       A placed part is turned by its `rotation`, as a scene node is. Same
       value.
+
+  - id: core-RenderListener-RenderListener-on
+    package: flutter3d_core
+    symbol: RenderListener.RenderListener
+    kind: parameters
+    changes:
+      - rename: drawn
+        to: onDrawn
+      - rename: skipped
+        to: onSkipped
+      - rename: overTime
+        to: onOverTime
+      - rename: held
+        to: onHeld
+      - rename: refused
+        to: onRefused
+      - rename: stalled
+        to: onStalled
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: core-RenderListener-drawn
+    package: flutter3d_core
+    symbol: RenderListener.drawn
+    kind: rename
+    to: RenderListener.onDrawn
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: core-RenderListener-skipped
+    package: flutter3d_core
+    symbol: RenderListener.skipped
+    kind: rename
+    to: RenderListener.onSkipped
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: core-RenderListener-overTime
+    package: flutter3d_core
+    symbol: RenderListener.overTime
+    kind: rename
+    to: RenderListener.onOverTime
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: core-RenderListener-held
+    package: flutter3d_core
+    symbol: RenderListener.held
+    kind: rename
+    to: RenderListener.onHeld
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: core-RenderListener-refused
+    package: flutter3d_core
+    symbol: RenderListener.refused
+    kind: rename
+    to: RenderListener.onRefused
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: core-RenderListener-stalled
+    package: flutter3d_core
+    symbol: RenderListener.stalled
+    kind: rename
+    to: RenderListener.onStalled
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-ElementsListener-on
+    package: flutter3d_elements
+    symbol: ElementsListener.ElementsListener
+    kind: parameters
+    changes:
+      - rename: caught
+        to: onCaught
+      - rename: out
+        to: onOut
+      - rename: burntOut
+        to: onBurntOut
+      - rename: wetted
+        to: onWetted
+      - rename: burnerOut
+        to: onBurnerOut
+      - rename: exploded
+        to: onExploded
+      - rename: budget
+        to: onOverBudget
+      - rename: seen
+        to: onFireSeen
+      - rename: lost
+        to: onFireLost
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-caught
+    package: flutter3d_elements
+    symbol: ElementsListener.caught
+    kind: rename
+    to: ElementsListener.onCaught
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-out
+    package: flutter3d_elements
+    symbol: ElementsListener.out
+    kind: rename
+    to: ElementsListener.onOut
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-burntOut
+    package: flutter3d_elements
+    symbol: ElementsListener.burntOut
+    kind: rename
+    to: ElementsListener.onBurntOut
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-wetted
+    package: flutter3d_elements
+    symbol: ElementsListener.wetted
+    kind: rename
+    to: ElementsListener.onWetted
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-burnerOut
+    package: flutter3d_elements
+    symbol: ElementsListener.burnerOut
+    kind: rename
+    to: ElementsListener.onBurnerOut
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-exploded
+    package: flutter3d_elements
+    symbol: ElementsListener.exploded
+    kind: rename
+    to: ElementsListener.onExploded
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-budget
+    package: flutter3d_elements
+    symbol: ElementsListener.budget
+    kind: rename
+    to: ElementsListener.onOverBudget
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-seen
+    package: flutter3d_elements
+    symbol: ElementsListener.seen
+    kind: rename
+    to: ElementsListener.onFireSeen
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: elements-ElementsListener-lost
+    package: flutter3d_elements
+    symbol: ElementsListener.lost
+    kind: rename
+    to: ElementsListener.onFireLost
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: net-SimulationObserver-SimulationObserver-on
+    package: flutter3d_net
+    symbol: SimulationObserver.SimulationObserver
+    kind: parameters
+    changes:
+      - rename: restore
+        to: onRestore
+      - rename: replay
+        to: onReplay
+      - rename: show
+        to: onShow
+      - rename: readings
+        to: onReadings
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: net-SimulationObserver-restore
+    package: flutter3d_net
+    symbol: SimulationObserver.restore
+    kind: rename
+    to: SimulationObserver.onRestore
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: net-SimulationObserver-replay
+    package: flutter3d_net
+    symbol: SimulationObserver.replay
+    kind: rename
+    to: SimulationObserver.onReplay
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: net-SimulationObserver-show
+    package: flutter3d_net
+    symbol: SimulationObserver.show
+    kind: rename
+    to: SimulationObserver.onShow
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: net-SimulationObserver-readings
+    package: flutter3d_net
+    symbol: SimulationObserver.readings
+    kind: rename
+    to: SimulationObserver.onReadings
+    guidance: >-
+      An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+
+  - id: net-findParty-onLeft
+    package: flutter3d_net
+    symbol: findParty
+    kind: parameters
+    changes:
+      - rename: left
+        to: onLeft
+    guidance: >-
+      An event callback is spelled `on…`: the same callback, told of a
+      seat that left, under the new name.
+
+  - id: net-joinParty-onLeft
+    package: flutter3d_net
+    symbol: joinParty
+    kind: parameters
+    changes:
+      - rename: left
+        to: onLeft
+    guidance: >-
+      An event callback is spelled `on…`: the same callback, told of a
+      seat that left, under the new name.
+
+  - id: net-observeParty-onLeft
+    package: flutter3d_net
+    symbol: observeParty
+    kind: parameters
+    changes:
+      - rename: left
+        to: onLeft
+    guidance: >-
+      An event callback is spelled `on…`: the same callback, told of a
+      seat that left, under the new name.
+
+  - id: physics-Collider-listener
+    package: flutter3d_physics
+    symbol: Collider.listener
+    kind: manual
+    guidance: >-
+      A collider is heard through a subscription: `collider.onContact(l)`
+      answers a `Registration` to cancel, where `collider.listener = l`
+      replaced whatever listened before and `= null` stopped it. More than
+      one listener may hear a collider; `listeners` reads them.
+
+  - id: physics-Collider-Collider-listener
+    package: flutter3d_physics
+    symbol: Collider.Collider
+    kind: manual
+    guidance: >-
+      A collider takes no `listener:` when it is made: subscribe after with
+      `..onContact(listener)`, which answers a `Registration` to cancel.
+
+  - id: elements-ElementsSimulation-listener
+    package: flutter3d_elements
+    symbol: ElementsSimulation.listener
+    kind: manual
+    guidance: >-
+      The elements are heard through a subscription:
+      `simulation.listen(l)` answers a `Registration` to cancel, where
+      `simulation.listener = l` replaced whatever listened before. More
+      than one listener may hear them; `listeners` reads them.
+
+  - id: effects-Elements-listener
+    package: flutter3d_effects
+    symbol: Elements.listener
+    kind: manual
+    guidance: >-
+      The elements are heard through a subscription: `elements.listen(l)`
+      answers a `Registration` to cancel, where `elements.listener = l`
+      replaced whatever listened before.
+
+  - id: physics-Collider-listener-setter
+    package: flutter3d_physics
+    symbol: Collider.listener=
+    kind: manual
+    guidance: >-
+      `collider.listener = l` is `collider.onContact(l)`, which answers a
+      `Registration`: keep it and `cancel()` it where `listener = null`
+      stopped the listener.
+
+  - id: physics-Collider-1
+    package: flutter3d_physics
+    symbol: Collider.1
+    kind: none
+    reason: >-
+      The constructor's `listener:` is the one change, which
+      `physics-Collider-Collider-listener` carries.
+
+  - id: effects-Elements-listener-setter
+    package: flutter3d_effects
+    symbol: Elements.listener=
+    kind: manual
+    guidance: >-
+      `elements.listener = l` is `elements.listen(l)`, which answers a
+      `Registration`: keep it and `cancel()` it where `listener = null`
+      stopped the listener.

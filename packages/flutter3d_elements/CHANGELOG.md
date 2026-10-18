@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the elements are heard through a subscription, and their
+  callbacks are spelled `on…`.** `ElementsSimulation.listen(listener)`
+  answers a `Registration`, where the field `ElementsSimulation.listener`
+  held one; `listeners` reads them. `ElementsListener`'s `caught`, `out`,
+  `burntOut`, `wetted`, `burnerOut`, `exploded`, `budget`, `seen` and `lost`
+  are `onCaught`, `onOut`, `onBurntOut`, `onWetted`, `onBurnerOut`,
+  `onExploded`, `onOverBudget`, `onFireSeen` and `onFireLost`; `dart fix`
+  renames them.
 - **Breaking: `ElementsSimulation.addBody` takes `orientation:` and
   `angularVelocity:`**, where it took `turn:` and `spin:`, as every core
   names a simulated body's rotation and spin. `dart fix` renames the

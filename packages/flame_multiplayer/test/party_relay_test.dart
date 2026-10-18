@@ -62,7 +62,7 @@ void main() {
     final left = <int>[];
     final seats = <PartySeat>[
       for (var i = 0; i < players; i++)
-        await joinParty(base, code, size: players, left: left.add),
+        await joinParty(base, code, size: players, onLeft: left.add),
     ];
     // The relay hands out the slots, in the order the machines came.
     expect(seats.map((s) => s.slot), <int>[0, 1, 2, 3]);

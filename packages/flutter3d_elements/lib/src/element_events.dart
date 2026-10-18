@@ -320,7 +320,7 @@ abstract base class ElementBodyEvent extends BusEvent {
   void digestInto(EventDigestSink sink) => sink.add(body.raw);
 }
 
-/// A body caught fire: [ElementsListener.caught].
+/// A body caught fire: [ElementsListener.onCaught].
 final class ElementCaught extends ElementBodyEvent {
   /// The event of [body] catching fire.
   const ElementCaught(super.body, super.made);
@@ -332,7 +332,7 @@ final class ElementCaught extends ElementBodyEvent {
   String get name => eventName;
 }
 
-/// A body's fire went out with fuel left: [ElementsListener.out].
+/// A body's fire went out with fuel left: [ElementsListener.onOut].
 final class ElementOut extends ElementBodyEvent {
   /// The event of [body]'s fire going out with fuel left.
   const ElementOut(super.body, super.made);
@@ -344,7 +344,7 @@ final class ElementOut extends ElementBodyEvent {
   String get name => eventName;
 }
 
-/// A body burnt all its fuel: [ElementsListener.burntOut].
+/// A body burnt all its fuel: [ElementsListener.onBurntOut].
 final class ElementBurntOut extends ElementBodyEvent {
   /// The event of [body] burning all its fuel.
   const ElementBurntOut(super.body, super.made);
@@ -356,7 +356,7 @@ final class ElementBurntOut extends ElementBodyEvent {
   String get name => eventName;
 }
 
-/// A body went into a liquid: [ElementsListener.wetted].
+/// A body went into a liquid: [ElementsListener.onWetted].
 final class ElementWetted extends ElementBodyEvent {
   /// The event of [body] going into a liquid.
   const ElementWetted(super.body, super.made);
@@ -369,7 +369,7 @@ final class ElementWetted extends ElementBodyEvent {
 }
 
 /// A burner went out, under a liquid or out of the fuel it was fed
-/// (`Fires.setBurner`'s `fuel`): [ElementsListener.burnerOut].
+/// (`Fires.setBurner`'s `fuel`): [ElementsListener.onBurnerOut].
 final class ElementBurnerOut extends ElementBodyEvent {
   /// The event of [body]'s burner going out.
   const ElementBurnerOut(super.body, super.made);
@@ -382,7 +382,7 @@ final class ElementBurnerOut extends ElementBodyEvent {
 }
 
 /// A charge went off at [at], pushing [pushed] bodies:
-/// [ElementsListener.exploded].
+/// [ElementsListener.onExploded].
 ///
 /// A [PlacedEvent], so an effect document triggered by `elements.exploded`
 /// goes off where the charge did with no code in between.
@@ -439,7 +439,7 @@ final class ElementExploded extends BusEvent with PlacedEvent {
 }
 
 /// A step of the drawing wanted more than it holds this frame:
-/// [ElementsListener.budget]. About the picture, never the run.
+/// [ElementsListener.onOverBudget]. About the picture, never the run.
 final class ElementsOverBudget extends BusEvent {
   /// The event of [step] wanting [wanted] things to draw and holding only
   /// [holds].
@@ -463,7 +463,7 @@ final class ElementsOverBudget extends BusEvent {
   String get name => eventName;
 }
 
-/// A fire came into the camera's picture: [ElementsListener.seen]. About
+/// A fire came into the camera's picture: [ElementsListener.onFireSeen]. About
 /// the picture, never the run.
 final class ElementFireSeen extends BusEvent {
   /// The event of [fire] coming into the picture.
@@ -479,7 +479,7 @@ final class ElementFireSeen extends BusEvent {
   String get name => eventName;
 }
 
-/// A fire left the camera's picture: [ElementsListener.lost]. About the
+/// A fire left the camera's picture: [ElementsListener.onFireLost]. About the
 /// picture, never the run.
 final class ElementFireLost extends BusEvent {
   /// The event of [body]'s fire leaving the picture.

@@ -106,14 +106,14 @@ void main() {
       wire: party.wire(1),
       simulation: copy.simulationVersion,
       filter: const ObserverFilter(probes: <String>{'tank.half'}),
-      restore: (restore) => copy.rewindTo(restore.step, state: restore.start),
-      replay: (input) {
+      onRestore: (restore) => copy.rewindTo(restore.step, state: restore.start),
+      onReplay: (input) {
         copy.playback = InputTapePlayback.tape(
           InputTape(seed: 0, frames: <InputFrame>[input]),
         );
         copy.runSteps(1);
       },
-      readings: readings.add,
+      onReadings: readings.add,
     )..join();
     party
       ..step()
@@ -149,7 +149,7 @@ void main() {
           // no bits, so poses it is.
           simulation: plant.simulationVersion,
           filter: ObserverFilter(probes: probes),
-          show: shown[slot]!.add,
+          onShow: shown[slot]!.add,
         )..join(),
     ];
     party

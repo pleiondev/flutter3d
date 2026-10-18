@@ -551,6 +551,15 @@ List<Rule> get allRules => <Rule>[
     ),
   ),
   (
+    name:
+        'a listener is subscribed with a Registration, and its callbacks are '
+        'spelled on…',
+    run: () => _namingRule(
+      (String snapshot, String package) => listenerProblemsIn(snapshot),
+      listenerSlotAllowed,
+    ),
+  ),
+  (
     name: 'one concept has one spelling',
     run: () => _namingRule(
       (String snapshot, String package) => refusedSpellingsIn(snapshot),

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 6967b21bed5f464f
+# table-stamp: 4d195cd8e7baec14
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -19,3 +19,118 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'spin'
         newName: 'angularVelocity'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-ElementsListener-on'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      constructor: ''
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'caught'
+        newName: 'onCaught'
+      - kind: 'renameParameter'
+        oldName: 'out'
+        newName: 'onOut'
+      - kind: 'renameParameter'
+        oldName: 'burntOut'
+        newName: 'onBurntOut'
+      - kind: 'renameParameter'
+        oldName: 'wetted'
+        newName: 'onWetted'
+      - kind: 'renameParameter'
+        oldName: 'burnerOut'
+        newName: 'onBurnerOut'
+      - kind: 'renameParameter'
+        oldName: 'exploded'
+        newName: 'onExploded'
+      - kind: 'renameParameter'
+        oldName: 'budget'
+        newName: 'onOverBudget'
+      - kind: 'renameParameter'
+        oldName: 'seen'
+        newName: 'onFireSeen'
+      - kind: 'renameParameter'
+        oldName: 'lost'
+        newName: 'onFireLost'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-caught'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      field: 'caught'
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onCaught'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-out'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      field: 'out'
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onOut'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-burntOut'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      field: 'burntOut'
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onBurntOut'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-wetted'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      field: 'wetted'
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onWetted'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-burnerOut'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      field: 'burnerOut'
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onBurnerOut'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-exploded'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      field: 'exploded'
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onExploded'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-budget'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      field: 'budget'
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onOverBudget'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-seen'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      field: 'seen'
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onFireSeen'
+  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-lost'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      field: 'lost'
+      inClass: 'ElementsListener'
+    changes:
+      - kind: 'rename'
+        newName: 'onFireLost'

@@ -12,8 +12,8 @@ import 'frame_result.dart';
 
 export 'frame_pacing.dart' show FramePipelineStall, PipelineStall;
 
-/// Callbacks a `Renderer` calls after each frame it draws — set on
-/// `Renderer.listener`.
+/// Callbacks a `Renderer` calls after each frame it draws — subscribed with
+/// `Renderer.listen`.
 ///
 /// **For drawing only.** Every callback runs after the frame is finished and
 /// submitted, with the frame's own [FrameResult]. A listener may log, count,
@@ -30,59 +30,59 @@ export 'frame_pacing.dart' show FramePipelineStall, PipelineStall;
 /// to hear the renderer is its event bus: [RenderListener.toBus] makes the
 /// listener that publishes each callback as its typed event — [FrameDrawn],
 /// [FramePassSkipped], [FrameOverTime] — on the frame channel, since a
-/// frame is drawn outside any step. `Renderer.listener` stays the one field
-/// it is set on, and a listener written with callbacks still works.
+/// frame is drawn outside any step. `Renderer.listen` subscribes it, beside
+/// any other, and a listener written with callbacks still works.
 final class RenderListener {
   /// Publishes every frame's news onto [bus]: each skipped pass, the frame
   /// over [frameBudget] when one is given, then the frame drawn.
   factory RenderListener.toBus(EventRegistry bus, {Duration? frameBudget}) =>
       RenderListener(
-        drawn: (result) => bus.publish(FrameDrawn(result)),
-        skipped: (pass) => bus.publish(FramePassSkipped(pass)),
-        overTime: bus.publish,
-        stalled: (stall) => bus.publish(FramePipelineStall(stall)),
-        refused: (refusal) => bus.publish(FramePipelineRefused(refusal)),
-        held: (result) => bus.publish(FrameHeld(result)),
+        onDrawn: (result) => bus.publish(FrameDrawn(result)),
+        onSkipped: (pass) => bus.publish(FramePassSkipped(pass)),
+        onOverTime: bus.publish,
+        onStalled: (stall) => bus.publish(FramePipelineStall(stall)),
+        onRefused: (refusal) => bus.publish(FramePipelineRefused(refusal)),
+        onHeld: (result) => bus.publish(FrameHeld(result)),
         frameBudget: frameBudget,
       );
 
   /// A listener calling whichever of the callbacks are given; every one left
   /// null is skipped at no cost.
   const RenderListener({
-    this.drawn,
-    this.skipped,
-    this.overTime,
-    this.stalled,
-    this.held,
+    this.onDrawn,
+    this.onSkipped,
+    this.onOverTime,
+    this.onStalled,
+    this.onHeld,
     this.frameBudget,
-    this.refused,
+    this.onRefused,
   });
 
   /// Called once for each entry of [FrameResult.pipelineRefusals], before
-  /// [stalled]: a pipeline the device would not build, whose draws the
+  /// [onStalled]: a pipeline the device would not build, whose draws the
   /// frame skipped. Once per pipeline over the renderer's life, so a
   /// listener can log it as it comes.
-  final void Function(PipelineRefusedException refusal)? refused;
+  final void Function(PipelineRefusedException refusal)? onRefused;
 
   /// Called once for each entry of [FrameResult.pipelineStalls], before
-  /// [skipped]: a pipeline build over `FramePacing.stallThreshold`, with the
+  /// [onSkipped]: a pipeline build over `FramePacing.stallThreshold`, with the
   /// material and geometry that asked for it — `A1.7`.
-  final void Function(PipelineStall stall)? stalled;
+  final void Function(PipelineStall stall)? onStalled;
 
   /// Called instead of everything else for a frame the renderer held because
-  /// the GPU was behind — [FrameResult.held] — `A1.4`. [drawn] is not
+  /// the GPU was behind — [FrameResult.held] — `A1.4`. [onDrawn] is not
   /// called for it: nothing was drawn.
-  final void Function(FrameResult result)? held;
+  final void Function(FrameResult result)? onHeld;
 
-  /// Called once per frame with the frame's result, after [skipped] and
-  /// [overTime] have been told about it.
-  final void Function(FrameResult result)? drawn;
+  /// Called once per frame with the frame's result, after [onSkipped] and
+  /// [onOverTime] have been told about it.
+  final void Function(FrameResult result)? onDrawn;
 
   /// Called once for each entry of [FrameResult.skipped], in its order: a
   /// pass that did not run, a step switched off through
   /// `RenderSettings.without`, or a request the frame declined — each with
   /// its `PassSkip` reason, which tells them apart.
-  final void Function(SkippedPass pass)? skipped;
+  final void Function(SkippedPass pass)? onSkipped;
 
   /// Called when the frame took longer than [frameBudget] on the CPU, with
   /// the frame and the budget it went over in one [FrameOverTime], the
@@ -92,49 +92,49 @@ final class RenderListener {
   /// `Renderer.render`, which already includes [FrameResult.submitMicros];
   /// adding the two would count the submit twice. Not the GPU's time: the
   /// frame is still executing when this number is taken.
-  final void Function(FrameOverTime event)? overTime;
+  final void Function(FrameOverTime event)? onOverTime;
 
-  /// The CPU time a frame may take before [overTime] is called. Null, the
+  /// The CPU time a frame may take before [onOverTime] is called. Null, the
   /// default, never calls it.
   final Duration? frameBudget;
 
-  /// Tells this listener about [result]: [skipped] per entry, [overTime] if
-  /// it went over, then [drawn].
+  /// Tells this listener about [result]: [onSkipped] per entry, [onOverTime] if
+  /// it went over, then [onDrawn].
   void notify(FrameResult result) {
     if (result.held) {
-      held?.call(result);
+      onHeld?.call(result);
       return;
     }
-    final onRefused = refused;
-    if (onRefused != null) {
+    final refusedTo = onRefused;
+    if (refusedTo != null) {
       for (final refusal in result.pipelineRefusals) {
-        onRefused(refusal);
+        refusedTo(refusal);
       }
     }
-    final onStalled = stalled;
-    if (onStalled != null) {
+    final stalledTo = onStalled;
+    if (stalledTo != null) {
       for (final stall in result.pipelineStalls) {
-        onStalled(stall);
+        stalledTo(stall);
       }
     }
-    final onSkipped = skipped;
-    if (onSkipped != null) {
+    final skippedTo = onSkipped;
+    if (skippedTo != null) {
       for (final pass in result.skipped) {
-        onSkipped(pass);
+        skippedTo(pass);
       }
     }
     final budget = frameBudget;
-    final onOverTime = overTime;
+    final overTimeTo = onOverTime;
     if (budget != null &&
-        onOverTime != null &&
+        overTimeTo != null &&
         result.cpuMicros > budget.inMicroseconds) {
-      onOverTime(FrameOverTime(result, budget));
+      overTimeTo(FrameOverTime(result, budget));
     }
-    drawn?.call(result);
+    onDrawn?.call(result);
   }
 }
 
-/// A frame was drawn: [RenderListener.drawn], on the bus. About the picture,
+/// A frame was drawn: [RenderListener.onDrawn], on the bus. About the picture,
 /// never the run.
 final class FrameDrawn extends BusEvent {
   /// The event for the frame [result] describes.
@@ -148,7 +148,7 @@ final class FrameDrawn extends BusEvent {
 }
 
 /// A frame was held rather than drawn, the GPU being behind:
-/// [RenderListener.held], on the bus. Nothing in the digest, since whether
+/// [RenderListener.onHeld], on the bus. Nothing in the digest, since whether
 /// the GPU fell behind is the machine's, not the run's.
 final class FrameHeld extends BusEvent {
   /// The event for the held frame [result] describes.
@@ -161,7 +161,7 @@ final class FrameHeld extends BusEvent {
   String get name => 'render.held';
 }
 
-/// A pass did not run, with why: [RenderListener.skipped], on the bus.
+/// A pass did not run, with why: [RenderListener.onSkipped], on the bus.
 final class FramePassSkipped extends BusEvent {
   /// The event for the skipped [pass].
   const FramePassSkipped(this.pass);
@@ -179,7 +179,7 @@ final class FramePassSkipped extends BusEvent {
 }
 
 /// A pipeline the device would not build, its draws skipped:
-/// [RenderListener.refused], on the bus.
+/// [RenderListener.onRefused], on the bus.
 ///
 /// Nothing goes into the event digest, for the reason [FramePipelineStall]
 /// gives: whether a driver links a pair is a fact about the machine, and a
@@ -197,7 +197,7 @@ final class FramePipelineRefused extends BusEvent {
 }
 
 /// A frame took longer than its budget on the CPU:
-/// [RenderListener.overTime], on the bus.
+/// [RenderListener.onOverTime], on the bus.
 final class FrameOverTime extends BusEvent {
   /// The event for the frame [result] describes, over [budget].
   const FrameOverTime(this.result, this.budget);

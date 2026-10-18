@@ -21,7 +21,7 @@ final class Checkpoint extends Mechanism with CollisionListener {
     collider
       ..kind = ColliderKind.trigger
       ..userData = this
-      ..listener = this;
+      ..onContact(this);
   }
 
   /// The trigger volume the runner walks into to reach it.

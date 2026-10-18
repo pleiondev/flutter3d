@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a renderer is heard through a subscription, and its callbacks
+  are spelled `on…`.** `Renderer.listen(listener)` answers a `Registration`,
+  beside any other listener, where `Renderer.listener` held one.
+  `RenderListener`'s `drawn`, `skipped`, `overTime`, `held`, `refused` and
+  `stalled` are `onDrawn`, `onSkipped`, `onOverTime`, `onHeld`, `onRefused`
+  and `onStalled`; `dart fix` renames them.
 - **Settings and rectangles compare by value.** Every `…Settings` class and
   `ViewportRect` has `==` and `hashCode` over every field it holds, lists
   and sets by their elements, so a widget comparing the old settings with

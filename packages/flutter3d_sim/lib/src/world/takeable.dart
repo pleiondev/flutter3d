@@ -35,7 +35,7 @@ abstract base class Takeable extends Mechanism with CollisionListener {
     collider
       ..kind = ColliderKind.trigger
       ..userData = this
-      ..listener = this;
+      ..onContact(this);
   }
 
   /// The volume that has to be touched. Removed from the world once taken,

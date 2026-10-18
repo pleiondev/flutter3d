@@ -35,7 +35,7 @@ final trigger = world.add(Collider(
   layer: CollisionLayers.trigger,
   mask: CollisionLayers.player,
   userData: myMechanism,
-)..listener = myMechanism);
+)..onContact(myMechanism));
 ```
 
 | | |

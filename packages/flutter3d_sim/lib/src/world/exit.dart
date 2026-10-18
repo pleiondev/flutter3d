@@ -33,7 +33,7 @@ final class Exit extends Mechanism with CollisionListener {
     collider
       ..kind = ColliderKind.trigger
       ..userData = this
-      ..listener = this;
+      ..onContact(this);
   }
 
   /// The trigger volume a body walks into; its `userData` is this exit.

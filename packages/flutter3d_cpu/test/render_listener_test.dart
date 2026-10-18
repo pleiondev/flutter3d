@@ -1,4 +1,4 @@
-/// `Renderer.listener` — what a renderer tells a `RenderListener` after each
+/// `Renderer.listen` — what a renderer tells a `RenderListener` after each
 /// frame, on the software device.
 ///
 ///     dart test test/render_listener_test.dart
@@ -61,7 +61,7 @@ void main() {
     // `Renderer.render` leaves `seen` empty.
     final it = _stage();
     final seen = <FrameResult>[];
-    it.renderer.listener = RenderListener(drawn: seen.add);
+    it.renderer.listen(RenderListener(onDrawn: seen.add));
     final first = _render(it);
     final second = _render(it);
     expect(seen, hasLength(2));
@@ -78,7 +78,7 @@ void main() {
     // out drops the tone curve.
     final it = _stage();
     final told = <SkippedPass>[];
-    it.renderer.listener = RenderListener(skipped: told.add);
+    it.renderer.listen(RenderListener(onSkipped: told.add));
     final result = _render(
       it,
       const RenderSettings(
@@ -145,21 +145,21 @@ void main() {
     final over = <(FrameResult, Duration)>[];
     void record(FrameOverTime e) => over.add((e.result, e.budget));
 
-    it.renderer.listener = RenderListener(
-      overTime: record,
-      frameBudget: Duration.zero,
+    final nought = it.renderer.listen(
+      RenderListener(onOverTime: record, frameBudget: Duration.zero),
     );
     final late = _render(it);
     expect(over, hasLength(1));
     expect(over.single.$1, same(late));
     expect(over.single.$2, Duration.zero);
+    nought.cancel();
 
-    it.renderer.listener = RenderListener(
-      overTime: record,
-      frameBudget: const Duration(days: 1),
+    final day = it.renderer.listen(
+      RenderListener(onOverTime: record, frameBudget: const Duration(days: 1)),
     );
     _render(it);
-    it.renderer.listener = RenderListener(overTime: record);
+    day.cancel();
+    it.renderer.listen(RenderListener(onOverTime: record));
     _render(it);
     expect(over, hasLength(1));
   });

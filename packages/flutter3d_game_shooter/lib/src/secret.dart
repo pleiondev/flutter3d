@@ -18,7 +18,7 @@ final class Secret extends Mechanism with CollisionListener {
     collider
       ..kind = ColliderKind.trigger
       ..userData = this
-      ..listener = this;
+      ..onContact(this);
   }
 
   /// The trigger volume somebody walks into to find it.

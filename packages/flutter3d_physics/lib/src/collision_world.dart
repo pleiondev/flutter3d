@@ -241,16 +241,16 @@ final class CollisionWorld {
     } else {
       _movers.add(collider);
     }
-    if (collider.listener != null) _reporters.add(collider);
+    if (collider.listeners.isNotEmpty) _reporters.add(collider);
     return collider;
   }
 
   /// Keeps the reporter list in step with a collider whose listener changed.
   ///
-  /// Called by [Collider]'s listener setter. See the note there: a listener
+  /// Called by [Collider.onContact] and its cancel. See the note there: a listener
   /// attached after the collider joined the world is the normal case.
   void refreshReporter(Collider collider) {
-    if (collider.listener != null) {
+    if (collider.listeners.isNotEmpty) {
       if (!_reporters.contains(collider)) _reporters.add(collider);
     } else {
       _reporters.remove(collider);
@@ -461,8 +461,12 @@ final class CollisionWorld {
       final a = _pairA[key];
       final b = _pairB[key];
       if (a != null && b != null) {
-        a.listener?.onCollisionEnd(_pairContext(a, b));
-        b.listener?.onCollisionEnd(_pairContext(b, a));
+        for (final l in a.listeners) {
+          l.onCollisionEnd(_pairContext(a, b));
+        }
+        for (final l in b.listeners) {
+          l.onCollisionEnd(_pairContext(b, a));
+        }
       }
       _pairA.remove(key);
       _pairB.remove(key);
@@ -486,11 +490,19 @@ final class CollisionWorld {
     _pairB[key] = b;
 
     if (_overlapping.contains(key)) {
-      a.listener?.onCollision(_pairContext(a, b));
-      b.listener?.onCollision(_pairContext(b, a));
+      for (final l in a.listeners) {
+        l.onCollision(_pairContext(a, b));
+      }
+      for (final l in b.listeners) {
+        l.onCollision(_pairContext(b, a));
+      }
     } else {
-      a.listener?.onCollisionStart(_pairContext(a, b));
-      b.listener?.onCollisionStart(_pairContext(b, a));
+      for (final l in a.listeners) {
+        l.onCollisionStart(_pairContext(a, b));
+      }
+      for (final l in b.listeners) {
+        l.onCollisionStart(_pairContext(b, a));
+      }
     }
   }
 

@@ -391,13 +391,29 @@ final class Renderer with RenderServices {
   /// **fake** one is what makes a node's drawing testable off a device.
   final GraphicsDevice device;
 
-  /// Who is told about each frame after [render] has drawn it. Null, the
-  /// default, tells nobody.
+  /// Tells [listener] about each frame after [render] has drawn it, until
+  /// the answer is cancelled; beside any other listener, in the order they
+  /// asked.
   ///
   /// For drawing only: see [RenderListener] for why a callback must not
   /// change the simulation. Called on the frame's own thread, after submit
   /// and before [render] returns.
-  RenderListener? listener;
+  Registration listen(RenderListener listener) {
+    _listeners = List<RenderListener>.unmodifiable(<RenderListener>[
+      ..._listeners,
+      listener,
+    ]);
+    return Registration(() {
+      _listeners = List<RenderListener>.unmodifiable(<RenderListener>[
+        for (final l in _listeners)
+          if (!identical(l, listener)) l,
+      ]);
+    });
+  }
+
+  // Replaced, never changed in place: a listener that cancels during a
+  // frame leaves the walk in progress as it was.
+  List<RenderListener> _listeners = const <RenderListener>[];
   late ShaderLibrary _shaders;
 
   /// What [shaders] is built over: `materials` as [Renderer.create] was
@@ -5568,7 +5584,9 @@ final class Renderer with RenderServices {
         _holdsFrame()) {
       _heldFrames++;
       final held = previous.toHeld();
-      listener?.notify(held);
+      for (final l in _listeners) {
+        l.notify(held);
+      }
       return held;
     }
     _frameStalls.clear();
@@ -6558,7 +6576,9 @@ final class Renderer with RenderServices {
     _lastRequestedSize = (requestedWidth, requestedHeight);
     // After the frame is whole and submitted: a listener sees what the
     // caller is about to get, and nothing it does can reach this frame.
-    listener?.notify(result);
+    for (final l in _listeners) {
+      l.notify(result);
+    }
     return result;
   }
 

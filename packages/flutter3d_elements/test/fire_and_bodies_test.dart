@@ -203,7 +203,7 @@ void main() {
       final elements = ElementsSimulation();
       addTearDown(elements.dispose);
       final out = <NativeBody>[];
-      elements.listener = ElementsListener(burnerOut: (e) => out.add(e.body));
+      elements.listen(ElementsListener(onBurnerOut: (e) => out.add(e.body)));
       final heap = elements.track(
         elements.addBody(
           Solid.box(

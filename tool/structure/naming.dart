@@ -529,6 +529,74 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
   return out;
 }
 
+// --------------------------------------------------------------- listeners
+
+/// What breaks the event style in [snapshot]: a public setter or mutable
+/// field that holds a listener (a slot), and a callback field of a
+/// `…Listener` or `…Observer` class not named `on…`.
+///
+/// **A slot holds one subscriber and silently replaces the last.** A
+/// collider heard by a trigger and by the Flame component wrapping it, or
+/// the fires heard by a game's sound and by its bus, lost one of the two to
+/// whichever was set second, and turning a setter into a subscription after
+/// 1.0 is a break. A subscription answers a `Registration`; a callback a
+/// listener holds is spelled `on…`, as every widget's is.
+List<NamingProblem> listenerProblemsIn(String snapshot) {
+  final out = <NamingProblem>[];
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      final holdsCallbacks = RegExp(r'(Listener|Observer)$').hasMatch(type);
+      for (final member in block.members) {
+        final bare = splitAnnotations(member).rest;
+        final setter = RegExp(
+          r'^set\s+([\w$]+)\(\s*([\w$<>?]+)',
+        ).firstMatch(bare);
+        if (setter != null &&
+            RegExp(r'Listener\??$').hasMatch(setter.group(2)!)) {
+          out.add((
+            subject: '$type.${setter.group(1)}',
+            what:
+                'is a slot holding one listener, which the next one set '
+                'replaces: subscribe with a method answering a '
+                '`Registration`',
+          ));
+          continue;
+        }
+        final field = RegExp(
+          r'^(?!final\s|const\s|static\s|late\s+final\s)(?:late\s+)?'
+          r'([\w$<>]+Listener\??)\s+([\w$]+)$',
+        ).firstMatch(bare);
+        if (field != null) {
+          out.add((
+            subject: '$type.${field.group(2)}',
+            what:
+                'is a mutable field holding one listener, which the next one '
+                'set replaces: subscribe with a method answering a '
+                '`Registration`',
+          ));
+          continue;
+        }
+        if (!holdsCallbacks) continue;
+        final callback = RegExp(
+          r'^final\s+void\s+Function\(.*\)\??\s+([\w$]+)$',
+        ).firstMatch(bare);
+        if (callback != null &&
+            !RegExp(r'^on[A-Z]').hasMatch(callback.group(1)!)) {
+          out.add((
+            subject: '$type.${callback.group(1)}',
+            what:
+                'is an event callback not spelled `on…`: '
+                '`on${callback.group(1)![0].toUpperCase()}'
+                '${callback.group(1)!.substring(1)}`',
+          ));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ units
 
 /// The unit suffixes a public name may not carry: an angle is radians and a
@@ -2314,6 +2382,38 @@ List<(String, String)> proveNamingDetectorsWork() {
     'the …Async variant of a synchronous create is the HAL\'s, a getter is no '
         'verb, `close` is a standard teardown, and a `release` that hands '
         'back another object or lets go of a hold ends nothing\'s life',
+  );
+
+  // Listener slots and callbacks without on.
+  final slots = listenerProblemsIn(
+    '${lib}final class Collider\n'
+    '  CollisionListener? get listener\n'
+    '  set listener(CollisionListener? value)\n'
+    '  Registration onContact(CollisionListener listener)\n\n'
+    'final class Renderer\n  RenderListener? listener\n'
+    '  final RenderListener quiet\n\n'
+    'final class ElementsListener\n'
+    '  final void Function(ElementCaught event)? caught\n'
+    '  final void Function(ElementOut event)? onOut\n'
+    '  final Duration? frameBudget\n\n'
+    'final class Rollback\n  final void Function(S state) restore\n',
+  ).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'listener slots',
+    slots.containsAll(<String>{
+      'Collider.listener',
+      'Renderer.listener',
+      'ElementsListener.caught',
+    }),
+    'a setter, a mutable field and a listener\'s callback without on',
+  );
+  quiet(
+    'listener slots',
+    slots.length == 3,
+    'a getter, a subscription, a final field, a callback spelled on, a '
+        'duration and a strategy hook outside a listener',
+    'none of them holds or replaces a subscriber, and a hook a strategy '
+        'calls is not an event',
   );
 
   // One concept, one spelling.

@@ -36,7 +36,7 @@ import 'smoke_plume.dart';
 /// **Called from `Elements.update`, in the order the core said them.** A
 /// game that lets these change its run calls `update` from its fixed step
 /// with the run's own events, and replays hold; the drawing's callbacks —
-/// [budget], [seen], [lost] — are about what is drawn and must not change a
+/// [onOverBudget], [onFireSeen], [onFireLost] — are about what is drawn and must not change a
 /// run.
 ///
 /// **A thin adapter over the bus, when the game has one.** The engine's way
@@ -44,8 +44,8 @@ import 'smoke_plume.dart';
 /// the listener that publishes each callback as its typed event
 /// ([ElementCaught], [ElementOut], [ElementBurntOut], [ElementWetted],
 /// [ElementBurnerOut], [ElementExploded], [ElementsOverBudget],
-/// [ElementFireSeen], [ElementFireLost]), and `Elements.listener` stays the
-/// one field it is set on. A listener written with callbacks still works,
+/// [ElementFireSeen], [ElementFireLost]), and `Elements.listen` subscribes
+/// it. A listener written with callbacks still works,
 /// and is what a game without a bus keeps.
 ///
 /// **Each callback takes its event**, the object the bus carries, so what
@@ -63,62 +63,62 @@ final class ElementsListener {
   }
 
   factory ElementsListener._toBus(EventRegistry bus) => ElementsListener(
-    caught: bus.publish,
-    out: bus.publish,
-    burntOut: bus.publish,
-    wetted: bus.publish,
-    burnerOut: bus.publish,
-    exploded: bus.publish,
-    budget: bus.publish,
-    seen: bus.publish,
-    lost: bus.publish,
+    onCaught: bus.publish,
+    onOut: bus.publish,
+    onBurntOut: bus.publish,
+    onWetted: bus.publish,
+    onBurnerOut: bus.publish,
+    onExploded: bus.publish,
+    onOverBudget: bus.publish,
+    onFireSeen: bus.publish,
+    onFireLost: bus.publish,
   );
 
   /// A listener told what each callback given hears; one left null hears
   /// nothing.
   const ElementsListener({
-    this.caught,
-    this.out,
-    this.burntOut,
-    this.wetted,
-    this.burnerOut,
-    this.exploded,
-    this.budget,
-    this.seen,
-    this.lost,
+    this.onCaught,
+    this.onOut,
+    this.onBurntOut,
+    this.onWetted,
+    this.onBurnerOut,
+    this.onExploded,
+    this.onOverBudget,
+    this.onFireSeen,
+    this.onFireLost,
   });
 
   /// A body caught fire; its [TrackedBody] when the elements made it.
-  final void Function(ElementCaught event)? caught;
+  final void Function(ElementCaught event)? onCaught;
 
   /// A body's fire went out with fuel left: drowned, doused, or burnt down
   /// below its firepoint.
-  final void Function(ElementOut event)? out;
+  final void Function(ElementOut event)? onOut;
 
   /// A body burnt all its fuel.
-  final void Function(ElementBurntOut event)? burntOut;
+  final void Function(ElementBurntOut event)? onBurntOut;
 
   /// A body went into a liquid: a splash.
-  final void Function(ElementWetted event)? wetted;
+  final void Function(ElementWetted event)? onWetted;
 
   /// A burner went out, under a liquid or out of the fuel it was fed.
-  final void Function(ElementBurnerOut event)? burnerOut;
+  final void Function(ElementBurnerOut event)? onBurnerOut;
 
   /// A charge went off at a point, pushing as many bodies.
-  final void Function(ElementExploded event)? exploded;
+  final void Function(ElementExploded event)? onExploded;
 
   /// A step of the drawing wanted more than it can hold this frame, and
   /// drew less: which ('flames', 'smoke', 'embers', 'drops', 'bubbles'),
   /// how many it wanted, and how many it holds.
-  final void Function(ElementsOverBudget event)? budget;
+  final void Function(ElementsOverBudget event)? onOverBudget;
 
   /// A fire came into the camera's picture, or left it — when
   /// `Elements.update` is given the camera.
-  final void Function(ElementFireSeen event)? seen;
+  final void Function(ElementFireSeen event)? onFireSeen;
 
   /// A fire left the camera's picture, or went out while in it — when
   /// `Elements.update` is given the camera.
-  final void Function(ElementFireLost event)? lost;
+  final void Function(ElementFireLost event)? onFireLost;
 }
 
 /// The ground under a water: [nx] × [nz] cells [cell] m square, the first
@@ -775,7 +775,7 @@ final class Fires {
   /// **Fed [fuel] kg and no more**, when given: a spill, a tank's worth, a
   /// torch's pitch. The burner burns its rate until that is gone — to within
   /// a step's burning — then goes out by itself, told as a burner's going
-  /// out ([ElementsListener.burnerOut], an [ElementBurnerOut] on the bus);
+  /// out ([ElementsListener.onBurnerOut], an [ElementBurnerOut] on the bus);
   /// what is left ([fuelLeft]) is kept in a snapshot. Without [fuel] it is
   /// fed for as long as the game keeps it lit.
   void setBurner(TrackedBody body, NativeBurner? burner, {double? fuel}) {
@@ -807,9 +807,10 @@ final class Fires {
         _fed.remove(body);
         world.setBurner(body, null);
         step.publish(NativeEventKind.burnerOut, ElementBody.of(body));
-        _elements.listener?.burnerOut?.call(
-          ElementBurnerOut(body, _elements._madeOf(body)),
-        );
+        final out = ElementBurnerOut(body, _elements._madeOf(body));
+        for (final l in _elements.listeners) {
+          l.onBurnerOut?.call(out);
+        }
       } else {
         _fed[body] = (rate: fed.rate, left: fed.left - fed.rate * step.dt);
       }
@@ -822,7 +823,10 @@ final class Fires {
   /// A charge going off at [at]; how many bodies it reached.
   int explode(Vector3 at, NativeExplosion explosion) {
     final pushed = _elements.world.explode(at, explosion);
-    _elements.listener?.exploded?.call(ElementExploded(at, pushed));
+    final exploded = ElementExploded(at, pushed);
+    for (final l in _elements.listeners) {
+      l.onExploded?.call(exploded);
+    }
     return pushed;
   }
 
@@ -1011,8 +1015,30 @@ final class ElementsSimulation {
   /// The fires, and what lights and puts them out.
   Fires get fires => _fires;
 
-  /// What the elements tell the game ([ElementsListener]); null for none.
-  ElementsListener? listener;
+  /// Everything told what the elements do, in the order it asked ([listen]).
+  List<ElementsListener> get listeners => _listeners;
+
+  // Replaced, never changed in place, so a callback that cancels its own
+  // subscription leaves the walk in progress as it was.
+  List<ElementsListener> _listeners = const <ElementsListener>[];
+
+  /// Tells [listener] what the elements do, until the answer is cancelled.
+  ///
+  /// **A subscription, not a slot**: a game's sound and its bus can both
+  /// hear the fires, where a second listener set into a field silently took
+  /// the first one's place.
+  Registration listen(ElementsListener listener) {
+    _listeners = List<ElementsListener>.unmodifiable(<ElementsListener>[
+      ..._listeners,
+      listener,
+    ]);
+    return Registration(() {
+      _listeners = List<ElementsListener>.unmodifiable(<ElementsListener>[
+        for (final l in _listeners)
+          if (!identical(l, listener)) l,
+      ]);
+    });
+  }
 
   /// The fields every element steps over.
   late final ElementFields fields = NativeElementFields(world);
@@ -1098,7 +1124,7 @@ final class ElementsSimulation {
   /// [solid] at [at], turned [orientation], moving at [velocity] and spinning at
   /// [angularVelocity]: dynamic, or [type]. [friction] and [restitution] as the core
   /// takes them, and what it collides with by [layer] and [mask]. The core's
-  /// body; [track] it to be told about it by [listener].
+  /// body; [track] it to be told about it by [listeners].
   NativeBody addBody(
     Solid solid, {
     required Vector3 at,
@@ -1139,7 +1165,7 @@ final class ElementsSimulation {
     return native;
   }
 
-  /// A body made through [world] taken in: what the [listener]'s callbacks
+  /// A body made through [world] taken in: what the [listeners]' callbacks
   /// name. A view that draws it keeps its look itself
   /// (`Elements.track` in `flutter3d_effects`).
   TrackedBody track(NativeBody native) {
@@ -1287,21 +1313,25 @@ final class ElementsSimulation {
   }
 
   void _tell(List<NativeEvent> events) {
-    final l = listener;
-    if (l == null) return;
+    for (final l in _listeners) {
+      _tellOne(l, events);
+    }
+  }
+
+  void _tellOne(ElementsListener l, List<NativeEvent> events) {
     for (final e in events) {
       final made = _madeOf(e.body);
       switch (e.kind) {
         case NativeEventKind.ignited:
-          l.caught?.call(ElementCaught(e.body, made));
+          l.onCaught?.call(ElementCaught(e.body, made));
         case NativeEventKind.extinguished:
-          l.out?.call(ElementOut(e.body, made));
+          l.onOut?.call(ElementOut(e.body, made));
         case NativeEventKind.burntOut:
-          l.burntOut?.call(ElementBurntOut(e.body, made));
+          l.onBurntOut?.call(ElementBurntOut(e.body, made));
         case NativeEventKind.wetted:
-          l.wetted?.call(ElementWetted(e.body, made));
+          l.onWetted?.call(ElementWetted(e.body, made));
         case NativeEventKind.burnerOut:
-          l.burnerOut?.call(ElementBurnerOut(e.body, made));
+          l.onBurnerOut?.call(ElementBurnerOut(e.body, made));
         default:
           break;
       }

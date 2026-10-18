@@ -54,7 +54,7 @@ void main() {
     final it = _stage();
     it.device.completesImmediately = false;
     final heard = <FrameResult>[];
-    it.renderer.listener = RenderListener(held: heard.add);
+    it.renderer.listen(RenderListener(onHeld: heard.add));
     final first = _draw(it);
     final second = _draw(it);
     final third = _draw(it);
@@ -94,7 +94,7 @@ void main() {
     final it = _stage();
     it.renderer.pacing = const FramePacing(stallThreshold: Duration.zero);
     final stalls = <PipelineStall>[];
-    it.renderer.listener = RenderListener(stalled: stalls.add);
+    it.renderer.listen(RenderListener(onStalled: stalls.add));
     final frame = _draw(it);
     expect(frame.pipelineStalls, isNotEmpty);
     expect(

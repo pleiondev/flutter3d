@@ -5,6 +5,8 @@ library;
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show Registration;
 
 import '../transform/object3d_component.dart';
 import '../transform/plane.dart';
@@ -15,7 +17,7 @@ import 'physics_step_component.dart';
 /// [CollisionListener] and translate what [CollisionWorld] tells it into
 /// calls on [component]'s [CollisionCallbacks] methods.
 ///
-/// Constructing one attaches it: `collider.listener = this` happens in the
+/// Constructing one attaches it: `collider.onContact(this)` happens in the
 /// constructor, so a caller wires a bridge into the world simply by building
 /// it, the same way `FlameRigidBody` needs no separate "activate" step
 /// once it exists.
@@ -59,7 +61,7 @@ import 'physics_step_component.dart';
 /// is close enough to "where they touch" for a callback whose real job is
 /// handing over a component
 /// reference, not reporting physics. A caller that needs the actual normal
-/// or depth reads [Collider.listener]'s own flutter3d-side callback
+/// or depth reads [Collider.onContact]'s flutter3d-side callback
 /// directly — this bridge relays the event onward, it does not replace the
 /// flutter3d-side one.
 final class CollisionBridge with CollisionListener {
@@ -82,8 +84,10 @@ final class CollisionBridge with CollisionListener {
                    'component',
                    'is not bridged, so a plane has to be given',
                  )) {
-    collider.listener = this;
+    _contact = collider.onContact(this);
   }
+
+  late final Registration _contact;
 
   /// The flutter3d collider whose events this bridge relays. Bridged the
   /// moment this object is constructed.
@@ -124,15 +128,15 @@ final class CollisionBridge with CollisionListener {
 
   final Map<PositionComponent, int> _toldInFrame = <PositionComponent, int>{};
 
-  /// Stops relaying: clears [collider]'s listener, if it is still this
-  /// bridge, and leaves it alone if something else has taken it since.
+  /// Stops relaying: cancels this bridge's subscription to [collider], and
+  /// leaves whatever else listens to it alone.
   ///
   /// For a collider that outlives its component, a body put back in a pool
   /// say. A bridge whose collider leaves the world with its component needs
   /// no call, and a removed [component] hears nothing either way (see
   /// [onCollisionStart]).
   void detach() {
-    if (identical(collider.listener, this)) collider.listener = null;
+    _contact.cancel();
   }
 
   /// Relays the start of a contact to [component], unless [resolveOther]

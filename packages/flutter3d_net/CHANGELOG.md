@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: event callbacks are spelled `on…`.** `SimulationObserver`'s
+  `restore`, `replay`, `show` and `readings` are `onRestore`, `onReplay`,
+  `onShow` and `onReadings`, and the `left:` of `findParty`, `joinParty` and
+  `observeParty` is `onLeft:`. `dart fix` renames them.
 - **Breaking: `tick` goes.** `step` is the fixed simulation step, `update`
   the variable frame and `advance` playback: `LoopbackParty.tick` is
   `LoopbackParty.step` and `LoopbackWire.tick` is `LoopbackWire.step`. `dart

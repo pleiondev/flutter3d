@@ -80,9 +80,11 @@ void main() {
     final exploded = <int>[];
     final elements = await _open();
     addTearDown(elements.dispose);
-    elements.listener = ElementsListener(
-      caught: (e) => caught.add(e.body),
-      exploded: (e) => exploded.add(e.pushed),
+    elements.listen(
+      ElementsListener(
+        onCaught: (e) => caught.add(e.body),
+        onExploded: (e) => exploded.add(e.pushed),
+      ),
     );
     final crate = elements.addBody(
       Solid.box(
@@ -204,9 +206,11 @@ void main() {
       final lost = <NativeBody>[];
       final (elements, crate) = await _burning(seconds: 1.0);
       addTearDown(elements.dispose);
-      elements.listener = ElementsListener(
-        seen: (e) => seen.add(e.fire.body),
-        lost: (e) => lost.add(e.body),
+      elements.listen(
+        ElementsListener(
+          onFireSeen: (e) => seen.add(e.fire.body),
+          onFireLost: (e) => lost.add(e.body),
+        ),
       );
       final camera = CameraNode(name: 'eye')
         ..setPosition(0.0, 1.0, 4.0)
@@ -225,7 +229,7 @@ void main() {
     final budgets = <String>[];
     final (elements, _) = await _burning(seconds: 1.0);
     addTearDown(elements.dispose);
-    elements.listener = ElementsListener(budget: (e) => budgets.add(e.step));
+    elements.listen(ElementsListener(onOverBudget: (e) => budgets.add(e.step)));
     elements.update(1 / 30, eye: Vector3.zero());
     // A crate heated through gives off a hundred kilowatts: its plume
     // stays dark far higher than a phone's puffs reach. Mutation: compare

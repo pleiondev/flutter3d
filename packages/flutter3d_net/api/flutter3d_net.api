@@ -242,16 +242,16 @@ final class SettledStep<S>
 
 final class SimulationObserver
   ObserverMode? get mode
-  SimulationObserver({required this.wire, required this.simulation, this.filter = ObserverFilter.everything, this.restore, this.replay, this.show, this.readings, this.wantsTape = true})
+  SimulationObserver({required this.wire, required this.simulation, this.filter = ObserverFilter.everything, this.onRestore, this.onReplay, this.onShow, this.onReadings, this.wantsTape = true})
   SimulationVersion? get feeding
   final ObserverFilter filter
   final PeerWire wire
   final SimulationVersion simulation
   final bool wantsTape
-  final void Function(InputFrame input)? replay
-  final void Function(List<ProbeReading> readings)? readings
-  final void Function(ObserverRestore restore)? restore
-  final void Function(PublishedState state)? show
+  final void Function(InputFrame input)? onReplay
+  final void Function(List<ProbeReading> readings)? onReadings
+  final void Function(ObserverRestore restore)? onRestore
+  final void Function(PublishedState state)? onShow
   int? get next
   void close()
   void join()
@@ -301,10 +301,10 @@ final class WireState
 
 SnapshotDivergence? diffRuns({required DigestTrace a, required DigestTrace b, required Map<String, Object?> Function(int step) snapshotAtA, required Map<String, Object?> Function(int step) snapshotAtB})
 
-Future<PartySeat> findParty(Uri relay, {required String game, int size = 4, String terms = '', SimulationVersion? simulation, void Function(int slot)? left, Duration timeout = const Duration(seconds: 10)})
+Future<PartySeat> findParty(Uri relay, {required String game, int size = 4, String terms = '', SimulationVersion? simulation, void Function(int slot)? onLeft, Duration timeout = const Duration(seconds: 10)})
 
-Future<PartySeat> joinParty(Uri relay, String code, {int size = 4, bool watching = false, String? owner, String terms = '', SimulationVersion? simulation, void Function(int slot)? left, Duration timeout = const Duration(seconds: 10)})
+Future<PartySeat> joinParty(Uri relay, String code, {int size = 4, bool watching = false, String? owner, String terms = '', SimulationVersion? simulation, void Function(int slot)? onLeft, Duration timeout = const Duration(seconds: 10)})
 
-Future<PartySeat> observeParty(Uri relay, String code, {required String owner, SimulationVersion? simulation, void Function(int slot)? left, Duration timeout = const Duration(seconds: 10)})
+Future<PartySeat> observeParty(Uri relay, String code, {required String owner, SimulationVersion? simulation, void Function(int slot)? onLeft, Duration timeout = const Duration(seconds: 10)})
 
 Uri relayRoom(Uri relay, String code, {String terms = '', SimulationVersion? simulation})

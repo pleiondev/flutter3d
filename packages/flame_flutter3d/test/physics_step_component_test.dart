@@ -45,8 +45,7 @@ void main() {
         shape: CollisionBox(Vector3.all(0.3)),
         position: Vector3(0.0, 5.0, 0.0),
         kind: ColliderKind.trigger,
-        listener: _Log(log),
-      ),
+      )..onContact(_Log(log)),
     );
     world.add(
       Collider(

@@ -56,8 +56,7 @@ final class CollisionLayersDemo extends ShowcaseDemo {
       position: _zoneCentre,
       kind: ColliderKind.trigger,
       mask: _kPlayerLayer,
-      listener: _listener,
-    );
+    )..onContact(_listener);
     _world.add(zone);
     // #endregion zone
 

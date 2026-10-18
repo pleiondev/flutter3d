@@ -39,7 +39,6 @@ final class DebrisWorkload extends _VisualWorkload<NativeDebris> with DebrisSyst
   void step(DebrisSystemStep step)
 
 final class Elements
-  ElementsListener? get listener
   ElementsSteps get switches
   Fires get fires
   Follower follow(RigidPose Function() pose, {required NativeShape shape, ({int layer, int mask})? collides})
@@ -51,6 +50,7 @@ final class Elements
   NativeBody addGround(List<Vector3> vertices, List<int> indices, {NativeMaterial? material})
   NativeWorld get world
   Registration addElement(ElementHook hook, {bool step = true})
+  Registration listen(ElementsListener listener)
   Registration publishTo(EventRegistry bus)
   Scene get scene
   SceneNode? lookOf(TrackedBody body)
@@ -66,7 +66,6 @@ final class Elements
   final ElementsSimulation simulation
   final FireView fireView
   final PhysicsHearing? hearing
-  set listener(ElementsListener? value)
   set scene(Scene value)
   set switches(ElementsSteps value)
   set wind(Vector3 value)

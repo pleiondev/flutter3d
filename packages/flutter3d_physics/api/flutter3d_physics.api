@@ -156,12 +156,13 @@ final class ClothStep
   double dt
 
 final class Collider
-  Collider({required this.shape, Vector3? position, this.kind = ColliderKind.static, this.layer = 1 << 0, this.mask = Layers.all, CollisionListener? listener, this.userData, this.material})
+  Collider({required this.shape, Vector3? position, this.kind = ColliderKind.static, this.layer = 1 << 0, this.mask = Layers.all, this.userData, this.material})
   ColliderKind kind
-  CollisionListener? get listener
   CollisionShape shape
   CollisionWorld? get world
+  List<CollisionListener> get listeners
   Object? userData
+  Registration onContact(CollisionListener listener)
   bool get isSolid
   bool interactsWith(Collider other)
   final Aabb3 bounds
@@ -172,7 +173,6 @@ final class Collider
   final Vector3 surfaceVelocity
   int layer
   int mask
-  set listener(CollisionListener? value)
   void clearDelta()
   void moveTo(Vector3 to)
   void refreshBounds()

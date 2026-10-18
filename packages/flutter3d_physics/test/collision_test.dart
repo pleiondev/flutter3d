@@ -713,9 +713,8 @@ void main() {
           position: Vector3(10.0, 0.0, 0.0),
           kind: ColliderKind.kinematic,
           layer: _Layer.player,
-          listener: recorder,
           userData: 'player',
-        ),
+        )..onContact(recorder),
       );
     });
 
@@ -743,9 +742,8 @@ void main() {
           position: Vector3.zero(),
           kind: ColliderKind.kinematic,
           layer: _Layer.monster,
-          listener: other,
           userData: 'monster',
-        ),
+        )..onContact(other),
       );
 
       walker.moveTo(Vector3.zero());
@@ -775,11 +773,10 @@ void main() {
           position: Vector3.zero(),
           kind: ColliderKind.kinematic,
           layer: _Layer.monster,
-          listener: monster,
           userData: 'monster',
-        ),
+        )..onContact(monster),
       );
-      walker.listener = _Selves(told, contexts);
+      walker.onContact(_Selves(told, contexts));
 
       walker.moveTo(Vector3.zero());
       world.update();
@@ -836,9 +833,8 @@ void main() {
           position: Vector3(-2.0, 0.0, 0.0),
           kind: ColliderKind.kinematic,
           layer: _Layer.player,
-          listener: first,
           userData: 'first',
-        ),
+        )..onContact(first),
       );
       world.add(
         Collider(
@@ -846,9 +842,8 @@ void main() {
           position: Vector3(2.0, 0.0, 0.0),
           kind: ColliderKind.kinematic,
           layer: _Layer.monster,
-          listener: second,
           userData: 'second',
-        ),
+        )..onContact(second),
       );
       // Added last, so it holds the highest id and is the half of both keys
       // that a discarded `lo` would leave behind.

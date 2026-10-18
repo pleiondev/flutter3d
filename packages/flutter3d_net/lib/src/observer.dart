@@ -281,9 +281,9 @@ final class ObserverRestore {
 ///
 /// [join] says it is here, with the simulation it runs and what it wants;
 /// the feed answers with a [mode]. In [ObserverMode.tape] it is handed a
-/// snapshot to [restore] and every step's frame to [replay], its telemetry
+/// snapshot to [onRestore] and every step's frame to [onReplay], its telemetry
 /// and all, so its own copy runs the same steps; in [ObserverMode.poses] it
-/// is handed each step's published state, to [show].
+/// is handed each step's published state, to [onShow].
 final class SimulationObserver {
   /// An observer on [wire] running [simulation], listening from now until
   /// [close]. Nothing is sent until [join].
@@ -291,10 +291,10 @@ final class SimulationObserver {
     required this.wire,
     required this.simulation,
     this.filter = ObserverFilter.everything,
-    this.restore,
-    this.replay,
-    this.show,
-    this.readings,
+    this.onRestore,
+    this.onReplay,
+    this.onShow,
+    this.onReadings,
     this.wantsTape = true,
   }) {
     _listening = wire.listenFrom((heard) => _hear(heard.from, heard.message));
@@ -314,16 +314,16 @@ final class SimulationObserver {
   /// Puts this machine's simulation where the feed's is, for the tape: the
   /// [ObserverRestore.start] taken after [ObserverRestore.step] steps, as
   /// `EngineLoop.rewindTo(step, state: start)` takes it.
-  final void Function(ObserverRestore restore)? restore;
+  final void Function(ObserverRestore restore)? onRestore;
 
   /// Runs one step on [input], for the tape.
-  final void Function(InputFrame input)? replay;
+  final void Function(InputFrame input)? onReplay;
 
   /// Draws one step's published state, for poses.
-  final void Function(PublishedState state)? show;
+  final void Function(PublishedState state)? onShow;
 
   /// Hears each step's probe readings, whichever the mode.
-  final void Function(List<ProbeReading> readings)? readings;
+  final void Function(List<ProbeReading> readings)? onReadings;
 
   /// Whether to ask for the tape where the feed can send it; false asks for
   /// poses whatever the simulation.
@@ -385,7 +385,7 @@ final class SimulationObserver {
     _next = (message['from'] as int?) ?? 0;
     final state = message['state'];
     if (mode == ObserverMode.tape && state is Map) {
-      restore?.call(
+      onRestore?.call(
         ObserverRestore(
           start: Snapshot.fromJson(state.cast<String, Object?>()),
           step: _next!,
@@ -403,7 +403,7 @@ final class SimulationObserver {
     if (_mode == ObserverMode.tape) {
       final input = message['input'];
       if (input is! Map) return;
-      replay?.call(
+      onReplay?.call(
         InputFrame.fromJson(
           input.cast<String, Object?>(),
         ).withExternal(<ExternalStateInput>[
@@ -412,7 +412,7 @@ final class SimulationObserver {
             ExternalStateInput.fromJson(reading),
         ]),
       );
-      readings?.call(<ProbeReading>[
+      onReadings?.call(<ProbeReading>[
         for (final reading
             in message['probes'] as List<Object?>? ?? const <Object?>[])
           ProbeReading.fromJson(reading),
@@ -423,8 +423,8 @@ final class SimulationObserver {
   }
 
   void _show(PublishedState state) {
-    show?.call(state);
-    readings?.call(state.probes);
+    onShow?.call(state);
+    onReadings?.call(state.probes);
   }
 
   /// Stops listening.

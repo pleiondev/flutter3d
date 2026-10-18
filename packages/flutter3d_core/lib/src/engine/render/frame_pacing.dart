@@ -143,7 +143,7 @@ final class PipelineGeometry {
 /// the pair to a warm-up, or to see that a level loads a material nobody
 /// warmed.
 ///
-/// On `FrameResult.pipelineStalls`, through `RenderListener.stalled`, and on
+/// On `FrameResult.pipelineStalls`, through `RenderListener.onStalled`, and on
 /// the bus as [FramePipelineStall].
 final class PipelineStall {
   /// A stall of [micros] building the pipeline for [material] over
@@ -183,7 +183,7 @@ final class PipelineStall {
       '${(micros / 1000).toStringAsFixed(1)} ms, frame $frame)';
 }
 
-/// A pipeline build over the stall threshold: `RenderListener.stalled`, on
+/// A pipeline build over the stall threshold: `RenderListener.onStalled`, on
 /// the frame channel of the bus.
 ///
 /// Nothing goes into the event digest: whether a build crosses the threshold

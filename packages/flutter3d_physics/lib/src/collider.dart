@@ -1,4 +1,6 @@
 import 'package:flutter3d_matter/flutter3d_matter.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show Registration;
 import 'package:vector_math/vector_math.dart';
 
 import 'collision_shape.dart';
@@ -139,13 +141,9 @@ final class Collider {
     // stop making.
     this.layer = 1 << 0,
     this.mask = Layers.all,
-    CollisionListener? listener,
     this.userData,
     this.material,
   }) : position = position?.clone() ?? Vector3.zero() {
-    // Through the field rather than the setter: there is no world to notify
-    // yet, and the setter would be a call into nothing.
-    _listener = listener;
     refreshBounds();
   }
 
@@ -174,23 +172,38 @@ final class Collider {
   CollisionWorld? get world => _world;
   CollisionWorld? _world;
 
-  CollisionListener? _listener;
+  /// Replaced, never changed in place, so a step walks the list it started
+  /// with while a listener cancels itself, and allocates nothing for it.
+  List<CollisionListener> _listeners = const <CollisionListener>[];
 
-  /// Told what this collider touches, if anything wants to know.
-  ///
-  /// Null for the overwhelming majority — every brush in the level — and the
-  /// world only walks colliders that have one, so silence is free.
-  CollisionListener? get listener => _listener;
+  /// Everything told what this collider touches, in the order it asked;
+  /// empty for the overwhelming majority — every brush in the level — and
+  /// the world only walks colliders with one, so silence is free.
+  List<CollisionListener> get listeners => _listeners;
 
-  /// Attaching one after the collider is already in the world has to be heard.
+  /// Tells [listener] what this collider begins, goes on and stops touching,
+  /// until the answer is cancelled.
   ///
-  /// It is the normal case, not the exception: a mechanism wraps a collider the
-  /// level reader placed a moment earlier, and before this was a setter that
-  /// trigger never fired and nothing said so.
-  set listener(CollisionListener? value) {
-    if (identical(_listener, value)) return;
-    _listener = value;
+  /// **A subscription, not a slot.** A collider may be heard by a trigger
+  /// and by the Flame component wrapping it at once, and a second listener
+  /// set into a slot silently took the first one's place. One asked for
+  /// after the collider is already in the world is heard from the next
+  /// step: the normal case, since a mechanism wraps a collider the level
+  /// reader placed a moment earlier.
+  Registration onContact(CollisionListener listener) {
+    _listeners = List<CollisionListener>.unmodifiable(<CollisionListener>[
+      ..._listeners,
+      listener,
+    ]);
     world?.refreshReporter(this);
+    return Registration(() {
+      if (!_listeners.contains(listener)) return;
+      _listeners = List<CollisionListener>.unmodifiable(<CollisionListener>[
+        for (final l in _listeners)
+          if (!identical(l, listener)) l,
+      ]);
+      world?.refreshReporter(this);
+    });
   }
 
   /// What this collider is made of, from the world's `MaterialCatalog`

@@ -1,5 +1,7 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `Elements.listen(listener)` answers a `Registration`**, where
+  the getter and setter `Elements.listener` held one listener.
 - **Breaking: `Elements.addBody` takes `orientation:` and
   `angularVelocity:`**, where it took `turn:` and `spin:`. `dart fix`
   renames the arguments.
