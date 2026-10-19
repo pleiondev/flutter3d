@@ -1,0 +1,20 @@
+# CI on the refchain host's runners. The steps are tool/refchain_ci.sh, which
+# says why: the runner's sandbox, the SDK it clones, and why the heavy jobs
+# run only on the heads of main and 1.0.0. Only macOS: the Linux runner has
+# no Flutter, and GitHub Actions keeps the Linux and Windows jobs.
+jobs:
+  fast:
+    os: [macos]
+    timeout: 90
+    steps:
+      - tool/refchain_ci.sh fast
+  full:
+    os: [macos]
+    timeout: 300
+    steps:
+      - tool/refchain_ci.sh full
+  gpu:
+    os: [macos]
+    timeout: 120
+    steps:
+      - tool/refchain_ci.sh gpu
