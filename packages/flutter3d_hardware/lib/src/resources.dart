@@ -762,6 +762,15 @@ final class RenderBundleDescriptor {
 
   /// What a GPU debugger calls the bundle; null for none.
   final String? label;
+
+  /// Throws [UnsupportedCapabilityException] when a field needs a feature
+  /// [features] lacks. Nothing does at 1.0.0; a view mask, when it comes,
+  /// will need `DeviceFeature.multiview`.
+  ///
+  /// **For a backend's `createRenderBundleEncoder`**, since 1.0.0-rc.2, for
+  /// `PipelineDescriptor.checkFeatures`'s reason: a backend written before a
+  /// field existed refuses a bundle it would record without it.
+  void checkFeatures(DeviceFeatures features, {required String backend}) {}
 }
 
 /// Draws recorded once and replayed into passes — `PassEncoder.executeBundles`.

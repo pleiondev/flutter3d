@@ -728,7 +728,8 @@ abstract base class GraphicsDevice with TextureAllocator {
   /// Opens an encoder whose draws are kept as a [RenderBundle], to be
   /// replayed into any pass whose attachments match [descriptor] —
   /// `DeviceFeature.renderBundles`. See [RenderBundleEncoder] for what a
-  /// bundle cannot record.
+  /// bundle cannot record. An override calls
+  /// [RenderBundleDescriptor.checkFeatures] once it has the feature.
   RenderBundleEncoder createRenderBundleEncoder(
     RenderBundleDescriptor descriptor,
   ) => throw refuse(DeviceFeature.renderBundles);
@@ -836,9 +837,12 @@ abstract base class GraphicsDevice with TextureAllocator {
   /// [PipelineDescriptor.label] through [setLabel], so a backend that
   /// overrides only [createPipeline] builds the same pipeline through either
   /// form. A backend overrides this one to read a field [createPipeline]
-  /// has no room for. The refusal rules are [createPipeline]'s: a pair the
-  /// driver will not build is reported on [pipelineRefusals], not thrown.
+  /// has no room for, and calls [PipelineDescriptor.checkFeatures] first, as
+  /// this does. The refusal rules are [createPipeline]'s: a pair the driver
+  /// will not build is reported on [pipelineRefusals], not thrown; a field
+  /// this device lacks the feature for is thrown.
   PipelineHandle createPipelineFrom(PipelineDescriptor descriptor) {
+    descriptor.checkFeatures(features, backend: backendName);
     final pipeline = createPipeline(
       descriptor.vertex,
       descriptor.fragment,
@@ -855,6 +859,7 @@ abstract base class GraphicsDevice with TextureAllocator {
   Future<PipelineHandle> createPipelineFromAsync(
     PipelineDescriptor descriptor,
   ) async {
+    descriptor.checkFeatures(features, backend: backendName);
     final pipeline = await createPipelineAsync(
       descriptor.vertex,
       descriptor.fragment,
@@ -871,6 +876,7 @@ abstract base class GraphicsDevice with TextureAllocator {
   ComputePipelineHandle createComputePipelineFrom(
     ComputePipelineDescriptor descriptor,
   ) {
+    descriptor.checkFeatures(features, backend: backendName);
     final pipeline = createComputePipeline(descriptor.shader);
     if (descriptor.label case final label?) setLabel(pipeline, label);
     return pipeline;
@@ -881,6 +887,7 @@ abstract base class GraphicsDevice with TextureAllocator {
   Future<ComputePipelineHandle> createComputePipelineFromAsync(
     ComputePipelineDescriptor descriptor,
   ) async {
+    descriptor.checkFeatures(features, backend: backendName);
     final pipeline = await createComputePipelineAsync(descriptor.shader);
     if (descriptor.label case final label?) setLabel(pipeline, label);
     return pipeline;

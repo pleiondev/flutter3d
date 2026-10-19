@@ -279,6 +279,7 @@ typedef ComputeOpener = Future<GraphicsDevice> Function(DeviceRequest request);
   final ShaderHandle shader
   final String? label
   int get hashCode
+  void checkFeatures(DeviceFeatures features, {required String backend})
 
 final class ComputePipelineHandle
   bool get isDisposed
@@ -1011,6 +1012,7 @@ extension PassStateApply on PassEncoder
   final String? label
   final VertexLayoutDescriptor? layout
   int get hashCode
+  void checkFeatures(DeviceFeatures features, {required String backend})
 
 final class PipelineHandle
   String toString()
@@ -1140,6 +1142,7 @@ final class RenderBundle
   final String? label
   final TextureFormat? depthStencilFormat
   final int sampleCount
+  void checkFeatures(DeviceFeatures features, {required String backend})
 
 base mixin RenderBundleEncoder on PassEncoder
   abstract RenderBundle finish({String? label})

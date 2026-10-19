@@ -1366,6 +1366,7 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     RenderBundleDescriptor descriptor,
   ) {
     features.require(DeviceFeature.renderBundles, backend: cpuBackendName);
+    descriptor.checkFeatures(features, backend: cpuBackendName);
     return CpuRenderBundleEncoder(
       descriptor,
       features: features,

@@ -58,6 +58,10 @@ List<Rule> get allRules => <Rule>[
     name: 'every compute encoder checks its ranges and its dispatches',
     run: _computeEncodersCheck,
   ),
+  (
+    name: 'a backend creating from a pipeline or bundle descriptor checks it',
+    run: _descriptorCreatorsCheck,
+  ),
   (name: 'a test knob stays in testing.dart', run: _testKnobsInTesting),
   (
     name: 'the kernel guide names every tolerance, and the sample computes',
@@ -5256,6 +5260,79 @@ List<Finding> _computeEncodersCheck() {
           key,
           'is listed in `delegatingComputeEncoders` and checks for itself, or '
           'is gone: take it off the list',
+        ),
+      );
+    }
+  }
+  return found;
+}
+
+/// The overrides of [descriptorCreators] that hand the descriptor to
+/// another device which checks it, keyed `path Class.member`, with why.
+const Map<String, String> delegatingDescriptorCreators = <String, String>{
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createPipelineFrom':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createPipelineFromAsync':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createComputePipelineFrom':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createComputePipelineFromAsync':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createRenderBundleEncoder':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+};
+
+/// **A backend that creates from a pipeline or bundle descriptor checks
+/// it.** Every override of [descriptorCreators] under a package's `lib/`
+/// calls the descriptor's `checkFeatures`, as the defaults on
+/// `GraphicsDevice` do: that call is the one way a field a minor adds with
+/// its feature reaches a backend written before it, which otherwise builds
+/// the pipeline or records the bundle without it. An override that only
+/// throws refuses every descriptor already; [delegatingDescriptorCreators]
+/// lists the ones that hand the descriptor on, with why.
+///
+/// Mutation: take `checkFeatures` out of the CPU device's
+/// `createRenderBundleEncoder`, and this names
+/// `CpuDevice.createRenderBundleEncoder`.
+List<Finding> _descriptorCreatorsCheck() {
+  final found = <Finding>[];
+  final listed = <String>{};
+  for (final MapEntry(key: name, value: dir) in packages.entries) {
+    final lib = Directory('${dir.path}/lib');
+    if (!lib.existsSync()) continue;
+    for (final file in dartFilesIn(lib)) {
+      final path = '$name/lib/${relative(file, lib)}';
+      for (final member in uncheckedDescriptorOverridesIn(
+        file.readAsStringSync(),
+      )) {
+        final key = '$path $member';
+        if (delegatingDescriptorCreators.containsKey(key)) {
+          listed.add(key);
+          continue;
+        }
+        found.add(
+          Finding(
+            path,
+            '`$member` creates from a descriptor without calling its '
+            '`checkFeatures`: call it before reading the descriptor, or name '
+            '"$key" in `delegatingDescriptorCreators` with the reason',
+          ),
+        );
+      }
+    }
+  }
+  for (final key in delegatingDescriptorCreators.keys) {
+    if (!listed.contains(key)) {
+      found.add(
+        Finding(
+          key,
+          'is listed in `delegatingDescriptorCreators` and checks for itself, '
+          'or is gone: take it off the list',
         ),
       );
     }

@@ -2678,6 +2678,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     RenderBundleDescriptor descriptor,
   ) {
     features.require(DeviceFeature.renderBundles, backend: _backend);
+    descriptor.checkFeatures(features, backend: _backend);
     for (final format in descriptor.colorFormats) {
       if (!textureFormatSupport(format).renderable) {
         throw ArgumentError.value(

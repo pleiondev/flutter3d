@@ -2737,6 +2737,50 @@ List<String> uncheckedComputeEncodersIn(String source) {
   return found;
 }
 
+/// The `GraphicsDevice` members that take a pipeline or bundle descriptor,
+/// whose overrides call the descriptor's `checkFeatures`.
+const List<String> descriptorCreators = <String>[
+  'createPipelineFrom',
+  'createPipelineFromAsync',
+  'createComputePipelineFrom',
+  'createComputePipelineFromAsync',
+  'createRenderBundleEncoder',
+];
+
+/// The overrides of [descriptorCreators] in [source] that do not call
+/// `checkFeatures`, as `Class.member`. An override whose body is only a
+/// `throw` refuses every descriptor already, and is not one.
+List<String> uncheckedDescriptorOverridesIn(String source) {
+  final code = codeOf(source);
+  final found = <String>[];
+  final classes = RegExp(r'class\s+(\w+)').allMatches(code).toList();
+  for (final m in RegExp(
+    '@override\\s+[\\w<>?, ]+\\s+(${descriptorCreators.join('|')})\\s*\\(',
+  ).allMatches(code)) {
+    final close = _matching(code, m.end - 1);
+    final arrow = RegExp(
+      r'^\s*(?:async\s*)?=>',
+    ).firstMatch(code.substring(close + 1));
+    final String body;
+    if (arrow != null) {
+      final start = close + 1 + arrow.end;
+      body = code.substring(start, _statementEnd(code, start));
+      if (RegExp(r'^\s*throw\b').hasMatch(body)) continue;
+    } else {
+      final open = code.indexOf('{', close);
+      if (open < 0) continue;
+      body = code.substring(open, _matching(code, open) + 1);
+    }
+    if (body.contains('checkFeatures(')) continue;
+    final owner = classes
+        .where((RegExpMatch c) => c.start < m.start)
+        .lastOrNull
+        ?.group(1);
+    found.add('${owner ?? '?'}.${m.group(1)}');
+  }
+  return found;
+}
+
 /// The test knobs (`standIn…` names) [api], an `api/*.api` snapshot, shows
 /// in a library other than a `testing.dart`: a knob a test turns does not
 /// freeze into the API a game is written against.
@@ -6527,6 +6571,51 @@ abstract final class FrameResourceIds {
     ).isEmpty,
     'an encoder that makes both checks, and a transfer encoder',
     'both checks made is the rule kept',
+  );
+  fires(
+    'unchecked descriptor creators',
+    uncheckedDescriptorOverridesIn(
+      'final class D extends GraphicsDevice {\n'
+      '  @override\n'
+      '  PipelineHandle createPipelineFrom(PipelineDescriptor d) =>\n'
+      '      _link(d.vertex, d.fragment);\n'
+      '  @override\n'
+      '  RenderBundleEncoder createRenderBundleEncoder(\n'
+      '    RenderBundleDescriptor d,\n'
+      '  ) {\n'
+      '    features.require(DeviceFeature.renderBundles, backend: n);\n'
+      '    return _Bundle(d);\n'
+      '  }\n'
+      '}',
+    ).toSet().containsAll(<String>{
+      'D.createPipelineFrom',
+      'D.createRenderBundleEncoder',
+    }),
+    'a pipeline and a bundle created from descriptors nobody checked',
+  );
+  quiet(
+    'unchecked descriptor creators',
+    uncheckedDescriptorOverridesIn(
+      'final class D extends GraphicsDevice {\n'
+      '  @override\n'
+      '  Future<ComputePipelineHandle> createComputePipelineFromAsync(\n'
+      '    ComputePipelineDescriptor d,\n'
+      '  ) async {\n'
+      '    d.checkFeatures(features, backend: n);\n'
+      '    return _build(d.shader);\n'
+      '  }\n'
+      '  @override\n'
+      '  RenderBundleEncoder createRenderBundleEncoder(\n'
+      '    RenderBundleDescriptor d,\n'
+      '  ) => throw UnsupportedCapabilityException(\n'
+      '    DeviceFeature.renderBundles, backend: n);\n'
+      '  PipelineHandle createPipeline(ShaderHandle v, ShaderHandle f) =>\n'
+      '      _link(v, f);\n'
+      '}',
+    ).isEmpty,
+    'a checked compute pipeline, a bundle refused outright, and a creator '
+        'that takes no descriptor',
+    'an override that checks or refuses everything is the rule kept',
   );
   fires(
     'test knobs in the API',

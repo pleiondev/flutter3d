@@ -1414,6 +1414,7 @@ final class WebGlDevice extends GraphicsDevice
     RenderBundleDescriptor descriptor,
   ) {
     features.require(DeviceFeature.renderBundles, backend: webglBackendName);
+    descriptor.checkFeatures(features, backend: webglBackendName);
     return WebGlRenderBundleEncoder(this, _gl, descriptor);
   }
 

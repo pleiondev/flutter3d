@@ -494,6 +494,7 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
     RenderBundleDescriptor descriptor,
   ) {
     features.require(DeviceFeature.renderBundles, backend: _name);
+    descriptor.checkFeatures(features, backend: _name);
     return FakePass.bundle(descriptor, features: features);
   }
 

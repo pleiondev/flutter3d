@@ -472,14 +472,20 @@ final class MaskedDevice extends GraphicsDevice {
     VertexLayoutDescriptor? layout,
   }) => inner.createPipelineAsync(vertex, fragment, layout: layout);
 
+  /// Checks [descriptor] against the masked features, then hands it on.
   @override
-  PipelineHandle createPipelineFrom(PipelineDescriptor descriptor) =>
-      inner.createPipelineFrom(descriptor);
+  PipelineHandle createPipelineFrom(PipelineDescriptor descriptor) {
+    descriptor.checkFeatures(features, backend: backendName);
+    return inner.createPipelineFrom(descriptor);
+  }
 
   @override
   Future<PipelineHandle> createPipelineFromAsync(
     PipelineDescriptor descriptor,
-  ) => inner.createPipelineFromAsync(descriptor);
+  ) async {
+    descriptor.checkFeatures(features, backend: backendName);
+    return inner.createPipelineFromAsync(descriptor);
+  }
 
   @override
   void releasePipeline(PipelineHandle pipeline) =>
@@ -507,6 +513,7 @@ final class MaskedDevice extends GraphicsDevice {
     RenderBundleDescriptor descriptor,
   ) {
     _require(DeviceFeature.renderBundles);
+    descriptor.checkFeatures(features, backend: backendName);
     return inner.createRenderBundleEncoder(descriptor);
   }
 
@@ -543,6 +550,7 @@ final class MaskedDevice extends GraphicsDevice {
     ComputePipelineDescriptor descriptor,
   ) {
     _require(DeviceFeature.compute);
+    descriptor.checkFeatures(features, backend: backendName);
     return inner.createComputePipelineFrom(descriptor);
   }
 
@@ -551,6 +559,7 @@ final class MaskedDevice extends GraphicsDevice {
     ComputePipelineDescriptor descriptor,
   ) async {
     _require(DeviceFeature.compute);
+    descriptor.checkFeatures(features, backend: backendName);
     return inner.createComputePipelineFromAsync(descriptor);
   }
 

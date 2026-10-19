@@ -3,6 +3,14 @@
 - **`readBuffer` is refused as `buffers`, not `compute`**, by a device that
   does not override it: reading a buffer back needs buffers, and a device
   with them and no compute was told it lacked compute.
+- **Pipeline and bundle descriptors have `checkFeatures`.**
+  `PipelineDescriptor`, `ComputePipelineDescriptor` and
+  `RenderBundleDescriptor` gain it, asking nothing yet; the default
+  `createPipelineFrom`, `createComputePipelineFrom` and their async twins
+  call it, and a backend's own override of those or of
+  `createRenderBundleEncoder` calls it too. It is how a field a minor adds
+  with its feature reaches a backend written before it, which would
+  otherwise build the pipeline or record the bundle without it.
 - **Breaking: `WorkloadRecorder` spells `readback`, and takes y and z
   positionally.** `readBack` and `readBackRange` are `readback` and
   `readbackRange`, the device's word; `dispatch(kernel, x, y, z)` takes y
