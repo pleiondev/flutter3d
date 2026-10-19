@@ -3344,7 +3344,7 @@ List<(String, String)> proveNamingDetectorsWork() {
     'a subscription is what `listen` names',
   );
   final reads = refusedSpellingsIn(
-    '${lib}final class Recorder\n'
+    '${lib}final class Workload\n'
     '  bool readBack(String buffer, void Function(ByteData bytes) done)\n'
     '  bool readBackRange(String b, int o, void Function(ByteData) done)\n\n'
     'final class Writer\n'
@@ -3352,8 +3352,8 @@ List<(String, String)> proveNamingDetectorsWork() {
   ).map((NamingProblem p) => p.subject).toList();
   fires(
     'one spelling',
-    reads.contains('Recorder.readBack') &&
-        reads.contains('Recorder.readBackRange'),
+    reads.contains('Workload.readBack') &&
+        reads.contains('Workload.readBackRange'),
     'a device\'s bytes read back under readBack',
   );
   quiet(

@@ -47,7 +47,7 @@ dart pub global activate flutter3d_lints 1.0.0-rc.2
 dart pub global run flutter3d_build:migrate --dry-run .
 ```
 
-`migrate` moves your constraints to the candidate, runs `dart fix` with the fix data every package ships, and applies the rewrites that need the resolved code. Between 0.8 and this candidate the API changed in 2880 places, and 354 of them need a decision from you; each of those gets a TODO with a link to its entry in the [migration guide](/reference/migrating-to-1.0/), which counts them from the same table the tools read. A project on the October `1.0.0-rc.1` upload moves the same way. Your levels, effects and recordings keep working without a step of their own, because 1.0 reads every older version of each format.
+`migrate` moves your constraints to the candidate, runs `dart fix` with the fix data every package ships, and applies the rewrites that need the resolved code. Between 0.8 and this candidate the API changed in 2887 places, and 354 of them need a decision from you; each of those gets a TODO with a link to its entry in the [migration guide](/reference/migrating-to-1.0/), which counts them from the same table the tools read. A project on the October `1.0.0-rc.1` upload moves the same way. Your levels, effects and recordings keep working without a step of their own, because 1.0 reads every older version of each format.
 
 ## Why now rather than at 1.0.0
 

@@ -3970,6 +3970,9 @@ const Map<String, String> optionalPositionalAllowed = <String, String>{
       'a workgroup count\'s y and z after its x: a dispatch has three '
       'dimensions, as every GPU API spells it',
   'DartKernel.dispatch': 'a workgroup count\'s y and z, as `dispatch`',
+  'WorkloadRecorder.dispatch':
+      'a workgroup count\'s y and z after the kernel and its x, as '
+      '`ComputeEncoder.dispatch` takes them',
   'FakeComputePass.dispatch':
       'the fake\'s override of `ComputeEncoder.dispatch`, whose shape it keeps',
   'dispatchIndirectArguments': 'a workgroup count\'s y and z, as `dispatch`',
