@@ -91,6 +91,10 @@ What sits behind each level:
   is checked in the Windows session (D56); until then both cells stay Best
   effort. That session also runs the WebGPU and WebGL2 suites in Chrome on
   a real GPU, which is Dawn on Direct3D 12 and ANGLE on Direct3D 11.
+  What it installs, plays and writes down is fixed beforehand in
+  [`doc/windows-session.md`](doc/windows-session.md), with the report form
+  at its end; a filled-in report goes under `doc/windows/`, and a Windows
+  cell in the table above changes only together with one.
   Direct3D 12 itself is already in CI in one place: the wgpu sidecar's
   compute and sharing checks run on `windows-latest` through WARP, the
   software Direct3D 12 adapter (the `wgpu-warp` job).
