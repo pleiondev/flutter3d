@@ -171,7 +171,7 @@ final class SkinningContext {
 /// each claimed mesh [record]s a pass that writes the skinned vertices into
 /// [SkinningContext.output]; the scene draws that buffer as an unskinned
 /// mesh. It is placed like any `ComputeStep`
-/// (`RendererSteps.placeSkinningHook`): on the device drawing the frame,
+/// (`RenderHooks.addSkinningHook`): on the device drawing the frame,
 /// where the vertices never leave the GPU, or on the CPU, which fills the
 /// same buffer from the host. A hook that computes on the host without
 /// kernels is a [HostSkinningHook].
@@ -454,13 +454,31 @@ final class RenderHooks extends PluginRegistry {
   /// the first, in dependency order, to answer a level decides.
   Registration addLodPolicy(LodPolicy policy) => _add(_store.lod, policy);
 
-  /// Lists [hook] among the skinning hooks until the result is cancelled.
+  /// Puts [hook] in the frame and places it, until the result is
+  /// cancelled: the one call that makes a [SkinningHook] skin (D22b).
   ///
-  /// **A listed hook does not skin by being listed**: it skins once
-  /// `RendererSteps.placeSkinningHook` has placed it, which lists it too.
-  /// This is for a tool that keeps its own account of who skins what.
+  /// A hook with kernels is placed as a `ComputeStep` is, by the hardware
+  /// layer, except never beside the drawing device, whose vertices would
+  /// reach it only through the host: on the drawing device, or on the CPU.
+  /// Until it is placed it claims no mesh, and the engine skins them as it
+  /// would without the hook. A [HostSkinningHook] needs no placement. The
+  /// step runs before the shadows and writes
+  /// `FrameResourceIds.skinnedVertices`, which the scene reads; through a
+  /// plugin's view it is named in the plugin's namespace,
+  /// `<namespace>.skinning_<n>`. `RendererSteps.whenPlaced` waits for the
+  /// placement. The hook is listed in [skinningHooks] while it is in.
+  ///
+  /// Throws a [StateError] on hooks no renderer owns, which have no frame
+  /// to place it in.
   Registration addSkinningHook(SkinningHook hook) =>
-      _add(_store.skinning, hook);
+      switch (_store.placeSkinning) {
+        final place? => place(hook, _scope),
+        null => throw StateError(
+          'a skinning hook added to hooks no renderer owns: it is placed in '
+          'a renderer\'s frame, and there is none. Add it through '
+          '`Renderer.hooks`',
+        ),
+      };
 
   /// Makes [policy] one of the pacing policies every frame of this renderer
   /// asks until the result is cancelled, chained with the others
@@ -550,6 +568,21 @@ final class RenderHooks extends PluginRegistry {
 /// What the draw list needs from [RenderHooks], and nobody else. Not
 /// exported by `flutter3d_core.dart`.
 extension RenderHooksInternals on RenderHooks {
+  /// How [RenderHooks.addSkinningHook] places a hook added through the
+  /// view of [scope]'s plugin, or the application's for null: the
+  /// renderer's steps say it once.
+  set skinningPlacer(
+    Registration Function(SkinningHook hook, PluginScope? scope) placer,
+  ) => _store.placeSkinning = placer;
+
+  /// Lists [hook] among [skinningHooks] as [scope]'s, or the
+  /// application's, until the result is cancelled: what placing it does.
+  Registration listSkinningHook(SkinningHook hook, PluginScope? scope) {
+    final entry = _Hooked<SkinningHook>(hook, scope, _store.sequence++);
+    _store.skinning.add(entry);
+    return Registration(() => _store.skinning.remove(entry));
+  }
+
   /// The context a draw-list hook is handed, filled for [node] in [view].
   DrawListContext contextFor(MeshNode node, CameraView view, double depth) =>
       _store.context
@@ -566,6 +599,7 @@ final class _HookStore {
   final _Hooks<QualityPolicy> quality = _Hooks<QualityPolicy>();
   final _Hooks<ShadowTechnique> shadows = _Hooks<ShadowTechnique>();
   final DrawListContext context = DrawListContext._();
+  Registration Function(SkinningHook hook, PluginScope? scope)? placeSkinning;
   late final LodPolicy lodChain = _LodChain(lod);
   late final PacingPolicy pacingChain = _PacingChain(pacing);
   late final QualityPolicy qualityChain = _QualityChain(quality);

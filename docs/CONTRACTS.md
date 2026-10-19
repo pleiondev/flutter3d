@@ -1028,7 +1028,7 @@ are part of it" above).
 ### Skinning hooks
 
 A `SkinningHook` (D22b) skins the meshes it claims into a buffer the
-scene draws. It is placed with `RendererSteps.placeSkinningHook` as a
+scene draws. It is placed with `RenderHooks.addSkinningHook` as a
 `ComputeStep` is, by the hardware layer: on the device drawing the frame
 and then the CPU, and never on the sidecar, whose vertices would reach the
 drawing device only through the host. A hook asks for no placement, and

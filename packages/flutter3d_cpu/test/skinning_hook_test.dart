@@ -195,7 +195,9 @@ void main() {
     final copied = <Float32List>[];
     final hook = LinearBlendSkinning();
     registry.adopt(device);
-    final placed = renderer.renderSteps.placeSkinningHook(hook);
+    // Mutation: let `addSkinningHook` only list the hook, as it once did —
+    // nothing is placed, and nothing reaches the scene's buffer.
+    final placed = renderer.hooks.addSkinningHook(hook);
     await renderer.renderSteps.whenPlaced();
     renderer.renderSteps.addNode(_Reader(copied));
     expect(renderer.hooks.skinningHooks, <SkinningHook>[hook]);
@@ -232,7 +234,7 @@ void main() {
     final (scene, _, camera) = _scene(device);
     const hook = _Fill();
     registry.adopt(device);
-    renderer.renderSteps.placeSkinningHook(hook);
+    renderer.hooks.addSkinningHook(hook);
     await renderer.renderSteps.whenPlaced();
 
     renderer.render(

@@ -8137,3 +8137,14 @@ entries:
     guidance: >-
       Cancel the `Registration` that `addContributor` answered. Only the one
       who added a contributor holds it, so nobody else can take it out.
+
+  - id: core-RendererSteps-placeSkinningHook-addSkinningHook
+    package: flutter3d_core
+    symbol: RendererSteps.placeSkinningHook
+    kind: manual
+    guidance: >-
+      A skinning hook has one entrance, `RenderHooks.addSkinningHook`, which
+      places it as `placeSkinningHook` did and answers the same
+      `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had
+      `renderer.renderSteps.placeSkinningHook(hook)`, and
+      `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.

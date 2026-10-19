@@ -779,7 +779,7 @@ Future<List<PluginCheckOutcome>> checkPluginRender(
             'render.skinning',
             false,
             'no skinning hook of its ${hook.runtimeType} is listed: place it '
-                'with RendererSteps.placeSkinningHook',
+                'with RenderHooks.addSkinningHook',
           );
         }
         stage.render(stage.scene());

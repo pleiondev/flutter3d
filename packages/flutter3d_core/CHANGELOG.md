@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `RenderHooks.addSkinningHook` places its hook, and
+  `RendererSteps.placeSkinningHook` is gone.** A hook added there was only
+  listed and skinned nothing, beside `addLodPolicy` and `addDrawListHook`,
+  which work; now it is the one entrance, and it does what
+  `placeSkinningHook` did.
 - **Breaking: `RendererSteps.addContributor` answers a `Registration`.**
   It was the one registration that answered what it was handed, with a
   second way out, `removeContributor`, which is gone: cancelling the

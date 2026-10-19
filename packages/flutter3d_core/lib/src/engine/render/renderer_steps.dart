@@ -62,7 +62,10 @@ part of 'renderer.dart';
 /// A node given a `step` runs only while the step is on: switched off, the
 /// node is inactive, and the frame reports its pass as switched off.
 final class RendererSteps extends RenderStepRegistry {
-  RendererSteps._() : _store = _StepStore(), _scope = null;
+  RendererSteps._() : _store = _StepStore(), _scope = null {
+    _store.hooks.skinningPlacer = (SkinningHook hook, PluginScope? scope) =>
+        (scope == null ? this : forPlugin(scope))._placeSkinningHook(hook);
+  }
 
   RendererSteps._scoped(RendererSteps root, PluginScope scope)
     : _store = root._store,
@@ -271,8 +274,8 @@ final class RendererSteps extends RenderStepRegistry {
 
   /// Completes once every placement started by this renderer's
   /// registrations so far has settled — [addComputeStep], [addWorkload],
-  /// [addFieldUpload], [placeSkinningHook], and the compute a node asked
-  /// for with `FrameGraphBuilder.place` — placed, refused or failed.
+  /// [addFieldUpload], `RenderHooks.addSkinningHook`, and the compute a
+  /// node asked for with `FrameGraphBuilder.place` — placed, refused or failed.
   ///
   /// **What a test or a loading screen waits on; a frame never does.** The
   /// registrations are synchronous and the frame draws without what is
@@ -488,28 +491,9 @@ final class RendererSteps extends RenderStepRegistry {
     return registration;
   }
 
-  /// Puts [hook] in the frame and places it: the one call that makes a
-  /// [SkinningHook] skin (D22b).
-  ///
-  /// A hook with kernels is placed as a `ComputeStep` is, by the hardware
-  /// layer, except never beside the drawing device, whose vertices would
-  /// reach it only through the host: on the drawing device, or on the CPU.
-  /// Until it is placed it claims no mesh, and the engine skins them as it
-  /// would without the hook. A [HostSkinningHook] needs no placement. The
-  /// step runs before the shadows and writes
-  /// `FrameResourceIds.skinnedVertices`, which the scene reads. Through a
-  /// plugin's view the step is named in the plugin's namespace,
-  /// `<namespace>.skinning_<n>`.
-  ///
-  /// The hook is listed in [RenderHooks.skinningHooks] too, and the result
-  /// takes both out again.
-  ///
-  /// **Breaking in 1.0.0-rc.1:** no executors are handed in, a hook
-  /// demands nothing, `skinningPlacement` and `skinningRefusal` are gone (a
-  /// hook nothing can place is reported by the frame, as any compute step
-  /// is), and the result is the [Registration] itself, not a `Future` of
-  /// it.
-  Registration placeSkinningHook(SkinningHook hook) {
+  /// [hook] in the frame and placed, as `RenderHooks.addSkinningHook`
+  /// says: what that call does through this view.
+  Registration _placeSkinningHook(SkinningHook hook) {
     final scope = _scope;
     final step = _SkinningStep(
       hook,
@@ -520,8 +504,8 @@ final class RendererSteps extends RenderStepRegistry {
     );
     final entry = _checkedNode(step);
     final placed = hook is! HostSkinningHook && hook.kernels.isNotEmpty;
-    final device = placed ? _drawing('placeSkinningHook') : null;
-    final listed = _store.hooks.addSkinningHook(hook);
+    final device = placed ? _drawing('addSkinningHook') : null;
+    final listed = _store.hooks.listSkinningHook(hook, _scope);
     _store.skinning.steps.add(step);
     final registration = _placeNode(
       entry,

@@ -774,11 +774,10 @@ plugin's own anchor.
 | `addStep(RenderStep)` | A step switched like the engine's: `RenderSettings.without` and `only` switch it, and switching off a step it `needs` takes it down too |
 | `provide(RenderStep)` | Says the plugin is the switch of a step: its own freely; one of the engine's only as a `RenderStepAddon` that declares it in `replaces`, with `PluginPermission.replace` |
 | `addNode(RenderNode, {at, step, after, before})` | A node at an anchor, owned by a step |
-| `addComputeStep(ComputeStep, {at, owner, ...})` | A compute node, placed by the hardware layer behind the registration (`PassSkip.pending` until it is) |
+| `addComputeStep(ComputeStep, {at, step, ...})` | A compute node, placed by the hardware layer behind the registration (`PassSkip.pending` until it is) |
 | `addWorkload(ComputeWorkload, {at})` | A simulation's workload, placed by the workload rule and told where it landed |
-| `addFieldUpload(FieldUpload, {at, owner, ...})` | Puts a host field on a device, placed behind the registration |
+| `addFieldUpload(FieldUpload, {at, step, ...})` | Puts a host field on a device, placed behind the registration |
 | `addContributor(PassContributor)` | Draws into the scene pass until the `Registration` it answers is cancelled, so only who added a contributor takes it out; a plugin that touches only tooling adds none |
-| `placeSkinningHook(SkinningHook)` | Skinning on the drawing device or the CPU, named `<namespace>.skinning_<n>` |
 | `whenPlaced()` | Completes once every placement started so far has settled — for a test or a loading screen, never a frame |
 | `addSettings(SettingsSlot)` | A settings group in `RenderSettings.extensions` |
 | `addMaterials(ShaderLibrary)` | A plugin's compiled stages: through a plugin's view the library answers the stages in its namespace (`<namespace>__…`) and the engine names its addon declared in `replacesStages`, nothing else |
@@ -834,7 +833,7 @@ void renderStep(PluginHost host, FullscreenEffect effect) =>
 | `ComputeStep` (`abstract base`) | `kernels` (`ComputeKernel`s in the kernel language, `kernelLanguageVersion` 2), `record(ComputeContext)`, `prepare(device)`, `site` (where the hardware layer put it, a `ComputeSite`); a step nothing can run is a `ComputePlacementException` (`refusal`) and is not run. A step asks for no placement |
 | `FieldUpload` | A host field carried into the frame as a 3D texture or a storage buffer (`residence`); `refusal` is a `FieldResidenceException` |
 | `PassContributor` (`abstract base`) | Draws into the scene pass: `encode(ContributorFrame)`, `boundsFor(view)`, `order`, `readsSceneDepth`, `isOverlay` |
-| `DrawListHook`, `SkinningHook`, `LodPolicy`, `PacingPolicy`, `QualityPolicy`, `ShadowTechnique` | Through `RenderHooks`, each a registration withdrawn with its plugin: keep or sort draws (`DrawListContext`), skin claimed meshes (`SkinningContext`, writing `FrameResourceIds.skinnedVertices`), choose LOD levels, hold a frame (`addPacingPolicy`), choose a quality row (`addQualityPolicy`, asked by an `AdaptiveQuality` handed the hooks), draw a shadow filter named after the technique (`addShadowTechnique`, `techniqueFor`). Several of a kind chain in dependency order — the application's first, then each plugin's in install order — the first to answer deciding and `null` passing to the next |
+| `DrawListHook`, `SkinningHook`, `LodPolicy`, `PacingPolicy`, `QualityPolicy`, `ShadowTechnique` | Through `RenderHooks`, each a registration withdrawn with its plugin: keep or sort draws (`DrawListContext`), skin claimed meshes (`addSkinningHook`, which places the hook on the drawing device or the CPU as a step named `<namespace>.skinning_<n>`; `SkinningContext`, writing `FrameResourceIds.skinnedVertices`), choose LOD levels, hold a frame (`addPacingPolicy`), choose a quality row (`addQualityPolicy`, asked by an `AdaptiveQuality` handed the hooks), draw a shadow filter named after the technique (`addShadowTechnique`, `techniqueFor`). Several of a kind chain in dependency order — the application's first, then each plugin's in install order — the first to answer deciding and `null` passing to the next |
 | `SceneBindingSpec` | Through `SceneBindings.add`: a published component drawn as a node of a `SceneNodeKind`, with its fields mapped to material parameters, `interpolation` and `lifetime` |
 
 **A node that throws is quarantined, and the frame goes on.** The rest of
