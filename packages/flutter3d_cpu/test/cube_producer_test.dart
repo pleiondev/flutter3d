@@ -66,7 +66,7 @@ final class _Producing extends ShadowTechnique {
   String get name => 'producing';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => ShadowKernel.box3x3;
+  ShadowKernel kernelFor(ShadowTechniqueContext context) => ShadowKernel.box3x3;
 
   @override
   RenderNode? cubeAtlasProducer(ShadowProducerContext context) {
@@ -88,7 +88,7 @@ final class _Declining extends ShadowTechnique {
   String get name => 'declining';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => ShadowKernel.box3x3;
+  ShadowKernel kernelFor(ShadowTechniqueContext context) => ShadowKernel.box3x3;
 
   @override
   RenderNode? cubeAtlasProducer(ShadowProducerContext context) {

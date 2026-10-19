@@ -310,7 +310,9 @@ compiling.
 ## Hooks and the objects they are handed
 
 A hook an outside author implements, and a callback one writes, takes one
-context object that can gain members. That is the rule
+context object that can gain members: a type the engine makes for the call,
+never an object the application holds too, such as its settings, a view or
+the device, whose members are not the hook's to grow. That is the rule
 ([what a plugin may touch](../../docs/CONTRACTS.md#what-a-plugin-may-touch));
 the structure rule holding it lists the exceptions in
 `tool/structure/repository.dart`.
@@ -335,8 +337,9 @@ the structure rule holding it lists the exceptions in
 | `MaterialDecoder.decode`, `handles` | `MaterialDecodeContext`, `MaterialProbe` | [decoders](#asset-sources-decoders-and-formats) |
 | `TextureCodec.decode` | `TextureDecodeContext` | [decoders](#asset-sources-decoders-and-formats) |
 | `RenderNode.setup`, `execute` | `FrameGraphBuilder`, `RenderFrame` | [render steps](#render-steps-and-post-processing) |
-| `ComputeStep.record` | `ComputeContext` | [render steps](#render-steps-and-post-processing) |
-| `PassContributor.encode` | `ContributorFrame` | [render steps](#render-steps-and-post-processing) |
+| `ComputeStep.record`, `prepare` | `ComputeContext`, `ComputePrepareContext` | [render steps](#render-steps-and-post-processing) |
+| `PassContributor.encode`, `boundsFor` | `ContributorFrame`, `ContributorBoundsContext` | [render steps](#render-steps-and-post-processing) |
+| `ShadowTechnique.kernelFor`, `prefilterFor`, `cascadesFor`; `shadowMapProducer`, `cubeAtlasProducer` | `ShadowTechniqueContext`; `ShadowProducerContext` | [render steps](#render-steps-and-post-processing) |
 | `DrawListHook.keeps`, `sortKey` | `DrawListContext` | [render steps](#render-steps-and-post-processing) |
 | `SkinningHook.claims`, `record` | `SkinningContext` | [render steps](#render-steps-and-post-processing) |
 | `FramePlacer.place` | `FramePlacementContext` | [render steps](#render-steps-and-post-processing) |
@@ -832,7 +835,7 @@ void renderStep(PluginHost host, FullscreenEffect effect) =>
 | `FullscreenEffect` | A full-screen stage: `.overlay(...)`, `.present(...)`, and `FullscreenEffect.material(materials, stage, {name, shader, parameters, ...})` for a stage written in the material language, bound at its source's defaults (`parameters`), reading the surface buffer when its source reads `sceneDepth` (`readsSurface`) |
 | `ComputeStep` (`abstract base`) | `kernels` (`ComputeKernel`s in the kernel language, `kernelLanguageVersion` 2), `record(ComputeContext)`, `prepare(device)`, `site` (where the hardware layer put it, a `ComputeSite`); a step nothing can run is a `ComputePlacementException` (`refusal`) and is not run. A step asks for no placement |
 | `FieldUpload` | A host field carried into the frame as a 3D texture or a storage buffer (`residence`); `refusal` is a `FieldResidenceException` |
-| `PassContributor` (`abstract base`) | Draws into the scene pass: `encode(ContributorFrame)`, `boundsFor(view)`, `order`, `readsSceneDepth`, `isOverlay` |
+| `PassContributor` (`abstract base`) | Draws into the scene pass: `encode(ContributorFrame)`, `boundsFor(ContributorBoundsContext)`, `order`, `readsSceneDepth`, `isOverlay` |
 | `DrawListHook`, `SkinningHook`, `LodPolicy`, `PacingPolicy`, `QualityPolicy`, `ShadowTechnique` | Through `RenderHooks`, each a registration withdrawn with its plugin: keep or sort draws (`DrawListContext`), skin claimed meshes (`addSkinningHook`, which places the hook on the drawing device or the CPU as a step named `<namespace>.skinning_<n>`; `SkinningContext`, writing `FrameResourceIds.skinnedVertices`), choose LOD levels, hold a frame (`addPacingPolicy`), choose a quality row (`addQualityPolicy`, asked by an `AdaptiveQuality` handed the hooks), draw a shadow filter named after the technique (`addShadowTechnique`, `techniqueFor`). Several of a kind chain in dependency order — the application's first, then each plugin's in install order — the first to answer deciding and `null` passing to the next |
 | `SceneBindingSpec` | Through `SceneBindings.add`: a published component drawn as a node of a `SceneNodeKind`, with its fields mapped to material parameters, `interpolation` and `lifetime` |
 

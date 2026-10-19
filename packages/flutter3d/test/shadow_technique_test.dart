@@ -81,14 +81,15 @@ final class _Wrapping extends ShadowTechnique {
   String get name => 'wrapping ${inner.name}';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => inner.kernelFor(settings);
+  ShadowKernel kernelFor(ShadowTechniqueContext context) =>
+      inner.kernelFor(context);
 
   @override
-  ShadowPrefilter? prefilterFor(ShadowSettings settings) =>
-      inner.prefilterFor(settings);
+  ShadowPrefilter? prefilterFor(ShadowTechniqueContext context) =>
+      inner.prefilterFor(context);
 
   @override
-  int cascadesFor(ShadowSettings settings) => inner.cascadesFor(settings);
+  int cascadesFor(ShadowTechniqueContext context) => inner.cascadesFor(context);
 }
 
 /// A sun of a fixed size, whatever the settings say.
@@ -101,7 +102,7 @@ final class _FixedSun extends ShadowTechnique {
   String get name => 'fixed sun';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) =>
+  ShadowKernel kernelFor(ShadowTechniqueContext context) =>
       ShadowKernel.blockerSearch(lightRadius: radius);
 }
 
@@ -113,10 +114,10 @@ final class _OneCascade extends ShadowTechnique {
   String get name => 'one cascade';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => ShadowKernel.box3x3;
+  ShadowKernel kernelFor(ShadowTechniqueContext context) => ShadowKernel.box3x3;
 
   @override
-  int cascadesFor(ShadowSettings settings) => 1;
+  int cascadesFor(ShadowTechniqueContext context) => 1;
 }
 
 /// Moments made by a stage no library has.
@@ -127,11 +128,11 @@ final class _MissingStage extends ShadowTechnique {
   String get name => 'missing stage';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) =>
+  ShadowKernel kernelFor(ShadowTechniqueContext context) =>
       const ShadowKernel.moments();
 
   @override
-  ShadowPrefilter? prefilterFor(ShadowSettings settings) =>
+  ShadowPrefilter? prefilterFor(ShadowTechniqueContext context) =>
       const ShadowPrefilter(stage: 'NoSuchPrefilter');
 }
 
@@ -164,29 +165,52 @@ void main() {
         evsmBlurRadius: 12,
         evsmBleedReduction: 2,
       );
-      expect(ShadowTechnique.pcf.kernelFor(settings), ShadowKernel.box3x3);
       expect(
-        ShadowTechnique.pcss.kernelFor(settings),
+        ShadowTechnique.pcf.kernelFor(
+          ShadowTechniqueContext(settings: settings),
+        ),
+        ShadowKernel.box3x3,
+      );
+      expect(
+        ShadowTechnique.pcss.kernelFor(
+          ShadowTechniqueContext(settings: settings),
+        ),
         const ShadowKernel.blockerSearch(
           lightRadius: ShadowSettings.sunAngularRadius,
         ),
       );
       expect(
         ShadowTechnique.pcss.kernelFor(
-          settings.copyWith(directionalLightRadius: 0.03),
+          ShadowTechniqueContext(
+            settings: settings.copyWith(directionalLightRadius: 0.03),
+          ),
         ),
         const ShadowKernel.blockerSearch(lightRadius: 0.03),
       );
       expect(
-        ShadowTechnique.evsm.kernelFor(settings),
+        ShadowTechnique.evsm.kernelFor(
+          ShadowTechniqueContext(settings: settings),
+        ),
         const ShadowKernel.moments(bleedReduction: 0.95),
       );
       expect(
-        ShadowTechnique.evsm.prefilterFor(settings),
+        ShadowTechnique.evsm.prefilterFor(
+          ShadowTechniqueContext(settings: settings),
+        ),
         const ShadowPrefilter(stage: 'EvsmFilter', radius: 8),
       );
-      expect(ShadowTechnique.pcf.prefilterFor(settings), isNull);
-      expect(ShadowTechnique.pcss.cascadesFor(settings), settings.cascades);
+      expect(
+        ShadowTechnique.pcf.prefilterFor(
+          ShadowTechniqueContext(settings: settings),
+        ),
+        isNull,
+      );
+      expect(
+        ShadowTechnique.pcss.cascadesFor(
+          ShadowTechniqueContext(settings: settings),
+        ),
+        settings.cascades,
+      );
     });
   });
 

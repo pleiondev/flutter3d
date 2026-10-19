@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: three render hooks take a context of their own.**
+  `ShadowTechnique.kernelFor`, `prefilterFor` and `cascadesFor` take a
+  `ShadowTechniqueContext` where they took the application's
+  `ShadowSettings`; `PassContributor.boundsFor` takes a
+  `ContributorBoundsContext` (`view`, `viewIndex`) where it took the
+  `CameraView`; `ComputeStep.prepare` takes a `ComputePrepareContext`
+  where it took the `GraphicsDevice`. Each can gain what a later minor
+  hands the hook; a setting, a view or the device grows for its own
+  reasons. `migrate` rewrites the overrides and the calls.
 - **Breaking: `RenderHooks.addSkinningHook` places its hook, and
   `RendererSteps.placeSkinningHook` is gone.** A hook added there was only
   listed and skinned nothing, beside `addLodPolicy` and `addDrawListHook`,

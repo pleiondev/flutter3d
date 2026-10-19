@@ -97,6 +97,19 @@ final class ComputeContext {
       site.beginPass(label: label ?? step);
 }
 
+/// What a [ComputeStep] is told when it is placed ([ComputeStep.prepare]):
+/// one object that can gain members — the resources a device keeps for it,
+/// what a device lost and found again asks of it — rather than the device
+/// alone, which is the hardware interface's to grow.
+final class ComputePrepareContext {
+  /// A placement for frames drawn on [device].
+  const ComputePrepareContext({required this.device});
+
+  /// The device the frames are drawn on, whose compute the step is placed
+  /// on.
+  final GraphicsDevice device;
+}
+
 /// A compute pass in the frame graph, run where [prepare] placed it.
 ///
 /// A subclass names its [kernels], declares its reads and writes as any
@@ -165,15 +178,15 @@ abstract base class ComputeStep extends RenderNode {
   @override
   ViewRuns get viewRuns => ViewRuns.once;
 
-  /// Places this step for frames drawn on [device]: `FrameCompute.of`
-  /// that device loads the step's [kernels] on the first of the frame's
-  /// compute devices that takes them. A device that refuses the bundle is
-  /// passed over, and its refusal kept as the cause.
+  /// Places this step for frames drawn on [ComputePrepareContext.device]:
+  /// `FrameCompute.of` that device loads the step's [kernels] on the first
+  /// of the frame's compute devices that takes them. A device that refuses
+  /// the bundle is passed over, and its refusal kept as the cause.
   ///
   /// Answers the refusal when nothing fits, which [refusal] also holds;
   /// null when placed. Until it answers the step is not [isReady].
-  Future<ComputePlacementException?> prepare(GraphicsDevice device) =>
-      _waiting(_prepare(device, besideFrame: true));
+  Future<ComputePlacementException?> prepare(ComputePrepareContext context) =>
+      _waiting(_prepare(context.device, besideFrame: true));
 
   /// [placing] with the step held not ready until it settles: what every
   /// placement of a subclass goes through.
@@ -472,8 +485,8 @@ final class WorkloadStep extends ComputeStep {
   /// landed. Answers the refusal when nothing fits — no executor and no
   /// host code — and null when it is placed or left to its host code.
   @override
-  Future<ComputePlacementException?> prepare(GraphicsDevice device) =>
-      _waiting(_prepareWorkload(device));
+  Future<ComputePlacementException?> prepare(ComputePrepareContext context) =>
+      _waiting(_prepareWorkload(context.device));
 
   Future<ComputePlacementException?> _prepareWorkload(
     GraphicsDevice device,

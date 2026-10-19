@@ -224,10 +224,12 @@ entries:
     package: flutter3d_core
     symbol: ComputeStep.prepare
     kind: rewrite
-    template: '{target}.prepare({0}.device)'
+    template: '{target}.prepare(ComputePrepareContext(device: {0}.device))'
     guidance: >-
       A step is placed for frames drawn on a device, from the compute the
-      registry that opened it has; it is no longer handed executors.
+      registry that opened it has; it is no longer handed executors, and it
+      is handed one `ComputePrepareContext` that can gain members. An
+      override takes the context and reads `context.device`.
 
   - id: core-ComputeContext-executor
     package: flutter3d_core
@@ -2476,7 +2478,7 @@ entries:
       passes the views on is unchanged.
 
   # 1 break(s), seen in flutter3d_core:
-  #   MeshOverlay.boundsFor changed: Aabb3 boundsFor(RenderView view) -> Aabb3 boundsFor(CameraView view)
+  #   MeshOverlay.boundsFor changed: Aabb3 boundsFor(RenderView view) -> Aabb3 boundsFor(ContributorBoundsContext context)
   - id: core-MeshOverlay
     package: flutter3d_core
     symbol: MeshOverlay
@@ -2487,7 +2489,7 @@ entries:
       passes the views on is unchanged.
 
   # 1 break(s), seen in flutter3d_core:
-  #   PassContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(CameraView view)
+  #   PassContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(ContributorBoundsContext context)
   - id: core-PassContributor
     package: flutter3d_core
     symbol: PassContributor
@@ -2549,7 +2551,7 @@ entries:
       written as that class, with the same field names.
 
   # 1 break(s), seen in flutter3d_core:
-  #   SplatContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(CameraView view)
+  #   SplatContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(ContributorBoundsContext context)
   - id: core-SplatContributor
     package: flutter3d_core
     symbol: SplatContributor
@@ -2671,7 +2673,7 @@ entries:
       written as that class, with the same field names.
 
   # 1 break(s), seen in flutter3d_particles:
-  #   MeshParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(CameraView view)
+  #   MeshParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(ContributorBoundsContext context)
   - id: particles-MeshParticleContributor
     package: flutter3d_particles
     symbol: MeshParticleContributor
@@ -2682,7 +2684,7 @@ entries:
       passes the views on is unchanged.
 
   # 1 break(s), seen in flutter3d_particles:
-  #   ParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(CameraView view)
+  #   ParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(ContributorBoundsContext context)
   - id: particles-ParticleContributor
     package: flutter3d_particles
     symbol: ParticleContributor
@@ -8148,3 +8150,50 @@ entries:
       `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had
       `renderer.renderSteps.placeSkinningHook(hook)`, and
       `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.
+
+  - id: hook-core-ShadowTechnique-kernelFor
+    package: flutter3d_core
+    symbol: ShadowTechnique.kernelFor
+    kind: hookContext
+    context: ShadowTechniqueContext
+    fields:
+      '0': settings
+    guidance: >-
+      `ShadowTechnique.kernelFor` takes one `ShadowTechniqueContext` where it
+      took the frame's `ShadowSettings`, which it reads as
+      `context.settings`: the context can gain the light, the device's
+      features or the quality row without breaking a technique.
+
+  - id: hook-core-ShadowTechnique-prefilterFor
+    package: flutter3d_core
+    symbol: ShadowTechnique.prefilterFor
+    kind: hookContext
+    context: ShadowTechniqueContext
+    fields:
+      '0': settings
+    guidance: >-
+      `ShadowTechnique.prefilterFor` takes one `ShadowTechniqueContext`, as
+      `kernelFor` does.
+
+  - id: hook-core-ShadowTechnique-cascadesFor
+    package: flutter3d_core
+    symbol: ShadowTechnique.cascadesFor
+    kind: hookContext
+    context: ShadowTechniqueContext
+    fields:
+      '0': settings
+    guidance: >-
+      `ShadowTechnique.cascadesFor` takes one `ShadowTechniqueContext`, as
+      `kernelFor` does.
+
+  - id: hook-core-PassContributor-boundsFor
+    package: flutter3d_core
+    symbol: PassContributor.boundsFor
+    kind: hookContext
+    context: ContributorBoundsContext
+    fields:
+      '0': view
+    guidance: >-
+      `PassContributor.boundsFor` takes one `ContributorBoundsContext` where
+      it took the view, which it reads as `context.view`, beside the
+      frame's index for it, `context.viewIndex`.

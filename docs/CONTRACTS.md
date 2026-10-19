@@ -1335,10 +1335,12 @@ moved. A plugin writes the number it was written against as a literal,
   and only while it touches the simulation; anything else comes back read
   only.
 - A hook an outside author implements, and a callback one writes, takes
-  one context object that can gain members; the exceptions, and the hooks
-  handed one value, are named with their reasons in
-  `tool/structure/repository.dart` (`hookParametersAllowed`,
-  `hookValueParameters`).
+  one context object that can gain members, made by the engine for the
+  call: never an object the application holds too, such as its settings,
+  a view or the device, whose members grow for their own reasons. The
+  exceptions, the hooks handed one value and the types declared contexts
+  are named with their reasons in `tool/structure/repository.dart`
+  (`hookParametersAllowed`, `hookValueParameters`, `hookContextTypes`).
 - A Wasm module's saved state has one shape whichever runtime wrote it:
   memory and the exported mutable globals by name, with what only the
   interpreter reaches kept apart and out of the digest. A runtime that

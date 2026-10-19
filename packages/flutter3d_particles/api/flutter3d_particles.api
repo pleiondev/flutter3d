@@ -169,7 +169,7 @@ final class MeshParticleContributor extends PassContributor
   final DrawableGeometry mesh
   final ParticleSystem particles
   static const BlendState darkening = …
-  vm.Aabb3 boundsFor(CameraView view)
+  vm.Aabb3 boundsFor(ContributorBoundsContext context)
   void encode(ContributorFrame frame)
   void relinkShaders()
 
@@ -220,7 +220,7 @@ final class ParticleContributor extends PassContributor
   final SixWayMaterial? sixWay
   final TextureHandle? texture
   final double softness
-  vm.Aabb3 boundsFor(CameraView view)
+  vm.Aabb3 boundsFor(ContributorBoundsContext context)
   void encode(ContributorFrame frame)
   void encodeReactive(ReactiveFrame frame)
   void relinkShaders()

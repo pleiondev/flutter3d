@@ -194,7 +194,7 @@ final class _Soft extends ShadowTechnique {
   final String name;
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => ShadowKernel.box3x3;
+  ShadowKernel kernelFor(ShadowTechniqueContext context) => ShadowKernel.box3x3;
 }
 
 Renderer _renderer() => Renderer.create(device: FakeBackend());

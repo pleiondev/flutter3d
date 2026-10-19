@@ -8766,18 +8766,34 @@ List<Finding> _pluginApiVersionMoves() {
 /// parameter is a type of the engine's own grows by that type's members;
 /// one handed a value grows only by a second parameter, which is a break.
 ///
+/// **And not every type of the engine's is a context.** Counting the
+/// engine's types as contexts let `ShadowTechnique.kernelFor` take the
+/// application's `ShadowSettings`, `PassContributor.boundsFor` a
+/// `CameraView` and `ComputeStep.prepare` the `GraphicsDevice`: what those
+/// gain is a setting, a view or the hardware interface, never the hook's.
+/// A context is a type whose name says the engine makes it for the call
+/// (`…Context`, `…Frame`, `…Request`, `…Probe`, `…Builder`, `…Call`) or one
+/// [hookContextTypes] declares, with its reason; an entry there that no
+/// hook is handed fails.
+///
 /// An entry is a key as the rule above writes it (`Type.member`, a
 /// callback's field, a typedef's name) or `Type` for every member of a
 /// type; a type [hookParametersAllowed] names whole is allowed here too, for
 /// its reason. One that names nothing a snapshot declares fails.
 ///
 /// Mutation: make `ProjectToolRun` take `Map<String, Object?> arguments`
-/// again, regenerate the snapshot, and this names it.
+/// again, or `ShadowTechnique.kernelFor` take `ShadowSettings`, regenerate
+/// the snapshot, and this names it.
 List<Finding> _hooksTakeNoBareValue() {
   final found = <Finding>[];
   final seen = <String>{};
+  final handed = <String>{};
   for (final entry in _publishedSnapshots.entries) {
-    final hooks = wideHooksIn(entry.value);
+    final hooks = wideHooksIn(
+      entry.value,
+      contexts: hookContextTypes.keys.toSet(),
+    );
+    handed.addAll(hooks.handed);
     for (final (:type, :member, :parameter, :callback) in hooks.value) {
       final key = member.isEmpty ? type : '$type.$member';
       seen.add(key);
@@ -8789,10 +8805,16 @@ List<Finding> _hooksTakeNoBareValue() {
       found.add(
         Finding(
           '${entry.key}/api/${entry.key}.api',
-          '`$key` hands an outside author one `$parameter`, a value that '
-              'cannot gain members, so a minor can hand it nothing more without '
-              'a second parameter. Give it a context object, or say in '
-              '`hookValueParameters` why it needs none',
+          isValueParameterType(parameter)
+              ? '`$key` hands an outside author one `$parameter`, a value '
+                    'that cannot gain members, so a minor can hand it nothing '
+                    'more without a second parameter. Give it a context '
+                    'object, or say in `hookValueParameters` why it needs none'
+              : '`$key` hands an outside author one `$parameter`, which is '
+                    'not a context the engine makes for the call: what it '
+                    'gains is not the hook\'s to choose. Give it a context '
+                    'object, list the type in `hookContextTypes` if it is '
+                    'one, or say in `hookValueParameters` why it needs none',
         ),
       );
     }
@@ -8808,6 +8830,16 @@ List<Finding> _hooksTakeNoBareValue() {
         '`hookValueParameters` names `$name`, and no hook, callback or '
             'typedef a snapshot declares hands it a single value. Take the '
             'entry out',
+      ),
+    );
+  }
+  for (final name in hookContextTypes.keys) {
+    if (handed.contains(name)) continue;
+    found.add(
+      Finding(
+        'tool/structure/repository.dart',
+        '`hookContextTypes` names `$name`, and no hook, callback or typedef '
+            'a snapshot declares is handed one. Take the entry out',
       ),
     );
   }

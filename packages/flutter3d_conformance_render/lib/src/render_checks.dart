@@ -872,14 +872,15 @@ final class _RecordingTechnique extends ShadowTechnique {
   String get name => inner.name;
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => inner.kernelFor(settings);
+  ShadowKernel kernelFor(ShadowTechniqueContext context) =>
+      inner.kernelFor(context);
 
   @override
-  ShadowPrefilter? prefilterFor(ShadowSettings settings) =>
-      inner.prefilterFor(settings);
+  ShadowPrefilter? prefilterFor(ShadowTechniqueContext context) =>
+      inner.prefilterFor(context);
 
   @override
-  int cascadesFor(ShadowSettings settings) => inner.cascadesFor(settings);
+  int cascadesFor(ShadowTechniqueContext context) => inner.cascadesFor(context);
 
   @override
   RenderNode? shadowMapProducer(ShadowProducerContext context) =>

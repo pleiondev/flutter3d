@@ -133,7 +133,8 @@ final class ParticleContributor extends PassContributor {
   /// half-side √½ of its size about its centre holds the corners — the same
   /// in every view, since the quads are in scene space.
   @override
-  vm.Aabb3 boundsFor(CameraView view) => particles.boundsOf(_billboard);
+  vm.Aabb3 boundsFor(ContributorBoundsContext context) =>
+      particles.boundsOf(_billboard);
 
   /// What a billboard of size one can cover: its half-diagonal on each axis.
   static final vm.Aabb3 _billboard = vm.Aabb3.minMax(

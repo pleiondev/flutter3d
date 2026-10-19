@@ -401,7 +401,7 @@ final class RendererSteps extends RenderStepRegistry {
     );
     final device = _drawing('addComputeStep');
     final registration = _placeNode(entry);
-    _follow(entry, computeStep.prepare(device));
+    _follow(entry, computeStep.prepare(ComputePrepareContext(device: device)));
     return registration;
   }
 
@@ -438,7 +438,7 @@ final class RendererSteps extends RenderStepRegistry {
     // nobody will draw: they go at once, since no frame ever ran it there.
     _follow(
       entry,
-      step.prepare(device),
+      step.prepare(ComputePrepareContext(device: device)),
       afterCancelled: () {
         if (step.binding != null) step.dispose();
       },

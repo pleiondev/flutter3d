@@ -2627,6 +2627,41 @@ const String _serverEmbedding =
     'how a host embeds the server: what the server calls back with its own '
     'answer, refusal or client name, not a hook a tool implements';
 
+// The reasons a hook may be handed one object of the engine's that is not
+// a context of its own: a handle the application holds too, so what it
+// gains is never the hook's to choose.
+const String _onTheDevice =
+    'the device it makes its resources on or draws with, the hardware '
+    'interface\'s own handle, as a constructor would be handed it; what a '
+    'later minor tells it beside the device is a member of the type that '
+    'is handed it';
+const String _halHandle =
+    'a handle or a descriptor of the hardware interface, which mirrors the '
+    'shape of the GPU APIs it wraps, for GraphicsDevice\'s reason';
+const String _builtIn =
+    'the vertex layout a shape is built in, the whole question of a build';
+const String _whatWasMade =
+    'a creation callback handed what was created, the one thing it is '
+    'called to hear';
+const String _installsInto =
+    'the loop, the world or the simulation it installs into or asks, which '
+    'it reads every other thing from';
+const String _platformValue =
+    'a value of the platform\'s, in the shape of the call it wraps';
+const String _aRecord =
+    'one record of what happened, made for the listener, whose own members '
+    'a later minor adds to';
+const String _engineImplementsKey =
+    'a registry or a host the engine implements: its call takes what is '
+    'added or kept';
+const String _publishes =
+    'an event published onto the bus, the thing a publish is for';
+const String _askedAboutKey =
+    'the thing it is asked about, whose own members it reads';
+const String _ownStateKey =
+    'a document, a state or a choice applied or restored whole, told apart '
+    'by its own version or its own members';
+
 /// Hooks, callbacks and typedefs handed one value that cannot gain members
 /// — a number, a string, a `Map`, a list, bytes, a vector, a type
 /// parameter — each with why it needs no context. Keyed as
@@ -2831,6 +2866,282 @@ const Map<String, String> hookValueParameters = <String, String>{
   'Brain.restore': 'flutter3d_sim: $_ownState',
   'ActorCorpses.step': 'flutter3d_game: $_stepLength',
   'ReplaySubject.frame': 'flutter3d_testing: the frame at a step, $_ofItsInput',
+  // Handed one object of the engine's that is not a context of its own,
+  // which [hookContextTypes] does not list.
+  'ActionBinding.partOf': 'flutter3d_game: $_askedAboutKey',
+  'ActionBinding.sourceAt': 'flutter3d_game: $_askedAboutKey',
+  'ActionBindingsSection.actionLabel': 'flutter3d_game_ui: $_askedAboutKey',
+  'AudioBackend.isAlive': 'flutter3d_audio_core: $_askedAboutKey',
+  'AudioBackend.stop': 'flutter3d_audio_core: $_askedAboutKey',
+  'BakeRigidBodyJobRequest.dynamicsFor': 'flutter3d_model_core: $_installsInto',
+  'Breaches.breakable': 'flutter3d_sim: $_askedAboutKey',
+  'CollisionBridge.resolveOther': 'flame_flutter3d: $_askedAboutKey',
+  'ConformanceCheck.run': 'flutter3d_conformance: $_onTheDevice',
+  'ControlsSection.actionLabel': 'flutter3d_game_ui: $_askedAboutKey',
+  'DataSectionRegistry.add': 'flutter3d_plugin_api: $_engineImplementsKey',
+  'DerivedShape.build': 'flutter3d_core: $_builtIn',
+  'DeviceSettings.onDeviceRestored': 'flutter3d_app: $_whatWasMade',
+  'EditorHintRegistry.addComponent':
+      'flutter3d_plugin_api: $_engineImplementsKey',
+  'EditorHintRegistry.addEntityKind':
+      'flutter3d_plugin_api: $_engineImplementsKey',
+  'EditorHintRegistry.addMaterial':
+      'flutter3d_plugin_api: $_engineImplementsKey',
+  'EffectPlacer': 'flutter3d_particles: $_publishes',
+  'ElementStep.publish': 'flutter3d_elements: $_publishes',
+  'EngineRollback.endsAt': 'flutter3d_net: $_ownStateKey',
+  'FakeBackend.onBeginRenderPass': 'flutter3d_hardware: $_halHandle',
+  'FakePass.links': 'flutter3d_hardware: $_halHandle',
+  'Flutter3dFlameWidget.buildScene': 'flame_flutter3d: $_onTheDevice',
+  'Flutter3dFlameWidget.onCreated': 'flame_flutter3d: $_whatWasMade',
+  'Flutter3dView.onCreated': 'flutter3d_app: $_whatWasMade',
+  'Flutter3dView.onKeyEvent': 'flutter3d_app: $_platformValue',
+  'Flutter3dView.onListenerMoved': 'flutter3d_app: $_aRecord',
+  'FrameCaptureBuilder.readFloats': 'flutter3d_core: $_halHandle',
+  'FrameResources.onRetire': 'flutter3d_core: $_halHandle',
+  'FrameTextureSource.acquire': 'flutter3d_core: $_halHandle',
+  'FrameTextureSource.release': 'flutter3d_core: $_halHandle',
+  'GameSettingsController.apply': 'flutter3d_game: $_ownStateKey',
+  'HasFixedStepCollisions.installStepSystems':
+      'flame_flutter3d: $_installsInto',
+  'HasFlutter3d.attachRenderer': 'flame_flutter3d: $_whatWasMade',
+  'HasFlutter3d.onRenderer3d': 'flame_flutter3d: $_whatWasMade',
+  'HasFlutter3d.replaceScene3d': 'flame_flutter3d: $_whatWasMade',
+  'IssueSink': 'flutter3d_foundation: $_aRecord',
+  'KillFlutter': 'flutter3d_editor_play: $_platformValue',
+  'LevelGenerator': 'flutter3d_editor_core: $_ownStateKey',
+  'LiveLevel.prepare': 'flutter3d_game: $_ownStateKey',
+  'LiveLevel.rebuild': 'flutter3d_game: $_ownStateKey',
+  'LogListener': 'flutter3d_foundation: $_aRecord',
+  'LoopContext.publish': 'flutter3d_plugin_api: $_publishes',
+  'Material3D.onCreated': 'flutter3d_app: $_whatWasMade',
+  'MeshWork': 'flutter3d_mesh: $_askedAboutKey',
+  'Model3D.load': 'flutter3d_app: $_onTheDevice',
+  'Model3D.onLoaded': 'flutter3d_app: $_whatWasMade',
+  'ModelInstance.materialFor': 'flutter3d: $_whatWasMade',
+  'PadDevice.setDeadZones': 'flutter3d_game: $_ownStateKey',
+  'PhysicsBackend.attach': 'flutter3d_physics: $_installsInto',
+  'PhysicsBackend.cloth': 'flutter3d_physics: $_askedAboutKey',
+  'PhysicsBackend.release': 'flutter3d_physics: $_installsInto',
+  'PluginHarness.setUp': 'flutter3d_conformance: $_installsInto',
+  'PluginScope.track': 'flutter3d_plugin_api: $_engineImplementsKey',
+  'ProceduralTexture.upload': 'flutter3d_core: $_onTheDevice',
+  'PropertyLaw.at': 'flutter3d_matter: $_askedAboutKey',
+  'QualityScene': 'flutter3d_testing: $_onTheDevice',
+  'RenderCheckMaterials': 'flutter3d_conformance_render: $_onTheDevice',
+  'RenderListener.onRefused': 'flutter3d_core: $_aRecord',
+  'ReplaySide.restore': 'flutter3d_sim: $_ownStateKey',
+  'RestorableRun.restore': 'flutter3d_sim: $_ownStateKey',
+  'RunStats': 'flutter3d_sim: $_publishes',
+  'Scene3D.onCreated': 'flutter3d_app: $_whatWasMade',
+  'Scene3D.onKeyEvent': 'flutter3d_app: $_platformValue',
+  'Scene3D.onListenerMoved': 'flutter3d_app: $_aRecord',
+  'SettingsSection.standard': 'flutter3d_game_ui: $_askedAboutKey',
+  'Shape.build': 'flutter3d_core: $_builtIn',
+  'SimCommands.run': 'flutter3d_plugin_api: $_installsInto',
+  'SimulationHandle.query': 'flutter3d_sim: $_installsInto',
+  'SkyColor': 'flutter3d_core: $_askedAboutKey',
+  'SoundOcclusion.stateOf': 'flutter3d_game: $_askedAboutKey',
+  'StepClock.follow': 'flame_flutter3d: $_askedAboutKey',
+  'StepClock.unfollow': 'flame_flutter3d: $_askedAboutKey',
+  'StereoSurface.onListenerMoved': 'flutter3d_stereo: $_aRecord',
+  'SubsystemRegistry.add': 'flutter3d_fields: $_engineImplementsKey',
+  'TelemetrySink.deliver': 'flutter3d_sim: $_ownStateKey',
+  'TextureAllocator.createTexture': 'flutter3d_hardware: $_halHandle',
+  'TextureAllocator.releaseTexture': 'flutter3d_hardware: $_halHandle',
+  'TiledWorld3d.material': 'flame_flutter3d: $_askedAboutKey',
+  'WorldStep.raise': 'flutter3d_sim: $_publishes',
+  'XrSession.refusal': 'flutter3d_app: $_aRecord',
+  'XrSwapchain.acquire': 'flutter3d_app: $_onTheDevice',
+};
+
+// The reasons a type is the object a hook is handed, shared below.
+const String _madeEvent =
+    'an event made for the listener it is handed to, one object an '
+    'occurrence that can gain members';
+const String _madeForCall =
+    'made by the engine for the one call, the object every hook of its kind '
+    'is handed, which a later minor adds members to';
+const String _askedAbout =
+    'the thing every hook of its kind answers about, whose own members it '
+    'reads and which a later minor adds to (`Mind` for a brain)';
+const String _visited =
+    'the node a visitor visits: a new kind of node is a new visit method '
+    'with a default body, not a new parameter';
+const String _handedSink =
+    'a writer or a recorder made for the call, which a later minor gives '
+    'more to write with';
+const String _hostMade =
+    'made by the plugin host for the plugin it installs, which a later '
+    'minor adds members to';
+
+/// The types a hook, a callback or a typedef may be handed as its one
+/// parameter beside the ones whose name says they are made for the call
+/// (`…Context`, `…Frame`, `…Request`, `…Probe`, `…Builder`, `…Call`),
+/// each with why it is one. Type name to reason.
+///
+/// **Declared, not inferred.** The first version took any type of the
+/// engine's own as a context, so `ShadowTechnique.kernelFor` was handed
+/// the application's `ShadowSettings`, `PassContributor.boundsFor` a
+/// `CameraView` and `ComputeStep.prepare` the `GraphicsDevice`: types
+/// that can gain members, and not the hook's to grow — a member added to
+/// `ShadowSettings` so a technique can learn more becomes a setting, one
+/// added to `GraphicsDevice` part of the hardware interface. A type is a
+/// context because the engine makes it for the call; one it is not is a
+/// key in [hookValueParameters], with its reason. An entry no hook is
+/// handed fails.
+const Map<String, String> hookContextTypes = <String, String>{
+  'AbsolutePixels': _visited,
+  'Actor': _askedAbout,
+  'ActorAnimationWrite': _madeForCall,
+  'ActorGesture': _madeForCall,
+  'ActorStride': _madeForCall,
+  'ActorStridesRestore': _madeForCall,
+  'AssetPlacement': _madeForCall,
+  'AssetProgress': _madeEvent,
+  'AssetRead': _madeForCall,
+  'BehaviorCompositeTick': _madeForCall,
+  'BehaviorParameters': _madeForCall,
+  'BehaviorView': _madeForCall,
+  'BlendTextureNode': _visited,
+  'BrainHurt': _madeEvent,
+  'BrainNoise': _madeEvent,
+  'BusMix': _madeForCall,
+  'ChannelsTextureNode': _visited,
+  'CharacterMove': _madeForCall,
+  'ChaseFraming': _madeForCall,
+  'CheckerTextureNode': _visited,
+  'ChunkDrop': _madeForCall,
+  'ClothStep': _madeForCall,
+  'ColorTextureNode': _visited,
+  'ConstraintForce': _madeForCall,
+  'Damage': _madeEvent,
+  'Delivered': _madeEvent,
+  'DeviceLostEvent': _madeEvent,
+  'EffectRender': _madeForCall,
+  'ElementBurnerOut': _madeEvent,
+  'ElementBurntOut': _madeEvent,
+  'ElementCaught': _madeEvent,
+  'ElementExploded': _madeEvent,
+  'ElementFireLost': _madeEvent,
+  'ElementFireSeen': _madeEvent,
+  'ElementOut': _madeEvent,
+  'ElementStep': _madeForCall,
+  'ElementWetted': _madeEvent,
+  'ElementsOverBudget': _madeEvent,
+  'EntityCheck': _madeForCall,
+  'EntitySpawn': _madeForCall,
+  'EventDigestSink': _handedSink,
+  'Expression': _visited,
+  'ExpressionBinary': _visited,
+  'ExpressionConditional': _visited,
+  'ExpressionConstant': _visited,
+  'ExpressionConstruct': _visited,
+  'ExpressionNegate': _visited,
+  'ExpressionNot': _visited,
+  'ExpressionSwizzle': _visited,
+  'ExpressionVariable': _visited,
+  'ExpressionVisitor': _visited,
+  'FirstPersonFraming': _madeForCall,
+  'Fixture': _askedAbout,
+  'FloatPush': _madeForCall,
+  'FrameFraction': _visited,
+  'FrameInfo': _madeEvent,
+  'FrameOverTime': _madeEvent,
+  'FrameResult': _madeEvent,
+  'FrameSpan': _madeForCall,
+  'FramingStep': _madeForCall,
+  'FullscreenDraw': _madeForCall,
+  'GiftAnnounce': _madeEvent,
+  'GiftGrant': _madeEvent,
+  'GizmoDrag': _madeForCall,
+  'GpuFrameTimings': _madeEvent,
+  'GridArrival': _madeEvent,
+  'HeadlessStart': _madeEvent,
+  'ImageTextureNode': _visited,
+  'InvertTextureNode': _visited,
+  'JetLanding': _madeEvent,
+  'JointRelease': _madeEvent,
+  'LevelCheck': _madeForCall,
+  'LevelPresent': _madeEvent,
+  'LevelSwapped': _madeEvent,
+  'LevelsTextureNode': _visited,
+  'LightFixtureBuild': _madeForCall,
+  'MaterialInputRef': _visited,
+  'MaterialLet': _visited,
+  'MaterialLocalRef': _visited,
+  'MaterialOutput': _visited,
+  'MaterialParamRef': _visited,
+  'MaterialReturn': _visited,
+  'MaterialSample': _visited,
+  'MaterialStatement': _visited,
+  'MaterialStatementVisitor': _visited,
+  'Mind': _askedAbout,
+  'ModeRinging': _madeForCall,
+  'Model3DFailure': _madeEvent,
+  'ModelDressed': _madeEvent,
+  'ModelWrite': _madeForCall,
+  'NoiseTextureNode': _visited,
+  'NormalFromHeightTextureNode': _visited,
+  'ObserverRestore': _madeEvent,
+  'OrbitFraming': _madeForCall,
+  'OutputTextureNode': _visited,
+  'OverheadFraming': _madeForCall,
+  'PadReading': _madeForCall,
+  'PadSnapshot': _madeForCall,
+  'ParcelFlight': _madeForCall,
+  'ParticleBirth': _madeForCall,
+  'ParticleCloudStep': _madeForCall,
+  'ParticleMotion': _madeForCall,
+  'ParticleStep': _madeForCall,
+  'PeerBytes': _madeEvent,
+  'PeerBytesDelivery': _madeForCall,
+  'PeerDelivery': _madeForCall,
+  'PeerMessage': _madeEvent,
+  'PeerSend': _madeForCall,
+  'PeerSendBytes': _madeForCall,
+  'PipeFlow': _madeForCall,
+  'PipelineStall': _madeEvent,
+  'PluginHost': _hostMade,
+  'PluginScope': _hostMade,
+  'ProbeSample': _madeForCall,
+  'PublishedState': _madeEvent,
+  'RayQuery': _madeForCall,
+  'RenderParameterWrite': _madeForCall,
+  'ReplayStart': _madeEvent,
+  'ResourceSize': _visited,
+  'ResourceSizeVisitor': _visited,
+  'RollbackStep': _madeForCall,
+  'SeatInput': _madeForCall,
+  'SettledStep': _madeEvent,
+  'SimSpawned': _madeForCall,
+  'SimulationQuestion': _madeForCall,
+  'SkippedPass': _madeEvent,
+  'StepDivergence': _madeEvent,
+  'SweepQuery': _madeForCall,
+  'SweptContact': _madeForCall,
+  'Tap3D': _madeEvent,
+  'TextureNode': _visited,
+  'TextureNodeVisitor': _visited,
+  'TiledSpawn': _madeForCall,
+  'TimelineBranch': _madeEvent,
+  'ToolModeInput': _madeForCall,
+  'TraceBlobWriter': _handedSink,
+  'TuningChange': _madeEvent,
+  'UvTransformTextureNode': _visited,
+  'VehiclePlacement': _madeForCall,
+  'VehicleStep': _madeForCall,
+  'VoicePlacement': _madeForCall,
+  'VoiceRoute': _madeForCall,
+  'VoiceStart': _madeForCall,
+  'VoiceUpdate': _madeForCall,
+  'WasmInstantiation': _madeForCall,
+  'WasmStep': _madeForCall,
+  'WeaponShot': _madeEvent,
+  'WorkloadBinding': _madeForCall,
+  'WorkloadRecorder': _handedSink,
+  'XrFrameEnd': _madeEvent,
+  'XrHaptic': _madeEvent,
 };
 
 // ------------------------------------------------------------ 1.0: naming

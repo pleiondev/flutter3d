@@ -3304,7 +3304,7 @@ base class MeshNode extends SceneNode
   void onDetachedFromScene(Scene scene)
 
 final class MeshOverlay extends PassContributor
-  Aabb3 boundsFor(CameraView view)
+  Aabb3 boundsFor(ContributorBoundsContext context)
   MeshOverlay({required this.vertexShader, required this.fragmentShader})
   bool get isActive
   bool get isOverlay
@@ -3879,7 +3879,7 @@ final class PassContribution
   final int worstChannelDelta
 
 abstract base class PassContributor
-  Aabb3? boundsFor(CameraView view)
+  Aabb3? boundsFor(ContributorBoundsContext context)
   abstract void encode(ContributorFrame frame)
   bool get isActive
   bool get isOverlay
@@ -5412,7 +5412,7 @@ final class SplatComposite
   static const SplatComposite sorted = SplatComposite._('sorted')
 
 final class SplatContributor extends PassContributor
-  Aabb3? boundsFor(CameraView view)
+  Aabb3? boundsFor(ContributorBoundsContext context)
   SplatCloud get cloud
   SplatComposite composite
   SplatContributor(SplatCloud cloud, {this.node, this.composite = SplatComposite.automatic})
