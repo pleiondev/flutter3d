@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.1, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 2880 places,
+only in a major version. To get there, and on to this release, the API changed in 2881 places,
 354 of them left to you; 383 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 785 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 193 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 786 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 193 `migrate`, 46 by hand, 167 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -310,6 +310,7 @@ carried out:
 - <a id="build-ConformanceTest-new"></a>**`ConformanceTest.ConformanceTest`** (`dart fix`). A test is no longer matched to a check by a word in its name; the suite's report says which check each outcome is.
 - <a id="build-ConformanceTest-check"></a>**`ConformanceTest.check`** (by hand). Gone: which check a test belongs to is in the suite's report, the `check` of each of `ConformanceRun.report`'s `outcomes`.
 - <a id="build-PluginKind-values"></a>**`PluginKind.values`** (nothing to do). Five plugin kinds join the list, `material`, `compute`, `codec`, `editor` and `data`, before `backend`; every kind before keeps its name. A `switch` over `PluginKind` that named each one needs the new five or a wildcard.
+- <a id="build-ProjectKind-viewer-about"></a>**`ProjectKind`** (nothing to do). `ProjectKind.viewer.about` names the widgets the viewer is now written in (`Scene3D` and `Model3D`) where it named `Flutter3dView`; it is the same constant with another sentence, and code that prints it prints the new one.
 - <a id="build-cliCommands"></a>**`cliCommands`** (nothing to do). The list gains `visibility` and `decode-worker`, the two commands that joined `flutter3d`. Nothing to change in code that reads it.
 - <a id="build-createProject-record"></a>**`createProject`** (`migrate`). `createProject` is a class: `.did` is `.did`, `.says` is `.says`; a destructuring pattern is yours to rewrite. `createProject` answers an `Answer` (from `package:flutter3d_mcp/kit.dart`, the type `PluginWorkshop.create` answers) with `did` and `says`, where it answered a `(did:, says:)` record; only a destructuring pattern names the class.
 - <a id="build-flutter3dBuildVersionConstraint"></a>**`flutter3dBuildVersionConstraint`** (nothing to do). The constraint `init` writes follows the package's version.

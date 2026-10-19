@@ -1,5 +1,5 @@
 /// The files of the two project kinds that are more than one widget: a model
-/// viewer on `Flutter3dView`, and a Flame game over a 3D layer.
+/// viewer on `Scene3D`, and a Flame game over a 3D layer.
 ///
 /// **Each comes with the test it is held to.** `test/widget_test.dart` opens
 /// the application on the software device `flutter test` has, and
@@ -128,8 +128,9 @@ List<MeshNode> _meshes(WidgetTester tester) {
 }
 ''';
 
-/// A model viewer: [viewerModelPath] on a stand of light, turned by a drag
-/// and brought closer by a pinch or a scroll.
+/// A model viewer: [viewerModelPath] under the sun in a `Scene3D`, turned
+/// by a drag and brought closer by a pinch or a scroll through
+/// `OrbitCamera3D`.
 Map<String, String> viewerTemplate(String name) => <String, String>{
   'pubspec.yaml': _pubspec(name, 'A model viewer on flutter3d.', '''
 ${dependencyLine('flutter3d')}
@@ -141,15 +142,13 @@ ${dependencyLine('flutter3d_app')}
 /// A model you can turn: a drag swings round it, a pinch or a scroll
 /// brings it closer.
 ///
-/// **One `Flutter3dView`.** It opens the device (the GPU where it starts,
-/// the software rasteriser where it does not), makes the renderer and the
-/// loop, and owns the frame clock, focus and teardown; this file hands it a
-/// camera, a light and the model, and moves the camera when you do.
+/// **One `Scene3D`.** It opens the device (the GPU where it starts, the
+/// software rasteriser where it does not), makes the renderer and the loop,
+/// and owns the frame clock, focus and teardown. Inside it, the widgets
+/// say what is there: an `OrbitCamera3D`, which takes the drag, the pinch
+/// and the wheel itself, the sun, and a `Model3D`.
 library;
 
-import 'dart:async';
-
-import '${_flutter}gestures.dart';
 import '${_flutter}material.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
@@ -160,6 +159,9 @@ void main() => runApp(const ViewerApp());
 /// it on every build; a debug run reads the source itself until it has.
 /// Drop a `.glb` of your own beside it and name it here.
 const String modelSource = '$viewerModelPath';
+
+/// How tall the model stands, in metres, whatever unit its file is in.
+const double modelHeight = 1.5;
 
 class ViewerApp extends StatelessWidget {
   const ViewerApp({super.key});
@@ -183,98 +185,58 @@ class Viewer extends StatefulWidget {
 }
 
 class _ViewerState extends State<Viewer> {
-  final CameraNode _camera = CameraNode(name: 'eye');
-  late final OrbitController _orbit = OrbitController(
-    _camera,
-    distance: 3.2,
-    yaw: 0.6,
-    pitch: 0.3,
-    minDistance: 1.0,
-    maxDistance: 12.0,
-  );
-
-  /// The model as loaded, released with the viewer.
-  ModelAsset? _model;
+  /// The model's own bounds, read as it loads, for [_fit].
+  Aabb3? _bounds;
 
   /// Why the model is not there, said on screen.
-  Object? _failed;
+  Model3DFailure? _failed;
 
-  /// The orbit's distance when a pinch began.
-  double _pinchFrom = 1.0;
-
-  @override
-  void dispose() {
-    _model?.dispose();
-    super.dispose();
-  }
-
-  /// The light, the floor's colour and the model, once the view has a
-  /// device to put them on.
-  void _open(Flutter3dEngine engine) {
-    engine.view.clearColor = LinearColor.fromSrgb(0.08, 0.09, 0.11, 1.0);
-    engine.scene.add(
-      // Lux: a bright overcast day, from above and in front.
-      LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
-        ..setLocalForward(Vector3(-0.4, -1.0, -0.5)),
+  Future<ModelAsset> _load(GraphicsDevice device) async {
+    final asset = await ModelAsset.fromDocument(
+      await loadModelAsset(widget.source),
+      device: device,
     );
-    unawaited(_load(engine));
+    _bounds = asset.localBounds;
+    return asset;
   }
 
-  Future<void> _load(Flutter3dEngine engine) async {
-    try {
-      final model = await ModelAsset.fromDocument(
-        await loadModelAsset(widget.source),
-        device: engine.device,
-      );
-      if (!mounted) {
-        model.dispose();
-        return;
-      }
-      // Any model, whatever unit its author worked in: fitted to a metre
-      // and a half tall and centred where the camera looks.
-      model.instantiateFitted(engine.scene, length: 1.5, axis: 1);
-      setState(() => _model = model);
-    } catch (error) {
-      if (mounted) setState(() => _failed = error);
-    }
+  /// Any model, whatever unit its author worked in: scaled to
+  /// [modelHeight] and centerd where the camera looks.
+  void _fit(ModelInstance instance) {
+    final bounds = _bounds;
+    if (bounds == null) return;
+    final height = bounds.max.y - bounds.min.y;
+    final scale = height > 1e-9 ? modelHeight / height : 1.0;
+    final center = (bounds.min + bounds.max)..scale(0.5 * scale);
+    instance.root
+      ..setUniformScale(scale)
+      ..setPosition(-center.x, -center.y, -center.z);
   }
 
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: <Widget>[
-      Listener(
-        onPointerSignal: (PointerSignalEvent event) {
-          if (event is PointerScrollEvent) {
-            _orbit.zoom(event.scrollDelta.dy > 0.0 ? 1.1 : 1.0 / 1.1);
-          }
-        },
-        child: GestureDetector(
-          onScaleStart: (ScaleStartDetails details) =>
-              _pinchFrom = _orbit.distance,
-          onScaleUpdate: (ScaleUpdateDetails details) {
-            _orbit.rotate(details.focalPointDelta.dx, details.focalPointDelta.dy);
-            if (details.pointerCount > 1) {
-              _orbit.zoom(_pinchFrom / details.scale / _orbit.distance);
-            }
-          },
-          child: Flutter3dView(
-            camera: _camera,
-            onCreated: _open,
-            onBeforeFrame: (_) => _orbit.syncProjectionDepth(_camera),
-            view: ViewSettings(
-              placeholder: const ColoredBox(
-                color: Color(0xFF14161A),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              failure: (Object error) => DidNotStart(
-                error,
-                background: const Color(0xFF14161A),
-                foreground: const Color(0xFFFF8A80),
-              ),
-            ),
+      Scene3D(
+        clearColor: LinearColor.fromSrgb(0.08, 0.09, 0.11, 1.0),
+        children: <Widget>[
+          // A drag turns it, a pinch or the wheel moves it in and out.
+          const OrbitCamera3D(
+            distance: 3.2,
+            yaw: 0.6,
+            pitch: 0.3,
+            minDistance: 1.0,
+            maxDistance: 12.0,
           ),
-        ),
+          // Lux: noon sun, from above and in front, casting shadows.
+          const Light3D.sun(),
+          Model3D(
+            load: _load,
+            onLoaded: _fit,
+            onError: (Model3DFailure failure) =>
+                setState(() => _failed = failure),
+          ),
+        ],
       ),
       if (_failed case final failed?)
         Align(
@@ -282,7 +244,7 @@ class _ViewerState extends State<Viewer> {
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Text(
-              'Could not load \${widget.source}: \$failed',
+              'Could not load \${widget.source}: \${failed.error}',
               style: const TextStyle(color: Color(0xFFFF8A80)),
             ),
           ),
