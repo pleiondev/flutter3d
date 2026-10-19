@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: e2d2fad7638f8963
+# table-stamp: c75b366e811e33b5
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -15,3 +15,39 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'drainDelta'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-pointer_lock-PointerLock-dispose'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_pointer_lock/flutter3d_pointer_lock.dart']
+      method: 'dispose'
+      inClass: 'PointerLock'
+    changes:
+      - kind: 'rename'
+        newName: 'close'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-pointer_lock-PointerLock-disposeInstance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_pointer_lock/flutter3d_pointer_lock.dart']
+      method: 'disposeInstance'
+      inClass: 'PointerLock'
+    changes:
+      - kind: 'rename'
+        newName: 'closeInstance'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-pointer_lock-PointerLock-onStateChanged'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_pointer_lock/flutter3d_pointer_lock.dart']
+      getter: 'onStateChanged'
+      inClass: 'PointerLock'
+    changes:
+      - kind: 'rename'
+        newName: 'stateChanges'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-pointer_lock-PointerLock-onSupportChanged'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_pointer_lock/flutter3d_pointer_lock.dart']
+      getter: 'onSupportChanged'
+      inClass: 'PointerLock'
+    changes:
+      - kind: 'rename'
+        newName: 'supportChanges'

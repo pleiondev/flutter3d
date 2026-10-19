@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: e2d2fad7638f8963
+# table-stamp: c75b366e811e33b5
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -123,3 +123,49 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'remove'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-ModelAnimationComponent-crossFade-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      field: 'crossFade'
+      inClass: 'ModelAnimationComponent'
+    changes:
+      - kind: 'rename'
+        newName: 'crossFadeSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-ModelAnimationComponent-ModelAnimationComponent-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      constructor: ''
+      inClass: 'ModelAnimationComponent'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'crossFade'
+        newName: 'crossFadeSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-CameraSyncController-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      method: 'advance'
+      inClass: 'CameraSyncController'
+    changes:
+      - kind: 'rename'
+        newName: 'update'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-FlameChaseCamera-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      method: 'advance'
+      inClass: 'FlameChaseCamera'
+    changes:
+      - kind: 'rename'
+        newName: 'update'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-ViewCamera-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_flutter3d/flame_flutter3d.dart']
+      method: 'advance'
+      inClass: 'ViewCamera'
+    changes:
+      - kind: 'rename'
+        newName: 'update'

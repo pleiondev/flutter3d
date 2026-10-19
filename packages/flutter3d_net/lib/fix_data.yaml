@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: e2d2fad7638f8963
+# table-stamp: c75b366e811e33b5
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -124,3 +124,21 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'left'
         newName: 'onLeft'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-net-EngineRollback-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_net/flutter3d_net.dart']
+      method: 'advance'
+      inClass: 'EngineRollback'
+    changes:
+      - kind: 'rename'
+        newName: 'step'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-net-RollbackSession-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
+      method: 'advance'
+      inClass: 'RollbackSession'
+    changes:
+      - kind: 'rename'
+        newName: 'stepOnce'

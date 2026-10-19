@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: e2d2fad7638f8963
+# table-stamp: c75b366e811e33b5
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -430,3 +430,40 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'maxFieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_racing-RacerProgress-driftFor-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
+      field: 'driftFor'
+      inClass: 'RacerProgress'
+    changes:
+      - kind: 'rename'
+        newName: 'driftForSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_racing-RacingSimulation-offRoadPatience-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
+      field: 'offRoadPatience'
+      inClass: 'RacingSimulation'
+    changes:
+      - kind: 'rename'
+        newName: 'offRoadPatienceSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_racing-RacingSimulation-RacingSimulation-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
+      constructor: ''
+      inClass: 'RacingSimulation'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'offRoadPatience'
+        newName: 'offRoadPatienceSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_racing-trackOutline-spacing'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_racing/bridge.dart']
+      function: 'trackOutline'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'step'
+        newName: 'spacing'

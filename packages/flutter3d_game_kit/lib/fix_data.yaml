@@ -1,0 +1,35 @@
+# Generated from flutter3d_build/lib/migrations/*.yaml by
+# `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
+# table-stamp: c75b366e811e33b5
+#
+# Read by `dart fix` and the IDE: see "A break comes with its migration"
+# in CONTRIBUTING.md.
+version: 1
+transforms:
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_kit-BestRun-record-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_kit/flutter3d_game_kit.dart', 'package:flutter3d_game_kit/ghost.dart']
+      getter: 'record'
+      inClass: 'BestRun'
+    changes:
+      - kind: 'rename'
+        newName: 'recordSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_kit-Daylight-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_kit/flutter3d_game_kit.dart', 'package:flutter3d_game_kit/world.dart']
+      method: 'advance'
+      inClass: 'Daylight'
+    changes:
+      - kind: 'rename'
+        newName: 'update'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_kit-CueSheet-listen'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_kit/flutter3d_game_kit.dart', 'package:flutter3d_game_kit/soundtrack.dart']
+      method: 'listen'
+      inClass: 'CueSheet'
+    changes:
+      - kind: 'rename'
+        newName: 'cuesFor'
