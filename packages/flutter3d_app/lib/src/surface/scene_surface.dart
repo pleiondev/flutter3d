@@ -15,6 +15,14 @@ import '../view/frame_info.dart';
 /// `backend_web.dart`, and a caller that wants to show a frame some other way
 /// — a test with no backend, a presenter of its own — passes that instead.
 /// A caller that does not simply passes `presentFrame`.
+///
+/// **What a frame is shown as travels with the frame, not with the call.** A
+/// function type cannot gain a parameter within a major, so a presenter that
+/// shows high dynamic range or wide gamut (`DeviceFeature.presenterColorSpaces`)
+/// will read the frame's colour space from the texture it is handed: a field
+/// added to `TextureDescriptor` when that presentation arrives, carried on the
+/// [TextureHandle] beside its `format`, sRGB by default. This shape stays as
+/// it is through 1.x.
 typedef FramePresenter =
     Widget Function(
       GraphicsDevice device,
