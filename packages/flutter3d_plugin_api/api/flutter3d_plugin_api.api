@@ -175,8 +175,8 @@ abstract base class ComponentRegistry extends PluginRegistry
   abstract ComponentCodec<T>? codecOf<T extends Object>()
   abstract ComponentRegistry forPlugin(PluginScope scope)
   abstract List<ComponentInfo> get registered
+  abstract Registration add<T extends Object>(ComponentCodec<T> codec, {bool published = false})
   abstract Registration exclude<T extends Object>(String because)
-  abstract Registration register<T extends Object>(ComponentCodec<T> codec, {bool published = false})
   abstract bool isPublished<T extends Object>()
   const ComponentRegistry()
 
@@ -971,6 +971,75 @@ export package:flutter3d_foundation/flutter3d_foundation.dart show CapabilityExc
   Unit
   WorldOffset
   WorldPosition
+
+library package:flutter3d_plugin_api/testing.dart
+
+final class PluginTestHost
+  PluginManager install(Iterable<Flutter3dPlugin> plugins)
+  factory PluginTestHost({Iterable<PluginRegistry> registries = const <PluginRegistry>[], String? backend, SimulationProfile profile = SimulationProfile.deterministic})
+  final PluginManager manager
+  final TestComponents components
+  final TestEvents events
+  final TestLoop loop
+
+final class TestComponents extends ComponentRegistry
+  ComponentCodec<Object>? codecNamed(String id)
+  ComponentCodec<T>? codecOf<T extends Object>()
+  ComponentRegistry forPlugin(PluginScope scope)
+  List<ComponentInfo> get registered
+  Registration add<T extends Object>(ComponentCodec<T> codec, {bool published = false})
+  Registration exclude<T extends Object>(String because)
+  TestComponents()
+  bool isPublished<T extends Object>()
+
+final class TestEvents extends EventRegistry
+  EventRegistry forPlugin(PluginScope scope)
+  List<BusEvent> get published
+  List<EventDeclaration> get declared
+  List<TestSubscription> get subscriptions
+  Registration declare<T extends BusEvent>(String name, {BusChannel channel = BusChannel.step, String? description, EventCodec<T>? codec})
+  Registration onFrame<T extends BusEvent>(String label, EventHandler<T> handler)
+  Registration onRetracted<T extends BusEvent>(String label, EventHandler<T> handler)
+  Registration onStep<T extends BusEvent>(String label, EventHandler<T> handler)
+  TestEvents()
+  void deliverStep(BusEvent event, {int step = 0})
+  void publish(BusEvent event)
+  void retract(BusEvent event, {int step = 0})
+  void show(BusEvent event, {int step = 0})
+
+final class TestLoop extends LoopRegistry
+  List<TestPhase> get phases
+  LoopRegistry forPlugin(PluginScope scope)
+  Map<String, Assimilation> get assimilations
+  Map<String, TestSystem> get systems
+  Registration addAssimilation(String name, Assimilation assimilation, {List<String> after = const <String>[], List<String> before = const <String>[]})
+  Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
+  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {List<String> after = const <String>[], List<String> before = const <String>[], List<String> reads = const <String>[], List<String> writes = const <String>[]})
+  TestLoop()
+
+final class TestPhase
+  const TestPhase(this.phase, this.after, this.before, this.owner)
+  final List<String> after
+  final List<String> before
+  final LoopPhase phase
+  final String? owner
+
+final class TestSubscription
+  const TestSubscription(this.label, this.type, this.channel, void Function(BusEvent event, int step) this._deliver)
+  final BusChannel channel
+  final String label
+  final Type type
+
+final class TestSystem
+  const TestSystem({required this.name, required this.phase, required this.system, this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[], this.owner})
+  final List<String> after
+  final List<String> before
+  final List<String> reads
+  final List<String> writes
+  final LoopPhase phase
+  final LoopSystem system
+  final String name
+  final String? owner
 
 library package:flutter3d_plugin_api/tools.dart
 

@@ -303,9 +303,21 @@ and the rest (`Flutter3dView` does it for you through
 engine was given, so a package may define a registry of its own and a plugin
 reaches it the same way.
 
-Every registry and the host are `base` classes: a member added in a minor
-arrives with a default body, so a test double written against 1.0 keeps
-compiling.
+Every registry and the host are `base` classes, **implemented by the
+engine**: a member added in a minor arrives with a default body, and a call
+grows by optional named parameters a caller may leave out. Growing a call
+breaks a subclass outside the engine, which has to add the parameter to its
+override, so such a subclass is not covered by the plugin API's versioning.
+A test uses `PluginTestHost` instead (`package:flutter3d_plugin_api/testing.dart`,
+exported by `flutter3d_testing`): a host over `TestLoop`, `TestEvents` and
+`TestComponents`, which write down what a plugin registers and which the
+engine keeps compiling in the release that grows a call.
+
+```dart
+final host = PluginTestHost(registries: [renderer.renderSteps]);
+host.install([const GlowPlugin()]);
+expect(host.loop.systems.keys, contains('acme_glow.fade'));
+```
 
 ## Hooks and the objects they are handed
 
@@ -340,6 +352,7 @@ the structure rule holding it lists the exceptions in
 | `ComputeStep.record`, `prepare` | `ComputeContext`, `ComputePrepareContext` | [render steps](#render-steps-and-post-processing) |
 | `PassContributor.encode`, `boundsFor` | `ContributorFrame`, `ContributorBoundsContext` | [render steps](#render-steps-and-post-processing) |
 | `ShadowTechnique.kernelFor`, `prefilterFor`, `cascadesFor`; `shadowMapProducer`, `cubeAtlasProducer` | `ShadowTechniqueContext`; `ShadowProducerContext` | [render steps](#render-steps-and-post-processing) |
+| `OcclusionTest.mayBeVisible` | `OcclusionQueryContext` (`bounds`, `view`, `viewIndex`) | [render steps](#render-steps-and-post-processing) |
 | `DrawListHook.keeps`, `sortKey` | `DrawListContext` | [render steps](#render-steps-and-post-processing) |
 | `SkinningHook.claims`, `record` | `SkinningContext` | [render steps](#render-steps-and-post-processing) |
 | `FramePlacer.place` | `FramePlacementContext` | [render steps](#render-steps-and-post-processing) |

@@ -17,63 +17,10 @@ import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart' show TextureFormat;
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 
 import '../support/install_refusal.dart';
-
-final class _Loop extends LoopRegistry {
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => this;
-}
-
-final class _Events extends EventRegistry {
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    String? description,
-    EventCodec<T>? codec,
-  }) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) {}
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
-}
 
 /// A plugin that does whatever it is handed in `install`.
 final class _Plugin extends Flutter3dPlugin {
@@ -200,11 +147,9 @@ final class _Soft extends ShadowTechnique {
 Renderer _renderer() => Renderer.create(device: FakeBackend());
 
 PluginManager _install(Renderer renderer, List<Flutter3dPlugin> plugins) =>
-    PluginManager(
-      loop: _Loop(),
-      events: _Events(),
+    PluginTestHost(
       registries: <PluginRegistry>[renderer.renderSteps],
-    )..installAll(plugins);
+    ).install(plugins);
 
 Matcher _refused(List<String> saying) => isA<PluginException>().having(
   (PluginException e) => e.message,

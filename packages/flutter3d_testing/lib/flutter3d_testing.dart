@@ -54,7 +54,18 @@
 /// for `RunService`'s transport, [MemoryAssetSource] for an `AssetSource`
 /// and [FakeHubServer] for the model hub. Each is an `extends` of the seam,
 /// which is the one way a seam outside its package can be stood in for.
+///
+/// ## A plugin's host
+///
+/// [PluginTestHost] installs a plugin over a [TestLoop], a [TestEvents] and
+/// a [TestComponents] that write down what it registers, beside a
+/// renderer's registries or any other a test hands it. The plugin API's
+/// registries are the engine's to implement, and their calls grow by
+/// optional named parameters in a minor, which breaks a class outside the
+/// engine that extends one; these are kept compiling by the engine.
 library;
+
+export 'package:flutter3d_plugin_api/testing.dart';
 
 export 'src/draw.dart';
 export 'src/fakes/fake_hub_server.dart';

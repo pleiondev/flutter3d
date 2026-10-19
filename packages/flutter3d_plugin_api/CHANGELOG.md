@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **`PluginTestHost`, a host for a plugin's tests.** In
+  `package:flutter3d_plugin_api/testing.dart`: a `PluginManager` over
+  `TestLoop`, `TestEvents` and `TestComponents`, which write down what a
+  plugin registers and refuse what the engine's registries refuse. The
+  registries are now documented as the engine's to implement: a call grows
+  by an optional named parameter in a minor, which breaks a subclass
+  outside the engine, as `addSystem`'s `reads:` and `writes:` did, and the
+  fakes take the parameter in the same release.
 - **Breaking: `ComponentRegistry.register` is `add`.** The last registry
   that said `register` says `add`, as every other one does, with the same
   `Registration` in answer. `dart fix` renames the calls and the overrides.

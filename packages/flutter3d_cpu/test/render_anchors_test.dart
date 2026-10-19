@@ -32,25 +32,15 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show
-        BusChannel,
-        BusEvent,
         ConstraintCycleException,
-        EventCodec,
-        EventDeclaration,
-        EventHandler,
-        EventRegistry,
         Flutter3dPlugin,
-        LoopPhase,
-        LoopRegistry,
-        LoopSystem,
         NameTakenException,
         PluginApiVersion,
         PluginHost,
-        PluginManager,
         PluginManifest,
         PluginRegistry,
-        PluginScope,
         RenderAnchor;
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -296,60 +286,6 @@ const RenderStep _glow = RenderStep(
 const RenderStep _grade = RenderStep('plugin grade');
 
 // -- The plugin host, with a loop and a bus that keep nothing ---------------
-
-final class _Loop extends LoopRegistry {
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => this;
-}
-
-final class _Events extends EventRegistry {
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    EventCodec<T>? codec,
-    String? description,
-  }) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) {}
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
-}
 
 /// A plugin that puts one node before tone mapping, under its own step.
 final class _GradePlugin extends Flutter3dPlugin {
@@ -693,11 +629,9 @@ void main() {
   group('the plugin host', () {
     test('hands each plugin the registry, ranked and withdrawn', () {
       final it = _stage();
-      final manager = PluginManager(
-        loop: _Loop(),
-        events: _Events(),
+      final manager = PluginTestHost(
         registries: <PluginRegistry>[it.renderer.renderSteps],
-      )..installAll(<Flutter3dPlugin>[_GradePlugin('b'), _GradePlugin('a')]);
+      ).install(<Flutter3dPlugin>[_GradePlugin('b'), _GradePlugin('a')]);
 
       // Install order, not names, decides between two plugins at one anchor.
       expect(

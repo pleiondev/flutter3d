@@ -10,45 +10,11 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_effects/flutter3d_effects.dart';
 import 'package:flutter3d_elements/flutter3d_elements.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
-import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 import 'support.dart';
-
-/// A bus that keeps what is published, in order.
-final class _Bus extends EventRegistry {
-  final List<BusEvent> published = <BusEvent>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    String? description,
-    EventCodec<T>? codec,
-  }) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) => published.add(event);
-
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
-}
 
 Future<Elements> _open() {
   final device = elementsDevice();
@@ -73,7 +39,7 @@ void main() {
     final camera = CameraNode()..setPosition(0.0, 0.0, 3.0);
     final scene = Scene()..add(camera);
     final renderer = Renderer.create(device: device);
-    final bus = _Bus();
+    final bus = TestEvents();
     renderer.listen(RenderListener.toBus(bus, frameBudget: Duration.zero));
     final result = renderer.render(
       width: 16,
@@ -100,7 +66,7 @@ void main() {
   test('the elements\' listener publishes what the world said', () async {
     final elements = await _open();
     addTearDown(elements.dispose);
-    final bus = _Bus();
+    final bus = TestEvents();
     elements.listen(ElementsListener.toBus(bus));
     final crate = elements.addBody(
       Solid.box(
@@ -127,7 +93,7 @@ void main() {
   test('publishTo puts the world\'s events on the bus by kind', () async {
     final elements = await _open();
     addTearDown(elements.dispose);
-    final bus = _Bus();
+    final bus = TestEvents();
     final registration = elements.publishTo(bus);
     final crate = elements.addBody(
       Solid.box(

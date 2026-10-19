@@ -15,6 +15,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show PlacedEvent;
 import 'package:flutter3d_particles/flutter3d_particles.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -66,59 +67,6 @@ Map<String, Object?> _one(Map<String, Object?> effect) => <String, Object?>{
     },
   ],
 };
-
-/// What the bus does with a frame subscription, and nothing else.
-final class _Bus extends EventRegistry {
-  final List<(String, EventHandler<BusEvent>)> frame =
-      <(String, EventHandler<BusEvent>)>[];
-
-  void show(BusEvent event) {
-    for (final (_, handler) in List.of(frame)) {
-      handler(
-        Delivered<BusEvent>(
-          event: event,
-          channel: BusChannel.frame,
-          step: 0,
-          sequence: 0,
-          resimulated: false,
-        ),
-      );
-    }
-  }
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    String? description,
-    EventCodec<T>? codec,
-  }) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) {
-    final entry = (label, handler as EventHandler<BusEvent>);
-    frame.add(entry);
-    return Registration(() => frame.remove(entry));
-  }
-
-  @override
-  void publish(BusEvent event) => show(event);
-
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
-}
 
 final class _Blast extends BusEvent with PlacedEvent {
   _Blast(this.at);
@@ -468,7 +416,7 @@ void main() {
   group('ParticleEffects', () {
     test('a trigger goes off where its event happened', () {
       // Mutation: drop the subscription, or place the burst at the origin.
-      final bus = _Bus();
+      final bus = TestEvents();
       final effects = ParticleEffects(ParticleSystem(capacity: 1024, seed: 1));
       effects.addDocument(_fixture(), events: bus);
       expect(effects.names, <String>['core', 'debris', 'smoke', 'glow']);
@@ -488,7 +436,7 @@ void main() {
     test(
       'an event with no place goes off at its trigger\'s, or not at all',
       () {
-        final bus = _Bus();
+        final bus = TestEvents();
         final effects = ParticleEffects(
           ParticleSystem(capacity: 1024, seed: 1),
         );
@@ -509,7 +457,7 @@ void main() {
     );
 
     test('a placer places what the event class does not', () {
-      final bus = _Bus();
+      final bus = TestEvents();
       final effects = ParticleEffects(ParticleSystem(capacity: 1024, seed: 1));
       effects.addDocument(
         _fixture(),
@@ -524,7 +472,7 @@ void main() {
     test('a plugin\'s effects are its own, and leave with it', () {
       // Mutation: file a plugin's effect under its bare name, or leave its
       // subscription behind when it is switched off.
-      final bus = _Bus();
+      final bus = TestEvents();
       final scope = _Scope();
       final effects = ParticleEffects(ParticleSystem(capacity: 1024, seed: 1));
       final view = effects.forPlugin(scope);
@@ -548,7 +496,7 @@ void main() {
         registration.cancel();
       }
       expect(effects.names, isEmpty);
-      expect(bus.frame, isEmpty);
+      expect(bus.subscriptions, isEmpty);
     });
 
     test('burst and emit start an effect by name', () {

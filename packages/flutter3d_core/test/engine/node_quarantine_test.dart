@@ -15,26 +15,15 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart' show TextureFormat;
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show
-        BusChannel,
-        BusEvent,
-        EventCodec,
-        EventDeclaration,
-        EventHandler,
-        EventRegistry,
         Flutter3dPlugin,
-        LoopPhase,
-        LoopRegistry,
-        LoopSystem,
         NameTakenException,
         PluginApiVersion,
         PluginHost,
-        PluginManager,
         PluginManifest,
         PluginRegistry,
-        PluginScope,
         PluginTouches,
-        Registration,
         RenderAnchor;
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 
 const ResourceId _glow = ResourceId('acme.glow');
@@ -117,60 +106,6 @@ final class _Acme extends Flutter3dPlugin {
       host.registry<RendererSteps>().addNode(glow, at: RenderAnchor.afterScene);
 }
 
-final class _Loop extends LoopRegistry {
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => this;
-}
-
-final class _Events extends EventRegistry {
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    EventCodec<T>? codec,
-    String? description,
-  }) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) {}
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
-}
-
 typedef _Stage = ({Renderer renderer, Scene scene, CameraNode camera});
 
 _Stage _stage() {
@@ -204,11 +139,9 @@ void main() {
     final it = _stage();
     final glow = _Glow();
     final reader = _UsesGlow();
-    PluginManager(
-      loop: _Loop(),
-      events: _Events(),
+    PluginTestHost(
       registries: <PluginRegistry>[it.renderer.renderSteps],
-    ).installAll(<Flutter3dPlugin>[_Acme(glow)]);
+    ).install(<Flutter3dPlugin>[_Acme(glow)]);
     // The application's nodes at an anchor come before the plugins', so a
     // reader of the glow says it runs after it.
     it.renderer.renderSteps.addNode(

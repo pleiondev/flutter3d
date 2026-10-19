@@ -9,6 +9,7 @@ library;
 import 'package:flutter3d_elements/flutter3d_elements.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -34,115 +35,6 @@ final class _Frost extends ElementHook {
     step.fields.setTemperature(ElementBody.of(body), 250.0);
     step.publish(frozen, ElementBody.of(body));
   }
-}
-
-/// A loop that refuses, as the engine's does, a name outside the
-/// registering plugin's namespace.
-final class _Loop extends LoopRegistry {
-  final Map<String, LoopPhase> phases = <String, LoopPhase>{};
-  final Map<String, LoopSystem> systems = <String, LoopSystem>{};
-
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) {
-    phases[phase.name] = phase;
-    return Registration(() => phases.remove(phase.name));
-  }
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) {
-    systems[name] = system;
-    return Registration(() => systems.remove(name));
-  }
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => _ScopedLoop(this, scope);
-}
-
-final class _ScopedLoop extends LoopRegistry {
-  _ScopedLoop(this._loop, this._scope);
-
-  final _Loop _loop;
-  final PluginScope _scope;
-
-  void _refuse(String name, String what) {
-    if (_scope.manifest.nameProblem(name, what: what) case final problem?) {
-      throw PluginException(problem);
-    }
-  }
-
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) {
-    _refuse(phase.name, 'the phase');
-    final registration = _loop.addPhase(phase);
-    _scope.track(registration);
-    return registration;
-  }
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) {
-    _refuse(name, 'the system');
-    final registration = _loop.addSystem(name, phase, system);
-    _scope.track(registration);
-    return registration;
-  }
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => _loop.forPlugin(scope);
-}
-
-final class _Events extends EventRegistry {
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    String? description,
-    EventCodec<T>? codec,
-  }) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) {}
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
 }
 
 final class _Context extends LoopContext {
@@ -188,17 +80,17 @@ void main() {
     expect(plugin.manifest.isEngine, isFalse);
     expect(plugin.manifest.idProblem, isNull);
 
-    final loop = _Loop();
     final switches = ElementSwitches();
     final kinds = ElementEventKinds();
     // Mutation: name the phase `elements.frost` or the switch `frost` —
     // the install is refused, since both are outside `acme_frost.`.
-    PluginManager(
-      loop: loop,
-      events: _Events(),
+    final loop = (PluginTestHost(
       registries: <PluginRegistry>[switches, kinds],
-    ).installAll(<Flutter3dPlugin>[plugin]);
-    expect(loop.phases.keys, <String>['acme_frost.frost']);
+    )..install(<Flutter3dPlugin>[plugin])).loop;
+    expect(
+      loop.phases.map((added) => added.phase.name),
+      <String>['acme_frost.frost'],
+    );
     expect(loop.systems.keys, <String>['acme_frost.frost.step']);
     expect(switches['acme_frost.frost'], isNotNull);
     expect(kinds.named('acme_frost.frozen'), _Frost.frozen);
@@ -208,8 +100,8 @@ void main() {
     expect(plugin.element.switchedBy.id, 'acme_frost.frost');
     expect(plugin.element.phase.name, 'acme_frost.frost');
 
-    final context = _Context(loop.phases['acme_frost.frost']!);
-    loop.systems['acme_frost.frost.step']!(context);
+    final context = _Context(loop.phases.single.phase);
+    loop.systems['acme_frost.frost.step']!.system(context);
     final event = context.sent.single as ElementEvent;
     expect(event.kind, _Frost.frozen);
     expect(event.body, body);

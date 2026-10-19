@@ -1341,6 +1341,12 @@ moved. A plugin writes the number it was written against as a literal,
   exceptions, the hooks handed one value and the types declared contexts
   are named with their reasons in `tool/structure/repository.dart`
   (`hookParametersAllowed`, `hookValueParameters`, `hookContextTypes`).
+- The registries a plugin is handed and the host are the engine's to
+  implement. Their calls grow by optional named parameters in a minor,
+  which every caller may leave out and which breaks a subclass outside the
+  engine; such a subclass is not covered by semver. A test stands in for
+  them with `PluginTestHost` and its `TestLoop`, `TestEvents` and
+  `TestComponents`, which the engine keeps compiling.
 - A Wasm module's saved state has one shape whichever runtime wrote it:
   memory and the exported mutable globals by name, with what only the
   interpreter reaches kept apart and out of the digest. A runtime that

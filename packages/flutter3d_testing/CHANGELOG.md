@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A plugin's tests have a host.** The library exports
+  `package:flutter3d_plugin_api/testing.dart`: `PluginTestHost`, over a
+  `TestLoop`, `TestEvents` and `TestComponents` the engine keeps compiling,
+  where a test used to extend `LoopRegistry` itself and broke when a call
+  grew a parameter.
 - **A game's edges come with their fakes.** `ScriptedSimulation` stands in
   for a view's `SimulationHandle`, `RecordingTelemetrySink` for a
   `TelemetrySink`, `ScriptedDataSource` for an `EduDataSource`,

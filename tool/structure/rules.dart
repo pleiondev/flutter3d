@@ -378,6 +378,10 @@ List<Rule> get allRules => <Rule>[
     run: _noNewInterfaces,
   ),
   (name: 'an edge of the engine ships its fake', run: _edgesHaveFakes),
+  (
+    name: 'a test stands in for an engine registry with its fake',
+    run: _registryDoublesAreFakes,
+  ),
   (name: 'a public enum or sealed type is decided', run: _closedSetsDecided),
   (
     name: 'a hook an outside author implements takes one context',
@@ -8501,6 +8505,65 @@ List<Finding> _edgesHaveFakes() {
         Finding(
           'tool/structure/repository.dart',
           '`$seam` is in both `edgeFakes` and `edgesWithoutFakes`',
+        ),
+      );
+    }
+  }
+  return found;
+}
+
+/// No test, example or app extends a registry the engine implements: it
+/// uses the fake [edgeFakes] names for it.
+///
+/// **Which registries.** The plugin API's, those [hookParametersAllowed]
+/// exempts as "a registry the engine implements": their calls grow by optional named
+/// parameters in a minor, which every caller leaves out and every override
+/// must add. A double written in a test breaks at that minor, as sixteen
+/// did when `LoopRegistry.addSystem` gained `reads:` and `writes:`; the
+/// fake in `package:flutter3d_plugin_api/testing.dart` takes the parameter
+/// in the same release.
+///
+/// Mutation: write `final class _Loop extends LoopRegistry` in any test,
+/// and this names it.
+List<Finding> _registryDoublesAreFakes() {
+  final registries = <String>[
+    for (final MapEntry(key: name, value: reason)
+        in hookParametersAllowed.entries)
+      if (reason.startsWith(
+        'flutter3d_plugin_api: a registry the engine implements',
+      ))
+        name,
+  ];
+  final found = <Finding>[
+    for (final registry in registries)
+      if (!edgeFakes.containsKey(registry))
+        Finding(
+          'tool/structure/repository.dart',
+          '`$registry` is a registry the engine implements and `edgeFakes` '
+              'names no fake for it',
+        ),
+  ];
+  final extending = RegExp(
+    r'class\s+\w+(?:<[^>]*>)?\s+extends\s+(' + registries.join('|') + r')\b',
+  );
+  final root = repositoryRoot.path;
+  for (final file in _everyDartFile()) {
+    final path = file.path.substring(root.length + 1);
+    final segments = path.split('/');
+    if (!segments.contains('test') &&
+        !segments.contains('example') &&
+        segments.first != 'apps') {
+      continue;
+    }
+    for (final match in extending.allMatches(file.readAsStringSync())) {
+      final registry = match.group(1)!;
+      found.add(
+        Finding(
+          path,
+          '`${match.group(0)}`: a double of `$registry`, which the engine '
+          'implements and grows by named parameters in a minor. Use '
+          '`${edgeFakes[registry]!.split(':').last}` from '
+          '`package:flutter3d_plugin_api/testing.dart`',
         ),
       );
     }

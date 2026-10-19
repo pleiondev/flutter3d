@@ -2002,6 +2002,9 @@ const Map<String, String> edgeFakes = <String, String>{
   'PointerLockPlatform': 'flutter3d_pointer_lock:ScriptedPointerLock',
   'HeadTracker': 'flutter3d_stereo:ScriptedHeadTracker',
   'PlayedGame': 'flutter3d_editor_play:ScriptedPlayedGame',
+  'LoopRegistry': 'flutter3d_plugin_api:TestLoop',
+  'EventRegistry': 'flutter3d_plugin_api:TestEvents',
+  'ComponentRegistry': 'flutter3d_plugin_api:TestComponents',
 };
 
 /// Seams `edgeSeamsIn` finds by shape that ship no fake, each with why a
