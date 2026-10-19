@@ -87,6 +87,10 @@ const Map<String, String> manualAllowlist = <String, String>{
       'an override\'s return type, `String` to `BackendId`, in an outside '
       'backend: no kind rewrites a declaration\'s type, and the string it '
       'returns is the backend\'s own name, which only its author knows',
+  'shaders-MaterialCompiler-backend':
+      'an override\'s return type, `String` to `BackendId`, in an outside '
+      'backend\'s compiler, as hardware-GraphicsDevice-backendId\'s: no kind '
+      'rewrites a declaration\'s type',
   'cpu-CpuDevice-new-standInForGpu':
       'a device made to stand in for a GPU is made by another function, '
       '`cpuComputeDeviceStandingInForGpu` in `testing.dart`, and which one '

@@ -20,6 +20,7 @@ import 'dart:typed_data';
 import 'package:flutter3d_backend_null/flutter3d_backend_null.dart';
 import 'package:flutter3d_build/flutter3d_build.dart';
 import 'package:flutter3d_build_hooks/flutter3d_build_hooks.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_hardware/shader_bundle.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show NameTakenException;
@@ -645,7 +646,7 @@ final class _StampCompiler extends MaterialCompiler {
   const _StampCompiler();
 
   @override
-  String get backend => 'stamp';
+  BackendId get backend => const BackendId('stamp');
 
   @override
   String get bundleSection => EngineBundleStamp.section;

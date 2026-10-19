@@ -17,6 +17,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter3d_build_hooks/flutter3d_build_hooks.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_hardware/shader_bundle.dart';
 import 'package:flutter3d_shaders/backend.dart';
 import 'package:flutter3d_shaders/compile.dart';
@@ -67,8 +68,9 @@ final class _Fifth extends MaterialCompiler {
   final List<MaterialCompileRequest> asked = <MaterialCompileRequest>[];
 
   @override
-  String get backend =>
-      MaterialCompilerRegistry.reservedSections[section] ?? 'fifth';
+  BackendId get backend =>
+      MaterialCompilerRegistry.reservedSections[section] ??
+      const BackendId('fifth');
 
   @override
   String get bundleSection => section;

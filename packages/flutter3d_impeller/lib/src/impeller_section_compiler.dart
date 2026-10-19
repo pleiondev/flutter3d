@@ -1,6 +1,7 @@
 /// Impeller's entry in the material compiler registry (D26).
 library;
 
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_hardware/shader_bundle.dart';
 import 'package:flutter3d_shaders/backend.dart';
 
@@ -22,7 +23,7 @@ final class ImpellerSectionCompiler extends MaterialCompiler {
   const ImpellerSectionCompiler();
 
   @override
-  String get backend => 'impeller';
+  BackendId get backend => BackendId.impeller;
 
   @override
   String get bundleSection => ShaderBundle.impellerSection;

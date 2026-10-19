@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `MaterialCompiler.backend` is a `BackendId`.** The one type
+  a backend is named by, as `GraphicsDevice.backendId` is: a compiler of
+  your own writes `BackendId get backend => const BackendId('mybackend');`
+  with the string it returned before. Reading it compiles as before, a
+  `BackendId` being a `String`; `reservedSections` names the engine's
+  backends by `BackendId` too.
 - **New: `MaterialCompilerRegistry.reservedSections`, and the sections the
   engine keeps refused to every other backend.** `impeller`, `webgl`,
   `webgpu` and `material` go to the engine's backend of that id, and

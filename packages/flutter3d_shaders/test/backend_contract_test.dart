@@ -10,16 +10,19 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show NameTakenException;
 import 'package:flutter3d_shaders/backend.dart';
 import 'package:test/test.dart';
 
 final class _Compiler extends MaterialCompiler {
-  const _Compiler(this.backend, this.bundleSection, {this.tag = 0});
+  const _Compiler(this.id, this.bundleSection, {this.tag = 0});
+
+  final String id;
 
   @override
-  final String backend;
+  BackendId get backend => BackendId(id);
 
   @override
   final String bundleSection;

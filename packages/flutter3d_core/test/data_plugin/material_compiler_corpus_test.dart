@@ -18,6 +18,7 @@ import 'dart:io';
 
 import 'package:flutter3d_backend_null/flutter3d_backend_null.dart';
 import 'package:flutter3d_core/data_plugins.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_hardware/shader_bundle.dart';
 import 'package:flutter3d_shaders/backend.dart';
 import 'package:flutter3d_shaders/compile.dart' show loadShaders;
@@ -30,7 +31,7 @@ final class _Asked extends MaterialCompiler {
   static const NullMaterialCompiler _null = NullMaterialCompiler();
 
   @override
-  String get backend => _null.backend;
+  BackendId get backend => _null.backend;
 
   @override
   String get bundleSection => _null.bundleSection;

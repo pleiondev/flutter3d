@@ -7,7 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show CapabilityException, Registration;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
-    show ShaderStageKind;
+    show BackendId, ShaderStageKind;
 import 'package:flutter3d_hardware/shader_bundle.dart' show ShaderBundle;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show NameTakenException;
@@ -153,7 +153,7 @@ abstract base class MaterialCompiler {
   /// `webgpu`, `vulkan`. [MaterialCompilerRegistry.forBackend] compares it
   /// as written; the engine's four are `cpu`, `webgl`, `webgpu` and
   /// `impeller`.
-  String get backend;
+  BackendId get backend;
 
   /// The key of the section this compiler writes in a `ShaderBundle`, and
   /// that the backend's device reads back.
@@ -205,11 +205,11 @@ final class MaterialCompilerRegistry {
   /// writes, or will: when the engine's writer arrives, neither it nor
   /// that backend loses the section. A backend of a plugin's own names a
   /// section of its own.
-  static const Map<String, String?> reservedSections = <String, String?>{
-    ShaderBundle.impellerSection: 'impeller',
-    ShaderBundle.webglSection: 'webgl',
-    ShaderBundle.webgpuSection: 'webgpu',
-    ShaderBundle.materialSection: 'cpu',
+  static const Map<String, BackendId?> reservedSections = <String, BackendId?>{
+    ShaderBundle.impellerSection: BackendId.impeller,
+    ShaderBundle.webglSection: BackendId.webgl,
+    ShaderBundle.webgpuSection: BackendId.webgpu,
+    ShaderBundle.materialSection: BackendId.cpu,
     ShaderBundle.kernelSection: null,
     ShaderBundle.d3d12Section: null,
     EngineBundleStamp.section: null,

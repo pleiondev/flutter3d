@@ -1,6 +1,7 @@
 /// The software rasteriser's compiler for the material language (D26).
 library;
 
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_hardware/shader_bundle.dart';
 import 'package:flutter3d_shaders/backend.dart';
 
@@ -19,7 +20,7 @@ final class CpuSectionCompiler extends MaterialCompiler {
   const CpuSectionCompiler();
 
   @override
-  String get backend => 'cpu';
+  BackendId get backend => BackendId.cpu;
 
   @override
   String get bundleSection => ShaderBundle.materialSection;

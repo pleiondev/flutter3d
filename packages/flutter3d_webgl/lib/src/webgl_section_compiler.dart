@@ -1,6 +1,7 @@
 /// WebGL2's compiler for the material language (D26).
 library;
 
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_hardware/shader_bundle.dart';
 import 'package:flutter3d_shaders/backend.dart';
 import 'package:flutter3d_shaders/translate.dart'
@@ -30,7 +31,7 @@ final class WebGlSectionCompiler extends MaterialCompiler {
   const WebGlSectionCompiler();
 
   @override
-  String get backend => 'webgl';
+  BackendId get backend => BackendId.webgl;
 
   @override
   String get bundleSection => ShaderBundle.webglSection;

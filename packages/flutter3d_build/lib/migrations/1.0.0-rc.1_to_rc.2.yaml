@@ -6996,3 +6996,13 @@ entries:
       the standard layout is the skinned one's prefix, so a skinned vertex's
       first `VertexLayout.standard.floatsPerVertex` floats are it. The
       renderer does this for a skinning hook's output itself.
+
+  - id: shaders-MaterialCompiler-backend
+    package: flutter3d_shaders
+    symbol: MaterialCompiler.backend
+    kind: manual
+    guidance: >-
+      A compiler of your own overrides `backend` with the `BackendId` type:
+      `BackendId get backend => const BackendId('mybackend');`, with the
+      same string its device's `backendId` gives. Code that reads it keeps
+      compiling: a `BackendId` is a `String`.
