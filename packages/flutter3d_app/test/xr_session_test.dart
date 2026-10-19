@@ -360,6 +360,59 @@ void main() {
         expect(origin.children, isEmpty, reason: 'the eyes are taken away');
       },
     );
+
+    test('a panel is sent only as a layer kind the session composes', () async {
+      final device = _device();
+      final origin = SceneNode(name: 'stage');
+      final session = FakeXrSession(
+        capabilities: <XrCapability>{
+          XrCapability.immersiveVr,
+          XrCapability.quadLayers,
+        },
+      );
+      final quad = XrPanel(child: const SizedBox(), pose: RigidPose.identity());
+      final band = XrPanel(
+        child: const SizedBox(),
+        pose: RigidPose.identity(),
+        shape: XrPanelShape.cylinder,
+      );
+      final drawn = <int>[];
+      final driver = XrDriver(
+        settings: XrSettings(
+          session: session,
+          panels: <XrPanel>[quad, band],
+          swapchain: const XrSwapchainRequest(width: 16, height: 16),
+        ),
+        renderer: Renderer.create(device: device),
+        origin: origin,
+        drawPanel: (XrPanelRequest panel) async {
+          drawn.add(panel.width);
+          return device.createTexture(
+            RenderTargetDescriptor(
+              width: panel.width,
+              height: panel.height,
+              format: TextureFormat.r8g8b8a8UNormInt,
+            ),
+          );
+        },
+      );
+      final input = InputState();
+      await driver.start(input: input);
+      await settle();
+      for (var i = 0; i < 3; i++) {
+        driver.beginFrame(input);
+        input.endStep();
+        await driver.endFrame();
+        await settle();
+      }
+      // Mutation: send every panel whatever the session reports and the
+      // cylinder this runtime cannot compose is in the frame.
+      final last = session.ended.last.layers;
+      expect(last.whereType<XrCylinderLayer>(), isEmpty);
+      expect(last.whereType<XrQuadLayer>(), hasLength(1));
+      expect(drawn, hasLength(1), reason: 'a panel never sent is not drawn');
+      await driver.close();
+    });
   });
 
   group('anchors', () {
