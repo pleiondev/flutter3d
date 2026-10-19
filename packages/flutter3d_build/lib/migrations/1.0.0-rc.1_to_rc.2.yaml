@@ -7006,3 +7006,39 @@ entries:
       `BackendId get backend => const BackendId('mybackend');`, with the
       same string its device's `backendId` gives. Code that reads it keeps
       compiling: a `BackendId` is a `String`.
+
+  - id: cpu-CpuSectionCompiler-backend
+    package: flutter3d_cpu
+    symbol: CpuSectionCompiler
+    kind: none
+    reason: >-
+      `CpuSectionCompiler.backend` answers a `BackendId`, an extension type that
+      implements `String` and holds the same text, so every read compiles
+      and compares as it did.
+
+  - id: impeller-ImpellerSectionCompiler-backend
+    package: flutter3d_impeller
+    symbol: ImpellerSectionCompiler
+    kind: none
+    reason: >-
+      `ImpellerSectionCompiler.backend` answers a `BackendId`, an extension type that
+      implements `String` and holds the same text, so every read compiles
+      and compares as it did.
+
+  - id: webgl-WebGlSectionCompiler-backend
+    package: flutter3d_webgl
+    symbol: WebGlSectionCompiler
+    kind: none
+    reason: >-
+      `WebGlSectionCompiler.backend` answers a `BackendId`, an extension type that
+      implements `String` and holds the same text, so every read compiles
+      and compares as it did.
+
+  - id: webgpu-WebGpuSectionCompiler-backend
+    package: flutter3d_webgpu
+    symbol: WebGpuSectionCompiler
+    kind: none
+    reason: >-
+      `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that
+      implements `String` and holds the same text, so every read compiles
+      and compares as it did.

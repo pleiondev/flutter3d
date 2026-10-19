@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.1, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 2771 places,
+only in a major version. To get there, and on to this release, the API changed in 2776 places,
 317 of them left to you; 380 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 676 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 37 by hand: 300 `dart fix`, 179 `migrate`, 37 by hand, 157 nothing to do, 3 gone internal.*
+*Generated from `flutter3d_build/lib/migrations/` — 681 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 38 by hand: 300 `dart fix`, 179 `migrate`, 38 by hand, 161 nothing to do, 3 gone internal.*
 
 ### `flame_flutter3d`
 
@@ -466,6 +466,7 @@ carried out:
 - <a id="cpu-CpuDevice-new-standInForGpu"></a>**`CpuDevice.CpuDevice`** (by hand). `standInForGpu:` is gone from the constructor. A test that made a device stand in for a GPU calls `cpuComputeDeviceStandingInForGpu()` from `package:flutter3d_cpu/testing.dart`; one that passed false drops the argument.
 - <a id="cpu-CpuDevice-backendId"></a>**`CpuDevice.backendId`** (nothing to do). `CpuDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 - <a id="cpu-CpuDevice-standInForGpu"></a>**`CpuDevice.standInForGpu`** (`migrate`). `CpuDevice.standInForGpu` becomes `!x.isSoftware`. Standing in for a GPU is a test's knob in `testing.dart`; the device says it as `isSoftware`, false while it stands in.
+- <a id="cpu-CpuSectionCompiler-backend"></a>**`CpuSectionCompiler`** (nothing to do). `CpuSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 - <a id="cpu-bloomSource-record"></a>**`bloomSource`** (`migrate`). `bloomSource` is a class: `.source` is `.source`, `.tx` is `.tx`, `.ty` is `.ty`, `.params` is `.params`; a destructuring pattern is yours to rewrite. `bloomSource` answers a `BloomSource` with the same four fields, where it answered a record; field reads keep compiling.
 - <a id="cpu-clusterAt-record"></a>**`clusterAt`** (`migrate`). `clusterAt` is a class: `.offset` is `.offset`, `.count` is `.count`; a destructuring pattern is yours to rewrite. `clusterAt` answers a `ClusterSpan` with `offset` and `count`, where it answered a record; field reads keep compiling.
 - <a id="cpu-contributorLight-record"></a>**`contributorLight`** (`migrate`). `contributorLight` is a class: `.toLight` is `.toLight`, `.radiance` is `.radiance`; a destructuring pattern is yours to rewrite. `contributorLight` answers a `ContributorLightSample` with `toLight` and `radiance`, where it answered a record; field reads keep compiling.
@@ -756,6 +757,7 @@ carried out:
 ### `flutter3d_impeller`
 
 - <a id="impeller-GpuRenderBackend-backendId"></a>**`GpuRenderBackend.backendId`** (nothing to do). `GpuRenderBackend.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="impeller-ImpellerSectionCompiler-backend"></a>**`ImpellerSectionCompiler`** (nothing to do). `ImpellerSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 
 ### `flutter3d_level_scene`
 
@@ -949,6 +951,7 @@ carried out:
 
 ### `flutter3d_shaders`
 
+- <a id="shaders-MaterialCompiler-backend"></a>**`MaterialCompiler.backend`** (by hand). A compiler of your own overrides `backend` with the `BackendId` type: `BackendId get backend => const BackendId('mybackend');`, with the same string its device's `backendId` gives. Code that reads it keeps compiling: a `BackendId` is a `String`.
 - <a id="shaders-MaterialCompilerRegistry-register-add"></a>**`MaterialCompilerRegistry.register`** (`dart fix`). `MaterialCompilerRegistry.register` is `MaterialCompilerRegistry.add`. A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
 - <a id="shaders-kernelLanguageVersion"></a>**`kernelLanguageVersion`** (nothing to do). The kernel language reads version 2 now, which adds atomic buffers; every version 1 source reads as it did. Code that compared a source's version with this constant reads the newer number.
 
@@ -1044,10 +1047,12 @@ carried out:
 ### `flutter3d_webgl`
 
 - <a id="webgl-WebGlDevice-backendId"></a>**`WebGlDevice.backendId`** (nothing to do). `WebGlDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="webgl-WebGlSectionCompiler-backend"></a>**`WebGlSectionCompiler`** (nothing to do). `WebGlSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 
 ### `flutter3d_webgpu`
 
 - <a id="webgpu-WebGpuDevice-backendId"></a>**`WebGpuDevice.backendId`** (nothing to do). `WebGpuDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="webgpu-WebGpuSectionCompiler-backend"></a>**`WebGpuSectionCompiler`** (nothing to do). `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 
 *Generated from `flutter3d_build/lib/migrations/` — 2095 entries from 0.8.5 to 1.0.0-rc.1, 308 by hand: 425 `migrate`, 308 by hand, 329 nothing to do, 528 `dart fix`, 380 gone internal, 125 `migrate`, with a TODO.*
 

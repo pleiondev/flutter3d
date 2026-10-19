@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `WebGlSectionCompiler.backend` is a `BackendId`**, as the device's
+  `backendId` is, holding the same text; a read compiles and compares as
+  it did, a `BackendId` being a `String`.
 - **Breaking: a backend is named by a `BackendId`.** `WebGlDevice.backendId`
   answers a `BackendId`, an extension type over the same string, so a read
   compiles and compares as before; a backend of your own overrides it with

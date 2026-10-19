@@ -68,8 +68,8 @@ final class GpuRenderBackend extends GraphicsDevice with PlatformTextures<ui.Ima
   void writeTexture(TextureHandle target, ByteData data, {TextureRegion? region, int mipLevel = 0, int? bytesPerRow})
 
 final class ImpellerSectionCompiler extends MaterialCompiler
+  BackendId get backend
   MaterialCompileResult compile(MaterialCompileRequest request)
-  String get backend
   String get bundleSection
   bool get isSectionWrittenByBuild
   const ImpellerSectionCompiler()
