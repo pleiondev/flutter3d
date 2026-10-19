@@ -1712,10 +1712,10 @@ final class WorkloadBinding
 
 abstract base class WorkloadRecorder
   WorkloadRecorder()
-  abstract bool readBack(String buffer, void Function(ByteData bytes) done)
-  abstract void dispatch(String kernel, int x, {int y = 1, int z = 1})
+  abstract bool readback(String buffer, void Function(ByteData bytes) done)
+  abstract void dispatch(String kernel, int x, [int y = 1, int z = 1])
   abstract void write(String buffer, ByteData bytes, {int offsetInBytes = 0})
-  bool readBackRange(String buffer, int offsetInBytes, int? sizeInBytes, void Function(ByteData bytes) done)
+  bool readbackRange(String buffer, int offsetInBytes, int? sizeInBytes, void Function(ByteData bytes) done)
 
 ImageExtent cappedImageSize(int width, int height, {int? maxDimension})
 

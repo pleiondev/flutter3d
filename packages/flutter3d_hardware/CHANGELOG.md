@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `WorkloadRecorder` spells `readback`, and takes y and z
+  positionally.** `readBack` and `readBackRange` are `readback` and
+  `readbackRange`, the device's word; `dispatch(kernel, x, y, z)` takes y
+  and z as `ComputeEncoder.dispatch` does, where they were named.
 - **A registry matches a backend by its `BackendId`.**
   `DeviceRegistry.addBackend` takes an `id:` (the name in lower case when
   not given), `backendIds` lists them in `backendNames`' order, and

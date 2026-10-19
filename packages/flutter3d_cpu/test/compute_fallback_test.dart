@@ -95,10 +95,11 @@ final class _WriteAfterDispatch extends ComputeWorkload {
 
   @override
   void record(WorkloadRecorder recorder) {
+    // y and z positional, as on `ComputeEncoder.dispatch`.
     recorder
-      ..dispatch('Twice', 1)
+      ..dispatch('Twice', 1, 1, 1)
       ..write('values', _uints(<int>[1, 2, 3, 4]))
-      ..readBack('values', (ByteData bytes) => result = bytes);
+      ..readback('values', (ByteData bytes) => result = bytes);
   }
 }
 
@@ -138,7 +139,7 @@ final class _Counter extends ComputeWorkload {
     final frame = ++_recorded;
     recorder
       ..dispatch('Count', 1)
-      ..readBack(
+      ..readback(
         'values',
         (ByteData bytes) =>
             seen.add((frame, bytes.getUint32(0, Endian.little))),

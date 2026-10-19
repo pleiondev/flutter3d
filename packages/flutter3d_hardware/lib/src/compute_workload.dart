@@ -42,7 +42,7 @@ import 'geometry_buffer.dart';
 final class WorkloadBuffer {
   /// A buffer called [name], [lengthInBytes] long, zeroed when made.
   /// [drawn] makes it one the frame draws as vertices; [readable] one the
-  /// workload may read back to the host ([WorkloadRecorder.readBack]).
+  /// workload may read back to the host ([WorkloadRecorder.readback]).
   const WorkloadBuffer(
     this.name,
     this.lengthInBytes, {
@@ -138,8 +138,9 @@ abstract base class WorkloadRecorder {
   /// Runs the kernel called [kernel] over `x × y × z` workgroups, each of
   /// its buffer bindings bound to the workload buffer of the same name.
   /// Dispatches run in the order they are recorded, each after the last
-  /// has written everything it writes.
-  void dispatch(String kernel, int x, {int y = 1, int z = 1});
+  /// has written everything it writes. [y] and [z] are positional, as on
+  /// `ComputeEncoder.dispatch` — since 1.0.0-rc.2, named before.
+  void dispatch(String kernel, int x, [int y = 1, int z = 1]);
 
   /// Asks for the buffer [buffer], declared [WorkloadBuffer.readable], as
   /// it stands once this frame's dispatches are done: [done] is called
@@ -147,20 +148,21 @@ abstract base class WorkloadRecorder {
   /// reads synchronously before the workload's next frame records at the
   /// latest, however soon that follows. False, and [done] never
   /// called, while a read of it asked for earlier has not arrived yet: one
-  /// read a buffer is in flight at a time.
-  bool readBack(String buffer, void Function(ByteData bytes) done);
+  /// read a buffer is in flight at a time. Spelled as the device's
+  /// `readback` since 1.0.0-rc.2, `readBack` before.
+  bool readback(String buffer, void Function(ByteData bytes) done);
 
-  /// [readBack] of [sizeInBytes] bytes of [buffer] from [offsetInBytes]
+  /// [readback] of [sizeInBytes] bytes of [buffer] from [offsetInBytes]
   /// (to its end when null): only that range crosses back where the device
   /// can map one, so a workload that needs a few counters of a large state
   /// does not copy the state — since 1.0.0-rc.1. The default reads it
-  /// all and hands [done] the range.
-  bool readBackRange(
+  /// all and hands [done] the range. `readBackRange` before 1.0.0-rc.2.
+  bool readbackRange(
     String buffer,
     int offsetInBytes,
     int? sizeInBytes,
     void Function(ByteData bytes) done,
-  ) => readBack(
+  ) => readback(
     buffer,
     (ByteData bytes) => done(
       ByteData.sublistView(

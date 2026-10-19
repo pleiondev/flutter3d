@@ -633,6 +633,20 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
                 '`cuesFor`)',
           ));
         }
+        // A device's bytes coming back to the host are a `readback`, as
+        // `GraphicsDevice.readback` and `readbackFormats` spell it; a model
+        // written and read again is another thing, and takes no bytes.
+        if (!isHeader &&
+            short.startsWith('readBack') &&
+            line.contains('ByteData')) {
+          out.add((
+            subject: subject,
+            what:
+                'spells a device\'s bytes read back to the host as '
+                '`$short`: the hardware layer spells it '
+                '`readback${short.substring('readBack'.length)}`',
+          ));
+        }
         if (!isHeader && parameterListOf(line) != null) {
           if (refusedVerbs[short] case final String use) {
             out.add((
@@ -3302,6 +3316,25 @@ List<(String, String)> proveNamingDetectorsWork() {
     listens.length == 1,
     'a listen that answers a Registration',
     'a subscription is what `listen` names',
+  );
+  final reads = refusedSpellingsIn(
+    '${lib}final class Recorder\n'
+    '  bool readBack(String buffer, void Function(ByteData bytes) done)\n'
+    '  bool readBackRange(String b, int o, void Function(ByteData) done)\n\n'
+    'final class Writer\n'
+    '  Future<ModelDocument> readBack(ModelWrite written)\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'one spelling',
+    reads.contains('Recorder.readBack') &&
+        reads.contains('Recorder.readBackRange'),
+    'a device\'s bytes read back under readBack',
+  );
+  quiet(
+    'one spelling',
+    reads.length == 2,
+    'a written model read again',
+    'a model read back is no device readback',
   );
   final hits = refusedSpellingsIn(
     '${lib}final class NativeHit\n'

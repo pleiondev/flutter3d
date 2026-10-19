@@ -2820,10 +2820,10 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_app: a warm-up\'s progress and a failure heard by the view, $_valueChanged',
   'WasmInstance.restore':
       'flutter3d_plugin_runtime: a module\'s memory and globals as its own capture wrote them; $_ownState',
-  'WorkloadRecorder.readBack':
+  'WorkloadRecorder.readback':
       'flutter3d_hardware: a buffer\'s bytes as a device read them back, the whole answer to the read asked for; a later read is a new member',
-  'WorkloadRecorder.readBackRange':
-      'flutter3d_hardware: a range of a buffer\'s bytes as a device read them back, the whole answer to the read asked for, as `readBack`',
+  'WorkloadRecorder.readbackRange':
+      'flutter3d_hardware: a range of a buffer\'s bytes as a device read them back, the whole answer to the read asked for, as `readback`',
   'XrSession.restoreAnchor':
       'flutter3d_app: an anchor restored by its id, $_ofItsInput',
   'RenderBundleEncoder.finish':
