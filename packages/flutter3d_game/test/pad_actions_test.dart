@@ -81,7 +81,7 @@ void main() {
       // `flutter3d_game_shooter`'s own test calls this "half a deflection is half a
       // wish": a stick pushed halfway walks, and a translator that ran it
       // through press/held would make it run.
-      final fake = FakePad()..state.setAxis(GamePadAxis.leftStickY, -0.5);
+      final fake = FakePad()..state.setAxis(GamepadAxis.leftStickY, -0.5);
       final input = InputState();
       PadInput(state: input, pad: fake).update(1 / 60);
 
@@ -92,7 +92,7 @@ void main() {
       // A pad reports Y positive downwards — Apple's convention and the
       // browser's. The flip belongs in the open, and this is the test that says
       // which way round it goes.
-      final fake = FakePad()..state.setAxis(GamePadAxis.leftStickY, -1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.leftStickY, -1.0);
       final input = InputState();
       PadInput(state: input, pad: fake).update(1 / 60);
 
@@ -102,7 +102,7 @@ void main() {
     test('plus the keyboard is one, not 1.41', () {
       // The oldest speed exploit there is, and the reason `_recomputeMoveAxis`
       // clamps. A player with a hand on each device must not go faster.
-      final fake = FakePad()..state.setAxis(GamePadAxis.leftStickY, -1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.leftStickY, -1.0);
       final input = InputState()..press(GameAction.moveRight);
       PadInput(state: input, pad: fake).update(1 / 60);
 
@@ -112,7 +112,7 @@ void main() {
     test('and a stick routed to nothing never touches the axis', () {
       // A racing game steers with it. If the translator wrote the movement axis
       // anyway, the car would also be walking.
-      final fake = FakePad()..state.setAxis(GamePadAxis.leftStickX, 1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.leftStickX, 1.0);
       final input = InputState();
       PadInput(
         state: input,
@@ -129,7 +129,7 @@ void main() {
     // binds its stick to its own two-number action and the pad drives it.
 
     test('drives it, with no case in this package knowing it exists', () {
-      final fake = FakePad()..state.setAxis(GamePadAxis.leftStickX, 0.5);
+      final fake = FakePad()..state.setAxis(GamepadAxis.leftStickX, 0.5);
       final input = InputState();
       PadInput(state: input, pad: fake, actions: _leaning()).update(1 / 60);
 
@@ -138,7 +138,7 @@ void main() {
     });
 
     test('and lets go of it with the rest of the pad', () {
-      final fake = FakePad()..state.setAxis(GamePadAxis.leftStickX, 1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.leftStickX, 1.0);
       final input = InputState();
       final pad = PadInput(state: input, pad: fake, actions: _leaning())
         ..update(1 / 60);
@@ -156,7 +156,7 @@ void main() {
     test('gets the deflection the device reported, unless it says invert', () {
       // Whether y wants negating depends on what the action means, so the
       // binding decides: walking's default inverts it, this one does not.
-      final fake = FakePad()..state.setAxis(GamePadAxis.leftStickY, -1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.leftStickY, -1.0);
       final input = InputState();
       PadInput(state: input, pad: fake, actions: _leaning()).update(1 / 60);
 
@@ -170,7 +170,7 @@ void main() {
       // displacement and a stick reports a speed, so somebody has to integrate,
       // and if nobody does the camera turns further on a faster machine — which
       // is the same class of bug the fixed step exists to prevent.
-      final fake = FakePad()..state.setAxis(GamePadAxis.rightStickX, 1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.rightStickX, 1.0);
       final input = InputState();
 
       final whole = Vector2.zero();
@@ -193,7 +193,7 @@ void main() {
       // takes one callback and the application composes the two, so moving both
       // devices at once has to turn the view by the sum — a pad that assigned
       // would silently swallow the mouse.
-      final fake = FakePad()..state.setAxis(GamePadAxis.rightStickX, 1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.rightStickX, 1.0);
       final pad = PadInput(state: InputState(), pad: fake, lookRate: 100.0)
         ..update(1.0);
 
@@ -205,7 +205,7 @@ void main() {
     });
 
     test('and what has been drained is gone', () {
-      final fake = FakePad()..state.setAxis(GamePadAxis.rightStickX, 1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.rightStickX, 1.0);
       final pad = PadInput(state: InputState(), pad: fake, lookRate: 100.0)
         ..update(1.0);
 
@@ -226,13 +226,13 @@ void main() {
       final input = InputState();
       final pad = PadInput(state: input, pad: fake);
 
-      fake.state.setDown(GamePadButton.faceSouth, down: true);
+      fake.state.setDown(GamepadButton.faceSouth, down: true);
       pad.update(1 / 60);
       expect(input.pressed(GameAction.jump), isTrue);
       expect(input.held(GameAction.jump), isTrue);
 
       input.endStep();
-      fake.state.setDown(GamePadButton.faceSouth, down: false);
+      fake.state.setDown(GamepadButton.faceSouth, down: false);
       pad.update(1 / 60);
       expect(input.released(GameAction.jump), isTrue);
       expect(input.held(GameAction.jump), isFalse);
@@ -243,7 +243,7 @@ void main() {
       // frame rate instead of the weapon's rate — the same thing
       // `DesktopInput` refuses to do with a key repeat.
       final fake = FakePad()
-        ..state.setDown(GamePadButton.faceSouth, down: true);
+        ..state.setDown(GamepadButton.faceSouth, down: true);
       final input = InputState();
       final pad = PadInput(state: input, pad: fake)..update(1 / 60);
 
@@ -261,17 +261,17 @@ void main() {
       final fake = FakePad();
       final input = InputState();
       final bindings = Bindings()
-        ..bind(InputSource.pad(GamePadButton.shoulderLeft.id), dash)
-        ..bind(InputSource.pad(GamePadButton.shoulderRight.id), dash);
+        ..bind(InputSource.pad(GamepadButton.shoulderLeft.id), dash)
+        ..bind(InputSource.pad(GamepadButton.shoulderRight.id), dash);
       final pad = PadInput(state: input, pad: fake, actions: _map(bindings));
 
       fake.state
-        ..setDown(GamePadButton.shoulderLeft, down: true)
-        ..setDown(GamePadButton.shoulderRight, down: true);
+        ..setDown(GamepadButton.shoulderLeft, down: true)
+        ..setDown(GamepadButton.shoulderRight, down: true);
       pad.update(1 / 60);
       expect(input.held(dash), isTrue);
 
-      fake.state.setDown(GamePadButton.shoulderLeft, down: false);
+      fake.state.setDown(GamepadButton.shoulderLeft, down: false);
       pad.update(1 / 60);
       expect(
         input.held(dash),
@@ -279,13 +279,13 @@ void main() {
         reason: 'the other button is still down',
       );
 
-      fake.state.setDown(GamePadButton.shoulderRight, down: false);
+      fake.state.setDown(GamepadButton.shoulderRight, down: false);
       pad.update(1 / 60);
       expect(input.held(dash), isFalse);
     });
 
     test('and an unbound button does nothing at all', () {
-      final fake = FakePad()..state.setDown(GamePadButton.guide, down: true);
+      final fake = FakePad()..state.setDown(GamepadButton.guide, down: true);
       final input = InputState();
       PadInput(state: input, pad: fake).update(1 / 60);
 
@@ -308,7 +308,7 @@ void main() {
         ),
       );
 
-      fake.state.setDown(GamePadButton.dpadRight, down: true);
+      fake.state.setDown(GamepadButton.dpadRight, down: true);
       pad.update(1 / 60);
       expect(input.slotRequest, 1);
 
@@ -323,7 +323,7 @@ void main() {
 
     test('and it takes the button from walking', () {
       // The d-pad walks by default and selects in a game that says so.
-      final fake = FakePad()..state.setDown(GamePadButton.dpadUp, down: true);
+      final fake = FakePad()..state.setDown(GamepadButton.dpadUp, down: true);
       final input = InputState();
       PadInput(
         state: input,
@@ -338,7 +338,7 @@ void main() {
     });
 
     test('and by default the d-pad walks instead', () {
-      final fake = FakePad()..state.setDown(GamePadButton.dpadUp, down: true);
+      final fake = FakePad()..state.setDown(GamepadButton.dpadUp, down: true);
       final input = InputState();
       PadInput(state: input, pad: fake).update(1 / 60);
 
@@ -350,12 +350,12 @@ void main() {
   group('a trigger', () {
     Bindings pedal() =>
         Bindings()
-          ..bind(InputSource.pad(GamePadButton.triggerRight.id), throttle);
+          ..bind(InputSource.pad(GamepadButton.triggerRight.id), throttle);
 
     test('carries a magnitude, not just a bit', () {
       // What racing needed and could not have: `VehicleInput.throttle` is a
       // double, and the input layer could only answer one or nothing.
-      final fake = FakePad()..state.setAxis(GamePadAxis.triggerRight, 0.42);
+      final fake = FakePad()..state.setAxis(GamepadAxis.triggerRight, 0.42);
       final input = InputState();
       PadInput(state: input, pad: fake, actions: _map(pedal())).update(1 / 60);
 
@@ -369,23 +369,23 @@ void main() {
       //
       // Mutation: set the action value from this control's magnitude alone.
       final fake = FakePad()
-        ..state.setAxis(GamePadAxis.triggerLeft, 1.0)
-        ..state.setAxis(GamePadAxis.triggerRight, 0.2);
+        ..state.setAxis(GamepadAxis.triggerLeft, 1.0)
+        ..state.setAxis(GamepadAxis.triggerRight, 0.2);
       final input = InputState();
       final pad = PadInput(
         state: input,
         pad: fake,
         actions: _map(
           Bindings()
-            ..bind(InputSource.pad(GamePadButton.triggerLeft.id), throttle)
-            ..bind(InputSource.pad(GamePadButton.triggerRight.id), throttle),
+            ..bind(InputSource.pad(GamepadButton.triggerLeft.id), throttle)
+            ..bind(InputSource.pad(GamepadButton.triggerRight.id), throttle),
         ),
       );
 
       pad.update(1 / 60);
       expect(input.value(throttle), closeTo(1.0, 1e-6));
 
-      fake.state.setAxis(GamePadAxis.triggerLeft, 0.0);
+      fake.state.setAxis(GamepadAxis.triggerLeft, 0.0);
       pad.update(1 / 60);
       expect(
         input.value(throttle),
@@ -393,7 +393,7 @@ void main() {
         reason: 'the right trigger is still at 0.2',
       );
 
-      fake.state.setAxis(GamePadAxis.triggerRight, 0.0);
+      fake.state.setAxis(GamepadAxis.triggerRight, 0.0);
       pad.update(1 / 60);
       expect(input.value(throttle), 0.0);
     });
@@ -405,18 +405,18 @@ void main() {
       //
       // Mutation: drop the sweep of controls not read this tick.
       final fake = FakePad()
-        ..state.setAxis(GamePadAxis.triggerLeft, 1.0)
-        ..state.setAxis(GamePadAxis.triggerRight, 0.3);
+        ..state.setAxis(GamepadAxis.triggerLeft, 1.0)
+        ..state.setAxis(GamepadAxis.triggerRight, 0.3);
       final bindings = Bindings()
-        ..bind(InputSource.pad(GamePadButton.triggerLeft.id), throttle)
-        ..bind(InputSource.pad(GamePadButton.triggerRight.id), throttle);
+        ..bind(InputSource.pad(GamepadButton.triggerLeft.id), throttle)
+        ..bind(InputSource.pad(GamepadButton.triggerRight.id), throttle);
       final input = InputState();
       final pad = PadInput(state: input, pad: fake, actions: _map(bindings));
 
       pad.update(1 / 60);
       expect(input.value(throttle), closeTo(1.0, 1e-6));
 
-      bindings.unbind(InputSource.pad(GamePadButton.triggerLeft.id));
+      bindings.unbind(InputSource.pad(GamepadButton.triggerLeft.id));
       pad.update(1 / 60);
       expect(
         input.value(throttle),
@@ -433,12 +433,12 @@ void main() {
       final input = InputState();
       final pad = PadInput(state: input, pad: fake, actions: _map(pedal()));
 
-      fake.state.setAxis(GamePadAxis.triggerRight, 0.55);
+      fake.state.setAxis(GamepadAxis.triggerRight, 0.55);
       pad.update(1 / 60);
       expect(input.held(throttle), isTrue);
 
       input.endStep();
-      fake.state.setAxis(GamePadAxis.triggerRight, 0.45);
+      fake.state.setAxis(GamepadAxis.triggerRight, 0.45);
       pad.update(1 / 60);
       expect(
         input.held(throttle),
@@ -449,7 +449,7 @@ void main() {
       );
       expect(input.released(throttle), isFalse);
 
-      fake.state.setAxis(GamePadAxis.triggerRight, 0.3);
+      fake.state.setAxis(GamepadAxis.triggerRight, 0.3);
       pad.update(1 / 60);
       expect(input.held(throttle), isFalse);
     });
@@ -459,7 +459,7 @@ void main() {
       // magnitude present is authoritative, so a trigger that came home and
       // wrote nought would shadow `W` for the rest of the process: hold `W`,
       // brush a trigger once, and the throttle is dead until relaunch.
-      final fake = FakePad()..state.setAxis(GamePadAxis.triggerRight, 0.8);
+      final fake = FakePad()..state.setAxis(GamepadAxis.triggerRight, 0.8);
       final input = InputState()..press(throttle); // as if a key were down
       final pad = PadInput(state: input, pad: fake, actions: _map(pedal()));
 
@@ -470,7 +470,7 @@ void main() {
         reason: 'the trigger is what the player is moving',
       );
 
-      fake.state.setAxis(GamePadAxis.triggerRight, 0.0);
+      fake.state.setAxis(GamepadAxis.triggerRight, 0.0);
       pad.update(1 / 60);
       expect(
         input.value(throttle),
@@ -483,7 +483,7 @@ void main() {
 
   group('a stick routed to a pair of actions', () {
     test('asks for each side with its own magnitude', () {
-      final fake = FakePad()..state.setAxis(GamePadAxis.leftStickX, 0.6);
+      final fake = FakePad()..state.setAxis(GamepadAxis.leftStickX, 0.6);
       final input = InputState();
       PadInput(
         state: input,
@@ -498,7 +498,7 @@ void main() {
     });
 
     test('and the other way for the other sign', () {
-      final fake = FakePad()..state.setAxis(GamePadAxis.leftStickX, -1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.leftStickX, -1.0);
       final input = InputState();
       PadInput(
         state: input,
@@ -517,8 +517,8 @@ void main() {
       // down: nothing produced a key-up, and dropping them means a player with
       // a hand on `W` stops walking because a battery died.
       final fake = FakePad()
-        ..state.setDown(GamePadButton.faceSouth, down: true)
-        ..state.setAxis(GamePadAxis.leftStickY, -1.0);
+        ..state.setDown(GamepadButton.faceSouth, down: true)
+        ..state.setAxis(GamepadAxis.leftStickY, -1.0);
       final input = InputState()..press(GameAction.moveForward);
       final pad = PadInput(state: input, pad: fake)..update(1 / 60);
       expect(input.held(GameAction.jump), isTrue);
@@ -546,10 +546,10 @@ void main() {
       // A pad whose battery dies mid-corner must not leave the car at full
       // speed. Half of this is the device package zeroing before it announces
       // itself; this half is the translator withdrawing the number.
-      final fake = FakePad()..state.setAxis(GamePadAxis.triggerRight, 1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.triggerRight, 1.0);
       final input = InputState();
       final bindings = Bindings()
-        ..bind(InputSource.pad(GamePadButton.triggerRight.id), throttle);
+        ..bind(InputSource.pad(GamepadButton.triggerRight.id), throttle);
       final pad = PadInput(state: input, pad: fake, actions: _map(bindings))
         ..update(1 / 60);
       expect(input.value(throttle), closeTo(1.0, 1e-9));
@@ -562,7 +562,7 @@ void main() {
     });
 
     test('and the view it had accumulated goes with it', () {
-      final fake = FakePad()..state.setAxis(GamePadAxis.rightStickX, 1.0);
+      final fake = FakePad()..state.setAxis(GamepadAxis.rightStickX, 1.0);
       final pad = PadInput(state: InputState(), pad: fake, lookRate: 100.0)
         ..update(1.0);
 
@@ -650,12 +650,12 @@ void main() {
       // For a title card waiting on "press any button" and a game-over screen
       // offering a restart: neither is a verb the simulation has, and inventing
       // an action for each would put words in the binding table nothing reads.
-      final fake = FakePad()..state.setDown(GamePadButton.start, down: true);
+      final fake = FakePad()..state.setDown(GamepadButton.start, down: true);
       final pad = PadInput(state: InputState(), pad: fake)..update(1 / 60);
 
-      expect(pad.heldButtons, contains(GamePadButton.start));
+      expect(pad.heldButtons, contains(GamepadButton.start));
 
-      fake.state.setDown(GamePadButton.start, down: false);
+      fake.state.setDown(GamepadButton.start, down: false);
       pad.update(1 / 60);
       expect(pad.heldButtons, isEmpty);
     });

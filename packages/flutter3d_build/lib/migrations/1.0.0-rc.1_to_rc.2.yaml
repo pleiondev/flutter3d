@@ -8229,3 +8229,18 @@ entries:
       `exposure` instead of multiplying it, so a frame that set both is
       exposed at the camera's factor alone; every argument passed compiles
       as it did. `copyWith(clearCamera: true)` takes the camera away.
+
+  - id: game-GamePadButton-Gamepad
+    package: flutter3d_game
+    symbol: GamePadButton
+    kind: rename
+    to: GamepadButton
+    guidance: >-
+      One word, as `Gamepad` in `pad_input` and the W3C Gamepad API write
+      it; the wire names in an `ActionMap` are unchanged.
+
+  - id: game-GamePadAxis-Gamepad
+    package: flutter3d_game
+    symbol: GamePadAxis
+    kind: rename
+    to: GamepadAxis

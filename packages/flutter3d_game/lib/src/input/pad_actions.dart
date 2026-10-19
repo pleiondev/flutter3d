@@ -104,19 +104,19 @@ final class PadInput {
     // The d-pad walks. Free, because `_recomputeMoveAxis` already sums held
     // directions with the stick and clamps the total — and useful, because a
     // menu driven by the same actions needs something discrete.
-    _bindButtons(map, <GamePadButton, GameAction>{
-      GamePadButton.dpadUp: GameAction.moveForward,
-      GamePadButton.dpadDown: GameAction.moveBack,
-      GamePadButton.dpadLeft: GameAction.moveLeft,
-      GamePadButton.dpadRight: GameAction.moveRight,
+    _bindButtons(map, <GamepadButton, GameAction>{
+      GamepadButton.dpadUp: GameAction.moveForward,
+      GamepadButton.dpadDown: GameAction.moveBack,
+      GamepadButton.dpadLeft: GameAction.moveLeft,
+      GamepadButton.dpadRight: GameAction.moveRight,
       // Where a thumb finds them, not what is printed on them: on an Xbox pad
       // this is `A` and on a PlayStation pad it is Cross, and the file says
       // `pad:face.south` either way.
-      GamePadButton.faceSouth: GameAction.jump,
-      GamePadButton.faceWest: GameAction.use,
+      GamepadButton.faceSouth: GameAction.jump,
+      GamepadButton.faceWest: GameAction.use,
       // Clicking the stick you are already pushing, which is where every
       // console game of the last fifteen years has put running.
-      GamePadButton.stickLeftClick: GameAction.sprint,
+      GamepadButton.stickLeftClick: GameAction.sprint,
     });
     // Up is negative on a pad, as in the browser and on Apple's platforms;
     // forward is positive in the simulation, so the flip is the binding's.
@@ -150,7 +150,7 @@ final class PadInput {
     required GameAction steerLeft,
     required GameAction steerRight,
   }) {
-    final axis = GamePadAxis.leftStickX.name;
+    final axis = GamepadAxis.leftStickX.name;
     for (final (source, action) in <(InputSource, GameAction)>[
       (InputSource.padHalfAxis(axis, positive: false), steerLeft),
       (InputSource.padHalfAxis(axis, positive: true), steerRight),
@@ -167,11 +167,11 @@ final class PadInput {
   /// one a player can guess. Offered rather than default because a game that
   /// walks with the d-pad cannot also select with it.
   static ActionMap addSlotDefaultsTo(ActionMap map) {
-    for (final (index, button) in <GamePadButton>[
-      GamePadButton.dpadUp,
-      GamePadButton.dpadRight,
-      GamePadButton.dpadDown,
-      GamePadButton.dpadLeft,
+    for (final (index, button) in <GamepadButton>[
+      GamepadButton.dpadUp,
+      GamepadButton.dpadRight,
+      GamepadButton.dpadDown,
+      GamepadButton.dpadLeft,
     ].indexed) {
       map.buttons.bind(InputSource.pad(button.id), SlotActions.of(index));
     }
@@ -180,7 +180,7 @@ final class PadInput {
 
   static void _bindButtons(
     ActionMap map,
-    Map<GamePadButton, GameAction> buttons,
+    Map<GamepadButton, GameAction> buttons,
   ) {
     for (final MapEntry(key: button, value: action) in buttons.entries) {
       final source = InputSource.pad(button.id);
@@ -276,7 +276,7 @@ final class PadInput {
   /// the next press, a game-over screen offering a restart: none of those are
   /// verbs the simulation has, and inventing an action for each would put words
   /// in the binding table that no game logic ever reads.
-  Iterable<GamePadButton> get heldButtons => _snapshot.held;
+  Iterable<GamepadButton> get heldButtons => _snapshot.held;
 
   /// Reads the pad and writes what it says into the state.
   ///
@@ -301,7 +301,7 @@ final class PadInput {
     _integrateLook(dt);
     _halfAxes();
 
-    for (final button in GamePadButton.known) {
+    for (final button in GamepadButton.known) {
       final action = actions.buttons[InputSource.pad(button.id)];
       if (action == null) continue;
 
@@ -317,11 +317,11 @@ final class PadInput {
         continue;
       }
 
-      if (button == GamePadButton.triggerLeft ||
-          button == GamePadButton.triggerRight) {
-        final axis = button == GamePadButton.triggerLeft
-            ? GamePadAxis.triggerLeft
-            : GamePadAxis.triggerRight;
+      if (button == GamepadButton.triggerLeft ||
+          button == GamepadButton.triggerRight) {
+        final axis = button == GamepadButton.triggerLeft
+            ? GamepadAxis.triggerLeft
+            : GamepadAxis.triggerRight;
         _analogue(button.id, action, _snapshot.axis(axis));
         continue;
       }
@@ -408,14 +408,14 @@ final class PadInput {
     }
   }
 
-  static final Map<String, GamePadAxis> _axes = <String, GamePadAxis>{
-    for (final axis in GamePadAxis.values) axis.name: axis,
+  static final Map<String, GamepadAxis> _axes = <String, GamepadAxis>{
+    for (final axis in GamepadAxis.values) axis.name: axis,
   };
 
-  static const List<(String, GamePadAxis, GamePadAxis)> _sticks =
-      <(String, GamePadAxis, GamePadAxis)>[
-        ('left', GamePadAxis.leftStickX, GamePadAxis.leftStickY),
-        ('right', GamePadAxis.rightStickX, GamePadAxis.rightStickY),
+  static const List<(String, GamepadAxis, GamepadAxis)> _sticks =
+      <(String, GamepadAxis, GamepadAxis)>[
+        ('left', GamepadAxis.leftStickX, GamepadAxis.leftStickY),
+        ('right', GamepadAxis.rightStickX, GamepadAxis.rightStickY),
       ];
 
   /// Hands the pad's state to the action map's non-button bindings: each
@@ -423,14 +423,14 @@ final class PadInput {
   /// names. Nothing is read for a source no binding mentions.
   void _routeActions() {
     final input = _actionInput;
-    for (final button in GamePadButton.known) {
+    for (final button in GamepadButton.known) {
       final source = InputSource.pad(button.id);
       if (!input.routes(source)) continue;
       _snapshot.down(button)
           ? input.sourceDown(source)
           : input.sourceUp(source);
     }
-    for (final axis in GamePadAxis.values) {
+    for (final axis in GamepadAxis.values) {
       final source = InputSource.padAxis(axis.name);
       if (input.routes(source)) input.sourceValue(source, _snapshot.axis(axis));
     }

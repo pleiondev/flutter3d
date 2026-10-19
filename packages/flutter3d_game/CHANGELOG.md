@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `GamePadButton` and `GamePadAxis` are `GamepadButton` and
+  `GamepadAxis`.** The game wrote two words where `pad_input`, the game
+  UI's `GamepadSection` and the W3C Gamepad API write one. The wire names
+  in an `ActionMap` are values and do not change. `dart fix` renames every
+  use.
 - **Breaking: a run's status is listened to.** `RunSession.onChanged` was
   a field holding one handler; `RunSession.listen` takes one and answers a
   `Registration`, and the constructor's `onChanged:` listens from the

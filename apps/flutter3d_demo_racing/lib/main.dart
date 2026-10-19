@@ -1578,7 +1578,7 @@ class _RaceScreenState extends State<_RaceScreen>
     if (!_presses.offer(
       _pad,
       _settings,
-      menuButton: GamePadButton.start,
+      menuButton: GamepadButton.start,
       // The same clause Escape and the gear run — the keys the car was holding
       // are let go, or it comes back accelerating into a wall.
       opening: _input.clear,

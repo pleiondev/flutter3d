@@ -76,12 +76,12 @@ const List<GameAction> rebindableActions = <GameAction>[
 /// engine's own defaults left out: this game does not walk, and a d-pad bound
 /// to `moveForward` here would be a control that means nothing.
 Bindings padBindings(Bindings bindings) => bindings
-  ..bind(InputSource.pad(GamePadButton.triggerRight.id), Drive.throttle)
-  ..bind(InputSource.pad(GamePadButton.triggerLeft.id), Drive.brake)
-  ..bind(InputSource.pad(GamePadButton.faceSouth.id), Drive.handbrake)
-  ..bind(InputSource.pad(GamePadButton.faceNorth.id), Drive.tireSet)
-  ..bind(InputSource.pad(GamePadButton.dpadLeft.id), Drive.left)
-  ..bind(InputSource.pad(GamePadButton.dpadRight.id), Drive.right);
+  ..bind(InputSource.pad(GamepadButton.triggerRight.id), Drive.throttle)
+  ..bind(InputSource.pad(GamepadButton.triggerLeft.id), Drive.brake)
+  ..bind(InputSource.pad(GamepadButton.faceSouth.id), Drive.handbrake)
+  ..bind(InputSource.pad(GamepadButton.faceNorth.id), Drive.tireSet)
+  ..bind(InputSource.pad(GamepadButton.dpadLeft.id), Drive.left)
+  ..bind(InputSource.pad(GamepadButton.dpadRight.id), Drive.right);
 
 /// The driving keys.
 ///

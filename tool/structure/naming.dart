@@ -564,9 +564,20 @@ const Map<String, String> refusedVerbs = <String, String>{
       'playback, an animation or a time source moved along its own timeline',
 };
 
+/// Words refused inside a type's name, as [refusedSpellings] refuses whole
+/// names: each part and the spelling used instead.
+///
+/// **`GamePadButton` stood beside `Gamepad`.** The game's pad types wrote
+/// two words where `pad_input`, its section in the game UI and the W3C
+/// Gamepad API write one.
+const Map<String, String> refusedTypeParts = <String, String>{
+  'GamePad': 'Gamepad',
+};
+
 /// Every declared name and parameter in [snapshot] spelled as
 /// [refusedSpellings] refuses, as `Type`, `Type.member` or
-/// `Type.member(parameter)`.
+/// `Type.member(parameter)`, and every type whose name holds a part
+/// [refusedTypeParts] refuses.
 List<NamingProblem> refusedSpellingsIn(String snapshot) {
   final out = <NamingProblem>[];
   void check(String name, String subject) {
@@ -582,6 +593,15 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries) {
       check(type, type);
+      for (final MapEntry(key: part, value: use) in refusedTypeParts.entries) {
+        if (type.contains(part)) {
+          out.add((
+            subject: type,
+            what:
+                'spells as `$part` in its name a word the engine spells `$use`',
+          ));
+        }
+      }
       // A type that steps itself through time is simulated, and its turn is
       // `orientation`: `rotation` stays a scene node's word.
       final simulated = block.members.any(
@@ -3333,6 +3353,23 @@ List<(String, String)> proveNamingDetectorsWork() {
     }),
     'a ghost tool under the generic name, two named parameters and a field '
         'under the refused words, and a refused verb',
+  );
+  // Mutation: check only whole names, and `GamePadButton` passes beside
+  // `Gamepad`.
+  final pads = refusedSpellingsIn(
+    '${lib}enum GamePadButton\n  faceSouth\n\n'
+    'final class Gamepad\n  bool pressed(GamepadButton button)\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'one spelling',
+    pads.contains('GamePadButton'),
+    'a type named with the refused part',
+  );
+  quiet(
+    'one spelling',
+    pads.length == 1,
+    'a type named with the one-word spelling',
+    'only the refused part fails',
   );
   final stepped = refusedSpellingsIn(
     '${lib}final class Vessel\n'

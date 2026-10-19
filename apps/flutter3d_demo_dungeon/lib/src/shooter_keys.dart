@@ -24,11 +24,11 @@ import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
 /// for it; the right trigger and the right shoulder for firing, which is where
 /// this game already had it.
 Bindings addShooterKeysTo(Bindings bindings) => bindings
-  ..bind(InputSource.pad(GamePadButton.triggerRight.id), ShooterActions.fire)
-  ..bind(InputSource.pad(GamePadButton.shoulderRight.id), ShooterActions.fire)
+  ..bind(InputSource.pad(GamepadButton.triggerRight.id), ShooterActions.fire)
+  ..bind(InputSource.pad(GamepadButton.shoulderRight.id), ShooterActions.fire)
   ..bind(InputSource.key(LogicalKeyboardKey.keyC.keyId), ShooterActions.crouch)
   ..bind(
-    InputSource.pad(GamePadButton.stickRightClick.id),
+    InputSource.pad(GamepadButton.stickRightClick.id),
     ShooterActions.crouch,
   );
 

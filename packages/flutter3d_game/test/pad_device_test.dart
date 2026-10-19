@@ -60,13 +60,13 @@ void main() {
     device.read(reading);
 
     expect(reading.isConnected, isTrue);
-    expect(reading.axis(GamePadAxis.leftStickX), 0.5);
-    expect(reading.axis(GamePadAxis.rightStickY), -1.0);
-    expect(reading.axis(GamePadAxis.triggerRight), 1.0);
-    expect(reading.down(GamePadButton.start), isTrue);
+    expect(reading.axis(GamepadAxis.leftStickX), 0.5);
+    expect(reading.axis(GamepadAxis.rightStickY), -1.0);
+    expect(reading.axis(GamepadAxis.triggerRight), 1.0);
+    expect(reading.down(GamepadButton.start), isTrue);
     expect(
       reading.held,
-      contains(const GamePadButton('paddle.1')),
+      contains(const GamepadButton('paddle.1')),
       reason: 'a button the game names no constant for is still a button',
     );
   });
@@ -76,7 +76,7 @@ void main() {
     final device = PadDevice.platform(slot: 1);
     final reading = PadReading();
     device.read(reading);
-    expect(reading.down(GamePadButton.faceSouth), isTrue);
+    expect(reading.down(GamepadButton.faceSouth), isTrue);
 
     platform.state.disconnect();
     device.read(reading);
@@ -86,9 +86,9 @@ void main() {
   });
 
   test('a button is its id, whichever constant names it', () {
-    expect(const GamePadButton('start'), GamePadButton.start);
+    expect(const GamepadButton('start'), GamepadButton.start);
     expect(
-      GamePadButton.known.map((GamePadButton b) => b.id),
+      GamepadButton.known.map((GamepadButton b) => b.id),
       PadButton.known.map((PadButton b) => b.id),
       reason: 'the game names every button the device does, by the same id',
     );
@@ -97,16 +97,16 @@ void main() {
   test('a reading copies another and forgets on disconnect', () {
     final source = PadReading()
       ..isConnected = true
-      ..setAxis(GamePadAxis.triggerLeft, 0.25)
-      ..setDown(GamePadButton.back, down: true);
+      ..setAxis(GamepadAxis.triggerLeft, 0.25)
+      ..setDown(GamepadButton.back, down: true);
     final copy = PadReading()..copyFrom(source);
 
-    expect(copy.axis(GamePadAxis.triggerLeft), 0.25);
-    expect(copy.down(GamePadButton.back), isTrue);
+    expect(copy.axis(GamepadAxis.triggerLeft), 0.25);
+    expect(copy.down(GamepadButton.back), isTrue);
 
     copy.disconnect();
     expect(copy.isConnected, isFalse);
-    expect(copy.axis(GamePadAxis.triggerLeft), 0.0);
+    expect(copy.axis(GamepadAxis.triggerLeft), 0.0);
     expect(copy.held, isEmpty);
   });
 }

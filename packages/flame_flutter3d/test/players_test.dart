@@ -12,7 +12,7 @@ import 'package:flutter3d_game/flutter3d_game.dart'
     show
         ActionMap,
         Bindings,
-        GamePadButton,
+        GamepadButton,
         InputSource,
         PadDevice,
         PadInput,
@@ -44,7 +44,7 @@ final class _HeldA extends PadDevice {
   void read(PadReading out) {
     out
       ..isConnected = true
-      ..setDown(GamePadButton.faceSouth, down: true);
+      ..setDown(GamepadButton.faceSouth, down: true);
   }
 }
 
@@ -86,7 +86,7 @@ void main() {
 
       expect(pad.heldButtons, isEmpty);
       game.update(1 / 60);
-      expect(pad.heldButtons, contains(GamePadButton.faceSouth));
+      expect(pad.heldButtons, contains(GamepadButton.faceSouth));
     },
   );
 }

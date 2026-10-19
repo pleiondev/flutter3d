@@ -689,7 +689,7 @@ outside; their new members arrive with bodies.
 | `GameAction`, `AxisAction`, `DualAxisAction`, `ActionSet` | `flutter3d_sim` | Named actions, open sets a game extends |
 | `ActionMap`, `ActionBinding`, `InputSource`, `Bindings` | `flutter3d_game` | Which source drives which action (`f3d.actions` file), rebinding with conflicts |
 | `DesktopInput`, `PadInput`, `ActionInput` | `flutter3d_game` | Keyboard and mouse, gamepads, and any source routed through a map |
-| `PadDevice`, `PadReading`, `GamePadButton`, `GamePadAxis`, `MouseCapture` | `flutter3d_game` | Devices behind the game's own types; `.platform()` opens the real one |
+| `PadDevice`, `PadReading`, `GamepadButton`, `GamepadAxis`, `MouseCapture` | `flutter3d_game` | Devices behind the game's own types; `.platform()` opens the real one |
 | `XrControl`, `XrHand` | `flutter3d_sim` | XR controllers as input sources |
 
 Buttons are named by physical position (`face.south`), so a saved binding
@@ -701,7 +701,7 @@ ActionMap controls() => DesktopInput.defaultActionMap();
 ```
 
 **What grows in 1.x.** New sources, actions and devices; `ActionKind`,
-`GamePadButton` and `InputSource` are open.
+`GamepadButton` and `InputSource` are open.
 
 ## Audio
 

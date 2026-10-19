@@ -25,7 +25,7 @@ import 'game_settings.dart';
 /// A screen that reads the pad makes one with `PadPresses()`.
 final class PadPresses {
   /// What was down last frame, so an edge is per button.
-  final Set<GamePadButton> _held = <GamePadButton>{};
+  final Set<GamepadButton> _held = <GamepadButton>{};
 
   /// Offers this frame's press to [settings], and says whether anything is
   /// left over for the screen.
@@ -60,7 +60,7 @@ final class PadPresses {
   bool offer(
     PadInput pad,
     GameSettingsController settings, {
-    GamePadButton? menuButton,
+    GamepadButton? menuButton,
     void Function()? opening,
   }) {
     final held = pad.heldButtons;
@@ -70,7 +70,7 @@ final class PadPresses {
     // go of everything before Start would register — the edge had already been
     // spent by the button they were still holding.
     final pressed = held
-        .where((GamePadButton it) => !_held.contains(it))
+        .where((GamepadButton it) => !_held.contains(it))
         .toList();
     _held
       ..clear()

@@ -5194,7 +5194,7 @@ dev_dependencies:
     'the rule holds the stable side only, and only to this repository',
   );
   // ... and what is refused is a 0.x type in the 1.x API. Mutation: match
-  // without word boundaries and `GamePadButton` names `PadButton`; drop the
+  // without word boundaries and `GamepadButton` names `PadButton`; drop the
   // capital and a member `read` names a 0.x function.
   const unstable = <String>{'PadButton', 'PointerLock', 'read'};
   fires(
@@ -5209,7 +5209,7 @@ dev_dependencies:
   quiet(
     'a 1.x API names no 0.x type',
     unstableNamesIn(
-      'final class PadInput\n  Iterable<GamePadButton> get held\n'
+      'final class PadInput\n  Iterable<GamepadButton> get held\n'
       '  void read(PadReading out)\n',
       unstable,
     ).isEmpty,

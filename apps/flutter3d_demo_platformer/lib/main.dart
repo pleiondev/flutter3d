@@ -798,9 +798,9 @@ class _GameScreenState extends State<_GameScreen> {
       ActionMap(actions: PlatformerActions.set, buttons: bindings),
     );
     return bindings
-      ..bind(InputSource.pad(GamePadButton.faceEast.id), PlatformerActions.dash)
+      ..bind(InputSource.pad(GamepadButton.faceEast.id), PlatformerActions.dash)
       ..bind(
-        InputSource.pad(GamePadButton.shoulderLeft.id),
+        InputSource.pad(GamepadButton.shoulderLeft.id),
         PlatformerActions.dropThrough,
       );
   }
@@ -1133,7 +1133,7 @@ class _GameScreenState extends State<_GameScreen> {
     if (!_presses.offer(
       _pad,
       _settings,
-      menuButton: GamePadButton.start,
+      menuButton: GamepadButton.start,
       opening: _openSettings,
     )) {
       return;
@@ -1145,7 +1145,7 @@ class _GameScreenState extends State<_GameScreen> {
       _begin();
       return;
     }
-    if (_runIsOver && _pad.heldButtons.contains(GamePadButton.start)) {
+    if (_runIsOver && _pad.heldButtons.contains(GamepadButton.start)) {
       _restart();
     }
   }
