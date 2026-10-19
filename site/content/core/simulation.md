@@ -233,6 +233,7 @@ for (final String message in mechanisms.events.messages) { /* a line of HUD */ }
 This is the part that is easy to get wrong and hard to notice.
 
 ```dart
+// reindex and clearKinematicDeltas: package:flutter3d_physics/backend.dart
 mechanisms.step(dt);            // doors and lifts move
 collision.reindex();            // ... and the broadphase learns where they are
 body.step(dt, ...);             // then the player sweeps against them

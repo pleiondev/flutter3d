@@ -58,7 +58,7 @@ flowchart TB
   movers --> query
 ```
 
-`SpatialGrid` is a uniform grid keyed on `(x, z)`, with four-metre cells. Statics are indexed once; movers are rebuilt by `reindex()`, which is why the step order calls it right after mechanisms have moved.
+`SpatialGrid` is a uniform grid keyed on `(x, z)`, with four-metre cells. Statics are indexed once; movers are rebuilt by `reindex()`, which is why the step order calls it right after mechanisms have moved. `reindex`, `clearKinematicDeltas` and `Collider.clearDelta` are the step's bookkeeping and live in `package:flutter3d_physics/backend.dart`, for whoever writes a step; `EngineLoop` and `WorldStep` call them for a game.
 
 <div class="note">
 <p><code>reindex()</code> before the body steps is <strong>ordering by argument, not by test</strong>. It is right, since the broadphase should match geometry that already moved. But the narrow phase reads live positions and a cell is four metres, so a stale index loses a mover only if it left its cell inside one step. No door does. Nothing here claims a test covers it.</p>
@@ -159,6 +159,7 @@ Both are latencies with a purpose, and both are properties of a body rather than
 ### Carrying and riding
 
 ```dart
+// reindex and clearKinematicDeltas: package:flutter3d_physics/backend.dart
 mechanisms.step(dt);              // the lift moves, writing collider.delta
 collision.reindex();
 body.step(dt, wishDirection: wish);  // reads the delta, and is carried
