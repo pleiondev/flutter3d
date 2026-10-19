@@ -26,6 +26,16 @@ dependencies:
   flutter3d_hardware:
     path: ../../../flutter3d_hardware
 
+  # The Wasm render sample as data: the runtime that loads it, the
+  # registry its step is handed beside the renderer, and the shape of the
+  # WebGPU host its stage is built over.
+  flutter3d_plugin_runtime:
+    path: ../../
+  flutter3d_plugin_api:
+    path: ../../../flutter3d_plugin_api
+  flutter3d_shaders:
+    path: ../../../flutter3d_shaders
+
   # The three backends the checks run on here. Impeller in the application
   # (`lib/main.dart`), which is the only place Flutter GPU draws; the two
   # browser backends in `test/`.
@@ -48,8 +58,6 @@ dev_dependencies:
   # three GPU sections the way a game's build hook compiles one.
   flutter3d_build_hooks:
     path: ../../../flutter3d_build_hooks
-  flutter3d_shaders:
-    path: ../../../flutter3d_shaders
 
 flutter:
   assets:
@@ -57,3 +65,11 @@ flutter:
     # tool/build_bundle.dart and not committed.
     # ignore: asset_does_not_exist
     - assets/acme_sample.f3dshaders
+    # The Wasm render sample's files, its step's stage for Impeller and the
+    # engine's GLSL headers, written there by the same tool.
+    # ignore: asset_does_not_exist
+    - assets/acme_pulse/
+    # ignore: asset_does_not_exist
+    - assets/pulse.f3dshaders
+    # ignore: asset_does_not_exist
+    - assets/engine_glsl.json

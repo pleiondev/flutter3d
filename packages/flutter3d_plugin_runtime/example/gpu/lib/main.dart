@@ -1,4 +1,5 @@
-/// The sample plugin's render checks on Impeller.
+/// The sample plugin's render checks on Impeller, and the Wasm render
+/// sample's, as data.
 ///
 ///     dart run tool/build_bundle.dart
 ///     flutter run -d macos
@@ -15,7 +16,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter3d_conformance/plugins.dart' show PluginCheckOutcome;
 import 'package:flutter3d_conformance_render/flutter3d_conformance_render.dart';
+import 'package:flutter3d_core/data_plugins.dart' show RuntimeBackends;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_impeller/flutter3d_impeller.dart';
 import 'package:flutter3d_plugin_runtime_example/acme_sample.dart';
@@ -47,13 +50,35 @@ class _RenderConformanceAppState extends State<_RenderConformanceApp> {
     var declined = 0;
     try {
       final bundle = await rootBundle.load(acmeSampleBundleAsset);
-      final outcomes = await checkPluginRender(
-        AcmeSamplePlugin.new,
-        backend: 'impeller',
-        points: acmeSamplePoints,
-        device: () => GpuRenderBackend.open(width: 32, height: 32),
-        materials: (GraphicsDevice device) => acmeSampleStages(device, bundle),
+      // The Wasm render sample as data: its step's stage is the one the
+      // build compiled for Impeller, found by the stage's name.
+      final pulse = await loadPulse(
+        (String file) async => (await rootBundle.load(
+          '$pulseDirectory/$file',
+        )).buffer.asUint8List(),
       );
+      final compiled = await rootBundle.load(pulseBundleAsset);
+      final outcomes = <PluginCheckOutcome>[
+        ...await checkPluginRender(
+          AcmeSamplePlugin.new,
+          backend: 'impeller',
+          points: acmeSamplePoints,
+          device: () => GpuRenderBackend.open(width: 32, height: 32),
+          materials: (GraphicsDevice device) =>
+              acmeSampleStages(device, bundle),
+        ),
+        ...await checkPluginRender(
+          () => pulse,
+          backend: 'impeller, data',
+          points: pulsePoints,
+          device: () => GpuRenderBackend.open(width: 32, height: 32),
+          registries: pulseRegistries(
+            RuntimeBackends.impeller,
+            prebuilt: compiled,
+          ),
+          engineBackend: RuntimeBackends.impeller,
+        ),
+      ];
       for (final outcome in outcomes) {
         final verdict = outcome.declined
             ? 'SKIP'
@@ -63,7 +88,7 @@ class _RenderConformanceAppState extends State<_RenderConformanceApp> {
         if (outcome.declined) declined++;
         if (!outcome.declined && !outcome.passed) failed++;
         log
-          ..writeln('$verdict  ${outcome.check}')
+          ..writeln('$verdict  ${outcome.check} on ${outcome.backend}')
           ..writeln('        ${outcome.says}');
       }
       log.writeln(

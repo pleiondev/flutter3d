@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A data plugin's render step draws on Impeller.** Its stage in the
+  material language is found through `RuntimeShaders.prebuilt` by the
+  stage's name, as a material's is, where it was refused for good; a step
+  the build compiled nothing for is off with a
+  `MissingShaderStageException` under the step's name.
 - **A `.fmat` slot clamped to its border reads back clamped.** The writer
   said `clampToBorder` and the reader did not know the word, so the slot
   came back as `repeat` and a decal tiled after one save.

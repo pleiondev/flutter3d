@@ -51,3 +51,6 @@ app.*.map.json
 # output is refused by any other.
 /assets/
 /test/acme_sample.f3dshaders
+/test/acme_pulse/
+/test/pulse.f3dshaders
+/test/engine_glsl.json
