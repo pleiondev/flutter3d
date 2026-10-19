@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 815 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 47 by hand: 387 `dart fix`, 201 `migrate`, 47 by hand, 171 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 817 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 47 by hand: 388 `dart fix`, 202 `migrate`, 47 by hand, 171 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -279,6 +279,8 @@ carried out:
 - <a id="app-Scene3D-onSceneCreated-field"></a>**`Scene3D.onSceneCreated`** (`dart fix`). `Scene3D.onSceneCreated` is `Scene3D.onCreated`.
 - <a id="app-SceneSurface"></a>**`SceneSurface`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="app-ViewSettings"></a>**`ViewSettings`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
+- <a id="app-ViewSettings-copyWith-clearFailure"></a>**`ViewSettings.copyWith`** (`dart fix`). 
+- <a id="app-ViewSettings-failure-errorBuilder"></a>**`ViewSettings.failure`** (`migrate`). `failure: x` of `ViewSettings.failure` is `errorBuilder: (_, failure) => (x)(failure.error)`. `ViewSettings.failure` is `errorBuilder`, the shape of `Model3D.errorBuilder` and Flutter's `Image.errorBuilder`: it is handed the `BuildContext` and a `Flutter3dViewFailure` with the `error`, its `stackTrace` and the backends' `refusals`, where it was handed the error alone. `failure: (e) => Text('$e')` is `errorBuilder: (context, failure) => Text('${failure.error}')`.
 - <a id="app-WidgetSurface-tick"></a>**`WidgetSurface.tick`** (`dart fix`). `WidgetSurface.tick` is `WidgetSurface.update`. One verb per clock: `step` is the fixed simulation step, `update` the variable frame, `advance` playback, and `tick` is none of them. Same behaviour under the new name.
 - <a id="app-XrDriver"></a>**`XrDriver`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="app-XrFrame-XrFrame"></a>**`XrFrame.XrFrame`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.

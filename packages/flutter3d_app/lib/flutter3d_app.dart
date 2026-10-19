@@ -188,6 +188,7 @@ export 'src/view/view_settings.dart'
     show
         DeviceLostEvent,
         DeviceSettings,
+        Flutter3dViewFailure,
         LoopSettings,
         PluginSettings,
         SimulationPlacement,

@@ -8355,3 +8355,26 @@ entries:
       `Projection.toMatrix` takes one `ProjectionRequest` where it took the
       aspect; an override reads `request.aspect`, and `request.width` and
       `request.height` where the caller knew the target's size.
+
+  - id: app-ViewSettings-failure-errorBuilder
+    package: flutter3d_app
+    symbol: ViewSettings.failure
+    kind: argument
+    arguments: [failure]
+    to: errorBuilder
+    template: '(_, failure) => ({value})(failure.error)'
+    guidance: >-
+      `ViewSettings.failure` is `errorBuilder`, the shape of
+      `Model3D.errorBuilder` and Flutter's `Image.errorBuilder`: it is
+      handed the `BuildContext` and a `Flutter3dViewFailure` with the
+      `error`, its `stackTrace` and the backends' `refusals`, where it was
+      handed the error alone. `failure: (e) => Text('$e')` is `errorBuilder:
+      (context, failure) => Text('${failure.error}')`.
+
+  - id: app-ViewSettings-copyWith-clearFailure
+    package: flutter3d_app
+    symbol: ViewSettings.copyWith
+    kind: parameters
+    changes:
+      - rename: clearFailure
+        to: clearErrorBuilder

@@ -341,8 +341,8 @@ class _LevelScreenState extends State<LevelScreen> {
               onFrame: _frame,
               view: ViewSettings(
                 placeholder: const Center(child: CircularProgressIndicator()),
-                failure: (Object error) => DidNotStart(
-                  error,
+                errorBuilder: (_, Flutter3dViewFailure failure) => DidNotStart(
+                  failure.error,
                   background: const Color(0xFF14161A),
                   foreground: const Color(0xFFFF8A80),
                 ),

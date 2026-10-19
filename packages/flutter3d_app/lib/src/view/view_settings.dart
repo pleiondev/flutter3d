@@ -170,6 +170,32 @@ final class DeviceSettings {
       Object.hash(device, renderer, devices, presenter, fallbackBanner);
 }
 
+/// Why a `Flutter3dView` shows its failure instead of a picture: what
+/// `ViewSettings.errorBuilder` is handed.
+final class Flutter3dViewFailure {
+  /// A failure of [error], thrown at [stackTrace] where there is one, after
+  /// the backends in [refusals] said no.
+  const Flutter3dViewFailure({
+    required this.error,
+    this.stackTrace,
+    this.refusals = const <String>[],
+  });
+
+  /// What stopped the view: what opening a device threw, or the
+  /// `DeviceLoss` of a device lost for good.
+  final Object error;
+
+  /// Where [error] was thrown, or null for a loss the device reported.
+  final StackTrace? stackTrace;
+
+  /// Why each backend tried before the one that failed refused, in the
+  /// order they were tried; empty when the first one was tried and failed.
+  final List<String> refusals;
+
+  @override
+  String toString() => 'Flutter3dViewFailure($error)';
+}
+
 /// What a `Flutter3dView` draws and how: the frame's settings, the view's
 /// own, the resolution, when it draws, and what shows instead.
 final class ViewSettings {
@@ -183,7 +209,7 @@ final class ViewSettings {
     this.continuous = true,
     this.frameRateCap,
     this.placeholder = const SizedBox.expand(),
-    this.failure,
+    this.errorBuilder,
     this.warmUp = true,
     this.onWarmUpProgress,
   });
@@ -224,9 +250,15 @@ final class ViewSettings {
   /// What shows while the device opens.
   final Widget placeholder;
 
-  /// What shows when no device would open; null shows
-  /// `Flutter3dAppLocalizations.viewDidNotStart` with the reason.
-  final Widget Function(Object error)? failure;
+  /// What shows when the view cannot draw — no device would open, or one
+  /// was lost for good — built under the view's context with why; null
+  /// shows `Flutter3dAppLocalizations.viewDidNotStart` with the reason.
+  ///
+  /// The shape of `Model3D.errorBuilder` and of Flutter's own
+  /// `Image.errorBuilder`: a context for the theme, and the failure with its
+  /// stack.
+  final Widget Function(BuildContext context, Flutter3dViewFailure failure)?
+  errorBuilder;
 
   /// Whether the view links the scene's pipelines once the device is open
   /// and the first frame is laid out, a little at a time between frames
@@ -249,12 +281,13 @@ final class ViewSettings {
     bool? continuous,
     double? frameRateCap,
     Widget? placeholder,
-    Widget Function(Object error)? failure,
+    Widget Function(BuildContext context, Flutter3dViewFailure failure)?
+    errorBuilder,
     bool? warmUp,
     void Function(double done)? onWarmUpProgress,
     bool clearViews = false,
     bool clearFrameRateCap = false,
-    bool clearFailure = false,
+    bool clearErrorBuilder = false,
     bool clearOnWarmUpProgress = false,
   }) => ViewSettings(
     settings: settings ?? this.settings,
@@ -264,7 +297,7 @@ final class ViewSettings {
     continuous: continuous ?? this.continuous,
     frameRateCap: clearFrameRateCap ? null : frameRateCap ?? this.frameRateCap,
     placeholder: placeholder ?? this.placeholder,
-    failure: clearFailure ? null : failure ?? this.failure,
+    errorBuilder: clearErrorBuilder ? null : errorBuilder ?? this.errorBuilder,
     warmUp: warmUp ?? this.warmUp,
     onWarmUpProgress: clearOnWarmUpProgress
         ? null

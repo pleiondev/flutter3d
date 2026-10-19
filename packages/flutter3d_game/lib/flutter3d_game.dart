@@ -1052,6 +1052,7 @@ export 'package:flutter3d_app/flutter3d_app.dart'
         FileStorage,
         Flutter3dEngine,
         Flutter3dView,
+        Flutter3dViewFailure,
         FrameInfo,
         FramePresenter,
         LevelBatching,

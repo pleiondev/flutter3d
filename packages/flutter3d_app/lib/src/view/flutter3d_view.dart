@@ -363,7 +363,7 @@ final class Flutter3dView extends StatefulWidget {
   /// drawn is copied into the runtime's images and the frame ends with the
   /// projection layer and a layer for each `XrSettings.panels`. The screen
   /// shows the eyes side by side. A session that refuses to start, or a
-  /// device that cannot feed it, is the view's error ([ViewSettings.failure]).
+  /// device that cannot feed it, is the view's error ([ViewSettings.errorBuilder]).
   final XrSettings? xr;
 
   /// Where the simulation's time comes from: how many seconds each frame
@@ -481,7 +481,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
 
   /// What drives `widget.xr`, once its session has started.
   XrDriver? _xr;
-  Object? _error;
+  Flutter3dViewFailure? _failure;
   Ticker? _ticker;
   bool _shown = true;
   bool _foreground = true;
@@ -558,10 +558,10 @@ class _Flutter3dViewState extends State<Flutter3dView>
     if (!mounted) return;
     final log = _log;
     final options = widget.device;
+    final refusals = <String>[];
     try {
       final devices = options.devices ?? platformDevices();
       final borrowed = options.device;
-      final refusals = <String>[];
       final device =
           borrowed ??
           await devices.open(
@@ -690,7 +690,15 @@ class _Flutter3dViewState extends State<Flutter3dView>
         error: error,
         stackTrace: stack,
       );
-      if (mounted) setState(() => _error = error);
+      if (mounted) {
+        setState(
+          () => _failure = Flutter3dViewFailure(
+            error: error,
+            stackTrace: stack,
+            refusals: List<String>.unmodifiable(refusals),
+          ),
+        );
+      }
     }
   }
 
@@ -902,7 +910,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
     // registry; a borrowed one is its owner's, and so is the failure.
     if (!engine.ownsDevice || !engine.ownsRenderer) {
       engine.log.error('a borrowed device was lost for good', source: _source);
-      setState(() => _error = loss);
+      setState(() => _failure = Flutter3dViewFailure(error: loss));
       return;
     }
     try {
@@ -921,7 +929,11 @@ class _Flutter3dViewState extends State<Flutter3dView>
         error: error,
         stackTrace: stack,
       );
-      if (mounted) setState(() => _error = error);
+      if (mounted) {
+        setState(
+          () => _failure = Flutter3dViewFailure(error: error, stackTrace: stack),
+        );
+      }
     }
   }
 
@@ -938,7 +950,11 @@ class _Flutter3dViewState extends State<Flutter3dView>
   void _recover(Flutter3dEngine engine, {bool sameDevice = false}) {
     if (!engine.ownsRenderer) {
       // A borrowed renderer is its owner's to make again.
-      setState(() => _error = engine._loss ?? 'the device was lost');
+      setState(
+        () => _failure = Flutter3dViewFailure(
+          error: engine._loss ?? 'the device was lost',
+        ),
+      );
       return;
     }
     final plugins = engine.loop.plugins;
@@ -1131,10 +1147,11 @@ class _Flutter3dViewState extends State<Flutter3dView>
 
   @override
   Widget build(BuildContext context) {
-    final error = _error;
+    final failure = _failure;
     final view = widget.view;
-    if (error != null) {
-      return view.failure?.call(error) ??
+    if (failure != null) {
+      final error = failure.error;
+      return view.errorBuilder?.call(context, failure) ??
           Directionality(
             textDirection: TextDirection.ltr,
             child: Center(

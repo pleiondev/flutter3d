@@ -165,7 +165,7 @@ final class Scene3DController {
 /// and [plugins] are the `Flutter3dView`'s own settings, handed on whole, so
 /// an option the view gains in a minor is a scene's too without a field
 /// here. The placeholder while the device opens and the failure when it
-/// will not are [ViewSettings.placeholder] and [ViewSettings.failure].
+/// will not are [ViewSettings.placeholder] and [ViewSettings.errorBuilder].
 ///
 /// **One frame per vsync while [ViewSettings.continuous]**, which a scene
 /// with an animation needs; with it off a frame is drawn when this widget

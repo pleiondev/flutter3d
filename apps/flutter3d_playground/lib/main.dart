@@ -215,8 +215,8 @@ class PlaygroundState extends State<Playground> {
             color: Color(0xFF121418),
             child: Center(child: CircularProgressIndicator()),
           ),
-          failure: (Object error) => DidNotStart(
-            error,
+          errorBuilder: (_, Flutter3dViewFailure failure) => DidNotStart(
+            failure.error,
             background: const Color(0xFF121418),
             foreground: const Color(0xFFFF8A80),
           ),
