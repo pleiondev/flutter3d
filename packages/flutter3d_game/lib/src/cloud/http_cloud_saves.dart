@@ -60,8 +60,8 @@ final class HttpCloudSaves extends CloudSaveStore {
   );
 
   @override
-  Future<CloudFetch> fetch(String slot) async {
-    final uri = _slot(slot);
+  Future<CloudFetch> fetch(CloudFetchRequest request) async {
+    final uri = _slot(request.slot);
     try {
       final response = await _client.get(uri, headers: await _headers());
       return switch (response.statusCode) {

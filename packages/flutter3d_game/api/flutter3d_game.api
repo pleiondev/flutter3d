@@ -284,6 +284,10 @@ final class CloudEmpty extends CloudFetch
 sealed class CloudFetch
   const CloudFetch()
 
+final class CloudFetchRequest
+  const CloudFetchRequest({required this.slot})
+  final String slot
+
 final class CloudMoved extends CloudPut
   const CloudMoved()
 
@@ -306,7 +310,7 @@ final class CloudPutRequest
   final String? replacing
 
 abstract base class CloudSaveStore
-  abstract Future<CloudFetch> fetch(String slot)
+  abstract Future<CloudFetch> fetch(CloudFetchRequest request)
   abstract Future<CloudPut> put(CloudPutRequest request)
   abstract String get name
   const CloudSaveStore()
@@ -623,7 +627,7 @@ final class GameSettingsFormatException extends Flutter3dFormatException
   final String message
 
 final class HttpCloudSaves extends CloudSaveStore
-  Future<CloudFetch> fetch(String slot)
+  Future<CloudFetch> fetch(CloudFetchRequest request)
   Future<CloudPut> put(CloudPutRequest request)
   HttpCloudSaves({required this.base, required this.game, this.headers, http.Client? client})
   String get name
@@ -715,7 +719,7 @@ final class LiveLevel
 final class MemoryCloudSaves extends CloudSaveStore
   CloudDocument writeElsewhere(String slot, String document)
   CloudDocument? copyOf(String slot)
-  Future<CloudFetch> fetch(String slot)
+  Future<CloudFetch> fetch(CloudFetchRequest request)
   Future<CloudPut> put(CloudPutRequest request)
   List<CloudPutRequest> get puts
   MemoryCloudSaves({this.name = 'the test cloud'})
@@ -783,7 +787,7 @@ final class PadReading
   void setDown(GamePadButton button, {required bool down})
 
 final class PlatformCloudSaves extends CloudSaveStore
-  Future<CloudFetch> fetch(String slot)
+  Future<CloudFetch> fetch(CloudFetchRequest request)
   Future<CloudPut> put(CloudPutRequest request)
   PlatformCloudSaves(this.provider, {MethodChannel? channel})
   String get name

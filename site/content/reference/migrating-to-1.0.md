@@ -197,7 +197,7 @@ the game reads every version of them as before.
 | `f3d.physicalMaterial` | `.material.json` | `flutter3d_matter` | v1–v2 | lifted to v2 through its chain |
 | `f3d.voxelWorld` | `.voxels.json` | `flutter3d_voxel` | v1 | nothing to lift |
 | `f3d.experiment` | `.f3d.experiment` | `flutter3d_education` | v1 | nothing to lift |
-| `f3d.assets` | `flutter3d_assets.yaml` | `flutter3d_build` | v1–v2 | read as it is: a v1 manifest is a v2 one with no plugin options |
+| `f3d.assets` | `flutter3d_assets.yaml` | `flutter3d_build` | v1–v2 | read as it is: a version-1 manifest is a version-2 one with no plugin options |
 | `f3d.convertReport` | `.report.json` | `flutter3d_build` | v1 | nothing to lift |
 | `f3d.settings` | `.settings.json` | `flutter3d_game` | v1–v2 | left as it is below v2: its package needs Flutter, and the game lifts it on every read |
 | `f3d.actions` | `.actions.json` | `flutter3d_game` | v1 | nothing to lift: v1 is its only version |
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 785 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 193 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 786 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 194 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -613,6 +613,7 @@ carried out:
 - <a id="game-AxisBinding-tuning-settings"></a>**`AxisBinding.tuning`** (`dart fix`). `AxisBinding.tuning` is `AxisBinding.settings`. A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
 - <a id="game-AxisSettings-shapeDelta-record"></a>**`AxisSettings.shapeDelta`** (`migrate`). `AxisSettings` is a class: `.$1` is `.x`, `.$2` is `.y`; a destructuring pattern is yours to rewrite. `shapeDelta` answers a `ShapedPair` with `x` and `y`, where it answered a pair; only a destructuring pattern names the class.
 - <a id="game-AxisSettings-shapePair-record"></a>**`AxisSettings.shapePair`** (`migrate`). `AxisSettings` is a class: `.$1` is `.x`, `.$2` is `.y`; a destructuring pattern is yours to rewrite. `shapePair` answers a `ShapedPair` with `x` and `y`, where it answered a pair; only a destructuring pattern names the class.
+- <a id="f44-game-CloudSaveStore-fetch"></a>**`CloudSaveStore.fetch`** (`migrate`). `CloudSaveStore.fetch` takes one `CloudFetchRequest`: an override reads its old parameters from it (parameter 1 is `.slot`), and a call builds one. `CloudSaveStore.fetch` takes one `CloudFetchRequest`, as `put` takes a `CloudPutRequest`: a store of your own reads `request.slot` where it read `slot`, and a call is `store.fetch(CloudFetchRequest(slot: name))`. One request can gain members in a minor; a parameter added to the call would break every store written against 1.0.
 - <a id="game-ColorRoles-colorOf-settings-positional"></a>**`ColorRoles.colorOf`** (nothing to do). Only a positional parameter it names was renamed, to `settings`; no call names a positional parameter, and the value is as before.
 - <a id="game-ColorRoles-confusions-record"></a>**`ColorRoles.confusions`** (`migrate`). `ColorRoles` is a class: `.a` is `.a`, `.b` is `.b`, `.by` is `.by`, `.distance` is `.distance`; a destructuring pattern is yours to rewrite. `confusions` answers a list of `ColorConfusion`, the class `ColorVision.confusions` answers, with the same `a`, `b`, `by` and `distance`; a list typed by the record shape names the class.
 - <a id="game-ColorRoles-of-settings-positional"></a>**`ColorRoles.of`** (nothing to do). Only a positional parameter it names was renamed, to `settings`; no call names a positional parameter, and the value is as before.

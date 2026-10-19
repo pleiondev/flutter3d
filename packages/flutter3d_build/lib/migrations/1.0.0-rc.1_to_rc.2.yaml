@@ -8085,3 +8085,17 @@ entries:
       `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that
       implements `String` and holds the same text, so every read compiles
       and compares as it did.
+
+  - id: f44-game-CloudSaveStore-fetch
+    package: flutter3d_game
+    symbol: CloudSaveStore.fetch
+    kind: hookContext
+    context: CloudFetchRequest
+    fields:
+      '0': slot
+    guidance: >-
+      `CloudSaveStore.fetch` takes one `CloudFetchRequest`, as `put` takes a
+      `CloudPutRequest`: a store of your own reads `request.slot` where it
+      read `slot`, and a call is `store.fetch(CloudFetchRequest(slot: name))`.
+      One request can gain members in a minor; a parameter added to the call
+      would break every store written against 1.0.

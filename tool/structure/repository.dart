@@ -2671,7 +2671,6 @@ const Map<String, String> hookValueParameters = <String, String>{
   'ChunkStreamer.build':
       'flame_flutter3d: a chunk made for its index, $_ofItsInput',
   'ClothSystem': 'flutter3d_physics_native: $_engineImplements',
-  'CloudSaveStore.fetch': 'flutter3d_game: a save fetched by its key, $_ioSeam',
   'ColorSwatchField.onWrite': 'flutter3d_editor_widgets: $_valueChanged',
   'CommandReader': 'flutter3d_editor_core: $_codec',
   'ComponentCodec': 'flutter3d_plugin_api: $_codec',
