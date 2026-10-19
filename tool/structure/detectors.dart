@@ -4844,6 +4844,25 @@ List<Finding> proveDetectorsWork() {
         'no document',
   );
 
+  // A count read across the line break a paragraph wrapped it at.
+  final wrapped = RegExp(
+    wrappedPhrasing('# packages and # applications').replaceAll('#', r'(\d+)'),
+  );
+  final across = wrapped.firstMatch(
+    'the tools: 61\npackages and 17 applications',
+  );
+  fires(
+    'a count phrasing',
+    across?.group(1) == '61' && across?.group(2) == '17',
+    'a count wrapped across two lines',
+  );
+  quiet(
+    'a count phrasing',
+    !wrapped.hasMatch('61 packagesand 17 applications'),
+    'two words run together',
+    'a line break is space between words, not their absence',
+  );
+
   // A description read as YAML reads it: the quotes and the fold are not
   // part of its length, the words on a continuation line are.
   final longWords = List<String>.filled(37, 'words').join(' ');
@@ -6897,6 +6916,15 @@ Set<String> packageIndexHeadingsIn(String page) => <String>{
       for (final match in RegExp('`([a-z0-9_]+)`').allMatches(line))
         match.group(1)!,
 };
+
+/// [phrasing] as a pattern whose spaces are any run of white space, a line
+/// break among them.
+///
+/// **A sentence wraps where its paragraph does.** AGENTS.md said
+/// "61\npackages and 17 applications" on a day the workspace held 62 and 18,
+/// and the count rule, reading its phrasing with a literal space, never saw
+/// the sentence.
+String wrappedPhrasing(String phrasing) => phrasing.replaceAll(' ', r'\s+');
 
 /// The longest `description:` pub.dev gives full marks for.
 const int pubDescriptionLimit = 180;
