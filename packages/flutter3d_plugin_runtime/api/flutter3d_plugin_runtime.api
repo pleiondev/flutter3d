@@ -254,10 +254,12 @@ final class WasmRenderImports
 final class WasmRenderNode extends RenderProgram
   List<String> get parameters
   String? get trapped
-  WasmRenderNode(this.spec, WasmModule module, {required this.plugin, WasmRuntime runtime = WasmRuntime.interpreter})
+  WasmRenderNode(this.spec, WasmModule module, {required this.plugin, WasmRuntime runtime = WasmRuntime.interpreter, this.frameTimeLimit = defaultFrameTimeLimit})
+  final Duration frameTimeLimit
   final String plugin
   final WasmRenderSpec spec
   int get fuelUsed
+  static const Duration defaultFrameTimeLimit = Duration(milliseconds: 50)
   void run(RenderProgramFrame frame)
 
 final class WasmRenderSpec
@@ -337,6 +339,7 @@ final class WorldFields extends PluginRegistry
   WorldField? operator [](String name)
   WorldFields forPlugin(PluginScope scope)
   WorldFields([Iterable<WorldField> fields = const <WorldField>[]])
+  static String stateOf(String field)
 
 WasmRuntime? browserWasmRuntime()
 

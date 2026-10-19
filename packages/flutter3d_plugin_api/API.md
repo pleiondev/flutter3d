@@ -1280,7 +1280,9 @@ plugin's own), `limits`, `sha256`. The module runs in an instance of its
 own (`WasmRenderNode`, a `RenderProgram`), outside the run's save and
 digest, and only on an engine that draws; its fuel is counted per frame
 (`WasmLimits.fuelPerFrame`), and a trap switches its step's node off with
-the plugin named. Its memory follows one rule on every runtime: a module
+the plugin named. The browser's runtime counts no fuel, so there a frame's
+call is timed, and one longer than `WasmRenderNode.frameTimeLimit` (50 ms
+by default) is a trap once it returns. Its memory follows one rule on every runtime: a module
 that imports `param_floats` exports its memory, and a module with a memory
 declares a maximum within `limits.memoryPages`, refused by name at decode
 and when its node is made, so what runs on the interpreter runs in a
@@ -1294,7 +1296,11 @@ module built from `pulse.wat` by `wat2wasm`.
 **The spec.** `WasmSystemSpec`: `module`, `system`, `phase`, `after`,
 `before`, `fields` (`WasmFieldSpec`: `name`, `write`, `unit`, `fraction`
 bits from 0 to 30, 16 by default; a field with other than 16 needs an ABI 2
-module), `events`, `limits`, `sha256`.
+module), `events`, `limits`, `sha256`. The system declares its fields to
+the loop: it reads every one, as `WorldFields.stateOf(name)`
+(`world_field.heat`), and writes those with `write`, so the loop names two
+systems over one field that nothing orders, and an application's own
+system over the same numbers declares the same name.
 
 **A module from a URL is pinned.** A `module` that is an `https:` URL
 needs the `network` permission and a `sha256`, the SHA-256 of the bytes as

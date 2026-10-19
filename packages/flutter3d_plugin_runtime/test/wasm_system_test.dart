@@ -12,6 +12,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:flutter3d_plugin_runtime/src/data_event.dart';
 import 'package:flutter3d_plugin_runtime/src/wasm/wasm.dart';
 import 'package:flutter3d_plugin_runtime/src/world_fields.dart';
@@ -44,11 +45,12 @@ Uint8List _breeze() {
 }
 
 WasmPlugin _plugin({
+  String id = 'breeze',
   bool windWritable = true,
   PluginTouches touches = PluginTouches.simulation,
 }) => WasmPlugin(
   manifest: PluginManifest(
-    id: 'breeze',
+    id: id,
     apiVersion: PluginApiVersion.current,
     touches: touches,
   ),
@@ -128,6 +130,31 @@ void main() {
     expect(seen.map((e) => e.name), <String>['breeze.gust', 'breeze.gust']);
     expect(seen.last.values, <int>[Fixed16.fromDouble(2.5), 1]);
     expect(plugin.system!.trapped, isNull);
+  });
+
+  test('a module declares the fields it reads and writes to the loop', () {
+    // Mutation: add the system without `reads:` and `writes:` — two
+    // modules over one field, with nothing ordering them, run in whichever
+    // order they were installed and the loop never names the pair.
+    final host = PluginTestHost(registries: <PluginRegistry>[fields])
+      ..install(<Flutter3dPlugin>[_plugin()]);
+    final blow = host.loop.systems['breeze.blow']!;
+    expect(blow.reads, <String>['world_field.heat', 'world_field.wind']);
+    expect(blow.writes, <String>[WorldFields.stateOf('wind')]);
+
+    final loop = EngineLoop(
+      input: InputState(),
+      registries: <PluginRegistry>[fields],
+      plugins: <Flutter3dPlugin>[
+        _plugin(),
+        _plugin(id: 'gale'),
+      ],
+    );
+    final pair = loop.unorderedAccess().single;
+    expect(
+      <String>{pair.first, pair.second},
+      <String>{'breeze.blow', 'gale.blow'},
+    );
   });
 
   test('a Wasm plugin is never the engine\'s, whatever id it says', () {

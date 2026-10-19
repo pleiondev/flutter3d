@@ -114,6 +114,13 @@ final class WorldFields extends PluginRegistry {
   /// The field named [name], or null.
   WorldField? operator [](String name) => _store.fields[name]?.$1;
 
+  /// The state the field named [field] is to the loop, as a system that
+  /// touches it declares it in `LoopRegistry.addSystem`'s `reads:` and
+  /// `writes:`: `world_field.heat`. A Wasm system over the field declares
+  /// it so, and an application's system over the same numbers declares the
+  /// same name, so the loop can name the two when nothing orders them.
+  static String stateOf(String field) => 'world_field.$field';
+
   /// Every field's name, in the order they were added.
   List<String> get names => List<String>.unmodifiable(_store.fields.keys);
 
