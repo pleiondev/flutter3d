@@ -16,4 +16,7 @@ package CHANGELOG it came from, so it cannot claim a change the record does not
 have. The full record, package by package, is in each package's CHANGELOG on
 [pub.dev](https://pub.dev/publishers/pleion.dev/packages).
 
+What the 1.0 line promises, and why a project on 0.8 should move to it, is
+on its own page: [What 1.0 is, and why migrate](/reference/what-1.0-is/).
+
 {{changelog}}

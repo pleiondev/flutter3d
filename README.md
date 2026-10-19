@@ -207,8 +207,8 @@ From 0.8 to this release the API changed in 2880 places, 354 of them left
 to you; 383 are backend internals no application called. One command does the rest:
 
 ```bash
-dart pub global activate flutter3d_build 1.0.0-rc.1
-dart pub global activate flutter3d_lints 1.0.0-rc.1
+dart pub global activate flutter3d_build 1.0.0-rc.2
+dart pub global activate flutter3d_lints 1.0.0-rc.2
 dart pub global run flutter3d_build:migrate --dry-run path/to/your_game
 ```
 
