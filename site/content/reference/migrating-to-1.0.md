@@ -5,8 +5,8 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.1, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 2880 places,
-354 of them left to you; 383 are backend internals no application called.
+only in a major version. To get there, and on to this release, the API changed in 2951 places,
+355 of them left to you; 383 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
 `flutter3d_build/lib/migrations/`, so they agree about what
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 851 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 47 by hand: 388 `dart fix`, 213 `migrate`, 47 by hand, 194 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 856 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 47 by hand: 392 `dart fix`, 213 `migrate`, 47 by hand, 195 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -376,8 +376,8 @@ carried out:
 - <a id="core-AnimationLayer-time"></a>**`AnimationLayer.time`** (`dart fix`). `AnimationLayer.time` is `AnimationLayer.timeSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="core-AnimationPlayer-crossFadeTo"></a>**`AnimationPlayer.crossFadeTo`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-AnimationPlayer-crossFadeTo-fade"></a>**`AnimationPlayer.crossFadeTo`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeTo` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
-- <a id="core-AnimationPlayer-crossFadeToNamed"></a>**`AnimationPlayer.crossFadeToNamed`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-AnimationPlayer-crossFadeToNamed-fade"></a>**`AnimationPlayer.crossFadeToNamed`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeToNamed` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
+- <a id="core-AnimationPlayer-crossFadeToNamed"></a>**`AnimationPlayer.crossFadeToNamed`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-AnimationPlayer-duration"></a>**`AnimationPlayer.duration`** (`dart fix`). `AnimationPlayer.duration` is `AnimationPlayer.durationSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="core-AnimationPlayer-playLayer-fade"></a>**`AnimationPlayer.playLayer`** (`migrate`). `fadeIn: double(x)` of `AnimationPlayer.playLayer` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `fadeIn: 0.0` is `fade: Duration.zero`.
 - <a id="core-AnimationPlayer-rootMotionDelta"></a>**`AnimationPlayer.rootMotionDelta`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
@@ -499,6 +499,7 @@ carried out:
 - <a id="core-RendererSteps-skinningRefusal"></a>**`RendererSteps.skinningRefusal`** (by hand). A hook no longer demands a placement, so there is no refused demand to read. One nothing could place is reported by the frame as `PassSkip.unsupported`, with the refusal in the frame's report.
 - <a id="core-ResourceSize-resolve-record"></a>**`ResourceSize.resolve`** (`migrate`). `ResourceSize` is a class: `.$1` is `.width`, `.$2` is `.height`; a destructuring pattern is yours to rewrite. `resolve` answers a `PixelExtent` with `width` and `height`, where it answered a pair; a size of your own overrides it to return `PixelExtent(width: ..., height: ...)`.
 - <a id="core-Scene"></a>**`Scene`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
+- <a id="core-SceneNode-bindToScene-engine"></a>**`SceneNode.bindToScene`** (nothing to do). It was how a `Scene` binds its own root, documented as never user code's (a node joins a scene through `add`), and it is the package's own now.
 - <a id="core-SceneNode-inverseWorldMatrix-scene"></a>**`SceneNode.inverseWorldMatrix`** (`dart fix`). `SceneNode.inverseWorldMatrix` is `SceneNode.inverseSceneMatrix`.
 - <a id="core-SceneNode-readWorldPosition-scene"></a>**`SceneNode.readWorldPosition`** (`dart fix`). `SceneNode.readWorldPosition` is `SceneNode.readScenePosition`. It answers scene space, float32 and relative to `Scene.origin`; `worldPosition` is the same point in the world, in doubles.
 - <a id="core-SceneNode-worldMatrix-scene"></a>**`SceneNode.worldMatrix`** (`dart fix`). `SceneNode.worldMatrix` is `SceneNode.sceneMatrix`. The matrix is node-to-scene, relative to `Scene.origin`: the name says the space it is in, and `world` is kept for `WorldPosition`.
@@ -1144,6 +1145,10 @@ carried out:
 - <a id="sim-HeatmapTrail-positions-record"></a>**`HeatmapTrail.positions`** (`migrate`). `HeatmapTrail` is a class: `.$1` is `.x`, `.$2` is `.z`; a destructuring pattern is yours to rewrite. `positions` is a list of `TrailPoint` with `x` and `z`, where each was a pair; build them with `TrailPoint(x: …, z: …)`.
 - <a id="sim-InputFrame"></a>**`InputFrame`** (nothing to do). It takes or answers the final class that replaced a record (its own entry names the fields): a record literal passed to it is written as that class, with the same field names.
 - <a id="sim-InputFrame-dualAxes-record"></a>**`InputFrame.dualAxes`** (`migrate`). `InputFrame` is a class: `.x` is `.x`, `.y` is `.y`; a destructuring pattern is yours to rewrite. `dualAxes` maps each name to a `DualAxisValue` with the same `x` and `y`; a map typed by the record shape, or a record literal put in it, names the class.
+- <a id="sim-InputState-analogValues-magnitudes"></a>**`InputState.analogValues`** (`dart fix`). `InputState.analogValues` is `InputState.magnitudes`.
+- <a id="sim-InputState-clearActionValue-clearMagnitude"></a>**`InputState.clearActionValue`** (`dart fix`). `InputState.clearActionValue` is `InputState.clearMagnitude`.
+- <a id="sim-InputState-setActionValue-setMagnitude"></a>**`InputState.setActionValue`** (`dart fix`). `InputState.setActionValue` is `InputState.setMagnitude`.
+- <a id="sim-InputState-value-magnitude"></a>**`InputState.value`** (`dart fix`). `InputState.value` is `InputState.magnitude`. How far an action is pulled, nought to one, is its `magnitude`; `valueOf` stays the typed read every kind of action answers, and `held` the bool of a button.
 - <a id="sim-InputTapePlayback"></a>**`InputTapePlayback`** (by hand). A recorded run plays through `InputTapePlayback(demo, simulation: loop.simulationVersion)`, which refuses a run recorded on another simulation with `ReplayException` before a step is played; a tape the run made itself, such as a rewind point's, or a test's, plays through `InputTapePlayback.tape(tape)`, the old call with `.tape` added.
 - <a id="x4-sim-IsolateSimulation-advance"></a>**`IsolateSimulation.advance`** (`dart fix`). `IsolateSimulation.advance` is `IsolateSimulation.update`. A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
 - <a id="sim-IsolateSimulation-dispose-close"></a>**`IsolateSimulation.dispose`** (`dart fix`). `IsolateSimulation.dispose` is `IsolateSimulation.close`. An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.

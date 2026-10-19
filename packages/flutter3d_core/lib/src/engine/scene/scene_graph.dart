@@ -18,6 +18,6 @@ export 'orbit_controller.dart';
 export 'projection.dart';
 export 'raycaster.dart';
 export 'scene.dart';
-export 'scene_node.dart';
+export 'scene_node.dart' hide SceneNodeInternals;
 export 'scene_spheres.dart';
 export 'skeleton.dart';

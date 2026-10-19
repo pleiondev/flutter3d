@@ -4969,9 +4969,6 @@ base class SceneNode with AnimationTarget
   void translate(double dx, double dy, double dz)
   void traverse(void Function(SceneNode node) visit)
 
-extension SceneNodeInternals on SceneNode
-  void bindToScene(Scene? scene)
-
 abstract base class SceneNodeKind
   abstract SceneNode create(SceneBindingContext context)
   abstract String get name
