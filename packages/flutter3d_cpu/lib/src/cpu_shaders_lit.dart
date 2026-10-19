@@ -103,10 +103,10 @@ final class LambertShader extends CpuFragmentShader {
       c,
       shade: (s, light) => s.albedo,
       shadowed: true,
-    ).scaled(s.occlusion);
+    ).scaled(directOcclusionOf(s, b));
     final ambient =
         (s.albedo.clone()..multiply(s.ambient + sampleLightmap(v, b, c)))
-            .scaled(s.occlusion);
+            .scaled(indirectOcclusionOf(s, b));
     final total = lit + ambient + s.emissive;
     final debug = writeDebugView(c, v, b, s, total);
     if (debug != null) return debug;
@@ -154,11 +154,11 @@ final class BlinnPhongShader extends CpuFragmentShader {
           s.albedo.z + specular,
         );
       },
-    ).scaled(s.occlusion);
+    ).scaled(directOcclusionOf(s, b));
 
     final ambient =
         (s.albedo.clone()..multiply(s.ambient + sampleLightmap(v, b, c)))
-            .scaled(s.occlusion);
+            .scaled(indirectOcclusionOf(s, b));
     final total = lit + ambient + s.emissive;
     final debug = writeDebugView(c, v, b, s, total);
     if (debug != null) return debug;
@@ -957,11 +957,13 @@ final class PbrShader extends CpuFragmentShader {
           ..add(Vector3.all(coat))
           ..scale(_pi);
       },
-    ).scaled(s.occlusion);
+    ).scaled(directOcclusionOf(s, b));
 
-    // Occlusion darkens indirect light, and is applied to the direct term too.
+    // Occlusion darkens indirect light, and by default the direct term too.
     // Not physical; with no IBL the flat ambient is far too weak for an
-    // occlusion map to be visible otherwise.
+    // occlusion map to be visible otherwise. `occlusionAffects` keeps it to
+    // one half: the lights above, or every term below that is not a light.
+    final indirectOcclusion = indirectOcclusionOf(s, b);
     final metallic = s.metallic.clamp(0.0, 1.0);
     // `L8`: light from everywhere alike meets the EON lobe's albedo at this
     // view rather than the colour itself.
@@ -969,7 +971,7 @@ final class PbrShader extends CpuFragmentShader {
         ? eonAlbedo(s.albedo * (1.0 - metallic), s.roughness, s.nDotV)
         : s.albedo * (1.0 - metallic);
     var ambient = (diffuseColour.clone()..multiply(s.ambient)).scaled(
-      s.occlusion,
+      indirectOcclusion,
     );
     // `SceneColorBound()` — `M3`: the transparent pass lends a copy of the
     // scene, and the transmitted share is read from it instead.
@@ -1070,7 +1072,9 @@ final class PbrShader extends CpuFragmentShader {
             ..scale(missed),
         );
       }
-      ambient = ((diffusePart + specularPart) * strength).scaled(s.occlusion);
+      ambient = ((diffusePart + specularPart) * strength).scaled(
+        indirectOcclusion,
+      );
       if (layers != null) {
         // `M3`: the transmitted share of the diffuse light is the
         // environment behind, less what the dielectric reflects and the
@@ -1092,7 +1096,7 @@ final class PbrShader extends CpuFragmentShader {
           (diffuseColour.clone()..multiply(
                 passed - Vector3(irradiance.x, irradiance.y, irradiance.z),
               ))
-              .scaled(layers.transmission * strength * s.occlusion),
+              .scaled(layers.transmission * strength * indirectOcclusion),
         );
         // The coat's own reflection of the environment, on its normal.
         final n = layers.coatNormal;
@@ -1110,7 +1114,7 @@ final class PbrShader extends CpuFragmentShader {
                 (dielectricF0 * coatAb.x + coatAb.y) *
                     layers.coat *
                     strength *
-                    s.occlusion,
+                    indirectOcclusion,
               );
         final incoming = environment.sampleCube(
           s.normal.x,
@@ -1150,7 +1154,7 @@ final class PbrShader extends CpuFragmentShader {
     }
     // The baked bounce light, diffuse only, as `pbr.frag` adds it.
     ambient += (diffuseColour.clone()..multiply(sampleLightmap(v, b, c)))
-        .scaled(s.occlusion);
+        .scaled(indirectOcclusion);
 
     // Under a coat, the ambient and the emission come out through it.
     final through = layers?.coatThrough ?? 1.0;
@@ -1161,7 +1165,7 @@ final class PbrShader extends CpuFragmentShader {
             (ambient.scaled(layers.sheenScale) +
                     (layers.sheen.clone()
                       ..multiply(sheenIncoming)
-                      ..scale(layers.sheenAlbedoAtView * s.occlusion)) +
+                      ..scale(layers.sheenAlbedoAtView * indirectOcclusion)) +
                     s.emissive)
                 .scaled(through) +
             coatAmbient,
@@ -1307,7 +1311,7 @@ final class ToonShader extends CpuFragmentShader {
         final ramp = quantised / math.max(light.nDotL, 1e-3);
         return s.albedo * ramp;
       },
-    ).scaled(s.occlusion);
+    ).scaled(directOcclusionOf(s, b));
 
     // The rim belongs to the view, not to any one light: inside the loop it
     // would brighten with the number of lamps in the scene.
@@ -1316,7 +1320,7 @@ final class ToonShader extends CpuFragmentShader {
         math.pow(1.0 - s.nDotV, 3.0).toDouble() * specularStrength * 0.35;
     final ambient =
         (s.albedo.clone()..multiply(s.ambient + sampleLightmap(v, b, c)))
-            .scaled(s.occlusion);
+            .scaled(indirectOcclusionOf(s, b));
     final total = lit + ambient + Vector3.all(rim) + s.emissive;
     final debug = writeDebugView(c, v, b, s, total);
     if (debug != null) return debug;

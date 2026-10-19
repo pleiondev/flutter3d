@@ -35,8 +35,9 @@ void main() {
   // Roughness drives the Phong exponent, so the ORM map does reach the
   // output here.
   ApplyMetallicRoughnessMap(s);
-  vec3 ambient = s.albedo * (s.ambient + SampleLightmap()) * s.occlusion;
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + s.emissive;
+  vec3 ambient =
+      s.albedo * (s.ambient + SampleLightmap()) * IndirectOcclusion(s);
+  vec3 lit = AccumulateLights(s) * DirectOcclusion(s) + ambient + s.emissive;
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
 }

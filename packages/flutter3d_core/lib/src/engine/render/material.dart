@@ -144,6 +144,7 @@ final class RenderMaterial {
     this.occlusion,
     this.occlusionSampler,
     this.occlusionStrength = 1.0,
+    this.occlusionAffects = OcclusionAffects.both,
     this.emissiveTexture,
     this.emissiveSampler,
     this.emissive = LinearColor.black,
@@ -354,6 +355,18 @@ final class RenderMaterial {
 
   /// How much of the occlusion map to apply, from 0 (ignore) to 1 (in full).
   double occlusionStrength;
+
+  /// Which light [occlusion] darkens under [LightingModel.lambert],
+  /// [LightingModel.blinnPhong], [LightingModel.toon], [LightingModel.pbr]
+  /// and [LightingModel.pbrLayered]: [OcclusionAffects.both] by default,
+  /// which is how they always drew.
+  ///
+  /// [OcclusionAffects.direct] is for a map baked as the sun's visibility,
+  /// which should darken the light and not the sky; under pbr the indirect
+  /// half it leaves alone is the ambient, the environment's irradiance and
+  /// reflections, and the lightmap. A material-language stage decides in its
+  /// own `composite` block and does not read this.
+  OcclusionAffects occlusionAffects;
 
   /// Emissive map, sRGB, multiplied by [emissive]. Null binds white.
   TextureHandle? emissiveTexture;
@@ -609,6 +622,7 @@ final class RenderMaterial {
           occlusion: occlusion,
           occlusionSampler: occlusionSampler,
           occlusionStrength: occlusionStrength,
+          occlusionAffects: occlusionAffects,
           emissiveTexture: emissiveTexture,
           emissiveSampler: emissiveSampler,
           emissive: emissive,

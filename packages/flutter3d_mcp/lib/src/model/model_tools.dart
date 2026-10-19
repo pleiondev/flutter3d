@@ -144,6 +144,7 @@ const List<String> _materialFields = <String>[
   'roughness',
   'normalScale',
   'occlusionStrength',
+  'occlusionAffects',
   'emissive',
   'emissiveStrength',
   'alphaMode',

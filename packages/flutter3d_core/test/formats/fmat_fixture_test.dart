@@ -76,6 +76,45 @@ void main() {
     expect(isFmat(utf8.encode(writeFmat(readFmat(_fixture(1))))), isTrue);
   });
 
+  test('occlusionAffects, added at version 1, reads and writes back', () {
+    // `v1/sunlit.fmat`: the sun's visibility baked into the occlusion map,
+    // which darkens direct light only.
+    final document = readFmat(
+      File('test/fixtures/v1/sunlit.fmat').readAsBytesSync(),
+      name: 'sunlit.fmat',
+    );
+
+    // Mutation: leave the key out of `_writtenKeys` and it is a warning and
+    // an unknown key; leave it out of the writer and the round trip draws
+    // it over both halves.
+    expect(document.warnings, isEmpty);
+    expect(document.unknown, isEmpty);
+    expect(document.surface.occlusionAffects, OcclusionAffects.direct);
+    final written = jsonDecode(writeFmat(document)) as Map<String, Object?>;
+    expect(written['occlusionAffects'], 'direct');
+    expect(
+      readFmat(utf8.encode(writeFmat(document))).surface.occlusionAffects,
+      OcclusionAffects.direct,
+    );
+
+    // The default is not written, so a file that never said stays as it was.
+    expect(
+      (jsonDecode(writeFmat(readFmat(_fixture(1)))) as Map<String, Object?>)
+          .containsKey('occlusionAffects'),
+      isFalse,
+    );
+    // A word this build does not know is a warning, and both.
+    final unknownWord = readFmat(
+      utf8.encode(
+        utf8
+            .decode(File('test/fixtures/v1/sunlit.fmat').readAsBytesSync())
+            .replaceFirst('"direct"', '"sideways"'),
+      ),
+    );
+    expect(unknownWord.surface.occlusionAffects, OcclusionAffects.both);
+    expect(unknownWord.warnings, hasLength(1));
+  });
+
   test('a material from the future is refused rather than half drawn', () {
     final newer = utf8.encode(
       utf8

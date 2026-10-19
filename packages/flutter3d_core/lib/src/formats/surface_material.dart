@@ -54,6 +54,62 @@ final class SurfaceAlphaMode {
   String toString() => 'SurfaceAlphaMode.$name';
 }
 
+/// Which light a material's occlusion map darkens under the engine's own
+/// lighting models: [both] by default, or the direct or the indirect half
+/// alone.
+///
+/// **For occlusion that is not ambient occlusion.** A map baked as the sun's
+/// visibility is a shadow of direct light and should leave the ambient alone
+/// ([direct]); a map baked against the sky, in a level whose lights cast
+/// shadows of their own, should leave the lights alone ([indirect]). The
+/// direct half is every light in the loop; the indirect half is the flat
+/// ambient, the environment's irradiance and reflections, and the lightmap.
+///
+/// A class with constants rather than an enum, as [SurfaceAlphaMode] is. A
+/// material in the material language says the same in its `composite`
+/// block, which this does not reach.
+final class OcclusionAffects {
+  const OcclusionAffects._(this.name);
+
+  /// Direct and indirect light alike, which is how every model drew before
+  /// there was a choice. Not physical — ambient occlusion is a measure of
+  /// the sky — but without an environment the flat ambient is too weak for
+  /// an occlusion map to be seen otherwise.
+  static const OcclusionAffects both = OcclusionAffects._('both');
+
+  /// The lights only: the ambient, the environment and the lightmap are left
+  /// as they are.
+  static const OcclusionAffects direct = OcclusionAffects._('direct');
+
+  /// The ambient, the environment and the lightmap only: the lights are left
+  /// as they are.
+  static const OcclusionAffects indirect = OcclusionAffects._('indirect');
+
+  /// Every value this version names, in declaration order. A later version
+  /// appends; nothing is removed or renamed within a major.
+  static const List<OcclusionAffects> values = <OcclusionAffects>[
+    both,
+    direct,
+    indirect,
+  ];
+
+  /// The value called [name], or null for a name this version does not know,
+  /// which is what a file written by a later version can carry.
+  static OcclusionAffects? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The stable name, and the wire name: what a `.fmat` writes for this
+  /// value. Never renamed within a major.
+  final String name;
+
+  @override
+  String toString() => 'OcclusionAffects.$name';
+}
+
 /// Filtering and wrapping requested for a texture.
 ///
 /// **What a file asked for, not a sampler.** The wrap is the sampler's own
@@ -326,6 +382,7 @@ final class SurfaceMaterial {
     this.normalScale = 1.0,
     this.occlusionTexture,
     this.occlusionStrength = 1.0,
+    this.occlusionAffects = OcclusionAffects.both,
     this.emissiveTexture,
     this.emissive = LinearColor.black,
     this.emissiveStrength = 1.0,
@@ -372,6 +429,11 @@ final class SurfaceMaterial {
 
   /// A 0..1 fraction of the occlusion texture applied.
   final double occlusionStrength;
+
+  /// Which light the occlusion texture darkens: both halves by default, or
+  /// the direct or the indirect alone. glTF has no word for it, so a glTF
+  /// surface reads [OcclusionAffects.both]; a `.fmat` keeps it.
+  final OcclusionAffects occlusionAffects;
 
   /// Multiplies [emissive], sRGB; null for none.
   final TextureBinding? emissiveTexture;
