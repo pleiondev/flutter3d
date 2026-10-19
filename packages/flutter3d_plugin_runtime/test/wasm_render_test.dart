@@ -433,6 +433,36 @@ void main() {
       expect(() => node.run(_Frame()), _trapped('per frame'));
     });
 
+    test('on a runtime that counts no fuel, a slow frame is a trap', () {
+      // Mutation: time the call on every runtime, or on none. The browser's
+      // module that costs the frame rate would draw on for ever, or the
+      // interpreter's would trip on a clock it is not held to.
+      WasmRenderNode slow(WasmRuntime runtime) => WasmRenderNode(
+        const WasmRenderSpec(
+          module: 'm.wasm',
+          step: 'beat',
+          parameters: <String>['tint', 'strength'],
+        ),
+        _render(_setting(fconst(0.5))),
+        plugin: 'acme',
+        runtime: runtime,
+        frameTimeLimit: const Duration(milliseconds: 1),
+      );
+      final unmetered = slow(const _Unmetered());
+      final frame = _Frame();
+      expect(() => unmetered.run(frame), _trapped('counts no fuel'));
+      // The call ran to the end: the clock judges it once it returns.
+      expect(frame.said, <String>['param 1 0 0.5', 'draw']);
+      expect(unmetered.trapped, contains('held to 1 ms'));
+      expect(() => unmetered.run(_Frame()), _trapped('counts no fuel'));
+
+      final metered = slow(WasmRuntime.interpreter);
+      for (var i = 0; i < 3; i++) {
+        metered.run(_Frame());
+      }
+      expect(metered.trapped, isNull);
+    });
+
     test('a frame limit reads and writes back only where it was given', () {
       // Mutation: write fuelPerFrame always. Every step system's declaration
       // a 1.0 tool saved would gain a key it never had.
@@ -542,4 +572,46 @@ final class _Quiet extends WasmImports {
 
   @override
   void publish(int event, int a, int b) {}
+}
+
+/// The interpreter, reported as a runtime that counts no fuel, whose every
+/// frame's call takes a few milliseconds: a browser module that costs the
+/// frame rate.
+final class _Unmetered extends WasmRuntime {
+  const _Unmetered();
+
+  @override
+  String get name => 'unmetered';
+
+  @override
+  bool get isMetered => false;
+
+  @override
+  WasmInstance instantiate(WasmInstantiation request) =>
+      _Slow(WasmRuntime.interpreter.instantiate(request));
+}
+
+final class _Slow extends WasmInstance {
+  _Slow(this._inner);
+
+  final WasmInstance _inner;
+
+  @override
+  void step(WasmStep step) => _inner.step(step);
+
+  @override
+  void render(WasmRenderCall call) {
+    _inner.render(call);
+    final clock = Stopwatch()..start();
+    while (clock.elapsedMilliseconds < 5) {}
+  }
+
+  @override
+  Map<String, Object?> save() => _inner.save();
+
+  @override
+  void restore(Map<String, Object?> state) => _inner.restore(state);
+
+  @override
+  int get fuelUsed => 0;
 }

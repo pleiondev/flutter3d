@@ -595,9 +595,13 @@ for 1.x:
 - **A render module runs in an instance of its own**, never a step
   system's, and nothing it keeps is part of a save or the run's digest: a
   client that draws and a server that never does stay one run. Its fuel is
-  counted per frame (`WasmLimits.fuelPerFrame`, in instructions); a trap
-  switches its step's node off with the plugin named, and it is not called
-  again.
+  counted per frame (`WasmLimits.fuelPerFrame`, in instructions) on a
+  runtime that meters (`WasmRuntime.isMetered`), which the interpreter
+  does; a trap switches its step's node off with the plugin named, and it
+  is not called again. **The browser's runtime counts no fuel**: there a
+  frame's call is timed instead, and one that takes longer than
+  `WasmRenderNode.frameTimeLimit` (50 ms unless the host says) is a trap
+  once it returns. A call that never returns hangs the page.
 - **Render commands are imports with scalar arguments** (`param`,
   `param_floats`, `draw`, `time`, `view_size`, `light_code`, each since 3).
   **Bulk data is `(ptr, len)` in the module's memory**, copied by the host

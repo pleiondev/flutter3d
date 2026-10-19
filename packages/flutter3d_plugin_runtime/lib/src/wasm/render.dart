@@ -128,18 +128,30 @@ final class WasmRenderSpec {
 /// [WasmTrapException] out of [run], which the renderer turns into the
 /// node switched off with the plugin named; [trapped] keeps the message,
 /// and the module is not called again.
+///
+/// **On a runtime that counts no fuel, a clock stands in for it.** The
+/// browser's WebAssembly cannot count instructions, so a frame's call
+/// there is timed, and one that takes longer than [frameTimeLimit] is
+/// treated as a trap once it returns: the node is switched off with the
+/// plugin named. A call that never returns still hangs the page; what the
+/// clock catches is a module slow enough to cost the frame rate.
 final class WasmRenderNode extends RenderProgram {
   /// Instantiates [module], which must have been decoded as
   /// [WasmModuleKind.render], on [runtime] for [plugin]'s [spec].
   ///
   /// Throws a [WasmException] for a module that is not a render module of
   /// ABI 3 or later, or that the limits cannot hold.
+  ///
+  /// [frameTimeLimit] is the wall-clock time a frame's call may take on a
+  /// [runtime] that is not [WasmRuntime.isMetered]; a metered one is held
+  /// to [WasmLimits.fuelPerFrame] instead.
   WasmRenderNode(
     this.spec,
     WasmModule module, {
     required this.plugin,
     WasmRuntime runtime = WasmRuntime.interpreter,
-  }) {
+    this.frameTimeLimit = defaultFrameTimeLimit,
+  }) : _timed = !runtime.isMetered {
     if (module.kind != WasmModuleKind.render) {
       throw WasmException(
         'plugin "$plugin": ${spec.module} was decoded as a step module, and '
@@ -172,6 +184,17 @@ final class WasmRenderNode extends RenderProgram {
   /// The id of the plugin it belongs to.
   final String plugin;
 
+  /// What [frameTimeLimit] is when the caller does not say: three frames
+  /// at 60 Hz, past which a module's call is no longer a cost but a stall.
+  static const Duration defaultFrameTimeLimit = Duration(milliseconds: 50);
+
+  /// The time a frame's call may take on a runtime that counts no fuel.
+  final Duration frameTimeLimit;
+
+  /// Whether the runtime counts no fuel, so the clock holds the call.
+  final bool _timed;
+  final Stopwatch _clock = Stopwatch();
+
   late final WasmRenderImports _imports;
   late final WasmInstance _instance;
   final WasmRenderCall _call = WasmRenderCall();
@@ -191,6 +214,11 @@ final class WasmRenderNode extends RenderProgram {
     final trapped = _trapped;
     if (trapped != null) throw WasmTrapException(trapped);
     try {
+      if (_timed) {
+        _clock
+          ..reset()
+          ..start();
+      }
       _imports.during(
         frame,
         () => _instance.render(
@@ -199,6 +227,13 @@ final class WasmRenderNode extends RenderProgram {
             ..view = frame.view,
         ),
       );
+      if (_timed && _clock.elapsed > frameTimeLimit) {
+        throw WasmTrapException(
+          'the frame\'s call took ${_clock.elapsedMilliseconds} ms on a '
+          'runtime that counts no fuel, and a frame\'s call is held to '
+          '${frameTimeLimit.inMilliseconds} ms there',
+        );
+      }
     } on WasmTrapException catch (trap, stackTrace) {
       _trapped = trap.message;
       Error.throwWithStackTrace(
