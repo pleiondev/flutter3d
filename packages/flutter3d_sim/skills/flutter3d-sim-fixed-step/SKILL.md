@@ -18,14 +18,19 @@ here fails the `the simulation names no Flutter` rule in
 ## The step
 
 ```dart
-final loop = GameLoop(
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart' show LoopPhase;
+import 'package:flutter3d_sim/flutter3d_sim.dart';
+
+final loop = EngineLoop(
   input: inputState,
-  onStep: (dt) => world.step(dt),      // dt is always stepSeconds
-  clock: FixedStep(stepSeconds: 1 / 60, maxStepsPerFrame: 5),
-);
+  timing: const WorldTiming(stepRate: 60),
+  catchUp: const CatchUp.announce(maxStepsPerFrame: 5),
+)..addSystem('world', LoopPhase.physics, (step) => world.step(step.dt));
+
+loop.frame(secondsSinceLastFrame);     // as many steps as the time holds
 ```
 
-`dt` never varies, which is what makes two runs comparable. `maxStepsPerFrame`
+`step.dt` never varies, which is what makes two runs comparable. `maxStepsPerFrame`
 keeps a stalled frame from spiralling: a frame that took thirty seconds asks for
 eighteen hundred steps, which take longer than thirty seconds to run and so ask
 for more next frame.
