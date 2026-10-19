@@ -173,7 +173,7 @@ abstract base mixin class PassEncoder {
   void setCullMode(CullMode mode);
 
   /// Sets which winding in clip space counts as front-facing for the following
-  /// draws.
+  /// draws. A pass starts with [WindingOrder.counterClockwise].
   void setWindingOrder(WindingOrder order);
 
   /// Sets whether fragments that pass the depth test write their depth.

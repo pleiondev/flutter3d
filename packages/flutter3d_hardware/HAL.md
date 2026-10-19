@@ -647,7 +647,8 @@ Members with a body, and the feature their default refuses with:
 | `pushDebugGroup`, `popDebugGroup`, `insertDebugMarker` | nothing |
 
 The rules no signature shows (a clear covers the whole attachment; a pass
-starts with the full viewport and scissor and the stencil test off;
+starts with the full viewport and scissor, the stencil test off and
+counter-clockwise faces in front;
 rectangles are stated from the top left; `bindPipeline` forgets every
 binding; `bindTexture` and `bindUniformBlock` answer false for a slot the
 stage does not declare and never throw for one) are listed with what each

@@ -434,7 +434,7 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
     name: 'a pass\'s initial viewport covers the level',
     run: checkPassViewportCoversTheLevel,
   ),
-  // Two of the 14 rules ARCHITECTURE.md §7.2 states and that no
+  // Two of the 15 rules ARCHITECTURE.md §7.2 states and that no
   // signature can. Both are decisions a new backend has to make deliberately,
   // and neither produces an error when made the other way round.
   ConformanceCheck(
