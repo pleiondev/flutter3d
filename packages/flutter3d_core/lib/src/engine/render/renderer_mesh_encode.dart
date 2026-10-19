@@ -884,7 +884,7 @@ extension _MeshEncode on Renderer {
           : _shadowKernelSlot(
               _directionalTechnique(
                 settings.shadows,
-              ).kernelFor(settings.shadows),
+              ).kernelFor(ShadowTechniqueContext(settings: settings.shadows)),
               hasMoments: shadows.directionalMoments != null,
             );
 

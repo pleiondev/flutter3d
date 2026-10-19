@@ -317,6 +317,48 @@ final class NodeDeclarations {
     return builder._declarations();
   }
 
+  /// What [node] declared, or a [FrameGraphException] naming it for
+  /// anything its [FrameGraphNode.setup] threw, so the one at fault can be
+  /// quarantined rather than the frame lost.
+  static NodeDeclarations _blaming(FrameGraphNode node) {
+    try {
+      return NodeDeclarations.of(node);
+    } on FrameGraphException catch (error, stack) {
+      if (error.node != null) rethrow;
+      Error.throwWithStackTrace(
+        FrameGraphException(error.message, node: node.name),
+        stack,
+      );
+    } on Object catch (error, stack) {
+      Error.throwWithStackTrace(
+        FrameGraphException(
+          '"${node.name}" threw while it declared what it reads and writes: '
+          '$error',
+          node: node.name,
+        ),
+        stack,
+      );
+    }
+  }
+
+  /// A quarantined node's declarations: what it declared when its
+  /// [FrameGraphNode.setup] still answers, so a reader of what it wrote
+  /// keeps compiling, and nothing when it throws.
+  static NodeDeclarations _ofFailed(FrameGraphNode node) {
+    try {
+      return NodeDeclarations.of(node);
+    } on Object {
+      return const NodeDeclarations._(
+        reads: <ResourceId>[],
+        optionalReads: <ResourceId>[],
+        writes: <ResourceId>[],
+        keeps: <ResourceId>[],
+        created: <ResourceDesc>[],
+        placement: null,
+      );
+    }
+  }
+
   /// The resources the node needs; a missing one culls it.
   final List<ResourceId> reads;
 
@@ -613,8 +655,17 @@ final class SkippedPass {
 /// handed: a host catching a plugin's refusals, or every
 /// `Flutter3dException`, catches it too.
 final class FrameGraphException extends PluginException {
-  /// A refusal of the graph that [message] explains.
-  const FrameGraphException(super.message);
+  /// A refusal of the graph that [message] explains, about [node] when one
+  /// node's declarations are at fault.
+  const FrameGraphException(super.message, {this.node});
+
+  /// The name of the node whose declarations the graph refused — one that
+  /// reads what nothing writes, writes and keeps one name, or threw in its
+  /// [FrameGraphNode.setup] — or null where no one node is at fault: a
+  /// cycle, an output nothing produces, a name switched off that nobody
+  /// has. A renderer quarantines a plugin's node it names, as it does one
+  /// that throws in [RenderNode.execute], and the frame goes on.
+  final String? node;
 
   @override
   String toString() => 'FrameGraphException: $message';

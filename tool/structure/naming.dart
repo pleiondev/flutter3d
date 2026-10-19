@@ -410,6 +410,21 @@ List<NamingProblem> verbProblemsIn(String snapshot) {
                 'and `remove`, answering a `Registration`',
           ));
         }
+        // And what a registry's `add` answers is the `Registration`, never
+        // what it was handed: `addContributor` gave back the contributor,
+        // with a `removeContributor` beside it as a second way out.
+        if (!isHeader &&
+            RegExp(r'\bextends\s+\w*Registry\b').hasMatch(block.header) &&
+            RegExp(r'^add([A-Z]|$)').hasMatch(short) &&
+            returns.replaceFirst(RegExp(r'^abstract\s+'), '') !=
+                'Registration') {
+          out.add((
+            subject: subject,
+            what:
+                'is a registry\'s `add` answering `$returns`: what it '
+                'answers is the `Registration` that takes the entry back',
+          ));
+        }
         // **`dispose` is synchronous, as Flutter's is.** A caller writes
         // `x.dispose();` in a widget's own `dispose` and moves on; one that
         // returned a `Future` left that call unawaited and its errors with
@@ -566,7 +581,10 @@ const Map<String, String> refusedVerbs = <String, String>{
 
 /// Every declared name and parameter in [snapshot] spelled as
 /// [refusedSpellings] refuses, as `Type`, `Type.member` or
-/// `Type.member(parameter)`.
+/// `Type.member(parameter)`; and a named `RenderStep` parameter called
+/// anything but `step`, which `addComputeStep` and `addFieldUpload` once
+/// called `owner` beside `addNode`'s `step`. Mutation: name one `owner`
+/// again, regenerate the snapshot, and this names it.
 List<NamingProblem> refusedSpellingsIn(String snapshot) {
   final out = <NamingProblem>[];
   void check(String name, String subject) {
@@ -645,6 +663,18 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
         // it, and it is free to change.
         for (final p in parametersOf(line)) {
           if (p.named) check(p.name, '$subject(${p.name})');
+          // The render step that switches what is added is `step:` on
+          // every registration, never `owner:`, which names a person.
+          if (p.named &&
+              p.name != 'step' &&
+              RegExp(r'^RenderStep\??$').hasMatch(p.type)) {
+            out.add((
+              subject: '$subject(${p.name})',
+              what:
+                  'names the render step that switches what it adds '
+                  '`${p.name}`: it is `step` on every registration',
+            ));
+          }
         }
       }
     }
@@ -3045,6 +3075,9 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  factory Game.open()\n\n'
     'final class Speakers\n  Future<void> dispose()\n\n'
     'final class Models\n  Registration register(Model model)\n\n'
+    'final class Steps extends RenderStepRegistry\n'
+    '  T addContributor<T extends PassContributor>(T contributor)\n'
+    '  Registration addNode(RenderNode node)\n\n'
     'Registry openRegistryFor(Object rules)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
@@ -3060,6 +3093,7 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Game.open',
       'Speakers.dispose',
       'Models.register',
+      'Steps.addContributor',
       'GlowNode.release',
       'Upload',
     }),
@@ -3067,7 +3101,8 @@ List<(String, String)> proveNamingDetectorsWork() {
         'asynchronous create, a synchronous open on a type and at the top, '
         'one with a digit after open and a synchronous factory open, '
         'a dispose that answers a Future, '
-        'a registry that registers, '
+        'a registry that registers, a registry\'s add answering what it '
+        'was handed, '
         'a node that ends its life with `release`, and `release` beside '
         '`dispose`',
   );
@@ -3077,6 +3112,7 @@ List<(String, String)> proveNamingDetectorsWork() {
         !verbs.contains('Lock.getter') &&
         !verbs.contains('Server.open') &&
         !verbs.contains('Server.openEvents') &&
+        !verbs.contains('Steps.addNode') &&
         !verbs.any((String v) => v.startsWith('Sink')) &&
         !verbs.any((String v) => v.startsWith('Pool')) &&
         !verbs.any((String v) => v.startsWith('PointerLock')),

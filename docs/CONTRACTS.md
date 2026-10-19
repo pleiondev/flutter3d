@@ -600,9 +600,13 @@ for 1.x:
 - **A render module runs in an instance of its own**, never a step
   system's, and nothing it keeps is part of a save or the run's digest: a
   client that draws and a server that never does stay one run. Its fuel is
-  counted per frame (`WasmLimits.fuelPerFrame`, in instructions); a trap
-  switches its step's node off with the plugin named, and it is not called
-  again.
+  counted per frame (`WasmLimits.fuelPerFrame`, in instructions) on a
+  runtime that meters (`WasmRuntime.isMetered`), which the interpreter
+  does; a trap switches its step's node off with the plugin named, and it
+  is not called again. **The browser's runtime counts no fuel**: there a
+  frame's call is timed instead, and one that takes longer than
+  `WasmRenderNode.frameTimeLimit` (50 ms unless the host says) is a trap
+  once it returns. A call that never returns hangs the page.
 - **Render commands are imports with scalar arguments** (`param`,
   `param_floats`, `draw`, `time`, `view_size`, `light_code`, each since 3).
   **Bulk data is `(ptr, len)` in the module's memory**, copied by the host
@@ -1041,7 +1045,7 @@ are part of it" above).
 ### Skinning hooks
 
 A `SkinningHook` (D22b) skins the meshes it claims into a buffer the
-scene draws. It is placed with `RendererSteps.placeSkinningHook` as a
+scene draws. It is placed with `RenderHooks.addSkinningHook` as a
 `ComputeStep` is, by the hardware layer: on the device drawing the frame
 and then the CPU, and never on the sidecar, whose vertices would reach the
 drawing device only through the host. A hook asks for no placement, and
@@ -1348,10 +1352,18 @@ moved. A plugin writes the number it was written against as a literal,
   and only while it touches the simulation; anything else comes back read
   only.
 - A hook an outside author implements, and a callback one writes, takes
-  one context object that can gain members; the exceptions, and the hooks
-  handed one value, are named with their reasons in
-  `tool/structure/repository.dart` (`hookParametersAllowed`,
-  `hookValueParameters`).
+  one context object that can gain members, made by the engine for the
+  call: never an object the application holds too, such as its settings,
+  a view or the device, whose members grow for their own reasons. The
+  exceptions, the hooks handed one value and the types declared contexts
+  are named with their reasons in `tool/structure/repository.dart`
+  (`hookParametersAllowed`, `hookValueParameters`, `hookContextTypes`).
+- The registries a plugin is handed and the host are the engine's to
+  implement. Their calls grow by optional named parameters in a minor,
+  which every caller may leave out and which breaks a subclass outside the
+  engine; such a subclass is not covered by semver. A test stands in for
+  them with `PluginTestHost` and its `TestLoop`, `TestEvents` and
+  `TestComponents`, which the engine keeps compiling.
 - A Wasm module's saved state has one shape whichever runtime wrote it:
   memory and the exported mutable globals by name, with what only the
   interpreter reaches kept apart and out of the digest. A runtime that

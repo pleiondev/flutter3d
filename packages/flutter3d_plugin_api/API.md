@@ -303,14 +303,28 @@ and the rest (`Flutter3dView` does it for you through
 engine was given, so a package may define a registry of its own and a plugin
 reaches it the same way.
 
-Every registry and the host are `base` classes: a member added in a minor
-arrives with a default body, so a test double written against 1.0 keeps
-compiling.
+Every registry and the host are `base` classes, **implemented by the
+engine**: a member added in a minor arrives with a default body, and a call
+grows by optional named parameters a caller may leave out. Growing a call
+breaks a subclass outside the engine, which has to add the parameter to its
+override, so such a subclass is not covered by the plugin API's versioning.
+A test uses `PluginTestHost` instead (`package:flutter3d_plugin_api/testing.dart`,
+exported by `flutter3d_testing`): a host over `TestLoop`, `TestEvents` and
+`TestComponents`, which write down what a plugin registers and which the
+engine keeps compiling in the release that grows a call.
+
+```dart
+final host = PluginTestHost(registries: [renderer.renderSteps]);
+host.install([const GlowPlugin()]);
+expect(host.loop.systems.keys, contains('acme_glow.fade'));
+```
 
 ## Hooks and the objects they are handed
 
 A hook an outside author implements, and a callback one writes, takes one
-context object that can gain members. That is the rule
+context object that can gain members: a type the engine makes for the call,
+never an object the application holds too, such as its settings, a view or
+the device, whose members are not the hook's to grow. That is the rule
 ([what a plugin may touch](../../docs/CONTRACTS.md#what-a-plugin-may-touch));
 the structure rule holding it lists the exceptions in
 `tool/structure/repository.dart`.
@@ -335,8 +349,10 @@ the structure rule holding it lists the exceptions in
 | `MaterialDecoder.decode`, `handles` | `MaterialDecodeContext`, `MaterialProbe` | [decoders](#asset-sources-decoders-and-formats) |
 | `TextureCodec.decode` | `TextureDecodeContext` | [decoders](#asset-sources-decoders-and-formats) |
 | `RenderNode.setup`, `execute` | `FrameGraphBuilder`, `RenderFrame` | [render steps](#render-steps-and-post-processing) |
-| `ComputeStep.record` | `ComputeContext` | [render steps](#render-steps-and-post-processing) |
-| `PassContributor.encode` | `ContributorFrame` | [render steps](#render-steps-and-post-processing) |
+| `ComputeStep.record`, `prepare` | `ComputeContext`, `ComputePrepareContext` | [render steps](#render-steps-and-post-processing) |
+| `PassContributor.encode`, `boundsFor` | `ContributorFrame`, `ContributorBoundsContext` | [render steps](#render-steps-and-post-processing) |
+| `ShadowTechnique.kernelFor`, `prefilterFor`, `cascadesFor`; `shadowMapProducer`, `cubeAtlasProducer` | `ShadowTechniqueContext`; `ShadowProducerContext` | [render steps](#render-steps-and-post-processing) |
+| `OcclusionTest.mayBeVisible` | `OcclusionQueryContext` (`bounds`, `view`, `viewIndex`) | [render steps](#render-steps-and-post-processing) |
 | `DrawListHook.keeps`, `sortKey` | `DrawListContext` | [render steps](#render-steps-and-post-processing) |
 | `SkinningHook.claims`, `record` | `SkinningContext` | [render steps](#render-steps-and-post-processing) |
 | `FramePlacer.place` | `FramePlacementContext` | [render steps](#render-steps-and-post-processing) |
@@ -463,7 +479,7 @@ phase.
 
 | Member | What it does |
 |---|---|
-| `register<T>(codec, {published})` | Registers a component type by its codec; `published: true` puts its values in `PublishedState.components`, which a view or another isolate reads |
+| `add<T>(codec, {published})` | Adds a component type by its codec; `published: true` puts its values in `PublishedState.components`, which a view or another isolate reads |
 | `exclude<T>(because)` | Says a type is deliberately not saved (a renderer handle, a cache), and why |
 | `codecOf<T>()`, `codecNamed(id)`, `isPublished<T>()`, `registered` (`ComponentInfo`) | Lookups |
 
@@ -479,7 +495,7 @@ final class Sail {
   final double area;
 }
 
-void components(PluginHost host) => host.registry<ComponentRegistry>().register(
+void components(PluginHost host) => host.registry<ComponentRegistry>().add(
   ComponentCodec<Sail>.of(
     id: 'wind.sail',
     encode: (Sail sail) => sail.area,
@@ -774,11 +790,10 @@ plugin's own anchor.
 | `addStep(RenderStep)` | A step switched like the engine's: `RenderSettings.without` and `only` switch it, and switching off a step it `needs` takes it down too |
 | `provide(RenderStep)` | Says the plugin is the switch of a step: its own freely; one of the engine's only as a `RenderStepAddon` that declares it in `replaces`, with `PluginPermission.replace` |
 | `addNode(RenderNode, {at, step, after, before})` | A node at an anchor, owned by a step |
-| `addComputeStep(ComputeStep, {at, owner, ...})` | A compute node, placed by the hardware layer behind the registration (`PassSkip.pending` until it is) |
+| `addComputeStep(ComputeStep, {at, step, ...})` | A compute node, placed by the hardware layer behind the registration (`PassSkip.pending` until it is) |
 | `addWorkload(ComputeWorkload, {at})` | A simulation's workload, placed by the workload rule and told where it landed |
-| `addFieldUpload(FieldUpload, {at, owner, ...})` | Puts a host field on a device, placed behind the registration |
-| `addContributor(PassContributor)`, `removeContributor` | Draws into the scene pass; only who added a contributor takes it out (`PluginException` otherwise), and a plugin that touches only tooling adds none |
-| `placeSkinningHook(SkinningHook)` | Skinning on the drawing device or the CPU, named `<namespace>.skinning_<n>` |
+| `addFieldUpload(FieldUpload, {at, step, ...})` | Puts a host field on a device, placed behind the registration |
+| `addContributor(PassContributor)` | Draws into the scene pass until the `Registration` it answers is cancelled, so only who added a contributor takes it out; a plugin that touches only tooling adds none |
 | `whenPlaced()` | Completes once every placement started so far has settled — for a test or a loading screen, never a frame |
 | `addSettings(SettingsSlot)` | A settings group in `RenderSettings.extensions` |
 | `addMaterials(ShaderLibrary)` | A plugin's compiled stages: through a plugin's view the library answers the stages in its namespace (`<namespace>__…`) and the engine names its addon declared in `replacesStages`, nothing else |
@@ -833,8 +848,8 @@ void renderStep(PluginHost host, FullscreenEffect effect) =>
 | `FullscreenEffect` | A full-screen stage: `.overlay(...)`, `.present(...)`, and `FullscreenEffect.material(materials, stage, {name, shader, parameters, ...})` for a stage written in the material language, bound at its source's defaults (`parameters`), reading the surface buffer when its source reads `sceneDepth` (`readsSurface`) |
 | `ComputeStep` (`abstract base`) | `kernels` (`ComputeKernel`s in the kernel language, `kernelLanguageVersion` 2), `record(ComputeContext)`, `prepare(device)`, `site` (where the hardware layer put it, a `ComputeSite`); a step nothing can run is a `ComputePlacementException` (`refusal`) and is not run. A step asks for no placement |
 | `FieldUpload` | A host field carried into the frame as a 3D texture or a storage buffer (`residence`); `refusal` is a `FieldResidenceException` |
-| `PassContributor` (`abstract base`) | Draws into the scene pass: `encode(ContributorFrame)`, `boundsFor(view)`, `order`, `readsSceneDepth`, `isOverlay` |
-| `DrawListHook`, `SkinningHook`, `LodPolicy`, `PacingPolicy`, `QualityPolicy`, `ShadowTechnique` | Through `RenderHooks`, each a registration withdrawn with its plugin: keep or sort draws (`DrawListContext`), skin claimed meshes (`SkinningContext`, writing `FrameResourceIds.skinnedVertices`), choose LOD levels, hold a frame (`addPacingPolicy`), choose a quality row (`addQualityPolicy`, asked by an `AdaptiveQuality` handed the hooks), draw a shadow filter named after the technique (`addShadowTechnique`, `techniqueFor`). Several of a kind chain in dependency order — the application's first, then each plugin's in install order — the first to answer deciding and `null` passing to the next |
+| `PassContributor` (`abstract base`) | Draws into the scene pass: `encode(ContributorFrame)`, `boundsFor(ContributorBoundsContext)`, `order`, `readsSceneDepth`, `isOverlay` |
+| `DrawListHook`, `SkinningHook`, `LodPolicy`, `PacingPolicy`, `QualityPolicy`, `ShadowTechnique` | Through `RenderHooks`, each a registration withdrawn with its plugin: keep or sort draws (`DrawListContext`), skin claimed meshes (`addSkinningHook`, which places the hook on the drawing device or the CPU as a step named `<namespace>.skinning_<n>`; `SkinningContext`, writing `FrameResourceIds.skinnedVertices`), choose LOD levels, hold a frame (`addPacingPolicy`), choose a quality row (`addQualityPolicy`, asked by an `AdaptiveQuality` handed the hooks), draw a shadow filter named after the technique (`addShadowTechnique`, `techniqueFor`). Several of a kind chain in dependency order — the application's first, then each plugin's in install order — the first to answer deciding and `null` passing to the next |
 | `SceneBindingSpec` | Through `SceneBindings.add`: a published component drawn as a node of a `SceneNodeKind`, with its fields mapped to material parameters, `interpolation` and `lifetime` |
 
 **A node that throws is quarantined, and the frame goes on.** The rest of
@@ -845,6 +860,14 @@ is culled. `FrameResult.nodeFailures` lists the failures of the frame they
 happened in, which a debug build hands to `FlutterError.reportError`.
 Switching the plugin off and on places the node again. The engine's own
 passes still end the frame they throw in.
+
+**A node the graph refuses is quarantined the same way.** One that reads
+what nothing writes, writes and keeps one name, or throws in `setup` is
+named by the `FrameGraphException` the compile throws (`node`); the
+renderer quarantines it before any pass runs, compiles the frame again
+without it and lists it in that frame's `nodeFailures`. A refusal no
+placed node owns, such as a cycle among the engine's passes, still ends
+the frame.
 
 `ComputeContext` holds `device`, `site`, `frame`, `step`,
 `stage(kernel)`, `beginPass()`, `isOnFrameDevice`. `ContributorFrame`
@@ -1257,7 +1280,9 @@ plugin's own), `limits`, `sha256`. The module runs in an instance of its
 own (`WasmRenderNode`, a `RenderProgram`), outside the run's save and
 digest, and only on an engine that draws; its fuel is counted per frame
 (`WasmLimits.fuelPerFrame`), and a trap switches its step's node off with
-the plugin named. Its memory follows one rule on every runtime: a module
+the plugin named. The browser's runtime counts no fuel, so there a frame's
+call is timed, and one longer than `WasmRenderNode.frameTimeLimit` (50 ms
+by default) is a trap once it returns. Its memory follows one rule on every runtime: a module
 that imports `param_floats` exports its memory, and a module with a memory
 declares a maximum within `limits.memoryPages`, refused by name at decode
 and when its node is made, so what runs on the interpreter runs in a
@@ -1271,7 +1296,11 @@ module built from `pulse.wat` by `wat2wasm`.
 **The spec.** `WasmSystemSpec`: `module`, `system`, `phase`, `after`,
 `before`, `fields` (`WasmFieldSpec`: `name`, `write`, `unit`, `fraction`
 bits from 0 to 30, 16 by default; a field with other than 16 needs an ABI 2
-module), `events`, `limits`, `sha256`.
+module), `events`, `limits`, `sha256`. The system declares its fields to
+the loop: it reads every one, as `WorldFields.stateOf(name)`
+(`world_field.heat`), and writes those with `write`, so the loop names two
+systems over one field that nothing orders, and an application's own
+system over the same numbers declares the same name.
 
 **A module from a URL is pinned.** A `module` that is an `https:` URL
 needs the `network` permission and a `sha256`, the SHA-256 of the bytes as

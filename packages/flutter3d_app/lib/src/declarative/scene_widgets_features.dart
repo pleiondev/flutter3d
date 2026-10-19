@@ -390,7 +390,7 @@ class _Mirror3DState extends _SpatialState<Mirror3D, PlanarReflectorNode> {
 // ------------------------------------------------- contributors, particles
 
 /// Draws [contributor] with the scene while this widget is in the tree —
-/// `Renderer.addContributor` and `removeContributor`, kept by Flutter's
+/// `RendererSteps.addContributor` and its `Registration`, kept by Flutter's
 /// reconciliation. For a contributor this package has no widget for.
 final class Contributor3D extends StatefulWidget {
   /// Adds [contributor] to the scene's renderer while this is in the tree.
@@ -405,14 +405,15 @@ final class Contributor3D extends StatefulWidget {
 
 class _Contributor3DState extends State<Contributor3D> {
   _SceneHost? _host;
+  Registration? _added;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final host = _Scene3DScope.of(context).host;
     if (identical(host, _host)) return;
-    _host?.renderer.renderSteps.removeContributor(widget.contributor);
-    host.renderer.renderSteps.addContributor(widget.contributor);
+    _added?.cancel();
+    _added = host.renderer.renderSteps.addContributor(widget.contributor);
     _host = host;
   }
 
@@ -422,14 +423,13 @@ class _Contributor3DState extends State<Contributor3D> {
     if (identical(oldWidget.contributor, widget.contributor)) return;
     final renderer = _host?.renderer;
     if (renderer == null) return;
-    renderer
-      ..renderSteps.removeContributor(oldWidget.contributor)
-      ..renderSteps.addContributor(widget.contributor);
+    _added?.cancel();
+    _added = renderer.renderSteps.addContributor(widget.contributor);
   }
 
   @override
   void dispose() {
-    _host?.renderer.renderSteps.removeContributor(widget.contributor);
+    _added?.cancel();
     super.dispose();
   }
 
@@ -491,7 +491,7 @@ class _Particles3DState extends _SpatialState<Particles3D, SceneNode>
   late final ParticleSystem _system =
       widget.system ??
       ParticleSystem(capacity: widget.capacity, seed: widget.seed);
-  ParticleContributor? _contributor;
+  Registration? _contributor;
   _SceneHost? _host;
   Registration? _followsOrigin;
 
@@ -528,13 +528,8 @@ class _Particles3DState extends _SpatialState<Particles3D, SceneNode>
   @override
   void dispose() {
     _followsOrigin?.cancel();
-    final host = _host;
-    if (host != null) {
-      host.animated.remove(this);
-      if (_contributor case final contributor?) {
-        host.renderer.renderSteps.removeContributor(contributor);
-      }
-    }
+    _contributor?.cancel();
+    _host?.animated.remove(this);
     super.dispose();
   }
 }

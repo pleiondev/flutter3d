@@ -99,12 +99,11 @@ void main() {
     // The overlay the viewport builds every frame, built here the same way, so
     // that what this asserts is the chain from a grid line to a pixel rather
     // than a second arrangement that happens to agree with the first.
-    final overlay = renderer.renderSteps.addContributor(
-      MeshOverlay(
-        vertexShader: renderer.shaders['DebugLineVertex']!,
-        fragmentShader: renderer.shaders['DebugLine']!,
-      ),
+    final overlay = MeshOverlay(
+      vertexShader: renderer.shaders['DebugLineVertex']!,
+      fragmentShader: renderer.shaders['DebugLine']!,
     );
+    renderer.renderSteps.addContributor(overlay);
     final look = stage.overlayView(_height.toDouble());
     overlay.lookFrom(
       eye: look.eye,
@@ -167,12 +166,11 @@ void main() {
     final EditMesh? edit = stage.editMesh;
     expect(edit, isNotNull, reason: 'a new project is the cube, and has one');
 
-    final overlay = renderer.renderSteps.addContributor(
-      MeshOverlay(
-        vertexShader: renderer.shaders['DebugLineVertex']!,
-        fragmentShader: renderer.shaders['DebugLine']!,
-      ),
+    final overlay = MeshOverlay(
+      vertexShader: renderer.shaders['DebugLineVertex']!,
+      fragmentShader: renderer.shaders['DebugLine']!,
     );
+    renderer.renderSteps.addContributor(overlay);
     final look = stage.overlayView(_height.toDouble());
     final colors = MeshOverlayColours();
     MeshOverlayBuilder(colors: colors).build(

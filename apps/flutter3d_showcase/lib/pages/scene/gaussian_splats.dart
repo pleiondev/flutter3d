@@ -66,9 +66,8 @@ final class GaussianSplatsDemo extends ShowcaseDemo {
     // #endregion decode
 
     // #region contributor
-    _contributor = context.renderer.renderSteps.addContributor(
-      SplatContributor(_cloud),
-    );
+    _contributor = SplatContributor(_cloud);
+    context.renderer.renderSteps.addContributor(_contributor);
     // #endregion contributor
     _device = context.device;
 

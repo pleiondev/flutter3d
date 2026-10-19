@@ -2798,6 +2798,31 @@ List<(String, String)> proveApiDetectorsWork() {
     ));
   }
 
+  // An engine type that is not a context. Mutation: read any type of the
+  // engine's as a context again, and `St.kernel` and `St.bounds` go quiet;
+  // read a declared context or a context by its name as a value, and
+  // `St.listed` or `St.frame` fire.
+  final narrowed = wideHooksIn(
+    '${lib}abstract base class St\n'
+    '  abstract int kernel(ShadowSettings settings)\n'
+    '  abstract int bounds(CameraView view)\n'
+    '  abstract int frame(StFrame frame)\n'
+    '  abstract int listed(Mind mind)\n',
+    contexts: <String>{'Mind'},
+  );
+  final engineValues = <String>{
+    for (final v in narrowed.value) '${v.type}.${v.member}',
+  };
+  if (engineValues.length != 2 ||
+      !engineValues.containsAll(<String>{'St.kernel', 'St.bounds'}) ||
+      !narrowed.handed.containsAll(<String>{'ShadowSettings', 'Mind'})) {
+    broken.add((
+      'hook contexts',
+      'read $engineValues, where a settings value and a view are no '
+          'contexts and a frame and a declared type are',
+    ));
+  }
+
   // Handed nothing. Mutation: read every method with no parameter, and
   // `Pq.close`, which has a body nobody need write, fires; read none, and
   // `Pq.r` goes quiet.
@@ -3221,6 +3246,21 @@ bool isValueParameterType(String type) {
   return _valueTypeNames.contains(name) || RegExp(r'^[A-Z]$').hasMatch(name);
 }
 
+/// Whether [type], a parameter's type as [parameterTypeOf] reads it, is a
+/// context the engine makes for the call: a type of its own whose name says
+/// so (`…Context`, `…Frame`, `…Request`, `…Probe`, `…Builder`, `…Call`) or
+/// one [contexts] lists. Anything else a hook is handed one of is not the
+/// hook's to grow, however much it can gain: a member added to
+/// `ShadowSettings` so a technique can learn more is an application
+/// setting, and one added to `GraphicsDevice` is the hardware interface.
+bool isContextParameterType(String type, Set<String> contexts) {
+  final bare = type.trim();
+  if (isValueParameterType(bare)) return false;
+  final name = RegExp(r'^[\w$]+').stringMatch(bare) ?? bare;
+  return contexts.contains(name) ||
+      RegExp(r'(Context|Frame|Request|Probe|Builder|Call)$').hasMatch(name);
+}
+
 const Set<String> _valueTypeNames = <String>{
   'int',
   'double',
@@ -3342,14 +3382,32 @@ bool holdsCallback(String member) {
 /// A hook type's member is keyed by its type and member name; a callback
 /// another class holds by its type and the field, getter or parameter
 /// holding it; a typedef by its name. [seen] is every key either list
-/// could name, so an allowance that names nothing can be told apart.
+/// could name, so an allowance that names nothing can be told apart, and
+/// [handed] the name of every type any of them is handed as its one
+/// parameter.
+///
+/// With [contexts], a single parameter is read as a value unless it is a
+/// context ([isContextParameterType]); without, unless it is a type of the
+/// engine's own at all.
 ({
   Set<String> seen,
+  Set<String> handed,
   List<({String type, String member, int parameters, bool callback})> wide,
   List<({String type, String member, String parameter, bool callback})> value,
   List<({String type, String member})> bare,
 })
-wideHooksIn(String snapshot) {
+wideHooksIn(
+  String snapshot, {
+  Set<String>? contexts,
+}) {
+  final handed = <String>{};
+  bool handedValue(String type) {
+    handed.add(RegExp(r'[\w$]+').stringMatch(type.trim()) ?? type);
+    return contexts == null
+        ? isValueParameterType(type)
+        : !isContextParameterType(type, contexts);
+  }
+
   final seen = <String>{};
   final wide =
       <({String type, String member, int parameters, bool callback})>[];
@@ -3371,7 +3429,7 @@ wideHooksIn(String snapshot) {
           parameters: f.parameters,
           callback: true,
         ));
-      } else if (f.only case final only? when isValueParameterType(only)) {
+      } else if (f.only case final only? when handedValue(only)) {
         seen.add(key);
         value.add((type: type, member: name, parameter: only, callback: true));
       }
@@ -3412,7 +3470,7 @@ wideHooksIn(String snapshot) {
               final close = _closingOf(rest, open);
               final only = parameterTypeOf(rest.substring(open + 1, close));
               // A function it takes is read below, as a callback.
-              if (isValueParameterType(only) && !only.contains('Function')) {
+              if (handedValue(only) && !only.contains('Function')) {
                 value.add((
                   type: name,
                   member: method.name,
@@ -3439,7 +3497,7 @@ wideHooksIn(String snapshot) {
       }
     }
   }
-  return (seen: seen, wide: wide, value: value, bare: bare);
+  return (seen: seen, handed: handed, wide: wide, value: value, bare: bare);
 }
 
 // ------------------------------------------------------ the plugin API's number

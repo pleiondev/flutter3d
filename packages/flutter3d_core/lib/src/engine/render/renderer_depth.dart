@@ -246,9 +246,13 @@ extension _DepthConvention on Renderer {
       include(bounds.min, bounds.max);
       if (nearest <= authored) return authored;
     }
+    final asked = ContributorBoundsContext(
+      view: view,
+      viewIndex: _frameViewIndex(view),
+    );
     for (final contributor in contributors) {
       if (!contributor.isActive) continue;
-      final bounds = contributor.boundsFor(view);
+      final bounds = contributor.boundsFor(asked);
       if (bounds == null) return authored;
       include(bounds.min, bounds.max);
     }

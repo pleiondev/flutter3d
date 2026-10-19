@@ -218,12 +218,12 @@ abstract final class ActorCodecs {
 /// way, through `entities.components`.
 void registerActorComponents(EcsWorld entities) {
   entities.components
-    ..register<CharacterBody>(ActorCodecs.body, published: true)
-    ..register<Vitality>(ActorCodecs.vitality, published: true)
-    ..register<Facing>(ActorCodecs.facing, published: true)
-    ..register<RigidBodyComponent>(ActorCodecs.physical)
-    ..register<Thinking>(ActorCodecs.thinking)
-    ..register<Gait>(ActorCodecs.gait, published: true)
+    ..add<CharacterBody>(ActorCodecs.body, published: true)
+    ..add<Vitality>(ActorCodecs.vitality, published: true)
+    ..add<Facing>(ActorCodecs.facing, published: true)
+    ..add<RigidBodyComponent>(ActorCodecs.physical)
+    ..add<Thinking>(ActorCodecs.thinking)
+    ..add<Gait>(ActorCodecs.gait, published: true)
     ..exclude<Gait>(
       'read off the body every time it is written; the view smooths a '
       'climbed stair with it and no step reads it',

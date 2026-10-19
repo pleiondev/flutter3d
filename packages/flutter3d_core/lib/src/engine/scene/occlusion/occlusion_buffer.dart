@@ -329,14 +329,16 @@ final class OcclusionBuffer with OcclusionTest {
     _tilesStale = false;
   }
 
-  /// Whether [box] reaches in front of the grid anywhere it covers.
+  /// Whether the context's box reaches in front of the grid anywhere it
+  /// covers.
   ///
   /// The box's eight corners give a rectangle and the nearest depth any
   /// part of it can have; it is hidden only if every pixel of that
   /// rectangle holds something nearer still. A corner at or behind the eye
   /// makes the rectangle meaningless and the answer is yes.
   @override
-  bool mayBeVisible(Aabb3 box) {
+  bool mayBeVisible(OcclusionQueryContext context) {
+    final box = context.bounds;
     final m = viewProjection.storage;
     var minX = double.infinity, minY = double.infinity;
     var maxX = -double.infinity, maxY = -double.infinity;

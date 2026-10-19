@@ -127,9 +127,10 @@
 ///
 /// **An instance of its own**, outside the run's save and its digest: a
 /// client that draws and a server that never does stay one run. Its fuel
-/// is counted per frame ([WasmLimits.fuelPerFrame]); a trap switches its
-/// step's node off, with the plugin named, and the module is not called
-/// again.
+/// is counted per frame ([WasmLimits.fuelPerFrame]), and on a runtime that
+/// counts none its call is timed ([WasmRenderNode.frameTimeLimit]); a trap
+/// switches its step's node off, with the plugin named, and the module is
+/// not called again.
 library;
 
 export 'abi.dart';

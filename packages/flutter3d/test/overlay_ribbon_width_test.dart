@@ -66,12 +66,11 @@ void main() {
         shaders: CpuShaderLibrary(builtinCpuShaders()),
       );
       final renderer = Renderer.create(device: device);
-      final overlay = renderer.renderSteps.addContributor(
-        MeshOverlay(
-          vertexShader: renderer.shaders['DebugLineVertex']!,
-          fragmentShader: renderer.shaders['DebugLine']!,
-        ),
+      final overlay = MeshOverlay(
+        vertexShader: renderer.shaders['DebugLineVertex']!,
+        fragmentShader: renderer.shaders['DebugLine']!,
       );
+      renderer.renderSteps.addContributor(overlay);
 
       // Looking down -Z from the origin — the plainest camera this file could
       // set up without an application's own staging behind it.

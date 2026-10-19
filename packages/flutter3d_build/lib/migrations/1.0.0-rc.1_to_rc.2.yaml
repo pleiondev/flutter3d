@@ -224,10 +224,12 @@ entries:
     package: flutter3d_core
     symbol: ComputeStep.prepare
     kind: rewrite
-    template: '{target}.prepare({0}.device)'
+    template: '{target}.prepare(ComputePrepareContext(device: {0}.device))'
     guidance: >-
       A step is placed for frames drawn on a device, from the compute the
-      registry that opened it has; it is no longer handed executors.
+      registry that opened it has; it is no longer handed executors, and it
+      is handed one `ComputePrepareContext` that can gain members. An
+      override takes the context and reads `context.device`.
 
   - id: core-ComputeContext-executor
     package: flutter3d_core
@@ -2476,7 +2478,7 @@ entries:
       passes the views on is unchanged.
 
   # 1 break(s), seen in flutter3d_core:
-  #   MeshOverlay.boundsFor changed: Aabb3 boundsFor(RenderView view) -> Aabb3 boundsFor(CameraView view)
+  #   MeshOverlay.boundsFor changed: Aabb3 boundsFor(RenderView view) -> Aabb3 boundsFor(ContributorBoundsContext context)
   - id: core-MeshOverlay
     package: flutter3d_core
     symbol: MeshOverlay
@@ -2487,7 +2489,7 @@ entries:
       passes the views on is unchanged.
 
   # 1 break(s), seen in flutter3d_core:
-  #   PassContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(CameraView view)
+  #   PassContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(ContributorBoundsContext context)
   - id: core-PassContributor
     package: flutter3d_core
     symbol: PassContributor
@@ -2549,7 +2551,7 @@ entries:
       written as that class, with the same field names.
 
   # 1 break(s), seen in flutter3d_core:
-  #   SplatContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(CameraView view)
+  #   SplatContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(ContributorBoundsContext context)
   - id: core-SplatContributor
     package: flutter3d_core
     symbol: SplatContributor
@@ -2671,7 +2673,7 @@ entries:
       written as that class, with the same field names.
 
   # 1 break(s), seen in flutter3d_particles:
-  #   MeshParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(CameraView view)
+  #   MeshParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(ContributorBoundsContext context)
   - id: particles-MeshParticleContributor
     package: flutter3d_particles
     symbol: MeshParticleContributor
@@ -2682,7 +2684,7 @@ entries:
       passes the views on is unchanged.
 
   # 1 break(s), seen in flutter3d_particles:
-  #   ParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(CameraView view)
+  #   ParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(ContributorBoundsContext context)
   - id: particles-ParticleContributor
     package: flutter3d_particles
     symbol: ParticleContributor
@@ -8209,3 +8211,150 @@ entries:
       read and assignment compiles as before; an assignment now invalidates
       the node's bounds itself, and a `markBoundsDirty()` written after it
       is redundant.
+  # The plugin API's last registrations, before the contract freezes.
+
+  - id: plugin_api-ComponentRegistry-register-add
+    package: flutter3d_plugin_api
+    symbol: ComponentRegistry.register
+    kind: rename
+    to: ComponentRegistry.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, with the
+      same `Registration` in answer.
+
+  - id: core-RendererSteps-addComputeStep-step
+    package: flutter3d_core
+    symbol: RendererSteps.addComputeStep
+    kind: parameters
+    changes:
+      - rename: owner
+        to: step
+    guidance: >-
+      The render step that switches the node off is `step:`, as it is on
+      `addNode`.
+
+  - id: core-RendererSteps-addFieldUpload-step
+    package: flutter3d_core
+    symbol: RendererSteps.addFieldUpload
+    kind: parameters
+    changes:
+      - rename: owner
+        to: step
+    guidance: >-
+      The render step that switches the node off is `step:`, as it is on
+      `addNode`.
+
+  - id: core-RendererSteps-addContributor-registration
+    package: flutter3d_core
+    symbol: RendererSteps.addContributor
+    kind: manual
+    guidance: >-
+      It answers the `Registration` that takes the contributor out, as every
+      other registration does, where it answered the contributor. Keep your
+      own reference to the contributor where you used what it answered
+      (`final c = MyContributor(); final added =
+      steps.addContributor(c);`), and keep `added` to take it out.
+
+  - id: core-RendererSteps-removeContributor
+    package: flutter3d_core
+    symbol: RendererSteps.removeContributor
+    kind: manual
+    guidance: >-
+      Cancel the `Registration` that `addContributor` answered. Only the one
+      who added a contributor holds it, so nobody else can take it out.
+
+  - id: core-RendererSteps-placeSkinningHook-addSkinningHook
+    package: flutter3d_core
+    symbol: RendererSteps.placeSkinningHook
+    kind: manual
+    guidance: >-
+      A skinning hook has one entrance, `RenderHooks.addSkinningHook`, which
+      places it as `placeSkinningHook` did and answers the same
+      `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had
+      `renderer.renderSteps.placeSkinningHook(hook)`, and
+      `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.
+
+  - id: hook-core-ShadowTechnique-kernelFor
+    package: flutter3d_core
+    symbol: ShadowTechnique.kernelFor
+    kind: hookContext
+    context: ShadowTechniqueContext
+    fields:
+      '0': settings
+    guidance: >-
+      `ShadowTechnique.kernelFor` takes one `ShadowTechniqueContext` where it
+      took the frame's `ShadowSettings`, which it reads as
+      `context.settings`: the context can gain the light, the device's
+      features or the quality row without breaking a technique.
+
+  - id: hook-core-ShadowTechnique-prefilterFor
+    package: flutter3d_core
+    symbol: ShadowTechnique.prefilterFor
+    kind: hookContext
+    context: ShadowTechniqueContext
+    fields:
+      '0': settings
+    guidance: >-
+      `ShadowTechnique.prefilterFor` takes one `ShadowTechniqueContext`, as
+      `kernelFor` does.
+
+  - id: hook-core-ShadowTechnique-cascadesFor
+    package: flutter3d_core
+    symbol: ShadowTechnique.cascadesFor
+    kind: hookContext
+    context: ShadowTechniqueContext
+    fields:
+      '0': settings
+    guidance: >-
+      `ShadowTechnique.cascadesFor` takes one `ShadowTechniqueContext`, as
+      `kernelFor` does.
+
+  - id: hook-core-PassContributor-boundsFor
+    package: flutter3d_core
+    symbol: PassContributor.boundsFor
+    kind: hookContext
+    context: ContributorBoundsContext
+    fields:
+      '0': view
+    guidance: >-
+      `PassContributor.boundsFor` takes one `ContributorBoundsContext` where
+      it took the view, which it reads as `context.view`, beside the
+      frame's index for it, `context.viewIndex`.
+
+  - id: hook-core-OcclusionTest-mayBeVisible
+    package: flutter3d_core
+    symbol: OcclusionTest.mayBeVisible
+    kind: hookContext
+    context: OcclusionQueryContext
+    fields:
+      '0': bounds
+    guidance: >-
+      `OcclusionTest.mayBeVisible` takes one `OcclusionQueryContext` where it
+      took the box, which it reads as `context.bounds`, beside the view it
+      is asked for, `context.view` and `context.viewIndex`. The render list
+      hands one context again and again with the box changed, so a test
+      keeps neither the context nor its box; a caller of its own wraps the
+      box, `test.mayBeVisible(OcclusionQueryContext(bounds: box))`.
+
+  - id: core-OcclusionBuffer-mayBeVisible
+    package: flutter3d_core
+    symbol: OcclusionBuffer.mayBeVisible
+    kind: hookContext
+    context: OcclusionQueryContext
+    fields:
+      '0': bounds
+    guidance: >-
+      `OcclusionBuffer.mayBeVisible` takes one `OcclusionQueryContext`, as
+      `OcclusionTest.mayBeVisible` does:
+      `buffer.mayBeVisible(OcclusionQueryContext(bounds: box))`.
+
+  - id: plugin_api-ComponentRegistry-add-abstract
+    package: flutter3d_plugin_api
+    symbol: ComponentRegistry.add
+    kind: none
+    reason: >-
+      The abstract `add` a registry of your own writes is the `register` it
+      wrote before, under its new name, and `dart fix` renames the override
+      with the calls (`plugin_api-ComponentRegistry-register-add`). The
+      registry is the engine's to implement: a test uses `TestComponents`
+      from `package:flutter3d_plugin_api/testing.dart`.

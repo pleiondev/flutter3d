@@ -11,7 +11,9 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart'
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../scene/camera_node.dart';
+import '../scene/light_node.dart';
 import 'render_node.dart';
+import 'render_view.dart';
 import 'shadow_settings.dart';
 
 /// What a [ShadowTechnique] is told when the frame asks it for a producer
@@ -44,6 +46,37 @@ final class ShadowProducerContext {
   /// node draws into; null where the frame asks
   /// [ShadowTechnique.shadowMapProducer].
   final ShadowCubeAtlas? cubeAtlas;
+}
+
+/// What a [ShadowTechnique] is told when the frame asks it how the map is
+/// split, prefiltered and read: one object that can gain members — the
+/// light, the device's features, the quality row — rather than the
+/// application's [ShadowSettings], which a technique has no say in.
+final class ShadowTechniqueContext {
+  /// What a technique is asked under, for one frame, [settings] first,
+  /// about [light] as seen through [view], the frame's view at [viewIndex].
+  const ShadowTechniqueContext({
+    required this.settings,
+    this.light,
+    this.view,
+    this.viewIndex = 0,
+  });
+
+  /// The frame's shadow settings.
+  final ShadowSettings settings;
+
+  /// The light the question is about, or null where it is about the
+  /// frame's directional settings as a whole — which is every question the
+  /// engine asks today: the map's kernel, prefilter and cascade count are
+  /// chosen once a frame, before any light is drawn.
+  final LightNode? light;
+
+  /// The view the question is asked for, or null where the answer serves
+  /// every view of the frame, as the engine's questions do.
+  final CameraView? view;
+
+  /// Which of the frame's views [view] is, from nought.
+  final int viewIndex;
 }
 
 /// The cube atlas of point and spot lights as the engine laid it out and
@@ -289,8 +322,8 @@ final class ShadowPrefilter {
 /// How the directional map is drawn, prepared and read: what a
 /// `ShadowFilter` stands for when the renderer draws a frame.
 ///
-/// **The renderer asks it three things, each frame, of the frame's
-/// `ShadowSettings`:**
+/// **The renderer asks it three things, each frame, with the frame's
+/// `ShadowSettings` in a [ShadowTechniqueContext]:**
 ///
 /// - [cascadesFor]: how many cascades the map is split into, one to three;
 /// - [prefilterFor]: whether a stage turns the map into moments after the
@@ -335,20 +368,23 @@ abstract base class ShadowTechnique {
   /// The name it is written down as, in a trace or an error.
   String get name;
 
-  /// The lookup the lit draws make into the map under [settings].
-  ShadowKernel kernelFor(ShadowSettings settings);
+  /// The lookup the lit draws make into the map under
+  /// [ShadowTechniqueContext.settings].
+  ShadowKernel kernelFor(ShadowTechniqueContext context);
 
-  /// What turns the map into moments under [settings], or null for none.
+  /// What turns the map into moments under the context's settings, or null
+  /// for none.
   ///
   /// Read only while [kernelFor] answers a [ShadowKernel.moments]: a
   /// prefilter under another lookup is never drawn. A moments lookup takes
   /// over the atlas's spare channels, so `ShadowSettings.translucentCasters`
   /// does nothing under one.
-  ShadowPrefilter? prefilterFor(ShadowSettings settings) => null;
+  ShadowPrefilter? prefilterFor(ShadowTechniqueContext context) => null;
 
-  /// How many cascades the map is split into under [settings]; the renderer
-  /// clamps it to one to three. `ShadowSettings.cascades` by default.
-  int cascadesFor(ShadowSettings settings) => settings.cascades;
+  /// How many cascades the map is split into under the context's settings;
+  /// the renderer clamps it to one to three. `ShadowSettings.cascades` by
+  /// default.
+  int cascadesFor(ShadowTechniqueContext context) => context.settings.cascades;
 
   /// A node that draws the directional map — writes
   /// `FrameResourceIds.shadowMap` — in place of the engine's `directional
@@ -408,7 +444,7 @@ final class _PcfTechnique extends ShadowTechnique {
   String get name => 'pcf';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => ShadowKernel.box3x3;
+  ShadowKernel kernelFor(ShadowTechniqueContext context) => ShadowKernel.box3x3;
 }
 
 final class _PcssTechnique extends ShadowTechnique {
@@ -418,11 +454,12 @@ final class _PcssTechnique extends ShadowTechnique {
   String get name => 'pcss';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => ShadowKernel.blockerSearch(
-    lightRadius: settings.directionalLightRadius > 0.0
-        ? settings.directionalLightRadius
-        : ShadowSettings.sunAngularRadius,
-  );
+  ShadowKernel kernelFor(ShadowTechniqueContext context) =>
+      ShadowKernel.blockerSearch(
+        lightRadius: context.settings.directionalLightRadius > 0.0
+            ? context.settings.directionalLightRadius
+            : ShadowSettings.sunAngularRadius,
+      );
 }
 
 final class _EvsmTechnique extends ShadowTechnique {
@@ -432,13 +469,15 @@ final class _EvsmTechnique extends ShadowTechnique {
   String get name => 'evsm';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => ShadowKernel.moments(
-    bleedReduction: settings.evsmBleedReduction.clamp(0.0, 0.95),
-  );
+  ShadowKernel kernelFor(ShadowTechniqueContext context) =>
+      ShadowKernel.moments(
+        bleedReduction: context.settings.evsmBleedReduction.clamp(0.0, 0.95),
+      );
 
   @override
-  ShadowPrefilter? prefilterFor(ShadowSettings settings) => ShadowPrefilter(
-    stage: 'EvsmFilter',
-    radius: settings.evsmBlurRadius.clamp(0, 8),
-  );
+  ShadowPrefilter? prefilterFor(ShadowTechniqueContext context) =>
+      ShadowPrefilter(
+        stage: 'EvsmFilter',
+        radius: context.settings.evsmBlurRadius.clamp(0, 8),
+      );
 }

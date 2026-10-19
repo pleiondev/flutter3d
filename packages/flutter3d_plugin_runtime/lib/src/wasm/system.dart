@@ -615,12 +615,21 @@ WasmSystem installWasmSystem(
       'field with 16',
     );
   }
+  // What the module reaches of the world is what its declaration names, so
+  // the loop can name a pair of systems over one field that nothing orders.
   host.loop.addSystem(
     system.name,
     LoopPhase.step(spec.phase),
     system._run,
     after: spec.after,
     before: spec.before,
+    reads: <String>[
+      for (final field in spec.fields) WorldFields.stateOf(field.name),
+    ],
+    writes: <String>[
+      for (final field in spec.fields)
+        if (field.writable) WorldFields.stateOf(field.name),
+    ],
   );
   return system;
 }

@@ -79,12 +79,11 @@ _rig() {
   final renderer = Renderer.create(device: it.device);
   final stage = ModelerStage.build(device: it.device);
   stage.frameSubject();
-  final overlay = renderer.renderSteps.addContributor(
-    MeshOverlay(
-      vertexShader: renderer.shaders['DebugLineVertex']!,
-      fragmentShader: renderer.shaders['DebugLine']!,
-    ),
+  final overlay = MeshOverlay(
+    vertexShader: renderer.shaders['DebugLineVertex']!,
+    fragmentShader: renderer.shaders['DebugLine']!,
   );
+  renderer.renderSteps.addContributor(overlay);
   return (
     device: it.device,
     renderer: renderer,

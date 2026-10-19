@@ -723,6 +723,7 @@ final class Elements {
     for (final w in _waters.toList()) {
       remove(w.water);
     }
+    fireView.dispose();
     simulation.dispose();
   }
 }

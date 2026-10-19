@@ -62,13 +62,13 @@ final class _Acme extends Flutter3dPlugin {
         ),
       );
     }
-    host.registry<ComponentRegistry>().register<_Heat>(_Heat.codec);
+    host.registry<ComponentRegistry>().add<_Heat>(_Heat.codec);
   }
 }
 
 EngineLoop _loop(List<Flutter3dPlugin> plugins) {
   final loop = EngineLoop(input: InputState(), plugins: plugins);
-  loop.world.components.register<_Score>(_Score.codec);
+  loop.world.components.add<_Score>(_Score.codec);
   loop.world.set(loop.world.spawn(), _Score(3));
   return loop;
 }

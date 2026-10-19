@@ -8,6 +8,7 @@ library;
 import 'package:flutter3d_elements/flutter3d_elements.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -21,42 +22,6 @@ final class _Probe extends ElementHook {
 
   @override
   void step(ElementStep step) => log.add('$id.step');
-}
-
-/// A loop registry that writes down what is added to it.
-final class _Loop extends LoopRegistry {
-  final List<(LoopPhase, List<String>, List<String>)> phases =
-      <(LoopPhase, List<String>, List<String>)>[];
-  final Map<String, (LoopPhase, LoopSystem)> systems =
-      <String, (LoopPhase, LoopSystem)>{};
-
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) {
-    final entry = (phase, after, before);
-    phases.add(entry);
-    return Registration(() => phases.remove(entry));
-  }
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) {
-    systems[name] = (phase, system);
-    return Registration(() => systems.remove(name));
-  }
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => this;
 }
 
 final class _Context extends LoopContext {
@@ -87,7 +52,7 @@ final class _Context extends LoopContext {
 
 void main() {
   test('installed in a loop, an element takes its own phase', () {
-    final loop = _Loop();
+    final loop = TestLoop();
     final world = NativeWorld();
     addTearDown(world.dispose);
     final log = <String>[];
@@ -98,11 +63,12 @@ void main() {
     );
     // Mutation: order the phase only after `fields` — it then lands
     // after `publish`, past the rules that should see what it did.
-    final (phase, after, before) = loop.phases.single;
+    final TestPhase(:phase, :after, :before) = loop.phases.single;
     expect(phase, const LoopPhase.step('elements.frost'));
     expect(after, <String>['fields']);
     expect(before, <String>['rules']);
-    final (inPhase, system) = loop.systems['elements.frost.step']!;
+    final TestSystem(phase: inPhase, :system) =
+        loop.systems['elements.frost.step']!;
     expect(inPhase, phase);
     system(_Context(phase));
     expect(log, <String>['frost.step']);
@@ -114,13 +80,13 @@ void main() {
   });
 
   test('an element\'s published events reach the loop\'s step', () {
-    final loop = _Loop();
+    final loop = TestLoop();
     final world = NativeWorld();
     addTearDown(world.dispose);
     final body = world.addBody(position: Vector3.zero());
     const frozen = NativeEventKind.plugin(0x10001, 'frost.frozen');
     installElement(loop, _Freezer(body, frozen), world: () => world);
-    final (phase, system) = loop.systems['elements.freezer.step']!;
+    final TestSystem(:phase, :system) = loop.systems['elements.freezer.step']!;
     final context = _Context(phase);
     system(context);
     // Mutation: hand the hook a step with no `publish` — the event is

@@ -132,7 +132,7 @@ final class SoftSun extends ShadowTechnique {
   String get name => 'acme_sample.soft sun';
 
   @override
-  ShadowKernel kernelFor(ShadowSettings settings) => ShadowKernel.box3x3;
+  ShadowKernel kernelFor(ShadowTechniqueContext context) => ShadowKernel.box3x3;
 
   @override
   RenderNode? shadowMapProducer(ShadowProducerContext context) => SunMapNode();

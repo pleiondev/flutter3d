@@ -74,12 +74,11 @@ const int kOverlayBatches = 3;
   Renderer renderer,
   ModelerStage stage,
 ) {
-  final overlay = renderer.renderSteps.addContributor(
-    MeshOverlay(
-      vertexShader: renderer.shaders['DebugLineVertex']!,
-      fragmentShader: renderer.shaders['DebugLine']!,
-    ),
+  final overlay = MeshOverlay(
+    vertexShader: renderer.shaders['DebugLineVertex']!,
+    fragmentShader: renderer.shaders['DebugLine']!,
   );
+  renderer.renderSteps.addContributor(overlay);
   final look = stage.overlayView(_height.toDouble());
   overlay.lookFrom(
     eye: look.eye,

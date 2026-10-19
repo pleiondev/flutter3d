@@ -141,10 +141,8 @@ final class TrackElements {
     required this._track,
     required List<SphereVehicle> cars,
     required SkyPreset sky,
-    required List<PassContributor> before,
     required this._light,
   }) : _device = device,
-       _renderer = renderer,
        _cars = cars {
     final sheet = _smokeSheet;
     TextureHandle upload(Uint8List bytes) => device.createTextureFromPixels(
@@ -156,8 +154,8 @@ final class TrackElements {
     // Dust and smoke lit by the sun, so a cloud is bright on the side
     // facing it and grey in its own shade, and hides what is behind it; the
     // spray after it, added on top, because water in the sun glitters.
-    renderer
-      ..renderSteps.addContributor(
+    _drawn.addAll(<Registration>[
+      renderer.renderSteps.addContributor(
         ParticleContributor(
           _haze,
           sixWay: SixWayMaterial(
@@ -170,11 +168,9 @@ final class TrackElements {
           flipbook: Flipbook(columns: 4, rows: 4),
           softness: 0.5,
         ),
-      )
-      ..renderSteps.addContributor(ParticleContributor(_spray));
-    _contributors.addAll(
-      renderer.renderSteps.contributors.where((c) => !before.contains(c)),
-    );
+      ),
+      renderer.renderSteps.addContributor(ParticleContributor(_spray)),
+    ]);
     // Every water mirrors this circuit's sky and glints in its sun.
     _elements
       ..sun(
@@ -218,7 +214,6 @@ final class TrackElements {
     required Future<ByteData> Function(String asset) load,
     bool light = false,
   }) async {
-    final before = renderer.renderSteps.contributors.toList();
     final Elements elements;
     try {
       elements = await Elements.open(
@@ -245,7 +240,6 @@ final class TrackElements {
       track: track,
       cars: cars,
       sky: sky,
-      before: before,
       light: light,
     );
   }
@@ -273,14 +267,15 @@ final class TrackElements {
   final Elements _elements;
   final GraphicsDevice _device;
   final Scene _scene;
-  final Renderer _renderer;
   final TrackSpline _track;
   final List<SphereVehicle> _cars;
 
   /// Whether to draw less of everything, for a phone.
   final bool _light;
 
-  final List<PassContributor> _contributors = <PassContributor>[];
+  /// What takes the haze and the spray out of the frame; the fires'
+  /// smoke goes with [Elements.dispose].
+  final List<Registration> _drawn = <Registration>[];
   final List<_Pool> _pools = <_Pool>[];
   final List<_Wader> _waders = <_Wader>[];
 
@@ -1287,7 +1282,9 @@ final class TrackElements {
   void dispose() {
     _fires.silence();
     _washes.silence();
-    _contributors.forEach(_renderer.renderSteps.removeContributor);
+    for (final drawn in _drawn) {
+      drawn.cancel();
+    }
     _elements.dispose();
   }
 }

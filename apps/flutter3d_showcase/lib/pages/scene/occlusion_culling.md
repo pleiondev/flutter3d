@@ -45,7 +45,7 @@ not in the scene and draws nothing. The blue ball only marks where it stands.
 This is what the renderer does for every view when the setting is `software`, written
 out so the page can colour the answer. `SoftwareOcclusion.prepare` draws the marked
 occluders into a 256 by 128 depth buffer on the CPU and returns an `OcclusionTest`.
-`mayBeVisible` then takes a crate's world box and answers false only when every pixel
+`mayBeVisible` then takes a crate's world box, in an `OcclusionQueryContext`, and answers false only when every pixel
 the box covers already holds something nearer. Anything short of that, a box through the
 near plane or a pixel nothing was drawn into, answers true.
 

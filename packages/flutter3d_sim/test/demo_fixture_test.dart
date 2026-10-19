@@ -91,7 +91,7 @@ void main() {
     // Restored through a loop, the stamps say which count changed when.
     // Mutation: drop `changedAt` from `EcsWorld.restore` — both are new.
     final loop = EngineLoop(input: InputState());
-    loop.world.components.register<_Count>(_Count.codec);
+    loop.world.components.add<_Count>(_Count.codec);
     loop.restore(run.start);
     loop.world.beginStep(6);
     expect(

@@ -54,9 +54,10 @@ abstract base class PassContributor {
   /// [frame].
   void encode(ContributorFrame frame);
 
-  /// Where [encode] will draw in [view] this frame, in scene space (float32,
-  /// relative to `Scene.origin`, the space the view's camera and every
-  /// node's `worldMatrix` are in), or null when this contributor cannot say.
+  /// Where [encode] will draw in [ContributorBoundsContext.view] this frame,
+  /// in scene space (float32, relative to `Scene.origin`, the space the
+  /// view's camera and every node's `worldMatrix` are in), or null when this
+  /// contributor cannot say.
   ///
   /// Asked while `RenderSettings.reversedDepth` fits the view's near plane
   /// to what the view draws, and only of a contributor that [isActive]. The
@@ -66,8 +67,8 @@ abstract base class PassContributor {
   /// cut away. **Null is the safe answer, and the default**: the view keeps
   /// the camera's own near plane, which is the picture before fitting
   /// existed. A box whose minimum lies past its maximum on any axis says the
-  /// contributor draws nothing in [view].
-  Aabb3? boundsFor(CameraView view) => null;
+  /// contributor draws nothing in the view.
+  Aabb3? boundsFor(ContributorBoundsContext context) => null;
 
   /// Marks where this contributor's draws cover the frame, for the temporal
   /// resolve to keep less history there — `R4`. Called only while the
@@ -88,6 +89,21 @@ abstract base class PassContributor {
   /// and a pipeline built from the old code would go on drawing it. Nothing
   /// by default, for a contributor that links nothing of its own.
   void relinkShaders() {}
+}
+
+/// What a [PassContributor] is told when the frame asks where it will draw
+/// ([PassContributor.boundsFor]): one object that can gain members rather
+/// than the application's [CameraView], which a contributor has no say in.
+final class ContributorBoundsContext {
+  /// The question for [view], the frame's view at [viewIndex].
+  const ContributorBoundsContext({required this.view, this.viewIndex = 0});
+
+  /// The view the near plane is fitted for.
+  final CameraView view;
+
+  /// Which of the frame's views [view] is, from nought: the index
+  /// `FrameContext.viewIndex` gives the same view when it is drawn.
+  final int viewIndex;
 }
 
 /// The contributors a renderer draws, and the order it draws them in.

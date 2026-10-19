@@ -164,7 +164,9 @@ final class OcclusionCullingDemo extends ShowcaseDemo {
     );
     var hidden = 0;
     for (final MeshNode crate in _crates) {
-      final bool visible = test.mayBeVisible(crate.worldBounds);
+      final bool visible = test.mayBeVisible(
+        OcclusionQueryContext(bounds: crate.worldBounds),
+      );
       crate.material = visible ? _seen : _hidden;
       if (!visible) hidden++;
     }

@@ -54,9 +54,8 @@ final class MeshParticlesDemo extends ShowcaseDemo {
     _particles.burst(_debrisEffect, Vector3.zero());
 
     // #region contributor
-    _contributor = context.renderer.renderSteps.addContributor(
-      MeshParticleContributor(_particles, mesh: shard),
-    );
+    _contributor = MeshParticleContributor(_particles, mesh: shard);
+    context.renderer.renderSteps.addContributor(_contributor);
     // #endregion contributor
 
     return Scene()..add(

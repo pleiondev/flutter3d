@@ -11,99 +11,8 @@ library;
 import 'dart:async';
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
-
-/// A loop that keeps the systems registered, in registration order, by name.
-final class _Loop extends LoopRegistry {
-  final List<String> systems = <String>[];
-
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) {
-    systems.add(name);
-    return Registration(() => systems.remove(name));
-  }
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => _ScopedLoop(this, scope);
-}
-
-final class _ScopedLoop extends LoopRegistry {
-  _ScopedLoop(this._loop, this._scope);
-
-  final _Loop _loop;
-  final PluginScope _scope;
-
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => _loop.addPhase(phase);
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) {
-    final registration = _loop.addSystem(name, phase, system);
-    _scope.track(registration);
-    return registration;
-  }
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => _loop.forPlugin(scope);
-}
-
-final class _Events extends EventRegistry {
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    String? description,
-    EventCodec<T>? codec,
-  }) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) {}
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
-}
 
 /// A plugin that registers one system named after itself.
 final class _Plugin extends Flutter3dPlugin {
@@ -130,7 +39,7 @@ final class _Plugin extends Flutter3dPlugin {
 
   @override
   void install(PluginHost host) {
-    host.loop.addSystem(id, LoopPhase.rules, (_) {});
+    host.loop.addSystem('$id.system', LoopPhase.rules, (_) {});
   }
 
   @override
@@ -138,10 +47,11 @@ final class _Plugin extends Flutter3dPlugin {
 }
 
 void main() {
-  late _Loop loop;
+  late TestLoop loop;
   PluginManager manager({String? backend}) {
-    loop = _Loop();
-    return PluginManager(loop: loop, events: _Events(), backend: backend);
+    final host = PluginTestHost(backend: backend);
+    loop = host.loop;
+    return host.manager;
   }
 
   group('the API version', () {
@@ -294,7 +204,7 @@ void main() {
       expect(status['fire']!.enabled, isFalse);
       expect(status['fire']!.reason, contains('"broken"'));
       // What it registered before it threw is withdrawn.
-      expect(loop.systems, <String>['before', 'after']);
+      expect(loop.systems.keys, <String>['before.system', 'after.system']);
     });
 
     test('in ready is switched off at the next boundary, with its '
@@ -319,15 +229,15 @@ void main() {
       expect(status['bad']!.reason, contains('its ready threw'));
       expect(status['needs_bad']!.enabled, isFalse);
       expect(status['needs_bad']!.reason, contains('"bad"'));
-      expect(loop.systems, <String>['slow']);
+      expect(loop.systems.keys, <String>['slow.system']);
     });
 
     test('ready runs after install, and what it registers late is the '
         'plugin\'s', () async {
       final plugins = manager()..installAll(<Flutter3dPlugin>[_Readies('a')]);
-      expect(loop.systems, <String>['a']);
+      expect(loop.systems.keys, <String>['a.system']);
       await plugins.whenReady();
-      expect(loop.systems, <String>['a', 'a.late']);
+      expect(loop.systems.keys, <String>['a.system', 'a.late']);
       plugins
         ..disable('a')
         ..applyPending(1);
@@ -362,7 +272,12 @@ void main() {
           _Plugin('smoke', dependsOn: <String>['fire']),
         ]);
       expect(plugins.order, <String>['heat', 'fire', 'ui', 'smoke']);
-      expect(loop.systems, <String>['heat', 'fire', 'ui', 'smoke']);
+      expect(loop.systems.keys, <String>[
+        'heat.system',
+        'fire.system',
+        'ui.system',
+        'smoke.system',
+      ]);
     });
 
     test('a missing dependency names the plugin and what it wanted', () {
@@ -421,7 +336,9 @@ void main() {
       final heat = _Plugin('heat');
       final plugins = manager()..installAll(<Flutter3dPlugin>[heat]);
       plugins.disable('heat');
-      expect(loop.systems, <String>['heat'], reason: 'not before the boundary');
+      expect(loop.systems.keys, <String>[
+        'heat.system',
+      ], reason: 'not before the boundary');
       final applied = plugins.applyPending(12);
       expect(loop.systems, isEmpty);
       expect(heat.uninstalled, 1);
@@ -431,7 +348,7 @@ void main() {
 
       plugins.enable('heat');
       plugins.applyPending(20);
-      expect(loop.systems, <String>['heat']);
+      expect(loop.systems.keys, <String>['heat.system']);
       expect(plugins.journal.map((c) => c.toString()), <String>[
         'disable heat at step 12',
         'enable heat at step 20',
@@ -536,7 +453,7 @@ void main() {
       PluginGroup(<Flutter3dPlugin>[_Plugin('wind'), _Plugin('rain')]),
     );
     expect(plugins.order, <String>['wind', 'rain']);
-    expect(loop.systems, <String>['wind', 'rain']);
+    expect(loop.systems.keys, <String>['wind.system', 'rain.system']);
   });
 
   test('a plugin is told the promise its simulation makes', () {
@@ -544,16 +461,11 @@ void main() {
     // where the bits agree would install on an `accurate` engine unwarned.
     SimulationProfile? told;
     final asks = _AsksForProfile((p) => told = p);
-    PluginManager(
-      loop: _Loop(),
-      events: _Events(),
-    ).installAll(<Flutter3dPlugin>[asks]);
+    PluginTestHost().install(<Flutter3dPlugin>[asks]);
     expect(told, SimulationProfile.deterministic);
-    PluginManager(
-      loop: _Loop(),
-      events: _Events(),
+    PluginTestHost(
       profile: SimulationProfile.accurate,
-    ).installAll(<Flutter3dPlugin>[_AsksForProfile((p) => told = p)]);
+    ).install(<Flutter3dPlugin>[_AsksForProfile((p) => told = p)]);
     expect(told, SimulationProfile.accurate);
     expect(told!.isBitExact, isFalse);
   });
@@ -567,7 +479,7 @@ final class _Broken extends Flutter3dPlugin {
 
   @override
   void install(PluginHost host) {
-    host.loop.addSystem('broken', LoopPhase.rules, (_) {});
+    host.loop.addSystem('broken.system', LoopPhase.rules, (_) {});
     throw StateError('no assets');
   }
 }
@@ -590,7 +502,7 @@ final class _Readies extends Flutter3dPlugin {
 
   @override
   void install(PluginHost host) =>
-      host.loop.addSystem(id, LoopPhase.rules, (_) {});
+      host.loop.addSystem('$id.system', LoopPhase.rules, (_) {});
 
   @override
   Future<void> ready(PluginHost host) async {

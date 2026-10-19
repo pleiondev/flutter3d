@@ -129,6 +129,7 @@ final class FireView
   set scene(Scene value)
   static const double woodSoot = SmokePlume.woodSoot
   static double plumeDepth(double power, double base, double z, {double sootYield = woodSoot})
+  void dispose()
   void forget(NativeBody body)
   void update(double dt)
   void watch(NativeBody body, MeshNode look, {LinearColor? fresh, LinearColor? charred})
