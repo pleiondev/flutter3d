@@ -180,6 +180,12 @@ what the shaders implement. OBJ predates PBR, so its parameters are approximated
 bright neutral `Ks` is the only hint of metalness available. `MtlMaterial`
 documents the approximation.
 
+**What an application draws with is `RenderMaterial`**, the one material type
+in code (`Material3D` in a widget tree). A file's material is what a decoder
+reads, and the upload path turns it into a `RenderMaterial`; the
+[glossary](https://flutter3d.pleion.dev/reference/glossary/#materials) says
+which of the engine's material types is for what.
+
 Decoding runs on a background isolate. File reads stay on the UI isolate, and
 sibling files are requested back over a port. The pitfalls table explains why
 the obvious alternative does not work.

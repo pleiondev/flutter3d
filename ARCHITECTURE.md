@@ -220,7 +220,7 @@ packages' examples beside them — one `flutter pub get` for the repository.
 
 > **`flutter3d_sim` depends on neither `flutter3d` nor Flutter.** The
 > simulation, the level format and the collisions know nothing about how a
-> frame is drawn, nor that a screen exists — a checked claim, see §3.3.
+> frame is drawn, nor that a screen exists — a checked claim, see §3.4.
 
 Everything else follows from it. The things that break quietly — a collision
 passing through a wall once in a thousand steps, a jump of different heights on
@@ -255,7 +255,7 @@ point of §3.3.
 | `flutter3d_effects` | The elements' water and fire, drawn: `LiquidView` (a water's surface with the `LiquidLook` material, its falling sheet, drops and bubbles), `FireView` (flames, lit smoke, embers, firelight, charring), and `Elements`, which draws and sounds an `ElementsSimulation` and keeps the looks and views its bodies and waters do not hold; `liquidMeshes` draws a liquid in a vessel. Read off `flutter3d_elements` and `flutter3d_physics_native`, drawn through `flutter3d_core` and `flutter3d_particles`. Plain Dart |
 | `flutter3d_elements` | The elements' simulation, with nothing that draws it: `ElementsSimulation` steps the world, the flames an `Igniter` holds, the waters, the followed game objects and every `ElementHook` over the world's fields; its events, the registries plugin elements fill, and `ElementsSimulationPlugin`. Out of `flutter3d_effects` in 1.0.0-rc.1, so a server replays the fire and the water with no renderer. Plain Dart |
 | `flutter3d_physics` | Collision world, character controller, rigid bodies, spatial grid, an XPBD cloth solver. Re-exports nothing: what a world is made of is `flutter3d_matter`'s, imported from there. Plain Dart |
-| `flutter3d_matter` | What a world is made of, with nothing that moves it: `WorldProperties` (gravity, air, wind, medium; the step rate is the loop's), the standard world, the constants of nature, and the `MaterialCatalog` of `PhysicalMaterial`s the native core's C header is generated from. Out of `flutter3d_physics` in 1.0.0-rc.1, so the audio core and the particles read the air and gravity without the collision world. Plain Dart |
+| `flutter3d_matter` | What a world is made of, with nothing that moves it: `WorldProperties` (gravity, air, wind, medium; the step rate is the loop's), the standard world, the constants of nature, and the `MaterialCatalog` of `PhysicalMaterial`s the native core's C header is generated from. A material's property is a `PropertyLaw` of the state a body of it is in (`ConstantLaw`, `TableLaw`, `FormulaLaw`, an open base), and the catalog's number is that law at the reference state. Out of `flutter3d_physics` in 1.0.0-rc.1, so the audio core and the particles read the air and gravity without the collision world. Plain Dart |
 | `flutter3d_physics_native` | The physics core in C11, compiled from source by a build hook: rigid bodies stepped through `dart:ffi` natively and as WebAssembly in the browser, the water and fire `flutter3d_elements` steps and `flutter3d_effects` draws. `flutter3d_physics` is its reference |
 | `flutter3d_foundation` | The values every package speaks, under all of them: `Flutter3dException` and its four families, `WorldPosition`, `LinearColor` and their crossings into `vector_math`, `Issue`, the file envelope (`FormatSpec`, `FormatDocument`), `Registration`, `Portable`, and `Unit` and `Quantity`, the units every number is measured in. Depends on `vector_math` alone. Out of `flutter3d_plugin_api` and `flutter3d_physics` in 1.0.0-rc.1. Plain Dart |
 | `flutter3d_hub` | The model hub's client contract: the reference format `<uuid>@<n>` with an optional `#sha256=`, fixed for good and read by one function, the refusals, the cache policy, and the server protocol with its version and schemas, snapshotted in `api/flutter3d_hub.hub`. No network code in 1.0.0-rc.1. Over `flutter3d_foundation` alone, so the core can name a hub model as an asset source without a network client. Plain Dart |
@@ -389,7 +389,7 @@ regexp over a different directory; `flatDartPackages` in
 `tool/structure/repository.dart` says which packages are on it and what each has
 a caller for that cannot supply a Flutter SDK.
 
-### 3.3 Rules that are scanned, not remembered
+### 3.4 Rules that are scanned, not remembered
 
 `tool/structure.dart` walks `packages/` and `apps/` and enforces 156 rules
 as the first step of CI. All but two read source text in under a second; the
@@ -2505,8 +2505,8 @@ Time is handled in four ways.
   for the seconds of a refresh it draws, so a laboratory at a tenth of real
   speed draws every refresh and steps a tenth as often. The fixed step is
   the world's whatever the clock is. Without a cadence, `frameAtVsync` hands
-  the frame its clock's time. The view does not pass a source of its own
-  yet; it runs on real time.
+  the frame its clock's time. `Flutter3dView.time` and `Scene3D.time` hand
+  the view's loop a source; null is `TimeSource.realTime`.
 - **The time scale** changes how many steps a real second runs, never `dt`.
   A slowed run therefore arrives where a fast one does.
 - **Lost time is announced.** A frame that owes more steps than the policy
@@ -2539,6 +2539,13 @@ with one. A frame phase reads `LoopContext.published`, and `LoopContext.world`
 throws there; a view asks a question by name (`SimulationHandle.ask`); and
 `ActorVisuals` draws a run's actors from the published rows. That is the
 shape a simulation in another isolate keeps.
+
+**An instrument reads through the same door.** A `Probe` is a component: an
+entity carrying one is read at the end of every step, after the `publish`
+phase's systems, and its `ProbeReading` reaches the view as
+`PublishedState.probes` and is written on the run's tape. A gauge or a chart
+reads that and never the world. The probe is part of the state; what it reads
+is not changed by reading.
 
 **Every game runs on it.** Each demo builds an `EngineLoop`, installs its
 genre's plugin and registers its own work as systems: what came before the

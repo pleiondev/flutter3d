@@ -70,6 +70,12 @@ keys on macOS and iOS. The
 [quickstart](https://flutter3d.pleion.dev/quickstart/) walks through it, and
 what to do after `flutter upgrade`.
 
+**One material type.** In code a surface is drawn with a `RenderMaterial`,
+and in a widget tree it is a `Material3D`, which makes one and changes it in
+place. Other types in the engine have *material* in their names; the
+[glossary](https://flutter3d.pleion.dev/reference/glossary/#materials) says
+what each is for and why an application does not draw with any of them.
+
 ## An agent in two minutes
 
 The level editor and the model editor are MCP servers too, plain Dart over

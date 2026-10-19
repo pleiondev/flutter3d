@@ -1,6 +1,6 @@
 # Roadmap
 
-Revised 2026-10-15, for the 1.0.0-rc.1 tree.
+Revised 2026-10-19, for the 1.0.0-rc.1 tree.
 
 This file is rewritten at every candidate and at every release, and a
 structure rule fails when the version it names is not the one the packages
@@ -17,8 +17,13 @@ the plan disagree, the plan was revised later and this file is wrong.
 
 61 packages are to be published. In the tree, all 61 are at
 `1.0.0-rc.1`, the two platform plugins `pad_input` and
-`flutter3d_pointer_lock` included. pub.dev still has 0.8.x as the newest, and nothing of the candidate
-is published yet. The API shape,
+`flutter3d_pointer_lock` included. On 2026-10-14, 45 of them went to
+pub.dev as `1.0.0-rc.1` (the `v1.0.0-rc.1` tag); the other 16 are not on
+pub.dev at that version. The tree has moved on since that publication, so
+the finished candidate goes out under a number chosen on the day it is
+published. Nothing of rc.2 or 1.0.0 is published, and until 1.0.0 a
+prerelease is never pub.dev's default, so a constraint asks for it by name.
+The API shape,
 the materials catalog, the hot-path work, the seams for 1.x and the
 contracts rc.2 fills are in. What is left for rc.1 is release work: every
 suite green on a clean checkout, the proof on hardware, the publishing, the
