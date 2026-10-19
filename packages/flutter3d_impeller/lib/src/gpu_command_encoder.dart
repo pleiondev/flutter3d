@@ -40,6 +40,12 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
     this._stencilReadOnly = false,
     this._label,
   }) {
+    // Counter-clockwise faces front, as on every other backend and in
+    // `setWindingOrder`'s contract. flutter_gpu starts a pass clockwise, which
+    // put the front stencil state on the back faces of a pass that never set
+    // the winding: culling never showed it, since the engine names the
+    // winding before every cull, and the per-face stencil check did.
+    _pass.setWindingOrder(gpu.WindingOrder.counterClockwise);
     if (_depthReadOnly) _pass.setDepthWriteEnable(false);
   }
 

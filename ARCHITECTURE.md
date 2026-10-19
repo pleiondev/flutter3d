@@ -1861,6 +1861,10 @@ A backend that gets one of these wrong compiles and draws the wrong thing.
   a draw that exists to mark the stencil blends with `BlendState.keepDestination`
   rather than discarding, and why the software rasteriser runs the fragment stage
   before applying an operation a failing fragment would otherwise have earned.
+- **A pass starts with counter-clockwise faces in front**, which is what
+  decides which of a `setStencil`'s two faces a triangle takes before anything
+  calls `setWindingOrder`. flutter_gpu starts clockwise, so the Impeller
+  backend sets it when the pass opens.
 - **Ask before requesting what a backend may not have** — `DeviceFeature.wireframe`,
   `DeviceFeature.offscreenMultisample`, `DeviceFeature.stencil`, `depthRange`, `framebufferOrigin`, `hdrColorFormat`,
   `preferredSampleCount`, `DeviceFeature.manualMipmaps`, `textureFormatSupport`,
