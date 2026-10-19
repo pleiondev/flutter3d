@@ -200,7 +200,7 @@
   Every hook takes one object,
   and every feature beyond the frame has a body that refuses it, so a
   runtime written against 1.0 compiles against every 1.x. The WebXR and
-  OpenXR sessions arrive in rc.2.
+  OpenXR sessions arrive in rc.3.
 - **`Flutter3dView(xr:)` drives a session.** `XrSettings` names the session,
   what it is asked for, the panels, the actions the controls drive and the
   light the room's main light drives. The runtime paces the frames: its

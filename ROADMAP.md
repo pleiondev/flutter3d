@@ -20,19 +20,20 @@ the plan disagree, the plan was revised later and this file is wrong.
 `flutter3d_pointer_lock` included. On 2026-10-14, 45 of them went to
 pub.dev as `1.0.0-rc.1` (the `v1.0.0-rc.1` tag); the other 16 are not on
 pub.dev at that version. The tree has moved on since that publication, so
-the finished candidate goes out under a number chosen on the day it is
-published. Nothing of rc.2 or 1.0.0 is published, and until 1.0.0 a
+the finished candidate goes out as `1.0.0-rc.2`, all 61 packages in one
+publication, and the breadth release after it is `1.0.0-rc.3` (both
+decided 2026-10-19). Nothing of rc.2, rc.3 or 1.0.0 is published, and until 1.0.0 a
 prerelease is never pub.dev's default, so a constraint asks for it by name.
 The API shape,
 the materials catalog, the hot-path work, the seams for 1.x and the
-contracts rc.2 fills are in. What is left for rc.1 is release work: every
+contracts rc.3 fills are in. What is left for rc.2 is release work: every
 suite green on a clean checkout, the proof on hardware, the publishing, the
 documents, and the adoption work that has to be there on the day people
 first try it.
 
-## 1.0.0-rc.1: reliability and the shape of the API
+## 1.0.0-rc.2: reliability and the shape of the API
 
-Everything a user can write against rc.1 is the 1.0 contract. Between the
+Everything a user can write against rc.2 is the 1.0 contract. Between the
 candidates a break is still allowed, with its migration; at 1.0.0 the
 contract freezes.
 
@@ -46,7 +47,7 @@ The tag waits for:
   targets on two recorded tapes; the APK, IPA and web sizes of the example
   app under their limits; and the nightly run on the A55 green seven nights
   in a row. A two-hour soak and rollback between eight phones join these
-  if their tools are ready in time, and move to rc.2 if not.
+  if their tools are ready in time, and move to rc.3 if not.
 - **One proof per audience.** A game is the pacing above. A twin reads one
   real source, keeps its history on a tape and scrubs it. A laboratory has
   a named analytic test with a number (a pendulum's period within 1e-4 of
@@ -59,10 +60,10 @@ The tag waits for:
   a cookbook of 20 short recipes that builds in CI, a release page for the
   tag, the migration guide live, and a place to ask questions.
 
-## 1.0.0-rc.2: breadth
+## 1.0.0-rc.3: breadth
 
-Every item is additive under the rc.1 contract, and rc.2 is not optional:
-1.0.0 follows rc.2, never rc.1, so no type that rc.1 lands as an empty
+Every item is additive under the rc.2 contract, and rc.3 is not optional:
+1.0.0 follows rc.3, never rc.2, so no type that rc.2 lands as an empty
 contract reaches 1.0.0 empty.
 
 - The demos and the examples on the new entry points.
@@ -73,14 +74,14 @@ contract reaches 1.0.0 empty.
 - The editor inside the plugin contract, and the Wasm render ABI.
 - The model hub's client and `vendor`, with the cookbook moved onto hub
   references.
-- Proofs that need more than rc.1 had: the conformance scenes through GLES
+- Proofs that need more than rc.2 had: the conformance scenes through GLES
   and Vulkan on an Android emulator and through ANGLE on Windows, a GLES
   phone in the pacing set, and the soak and the eight phones if they were
-  not done for rc.1.
+  not done for rc.2.
 
 ## 1.0.0
 
-rc.2 green, and the model hub's server ready, because the cookbook and the
+rc.3 green, and the model hub's server ready, because the cookbook and the
 site load models from it and a 1.0.0 with the hub "coming soon" is worse
 than one without it. The server's list: immutable versions, a public mirror
 whose address is in the 1.0 client, `Cache-Control: immutable`, CORS and a

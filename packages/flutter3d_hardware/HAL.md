@@ -897,7 +897,7 @@ it without one), so a backend from outside reaches the engine's stages by
 shipping its section in a bundle of its own, by compiling at run time, or
 through a tool of its own that calls `runShaderBuild(registry:)`. Discovering
 compilers from a marker the `--kind backend` template writes into the
-pubspec is planned for rc.2. CONTRACTS, ["A backend's material compiler"](../../docs/CONTRACTS.md#a-backends-material-compiler),
+pubspec is planned for rc.3. CONTRACTS, ["A backend's material compiler"](../../docs/CONTRACTS.md#a-backends-material-compiler),
 has the details.
 
 ### The shader ABI

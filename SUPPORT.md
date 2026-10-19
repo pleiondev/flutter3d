@@ -60,7 +60,7 @@ What sits behind each level:
   Metal, the sample plugin's render checks and pacing on the Mac, then the
   shooter, the platformer and the racing game on the A55, where a p99 over
   33.3 ms turns the night red; README's nightly badge counts the green nights
-  in a row against the tag waiting on them (three for rc.1, seven for rc.2)
+  in a row against the tag waiting on them (three for rc.2, seven for rc.3)
   and says "stale" after 48 hours without a run. Last run by hand
   on 2026-10-13 at `e94a04f79`, on an Apple-silicon Mac:
   `flutter3d_impeller/tool/conformance.sh` 46 passed, 0 failed, 11

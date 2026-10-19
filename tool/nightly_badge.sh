@@ -11,9 +11,9 @@
 # days. Two nights missed is the line: one can be a reboot.
 #
 # Green says how many green nights in a row, and against which tag, because
-# rc.1 waits for three of them and rc.2 for seven, and the badge is where
-# that count is read: "2 of 3 nights for rc.1", then "4 of 7 nights for
-# rc.2", then the bare count. A run still going is neither a night nor a
+# rc.2 waits for three of them and rc.3 for seven, and the badge is where
+# that count is read: "2 of 3 nights for rc.2", then "4 of 7 nights for
+# rc.3", then the bare count. A run still going is neither a night nor a
 # reason to be stale.
 #
 # `.github/workflows/nightly-badge.yml` runs this after every nightly and
@@ -37,8 +37,8 @@ jq --compact-output --argjson now "${NIGHTLY_NOW:-$(date +%s)}" '
         elif $done[0].conclusion == "success" then
           ([$done[] | .conclusion == "success"] | index(false) // length) as $n
           | badge("passing, " + (
-              if $n < 3 then "\($n) of 3 nights for rc.1"
-              elif $n < 7 then "\($n) of 7 nights for rc.2"
+              if $n < 3 then "\($n) of 3 nights for rc.2"
+              elif $n < 7 then "\($n) of 7 nights for rc.3"
               else "\($n) nights in a row"
               end); "brightgreen")
         elif $done[0].conclusion == "failure" then badge("failing"; "red")
