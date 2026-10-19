@@ -181,6 +181,8 @@ const String migrateUsage = …
 
 const String pluginsUsage = …
 
+List<DoctorCheck> projectAssetChecks(Directory project)
+
 List<DoctorCheck> projectPlatformChecks(Directory project)
 
 List<DoctorCheck> projectShaderChecks(Directory project, {String? dart, String? engineRevision})
@@ -801,6 +803,8 @@ List<String> uniformBlockProblems(UniformBlockLayouts expected, UniformBlockLayo
 UniformBlockLayouts uniformBlocksFromReflection(Map<String, Object?> reflection)
 
 Map<String, UniformBlockLayouts> uniformBlocksInSource(String dart)
+
+List<String> unlistedGeneratedAssets(AssetLayout layout)
 
 PluginsFileReport writeDiscoveredPlugins(Directory appRoot, {bool always = false})
 

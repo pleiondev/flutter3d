@@ -171,6 +171,14 @@
   add it to: without it the app opens and draws through the software
   rasteriser, and nothing fails.
 
+- **`doctor` checks what a project's models need.** In a project with
+  sources under `assets_src/`, `projectAssetChecks` reports a missing
+  `hook/build.dart`, without which nothing converts, and every directory
+  under `flutter3d_generated/` the converted files land in that
+  `flutter: assets:` does not list, since Flutter does not bundle a
+  directory's subdirectories. Both are problems with the fix named;
+  `unlistedGeneratedAssets` names those directories.
+
 - **`migrate` carries the whole 0.8.5 corpus.** Every app, every package's
   example and the site's pages at v0.8.5 migrate with no error left but at
   a use the migration marked with its TODO (`tool/migrate_corpus.sh`, which
