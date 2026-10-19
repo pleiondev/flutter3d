@@ -62,11 +62,11 @@ final class SoftwareOcclusion {
         continue;
       }
       if ((node.layerMask & layerMask) == 0) continue;
-      if (!frustum.intersectsWithAabb3(node.worldBounds)) continue;
+      if (!frustum.intersectsWithAabb3(node.sceneBounds)) continue;
       // The angle the bounding sphere spans, near enough: what the mesh can
       // cover of the view. Inside the sphere is as large as it gets.
-      final distance = node.worldBoundsCenter.distanceTo(eye);
-      final size = node.worldBoundsRadius / (distance > 1e-3 ? distance : 1e-3);
+      final distance = node.sceneBoundsCenter.distanceTo(eye);
+      final size = node.sceneBoundsRadius / (distance > 1e-3 ? distance : 1e-3);
       _candidates.add((size: size, node: node, data: data));
     }
     _candidates.sort((a, b) => b.size.compareTo(a.size));
@@ -78,7 +78,7 @@ final class SoftwareOcclusion {
       if (triangles > left) continue;
       buffer.draw(
         data,
-        node.worldMatrix,
+        node.sceneMatrix,
         cullBackFaces: cullBackFaces && !node.material.doubleSided,
       );
       left -= triangles;

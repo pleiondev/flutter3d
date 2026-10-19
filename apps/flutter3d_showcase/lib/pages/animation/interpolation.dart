@@ -157,9 +157,9 @@ final class InterpolationDemo extends ShowcaseDemo {
 
   @override
   void verify(Scene scene, FrameResult frame) {
-    final Vector3 step = _stepCube.worldMatrix.getTranslation();
-    final Vector3 linear = _linearCube.worldMatrix.getTranslation();
-    final Vector3 cubic = _cubicCube.worldMatrix.getTranslation();
+    final Vector3 step = _stepCube.sceneMatrix.getTranslation();
+    final Vector3 linear = _linearCube.sceneMatrix.getTranslation();
+    final Vector3 cubic = _cubicCube.sceneMatrix.getTranslation();
 
     // Each track's baked x must survive the player writing translation
     // through — a track that forgot it would snap every cube to x = 0 and

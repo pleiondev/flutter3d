@@ -56,9 +56,9 @@ final class DebugDrawDemo extends ShowcaseDemo {
       name: 'three-joint rig',
       joints: <SceneNode>[hip, chest, head],
       inverseBindMatrices: <Matrix4>[
-        Matrix4.copy(hip.worldMatrix)..invert(),
-        Matrix4.copy(chest.worldMatrix)..invert(),
-        Matrix4.copy(head.worldMatrix)..invert(),
+        Matrix4.copy(hip.sceneMatrix)..invert(),
+        Matrix4.copy(chest.sceneMatrix)..invert(),
+        Matrix4.copy(head.sceneMatrix)..invert(),
       ],
     );
     body.skeleton = _rig;

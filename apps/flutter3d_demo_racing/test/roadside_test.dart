@@ -89,8 +89,8 @@ void main() {
 
     // Where the board is looking. A plane's face is its +Y before anything is
     // rotated, so the world normal is that vector through the node's rotation.
-    final zero = board.worldMatrix.transformed3(Vector3.zero());
-    final facing = board.worldMatrix.transformed3(Vector3(0.0, 1.0, 0.0))
+    final zero = board.sceneMatrix.transformed3(Vector3.zero());
+    final facing = board.sceneMatrix.transformed3(Vector3(0.0, 1.0, 0.0))
       ..sub(zero)
       ..normalize();
 

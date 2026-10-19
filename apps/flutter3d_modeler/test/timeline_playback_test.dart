@@ -250,7 +250,7 @@ void main() {
 
     playback.seek(1.0);
 
-    expect(rig.target.readWorldPosition().x, closeTo(1.0, 1e-6));
+    expect(rig.target.readScenePosition().x, closeTo(1.0, 1e-6));
   });
 
   group('buildPreviewPlayer — anim-07\'s own scene wiring', () {
@@ -308,7 +308,7 @@ void main() {
         )..play(0);
         playback.seek(1.0);
 
-        expect(sync.nodeOf(cubeId)!.readWorldPosition().x, closeTo(1.0, 1e-6));
+        expect(sync.nodeOf(cubeId)!.readScenePosition().x, closeTo(1.0, 1e-6));
       },
     );
 

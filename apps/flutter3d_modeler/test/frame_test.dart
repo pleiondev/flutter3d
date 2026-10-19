@@ -266,7 +266,7 @@ void main() {
     useLens(stage.camera, ViewLens.orthographic, stage.orbit);
 
     final near = await _draw(it.device, renderer, stage);
-    final nearEye = stage.camera.readWorldPosition().clone();
+    final nearEye = stage.camera.readScenePosition().clone();
 
     // Walked straight back along the view axis rather than zoomed: `zoom`
     // scales `orthoHeight` along with `distance` on purpose, which is a
@@ -282,7 +282,7 @@ void main() {
     // The camera really did move — otherwise the picture matching itself
     // would prove nothing at all.
     expect(
-      (stage.camera.readWorldPosition() - nearEye).length,
+      (stage.camera.readScenePosition() - nearEye).length,
       greaterThan(1.0),
     );
 
@@ -639,7 +639,7 @@ void main() {
           ProjectSkeleton(
             joints: <int>[1, 2],
             inverseBindMatrices: <Matrix4>[
-              for (final world in bindPose.worldMatrices())
+              for (final world in bindPose.modelMatrices())
                 Matrix4.copy(world)..invert(),
             ],
           ),

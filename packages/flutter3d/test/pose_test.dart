@@ -74,7 +74,7 @@ void _expectMatrixClose(
 
 void main() {
   group('BoxAnimated: world matrices, against the scene graph', () {
-    test('Pose.worldMatrices agrees with SceneNode.worldMatrix at several '
+    test('Pose.modelMatrices agrees with SceneNode.sceneMatrix at several '
         'times', () async {
       final asset = await GltfLoader().load(readSample('BoxAnimated.glb'));
       expect(asset.animations, isNotEmpty);
@@ -97,16 +97,16 @@ void main() {
         player.play(index: 0);
         player.seek(t);
         pose.sampleClip(clip, t);
-        final world = pose.worldMatrices();
+        final world = pose.modelMatrices();
 
         // Mutation: swap the parent/child multiplication order in
-        // `worldMatrices` (`local * parentWorld` instead of the reverse) —
+        // `modelMatrices` (`local * parentWorld` instead of the reverse) —
         // this catches it on the first node that has a parent, since the
         // two orders only agree for a pure translation.
         for (var i = 0; i < asset.nodes.length; i++) {
           _expectMatrixClose(
             world[i],
-            built.created[i].worldMatrix,
+            built.created[i].sceneMatrix,
             reason: 'node $i at t=$t',
           );
         }
@@ -128,7 +128,7 @@ void main() {
       final withExtraPose = AnimationPose.fromNodes(withExtra);
       withExtraPose.sampleClip(clip, clip.durationSeconds * 0.5);
 
-      final world = withExtraPose.worldMatrices();
+      final world = withExtraPose.modelMatrices();
       final extraWorld = world.last;
       // Mutation: reset every node's rest transform to identity instead of
       // its own — this node would then read (0, 0, 0) instead of (1, 2, 3).
@@ -174,10 +174,10 @@ void main() {
       ]) {
         player.play(index: 0);
         player.seek(t);
-        skeleton.update(built.created[meshNodeIndex].worldMatrix);
+        skeleton.update(built.created[meshNodeIndex].sceneMatrix);
 
         pose.sampleClip(clip, t);
-        final poseWorld = pose.worldMatrices();
+        final poseWorld = pose.modelMatrices();
         final poseJoints = pose.jointMatrices(
           joints: skin.joints,
           inverseBindMatrices: skin.inverseBindMatrices,
@@ -220,7 +220,7 @@ void main() {
 
     test('world positions accumulate down a chain', () {
       final pose = chainPose();
-      final world = pose.worldMatrices();
+      final world = pose.modelMatrices();
       expect(world[0].getTranslation().y, closeTo(0.0, 1e-9));
       expect(world[1].getTranslation().y, closeTo(1.0, 1e-9));
       expect(world[2].getTranslation().y, closeTo(2.0, 1e-9));
@@ -246,7 +246,7 @@ void main() {
       // The tip (index 0) is parented to a node that comes after it in the
       // array (index 1) — legal for a `parents` array even though no
       // ordinary glTF `nodes` list would produce it this way, and exactly
-      // what `worldMatrices`'s own memoized walk exists to handle.
+      // what `modelMatrices`'s own memoized walk exists to handle.
       final pose = AnimationPose(
         parents: <int>[1, -1],
         restTranslations: Float32List.fromList(<double>[0, 1, 0, 0, 2, 0]),
@@ -256,7 +256,7 @@ void main() {
         ]),
         restScales: Float32List.fromList(<double>[1, 1, 1, 1, 1, 1]),
       );
-      final world = pose.worldMatrices();
+      final world = pose.modelMatrices();
       // Mutation: skip the parent-first recursion and read `localMatrix`
       // straight into `result` — node 0 would then read y=1 instead of 3.
       expect(world[0].getTranslation().y, closeTo(3.0, 1e-9));
@@ -275,7 +275,7 @@ void main() {
       );
       // The point of this test is that it returns at all; a naive recursive
       // walk with no cycle guard would blow the stack instead.
-      final world = pose.worldMatrices();
+      final world = pose.modelMatrices();
       expect(world, hasLength(2));
     });
 

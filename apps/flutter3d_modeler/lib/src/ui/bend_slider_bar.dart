@@ -15,7 +15,7 @@
 /// never touching the document at all.
 ///
 /// **Why nothing here "bumps" `poseVersion` by hand.** [Skeleton.poseVersion]
-/// is not a field — it is a sum of every joint's [SceneNode.worldVersion],
+/// is not a field — it is a sum of every joint's [SceneNode.matrixVersion],
 /// recomputed on every read. Calling [SceneNode.setRotation] on [joint]
 /// marks its local transform dirty; the next time anything reads
 /// [skeleton]'s `poseVersion` — this widget's own degree readout, a

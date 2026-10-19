@@ -192,21 +192,21 @@ void main() {
     expect(_focused(), 'Lesson view');
     expect(find.byKey(LessonView.focusRingKey), findsOneWidget);
 
-    final before = camera.readWorldPosition().clone();
+    final before = camera.readScenePosition().clone();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
-    final turned = camera.readWorldPosition().clone();
+    final turned = camera.readScenePosition().clone();
     expect((turned - before).length, greaterThan(0.01));
     expect(turned.length, closeTo(before.length, 1e-6), reason: 'a turn');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.equal);
     await tester.pump();
-    final nearer = camera.readWorldPosition().length;
+    final nearer = camera.readScenePosition().length;
     expect(nearer, lessThan(turned.length));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.minus);
     await tester.pump();
-    expect(camera.readWorldPosition().length, greaterThan(nearer));
+    expect(camera.readScenePosition().length, greaterThan(nearer));
   });
 
   testWidgets('at three times the text size on a phone the caption, the '

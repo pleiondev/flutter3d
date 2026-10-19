@@ -9,7 +9,7 @@ void main() {
     test('places the node at the requested distance from the target', () {
       final node = SceneNode();
       final orbit = OrbitController(node, distance: 7.0);
-      final offset = node.readWorldPosition() - orbit.target;
+      final offset = node.readScenePosition() - orbit.target;
       expect(offset.length, closeTo(7.0, 1e-5));
     });
 
@@ -18,9 +18,9 @@ void main() {
       final orbit = OrbitController(node);
       orbit.rotate(120.0, -60.0);
 
-      final m = node.worldMatrix.storage;
+      final m = node.sceneMatrix.storage;
       final forward = Vector3(-m[8], -m[9], -m[10])..normalize();
-      final toTarget = (orbit.target - node.readWorldPosition())..normalize();
+      final toTarget = (orbit.target - node.readScenePosition())..normalize();
       expect(forward.dot(toTarget), closeTo(1.0, 1e-4));
     });
 
@@ -264,7 +264,7 @@ void main() {
       orbit.pan(50.0, 0.0, viewportHeight: 600.0);
       expect((orbit.target - before).length, greaterThan(0.0));
       // Panning sideways must not change the orbit radius.
-      final offset = orbit.node.readWorldPosition() - orbit.target;
+      final offset = orbit.node.readScenePosition() - orbit.target;
       expect(offset.length, closeTo(10.0, 1e-5));
     });
   });

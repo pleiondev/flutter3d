@@ -64,7 +64,7 @@ final class MeshOverlayDemo extends ShowcaseDemo {
 
   // #region camera
   void _rebuild(DemoContext context) {
-    final Matrix4 cameraWorld = context.camera.worldMatrix;
+    final Matrix4 cameraWorld = context.camera.sceneMatrix;
     final values = cameraWorld.storage;
     final Vector3 right = Vector3(values[0], values[1], values[2]);
     final Vector3 up = Vector3(values[4], values[5], values[6]);
@@ -73,7 +73,7 @@ final class MeshOverlayDemo extends ShowcaseDemo {
     _overlay
       ..clear()
       ..lookFrom(
-        eye: context.camera.readWorldPosition(),
+        eye: context.camera.readScenePosition(),
         right: right,
         up: up,
         pixel: 2.0 * math.tan(fieldOfView * 0.5) / _viewportHeight,

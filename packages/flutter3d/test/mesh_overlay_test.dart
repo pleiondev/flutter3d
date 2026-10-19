@@ -94,7 +94,7 @@ void main() {
       final expected = 2 * math.tan(fieldOfView / 2) / 300.0;
       // Ten units away, so ten of the pixel at one unit.
       expect(
-        overlay.worldSize(1.0, Vector3.zero()),
+        overlay.sceneSize(1.0, Vector3.zero()),
         closeTo(expected * 10.0, 1e-6),
       );
     });
@@ -106,7 +106,7 @@ void main() {
       final overlay = through(const OrthographicProjection(height: 6.0));
       for (final z in <double>[0.0, -40.0]) {
         expect(
-          overlay.worldSize(1.0, Vector3(0.0, 0.0, z)),
+          overlay.sceneSize(1.0, Vector3(0.0, 0.0, z)),
           closeTo(6.0 / 300.0, 1e-6),
         );
       }

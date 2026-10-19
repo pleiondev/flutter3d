@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 715a2e2893e49652
+# table-stamp: b2e947d886d42f25
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -2573,3 +2573,111 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'FrameGraphException'
+  - title: 'flutter3d after 1.0.0-rc.1: core-SceneNode-readWorldPosition-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'readWorldPosition'
+      inClass: 'SceneNode'
+    changes:
+      - kind: 'rename'
+        newName: 'readScenePosition'
+  - title: 'flutter3d after 1.0.0-rc.1: core-SceneNode-worldMatrix-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      getter: 'worldMatrix'
+      inClass: 'SceneNode'
+    changes:
+      - kind: 'rename'
+        newName: 'sceneMatrix'
+  - title: 'flutter3d after 1.0.0-rc.1: core-SceneNode-inverseWorldMatrix-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      getter: 'inverseWorldMatrix'
+      inClass: 'SceneNode'
+    changes:
+      - kind: 'rename'
+        newName: 'inverseSceneMatrix'
+  - title: 'flutter3d after 1.0.0-rc.1: core-SceneNode-worldVersion-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      getter: 'worldVersion'
+      inClass: 'SceneNode'
+    changes:
+      - kind: 'rename'
+        newName: 'matrixVersion'
+  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-worldBounds-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      getter: 'worldBounds'
+      inClass: 'MeshNode'
+    changes:
+      - kind: 'rename'
+        newName: 'sceneBounds'
+  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-worldBoundsCenter-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      getter: 'worldBoundsCenter'
+      inClass: 'MeshNode'
+    changes:
+      - kind: 'rename'
+        newName: 'sceneBoundsCenter'
+  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-worldBoundsRadius-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      getter: 'worldBoundsRadius'
+      inClass: 'MeshNode'
+    changes:
+      - kind: 'rename'
+        newName: 'sceneBoundsRadius'
+  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-worldNormalMatrix-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      getter: 'worldNormalMatrix'
+      inClass: 'MeshNode'
+    changes:
+      - kind: 'rename'
+        newName: 'sceneNormalMatrix'
+  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-isWorldMirrored-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      getter: 'isWorldMirrored'
+      inClass: 'MeshNode'
+    changes:
+      - kind: 'rename'
+        newName: 'isSceneMirrored'
+  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPose-worldMatrices-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'worldMatrices'
+      inClass: 'AnimationPose'
+    changes:
+      - kind: 'rename'
+        newName: 'modelMatrices'
+  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPose-worldMatrixOf-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'worldMatrixOf'
+      inClass: 'AnimationPose'
+    changes:
+      - kind: 'rename'
+        newName: 'modelMatrixOf'
+  - title: 'flutter3d after 1.0.0-rc.1: core-MeshOverlay-worldSize-scene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'worldSize'
+      inClass: 'MeshOverlay'
+    changes:
+      - kind: 'rename'
+        newName: 'sceneSize'

@@ -204,6 +204,6 @@ MeshNode skyNode(MeshGeometry mesh, {String name = 'sky'}) =>
 /// its own edge on a fast pan, and a bug like that needs to be findable in the
 /// code that causes it.
 void followCamera(MeshNode sky, CameraNode camera) {
-  final at = camera.readWorldPosition();
+  final at = camera.readScenePosition();
   sky.setPosition(at.x, at.y, at.z);
 }

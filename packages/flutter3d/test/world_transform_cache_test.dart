@@ -2,7 +2,7 @@
 ///
 ///     flutter test test/world_transform_cache_test.dart
 ///
-/// **What it cost.** `SceneNode.worldMatrix` walked its ancestors on every
+/// **What it cost.** `SceneNode.sceneMatrix` walked its ancestors on every
 /// read with no early-out, and the inverse world matrix, the world bounds and
 /// the normal matrix all route through it, so every drawable paid a full walk
 /// per pass — and `isVisibleInHierarchy`, read from seventeen call sites, walked
@@ -53,9 +53,9 @@ void main() {
     // second is one integer comparison.
     final built = _chain(8);
 
-    walksIn(() => built.leaf.worldMatrix);
-    expect(walksIn(() => built.leaf.worldMatrix), 0);
-    expect(walksIn(() => built.leaf.worldMatrix), 0);
+    walksIn(() => built.leaf.sceneMatrix);
+    expect(walksIn(() => built.leaf.sceneMatrix), 0);
+    expect(walksIn(() => built.leaf.sceneMatrix), 0);
   });
 
   test('and the matrix it hands back is still the right one', () async {
@@ -63,11 +63,11 @@ void main() {
     // nothing would fail: eight links of one unit each put the leaf at eight.
     final built = _chain(8);
 
-    final position = built.leaf.readWorldPosition();
+    final position = built.leaf.readScenePosition();
     expect(position.x, closeTo(8.0, 1e-6));
 
     built.chain.first.setPosition(0.0, 5.0, 0.0);
-    final moved = built.leaf.readWorldPosition();
+    final moved = built.leaf.readScenePosition();
     expect(moved.x, closeTo(7.0, 1e-6));
     expect(moved.y, closeTo(5.0, 1e-6));
   });
@@ -79,16 +79,16 @@ void main() {
     // in it.
     final built = _chain(8);
 
-    built.leaf.worldMatrix;
-    expect(walksIn(() => built.leaf.worldMatrix), 0);
+    built.leaf.sceneMatrix;
+    expect(walksIn(() => built.leaf.sceneMatrix), 0);
 
     built.chain[3].translate(0.0, 2.0, 0.0);
     expect(
-      walksIn(() => built.leaf.worldMatrix),
+      walksIn(() => built.leaf.sceneMatrix),
       greaterThan(0),
       reason: 'the read after a move did not look',
     );
-    expect(built.leaf.readWorldPosition().y, closeTo(2.0, 1e-6));
+    expect(built.leaf.readScenePosition().y, closeTo(2.0, 1e-6));
   });
 
   test('visibility in the hierarchy is cached the same way', () async {
@@ -111,10 +111,10 @@ void main() {
     // their own doc says why.
     final built = _chain(8);
 
-    built.leaf.worldMatrix;
+    built.leaf.sceneMatrix;
     // ignore: no_self_assignments, avoid-self-assignment, the point of the test is the self-write.
     built.chain[2].isVisible = built.chain[2].isVisible;
-    expect(walksIn(() => built.leaf.worldMatrix), 0);
+    expect(walksIn(() => built.leaf.sceneMatrix), 0);
   });
 
   test('one move costs every node one walk, and only one', () async {
@@ -134,7 +134,7 @@ void main() {
 
     void readAll() {
       for (final node in nodes) {
-        node.worldMatrix;
+        node.sceneMatrix;
       }
     }
 
@@ -154,10 +154,10 @@ void main() {
     // anything here: the world matrices a second pass reads are the ones the
     // first pass computed, to the bit.
     final built = _chain(6);
-    final first = Matrix4.copy(built.leaf.worldMatrix);
+    final first = Matrix4.copy(built.leaf.sceneMatrix);
     for (final node in built.chain) {
-      node.worldMatrix;
+      node.sceneMatrix;
     }
-    expect(built.leaf.worldMatrix, first);
+    expect(built.leaf.sceneMatrix, first);
   });
 }

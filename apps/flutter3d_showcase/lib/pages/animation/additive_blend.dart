@@ -257,7 +257,7 @@ final class AdditiveBlendDemo extends ShowcaseDemo {
     }
 
     Quaternion rotationOf(MeshNode head) =>
-        Quaternion.fromRotation(head.worldMatrix.getRotation());
+        Quaternion.fromRotation(head.sceneMatrix.getRotation());
     final Quaternion added = rotationOf(_additiveHead);
     if (_dot(added, (turn * delta)..normalize()) < 0.999) {
       throw StateError('the middle head is not the turn with the nod on top');

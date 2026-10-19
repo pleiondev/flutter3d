@@ -13,11 +13,11 @@ import 'package:vector_math/vector_math.dart';
 /// Where the camera stands, read off the node the controller actually drove
 /// rather than recomputed from the same three numbers the code under test
 /// used — so a sign error in `apply` cannot agree with itself.
-Vector3 _eye(SceneNode node) => node.readWorldPosition();
+Vector3 _eye(SceneNode node) => node.readScenePosition();
 
 /// The direction the camera is facing, from its own matrix.
 Vector3 _forward(SceneNode node) {
-  final m = node.worldMatrix.storage;
+  final m = node.sceneMatrix.storage;
   return Vector3(-m[8], -m[9], -m[10])..normalize();
 }
 
@@ -172,7 +172,7 @@ Vector3 _walked({
 }) {
   final node = SceneNode();
   final orbit = OrbitController(node, distance: 4.0, yaw: 0.4, pitch: 0.3);
-  final Vector3 before = node.readWorldPosition().clone();
+  final Vector3 before = node.readScenePosition().clone();
   FreeLook(orbit)
     ..metersPerSecond = 2.0
     ..walk(
@@ -183,5 +183,5 @@ Vector3 _walked({
       slow: slow,
       fast: fast,
     );
-  return node.readWorldPosition() - before;
+  return node.readScenePosition() - before;
 }

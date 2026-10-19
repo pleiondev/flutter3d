@@ -347,7 +347,7 @@ void main() {
           restScales: Float32List.fromList(<double>[0.01, 0.01, 0.01, 1, 1, 1]),
         ),
       )..rootNode = 1;
-      final restAt = graph.pose.restCopy().worldMatrices()[1].getTranslation();
+      final restAt = graph.pose.restCopy().modelMatrices()[1].getTranslation();
       var travelled = Vector3.zero();
       for (var i = 0; i < 30; i++) {
         graph.evaluate(1.0 / 60.0);
@@ -356,7 +356,7 @@ void main() {
       expect(travelled.z, closeTo(0.75, 1e-4), reason: 'half a second');
       expect(travelled.x.abs(), lessThan(1e-5));
       expect(travelled.y, 0.0);
-      final at = graph.pose.worldMatrices()[1].getTranslation();
+      final at = graph.pose.modelMatrices()[1].getTranslation();
       expect(at.x, closeTo(restAt.x, 1e-5), reason: 'held over rest');
       expect(at.z, closeTo(restAt.z, 1e-5), reason: 'held over rest');
       expect(
@@ -556,7 +556,7 @@ void main() {
     /// Which way node [joint] faces, as what faced +Z at rest.
     Vector3 facing(AnimationPose pose, int joint) {
       final q = Quaternion.identity();
-      pose.worldMatrices()[joint].decompose(Vector3.zero(), q, Vector3.zero());
+      pose.modelMatrices()[joint].decompose(Vector3.zero(), q, Vector3.zero());
       return q.asRotationMatrix().transform(Vector3(0, 0, 1));
     }
 
@@ -625,7 +625,7 @@ void main() {
               );
         graph.evaluate(_dt);
         final face = Quaternion.identity();
-        graph.pose.worldMatrices()[1].decompose(
+        graph.pose.modelMatrices()[1].decompose(
           Vector3.zero(),
           face,
           Vector3.zero(),
@@ -665,7 +665,7 @@ void main() {
         ),
       );
       final pose = graph.evaluate(_dt);
-      final tip = pose.worldMatrices()[2].getTranslation();
+      final tip = pose.modelMatrices()[2].getTranslation();
       expect(tip.distanceTo(Vector3(0.8, 1.2, 0.0)), lessThan(1e-4));
     });
 

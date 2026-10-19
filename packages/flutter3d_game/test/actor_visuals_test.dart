@@ -331,7 +331,7 @@ void main() {
 
       final player = corpses.model!.player!;
       final clock = player.timeSeconds;
-      final root = corpses.model!.root.worldMatrix.getTranslation();
+      final root = corpses.model!.root.sceneMatrix.getTranslation();
       actor.body!.teleport(Vector3(5.0, 0.0, 5.0));
       for (var i = 0; i < 5; i++) {
         visuals
@@ -340,7 +340,7 @@ void main() {
       }
       expect(corpses.begun, hasLength(1), reason: 'asked once');
       expect(player.timeSeconds, clock, reason: 'its clip is not played on');
-      expect(corpses.model!.root.worldMatrix.getTranslation(), root);
+      expect(corpses.model!.root.sceneMatrix.getTranslation(), root);
 
       visuals.remove(actor);
       expect(corpses.ended, <Actor>[actor]);

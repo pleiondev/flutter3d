@@ -43,7 +43,7 @@ void main() {
   test('a node moved between two frames reports where it was', () {
     final (:renderer, :scene, :moving, :still) = staged();
     draw(renderer, scene);
-    final before = moving.worldMatrix.clone();
+    final before = moving.sceneMatrix.clone();
 
     moving.setPosition(1.0, 0.0, -5.0);
     expect(renderer.frameHistory.moved(moving, viewOf(scene)), isTrue);
@@ -51,7 +51,7 @@ void main() {
     expect(renderer.frameHistory.of(moving, viewOf(scene))!.world, before);
     expect(
       renderer.frameHistory.of(moving, viewOf(scene))!.world,
-      isNot(moving.worldMatrix),
+      isNot(moving.sceneMatrix),
     );
 
     draw(renderer, scene);
@@ -59,7 +59,7 @@ void main() {
     expect(renderer.frameHistory.moved(moving, viewOf(scene)), isFalse);
     expect(
       renderer.frameHistory.of(moving, viewOf(scene))!.world,
-      moving.worldMatrix,
+      moving.sceneMatrix,
     );
     expect(renderer.frameHistory.of(moving, viewOf(scene))!.frame, 1);
   });
@@ -127,7 +127,7 @@ void main() {
 
     drawBoth();
     final leftBefore = renderer.frameHistory.viewProjection(left)!.clone();
-    final worldBefore = moving.worldMatrix.clone();
+    final worldBefore = moving.sceneMatrix.clone();
     moving.setPosition(1.0, 0.0, -5.0);
     // Drawing the right view records the moved node for it, and must not
     // make the left view's past the present.
@@ -147,7 +147,7 @@ void main() {
     final other = CameraView(camera: CameraNode());
     scene.add(other.camera);
     renderer.render(width: 64, height: 48, scene: scene, views: [view]);
-    final world = moving.worldMatrix.clone();
+    final world = moving.sceneMatrix.clone();
     final seen = renderer.frameHistory
         .viewProjection(view)!
         .transformed(Vector4(0.0, 0.0, -5.0, 1.0));
@@ -164,7 +164,7 @@ void main() {
     );
     expect(
       past.getTranslation().x,
-      closeTo(moving.worldMatrix.getTranslation().x, 1e-4),
+      closeTo(moving.sceneMatrix.getTranslation().x, 1e-4),
     );
     final now = renderer.frameHistory
         .viewProjection(view)!

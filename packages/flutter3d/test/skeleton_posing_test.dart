@@ -24,7 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// A chain of [count] joints, each a child of the one before it — a spine
-/// rather than a star, so `worldMatrix` is a real walk up a hierarchy.
+/// rather than a star, so `sceneMatrix` is a real walk up a hierarchy.
 ({Skeleton skeleton, SceneNode root}) chain(int count) {
   final joints = <SceneNode>[];
   final inverseBind = <Matrix4>[];

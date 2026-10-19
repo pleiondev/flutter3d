@@ -24,7 +24,7 @@ const int _height = 160;
 
 /// What the model covers on screen, as the editor draws it.
 ///
-/// The silhouette rather than the bounds: `MeshNode.worldBounds` of a skinned
+/// The silhouette rather than the bounds: `MeshNode.sceneBounds` of a skinned
 /// mesh is the bind pose's box and does not move when the pose does, which is
 /// exactly the trap this test is about — the bounds said three metres either
 /// way while the picture changed completely.
@@ -124,9 +124,9 @@ void main() {
     );
 
     final joint = _deepestJoint(instance.root);
-    final before = joint.worldMatrix.getTranslation();
+    final before = joint.sceneMatrix.getTranslation();
     player.play(index: player.clipNames.indexOf('Idle'));
-    final after = joint.worldMatrix.getTranslation();
+    final after = joint.sceneMatrix.getTranslation();
 
     expect(
       after,
@@ -143,7 +143,7 @@ void main() {
     // game as much as here — so "a mess inside the cube" was a large model seen
     // from a metre away in an unlit room, not a broken pose.
     //
-    // What is not a measurement of anything is `MeshNode.worldBounds` on a
+    // What is not a measurement of anything is `MeshNode.sceneBounds` on a
     // skinned mesh: it is the bind pose's box and does not move when the pose
     // does. Anything asking how big one of these is has to ask the picture.
     final shape = await _shapeOf(_runner, posed: true, save: '/tmp/posed.png');

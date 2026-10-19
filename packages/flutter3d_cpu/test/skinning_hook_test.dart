@@ -207,7 +207,7 @@ void main() {
       views: <CameraView>[CameraView(camera: camera)],
     );
 
-    mesh.skeleton!.update(mesh.worldMatrix);
+    mesh.skeleton!.update(mesh.sceneMatrix);
     final blend = SkinBlend(_skinnedTriangle())
       ..blend(Float32List.fromList(mesh.skeleton!.matrices));
     final expected = _standard(blend.vertices, 3);

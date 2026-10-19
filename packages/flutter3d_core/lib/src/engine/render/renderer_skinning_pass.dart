@@ -34,7 +34,7 @@ final class _SkinningState {
     for (final node in scene.meshes) {
       final skeleton = node.skeleton;
       if (skeleton == null || node is InstancedMeshNode) continue;
-      skeleton.update(node.worldMatrix);
+      skeleton.update(node.sceneMatrix);
       final joints = Float32List.fromList(skeleton.matrices);
       final asked = SkinningContext(node: node, jointMatrices: joints);
       for (final step in steps) {

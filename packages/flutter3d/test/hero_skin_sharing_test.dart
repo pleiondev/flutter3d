@@ -172,8 +172,8 @@ void main() {
       });
       for (final mesh in instance.meshes) {
         expect(
-          mesh.worldMatrix.storage,
-          orderedEquals(mesh.parent!.worldMatrix.storage),
+          mesh.sceneMatrix.storage,
+          orderedEquals(mesh.parent!.sceneMatrix.storage),
           reason: 'a skinned mesh sits at identity under its node',
         );
       }
@@ -208,7 +208,7 @@ void main() {
       // turning one copy's hips leaves the other where it was.
       void pose(ModelInstance instance) {
         for (final mesh in instance.meshes) {
-          mesh.skeleton!.update(mesh.worldMatrix);
+          mesh.skeleton!.update(mesh.sceneMatrix);
         }
       }
 
@@ -260,7 +260,7 @@ void main() {
       final blended = Matrix4.zero();
 
       for (final mesh in instance.meshes) {
-        final skeleton = mesh.skeleton!..update(mesh.worldMatrix);
+        final skeleton = mesh.skeleton!..update(mesh.sceneMatrix);
         final source = sources[mesh]!;
         final layout = source.layout;
         final stride = layout.floatsPerVertex;

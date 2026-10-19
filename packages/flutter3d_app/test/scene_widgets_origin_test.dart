@@ -114,7 +114,7 @@ void main() {
     // The target is a world point too: the camera still looks at the tower.
     // A camera looks down its −Z, so its +Z (the third column) points
     // back along +Z, away from the tower.
-    final m = camera.worldMatrix.storage;
+    final m = camera.sceneMatrix.storage;
     expect(m[10], greaterThan(0.9));
   });
 

@@ -218,7 +218,7 @@ final class DeviceMesh extends DrawableGeometry {
   /// in-place overwrite changes nothing an identity check can see. This
   /// counter is for a future caller that would rather poll than remember to
   /// call one, the same reason `MorphState.version` and `SceneNode.
-  /// worldVersion` already exist.
+  /// matrixVersion` already exist.
   int get version => _version;
 
   /// Half the bounds' diagonal, in metres.

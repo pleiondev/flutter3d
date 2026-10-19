@@ -38,8 +38,8 @@ const int _size = 64;
     name: 'chain',
     joints: <SceneNode>[root, tip],
     inverseBindMatrices: <Matrix4>[
-      Matrix4.copy(root.worldMatrix)..invert(),
-      Matrix4.copy(tip.worldMatrix)..invert(),
+      Matrix4.copy(root.sceneMatrix)..invert(),
+      Matrix4.copy(tip.sceneMatrix)..invert(),
     ],
   );
 
@@ -168,13 +168,13 @@ void main() {
     final rig = _rig(device, materials: 1);
     rig.tip.setPosition(0.4, 1.2, 0.1);
 
-    final meshWorld = rig.scene.meshes.first.worldMatrix;
+    final meshWorld = rig.scene.meshes.first.sceneMatrix;
     rig.skeleton.update(meshWorld);
 
     final inverseMesh = Matrix4.copy(meshWorld)..invert();
     for (var j = 0; j < rig.skeleton.joints.length; j++) {
       final expected = Matrix4.copy(inverseMesh)
-        ..multiply(rig.skeleton.joints[j].worldMatrix)
+        ..multiply(rig.skeleton.joints[j].sceneMatrix)
         ..multiply(
           // The bind pose is the rig as built, and `_rig` builds it before
           // anything moves, so the inverse bind is the joint's world matrix at
@@ -202,7 +202,7 @@ void main() {
 Matrix4 _inverseBindOf(Skeleton skeleton, int index) {
   final joint = skeleton.joints[index];
   return switch (index) {
-    0 => Matrix4.copy(joint.worldMatrix)..invert(),
+    0 => Matrix4.copy(joint.sceneMatrix)..invert(),
     _ => Matrix4.translation(Vector3(0.0, -1.0, 0.0)),
   };
 }

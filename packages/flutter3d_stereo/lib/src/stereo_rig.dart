@@ -196,7 +196,7 @@ final class StereoRig {
   /// Where the head is looking, in world space — for a game that wants to know.
   Vector3 gaze([Vector3? out]) {
     final result = out ?? Vector3.zero();
-    final m = head.worldMatrix.storage;
+    final m = head.sceneMatrix.storage;
     result.setValues(-m[8], -m[9], -m[10]);
     if (result.length2 > 0.0) result.normalize();
     return result;

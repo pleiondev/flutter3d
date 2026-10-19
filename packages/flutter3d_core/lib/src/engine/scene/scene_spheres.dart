@@ -14,11 +14,11 @@ import 'mesh_node.dart';
 int packSceneSpheres(List<MeshNode> meshes, Float32List out) {
   for (var i = 0; i < meshes.length; i++) {
     final node = meshes[i];
-    final center = node.worldBoundsCenter;
+    final center = node.sceneBoundsCenter;
     out[i * 4] = center.x;
     out[i * 4 + 1] = center.y;
     out[i * 4 + 2] = center.z;
-    out[i * 4 + 3] = node.worldBoundsRadius;
+    out[i * 4 + 3] = node.sceneBoundsRadius;
   }
 
   // **A rolling hash of the spheres themselves, not of the transforms.** It

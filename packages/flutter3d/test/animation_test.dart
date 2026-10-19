@@ -470,7 +470,7 @@ void main() {
 
       // No update pass was run: the version counters make the child's world
       // matrix current the moment it is read.
-      final world = child.readWorldPosition();
+      final world = child.readScenePosition();
       expect(world.x, closeTo(10.0, 1e-5));
       expect(world.y, closeTo(2.0, 1e-5));
     });

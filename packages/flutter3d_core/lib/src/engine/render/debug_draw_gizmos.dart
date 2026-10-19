@@ -16,7 +16,7 @@ import 'debug_draw.dart';
 /// gizmos — and [buildForScene], which assembles them from a [Scene].
 ///
 /// Every point, box and matrix here is in scene space, as [DebugDraw]'s own
-/// lines are: a node's `worldMatrix` and `worldBounds` are already there.
+/// lines are: a node's `sceneMatrix` and `sceneBounds` are already there.
 ///
 /// Kept apart from [DebugDraw]'s buffer core in an ordinary file rather than a
 /// `part`: every one of these reaches the buffer only through [DebugDraw]'s
@@ -115,12 +115,12 @@ extension DebugDrawGizmos on DebugDraw {
 
   /// One segment per vertex, from the vertex along its normal.
   ///
-  /// Normals are transformed by [normalMatrix] rather than by [worldMatrix]:
+  /// Normals are transformed by [normalMatrix] rather than by [sceneMatrix]:
   /// under non-uniform scale the two differ, and using the world matrix tilts
   /// every segment, which looks exactly like a broken mesh.
   void addNormals(
     MeshData mesh,
-    Matrix4 worldMatrix,
+    Matrix4 sceneMatrix,
     Matrix4 normalMatrix, {
     required double length,
     LinearColor? color,
@@ -153,7 +153,7 @@ extension DebugDrawGizmos on DebugDraw {
         mesh.vertices[o + normalOffset + 2],
       );
 
-      worldMatrix.transform3(position);
+      sceneMatrix.transform3(position);
       normalMatrix.rotate3(normal);
       if (normal.length2 < 1e-20) continue;
       normal.normalize();
@@ -237,7 +237,7 @@ extension DebugDrawGizmos on DebugDraw {
   /// parented to the camera is precisely the case where the direction is hard to
   /// reason about.
   void addLightGizmo(LightNode light, {double size = 0.25}) {
-    final origin = light.readWorldPosition();
+    final origin = light.readScenePosition();
     final direction = light.readDirection()..scale(size * 4.0);
 
     addSphere(origin, size * 0.5, DebugColors.light, segments: 12);
@@ -400,7 +400,7 @@ extension DebugDrawGizmos on DebugDraw {
     Aabb3? total;
     void visit(SceneNode at) {
       if (at is MeshNode) {
-        final bounds = at.worldBounds;
+        final bounds = at.sceneBounds;
         if (total == null) {
           total = Aabb3.copy(bounds);
         } else {
@@ -448,14 +448,14 @@ extension DebugDrawGizmos on DebugDraw {
     if (settings.bounds || settings.normals) {
       for (final node in scene.meshes) {
         if (!node.isVisibleInHierarchy) continue;
-        if (settings.bounds) addBox(node.worldBounds, DebugColors.bounds);
+        if (settings.bounds) addBox(node.sceneBounds, DebugColors.bounds);
         if (settings.normals) {
           final source = node.mesh.source;
           if (source != null) {
             addNormals(
               source,
-              node.worldMatrix,
-              node.worldNormalMatrix,
+              node.sceneMatrix,
+              node.sceneNormalMatrix,
               length: normalLength,
             );
           }
@@ -496,7 +496,7 @@ extension DebugDrawGizmos on DebugDraw {
         if (skeleton == null || !node.isVisibleInHierarchy) continue;
         final joints = skeleton.joints;
         final scenePositions = List<Vector3>.generate(joints.length, (i) {
-          joints[i].readWorldPosition(position);
+          joints[i].readScenePosition(position);
           return position.clone();
         });
         final indexOf = <SceneNode, int>{
@@ -522,7 +522,7 @@ extension DebugDrawGizmos on DebugDraw {
       } else {
         // Nothing drawable under it at all: a light, an empty, a spawn point.
         // Axes are the only thing a transform on its own can be shown as.
-        addAxes(node.worldMatrix, size: math.max(sceneSize * 0.1, 0.1));
+        addAxes(node.sceneMatrix, size: math.max(sceneSize * 0.1, 0.1));
       }
     }
   }

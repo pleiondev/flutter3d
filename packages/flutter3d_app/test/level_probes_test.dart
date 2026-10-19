@@ -99,7 +99,7 @@ void main() {
       expect(loaded.issues.where((LevelIssue i) => i.isError), isEmpty);
       final probe = loaded.probes.single;
       expect(probe.name, 'hall');
-      expect(probe.readWorldPosition(), Vector3(3.0, 2.0, -1.0));
+      expect(probe.readScenePosition(), Vector3(3.0, 2.0, -1.0));
       expect(probe.radius, 6.0);
       expect(probe.intensity, 1.5);
       expect(probe.faceSize, 32);

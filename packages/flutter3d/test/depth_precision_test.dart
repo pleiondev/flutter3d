@@ -728,7 +728,7 @@ void _crossFade() {
     /// The camera distance at which the group's sphere covers [fraction] of
     /// the frame, under the quarter-turn field of view [build] gives.
     double distanceFor(LodGroup group, double fraction) =>
-        group.levels.first.node.worldBoundsRadius / fraction;
+        group.levels.first.node.sceneBoundsRadius / fraction;
 
     test('splits the pixels between neighbours, one end each', () {
       final (:group, :camera) = build(0.5);

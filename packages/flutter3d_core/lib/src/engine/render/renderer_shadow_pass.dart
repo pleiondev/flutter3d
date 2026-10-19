@@ -74,11 +74,11 @@ extension _ShadowPasses on Renderer {
       'masked': _castsMasked(node),
       'skinned': node.skeleton != null,
       'instanced': node is InstancedMeshNode,
-      'winding': node.isWorldMirrored ? 'cw' : 'ccw',
+      'winding': node.isSceneMirrored ? 'cw' : 'ccw',
     },
     uniforms: <String, Float32List>{
       'mvp': Float32List.fromList(mvp.storage),
-      'model': Float32List.fromList(node.worldMatrix.storage),
+      'model': Float32List.fromList(node.sceneMatrix.storage),
     },
   );
 
@@ -312,7 +312,7 @@ extension _ShadowPasses on Renderer {
       for (final node in scene.meshes) {
         if (!node.isVisibleInHierarchy || !node.shadowCasting.casts) continue;
         if (node.frustumCulled &&
-            !_faceFrustum.intersectsWithAabb3(node.worldBounds)) {
+            !_faceFrustum.intersectsWithAabb3(node.sceneBounds)) {
           continue;
         }
         // One atlas holds the things that never move, the other the things
@@ -417,7 +417,7 @@ extension _ShadowPasses on Renderer {
                 ? _skinnedVertexShader
                 : _vertexShader);
         pass.setWindingOrder(
-          node.isWorldMirrored
+          node.isSceneMirrored
               ? WindingOrder.clockwise
               : WindingOrder.counterClockwise,
         );
@@ -426,10 +426,10 @@ extension _ShadowPasses on Renderer {
 
         mvp
           ..setFrom(_cubeDrawMatrix)
-          ..multiply(node.worldMatrix);
+          ..multiply(node.sceneMatrix);
         _frameInfo.mvp.setAll(0, mvp.storage);
-        _frameInfo.model.setAll(0, node.worldMatrix.storage);
-        _frameInfo.normalMatrix.setAll(0, node.worldNormalMatrix.storage);
+        _frameInfo.model.setAll(0, node.sceneMatrix.storage);
+        _frameInfo.normalMatrix.setAll(0, node.sceneNormalMatrix.storage);
         pass.bindBlock(stage, _frameInfo);
         _bindMorph(pass, stage, node.morph);
         if (own != null) {
@@ -478,7 +478,7 @@ extension _ShadowPasses on Renderer {
           // computed for, which is the same refusal extended to the cascade
           // pass, the pick pass and mesh encoding, all of which reached this
           // same call once per primitive and none of which had a guard.
-          skeleton.update(node.worldMatrix);
+          skeleton.update(node.sceneMatrix);
           _skinInfo.jointMatrices.setAll(0, skeleton.matrices);
           pass.bindBlock(stage, _skinInfo);
         }
@@ -707,7 +707,7 @@ extension _ShadowPasses on Renderer {
         }
       }
       key = _mix(key, identityHashCode(node));
-      key = _mix(key, node.worldVersion);
+      key = _mix(key, node.matrixVersion);
       key = _mix(key, identityHashCode(material));
       key = _mix(key, material.alphaMode.hashCode);
       key = _mix(key, material.alphaCutoff.hashCode);
@@ -720,7 +720,7 @@ extension _ShadowPasses on Renderer {
       final skeleton = node.skeleton;
       if (skeleton != null) {
         for (final joint in skeleton.joints) {
-          key = _mix(key, joint.worldVersion);
+          key = _mix(key, joint.matrixVersion);
         }
       }
       _casterKeys[i] = key;
@@ -735,7 +735,7 @@ extension _ShadowPasses on Renderer {
   /// The whole atlas used to share one key with `sceneChangeEpoch` in
   /// it, so anything moving anywhere, and every step of the camera, drew
   /// every cascade again. Now a tile keys on its own matrix and on the
-  /// casters its volume holds, each by its own `worldVersion` (and a skinned
+  /// casters its volume holds, each by its own `matrixVersion` (and a skinned
   /// one by its joints'), so the last cascade, which is the whole scene and
   /// is fitted to the casters rather than to the camera, stays drawn while
   /// the camera walks, and a character crossing the near cascade leaves the
@@ -804,7 +804,7 @@ extension _ShadowPasses on Renderer {
   static bool _inCascadeVolume(MeshNode node, vm.Frustum? frustum) =>
       frustum == null ||
       !node.frustumCulled ||
-      frustum.intersectsWithAabb3(node.worldBounds);
+      frustum.intersectsWithAabb3(node.sceneBounds);
 
   /// Draws the directional light's shadow map, and says whether it drew one.
   ///
@@ -1256,7 +1256,7 @@ extension _ShadowPasses on Renderer {
       final instanced = node is InstancedMeshNode ? node : null;
       final skeleton = node.skeleton;
       pass.setWindingOrder(
-        node.isWorldMirrored
+        node.isSceneMirrored
             ? WindingOrder.clockwise
             : WindingOrder.counterClockwise,
       );
@@ -1265,7 +1265,7 @@ extension _ShadowPasses on Renderer {
 
       mvp
         ..setFrom(drawMatrix)
-        ..multiply(node.worldMatrix);
+        ..multiply(node.sceneMatrix);
       final stage =
           own ??
           switch (kind) {
@@ -1274,8 +1274,8 @@ extension _ShadowPasses on Renderer {
             _ => _vertexShader,
           };
       _frameInfo.mvp.setAll(0, mvp.storage);
-      _frameInfo.model.setAll(0, node.worldMatrix.storage);
-      _frameInfo.normalMatrix.setAll(0, node.worldNormalMatrix.storage);
+      _frameInfo.model.setAll(0, node.sceneMatrix.storage);
+      _frameInfo.normalMatrix.setAll(0, node.sceneNormalMatrix.storage);
       pass.bindBlock(stage, _frameInfo);
       _bindMorph(pass, stage, node.morph);
       if (own != null) {
@@ -1288,7 +1288,7 @@ extension _ShadowPasses on Renderer {
         pass.bindVertexData(instanced.instanceBytes, instanced.count, slot: 1);
       }
       if (skeleton != null) {
-        skeleton.update(node.worldMatrix);
+        skeleton.update(node.sceneMatrix);
         _skinInfo.jointMatrices.setAll(0, skeleton.matrices);
         pass.bindBlock(own ?? _skinnedVertexShader, _skinInfo);
       }
@@ -1360,7 +1360,7 @@ extension _ShadowPasses on Renderer {
         // `S1`: a scroll draws only what its new strips hold.
         if (within != null &&
             node.frustumCulled &&
-            !within.any((f) => f.intersectsWithAabb3(node.worldBounds))) {
+            !within.any((f) => f.intersectsWithAabb3(node.sceneBounds))) {
           continue;
         }
         final instanced = node is InstancedMeshNode ? node : null;
@@ -1792,7 +1792,7 @@ extension _ShadowPasses on Renderer {
       for (final node in casters) {
         // The caster's footprint in the cascade's clip space, a little
         // padded, and the cascade's matrix cropped to it.
-        final box = node.worldBounds;
+        final box = node.sceneBounds;
         var x0 = double.infinity, x1 = -double.infinity;
         var y0 = double.infinity, y1 = -double.infinity;
         for (var corner = 0; corner < 8; corner++) {
@@ -2161,7 +2161,7 @@ extension _ShadowPasses on Renderer {
       // and its four corners — each clipped by the casters' box. Something
       // standing between the rays and outside their depths still falls
       // through to the last cascade, so this costs sharpness, never coverage.
-      final m = camera.worldMatrix.storage;
+      final m = camera.sceneMatrix.storage;
       final right = vm.Vector3(m[0], m[1], m[2])..normalize();
       final up = vm.Vector3(m[4], m[5], m[6])..normalize();
       final halfWidth = halfHeight * aspect;

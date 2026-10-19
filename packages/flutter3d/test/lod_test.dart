@@ -133,7 +133,7 @@ void main() {
       // camera wobbling a hair either side of that used to swap the mesh every
       // frame.
       final (:group, :scene, :camera) = build();
-      final edge = group.levels.first.node.worldBoundsRadius / 0.2;
+      final edge = group.levels.first.node.sceneBoundsRadius / 0.2;
 
       camera.setPosition(0.0, 0.0, edge * 1.02);
       expect(group.select(camera), 1, reason: 'just under the threshold');
@@ -164,7 +164,7 @@ void main() {
       final scene = Scene()..add(group);
       final camera = scene.add(CameraNode())
         ..projection = const PerspectiveProjection(fieldOfView: math.pi / 2);
-      final edge = group.levels.first.node.worldBoundsRadius / 0.2;
+      final edge = group.levels.first.node.sceneBoundsRadius / 0.2;
 
       camera.setPosition(0.0, 0.0, edge * 1.02);
       expect(group.select(camera), 1);
@@ -222,7 +222,7 @@ void main() {
 
     /// Puts [camera] [gap] units from [group]'s nearest point.
     void standOff(CameraNode camera, LodGroup group, double gap) => camera
-        .setPosition(0.0, 0.0, group.levels.first.node.worldBoundsRadius + gap);
+        .setPosition(0.0, 0.0, group.levels.first.node.sceneBoundsRadius + gap);
 
     test('a perspective view switches where the error reaches a pixel', () {
       final (:group, :scene, :camera) = measured();
@@ -377,7 +377,7 @@ void main() {
       final (:group, :scene, :camera) = build();
       group.setPosition(10.0, 0.0, 0.0);
       for (final l in group.levels) {
-        expect(l.node.readWorldPosition().x, closeTo(10.0, 1e-6));
+        expect(l.node.readScenePosition().x, closeTo(10.0, 1e-6));
       }
     });
   });

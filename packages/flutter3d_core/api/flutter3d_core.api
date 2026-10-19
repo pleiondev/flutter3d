@@ -450,10 +450,10 @@ final class AnimationPose
   AnimationPose restCopy()
   AnimationPose({required List<int> parents, required Float32List restTranslations, required Float32List restRotations, required Float32List restScales})
   Float32List jointMatrices({required List<int> joints, required List<Matrix4> inverseBindMatrices, required Matrix4 meshWorld, int? maxJoints})
-  List<Matrix4> worldMatrices()
+  List<Matrix4> modelMatrices()
   Matrix4 localMatrix(int index)
+  Matrix4 modelMatrixOf(int index, [Matrix4? into])
   Matrix4 restOf(int index)
-  Matrix4 worldMatrixOf(int index, [Matrix4? into])
   String toString()
   factory AnimationPose.fromNodes(List<ModelNode> nodes)
   final Float32List rotations
@@ -1089,7 +1089,7 @@ extension DebugDrawGizmos on DebugDraw
   void addFrustum(Matrix4 viewProjection, LinearColor color)
   void addJointCross(Vector3 center, double size, LinearColor color)
   void addLightGizmo(LightNode light, {double size = 0.25})
-  void addNormals(MeshData mesh, Matrix4 worldMatrix, Matrix4 normalMatrix, {required double length, LinearColor? color})
+  void addNormals(MeshData mesh, Matrix4 sceneMatrix, Matrix4 normalMatrix, {required double length, LinearColor? color})
   void addSkeletonOverlay(List<Vector3> scenePositions, List<int> parents, {LinearColor? color, double boneWidth = 0.02, double crossSize = 0.03, Set<int> problem = const <int>{}})
   void addSphere(Vector3 center, double radius, LinearColor color, {int segments = 24})
   void addTransformedBox(Aabb3 local, Matrix4 transform, LinearColor color)
@@ -3264,14 +3264,14 @@ abstract base mixin class MeshGeometry
 
 base class MeshNode extends SceneNode
   Aabb3 get localBounds
-  Aabb3 get worldBounds
+  Aabb3 get sceneBounds
   Aabb3? get ownBounds
   LinearColor tint
   LinearColor? outlineColor
   List<double> get morphWeights
   Map<String, Float32List> parametersFor(RenderMaterial material)
   MaterialParameters? parameters
-  Matrix4 get worldNormalMatrix
+  Matrix4 get sceneNormalMatrix
   MeshData? occluderMesh
   MeshGeometry mesh
   MeshNode(this.mesh, this.material, {super.name})
@@ -3279,20 +3279,20 @@ base class MeshNode extends SceneNode
   RenderMaterial material
   ShadowCastingMode get shadowCasting
   Skeleton? skeleton
-  Vector3 get worldBoundsCenter
+  Vector3 get sceneBoundsCenter
   bool frustumCulled
   bool get castsShadow
   bool get castsShadowFromEveryFace
   bool get drawsTransparent
   bool get hasCullableOwnBounds
+  bool get isSceneMirrored
   bool get isTinted
-  bool get isWorldMirrored
   bool get overridesParameters
   bool lightmapped
   bool occluder
   bool receivesTranslucentShadows
   bool shadowIsStatic
-  double get worldBoundsRadius
+  double get sceneBoundsRadius
   double lodFade
   double skinReach
   int drawOrder
@@ -3309,8 +3309,8 @@ final class MeshOverlay extends PassContributor
   bool get isActive
   bool get isOverlay
   double biasPixels
+  double sceneSize(double pixels, Vector3 at)
   double throughOpacity
-  double worldSize(double pixels, Vector3 at)
   final OverlayBatch fill
   final OverlayBatch handles
   final OverlayBatch handlesThrough
@@ -4909,9 +4909,9 @@ base class SceneNode with AnimationTarget
   DebugView? get debugViewInHierarchy
   List<SceneNode> get children
   List<SceneNode> get childrenView
-  Matrix4 get inverseWorldMatrix
+  Matrix4 get inverseSceneMatrix
   Matrix4 get localMatrix
-  Matrix4 get worldMatrix
+  Matrix4 get sceneMatrix
   Quaternion readRotation([Quaternion? out])
   Scene? get scene
   SceneNode({this.name})
@@ -4921,13 +4921,13 @@ base class SceneNode with AnimationTarget
   String? name
   Vector3 readPosition([Vector3? out])
   Vector3 readScale([Vector3? out])
-  Vector3 readWorldPosition([Vector3? out])
+  Vector3 readScenePosition([Vector3? out])
   WorldPosition get worldPosition
   bool get hasCullableOwnBounds
   bool get isSubtreeAlwaysDrawn
   bool get isVisible
   bool get isVisibleInHierarchy
-  int get worldVersion
+  int get matrixVersion
   int layerMask
   int lightChannels
   set debugView(DebugView? value)

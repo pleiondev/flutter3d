@@ -66,7 +66,7 @@ final class AudioListener {
   /// The node this listener follows, or null when it is placed by hand.
   PoseSource? get following => _pose;
 
-  /// Follows [pose] from the next mix on — usually `() => camera.worldMatrix`
+  /// Follows [pose] from the next mix on — usually `() => camera.sceneMatrix`
   /// — or stops following with null, leaving the listener where it was.
   void follow(PoseSource? pose) {
     _pose = pose;

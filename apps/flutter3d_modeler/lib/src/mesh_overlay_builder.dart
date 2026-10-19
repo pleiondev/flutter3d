@@ -370,7 +370,7 @@ final class MeshOverlayBuilder {
   /// it.** The nudge is applied inside the overlay, per vertex, and nothing
   /// comes back out; measuring the drift means working out what the overlay
   /// would do now and comparing it with what it did then.
-  /// [MeshOverlay.worldSize] and [MeshOverlay.biasPixels] are public, so the two
+  /// [MeshOverlay.sceneSize] and [MeshOverlay.biasPixels] are public, so the two
   /// agree by construction as long as the overlay keeps nudging along the line
   /// to the eye — and if it ever stops, this is the second place to change.
   bool _biasDrifted(MeshOverlay overlay, Vector3 eye) {
@@ -392,7 +392,7 @@ final class MeshOverlayBuilder {
     final away = eye - at;
     final distance = away.length;
     if (distance == 0) return Vector3.zero();
-    return away * (overlay.worldSize(overlay.biasPixels, at) / distance);
+    return away * (overlay.sceneSize(overlay.biasPixels, at) / distance);
   }
 
   /// The middle of the box the live vertices sit in, written into [out].

@@ -4198,6 +4198,23 @@ const Map<String, String> spellingAllowed = <String, String>{
   'EnumField.EnumField(options)': 'as EnumField.options',
 };
 
+/// Members named for the world that the world-names rule lets stand, as
+/// the subject it reports, each with the space or the thing its word means.
+const Map<String, String> worldNameAllowed = <String, String>{
+  'CausticInfoBlock.worldToClip':
+      'a uniform block\'s member, named for the shader\'s `world_to_clip`, '
+      'which three backends bind by name',
+  'CausticInfoBlock.worldToMap': 'as CausticInfoBlock.worldToClip',
+  'CausticInfoBlock.worldToTile': 'as CausticInfoBlock.worldToClip',
+  'OriginPlacement.worldOrigin':
+      'the model editor\'s choice of pivot, the origin of the file a model '
+      'is exported to; its name is the journal\'s wire value',
+  'SetRestPose.worldTransform':
+      'the model editor\'s journal command, in the model\'s frame, which the '
+      'editor calls world; its name is the journal\'s wire key',
+  'SetRestPose.SetRestPose(worldTransform)': 'as SetRestPose.worldTransform',
+};
+
 /// Unit-suffixed names the units rule lets stand.
 const Map<String, String> unitSuffixAllowed = <String, String>{
   // Measurements the engine reports, which docs/CONTRACTS.md ("Time") lets

@@ -64,8 +64,8 @@ Vector3 skinVertex(
     name: 'chain',
     joints: <SceneNode>[root, tip],
     inverseBindMatrices: <Matrix4>[
-      Matrix4.copy(root.worldMatrix)..invert(),
-      Matrix4.copy(tip.worldMatrix)..invert(),
+      Matrix4.copy(root.sceneMatrix)..invert(),
+      Matrix4.copy(tip.sceneMatrix)..invert(),
     ],
   );
   return (scene: scene, skeleton: skeleton, root: root, tip: tip);

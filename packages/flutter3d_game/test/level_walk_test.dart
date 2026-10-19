@@ -65,7 +65,7 @@ void main() {
     walk.placeCamera(camera);
 
     final eye = Vector3.zero();
-    camera.readWorldPosition(eye);
+    camera.readScenePosition(eye);
     expect(eye.x, closeTo(1.0, 1e-5));
     expect(eye.y, closeTo(2.5, 1e-5));
     expect(eye.z, closeTo(3.0, 1e-5));

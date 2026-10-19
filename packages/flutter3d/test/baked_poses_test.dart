@@ -34,8 +34,8 @@ import 'package:vector_math/vector_math.dart';
     name: 'chain',
     joints: <SceneNode>[root, tip],
     inverseBindMatrices: <Matrix4>[
-      Matrix4.copy(root.worldMatrix)..invert(),
-      Matrix4.copy(tip.worldMatrix)..invert(),
+      Matrix4.copy(root.sceneMatrix)..invert(),
+      Matrix4.copy(tip.sceneMatrix)..invert(),
     ],
   );
 

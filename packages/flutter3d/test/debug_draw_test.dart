@@ -510,8 +510,8 @@ void main() {
       final skeleton = Skeleton(
         joints: <SceneNode>[root, mid],
         inverseBindMatrices: <Matrix4>[
-          Matrix4.copy(root.worldMatrix)..invert(),
-          Matrix4.copy(mid.worldMatrix)..invert(),
+          Matrix4.copy(root.sceneMatrix)..invert(),
+          Matrix4.copy(mid.sceneMatrix)..invert(),
         ],
       );
       scene.root.add(

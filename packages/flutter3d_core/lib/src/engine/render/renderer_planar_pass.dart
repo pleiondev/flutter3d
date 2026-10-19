@@ -127,7 +127,7 @@ extension _PlanarPasses on Renderer {
         if ((node.layerMask & layerMask) == 0) continue;
         if (excluded.contains(node)) continue;
         if (node.frustumCulled &&
-            !frustum.intersectsWithAabb3(node.worldBounds)) {
+            !frustum.intersectsWithAabb3(node.sceneBounds)) {
           continue;
         }
         final mesh = node.mesh;
@@ -247,7 +247,7 @@ extension _PlanarPasses on Renderer {
     required FramePassState passState,
   }) {
     final normal = reflector.readPlaneNormal();
-    final point = reflector.readWorldPosition();
+    final point = reflector.readScenePosition();
     final mirror = mirrorAcrossPlane(normal, point);
     final excluded = <SceneNode>{...reflector.surfaces, ...reflector.excluded};
     while (state.textures.length < views.length) {
@@ -393,7 +393,7 @@ extension _PlanarPasses on Renderer {
           continue;
         }
         if (surface.frustumCulled &&
-            !frustum.intersectsWithAabb3(surface.worldBounds)) {
+            !frustum.intersectsWithAabb3(surface.sceneBounds)) {
           continue;
         }
         final mesh = surface.mesh;

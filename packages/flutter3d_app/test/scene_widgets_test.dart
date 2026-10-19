@@ -199,7 +199,7 @@ void main() {
       ),
     ]);
     final node = controller.scene.meshes.single;
-    expect(node.worldMatrix.getTranslation(), Vector3(1.0, 2.0, 3.0));
+    expect(node.sceneMatrix.getTranslation(), Vector3(1.0, 2.0, 3.0));
 
     await tester.pumpWidget(
       _scene(device, <Widget>[
@@ -213,7 +213,7 @@ void main() {
       ]),
     );
     expect(identical(controller.scene.meshes.single, node), isTrue);
-    expect(node.worldMatrix.getTranslation(), Vector3(-1.0, 0.0, 0.0));
+    expect(node.sceneMatrix.getTranslation(), Vector3(-1.0, 0.0, 0.0));
 
     await tester.pumpWidget(_scene(device, const <Widget>[]));
     expect(controller.scene.meshes, isEmpty);
@@ -228,13 +228,13 @@ void main() {
       Camera3D(position: Vector3(0.0, 3.0, 4.0), target: Vector3.zero()),
     ]);
     expect(
-      controller.camera.worldMatrix.getTranslation(),
+      controller.camera.sceneMatrix.getTranslation(),
       Vector3(0.0, 3.0, 4.0),
     );
 
     await tester.pumpWidget(_scene(device, const <Widget>[]));
     expect(
-      controller.camera.worldMatrix.getTranslation(),
+      controller.camera.sceneMatrix.getTranslation(),
       Vector3(0.0, 0.0, 5.0),
     );
   });
@@ -361,7 +361,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     expect(loaded, isNotNull);
     List<double> pose() => <double>[
-      for (final mesh in loaded!.meshes) ...mesh.worldMatrix.storage,
+      for (final mesh in loaded!.meshes) ...mesh.sceneMatrix.storage,
     ];
 
     final before = pose();
@@ -620,7 +620,7 @@ void main() {
 
       mount.update(<Widget>[mesh(Vector3(1.0, 0.0, 0.0))]);
       expect(identical(scene.meshes.single, node), isTrue);
-      expect(node.worldMatrix.getTranslation().x, 1.0);
+      expect(node.sceneMatrix.getTranslation().x, 1.0);
       expect(mount.camera, isNull, reason: 'the camera widget went');
 
       mount.dispose();

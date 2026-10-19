@@ -151,8 +151,8 @@ void main() {
       // 1e-6 rather than 1e-9: a world position has been through float32
       // matrices by the time it is read back, the way the rig's own tests
       // already allow for.
-      expect(rig.camera(Eye.left).readWorldPosition().x, closeTo(-0.032, 1e-6));
-      expect(rig.camera(Eye.right).readWorldPosition().x, closeTo(0.032, 1e-6));
+      expect(rig.camera(Eye.left).readScenePosition().x, closeTo(-0.032, 1e-6));
+      expect(rig.camera(Eye.right).readScenePosition().x, closeTo(0.032, 1e-6));
 
       final left = frustumOf(rig, Eye.left);
       expect(left.tanLeft.abs(), greaterThan(left.tanRight));

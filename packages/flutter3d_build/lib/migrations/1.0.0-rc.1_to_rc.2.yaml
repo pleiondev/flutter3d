@@ -8085,3 +8085,85 @@ entries:
       `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that
       implements `String` and holds the same text, so every read compiles
       and compares as it did.
+
+  - id: core-SceneNode-readWorldPosition-scene
+    package: flutter3d_core
+    symbol: SceneNode.readWorldPosition
+    kind: rename
+    to: SceneNode.readScenePosition
+    guidance: >-
+      It answers scene space, float32 and relative to `Scene.origin`;
+      `worldPosition` is the same point in the world, in doubles.
+
+  - id: core-SceneNode-worldMatrix-scene
+    package: flutter3d_core
+    symbol: SceneNode.worldMatrix
+    kind: rename
+    to: SceneNode.sceneMatrix
+    guidance: >-
+      The matrix is node-to-scene, relative to `Scene.origin`: the
+      name says the space it is in, and `world` is kept for
+      `WorldPosition`.
+
+  - id: core-SceneNode-inverseWorldMatrix-scene
+    package: flutter3d_core
+    symbol: SceneNode.inverseWorldMatrix
+    kind: rename
+    to: SceneNode.inverseSceneMatrix
+
+  - id: core-SceneNode-worldVersion-scene
+    package: flutter3d_core
+    symbol: SceneNode.worldVersion
+    kind: rename
+    to: SceneNode.matrixVersion
+
+  - id: core-MeshNode-worldBounds-scene
+    package: flutter3d_core
+    symbol: MeshNode.worldBounds
+    kind: rename
+    to: MeshNode.sceneBounds
+
+  - id: core-MeshNode-worldBoundsCenter-scene
+    package: flutter3d_core
+    symbol: MeshNode.worldBoundsCenter
+    kind: rename
+    to: MeshNode.sceneBoundsCenter
+
+  - id: core-MeshNode-worldBoundsRadius-scene
+    package: flutter3d_core
+    symbol: MeshNode.worldBoundsRadius
+    kind: rename
+    to: MeshNode.sceneBoundsRadius
+
+  - id: core-MeshNode-worldNormalMatrix-scene
+    package: flutter3d_core
+    symbol: MeshNode.worldNormalMatrix
+    kind: rename
+    to: MeshNode.sceneNormalMatrix
+
+  - id: core-MeshNode-isWorldMirrored-scene
+    package: flutter3d_core
+    symbol: MeshNode.isWorldMirrored
+    kind: rename
+    to: MeshNode.isSceneMirrored
+
+  - id: core-AnimationPose-worldMatrices-scene
+    package: flutter3d_core
+    symbol: AnimationPose.worldMatrices
+    kind: rename
+    to: AnimationPose.modelMatrices
+    guidance: >-
+      The joints' matrices are in the model's own space, under the
+      skinned mesh's node.
+
+  - id: core-AnimationPose-worldMatrixOf-scene
+    package: flutter3d_core
+    symbol: AnimationPose.worldMatrixOf
+    kind: rename
+    to: AnimationPose.modelMatrixOf
+
+  - id: core-MeshOverlay-worldSize-scene
+    package: flutter3d_core
+    symbol: MeshOverlay.worldSize
+    kind: rename
+    to: MeshOverlay.sceneSize

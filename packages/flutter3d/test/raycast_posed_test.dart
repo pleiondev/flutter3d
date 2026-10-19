@@ -100,7 +100,7 @@ void main() {
   group('the bind pose, before anything is asked of the joint', () {
     test('the bar is where it was modelled', () {
       final it = _arm(device);
-      it.bar.skeleton!.update(it.bar.worldMatrix);
+      it.bar.skeleton!.update(it.bar.sceneMatrix);
 
       expect(_hitsFromAbove(it.scene, 0.8, 0.0), isTrue);
       expect(_hitsFromAbove(it.scene, 0.0, 1.5), isFalse);
@@ -112,7 +112,7 @@ void main() {
       final it = _arm(device);
       // A quarter turn about +Y swings the bar from along x to along z.
       it.joint.setLocalMatrix(Matrix4.rotationY(1.5707963));
-      it.bar.skeleton!.update(it.bar.worldMatrix);
+      it.bar.skeleton!.update(it.bar.sceneMatrix);
 
       expect(
         _hitsFromAbove(it.scene, 0.0, 0.8),
@@ -129,7 +129,7 @@ void main() {
     test('with posing off, the old answer comes back exactly', () {
       final it = _arm(device);
       it.joint.setLocalMatrix(Matrix4.rotationY(1.5707963));
-      it.bar.skeleton!.update(it.bar.worldMatrix);
+      it.bar.skeleton!.update(it.bar.sceneMatrix);
 
       // The defect, on purpose: the caster is told to use the authored shape
       // and duly answers about a bar that is no longer there.
@@ -140,7 +140,7 @@ void main() {
     test('a joint that moves the bar aside takes the hit with it', () {
       final it = _arm(device);
       it.joint.setLocalMatrix(Matrix4.translation(Vector3(0.0, 0.0, 2.0)));
-      it.bar.skeleton!.update(it.bar.worldMatrix);
+      it.bar.skeleton!.update(it.bar.sceneMatrix);
 
       expect(_hitsFromAbove(it.scene, 0.8, 2.0), isTrue);
       expect(_hitsFromAbove(it.scene, 0.8, 0.0), isFalse);
@@ -151,7 +151,7 @@ void main() {
     test('it follows the pose version rather than the call count', () {
       final it = _arm(device);
       final skeleton = it.bar.skeleton!;
-      skeleton.update(it.bar.worldMatrix);
+      skeleton.update(it.bar.sceneMatrix);
 
       final posed = PosedMesh();
       final source = it.bar.mesh.source!;
@@ -167,7 +167,7 @@ void main() {
       final wasX = first[0];
 
       it.joint.setLocalMatrix(Matrix4.rotationY(1.0));
-      skeleton.update(it.bar.worldMatrix);
+      skeleton.update(it.bar.sceneMatrix);
       final moved = posed.positionsOf(source, skeleton)!;
       // The same buffer, refilled — the point is that it is not reallocated,
       // and that its contents moved.

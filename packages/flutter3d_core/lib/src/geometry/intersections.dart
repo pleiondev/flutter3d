@@ -73,7 +73,7 @@ final class LocalRay {
   /// Rewrites [out] as this ray expressed in the space [inverse] maps into.
   ///
   /// [inverse] is the *inverse* of the target space's transform — for a mesh,
-  /// `node.inverseWorldMatrix`. Transforming the ray is much cheaper than
+  /// `node.inverseSceneMatrix`. Transforming the ray is much cheaper than
   /// transforming the mesh's triangles, and it is the only version that stays
   /// cheap as the triangle count grows.
   LocalRay transformInto(Matrix4 inverse, LocalRay out) {

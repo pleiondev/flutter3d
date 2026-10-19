@@ -44,7 +44,7 @@ import 'package:vector_math/vector_math.dart' hide Colors;
 ///
 /// Two other things reach a joint every frame and both route through the same
 /// getter, so both are discounted rather than left to inflate the count:
-/// [readWorldPosition], which the skinned bounds use, and [worldVersion], which
+/// [readScenePosition], which the skinned bounds use, and [matrixVersion], which
 /// [Skeleton.poseVersion] sums and which the bounds cache and the face
 /// signatures both ask for. What is left is `update`.
 final class _CountingJoint extends SceneNode {
@@ -53,21 +53,21 @@ final class _CountingJoint extends SceneNode {
   int poseReads = 0;
 
   @override
-  Matrix4 get worldMatrix {
+  Matrix4 get sceneMatrix {
     poseReads++;
-    return super.worldMatrix;
+    return super.sceneMatrix;
   }
 
   @override
-  int get worldVersion {
-    final version = super.worldVersion;
+  int get matrixVersion {
+    final version = super.matrixVersion;
     poseReads--;
     return version;
   }
 
   @override
-  Vector3 readWorldPosition([Vector3? out]) {
-    final result = super.readWorldPosition(out);
+  Vector3 readScenePosition([Vector3? out]) {
+    final result = super.readScenePosition(out);
     poseReads--;
     return result;
   }

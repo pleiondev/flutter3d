@@ -298,7 +298,7 @@ extension _Interactions on _ModelerScreenState {
         : <int>{
             for (final ModelObject object in _history.project.objects)
               if (sync.nodeOf(object.id) case final MeshNode node)
-                if (frustum.containsVector3(node.worldBounds.center)) object.id,
+                if (frustum.containsVector3(node.sceneBounds.center)) object.id,
           };
     final Set<int> next = applyBox<int>(
       was.objects.toSet(),

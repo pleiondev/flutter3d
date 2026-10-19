@@ -13,23 +13,23 @@ import 'scene.dart';
 /// their own payload, which keeps this base from growing into an object that
 /// knows about everything.
 ///
-/// ## World transforms are never stale
+/// ## Scene transforms are never stale
 ///
 /// A scene graph that needs an explicit update pass has a bug waiting in it:
 /// forget the pass and a frame lags behind. Here every node carries a globally
 /// unique version stamp,
-/// and [worldMatrix] compares its parent's current stamp against the one it last
+/// and [sceneMatrix] compares its parent's current stamp against the one it last
 /// saw. A mismatch means recompute, walking up to resolve ancestors first.
 ///
 /// The consequences are worth spelling out:
 ///
-///  * There is no update pass to forget. A stale world matrix cannot be observed.
+///  * There is no update pass to forget. A stale scene matrix cannot be observed.
 ///  * Moving a node costs O(1); it does not walk its subtree to set dirty flags.
 ///  * Version stamps come from one global counter, so they are unique across
 ///    nodes. That matters on reparenting: a per-node counter could hand the new
 ///    parent the same number the old one had, and the change would go unnoticed.
-///  * [worldVersion] doubles as a cheap invalidation key for anything derived
-///    from the transform — world bounds, view matrices, normal matrices.
+///  * [matrixVersion] doubles as a cheap invalidation key for anything derived
+///    from the transform — scene bounds, view matrices, normal matrices.
 base class SceneNode with AnimationTarget {
   /// A detached node called [name], at the origin with no rotation and unit
   /// scale.
@@ -67,18 +67,18 @@ base class SceneNode with AnimationTarget {
   final Vector3 _scale = Vector3(1.0, 1.0, 1.0);
 
   final Matrix4 _localMatrix = Matrix4.identity();
-  final Matrix4 _worldMatrix = Matrix4.identity();
-  final Matrix4 _inverseWorldMatrix = Matrix4.identity();
-  int _inverseWorldVersion = -1;
+  final Matrix4 _sceneMatrix = Matrix4.identity();
+  final Matrix4 _inverseSceneMatrix = Matrix4.identity();
+  int _inverseSceneVersion = -1;
 
   bool _localDirty = false;
-  int _worldVersion = ++_versionCounter;
+  int _matrixVersion = ++_versionCounter;
 
-  /// The parent's version stamp at the time [_worldMatrix] was computed. Starts
+  /// The parent's version stamp at the time [_sceneMatrix] was computed. Starts
   /// at a value no stamp can equal, so the first read always computes.
   int _seenParentVersion = -1;
 
-  /// The epoch at which [_worldMatrix] was last confirmed current, all the way
+  /// The epoch at which [_sceneMatrix] was last confirmed current, all the way
   /// to the root. Zero is before the first epoch, so the first read walks.
   int _verifiedEpoch = 0;
 
@@ -167,11 +167,11 @@ base class SceneNode with AnimationTarget {
   /// Direct access for internal traversal, avoiding the unmodifiable copy.
   List<SceneNode> get childrenView => _children;
 
-  /// Changes whenever [worldMatrix] changes. Use it as an invalidation key.
-  int get worldVersion {
+  /// Changes whenever [sceneMatrix] changes. Use it as an invalidation key.
+  int get matrixVersion {
     // Reading the matrix is what refreshes the stamp, so resolve it first.
-    worldMatrix;
-    return _worldVersion;
+    sceneMatrix;
+    return _matrixVersion;
   }
 
   // -------------------------------------------------------------- transform
@@ -221,13 +221,13 @@ base class SceneNode with AnimationTarget {
   /// trip. A glTF `matrix` node is decomposed the same way when it is loaded,
   /// and shear in authored assets is vanishingly rare.
   ///
-  /// **`_invalidateWorld`, not `_bumpWorld`.** `_localMatrix` is already
+  /// **`_invalidateScene`, not `_bumpScene`.** `_localMatrix` is already
   /// current here — [value] was written straight into it — so what is stale
-  /// is [_worldMatrix], and [worldMatrix]'s own cache is keyed off
+  /// is [_sceneMatrix], and [sceneMatrix]'s own cache is keyed off
   /// `_seenParentVersion` rather than off [_localDirty], which this method
-  /// leaves false. Calling `_bumpWorld` here changed the version stamp
+  /// leaves false. Calling `_bumpScene` here changed the version stamp
   /// without changing the cached matrix underneath it, and — for a node whose
-  /// `worldMatrix` had already been read once, which by the time a second
+  /// `sceneMatrix` had already been read once, which by the time a second
   /// call to this reaches it, it almost always has — the mismatch this
   /// creates between the version and the matrix it names never repairs
   /// itself, because nothing about the parent has moved and there is nothing
@@ -238,7 +238,7 @@ base class SceneNode with AnimationTarget {
     value.decompose(_position, _rotation, _scale);
     _localMatrix.setFrom(value);
     _localDirty = false;
-    _invalidateWorld();
+    _invalidateScene();
   }
 
   /// Reads the local position into [out] to avoid allocating.
@@ -255,7 +255,7 @@ base class SceneNode with AnimationTarget {
   Vector3 readScale([Vector3? out]) => (out ?? Vector3.zero())..setFrom(_scale);
 
   /// Where this node is in the world, in double precision: its scene's
-  /// [Scene.origin] plus the translation of [worldMatrix].
+  /// [Scene.origin] plus the translation of [sceneMatrix].
   ///
   /// **The one world-space answer, since 1.0** (decision 3 of the API
   /// review). The node's own transforms stay float32 and relative to the
@@ -264,7 +264,7 @@ base class SceneNode with AnimationTarget {
   /// the origin back in doubles. A node not in a scene answers relative to
   /// [WorldPosition.origin].
   WorldPosition get worldPosition {
-    final m = worldMatrix.storage;
+    final m = sceneMatrix.storage;
     final origin = _scene?.origin ?? WorldPosition.origin;
     return WorldPosition(origin.x + m[12], origin.y + m[13], origin.z + m[14]);
   }
@@ -282,18 +282,18 @@ base class SceneNode with AnimationTarget {
     );
     final up = parent;
     if (up != null) {
-      final inverse = Matrix4.copy(up.worldMatrix)..invert();
+      final inverse = Matrix4.copy(up.sceneMatrix)..invert();
       inverse.transform3(target);
     }
     setPositionFrom(target);
   }
 
-  /// The translation of [worldMatrix]: this node's position in its scene's
+  /// The translation of [sceneMatrix]: this node's position in its scene's
   /// own space, float32 and relative to [Scene.origin]. [worldPosition] is
   /// the same point in the world.
-  Vector3 readWorldPosition([Vector3? out]) {
+  Vector3 readScenePosition([Vector3? out]) {
     final result = out ?? Vector3.zero();
-    final m = worldMatrix.storage;
+    final m = sceneMatrix.storage;
     result.setValues(m[12], m[13], m[14]);
     return result;
   }
@@ -307,13 +307,14 @@ base class SceneNode with AnimationTarget {
     return _localMatrix;
   }
 
-  /// The node-to-world transform, always current.
+  /// The node-to-scene transform, always current: scene space is float32
+  /// and relative to [Scene.origin] (docs/CONTRACTS.md, "Three spaces").
   ///
   /// Live: the object's own cache, read-only by contract.
-  Matrix4 get worldMatrix {
+  Matrix4 get sceneMatrix {
     // **The read that does not walk — `gfx-65n`.** Everything below is correct
     // and costs an ancestor walk every time, with no early-out, and a frame is
-    // made of reads: the inverse, the world bounds and the normal matrix all
+    // made of reads: the inverse, the scene bounds and the normal matrix all
     // route through this, and every drawable was paying two full walks a pass.
     //
     // `_dirtyEpoch` advances only when something is *touched* — a transform
@@ -324,7 +325,7 @@ base class SceneNode with AnimationTarget {
     // another's: move one node and every node in the scene walks once more.
     // That is the trade, and it is the right way round, because the walk is
     // per read and the change is per move.
-    if (_verifiedEpoch == _dirtyEpoch) return _worldMatrix;
+    if (_verifiedEpoch == _dirtyEpoch) return _sceneMatrix;
     _verifiedEpoch = _dirtyEpoch;
     _ancestorWalks++;
 
@@ -333,62 +334,62 @@ base class SceneNode with AnimationTarget {
     if (parent == null) {
       if (_localDirty || _seenParentVersion != 0) {
         if (_localDirty) _recomputeLocal();
-        _worldMatrix.setFrom(_localMatrix);
+        _sceneMatrix.setFrom(_localMatrix);
         // 0 marks "no parent", distinct from any real stamp.
         _seenParentVersion = 0;
-        _bumpWorld();
+        _bumpScene();
       }
-      return _worldMatrix;
+      return _sceneMatrix;
     }
 
     // Resolving the parent first means ancestors are refreshed before we read
     // their stamp, so one access repairs the whole chain.
-    final parentWorld = parent.worldMatrix;
-    if (_localDirty || parent._worldVersion != _seenParentVersion) {
+    final parentScene = parent.sceneMatrix;
+    if (_localDirty || parent._matrixVersion != _seenParentVersion) {
       if (_localDirty) _recomputeLocal();
-      _worldMatrix.setFrom(parentWorld);
-      _worldMatrix.multiply(_localMatrix);
-      _seenParentVersion = parent._worldVersion;
-      _bumpWorld();
+      _sceneMatrix.setFrom(parentScene);
+      _sceneMatrix.multiply(_localMatrix);
+      _seenParentVersion = parent._matrixVersion;
+      _bumpScene();
     }
-    return _worldMatrix;
+    return _sceneMatrix;
   }
 
-  /// The world-to-node transform, cached on [worldVersion].
+  /// The scene-to-node transform, cached on [matrixVersion].
   ///
   /// Wanted by anything that works in a node's own space: a camera's view matrix
   /// is this exact thing, and so is the matrix that carries a picking ray into
   /// mesh space, where testing triangles is far cheaper than transforming them.
   ///
   /// Live: the object's own cache, read-only by contract.
-  Matrix4 get inverseWorldMatrix {
-    final version = worldVersion;
-    if (version != _inverseWorldVersion) {
-      _inverseWorldMatrix.setFrom(_worldMatrix);
-      _inverseWorldMatrix.invert();
-      _inverseWorldVersion = version;
+  Matrix4 get inverseSceneMatrix {
+    final version = matrixVersion;
+    if (version != _inverseSceneVersion) {
+      _inverseSceneMatrix.setFrom(_sceneMatrix);
+      _inverseSceneMatrix.invert();
+      _inverseSceneVersion = version;
     }
-    return _inverseWorldMatrix;
+    return _inverseSceneMatrix;
   }
 
   void _recomputeLocal() {
     _localMatrix.setFromTranslationRotationScale(_position, _rotation, _scale);
     _localDirty = false;
-    // **The world matrix is built from this one, so it is stale now too.**
-    // [worldMatrix] recomputes when the local matrix is dirty or the parent
+    // **The scene matrix is built from this one, so it is stale now too.**
+    // [sceneMatrix] recomputes when the local matrix is dirty or the parent
     // has moved, and a read of [localMatrix] between a move and the next
-    // read of [worldMatrix] cleared the first without the second: the node
+    // read of [sceneMatrix] cleared the first without the second: the node
     // moved for whoever asked its local matrix and stayed where it was on
-    // screen. [worldMatrix] sets the stamp again after it calls this.
+    // screen. [sceneMatrix] sets the stamp again after it calls this.
     _seenParentVersion = -1;
   }
 
-  void _bumpWorld() {
-    _worldVersion = ++_versionCounter;
+  void _bumpScene() {
+    _matrixVersion = ++_versionCounter;
   }
 
-  /// Forces the next [worldMatrix] read to recompute, used on reparenting.
-  void _invalidateWorld() {
+  /// Forces the next [sceneMatrix] read to recompute, used on reparenting.
+  void _invalidateScene() {
     _seenParentVersion = -1;
     _dirtyEpoch++;
   }
@@ -406,15 +407,15 @@ base class SceneNode with AnimationTarget {
     setRotation(_rotationFacing(direction, up));
   }
 
-  /// Points the node's local -Z at [target], given in world space.
+  /// Points the node's local -Z at [target], given in scene space.
   ///
-  /// The up reference is interpreted in **world** space, which is the convention
+  /// The up reference is interpreted in **scene** space, which is the convention
   /// every engine uses: a camera aimed at something should stay level with the
   /// world, not with whatever rig it happens to hang from. That is why this is not
   /// simply [setLocalForward] applied to a rotated direction — rotating the
   /// direction into parent space while keeping world up would mix two frames.
   void lookAt(Vector3 target, {Vector3? up}) {
-    final direction = target - readWorldPosition();
+    final direction = target - readScenePosition();
     if (direction.length2 < 1e-12) return; // already at the target
 
     final worldRotation = _rotationFacing(direction, up);
@@ -433,7 +434,7 @@ base class SceneNode with AnimationTarget {
     // turn into a couple of degrees, and a camera parented under one looked
     // nowhere near its target.
     final parentRotation = Quaternion.identity();
-    parent.worldMatrix.decompose(
+    parent.sceneMatrix.decompose(
       Vector3.zero(),
       parentRotation,
       Vector3.zero(),
@@ -483,21 +484,21 @@ base class SceneNode with AnimationTarget {
     child._parent?._children.remove(child);
     child._parent = this;
     _children.add(child);
-    child._invalidateWorld();
+    child._invalidateScene();
 
     if (child._scene != _scene) child._propagateScene(_scene);
   }
 
-  /// Adds [child] while preserving its current world transform.
+  /// Adds [child] while preserving its current scene transform.
   ///
   /// The counterpart to [add]: use it when reparenting should not
   /// visibly move anything, which is almost always what a user expects when
   /// grouping existing objects.
   void attach(SceneNode child) {
-    final childWorld = child.worldMatrix.clone();
+    final childScene = child.sceneMatrix.clone();
     add(child);
-    final parentInverse = worldMatrix.clone()..invert();
-    child.setLocalMatrix(parentInverse * childWorld);
+    final parentInverse = sceneMatrix.clone()..invert();
+    child.setLocalMatrix(parentInverse * childScene);
   }
 
   /// Detaches [child] from this node and from the scene with it. Does nothing
@@ -512,7 +513,7 @@ base class SceneNode with AnimationTarget {
       _children.remove(child);
     }
     child._parent = null;
-    child._invalidateWorld();
+    child._invalidateScene();
     if (child._scene != null) child._propagateScene(null);
   }
 
@@ -544,7 +545,7 @@ base class SceneNode with AnimationTarget {
   /// hierarchy deep enough to overflow a stack here is one whose transforms
   /// would have overflowed it first.
   ///
-  /// The box is in world space and it is grown by whatever
+  /// The box is in scene space and it is grown by whatever
   /// [MeshNode.frustumCulled] refuses: a subtree holding a node that opted out
   /// of culling answers [isSubtreeAlwaysDrawn], and a caller that rejects on this
   /// box has to honour that or a sky dome disappears.
@@ -558,7 +559,7 @@ base class SceneNode with AnimationTarget {
     Aabb3? box = ownBounds;
     if (box != null) {
       // A fresh box rather than the node's own: the union below writes into it,
-      // and a `MeshNode`'s world bounds are the cache the whole engine reads.
+      // and a `MeshNode`'s scene bounds are the cache the whole engine reads.
       box = Aabb3.copy(box);
       _subtreeAlwaysDrawn = !hasCullableOwnBounds;
     }
@@ -631,7 +632,7 @@ base class SceneNode with AnimationTarget {
 
   /// True when this node and every ancestor is visible.
   bool get isVisibleInHierarchy {
-    // Cached on the epoch for the reason [worldMatrix] is — `gfx-65n`. This one
+    // Cached on the epoch for the reason [sceneMatrix] is — `gfx-65n`. This one
     // is read from seventeen call sites, and the cull path alone asks it once
     // per mesh per pass, so a deep hierarchy paid a second full ancestor walk
     // on top of the transform's.
@@ -699,6 +700,6 @@ int get sceneChangeEpoch => SceneNode._dirtyEpoch;
 /// one caller is `MeshNode.markBoundsDirty`.
 void noteSceneChange() => SceneNode._dirtyEpoch++;
 
-/// How many times a `SceneNode.worldMatrix` read has had to walk to the root
+/// How many times a `SceneNode.sceneMatrix` read has had to walk to the root
 /// — `gfx-65n`, for a test to hold the cache to.
 int get sceneAncestorWalks => SceneNode._ancestorWalks;

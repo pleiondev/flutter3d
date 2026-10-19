@@ -51,8 +51,8 @@ final class BakedCrowdDemo extends ShowcaseDemo {
       name: 'wave',
       joints: <SceneNode>[shoulder, arm],
       inverseBindMatrices: <Matrix4>[
-        Matrix4.copy(shoulder.worldMatrix)..invert(),
-        Matrix4.copy(arm.worldMatrix)..invert(),
+        Matrix4.copy(shoulder.sceneMatrix)..invert(),
+        Matrix4.copy(arm.sceneMatrix)..invert(),
       ],
     );
     // #endregion rig
@@ -190,7 +190,7 @@ final class BakedCrowdDemo extends ShowcaseDemo {
     if (_table.frames != _framesPerClip) {
       throw StateError('the table samples $_framesPerClip frames a clip');
     }
-    // A joint matrix is worldMatrix * inverseBindMatrix: at the shoulder's own
+    // A joint matrix is sceneMatrix * inverseBindMatrix: at the shoulder's own
     // rest pose the two cancel, so row 0 of every clip has to read back as the
     // identity, or a crowd reading the table wears the wrong pose from frame
     // one.

@@ -150,7 +150,7 @@ abstract final class GoldenStages {
           mesh.morph?.setWeights(<double>[smile, 1.0 - smile, 0.0]);
         }
         final distance = stage.orbit.distance;
-        final world = stage.camera.worldMatrix.storage;
+        final world = stage.camera.sceneMatrix.storage;
         final right = Vector3(world[0], world[1], world[2]);
         final up = Vector3(world[4], world[5], world[6]);
         final step = (frame % 8).toDouble();

@@ -29,7 +29,7 @@ moon's own local position.
 
 ## Step 4: Read a current world transform
 
-`readWorldPosition` resolves the ancestor chain when a version changed. The
+`readScenePosition` resolves the ancestor chain when a version changed. The
 page checks that the moon kept its parent chain, received a new world version,
 and moved from the position recorded before the first update.
 

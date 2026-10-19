@@ -36,7 +36,7 @@ void main() {
       addTearDown(surface.dispose);
 
       final normal = Vector3(0.0, 1.0, 0.0);
-      surface.node.worldMatrix.rotate3(normal);
+      surface.node.sceneMatrix.rotate3(normal);
       // `vector_math`'s own `Matrix4`/`Quaternion` are float32 underneath —
       // `1e-6`, not `1e-9`, is what a rotation actually round-trips to.
       expect(normal.x, closeTo(0.0, 1e-6));
@@ -54,7 +54,7 @@ void main() {
       addTearDown(surface.dispose);
 
       final normal = Vector3(0.0, 1.0, 0.0);
-      surface.node.worldMatrix.rotate3(normal);
+      surface.node.sceneMatrix.rotate3(normal);
       // A quarter turn about Y takes -Z to -X, the same rotation
       // `fixture_visuals.dart` already applies to a fixture's own yaw.
       expect(normal.x, closeTo(-1.0, 1e-6));

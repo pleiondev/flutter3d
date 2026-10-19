@@ -579,7 +579,7 @@ void main() {
 
         // And they stand one after the other along the view axis.
         final forward = room.camera.readForward();
-        final eye = room.camera.readWorldPosition();
+        final eye = room.camera.readScenePosition();
         final depth0 = (centers[0] - eye).dot(forward);
         final depth1 = (centers[1] - eye).dot(forward);
         expect(depth0, greaterThan(0.0));

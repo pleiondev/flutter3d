@@ -320,7 +320,7 @@ final class HeatAndFireDemo extends ShowcaseDemo {
     final double? doused = _doused;
     if (doused != null && _clock - doused > 30.0) _setUp();
     _look(_steelLook, _steel);
-    _flicker(dt, context.camera.readWorldPosition());
+    _flicker(dt, context.camera.readScenePosition());
   }
 
   @override

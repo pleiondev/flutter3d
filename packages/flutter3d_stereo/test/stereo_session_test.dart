@@ -94,7 +94,7 @@ void main() {
     final rig = _rig()..applyFrame(frame);
     for (final view in frame.views) {
       final eye = rig.camera(Eye.both[view.index]);
-      final at = eye.readWorldPosition();
+      final at = eye.readScenePosition();
       // Mutation: apply the eye's pose without taking the head's off it and
       // each eye sits 1.6 m above where it should.
       expect(at.distanceTo(view.pose.position), lessThan(1e-6));
@@ -105,7 +105,7 @@ void main() {
       );
     }
     expect(
-      rig.head.readWorldPosition().distanceTo(
+      rig.head.readScenePosition().distanceTo(
         frame.poses[XrPoseSources.head]!.position,
       ),
       lessThan(1e-6),
@@ -118,6 +118,6 @@ void main() {
       views: frame.views,
     );
     final other = _rig()..applyFrame(bare);
-    expect(other.head.readWorldPosition().x, closeTo(0.0, 1e-6));
+    expect(other.head.readScenePosition().x, closeTo(0.0, 1e-6));
   });
 }

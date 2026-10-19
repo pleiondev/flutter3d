@@ -47,7 +47,7 @@ export 'particle_effect.dart';
 /// (`Scene.origin`), the space a node's transform is in and the GPU draws in
 /// — see "Space" in `docs/CONTRACTS.md`. Every `Vector3` a burst or an
 /// emission is placed at, and every particle's position, is there; a point
-/// read off a node's `worldMatrix` already is. A place in the world, a
+/// read off a node's `sceneMatrix` already is. A place in the world, a
 /// [WorldPosition] in doubles, comes in through [burstInWorld],
 /// [emitInWorld] and [emitTimedInWorld], which narrow it with
 /// `Scene.toScene`. When the scene's origin moves, [shiftOrigin] moves the

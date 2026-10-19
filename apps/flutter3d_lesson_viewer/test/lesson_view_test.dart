@@ -124,14 +124,14 @@ void main() {
 
     expect(find.text('First'), findsOneWidget);
     expect(part.isVisible, isTrue, reason: 'step-1 shows it');
-    final beforeX = camera.readWorldPosition().x;
+    final beforeX = camera.readScenePosition().x;
 
     await tester.tap(find.byTooltip('Next step'));
     await tester.pump();
 
     expect(find.text('Second'), findsOneWidget);
     expect(part.isVisible, isFalse, reason: 'step-2 hides it');
-    final afterX = camera.readWorldPosition().x;
+    final afterX = camera.readScenePosition().x;
     expect(afterX - beforeX, closeTo(1.0, 1e-6));
   });
 
@@ -158,7 +158,7 @@ void main() {
       );
       await tester.pump();
 
-      final stepPosition = camera.readWorldPosition().clone();
+      final stepPosition = camera.readScenePosition().clone();
 
       // `warnIfMissed: false`: the finder's own render box sits under several
       // semantics/opacity layers `flutter_test` cannot see through, but the
@@ -176,7 +176,7 @@ void main() {
       // its next paint landed.
       await tester.pump();
 
-      final draggedPosition = camera.readWorldPosition();
+      final draggedPosition = camera.readScenePosition();
       expect((draggedPosition - stepPosition).length, greaterThan(0.01));
     },
   );
@@ -205,7 +205,7 @@ void main() {
       );
       await tester.pump();
 
-      final before = camera.readWorldPosition().clone();
+      final before = camera.readScenePosition().clone();
       final center = tester.getCenter(find.byType(SceneSurface));
 
       GestureBinding.instance.handlePointerEvent(
@@ -213,7 +213,7 @@ void main() {
       );
       await tester.pump();
 
-      expect((camera.readWorldPosition() - before).length, greaterThan(0.001));
+      expect((camera.readScenePosition() - before).length, greaterThan(0.001));
     },
   );
 

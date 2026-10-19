@@ -25,7 +25,7 @@ node.setLocalForward(Vector3(-0.4, -1.0, -0.3));
 <p>A stamp instead of a boolean because several readers want to know "has this changed <em>since I last looked</em>", and each of them has a different last time. The BVH asks it, the light buffer asks it, and a dirty flag can only answer the first one to clear it.</p>
 </div>
 
-`traverse`, `findByName`, `readWorldPosition`, `attach` (reparent without moving in world space) and `removeFromParent` are the rest of the surface. A cycle guard refuses to make a node its own ancestor.
+`traverse`, `findByName`, `readScenePosition`, `attach` (reparent without moving in scene space) and `removeFromParent` are the rest of the surface. A cycle guard refuses to make a node its own ancestor.
 
 ## Scene
 
@@ -153,7 +153,7 @@ A level can also carry `error:`, how far its surface is from the finest one in t
 A glTF skin decodes into a `Skeleton` of ordinary scene nodes, not a parallel hierarchy, so an animated parent carries its subtree the same way any node does.
 
 ```dart
-skeleton.update(meshNode.worldMatrix);   // fills the joint matrix palette
+skeleton.update(meshNode.sceneMatrix);   // fills the joint matrix palette
 final bounds = skeleton.computeBounds(reach: 0.1);
 ```
 

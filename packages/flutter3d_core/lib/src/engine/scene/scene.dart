@@ -453,7 +453,7 @@ final class Scene {
       final node = _meshes[i];
       if (visibleOnly && !node.isVisibleInHierarchy) continue;
       if (castersOnly && !node.castsShadow) continue;
-      final bounds = node.worldBounds;
+      final bounds = node.sceneBounds;
       any = true;
       if (bounds.min.x < minX) minX = bounds.min.x;
       if (bounds.min.y < minY) minY = bounds.min.y;

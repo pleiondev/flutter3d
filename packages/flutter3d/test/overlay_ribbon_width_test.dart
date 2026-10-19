@@ -7,8 +7,8 @@
 /// `mesh_overlay_test.dart` already proves the geometry — the quad `ribbon`
 /// emits is exactly [width] logical pixels across, and `point`'s own "twice
 /// as far away is twice as wide in the world" test already exercises the
-/// same `worldSize` a ribbon's width comes from — but neither ever reads a
-/// pixel back. This is the one place a change to `worldSize`, or to how the
+/// same `sceneSize` a ribbon's width comes from — but neither ever reads a
+/// pixel back. This is the one place a change to `sceneSize`, or to how the
 /// software rasteriser turns a wide quad into a scanline, would actually be
 /// checked against a rendered picture rather than against the vertices that
 /// went in.
@@ -85,7 +85,7 @@ void main() {
 
       // Two ribbons, side by side in x so neither's own span reaches the
       // other, one twice as far from the eye as the other — the exact case
-      // `worldSize` exists to correct for.
+      // `sceneSize` exists to correct for.
       const near = -4.0;
       const far = -8.0;
       const requestedWidth = 8.0;
@@ -165,7 +165,7 @@ void main() {
         b: 0,
       );
 
-      // Mutation: drop the `_depth(at)` factor from `worldSize`, and a ribbon
+      // Mutation: drop the `_depth(at)` factor from `sceneSize`, and a ribbon
       // twice as far away reads about half as many pixels wide instead of the
       // same number — perspective shrinks it exactly as much as the missing
       // compensation was meant to cancel out.

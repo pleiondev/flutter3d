@@ -165,7 +165,7 @@ final class WidgetSurface {
   ///
   /// **The exact inverse of how `PlaneShape` placed its own vertices**
   /// (`(u - 0.5) * width`, `(v - 0.5) * depth`), read back through the
-  /// node's own [SceneNode.worldMatrix] rather than a second, hand-derived
+  /// node's own [SceneNode.sceneMatrix] rather than a second, hand-derived
   /// rotation — so this stays correct under whatever [yaw] is set to,
   /// without this class re-deriving the plane's own geometry.
   ///
@@ -175,7 +175,7 @@ final class WidgetSurface {
   /// therefore lands slightly off the plane's own `y = 0` even when it is
   /// squarely on the surface.
   ui.Offset? uvAt(Vector3 worldPoint, {double epsilon = 0.05}) {
-    final inverse = Matrix4.copy(node.worldMatrix)..invert();
+    final inverse = Matrix4.copy(node.sceneMatrix)..invert();
     final local = worldPoint.clone();
     inverse.transform3(local);
     if (local.y.abs() > epsilon) return null;

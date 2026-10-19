@@ -287,9 +287,9 @@ final class AnimationGraphDemo extends ShowcaseDemo {
     _graph.parameters.setFloat('speed', speed);
     _wave.fadeTo(waving ? 1.0 : 0.0, 0.3);
     _look.fadeTo(watching ? 1.0 : 0.0, 0.3);
-    final Matrix4 toPose = Matrix4.inverted(_model.root.worldMatrix);
+    final Matrix4 toPose = Matrix4.inverted(_model.root.sceneMatrix);
     _look.target.setFrom(
-      toPose.transformed3(context.camera.readWorldPosition()),
+      toPose.transformed3(context.camera.readScenePosition()),
     );
     _graph.evaluate(dt).writeTo(_model.player!.targets);
     // #endregion drive
@@ -298,7 +298,7 @@ final class AnimationGraphDemo extends ShowcaseDemo {
     // The stride the clips took, turned and scaled into the world by the
     // model's own matrix, moves the robot; a game would hand it to a
     // `CharacterController` to sweep. Here it bends round a circle.
-    final Vector3 step = _graph.rootDeltaIn(_model.root.worldMatrix);
+    final Vector3 step = _graph.rootDeltaIn(_model.root.sceneMatrix);
     _at.add(step);
     _yaw -= step.length / _radius;
     // #endregion root

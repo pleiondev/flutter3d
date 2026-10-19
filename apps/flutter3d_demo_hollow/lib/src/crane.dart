@@ -328,13 +328,13 @@ final class _NeckPose {
     for (final k in order) {
       _setWorld(
         skin.joints[k],
-        mesh.worldMatrix.multiplied(skin.bindPoseOf(k)),
+        mesh.sceneMatrix.multiplied(skin.bindPoseOf(k)),
       );
     }
     // Sized and placed off the bones, in the model's own frame (the
     // instance stands at the world's origin until the first update).
     Vector3 at(int k) =>
-        mesh.worldMatrix.multiplied(skin.bindPoseOf(k)).getTranslation();
+        mesh.sceneMatrix.multiplied(skin.bindPoseOf(k)).getTranslation();
     final first = (at(neck) - at(shoulders)).length;
     final second = (at(head) - at(neck)).length;
     final scale = neckLength / (first + second);
@@ -381,7 +381,7 @@ final class _NeckPose {
       left -= length;
     }
     final tip = points.last;
-    final world = _mesh.worldMatrix;
+    final world = _mesh.sceneMatrix;
     Matrix4 bind(int k) => world.multiplied(_skin.bindPoseOf(k));
     final shoulders = bind(_shoulders), neck = bind(_neck);
     final head = bind(_head);
@@ -441,7 +441,7 @@ final class _NeckPose {
     node.setLocalMatrix(
       parent == null
           ? world
-          : Matrix4.inverted(parent.worldMatrix).multiplied(world),
+          : Matrix4.inverted(parent.sceneMatrix).multiplied(world),
     );
   }
 }

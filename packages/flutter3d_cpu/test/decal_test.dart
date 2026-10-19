@@ -302,7 +302,7 @@ void main() {
 
     final project = it.camera.viewProjection(1.0);
     for (var i = 0; i < decals.length; i++) {
-      final at = decals[i].readWorldPosition();
+      final at = decals[i].readScenePosition();
       final clip = project.transform(Vector4(at.x, at.y, at.z, 1.0));
       final x = ((clip.x / clip.w * 0.5 + 0.5) * _size).floor();
       final y = ((0.5 - clip.y / clip.w * 0.5) * _size).floor();

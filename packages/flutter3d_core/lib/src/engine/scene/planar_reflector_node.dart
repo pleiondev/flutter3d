@@ -86,7 +86,7 @@ final class PlanarReflectorNode extends SceneNode {
   /// The plane's normal in world space: the node's local +Y, normalised.
   Vector3 readPlaneNormal([Vector3? out]) {
     final result = out ?? Vector3.zero();
-    final m = worldMatrix.storage;
+    final m = sceneMatrix.storage;
     result.setValues(m[4], m[5], m[6]);
     if (result.length2 > 0.0) result.normalize();
     return result;

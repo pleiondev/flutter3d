@@ -3,8 +3,8 @@ import 'package:vector_math/vector_math.dart';
 /// Where something in the scene is, asked once a mix: a node's world matrix.
 ///
 /// **A function rather than a node type**, because this package knows no
-/// scene graph and must not: a listener follows `() => camera.worldMatrix`
-/// and an emitter `() => torch.worldMatrix`, and a game with no scene graph
+/// scene graph and must not: a listener follows `() => camera.sceneMatrix`
+/// and an emitter `() => torch.sceneMatrix`, and a game with no scene graph
 /// at all hands in a matrix it builds itself. The matrix is read as the
 /// engine's frame: metres, Y up, right-handed, the node looking along its
 /// own −Z.

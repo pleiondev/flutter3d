@@ -621,6 +621,15 @@ List<Rule> get allRules => <Rule>[
     ),
   ),
   (
+    // Mutation: rename `SceneNode.sceneMatrix` back to `worldMatrix` in
+    // `flutter3d_core.api`, and this names it.
+    name: 'a member named world answers a WorldPosition',
+    run: () => _namingRule(
+      (String snapshot, String package) => worldNamesIn(snapshot),
+      worldNameAllowed,
+    ),
+  ),
+  (
     name: 'a boolean reads as a question, and none is positional',
     run: () => _namingRule(
       (String snapshot, String package) => booleanProblemsIn(snapshot),

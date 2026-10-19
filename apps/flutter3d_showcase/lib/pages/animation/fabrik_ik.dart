@@ -122,7 +122,7 @@ final class FabrikIkDemo extends ShowcaseDemo {
     _pose.writeTo(_joints);
     _targetMarker.setPositionFrom(target);
 
-    final Vector3 tip = _pose.worldMatrices()[_jointCount - 1].getTranslation();
+    final Vector3 tip = _pose.modelMatrices()[_jointCount - 1].getTranslation();
     _lastError = (tip - target).length;
     // #endregion solve
   }

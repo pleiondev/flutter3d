@@ -215,7 +215,7 @@ extension _ProbePasses on Renderer {
   }) => _captureCubeFace(
     resources: resources,
     scene: scene,
-    position: probe.readWorldPosition(_probePosition),
+    position: probe.readScenePosition(_probePosition),
     near: probe.near,
     far: probe.far,
     excluded: probe.excluded,

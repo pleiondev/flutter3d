@@ -282,7 +282,7 @@ final class AnimationGraph {
 
   (Matrix4, Matrix4) _restParent(int root) {
     final parent = pose.parents[root];
-    final at = parent < 0 ? Matrix4.identity() : _rest.worldMatrices()[parent];
+    final at = parent < 0 ? Matrix4.identity() : _rest.modelMatrices()[parent];
     return (at, Matrix4.inverted(at));
   }
 

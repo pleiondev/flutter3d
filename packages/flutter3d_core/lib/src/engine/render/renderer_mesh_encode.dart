@@ -444,11 +444,11 @@ extension _MeshEncode on Renderer {
 
     // Both matrices are cached on the node and keyed on its transform
     // version, so a static object costs nothing here.
-    final modelMatrix = node.worldMatrix;
-    final normalMatrix = node.worldNormalMatrix;
+    final modelMatrix = node.sceneMatrix;
+    final normalMatrix = node.sceneNormalMatrix;
 
     encoder.setWindingOrder(
-      node.isWorldMirrored != mirrored
+      node.isSceneMirrored != mirrored
           ? WindingOrder.clockwise
           : WindingOrder.counterClockwise,
     );
@@ -711,7 +711,7 @@ extension _MeshEncode on Renderer {
       declared: material.lighting.usesEnvironment,
     );
     final probe = readsEnvironment && !lightmapped
-        ? probes.nearest(node.worldBoundsCenter)
+        ? probes.nearest(node.sceneBoundsCenter)
         : null;
     final environment =
         probe?.texture ?? scene.environment ?? _environmentFallback(device);
@@ -1322,7 +1322,7 @@ extension _MeshEncode on Renderer {
         'depthWrite':
             orderIndependent == null && (material.depthWrite ?? !blend),
         'depthCompare': depthCompare.name,
-        'winding': node.isWorldMirrored != mirrored ? 'cw' : 'ccw',
+        'winding': node.isSceneMirrored != mirrored ? 'cw' : 'ccw',
         'skinned': skinned,
         'instanced': batched,
         'lightmapped': lightmapped,
@@ -1492,7 +1492,7 @@ extension _MeshEncode on Renderer {
       view: view.view,
       frustum: view.frustum,
       eye: cullsBackFaces
-          ? clusterEye(view.viewProjection, node.worldMatrix)
+          ? clusterEye(view.viewProjection, node.sceneMatrix)
           : null,
       occlusion: view.occlusion,
     );

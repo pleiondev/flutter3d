@@ -737,7 +737,7 @@ final class ActorVisuals {
       () => <Matrix4>[for (final _ in joints) Matrix4.zero()],
     );
     for (var i = 0; i < joints.length; i++) {
-      kept[i].setFrom(joints[i].worldMatrix);
+      kept[i].setFrom(joints[i].sceneMatrix);
     }
   }
 

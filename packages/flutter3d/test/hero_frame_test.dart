@@ -123,7 +123,7 @@ Future<({int pixels, int width, int height, double tall})> _shoot(
   var low = 1e30;
   var high = -1e30;
   void reach(SceneNode node) {
-    final at = node.worldMatrix.getTranslation();
+    final at = node.sceneMatrix.getTranslation();
     if (at.y < low) low = at.y;
     if (at.y > high) high = at.y;
     for (final child in node.children) {

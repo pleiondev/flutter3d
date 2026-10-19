@@ -387,7 +387,7 @@ base class MeshNode extends SceneNode {
   /// hides things through the gap between them.
   MeshData? occluderMesh;
 
-  final Aabb3 _worldBounds = Aabb3();
+  final Aabb3 _sceneBounds = Aabb3();
   final Vector3 _boundsCenter = Vector3.zero();
   double _boundsRadius = 0.0;
   bool _mirrored = false;
@@ -395,7 +395,7 @@ base class MeshNode extends SceneNode {
   final Matrix4 _normalMatrix = Matrix4.identity();
   int _normalVersion = -1;
 
-  /// The transform version the cached bounds were computed from. Since the world
+  /// The transform version the cached bounds were computed from. Since the scene
   /// matrix is the only thing that invalidates them, its version is the whole
   /// cache key.
   int _boundsVersion = -1;
@@ -408,7 +408,7 @@ base class MeshNode extends SceneNode {
   int _poseVersion = -1;
   MeshGeometry? _boundsMesh;
 
-  /// What this node occupies in its own space, before the world transform.
+  /// What this node occupies in its own space, before the scene transform.
   ///
   /// The mesh's bounds, unless a subclass draws more than the mesh — an
   /// instanced batch is the mesh at many places, and its extent is theirs.
@@ -428,7 +428,7 @@ base class MeshNode extends SceneNode {
   /// **Only while the node is in a scene**, which is not a nicety. Nothing
   /// derives anything from a node no scene holds, and `gfx-67n`'s batcher fills
   /// a detached node once per run per frame: advancing the epoch there would
-  /// invalidate every cached world transform in the scene halfway through
+  /// invalidate every cached scene transform in the scene halfway through
   /// encoding it, which is the whole of `gfx-65n` undone by a node that is not
   /// even being drawn as itself.
   void markBoundsDirty() {
@@ -437,52 +437,52 @@ base class MeshNode extends SceneNode {
     if (scene != null) noteSceneChange();
   }
 
-  /// World-space axis-aligned bounds, recomputed only when the transform changes.
+  /// Scene-space axis-aligned bounds, recomputed only when the transform changes.
   ///
   /// Live: the object's own cache, read-only by contract.
-  Aabb3 get worldBounds {
+  Aabb3 get sceneBounds {
     _refreshBounds();
-    return _worldBounds;
+    return _sceneBounds;
   }
 
   /// What a subtree bound has to contain on this node's account — `gfx-66n`.
   ///
   /// Live: the object's own cache, read-only by contract.
   @override
-  Aabb3? get ownBounds => worldBounds;
+  Aabb3? get ownBounds => sceneBounds;
 
   @override
   bool get hasCullableOwnBounds => frustumCulled;
 
-  /// Centre of the world bounding sphere used for the cheap culling test.
+  /// Center of the scene bounding sphere used for the cheap culling test.
   ///
   /// Live: the object's own cache, read-only by contract.
-  Vector3 get worldBoundsCenter {
+  Vector3 get sceneBoundsCenter {
     _refreshBounds();
     return _boundsCenter;
   }
 
   /// In metres.
-  double get worldBoundsRadius {
+  double get sceneBoundsRadius {
     _refreshBounds();
     return _boundsRadius;
   }
 
-  /// Inverse-transpose of the world matrix, for transforming normals.
+  /// Inverse-transpose of the scene matrix, for transforming normals.
   ///
   /// Cached on the node rather than recomputed per draw: an invert plus a
   /// transpose costs about 21 ns, which is 1.07 ms across 50 000 draws — pure
   /// waste for anything that did not move since last frame. Keyed on
-  /// [worldVersion], so it refreshes exactly when the transform does.
+  /// [matrixVersion], so it refreshes exactly when the transform does.
   ///
   /// mat3(model) would be enough while the scale stays uniform, but glTF nodes and
   /// user code both produce non-uniform scale, and that skews normals.
   ///
   /// Live: the object's own cache, read-only by contract.
-  Matrix4 get worldNormalMatrix {
-    final version = worldVersion;
+  Matrix4 get sceneNormalMatrix {
+    final version = matrixVersion;
     if (version != _normalVersion) {
-      _normalMatrix.setFrom(worldMatrix);
+      _normalMatrix.setFrom(sceneMatrix);
       _normalMatrix.invert();
       _normalMatrix.transpose();
       _normalVersion = version;
@@ -490,13 +490,13 @@ base class MeshNode extends SceneNode {
     return _normalMatrix;
   }
 
-  /// True when the world transform mirrors, i.e. its determinant is negative.
+  /// True when the scene transform mirrors, i.e. its determinant is negative.
   ///
   /// Mirroring reverses on-screen triangle orientation, so the renderer has to
   /// flip its front-face winding for this node or backface culling discards
   /// exactly the faces meant to be visible. Cached with the bounds because both
   /// are invalidated by the same thing.
-  bool get isWorldMirrored {
+  bool get isSceneMirrored {
     _refreshBounds();
     return _mirrored;
   }
@@ -553,18 +553,18 @@ base class MeshNode extends SceneNode {
       final bounds = skin.computeBounds(
         reach: (skinReach + grown) * skin.skinScale,
       );
-      _worldBounds.min.setFrom(bounds.min);
-      _worldBounds.max.setFrom(bounds.max);
+      _sceneBounds.min.setFrom(bounds.min);
+      _sceneBounds.max.setFrom(bounds.max);
       _boundsCenter
         ..setFrom(bounds.min)
         ..add(bounds.max)
         ..scale(0.5);
       _boundsRadius = ((bounds.max - bounds.min)..scale(0.5)).length;
-      _mirrored = worldMatrix.determinant() < 0.0;
+      _mirrored = sceneMatrix.determinant() < 0.0;
       return;
     }
 
-    final version = worldVersion;
+    final version = matrixVersion;
     final expression = morph?.version ?? 0;
     if (version == _boundsVersion &&
         mesh == _boundsMesh &&
@@ -577,7 +577,7 @@ base class MeshNode extends SceneNode {
     // the extents of the result is only correct for axis-aligned rotations.
     //
     // **Grown by what the morph reaches**, in the mesh's own space and before
-    // the world transform, so a scaled node scales the allowance with it. A
+    // the scene transform, so a scaled node scales the allowance with it. A
     // mesh's bounds describe its base vertices, and a weighted target puts them
     // somewhere else — see `MorphState.growth`, which is where the cost of
     // getting this wrong is written down.
@@ -589,7 +589,7 @@ base class MeshNode extends SceneNode {
             base.min + shape.growth.min,
             base.max + shape.growth.max,
           );
-    final matrix = worldMatrix;
+    final matrix = sceneMatrix;
     final corner = Vector3.zero();
 
     var minX = double.infinity, minY = double.infinity, minZ = double.infinity;
@@ -612,8 +612,8 @@ base class MeshNode extends SceneNode {
       if (corner.z > maxZ) maxZ = corner.z;
     }
 
-    _worldBounds.min.setValues(minX, minY, minZ);
-    _worldBounds.max.setValues(maxX, maxY, maxZ);
+    _sceneBounds.min.setValues(minX, minY, minZ);
+    _sceneBounds.max.setValues(maxX, maxY, maxZ);
     _boundsCenter.setValues(
       (minX + maxX) * 0.5,
       (minY + maxY) * 0.5,
@@ -622,7 +622,7 @@ base class MeshNode extends SceneNode {
     final dx = (maxX - minX) * 0.5;
     final dy = (maxY - minY) * 0.5;
     final dz = (maxZ - minZ) * 0.5;
-    // Sphere around the world AABB: slightly loose, but a sphere test is far
+    // Sphere around the scene AABB: slightly loose, but a sphere test is far
     // cheaper than a box test and rejects most of what is off screen.
     _boundsRadius = Vector3(dx, dy, dz).length;
 

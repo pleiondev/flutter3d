@@ -136,7 +136,7 @@ final class AnimationLayersDemo extends ShowcaseDemo {
       throw StateError('the mask should cover the arm and nothing else');
     }
     final Quaternion bodyRotation = Quaternion.fromRotation(
-      _body.worldMatrix.getRotation(),
+      _body.sceneMatrix.getRotation(),
     );
     if ((bodyRotation.w - 1.0).abs() < 1e-6) {
       throw StateError('the base clip did not move the body');
@@ -145,7 +145,7 @@ final class AnimationLayersDemo extends ShowcaseDemo {
     final Float32List sample = Float32List(4);
     _waveTrack.sample(_wave.timeSeconds, sample);
     final Quaternion armRotation = Quaternion.fromRotation(
-      _arm.worldMatrix.getRotation(),
+      _arm.sceneMatrix.getRotation(),
     );
     final double dot =
         (armRotation.x * sample[0] +

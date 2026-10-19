@@ -288,7 +288,7 @@ void main() {
           meshes: scene.meshes,
           viewProjection: vp,
           frustum: Frustum.matrix(vp),
-          eye: camera.readWorldPosition(),
+          eye: camera.readScenePosition(),
           layerMask: 0xFFFFFFFF,
         );
 
@@ -312,7 +312,7 @@ void main() {
         meshes: scene.meshes,
         viewProjection: vp,
         frustum: Frustum.matrix(vp),
-        eye: camera.readWorldPosition(),
+        eye: camera.readScenePosition(),
         layerMask: 0xFFFFFFFF,
       );
 
@@ -340,7 +340,7 @@ void main() {
           meshes: scene.meshes,
           viewProjection: vp,
           frustum: Frustum.matrix(vp),
-          eye: camera.readWorldPosition(),
+          eye: camera.readScenePosition(),
           layerMask: 0xFFFFFFFF,
           budget: 12,
         );
@@ -383,7 +383,7 @@ void main() {
         hiZ.accept(
           bytes,
           viewProjection: camera.viewProjection(_aspect),
-          eye: camera.readWorldPosition(),
+          eye: camera.readScenePosition(),
           forward: camera.readForward(),
           far: camera.projection.far,
           camera: camera,
@@ -391,7 +391,7 @@ void main() {
 
     OcclusionTest? ask(HiZOcclusion hiZ, CameraNode camera) => hiZ.prepare(
       camera.viewProjection(_aspect),
-      eye: camera.readWorldPosition(),
+      eye: camera.readScenePosition(),
       forward: camera.readForward(),
       camera: camera,
     );

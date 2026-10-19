@@ -304,7 +304,7 @@ final class ParticleContributor extends PassContributor {
     // The camera's right and up in world space, which is what turns a point
     // into a quad that faces the viewer. Read off the view matrix's rows
     // rather than recomputed from angles the plugin does not have.
-    final world = view.camera.worldMatrix;
+    final world = view.camera.sceneMatrix;
     _right.setValues(world.entry(0, 0), world.entry(1, 0), world.entry(2, 0));
     _up.setValues(world.entry(0, 1), world.entry(1, 1), world.entry(2, 1));
     final sheet = sixWay;

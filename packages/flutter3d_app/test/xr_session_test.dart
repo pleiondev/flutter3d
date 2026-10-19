@@ -345,7 +345,7 @@ void main() {
         expect(scene.ambientIntensity, 120.0);
         expect(scene.ambientColor, const LinearColor(1.0, 0.8, 0.6));
         expect(sun.intensity, 20000.0);
-        final shines = sun.worldMatrix.storage;
+        final shines = sun.sceneMatrix.storage;
         expect(-shines[9], closeTo(-1.0, 1e-6), reason: 'down, along -y');
         panel.invalidate();
         driver.beginFrame(input);

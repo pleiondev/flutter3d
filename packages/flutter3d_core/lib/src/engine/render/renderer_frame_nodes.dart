@@ -913,7 +913,7 @@ final class _SceneNode extends RenderNode {
             if (resources.tryTexture(FrameResourceIds.reflectionProbe(i))
                 case final TextureHandle texture)
               _ProbeBinding(
-                position: scene.probes[i].readWorldPosition(),
+                position: scene.probes[i].readScenePosition(),
                 radius: scene.probes[i].radius,
                 intensity: scene.probes[i].intensity,
                 texture: texture,

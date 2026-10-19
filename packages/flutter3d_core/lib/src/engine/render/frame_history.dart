@@ -240,7 +240,7 @@ final class FrameHistory {
       .._originY = _origin.y
       .._originZ = _origin.z;
     _copies++;
-    entry.world.setFrom(node.worldMatrix);
+    entry.world.setFrom(node.sceneMatrix);
 
     if (node.skeleton case final skeleton?) {
       entry.joints = _copied(entry.joints, skeleton.matrices);
@@ -309,7 +309,7 @@ final class FrameHistory {
   }
 
   static (int, int, int, int) _keyOf(MeshNode node) => (
-    node.worldVersion,
+    node.matrixVersion,
     node.skeleton?.poseVersion ?? 0,
     node.morph?.version ?? 0,
     node is InstancedMeshNode ? node.dataVersion : 0,

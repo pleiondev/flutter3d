@@ -227,8 +227,8 @@ The scene graph is in `flutter3d_core` and exported by `flutter3d`.
 | Type | Key members |
 |---|---|
 | `Scene` | `root`, `add`, `remove`, `clear`; `meshes`, `lights`, `cameras`, `decals`, `probes`, `reflectors`, `lodGroups`; `ambientColor`, `ambientIntensity` (lux), `environment`; `origin`, `toScene(WorldPosition)`, `toWorld(Vector3)`, `shiftOrigin`, `onOriginShift`, `rebaseAround`; `computeBounds` |
-| `SceneNode` (`base`) | `name`, `parent`, `children`, `add`, `remove`, `removeFromParent`; `setPosition`, `setRotation`, `setRotationYawPitchRoll`, `setScale`, `setLocalMatrix`, `lookAt`, `setLocalForward`; `localMatrix`, `worldMatrix`, `worldPosition`; `isVisible`, `layerMask`, `lightChannels`; `onAttachedToScene`, `onDetachedFromScene` |
-| `MeshNode` (`base`) | `mesh` (`MeshGeometry`), `material` (`RenderMaterial`), `parameters`, `skeleton`, `morph`, `tint`, `outlineColor`, `frustumCulled`, `castsShadow`, `worldBounds` |
+| `SceneNode` (`base`) | `name`, `parent`, `children`, `add`, `remove`, `removeFromParent`; `setPosition`, `setRotation`, `setRotationYawPitchRoll`, `setScale`, `setLocalMatrix`, `lookAt`, `setLocalForward`; `localMatrix`, `sceneMatrix`, `worldPosition`; `isVisible`, `layerMask`, `lightChannels`; `onAttachedToScene`, `onDetachedFromScene` |
+| `MeshNode` (`base`) | `mesh` (`MeshGeometry`), `material` (`RenderMaterial`), `parameters`, `skeleton`, `morph`, `tint`, `outlineColor`, `frustumCulled`, `castsShadow`, `sceneBounds` |
 | `InstancedMeshNode`, `LodGroup`, `ImpostorNode`, `LineStripNode` | Many copies in one draw, switching by screen coverage, a camera-facing card, a polyline |
 | `CameraNode` | `projection` (`PerspectiveProjection`, `OrthographicProjection`, `OffAxisProjection`, `TiledProjection`), `viewMatrix`, `viewProjection(aspect)` |
 | `LightNode` | See [lights and cameras](#lights-and-cameras) |

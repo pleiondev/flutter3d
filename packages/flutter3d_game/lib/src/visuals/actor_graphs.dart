@@ -33,7 +33,7 @@ abstract base mixin class ActorGraphs {
   /// What the context's actor is doing, into its graph's parameters, and
   /// where its goals aim: once a frame, before it is evaluated. The model is
   /// where it is drawn: a goal's target is in the space of its root,
-  /// `inverse(model.root.worldMatrix)` times a point in the world.
+  /// `inverse(model.root.sceneMatrix)` times a point in the world.
   void drive(ActorDriveContext context);
 }
 

@@ -406,8 +406,8 @@ final class SkeletonRagdoll {
     final now = <RigidPose>[
       for (final j in _jointOfBody)
         RigidPose(
-          position: joints[j].worldMatrix.getTranslation(),
-          orientation: _turnOf(joints[j].worldMatrix),
+          position: joints[j].sceneMatrix.getTranslation(),
+          orientation: _turnOf(joints[j].sceneMatrix),
         ),
     ];
     List<Vector3>? velocity, spin;
@@ -505,7 +505,7 @@ final class SkeletonRagdoll {
       final follower = _followers[i];
       if (body == null && follower == null) continue;
       final node = joints[i];
-      final scale = _scaleOf(node.worldMatrix);
+      final scale = _scaleOf(node.sceneMatrix);
       final Matrix4 target;
       if (body != null) {
         final pose = ragdoll.poseOf(body);
@@ -524,7 +524,7 @@ final class SkeletonRagdoll {
       final parent = node.parent;
       final local = parent == null
           ? target
-          : Matrix4.inverted(parent.worldMatrix) * target as Matrix4;
+          : Matrix4.inverted(parent.sceneMatrix) * target as Matrix4;
       if (w < 1.0) _blendInto(local, node.localMatrix, w);
       node.setLocalMatrix(local);
     }

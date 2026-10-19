@@ -118,7 +118,7 @@ class _BenchScreenState extends State<BenchScreen> {
   /// The way the camera looks, which a vessel leans about so that it leans
   /// in the picture rather than towards the eye.
   Vector3 _lookingAlong() {
-    final m = _camera.worldMatrix;
+    final m = _camera.sceneMatrix;
     return Vector3(-m.entry(0, 2), 0, -m.entry(2, 2));
   }
 

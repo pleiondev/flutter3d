@@ -45,8 +45,8 @@ final class SkinningDemo extends ShowcaseDemo {
     _tip = SceneNode(name: 'tip')..setPosition(0.0, 0.0, _depth);
     _base.add(_tip);
 
-    final Matrix4 inverseBindBase = Matrix4.copy(_base.worldMatrix)..invert();
-    final Matrix4 inverseBindTip = Matrix4.copy(_tip.worldMatrix)..invert();
+    final Matrix4 inverseBindBase = Matrix4.copy(_base.sceneMatrix)..invert();
+    final Matrix4 inverseBindTip = Matrix4.copy(_tip.sceneMatrix)..invert();
     _skeleton = Skeleton(
       joints: <SceneNode>[_base, _tip],
       inverseBindMatrices: <Matrix4>[inverseBindBase, inverseBindTip],

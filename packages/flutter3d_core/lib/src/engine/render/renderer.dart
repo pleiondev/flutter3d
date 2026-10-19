@@ -3635,8 +3635,8 @@ final class Renderer with RenderServices {
     } else {
       _drawLights.gatherNearFrom(
         frameLights,
-        node.worldBoundsCenter,
-        node.worldBoundsRadius,
+        node.sceneBoundsCenter,
+        node.sceneBoundsRadius,
         channels: channels,
         fadeBand: fadeBand,
       );
@@ -3913,7 +3913,7 @@ final class Renderer with RenderServices {
       if (!light.castsShadow) continue;
       if (!light.isVisibleInHierarchy || light.intensity <= 0.0) continue;
 
-      light.readWorldPosition(_cubePosition);
+      light.readScenePosition(_cubePosition);
       final range = light.range > 0.0 ? light.range : 20.0;
       final distance = _cubePosition.distanceTo(_shadowEye);
 
@@ -4023,9 +4023,9 @@ final class Renderer with RenderServices {
         final mesh = node.mesh;
         if (mesh is! DrawableGeometry || mesh.indexCount == 0) continue;
 
-        final radius = node.worldBoundsRadius;
+        final radius = node.sceneBoundsRadius;
         _shadowToCaster
-          ..setFrom(node.worldBoundsCenter)
+          ..setFrom(node.sceneBoundsCenter)
           ..sub(_cubePosition);
         final distance = _shadowToCaster.length;
         if (distance - radius > range) continue;
@@ -4081,7 +4081,7 @@ final class Renderer with RenderServices {
   /// has already had.
   static int _casterKeyFor(MeshNode node) {
     var hash = identityHashCode(node);
-    final m = node.worldMatrix.storage;
+    final m = node.sceneMatrix.storage;
     for (var i = 0; i < 16; i++) {
       hash = _mix(hash, (m[i] * 1000.0).round());
     }
@@ -5776,7 +5776,7 @@ final class Renderer with RenderServices {
       // light the frame buffer had no room for, leaving the row drawn from
       // whatever cube data was last in it — and that is exactly the light
       // per-object selection now hands to a draw standing next to it.
-      owner.readWorldPosition(_cubePosition);
+      owner.readScenePosition(_cubePosition);
       _cubeLightData[row * 4] = _cubePosition.x;
       _cubeLightData[row * 4 + 1] = _cubePosition.y;
       _cubeLightData[row * 4 + 2] = _cubePosition.z;

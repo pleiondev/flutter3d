@@ -235,7 +235,7 @@ void main() {
     final nearLength = near.first.tip.length;
     final farLength = far.first.tip.length;
 
-    // Mutation: drop the depth factor from `GizmoView.worldSize`, so the arrows
+    // Mutation: drop the depth factor from `GizmoView.sceneSize`, so the arrows
     // are a fixed length in metres. The two lengths then match, and the gizmo
     // fills the window when the camera comes in to look at a bevel and becomes
     // a few unclickable pixels when it pulls back to see the whole model. Run:
@@ -250,7 +250,7 @@ void main() {
 
     // An orthographic camera is the one case where distance does not enter
     // into it: the picture does not change as the eye backs away, so neither
-    // does the gizmo. Mutation: make `worldSize` multiply by depth regardless
+    // does the gizmo. Mutation: make `sceneSize` multiply by depth regardless
     // of `perspective` — the arrows then grow while the model stands still.
     // Run: this fails.
     Vector3 orthoTip(double z) => gizmoHandles(

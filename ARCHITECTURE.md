@@ -462,7 +462,7 @@ one, because people believe it.
 ```
 for each CameraView in ascending priority:
   1. aspect from the viewport → projection matrix
-  2. view = camera.node.worldMatrix.inverted()   (cached by worldVersion)
+  2. view = camera.node.sceneMatrix.inverted()   (cached by matrixVersion)
   3. extract the frustum
   4. a linear pass over the scene's renderable registry:
        visible? layer mask matched? world sphere inside the frustum? → DrawItem
@@ -564,7 +564,7 @@ looking at.
 
 **A cascade is redrawn only where something in it changed.** Each tile of the
 directional atlas keys on its own matrix and on the casters its volume holds,
-each by its `worldVersion` (a skinned caster by its joints'), so a camera
+each by its `matrixVersion` (a skinned caster by its joints'), so a camera
 walking past still casters redraws nothing, and the last cascade, fitted to the
 casters rather than to the camera, stays drawn while the camera walks. Casters
 marked `shadowIsStatic` go further, the way the cube atlases already did: they
@@ -828,7 +828,7 @@ of recomputing it twice.
 ### 4.4 Culling and level of detail
 
 Frustum culling runs over a flat registry of renderables, with world bounds cached
-by `worldVersion`. A median-split BVH over world bounding spheres backs both
+by `matrixVersion`. A median-split BVH over world bounding spheres backs both
 culling and raycasting, and is rebuilt only when a transform version changes.
 
 The BVH is not unconditionally better, and the numbers say when: with 200,000
@@ -1359,7 +1359,7 @@ code. That keeps both a familiar API and the property Dart's GC requires.
 ### 5.2 Versions instead of dirty flags
 
 A node has `_localVersion` and a remembered `_seenParentVersion`. The
-`worldMatrix` getter compares the parent's version against the remembered one and
+`sceneMatrix` getter compares the parent's version against the remembered one and
 recomputes on a mismatch, recursing upwards.
 
 - No separate update pass exists, and none is needed: a stale transform is
@@ -1367,7 +1367,7 @@ recomputes on a mismatch, recursing upwards.
   latency cannot happen.
 - Changing a node does not require walking its subtree, unlike a push-down flag.
 - A query is O(depth) worst case and O(1) normally.
-- `worldVersion` gives free invalidation of everything derived: world bounds, the
+- `matrixVersion` gives free invalidation of everything derived: world bounds, the
   view matrix, the inverse matrix for normals.
 
 The version counter is global on purpose. A per-node counter would let reparenting
@@ -1376,7 +1376,7 @@ between nodes with matching numbers go unnoticed.
 ### 5.3 The camera
 
 `Projection` is sealed — `PerspectiveProjection`, `OrthographicProjection` — and
-the view matrix is the node's inverted world matrix, cached by `worldVersion`.
+the view matrix is the node's inverted world matrix, cached by `matrixVersion`.
 Because the camera is a node it parents like anything else: a camera in a cockpit
 is a child node, and controllers drive **a node** rather than a camera, which is
 why one orbit controller can also swing a light around a model.

@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 785 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 193 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 797 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 383 `dart fix`, 193 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -368,6 +368,8 @@ carried out:
 - <a id="core-AnimationPlayer-duration"></a>**`AnimationPlayer.duration`** (`dart fix`). `AnimationPlayer.duration` is `AnimationPlayer.durationSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="core-AnimationPlayer-rootMotionDelta"></a>**`AnimationPlayer.rootMotionDelta`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-AnimationPlayer-time"></a>**`AnimationPlayer.time`** (`dart fix`). `AnimationPlayer.time` is `AnimationPlayer.timeSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
+- <a id="core-AnimationPose-worldMatrices-scene"></a>**`AnimationPose.worldMatrices`** (`dart fix`). `AnimationPose.worldMatrices` is `AnimationPose.modelMatrices`. The joints' matrices are in the model's own space, under the skinned mesh's node.
+- <a id="core-AnimationPose-worldMatrixOf-scene"></a>**`AnimationPose.worldMatrixOf`** (`dart fix`). `AnimationPose.worldMatrixOf` is `AnimationPose.modelMatrixOf`.
 - <a id="core-AnimationTrack-endTime"></a>**`AnimationTrack.endTime`** (`dart fix`). `AnimationTrack.endTime` is `AnimationTrack.endSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="core-AnimationTrack-startTime"></a>**`AnimationTrack.startTime`** (`dart fix`). `AnimationTrack.startTime` is `AnimationTrack.startSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="core-AnimationTransition-AnimationTransition"></a>**`AnimationTransition.AnimationTransition`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
@@ -415,7 +417,13 @@ carried out:
 - <a id="core-LightingModels-register-add"></a>**`LightingModels.register`** (`dart fix`). `LightingModels.register` is `LightingModels.add`. A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
 - <a id="core-MaterialExtensions-coatMapSources-record"></a>**`MaterialExtensions.coatMapSources`** (`migrate`). `MaterialExtensions` is a class: `.binding` is `.binding`, `.channel` is `.channel`; a destructuring pattern is yours to rewrite. `coatMapSources` is a list of `PackedMapSource?` with `binding` and `channel`, where it was a list of records; field reads are unchanged.
 - <a id="core-MaterialExtensions-sheenMapSources-record"></a>**`MaterialExtensions.sheenMapSources`** (`migrate`). `MaterialExtensions` is a class: `.binding` is `.binding`, `.channel` is `.channel`; a destructuring pattern is yours to rewrite. `sheenMapSources` is a list of `PackedMapSource?` with `binding` and `channel`, where it was a list of records; field reads are unchanged.
+- <a id="core-MeshNode-isWorldMirrored-scene"></a>**`MeshNode.isWorldMirrored`** (`dart fix`). `MeshNode.isWorldMirrored` is `MeshNode.isSceneMirrored`.
+- <a id="core-MeshNode-worldBounds-scene"></a>**`MeshNode.worldBounds`** (`dart fix`). `MeshNode.worldBounds` is `MeshNode.sceneBounds`.
+- <a id="core-MeshNode-worldBoundsCenter-scene"></a>**`MeshNode.worldBoundsCenter`** (`dart fix`). `MeshNode.worldBoundsCenter` is `MeshNode.sceneBoundsCenter`.
+- <a id="core-MeshNode-worldBoundsRadius-scene"></a>**`MeshNode.worldBoundsRadius`** (`dart fix`). `MeshNode.worldBoundsRadius` is `MeshNode.sceneBoundsRadius`.
+- <a id="core-MeshNode-worldNormalMatrix-scene"></a>**`MeshNode.worldNormalMatrix`** (`dart fix`). `MeshNode.worldNormalMatrix` is `MeshNode.sceneNormalMatrix`.
 - <a id="core-MeshOverlay"></a>**`MeshOverlay`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
+- <a id="core-MeshOverlay-worldSize-scene"></a>**`MeshOverlay.worldSize`** (`dart fix`). `MeshOverlay.worldSize` is `MeshOverlay.sceneSize`.
 - <a id="core-ModelPerspectiveCamera-ModelPerspectiveCamera-spelling"></a>**`ModelPerspectiveCamera.ModelPerspectiveCamera`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="core-ModelPerspectiveCamera-yfov-spelling"></a>**`ModelPerspectiveCamera.yfov`** (`dart fix`). `ModelPerspectiveCamera.yfov` is `ModelPerspectiveCamera.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="core-MorphState-weights"></a>**`MorphState.weights`** (nothing to do). `weights` was a public `late final` with no initialiser: a setter that worked once and threw `LateInitializationError` the second time. It is a getter now; every read compiles as it did, and only an assignment, which could never succeed after construction, is refused.
@@ -457,6 +465,10 @@ carried out:
 - <a id="core-RendererSteps-skinningRefusal"></a>**`RendererSteps.skinningRefusal`** (by hand). A hook no longer demands a placement, so there is no refused demand to read. One nothing could place is reported by the frame as `PassSkip.unsupported`, with the refusal in the frame's report.
 - <a id="core-ResourceSize-resolve-record"></a>**`ResourceSize.resolve`** (`migrate`). `ResourceSize` is a class: `.$1` is `.width`, `.$2` is `.height`; a destructuring pattern is yours to rewrite. `resolve` answers a `PixelExtent` with `width` and `height`, where it answered a pair; a size of your own overrides it to return `PixelExtent(width: ..., height: ...)`.
 - <a id="core-Scene"></a>**`Scene`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
+- <a id="core-SceneNode-inverseWorldMatrix-scene"></a>**`SceneNode.inverseWorldMatrix`** (`dart fix`). `SceneNode.inverseWorldMatrix` is `SceneNode.inverseSceneMatrix`.
+- <a id="core-SceneNode-readWorldPosition-scene"></a>**`SceneNode.readWorldPosition`** (`dart fix`). `SceneNode.readWorldPosition` is `SceneNode.readScenePosition`. It answers scene space, float32 and relative to `Scene.origin`; `worldPosition` is the same point in the world, in doubles.
+- <a id="core-SceneNode-worldMatrix-scene"></a>**`SceneNode.worldMatrix`** (`dart fix`). `SceneNode.worldMatrix` is `SceneNode.sceneMatrix`. The matrix is node-to-scene, relative to `Scene.origin`: the name says the space it is in, and `world` is kept for `WorldPosition`.
+- <a id="core-SceneNode-worldVersion-scene"></a>**`SceneNode.worldVersion`** (`dart fix`). `SceneNode.worldVersion` is `SceneNode.matrixVersion`.
 - <a id="core-SkinningHook-demand"></a>**`SkinningHook.demand`** (by hand). Delete the override: a hook no longer asks where it runs. The hardware layer places it on the drawing device or the CPU.
 - <a id="core-SolidColorTexture"></a>**`SolidColorTexture`** (nothing to do). It takes or answers the final class that replaced a record (its own entry names the fields): a record literal passed to it is written as that class, with the same field names.
 - <a id="core-SolidColorTexture-texel-record"></a>**`SolidColorTexture.texel`** (`migrate`). `SolidColorTexture` is a class: `.r` is `.r`, `.g` is `.g`, `.b` is `.b`, `.a` is `.a`; a destructuring pattern is yours to rewrite. `texel` is a `TexelValue` with `r`, `g`, `b` and `a`, where it was a record; field reads are unchanged, and the `SolidColorTexture.texel` constructor is as it was.

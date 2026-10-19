@@ -242,7 +242,7 @@ extension _DepthConvention on Renderer {
       // Any other node that asked not to be culled by its bounds has bounds
       // nobody checked — a mesh moved on the GPU — and cannot be fitted to.
       if (!node.frustumCulled) return authored;
-      final bounds = node.worldBounds;
+      final bounds = node.sceneBounds;
       include(bounds.min, bounds.max);
       if (nearest <= authored) return authored;
     }

@@ -299,7 +299,7 @@ class _LessonViewState extends State<LessonView> {
                           // so a mutation to the turntable with no rebuild to follow
                           // moves the camera and leaves the picture on screen exactly as
                           // it was — found the hard way, by a drag that changed
-                          // `camera.readWorldPosition()` in a widget test and changed
+                          // `camera.readScenePosition()` in a widget test and changed
                           // nothing a person watching a real browser could see.
                           child: BlocBuilder<OrbitCubit, OrbitPose>(
                             bloc: _orbit,

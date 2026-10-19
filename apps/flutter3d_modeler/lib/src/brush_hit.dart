@@ -58,7 +58,7 @@ TriangleBvh buildPosedBrushSurface({
   }
 
   final jointWorlds = <Matrix4>[
-    for (final joint in skeleton.joints) joint.worldMatrix,
+    for (final joint in skeleton.joints) joint.sceneMatrix,
   ];
   final positions = Float32List(mesh.vertexSlotCount * 3);
   final rest = Vector3.zero();

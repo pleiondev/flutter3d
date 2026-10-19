@@ -1041,7 +1041,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
     _followCamera(engine);
     final listener = widget.onListenerMoved;
     if (listener != null) {
-      final m = engine.camera.worldMatrix.storage;
+      final m = engine.camera.sceneMatrix.storage;
       listener(
         ListenerPose(
           position: engine.camera.worldPosition,

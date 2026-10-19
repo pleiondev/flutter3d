@@ -397,7 +397,7 @@ final class XrLightEstimate {
     main
       ..color = color ?? main.color
       ..intensity = intensity ?? main.intensity
-      ..lookAt(main.readWorldPosition() - from);
+      ..lookAt(main.readScenePosition() - from);
   }
 }
 

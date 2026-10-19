@@ -11,7 +11,7 @@ import 'pose.dart';
 /// have to hand that back to [Pose] as a *local* rotation, the only kind it
 /// stores.
 ///
-/// Reads [Pose.worldMatrices] fresh on every call rather than being handed
+/// Reads [Pose.modelMatrices] fresh on every call rather than being handed
 /// one, deliberately: a chain of three or four joints calls this a handful of
 /// times per solve, and the alternative — threading a stale world-matrix list
 /// through every step and hoping nothing downstream forgot to refresh it — is
@@ -19,14 +19,14 @@ import 'pose.dart';
 /// since a wrong-but-plausible pose still *looks* like a bent limb.
 void _rotateJointWorld(AnimationPose pose, int joint, Quaternion delta) {
   final parent = pose.parents[joint];
-  final currentWorld = _rotationOf(pose.worldMatrixOf(joint));
+  final currentWorld = _rotationOf(pose.modelMatrixOf(joint));
   final newWorld = (delta * currentWorld)..normalize();
 
   final Quaternion newLocal;
   if (parent < 0 || parent >= pose.nodeCount) {
     newLocal = newWorld;
   } else {
-    final parentWorld = _rotationOf(pose.worldMatrixOf(parent));
+    final parentWorld = _rotationOf(pose.modelMatrixOf(parent));
     newLocal = (parentWorld.inverted() * newWorld)..normalize();
   }
 
@@ -122,7 +122,7 @@ abstract final class TwoBoneIk {
   }) {
     // Each joint down its own chain, not every node of the pose: a solve
     // runs per leg per step for every character that plants its feet.
-    Vector3 at(int joint) => pose.worldMatrixOf(joint).getTranslation();
+    Vector3 at(int joint) => pose.modelMatrixOf(joint).getTranslation();
     final rootPos = at(root);
     final midPos0 = at(mid);
     final tipPos0 = at(tip);
@@ -240,7 +240,7 @@ abstract final class FabrikIk {
       );
     }
 
-    final world = pose.worldMatrices();
+    final world = pose.modelMatrices();
     final rest = <Vector3>[for (final j in joints) world[j].getTranslation()];
     final lengths = <double>[
       for (var i = 0; i < joints.length - 1; i++)
@@ -288,7 +288,7 @@ abstract final class FabrikIk {
     // parent's rotation (set one step earlier, right here) has already
     // carried somewhere else.
     for (var i = 0; i < joints.length - 1; i++) {
-      final fresh = pose.worldMatrices();
+      final fresh = pose.modelMatrices();
       final currentDir =
           (fresh[joints[i + 1]].getTranslation() -
                   fresh[joints[i]].getTranslation())

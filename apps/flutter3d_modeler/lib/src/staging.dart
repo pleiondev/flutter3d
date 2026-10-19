@@ -371,7 +371,7 @@ final class ModelerStage {
     for (final int id in ids) {
       final MeshNode? node = sync?.nodeOf(id);
       if (node == null) continue;
-      final Aabb3 box = node.worldBounds;
+      final Aabb3 box = node.sceneBounds;
       if (total == null) {
         total = Aabb3.copy(box);
       } else {
@@ -390,7 +390,7 @@ final class ModelerStage {
     Aabb3? total;
     subject.traverse((SceneNode node) {
       if (node is! MeshNode) return;
-      final box = node.worldBounds;
+      final box = node.sceneBounds;
       if (total == null) {
         total = Aabb3.copy(box);
       } else {
@@ -415,7 +415,7 @@ final class ModelerStage {
   /// infinity that reaches a vertex buffer.
   ({Vector3 eye, Vector3 right, Vector3 up, double pixel, bool perspective})
   overlayView(double viewportHeight) {
-    final m = camera.worldMatrix.storage;
+    final m = camera.sceneMatrix.storage;
     final projection = camera.projection;
     final height = math.max(viewportHeight, 1.0);
     return (

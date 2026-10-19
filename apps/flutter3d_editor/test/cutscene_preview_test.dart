@@ -35,7 +35,7 @@ void main() {
     expect(preview.seconds, 2.0);
 
     expect(preview.placeOn(camera, 0.0), isTrue);
-    expect(camera.worldMatrix.getTranslation().x, closeTo(0.0, 1e-9));
+    expect(camera.sceneMatrix.getTranslation().x, closeTo(0.0, 1e-9));
     expect(
       (camera.projection as PerspectiveProjection).fieldOfView,
       closeTo(45 * math.pi / 180, 1e-9),
@@ -43,11 +43,11 @@ void main() {
     // Halfway in time is halfway along: one speed between two keys.
     // Mutation: reading the time as steps, which leaves it at the start.
     preview.placeOn(camera, 1.0);
-    expect(camera.worldMatrix.getTranslation().x, closeTo(5.0, 1e-6));
+    expect(camera.sceneMatrix.getTranslation().x, closeTo(5.0, 1e-6));
 
     // Over, and left on the last key.
     expect(preview.placeOn(camera, 2.0), isFalse);
-    expect(camera.worldMatrix.getTranslation().x, closeTo(10.0, 1e-9));
+    expect(camera.sceneMatrix.getTranslation().x, closeTo(10.0, 1e-9));
     expect(
       (camera.projection as PerspectiveProjection).fieldOfView,
       closeTo(30 * math.pi / 180, 1e-9),

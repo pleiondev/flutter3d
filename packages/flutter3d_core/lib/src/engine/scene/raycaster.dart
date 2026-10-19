@@ -310,8 +310,8 @@ final class Raycaster {
       // The same cheap rejection culling uses, against the same cached sphere.
       final sphereDistance = raySphere(
         ray,
-        node.worldBoundsCenter,
-        node.worldBoundsRadius,
+        node.sceneBoundsCenter,
+        node.sceneBoundsRadius,
       );
       if (sphereDistance == noHit || sphereDistance > best) return;
 

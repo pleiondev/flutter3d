@@ -182,7 +182,7 @@ void main() {
       }
       expect(loads, 1);
       expect(identical(instance, first), isTrue);
-      expect(first!.root.worldMatrix.getTranslation().x, 3.0);
+      expect(first!.root.sceneMatrix.getTranslation().x, 3.0);
       stage.mount.dispose();
     });
 

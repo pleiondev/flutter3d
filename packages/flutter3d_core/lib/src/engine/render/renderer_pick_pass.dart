@@ -319,7 +319,7 @@ extension _PickPass on Renderer {
 
         final material = node.material;
         pass.setWindingOrder(
-          node.isWorldMirrored
+          node.isSceneMirrored
               ? WindingOrder.clockwise
               : WindingOrder.counterClockwise,
         );
@@ -363,13 +363,13 @@ extension _PickPass on Renderer {
             : skinned
             ? _skinnedVertexShader
             : _vertexShader;
-        final modelMatrix = node.worldMatrix;
+        final modelMatrix = node.sceneMatrix;
         mvp
           ..setFrom(viewProjection)
           ..multiply(modelMatrix);
         _frameInfo.mvp.setAll(0, mvp.storage);
         _frameInfo.model.setAll(0, modelMatrix.storage);
-        _frameInfo.normalMatrix.setAll(0, node.worldNormalMatrix.storage);
+        _frameInfo.normalMatrix.setAll(0, node.sceneNormalMatrix.storage);
         pass.bindBlock(stage, _frameInfo);
         _bindMorph(pass, stage, node.morph);
         if (instanced != null) {

@@ -159,12 +159,12 @@ final class OcclusionCullingDemo extends ShowcaseDemo {
       meshes: <MeshNode>[_wall, ..._crates],
       viewProjection: viewProjection,
       frustum: Frustum.matrix(viewProjection),
-      eye: _lookout.readWorldPosition(),
+      eye: _lookout.readScenePosition(),
       layerMask: ~0,
     );
     var hidden = 0;
     for (final MeshNode crate in _crates) {
-      final bool visible = test.mayBeVisible(crate.worldBounds);
+      final bool visible = test.mayBeVisible(crate.sceneBounds);
       crate.material = visible ? _seen : _hidden;
       if (!visible) hidden++;
     }

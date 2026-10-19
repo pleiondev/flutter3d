@@ -170,7 +170,7 @@ final class ClusterDraws {
         ..lastFrame = _frame
         ..visibleCount = selectVisibleClusters(
           clusters: table,
-          world: node.worldMatrix,
+          world: node.sceneMatrix,
           frustum: frustum,
           visible: slot.visible,
           eye: eye,

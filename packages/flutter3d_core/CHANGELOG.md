@@ -1,5 +1,15 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a scene node's scene-space members say `scene`.**
+  `SceneNode.worldMatrix` answered scene space, float32 and relative to
+  `Scene.origin`, beside `worldPosition`, which answers the world in
+  doubles; one word named two spaces. They are `sceneMatrix`,
+  `inverseSceneMatrix`, `readScenePosition` and `matrixVersion`, and on a
+  mesh `sceneBounds`, `sceneBoundsCenter`, `sceneBoundsRadius`,
+  `sceneNormalMatrix` and `isSceneMirrored`; a pose's joint matrices are
+  the model's, `AnimationPose.modelMatrices` and `modelMatrixOf`, and
+  `MeshOverlay.worldSize` is `sceneSize`. `world` is left to what takes or
+  answers a `WorldPosition`. `dart fix` renames every use.
 - **A data plugin's render step draws on Impeller.** Its stage in the
   material language is found through `RuntimeShaders.prebuilt` by the
   stage's name in the plugin's namespace (`acme__Pulse`), the name the

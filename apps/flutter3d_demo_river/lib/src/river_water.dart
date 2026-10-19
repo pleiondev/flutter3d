@@ -254,7 +254,7 @@ final class RiverWater {
   static ({double near, double far}) seen(CameraNode camera) {
     final eye = camera.readViewOrigin();
     final forward = camera.readForward();
-    final m = camera.worldMatrix.storage;
+    final m = camera.sceneMatrix.storage;
     final up = Vector3(m[4], m[5], m[6])..normalize();
     final projection = camera.projection;
     final half = (projection.verticalFieldOfView ?? math.pi / 2.0) / 2.0;

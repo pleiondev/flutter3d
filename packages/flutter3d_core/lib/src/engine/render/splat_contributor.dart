@@ -710,7 +710,7 @@ final class SplatContributor extends PassContributor {
     final own = _ownBounds!;
     final node = this.node;
     if (node == null) return Aabb3.copy(own);
-    return Aabb3.copy(own)..transform(node.worldMatrix);
+    return Aabb3.copy(own)..transform(node.sceneMatrix);
   }
 
   static Aabb3 _measure(SplatCloud cloud) {
@@ -762,7 +762,7 @@ final class SplatContributor extends PassContributor {
     // `CameraNode` publishes only the forward axis — which the quads do not
     // need, since the order is by distance.
     final camera = view.camera;
-    final m = camera.worldMatrix.storage;
+    final m = camera.sceneMatrix.storage;
     final right = Vector3(m[0], m[1], m[2])..normalize();
     final up = Vector3(m[4], m[5], m[6])..normalize();
     final eye = camera.readViewOrigin();
@@ -772,7 +772,7 @@ final class SplatContributor extends PassContributor {
     // handed — `P = (P V) V⁻¹`, and `V⁻¹` is the camera's world matrix — so
     // a jittered or application-supplied one is followed as it is. Pixels
     // are the view's own, not the whole target's.
-    final projection = viewProjection.multiplied(camera.worldMatrix);
+    final projection = viewProjection.multiplied(camera.sceneMatrix);
     final lens = SplatLens.of(
       projection,
       forward,
@@ -784,7 +784,7 @@ final class SplatContributor extends PassContributor {
       eye: eye,
       right: right,
       up: up,
-      model: node?.worldMatrix,
+      model: node?.sceneMatrix,
       sorted: !hashed,
       keysOnly: gpu != null,
       lens: lens,

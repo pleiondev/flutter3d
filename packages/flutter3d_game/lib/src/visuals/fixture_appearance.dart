@@ -30,7 +30,7 @@ final class TorchFire with LightEmitter {
   /// copy of the placement and a second chance to put the fire inside the wall,
   /// which is what the first version did.
   Vector3 originInto(Vector3 out) {
-    final world = origin.worldMatrix;
+    final world = origin.sceneMatrix;
     out.setValues(world.entry(0, 3), world.entry(1, 3), world.entry(2, 3));
     return out..y += rise;
   }

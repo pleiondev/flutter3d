@@ -55,7 +55,7 @@ extension _LodWiring on _ModelerScreenState {
   /// preview.
   String? _lodNowOf(ModelerReady state, ModelObject object) {
     final vm.Aabb3? bounds = switch (state.stage.sync?.nodeOf(object.id)) {
-      final MeshNode node => node.worldBounds,
+      final MeshNode node => node.sceneBounds,
       _ => null,
     };
     if (bounds == null) return null;

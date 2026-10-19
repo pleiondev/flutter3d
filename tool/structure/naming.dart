@@ -652,6 +652,61 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
   return out;
 }
 
+// ------------------------------------------------------------- world names
+
+/// A member or a named parameter whose name says world: `world…`, or a
+/// verb or a word before it (`readWorld…`, `inverseWorld…`, `isWorld…`).
+final RegExp _worldName = RegExp(r'^(?:[a-z]+World|world)[A-Z0-9]');
+
+/// Every member and named parameter in [snapshot] named for the world
+/// ([_worldName]) that neither takes nor answers one of the world's types
+/// (`WorldPosition`, `WorldRay`, `WorldProperties` …) or a world object
+/// (`EcsWorld`, `CollisionWorld`), as `Type.member` or
+/// `Type.member(parameter)`.
+///
+/// **One word named two spaces on a scene node.** `worldPosition` answered
+/// the world in doubles and `readWorldPosition` the scene's float32 space
+/// relative to its origin, under one word; a reader who asked a node 5 km
+/// out after an origin shift got a small number and believed the node had
+/// moved. Scene space is `scene…`, a model's own `model…`, and `world` is
+/// held to the doubles.
+List<NamingProblem> worldNamesIn(String snapshot) {
+  final out = <NamingProblem>[];
+  final worldType = RegExp(r'\b(?:World[A-Z]\w*|[A-Z]\w*World)\b');
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in block.members) {
+        final bare = splitAnnotations(line).rest;
+        // A re-export line names a type, not a member.
+        if (RegExp(r'\sfrom\s+[\w$]+$').hasMatch(bare)) continue;
+        final name = memberName(line);
+        final short = name.contains('.') ? name.split('.').last : name;
+        if (_worldName.hasMatch(short) && !worldType.hasMatch(bare)) {
+          out.add((
+            subject: '$type.$short',
+            what:
+                'is named for the world and neither takes nor answers a '
+                '`WorldPosition`: a scene node\'s space is `scene…`, a '
+                'model\'s `model…`',
+          ));
+        }
+        for (final p in parametersOf(line)) {
+          if (!p.named || !_worldName.hasMatch(p.name)) continue;
+          if (worldType.hasMatch(p.type)) continue;
+          out.add((
+            subject: '$type.$short(${p.name})',
+            what:
+                'takes a value named for the world that is no '
+                '`WorldPosition`: a scene node\'s space is `scene…`',
+          ));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 // ------------------------------------------------------------ light values
 
 /// Names of a light's amount: a value spelled so is in a photometric unit
@@ -3336,6 +3391,35 @@ List<(String, String)> proveNamingDetectorsWork() {
     spellings.length == 5,
     'a method named turn, the decided spelling, and a positional turn',
     'a method is a verb, and a positional name is not API',
+  );
+
+  // World names. Mutation: drop the type test, and `worldPosition` and
+  // `setWorldPosition` fire; drop the parameter loop, and `place(worldAt)`
+  // does not.
+  final world = worldNamesIn(
+    '${lib}base class SceneNode\n'
+    '  Matrix4 get worldMatrix\n'
+    '  Vector3 readWorldPosition([Vector3? out])\n'
+    '  WorldPosition get worldPosition\n'
+    '  void setWorldPosition(WorldPosition position)\n'
+    '  Matrix4 get sceneMatrix\n'
+    '  void place({Vector3? worldAt, WorldPosition? worldTo})\n',
+  ).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'world names',
+    world.containsAll(<String>{
+      'SceneNode.worldMatrix',
+      'SceneNode.readWorldPosition',
+      'SceneNode.place(worldAt)',
+    }),
+    'a scene matrix, a scene position and a float32 parameter named world',
+  );
+  quiet(
+    'world names',
+    world.length == 3,
+    'worldPosition, setWorldPosition, sceneMatrix and a WorldPosition '
+        'parameter',
+    'world names the doubles, and scene space is said',
   );
 
   // Exemptions that promise a change.

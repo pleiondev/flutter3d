@@ -37,7 +37,7 @@ Set<String> boxVisible(Scene scene, Frustum frustum) {
   final visible = <String>{};
   for (final node in scene.meshes) {
     if (!node.isVisibleInHierarchy) continue;
-    if (frustum.intersectsWithAabb3(node.worldBounds)) visible.add(node.name!);
+    if (frustum.intersectsWithAabb3(node.sceneBounds)) visible.add(node.name!);
   }
   return visible;
 }
@@ -48,8 +48,8 @@ Set<String> linearVisible(Scene scene, Frustum frustum) {
   final visible = <String>{};
   for (final node in scene.meshes) {
     if (!node.isVisibleInHierarchy) continue;
-    sphere.center.setFrom(node.worldBoundsCenter);
-    sphere.radius = node.worldBoundsRadius;
+    sphere.center.setFrom(node.sceneBoundsCenter);
+    sphere.radius = node.sceneBoundsRadius;
     if (frustum.intersectsWithSphere(sphere)) visible.add(node.name!);
   }
   return visible;
@@ -72,8 +72,8 @@ Set<String> bvhVisible(SceneBvh bvh, Scene scene, Frustum frustum) {
   bvh.queryFrustum(frustum, (index) {
     final node = scene.meshes[index];
     if (!node.isVisibleInHierarchy) return;
-    sphere.center.setFrom(node.worldBoundsCenter);
-    sphere.radius = node.worldBoundsRadius;
+    sphere.center.setFrom(node.sceneBoundsCenter);
+    sphere.radius = node.sceneBoundsRadius;
     if (frustum.intersectsWithSphere(sphere)) visible.add(node.name!);
   });
   return visible;

@@ -27,8 +27,8 @@ pretending otherwise.
   `geometry_test.dart`).
 - **A transform with a negative determinant flips the winding.** A mirror
   turns every triangle over on screen, so the renderer sets the clockwise
-  front face for a node whose world matrix mirrors
-  (`MeshNode.isWorldMirrored`), and a mirrored copy shows the faces its
+  front face for a node whose scene matrix mirrors
+  (`MeshNode.isSceneMirrored`), and a mirrored copy shows the faces its
   original shows. `mirrored_tangent_test.dart` in `flutter3d_cpu` draws a
   node scaled by -1 in X against the same data mirrored on the CPU, and
   `occlusion_test.dart` in `flutter3d_core` holds the occlusion buffer to
@@ -74,7 +74,7 @@ pretending otherwise.
   over five seconds.
   Without the shift the same scene at 5 km is out by up to 41 mm.
 - **A matrix is `vector_math`'s float32 `Matrix4`.** It is what a node's
-  local and world matrices, a camera's view and projection and every GPU
+  local and scene matrices, a camera's view and projection and every GPU
   upload take, and it stays: a double-precision matrix would change every
   signature that names one. `package:flutter/widgets.dart` exports
   another class of the same name, `vector_math_64`'s. The `flutter3d`
@@ -115,7 +115,7 @@ is not kept` holds the first three, and holds this section to naming all
 four. A vector the object keeps current itself is a field
 (`CollisionBox.boundsHalfExtents`, `AudioListener.right`, `Runner.shove`,
 `PosedMesh.bounds`). A cache refreshed when it is read cannot be one,
-because reading a field runs no code: `SceneNode.worldMatrix`, the other
+because reading a field runs no code: `SceneNode.sceneMatrix`, the other
 scene-graph matrices and bounds, and `MorphState.growth` stay getters whose
 docs say "live: the object's own cache, read-only by contract", and the
 rule's exemption table names each with what the read refreshes. The table
@@ -131,7 +131,7 @@ one says which, in its parameter's name or its doc.
   does not move when the camera does, and it is what a save, a level file, a
   network message and a gameplay rule hold a place in.
 - **Scene space** is float32, relative to `Scene.origin`: the space every
-  node's `worldMatrix` is in, the camera's view is built in, and the GPU
+  node's `sceneMatrix` is in, the camera's view is built in, and the GPU
   draws in. `Scene.toScene(position)` takes a world position there,
   subtracting in doubles first, and `Scene.toWorld` brings a point back;
   `Scene.shiftOrigin` moves the origin and everything in scene space with
@@ -145,6 +145,17 @@ one says which, in its parameter's name or its doc.
   transform: a node's position, a mesh's vertices, an `InstancedMeshNode`'s
   instance transforms. A node at the root with no transform of its own has
   local space equal to scene space.
+
+**A name says its space.** A member named `world…` takes or answers a
+`WorldPosition` or a `WorldRay` (`SceneNode.worldPosition`,
+`setWorldPosition`, `DebugDraw.addWorldLine`, `Raycaster.worldRayIn`). A
+scene node's matrices and bounds are in scene space and named so:
+`sceneMatrix`, `inverseSceneMatrix`, `readScenePosition`, `matrixVersion`,
+and on a mesh `sceneBounds`, `sceneBoundsCenter`, `sceneBoundsRadius`,
+`sceneNormalMatrix` and `isSceneMirrored`. A pose's joint matrices are in
+the model's space, `AnimationPose.modelMatrices`. The structure rule `a
+member named world answers a WorldPosition` holds every published snapshot
+to it.
 
 **Where a person places something in the world, there is a world entry
 point** beside the scene-space one, and it converts through

@@ -221,7 +221,7 @@ final class GizmoView {
   final bool perspective;
 
   /// The world size of [pixels] logical pixels at [at].
-  double worldSize(double pixels, Vector3 at) =>
+  double sceneSize(double pixels, Vector3 at) =>
       pixels * pixel * (perspective ? (at - eye).length : 1.0);
 }
 
@@ -314,12 +314,12 @@ List<GizmoHandle> gizmoHandles(
   GizmoKindForHit kind = GizmoKindForHit.move,
 }) {
   if (kind == GizmoKindForHit.rotate) return _rings(pivot, view);
-  final length = view.worldSize(kGizmoPixels, pivot);
+  final length = view.sceneSize(kGizmoPixels, pivot);
   // The head is wider than the slack when the camera is close, and a head that
   // stuck out of its own grab box would be an arrow whose point cannot be
   // clicked — which is the part of it a hand aims at.
   final slack = math.max(
-    view.worldSize(kGizmoGrabPixels, pivot),
+    view.sceneSize(kGizmoGrabPixels, pivot),
     length * _headRadius,
   );
 
@@ -354,8 +354,8 @@ List<GizmoHandle> gizmoHandles(
     if (kind == GizmoKindForHit.scale)
       () {
         final half = Vector3.all(
-          view.worldSize(kGizmoUniformPixels, pivot) * 0.5 +
-              view.worldSize(kGizmoGrabPixels, pivot) * 0.5,
+          view.sceneSize(kGizmoUniformPixels, pivot) * 0.5 +
+              view.sceneSize(kGizmoGrabPixels, pivot) * 0.5,
         );
         return GizmoHandle(
           axis: GizmoAxis.uniform,
@@ -391,8 +391,8 @@ enum GizmoKindForHit {
 
 /// Three rings, one per axis, in the plane that axis turns things in.
 List<GizmoHandle> _rings(Vector3 pivot, GizmoView view) {
-  final double radius = view.worldSize(kGizmoTurnPixels, pivot);
-  final double slack = view.worldSize(kGizmoRingGrabPixels, pivot);
+  final double radius = view.sceneSize(kGizmoTurnPixels, pivot);
+  final double slack = view.sceneSize(kGizmoRingGrabPixels, pivot);
   // A box round the whole ring, for the cheap reject `GizmoHit.nearest` does
   // before it measures anything: a ring lies within `radius + slack` of the
   // pivot in every direction, whichever plane it is in.

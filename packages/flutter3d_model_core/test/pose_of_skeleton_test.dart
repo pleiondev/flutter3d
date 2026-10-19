@@ -43,7 +43,7 @@ void main() {
       );
 
       final AnimationPose pose = poseOf(project, skeleton);
-      final world = pose.worldMatrices();
+      final world = pose.modelMatrices();
 
       expect(pose.parents, <int>[-1, 0]);
       _expectMatrixClose(
@@ -79,7 +79,7 @@ void main() {
         inverseBindMatrices: <Matrix4>[Matrix4.identity()],
       );
 
-      final world = poseOf(project, skeleton).worldMatrices();
+      final world = poseOf(project, skeleton).modelMatrices();
 
       // Mutation: read the joint's own bare `ModelObject.transform`
       // instead of `worldTransformOf` when it has no in-skeleton parent —
@@ -100,7 +100,7 @@ void main() {
         inverseBindMatrices: <Matrix4>[Matrix4.identity()],
       );
 
-      final world = poseOf(const ModelProject(), skeleton).worldMatrices();
+      final world = poseOf(const ModelProject(), skeleton).modelMatrices();
 
       _expectMatrixClose(world.single, Matrix4.identity());
     });

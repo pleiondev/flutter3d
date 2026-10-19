@@ -22,7 +22,7 @@
 /// rings, which no handle carries.
 ///
 /// **Everything is sized in logical pixels, through [MeshOverlay.ribbon],
-/// [MeshOverlay.point] and [MeshOverlay.worldSize].** A gizmo measured in
+/// [MeshOverlay.point] and [MeshOverlay.sceneSize].** A gizmo measured in
 /// metres fills the window when the camera comes in to look at a bevel and is a
 /// few pixels of unhittable clutter when it pulls back to see the whole model.
 /// The handles the overlay already draws for vertices are sized this way for
@@ -213,7 +213,7 @@ final class GizmoDrawing {
     List<GizmoHandle> handles,
     GizmoAxis? hot,
   ) {
-    final radius = overlay.worldSize(turnPixels, pivot);
+    final radius = overlay.sceneSize(turnPixels, pivot);
     for (final handle in handles) {
       final ink = _inkFor(handle.tint, handle.axis == hot).ink;
       final (across, andAcross) = _planeOf(handle.axis);

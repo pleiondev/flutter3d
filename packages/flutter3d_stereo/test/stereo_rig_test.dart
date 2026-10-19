@@ -26,15 +26,15 @@ void main() {
   group('where the eyes are', () {
     test('half the interpupillary distance either side of the head', () {
       final rig = inScene(ipd: 0.07);
-      expect(rig.camera(Eye.left).readWorldPosition().x, closeTo(-0.035, 1e-9));
-      expect(rig.camera(Eye.right).readWorldPosition().x, closeTo(0.035, 1e-9));
+      expect(rig.camera(Eye.left).readScenePosition().x, closeTo(-0.035, 1e-9));
+      expect(rig.camera(Eye.right).readScenePosition().x, closeTo(0.035, 1e-9));
     });
 
     test('and they move with the stage rather than with the world', () {
       final rig = inScene();
       rig.stage.setPosition(10.0, 0.0, -4.0);
-      expect(rig.camera(Eye.left).readWorldPosition().x, closeTo(9.968, 1e-6));
-      expect(rig.camera(Eye.left).readWorldPosition().z, closeTo(-4.0, 1e-6));
+      expect(rig.camera(Eye.left).readScenePosition().x, closeTo(9.968, 1e-6));
+      expect(rig.camera(Eye.left).readScenePosition().z, closeTo(-4.0, 1e-6));
     });
 
     test('the head turns the pair, not each eye', () {
@@ -50,7 +50,7 @@ void main() {
           position: Vector3.zero(),
         ),
       );
-      final left = rig.camera(Eye.left).readWorldPosition();
+      final left = rig.camera(Eye.left).readScenePosition();
       expect(left.x, closeTo(0.0, 1e-6));
       expect(left.z, closeTo(0.032, 1e-6));
     });
@@ -129,7 +129,7 @@ void main() {
         projection: OffAxisProjection.symmetric(),
         offset: Vector3(0.033, 0.01, 0.0),
       );
-      expect(rig.camera(Eye.right).readWorldPosition().y, closeTo(0.01, 1e-9));
+      expect(rig.camera(Eye.right).readScenePosition().y, closeTo(0.01, 1e-9));
     });
   });
 

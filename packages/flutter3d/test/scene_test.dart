@@ -12,7 +12,7 @@ void main() {
       final child = SceneNode()..setPosition(1.0, 2.0, 3.0);
       parent.add(child);
 
-      final world = child.readWorldPosition();
+      final world = child.readScenePosition();
       expect(world.x, closeTo(11.0, 1e-6));
       expect(world.y, closeTo(2.0, 1e-6));
       expect(world.z, closeTo(3.0, 1e-6));
@@ -23,7 +23,7 @@ void main() {
       final child = SceneNode()..setPosition(1.0, 0.0, 0.0);
       parent.add(child);
 
-      expect(child.readWorldPosition().x, closeTo(2.0, 1e-6));
+      expect(child.readScenePosition().x, closeTo(2.0, 1e-6));
     });
 
     test('rotation composes through three levels', () {
@@ -35,7 +35,7 @@ void main() {
 
       // Yaw of 90 degrees maps +X onto... whichever axis the convention picks;
       // what matters is that two unit steps accumulate to length 2.
-      expect(c.readWorldPosition().length, closeTo(2.0, 1e-6));
+      expect(c.readScenePosition().length, closeTo(2.0, 1e-6));
     });
   });
 
@@ -45,11 +45,11 @@ void main() {
       final child = SceneNode()..setPosition(1.0, 0.0, 0.0);
       parent.add(child);
 
-      expect(child.readWorldPosition().x, closeTo(1.0, 1e-6));
+      expect(child.readScenePosition().x, closeTo(1.0, 1e-6));
 
       // No explicit update pass: the next read must already reflect this.
       parent.setPosition(5.0, 0.0, 0.0);
-      expect(child.readWorldPosition().x, closeTo(6.0, 1e-6));
+      expect(child.readScenePosition().x, closeTo(6.0, 1e-6));
     });
 
     test('a deep chain repairs itself from one read at the leaf', () {
@@ -60,23 +60,23 @@ void main() {
         nodes.add(node);
       }
       final leaf = nodes.last;
-      expect(leaf.readWorldPosition().x, closeTo(11.0, 1e-6));
+      expect(leaf.readScenePosition().x, closeTo(11.0, 1e-6));
 
       // Change the root only; reading the leaf must resolve every ancestor.
       nodes.first.setPosition(100.0, 0.0, 0.0);
-      expect(leaf.readWorldPosition().x, closeTo(111.0, 1e-6));
+      expect(leaf.readScenePosition().x, closeTo(111.0, 1e-6));
     });
 
-    test('worldVersion changes only when the world transform does', () {
+    test('matrixVersion changes only when the world transform does', () {
       final parent = SceneNode();
       final child = SceneNode();
       parent.add(child);
 
-      final before = child.worldVersion;
-      expect(child.worldVersion, before, reason: 'reading must not invalidate');
+      final before = child.matrixVersion;
+      expect(child.matrixVersion, before, reason: 'reading must not invalidate');
 
       parent.setPosition(1.0, 0.0, 0.0);
-      expect(child.worldVersion, isNot(before));
+      expect(child.matrixVersion, isNot(before));
     });
 
     test('version stamps are unique across nodes', () {
@@ -84,7 +84,7 @@ void main() {
       // had, and the reparent would go unnoticed. A global counter cannot.
       final a = SceneNode()..setPosition(1.0, 0.0, 0.0);
       final b = SceneNode()..setPosition(2.0, 0.0, 0.0);
-      expect(a.worldVersion, isNot(b.worldVersion));
+      expect(a.matrixVersion, isNot(b.matrixVersion));
     });
 
     test('reparenting between same-shaped parents is noticed', () {
@@ -93,10 +93,10 @@ void main() {
       final child = SceneNode();
 
       left.add(child);
-      expect(child.readWorldPosition().x, closeTo(-10.0, 1e-6));
+      expect(child.readScenePosition().x, closeTo(-10.0, 1e-6));
 
       right.add(child);
-      expect(child.readWorldPosition().x, closeTo(10.0, 1e-6));
+      expect(child.readScenePosition().x, closeTo(10.0, 1e-6));
     });
 
     test(
@@ -109,17 +109,17 @@ void main() {
         child.setLocalMatrix(Matrix4.identity());
         // Forces the cache to fill once, the way the very first frame drawn
         // after a node is created always does.
-        expect(child.readWorldPosition().x, closeTo(0.0, 1e-6));
+        expect(child.readScenePosition().x, closeTo(0.0, 1e-6));
 
         // Mutation: have `setLocalMatrix` call `_bumpWorld` instead of
         // `_invalidateWorld`. The version stamp moves, so a reader keyed off
-        // `worldVersion` alone thinks the node did, but `worldMatrix`'s own
+        // `matrixVersion` alone thinks the node did, but `sceneMatrix`'s own
         // cache is keyed off `_seenParentVersion` — which nothing here
         // touches — and the read below keeps answering with the matrix from
         // before this call, forever, because neither the parent nor this
         // node's own dirty flag ever gives it a reason to look again.
         child.setLocalMatrix(Matrix4.translation(Vector3(5.0, 0.0, 0.0)));
-        expect(child.readWorldPosition().x, closeTo(5.0, 1e-6));
+        expect(child.readScenePosition().x, closeTo(5.0, 1e-6));
       },
     );
 
@@ -133,20 +133,20 @@ void main() {
       final root = SceneNode();
       final node = SceneNode();
       root.add(node);
-      expect(node.readWorldPosition().y, closeTo(0.0, 1e-6));
+      expect(node.readScenePosition().y, closeTo(0.0, 1e-6));
 
       node
         ..setPosition(0.0, 0.1, 0.0)
         ..setRotation(Quaternion.axisAngle(Vector3(1, 0, 0), 1.0));
       expect(node.localMatrix.getTranslation().y, closeTo(0.1, 1e-6));
-      expect(node.readWorldPosition().y, closeTo(0.1, 1e-6));
+      expect(node.readScenePosition().y, closeTo(0.1, 1e-6));
 
       // And the same for a node with no parent.
       final alone = SceneNode();
-      expect(alone.readWorldPosition().x, closeTo(0.0, 1e-6));
+      expect(alone.readScenePosition().x, closeTo(0.0, 1e-6));
       alone.setPosition(2.0, 0.0, 0.0);
       expect(alone.localMatrix.getTranslation().x, closeTo(2.0, 1e-6));
-      expect(alone.readWorldPosition().x, closeTo(2.0, 1e-6));
+      expect(alone.readScenePosition().x, closeTo(2.0, 1e-6));
     });
   });
 
@@ -155,16 +155,16 @@ void main() {
       final parent = SceneNode()..setPosition(10.0, 0.0, 0.0);
       final child = SceneNode()..setPosition(1.0, 0.0, 0.0);
       parent.add(child);
-      expect(child.readWorldPosition().x, closeTo(11.0, 1e-6));
+      expect(child.readScenePosition().x, closeTo(11.0, 1e-6));
     });
 
     test('attach preserves the world transform, so nothing visibly moves', () {
       final parent = SceneNode()..setPosition(10.0, 0.0, 0.0);
       final child = SceneNode()..setPosition(1.0, 2.0, 3.0);
 
-      final before = child.readWorldPosition();
+      final before = child.readScenePosition();
       parent.attach(child);
-      final after = child.readWorldPosition();
+      final after = child.readScenePosition();
 
       expect(after.x, closeTo(before.x, 1e-5));
       expect(after.y, closeTo(before.y, 1e-5));
@@ -178,9 +178,9 @@ void main() {
         ..setUniformScale(2.5);
       final child = SceneNode()..setPosition(1.0, 2.0, -3.0);
 
-      final before = child.readWorldPosition();
+      final before = child.readScenePosition();
       parent.attach(child);
-      final after = child.readWorldPosition();
+      final after = child.readScenePosition();
 
       expect((after - before).length, lessThan(1e-4));
     });
@@ -189,11 +189,11 @@ void main() {
       final parent = SceneNode()..setPosition(10.0, 0.0, 0.0);
       final child = SceneNode()..setPosition(1.0, 0.0, 0.0);
       parent.add(child);
-      expect(child.readWorldPosition().x, closeTo(11.0, 1e-6));
+      expect(child.readScenePosition().x, closeTo(11.0, 1e-6));
 
       parent.remove(child);
       expect(child.parent, isNull);
-      expect(child.readWorldPosition().x, closeTo(1.0, 1e-6));
+      expect(child.readScenePosition().x, closeTo(1.0, 1e-6));
     });
 
     test('re-adding to the same parent is a no-op', () {
@@ -260,7 +260,7 @@ void main() {
       node.lookAt(Vector3.zero());
 
       // Local -Z in world space.
-      final m = node.worldMatrix.storage;
+      final m = node.sceneMatrix.storage;
       final forward = Vector3(-m[8], -m[9], -m[10])..normalize();
       expect(forward.x, closeTo(0.0, 1e-5));
       expect(forward.y, closeTo(0.0, 1e-5));
@@ -274,8 +274,8 @@ void main() {
       // The node is at (0,0,5) in the parent's space; aim it at world origin.
       node.lookAt(Vector3.zero());
 
-      final worldPosition = node.readWorldPosition();
-      final m = node.worldMatrix.storage;
+      final worldPosition = node.readScenePosition();
+      final m = node.sceneMatrix.storage;
       final forward = Vector3(-m[8], -m[9], -m[10])..normalize();
       final expected = (Vector3.zero() - worldPosition)..normalize();
 
@@ -286,7 +286,7 @@ void main() {
       final node = SceneNode()..setPosition(1.0, 1.0, 1.0);
       node.lookAt(Vector3(1.0, 1.0, 1.0));
       // No NaN in the matrix.
-      for (final value in node.worldMatrix.storage) {
+      for (final value in node.sceneMatrix.storage) {
         expect(value.isFinite, isTrue);
       }
     });
@@ -300,8 +300,8 @@ void main() {
       child.setLocalForward(Vector3(0.0, 0.0, -1.0));
 
       // Local -Z equals the rig's local -Z, so the child follows the rig.
-      final childM = child.worldMatrix.storage;
-      final rigM = rig.worldMatrix.storage;
+      final childM = child.sceneMatrix.storage;
+      final rigM = rig.sceneMatrix.storage;
       expect(childM[8], closeTo(rigM[8], 1e-5));
       expect(childM[9], closeTo(rigM[9], 1e-5));
       expect(childM[10], closeTo(rigM[10], 1e-5));
@@ -315,7 +315,7 @@ void main() {
       light.setLocalForward(localDirection);
 
       Vector3 worldForward() {
-        final m = light.worldMatrix.storage;
+        final m = light.sceneMatrix.storage;
         return Vector3(-m[8], -m[9], -m[10])..normalize();
       }
 
@@ -327,7 +327,7 @@ void main() {
       expect(before.dot(after), lessThan(0.99));
       // ...but its angle to the rig's own forward is unchanged. Derived from the
       // local direction rather than hardcoded, so the expectation cannot drift.
-      final rigM = rig.worldMatrix.storage;
+      final rigM = rig.sceneMatrix.storage;
       final rigForward = Vector3(-rigM[8], -rigM[9], -rigM[10])..normalize();
       final expectedDot = localDirection.dot(Vector3(0.0, 0.0, -1.0));
       expect(after.dot(rigForward), closeTo(expectedDot, 1e-5));
@@ -336,7 +336,7 @@ void main() {
     test('handles up parallel to forward', () {
       final node = SceneNode()..setPosition(0.0, 5.0, 0.0);
       node.lookAt(Vector3.zero(), up: Vector3(0.0, 1.0, 0.0));
-      for (final value in node.worldMatrix.storage) {
+      for (final value in node.sceneMatrix.storage) {
         expect(value.isFinite, isTrue);
       }
     });
@@ -527,7 +527,7 @@ void main() {
       light.setLocalForward(Vector3(0.35, -0.45, -0.82));
 
       final toLight = light.readDirectionToLight();
-      final toCamera = (camera.readWorldPosition() - Vector3.zero())
+      final toCamera = (camera.readScenePosition() - Vector3.zero())
         ..normalize();
 
       // Not exactly aligned — the light is offset up and to the side — but it must
@@ -547,7 +547,7 @@ void main() {
         orbit.apply();
 
         final toLight = light.readDirectionToLight();
-        final toCamera = (camera.readWorldPosition() - orbit.target)
+        final toCamera = (camera.readScenePosition() - orbit.target)
           ..normalize();
         expect(
           toLight.dot(toCamera),
@@ -576,23 +576,23 @@ void main() {
     // what makes caching the normal matrix and the bounds safe.
     test('a still node keeps its transform version across reads', () {
       final node = SceneNode()..setPosition(1.0, 2.0, 3.0);
-      final first = node.worldVersion;
+      final first = node.matrixVersion;
       for (var i = 0; i < 5; i++) {
-        node.worldMatrix;
+        node.sceneMatrix;
       }
-      expect(node.worldVersion, first);
+      expect(node.matrixVersion, first);
     });
 
     test('any transform change bumps the version exactly once per change', () {
       final node = SceneNode();
-      final versions = <int>{node.worldVersion};
+      final versions = <int>{node.matrixVersion};
 
       node.setPosition(1.0, 0.0, 0.0);
-      versions.add(node.worldVersion);
+      versions.add(node.matrixVersion);
       node.setUniformScale(2.0);
-      versions.add(node.worldVersion);
+      versions.add(node.matrixVersion);
       node.setRotationYawPitchRoll(0.5, 0.0, 0.0);
-      versions.add(node.worldVersion);
+      versions.add(node.matrixVersion);
 
       expect(versions, hasLength(4), reason: 'each change is observable');
     });

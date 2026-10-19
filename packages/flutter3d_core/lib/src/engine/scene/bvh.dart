@@ -62,7 +62,7 @@ final class SceneBvh {
   ///
   /// Copied out of the meshes rather than read through them during the build.
   /// The build touches every element several times — once for bounds, once per
-  /// partition level — and going through `worldBoundsCenter` each time means a
+  /// partition level — and going through `sceneBoundsCenter` each time means a
   /// version check and a possible eight-corner recompute per touch.
   Float32List _spheres = Float32List(0);
 

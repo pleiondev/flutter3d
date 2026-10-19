@@ -187,7 +187,7 @@ final class LightNode extends SceneNode {
   /// plus and minus each of them.
   Vector3 readHalfWidth([Vector3? out]) {
     final result = out ?? Vector3.zero();
-    final m = worldMatrix.storage;
+    final m = sceneMatrix.storage;
     result.setValues(m[0], m[1], m[2]);
     // Normalised and then scaled, so a node scaled by its parent does not
     // multiply the panel twice: the size is the light's own property and the
@@ -199,7 +199,7 @@ final class LightNode extends SceneNode {
   /// The half-height vector, local +Y scaled by half of [height].
   Vector3 readHalfHeight([Vector3? out]) {
     final result = out ?? Vector3.zero();
-    final m = worldMatrix.storage;
+    final m = sceneMatrix.storage;
     result.setValues(m[4], m[5], m[6]);
     if (result.length2 > 0.0) result.normalize();
     return result..scale(height * 0.5);
@@ -212,7 +212,7 @@ final class LightNode extends SceneNode {
   /// its own variable instead of the return value then gets silently wrong data.
   Vector3 readDirection([Vector3? out]) {
     final result = out ?? Vector3.zero();
-    final m = worldMatrix.storage;
+    final m = sceneMatrix.storage;
     result.setValues(-m[8], -m[9], -m[10]);
     if (result.length2 > 0.0) result.normalize();
     return result;

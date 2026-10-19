@@ -50,7 +50,7 @@ void main() {
 
       applyLessonStepTo(camera, steps[1]);
 
-      final world = camera.readWorldPosition();
+      final world = camera.readScenePosition();
       expect(world.x, closeTo(1.0, 1e-9));
       expect(world.z, closeTo(2.0, 1e-9));
     });
@@ -118,15 +118,15 @@ void main() {
       final player = LessonPlayer(_teardownSteps());
 
       player.applyCurrentTo(camera);
-      expect(camera.readWorldPosition().x, closeTo(0.0, 1e-9));
+      expect(camera.readScenePosition().x, closeTo(0.0, 1e-9));
 
       player.next();
       player.applyCurrentTo(camera);
-      expect(camera.readWorldPosition().x, closeTo(1.0, 1e-9));
+      expect(camera.readScenePosition().x, closeTo(1.0, 1e-9));
 
       player.next();
       player.applyCurrentTo(camera);
-      expect(camera.readWorldPosition().x, closeTo(2.0, 1e-9));
+      expect(camera.readScenePosition().x, closeTo(2.0, 1e-9));
     });
   });
 }

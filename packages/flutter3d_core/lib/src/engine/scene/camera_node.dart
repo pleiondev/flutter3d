@@ -25,7 +25,7 @@ final class CameraNode extends SceneNode {
   /// same version.
   ///
   /// Live: the object's own cache, read-only by contract.
-  Matrix4 get viewMatrix => inverseWorldMatrix;
+  Matrix4 get viewMatrix => inverseSceneMatrix;
 
   /// Combined view-projection for a viewport of the given aspect ratio.
   ///
@@ -40,7 +40,7 @@ final class CameraNode extends SceneNode {
   /// are the same object.
   Vector3 readForward([Vector3? out]) {
     final result = out ?? Vector3.zero();
-    final m = worldMatrix.storage;
+    final m = sceneMatrix.storage;
     result.setValues(-m[8], -m[9], -m[10]);
     if (result.length2 > 0.0) result.normalize();
     return result;
@@ -59,7 +59,7 @@ final class CameraNode extends SceneNode {
   /// camera's place along its axis moves nothing in the picture, so moving
   /// the origin back to the plane changes nothing but the measurements.
   Vector3 readViewOrigin([Vector3? out]) {
-    final result = readWorldPosition(out);
+    final result = readScenePosition(out);
     final lens = projection;
     if (lens is OrthographicProjection && lens.near < 0.0) {
       final forward = readForward();

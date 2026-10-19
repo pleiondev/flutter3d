@@ -281,7 +281,7 @@ Future<int> _ford() async {
     aim(0.0);
     circuit.elements.frame(
       _dt,
-      eye: camera.readWorldPosition(),
+      eye: camera.readScenePosition(),
       progress: staged.race.progress,
     );
   }
@@ -291,7 +291,7 @@ Future<int> _ford() async {
     aim(f / (_frames - 1));
     circuit.elements.frame(
       _dt,
-      eye: camera.readWorldPosition(),
+      eye: camera.readScenePosition(),
       progress: staged.race.progress,
     );
     final sky = circuit.sky.colorAt(gaze);
