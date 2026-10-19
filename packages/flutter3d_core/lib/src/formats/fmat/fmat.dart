@@ -571,6 +571,7 @@ String _wrapWord(SamplerAddressMode wrap) => switch (wrap) {
 SamplerAddressMode _wrap(Object? value) => switch (value) {
   'clampToEdge' => SamplerAddressMode.clampToEdge,
   'mirroredRepeat' => SamplerAddressMode.mirror,
+  'clampToBorder' => SamplerAddressMode.clampToBorder,
   _ => SamplerAddressMode.repeat,
 };
 

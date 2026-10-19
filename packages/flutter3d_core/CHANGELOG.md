@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **A `.fmat` slot clamped to its border reads back clamped.** The writer
+  said `clampToBorder` and the reader did not know the word, so the slot
+  came back as `repeat` and a decal tiled after one save.
 - **Breaking: debug lines and pages are subscribed to.**
   `Renderer.debugLines` held one function, so a game's hitboxes and a
   tool's paths took each other's place; `Renderer.addDebugLines` takes one
