@@ -68,9 +68,8 @@ final class ParticleModifiersDemo extends ShowcaseDemo {
       Vector3.zero(),
       direction: Vector3(0.0, 1.0, 0.0),
     );
-    _contributor = context.renderer.renderSteps.addContributor(
-      ParticleContributor(_particles),
-    );
+    _contributor = ParticleContributor(_particles);
+    context.renderer.renderSteps.addContributor(_contributor);
     // #endregion burst
 
     return Scene()..add(

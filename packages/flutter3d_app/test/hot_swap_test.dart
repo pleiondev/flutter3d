@@ -125,7 +125,8 @@ void main() {
   test('a reload drops every pipeline the renderer and its contributors '
       'linked', () async {
     final it = _stage();
-    final contributor = it.renderer.renderSteps.addContributor(_Contributor());
+    final contributor = _Contributor();
+    it.renderer.renderSteps.addContributor(contributor);
     final swap = HotSwap(enabled: true)..registerRenderer(it.renderer);
     _draw(it);
     expect(it.renderer.pipelineCount, greaterThan(0));
@@ -344,7 +345,8 @@ material Paint {
 
   test('two surfaces reassembling in one hot reload share one run', () async {
     final it = _stage();
-    final contributor = it.renderer.renderSteps.addContributor(_Contributor());
+    final contributor = _Contributor();
+    it.renderer.renderSteps.addContributor(contributor);
     final swap = HotSwap(enabled: true);
     // The same renderer twice, once for each surface.
     swap.registerRenderer(it.renderer);
@@ -357,7 +359,8 @@ material Paint {
 
   test('outside a debug build nothing is held and nothing reloads', () async {
     final it = _stage();
-    final contributor = it.renderer.renderSteps.addContributor(_Contributor());
+    final contributor = _Contributor();
+    it.renderer.renderSteps.addContributor(contributor);
     final swap = HotSwap(enabled: false)..registerRenderer(it.renderer);
 
     final report = await swap.swap();
@@ -369,7 +372,8 @@ material Paint {
   testWidgets('a hot reload of the app relinks the renderer a surface draws '
       'with', (WidgetTester tester) async {
     final it = _stage();
-    final contributor = it.renderer.renderSteps.addContributor(_Contributor());
+    final contributor = _Contributor();
+    it.renderer.renderSteps.addContributor(contributor);
     await tester.pumpWidget(
       MaterialApp(
         home: SceneSurface(

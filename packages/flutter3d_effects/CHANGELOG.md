@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **`FireView.dispose` takes the fires' particles out of the frame, and
+  `Elements.dispose` calls it.** A view's smoke, flames and embers were
+  added to the renderer and never taken out, so a game that left a level
+  kept drawing them.
 - **Breaking: `PhysicsHearing.listen` answers a `Registration`** that stops
   hearing the liquid, as every `listen` does; `unlisten` stays, and a call
   that ignored the answer compiles as before.

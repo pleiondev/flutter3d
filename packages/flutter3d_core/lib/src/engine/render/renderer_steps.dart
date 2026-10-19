@@ -603,43 +603,31 @@ final class RendererSteps extends RenderStepRegistry {
   /// Adds [contributor] — draws that go inside the engine's own passes: the
   /// scene's, the transparent half, the velocity and the depth pre-pass —
   /// ordered by [PassContributor.order] and then by when they were added,
-  /// and hands it back. [removeContributor] takes it out again; one added
-  /// by a plugin goes when the plugin is uninstalled.
+  /// until the result is cancelled; one added by a plugin goes when the
+  /// plugin is uninstalled.
+  ///
+  /// **Only the one who added it takes it out**, by cancelling what this
+  /// answered, so one plugin cannot switch off another's particles. A
+  /// contributor added twice is counted once, by the first who added it:
+  /// the second answer takes nothing out.
   ///
   /// Through the view of a plugin that touches only tooling, a
-  /// [PluginException]: a game draws without that plugin. A contributor
-  /// added twice is counted once, by the first who added it.
-  T addContributor<T extends PassContributor>(T contributor) {
+  /// [PluginException]: a game draws without that plugin.
+  Registration addContributor(PassContributor contributor) {
     _notTooling('a contributor to the engine\'s passes');
-    if (_store.contributorOwners[contributor] != null) return contributor;
-    _store.contributors.add(contributor);
-    _store.contributorOwners[contributor] = _ContributorOwner(_scope);
-    _scope?.track(Registration(() => _removeContributor(contributor)));
-    return contributor;
-  }
-
-  /// Takes [contributor] out, and says whether it was there: an editor
-  /// switching a feature off, a widget leaving the tree.
-  ///
-  /// **Only the caller's own.** The application's view takes out what the
-  /// application added, and a plugin's view what that plugin added; a
-  /// contributor somebody else added is a [PluginException] naming who, so
-  /// one plugin cannot switch off another's particles.
-  bool removeContributor(PassContributor contributor) {
-    final owner = _store.contributorOwners[contributor];
-    if (owner == null) return false;
-    if (owner.id != _scope?.manifest.id) {
-      throw PluginException(
-        '$_owner took out a contributor ${owner.name} added: only the one '
-        'who adds a contributor takes it out',
-      );
+    if (_store.contributorEntries[contributor] != null) {
+      return Registration(() {});
     }
-    return _removeContributor(contributor);
-  }
-
-  bool _removeContributor(PassContributor contributor) {
-    _store.contributorOwners[contributor] = null;
-    return _store.contributors.remove(contributor);
+    final entry = Object();
+    _store.contributors.add(contributor);
+    _store.contributorEntries[contributor] = entry;
+    final registration = Registration(() {
+      if (!identical(_store.contributorEntries[contributor], entry)) return;
+      _store.contributorEntries[contributor] = null;
+      _store.contributors.remove(contributor);
+    });
+    _scope?.track(registration);
+    return registration;
   }
 
   /// The steps taken with [provide], in the order they were taken.
@@ -998,9 +986,9 @@ final class _StepStore {
   final Expando<String> kindOf = Expando<String>();
   final ContributorRegistry contributors = ContributorRegistry();
 
-  /// Who added each contributor, which only they may take out again.
-  final Expando<_ContributorOwner> contributorOwners =
-      Expando<_ContributorOwner>();
+  /// The entry each contributor was added under: what only its own
+  /// registration takes out again.
+  final Expando<Object> contributorEntries = Expando<Object>();
 
   /// What each plugin from outside the engine declared it takes over, by
   /// plugin id: built-in step names and engine stage names, from its
@@ -1115,17 +1103,6 @@ extension RendererStepsTakeovers on RendererSteps {
 }
 
 /// Who added a contributor: a plugin's id, or null for the application.
-final class _ContributorOwner {
-  _ContributorOwner(PluginScope? scope) : id = scope?.manifest.id;
-
-  final String? id;
-
-  String get name => switch (id) {
-    final String id => 'plugin "$id"',
-    null => 'the application',
-  };
-}
-
 /// A library an outside plugin added, answering only the stages in its
 /// namespace and those it declared it takes over.
 final class _ConfinedLibrary with ShaderLibrary {

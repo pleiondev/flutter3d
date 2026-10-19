@@ -72,9 +72,8 @@ final class ParticleCurvesDemo extends ShowcaseDemo {
     // #endregion effect
 
     _particles.burst(_smokeEffect, Vector3.zero());
-    _contributor = context.renderer.renderSteps.addContributor(
-      ParticleContributor(_particles),
-    );
+    _contributor = ParticleContributor(_particles);
+    context.renderer.renderSteps.addContributor(_contributor);
 
     return Scene()..add(
       LightNode(name: 'sun', intensity: 2.0 * LightNode.defaultIntensity)

@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `RendererSteps.addContributor` answers a `Registration`.**
+  It was the one registration that answered what it was handed, with a
+  second way out, `removeContributor`, which is gone: cancelling the
+  `Registration` takes the contributor out, and only the one who added it
+  holds that. The verb rule now names a registry's `add` that answers
+  anything else.
 - **Breaking: the render step that switches a node is `step:` on every
   registration.** `RendererSteps.addComputeStep` and `addFieldUpload` took
   it as `owner:` beside `addNode`'s `step:`, and `owner` names a person

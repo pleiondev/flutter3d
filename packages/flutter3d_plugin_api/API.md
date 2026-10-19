@@ -777,7 +777,7 @@ plugin's own anchor.
 | `addComputeStep(ComputeStep, {at, owner, ...})` | A compute node, placed by the hardware layer behind the registration (`PassSkip.pending` until it is) |
 | `addWorkload(ComputeWorkload, {at})` | A simulation's workload, placed by the workload rule and told where it landed |
 | `addFieldUpload(FieldUpload, {at, owner, ...})` | Puts a host field on a device, placed behind the registration |
-| `addContributor(PassContributor)`, `removeContributor` | Draws into the scene pass; only who added a contributor takes it out (`PluginException` otherwise), and a plugin that touches only tooling adds none |
+| `addContributor(PassContributor)` | Draws into the scene pass until the `Registration` it answers is cancelled, so only who added a contributor takes it out; a plugin that touches only tooling adds none |
 | `placeSkinningHook(SkinningHook)` | Skinning on the drawing device or the CPU, named `<namespace>.skinning_<n>` |
 | `whenPlaced()` | Completes once every placement started so far has settled — for a test or a loading screen, never a frame |
 | `addSettings(SettingsSlot)` | A settings group in `RenderSettings.extensions` |

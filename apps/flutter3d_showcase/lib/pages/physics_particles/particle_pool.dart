@@ -52,9 +52,8 @@ final class ParticlePoolDemo extends ShowcaseDemo {
 
     // #region burst
     _particles.burst(_sprayEffect, Vector3.zero());
-    _contributor = context.renderer.renderSteps.addContributor(
-      ParticleContributor(_particles),
-    );
+    _contributor = ParticleContributor(_particles);
+    context.renderer.renderSteps.addContributor(_contributor);
     // #endregion burst
 
     return Scene()..add(

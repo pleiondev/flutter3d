@@ -8118,3 +8118,22 @@ entries:
     guidance: >-
       The render step that switches the node off is `step:`, as it is on
       `addNode`.
+
+  - id: core-RendererSteps-addContributor-registration
+    package: flutter3d_core
+    symbol: RendererSteps.addContributor
+    kind: manual
+    guidance: >-
+      It answers the `Registration` that takes the contributor out, as every
+      other registration does, where it answered the contributor. Keep your
+      own reference to the contributor where you used what it answered
+      (`final c = MyContributor(); final added =
+      steps.addContributor(c);`), and keep `added` to take it out.
+
+  - id: core-RendererSteps-removeContributor
+    package: flutter3d_core
+    symbol: RendererSteps.removeContributor
+    kind: manual
+    guidance: >-
+      Cancel the `Registration` that `addContributor` answered. Only the one
+      who added a contributor holds it, so nobody else can take it out.

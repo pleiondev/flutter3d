@@ -317,10 +317,9 @@ void main() {
           (host) => host.registry<RendererSteps>().addContributor(draws),
         ),
       ]);
-      expect(
-        () => renderer.renderSteps.removeContributor(draws),
-        throwsA(_refused(<String>['the application', '"acme_glow.sparks"'])),
-      );
+      // Mutation: let a second add take the contributor over — the
+      // application's cancel then switches off the plugin's particles.
+      renderer.renderSteps.addContributor(draws).cancel();
       expect(renderer.renderSteps.contributors, contains(draws));
       expect(
         installRefusal(
@@ -335,10 +334,19 @@ void main() {
         _refused(<String>['"acme_glow.editor"', 'contributor']),
       );
 
+      // Mutation: answer the contributor again — this does not compile, and
+      // the application has a second way out beside the registration.
       final other = _renderer();
-      final mine = other.renderSteps.addContributor(_Draws());
-      expect(other.renderSteps.removeContributor(mine), isTrue);
-      expect(other.renderSteps.removeContributor(mine), isFalse);
+      final mine = _Draws();
+      final Registration added = other.renderSteps.addContributor(mine);
+      expect(other.renderSteps.contributors, <PassContributor>[mine]);
+      added.cancel();
+      expect(other.renderSteps.contributors, isEmpty);
+      // A cancel after the contributor was added again takes out nothing.
+      final again = other.renderSteps.addContributor(mine);
+      added.cancel();
+      expect(other.renderSteps.contributors, <PassContributor>[mine]);
+      again.cancel();
     });
 
     test('a node declares no resource outside its own', () {
