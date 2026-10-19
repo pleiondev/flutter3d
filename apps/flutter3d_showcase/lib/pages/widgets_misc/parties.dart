@@ -77,7 +77,7 @@ final class _Party {
       wire: wire.wire(_players),
       decode: (encoded) => List<int>.from(encoded! as List<Object?>),
       restore: (state) => watched = state,
-      applyAndStep: (frames) => watched = _step(watched, frames),
+      applyAndStep: (step) => watched = _step(watched, step.frames),
     );
   }
   // #endregion machines

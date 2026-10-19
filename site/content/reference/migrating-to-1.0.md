@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 786 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 194 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 789 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 197 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -261,8 +261,11 @@ carried out:
 
 ### `flame_multiplayer`
 
+- <a id="f44-flame_multiplayer-AuthorityServer-applyAndStep"></a>**`AuthorityServer`** (`migrate`). `applyAndStep: x` of `AuthorityServer` is `applyAndStep: (step) => (x)(step.frames)`. `applyAndStep` is handed one `PartyStep`: the step's number, every slot's frame as `step.frames`, and `step.inputOf(slot)`, whether the slot's hand is fresh, reused because the next had not come, or its machine is gone. `(frames) => ...` is `(step) => ...` reading `step.frames`; `migrate` wraps the old function, `(step) => (old)(step.frames)`, which runs as it did.
 - <a id="x4-flame_multiplayer-AuthorityServer-advance"></a>**`AuthorityServer.advance`** (`dart fix`). `AuthorityServer.advance` is `AuthorityServer.stepOnce`. One fixed step is `stepOnce`, the step's verb; `advance` is playback. The same call under the clock's own name. `step` is the step's number on this type, so the method is `stepOnce`.
+- <a id="f44-flame_multiplayer-PartyTapeWatcher-applyAndStep"></a>**`PartyTapeWatcher`** (`migrate`). `applyAndStep: x` of `PartyTapeWatcher` is `applyAndStep: (step) => (x)(step.frames)`. `applyAndStep` is handed one `PartyStep`, the settled step's number and its frames as `step.frames`; `migrate` wraps the old function, `(step) => (old)(step.frames)`, which runs as it did.
 - <a id="x4-flame_multiplayer-PartyTapeWatcher-advance"></a>**`PartyTapeWatcher.advance`** (`dart fix`). `PartyTapeWatcher.advance` is `PartyTapeWatcher.step`. One fixed step is `step`, the step's verb; `advance` is playback. The same call under the clock's own name.
+- <a id="f44-flame_multiplayer-PredictingClient-predict"></a>**`PredictingClient`** (`migrate`). `predict: x` of `PredictingClient` is `predict: (step) => (x)(step.frame)`. `predict` is handed one `PredictedStep`: the hand as `step.frame`, its number, and `resimulated` when it runs again on top of a state from the authority. `(frame) => ...` is `(step) => ...` reading `step.frame`; `migrate` wraps the old function, `(step) => (old)(step.frame)`, which runs as it did.
 - <a id="x4-flame_multiplayer-PredictingClient-advance"></a>**`PredictingClient.advance`** (`dart fix`). `PredictingClient.advance` is `PredictingClient.step`. One fixed step is `step`, the step's verb; `advance` is playback. The same call under the clock's own name.
 
 ### `flutter3d_app`

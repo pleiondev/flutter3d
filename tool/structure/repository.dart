@@ -2654,9 +2654,9 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_plugin_api: a light type\'s code looked up by its name; $_engineImplements',
   'Attenuation':
       'flutter3d_audio_core: gain as a function of distance, $_ofItsInput',
+  'AuthorityServer.encode': 'flame_multiplayer: $_codec',
   'AudioBackend.preload':
       'flutter3d_audio_core: a sound loaded by its path, $_ioSeam',
-  'AuthorityServer': 'flame_multiplayer: $_codec',
   'BakeParticleSystemJobRequest.advancePerFrame':
       'flutter3d_model_core: $_stepLength',
   'BatonStream':
@@ -2754,7 +2754,9 @@ const Map<String, String> hookValueParameters = <String, String>{
   'OcclusionTest':
       'flutter3d_core: whether a box may be seen, per box per frame, $_ofItsInput',
   'PartyTape': 'flame_multiplayer: $_codec',
-  'PartyTapeWatcher': 'flame_multiplayer: $_codec',
+  'PartyTapeWatcher.decode': 'flame_multiplayer: $_codec',
+  'PartyTapeWatcher.restore':
+      'flame_multiplayer: the state the host sent, put back; $_ownState',
   'PathOffers':
       'flutter3d_editor_widgets: the paths a field offers, $_ofItsInput',
   'PeerWire.listen':
@@ -2773,7 +2775,9 @@ const Map<String, String> hookValueParameters = <String, String>{
   'PluginSource.read':
       'flutter3d_plugin_runtime: a plugin\'s file by its path, $_ioSeam',
   'PngStripWriter.sink': 'flutter3d_cpu: the bytes of a strip, $_ioSeam',
-  'PredictingClient': 'flame_multiplayer: $_codec',
+  'PredictingClient.decode': 'flame_multiplayer: $_codec',
+  'PredictingClient.restore':
+      'flame_multiplayer: the authority\'s state, put back; $_ownState',
   'PropertyGroup.writeGroup': 'flutter3d_matter: $_codec',
   'ResourceCache':
       'flutter3d_core: a cache\'s key and value types, its load, size and dispose a function of one; $_ofItsInput',

@@ -27,8 +27,10 @@ import 'package:flutter3d_net/flutter3d_net.dart'
         PeerSend,
         PeerWire,
         RollbackSession,
+        RollbackStep,
         SettledStep,
-        WireHello;
+        WireHello,
+        WireState;
 
 /// What the party's messages name under [PeerWire.engineKey].
 const String _party = 'party';
@@ -66,6 +68,112 @@ WireHello _helloIn(Map<String, Object?> message) =>
       final Map<Object?, Object?> said => said.cast<String, Object?>(),
       _ => const <String, Object?>{},
     });
+
+/// Where a slot's hand for one party step came from.
+///
+/// **Open.** A party that learns more about its players (one away from the
+/// keyboard, one handed to a bot) names it with a new value in a minor; a
+/// game's `switch` over these keeps a default.
+final class PartyInput {
+  const PartyInput._(this.name);
+
+  /// The hand its machine sent for this step, run once.
+  static const PartyInput fresh = PartyInput._('fresh');
+
+  /// Its next hand had not come: the last one again, or an empty frame
+  /// before its first. The machine may still be there, only late.
+  static const PartyInput reused = PartyInput._('reused');
+
+  /// Nobody will send it another: its machine was refused, or this
+  /// machine's wire is closed. The last hand again, with nobody to correct
+  /// it, so a game freezes the player or hands them to a bot.
+  static const PartyInput gone = PartyInput._('gone');
+
+  /// Every value this version names, in declaration order. A later version
+  /// appends; nothing is removed or renamed within a major.
+  static const List<PartyInput> values = <PartyInput>[fresh, reused, gone];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static PartyInput? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The stable name, and the wire name. Never renamed within a major.
+  final String name;
+
+  @override
+  String toString() => 'PartyInput.$name';
+}
+
+/// What an [AuthorityServer]'s or a [PartyTapeWatcher]'s `applyAndStep` is
+/// handed for one step: its number, every slot's frame, and where each
+/// came from.
+///
+/// **One object, as [RollbackStep] is**, so a minor can hand a step more
+/// without breaking a game written against 1.0.
+final class PartyStep {
+  /// Step [step], run on [frames]; each slot's hand is [PartyInput.fresh]
+  /// unless [inputs] says otherwise.
+  const PartyStep({
+    required this.step,
+    required this.frames,
+    this._inputs = const <int, PartyInput>{},
+  });
+
+  /// The step's number, from nought.
+  final int step;
+
+  /// Every slot's frame the step runs on, by slot.
+  final Map<int, Map<String, Object?>> frames;
+
+  final Map<int, PartyInput> _inputs;
+
+  /// Where [slot]'s frame came from. Throws a [RangeError] for a slot the
+  /// step has no frame for.
+  PartyInput inputOf(int slot) {
+    if (!frames.containsKey(slot)) {
+      throw RangeError.value(slot, 'slot', 'not one of ${frames.keys}');
+    }
+    return _inputs[slot] ?? PartyInput.fresh;
+  }
+
+  @override
+  String toString() =>
+      'PartyStep($step: '
+      '${[for (final slot in frames.keys) '$slot ${inputOf(slot).name}'].join(', ')})';
+}
+
+/// What a [PredictingClient]'s `predict` is handed: one step of this
+/// machine's copy, on its own hand alone.
+///
+/// **One object**, for [PartyStep]'s reason.
+final class PredictedStep {
+  /// The hand numbered [step], [frame]; [resimulated] when it is run again
+  /// on top of a state from the authority.
+  const PredictedStep({
+    required this.step,
+    required this.frame,
+    this.resimulated = false,
+  });
+
+  /// The hand's number, from nought: what the authority says it ran.
+  final int step;
+
+  /// This machine's hand for the step.
+  final Map<String, Object?> frame;
+
+  /// Whether the step is being run again on top of a state the authority
+  /// sent: what it started the first time was shown already, so a sound or
+  /// an effect is reconciled rather than played twice.
+  final bool resimulated;
+
+  @override
+  String toString() => 'PredictedStep($step${resimulated ? ', again' : ''})';
+}
 
 /// The party's settled steps, sent to whoever only watches — a spectator
 /// played the tape rather than taking part in the rollback.
@@ -198,8 +306,9 @@ final class PartyTapeWatcher<S> {
   final void Function(S state) restore;
 
   /// Runs one settled step on its frames, keyed by slot: what [step]
-  /// calls for each step in order.
-  final void Function(Map<int, Map<String, Object?>> frames) applyAndStep;
+  /// calls for each step in order. Every frame of a settled step is
+  /// [PartyInput.fresh].
+  final void Function(PartyStep step) applyAndStep;
 
   /// The versions this machine says when it asks for the tape.
   final WireHello hello;
@@ -281,7 +390,7 @@ final class PartyTapeWatcher<S> {
     if (at == null) return false;
     final frames = _steps.remove(at);
     if (frames == null) return false;
-    applyAndStep(frames);
+    applyAndStep(PartyStep(step: at, frames: frames));
     _next = at + 1;
     return true;
   }
@@ -328,8 +437,10 @@ final class AuthorityServer<S> {
 
   /// Runs one step of the game on every other slot's frame, keyed by slot;
   /// a slot whose next hand has not come gets its last one again, or an
-  /// empty frame before its first.
-  final void Function(Map<int, Map<String, Object?>> frames) applyAndStep;
+  /// empty frame before its first, and [PartyStep.inputOf] says which:
+  /// [PartyInput.fresh], [PartyInput.reused], or [PartyInput.gone] for a
+  /// machine refused or behind a closed wire.
+  final void Function(PartyStep step) applyAndStep;
 
   /// Takes the game's state as it stands, for a snapshot.
   final S Function() save;
@@ -390,7 +501,9 @@ final class AuthorityServer<S> {
 
   /// One step of the game, for everybody.
   void stepOnce() {
+    final closed = wire.state == WireState.closed;
     final frames = <int, Map<String, Object?>>{};
+    final inputs = <int, PartyInput>{};
     for (var slot = 0; slot < players; slot++) {
       if (slot == wire.slot) continue;
       final next = (_ran[slot] ?? -1) + 1;
@@ -400,8 +513,13 @@ final class AuthorityServer<S> {
         _held[slot] = frame;
       }
       frames[slot] = _held[slot] ?? const <String, Object?>{};
+      inputs[slot] = switch (frame) {
+        _ when closed || _refusals.containsKey(slot) => PartyInput.gone,
+        null => PartyInput.reused,
+        _ => PartyInput.fresh,
+      };
     }
-    applyAndStep(frames);
+    applyAndStep(PartyStep(step: _step, frames: frames, inputs: inputs));
     _step++;
     if (_step % snapshotEvery == 0) {
       wire.send(
@@ -454,9 +572,9 @@ final class PredictingClient<S> {
   /// predicts with.
   final Map<String, Object?> Function() captureLocalFrame;
 
-  /// Runs one step of this machine's copy on its own [frame] alone — the
+  /// Runs one step of this machine's copy on its own hand alone — the
   /// others as the last state the authority sent left them.
-  final void Function(Map<String, Object?> frame) predict;
+  final void Function(PredictedStep step) predict;
 
   /// Puts this machine's copy in a state the authority sent, before the
   /// hands it has not run are predicted again on top.
@@ -515,7 +633,7 @@ final class PredictingClient<S> {
         reliable: false,
       ),
     );
-    predict(frame);
+    predict(PredictedStep(step: _sequence, frame: frame));
   }
 
   /// Takes the authority's state from slot [from]: restores it, drops the
@@ -540,7 +658,9 @@ final class PredictingClient<S> {
       _unacknowledged.removeWhere((s, _) => s <= ran);
     }
     for (final s in _unacknowledged.keys.toList()..sort()) {
-      predict(_unacknowledged[s]!);
+      predict(
+        PredictedStep(step: s, frame: _unacknowledged[s]!, resimulated: true),
+      );
       replayed++;
     }
   }
