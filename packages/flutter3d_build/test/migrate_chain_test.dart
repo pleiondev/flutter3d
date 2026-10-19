@@ -158,6 +158,19 @@ sdks:
     );
   });
 
+  test('a package back on the engine\'s number moves with the engine', () {
+    // `pad_input` was at 0.5 at 0.8 and is on the engine's number since;
+    // the newer table names no version for it. Mutation: merge the
+    // versions of every table, and a project from 0.8 is moved to the
+    // `^0.5.0` the closed table said.
+    final onNumber = MigrationTable.parse(
+      _second.replaceFirst('  versions:\n    pad_input: ^0.6.0\n', ''),
+    );
+    final merged = MigrationTable.merge(<MigrationTable>[_a, onNumber]);
+    expect(merged.versions, isEmpty);
+    expect(merged.constraintFor('pad_input'), '^1.0.0-rc.2');
+  });
+
   test('the guide lists the tables newest first', () {
     // Mutation: write the tables in the order they are given.
     final guide = generateGuideTable(<MigrationTable>[_a, _b]);

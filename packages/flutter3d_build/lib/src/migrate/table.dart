@@ -247,6 +247,13 @@ final class MigrationTable {
   /// crosses it in one run: the newest constraint and versions, every entry
   /// in order, and renames and moved libraries followed to where they end,
   /// so a package renamed twice goes straight to its last name.
+  ///
+  /// **The versions are the newest table's alone.** The structure rule holds
+  /// the open table to name every published package off the engine's
+  /// number, so an older table's `versions:` is what was true at its own
+  /// release and stale since; a package that has come back to the engine's
+  /// number (`pad_input`, at 0.5 at 0.8) moves with [constraint], not to
+  /// the version a closed table gave it.
   static MigrationTable merge(List<MigrationTable> chain) {
     if (chain.length == 1) return chain.single;
     final renamed = <String, String>{
@@ -279,7 +286,7 @@ final class MigrationTable {
       guide: last.guide,
       date: last.date,
       constraint: last.constraint,
-      versions: <String, String>{for (final table in chain) ...table.versions},
+      versions: last.versions,
       renamedPackages: composed,
       removedPackages: removed,
       entries: <MigrationEntry>[for (final table in chain) ...table.entries],
