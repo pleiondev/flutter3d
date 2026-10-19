@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 801 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 47 by hand: 384 `dart fix`, 193 `migrate`, 47 by hand, 168 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 803 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 47 by hand: 384 `dart fix`, 193 `migrate`, 47 by hand, 170 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -378,6 +378,7 @@ carried out:
 - <a id="core-AtmosphereCycle-keys-record"></a>**`AtmosphereCycle.keys`** (`migrate`). `AtmosphereCycle` is a class: `.$1` is `.time`, `.$2` is `.atmosphere`; a destructuring pattern is yours to rewrite. `keys`, and the list the constructor takes, are `AtmosphereKey`s with `time` and `atmosphere`, where they were `(double, Atmosphere)` pairs: write `AtmosphereKey(time: 0.0, atmosphere: noon)`.
 - <a id="core-BufferField-new"></a>**`BufferField.BufferField`** (by hand). A buffer field is made by `FieldUpload` where the hardware layer put it, and takes that `ComputeSite` as its third argument where it took an executor.
 - <a id="core-BufferField-executor"></a>**`BufferField.executor`** (`dart fix`). `BufferField.executor` is `BufferField.site`. Where the field lives is a `ComputeSite`, whose `device` is the executor's.
+- <a id="core-CameraViewSettings-exposure-inherits"></a>**`CameraViewSettings.exposure`** (nothing to do). The field is a `double?`, null by default: a texture view is exposed as a frame drawn with its settings, or the frame's, would be, where it was exposed at 1.0. Every argument passed compiles as it did; a read that needs the number a view draws at is `exposureIn(frameSettings)`. A view that should keep the old look passes `exposure: 1.0`.
 - <a id="core-ColorVision"></a>**`ColorVision`** (nothing to do). It takes or answers the final class that replaced a record (its own entry names the fields): a record literal passed to it is written as that class, with the same field names.
 - <a id="core-ColorVision-applyEncoded-record"></a>**`ColorVision.applyEncoded`** (`migrate`). `ColorVision` is a class: `.$1` is `.r`, `.$2` is `.g`, `.$3` is `.b`; a destructuring pattern is yours to rewrite. `applyEncoded` answers an `RgbTriple` with `r`, `g` and `b`, where it answered a triple; destructure with `final RgbTriple(:r, :g, :b) = ...`.
 - <a id="core-ColorVision-applyLinear-record"></a>**`ColorVision.applyLinear`** (`migrate`). `ColorVision` is a class: `.$1` is `.r`, `.$2` is `.g`, `.$3` is `.b`; a destructuring pattern is yours to rewrite. `applyLinear` answers an `RgbTriple` with `r`, `g` and `b`, where it answered a triple; destructure with `final RgbTriple(:r, :g, :b) = ...`.
@@ -457,6 +458,7 @@ carried out:
 - <a id="core-RenderListener-refused"></a>**`RenderListener.refused`** (`dart fix`). `RenderListener.refused` is `RenderListener.onRefused`. An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
 - <a id="core-RenderListener-skipped"></a>**`RenderListener.skipped`** (`dart fix`). `RenderListener.skipped` is `RenderListener.onSkipped`. An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
 - <a id="core-RenderListener-stalled"></a>**`RenderListener.stalled`** (`dart fix`). `RenderListener.stalled` is `RenderListener.onStalled`. An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+- <a id="core-RenderSettings-camera-replaces"></a>**`RenderSettings.camera`** (nothing to do). The field is a `PhysicalCamera?`, null by default. Given, it replaces `exposure` instead of multiplying it, so a frame that set both is exposed at the camera's factor alone; every argument passed compiles as it did. `copyWith(clearCamera: true)` takes the camera away.
 - <a id="core-RenderStep-f3d"></a>**`RenderStep`** (nothing to do). Each built-in step is named `f3d.<name>` (`f3d.bloom`, `f3d.color_grade`). `RendererSteps.named` still finds one by its old word, and a pass keeps its name; code that compared a step's name with a string uses the new word.
 - <a id="core-RenderView-CameraView"></a>**`RenderView`** (`dart fix`). `RenderView` is `CameraView`. `package:flutter/rendering.dart` exports a `RenderView` too; the engine's camera onto a viewport or a texture is `CameraView`.
 - <a id="core-RenderViewSettings-CameraViewSettings"></a>**`RenderViewSettings`** (`dart fix`). `RenderViewSettings` is `CameraViewSettings`.

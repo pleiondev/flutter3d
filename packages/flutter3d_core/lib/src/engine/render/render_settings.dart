@@ -1951,7 +1951,7 @@ final class RenderSettings {
     this.irradianceUpdates = true,
     this.reversedDepth = true,
     this.stepsOff = const <RenderStep>{},
-    this.camera = const PhysicalCamera(),
+    this.camera,
     this.physicalCamera = true,
     this.extensions = const SettingsExtensions(),
     this.telemetry = TelemetryLevel.timings,
@@ -2019,12 +2019,11 @@ final class RenderSettings {
   /// `PhysicalCamera.ev100ForExposure` names the EV100 a factor stands for.
   /// The default, [defaultExposure], is the reference camera's factor (f/4,
   /// 1/60 s, ISO 100, about EV 9.9), the one the engine's photometric scale
-  /// is fixed against (docs/CONTRACTS.md, "Light"). While [physicalCamera]
-  /// is on the composite multiplies this by [camera]'s `exposureScale` as
-  /// well ([cameraExposure]), which is one for the default camera; a camera
-  /// given both ways counts twice. [autoExposure] derives the exposure from
-  /// the frame instead, and while that is on this is only where the meter
-  /// starts from.
+  /// is fixed against (docs/CONTRACTS.md, "Light"). A [camera], while
+  /// [physicalCamera] is on, replaces this: the frame is exposed at the
+  /// camera's own factor ([cameraExposure]), never at both. [autoExposure]
+  /// derives the exposure from the frame instead, and while that is on this
+  /// is only where the meter starts from.
   final double exposure;
 
   /// What [exposure] is when nothing says otherwise — named, because the
@@ -2405,25 +2404,26 @@ final class RenderSettings {
   /// The camera's aperture, shutter and sensitivity — `B6.22`. See
   /// [PhysicalCamera] for the units and the numbers.
   ///
-  /// Read while [physicalCamera] is on, the default: the frame is exposed at
-  /// [exposure] × `camera.exposureScale`, which is [exposure] itself for the
-  /// default camera — f/4, 1/60 s, ISO 100 — so a frame that does not touch
-  /// the camera draws what it always drew. One stop more on the camera
-  /// (f/2.8, or 1/30 s, or ISO 200) is twice the light. While [autoExposure]
-  /// is on, the meter decides the exposure, as a camera on automatic does,
-  /// and `FrameResult.ev100` reads what it chose.
-  final PhysicalCamera camera;
+  /// Null, the default, exposes the frame at [exposure]. Given, while
+  /// [physicalCamera] is on, it replaces [exposure]: the frame is exposed at
+  /// the camera's `exposure`, which for the reference camera — f/4, 1/60 s,
+  /// ISO 100 — is [defaultExposure]. One stop more on the camera (f/2.8, or
+  /// 1/30 s, or ISO 200) is twice the light. While [autoExposure] is on, the
+  /// meter decides the exposure, as a camera on automatic does, and
+  /// `FrameResult.ev100` reads what it chose.
+  final PhysicalCamera? camera;
 
-  /// Whether [camera] takes part in the exposure. On by default since 1.0;
-  /// `false` is the flag back to the multiplier alone, [exposure] as every
-  /// earlier version used it, whatever [camera] says.
+  /// Whether [camera], when there is one, decides the exposure. On by
+  /// default; `false` exposes at [exposure] whatever [camera] says.
   final bool physicalCamera;
 
-  /// The exposure the composite uses while [autoExposure] is off: [exposure],
-  /// through [camera] while [physicalCamera] is on.
-  /// A linear multiplier, as [exposure] is.
-  double get cameraExposure =>
-      physicalCamera ? exposure * camera.exposureScale : exposure;
+  /// The exposure the composite uses while [autoExposure] is off: [camera]'s
+  /// while there is one and [physicalCamera] is on, and [exposure]
+  /// otherwise. A linear multiplier, as [exposure] is.
+  double get cameraExposure => switch (camera) {
+    final PhysicalCamera camera when physicalCamera => camera.exposure,
+    _ => exposure,
+  };
 
   /// The settings of slots that are not fields of this class — an addon's
   /// own, by [SettingsSlot.id]. Read one with [extension], write one with
@@ -2584,6 +2584,8 @@ final class RenderSettings {
   ///
   /// `test/render_settings_test.dart` round-trips every field through an
   /// argument-less call, which is what catches the next one somebody adds.
+  /// [camera] is reset to null, the frame exposed at [exposure] again, by
+  /// passing [clearCamera].
   RenderSettings copyWith({
     double? specular,
     double? exposure,
@@ -2642,6 +2644,7 @@ final class RenderSettings {
     bool? physicalCamera,
     SettingsExtensions? extensions,
     TelemetryLevel? telemetry,
+    bool clearCamera = false,
   }) => RenderSettings(
     specular: specular ?? this.specular,
     exposure: exposure ?? this.exposure,
@@ -2696,7 +2699,7 @@ final class RenderSettings {
     irradianceUpdates: irradianceUpdates ?? this.irradianceUpdates,
     reversedDepth: reversedDepth ?? this.reversedDepth,
     stepsOff: stepsOff ?? this.stepsOff,
-    camera: camera ?? this.camera,
+    camera: clearCamera ? null : camera ?? this.camera,
     physicalCamera: physicalCamera ?? this.physicalCamera,
     extensions: extensions ?? this.extensions,
     telemetry: telemetry ?? this.telemetry,

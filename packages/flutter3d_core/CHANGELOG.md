@@ -1,5 +1,15 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a picture is exposed once, and a texture view as the screen
+  is.** `CameraViewSettings.exposure` defaulted to 1.0 where a frame's is
+  1.6, so a monitor or a mirror showed the scene at 1/1.6 of the screen's
+  light, and the `settings` handed to the view did not reach it. It is a
+  `double?` now: null exposes the view as a frame drawn with its settings,
+  or the frame's, would be (`CameraViewSettings.exposureIn`). And
+  `RenderSettings.camera` is a `PhysicalCamera?`, null by default: given,
+  it replaces `exposure` rather than multiplying it, so a camera set beside
+  an exposure no longer counts twice; `copyWith(clearCamera: true)` takes
+  it away. A view that should keep its old look says `exposure: 1.0`.
 - **Breaking: a `LightNode` made with no intensity is the sun or a bulb.**
   It was 5 790.6 lux or candela whatever its type, so a default point
   light was some 73 000 lumens beside `Light3D`'s 800-lumen lamp. Now both

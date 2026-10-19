@@ -8208,3 +8208,24 @@ entries:
     reason: >-
       A positional parameter is renamed `sceneMatrix`, for the space it is
       in; no call names it.
+
+  - id: core-CameraViewSettings-exposure-inherits
+    package: flutter3d_core
+    symbol: CameraViewSettings.exposure
+    kind: none
+    reason: >-
+      The field is a `double?`, null by default: a texture view is exposed
+      as a frame drawn with its settings, or the frame's, would be, where it
+      was exposed at 1.0. Every argument passed compiles as it did; a read
+      that needs the number a view draws at is `exposureIn(frameSettings)`.
+      A view that should keep the old look passes `exposure: 1.0`.
+
+  - id: core-RenderSettings-camera-replaces
+    package: flutter3d_core
+    symbol: RenderSettings.camera
+    kind: none
+    reason: >-
+      The field is a `PhysicalCamera?`, null by default. Given, it replaces
+      `exposure` instead of multiplying it, so a frame that set both is
+      exposed at the camera's factor alone; every argument passed compiles
+      as it did. `copyWith(clearCamera: true)` takes the camera away.

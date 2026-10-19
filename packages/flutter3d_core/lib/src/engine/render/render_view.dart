@@ -113,7 +113,8 @@ final class CameraView {
   ///
   /// [texture] holds sRGB bytes, the way a picture loaded from a file does,
   /// so it goes into a material's albedo or emissive slot as one. The light
-  /// is multiplied by [CameraViewSettings.exposure] and clipped at one; tone
+  /// is multiplied by the view's exposure ([CameraViewSettings.exposure],
+  /// by default the one its settings expose a frame at) and clipped at one; tone
   /// mapping is left to the frame that shows it. Its first row is the top of
   /// the picture on every backend, as an uploaded image's is.
   ///
@@ -284,13 +285,13 @@ extension CameraViewInternals on CameraView {
 ///
 /// Immutable; [copyWith] makes the next one.
 final class CameraViewSettings {
-  /// Options with every default: the frame's own settings, always visible,
-  /// redrawn every frame, at an exposure of one.
+  /// Options with every default: the frame's own settings and exposure,
+  /// always visible, redrawn every frame.
   const CameraViewSettings({
     this.settings,
     this.visible,
     this.refreshEveryFrame = true,
-    this.exposure = 1.0,
+    this.exposure,
     this.label,
     this.depthNear,
     this.window,
@@ -314,9 +315,21 @@ final class CameraViewSettings {
   final bool refreshEveryFrame;
 
   /// For a texture view: what the light is multiplied by before it is
-  /// clipped and encoded.
+  /// clipped and encoded, in place of the exposure its settings give.
   /// A linear multiplier.
-  final double exposure;
+  ///
+  /// Null, the default, exposes the view as a frame drawn with its
+  /// [settings] would be, or with the frame's where it has none
+  /// (`RenderSettings.cameraExposure`): a monitor or a mirror of the scene
+  /// shows it as bright as the screen does. A texture view does not meter,
+  /// so the frame's auto exposure does not reach it.
+  final double? exposure;
+
+  /// The exposure a texture view with these settings draws at, inside a
+  /// frame drawn with [frame]: [exposure], or else [settings]' camera
+  /// exposure, or else [frame]'s.
+  double exposureIn(RenderSettings frame) =>
+      exposure ?? (settings ?? frame).cameraExposure;
 
   /// A name for a GPU debugger, a capture and the frame's report.
   final String? label;
@@ -353,9 +366,9 @@ final class CameraViewSettings {
   final FrameWindow? window;
 
   /// These options with the given fields replaced. [settings], [visible],
-  /// [label], [depthNear] and [window] are reset to null by passing
-  /// [clearSettings], [clearVisible], [clearLabel], [clearDepthNear] or
-  /// [clearWindow].
+  /// [exposure], [label], [depthNear] and [window] are reset to null by
+  /// passing [clearSettings], [clearVisible], [clearExposure], [clearLabel],
+  /// [clearDepthNear] or [clearWindow].
   CameraViewSettings copyWith({
     RenderSettings? settings,
     bool Function()? visible,
@@ -366,6 +379,7 @@ final class CameraViewSettings {
     FrameWindow? window,
     bool clearSettings = false,
     bool clearVisible = false,
+    bool clearExposure = false,
     bool clearLabel = false,
     bool clearDepthNear = false,
     bool clearWindow = false,
@@ -373,7 +387,7 @@ final class CameraViewSettings {
     settings: clearSettings ? null : settings ?? this.settings,
     visible: clearVisible ? null : visible ?? this.visible,
     refreshEveryFrame: refreshEveryFrame ?? this.refreshEveryFrame,
-    exposure: exposure ?? this.exposure,
+    exposure: clearExposure ? null : exposure ?? this.exposure,
     label: clearLabel ? null : label ?? this.label,
     depthNear: clearDepthNear ? null : depthNear ?? this.depthNear,
     window: clearWindow ? null : window ?? this.window,

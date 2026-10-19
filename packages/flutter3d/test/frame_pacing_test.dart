@@ -162,6 +162,19 @@ void main() {
       const RenderSettings(camera: slow, physicalCamera: false).cameraExposure,
       RenderSettings.defaultExposure,
     );
+    // Mutation: multiply the camera into the exposure again, and a camera
+    // given beside an exposure counts twice.
+    expect(
+      const RenderSettings(exposure: 2.5, camera: slow).cameraExposure,
+      closeTo(2.0 * RenderSettings.defaultExposure, 1e-9),
+    );
+    expect(
+      const RenderSettings(
+        exposure: 2.5,
+        camera: slow,
+      ).copyWith(clearCamera: true).cameraExposure,
+      2.5,
+    );
   });
 
   test('the camera states its exposure in EV100', () {

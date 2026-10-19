@@ -370,6 +370,13 @@ renderer looks the same here.
   camera, hand its factor over:
   `settings.copyWith(exposure: PhysicalCamera.atEv100(12).exposure)`, or
   `PhysicalCamera.ev100ForExposure(x)` for the EV100 a factor stands for.
+  **One exposure per picture.** A frame is exposed at `RenderSettings.camera`'s
+  factor when it has a camera (and `physicalCamera` is on), and at
+  `RenderSettings.exposure` when it has none, never at the product of both
+  (`RenderSettings.cameraExposure`). A texture view is exposed at its own
+  `CameraViewSettings.exposure` when it sets one, and otherwise as a frame
+  drawn with its settings, or the frame's, would be, so a monitor or a
+  mirror shows the scene as bright as the screen does.
   `FrameResult.ev100` reports in EV100. The renderer's own scale, in which
   shaders work, is not an API value anywhere but one: a stage that adds
   light to `hdr_color` reads it as `FrameContext.nitsPerHdrUnit` ("Frame

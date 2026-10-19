@@ -2293,6 +2293,9 @@ abstract final class GoldenStages {
       width: 128,
       height: 96,
       clearColor: LinearColor.fromSrgb(0.35, 0.45, 0.6, 1.0),
+      // The exposure the picture was recorded at, before a view took the
+      // frame's by default.
+      settings: const CameraViewSettings(exposure: 1.0),
     );
     // A plane stood up to face the eye: its v runs down the screen, the way
     // a picture's rows do. A box's sides run v up and would show it upside
