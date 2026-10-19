@@ -1,6 +1,10 @@
 /// The text a multiview pass links its programs from: every engine vertex
 /// stage, declaring the view count `OVR_multiview2` asks for where GLSL ES
 /// lets a declaration stand.
+///
+/// In the browser: the sources come with `ShaderSources`, which is the
+/// device's, and the device's library imports `dart:js_interop`.
+@TestOn('browser')
 library;
 
 import 'package:flutter3d_webgl/engine_shaders.dart';
