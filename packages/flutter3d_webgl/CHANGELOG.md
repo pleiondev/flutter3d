@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **`separateStencilMasks` is not listed.** WebGL refuses every draw whose
+  front and back faces differ in their stencil masks, so a pass that set
+  two mask pairs drew nothing and said nothing; `setStencil` now refuses
+  the pair by name, as on WebGPU.
 - **Breaking: `WebGlSectionCompiler.backend` is a `BackendId`**, as the device's
   `backendId` is, holding the same text; a read compiles and compares as
   it did, a `BackendId` being a `String`.

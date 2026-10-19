@@ -618,10 +618,12 @@ final class WebGlDevice extends GraphicsDevice
       DeviceFeature.primitiveStrips,
       DeviceFeature.pointPrimitives,
       DeviceFeature.indexUint32,
-      // `stencilFuncSeparate` and `stencilMaskSeparate` take a mask per
-      // face; WebGL2's one rule against it is a draw with a different
-      // reference per face, which the contract cannot express.
-      DeviceFeature.separateStencilMasks,
+      // Not separate stencil masks: `stencilFuncSeparate` and
+      // `stencilMaskSeparate` take a mask per face, but WebGL forbids using
+      // them — a draw whose faces differ in reference, read mask or write
+      // mask is INVALID_OPERATION and draws nothing (section 6.11 of the
+      // WebGL specification). `StencilState.checkFaces` refuses the pair.
+      //
       // `clearBufferuiv` and `clearBufferiv` take 32-bit integers.
       DeviceFeature.exactIntegerClear,
       // WebGL2 samples a hand-built chain correctly as a matter of

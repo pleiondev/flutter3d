@@ -172,7 +172,8 @@
   fake's `dispose` reports `DeviceLossReason.destroyed` on `lost`.
 - **A back face's stencil masks are a feature.**
   `DeviceFeature.separateStencilMasks` (new) is listed by the software
-  rasteriser, WebGL2 and Impeller, which state a mask pair per face.
+  rasteriser and Impeller, which state a mask pair per face; WebGL drops
+  every draw whose faces differ in their masks, so WebGL2 does not list it.
   `StencilState.checkFaces` (new) is what a backend's `setStencil` calls:
   without the feature, a back face whose read or write mask differs from
   the front's is refused by name. WebGPU has one pair for both faces and
