@@ -110,7 +110,7 @@ final class ProjectKind
   static const List<ProjectKind> values = <ProjectKind>[scene, viewer, arcade]
   static const ProjectKind arcade = ProjectKind._('arcade', 'a Flame game drawn over a 3D layer through flame_flutter3d: a catcher, ' 'falling orbs and a score')
   static const ProjectKind scene = ProjectKind._('scene', 'one lit sphere in a Scene3D, the smallest application')
-  static const ProjectKind viewer = ProjectKind._('viewer', 'a model from assets_src/ that a drag turns and a pinch or a scroll ' 'brings closer, through Flutter3dView')
+  static const ProjectKind viewer = ProjectKind._('viewer', 'a model from assets_src/ that a drag turns and a pinch or a scroll ' 'brings closer, through Scene3D and Model3D')
 
 final class ToolFailedException extends ResourceException
   String toString()

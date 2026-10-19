@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a viewer project is written in `Scene3D`, `OrbitCamera3D`
+  and `Model3D`.** `create project --kind viewer` wrote a `Flutter3dView` with
+  an `OrbitController` and gesture handlers of its own; it now writes the
+  widgets the quickstart teaches, the orbit camera taking the drag, the
+  pinch and the wheel itself, and the model still fitted to a metre and a
+  half whatever unit its file is in. `ProjectKind.viewer.about` says so.
 - **`migrate` across several tables takes the newest table's versions.**
   A package off the engine's number at an older release and back on it
   since (`pad_input`, `flutter3d_pointer_lock`, at 0.5 at 0.8) moves to the

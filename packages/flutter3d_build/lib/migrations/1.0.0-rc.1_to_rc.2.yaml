@@ -8085,3 +8085,13 @@ entries:
       `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that
       implements `String` and holds the same text, so every read compiles
       and compares as it did.
+
+  - id: build-ProjectKind-viewer-about
+    package: flutter3d_build
+    symbol: ProjectKind
+    kind: none
+    reason: >-
+      `ProjectKind.viewer.about` names the widgets the viewer is now written
+      in (`Scene3D` and `Model3D`) where it named `Flutter3dView`; it is the
+      same constant with another sentence, and code that prints it prints
+      the new one.

@@ -218,7 +218,7 @@ The steps above are what `flutter3d create project` does in one command, with an
 
 ```bash
 dart pub global activate flutter3d_build 1.0.0-rc.2
-flutter3d create project my_viewer --kind viewer   # a model a drag turns, on Flutter3dView
+flutter3d create project my_viewer --kind viewer   # a model a drag turns: Scene3D, OrbitCamera3D, Model3D
 flutter3d create project my_arcade --kind arcade   # a Flame game over a 3D layer
 flutter3d create project my_scene                  # one lit sphere in a Scene3D
 ```
