@@ -14,7 +14,13 @@ const String acmeSampleBundleAsset = 'assets/acme_sample.f3dshaders';
 /// The points the sample plugin adds to the frame, as the software
 /// rasteriser's suite names them.
 final PluginRenderPoints acmeSamplePoints = PluginRenderPoints(
-  nodes: const <String>['acme_sample.smear', 'acme_sample.glow streak'],
+  nodes: const <String>[
+    'acme_sample.smear',
+    'acme_sample.sparks',
+    'acme_sample.sparks shown',
+    'acme_sample.glow streak',
+  ],
+  computeStep: 'acme_sample.sparks',
   litModel: hairModel,
   lightType: tubeLight,
   decal: decalStage,
