@@ -435,7 +435,7 @@ Map<String, Object?> surfaceMaterialToJson(
       SurfaceAlphaMode.opaque => 'opaque',
       SurfaceAlphaMode.mask => 'mask',
       SurfaceAlphaMode.blend => 'blend',
-      _ => surface.alphaMode.name,
+      _ => throw UnsupportedError('.fmat has no word for ${surface.alphaMode}'),
     },
   if (surface.alphaCutoff != 0.5) 'alphaCutoff': surface.alphaCutoff,
   if (surface.doubleSided) 'doubleSided': true,
@@ -564,7 +564,8 @@ String _wrapWord(SamplerAddressMode wrap) => switch (wrap) {
   SamplerAddressMode.repeat => 'repeat',
   SamplerAddressMode.clampToEdge => 'clampToEdge',
   SamplerAddressMode.mirror => 'mirroredRepeat',
-  _ => wrap.name,
+  SamplerAddressMode.clampToBorder => 'clampToBorder',
+  _ => throw UnsupportedError('.fmat has no word for $wrap'),
 };
 
 SamplerAddressMode _wrap(Object? value) => switch (value) {
