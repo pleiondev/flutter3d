@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the redraw hook and the test opener answer `Registration`s.**
+  `HasFlutter3d.redrawer3d` was a field the widget set and cleared by
+  identity; `addRedrawer3d` takes the function and answers a
+  `Registration` the widget cancels. `overrideSharedDeviceOpener` in
+  `testing.dart` takes a `BackendOpener`, handed a `DeviceRequest` as every
+  other opener is, and answers a `Registration`.
 - **Breaking: `ColliderRegistry.register` is `add` and
   `ColliderRegistry.unregister` is `remove`.** A registry's verb is `add`,
   as every other registry's is, with the same `Registration` in answer.

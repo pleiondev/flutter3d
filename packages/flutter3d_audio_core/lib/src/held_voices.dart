@@ -7,7 +7,38 @@ import 'sound.dart';
 /// One thing to be heard while it lasts: [key] the same from frame to frame
 /// while it goes on — a fire, a fall of water, an engine — where it is, how
 /// loud, and how fast its sound plays, one its recording's own speed.
-typedef Held = ({int key, Vector3 at, double gain, double rate});
+final class Held {
+  /// The thing [key], heard at [at] at [gain], its sound played at [rate].
+  const Held({
+    required this.key,
+    required this.at,
+    required this.gain,
+    required this.rate,
+  });
+
+  /// The same from frame to frame while the thing goes on.
+  final int key;
+
+  /// Where it is.
+  final Vector3 at;
+
+  /// How loud it is, as a fraction: one the sound's own level.
+  final double gain;
+
+  /// How fast its sound plays, as a ratio: one its recording's own speed.
+  final double rate;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Held &&
+      other.key == key &&
+      other.at == at &&
+      other.gain == gain &&
+      other.rate == rate;
+
+  @override
+  int get hashCode => Object.hash(key, at, gain, rate);
+}
 
 /// One looping voice of [sound] for each thing held, kept by its key: begun
 /// when it is first heard, moved and turned to it each frame, stopped when

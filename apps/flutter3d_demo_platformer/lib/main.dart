@@ -674,7 +674,7 @@ class _GameScreenState extends State<_GameScreen> {
 
   /// Stops the replay [replayAfterHotSwap] starts after every hot reload;
   /// null until the loop is up.
-  VoidCallback? _stopReplays;
+  Registration? _stopReplays;
 
   /// Lets a level saved in the editor into this run, or tells the door
   /// which level is up now.
@@ -1693,7 +1693,7 @@ class _GameScreenState extends State<_GameScreen> {
 
   @override
   void dispose() {
-    _stopReplays?.call();
+    _stopReplays?.cancel();
     // Null if the device never opened: nothing ran, so there is nothing to
     // keep — and the cubit to close was never built either.
     _runOrNull?.save();

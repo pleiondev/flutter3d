@@ -2,20 +2,23 @@
 /// game told the tools watching it.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
+
 import 'src/run/game_events.dart';
 
 export 'src/run/game_events.dart' show ToolEventPoster;
 
 /// Sends everything [postToolEvent] posts to [heard] instead of the VM
-/// service, until the returned function is called, which puts the VM
-/// service back.
+/// service, until the returned [Registration] is cancelled, which puts the
+/// VM service back.
 ///
 /// ```dart
 /// final posted = <String>[];
-/// addTearDown(captureToolEvents((kind, data) => posted.add(kind)));
+/// addTearDown(captureToolEvents((kind, data) => posted.add(kind)).cancel);
 /// ```
-void Function() captureToolEvents(ToolEventPoster heard) {
+Registration captureToolEvents(ToolEventPoster heard) {
   final before = toolEventCapture;
   toolEventCapture = heard;
-  return () => toolEventCapture = before;
+  return Registration(() => toolEventCapture = before);
 }

@@ -8,8 +8,8 @@
 /// checks is which stages the build asks for and what it does with the
 /// answer. The WebGL2 section is translated for real.
 ///
-/// Mutation: drop `ShaderStageNeed.base` from `stagesFor`, and the bundle
-/// loses the stages every renderer opens with.
+/// Mutation: drop `ShaderStageNeed.base.stages` from the stages the build
+/// wants, and the bundle loses the stages every renderer opens with.
 library;
 
 import 'dart:convert';

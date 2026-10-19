@@ -776,7 +776,8 @@ List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
 // --------------------------------------------------------------- listeners
 
 /// What breaks the event style in [snapshot]: a public setter or mutable
-/// field that holds a listener (a slot), and a callback field of a
+/// field that holds a listener or any function (a slot), a function or
+/// method answering a closure that cancels, and a callback field of a
 /// `…Listener` or `…Observer` class not named `on…`.
 ///
 /// **A slot holds one subscriber and silently replaces the last.** A
@@ -785,14 +786,61 @@ List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
 /// whichever was set second, and turning a setter into a subscription after
 /// 1.0 is a break. A subscription answers a `Registration`; a callback a
 /// listener holds is spelled `on…`, as every widget's is.
+///
+/// **Whatever the slot's type is called.** The rule first read types ending
+/// in `Listener`, and seven slots typed `void Function(…)?` passed it: a
+/// renderer's debug lines, a breach's holes, a run's status. A strategy a
+/// class consults (an occlusion test, an outline colour) holds no
+/// subscriber, and is listed in `listenerSlotAllowed` with why.
 List<NamingProblem> listenerProblemsIn(String snapshot) {
   final out = <NamingProblem>[];
+  const functionType =
+      r'(?:.*\bFunction\(.*\)\??|VoidCallback\??|Value(?:Changed|Setter)<.+>\??)';
+  final closureAnswer = RegExp(
+    r'^(?:static\s+)?(?:VoidCallback|void Function\(\))\??\s+([\w$]+)\(',
+  );
+  final functionSetter = RegExp(
+    '^set\\s+([\\w\$]+)\\(\\s*$functionType\\s+[\\w\$]+\\)\$',
+  );
+  final functionField = RegExp(
+    r'^(?!final\s|const\s|static\s|late\s+final\s|get\s)(?:late\s+)?'
+    '$functionType\\s+([\\w\$]+)\$',
+  );
   for (final library in parseApi(snapshot).values) {
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries) {
+      if (closureAnswer.hasMatch(splitAnnotations(block.header).rest)) {
+        out.add((
+          subject: type,
+          what:
+              'answers a closure that undoes it: answer a `Registration`, '
+              'which every other subscription in the engine answers',
+        ));
+      }
       final holdsCallbacks = RegExp(r'(Listener|Observer)$').hasMatch(type);
       for (final member in block.members) {
         final bare = splitAnnotations(member).rest;
+        if (closureAnswer.firstMatch(bare) case final answer?) {
+          out.add((
+            subject: '$type.${answer.group(1)}',
+            what:
+                'answers a closure that undoes it: answer a `Registration`, '
+                'which every other subscription in the engine answers',
+          ));
+          continue;
+        }
+        if (functionSetter.firstMatch(bare) ?? functionField.firstMatch(bare)
+            case final slot?) {
+          out.add((
+            subject: '$type.${slot.group(1)}',
+            what:
+                'is a slot holding one function, which the next one set '
+                'replaces: subscribe with a method answering a '
+                '`Registration`, or take it as a final constructor argument '
+                'where it has one owner',
+          ));
+          continue;
+        }
         final setter = RegExp(
           r'^set\s+([\w$]+)\(\s*([\w$<>?]+)',
         ).firstMatch(bare);
@@ -1122,6 +1170,67 @@ List<NamingProblem> recordsInContractsIn(
               'class with named fields (a recordToClass migration), or say '
               'in `recordInContractAllowed` why it never grows',
         ));
+      }
+    }
+  }
+  return out;
+}
+
+/// Each parameter in [snapshot] whose type is an inline record, as
+/// `Type.member(name)` or `function(name)` (decision 63, amended).
+///
+/// **A record cannot gain a field, in a parameter too.** A motor that later
+/// wants a target or a mode was a break for every caller who wrote
+/// `(speed: …, maxForce: …)`, so a parameter takes a final class; only a
+/// pair whose halves are the whole of it (a layer and a mask, a workgroup's
+/// three axes) stays a record, listed in `recordInParameterAllowed` with why.
+List<NamingProblem> recordsInParametersIn(String snapshot) {
+  final out = <NamingProblem>[];
+  void scan(String line, String Function(String name) subject) {
+    final bare = splitAnnotations(line).rest;
+    final open = bare.indexOf('(');
+    if (open < 0 || !bare.endsWith(')')) return;
+    final params = bare.substring(open + 1, bare.length - 1);
+    // A type that is a record starts where a parameter does: after the
+    // list's opening, a comma, a brace or `required`. A call in a default
+    // value, or a function type, has a name before its parenthesis.
+    final starts = RegExp(r'(?:^|[,{\[]\s*|required\s+)\(');
+    for (final m in starts.allMatches(params)) {
+      final at = m.end - 1;
+      var depth = 0;
+      var end = -1;
+      for (var i = at; i < params.length; i++) {
+        if (params[i] == '(') depth++;
+        if (params[i] == ')' && --depth == 0) {
+          end = i;
+          break;
+        }
+      }
+      if (end < 0) continue;
+      final name = RegExp(
+        r'^\??\s+([\w$]+)',
+      ).firstMatch(params.substring(end + 1))?.group(1);
+      if (name == null) continue;
+      out.add((
+        subject: subject(name),
+        what:
+            'takes an inline record, which never gains a field: a caller '
+            'who wrote the literal breaks the day it grows. Take a final '
+            'class with `==` (a recordToClass migration turns the literals '
+            'into creations), or say in `recordInParameterAllowed` why the '
+            'record is the whole of what it ever holds',
+      ));
+    }
+  }
+
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      if (block.members.isEmpty) {
+        scan(block.header, (String name) => '$type($name)');
+      }
+      for (final member in block.members) {
+        scan(member, (String name) => '$type.${memberName(member)}($name)');
       }
     }
   }
@@ -2855,7 +2964,14 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  final void Function(ElementCaught event)? caught\n'
     '  final void Function(ElementOut event)? onOut\n'
     '  final Duration? frameBudget\n\n'
-    'final class Rollback\n  final void Function(S state) restore\n',
+    'final class Rollback\n  final void Function(S state) restore\n\n'
+    'final class Breach\n  void Function(Aabb3 hole)? onHole\n'
+    '  set onMend(void Function() value)\n'
+    '  VoidCallback watch(void Function() heard)\n'
+    '  void Function()? get redraw\n'
+    '  Registration onCrack(void Function(Aabb3 hole) heard)\n'
+    '  final bool Function(Brush brush) breakable\n\n'
+    'VoidCallback replayAfterSwap(Timeline timeline)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
     'listener slots',
@@ -2863,14 +2979,22 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Collider.listener',
       'Renderer.listener',
       'ElementsListener.caught',
+      'Breach.onHole',
+      'Breach.onMend',
+      'Breach.watch',
+      'replayAfterSwap',
     }),
-    'a setter, a mutable field and a listener\'s callback without on',
+    'a setter, a mutable field and a listener\'s callback without on; a '
+        'mutable function field, a function setter, and a method and a '
+        'function answering a closure that undoes them',
   );
   quiet(
     'listener slots',
-    slots.length == 3,
+    slots.length == 7,
     'a getter, a subscription, a final field, a callback spelled on, a '
-        'duration and a strategy hook outside a listener',
+        'duration and a strategy hook outside a listener; a getter of a '
+        'function type, a method taking a handler and answering a '
+        'Registration, and a final function field',
     'none of them holds or replaces a subscriber, and a hook a strategy '
         'calls is not an event',
   );
@@ -3107,6 +3231,40 @@ List<(String, String)> proveNamingDetectorsWork() {
     'a function typedef, a record parameter, a callback field, a setter, a '
         'class result',
     'what a caller builds is not what a caller reads',
+  );
+
+  // Records in parameters.
+  final parameters = recordsInParametersIn(
+    '${lib}final class World\n'
+    '  World({({int layer, int mask})? collides})\n'
+    '  void setMotor(Joint joint, ({double speed, double maxForce})? motor)\n'
+    '  void run((int, int, int) group, {required (int, int) cell})\n'
+    '  void hold(Joint joint, {JointDrive? drive, int depth = Hidden(), '
+    'void Function(int at)? onStep})\n'
+    '  (int, int) get cell\n\n'
+    'String tables(Map<int, ({int rows, bool measured})> all, '
+    '{String note = \'\'})\n'
+    '\nvoid place(({double x, double y}) at)\n',
+  ).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'records in parameters',
+    parameters.containsAll(<String>{
+      'World.World(collides)',
+      'World.setMotor(motor)',
+      'World.run(group)',
+      'World.run(cell)',
+      'place(at)',
+    }),
+    'a named record, a positional one, a positional tuple, a required named '
+        'tuple and a top-level function\'s',
+  );
+  quiet(
+    'records in parameters',
+    parameters.length == 5,
+    'a class, a default value that calls, a function type, a record result '
+        'and a record inside a type argument',
+    'none is a parameter whose type is a record; the map\'s value type is '
+        'a type argument',
   );
 
   // What a facade's API names and the facade does not export.

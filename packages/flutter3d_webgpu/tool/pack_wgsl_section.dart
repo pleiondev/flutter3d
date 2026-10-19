@@ -148,7 +148,7 @@ void main(List<String> args) {
     } on GlslTranslateException catch (error) {
       _fail('$name: ${error.message}');
     }
-    entries[name] = (
+    entries[name] = BundleStageSource(
       file: file,
       fragment: entry['type'] == 'fragment',
       resolved: resolved,
@@ -190,7 +190,7 @@ void main(List<String> args) {
     } on WgslSectionException catch (error) {
       _fail(error.message);
     }
-    (entry.fragment ? fragment : vertex)[name] = (
+    (entry.fragment ? fragment : vertex)[name] = PackedStage(
       wgsl: compiled.wgsl,
       prepared: prepared,
     );

@@ -176,7 +176,8 @@ final class _Scan extends RecursiveAstVisitor<void> {
           }
         case MigrationKind.rewrite ||
             MigrationKind.implementsToWith ||
-            MigrationKind.manual:
+            MigrationKind.manual ||
+            MigrationKind.subscription:
           break;
       }
       if (r.member != null) {
@@ -566,6 +567,10 @@ final class _Scan extends RecursiveAstVisitor<void> {
       type.allSupertypes.any((InterfaceType s) => s.element.name == name);
 
   void _member(SimpleIdentifier node, MigrationRule rule) {
+    if (rule.kind == MigrationKind.subscription) {
+      _subscribed(node, rule);
+      return;
+    }
     if (rule.kind != MigrationKind.rewrite) {
       if (rule.kind == MigrationKind.manual &&
           rule.match == MigrationMatch.uses) {
@@ -1032,7 +1037,8 @@ final class _Scan extends RecursiveAstVisitor<void> {
                 MigrationKind.rename ||
                 MigrationKind.parameters ||
                 MigrationKind.hookContext ||
-                MigrationKind.moved:
+                MigrationKind.moved ||
+                MigrationKind.subscription:
               break;
           }
         }
@@ -1885,6 +1891,55 @@ final class _Scan extends RecursiveAstVisitor<void> {
       }
     }
     super.visitRecordPattern(node);
+  }
+
+  // --------------------------------------------------------- subscription
+
+  /// A use of the slot [rule] made a method: `x.slot = handler` is
+  /// `x.to(handler)`, and a `null` assigned or a read of the slot is a
+  /// TODO, since the `Registration` the method answers is what cancels. A
+  /// call or a tear-off of the method itself is 1.0 code, and is left.
+  void _subscribed(SimpleIdentifier node, MigrationRule rule) {
+    final to = rule.to;
+    if (to == null) return;
+    final parent = node.parent;
+    final AstNode slot = switch (parent) {
+      PrefixedIdentifier(:final identifier) when identifier == node => parent,
+      PropertyAccess(:final propertyName) when propertyName == node => parent,
+      _ => node,
+    };
+    final assignment = slot.parent;
+    if (assignment is AssignmentExpression &&
+        assignment.leftHandSide == slot &&
+        assignment.operator.type == TokenType.EQ) {
+      final value = assignment.rightHandSide;
+      if (value is NullLiteral) {
+        _add(rule, assignment);
+        return;
+      }
+      final valueText = source.substring(value.offset, value.end);
+      final replacement = switch (slot) {
+        PrefixedIdentifier(:final prefix) =>
+          '${source.substring(prefix.offset, prefix.end)}.$to($valueText)',
+        PropertyAccess(:final target?, :final operator) =>
+          '${source.substring(target.offset, target.end)}'
+              '${operator.lexeme}$to($valueText)',
+        PropertyAccess(:final operator) => '${operator.lexeme}$to($valueText)',
+        _ => '$to($valueText)',
+      };
+      _add(
+        rule,
+        assignment,
+        edits: <MigrationEdit>[
+          MigrationEdit(assignment.offset, assignment.length, replacement),
+        ],
+      );
+      return;
+    }
+    // The method under the slot's name, called or torn off: 1.0 code.
+    if (node.element is MethodElement) return;
+    if (parent is MethodInvocation && parent.methodName == node) return;
+    _add(rule, node);
   }
 
   // ---------------------------------------------------------- nullToThrow

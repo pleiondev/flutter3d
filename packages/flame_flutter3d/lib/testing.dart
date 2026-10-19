@@ -6,18 +6,17 @@
 /// opener back when it is done.
 library;
 
-import 'package:flutter3d/flutter3d.dart' show GraphicsDevice;
+import 'package:flutter3d/flutter3d.dart' show BackendOpener, Registration;
 
 import 'src/embed/shared_device.dart';
 
 /// Opens the device each game's `Model3dComponent`s share with [open]
-/// rather than `flutter3d_app`'s `openDevice`, until the function returned
-/// is called, which puts back the opener there was before.
-void Function() overrideSharedDeviceOpener(
-  Future<GraphicsDevice> Function({required int width, required int height})
-  open,
-) {
+/// rather than `flutter3d_app`'s `openDevice`, until the returned
+/// [Registration] is cancelled, which puts back the opener there was
+/// before. [open] is a [BackendOpener], handed the `DeviceRequest` every
+/// other opener is.
+Registration overrideSharedDeviceOpener(BackendOpener open) {
   final before = sharedDeviceOpener;
   sharedDeviceOpener = open;
-  return () => sharedDeviceOpener = before;
+  return Registration(() => sharedDeviceOpener = before);
 }

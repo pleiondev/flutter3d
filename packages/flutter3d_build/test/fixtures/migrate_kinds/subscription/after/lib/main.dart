@@ -1,0 +1,23 @@
+import 'package:flutter3d_kinds/flutter3d_kinds.dart';
+
+void wire(Fuse fuse, void Function(int amps) log) {
+  fuse.onBlow(log);
+  fuse.onBlow((int amps) => print(amps));
+}
+
+Fuse cascaded(void Function(int amps) log) => Fuse()..onBlow(log);
+
+void unwire(Fuse fuse) {
+  // TODO(flutter3d-1.0): `Fuse.onBlow` is the method `onBlow` in 1.0.0-rc.1, which takes the handler and answers a `Registration`. See https://flutter3d.pleion.dev/reference/migrating-to-1.0/#kinds-Fuse-onBlow
+  fuse.onBlow = null;
+}
+
+final class Panel {
+  Panel(this.fuse);
+
+  final Fuse fuse;
+
+  void listen(void Function(int amps) log) {
+    fuse.onBlow(log);
+  }
+}

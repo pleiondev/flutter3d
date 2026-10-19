@@ -162,10 +162,25 @@ mixin HasFlutter3d<W extends World> on FlameGame<W> {
   /// drawn every frame; a paused one is not, and a pause menu that changes
   /// [clearColor] or [renderSettings], or turns [camera3d] round a showroom,
   /// calls this to have it seen.
-  void redraw3d() => redrawer3d?.call();
+  void redraw3d() {
+    for (final redraw in List<void Function()>.of(_redrawers3d)) {
+      redraw();
+    }
+  }
 
-  /// What [redraw3d] calls: set by the widget showing the game.
-  void Function()? redrawer3d;
+  /// Has [redraw3d] call [redraw] until the [Registration] is cancelled:
+  /// how the widget showing the game is asked to draw it, which cancels when
+  /// it goes, so a game kept across a route change calls back into no
+  /// disposed widget.
+  Registration addRedrawer3d(void Function() redraw) {
+    _redrawers3d.add(redraw);
+    return Registration(() => _redrawers3d.remove(redraw));
+  }
+
+  final List<void Function()> _redrawers3d = <void Function()>[];
+
+  /// The hitboxes' lines on [renderer], while [debugHitboxes3d].
+  Registration? _hitboxLines;
 
   /// Makes [release] this game's to call when the 3D layer closes: how
   /// `Flutter3dFlameWidget` hands over a device it opened for the game, so
@@ -214,10 +229,11 @@ mixin HasFlutter3d<W extends World> on FlameGame<W> {
   bool _debugHitboxes3d = false;
 
   void _applyDebugHitboxes() {
-    final drawing = _renderer;
-    if (drawing == null) return;
-    drawing.debugLines = _debugHitboxes3d
-        ? (DebugDraw lines) => addHitboxes3d(lines, this)
+    _hitboxLines?.cancel();
+    _hitboxLines = _debugHitboxes3d
+        ? _renderer?.addDebugLines(
+            (DebugDraw lines) => addHitboxes3d(lines, this),
+          )
         : null;
   }
 

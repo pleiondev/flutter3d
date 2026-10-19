@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a run's status is listened to.** `RunSession.onChanged` was
+  a field holding one handler; `RunSession.listen` takes one and answers a
+  `Registration`, and the constructor's `onChanged:` listens from the
+  start. `replayAfterHotSwap` and `captureToolEvents` answer a
+  `Registration` where they answered a function.
 - **A cloud and a mouse a test can hold.** `MemoryCloudSaves` versions
   each copy and answers `CloudMoved` to a write over a version that moved,
   as the HTTP store does, which a test of both holds it to;

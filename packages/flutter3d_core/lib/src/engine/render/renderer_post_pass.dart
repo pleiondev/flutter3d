@@ -1937,7 +1937,7 @@ extension _PostPasses on Renderer {
 
     if (!settings.debug.anyEnabled &&
         settings.highlighted.isEmpty &&
-        debugLines == null) {
+        _debugLines.isEmpty) {
       pass.submit();
       return (lines: 0, draws: draws);
     }

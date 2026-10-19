@@ -865,7 +865,9 @@ final class ModelProject with ModelProjectView {
   /// in its order: written back when the project is saved, flags and all,
   /// so a section a later minor added survives a save by this one, as
   /// [unknown] does for the manifest's keys. Carried through every edit the
-  /// way [unknown] is, and empty for a project made here.
+  /// way [unknown] is, and empty for a project made here. Once the project
+  /// is edited, only those flagged safe-to-copy are written (`writeProject`
+  /// says why).
   final List<ProjectExtraSection> unknownSections;
 
   /// In the order they were added, which is the order the outliner shows and

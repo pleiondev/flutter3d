@@ -3859,12 +3859,12 @@ final class PackedMapSource
 final class PagedSplatOctree
   Future<void> get idle
   Object? lastError
+  Registration onPage(void Function(int node) heard)
   bool request(int index)
   final SplatOctree tree
   final int maxInFlight
   int get bytesRead
   static Future<PagedSplatOctree> open(SplatRangeReader read, {int maxInFlight = 4})
-  void Function(int node)? onPage
 
 final class PanoramaFormatException extends Flutter3dFormatException
   String toString()
@@ -4637,6 +4637,7 @@ final class Renderer with RenderServices
   PipelineNodeKinds get pipelineNodeKinds
   PostFrameResult renderPost({required TextureHandle hdr, RenderSettings settings = const RenderSettings(), bool keepHdr = false, TextureHandle? target})
   QualitySetting? quality
+  Registration addDebugLines(void Function(DebugDraw lines) draw)
   Registration listen(RenderListener listener)
   RenderHooks get hooks
   RenderTargetPool get targetPool
@@ -4664,7 +4665,6 @@ final class Renderer with RenderServices
   static const int stallLogLength = 64
   static const int viewIdleFrames = 16
   static int get shadowedLights
-  void Function(DebugDraw lines)? debugLines
   void dispose()
   void drawFullscreen(FullscreenDraw draw)
   void encodeScene(SceneEncodeRequest request)
@@ -7942,12 +7942,12 @@ final class PackedMapSource
 final class PagedSplatOctree
   Future<void> get idle
   Object? lastError
+  Registration onPage(void Function(int node) heard)
   bool request(int index)
   final SplatOctree tree
   final int maxInFlight
   int get bytesRead
   static Future<PagedSplatOctree> open(SplatRangeReader read, {int maxInFlight = 4})
-  void Function(int node)? onPage
 
 final class PipelineAnchor
   Map<String, Object?> toJson()

@@ -167,7 +167,14 @@ final class AnsweredCall<A>
   final Map<String, Object?> arguments
   final String toolName
 
-typedef CommandTarget = ({int? object, String? level, List<int>? elements, List<int>? objects});
+final class CommandTarget
+  bool operator ==(Object other)
+  const CommandTarget({this.object, this.level, this.elements, this.objects})
+  final List<int>? elements
+  final List<int>? objects
+  final String? level
+  final int? object
+  int get hashCode
 
 final class DepthSpan
   String toString()
@@ -655,7 +662,14 @@ final class AnsweredCall<A>
   final Map<String, Object?> arguments
   final String toolName
 
-typedef CommandTarget = ({int? object, String? level, List<int>? elements, List<int>? objects});
+final class CommandTarget
+  bool operator ==(Object other)
+  const CommandTarget({this.object, this.level, this.elements, this.objects})
+  final List<int>? elements
+  final List<int>? objects
+  final String? level
+  final int? object
+  int get hashCode
 
 final class ModelHttpServer
   Future<void> close()

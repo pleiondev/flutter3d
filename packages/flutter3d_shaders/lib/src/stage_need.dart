@@ -123,13 +123,6 @@ final class ShaderStageNeed {
     return null;
   }
 
-  /// Every stage [needs] bring, [base]'s always among them, in the order the
-  /// engine lists them and then the order the needs were given.
-  static List<String> stagesFor(Iterable<ShaderStageNeed> needs) => <String>{
-    ...base.stages,
-    for (final need in needs) ...need.stages,
-  }.toList();
-
   @override
   bool operator ==(Object other) =>
       other is ShaderStageNeed && other.name == name;

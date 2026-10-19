@@ -289,6 +289,7 @@ final class WireHello
   static const WireHello engineOnly = WireHello(simulation: SimulationVersion.engineOnly)
   static const int currentProtocolMajor = 3
   static const int currentProtocolMinor = 1
+  static const int lowestProtocolMinor = 1
 
 final class WireState
   String toString()

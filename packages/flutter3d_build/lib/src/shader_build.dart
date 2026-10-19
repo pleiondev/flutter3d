@@ -367,9 +367,11 @@ ShaderBuildReport runShaderBuild(
       : declaredShaderNeeds(projectRoot, plugins: plugins);
   final wanted = everything
       ? shaders.stages.keys.toSet()
-      : ShaderStageNeed.stagesFor(<ShaderStageNeed>[
-          for (final name in needs) ?ShaderStageNeed.byName(name),
-        ]).toSet();
+      // Every stage the needs bring, the base's always among them.
+      : <String>{
+          ...ShaderStageNeed.base.stages,
+          for (final name in needs) ...?ShaderStageNeed.byName(name)?.stages,
+        };
   final stages = <String>[
     for (final name in shaders.stages.keys)
       if (wanted.contains(name)) name,
@@ -652,7 +654,7 @@ ByteData _webgpu(
       );
       final compiled = compile(prepared, name: name, fragment: stage.fragment);
       checkStd140Offsets(name, prepared, compiled.offsets);
-      (stage.fragment ? fragment : vertex)[name] = (
+      (stage.fragment ? fragment : vertex)[name] = PackedStage(
         wgsl: compiled.wgsl,
         prepared: prepared,
       );

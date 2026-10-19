@@ -730,7 +730,10 @@ void main() {
     expect(() => world.setJointDamping(slider, 1.0), throwsArgumentError);
     expect(() => world.setJointDamping(hinge, -1.0), throwsArgumentError);
     expect(
-      () => world.setJointLimitSoftness(hinge, (stiffness: 0.0, ratio: 1.0)),
+      () => world.setJointLimitSoftness(
+        hinge,
+        JointSoftness(stiffness: 0.0, ratio: 1.0),
+      ),
       throwsArgumentError,
     );
     expect(
@@ -756,7 +759,10 @@ void main() {
     );
     world
       ..setJointDamping(hinge, 1.0)
-      ..setJointLimitSoftness(hinge, (stiffness: 100.0, ratio: 0.5))
+      ..setJointLimitSoftness(
+        hinge,
+        JointSoftness(stiffness: 100.0, ratio: 0.5),
+      )
       ..setJointLimitStiffness(
         hinge,
         const JointLimitStiffness(growth: 8.6, lower: 50.0, upper: 200.0),

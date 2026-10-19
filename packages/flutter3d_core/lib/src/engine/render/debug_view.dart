@@ -368,7 +368,7 @@ final class DebugWipeSide {
 /// albedo against its range check. Nought is [view] over the whole frame.
 ///
 /// **Overlays follow the wipe.** [overlays] confines the debug lines
-/// (`RenderSettings.debug`, the highlight, `Renderer.debugLines`) and every
+/// (`RenderSettings.debug`, the highlight, `Renderer.addDebugLines`) and every
 /// overlay contributor (`PassContributor.isOverlay`, the editor's
 /// wireframe) to one side, so the wireframe sits over the channel it
 /// explains and the other side stays clean. `RenderSettings.wireframe` is a

@@ -377,7 +377,7 @@ void followBreaches(ActorSystem actors, Level level, Breaches breaches) {
         maxZ: hole.max.z,
       );
   breaches
-    ..onHole = (Aabb3 hole) {
+    ..onHole((Aabb3 hole) {
       final brushes = standing();
       actors.navMeshes = <NavMesh>[
         for (final mesh in actors.navMeshes) bakedAgain(mesh, hole, brushes),
@@ -387,8 +387,8 @@ void followBreaches(ActorSystem actors, Level level, Breaches breaches) {
       if (navigation != null) {
         navigation.grid = gridAgain(navigation.grid, hole, brushes);
       }
-    }
-    ..onRestore = () {
+    })
+    ..onRestore(() {
       final brushes = standing();
       actors.navMeshes = <NavMesh>[
         for (final mesh in authored)
@@ -403,5 +403,5 @@ void followBreaches(ActorSystem actors, Level level, Breaches breaches) {
           (NavGrid baked, Aabb3 hole) => gridAgain(baked, hole, brushes),
         );
       }
-    };
+    });
 }

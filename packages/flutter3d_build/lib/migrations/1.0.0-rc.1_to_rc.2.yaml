@@ -76,6 +76,11 @@
 #                     the new one's (`{x: r}`). A value it cannot
 #                     write once, and a read used as the old type,
 #                     keep the TODO
+#   subscription      a slot (a field or a setter holding one        flutter3d_lints
+#                     handler) that became a method answering a
+#                     `Registration`: `to:` the method. `x.slot =
+#                     handler` becomes `x.to(handler)`; a `null`
+#                     set and a read of the slot keep the TODO
 #   internal          a name public at `from` that is the owning    flutter3d_lints
 #                     package's own now, with nothing to replace it;
 #                     optional `instead:`. One diagnostic per import
@@ -6964,3 +6969,300 @@ entries:
       The abstract `rayCast` a backend of your own writes is the `raycast` it
       wrote before, under its new name, and `dart fix` renames the override
       with the calls (`physics-WorldRays-raycast-spelling`).
+
+  - id: x3-shaders-BundleStageSource-class
+    package: flutter3d_shaders
+    symbol: BundleStageSource
+    kind: recordToClass
+    fields:
+      file: file
+      fragment: fragment
+      resolved: resolved
+    wave: 4
+    guidance: >-
+      `BundleStageSource` is a final class with the same fields and `==`. A
+      literal `(file: …, fragment: …, resolved: …)` becomes
+      `BundleStageSource(file: …, fragment: …, resolved: …)`; only a
+      destructuring pattern names the class.
+
+  - id: x3-shaders-PackedStage-class
+    package: flutter3d_shaders
+    symbol: PackedStage
+    kind: recordToClass
+    fields:
+      wgsl: wgsl
+      prepared: prepared
+    wave: 4
+    guidance: >-
+      `PackedStage` is a final class with the same fields and `==`. A literal
+      `(wgsl: …, prepared: …)` becomes `PackedStage(wgsl: …, prepared: …)`;
+      only a destructuring pattern names the class.
+
+  - id: x3-shaders-PreparedAttribute-class
+    package: flutter3d_shaders
+    symbol: PreparedAttribute
+    kind: recordToClass
+    fields:
+      name: name
+      location: location
+      format: format
+    wave: 4
+    guidance: >-
+      `PreparedAttribute` is a final class with the same fields and `==`. A
+      literal `(name: …, location: …, format: …)` becomes
+      `PreparedAttribute(name: …, location: …, format: …)`; only a
+      destructuring pattern names the class.
+
+  - id: x3-shaders-PreparedBlock-class
+    package: flutter3d_shaders
+    symbol: PreparedBlock
+    kind: recordToClass
+    fields:
+      name: name
+      group: group
+      binding: binding
+      sizeInBytes: sizeInBytes
+      members: members
+    wave: 4
+    guidance: >-
+      `PreparedBlock` is a final class with the same fields and `==`. A
+      literal `(name: …, group: …, binding: …, sizeInBytes: …, members: …)`
+      becomes `PreparedBlock(name: …, group: …, binding: …, sizeInBytes: …,
+      members: …)`; only a destructuring pattern names the class.
+
+  - id: x3-shaders-PreparedMember-class
+    package: flutter3d_shaders
+    symbol: PreparedMember
+    kind: recordToClass
+    fields:
+      name: name
+      offsetInBytes: offsetInBytes
+      sizeInBytes: sizeInBytes
+    wave: 4
+    guidance: >-
+      `PreparedMember` is a final class with the same fields and `==`. A
+      literal `(name: …, offsetInBytes: …, sizeInBytes: …)` becomes
+      `PreparedMember(name: …, offsetInBytes: …, sizeInBytes: …)`; only a
+      destructuring pattern names the class.
+
+  - id: x3-shaders-PreparedSampler-class
+    package: flutter3d_shaders
+    symbol: PreparedSampler
+    kind: recordToClass
+    fields:
+      name: name
+      group: group
+      textureBinding: textureBinding
+      samplerBinding: samplerBinding
+      dimension: dimension
+    wave: 4
+    guidance: >-
+      `PreparedSampler` is a final class with the same fields and `==`. A
+      literal `(name: …, group: …, textureBinding: …, samplerBinding: …,
+      dimension: …)` becomes `PreparedSampler(name: …, group: …,
+      textureBinding: …, samplerBinding: …, dimension: …)`; only a
+      destructuring pattern names the class.
+
+  - id: x3-sim-Actor-onDamage-final
+    package: flutter3d_sim
+    symbol: Actor.onDamage
+    kind: none
+    reason: >-
+      The actor system hands it in when it spawns the actor, and it is
+      final now. One set over the system's routed damage past the deaths
+      the system counts and the corpses it clears, so no game set it to a
+      purpose; a game that wants to hear damage listens to the system.
+
+  - id: x3-sim-Breaches-onHole
+    package: flutter3d_sim
+    symbol: Breaches.onHole
+    kind: subscription
+    to: onHole
+    guidance: >-
+      `onHole` takes the handler and answers a `Registration`, so a
+      navigation mesh and a sound can both hear the holes: `breaches.onHole
+      = f` is `breaches.onHole(f)`, and setting it to `null` is cancelling
+      the `Registration`.
+
+  - id: x3-sim-Breaches-onRestore
+    package: flutter3d_sim
+    symbol: Breaches.onRestore
+    kind: subscription
+    to: onRestore
+    guidance: >-
+      `onRestore` takes the handler and answers a `Registration`:
+      `breaches.onRestore = f` is `breaches.onRestore(f)`, and setting it to
+      `null` is cancelling the `Registration`.
+
+  - id: x3-core-PagedSplatOctree-onPage
+    package: flutter3d_core
+    symbol: PagedSplatOctree.onPage
+    kind: subscription
+    to: onPage
+    guidance: >-
+      `onPage` takes the handler and answers a `Registration`:
+      `paged.onPage = f` is `paged.onPage(f)`, and setting it to `null` is
+      cancelling the `Registration`.
+
+  - id: x3-core-Renderer-debugLines
+    package: flutter3d_core
+    symbol: Renderer.debugLines
+    kind: subscription
+    to: addDebugLines
+    guidance: >-
+      `addDebugLines` takes the function and answers a `Registration`, so a
+      game's hitboxes and a tool's paths both draw: `renderer.debugLines =
+      f` is `renderer.addDebugLines(f)`, and setting it to `null` is
+      cancelling the `Registration`.
+
+  - id: x3-flame-HasFlutter3d-redrawer3d
+    package: flame_flutter3d
+    symbol: HasFlutter3d.redrawer3d
+    kind: subscription
+    to: addRedrawer3d
+    guidance: >-
+      `addRedrawer3d` takes the function `redraw3d` calls and answers a
+      `Registration`: `game.redrawer3d = f` is `game.addRedrawer3d(f)`, and
+      setting it to `null` is cancelling the `Registration`.
+
+  - id: x3-game-RunSession-onChanged
+    package: flutter3d_game
+    symbol: RunSession.onChanged
+    kind: subscription
+    to: listen
+    guidance: >-
+      `listen` takes the handler and answers a `Registration`; the
+      constructor's `onChanged:` still listens from the start. `run.onChanged
+      = emit` is `run.listen(emit)`, and setting it to `null` in a cubit's
+      `close` is cancelling the `Registration` there.
+
+  - id: x3-game-replayAfterHotSwap-registration
+    package: flutter3d_game
+    symbol: replayAfterHotSwap
+    kind: manual
+    guidance: >-
+      It answers a `Registration` where it answered a function: where the
+      answer was kept and called to stop the replays, call its `cancel()`.
+
+  - id: x3-game-captureToolEvents-registration
+    package: flutter3d_game
+    symbol: captureToolEvents
+    kind: manual
+    guidance: >-
+      It answers a `Registration` where it answered a function:
+      `addTearDown(captureToolEvents(f))` is
+      `addTearDown(captureToolEvents(f).cancel)`, and a kept answer is
+      cancelled with `cancel()`.
+
+  - id: x3-flame-overrideSharedDeviceOpener-opener
+    package: flame_flutter3d
+    symbol: overrideSharedDeviceOpener
+    kind: manual
+    guidance: >-
+      It takes a `BackendOpener`, handed the `DeviceRequest` every other
+      opener is, and answers a `Registration`: `({required int width,
+      required int height}) async => device` is `(DeviceRequest request)
+      async => device`, reading `request.width` and `request.height`, and
+      `addTearDown(overrideSharedDeviceOpener(open))` is
+      `addTearDown(overrideSharedDeviceOpener(open).cancel)`.
+
+  - id: x3-audio-Held-class
+    package: flutter3d_audio_core
+    symbol: Held
+    kind: recordToClass
+    fields:
+      key: key
+      at: at
+      gain: gain
+      rate: rate
+    guidance: >-
+      `Held` is a final class with the same fields and `==`, so what a held
+      sound carries can grow: a literal `(key: …, at: …, gain: …, rate: …)`
+      becomes `Held(key: …, at: …, gain: …, rate: …)`.
+
+  - id: x3-model-DescribedElement-class
+    package: flutter3d_model_core
+    symbol: DescribedElement
+    kind: recordToClass
+    fields:
+      id: id
+      at: at
+      normal: normal
+      area: area
+      length: length
+    guidance: >-
+      `DescribedElement` is a final class with the same fields and `==`, and
+      `normal`, `area` and `length` may be left out where they are null.
+
+  - id: x3-mcp-CommandTarget-class
+    package: flutter3d_mcp
+    symbol: CommandTarget
+    kind: recordToClass
+    fields:
+      object: object
+      level: level
+      elements: elements
+      objects: objects
+    guidance: >-
+      `CommandTarget` is a final class with the same fields and `==`, each
+      of which may be left out where it is null.
+
+  - id: x3-native-setJointLimits-class
+    package: flutter3d_physics_native
+    symbol: NativeWorld.setJointLimits
+    kind: recordToClass
+    to: JointLimits
+    fields:
+      lower: lower
+      upper: upper
+    guidance: >-
+      The limits are a `JointLimits`: `(lower: a, upper: b)` is
+      `JointLimits(lower: a, upper: b)`.
+
+  - id: x3-native-setJointLimitSoftness-class
+    package: flutter3d_physics_native
+    symbol: NativeWorld.setJointLimitSoftness
+    kind: recordToClass
+    to: JointSoftness
+    fields:
+      stiffness: stiffness
+      ratio: ratio
+    guidance: >-
+      The softness is a `JointSoftness`: `(stiffness: k, ratio: r)` is
+      `JointSoftness(stiffness: k, ratio: r)`.
+
+  - id: x3-native-setJointMotor-class
+    package: flutter3d_physics_native
+    symbol: NativeWorld.setJointMotor
+    kind: recordToClass
+    to: JointMotor
+    fields:
+      speed: speed
+      maxForce: maxForce
+    guidance: >-
+      The motor is a `JointMotor`: `(speed: v, maxForce: f)` is
+      `JointMotor(speed: v, maxForce: f)`.
+
+  - id: x3-native-setJointSpring-class
+    package: flutter3d_physics_native
+    symbol: NativeWorld.setJointSpring
+    kind: recordToClass
+    to: JointSpring
+    fields:
+      hertz: hertz
+      damping: damping
+    guidance: >-
+      The spring is a `JointSpring`: `(hertz: h, damping: d)` is
+      `JointSpring(hertz: h, damping: d)`.
+
+  - id: x3-shaders-ShaderStageNeed-stagesFor
+    package: flutter3d_shaders
+    symbol: ShaderStageNeed.stagesFor
+    kind: rewrite
+    template: >-
+      <String>{...ShaderStageNeed.base.stages, for (final need in {0})
+      ...need.stages}.toList()
+    guidance: >-
+      The engine's own build collects the stages; the collection is a set
+      of the base's stages and each need's, which a caller writes where it
+      wants it.

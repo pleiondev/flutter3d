@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ShaderStageNeed.stagesFor` is gone.** It was the build's
+  own step, public by accident; the build collects the base's stages and
+  each need's itself.
+- **Breaking: a prepared stage's rows are classes.** `PackedStage`,
+  `BundleStageSource`, `PreparedAttribute`, `PreparedMember`,
+  `PreparedBlock` and `PreparedSampler` were record typedefs, so none of
+  them could gain a field; each is a `final class` with the same named
+  fields and `==`. A literal `(wgsl: …, prepared: …)` is
+  `PackedStage(wgsl: …, prepared: …)`; reads are unchanged.
 - **Breaking: `MaterialCompilerRegistry.register` is `add`.** A registry's
   verb is `add`, as every other registry's is, with the same `Registration`
   in answer. `dart fix` renames the calls and the overrides.

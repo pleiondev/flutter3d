@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a joint's limits, softness, motor and spring are classes.**
+  `NativeWorld.setJointLimits`, `setJointLimitSoftness`, `setJointMotor`
+  and `setJointSpring` took records, so a motor that later wants a target
+  would break every caller who wrote the literal; they take `JointLimits`,
+  `JointSoftness`, `JointMotor` and `JointSpring`.
 - **Breaking: `NativeWorld.moveOriginTo` is `shiftOrigin`.** Everything that
   holds scene-space positions shifts its origin with
   `shiftOrigin(WorldPosition to)`, and a thing that moves with an origin

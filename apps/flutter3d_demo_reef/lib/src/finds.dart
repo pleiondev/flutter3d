@@ -314,7 +314,7 @@ final class LiftBag {
       anchorB: at,
     );
     _world
-      ..setJointSpring(joint, (hertz: 0.0, damping: 0.0))
+      ..setJointSpring(joint, JointSpring(hertz: 0.0, damping: 0.0))
       ..setJointLength(joint, length: rope, least: 0.0, most: rope);
     _body = body;
     _rope = joint;

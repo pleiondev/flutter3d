@@ -58,9 +58,9 @@ clear line from the guard's eyes to it, against the level only.
 
 ## Step 5: The overlay
 
-`BehaviorOverlay` reads every actor's board and hands lines to the renderer's
-`debugLines`. Amber is a node still running, green one that succeeded, red one
-that failed. `describe()` gives the same path by name, as in
+`BehaviorOverlay` reads every actor's board and hands lines to the renderer
+through `addDebugLines`. Amber is a node still running, green one that
+succeeded, red one that failed. `describe()` gives the same path by name, as in
 `guard: guard › chase › goToFocus (running)`. The overlay never makes a board,
 so turning it on cannot change what the next snapshot holds. The dungeon draws
 it, names and all, on the B key.

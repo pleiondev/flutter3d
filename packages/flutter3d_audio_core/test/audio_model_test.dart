@@ -603,14 +603,13 @@ void main() {
       // routed under "world" would escape a snapshot on it.
       const world = AudioBus('world');
       final scene = AudioScene(backend: SilentBackend());
-      HeldVoices(
-        _hum,
-        bus: world,
-      ).hold(scene, <Held>[(key: 1, at: Vector3.zero(), gain: 1.0, rate: 1.0)]);
+      HeldVoices(_hum, bus: world).hold(scene, <Held>[
+        Held(key: 1, at: Vector3.zero(), gain: 1.0, rate: 1.0),
+      ]);
       expect(scene.emitters.single.bus, world);
-      HeldVoices(
-        _hum,
-      ).hold(scene, <Held>[(key: 1, at: Vector3.zero(), gain: 1.0, rate: 1.0)]);
+      HeldVoices(_hum).hold(scene, <Held>[
+        Held(key: 1, at: Vector3.zero(), gain: 1.0, rate: 1.0),
+      ]);
       expect(scene.emitters.last.bus, AudioBus.sfx);
     });
 

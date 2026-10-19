@@ -10,8 +10,8 @@ description: Four independent golden sets, mutation-checking every new test, det
 |---|---|---|---|---|
 | `flutter3d` | 1770 | | `apps/flutter3d_demo_sandbox` | 18 |
 | `flutter3d_voxel` | 34 | | `flutter3d_mesh` | 603 |
-| `apps/flutter3d_modeler` | 1756 | | `flutter3d_sim` | 1011 |
-| `pad_input` | 79 | | `flutter3d_core` | 1220 |
+| `apps/flutter3d_modeler` | 1756 | | `flutter3d_sim` | 1012 |
+| `pad_input` | 79 | | `flutter3d_core` | 1221 |
 | `apps/flutter3d_lab_pendulum` | 21 | | `apps/flutter3d_demo_reef` | 4 |
 | `apps/flutter3d_lab_incident` | 13 | | `flutter3d_game_shooter` | 87 |
 | `flutter3d_audio_core` | 98 | | `flutter3d_plugin_api` | 82 |
@@ -29,9 +29,9 @@ description: Four independent golden sets, mutation-checking every new test, det
 | `apps/flutter3d_demo_dungeon` | 175 | | `flutter3d_app` | 280 |
 | `flutter3d_game` | 368 | | `flutter3d_shaders` | 78 |
 | `flutter3d_particles` | 134 | | `flutter3d_stereo` | 58 |
-| `flutter3d_model_core` | 1213 | | `flutter3d_editor_play` | 45 |
-| `flutter3d_net` | 58 | | `flutter3d_net_webrtc` | 7 |
-| `flutter3d_sim_mcp` | 14 | | `flutter3d_build` | 430 |
+| `flutter3d_model_core` | 1215 | | `flutter3d_editor_play` | 45 |
+| `flutter3d_net` | 59 | | `flutter3d_net_webrtc` | 7 |
+| `flutter3d_sim_mcp` | 14 | | `flutter3d_build` | 432 |
 | `apps/flutter3d_lesson_viewer` | 61 | | `apps/flutter3d_stereo_lesson_viewer` | 6 |
 | `flame_flutter3d` | 141 | | `apps/flutter3d_showcase` | 91 |
 | `flame_multiplayer` | 26 | | `flame_multiplayer_dashwire` | 6 |

@@ -372,6 +372,7 @@ mixin HasFlutter3d<W extends World> on FlameGame<W>
   Future<void> onLoad()
   GraphicsDevice get device
   LinearColor clearColor
+  Registration addRedrawer3d(void Function() redraw)
   RenderSettings renderSettings()
   Renderer? get renderer
   Scene get scene
@@ -382,7 +383,6 @@ mixin HasFlutter3d<W extends World> on FlameGame<W>
   late final BridgeProjector projector
   late final CameraNode camera3d
   set debugHitboxes3d(bool on)
-  void Function()? redrawer3d
   void attachRenderer(Renderer renderer)
   void close3d()
   void closeWith(void Function() release)
@@ -753,4 +753,4 @@ bool shownInFlame(HasVisibility component)
 
 library package:flame_flutter3d/testing.dart
 
-void Function() overrideSharedDeviceOpener(Future<GraphicsDevice> Function({required int width, required int height}) open)
+Registration overrideSharedDeviceOpener(BackendOpener open)

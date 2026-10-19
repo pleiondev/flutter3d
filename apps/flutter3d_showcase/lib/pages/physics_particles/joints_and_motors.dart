@@ -96,7 +96,7 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
       axis: Vector3(0.0, 0.0, 1.0),
     );
     w
-      ..setJointLimits(row.hinge, (lower: -_limit, upper: _limit))
+      ..setJointLimits(row.hinge, JointLimits(lower: -_limit, upper: _limit))
       // Five radians a second about the pin; its centre, 0.6 m below,
       // moves at three metres a second.
       ..setAngularVelocity(row.arm, Vector3(0.0, 0.0, 5.0))
@@ -120,8 +120,8 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
       axis: Vector3(1.0, 0.0, 0.0),
     );
     w
-      ..setJointLimits(row.slider, (lower: -_travel, upper: _travel))
-      ..setJointMotor(row.slider, (speed: speed, maxForce: 40.0));
+      ..setJointLimits(row.slider, JointLimits(lower: -_travel, upper: _travel))
+      ..setJointMotor(row.slider, JointMotor(speed: speed, maxForce: 40.0));
   }
 
   /// Turns the motor round at either end of the rail, so the carriage runs
@@ -131,7 +131,10 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
     if (at > _travel - 0.05 && _speed > 0 ||
         at < -_travel + 0.05 && _speed < 0) {
       _speed = -_speed;
-      row.world.setJointMotor(row.slider, (speed: _speed, maxForce: 40.0));
+      row.world.setJointMotor(
+        row.slider,
+        JointMotor(speed: _speed, maxForce: 40.0),
+      );
     }
   }
   // #endregion slider
@@ -154,7 +157,7 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
     );
     w
       ..setJointCone(row.ball, _cone)
-      ..setJointLimits(row.ball, (lower: -_twist, upper: _twist))
+      ..setJointLimits(row.ball, JointLimits(lower: -_twist, upper: _twist))
       ..setJointFriction(row.ball, 0.2)
       ..setVelocity(row.limb, Vector3(4.0, 0.0, 2.0))
       ..setAngularVelocity(row.limb, Vector3(-4.0, 8.0, 8.0));
@@ -196,7 +199,7 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
         least: _springLength.least,
         most: _springLength.most,
       )
-      ..setJointSpring(row.spring, (hertz: 1.2, damping: 0.05));
+      ..setJointSpring(row.spring, JointSpring(hertz: 1.2, damping: 0.05));
 
     // A rope 1.5 m long, its weight let go beside the hook: it falls
     // slack until the rope catches it.
@@ -209,7 +212,7 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
         least: 0.0,
         most: _ropeLength,
       )
-      ..setJointSpring(row.rope, (hertz: 0.0, damping: 0.0))
+      ..setJointSpring(row.rope, JointSpring(hertz: 0.0, damping: 0.0))
       ..setVelocity(row.ropeWeight, Vector3(1.0, 0.0, 0.0));
   }
   // #endregion distance

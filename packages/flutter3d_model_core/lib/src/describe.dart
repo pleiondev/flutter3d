@@ -25,13 +25,46 @@ import 'package:vector_math/vector_math.dart';
 /// is it — and only the answer to the last one changes name. [area] is a
 /// face's; [length] is an edge's; a vertex has neither, and says so by leaving
 /// both null rather than by being a different type an agent has to branch on.
-typedef DescribedElement = ({
-  int id,
-  Vector3 at,
-  Vector3? normal,
-  double? area,
-  double? length,
-});
+final class DescribedElement {
+  /// The element [id] at [at], facing [normal], of [area] or [length] where
+  /// it has one.
+  const DescribedElement({
+    required this.id,
+    required this.at,
+    this.normal,
+    this.area,
+    this.length,
+  });
+
+  /// The element's id at its level.
+  final int id;
+
+  /// Where it is, in the object's own space.
+  final Vector3 at;
+
+  /// Which way it faces, or null where it has no one way.
+  final Vector3? normal;
+
+  /// A face's area, in square metres of the object's space, or null for an
+  /// edge or a vertex.
+  final double? area;
+
+  /// An edge's length, in metres of the object's space, or null for a face
+  /// or a vertex.
+  final double? length;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DescribedElement &&
+      other.id == id &&
+      other.at == at &&
+      other.normal == normal &&
+      other.area == area &&
+      other.length == length;
+
+  @override
+  int get hashCode => Object.hash(id, at, normal, area, length);
+}
 
 /// [ids] of [level] in [mesh], described — or, with no [ids], every live
 /// element of that level up to [limit].
@@ -144,22 +177,19 @@ DescribedElement? _describe(EditMesh mesh, ElementLevel level, int id) =>
       ElementLevel.vertex =>
         !_liveVertex(mesh, id)
             ? null
-            : (
+            : DescribedElement(
                 id: id,
                 at: mesh.positionOf(id),
                 normal: _vertexNormal(mesh, id),
-                area: null,
-                length: null,
               ),
       ElementLevel.face =>
         !_liveFace(mesh, id)
             ? null
-            : (
+            : DescribedElement(
                 id: id,
                 at: _center(mesh, mesh.verticesOf(id)),
                 normal: mesh.normalOf(id),
                 area: mesh.areaOf(id),
-                length: null,
               ),
       ElementLevel.edge => _describeEdge(mesh, id),
       _ => throw UnsupportedError('a half-edge mesh has no $level elements'),
@@ -179,11 +209,10 @@ DescribedElement? _describeEdge(EditMesh mesh, int id) {
     mesh.normalOf(face),
     if (mesh.hasLiveTwin(half)) mesh.normalOf(mesh.faceOf(mesh.twinOf(half))),
   ];
-  return (
+  return DescribedElement(
     id: half,
     at: (from + to)..scale(0.5),
     normal: _averaged(normals),
-    area: null,
     length: (to - from).length,
   );
 }

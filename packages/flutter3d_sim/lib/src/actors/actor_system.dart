@@ -342,9 +342,13 @@ final class ActorSystem {
     if (facing != null) entities.set(made, facing);
     if (brain != null) entities.set(made, Thinking(brain));
 
-    final actor = Actor(entities, made, name: name)
-      ..onDamage = (Damage damage) =>
-          hurt(_handles[made.index]!, damage.amount, from: damage.from);
+    final actor = Actor(
+      entities,
+      made,
+      name: name,
+      onDamage: (Damage damage) =>
+          hurt(_handles[made.index]!, damage.amount, from: damage.from),
+    );
     _handles[made.index] = actor;
     body?.collider.userData = actor;
     return actor;

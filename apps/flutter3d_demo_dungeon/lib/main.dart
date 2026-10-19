@@ -1478,10 +1478,18 @@ class _GameScreenState extends State<_GameScreen>
         _photo.fly(frame.realDt, input: _input, look: look);
       })
       ..addSystem('dungeon.overlays', LoopPhase.render, (LoopContext frame) {
-        final actors = _actors;
-        _renderer?.debugLines = _treesOn && actors != null
-            ? BehaviorOverlay(actors).draw
-            : null;
+        // Added while the trees are on and cancelled when they go off, so
+        // an overlay nobody asked for costs the frame nothing.
+        if (_treesOn != (_treeLines != null)) {
+          _treeLines?.cancel();
+          _treeLines = _treesOn
+              ? _renderer?.addDebugLines((DebugDraw lines) {
+                  if (_actors case final actors?) {
+                    BehaviorOverlay(actors).draw(lines);
+                  }
+                })
+              : null;
+        }
         // `wg-02`: once a frame, fire-and-forget — `WidgetSurface.tick`
         // uploads a texture only when its own pipeline is actually dirty,
         // the same budget `wg-00` measured, so a terminal nobody wrote to
@@ -2229,6 +2237,9 @@ class _GameScreenState extends State<_GameScreen>
 
   /// Whether the behaviour trees are drawn. See the B key.
   bool _treesOn = false;
+
+  /// The trees' lines on the renderer while [_treesOn].
+  Registration? _treeLines;
 
   /// Whether the automap is up. See the M key.
   bool _mapOn = false;

@@ -531,11 +531,13 @@ final class DungeonRun extends RunSession<LevelReady> {
 final class RunCubit extends Cubit<RunStatus<LevelReady>> {
   /// A cubit over [run], starting at its status and emitting each change.
   RunCubit(this.run) : posts = GamePosts(run), super(run.status) {
-    run.onChanged = (RunStatus<LevelReady> status) {
+    _listening = run.listen((RunStatus<LevelReady> status) {
       emit(status);
       posts.changed(status);
-    };
+    });
   }
+
+  late final Registration _listening;
 
   /// The run this cubit reports.
   final DungeonRun run;
@@ -587,7 +589,7 @@ final class RunCubit extends Cubit<RunStatus<LevelReady>> {
     // finishes on the session's side, and its report would otherwise be an
     // emit into a closed cubit — a `StateError` over whatever the screen was
     // being torn down for.
-    run.onChanged = null;
+    _listening.cancel();
     return super.close();
   }
 }

@@ -61,14 +61,13 @@ abstract base class ActivationOutcome
   const ActivationOutcome()
 
 final class Actor with Damageable, Rider
-  Actor(this.entities, this.entity, {this.name})
+  Actor(this.entities, this.entity, {this.name, this.onDamage})
   Brain? get brain
   CharacterController? get body
   Collider? get carriedBy
   Facing? get facing
   Health? get health
   Vector3? get position
-  bool Function(Damage damage)? onDamage
   bool applyDamage(Damage damage)
   bool eyeLevel(Vector3 out)
   bool get exists
@@ -80,6 +79,7 @@ final class Actor with Damageable, Rider
   final EcsWorld entities
   final Entity entity
   final String? name
+  final bool Function(Damage damage)? onDamage
   int get hashCode
   int get ordinal
   set brain(Brain? value)
@@ -421,6 +421,8 @@ final class BrainNoise
 final class Breaches
   Breaches(this.level, this.world, {bool Function(Brush)? breakable})
   Map<String, Object?> save()
+  Registration onHole(void Function(Aabb3 hole) heard)
+  Registration onRestore(void Function() heard)
   final CollisionWorld world
   final Level level
   final List<Aabb3> holes
@@ -428,8 +430,6 @@ final class Breaches
   final List<int> origins
   final bool Function(Brush) breakable
   int get version
-  void Function()? onRestore
-  void Function(Aabb3 hole)? onHole
   void blast(Vector3 at, Vector3 normal, {double width = 1.6, double height = 2.0, double depth = 2.0})
   void hole(Aabb3 box)
   void restore(Map<String, Object?> from)

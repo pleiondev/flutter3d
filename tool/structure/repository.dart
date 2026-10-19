@@ -2634,8 +2634,6 @@ const Map<String, String> hookValueParameters = <String, String>{
   'Binding3D.materials':
       'flutter3d_app: a material looked up by its id, $_ofItsInput',
   'BlendCurve': 'flutter3d_camera: a blend\'s weight at a time, $_ofItsInput',
-  'Breaches.onHole':
-      'flutter3d_sim: the box of the hole a breach opened, a test of its geometry, $_ofItsInput',
   'BridgeClock.onTick': 'flame_flutter3d: $_stepLength',
   'BusEffect': 'flutter3d_audio_core: an effect at a mix weight, $_ofItsInput',
   'CharacterBodyComponent.drive': 'flame_flutter3d: $_stepLength',
@@ -2725,8 +2723,6 @@ const Map<String, String> hookValueParameters = <String, String>{
   'NumbersRow.onWrite': 'flutter3d_editor_widgets: $_valueChanged',
   'OcclusionTest':
       'flutter3d_core: whether a box may be seen, per box per frame, $_ofItsInput',
-  'PagedSplatOctree.onPage':
-      'flutter3d_core: a page index loaded, $_valueChanged',
   'PartyTape': 'flame_multiplayer: $_codec',
   'PartyTapeWatcher': 'flame_multiplayer: $_codec',
   'PathOffers':
@@ -3826,25 +3822,19 @@ const Map<String, String> recordInResultAllowed = <String, String>{
   'BakeSample':
       'one texel of a bake: its pixel and the tangent frame there, a fixed tuple',
   'BehaviorPathStep':
-      'one step of a debug path through a tree: node, kind, label, status',
+      'one step of a debug path through a tree, the node, its kind, its '
+      'label and the status it returned: the whole of what a tick of a '
+      'tree says about a node; a richer trace is a member of its own',
   'BrushFace': 'a brush face\'s plane frame and extent, fixed geometry',
-  'BundleStageSource':
-      'a shader file, its stage and its resolved path, read by the bundle writer',
   'ButtonPair':
       'two actions of an axis, negative and positive; an axis has two ends',
   'ChangedBounds': 'a pixel rectangle: left, top, right, bottom',
   'ChunkKey': 'integer chunk coordinates, x, y, z',
-  'CommandTarget':
-      'the four ways an MCP command names its target; a new way is a new tool argument, not a field',
-  'DescribedElement':
-      'an element\'s id and its geometric description, fixed measurements',
   'DisplacementMap': 'a square height grid and its range',
   'EffectPlace': 'a point and an optional direction',
   'FocusPoint': 'a point and the body it is on',
   'HdrImage':
       'width, height and the RGB floats, the whole of a decoded HDR image',
-  'Held':
-      'a held voice\'s key, place, gain and rate: the audio mixer\'s own tuple',
   'ImpostorView': 'an atlas cell\'s index, yaw and rectangle, fixed geometry',
   'JetSample':
       'a jet sampled at one point: position, direction, cross axis, width, thickness',
@@ -3857,16 +3847,12 @@ const Map<String, String> recordInResultAllowed = <String, String>{
       'the four fields the shallow-water solver keeps per cell; the core\'s cell layout',
   'PackedLane': 'an image and the channel packed from it, a pair',
   'PackedMap': 'a texture and its sampler, a pair',
-  'PackedStage': 'WGSL text and its prepared stage, a pair',
   'Picked': 'a piece kind and an index, a pair',
   'PlatformerSnapshotPart': 'a save and a restore function, a pair',
-  'PreparedAttribute':
-      'a vertex attribute: name, location, format; the shader reflection\'s own row',
-  'PreparedBlock': 'a uniform block as the shader reflection reports it',
-  'PreparedMember': 'a block member: name, offset, size',
-  'PreparedSampler': 'a sampler binding as the shader reflection reports it',
   'QualityScene':
-      'a function type returning a scene, a view and settings to render',
+      'what a quality test renders, the scene, the view and the settings '
+      'one frame takes: the three arguments of a render, which grow as '
+      'the settings class does, never as a field here',
   'ScreenBounds': 'a screen rectangle: left, top, right, bottom',
   'ShaderSet':
       'shader sources by file and the stage map, the bundle writer\'s input',
@@ -4083,12 +4069,53 @@ const Map<String, String> callbackShapeAllowed = <String, String>{
       'tapped", the second with the point a 2D tap has no need of',
 };
 
-/// Listener-typed fields and setters the event-style rule lets stand, each
-/// with why it holds no subscriber.
+/// Parameters the records-in-parameters rule lets take an inline record,
+/// each with why the record is the whole of what it will ever hold
+/// (decision 63, amended): a pair whose halves are its meaning, or a tuple
+/// with as many parts as its space.
+const Map<String, String> recordInParameterAllowed = <String, String>{
+  'ElementsSimulation.addBody(collides)':
+      'a collision layer and the mask of layers it meets, the two halves of '
+      'a filter: a third would be another filter, not a field',
+  'ElementsSimulation.follow(collides)':
+      'a collision layer and its mask, as ElementsSimulation.addBody',
+  'Elements.addBody(collides)':
+      'a collision layer and its mask, as ElementsSimulation.addBody',
+  'Elements.follow(collides)':
+      'a collision layer and its mask, as ElementsSimulation.addBody',
+  'CpuComputeShader.runWorkgroup(group)':
+      'a workgroup\'s index on its three axes: a compute grid has three',
+  'DartKernel.runWorkgroup(group)':
+      'a workgroup\'s index on its three axes, as '
+      'CpuComputeShader.runWorkgroup',
+  'bindSurfaceMaterial(layerImages)':
+      'the device a material\'s layer textures decode on and the decoder '
+      'that reads each binding: the two halves of decoding, and a loader '
+      'that wanted more would pass a loader of its own',
+};
+
+/// Listener-typed and function-typed fields and setters the event-style
+/// rule lets stand, each with why it holds no subscriber.
 const Map<String, String> listenerSlotAllowed = <String, String>{
   'SpatialQuery.listener':
       'the ears a query is answered for, an `AudioListener` pose: a '
       'position, not a callback, and a query has one pair',
+  'SpatialQuery.occlusion':
+      'a strategy the query consults for a number, the game\'s raycast: '
+      'one answer per question, no event and no subscriber',
+  'ActorVisuals.outlineOf':
+      'a strategy asked for each actor\'s ring colour every sync: one '
+      'answer per actor, which a second function could not add to',
+  'FixtureVisuals.outlineOf':
+      'a strategy asked for each fixture\'s ring colour, as '
+      'ActorVisuals.outlineOf',
+  'FakeBackend.answerReadback':
+      'a test fake\'s scripted answer to a readback, set by the one test '
+      'that owns the fake: a strategy, not an event',
+  'FakeBackend.onBeginRenderPass':
+      'a test fake\'s scripted failure, set by the one test that owns the '
+      'fake: what it throws is what the pass throws, so one owner is the '
+      'meaning',
 };
 
 /// Names the one-spelling rule (`refusedSpellings`) lets stand, as the
@@ -4333,6 +4360,9 @@ const Map<String, String> slowTestsPending = <String, String>{
       'a migration kind applied to its fixture and the result analysed',
   'packages/flutter3d_build/test/migration_kinds_record_to_class_test.dart':
       'a migration kind applied to its fixture and the result analysed',
+  'packages/flutter3d_build/test/migration_kinds_subscription_test.dart':
+      'a migration kind applied to its fixture twice, as `migrate` runs it, '
+      'so a rule that matches its own result shows: 2 min 43 s measured',
   'packages/flutter3d_build/test/migration_kinds_regroup_test.dart':
       'a migration kind applied to its fixture and the result analysed',
   'packages/flutter3d_build/test/migration_kinds_subclass_modifier_test.dart':

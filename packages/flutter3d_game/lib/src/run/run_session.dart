@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
 import '../screens/save_file.dart';
@@ -36,7 +38,7 @@ export 'run_status.dart';
 /// ## Not a cubit
 ///
 /// An ordinary class, so this package makes no choice about state management
-/// for the games above it. [onChanged] fires on every transition and each
+/// for the games above it. [listen] tells every transition and each
 /// transition builds a fresh [RunStatus], so a state holder that compares
 /// by identity — a `ValueNotifier`, a cubit's `emit` — rebuilds on each.
 ///
@@ -44,8 +46,15 @@ export 'run_status.dart';
 /// looks inside it — the five methods below are how it asks.
 abstract base class RunSession<L> {
   /// A session that starts new games at [firstLevel] and keeps its run in
-  /// [saves]; it begins as [RunLoading].
-  RunSession({required this.firstLevel, required this.saves, this.onChanged});
+  /// [saves]; it begins as [RunLoading]. [onChanged], when given, is
+  /// [listen]ed to from the start, for the session's whole life.
+  RunSession({
+    required this.firstLevel,
+    required this.saves,
+    void Function(RunStatus<L> status)? onChanged,
+  }) {
+    if (onChanged != null) _heard.add(onChanged);
+  }
 
   /// Where a new game starts.
   final String firstLevel;
@@ -54,9 +63,17 @@ abstract base class RunSession<L> {
   /// game, a loss or a win.
   final SaveFile saves;
 
-  /// Called after every transition, with the new status: where a state
-  /// holder is told.
-  void Function(RunStatus<L> status)? onChanged;
+  /// Tells [heard] after every transition, with the new status, until the
+  /// [Registration] is cancelled: where a state holder is told. A cubit
+  /// cancels in its `close`, so a load still in flight reports to nobody
+  /// rather than into a closed stream.
+  Registration listen(void Function(RunStatus<L> status) heard) {
+    _heard.add(heard);
+    return Registration(() => _heard.remove(heard));
+  }
+
+  final List<void Function(RunStatus<L> status)> _heard =
+      <void Function(RunStatus<L> status)>[];
 
   /// Where the session is now: loading, playing or failed. Each transition
   /// replaces it with a fresh object.
@@ -353,7 +370,9 @@ abstract base class RunSession<L> {
 
   void _emit(RunStatus<L> next) {
     _status = next;
-    onChanged?.call(next);
+    for (final heard in List<void Function(RunStatus<L> status)>.of(_heard)) {
+      heard(next);
+    }
   }
 }
 

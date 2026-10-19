@@ -406,9 +406,10 @@ replayed only on the simulation it names, plugins and subsystems included:
 another with a `ReplayException`.
 A material naming a plugin's lighting model requires that plugin: a
 `.fmat` lists its namespace in `requires`, a `.f3d` names the model in the
-plugin's namespace (`acme_ink.Ink`) in its `materialLighting` record, and a
-reader whose lighting models hold none of the plugin's refuses either,
-naming it, rather than drawing the material with another model.
+plugin's namespace (`acme_ink.Ink`) in its `materialLighting` record, a
+`.f3dproj` names it the same way in a material's `lightingModel`, and a
+reader whose lighting models hold none of the plugin's refuses any of the
+three, naming it, rather than drawing the material with another model.
 `generator` is who wrote it. YAML
 configuration says the same with `format: 1`.
 
@@ -496,6 +497,12 @@ holds the code's messages to it. Within a protocol major the wire only
 grows: a message may gain a key, never lose or change one, which the
 structure check holds against the base the major was recorded with. A game's
 own messages are its own, in the channel it opens on a `PeerRoom`.
+
+**The floor of protocol 3 is 3.1.** The published `1.0.0-rc.1` spoke 3.0,
+whose relay and party messages were bare where 3.1 puts them under `f3d`.
+Every 1.x machine and relay refuses 3.0 as it refuses another major, with a
+sentence naming 3.1 (`WireHello.lowestProtocolMinor`); from 3.1 on, two
+minors of the major play together at the lower of the two.
 
 WebRTC carries reliable messages on the ordered, retransmitting channel
 `f3d.reliable` and unreliable ones on the unordered `f3d.unreliable`, which
@@ -1115,9 +1122,20 @@ rules hold them over every published API snapshot (`tool/structure/naming.dart`)
   type, a field, a getter) is a `final` class with named fields and `==`,
   so it can gain a field in a minor; a record never can. Only a named
   record typedef whose shape is fixed by its mathematics stays, each with
-  its reason. What an outside author implements is a base class, or a
+  its reason. A parameter takes a class too (a joint's `JointMotor`, not
+  `(speed: …, maxForce: …)`); a record stays in a parameter only as a pair
+  whose halves are the whole of it, listed with its reason (a collision
+  layer and its mask, a workgroup's three axes). What an outside author
+  implements is a base class, or a
   base mixin class to mix in beside a superclass of its own, so a member a
   minor adds arrives with a body.
+- **A subscription answers a `Registration`.** No public field or setter
+  holds a function a second subscriber would replace: a listener is added
+  with a method that answers a `Registration` (`Renderer.addDebugLines`,
+  `Breaches.onHole`, `RunSession.listen`), a function one owner hands in
+  is a final constructor argument, and a call that starts something
+  answers the `Registration` that stops it, never a closure. A strategy
+  a class consults for an answer is listed with its reason.
 - **A creation callback is `onCreated`** on every widget of the engine's,
   handed what that widget made (`Flutter3dView`'s engine, `Scene3D`'s
   controller).

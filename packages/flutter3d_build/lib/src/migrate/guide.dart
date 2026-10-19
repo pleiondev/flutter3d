@@ -35,6 +35,9 @@ String howCarriedOut(MigrationEntry e) => switch (e.kind) {
   // Each leaves a TODO beside what it wrote: a throw where a value used to
   // fall through, a `try` around what used to answer null.
   'enumToClass' || 'nullToThrow' => '`migrate`, with a TODO',
+  // A handler set is subscribed; a `null` set has a Registration to cancel
+  // instead, which a person keeps.
+  'subscription' => '`migrate`, with a TODO where it was cleared',
   'internal' => 'gone internal',
   'none' => 'nothing to do',
   _ => 'by hand',
@@ -71,6 +74,10 @@ String _what(MigrationEntry e, MigrationTable table) => switch (e.kind) {
   'nullToThrow' =>
     '`${e.symbol}` throws `${e.exception}` where it returned null: a null '
         'check beside a call becomes `try … on ${e.exception}`.',
+  'subscription' =>
+    '`x.${e.member} = handler` becomes `x.${e.to}(handler)`, which answers '
+        'a `Registration`; where the slot was set to `null`, cancel that '
+        'instead.',
   'argument' => _argument(e),
   'parameters' when toNamedOf(e).isNotEmpty => _toNamed(e),
   'hookContext' => _hookContext(e),

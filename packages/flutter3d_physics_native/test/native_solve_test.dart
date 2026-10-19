@@ -133,8 +133,8 @@ void main() {
         t += 1.0 / 240.0;
       }
       expect(world.jointValue(hinge), closeTo(-start, 2e-3));
-      world.setJointLimits(hinge, (lower: -0.1, upper: 0.1));
-      world.setJointMotor(hinge, (speed: 1.0, maxForce: 100.0));
+      world.setJointLimits(hinge, JointLimits(lower: -0.1, upper: 0.1));
+      world.setJointMotor(hinge, JointMotor(speed: 1.0, maxForce: 100.0));
       expect(
         () => world.setJointLength(hinge, length: 1, least: 0, most: 1),
         throwsArgumentError,
@@ -165,7 +165,7 @@ void main() {
       // a metre and hangs there, the rope taut, clear of the floor.
       world
         ..setJointLength(rod, length: 2.5, least: 0.0, most: 2.5)
-        ..setJointSpring(rod, (hertz: 0.0, damping: 0.0));
+        ..setJointSpring(rod, JointSpring(hertz: 0.0, damping: 0.0));
       for (var i = 0; i < 240; i++) {
         world.step(1.0 / 60.0);
       }
@@ -248,7 +248,7 @@ void main() {
     );
     world
       ..setJointCone(shoulder, 0.5)
-      ..setJointLimits(shoulder, (lower: -0.3, upper: 0.3))
+      ..setJointLimits(shoulder, JointLimits(lower: -0.3, upper: 0.3))
       ..setVelocity(limb, Vector3(6.0, 0.0, 0.0))
       ..setAngularVelocity(limb, Vector3(0.0, 6.0, 12.0));
     var swing = 0.0;

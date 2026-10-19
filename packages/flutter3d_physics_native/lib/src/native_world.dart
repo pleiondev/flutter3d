@@ -1214,6 +1214,89 @@ final class JointLimitStiffness {
   final double toSide, fromSide;
 }
 
+/// Limits on a hinge's angle or a ball joint's twist about its axis,
+/// radians, or a slider's travel, m — [NativeWorld.setJointLimits].
+final class JointLimits {
+  /// Limits from [lower] to [upper].
+  const JointLimits({required this.lower, required this.upper});
+
+  /// The least angle, radians, or travel, m.
+  final double lower;
+
+  /// The most angle, radians, or travel, m.
+  final double upper;
+
+  @override
+  bool operator ==(Object other) =>
+      other is JointLimits && other.lower == lower && other.upper == upper;
+
+  @override
+  int get hashCode => Object.hash(lower, upper);
+}
+
+/// Soft limits on a ball joint or a hinge, through
+/// [NativeWorld.setJointLimitSoftness]: past its limits it is held back by a
+/// spring of [stiffness] at damping [ratio] rather than by its own stiff
+/// one.
+final class JointSoftness {
+  /// A soft limit of [stiffness] at damping [ratio].
+  const JointSoftness({required this.stiffness, required this.ratio});
+
+  /// N·m/rad.
+  final double stiffness;
+
+  /// The damping ratio, one critically damped.
+  final double ratio;
+
+  @override
+  bool operator ==(Object other) =>
+      other is JointSoftness &&
+      other.stiffness == stiffness &&
+      other.ratio == ratio;
+
+  @override
+  int get hashCode => Object.hash(stiffness, ratio);
+}
+
+/// A motor driving a hinge or a slider — [NativeWorld.setJointMotor].
+final class JointMotor {
+  /// A motor at [speed] with at most [maxForce].
+  const JointMotor({required this.speed, required this.maxForce});
+
+  /// rad/s on a hinge, m/s on a slider.
+  final double speed;
+
+  /// N·m on a hinge, N on a slider, nought or more.
+  final double maxForce;
+
+  @override
+  bool operator ==(Object other) =>
+      other is JointMotor && other.speed == speed && other.maxForce == maxForce;
+
+  @override
+  int get hashCode => Object.hash(speed, maxForce);
+}
+
+/// A spring pulling a hinge or a slider back to where it started, or a
+/// distance joint to its length — [NativeWorld.setJointSpring].
+final class JointSpring {
+  /// A spring of [hertz] at damping [damping].
+  const JointSpring({required this.hertz, required this.damping});
+
+  /// How stiff, as the frequency it swings at, Hz.
+  final double hertz;
+
+  /// The damping ratio, one critically damped.
+  final double damping;
+
+  @override
+  bool operator ==(Object other) =>
+      other is JointSpring && other.hertz == hertz && other.damping == damping;
+
+  @override
+  int get hashCode => Object.hash(hertz, damping);
+}
+
 /// A drive on a ball joint or a hinge — `f3d_joint_set_drive`, through
 /// [NativeWorld.setJointDrive]: the second body pulled towards [target], its
 /// turn against the first body's (the first's orientation undone, then the
@@ -2789,10 +2872,7 @@ final class NativeWorld {
 
   /// Limits on a hinge's angle or a ball joint's twist about its axis,
   /// radians, or a slider's travel, m; null takes them off.
-  void setJointLimits(
-    NativeJoint joint,
-    ({double lower, double upper})? limits,
-  ) => _checkJoint(
+  void setJointLimits(NativeJoint joint, JointLimits? limits) => _checkJoint(
     c.f3d_joint_set_limits(
       _live,
       joint.raw,
@@ -2870,19 +2950,17 @@ final class NativeWorld {
   /// its cone or its swing limits, it is held back by a spring of
   /// [stiffness] N·m/rad at damping [ratio] rather than by its own stiff
   /// one — the tissue at the end of a joint's range; null makes them hard.
-  void setJointLimitSoftness(
-    NativeJoint joint,
-    ({double stiffness, double ratio})? softness,
-  ) => _checkJoint(
-    c.f3d_joint_set_limit_softness(
-      _live,
-      joint.raw,
-      softness == null ? 0 : 1,
-      softness?.stiffness ?? 0.0,
-      softness?.ratio ?? 0.0,
-    ),
-    joint,
-  );
+  void setJointLimitSoftness(NativeJoint joint, JointSoftness? softness) =>
+      _checkJoint(
+        c.f3d_joint_set_limit_softness(
+          _live,
+          joint.raw,
+          softness == null ? 0 : 1,
+          softness?.stiffness ?? 0.0,
+          softness?.ratio ?? 0.0,
+        ),
+        joint,
+      );
 
   /// How a soft limit stiffens past the limit, and how stiff it is at each
   /// one ([JointLimitStiffness]); null for the one stiffness of
@@ -2951,10 +3029,7 @@ final class NativeWorld {
 
   /// A motor driving a hinge or slider at [speed] with at most [maxForce];
   /// null takes it off.
-  void setJointMotor(
-    NativeJoint joint,
-    ({double speed, double maxForce})? motor,
-  ) => _checkJoint(
+  void setJointMotor(NativeJoint joint, JointMotor? motor) => _checkJoint(
     c.f3d_joint_set_motor(
       _live,
       joint.raw,
@@ -2967,10 +3042,7 @@ final class NativeWorld {
 
   /// A spring pulling a hinge or slider back to where it started, or a
   /// distance joint to its length; null takes it off.
-  void setJointSpring(
-    NativeJoint joint,
-    ({double hertz, double damping})? spring,
-  ) => _checkJoint(
+  void setJointSpring(NativeJoint joint, JointSpring? spring) => _checkJoint(
     c.f3d_joint_set_spring(
       _live,
       joint.raw,

@@ -456,6 +456,13 @@ bool isProjectFile(Uint8List bytes) {
   return view.getUint32(0, Endian.little) == projectMagic;
 }
 
+/// The project [readProject] opened with each list of unknown sections it
+/// read: what [writeProject] holds a project to before it carries a section
+/// that is not flagged safe-to-copy.
+final Expando<ModelProject> _readWith = Expando<ModelProject>(
+  'the project read with these sections',
+);
+
 /// The project as a `.f3dproj` file.
 ///
 /// Deterministic: the same project writes the same bytes. The manifest's keys
@@ -463,6 +470,13 @@ bool isProjectFile(Uint8List bytes) {
 /// order the objects do, and `EditMesh.toBytes` is deterministic itself. A file
 /// that changes when the document did not is a file nobody can diff and a save
 /// that dirties a repository for nothing.
+///
+/// A section of `ModelProject.unknownSections` is written back when it is
+/// flagged [F3dSectionFlags.safeToCopy], when [project] is the very one
+/// [readProject] opened with it, or when the caller handed it in; a
+/// section read from a file into a project since edited is dropped, since
+/// it may name records by a place the edit moved (`docs/CONTRACTS.md`,
+/// "Binary containers").
 ///
 /// Throws [ArgumentError] on an imported mesh carrying morph targets, which is
 /// the one thing a project can hold that there is still nowhere to write. A
@@ -482,6 +496,10 @@ Uint8List writeProject(
       );
     }
   }
+  // Sections a caller handed in are its own; sections read from a file
+  // were written against the tables of the project read with them.
+  final readWith = _readWith[project.unknownSections];
+  final sameTables = readWith == null || identical(readWith, project);
   final meshes = <Uint8List>[];
 
   // Edited meshes, deduplicated by identity *and* by how far that mesh's
@@ -912,10 +930,13 @@ Uint8List writeProject(
     if (caches.isNotEmpty)
       (ProjectSection.simulationCaches, cacheTable, caches.length),
     // What a later build wrote and this one does not read, back where it
-    // was: a project opened and saved here keeps it. Summed below like any
-    // other section.
+    // was: a project opened and saved here keeps it. Once the project is
+    // not the one read, only what is flagged safe-to-copy is kept, since
+    // the rest may name records by a place the edit moved. Summed below
+    // like any other section.
     for (final ProjectExtraSection extra in project.unknownSections)
-      (extra.kind, extra.bytes, extra.count),
+      if (sameTables || extra.flags & F3dSectionFlags.safeToCopy != 0)
+        (extra.kind, extra.bytes, extra.count),
   ];
 
   // Computed over the section data, before anything knows where in the file it
@@ -1005,8 +1026,9 @@ Uint8List writeProject(
 /// material's lighting model is read against, and the commands of the
 /// project's history with it (`modelCommandFromJson`): a plugin's model the
 /// engine has installed reads as itself. Null reads against the built-in
-/// models alone, as a tool with no engine does; a name neither knows opens
-/// as unset, with a warning.
+/// models alone, as a tool with no engine does. A plugin's model whose
+/// plugin the table lacks refuses the file, naming the plugin; any other
+/// name neither knows opens as unset, with a warning.
 ProjectRead readProject(Uint8List bytes, {LightingModels? lightingModels}) {
   if (bytes.lengthInBytes < projectHeaderBytes) {
     return ProjectRefused(
@@ -1123,6 +1145,8 @@ ProjectRead readProject(Uint8List bytes, {LightingModels? lightingModels}) {
       );
     }
   }
+
+  final kept = unknownSections.values.toList();
 
   // Before anything is decoded. A manifest that parses as JSON after a byte
   // flip is the case this exists for: it opens as a silently different model,
@@ -1274,7 +1298,7 @@ ProjectRead readProject(Uint8List bytes, {LightingModels? lightingModels}) {
       lighting: lighting,
       animationGraphs: animationGraphs,
       unknown: unknown,
-      unknownSections: unknownSections.values.toList(),
+      unknownSections: kept,
       rights: rights,
       nextId: nextId,
       warnings: warnings,
@@ -1284,24 +1308,22 @@ ProjectRead readProject(Uint8List bytes, {LightingModels? lightingModels}) {
     );
     if (historyRefusal != null) return ProjectRefused(historyRefusal);
 
-    return ProjectOpened(
-      ModelProject(
-        profile: profile,
-        objects: objects,
-        materials: materials,
-        images: images,
-        skeletons: skeletons,
-        clips: clips,
-        lighting: lighting,
-        animationGraphs: animationGraphs,
-        unknown: unknown,
-        unknownSections: unknownSections.values.toList(),
-        rights: rights,
-        nextId: nextId,
-      ),
-      warnings: warnings,
-      history: history,
+    final project = ModelProject(
+      profile: profile,
+      objects: objects,
+      materials: materials,
+      images: images,
+      skeletons: skeletons,
+      clips: clips,
+      lighting: lighting,
+      animationGraphs: animationGraphs,
+      unknown: unknown,
+      unknownSections: kept,
+      rights: rights,
+      nextId: nextId,
     );
+    if (kept.isNotEmpty) _readWith[kept] = project;
+    return ProjectOpened(project, warnings: warnings, history: history);
   }
 
   return const ProjectRefused(
@@ -2133,12 +2155,14 @@ Map<String, Object?> _materialJson(ProjectMaterial material) {
       'materialVersion': version,
     // Younger than the fields above, read the same optional way `fmat` and
     // `graph` are (`_readMaterials`'s own doc comment): absent means no
-    // shader has been chosen, not a refusal. Only a built-in shader's own
-    // name travels here — `.fmat`'s own `_writeLighting` also writes a
-    // custom shader as an object, which a project file has no reader for
-    // yet, since nothing here builds one.
+    // shader has been chosen, not a refusal. A model travels by its word,
+    // `LightingModel.name`, as in `.fmat` and `.f3d`: a plugin's model says
+    // its plugin (`acme_ink.Ink`), which a reader without it refuses.
+    // `.fmat`'s own `_writeLighting` also writes a custom shader as an
+    // object, which a project file has no reader for yet, since nothing
+    // here builds one.
     if (surface.lightingModel case final LightingModel model)
-      'lightingModel': model.shaderName,
+      'lightingModel': model.name,
     // `M1`: glTF's own extension objects, with this file's own binding shape
     // wherever glTF puts a texture info. Absent for a material with no layer
     // beyond metal-rough, which is read as exactly that.
@@ -2212,6 +2236,15 @@ Map<String, Object?>? _bindingJson(TextureBinding? binding) => binding == null
           const <ProjectMaterial>[],
           'Material $i has an emissive colour of ${emissive.length} numbers, '
               'and that one is three.',
+        );
+      }
+      if (_missingLightingPlugin(entry['lightingModel'], models)
+          case final plugin?) {
+        return (
+          const <ProjectMaterial>[],
+          'Material $i is drawn with a lighting model of "$plugin", which '
+              'this engine does not have: install the plugin to open the '
+              'project.',
         );
       }
       // A graph that does not read refuses the file with a sentence, as
@@ -2512,13 +2545,43 @@ T _named<T extends Object>(
   return fallback;
 }
 
-/// The [LightingModel] [value] names by its `shaderName`, or null.
+/// The plugin a material's lighting-model [word] belongs to when [models]
+/// has none of its models, or null: the namespace before the dot of
+/// `acme_ink.Ink`, or before the `__` of `acme_ink__Ink`, the word a
+/// project wrote before it wrote `LightingModel.name`.
+///
+/// **A material naming a plugin's model requires the plugin**, in a project
+/// as in `.fmat` and `.f3d`: opened without it, the material would read as
+/// unset and the next save would drop the model it was made with.
+String? _missingLightingPlugin(Object? word, LightingModels? models) {
+  String? pluginOf(Object? word) {
+    if (word is! String) return null;
+    final at = switch (word.indexOf('.')) {
+      > 0 && final dot => dot,
+      _ => word.indexOf('__'),
+    };
+    if (at <= 0) return null;
+    final namespace = word.substring(0, at);
+    return namespace == 'f3d' ? null : namespace;
+  }
+
+  final plugin = pluginOf(word);
+  if (plugin == null) return null;
+  final provided = <String>{
+    for (final model in (models ?? LightingModels.shipped).registered)
+      ?pluginOf(model.name),
+  };
+  return provided.contains(plugin) ? null : plugin;
+}
+
+/// The [LightingModel] [value] names by its word, or null.
 ///
 /// Unlike [_named], a missing [value] is not a refusal or a fallback — it is
 /// `mat-04`'s own "not chosen" case, the same as a material with no [fmat]
 /// bound. `LightingModel` is not an [Enum] (it is `final` with `const`
 /// instances, the shape a genre-open vocabulary takes in this repository),
-/// so the lookup is by [LightingModel.shaderName] rather than [_named]'s
+/// so the lookup is `LightingModels.named`, which reads [LightingModel.name]
+/// and the older [LightingModel.shaderName], rather than [_named]'s
 /// `Enum.name`. [models] is searched — the engine's table, so a plugin's
 /// model the engine has installed reads as itself — or the built-in models
 /// alone when the reader has no engine at hand. A custom shader `.fmat` can

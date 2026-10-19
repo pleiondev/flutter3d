@@ -306,6 +306,57 @@ void main() {
     });
   });
 
+  test('an edited project keeps only the later sections flagged '
+      'safe-to-copy', () {
+    // The version 3 fixture with its later section's flags cleared: a 1.1
+    // section that may index the objects.
+    final bytes = Uint8List.fromList(fixtureBytes(3));
+    final view = ByteData.sublistView(bytes);
+    for (var i = 0; i < view.getUint32(8, Endian.little); i++) {
+      final entry = projectHeaderBytesV3 + i * projectSectionEntryBytesV3;
+      if (view.getUint32(entry, Endian.little) == fixtureLaterSection().kind) {
+        view.setUint32(entry + 16, 0, Endian.little);
+      }
+    }
+    final unflagged = (readProject(bytes) as ProjectOpened).project;
+    List<int> laterKinds(Uint8List written) => <int>[
+      for (final ProjectExtraSection extra
+          in (readProject(written) as ProjectOpened).project.unknownSections)
+        extra.kind,
+    ];
+
+    // Saved as it was read, its tables are the ones the section was
+    // written against, and it is kept.
+    expect(laterKinds(writeProject(unflagged)), <int>[
+      fixtureLaterSection().kind,
+    ]);
+    // Mutation: write every unknown section back whatever the edit, and a
+    // 1.0 editor that moved the objects keeps a 1.1 section naming them by
+    // their old places.
+    final edited = unflagged.copyWith(lighting: const SceneLighting());
+    expect(laterKinds(writeProject(edited)), isEmpty);
+    final flagged = fixtureOpened(3);
+    expect(
+      laterKinds(
+        writeProject(flagged.copyWith(lighting: const SceneLighting())),
+      ),
+      <int>[fixtureLaterSection().kind],
+    );
+    // A section handed in by the caller is the caller's, and is written.
+    expect(
+      laterKinds(
+        writeProject(
+          fixtureProject().copyWith(
+            unknownSections: <ProjectExtraSection>[
+              ProjectExtraSection(kind: 0x80000002, bytes: Uint8List(4)),
+            ],
+          ),
+        ),
+      ),
+      <int>[0x80000002],
+    );
+  });
+
   test('a writer refuses an unknown section of a kind it writes itself', () {
     expect(
       () => writeProject(

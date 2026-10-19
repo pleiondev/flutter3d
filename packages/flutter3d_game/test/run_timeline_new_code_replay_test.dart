@@ -174,7 +174,7 @@ void main() {
       addTearDown(
         captureToolEvents(
           (String kind, Map<String, Object?> data) => posted.add((kind, data)),
-        ),
+        ).cancel,
       );
       final live = _run();
       _steps(live, 0, 300);
@@ -202,7 +202,7 @@ void main() {
       await hotSwap.swap();
       expect(replays.single.divergence, isNull, reason: 'the same code');
 
-      stop();
+      stop.cancel();
       await hotSwap.swap();
       expect(replays, hasLength(1));
     });

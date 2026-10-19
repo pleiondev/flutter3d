@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a breach's listeners subscribe.** `Breaches.onHole` and
+  `onRestore` were fields holding one handler, so a navigation mesh's
+  rebake and a game's sound took each other's place; each is a method that
+  takes the handler and answers a `Registration`. `Actor.onDamage` is a
+  final argument of the constructor, the actor system its one owner.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

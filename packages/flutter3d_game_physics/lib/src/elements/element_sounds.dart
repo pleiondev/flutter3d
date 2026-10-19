@@ -253,12 +253,14 @@ final class ElementSounds {
       }
       _waders[w.key] = (wet: w.wet, hush: hush);
       if (w.wet && w.speed > hearing.washFrom) {
-        washing.add((
-          key: w.key,
-          at: Vector3.copy(w.at),
-          gain: (w.speed / hearing.washLoud).clamp(0.2, 1.0),
-          rate: 0.9 + 0.3 * (w.speed / hearing.washFast).clamp(0.0, 1.0),
-        ));
+        washing.add(
+          Held(
+            key: w.key,
+            at: Vector3.copy(w.at),
+            gain: (w.speed / hearing.washLoud).clamp(0.2, 1.0),
+            rate: 0.9 + 0.3 * (w.speed / hearing.washFast).clamp(0.0, 1.0),
+          ),
+        );
       }
     }
     _waders.removeWhere((key, _) => !seen.contains(key));
@@ -306,7 +308,7 @@ final class ElementSounds {
   }
 
   static Held _held(Audible h) =>
-      (key: h.key, at: Vector3.copy(h.at), gain: h.loudness, rate: h.rate);
+      Held(key: h.key, at: Vector3.copy(h.at), gain: h.loudness, rate: h.rate);
 
   /// Every voice stopped, for a level taken down.
   void silence() {

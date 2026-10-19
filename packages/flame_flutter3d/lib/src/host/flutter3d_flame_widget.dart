@@ -345,10 +345,10 @@ class _Flutter3dFlameHostState extends State<_Flutter3dFlameHost> {
         },
       };
 
-  /// [_redraw], torn off once: two tear-offs of one method are equal but
-  /// never identical, and [dispose] asks whether the game still holds this
-  /// one.
-  late final void Function() _redrawer = _redraw;
+  /// [_redraw] on the game's [HasFlutter3d.redraw3d], cancelled in
+  /// [dispose]: a game kept across a route change then calls back into no
+  /// disposed state.
+  Registration? _redrawing;
 
   @override
   void initState() {
@@ -472,10 +472,7 @@ class _Flutter3dFlameHostState extends State<_Flutter3dFlameHost> {
   @override
   void dispose() {
     _clock?.removeFromParent();
-    final owner = _owner;
-    if (owner != null && identical(owner.redrawer3d, _redrawer)) {
-      owner.redrawer3d = null;
-    }
+    _redrawing?.cancel();
     _frames.dispose();
     _overlayBuilders.dispose();
     _release?.call();
@@ -497,7 +494,7 @@ class _Flutter3dFlameHostState extends State<_Flutter3dFlameHost> {
     if (_clock == null && _error == null && _ready != null) {
       final clock = _clock = BridgeClock(onTick: _onFlameTick);
       _config.game.add(clock);
-      _owner?.redrawer3d = _redrawer;
+      _redrawing = _owner?.addRedrawer3d(_redraw);
     }
 
     return switch ((_error, _ready)) {

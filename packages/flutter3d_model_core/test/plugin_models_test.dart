@@ -4,6 +4,9 @@
 ///
 ///     dart test test/plugin_models_test.dart
 ///
+/// A project names a plugin's model by its word, as `.fmat` and `.f3d` do,
+/// and is refused without the plugin, naming it.
+///
 /// Mutation: look the value up in `LightingModels.shipped` in `_fieldSet`,
 /// and the first test refuses the plugin's model; drop `lightingModels:`
 /// from `modelCommandFromJson`'s rebuilt command, and the second does.
@@ -99,6 +102,40 @@ void main() {
         LinkMaterialFile(index: 0, path: 'page.fmat', bytes: bytes),
       ),
       contains('acme_ink'),
+    );
+  });
+
+  test('a project names a plugin\'s model by its word and refuses to open '
+      'without the plugin', () {
+    final bytes = writeProject(
+      ModelProject(
+        materials: <ProjectMaterial>[
+          ProjectMaterial(
+            surface: SurfaceMaterial(name: 'page', lightingModel: _ink),
+          ),
+        ],
+      ),
+    );
+    // Mutation: write `shaderName`, and the project spells the model
+    // `acme_ink__Ink` where `.fmat` and `.f3d` say `acme_ink.Ink`.
+    expect(
+      utf8.decode(bytes, allowMalformed: true),
+      contains('"acme_ink.Ink"'),
+    );
+    final opened = readProject(bytes, lightingModels: _engine());
+    expect(
+      (opened as ProjectOpened).project.materials.single.surface.lightingModel,
+      same(_ink),
+    );
+    // Mutation: open it as unset with a warning, and the next save drops
+    // the model the material was made with.
+    expect(
+      readProject(bytes),
+      isA<ProjectRefused>().having(
+        (ProjectRefused r) => r.because,
+        'because',
+        allOf(contains('"acme_ink"'), contains('install the plugin')),
+      ),
     );
   });
 }

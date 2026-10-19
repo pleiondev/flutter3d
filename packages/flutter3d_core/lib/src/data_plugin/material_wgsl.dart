@@ -288,7 +288,7 @@ PackedStage spliceMaterialWgsl(
     ..write(body)
     ..write('}');
 
-  return (
+  return PackedStage(
     wgsl: '${wgsl.substring(0, start)}$declarations$main${wgsl.substring(end)}',
     prepared: PreparedStage(
       glsl: emitMaterialFragment(program),
@@ -348,7 +348,7 @@ PackedStage fullscreenMaterialWgsl(
       for (final slot in program.textures) slot.bindingName,
       if (readsDepth) 'surface_texture',
     ]..sort())
-      (
+      PreparedSampler(
         name: name,
         group: group,
         textureBinding: binding++,
@@ -418,7 +418,7 @@ PackedStage fullscreenMaterialWgsl(
     );
   }
   out.writeln('}');
-  return (
+  return PackedStage(
     wgsl: out.toString(),
     prepared: PreparedStage(
       glsl: emitMaterialFragment(program),
@@ -463,14 +463,14 @@ PreparedBlock _paramsBlock(
       _ => (16, 16),
     };
     offset = (offset + align - 1) ~/ align * align;
-    members.add((
+    members.add(PreparedMember(
       name: parameter.name,
       offsetInBytes: offset,
       sizeInBytes: size,
     ));
     offset += size;
   }
-  return (
+  return PreparedBlock(
     name: 'MaterialParams',
     group: group,
     binding: binding,
