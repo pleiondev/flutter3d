@@ -266,6 +266,7 @@ final class WebGlDevice extends GraphicsDevice
     TextureFormat.r16g16b16a16Float,
     TextureFormat.r32g32b32a32Float,
     TextureFormat.r32Float,
+    TextureFormat.r11g11b10UFloat,
   };
 
   final List<String> _setAside = <String>[];
