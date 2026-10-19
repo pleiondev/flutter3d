@@ -37,7 +37,7 @@ The level editor has runners for macOS, Windows and Linux; the modeller for macO
 
 ## Native builds
 
-From 1.0.0-rc.1 on, each tagged release is meant to carry the level editor as a macOS `.dmg`, a Windows `.zip` and a Linux `.tar.gz`, with a `SHA256SUMS` file beside them, on the [GitHub release](https://github.com/pleiondev/flutter3d/releases) of the tag. The workflow that builds them is not in the repository yet, so for now the two ways above are the only ones; this section changes when the first archive is attached to a release.
+From 1.0.0-rc.1 on, each tagged release is meant to carry the level editor as a macOS `.dmg`, a Windows `.zip` and a Linux `.tar.gz`, with a `SHA256SUMS` file beside them, on the [GitHub release](https://github.com/pleiondev/flutter3d/releases) of the tag. `.github/workflows/editor_release.yml` builds them on every `v*` tag: one runner per desktop packs the editor through `tool/editor_release.sh`, and a last job writes `SHA256SUMS` over the three and attaches them to the tag's release, made as a draft when there is none. **The macOS image is signed and notarised only once the repository's signing secrets are filled.** Without them it is built and named `-unsigned`, and the workflow attaches it to a draft release only, so a published release never offers an unsigned editor. Windows and Linux builds are not signed. Until a release carries the archives, the two ways above are the ones to use.
 
 What each platform is supported for is [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md)'s table, and the editor is held to it like the games are:
 

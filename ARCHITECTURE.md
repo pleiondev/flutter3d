@@ -2505,8 +2505,8 @@ Time is handled in four ways.
   for the seconds of a refresh it draws, so a laboratory at a tenth of real
   speed draws every refresh and steps a tenth as often. The fixed step is
   the world's whatever the clock is. Without a cadence, `frameAtVsync` hands
-  the frame its clock's time. The view does not pass a source of its own
-  yet; it runs on real time.
+  the frame its clock's time. `Flutter3dView.time` and `Scene3D.time` hand
+  the view's loop a source; null is `TimeSource.realTime`.
 - **The time scale** changes how many steps a real second runs, never `dt`.
   A slowed run therefore arrives where a fast one does.
 - **Lost time is announced.** A frame that owes more steps than the policy
