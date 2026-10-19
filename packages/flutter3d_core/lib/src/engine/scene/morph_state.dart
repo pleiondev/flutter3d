@@ -5,6 +5,7 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../animation/morph_sink.dart';
+import 'scene_node.dart';
 
 /// What one drawn mesh is morphing towards, and by how much.
 ///
@@ -124,6 +125,33 @@ final class MorphState with MorphSink {
 
   @override
   String toString() => 'MorphState($targetCount targets)';
+
+  /// The nodes whose `MeshNode.morph` is this, kept by [holdMorphState].
+  final List<SceneNode> _holders = <SceneNode>[];
+
+  /// A weight changed: the shape moved, and with it the box of every node
+  /// drawing it.
+  ///
+  /// **The epoch too, while a holder is in a scene.** A node's own box is
+  /// keyed on [version], but the subtree boxes above it and a render list's
+  /// packed spheres are keyed on `sceneChangeEpoch`, and a jaw opened past a
+  /// branch's box was culled with the branch. A detached holder advances
+  /// nothing, for the reason `MeshNode.markBoundsDirty` gives.
+  void _changed() {
+    _version++;
+    if (_holders.any((holder) => holder.scene != null)) noteSceneChange();
+  }
+}
+
+/// Says [holder] draws [state], or no longer does when [held] is false: for
+/// `MeshNode.morph` alone, so a weight written on [state] advances the epoch
+/// while [holder] is in a scene. Not exported.
+void holdMorphState(MorphState state, SceneNode holder, {bool held = true}) {
+  if (held) {
+    state._holders.add(holder);
+  } else {
+    state._holders.remove(holder);
+  }
 }
 
 /// [MorphState.weights]: a fixed-length list whose writes advance the state's
@@ -151,6 +179,6 @@ final class _MorphWeights extends ListBase<double> {
   void operator []=(int index, double value) {
     if (_values[index] == value) return;
     _values[index] = value;
-    _state._version++;
+    _state._changed();
   }
 }

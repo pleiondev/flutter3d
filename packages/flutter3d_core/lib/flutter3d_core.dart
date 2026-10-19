@@ -159,7 +159,7 @@ export 'src/engine/scene/light_node.dart';
 export 'src/engine/scene/line_strip_node.dart';
 export 'src/engine/scene/lod_group.dart';
 export 'src/engine/scene/mesh_node.dart';
-export 'src/engine/scene/morph_state.dart';
+export 'src/engine/scene/morph_state.dart' hide holdMorphState;
 export 'src/engine/scene/occlusion/hi_z_occlusion.dart' hide engineHiZOcclusion;
 export 'src/engine/scene/occlusion/occlusion_buffer.dart';
 export 'src/engine/scene/occlusion/occlusion_test.dart';

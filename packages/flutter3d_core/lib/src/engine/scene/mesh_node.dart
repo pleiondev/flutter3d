@@ -102,11 +102,20 @@ final class ShadowCastingMode {
 /// actually been uploaded.
 base class MeshNode extends SceneNode {
   /// A node drawing [mesh] with [material], called [name].
-  MeshNode(this.mesh, this.material, {super.name});
+  MeshNode(MeshGeometry mesh, this.material, {super.name}) : _mesh = mesh;
 
   /// The geometry drawn, held on the CPU side; the renderer uploads it.
-  /// May be replaced.
-  MeshGeometry mesh;
+  /// May be replaced, and a different one invalidates this node's bounds:
+  /// nothing has to call [markBoundsDirty] after it.
+  MeshGeometry get mesh => _mesh;
+
+  set mesh(MeshGeometry value) {
+    if (identical(value, _mesh)) return;
+    _mesh = value;
+    markBoundsDirty();
+  }
+
+  MeshGeometry _mesh;
 
   /// The appearance the geometry is drawn with. May be replaced.
   RenderMaterial material;
@@ -211,7 +220,17 @@ base class MeshNode extends SceneNode {
   /// Null for the overwhelming majority of meshes, and the renderer branches on
   /// it to pick the skinned vertex shader — the layout and the shader are one
   /// decision, so a mesh either has both or neither.
-  Skeleton? skeleton;
+  ///
+  /// A different one invalidates this node's bounds, as [mesh] does.
+  Skeleton? get skeleton => _skeleton;
+
+  set skeleton(Skeleton? value) {
+    if (identical(value, _skeleton)) return;
+    _skeleton = value;
+    markBoundsDirty();
+  }
+
+  Skeleton? _skeleton;
 
   /// The shapes this mesh blends towards, and how much of each.
   ///
@@ -224,7 +243,21 @@ base class MeshNode extends SceneNode {
   /// must be able to wear different expressions: the deltas are shared and the
   /// weights are not, exactly as a skeleton's matrices are per instance while
   /// its mesh is not.
-  MorphState? morph;
+  ///
+  /// A different one invalidates this node's bounds, as [mesh] does, and so
+  /// does a weight written on the one held while this node is in a scene.
+  MorphState? get morph => _morph;
+
+  set morph(MorphState? value) {
+    final old = _morph;
+    if (identical(value, old)) return;
+    if (old != null) holdMorphState(old, this, held: false);
+    if (value != null) holdMorphState(value, this);
+    _morph = value;
+    markBoundsDirty();
+  }
+
+  MorphState? _morph;
 
   /// What each target is worth right now, from nought to one.
   ///
@@ -257,7 +290,17 @@ base class MeshNode extends SceneNode {
   /// and a monster you were standing next to blinked out whenever the camera
   /// turned. [Skeleton.skinScale] is what carries it out into the world, and
   /// [_refreshBounds] applies it.
-  double skinReach = 0.0;
+  ///
+  /// A different reach invalidates this node's bounds, as [mesh] does.
+  double get skinReach => _skinReach;
+
+  set skinReach(double value) {
+    if (value == _skinReach) return;
+    _skinReach = value;
+    markBoundsDirty();
+  }
+
+  double _skinReach = 0.0;
 
   /// How this node takes part in the shadow passes.
   ///
@@ -418,12 +461,15 @@ base class MeshNode extends SceneNode {
 
   /// Says the cached bounds no longer describe the node.
   ///
-  /// For a subclass whose [localBounds] can change without the transform or
-  /// the mesh changing, which are the two things the cache is keyed on.
+  /// For bounds that change with nothing assigned: a mesh overwritten in
+  /// place (`DeviceMesh.overwriteVertices`), or a subclass whose
+  /// [localBounds] moves on its own. Assigning [mesh],
+  /// [skeleton], [morph] or [skinReach], and writing a weight on [morph],
+  /// invalidate the bounds on their own; nobody calls this for them.
   ///
   /// Advances [sceneChangeEpoch] as well, because a reader holding an
-  /// epoch is asking "is anything I derived from bounds stale?", and this is
-  /// the one way bounds go stale without a transform saying so.
+  /// epoch is asking "is anything I derived from bounds stale?", and bounds
+  /// gone stale without a transform saying so is what this reports.
   ///
   /// **Only while the node is in a scene**, which is not a nicety. Nothing
   /// derives anything from a node no scene holds, and `gfx-67n`'s batcher fills
