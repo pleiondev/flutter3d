@@ -88,7 +88,7 @@
     "4.3/4.3X2": "done",
     "4.3/4.3X3": "done",
     "4.3/4.3X4": "done",
-    "4.3/4.3Z": "partial"
+    "4.3/4.3Z": "done"
   },
   "notes": {
     "0/0.5": "dart-apitool installed; the impeller runner is still to set up",
@@ -105,7 +105,7 @@
     "4.3/4.3X2": "in 1.0.0 with 4.3Z; audits 36 B1-B5, 38 B1-B4, 39 B1-B3; left: the frame graph snapshot's owner and plugin stay null until compile hands on its failure (RC2-23)",
     "4.3/4.3X3": "in 1.0.0 with 4.3Z; audit 37 A-C, audit 33 B1, B2, B4, B5, B7, B8; the subscription migration kind",
     "4.3/4.3X4": "in 1.0.0 with 4.3Z; audit 40's thirteen, audit 33 B3 and B6; FrameSpan.from/to stay mutable, reused every frame without allocating",
-    "4.3/4.3Z": "4.3B, 4.3X1-4.3X4 and the CI and publishing work of wave 5 merged; 2880 migration entries (354 by hand), 158 rules held after wave 5's documents and rules, analyze clean, the full run green but for 4 modeler goldens that differ by a few pixels on macOS exactly as on the base. Run by hand on an M3 Pro on 2026-10-19: conformance on Impeller 58 passed, 0 failed, 46 declined (the stencil faces and the float readback fixed); WebGL2 and WebGPU in Chrome on ANGLE Metal 0 failed (per-face stencil masks no longer claimed on WebGL2, the min-level clamp, sRGB copies and float readback fixed); the 96 Impeller goldens pass; the sample plugin's lit model and render checks pass on WebGL2, WebGPU and Impeller, the CPU in the suite. Left: the Wasm render node's GPU columns (the CPU column compares pixels since 5W)",
+    "4.3/4.3Z": "4.3B, 4.3X1-4.3X4 and the CI and publishing work of wave 5 merged; 2880 migration entries (354 by hand), 158 rules held after wave 5's documents and rules, analyze clean, the full run green but for 4 modeler goldens that differ by a few pixels on macOS exactly as on the base. Run by hand on an M3 Pro on 2026-10-19: conformance on Impeller 58 passed, 0 failed, 46 declined (the stencil faces and the float readback fixed); WebGL2 and WebGPU in Chrome on ANGLE Metal 0 failed (per-face stencil masks no longer claimed on WebGL2, the min-level clamp, sRGB copies and float readback fixed); the 96 Impeller goldens pass; the sample plugin's lit model and render checks pass on WebGL2, WebGPU and Impeller, the CPU in the suite. the Wasm render sample passes the render checks on CPU, WebGL2, WebGPU and Impeller, its picture compared with the step on and off (a data plugin's step finds its compiled stage on Impeller through `prebuilt`)",
     "goal/P2": "tool/soak.sh exists; the run on the A55 is to do",
     "goal/P3": "VM, dart2js and dart2wasm equal on macOS; Linux and MSVC from GitHub-hosted runners, Android and iOS with P1",
     "goal/P4": "moved to rc.2: the timer and the report exist, the eight phones do not",
