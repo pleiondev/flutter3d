@@ -73,7 +73,7 @@ A `CameraView` is a camera plus where it draws and what it may see. A frame take
 ```dart
 final view = CameraView(camera: camera)
   ..viewportFraction = const ViewportRect(0.0, 0.0, 1.0, 1.0)
-  ..layerMask = 0xFFFFFFFF      // which layers this view draws
+  ..layerMask = RenderLayers.all // which of the 32 layers this view draws
   ..priority = 0                 // draw order between views
   ..opaqueSort = SortMode.frontToBack
   ..transparentSort = SortMode.backToFront

@@ -392,6 +392,13 @@ List<Rule> get allRules => <Rule>[
     run: _exceptionsHaveTheRoot,
   ),
   (
+    name: 'a mask is 32 bits, and no public default is ~0',
+    run: () => _namingRule(
+      (String snapshot, String package) => fullWidthMasksIn(snapshot),
+      const <String, String>{},
+    ),
+  ),
+  (
     name: 'public identifiers spell in American',
     run: () => _namingRule(
       (String snapshot, String package) => britishIdentifiersIn(snapshot),

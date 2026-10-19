@@ -59,6 +59,31 @@ final class SortMode {
   String toString() => 'SortMode.$name';
 }
 
+/// The render layers a node is on and a view draws: a 32-bit mask, bit 0
+/// the default layer a node is on.
+///
+/// **Thirty-two bits on every platform.** A default of `~0` was all 64 bits
+/// on the VM and all 32 under dart2js, so a node on bit 40 was drawn by a
+/// default view on one and by none on the other. Bits 32 and up are not a
+/// layer anywhere; light channels (`LightChannels`) and collision layers
+/// (`Layers`) have the same width.
+abstract final class RenderLayers {
+  /// Every layer: what a view, a ray and a reflection see by default.
+  static const int all = 0xFFFFFFFF;
+
+  /// No layer: a node on none is drawn by no view.
+  static const int none = 0;
+
+  /// The layer a node is on unless it says otherwise, bit 0.
+  static const int standard = 1;
+
+  /// Layer [index] alone, from 0 to 31.
+  static int only(int index) {
+    assert(index >= 0 && index < 32, 'a layer is a bit from 0 to 31');
+    return 1 << index;
+  }
+}
+
 /// One camera drawing into one target, as an object that lives across frames
 /// — item 26 of the 1.0 scope.
 ///
@@ -97,7 +122,7 @@ final class CameraView {
   CameraView({
     required this.camera,
     this.viewportFraction = const ViewportRect(0.0, 0.0, 1.0, 1.0),
-    this.layerMask = ~0,
+    this.layerMask = RenderLayers.all,
     this.priority = 0,
     LinearColor? clearColor,
     this.opaqueSort = SortMode.stateThenDepth,
@@ -126,7 +151,7 @@ final class CameraView {
     required CameraNode camera,
     required int width,
     required int height,
-    int layerMask = ~0,
+    int layerMask = RenderLayers.all,
     LinearColor? clearColor,
     CameraViewSettings settings = const CameraViewSettings(),
   }) {
@@ -180,7 +205,8 @@ final class CameraView {
   /// covers its whole texture.
   ViewportRect viewportFraction;
 
-  /// Nodes are drawn only where `node.layerMask & view.layerMask != 0`.
+  /// Nodes are drawn only where `node.layerMask & view.layerMask != 0`; a
+  /// 32-bit mask, every layer ([RenderLayers.all]) by default.
   int layerMask;
 
   /// Views are rendered in ascending priority: a lower number draws first.

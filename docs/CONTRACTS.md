@@ -1279,6 +1279,14 @@ rules hold them over every published API snapshot (`tool/structure/naming.dart`)
 - **Every public number says its unit in its doc**, or that it has none (a
   fraction, a ratio, a count). The rule counts the numbers that do not yet,
   per package, and the count only comes down.
+- **A mask is 32 bits.** Render layers (`SceneNode.layerMask`,
+  `CameraView.layerMask`), light channels (`lightChannels`,
+  `LightNode.channels`) and collision layers (`Collider.layer` and `mask`)
+  are 32-bit masks on every platform, bit 0 the default layer. Every layer
+  is `RenderLayers.all`, `LightChannels.all` or `Layers.all`,
+  `0xFFFFFFFF`; a bit above 31 is no layer. No public default is `~0`,
+  which is 64 bits on the VM and 32 on the web: the rule `a mask is 32
+  bits, and no public default is ~0` reads every snapshot for it.
 
 ## Plugins
 

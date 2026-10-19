@@ -2,6 +2,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show LinearColor;
 import 'package:vector_math/vector_math.dart';
 
+import '../render/render_view.dart' show RenderLayers;
 import 'mesh_node.dart';
 import 'scene.dart';
 import 'scene_node.dart';
@@ -35,7 +36,7 @@ final class PlanarReflectorNode extends SceneNode {
     this.tint = LinearColor.white,
     this.resolution = 0.5,
     this.clipOffset = 0.01,
-    this.reflectedLayers = ~0,
+    this.reflectedLayers = RenderLayers.all,
     super.name,
   }) : surfaces = <MeshNode>{...surfaces},
        assert(reflectance >= 0.0 && reflectance <= 1.0, 'F0 is a fraction'),

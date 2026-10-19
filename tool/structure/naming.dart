@@ -564,6 +564,38 @@ const Map<String, String> refusedVerbs = <String, String>{
       'playback, an animation or a time source moved along its own timeline',
 };
 
+/// Every public default in [snapshot] that is `~0`, as `Type.member` or
+/// `Type.member(parameter)`.
+///
+/// **A mask is 32 bits, and `~0` is not a width.** Render layers, light
+/// channels and collision layers are 32-bit masks (docs/CONTRACTS.md,
+/// "Names"). On the VM `~0` is all 64 bits and under dart2js all 32, so a
+/// node on bit 40 was drawn by a default view on one platform and by none on
+/// the other. A default that means "every layer" says `RenderLayers.all`,
+/// `LightChannels.all` or `Layers.all`.
+List<NamingProblem> fullWidthMasksIn(String snapshot) {
+  final out = <NamingProblem>[];
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in <String>[block.header, ...block.members]) {
+        if (!RegExp(r'=\s*~0\b').hasMatch(line)) continue;
+        final name = memberName(line);
+        final subject = identical(line, block.header)
+            ? name
+            : '$type.${name.contains('.') ? name.split('.').last : name}';
+        out.add((
+          subject: subject,
+          what:
+              'defaults a mask to `~0`, 64 bits on the VM and 32 on the web: '
+              'a mask is 32 bits, and every layer is `RenderLayers.all`',
+        ));
+      }
+    }
+  }
+  return out;
+}
+
 /// Words refused inside a type's name, as [refusedSpellings] refuses whole
 /// names: each part and the spelling used instead.
 ///
@@ -3355,6 +3387,26 @@ List<(String, String)> proveNamingDetectorsWork() {
     }),
     'a ghost tool under the generic name, two named parameters and a field '
         'under the refused words, and a refused verb',
+  );
+  // Mutation: drop the check, and a view defaulting to `~0` draws bit 40 on
+  // the VM and not on the web.
+  final masks = fullWidthMasksIn(
+    '${lib}final class View\n'
+    '  View({this.layerMask = ~0, this.channels = 0xFFFFFFFF})\n'
+    '  Hit? cast({int mask = ~0})\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'a mask is 32 bits',
+    masks.length == 2,
+    'a constructor and a method defaulting a mask to ~0',
+  );
+  quiet(
+    'a mask is 32 bits',
+    fullWidthMasksIn(
+      '${lib}final class View\n  View({int mask = 0xFFFFFFFF})\n',
+    ).isEmpty,
+    'a mask defaulting to its 32 bits',
+    'the width is written',
   );
   // Mutation: check only whole names, and `GamePadButton` passes beside
   // `Gamepad`.

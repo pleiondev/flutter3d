@@ -25,8 +25,12 @@ abstract final class LightChannels {
   /// thing to want than it looks, and is here so that "off" has a spelling.
   static const int none = 0;
 
-  /// The nth channel, counting from zero.
-  static int only(int index) => 1 << index;
+  /// The nth channel, counting from zero to 31: channels are a 32-bit mask,
+  /// as render layers are.
+  static int only(int index) {
+    assert(index >= 0 && index < 32, 'a channel is a bit from 0 to 31');
+    return 1 << index;
+  }
 }
 
 /// A light placed in the scene graph.

@@ -693,6 +693,7 @@ export 'package:flutter3d/flutter3d.dart'
         RenderBundleEncoder,
         RenderFrame,
         RenderHooks,
+        RenderLayers,
         RenderListener,
         RenderMaterial,
         RenderNode,

@@ -160,7 +160,7 @@ final class OcclusionCullingDemo extends ShowcaseDemo {
       viewProjection: viewProjection,
       frustum: Frustum.matrix(viewProjection),
       eye: _lookout.readScenePosition(),
-      layerMask: ~0,
+      layerMask: RenderLayers.all,
     );
     var hidden = 0;
     for (final MeshNode crate in _crates) {

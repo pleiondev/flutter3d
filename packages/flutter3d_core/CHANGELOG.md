@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a mask is 32 bits.** A view, a texture view, a planar
+  reflection, a scene ray and a photo defaulted their layer mask to `~0`,
+  all 64 bits on the VM and 32 on the web, so a node on bit 40 was drawn on
+  one platform and not the other. They default to `RenderLayers.all`,
+  `0xFFFFFFFF`, as light channels and collision layers already did, and
+  CONTRACTS says every mask is 32 bits. `RenderLayers.only(i)` and
+  `LightChannels.only(i)` assert a bit from 0 to 31.
 - **Breaking: a projection is asked with a `ProjectionRequest`.**
   `Projection.toMatrix` took a bare aspect, a hook outsiders extend whose
   question could not grow, so the tiles, crops and jitter carried what
