@@ -51,6 +51,10 @@ if [[ ! -x "$SDK/bin/flutter" ]]; then
   mv "$SDK.partial" "$SDK"
 fi
 
+# Named as well as on PATH: a shallow clone has no tags, so `flutter
+# --version --machine` reports no flutterRoot, and the scripts that find the
+# SDK through it (the example's build_shaders.sh) fall back to this.
+export FLUTTER_ROOT="$SDK"
 export HOME="$STATE/home"
 export PUB_CACHE="$STATE/pub-cache"
 export TMPDIR="$STATE/tmp"
