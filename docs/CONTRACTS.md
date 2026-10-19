@@ -692,7 +692,9 @@ repository's own shader builders.
   `flutter3d_generated/`, a material at `assets_src/<path>.f3dmat` compiled
   to `flutter3d_generated/<path>.f3dshaders`. `flutter3d_generated/shaders/`
   is the engine's bundle and the plugins' materials, and a project material
-  under `assets_src/shaders/` is refused.
+  under `assets_src/shaders/` is refused. An asset is identified by its
+  path under `assets_src/` throughout 1.x; a stable id may be added beside
+  the path in a minor, never in its place.
 
 The version constraints a template writes come from each package's own
 version at that release, held to the pubspecs by a test.
