@@ -1869,6 +1869,11 @@ bool readsCiAsDefine(String source) =>
 
 /// The keys `flutter3d_assets.yaml`'s reader accepts, as `format`,
 /// `rules.glob` and `classes.lods`, and the format version it declares.
+///
+/// **A family of keys is a key.** A rule's `<pluginId>.<option>` keys are
+/// no set's members, and a reader that started accepting them would have
+/// passed as one that read nothing new; the pattern the reader declares,
+/// `_ruleKeyPattern`, is counted as `rules.<pluginId>.<option>`.
 ({Set<String> keys, int? version}) assetsManifestShapeIn(String source) {
   final code = codeOf(source);
   final keys = <String>{
@@ -1883,6 +1888,11 @@ bool readsCiAsDefine(String source) =>
           case final set?)
         for (final key in RegExp(r"'([^']*)'").allMatches(set[1]!))
           '$prefix${key[1]}',
+    if (RegExp(
+          r"const String _ruleKeyPattern\s*=\s*'([^']*)'",
+        ).firstMatch(code)
+        case final pattern?)
+      'rules.${pattern[1]}',
   };
   final version = RegExp(
     r'static const int formatVersion\s*=\s*(\d+)',
@@ -4724,6 +4734,15 @@ List<Finding> proveDetectorsWork() {
         ).length ==
         1,
     'a rule key added under format 1',
+  );
+  fires(
+    'assets manifest growth',
+    assetsManifestGrowthProblems(
+          manifestAt1,
+          "$manifestAt1 const String _ruleKeyPattern = '<pluginId>.<option>';",
+        ).length ==
+        1,
+    'a family of rule keys accepted under format 1',
   );
   quiet(
     'assets manifest growth',

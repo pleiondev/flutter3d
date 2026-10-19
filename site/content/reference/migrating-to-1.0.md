@@ -197,7 +197,7 @@ the game reads every version of them as before.
 | `f3d.physicalMaterial` | `.material.json` | `flutter3d_matter` | v1–v2 | lifted to v2 through its chain |
 | `f3d.voxelWorld` | `.voxels.json` | `flutter3d_voxel` | v1 | nothing to lift |
 | `f3d.experiment` | `.f3d.experiment` | `flutter3d_education` | v1 | nothing to lift |
-| `f3d.assets` | `flutter3d_assets.yaml` | `flutter3d_build` | v1 | nothing to lift |
+| `f3d.assets` | `flutter3d_assets.yaml` | `flutter3d_build` | v1–v2 | read as it is: a v1 manifest is a v2 one with no plugin options |
 | `f3d.convertReport` | `.report.json` | `flutter3d_build` | v1 | nothing to lift |
 | `f3d.settings` | `.settings.json` | `flutter3d_game` | v1–v2 | left as it is below v2: its package needs Flutter, and the game lifts it on every read |
 | `f3d.actions` | `.actions.json` | `flutter3d_game` | v1 | nothing to lift: v1 is its only version |

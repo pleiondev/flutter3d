@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **`ImportRequest.options` carries a plugin's own import settings.** The
+  `<pluginId>.<option>` keys of the manifest rule that matches a file,
+  without the id; empty when nothing says any. A setting added later needs
+  neither a new hook nor a new manifest format.
 - **A name taken is a `NameTakenException` in `EditorPieces` and the
   editor's hints.** A command, a component, a palette entry, a gizmo, an
   importer, an asset entry or a hint under a name another owner has, or

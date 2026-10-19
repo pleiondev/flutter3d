@@ -527,6 +527,26 @@ void main() {
       },
     );
 
+    test("a request carries the plugin's own import options", () {
+      final level = _open().level;
+      final given = <String, Object?>{'hullDetail': 'high'};
+      final request = ImportRequest(
+        path: '/downloads/skiff.boat',
+        bytes: Uint8List(0),
+        level: level,
+        options: given,
+      );
+      given['hullDetail'] = 'low';
+      // Mutation: keep the caller's map, and a change after the call
+      // reaches the importer.
+      expect(request.options, <String, Object?>{'hullDetail': 'high'});
+      expect(
+        ImportRequest(path: 'a.boat', bytes: Uint8List(0), level: level)
+            .options,
+        isEmpty,
+      );
+    });
+
     test('an asset entry names what a file is and what dropping it does', () {
       final pieces = EditorPieces();
       pieces

@@ -702,7 +702,13 @@ version at that release, held to the pubspecs by a test.
 **Build configuration.** `flutter3d_assets.yaml` (`f3d.assets`) refuses a
 key it does not read, so a key added in 1.x arrives with a new `format`
 version, held by a structure rule: an older build then says "update
-flutter3d_build" rather than "unknown key". The hook's `user_defines`, under
+flutter3d_build" rather than "unknown key". From `format: 2` a rule also
+carries a plugin's own options, keys spelt `<pluginId>.<option>`: the
+build reads none of them and hands the matching rule's to that plugin's
+importer (`ImportRequest.options`), so a plugin's import settings never
+need a new format; one whose id is no installed plugin package is a
+warning in the build's log, and one under format 1 is refused with the
+format that reads it. The hook's `user_defines`, under
 the project's own package name, are `textures`, `deviceClasses` and
 `fullShaders`; a
 `textures` or `deviceClasses` value that is not one of the choices fails the
