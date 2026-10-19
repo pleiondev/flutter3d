@@ -412,7 +412,7 @@ final class _Plugins extends _BuiltInStep {
     };
     for (final warning in <String>[
       ...discovery.warnings,
-      ...context.layout.manifest.unclaimedOptionWarnings(plugins),
+      ...context.layout.manifest.unclaimedSettingWarnings(plugins),
     ]) {
       context.log.writeln('flutter3d_build: $warning');
     }

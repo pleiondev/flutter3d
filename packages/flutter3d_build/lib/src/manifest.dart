@@ -35,8 +35,8 @@
 /// newer one is refused with the version that reads it, rather than read
 /// with keys this build would misunderstand.
 ///
-/// **`format: 2` lets a rule carry a plugin's options**, keys spelt
-/// `<pluginId>.<option>` (`acme_boats.hullDetail: high`), which the build
+/// **`format: 2` lets a rule carry a plugin's settings**, keys spelt
+/// `<pluginId>.<setting>` (`acme_boats.hullDetail: high`), which the build
 /// keeps for that plugin's importer and reads none of. Under format 1 such
 /// a key is refused with the version that reads it, so a build that cannot
 /// read it says to update rather than "unknown key". One whose plugin is
@@ -86,7 +86,7 @@ final class AssetRule {
     this.impostor = false,
     this.chunks,
     this.exclude = false,
-    this.options = const <String, Object?>{},
+    this.settings = const <String, Object?>{},
   });
 
   /// The rule's `glob:`, matched against a path relative to `assets_src/`;
@@ -125,16 +125,16 @@ final class AssetRule {
   /// converted at all.
   final bool exclude;
 
-  /// The rule's plugin options, `<pluginId>.<option>` keys with their
+  /// The rule's plugin settings, `<pluginId>.<setting>` keys with their
   /// values as YAML gave them (maps, lists, text, numbers, booleans): what
   /// a plugin's importer reads for a matched file, so a plugin's import
   /// settings need no new manifest format. The build reads none of them.
-  final Map<String, Object?> options;
+  final Map<String, Object?> settings;
 
-  /// [options] that [plugin] claims, by option name without the id:
+  /// [settings] that [plugin] claims, by setting name without the id:
   /// `acme.detail` is `detail` to `acme`.
-  Map<String, Object?> optionsOf(String plugin) => <String, Object?>{
-    for (final MapEntry(:key, :value) in options.entries)
+  Map<String, Object?> settingsOf(String plugin) => <String, Object?>{
+    for (final MapEntry(:key, :value) in settings.entries)
       if (key.startsWith('$plugin.')) key.substring(plugin.length + 1): value,
   };
 }
@@ -193,17 +193,17 @@ const Set<String> _ruleKeys = <String>{
 };
 
 /// The family of rule keys a plugin reads, beside [_ruleKeys]: a plugin's
-/// id, a dot, and the option's name. Counted with the sets above.
-const String _ruleKeyPattern = '<pluginId>.<option>';
+/// id, a dot, and the setting's name. Counted with the sets above.
+const String _ruleKeyPattern = '<pluginId>.<setting>';
 
 /// [_ruleKeyPattern] as the reader matches it: a package name, then an
-/// option name.
-final RegExp _pluginOptionKey = RegExp(
+/// setting name.
+final RegExp _pluginSettingKey = RegExp(
   r'^([a-z][a-z0-9_]*)\.([A-Za-z][A-Za-z0-9_]*)$',
 );
 
 /// The format that first reads [_ruleKeyPattern].
-const int _pluginOptionsSince = 2;
+const int _pluginSettingsSince = 2;
 
 /// A parsed `flutter3d_assets.yaml`, or the empty manifest a project without
 /// one gets — the same object either way, so nothing downstream branches on
@@ -311,7 +311,7 @@ final class AssetBuildManifest {
   static const AssetBuildManifest empty = AssetBuildManifest();
 
   /// The manifest's version, read from `format:`; absent is 1. Version 2
-  /// reads a plugin's `<pluginId>.<option>` keys in a rule.
+  /// reads a plugin's `<pluginId>.<setting>` keys in a rule.
   static const int formatVersion = 2;
 
   /// `flutter3d_assets.yaml` among the engine's formats.
@@ -491,22 +491,22 @@ final class AssetBuildManifest {
     var impostor = false;
     int? chunks;
     var exclude = false;
-    final options = <String, Object?>{};
+    final settings = <String, Object?>{};
 
     for (final entry in node.nodes.entries) {
       final keyNode = entry.key as YamlNode;
       final key = _textOf(keyNode, 'a rule key');
       final valueNode = entry.value;
-      if (!_ruleKeys.contains(key) && _pluginOptionKey.hasMatch(key)) {
-        if (format < _pluginOptionsSince) {
+      if (!_ruleKeys.contains(key) && _pluginSettingKey.hasMatch(key)) {
+        if (format < _pluginSettingsSince) {
           throw ManifestFormatException(
-            '"$key" is a plugin\'s option, read from format '
-            '$_pluginOptionsSince: say `format: $_pluginOptionsSince` at the '
+            '"$key" is a plugin\'s setting, read from format '
+            '$_pluginSettingsSince: say `format: $_pluginSettingsSince` at the '
             'top, so a build that cannot read it says to update',
             keyNode.span.start.line + 1,
           );
         }
-        options[key] = _plainOf(valueNode);
+        settings[key] = _plainOf(valueNode);
         continue;
       }
       if (!_ruleKeys.contains(key)) {
@@ -589,7 +589,7 @@ final class AssetBuildManifest {
       impostor: impostor,
       chunks: chunks,
       exclude: exclude,
-      options: Map<String, Object?>.unmodifiable(options),
+      settings: Map<String, Object?>.unmodifiable(settings),
     );
   }
 
@@ -642,15 +642,15 @@ final class AssetBuildManifest {
     );
   }
 
-  /// A warning for each plugin option in [rules] whose id is none of
+  /// A warning for each plugin setting in [rules] whose id is none of
   /// [plugins], the installed plugin packages: a misspelt id, or a plugin
   /// taken out, would otherwise be carried and read by nothing.
-  List<String> unclaimedOptionWarnings(Set<String> plugins) => <String>[
+  List<String> unclaimedSettingWarnings(Set<String> plugins) => <String>[
     for (final rule in rules)
-      for (final key in rule.options.keys)
+      for (final key in rule.settings.keys)
         if (!plugins.contains(key.substring(0, key.indexOf('.'))))
           'flutter3d_assets.yaml: "$key" in the rule for '
-              '"${rule.glob.pattern}" is an option of '
+              '"${rule.glob.pattern}" is a setting of '
               '"${key.substring(0, key.indexOf('.'))}", which no installed '
               'plugin package is',
   ];

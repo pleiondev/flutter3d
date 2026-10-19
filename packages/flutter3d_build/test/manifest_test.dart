@@ -151,8 +151,8 @@ rules:
     });
   });
 
-  group("a plugin's options", () {
-    test('a rule carries <pluginId>.<option> keys, read by the plugin', () {
+  group("a plugin's settings", () {
+    test('a rule carries <pluginId>.<setting> keys, read by the plugin', () {
       final manifest = AssetBuildManifest.parse('''
 format: 2
 rules:
@@ -162,16 +162,16 @@ rules:
     other.flag: true
 ''');
       final rule = manifest.ruleFor('hulls/a.boat')!;
-      expect(rule.options, <String, Object?>{
+      expect(rule.settings, <String, Object?>{
         'acme_boats.hullDetail': 'high',
         'acme_boats.keel': <String, Object?>{'depth': 1.5},
         'other.flag': true,
       });
-      expect(rule.optionsOf('acme_boats'), <String, Object?>{
+      expect(rule.settingsOf('acme_boats'), <String, Object?>{
         'hullDetail': 'high',
         'keel': <String, Object?>{'depth': 1.5},
       });
-      expect(rule.optionsOf('nobody'), isEmpty);
+      expect(rule.settingsOf('nobody'), isEmpty);
     });
 
     test('they come with format 2, so an older build says to update', () {
@@ -192,7 +192,7 @@ rules:
       expect(AssetBuildManifest.formatVersion, 2);
     });
 
-    test('an option no installed plugin claims is a warning', () {
+    test('a setting no installed plugin claims is a warning', () {
       final manifest = AssetBuildManifest.parse('''
 format: 2
 rules:
@@ -200,17 +200,19 @@ rules:
     acme_boats.hullDetail: high
     acme_sails.cloth: silk
 ''');
-      final warnings = manifest.unclaimedOptionWarnings(<String>{'acme_boats'});
+      final warnings = manifest.unclaimedSettingWarnings(<String>{
+        'acme_boats',
+      });
       expect(warnings, hasLength(1));
       expect(warnings.single, contains('acme_sails.cloth'));
-      expect(manifest.unclaimedOptionWarnings(<String>{}), hasLength(2));
+      expect(manifest.unclaimedSettingWarnings(<String>{}), hasLength(2));
     });
 
     test('the version-2 fixture reads, and so does the version-1 one', () {
       final two = AssetBuildManifest.parse(
         File('test/fixtures/v2/flutter3d_assets.yaml').readAsStringSync(),
       );
-      expect(two.rules.last.optionsOf('acme_boats'), isNotEmpty);
+      expect(two.rules.last.settingsOf('acme_boats'), isNotEmpty);
       final one = AssetBuildManifest.parse(
         File('test/fixtures/v1/flutter3d_assets.yaml').readAsStringSync(),
       );

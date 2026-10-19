@@ -61,13 +61,13 @@ rules:
 | `impostor` | `true` ends each node's levels in a baked card |
 | `chunks` | `true`, or a triangle count: split static meshes above it into clusters the renderer culls one by one |
 | `exclude` | Leaves the file alone: no conversion, no entry in `flutter3d_generated/` |
-| `<pluginId>.<option>` | A plugin's own setting for the files this rule matches (`acme_boats.hullDetail: high`), from `format: 2`. The build carries it and reads none of it; the plugin's importer gets it as `ImportRequest.options`. An id that is no installed plugin package is a warning in the build's log |
+| `<pluginId>.<setting>` | A plugin's own setting for the files this rule matches (`acme_boats.hullDetail: high`), from `format: 2`. The build carries it and reads none of it; the plugin's importer gets it as `ImportRequest.settings`. An id that is no installed plugin package is a warning in the build's log |
 
 <div class="warn">
 <p><strong>A rule's <code>textures</code>, <code>mips</code> and <code>objNormals</code> do not reach the build hook yet.</strong> The manifest parses all eight keys and <code>AssetLayout.plan</code> carries the matching rule with every file it plans. <code>buildAssets</code> applies <code>exclude</code>, <code>lods</code>, <code>impostor</code> and <code>chunks</code>, and converts everything else with the converter's defaults and the build's own texture family: those three keys are read, checked, and ignored.</p>
 </div>
 
-The **last** matching rule wins, not the first, so a broad rule and a narrower exception below it read the way a person writes them. A bad glob, an unknown key, or a plugin's option in a manifest that does not say `format: 2` names the line it is on, in `flutter3d_assets.yaml:N: ...` form, because the manifest's own author reads that error, not a player of the finished game.
+The **last** matching rule wins, not the first, so a broad rule and a narrower exception below it read the way a person writes them. A bad glob, an unknown key, or a plugin's setting in a manifest that does not say `format: 2` names the line it is on, in `flutter3d_assets.yaml:N: ...` form, because the manifest's own author reads that error, not a player of the finished game.
 
 ## What a `.f3d` holds {#f3d}
 

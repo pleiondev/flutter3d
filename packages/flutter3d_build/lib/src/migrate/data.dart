@@ -246,7 +246,7 @@ const Map<String, (int, String)> _keptBelow = <String, (int, String)>{
 /// leaves it alone.
 const Map<String, String> _readAsItIs = <String, String>{
   'f3d.assets':
-      'a version-1 manifest is a version-2 one with no plugin options',
+      'a version-1 manifest is a version-2 one with no plugin settings',
 };
 
 /// What happened to one data file.

@@ -299,7 +299,7 @@ library package:flutter3d_build/flutter3d_build.dart
 
 final class AssetBuildManifest
   AssetRule? ruleFor(String relativePath)
-  List<String> unclaimedOptionWarnings(Set<String> plugins)
+  List<String> unclaimedSettingWarnings(Set<String> plugins)
   const AssetBuildManifest({this.rules = const <AssetRule>[], this.classes = const <DeviceClassBudget>[], this.shaders = ShaderSelection.none})
   factory AssetBuildManifest.parse(String yamlText)
   final List<AssetRule> rules
@@ -333,11 +333,11 @@ final class AssetPlan
   final String source
 
 final class AssetRule
-  AssetRule({required this.glob, this.textures, this.mips, this.objNormals, this.lods, this.impostor = false, this.chunks, this.exclude = false, this.options = const <String, Object?>{}})
-  Map<String, Object?> optionsOf(String plugin)
+  AssetRule({required this.glob, this.textures, this.mips, this.objNormals, this.lods, this.impostor = false, this.chunks, this.exclude = false, this.settings = const <String, Object?>{}})
+  Map<String, Object?> settingsOf(String plugin)
   final Glob glob
   final List<double>? lods
-  final Map<String, Object?> options
+  final Map<String, Object?> settings
   final ObjNormals? objNormals
   final TextureFamily? textures
   final bool exclude

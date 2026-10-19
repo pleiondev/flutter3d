@@ -527,22 +527,25 @@ void main() {
       },
     );
 
-    test("a request carries the plugin's own import options", () {
+    test("a request carries the plugin's own import settings", () {
       final level = _open().level;
       final given = <String, Object?>{'hullDetail': 'high'};
       final request = ImportRequest(
         path: '/downloads/skiff.boat',
         bytes: Uint8List(0),
         level: level,
-        options: given,
+        settings: given,
       );
       given['hullDetail'] = 'low';
       // Mutation: keep the caller's map, and a change after the call
       // reaches the importer.
-      expect(request.options, <String, Object?>{'hullDetail': 'high'});
+      expect(request.settings, <String, Object?>{'hullDetail': 'high'});
       expect(
-        ImportRequest(path: 'a.boat', bytes: Uint8List(0), level: level)
-            .options,
+        ImportRequest(
+          path: 'a.boat',
+          bytes: Uint8List(0),
+          level: level,
+        ).settings,
         isEmpty,
       );
     });
