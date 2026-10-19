@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 715a2e2893e49652
+# table-stamp: fe880be39c9873f0
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -75,6 +75,15 @@ transforms:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
       method: 'register'
       inClass: 'VmExtensions'
+    changes:
+      - kind: 'rename'
+        newName: 'add'
+  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-ComponentRegistry-register-add'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
+      method: 'register'
+      inClass: 'ComponentRegistry'
     changes:
       - kind: 'rename'
         newName: 'add'

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 715a2e2893e49652
+# table-stamp: fe880be39c9873f0
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -2573,3 +2573,23 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'FrameGraphException'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RendererSteps-addComputeStep-step'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'addComputeStep'
+      inClass: 'RendererSteps'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'owner'
+        newName: 'step'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RendererSteps-addFieldUpload-step'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'addFieldUpload'
+      inClass: 'RendererSteps'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'owner'
+        newName: 'step'
