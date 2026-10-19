@@ -648,12 +648,15 @@ final class AssetBuildManifest {
   List<String> unclaimedSettingWarnings(Set<String> plugins) => <String>[
     for (final rule in rules)
       for (final key in rule.settings.keys)
-        if (!plugins.contains(key.substring(0, key.indexOf('.'))))
-          'flutter3d_assets.yaml: "$key" in the rule for '
-              '"${rule.glob.pattern}" is a setting of '
-              '"${key.substring(0, key.indexOf('.'))}", which no installed '
-              'plugin package is',
+        if (key.substring(0, key.indexOf('.')) case final plugin
+            when !plugins.contains(plugin))
+          _unclaimed(key, rule, plugin),
   ];
+
+  static String _unclaimed(String key, AssetRule rule, String plugin) =>
+      'flutter3d_assets.yaml: "$key" in the rule for '
+      '"${rule.glob.pattern}" is a setting of "$plugin", which no installed '
+      'plugin package is';
 
   /// The rule that applies to [relativePath], or null when nothing does.
   ///
