@@ -369,14 +369,15 @@ String _page({
 <header>
   <div>
     <h1>flutter3d → 1.0</h1>
-    <p class="sub">rc.1 is reliability and the API's shape; rc.2 is breadth;
-    1.0.0 follows rc.2. Status as of ${_esc(updated)}, page built
+    <p class="sub">The plan's rc.1, reliability and the API's shape, is
+    published as 1.0.0-rc.2; its rc.2, breadth, as 1.0.0-rc.3; 1.0.0
+    follows rc.3. Status as of ${_esc(updated)}, page built
     ${_esc(DateTime.now().toUtc().toIso8601String().substring(0, 16))} UTC.</p>
   </div>
 </header>
 <section class="kpis">
-  ${_kpi('rc.1 rows', '${(rc1 * 100).round()}%', rc1)}
-  ${_kpi('rc.2 rows', '${(rc2 * 100).round()}%', rc2)}
+  ${_kpi('rc.1 rows (1.0.0-rc.2)', '${(rc1 * 100).round()}%', rc1)}
+  ${_kpi('rc.2 rows (1.0.0-rc.3)', '${(rc2 * 100).round()}%', rc2)}
   ${_kpi('Goals proven', '$goalsDone/${goals.length}', goals.isEmpty ? 0 : goalsDone / goals.length)}
 ''');
   for (final m in metrics) {

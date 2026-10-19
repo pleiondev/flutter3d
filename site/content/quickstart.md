@@ -157,7 +157,7 @@ There are widgets for groups (`Node3D`), shapes (`Mesh3D`, with `onTap`), models
 </div>
 
 <div class="note">
-<p><strong>The viewer widget arrives in rc.2.</strong> A model viewer in one widget, with its own camera, lights and loading state, is part of <code>1.0.0-rc.2</code>. In rc.1 the four lines above are the viewer.</p>
+<p><strong>The viewer widget arrives in rc.3.</strong> A model viewer in one widget, with its own camera, lights and loading state, is part of <code>1.0.0-rc.3</code>. Until then the four lines above are the viewer.</p>
 </div>
 
 ## Without widgets {.step}

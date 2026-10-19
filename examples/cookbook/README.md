@@ -62,9 +62,9 @@ The level is `assets/levels/courtyard.json`, a document the application
 reads itself from the bundle, so it is declared under `assets:` in
 `pubspec.yaml` rather than converted.
 
-## Arriving with 1.0.0-rc.2
+## Arriving with 1.0.0-rc.3
 
-These need API that rc.2 adds, so they are not here yet. Each lands with
+These need API that rc.3 adds, so they are not here yet. Each lands with
 the release that brings what it uses, held by the same test:
 
 - A model viewer in one widget, with its own camera, lights and loading

@@ -1094,7 +1094,7 @@ its engine stages by shipping its section in a bundle of its own, or by
 compiling at run time (`compilesAtRunTime`), or through a tool of its own
 that calls `runShaderBuild(registry:)`. Discovering compilers from a
 marker in the backend's pubspec, which the `--kind backend` template
-writes, is planned for rc.2.
+writes, is planned for rc.3.
 
 `compileStage` (`package:flutter3d_shaders/compile.dart`, with glslang and
 naga on the machine) hands a backend a stage's SPIR-V and its text in a

@@ -148,10 +148,10 @@ I would rather say this here than have someone find it.
 
 ### What comes next
 
-The next candidate adds to this contract and changes nothing in it: the
+`1.0.0-rc.3` adds to this contract and changes nothing in it: the
 viewer widget, text and sprites, video on a surface, more lighting models,
 terrain and WebXR, and the cookbook loading its models from the model hub.
-1.0.0 follows it, once the hub's server is running.
+1.0.0 follows rc.3, once the hub's server is running.
 
 Bugs and questions: **(fill: the issue tracker, Discussions and the chat
 channel, once they exist)**.

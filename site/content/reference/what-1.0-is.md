@@ -10,8 +10,8 @@ description: What the 1.0 line promises, what it is made of, and why a project o
 
 - **`1.0.0-rc.1`** went to pub.dev on 2026-10-14 with 45 of the 61 packages. The other 16 missed it, the build tool among them, so that upload is not something to start from.
 - **`1.0.0-rc.2`** is the finished candidate: all 61 packages, reliability and the shape of the API. Everything you can write against it is the 1.0 contract.
-- **The next candidate** is breadth on top of that contract: the viewer widget, text and sprites, video on a surface, the model hub's client that downloads and caches models, more lighting models, terrain, WebXR. All of it adds to rc.2 and changes nothing in it. The hub's contract (the `<uuid>@<n>` reference, its refusals, the cache policy and the server protocol) is already published in `flutter3d_hub`, and the client fills it in.
-- **1.0.0** comes after that candidate, never straight after rc.2. Between candidates a break is still allowed, with its migration. At 1.0.0 the contract freezes.
+- **`1.0.0-rc.3`** is breadth on top of that contract: the viewer widget, text and sprites, video on a surface, the model hub's client that downloads and caches models, more lighting models, terrain, WebXR. All of it adds to rc.2 and changes nothing in it. The hub's contract (the `<uuid>@<n>` reference, its refusals, the cache policy and the server protocol) is already published in `flutter3d_hub`, and the client fills it in.
+- **1.0.0** follows rc.3, never rc.2. Between candidates a break is still allowed, with its migration. At 1.0.0 the contract freezes.
 
 Until 1.0.0 is out, pub.dev's default version is 0.8.x, so ask for the candidate by name: `^1.0.0-rc.2`. That constraint admits 1.0.0 when it follows.
 
