@@ -5,7 +5,8 @@
 ///     flutter test test/engine_bundle_test.dart
 ///
 /// Mutation: return the section without `impellerSectionOf` in
-/// `engineSectionOf`, and a bundle from another SDK loads.
+/// `engineSectionOf`, and a bundle from another SDK loads; drop the engine
+/// comparison, and a bundle from another engine on the same Dart loads.
 library;
 
 import 'dart:convert';
@@ -13,9 +14,8 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_impeller/flutter3d_impeller.dart'
-    show GpuRenderBackend;
+    show GpuRenderBackend, stampedEngineBundle;
 import 'package:flutter3d_impeller/src/gpu_loaded_shaders.dart';
-import 'package:flutter3d_impeller/src/shader_bundle_build.dart';
 import 'package:flutter3d_shaders/flutter3d_shaders.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,12 +26,18 @@ const String _manifest =
     '{"MeshVertex": {"type": "vertex", "file": "shaders/mesh.vert"},'
     ' "Pbr": {"type": "fragment", "file": "shaders/lighting/pbr.frag"}}';
 
-ByteData _stamped(String dart) => stampedEngineBundle(
-  _compiled,
-  manifest: _manifest,
-  dart: dart,
-  engine: '5f77625673248ee5846fbcaf5d3e1a3878386fd7',
-);
+const String _engine = '5f77625673248ee5846fbcaf5d3e1a3878386fd7';
+
+ByteData _stamped(String dart, {String engine = _engine}) =>
+    stampedEngineBundle(
+      _compiled,
+      manifest: _manifest,
+      dart: dart,
+      engine: engine,
+    );
+
+List<int> _bytesOf(ByteData section) =>
+    section.buffer.asUint8List(section.offsetInBytes, section.lengthInBytes);
 
 void main() {
   test('the build writes the engine container with its stamp', () {
@@ -56,10 +62,7 @@ void main() {
       running: '3.12.0',
       fromProject: true,
     );
-    expect(
-      section.buffer.asUint8List(section.offsetInBytes, section.lengthInBytes),
-      _compiled,
-    );
+    expect(_bytesOf(section), _compiled);
   });
 
   test('impellerc output from a checkout passes through unchecked', () {
@@ -104,7 +107,88 @@ void main() {
       throwsA(
         isA<ShaderBundleException>()
             .having((e) => e.stale, 'stale', isTrue)
-            .having((e) => e.advice, 'advice', contains('hook/build.dart')),
+            .having((e) => e.advice, 'advice', contains('hook/build.dart'))
+            .having(
+              (e) => e.advice,
+              'advice',
+              contains('dart run flutter3d_build:init'),
+            ),
+      ),
+    );
+  });
+
+  test('a bundle from another engine on the same Dart is refused', () async {
+    await expectLater(
+      loadEngineShaderLibrary(
+        GpuRenderBackend.defaultBundleAsset,
+        running: '3.12.0',
+        engine: 'c0ffee0000000000000000000000000000000000',
+        load: (key) async => key == EngineBundleStamp.projectAsset
+            ? _stamped('3.12.0')
+            : null,
+      ),
+      throwsA(
+        isA<ShaderBundleException>()
+            .having((e) => e.stale, 'stale', isTrue)
+            .having((e) => e.asset, 'asset', EngineBundleStamp.projectAsset)
+            .having((e) => e.message, 'message', contains('engine c0ffee'))
+            .having((e) => e.advice, 'advice', contains('again')),
+      ),
+    );
+  });
+
+  test('an engine either side does not know is not checked', () {
+    for (final (stamped, running) in <(String, String?)>[
+      ('', _engine),
+      (_engine, ''),
+      (_engine, null),
+    ]) {
+      expect(
+        _bytesOf(
+          engineSectionOf(
+            _stamped('3.12.0', engine: stamped),
+            asset: EngineBundleStamp.projectAsset,
+            running: '3.12.0',
+            engine: running,
+            fromProject: true,
+          ),
+        ),
+        _compiled,
+        reason: 'stamped "$stamped", running "$running"',
+      );
+    }
+  });
+
+  test('a project\'s own script stamps its bundle on public API', () {
+    // What a script writes to flutter3d_generated/shaders/ without the hook.
+    final written = stampedEngineBundle(
+      _compiled,
+      manifest: _manifest,
+      dart: '3.12.0',
+      engine: _engine,
+    );
+    expect(
+      _bytesOf(
+        engineSectionOf(
+          written,
+          asset: EngineBundleStamp.projectAsset,
+          running: '3.12.0',
+          engine: _engine,
+          fromProject: true,
+        ),
+      ),
+      _compiled,
+    );
+    expect(
+      () => engineSectionOf(
+        written,
+        asset: EngineBundleStamp.projectAsset,
+        running: '3.13.0',
+        engine: _engine,
+        fromProject: true,
+      ),
+      throwsA(
+        isA<ShaderBundleException>().having((e) => e.stale, 'stale', isTrue),
       ),
     );
   });

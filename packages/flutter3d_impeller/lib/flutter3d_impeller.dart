@@ -7,6 +7,7 @@
 /// application wiring.
 library;
 
+export 'src/engine_bundle_writer.dart';
 export 'src/gpu_backend_registration.dart';
 export 'src/gpu_device.dart' hide GpuRenderBackendInternals;
 export 'src/impeller_section_compiler.dart';

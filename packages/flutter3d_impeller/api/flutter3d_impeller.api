@@ -83,3 +83,5 @@ final class ShaderBundleBuildException extends ResourceException
 const String impellerBackendName = 'Impeller'
 
 Registration registerGpuBackend(DeviceRegistry registry, {MaterialCompilerRegistry? compilers})
+
+ByteData stampedEngineBundle(List<int> impellerc, {required String manifest, required String dart, required String engine, List<String> needs = const <String>[], bool full = true})

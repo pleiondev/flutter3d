@@ -1,5 +1,17 @@
 ## 1.0.0-rc.1
 
+- **A bundle from another engine revision is refused.** The engine's bundle
+  is held to the Flutter engine revision in its stamp as well as to the
+  Dart, when the application knows its own (`FlutterVersion.engineRevision`,
+  set by `flutter run` and `flutter build`): a Flutter hotfix on the same
+  Dart is `ShaderBundleException(stale: true)` where it loaded. A bundle
+  without a revision, or a run without one, is checked on the Dart alone.
+- **A stale bundle names the command that cures it.** The shipped bundle's
+  refusal says to run `dart run flutter3d_build:init`, which writes the
+  hook that compiles the bundle for the application's own Flutter.
+- **`stampedEngineBundle` is exported**, so a project's own script writes
+  `flutter3d_generated/shaders/flutter3d.f3dshaders` from `impellerc`'s
+  output without the hook, stamped as the hook stamps it.
 - **Breaking: `ImpellerSectionCompiler.backend` is a `BackendId`**, as the device's
   `backendId` is, holding the same text; a read compiles and compares as
   it did, a `BackendId` being a `String`.
