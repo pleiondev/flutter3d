@@ -533,8 +533,9 @@ final class RuntimeRenderStep {
 /// name (`EngineBundleStamp.projectMaterialAsset`). A material it has no
 /// bundle for is off with a [MissingShaderStageException] in [refusals]
 /// naming the stage and the plugin. A render step's stage in the material
-/// language is found the same way, by the stage's name, and a step with
-/// none is off under the step's name.
+/// language is found the same way, by its stage's name in the plugin's
+/// namespace (`acme__Pulse`, the name the hook compiled it under), and a
+/// step with none is off under the step's name.
 final class RuntimeShaders extends PluginRegistry {
   /// A registry building shaders for [backend] (normalised, see
   /// [RuntimeBackends.normalize]), loading each with [loadShaders] and
@@ -884,11 +885,11 @@ final class RuntimeShaders extends PluginRegistry {
           '${bindings.uniforms.keys.isEmpty ? 'none' : bindings.uniforms.keys.join(', ')}';
       return;
     }
-    void arrived(LoadedShaderLibrary library) {
-      final shader = library[program.name];
+    void arrived(LoadedShaderLibrary library, String stage) {
+      final shader = library[stage];
       if (shader == null) {
         _store.statuses[step.name] =
-            'the loaded library has no stage named "${program.name}"';
+            'the loaded library has no stage named "$stage"';
         return;
       }
       final parameters = <String, Float32List>{
@@ -916,7 +917,18 @@ final class RuntimeShaders extends PluginRegistry {
     }
 
     if (_store.backend == RuntimeBackends.impeller) {
-      return _prebuiltStep(step.name, program.name, arrived);
+      // The name the build hook compiled the source under: a plugin from
+      // outside the engine has its stages in its namespace, as its
+      // materials do (`materialStageIn`).
+      final manifest = _scope?.manifest;
+      final stage = manifest == null || manifest.isEngine
+          ? program.name
+          : materialStageIn(manifest.namespace, program.name) ?? program.name;
+      return _prebuiltStep(
+        step.name,
+        stage,
+        (library) => arrived(library, stage),
+      );
     }
     final ShaderBundle bundle;
     try {
@@ -934,7 +946,7 @@ final class RuntimeShaders extends PluginRegistry {
       return;
     }
     _store.statuses[step.name] = null;
-    _store.load(bundle, step.name, arrived);
+    _store.load(bundle, step.name, (library) => arrived(library, program.name));
   }
 
   /// The render step [name] on Impeller, whose stage [stage] is found as a

@@ -353,6 +353,37 @@ fullscreen Pulse {
       expect(none.shaders.statuses['acme.rest'], refusal.message);
       registration.cancel();
       expect(none.shaders.refusals, isEmpty);
+
+      // A plugin from outside the engine finds the stage in its namespace,
+      // the name the build hook compiled its `assets_src/` source under.
+      // Mutation: ask for the bare name, and the hook's `acme__Pulse` is
+      // never found.
+      asked.clear();
+      final plugin = _shaders(
+        'impeller',
+        prebuilt: (stage) async {
+          asked.add(stage);
+          return stage != 'acme__Pulse'
+              ? null
+              : ShaderBundle(
+                  name: stage,
+                  sdk: '3.13.0',
+                  stages: <ShaderBundleStage>[
+                    ShaderBundleStage(stage, fragment: true),
+                  ],
+                ).encode();
+        },
+      );
+      plugin.shaders
+          .forPlugin(const _Scope('acme.pulse'))
+          .addRenderStep(
+            step('acme.pulse.beat'),
+            Renderer.create(device: FakeBackend()).renderSteps,
+          );
+      await plugin.shaders.settled;
+      expect(asked, <String>['acme__Pulse']);
+      expect(plugin.shaders.statuses['acme.pulse.beat'], isNull);
+      expect(plugin.shaders.refusals, isEmpty);
     });
 
     test('on Impeller a material the build did not write is refused by '

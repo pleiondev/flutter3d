@@ -89,6 +89,9 @@ void main() {
       engine: engine,
       compilers: compilers,
       scratch: scratch,
+      // The plugin's namespace, as the build hook compiles it:
+      // `fullscreen Pulse` is the stage `acme_sample__Pulse`.
+      namespace: 'acme_sample',
     );
     if (pulse.section(ShaderBundle.impellerSection) == null) {
       stderr.writeln('the pulse bundle has no impeller section');

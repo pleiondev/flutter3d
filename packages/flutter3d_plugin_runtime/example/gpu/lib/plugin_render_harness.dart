@@ -57,8 +57,9 @@ const List<String> pulseFiles = <String>[
 ];
 
 /// Where `tool/build_bundle.dart` writes the sample step's stage compiled
-/// for Impeller, which finds it by the stage's name as a game's build
-/// compiles a plugin's materials into the project.
+/// for Impeller, which finds it by the stage's name in the plugin's
+/// namespace, `acme_sample__Pulse`, as a game's build hook compiles a
+/// plugin's `assets_src/` sources into the project.
 const String pulseBundleAsset = 'assets/pulse.f3dshaders';
 
 /// Where `tool/build_bundle.dart` writes the engine's GLSL headers, as
@@ -109,7 +110,8 @@ RenderCheckRegistries pulseRegistries(
         webGpuFullscreenUvLocation: webGpuFullscreenUvLocation,
         prebuilt: prebuilt == null
             ? null
-            : (String stage) async => stage == 'Pulse' ? prebuilt : null,
+            : (String stage) async =>
+                  stage == 'acme_sample__Pulse' ? prebuilt : null,
       ),
     ];
 

@@ -67,7 +67,7 @@ flutter:
     - assets/acme_sample.f3dshaders
     # The Wasm render sample's files, its step's stage for Impeller and the
     # engine's GLSL headers, written there by the same tool.
-    # ignore: asset_does_not_exist
+    # ignore: asset_directory_does_not_exist
     - assets/acme_pulse/
     # ignore: asset_does_not_exist
     - assets/pulse.f3dshaders
