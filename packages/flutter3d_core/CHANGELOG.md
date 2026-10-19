@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the render step that switches a node is `step:` on every
+  registration.** `RendererSteps.addComputeStep` and `addFieldUpload` took
+  it as `owner:` beside `addNode`'s `step:`, and `owner` names a person
+  everywhere else. `addComputeStep`'s positional parameter is
+  `computeStep`. `dart fix` renames the argument.
 - **A data plugin's render step draws on Impeller.** Its stage in the
   material language is found through `RuntimeShaders.prebuilt` by the
   stage's name in the plugin's namespace (`acme__Pulse`), the name the

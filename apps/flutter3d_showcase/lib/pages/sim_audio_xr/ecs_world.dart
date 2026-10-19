@@ -109,7 +109,7 @@ final class EcsWorldDemo extends ShowcaseDemo {
   }
 
   EcsWorld _newWorld() => EcsWorld()
-    ..components.register<_Position>(
+    ..components.add<_Position>(
       ComponentCodec<_Position>.of(
         id: 'position',
         encode: (_Position p) => p.x,
@@ -185,7 +185,7 @@ final class EcsWorldDemo extends ShowcaseDemo {
   static (String, double?, double?) _run() {
     // #region world
     final world = EcsWorld()
-      ..components.register<_Position>(
+      ..components.add<_Position>(
         ComponentCodec<_Position>.of(
           id: 'position',
           encode: (_Position p) => p.x,
@@ -215,7 +215,7 @@ final class EcsWorldDemo extends ShowcaseDemo {
       newFree: <int>[],
     );
     final reloaded = EcsWorld()
-      ..components.register<_Position>(
+      ..components.add<_Position>(
         ComponentCodec<_Position>.of(
           id: 'position',
           encode: (_Position p) => p.x,

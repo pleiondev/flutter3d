@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ComponentRegistry.register` is `add`.** The last registry
+  that said `register` says `add`, as every other one does, with the same
+  `Registration` in answer. `dart fix` renames the calls and the overrides.
 - **The registries' docs say a name taken is a `NameTakenException`.**
   `LoopRegistry.addPhase` and `addSystem`, `EventRegistry.declare`,
   `ComponentRegistry.register`, `SnapshotRegistry.add` and

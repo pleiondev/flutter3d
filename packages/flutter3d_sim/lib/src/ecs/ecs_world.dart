@@ -24,7 +24,7 @@
 ///
 /// ## One way to say how a component is written
 ///
-/// `components.register(codec)`, with a [ComponentCodec] that carries its id
+/// `components.add(codec)`, with a [ComponentCodec] that carries its id
 /// and version, or an [InPlaceCodec] for a component written back into the
 /// instance already there; `components.exclude` for one deliberately not
 /// saved. The world's own shorthands from before 1.0 (`register(name,
@@ -302,7 +302,7 @@ final class EcsWorld extends SimWorld {
         throw StateError(
           'component ${entry.key} is on ${store.values.length} entities and '
           'has no codec. Register a ComponentCodec<${entry.key}> to save it '
-          '(components.register), or components.exclude<${entry.key}>() and '
+          '(components.add), or components.exclude<${entry.key}>() and '
           'say why it is not saved.',
         );
       }
@@ -543,7 +543,7 @@ final class _Components extends ComponentRegistry {
   String get _by => _scope?.manifest.id ?? 'app';
 
   @override
-  Registration register<T extends Object>(
+  Registration add<T extends Object>(
     ComponentCodec<T> codec, {
     bool published = false,
   }) {

@@ -566,7 +566,10 @@ const Map<String, String> refusedVerbs = <String, String>{
 
 /// Every declared name and parameter in [snapshot] spelled as
 /// [refusedSpellings] refuses, as `Type`, `Type.member` or
-/// `Type.member(parameter)`.
+/// `Type.member(parameter)`; and a named `RenderStep` parameter called
+/// anything but `step`, which `addComputeStep` and `addFieldUpload` once
+/// called `owner` beside `addNode`'s `step`. Mutation: name one `owner`
+/// again, regenerate the snapshot, and this names it.
 List<NamingProblem> refusedSpellingsIn(String snapshot) {
   final out = <NamingProblem>[];
   void check(String name, String subject) {
@@ -645,6 +648,18 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
         // it, and it is free to change.
         for (final p in parametersOf(line)) {
           if (p.named) check(p.name, '$subject(${p.name})');
+          // The render step that switches what is added is `step:` on
+          // every registration, never `owner:`, which names a person.
+          if (p.named &&
+              p.name != 'step' &&
+              RegExp(r'^RenderStep\??$').hasMatch(p.type)) {
+            out.add((
+              subject: '$subject(${p.name})',
+              what:
+                  'names the render step that switches what it adds '
+                  '`${p.name}`: it is `step` on every registration',
+            ));
+          }
         }
       }
     }

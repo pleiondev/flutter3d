@@ -316,7 +316,7 @@ final class ComponentInfo {
 /// save, naming the type: a field missing from a save file is a bug found
 /// hours later, and the moment to hear about it is while writing the save.
 ///
-/// **[register]'s `published` flag is the boundary between simulation and
+/// **[add]'s `published` flag is the boundary between simulation and
 /// view** (item 19). Published components are copied, through their codec,
 /// into the `PublishedState` built in the `publish` phase; the view reads
 /// nothing else of the world.
@@ -333,7 +333,7 @@ abstract base class ComponentRegistry extends PluginRegistry {
 
   /// Says how components of type [T] are written down. Throws a
   /// [NameTakenException] when [codec]'s id is taken by another type.
-  Registration register<T extends Object>(
+  Registration add<T extends Object>(
     ComponentCodec<T> codec, {
     bool published = false,
   });

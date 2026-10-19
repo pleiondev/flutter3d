@@ -459,7 +459,7 @@ void main() {
       final system = ActorSystem(world: world, random: GameRandom(1));
       final walker = _walker(system);
       system.entities
-        ..components.register<_Suspicion>(
+        ..components.add<_Suspicion>(
           ComponentCodec<_Suspicion>.of(
             id: 'suspicion',
             encode: (_Suspicion value) => value.level,

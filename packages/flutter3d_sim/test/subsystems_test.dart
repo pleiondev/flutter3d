@@ -91,7 +91,7 @@ EngineLoop _loop({
     profile: profile,
     plugins: plugins,
   );
-  loop.world.components.register<_Count>(_Count.codec);
+  loop.world.components.add<_Count>(_Count.codec);
   final counted = loop.world.spawn();
   loop.world.set(counted, _Count(0));
   loop.addSystem('test.count', LoopPhase.rules, (LoopContext context) {

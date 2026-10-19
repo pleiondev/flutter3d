@@ -1035,7 +1035,7 @@ final class CryptWorld {
       );
     final entities = _sim.entities;
     if (entities == null) return;
-    entities.components.register<CryptWorld>(
+    entities.components.add<CryptWorld>(
       InPlaceCodec<CryptWorld>.of(
         id: 'crypt',
         encode: (crypt) => crypt._save(),

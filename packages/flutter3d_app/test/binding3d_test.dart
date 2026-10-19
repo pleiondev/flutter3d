@@ -92,7 +92,7 @@ Widget _scene({
             ),
           );
         final world = controller.engine.loop.world;
-        world.components.register<_Heat>(_Heat.codec, published: true);
+        world.components.add<_Heat>(_Heat.codec, published: true);
         final body = world.spawn();
         world
           ..set<_Heat>(body, _Heat(300))

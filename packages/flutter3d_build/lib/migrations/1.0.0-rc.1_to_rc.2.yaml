@@ -8085,3 +8085,36 @@ entries:
       `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that
       implements `String` and holds the same text, so every read compiles
       and compares as it did.
+
+  # The plugin API's last registrations, before the contract freezes.
+
+  - id: plugin_api-ComponentRegistry-register-add
+    package: flutter3d_plugin_api
+    symbol: ComponentRegistry.register
+    kind: rename
+    to: ComponentRegistry.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, with the
+      same `Registration` in answer.
+
+  - id: core-RendererSteps-addComputeStep-step
+    package: flutter3d_core
+    symbol: RendererSteps.addComputeStep
+    kind: parameters
+    changes:
+      - rename: owner
+        to: step
+    guidance: >-
+      The render step that switches the node off is `step:`, as it is on
+      `addNode`.
+
+  - id: core-RendererSteps-addFieldUpload-step
+    package: flutter3d_core
+    symbol: RendererSteps.addFieldUpload
+    kind: parameters
+    changes:
+      - rename: owner
+        to: step
+    guidance: >-
+      The render step that switches the node off is `step:`, as it is on
+      `addNode`.

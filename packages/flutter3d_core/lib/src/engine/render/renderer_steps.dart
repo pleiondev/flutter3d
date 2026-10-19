@@ -358,9 +358,9 @@ final class RendererSteps extends RenderStepRegistry {
     ),
   };
 
-  /// Adds [step] as a node at [at], as [addNode] does, and places it
+  /// Adds [computeStep] as a node at [at], as [addNode] does, and places it
   /// (`ComputeStep.prepare`) — the one call that puts a compute step in the
-  /// frame.
+  /// frame. [step] is the render step that switches it, as [addNode]'s is.
   ///
   /// **Added at once, placed behind it, because a frame cannot wait.**
   /// Loading a kernel is asynchronous on every device; the registration is
@@ -381,24 +381,24 @@ final class RendererSteps extends RenderStepRegistry {
   /// **Breaking in 1.0.0-rc.1:** no executors are handed in, and the
   /// result is the [Registration] itself, not a `Future` of it.
   Registration addComputeStep(
-    ComputeStep step, {
+    ComputeStep computeStep, {
     RenderAnchor? at,
-    RenderStep? owner,
+    RenderStep? step,
     List<String> after = const <String>[],
     List<String> before = const <String>[],
   }) {
     // The checks first, then the node, then the placement: a name refused
     // loads no kernel on any device.
     final entry = _checkedNode(
-      step,
+      computeStep,
       at: at,
-      step: owner,
+      step: step,
       after: after,
       before: before,
     );
     final device = _drawing('addComputeStep');
     final registration = _placeNode(entry);
-    _follow(entry, step.prepare(device));
+    _follow(entry, computeStep.prepare(device));
     return registration;
   }
 
@@ -454,7 +454,8 @@ final class RendererSteps extends RenderStepRegistry {
 
   /// Adds [upload] as a node and places it (`FieldUpload.place`), as
   /// [addComputeStep] does for a compute step: the one call that puts a
-  /// simulation's field in the frame.
+  /// simulation's field in the frame. [step] is the render step that
+  /// switches it, as [addNode]'s is.
   ///
   /// In the frame at once, `PassSkip.pending` until it is placed. An upload
   /// nothing can hold stays in the frame: the frame reports it as
@@ -470,14 +471,14 @@ final class RendererSteps extends RenderStepRegistry {
   Registration addFieldUpload(
     FieldUpload upload, {
     RenderAnchor? at,
-    RenderStep? owner,
+    RenderStep? step,
     List<String> after = const <String>[],
     List<String> before = const <String>[],
   }) {
     final entry = _checkedNode(
       upload,
       at: at,
-      step: owner,
+      step: step,
       after: after,
       before: before,
     );

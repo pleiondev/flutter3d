@@ -518,7 +518,7 @@ void main() {
       // by its number. Mutation: leave `writtenVersion` at the tape's rule —
       // this writes 1.
       final loop = EngineLoop(input: InputState());
-      loop.world.components.register<_Count>(_Count.codec);
+      loop.world.components.add<_Count>(_Count.codec);
       loop.world.set(loop.world.spawn(), _Count(1));
       final run = Demo(
         level: 'assets/levels/crypt.json',

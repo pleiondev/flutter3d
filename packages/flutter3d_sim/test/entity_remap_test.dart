@@ -18,7 +18,7 @@ final class _Health {
 }
 
 EcsWorld _world() => EcsWorld()
-  ..components.register<_Health>(
+  ..components.add<_Health>(
     ComponentCodec<_Health>.of(
       id: 'health',
       encode: (_Health h) => h.value,

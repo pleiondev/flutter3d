@@ -4038,10 +4038,6 @@ const Map<String, String> verbAllowed = <String, String>{
   'EditorSession.openExperiment':
       'a session made at once over an experiment in memory',
   'ModelSession.open': 'a session made at once over a model in memory',
-  'ComponentRegistry.register':
-      'declares the codec of a component type for the world\'s life, by its '
-      'type argument (`register<Health>(codec)`): a type made known, not an '
-      'entry a `Registration` takes back, and it answers nothing',
   'HasFlutter3d.open3d':
       'a step of Flame\'s own lifecycle, paired with `close3d` and the '
       '`onOpen3d` hook a game overrides: the device it opens on is already '

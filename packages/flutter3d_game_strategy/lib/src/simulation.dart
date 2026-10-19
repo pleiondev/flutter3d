@@ -93,7 +93,7 @@ final class StrategySimulation {
        fog = FogOfWar(ground: ground, cellSize: fogCellSize, sides: sides),
        stock = List<Stockpile>.generate(sides, (_) => Stockpile()),
        delivered = List<double>.filled(sides, 0.0) {
-    this.entities.components.register<StrategyUnit>(
+    this.entities.components.add<StrategyUnit>(
       ComponentCodec<StrategyUnit>.of(
         id: 'unit',
         encode: _writeUnit,

@@ -160,13 +160,13 @@ final class EngineLoop extends LoopRegistry {
       );
     }
     this.world.components
-      ..register<WorldOrigin>(WorldOrigin.codec)
-      ..register<MaterialStateComponent>(
+      ..add<WorldOrigin>(WorldOrigin.codec)
+      ..add<MaterialStateComponent>(
         MaterialStateComponent.codec,
         published: true,
       )
-      ..register<WorldPosition>(const WorldPositionCodec(), published: true)
-      ..register<Probe>(Probe.codec);
+      ..add<WorldPosition>(const WorldPositionCodec(), published: true)
+      ..add<Probe>(Probe.codec);
     events.declare<OriginShifted>(
       OriginShifted.eventName,
       description:

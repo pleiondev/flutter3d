@@ -463,7 +463,7 @@ phase.
 
 | Member | What it does |
 |---|---|
-| `register<T>(codec, {published})` | Registers a component type by its codec; `published: true` puts its values in `PublishedState.components`, which a view or another isolate reads |
+| `add<T>(codec, {published})` | Adds a component type by its codec; `published: true` puts its values in `PublishedState.components`, which a view or another isolate reads |
 | `exclude<T>(because)` | Says a type is deliberately not saved (a renderer handle, a cache), and why |
 | `codecOf<T>()`, `codecNamed(id)`, `isPublished<T>()`, `registered` (`ComponentInfo`) | Lookups |
 
@@ -479,7 +479,7 @@ final class Sail {
   final double area;
 }
 
-void components(PluginHost host) => host.registry<ComponentRegistry>().register(
+void components(PluginHost host) => host.registry<ComponentRegistry>().add(
   ComponentCodec<Sail>.of(
     id: 'wind.sail',
     encode: (Sail sail) => sail.area,

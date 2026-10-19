@@ -32,7 +32,7 @@ EngineLoop _plant({
   SimulationProfile profile = SimulationProfile.deterministic,
 }) {
   final loop = EngineLoop(input: InputState(), profile: profile);
-  loop.world.components.register<_Tank>(_Tank.codec, published: true);
+  loop.world.components.add<_Tank>(_Tank.codec, published: true);
   final tank = loop.world.spawn();
   loop.world
     ..set<_Tank>(tank, const _Tank(0))

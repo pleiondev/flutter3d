@@ -85,7 +85,7 @@ final class _Armor {
 final Map<String, void Function(PluginHost host, String name)> _registries =
     <String, void Function(PluginHost host, String name)>{
       'a component codec': (host, name) =>
-          host.registry<ComponentRegistry>().register<_Health>(
+          host.registry<ComponentRegistry>().add<_Health>(
             ComponentCodec<_Health>.of(
               id: name,
               encode: (health) => health.points,
@@ -163,7 +163,7 @@ void main() {
     expect(
       _install('acme', (h) {
         _registries['a component codec']!(h, 'acme.health');
-        h.registry<ComponentRegistry>().register<_Armor>(
+        h.registry<ComponentRegistry>().add<_Armor>(
           ComponentCodec<_Armor>.of(
             id: 'acme.health',
             encode: (_) => null,
