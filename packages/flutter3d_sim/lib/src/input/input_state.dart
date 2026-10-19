@@ -154,13 +154,13 @@ final class InputState {
   /// Where [action] stands: [moveAxis] for [DualAxisAction.move], [lookDelta]
   /// for [DualAxisAction.look], and the value a device gave for any other.
   ///
-  /// A fresh vector for an action nothing has spoken for, so a caller that
-  /// writes into what it was handed cannot change the next answer.
-  Vector2 dualAxis(DualAxisAction action) {
-    if (action == DualAxisAction.move) return _moveAxis;
-    if (action == DualAxisAction.look) return _lookDelta;
-    return _dualAxes[action] ?? Vector2.zero();
-  }
+  /// A copy the caller owns, as [moveAxis] is, so a caller that writes into
+  /// what it was handed cannot change the next answer.
+  Vector2 dualAxis(DualAxisAction action) => switch (action) {
+    DualAxisAction.move => _moveAxis.clone(),
+    DualAxisAction.look => _lookDelta.clone(),
+    _ => _dualAxes[action]?.clone() ?? Vector2.zero(),
+  };
 
   /// What [action] asks for, typed by its kind: whether a button is held, an
   /// axis's number, a dual axis's vector.

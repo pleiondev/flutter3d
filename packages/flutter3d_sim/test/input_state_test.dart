@@ -486,4 +486,23 @@ void main() {
       expect(input.held(GameAction.jump), isFalse);
     });
   });
+
+  test('a dual axis is handed out as a copy', () {
+    // Mutation: hand out the live vector, and a caller that scales what it
+    // read moves the player, or the camera, on the next read.
+    const aim = DualAxisAction('aim');
+    final input = InputState()
+      ..setStickAxis(0.5, 0.0)
+      ..addLook(2.0, 1.0)
+      ..setDualAxis(aim, 0.25, 0.5);
+    for (final action in <DualAxisAction>[
+      DualAxisAction.move,
+      DualAxisAction.look,
+      aim,
+    ]) {
+      final before = input.dualAxis(action).clone();
+      input.dualAxis(action).scale(4.0);
+      expect(input.dualAxis(action), before, reason: action.name);
+    }
+  });
 }
