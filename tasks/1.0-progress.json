@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-18",
+  "updated": "2026-10-19",
   "note": "Status of every row of 1.0-rc1-plan.md and 1.0-api-migrations.md, by `<wave>/<row>`: done, partial, active, blocked or todo (the default). Each wave's integration updates it with the plan's status lines; tool/progress.dart draws the dashboard from both.",
   "rows": {
     "0/0.1": "done",
@@ -79,16 +79,16 @@
     "4.3/4.3Q": "done",
     "4.3/4.3S": "done",
     "4.3/4.3R": "done",
-    "4.3/4.3B": "todo",
+    "4.3/4.3B": "done",
     "4.3/4.3N": "done",
     "4.3/4.3J": "done",
     "4.3/4.3U": "done",
     "4.3/4.3.6": "done",
-    "4.3/4.3X1": "todo",
-    "4.3/4.3X2": "todo",
-    "4.3/4.3X3": "todo",
-    "4.3/4.3X4": "todo",
-    "4.3/4.3Z": "todo"
+    "4.3/4.3X1": "done",
+    "4.3/4.3X2": "done",
+    "4.3/4.3X3": "done",
+    "4.3/4.3X4": "done",
+    "4.3/4.3Z": "partial"
   },
   "notes": {
     "0/0.5": "dart-apitool installed; the impeller runner is still to set up",
@@ -100,6 +100,12 @@
     "4.3/4.3N": "domain vocabulary 173-185 with the spellings decided on 2026-10-18 (rayCast, fieldOfView, halfExtents): one body dialect, CharacterBody/RigidBodyComponent/FlameRigidBody, ghost tools, subscriptions for listeners, one shape per callback, contract units, world-read defaults, lux and nits on the water, SaveRead, close for awaited ends, add on registries and settings parameters, shiftOrigin/followOrigin, no promises in exemptions; seven new structure rules. Left: DemoFile.read still answers null for a refused demo (allowlisted), the racing SkyPreset keeps the level format's light scale, the native CoreClothSettings still falls back to standard gravity in its body",
     "4.3/4.3U": "testing a game without mocks: six fakes in flutter3d_testing (ScriptedSimulation, RecordingTelemetrySink, ScriptedDataSource, RecordingRunTransport, MemoryAssetSource, FakeHubServer) and eight beside their seams (MemoryBinaryStorage, MemoryPhotoShelf, MemoryCloudSaves, ScriptedMouseCapture, ScriptedGamepad, ScriptedPointerLock, ScriptedHeadTracker, ScriptedPlayedGame), each tested against its contract; rule 151 `an edge of the engine ships its fake` with edgeFakes/edgesWithoutFakes and proved detectors; the scan found no class without a seam that needed one (RoomSession and PartySeat connect and hand on a PeerWire, the LTI clients take an http.Client); guide reference/testing-a-game.md and CONTRIBUTING. Left: doc_blocks reports 18 pre-existing stale names on other pages (coyoteTime, jumpBufferTime, dashCooldown, painCooldown, hurtDuration, SeabedParameters)",
     "4.3/4.3.6": "audits 33-40 at c4961e843; about forty small blockers, carried by 4.3X1-4.3X4",
+    "4.3/4.3B": "in 1.0.0 with 4.3Z; the plugin template matches the null backend example file for file, and MaterialCompiler.backend is a BackendId (carried by 4.3X2)",
+    "4.3/4.3X1": "in 1.0.0 with 4.3Z; audit 34 N1-N4 and audit 35 B1-B3",
+    "4.3/4.3X2": "in 1.0.0 with 4.3Z; audits 36 B1-B5, 38 B1-B4, 39 B1-B3; left: the frame graph snapshot's owner and plugin stay null until compile hands on its failure (RC2-23)",
+    "4.3/4.3X3": "in 1.0.0 with 4.3Z; audit 37 A-C, audit 33 B1, B2, B4, B5, B7, B8; the subscription migration kind",
+    "4.3/4.3X4": "in 1.0.0 with 4.3Z; audit 40's thirteen, audit 33 B3 and B6; FrameSpan.from/to stay mutable, reused every frame without allocating",
+    "4.3/4.3Z": "4.3B, 4.3X1-4.3X4 and the CI and publishing work of wave 5 merged; 2880 migration entries (354 by hand), 156 rules held, analyze clean, the full run green but for 4 modeler goldens that differ by a few pixels on macOS exactly as on the base. Left for the acceptance: conformance output on 4 backends, a lit pub-package model and the Wasm render node on 4 backends need the GPU runs",
     "goal/P2": "tool/soak.sh exists; the run on the A55 is to do",
     "goal/P3": "VM, dart2js and dart2wasm equal on macOS; Linux and MSVC from GitHub-hosted runners, Android and iOS with P1",
     "goal/P4": "moved to rc.2: the timer and the report exist, the eight phones do not",
