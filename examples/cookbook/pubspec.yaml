@@ -34,6 +34,11 @@ dependencies:
   flutter3d_physics:
     path: ../../packages/flutter3d_physics
 
+  # The game kit, for the level read from a file and the walk that stands
+  # in it.
+  flutter3d_game:
+    path: ../../packages/flutter3d_game
+
   # Particles, for the campfire.
   flutter3d_particles:
     path: ../../packages/flutter3d_particles
@@ -53,5 +58,10 @@ dev_dependencies:
 # them into `flutter3d_generated/` on every build. Here a debug build and a
 # test read the sources from disk, which is the fallback `Model3D` takes
 # when nothing has converted them yet.
+#
+# A level is a document the application reads itself, from the bundle, so it
+# is declared as an asset.
 flutter:
   uses-material-design: true
+  assets:
+    - assets/levels/

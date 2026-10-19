@@ -9,10 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cookbook/buy_button.dart';
 import 'package:flutter3d_cookbook/campfire.dart';
-import 'package:flutter3d_cookbook/decode_in_a_worker.dart';
+import 'package:flutter3d_cookbook/day_and_night.dart';
+import 'package:flutter3d_cookbook/decal_on_a_wall.dart';
 import 'package:flutter3d_cookbook/falling_crates.dart';
 import 'package:flutter3d_cookbook/follow_a_ball.dart';
-import 'package:flutter3d_cookbook/glowing_sign.dart';
+import 'package:flutter3d_cookbook/level_from_a_file.dart';
 import 'package:flutter3d_cookbook/load_and_orbit.dart';
 import 'package:flutter3d_cookbook/material_ladder.dart';
 import 'package:flutter3d_cookbook/pendulum_slider.dart';
@@ -22,7 +23,6 @@ import 'package:flutter3d_cookbook/read_a_probe.dart';
 import 'package:flutter3d_cookbook/runner_at_60.dart';
 import 'package:flutter3d_cookbook/scene_without_widgets.dart';
 import 'package:flutter3d_cookbook/scenes_in_a_list.dart';
-import 'package:flutter3d_cookbook/spin_a_shape.dart';
 import 'package:flutter3d_cookbook/sun_and_shadow.dart';
 import 'package:flutter3d_cookbook/tap_to_pick.dart';
 import 'package:flutter3d_cookbook/ten_times_faster.dart';
@@ -33,10 +33,11 @@ import 'package:flutter_test/flutter_test.dart';
 final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'buy_button': BuyButton.new,
   'campfire': Campfire.new,
-  'decode_in_a_worker': DecodeInAWorker.new,
+  'day_and_night': DayAndNight.new,
+  'decal_on_a_wall': DecalOnAWall.new,
   'falling_crates': FallingCrates.new,
   'follow_a_ball': FollowABall.new,
-  'glowing_sign': GlowingSign.new,
+  'level_from_a_file': LevelFromAFile.new,
   'load_and_orbit': LoadAndOrbit.new,
   'material_ladder': MaterialLadder.new,
   'pendulum_slider': PendulumSlider.new,
@@ -46,7 +47,6 @@ final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'runner_at_60': RunnerAt60.new,
   'scene_without_widgets': SceneWithoutWidgets.new,
   'scenes_in_a_list': ScenesInAList.new,
-  'spin_a_shape': SpinAShape.new,
   'sun_and_shadow': SunAndShadow.new,
   'tap_to_pick': TapToPick.new,
   'ten_times_faster': TenTimesFaster.new,
@@ -70,7 +70,22 @@ void main() {
     expect(files, hasLength(20));
   });
 
+  test('the README lists every recipe and no other', () {
+    final listed = RegExp(r'\(lib/(\w+)\.dart\)')
+        .allMatches(File('README.md').readAsStringSync())
+        .map((match) => match[1])
+        .toSet();
+    expect(listed, recipes.keys.toSet());
+  });
+
   for (final MapEntry(key: name, value: recipe) in recipes.entries) {
+    test('$name opens with the paragraph that says what it does', () {
+      expect(
+        File('lib/$name.dart').readAsLinesSync().first,
+        startsWith('/// '),
+      );
+    });
+
     test('$name is forty lines of code or fewer', () {
       expect(
         linesOfCode(File('lib/$name.dart').readAsStringSync()),
