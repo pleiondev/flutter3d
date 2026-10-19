@@ -2667,6 +2667,87 @@ List<String> timeDocsIn(String source) {
   return out;
 }
 
+// ---------------------------------------------------------------- sound
+
+/// The public `double` fields and getters of [source]'s public classes whose
+/// doc says they hold decibels and whose name does not end in `Decibels`,
+/// as `Type.member`.
+///
+/// **A gain is linear, and a level in decibels says so.** `gain: 0.5` is
+/// half the amplitude, about -6 dB, everywhere in the engine
+/// (docs/CONTRACTS.md, "Sound"); a reader cannot tell that from the
+/// number, so the one exception is spelled in the name, as
+/// `DuckRule.depthDecibels` is.
+List<String> decibelDocsIn(String source) {
+  final out = <String>[];
+  String? type;
+  final doc = StringBuffer();
+  for (final line in source.split('\n')) {
+    final header = RegExp(
+      r'^(?:(?:abstract|base|final|sealed|interface|mixin)\s+)*'
+      r'(?:class|mixin)\s+([\w$]+)',
+    ).firstMatch(line);
+    if (header != null) {
+      type = header.group(1)!.startsWith('_') ? null : header.group(1);
+      doc.clear();
+      continue;
+    }
+    if (line.startsWith('}')) type = null;
+    final t = line.trimLeft();
+    if (t.startsWith('///')) {
+      doc.write(' ${t.substring(3)}');
+      continue;
+    }
+    if (type != null && !t.startsWith('@')) {
+      final field = RegExp(
+        r'^  (?:final\s+|late\s+final\s+)?double\??\s+(?:get\s+)?'
+        r'([a-z][\w$]*)\s*(?:[;=]|=>)',
+      ).firstMatch(line);
+      final name = field?.group(1);
+      if (name != null &&
+          !name.endsWith('Decibels') &&
+          name != 'decibels' &&
+          RegExp(r'\b(?:in|of) decibels\b|\bdB\b').hasMatch(doc.toString())) {
+        out.add('$type.$name');
+      }
+    }
+    if (!t.startsWith('@')) doc.clear();
+  }
+  return out;
+}
+
+/// Every name in [snapshot] that spells decibels `Db`, as `Type.member` or
+/// `Type.member(parameter)`: the engine writes `Decibels`.
+List<NamingProblem> decibelSpellingsIn(String snapshot) {
+  final out = <NamingProblem>[];
+  final db = RegExp(r'^(?:db|[\w$]*(?:Db|DB|dB))$');
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in <String>[block.header, ...block.members]) {
+        final isHeader = identical(line, block.header);
+        final name = memberName(line);
+        final short = name.contains('.') ? name.split('.').last : name;
+        final subject = isHeader ? short : '$type.$short';
+        if (!isHeader && db.hasMatch(short)) {
+          out.add((
+            subject: subject,
+            what: 'spells decibels `Db`: a level in decibels is `…Decibels`',
+          ));
+        }
+        for (final p in parametersOf(line)) {
+          if (!p.named || !db.hasMatch(p.name)) continue;
+          out.add((
+            subject: '$subject(${p.name})',
+            what: 'spells decibels `Db`: a level in decibels is `…Decibels`',
+          ));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 // --------------------------------------------------------- settings time
 
 /// A declaration a caller fills in to configure something: a `…Settings`
@@ -3387,6 +3468,41 @@ List<(String, String)> proveNamingDetectorsWork() {
     }),
     'a ghost tool under the generic name, two named parameters and a field '
         'under the refused words, and a refused verb',
+  );
+  // Mutation: drop the doc check, and a duck depth documented in decibels
+  // reads as a linear gain by its name.
+  final levels = decibelDocsIn(
+    'final class Duck {\n'
+    '  /// How far the bus is taken down, in decibels.\n'
+    '  final double depth;\n'
+    '  /// The same, named for it, in decibels.\n'
+    '  final double depthDecibels;\n'
+    '  /// A linear gain, one unchanged.\n'
+    '  final double gain;\n'
+    '}\n',
+  );
+  fires(
+    'a level in decibels says Decibels',
+    levels.length == 1 && levels.single == 'Duck.depth',
+    'a field documented in decibels and named as a gain',
+  );
+  quiet(
+    'a level in decibels says Decibels',
+    decibelSpellingsIn(
+      '${lib}final class Bus\n  final double gainDecibels\n'
+      '  void fade({double toDecibels = 0.0})\n',
+    ).isEmpty,
+    'a field and a parameter spelled `Decibels`',
+    'the one spelling of a level',
+  );
+  fires(
+    'a level in decibels says Decibels',
+    decibelSpellingsIn(
+          '${lib}final class Bus\n  final double gainDb\n'
+          '  void fade({double toDb = 0.0})\n',
+        ).length ==
+        2,
+    'a field and a parameter spelled `Db`',
   );
   // Mutation: drop the check, and a view defaulting to `~0` draws bit 40 on
   // the VM and not on the web.

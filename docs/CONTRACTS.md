@@ -398,6 +398,37 @@ directional light, `Light3D.sun()` among them, is 15 000 lux
 angle it covers, about 63.7 cd for a point. `LightNode.legacyUnit` is a
 conversion factor and nobody's default.
 
+## Sound
+
+- **A gain is a linear amplitude factor.** `gain` (`SoundDef.gain`,
+  `VoiceStart.gain`, `BusMix.gain`, `AudioEmitter.audibleGain`) and a
+  bus's `volume` (`Mixer.setVolume`, `BlendedLoop.update(volume:)`)
+  multiply the samples: 1 leaves a sound as recorded, 0 is silence, and
+  0.5 is half the amplitude, about −6 dB, not half the power. A volume is
+  the player's slider, clamped to `[0, 1]`; a gain may exceed one. A
+  slider that should feel even to the ear maps its position through
+  `decibelsToGain` itself.
+- **A level in decibels says so in its name**: `…Decibels`
+  (`DuckRule.depthDecibels`, `thresholdDecibels`, `silenceDecibels`), and
+  `decibelsToGain` and `gainToDecibels` convert, 20·log10 of the
+  amplitude. No name spells it `Db`. The rule `a gain is linear, and a
+  level in decibels says Decibels` reads every snapshot for the spelling
+  and every doc that says decibels for the name.
+- **`rate` is a playback-speed ratio**, 1 the file's own speed, 2 an
+  octave up and twice as fast; it is not a pitch shift that keeps the
+  length. A doppler shift is a factor on it.
+- **`pan` is −1 (hard left) through 0 to 1 (hard right)**, played by an
+  equal-power law (`EqualPowerPanner.gains`).
+- **`muffle` is a fraction from 0 (clear) to 1 (heard through a wall)**,
+  which a backend that filters turns into a low-pass cutoff in hertz
+  (`…Hz`) and one that cannot ignores.
+- **Distances are metres**, as everywhere (`Attenuation.reference` and
+  `maximum`), and an attenuation curve answers a linear gain.
+- **`priority` is an `int` ordering**, larger first, that only breaks ties
+  when there are more sounds than voices.
+- **Time is seconds or a `Duration`** under the rules of "Time" above: a
+  mixer's `update(dt)` takes the seconds that passed.
+
 ## Files
 
 A format that stores numbers stores them in these units and says so: an

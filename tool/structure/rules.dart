@@ -392,6 +392,16 @@ List<Rule> get allRules => <Rule>[
     run: _exceptionsHaveTheRoot,
   ),
   (
+    name: 'a gain is linear, and a level in decibels says Decibels',
+    run: () => <Finding>[
+      ..._namingRule(
+        (String snapshot, String package) => decibelSpellingsIn(snapshot),
+        const <String, String>{},
+      ),
+      ..._decibelDocs(),
+    ],
+  ),
+  (
     name: 'a mask is 32 bits, and no public default is ~0',
     run: () => _namingRule(
       (String snapshot, String package) => fullWidthMasksIn(snapshot),
@@ -9486,6 +9496,28 @@ List<Finding> _typedefsNameExportedTypes() {
 ///
 /// Mutation: rename `Pace.windowSeconds` back to `window`, and this names
 /// it.
+List<Finding> _decibelDocs() => <Finding>[
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries)
+    if (_publishedSnapshots[package] case final String snapshot)
+      if (Directory('${dir.path}/lib') case final lib when lib.existsSync())
+        for (final file in dartFilesIn(lib))
+          for (final subject in decibelDocsIn(file.readAsStringSync()))
+            if (_printedMembers(snapshot).contains(subject))
+              Finding(
+                '$package/${relative(file, dir)}',
+                '`$subject` is documented in decibels and its name does not '
+                    'say so: `…Decibels`; every other gain is linear',
+              ),
+];
+
+/// Every `Type.member` [snapshot] prints.
+Set<String> _printedMembers(String snapshot) => <String>{
+  for (final library in parseApi(snapshot).values)
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries)
+      for (final m in block.members) '$type.${memberName(m)}',
+};
+
 List<Finding> _timeDocs() {
   final found = <Finding>[];
   final seen = <String>{};
