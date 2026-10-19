@@ -242,7 +242,7 @@ final class SaveSync {
     if (!hasConsent) return _notConsented;
     final SaveRecord? remote;
     final String? version;
-    switch (await store.fetch(saves.documentName)) {
+    switch (await store.fetch(CloudFetchRequest(slot: saves.documentName))) {
       case CloudUnavailable(:final reason):
         return SyncReport(SyncOutcome.unavailable, reason);
       case CloudEmpty():

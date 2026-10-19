@@ -64,7 +64,13 @@ What is deliberately absent:
   backend and hands it over. Each engine owns a `DeviceRegistry`
   (`addBackend`, `open`, `openFor`), and what shows a finished frame is a
   presenter added with `addPresenter<T>` and found with `presenterFor`. A
-  device never presents. A `BackendOpener` and a `ComputeOpener` take one
+  device never presents. A presenter is a function type, `FramePresenter`,
+  that takes the device and the frame's `TextureHandle` and gains no
+  parameter in 1.x: the colour space a frame is shown in, when
+  `presenterColorSpaces` gets its calls, is a field added to
+  `TextureDescriptor` and carried on the handle beside its `format`, sRGB
+  by default, so a presenter written against 1.0 keeps compiling and shows
+  sRGB. A `BackendOpener` and a `ComputeOpener` take one
   `DeviceRequest` (the size, then `requiredFeatures`, `requiredLimits` by
   their `DeviceLimits.toMap` names, `powerPreference`, `validation`, a
   `label`, every one but the size defaulted), so a field a minor adds breaks

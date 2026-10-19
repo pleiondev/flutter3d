@@ -336,6 +336,7 @@ final class XrDriver {
     }
     if (frame.shouldRender) {
       for (final panel in settings.panels) {
+        if (!_composes(panel.shape)) continue;
         final image = _panelImage(panel);
         if (image != null) layers.add(panel.layer(frame.space, image));
       }
@@ -345,6 +346,17 @@ final class XrDriver {
     _framesEnded++;
     _ask();
   }
+
+  /// Whether the session composes a layer of [shape]: a runtime without
+  /// `quadLayers` or `cylinderLayers` is sent no layer of that kind, and
+  /// the panel is not drawn.
+  bool _composes(XrPanelShape shape) => switch (shape) {
+    XrPanelShape.quad => session.capabilities.contains(XrCapability.quadLayers),
+    XrPanelShape.cylinder => session.capabilities.contains(
+      XrCapability.cylinderLayers,
+    ),
+    _ => false,
+  };
 
   /// The texture [panel] shows: the last one drawn, while a newer one is
   /// drawn when its generation moved.

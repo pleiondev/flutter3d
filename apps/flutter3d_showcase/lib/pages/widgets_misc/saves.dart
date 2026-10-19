@@ -63,7 +63,7 @@ final class _Cloud extends CloudSaveStore {
   String get name => 'the cloud';
 
   @override
-  Future<CloudFetch> fetch(String slot) async {
+  Future<CloudFetch> fetch(CloudFetchRequest request) async {
     calls.add('fetch');
     final String? kept = document;
     return kept == null

@@ -741,6 +741,9 @@ platform's own) implements `XrSession`; the view drives it through an
 Poses enter the simulation as external state through the `XrPoses`
 assimilation, so a recorded XR session replays. A capability a runtime
 lacks is refused with an `UnsupportedCapabilityException`.
+A panel is sent only as a layer the session reports it composes: a
+quad needs `quadLayers`, a cylinder `cylinderLayers`; a panel whose
+kind the runtime lacks is neither drawn nor sent.
 `package:flutter3d_app/xr_testing.dart` has `FakeXrSession` for tests.
 
 **What grows in 1.x.** New capabilities, layers and frame members.

@@ -125,6 +125,28 @@ void main() {
     });
   }
 
+  test("a manifest option no installed plugin package claims is warned "
+      'about in the build\'s log', () async {
+    // Mutation: leave the manifest out of the plugins step's warnings. The
+    // misspelt `sail` is carried for a plugin that is not there, silently.
+    final app = _workspace();
+    File('${app.path}/flutter3d_assets.yaml').writeAsStringSync('''
+format: 2
+rules:
+  - glob: "**"
+    effects.glow: soft
+    sail.cloth: silk
+''');
+    final log = File('${app.path}/build.log');
+    final sink = log.openWrite();
+    await runBuildSteps(app, log: sink);
+    await sink.close();
+    final said = log.readAsLinesSync().where((l) => l.contains('sail.'));
+    expect(said, hasLength(1));
+    expect(said.single, contains('no installed plugin package'));
+    expect(log.readAsStringSync(), isNot(contains('effects.glow')));
+  });
+
   test('the marker of before 1.0 is still read, and warned about', () {
     // Mutation: read only `flutter3d_plugins:`. TrailsPlugin, still marked
     // `flutter3d: plugin:`, is no longer installed, and nothing says why.

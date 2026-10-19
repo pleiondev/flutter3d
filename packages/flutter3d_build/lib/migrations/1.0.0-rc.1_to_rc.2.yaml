@@ -8095,3 +8095,78 @@ entries:
       in (`Scene3D` and `Model3D`) where it named `Flutter3dView`; it is the
       same constant with another sentence, and code that prints it prints
       the new one.
+  - id: f44-game-CloudSaveStore-fetch
+    package: flutter3d_game
+    symbol: CloudSaveStore.fetch
+    kind: hookContext
+    context: CloudFetchRequest
+    fields:
+      '0': slot
+    guidance: >-
+      `CloudSaveStore.fetch` takes one `CloudFetchRequest`, as `put` takes a
+      `CloudPutRequest`: a store of your own reads `request.slot` where it
+      read `slot`, and a call is `store.fetch(CloudFetchRequest(slot: name))`.
+      One request can gain members in a minor; a parameter added to the call
+      would break every store written against 1.0.
+
+  - id: f44-flame_multiplayer-AuthorityServer-applyAndStep
+    package: flame_multiplayer
+    symbol: AuthorityServer
+    kind: argument
+    arguments: [applyAndStep]
+    template: '(step) => ({value})(step.frames)'
+    guidance: >-
+      `applyAndStep` is handed one `PartyStep`: the step's number, every
+      slot's frame as `step.frames`, and `step.inputOf(slot)`, whether the
+      slot's hand is fresh, reused because the next had not come, or its
+      machine is gone. `(frames) => ...` is `(step) => ...` reading
+      `step.frames`; `migrate` wraps the old function,
+      `(step) => (old)(step.frames)`, which runs as it did.
+
+  - id: f44-flame_multiplayer-PartyTapeWatcher-applyAndStep
+    package: flame_multiplayer
+    symbol: PartyTapeWatcher
+    kind: argument
+    arguments: [applyAndStep]
+    template: '(step) => ({value})(step.frames)'
+    guidance: >-
+      `applyAndStep` is handed one `PartyStep`, the settled step's number
+      and its frames as `step.frames`; `migrate` wraps the old function,
+      `(step) => (old)(step.frames)`, which runs as it did.
+
+  - id: f44-flame_multiplayer-PredictingClient-predict
+    package: flame_multiplayer
+    symbol: PredictingClient
+    kind: argument
+    arguments: [predict]
+    template: '(step) => ({value})(step.frame)'
+    guidance: >-
+      `predict` is handed one `PredictedStep`: the hand as `step.frame`, its
+      number, and `resimulated` when it runs again on top of a state from
+      the authority. `(frame) => ...` is `(step) => ...` reading
+      `step.frame`; `migrate` wraps the old function,
+      `(step) => (old)(step.frame)`, which runs as it did.
+
+  - id: f44-game-HttpCloudSaves-fetch
+    package: flutter3d_game
+    symbol: HttpCloudSaves.fetch
+    kind: hookContext
+    context: CloudFetchRequest
+    fields:
+      '0': slot
+    guidance: >-
+      `HttpCloudSaves.fetch` takes one `CloudFetchRequest`, as every
+      `CloudSaveStore` does: a call is
+      `saves.fetch(CloudFetchRequest(slot: name))`.
+
+  - id: f44-game-PlatformCloudSaves-fetch
+    package: flutter3d_game
+    symbol: PlatformCloudSaves.fetch
+    kind: hookContext
+    context: CloudFetchRequest
+    fields:
+      '0': slot
+    guidance: >-
+      `PlatformCloudSaves.fetch` takes one `CloudFetchRequest`, as every
+      `CloudSaveStore` does: a call is
+      `saves.fetch(CloudFetchRequest(slot: name))`.

@@ -38,8 +38,8 @@ final class _Store extends CloudSaveStore {
   String get name => 'the test cloud';
 
   @override
-  Future<CloudFetch> fetch(String slot) async {
-    calls.add('fetch $slot');
+  Future<CloudFetch> fetch(CloudFetchRequest request) async {
+    calls.add('fetch ${request.slot}');
     final kept = document;
     return kept == null
         ? const CloudEmpty()
@@ -312,7 +312,7 @@ final class _Down extends CloudSaveStore {
   String get name => 'down';
 
   @override
-  Future<CloudFetch> fetch(String slot) async =>
+  Future<CloudFetch> fetch(CloudFetchRequest request) async =>
       const CloudUnavailable('no network');
 
   @override

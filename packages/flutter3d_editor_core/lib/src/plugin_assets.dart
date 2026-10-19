@@ -21,7 +21,9 @@ final class ImportRequest {
     required this.bytes,
     required this.level,
     Vector3? at,
-  }) : at = at?.clone();
+    Map<String, Object?> settings = const <String, Object?>{},
+  }) : at = at?.clone(),
+       settings = Map<String, Object?>.unmodifiable(settings);
 
   /// Where the file was picked from, outside the project.
   final String path;
@@ -35,6 +37,14 @@ final class ImportRequest {
   /// Where in the level the person dropped it, or null for an import from a
   /// menu.
   final Vector3? at;
+
+  /// The plugin's own settings for this file, by setting name, copied:
+  /// the `<pluginId>.<setting>` keys of the `flutter3d_assets.yaml` rule
+  /// that matches it, without the plugin's id (`AssetRule.settingsOf`).
+  /// Empty when nothing says any. An importer reads its own and leaves a
+  /// name it does not know alone, so a setting added later needs neither a
+  /// new hook nor a new manifest format.
+  final Map<String, Object?> settings;
 
   /// The file's name, without its directory.
   String get name => path.split(RegExp(r'[\\/]')).last;

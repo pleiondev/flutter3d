@@ -442,9 +442,10 @@ final class Handle
   final int index
 
 final class ImportRequest
-  ImportRequest({required this.path, required this.bytes, required this.level, Vector3? at})
+  ImportRequest({required this.path, required this.bytes, required this.level, Vector3? at, Map<String, Object?> settings = const <String, Object?>{}})
   String get name
   final Level level
+  final Map<String, Object?> settings
   final String path
   final Uint8List bytes
   final Vector3? at

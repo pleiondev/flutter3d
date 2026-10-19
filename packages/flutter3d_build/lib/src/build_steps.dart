@@ -407,7 +407,13 @@ final class _Plugins extends _BuiltInStep {
       return;
     }
     final discovery = writeDiscoveredPlugins(context.projectRoot).discovery;
-    for (final warning in discovery.warnings) {
+    final plugins = <String>{
+      for (final package in discovery.packages) package.name,
+    };
+    for (final warning in <String>[
+      ...discovery.warnings,
+      ...context.layout.manifest.unclaimedSettingWarnings(plugins),
+    ]) {
       context.log.writeln('flutter3d_build: $warning');
     }
     _read = discovery.readFiles;

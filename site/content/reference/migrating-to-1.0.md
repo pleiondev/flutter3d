@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 2881 places,
+only in a major version. To get there, and on to this release, the API changed in 2887 places,
 354 of them left to you; 383 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -197,7 +197,7 @@ the game reads every version of them as before.
 | `f3d.physicalMaterial` | `.material.json` | `flutter3d_matter` | v1–v2 | lifted to v2 through its chain |
 | `f3d.voxelWorld` | `.voxels.json` | `flutter3d_voxel` | v1 | nothing to lift |
 | `f3d.experiment` | `.f3d.experiment` | `flutter3d_education` | v1 | nothing to lift |
-| `f3d.assets` | `flutter3d_assets.yaml` | `flutter3d_build` | v1 | nothing to lift |
+| `f3d.assets` | `flutter3d_assets.yaml` | `flutter3d_build` | v1–v2 | read as it is: a version-1 manifest is a version-2 one with no plugin settings |
 | `f3d.convertReport` | `.report.json` | `flutter3d_build` | v1 | nothing to lift |
 | `f3d.settings` | `.settings.json` | `flutter3d_game` | v1–v2 | left as it is below v2: its package needs Flutter, and the game lifts it on every read |
 | `f3d.actions` | `.actions.json` | `flutter3d_game` | v1 | nothing to lift: v1 is its only version |
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 786 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 193 `migrate`, 46 by hand, 167 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 792 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 199 `migrate`, 46 by hand, 167 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -261,8 +261,11 @@ carried out:
 
 ### `flame_multiplayer`
 
+- <a id="f44-flame_multiplayer-AuthorityServer-applyAndStep"></a>**`AuthorityServer`** (`migrate`). `applyAndStep: x` of `AuthorityServer` is `applyAndStep: (step) => (x)(step.frames)`. `applyAndStep` is handed one `PartyStep`: the step's number, every slot's frame as `step.frames`, and `step.inputOf(slot)`, whether the slot's hand is fresh, reused because the next had not come, or its machine is gone. `(frames) => ...` is `(step) => ...` reading `step.frames`; `migrate` wraps the old function, `(step) => (old)(step.frames)`, which runs as it did.
 - <a id="x4-flame_multiplayer-AuthorityServer-advance"></a>**`AuthorityServer.advance`** (`dart fix`). `AuthorityServer.advance` is `AuthorityServer.stepOnce`. One fixed step is `stepOnce`, the step's verb; `advance` is playback. The same call under the clock's own name. `step` is the step's number on this type, so the method is `stepOnce`.
+- <a id="f44-flame_multiplayer-PartyTapeWatcher-applyAndStep"></a>**`PartyTapeWatcher`** (`migrate`). `applyAndStep: x` of `PartyTapeWatcher` is `applyAndStep: (step) => (x)(step.frames)`. `applyAndStep` is handed one `PartyStep`, the settled step's number and its frames as `step.frames`; `migrate` wraps the old function, `(step) => (old)(step.frames)`, which runs as it did.
 - <a id="x4-flame_multiplayer-PartyTapeWatcher-advance"></a>**`PartyTapeWatcher.advance`** (`dart fix`). `PartyTapeWatcher.advance` is `PartyTapeWatcher.step`. One fixed step is `step`, the step's verb; `advance` is playback. The same call under the clock's own name.
+- <a id="f44-flame_multiplayer-PredictingClient-predict"></a>**`PredictingClient`** (`migrate`). `predict: x` of `PredictingClient` is `predict: (step) => (x)(step.frame)`. `predict` is handed one `PredictedStep`: the hand as `step.frame`, its number, and `resimulated` when it runs again on top of a state from the authority. `(frame) => ...` is `(step) => ...` reading `step.frame`; `migrate` wraps the old function, `(step) => (old)(step.frame)`, which runs as it did.
 - <a id="x4-flame_multiplayer-PredictingClient-advance"></a>**`PredictingClient.advance`** (`dart fix`). `PredictingClient.advance` is `PredictingClient.step`. One fixed step is `step`, the step's verb; `advance` is playback. The same call under the clock's own name.
 
 ### `flutter3d_app`
@@ -614,6 +617,7 @@ carried out:
 - <a id="game-AxisBinding-tuning-settings"></a>**`AxisBinding.tuning`** (`dart fix`). `AxisBinding.tuning` is `AxisBinding.settings`. A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
 - <a id="game-AxisSettings-shapeDelta-record"></a>**`AxisSettings.shapeDelta`** (`migrate`). `AxisSettings` is a class: `.$1` is `.x`, `.$2` is `.y`; a destructuring pattern is yours to rewrite. `shapeDelta` answers a `ShapedPair` with `x` and `y`, where it answered a pair; only a destructuring pattern names the class.
 - <a id="game-AxisSettings-shapePair-record"></a>**`AxisSettings.shapePair`** (`migrate`). `AxisSettings` is a class: `.$1` is `.x`, `.$2` is `.y`; a destructuring pattern is yours to rewrite. `shapePair` answers a `ShapedPair` with `x` and `y`, where it answered a pair; only a destructuring pattern names the class.
+- <a id="f44-game-CloudSaveStore-fetch"></a>**`CloudSaveStore.fetch`** (`migrate`). `CloudSaveStore.fetch` takes one `CloudFetchRequest`: an override reads its old parameters from it (parameter 1 is `.slot`), and a call builds one. `CloudSaveStore.fetch` takes one `CloudFetchRequest`, as `put` takes a `CloudPutRequest`: a store of your own reads `request.slot` where it read `slot`, and a call is `store.fetch(CloudFetchRequest(slot: name))`. One request can gain members in a minor; a parameter added to the call would break every store written against 1.0.
 - <a id="game-ColorRoles-colorOf-settings-positional"></a>**`ColorRoles.colorOf`** (nothing to do). Only a positional parameter it names was renamed, to `settings`; no call names a positional parameter, and the value is as before.
 - <a id="game-ColorRoles-confusions-record"></a>**`ColorRoles.confusions`** (`migrate`). `ColorRoles` is a class: `.a` is `.a`, `.b` is `.b`, `.by` is `.by`, `.distance` is `.distance`; a destructuring pattern is yours to rewrite. `confusions` answers a list of `ColorConfusion`, the class `ColorVision.confusions` answers, with the same `a`, `b`, `by` and `distance`; a list typed by the record shape names the class.
 - <a id="game-ColorRoles-of-settings-positional"></a>**`ColorRoles.of`** (nothing to do). Only a positional parameter it names was renamed, to `settings`; no call names a positional parameter, and the value is as before.
@@ -627,7 +631,9 @@ carried out:
 - <a id="game-DualAxisBinding-tuning-settings"></a>**`DualAxisBinding.tuning`** (`dart fix`). `DualAxisBinding.tuning` is `DualAxisBinding.settings`. A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
 - <a id="game-GameSettingsController-rebinding"></a>**`GameSettingsController.rebinding`** (nothing to do). `rebinding` was a public `late final` with no initialiser: a setter that worked once and threw `LateInitializationError` the second time. It is a getter now; every read compiles as it did, and only an assignment, which could never succeed after construction, is refused.
 - <a id="game-GameSettingsController-setTuning-settings-positional"></a>**`GameSettingsController.setTuning`** (nothing to do). Only a positional parameter it names was renamed, to `settings`; no call names a positional parameter, and the value is as before.
+- <a id="f44-game-HttpCloudSaves-fetch"></a>**`HttpCloudSaves.fetch`** (`migrate`). `HttpCloudSaves.fetch` takes one `CloudFetchRequest`: an override reads its old parameters from it (parameter 1 is `.slot`), and a call builds one. `HttpCloudSaves.fetch` takes one `CloudFetchRequest`, as every `CloudSaveStore` does: a call is `saves.fetch(CloudFetchRequest(slot: name))`.
 - <a id="game-PadInput-tick"></a>**`PadInput.tick`** (`dart fix`). `PadInput.tick` is `PadInput.update`. One verb per clock: `step` is the fixed simulation step, `update` the variable frame, `advance` playback, and `tick` is none of them. Same behaviour under the new name.
+- <a id="f44-game-PlatformCloudSaves-fetch"></a>**`PlatformCloudSaves.fetch`** (`migrate`). `PlatformCloudSaves.fetch` takes one `CloudFetchRequest`: an override reads its old parameters from it (parameter 1 is `.slot`), and a call builds one. `PlatformCloudSaves.fetch` takes one `CloudFetchRequest`, as every `CloudSaveStore` does: a call is `saves.fetch(CloudFetchRequest(slot: name))`.
 - <a id="x3-game-RunSession-onChanged"></a>**`RunSession.onChanged`** (`migrate`, with a TODO where it was cleared). `x.onChanged = handler` becomes `x.listen(handler)`, which answers a `Registration`; where the slot was set to `null`, cancel that instead. `listen` takes the handler and answers a `Registration`; the constructor's `onChanged:` still listens from the start. `run.onChanged = emit` is `run.listen(emit)`, and setting it to `null` in a cubit's `close` is cancelling the `Registration` there.
 - <a id="game-SaveFile-parse"></a>**`SaveFile.parse`** (by hand). `parse` answers a `SaveRead`: a `SaveFound` holding the record or a `SaveNotRead` with the reason. `.record` is the record or null, as before.
 - <a id="game-SaveFile-read"></a>**`SaveFile.read`** (by hand). `read` answers a `SaveRead?`: null when nothing is saved, a `SaveFound` holding the record, or a `SaveNotRead` with the reason (and `newer` when a later build wrote it). Switch over it to tell a broken or newer save from none, or read `?.record` for the record or null, as before.
