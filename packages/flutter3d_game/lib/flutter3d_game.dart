@@ -575,6 +575,7 @@ export 'package:flutter3d/flutter3d.dart'
         ObjectIdFrame,
         OcclusionBuffer,
         OcclusionMode,
+        OcclusionQueryContext,
         OcclusionTest,
         OffAxisProjection,
         OpenPath,

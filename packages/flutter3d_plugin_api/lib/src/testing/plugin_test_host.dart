@@ -243,8 +243,7 @@ final class _TestLoopStore {
 
 /// One subscription a [TestEvents] was handed.
 final class TestSubscription {
-  /// [label]'s handler of events of [type] on [channel].
-  const TestSubscription(this.label, this.type, this.channel, this._deliver);
+  const TestSubscription._(this.label, this.type, this.channel, this._deliver);
 
   /// The label it was made under.
   final String label;
@@ -321,7 +320,7 @@ final class TestEvents extends EventRegistry {
     EventHandler<T> handler, {
     bool retracted = false,
   }) {
-    final subscription = TestSubscription(label, T, channel, (event, step) {
+    final subscription = TestSubscription._(label, T, channel, (event, step) {
       if (event is! T) return;
       handler(
         Delivered<T>(

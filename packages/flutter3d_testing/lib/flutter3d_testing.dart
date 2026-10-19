@@ -65,7 +65,15 @@
 /// engine that extends one; these are kept compiling by the engine.
 library;
 
-export 'package:flutter3d_plugin_api/testing.dart';
+export 'package:flutter3d_plugin_api/testing.dart'
+    show
+        PluginTestHost,
+        TestComponents,
+        TestEvents,
+        TestLoop,
+        TestPhase,
+        TestSubscription,
+        TestSystem;
 
 export 'src/draw.dart';
 export 'src/fakes/fake_hub_server.dart';

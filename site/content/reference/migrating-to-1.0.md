@@ -5,8 +5,8 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.1, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 2880 places,
-354 of them left to you; 383 are backend internals no application called.
+only in a major version. To get there, and on to this release, the API changed in 2893 places,
+357 of them left to you; 383 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
 `flutter3d_build/lib/migrations/`, so they agree about what
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 796 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 49 by hand: 374 `dart fix`, 198 `migrate`, 49 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 798 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 49 by hand: 374 `dart fix`, 199 `migrate`, 49 by hand, 167 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -419,6 +419,7 @@ carried out:
 - <a id="core-ModelPerspectiveCamera-ModelPerspectiveCamera-spelling"></a>**`ModelPerspectiveCamera.ModelPerspectiveCamera`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="core-ModelPerspectiveCamera-yfov-spelling"></a>**`ModelPerspectiveCamera.yfov`** (`dart fix`). `ModelPerspectiveCamera.yfov` is `ModelPerspectiveCamera.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="core-MorphState-weights"></a>**`MorphState.weights`** (nothing to do). `weights` was a public `late final` with no initialiser: a setter that worked once and threw `LateInitializationError` the second time. It is a getter now; every read compiles as it did, and only an assignment, which could never succeed after construction, is refused.
+- <a id="core-OcclusionBuffer-mayBeVisible"></a>**`OcclusionBuffer.mayBeVisible`** (`migrate`). `OcclusionBuffer.mayBeVisible` takes one `OcclusionQueryContext`: an override reads its old parameters from it (parameter 1 is `.bounds`), and a call builds one. `OcclusionBuffer.mayBeVisible` takes one `OcclusionQueryContext`, as `OcclusionTest.mayBeVisible` does: `buffer.mayBeVisible(OcclusionQueryContext(bounds: box))`.
 - <a id="core-OcclusionBuffer-viewProjection-field"></a>**`OcclusionBuffer.viewProjection`** (nothing to do). A getter that answered a vector the object holds and keeps current is a public `final` field, live, as every such vector is. A read compiles and answers as before; code that wrote into the answer was already writing into the object's own vector.
 - <a id="hook-core-OcclusionTest-mayBeVisible"></a>**`OcclusionTest.mayBeVisible`** (`migrate`). `OcclusionTest.mayBeVisible` takes one `OcclusionQueryContext`: an override reads its old parameters from it (parameter 1 is `.bounds`), and a call builds one. `OcclusionTest.mayBeVisible` takes one `OcclusionQueryContext` where it took the box, which it reads as `context.bounds`, beside the view it is asked for, `context.view` and `context.viewIndex`. The render list hands one context again and again with the box changed, so a test keeps neither the context nor its box; a caller of its own wraps the box, `test.mayBeVisible(OcclusionQueryContext(bounds: box))`.
 - <a id="core-OffAxisProjection-OffAxisProjection-symmetric-spelling"></a>**`OffAxisProjection.OffAxisProjection.symmetric`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
@@ -452,11 +453,11 @@ carried out:
 - <a id="core-RenderViewSettings-CameraViewSettings"></a>**`RenderViewSettings`** (`dart fix`). `RenderViewSettings` is `CameraViewSettings`.
 - <a id="core-Renderer"></a>**`Renderer`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="x3-core-Renderer-debugLines"></a>**`Renderer.debugLines`** (`migrate`, with a TODO where it was cleared). `x.debugLines = handler` becomes `x.addDebugLines(handler)`, which answers a `Registration`; where the slot was set to `null`, cancel that instead. `addDebugLines` takes the function and answers a `Registration`, so a game's hitboxes and a tool's paths both draw: `renderer.debugLines = f` is `renderer.addDebugLines(f)`, and setting it to `null` is cancelling the `Registration`.
-- <a id="core-RendererSteps-addComputeStep"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The renderer's own device and the registry that opened it say where the step may run; nothing is handed in.
 - <a id="core-RendererSteps-addComputeStep-step"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
+- <a id="core-RendererSteps-addComputeStep"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The renderer's own device and the registry that opened it say where the step may run; nothing is handed in.
 - <a id="core-RendererSteps-addContributor-registration"></a>**`RendererSteps.addContributor`** (by hand). It answers the `Registration` that takes the contributor out, as every other registration does, where it answered the contributor. Keep your own reference to the contributor where you used what it answered (`final c = MyContributor(); final added = steps.addContributor(c);`), and keep `added` to take it out.
-- <a id="core-RendererSteps-addFieldUpload-step"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-addFieldUpload"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). Nothing is handed in, and the result is a `Future<Registration>`, as `addComputeStep`'s is: `await` it where the registration is kept.
+- <a id="core-RendererSteps-addFieldUpload-step"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-placeSkinningHook-addSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (by hand). A skinning hook has one entrance, `RenderHooks.addSkinningHook`, which places it as `placeSkinningHook` did and answers the same `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had `renderer.renderSteps.placeSkinningHook(hook)`, and `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.
 - <a id="core-RendererSteps-placeSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (`dart fix`). 
 - <a id="core-RendererSteps-removeContributor"></a>**`RendererSteps.removeContributor`** (by hand). Cancel the `Registration` that `addContributor` answered. Only the one who added a contributor holds it, so nobody else can take it out.
@@ -1010,6 +1011,7 @@ carried out:
 
 ### `flutter3d_plugin_api`
 
+- <a id="plugin_api-ComponentRegistry-add-abstract"></a>**`ComponentRegistry.add`** (nothing to do). The abstract `add` a registry of your own writes is the `register` it wrote before, under its new name, and `dart fix` renames the override with the calls (`plugin_api-ComponentRegistry-register-add`). The registry is the engine's to implement: a test uses `TestComponents` from `package:flutter3d_plugin_api/testing.dart`.
 - <a id="plugin_api-ComponentRegistry-register-add"></a>**`ComponentRegistry.register`** (`dart fix`). `ComponentRegistry.register` is `ComponentRegistry.add`. A registry's verb is `add`, as every other registry's is, with the same `Registration` in answer.
 - <a id="plugin_api-DataSectionRegistry-add-abstract"></a>**`DataSectionRegistry.add`** (nothing to do). The abstract `add` a registry of your own writes is the `register` it wrote before, under its new name, and `dart fix` renames the override with the calls (`plugin_api-DataSectionRegistry-register-add`).
 - <a id="plugin_api-DataSectionRegistry-register-add"></a>**`DataSectionRegistry.register`** (`dart fix`). `DataSectionRegistry.register` is `DataSectionRegistry.add`. A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.

@@ -83,6 +83,10 @@ void main() {
       ..show(const _Gust(3.0))
       ..show(_Other());
     expect(heard, <double>[3.0]);
+    // Mutation: deliver a step's event to the frame's subscribers too —
+    // the ears, on the frame channel, hear what was only stepped.
+    host.events.deliverStep(const _Gust(4.0), step: 5);
+    expect(heard, <double>[3.0]);
   });
 
   test('switched off at a boundary, a plugin takes back everything', () {

@@ -80,13 +80,17 @@ final class OcclusionQueryContext {
   /// [viewIndex].
   // The box is settable only through `about`, so the field is private and
   // the parameter keeps the public name a caller writes.
-  // ignore: prefer_initializing_formals
   OcclusionQueryContext({required Aabb3 bounds, this.view, this.viewIndex = 0})
+    // ignore: prefer_initializing_formals
     : _bounds = bounds;
 
   Aabb3 _bounds;
 
   /// The box, in scene space.
+  ///
+  /// **live: the object's own cache, read-only by contract;** the engine
+  /// moves it to the next box between questions, so an implementation
+  /// reads it while it answers and neither writes nor keeps it.
   Aabb3 get bounds => _bounds;
 
   /// The view the box is tested for, or null where the caller has none —

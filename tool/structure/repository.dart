@@ -565,6 +565,13 @@ const Map<String, Map<String, String>> repeatableStepExempt =
             'measured, as a view\'s ticker does, and a step still sees only '
             'the count of fixed steps the loop owes',
       },
+      'flutter3d_plugin_runtime': <String, String>{
+        'lib/src/wasm/render.dart':
+            'a render module runs once a frame on the view, never in a step, '
+            'and nothing it keeps is in a save or a digest; on a runtime that '
+            'counts no fuel a `Stopwatch` times its frame call, the clock '
+            'standing in for the fuel the browser cannot count',
+      },
       'flutter3d_net': <String, String>{
         'lib/src/rollback_clock.dart':
             'a profiler observing a rollback from outside its steps: '
@@ -1322,6 +1329,14 @@ portableStepExempt = <String, Map<String, String>>{
 /// `Runner.shove`, `AudioListener.right`).
 const Map<String, Map<String, String>>
 liveVectorGetterAllowed = <String, Map<String, String>>{
+  'flutter3d_core/lib/src/engine/scene/occlusion/occlusion_test.dart':
+      <String, String>{
+        'OcclusionQueryContext.bounds':
+            'live: the object\'s own cache, read-only by contract; the box '
+            'the render list asks about now, handed again and again with the '
+            'box changed so a question per node allocates nothing, which a '
+            'final field could not be',
+      },
   // Chains that end in a copy.
   'flutter3d_physics/lib/src/dynamics.dart': <String, String>{
     'Dynamics.gravity': '`WorldProperties.gravity` answers a copy',
@@ -1413,6 +1428,13 @@ liveVectorGetterAllowed = <String, Map<String, String>>{
 /// Members that keep a vector they were passed, by library, with the reason.
 const Map<String, Map<String, String>> keptVectorParameterAllowed =
     <String, Map<String, String>>{
+      'flutter3d_core/lib/src/engine/scene/occlusion/occlusion_test.dart':
+          <String, String>{
+            'OcclusionQueryContext(bounds)':
+                'a question the engine makes about a box it owns, and asks '
+                'again with the next box: a copy would be an allocation per '
+                'node per frame, for `OcclusionQueryContext.bounds`\'s reason',
+          },
       'flutter3d_game_kit/lib/src/reactions/reaction.dart': <String, String>{
         'Felt.kick(by)':
             'a `const` value type, which takes ownership of the vector its '
@@ -2790,8 +2812,6 @@ const Map<String, String> hookValueParameters = <String, String>{
   'NativeForceField.restoreState': 'flutter3d_physics_native: $_ownState',
   'NativeParticleCloud.emit': 'flutter3d_physics_native: $_engineImplements',
   'NumbersRow.onWrite': 'flutter3d_editor_widgets: $_valueChanged',
-  'OcclusionTest':
-      'flutter3d_core: whether a box may be seen, per box per frame, $_ofItsInput',
   'PartyTape': 'flame_multiplayer: $_codec',
   'PartyTapeWatcher': 'flame_multiplayer: $_codec',
   'PathOffers':

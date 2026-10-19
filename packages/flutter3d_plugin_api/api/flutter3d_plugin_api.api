@@ -1025,7 +1025,6 @@ final class TestPhase
   final String? owner
 
 final class TestSubscription
-  const TestSubscription(this.label, this.type, this.channel, void Function(BusEvent event, int step) this._deliver)
   final BusChannel channel
   final String label
   final Type type

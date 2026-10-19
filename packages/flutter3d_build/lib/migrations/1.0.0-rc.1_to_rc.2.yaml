@@ -8212,3 +8212,26 @@ entries:
       hands one context again and again with the box changed, so a test
       keeps neither the context nor its box; a caller of its own wraps the
       box, `test.mayBeVisible(OcclusionQueryContext(bounds: box))`.
+
+  - id: core-OcclusionBuffer-mayBeVisible
+    package: flutter3d_core
+    symbol: OcclusionBuffer.mayBeVisible
+    kind: hookContext
+    context: OcclusionQueryContext
+    fields:
+      '0': bounds
+    guidance: >-
+      `OcclusionBuffer.mayBeVisible` takes one `OcclusionQueryContext`, as
+      `OcclusionTest.mayBeVisible` does:
+      `buffer.mayBeVisible(OcclusionQueryContext(bounds: box))`.
+
+  - id: plugin_api-ComponentRegistry-add-abstract
+    package: flutter3d_plugin_api
+    symbol: ComponentRegistry.add
+    kind: none
+    reason: >-
+      The abstract `add` a registry of your own writes is the `register` it
+      wrote before, under its new name, and `dart fix` renames the override
+      with the calls (`plugin_api-ComponentRegistry-register-add`). The
+      registry is the engine's to implement: a test uses `TestComponents`
+      from `package:flutter3d_plugin_api/testing.dart`.
