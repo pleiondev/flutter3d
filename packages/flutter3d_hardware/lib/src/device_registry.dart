@@ -25,6 +25,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Registration;
 import 'package:meta/meta.dart';
 
+import 'backend_id.dart';
 import 'capabilities.dart';
 import 'compute_placement.dart';
 import 'device_exceptions.dart';
@@ -260,10 +261,10 @@ final class DeviceRegistry<P extends Object> {
   /// An empty registry: no backend until one is added.
   DeviceRegistry();
 
-  final List<({String name, BackendOpener open})> _preferred =
-      <({String name, BackendOpener open})>[];
-  final List<({String name, BackendOpener open})> _fallbacks =
-      <({String name, BackendOpener open})>[];
+  final List<({String name, BackendId id, BackendOpener open})> _preferred =
+      <({String name, BackendId id, BackendOpener open})>[];
+  final List<({String name, BackendId id, BackendOpener open})> _fallbacks =
+      <({String name, BackendId id, BackendOpener open})>[];
   final List<({bool Function(GraphicsDevice) accepts, P presenter})>
   _presenters = <({bool Function(GraphicsDevice) accepts, P presenter})>[];
 
@@ -275,8 +276,18 @@ final class DeviceRegistry<P extends Object> {
     if (_fallbacks.isNotEmpty) _fallbacks.last.name,
   ]);
 
+  /// The [BackendId] of each backend [open] would try, in [backendNames]'
+  /// order — since 1.0.0-rc.2. The id is how a compiler, a manifest and
+  /// [openById] match a backend; the name is only what a person reads.
+  List<BackendId> get backendIds => List<BackendId>.unmodifiable(<BackendId>[
+    for (final entry in _preferred.reversed) entry.id,
+    if (_fallbacks.isNotEmpty) _fallbacks.last.id,
+  ]);
+
   /// Adds [open] as a backend [this.open] may try, named [name] for the line
-  /// printed if it refuses to start.
+  /// printed if it refuses to start, and matched by [id] — the [BackendId]
+  /// its device answers, `BackendId(name.toLowerCase())` when not given, as
+  /// `GraphicsDevice.backendId`'s default is. [id] since 1.0.0-rc.2.
   ///
   /// Tried before every backend already added — last added, first tried —
   /// unless [asFallback] is set, in which case [open] becomes *the* fallback:
@@ -292,13 +303,19 @@ final class DeviceRegistry<P extends Object> {
     String name,
     BackendOpener open, {
     bool asFallback = false,
+    BackendId? id,
   }) {
-    final entry = (name: name, open: open);
+    final entry = (
+      name: name,
+      id: id ?? BackendId(name.toLowerCase()),
+      open: open,
+    );
     final list = asFallback ? _fallbacks : _preferred;
     list.add(entry);
     return Registration(
       () => list.removeWhere(
-        (({String name, BackendOpener open}) e) => identical(e, entry),
+        (({String name, BackendId id, BackendOpener open}) e) =>
+            identical(e, entry),
       ),
     );
   }
@@ -340,6 +357,24 @@ final class DeviceRegistry<P extends Object> {
     return device;
   }
 
+  /// [openFor], trying only the backends added with [id], newest first —
+  /// since 1.0.0-rc.2. For an application whose settings name a backend,
+  /// and a tool that opens the one a manifest was built for. A preferred
+  /// backend and a fallback with the same id are both tried, in [open]'s
+  /// order.
+  ///
+  /// Throws a [DeviceUnavailableException] when none added under [id]
+  /// starts, or none was added under it.
+  Future<GraphicsDevice> openById(
+    BackendId id,
+    DeviceRequest request, {
+    void Function(String message)? onFallback,
+  }) async {
+    final device = await _openFirst(request, onFallback, only: id);
+    adopt(device, onRefused: onFallback);
+    return device;
+  }
+
   /// Makes the compute devices added here ([addComputeDevice]) the ones
   /// frames drawn on [device] may place their compute on, beside [device]
   /// itself — opened the first time a frame needs them, each that will not
@@ -374,10 +409,12 @@ final class DeviceRegistry<P extends Object> {
 
   Future<GraphicsDevice> _openFirst(
     DeviceRequest request,
-    void Function(String message)? onFallback,
-  ) async {
+    void Function(String message)? onFallback, {
+    BackendId? only,
+  }) async {
     final refusals = <String>[];
     for (final entry in _preferred.reversed.toList()) {
+      if (only != null && entry.id != only) continue;
       try {
         return await _openHeld(entry.open, request);
       } catch (error) {
@@ -387,7 +424,7 @@ final class DeviceRegistry<P extends Object> {
         );
       }
     }
-    if (_fallbacks.isNotEmpty) {
+    if (_fallbacks.isNotEmpty && (only == null || _fallbacks.last.id == only)) {
       final fallback = _fallbacks.last;
       try {
         return await _openHeld(fallback.open, request);
@@ -397,7 +434,7 @@ final class DeviceRegistry<P extends Object> {
     }
     throw DeviceUnavailableException(
       'DeviceRegistry.open: no backend could be opened — '
-      '${refusals.isEmpty ? 'none was added' : refusals.join('; ')}',
+      '${refusals.isEmpty ? 'none was added${only == null ? '' : ' as $only'}' : refusals.join('; ')}',
       refusals: List<String>.unmodifiable(refusals),
     );
   }

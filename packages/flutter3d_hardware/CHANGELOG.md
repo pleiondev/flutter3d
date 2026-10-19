@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A registry matches a backend by its `BackendId`.**
+  `DeviceRegistry.addBackend` takes an `id:` (the name in lower case when
+  not given), `backendIds` lists them in `backendNames`' order, and
+  `openById` opens the backends added under one id. The name stays what a
+  person reads in a refusal.
 - **Breaking: a backend is named by a `BackendId`.**
   `GraphicsDevice.backendId` and `RecordingDevice.backendId` answers a
   `BackendId`, an extension type over the same string, so a read compiles

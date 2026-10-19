@@ -28,6 +28,7 @@ Registration registerWebGlBackend(
     (DeviceRequest request) =>
         WebGlDevice.open(width: request.width, height: request.height),
     asFallback: true,
+    id: BackendId.webgl,
   );
   final presenter = registry.addPresenter<WebGlDevice>(
     (

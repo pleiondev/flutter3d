@@ -1273,6 +1273,7 @@ Registration register{{stem}}Backend(
     (DeviceRequest request) =>
         {{stem}}Device.open(width: request.width, height: request.height),
     asFallback: asFallback,
+    id: const BackendId({{stem}}Device.name),
   );
   final compiler = compilers?.add(const {{stem}}MaterialCompiler());
   return Registration(() {

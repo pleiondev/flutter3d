@@ -42,6 +42,7 @@ Registration registerCpuBackend(
       materialCompiler: materialCompiler,
     ),
     asFallback: true,
+    id: BackendId.cpu,
   );
   final compute = registry.addComputeDevice(
     ComputePlacement.cpu,

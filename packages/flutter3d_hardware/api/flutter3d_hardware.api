@@ -569,10 +569,12 @@ final class DeviceRegistry<P extends Object>
   DeviceRegistry()
   Future<ComputeExecutors> computeExecutors(GraphicsDevice device, {void Function(String message)? onRefused, DeviceRequest request = const DeviceRequest.compute()})
   Future<GraphicsDevice> open({required int width, required int height, void Function(String message)? onFallback})
+  Future<GraphicsDevice> openById(BackendId id, DeviceRequest request, {void Function(String message)? onFallback})
   Future<GraphicsDevice> openFor(DeviceRequest request, {void Function(String message)? onFallback})
+  List<BackendId> get backendIds
   List<String> get backendNames
   P? presenterFor(GraphicsDevice device)
-  Registration addBackend(String name, BackendOpener open, {bool asFallback = false})
+  Registration addBackend(String name, BackendOpener open, {bool asFallback = false, BackendId? id})
   Registration addComputeDevice(ComputePlacement placement, String name, ComputeOpener open)
   Registration addPresenter<T extends GraphicsDevice>(P presenter)
   void adopt(GraphicsDevice device, {void Function(String message)? onRefused})

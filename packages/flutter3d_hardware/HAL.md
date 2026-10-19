@@ -62,15 +62,16 @@ What is deliberately absent:
 
 - **Device enumeration, swapchains and windows.** An application opens a
   backend and hands it over. Each engine owns a `DeviceRegistry`
-  (`addBackend`, `open`, `openFor`), and what shows a finished frame is a
-  presenter added with `addPresenter<T>` and found with `presenterFor`. A
-  device never presents. A `BackendOpener` and a `ComputeOpener` take one
-  `DeviceRequest` (the size, then `requiredFeatures`, `requiredLimits` by
-  their `DeviceLimits.toMap` names, `powerPreference`, `validation`, a
-  `label`, every one but the size defaulted), so a field a minor adds breaks
-  no opener; the registry holds the device each opener answers to
-  `DeviceRequest.checkSatisfiedBy`, disposing one that falls short and
-  trying the next.
+  (`addBackend`, `open`, `openFor`; `openById` and `backendIds` match a
+  backend by its `BackendId`, the name only says it), and what shows a
+  finished frame is a presenter added with `addPresenter<T>` and found
+  with `presenterFor`. A device never presents. A `BackendOpener` and a
+  `ComputeOpener` take one `DeviceRequest` (the size, then
+  `requiredFeatures`, `requiredLimits` by their `DeviceLimits.toMap` names,
+  `powerPreference`, `validation`, a `label`, every one but the size
+  defaulted), so a field a minor adds breaks no opener; the registry holds
+  the device each opener answers to `DeviceRequest.checkSatisfiedBy`,
+  disposing one that falls short and trying the next.
 - **Globals.** A `GraphicsDevice` is a value. Two engines in one isolate open
   devices of their own, and a fake can stand in for any device.
 - **Anything a backend can decide for itself**: memory allocation, staging,
@@ -1735,6 +1736,7 @@ Registration registerVulkanBackend(DeviceRegistry<Object> registry) =>
       'Vulkan',
       (DeviceRequest request) =>
           VulkanDevice.open(width: request.width, height: request.height),
+      id: const BackendId('vulkan'),
     );
 ```
 
