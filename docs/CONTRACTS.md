@@ -20,6 +20,19 @@ pretending otherwise.
   points towards the viewer, and a camera with no rotation looks down
   negative Z. glTF uses the same frame, so an imported model needs no
   conversion.
+- **A front face winds counter-clockwise.** Seen from the side it faces, a
+  triangle's corners go counter-clockwise, as in glTF, and back-face culling
+  discards the rest. Every built-in shape is held to it by its signed
+  volume ("winding is consistent and outward" in `flutter3d_core`'s
+  `geometry_test.dart`).
+- **A transform with a negative determinant flips the winding.** A mirror
+  turns every triangle over on screen, so the renderer sets the clockwise
+  front face for a node whose world matrix mirrors
+  (`MeshNode.isWorldMirrored`), and a mirrored copy shows the faces its
+  original shows. `mirrored_tangent_test.dart` in `flutter3d_cpu` draws a
+  node scaled by -1 in X against the same data mirrored on the CPU, and
+  `occlusion_test.dart` in `flutter3d_core` holds the occlusion buffer to
+  the same rule.
 - **Angles are radians.** A field of view is `fieldOfView`, the vertical angle, in
   radians. A rotation is a quaternion or radians about an axis; there are no
   degrees in a signature. A widget that shows an angle to a person converts
