@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_core/data_plugins.dart'
+    show RuntimeBackends, RuntimeShaders;
 import 'package:flutter3d_hardware/testing.dart' show FakeBackend;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -439,6 +441,111 @@ void main() {
     );
     expect(engine!.decoders.textureCodecs.codecs.single.name, 'acme_ink.pix');
   });
+
+  testWidgets('with the run-time shaders among the registries, a plugin is '
+      'told the backend they build for', (tester) async {
+    // A data plugin's materials and render steps install only where the
+    // host names a backend. Mutation: build the loop without one, and they
+    // say "this engine draws nothing" though the application handed the
+    // shaders to build them with.
+    Future<String?> told(List<PluginRegistry> Function(Renderer) extra) async {
+      final device = FakeBackend();
+      final renderer = Renderer.create(device: device);
+      final plugin = _BackendPlugin();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: SizedBox(
+            width: 32,
+            height: 24,
+            child: Flutter3dView(
+              key: UniqueKey(),
+              device: DeviceSettings(
+                device: device,
+                renderer: renderer,
+                presenter: _noPresenter,
+              ),
+              view: const ViewSettings(continuous: false),
+              plugins: PluginSettings(
+                plugins: <Flutter3dPlugin>[plugin],
+                registries: extra(renderer),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      expect(plugin.installed, isTrue);
+      return plugin.backend;
+    }
+
+    expect(await told((_) => const <PluginRegistry>[]), isNull);
+    expect(
+      await told(
+        (Renderer renderer) => <PluginRegistry>[
+          RuntimeShaders(
+            backend: 'Impeller',
+            loadShaders: renderer.device.loadShaders,
+            addMaterials: renderer.renderSteps.addMaterials,
+            prebuilt: readPluginStage,
+          ),
+        ],
+      ),
+      RuntimeBackends.impeller,
+    );
+  });
+
+  testWidgets('a plugin stage the hook compiled is read by its stage name, '
+      'and one it did not is null', (tester) async {
+    // Mutation: read the stage's name as the asset key, and the hook's
+    // `flutter3d_generated/shaders/acme__Pulse.f3dshaders` is never found.
+    final bytes = Uint8List.fromList(<int>[1, 2, 3]);
+    final asked = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+      'flutter/assets',
+      (ByteData? message) async {
+        final key = Uri.decodeFull(
+          String.fromCharCodes(message!.buffer.asUint8List()),
+        );
+        asked.add(key);
+        return key == pluginMaterialAssetFor('acme__Pulse')
+            ? bytes.buffer.asByteData()
+            : null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+        'flutter/assets',
+        null,
+      ),
+    );
+    final found = await tester.runAsync(() => readPluginStage('acme__Pulse'));
+    expect(found!.buffer.asUint8List(), bytes);
+    expect(asked, <String>[
+      'flutter3d_generated/shaders/acme__Pulse.f3dshaders',
+    ]);
+    expect(await tester.runAsync(() => readPluginStage('acme__None')), isNull);
+  });
+}
+
+/// A plugin that writes down the backend its host names.
+final class _BackendPlugin extends Flutter3dPlugin {
+  bool installed = false;
+  String? backend;
+
+  @override
+  PluginManifest get manifest => const PluginManifest(
+    id: 'acme_told.view',
+    apiVersion: PluginApiVersion(1, 0),
+    touches: PluginTouches.view,
+  );
+
+  @override
+  void install(PluginHost host) {
+    installed = true;
+    backend = host.backend;
+  }
 }
 
 /// A plugin with a lit model and an image format of its own.

@@ -129,9 +129,50 @@ A plugin brings source, and the registry builds it where the backend compiles
 at run time: the software device evaluates it, WebGL2 gets GLSL ES 3.00
 translated against the engine's headers, and WebGPU gets the material
 spliced into the engine's own compiled stage. Impeller runs what `impellerc`
-compiled ahead of time and turns each one off with the reason. Off is not an
-error: the reason is in `RuntimeShaders.statuses`, and the rest of the plugin
-installs.
+compiled ahead of time: there a material, or a render step's stage, is the
+one the build hook compiled from the plugin package's `assets_src/` into
+`flutter3d_generated/shaders/`, found through `prebuilt` by its stage's name
+in the plugin's namespace (`acme__Pulse`); one the build did not write is
+off with the reason. Off is not an error: the reason is in
+`RuntimeShaders.statuses`, and the rest of the plugin installs.
+
+**In an application, the run-time shaders are the application's to hand
+over in 1.0.0-rc.1.** `Flutter3dView` builds none of its own yet (a later
+release will), and a data plugin's materials and render steps install only
+where the loop names a backend, which the view does from a `RuntimeShaders`
+in `PluginSettings.registries`. The registry needs the device and the
+renderer, so the application opens both and lends them to the view:
+
+```dart
+final device = await openDevice();
+final renderer = Renderer.create(device: device);
+Flutter3dView(
+  device: DeviceSettings(device: device, renderer: renderer),
+  plugins: PluginSettings(
+    plugins: [plugin],
+    registries: [
+      RuntimeShaders(
+        backend: device.backendName,
+        loadShaders: device.loadShaders,
+        addMaterials: renderer.renderSteps.addMaterials,
+        // The one argument a backend needs beside these:
+        prebuilt: readPluginStage, // Impeller (flutter3d_app)
+        // webGpuHost: webGpuMaterialHost(),  WebGPU, with
+        // webGpuFullscreenUvLocation: webGpuFullscreenUvLocation(),
+        // engineSources: headers,            WebGL2
+      ),
+    ],
+  ),
+)
+```
+
+The software backend needs nothing more, given a device built with
+`materialCompiler: materialLanguageCompiler`
+(`package:flutter3d_app/software.dart`). WebGL2's `engineSources` are the
+engine's GLSL headers (`loadShaders().sources` from
+`package:flutter3d_shaders/compile.dart`), which a browser cannot read off a
+disk: the application ships them as an asset, as the sample's
+`example/gpu/tool/build_bundle.dart` does.
 
 ## Wasm plugin ABI
 

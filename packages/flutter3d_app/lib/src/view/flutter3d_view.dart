@@ -27,6 +27,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
 import 'package:flutter3d_particles/flutter3d_particles.dart'
     show ParticleSystem;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
@@ -598,6 +599,15 @@ class _Flutter3dViewState extends State<Flutter3dView>
         timing: loopOptions.timing,
         profile: loopOptions.profile,
         plugins: plugins.plugins,
+        // The backend the application's run-time shaders build for, where
+        // it handed some: a data plugin's materials and render steps
+        // install only where the host names one. Without them the loop
+        // says it draws nothing, as before; the view builds its own in a
+        // later release.
+        backend: plugins.registries
+            .whereType<RuntimeShaders>()
+            .firstOrNull
+            ?.backend,
         registries: <PluginRegistry>[
           ...plugins.registries,
           renderer.renderSteps,

@@ -1070,6 +1070,8 @@ Widget presentFrame(GraphicsDevice device, TextureHandle frame, {BoxFit fit = Bo
 
 void printIssue(Issue issue)
 
+Future<ByteData?> readPluginStage(String stage)
+
 Map<String, Object?> refusal(String why)
 
 void registerRenderExtensions(Renderer? Function() renderer, {Duration timeout = const Duration(seconds: 2), Scene? Function()? scene})

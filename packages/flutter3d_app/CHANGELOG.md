@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **A data plugin's materials and render steps install under
+  `Flutter3dView` when the application hands run-time shaders.** With a
+  `RuntimeShaders` among `PluginSettings.registries`, the loop names its
+  backend, where it named none and every data plugin's render sections
+  said "this engine draws nothing". `readPluginStage` reads the stage the
+  build hook compiled for a plugin (`acme__Pulse`), for
+  `RuntimeShaders(prebuilt: readPluginStage)` on Impeller. The view builds
+  its own run-time shaders in a later release.
 - **A refusal the device makes late reaches the app.** `Flutter3dView`
   listens on its device's `errors`: the first refusal of each operation (a
   stage WebGPU would not compile, a pipeline it found invalid) is logged as
