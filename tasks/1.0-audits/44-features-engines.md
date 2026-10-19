@@ -59,13 +59,13 @@ The gaps are of three kinds:
   identity beyond the path, thin GPU, memory and network profiling, and a
   build manifest that gives an importer plugin no options.
 
-**No SEAM is strictly required.** Every candidate below was checked against
-the type it would touch: the sets it grows are open classes, the hooks it
-extends take contexts or are concrete, the formats keep unknown keys. Four
-places are recommended to rc.2 because the fix is a sentence or a cheap
-shape, and the alternative later is a parallel member beside a frozen one
-(§5). One more, `ShadowTechnique`'s hooks taking `ShadowSettings`, is
-already audit 43's B1 and decided for rc.2.
+**No gap needs a break to add, and the seams it needs are settled in
+rc.2.** Every candidate below was checked against the type it would touch:
+the sets it grows are open classes, the hooks it extends take contexts or
+are concrete, the formats keep unknown keys. Eight shapes were found that a
+minor could only work around with a second member beside a frozen one;
+they are fixed in rc.2 (§5), and one CONTRACTS sentence on throwing loop
+systems is recommended beside them.
 
 ## 1. Rendering
 
@@ -89,8 +89,8 @@ already audit 43's B1 and decided for rc.2.
 | CPU particles | has, with plane collision and a versioned effect document | particles.api:176-390 | all five | Б | — |
 | GPU particles, sub-emitters, scene collision | partial: `ParticleCloudWorkload` compute (particles.api:194); trails are 5D | — | Godot collision ([docs](https://docs.godotengine.org/en/stable/tutorials/3d/particles/collision.html)), Bevy Hanabi (outside), UE5 Niagara | Ч (15:39) | sub-emitters S–M, **P1**; depth-buffer collision M, P2; the GPU path L, P3 (after kernel language 3). `floatsPerInstance = 8` (particles.api:369) fixes `writeInstances`' layout, so richer data is a new method, not a change |
 | Bloom, tonemapping, LUT, exposure, DoF, motion blur, AO, AA | has; polish in 5I | core.api:664, 5732, 1215, 3615, 153, 1433; post.api:28-58 | all five | Б/Ч | an FSR1-class spatial upscaler, M, P3 |
-| Shadows: cascades, PCF, PCSS, EVSM, contact | has | `ShadowSettings` core.api:5150, `ShadowTechnique` :5196 | all five | Б/Ч | per-light settings are 4.4C; see §5 for the hooks |
-| Occlusion culling | has: software and Hi-Z, off by default | core.api:3719-3747 | Bevy, Godot, UE5 | Ч | NOTE in §5 |
+| Shadows: cascades, PCF, PCSS, EVSM, contact | has | `ShadowSettings` core.api:5150, `ShadowTechnique` :5196 | all five | Б/Ч | per-light settings are 4.4C; the hooks' context is rc.2's (§5.1) |
+| Occlusion culling | has: software and Hi-Z, off by default | core.api:3719-3747 | Bevy, Godot, UE5 | Ч | the query object is rc.2's (§5.2) |
 | Area lights | has, rectangles by LTC; no shadow, no widget, no disc or tube | `LightType.area` foundation.api:316; `renderer_light_list.dart:148` | UE5, Bevy | Ч (15:18) | shadow and widget are 4.4C; disc and tube M, P2 |
 | Sky and atmosphere | has; no volumetric clouds | core.api:5300, 4012, 602 | Bevy, Godot, UE5 | Ч | clouds L, P3 |
 | Order-independent transparency | has, weighted blended | `TransparencyMode` core.api:5753 | UE5 (experimental), Bevy | П | — |
@@ -112,7 +112,7 @@ shaders, ray query, bindless and async compute are reserved
 | Dynamic obstacles | partial: a region is rebaked | `rebake` sim.api:2161 | Godot obstacles ([docs](https://docs.godotengine.org/en/stable/tutorials/navigation/navigation_using_navigationobstacles.html)), UE5 | Ч | carving and avoidance obstacles, M, P2 |
 | Behaviour trees, utility AI | has | `BehaviorTree.read` sim.api:345, `BehaviorKinds` :301; `TreeBrain` game_shooter.api:581 | UE5 ([docs](https://dev.epicgames.com/documentation/en-us/unreal-engine/behavior-trees-in-unreal-engine)); the others have none in the core | Ч (14:147) | — |
 | Perception, steering | partial: sight and hearing; seek and turn | `ActorSystem.canSee/hear/steer*` sim.api:183-214, `Brain.onNoise` :407 | UE5 AI Perception, Panda3D PandAI | Ч (15:102) | memory and teams in perception M, P2; flocking, arrive, pursue S, P2 |
-| Rollback and prediction | has | `RollbackSession` net.api:182, `PredictingClient` flame_multiplayer.api:67 | UE5 Network Prediction (experimental); Bevy outside (ggrs, lightyear) | Ч | NOTE in §5 on the held input |
+| Rollback and prediction | has | `RollbackSession` net.api:182, `PredictingClient` flame_multiplayer.api:67 | UE5 Network Prediction (experimental); Bevy outside (ggrs, lightyear) | Ч | the held input is rc.2's (§5.3) |
 | Replication, RPCs, interest management | partial: whole-state snapshots, tagged channels, an observer filter | `AuthorityServer` flame_multiplayer.api:7, `PeerRoom.channel` net.api:132, `ObserverFilter` :65 | Godot `MultiplayerSynchronizer` ([docs](https://docs.godotengine.org/en/stable/classes/class_multiplayersynchronizer.html)) and RPCs, UE5 replication and Iris, Panda3D distributed objects | Ч (15:84) | per-entity replication L, P3; RPC M, P3; `encodeFor:` interest M, P3; the wire negotiates minors (net.api:276-291) |
 | Lobby, matchmaking, relay | has | `findParty`/`joinParty` net.api:303-309, the relay, WebRTC | UE5 Online Services | Ч | — |
 | Saves: slots, versions, migrations, cloud | has | `SaveSchema`/`SaveMigration`/`SaveRecord` sim.api:2657-2700; game.api:276-320, 905-950 | Godot, UE5 | Б | — |
@@ -145,8 +145,8 @@ shaders, ray query, bindless and async compute are reserved
 | Visual scripting | none, by choice | — | UE5 Blueprints; Godot removed its own ([note](https://godotengine.org/article/godot-4-will-discontinue-visual-scripting/)) | — | not planned |
 | Import: glTF, OBJ, STL, KTX2 with UASTC and Zstd | has | `gltf_loader.dart`, `obj_loader.dart`, `stl_loader.dart`, `uastc_decoder.dart`, `ktx2/zstd.dart` | all five | Б | a Basis encoder S, P2 |
 | FBX, USD | through outside tools: FBX2glTF or Blender; `.usda` read, binary through `usdcat` | `convert/external.dart:67-170`, `convert/usd_input.dart` | Godot ufbx, UE5 Interchange ([docs](https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-assets-using-interchange-in-unreal-engine)) | Ч (15:77) | a native FBX reader L+, P3 |
-| Import options per file, reimport | partial: hash cache, glob rules with a closed key set | `flutter3d_build/lib/src/manifest.dart:456-466`; `ImportRequest` editor_core.api:444 | Godot `.import`, Bevy `.meta` ([assets](https://docs.rs/bevy/latest/bevy/asset/index.html)), UE5 | Ч | plugin options, S, **P1**; see §5 |
-| Asset identity beyond the path | lacks | paths everywhere; GUIDs only read from Unity (`unity_yaml.dart:153-202`) | Godot `uid://`, UE5 | П | L, P3; NOTE in §5 |
+| Import options per file, reimport | partial: hash cache, glob rules with a closed key set | `flutter3d_build/lib/src/manifest.dart:456-466`; `ImportRequest` editor_core.api:444 | Godot `.import`, Bevy `.meta` ([assets](https://docs.rs/bevy/latest/bevy/asset/index.html)), UE5 | Ч | settled in rc.2 (§5.5); importers reading it, S, **P1** |
+| Asset identity beyond the path | lacks | paths everywhere; GUIDs only read from Unity (`unity_yaml.dart:153-202`) | Godot `uid://`, UE5 | П | L, P3; the identity sentence is rc.2's (§5.6) |
 | CPU profiling, trace | has, through Timeline spans | `FramePass.micros` core.api:1938 | Panda3D PStats ([docs](https://docs.panda3d.org/1.11/cpp/optimization/pstats/index)), Bevy, UE5 Insights ([docs](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-insights-in-unreal-engine)) | Ч (15:48) | Perfetto export stays 1.x (rc.1 plan) |
 | GPU, memory and network profiling | partial: GPU time where timestamp queries exist; `render.memory`; `RollbackStats` | core.api:1945, net.api:212 | UE5, Godot, Panda3D | Ч | M each, P2 |
 | Frame debugger | has, over the VM service | `render.capture/draw/passOutput/readPixel/scanNan/graph`; `FrameCapture` core.api:1781 | UE5 with RenderDoc, Godot partly | — | — |
@@ -179,70 +179,74 @@ shaders, ray query, bindless and async compute are reserved
 | Windows DX12, Linux GPU, embedded | partial: Impeller's Vulkan best effort on Windows, CPU on Linux | SUPPORT.md:36-37, 76-99 | Godot, Bevy, UE5 | Ч | 5W's wgpu drawing covers DX12 and Vulkan |
 | tvOS | lacks | — | UE5 | — | P3 |
 
-## 5. What to decide before rc.2
+## 5. Seams settled in rc.2
 
-None of these is a SEAM by the definition above: each could also arrive
-later as a member beside the frozen one. They are recommended because the
-fix now is a sentence or a cheap shape, and the later fix leaves two ways
-to do one thing for the life of 1.x.
+Each shape below is a SEAM in the weak sense: a later minor could add a
+second member beside it, but that leaves two ways to do one thing for the
+life of 1.x, while the fix now is a sentence or a small shape. Decided
+2026-10-19: all of them are fixed in rc.2 by the fix agents of the
+engines' audits, and the rc.3 plan builds on them rather than repeating
+them.
 
-1. **A throwing loop system has no written behaviour.** 4.4G quarantines a
-   frame-phase system and keeps a step-phase one loud. CONTRACTS says
-   nothing about a system that throws (it describes quarantine for render
-   nodes only, CONTRACTS:490), so rc.3 would change undocumented behaviour
-   in a candidate this plan promises is additive. Fix: audit 43 R4's
-   sentence into CONTRACTS in rc.2. Size S.
-2. **The XR driver sends layer kinds without asking the session.**
-   `XrDriver` adds quad and cylinder panel layers
-   (`flutter3d_app/lib/src/xr/xr_driver.dart:337-341`) without checking the
-   `quadLayers`/`cylinderLayers` capabilities, and `XrLayer` is
-   `abstract final` with a wildcard switch. A layer kind added in 1.x would
-   then reach a session written against 1.0 (an ARKit or visionOS session
-   is expected outside the repository). Fix: one sentence in the XR
-   contract, "the driver sends only the layer kinds the session reports",
-   and the check in the driver. Size S.
+1. **`ShadowTechnique.kernelFor/prefilterFor/cascadesFor` take
+   `ShadowSettings`** (core.api:5196), while the producer hooks take
+   `ShadowProducerContext`. Per-light shadows and the area light's shadow
+   (rc.3, 4.4C) need the light and the view. Fix: a growing context holding
+   the settings. The same finding as audit 43 B1.
+2. **`OcclusionTest.mayBeVisible(Aabb3)`** (core.api:3745) takes a bare
+   box. The test is made per view by `OcclusionBuffer.prepare`
+   (core.api:2284), so stereo is not blocked today, but nothing richer can
+   reach it. Fix: a query object.
 3. **`flame_multiplayer`'s step callbacks cannot tell a held input from a
    fresh one.** `AuthorityServer.applyAndStep`,
    `PartyTapeWatcher.applyAndStep` and `PredictingClient.predict` take bare
    maps (flame_multiplayer.api:16, 53, 75), and `stepOnce` re-feeds a
    player's last frame when nothing arrived (`party.dart:392-404`), with no
    step number. The allowlist reason (`repository.dart:2659`, "a codec")
-   covers the map's shape, not the missing facts. Fix: a final
-   `AuthorityStep` context (step, frames, the status of each player) beside
-   or instead of the map. Size S. If rc.2 does not take it, it is rc.3 as a
-   second callback.
-4. **The build manifest's rule keys are a closed set**
+   covers the map's shape, not the missing facts. Fix: a step context with
+   the step and each player's input status.
+4. **`CloudSaveStore.fetch(String slot)`** (game.api:309) beside
+   `put(CloudPutRequest)`. Fix: a request object, as `put` has.
+5. **The build manifest's rule keys are a closed set**
    (`flutter3d_build/lib/src/manifest.dart:456-466`), so an importer plugin
-   gets no per-glob options. A later minor can accept `<pluginId>.<option>`
-   keys additively (an older build refuses a newer manifest anyway), so
-   this is P1 for rc.3 rather than an rc.2 blocker; `ImportRequest` gains
-   an optional `options` map with it.
+   gets no per-glob options. Fix: `<pluginId>.<option>` keys, as the
+   top-level `shaders:` already accepts plugin names under their id
+   (`manifest.dart:308, 331`), and an `options` map on `ImportRequest`
+   (editor_core.api:444) and the build's decode context.
+6. **Paths are asset identity everywhere**, and nothing says so. Fix: a
+   CONTRACTS sentence that a path is the identity in 1.x and a stable id
+   may be added beside it, so a GUID database stays additive.
+7. **`FramePresenter` is a function type** (app.api:180); it cannot gain a
+   parameter, and an HDR or wide-gamut presenter
+   (`DeviceFeature.presenterColorSpaces`, hardware.api:459) needs the
+   colour space at present time. Fix: one present request object.
+8. **The XR driver sends layer kinds without asking the session.**
+   `XrDriver` adds quad and cylinder panel layers
+   (`flutter3d_app/lib/src/xr/xr_driver.dart:337-341`) without checking the
+   `quadLayers`/`cylinderLayers` capabilities, and `XrLayer` is
+   `abstract final` with a wildcard switch, so a layer kind added in 1.x
+   would reach a session written against 1.0 (ARKit and visionOS sessions
+   are expected outside the repository). Fix: the check, and the sentence
+   in the XR contract.
 
-Already decided, not repeated: `ShadowTechnique.kernelFor/prefilterFor/
-cascadesFor` taking `ShadowSettings` is audit 43 B1. `FramePresenter` and
-`CloudSaveStore.fetch(String)` were checked: both are allowlisted in
-`tool/structure/repository.dart` (:2358, :2674) with reasons that hold, and
-both can grow additively (the presenter's colour space through the
-texture's descriptor, `fetch` by a member with a default that calls it).
+One more is recommended and is not on that list. **A throwing loop system
+has no written behaviour.** rc.3's 4.4G quarantines a frame-phase system
+and keeps a step-phase one loud, but CONTRACTS describes quarantine for
+render nodes only (CONTRACTS:490). Without audit 43 R4's sentence in rc.2,
+rc.3 changes behaviour no document described, in a release that promises
+to be additive. Size S.
 
 ## 6. NOTEs
 
-- **N1.** `OcclusionTest.mayBeVisible(Aabb3)` (core.api:3745) takes a bare
-  box. The test is made per view by `OcclusionBuffer.prepare` (core.api:
-  2284), so stereo is not blocked, but a richer query arrives as a second
-  member with a default that calls this one. Say so in its doc.
-- **N2.** Inventory 14:20 says UASTC and Zstd KTX2 are refused; both decode
+- **N1.** Inventory 14:20 says UASTC and Zstd KTX2 are refused; both decode
   now (`uastc_decoder.dart`, `ktx2/zstd.dart`). Correct the line.
-- **N3.** Paths are asset identity everywhere. Write in CONTRACTS that a
-  path is the identity in 1.x and a stable id may be added beside it, so a
-  GUID database stays additive.
-- **N4.** Whether the renderer draws through `multiDrawIndirect` where the
+- **N2.** Whether the renderer draws through `multiDrawIndirect` where the
   device has it is not verified. It decides whether "thousands of units"
   (15:105) is tuning or an L row.
-- **N5.** `particles.api:369` fixes eight floats per instance for
+- **N3.** `particles.api:369` fixes eight floats per instance for
   `writeInstances`. Richer particle data is a new method, which is fine;
   say it in the doc so nobody widens the constant.
-- **N6.** 5B's acceptance should name right-to-left text, because the
+- **N4.** 5B's acceptance should name right-to-left text, because the
   localization candidate builds on `TextNode`.
 
 ## 7. Candidates for rc.3
@@ -255,15 +259,15 @@ a 1.x minor.
 |---|---|---|---|---|
 | F1 | Box-projected reflection probes with blend volumes | rendering | S–M | P1 |
 | F2 | Sub-emitters for particles | rendering | S–M | P1 |
-| F3 | Measure multi-draw indirect in the renderer (N4) | rendering | S | P1 |
+| F3 | Measure multi-draw indirect in the renderer (N2) | rendering | S | P1 |
 | F4 | Authored off-mesh links | game | S–M | P1 |
 | F5 | HUD widgets anchored to a node | game | S | P1 |
 | F6 | Gameplay captions from sound cues | game | S | P1 |
 | F7 | Content localization: string tables in levels and cues | game | M | P1 |
-| F8 | `AuthorityStep` context, if rc.2 does not take §5.3 | game | S | P1 |
+| F8 | The genre kits read rc.2's step context for held and dropped inputs | game | S | P1 |
 | F9 | Collider and contact debug draw | tools | S | P1 |
 | F10 | Scene-tree inspector over the VM service and MCP | tools | M | P1 |
-| F11 | Importer plugin options in the build manifest (§5.4) | tools | S | P1 |
+| F11 | The importers read rc.2's plugin options; the sample importer uses one | tools | S | P1 |
 | F12 | A size breakdown in the asset build report | tools | S | P1 |
 | F13 | Thermal headroom in `QualityContext` | platforms | M | P1 |
 | F14 | ASTC in `TextureFamily` | platforms | S | P1 |
