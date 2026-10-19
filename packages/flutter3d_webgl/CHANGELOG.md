@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Every float colour format reads back.** `r16Float`, `r16g16Float` and
+  `r32g32Float` were read as bytes, which a float colour buffer refuses,
+  and came back as zeros; which formats are read as floats now follows
+  their transfer type rather than a list.
 - **The packed float format reads back.** A readback of an
   `r11g11b10UFloat` texture asked `readPixels` for bytes, which a float
   colour buffer refuses, and came back as zeros; it is read as floats and

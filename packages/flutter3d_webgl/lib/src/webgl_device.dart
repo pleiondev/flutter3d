@@ -251,8 +251,9 @@ final class WebGlDevice extends GraphicsDevice
   /// The error the last blit to the _canvas raised, or zero. Diagnostic only.
   int _lastBlitError = 0;
 
-  /// The float colour formats [readback] reads as floats and converts, rather
-  /// than asking for bytes.
+  /// Whether [readback] reads [format] as floats and converts, rather than
+  /// asking for bytes: every format whose texels travel as floats, by the
+  /// transfer type `webglTransferOf` names, so none is left off a list.
   ///
   /// **The contract converts the whole of a float target** — a region of one
   /// is refused and says so — and `readPixels(RGBA, UNSIGNED_BYTE)`
@@ -261,13 +262,17 @@ final class WebGlDevice extends GraphicsDevice
   /// frame as transparent black and completed successfully. `RGBA`/`FLOAT` is
   /// the pair WebGL2 does accept for a float buffer once
   /// `EXT_color_buffer_float` is on, which [open] insists on; see
-  /// `test/float_readback_probe_test.dart` for the measurement.
-  static const Set<TextureFormat> _floatReadFormats = <TextureFormat>{
-    TextureFormat.r16g16b16a16Float,
-    TextureFormat.r32g32b32a32Float,
-    TextureFormat.r32Float,
-    TextureFormat.r11g11b10UFloat,
-  };
+  /// `test/float_readback_probe_test.dart` for the measurement. A list of
+  /// four formats here read the one- and two-channel floats as zeros
+  /// (`test/converted_readback_test.dart`).
+  static bool _readsAsFloats(TextureFormat format) =>
+      switch (webglTransferOf(format)?.type) {
+        web.WebGLRenderingContext.FLOAT ||
+        web.WebGL2RenderingContext.HALF_FLOAT ||
+        web.WebGL2RenderingContext.UNSIGNED_INT_10F_11F_11F_REV ||
+        web.WebGL2RenderingContext.UNSIGNED_INT_5_9_9_9_REV => true,
+        _ => false,
+      };
 
   final List<String> _setAside = <String>[];
 
@@ -1941,7 +1946,7 @@ final class WebGlDevice extends GraphicsDevice
       texture,
     );
 
-    final rows = _floatReadFormats.contains(texture.format)
+    final rows = _readsAsFloats(texture.format)
         ? _readFloatAsBytes(texture.width, texture.height)
         : _readBytes(texture.width, texture.height);
     _gl.deleteFramebuffer(framebuffer);
