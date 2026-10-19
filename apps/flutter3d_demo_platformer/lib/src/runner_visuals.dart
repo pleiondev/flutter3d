@@ -141,7 +141,9 @@ final class RunnerVisuals {
       // standing there while the body is already in the air.
       player.crossFadeToNamed(
         wanted,
-        durationSeconds: wanted == RunnerClips.jump ? 0.06 : 0.14,
+        fade: wanted == RunnerClips.jump
+            ? const Duration(milliseconds: 60)
+            : const Duration(milliseconds: 140),
       );
       _clip = wanted;
     }
@@ -150,6 +152,6 @@ final class RunnerVisuals {
     final speed = math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
     player
       ..speed = RunnerClips.rateFor(wanted, speed)
-      ..update(dt);
+      ..advance(dt);
   }
 }

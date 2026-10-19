@@ -170,10 +170,10 @@ A cache belongs to whoever built it, normally one level load. A GPU resource tha
 final player = instance.player;
 if (player != null) {
   player.playNamed('run');
-  player.crossFadeToNamed('jump', duration: 0.06);
+  player.crossFadeToNamed('jump', fade: const Duration(milliseconds: 60));
   player
     ..speed = 1.4
-    ..update(dt);
+    ..advance(dt);
 }
 ```
 
@@ -198,12 +198,17 @@ Advance the player **once a frame**, not once a step. The simulation runs at a f
 // The platformer demo's own `RunnerClips`: a pure function, tested as one.
 final wanted = RunnerClips.forRunner(runner);
 if (wanted != current) {
-  player.crossFadeToNamed(wanted, duration: wanted == RunnerClips.jump ? 0.06 : 0.14);
+  player.crossFadeToNamed(
+    wanted,
+    fade: wanted == RunnerClips.jump
+        ? const Duration(milliseconds: 60)
+        : const Duration(milliseconds: 140),
+  );
   current = wanted;
 }
 player
   ..speed = RunnerClips.rateFor(wanted, groundSpeed)
-  ..update(dt);
+  ..advance(dt);
 ```
 
 ## Skinning

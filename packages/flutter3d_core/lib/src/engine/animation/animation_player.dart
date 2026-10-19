@@ -153,7 +153,7 @@ final class AnimationPlayer {
     int clip, {
     AnimationMask? mask,
     AnimationWrap wrap = AnimationWrap.once,
-    double fadeIn = 0.15,
+    Duration fade = AnimationLayer.defaultFade,
     double speed = 1.0,
     AnimationBlend blend = AnimationBlend.override,
   }) {
@@ -163,9 +163,9 @@ final class AnimationPlayer {
       wrap: wrap,
       speed: speed,
       blend: blend,
-      weight: fadeIn > 0.0 ? 0.0 : 1.0,
+      weight: fade > Duration.zero ? 0.0 : 1.0,
     );
-    if (fadeIn > 0.0) layer.fadeTo(1.0, seconds: fadeIn);
+    if (fade > Duration.zero) layer.fadeTo(1.0, fade: fade);
     return addLayer(layer);
   }
 
@@ -201,16 +201,17 @@ final class AnimationPlayer {
     return done < 0.0 ? 0.0 : (done > 1.0 ? 1.0 : done);
   }
 
-  /// Switches to [index], blending out of whatever is playing.
+  /// Switches to [index], blending out of whatever is playing over [fade].
   ///
   /// A tenth to a fifth of a second is the useful range: shorter reads as a cut
   /// and longer makes a reaction feel late. Fading to the clip already playing
   /// is ignored rather than restarting it, so a state machine can ask every
   /// step without stuttering.
-  void crossFadeTo(int index, {double durationSeconds = 0.15}) {
+  void crossFadeTo(int index, {Duration fade = AnimationLayer.defaultFade}) {
     if (index < 0 || index >= clips.length) return;
     if (index == _clipIndex && _playing) return;
 
+    final durationSeconds = fade.inMicroseconds / Duration.microsecondsPerSecond;
     if (durationSeconds > 0.0 && _clipIndex >= 0 && _clipIndex < clips.length) {
       _fadingFrom = _clipIndex;
       _fadeFromTime = _time;
@@ -230,10 +231,13 @@ final class AnimationPlayer {
   }
 
   /// Fades to the clip called [name], if there is one.
-  bool crossFadeToNamed(String name, {double durationSeconds = 0.15}) {
+  bool crossFadeToNamed(
+    String name, {
+    Duration fade = AnimationLayer.defaultFade,
+  }) {
     for (var i = 0; i < clips.length; i++) {
       if (clips[i].name != name) continue;
-      crossFadeTo(i, durationSeconds: durationSeconds);
+      crossFadeTo(i, fade: fade);
       return true;
     }
     return false;
@@ -438,7 +442,7 @@ final class AnimationPlayer {
   ///
   /// Takes a delta rather than an absolute time so the caller can drive it from
   /// a `Ticker`, a fixed step, or a scrubber without the player caring which.
-  void update(double deltaSeconds) {
+  void advance(double deltaSeconds) {
     if (_fadingFrom >= 0) {
       // The clip being left keeps playing while it fades, which is the whole
       // difference between a crossfade and a dissolve to a frozen pose.

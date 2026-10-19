@@ -160,7 +160,7 @@ void main() {
           ),
           blend: AnimationBlend.additive,
           weight: 0.0,
-        )..fadeTo(1.0, 2.0),
+        )..fadeTo(1.0, const Duration(milliseconds: 2000)),
       );
       graph.goals.add(
         LookGoal(
@@ -168,7 +168,7 @@ void main() {
           forward: Vector3(0, 0, 1),
           target: Vector3(3, 0, 1),
           weight: 0.0,
-        )..fadeTo(1.0, 0.5),
+        )..fadeTo(1.0, const Duration(milliseconds: 500)),
       );
       return graph;
     }
@@ -677,7 +677,7 @@ void main() {
         limit: 2.0,
         target: Vector3(5, 1, 0),
         weight: 0.0,
-      )..fadeTo(1.0, 0.25);
+      )..fadeTo(1.0, const Duration(milliseconds: 250));
       graph.goals.add(look);
       for (var i = 0; i < 8; i++) {
         graph.evaluate(_dt);
@@ -907,7 +907,7 @@ void main() {
       final layer = AnimationGraphLayer(
         graph: playing(holding('wave', 1, 8.0)),
         weight: 0.0,
-      )..fadeTo(1.0, 0.25);
+      )..fadeTo(1.0, const Duration(milliseconds: 250));
       base.layers.add(layer);
       for (var i = 0; i < 8; i++) {
         base.evaluate(_dt);
@@ -1309,11 +1309,11 @@ void main() {
       )..play(index: 0);
 
       graph.evaluate(_dt);
-      player.crossFadeTo(1, durationSeconds: 0.25);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 250));
       for (var i = 0; i < 6; i++) {
         graph.evaluate(_dt);
         player
-          ..update(_dt)
+          ..advance(_dt)
           ..apply();
       }
       // Close rather than equal only because a pose holds 32-bit floats and

@@ -112,8 +112,8 @@ void main() {
       ]);
       rig.player
         ..play(index: 0)
-        ..crossFadeTo(1, durationSeconds: 0.2)
-        ..update(0.1);
+        ..crossFadeTo(1, fade: const Duration(milliseconds: 200))
+        ..advance(0.1);
 
       expect(rig.player.fadeWeight, closeTo(0.5, 1e-6));
       expect(rig.nodes[0].position.x, closeTo(5.0, 1e-6));
@@ -129,8 +129,8 @@ void main() {
         _pose('wave', <int, double>{1: 9.0, 2: 9.0}),
       ]);
       rig.player.play(index: 0);
-      rig.player.playLayer(1, mask: AnimationMask(<int>[1]), fadeIn: 0.0);
-      rig.player.update(0.0);
+      rig.player.playLayer(1, mask: AnimationMask(<int>[1]), fade: Duration.zero);
+      rig.player.advance(0.0);
 
       expect(rig.nodes[1].position.x, closeTo(9.0, 1e-6), reason: 'masked');
       expect(rig.nodes[2].position.x, closeTo(2.0, 1e-6), reason: 'not masked');
@@ -148,7 +148,7 @@ void main() {
       rig.player.addLayer(
         AnimationLayer(clip: 1, mask: AnimationMask(<int>[1]), weight: 0.5),
       );
-      rig.player.update(0.0);
+      rig.player.advance(0.0);
 
       expect(rig.nodes[1].position.x, closeTo(5.0, 1e-6));
     });
@@ -162,7 +162,7 @@ void main() {
       rig.player.addLayer(
         AnimationLayer(clip: 1, mask: AnimationMask(<int>[1]), weight: 0.0),
       );
-      rig.player.update(0.0);
+      rig.player.advance(0.0);
 
       expect(rig.nodes[1].position.x, closeTo(1.0, 1e-6));
     });
@@ -181,7 +181,7 @@ void main() {
       rig.player.addLayer(
         AnimationLayer(clip: 1, mask: AnimationMask(<int>[3]), weight: 0.5),
       );
-      rig.player.update(0.0);
+      rig.player.advance(0.0);
 
       expect(rig.nodes[3].position.x, closeTo(7.0, 1e-6));
     });
@@ -195,7 +195,7 @@ void main() {
       final layer = rig.player.addLayer(
         AnimationLayer(clip: 1, wrap: AnimationWrap.loop, speed: 2.0),
       );
-      rig.player.update(0.25);
+      rig.player.advance(0.25);
 
       expect(
         layer.timeSeconds,
@@ -214,7 +214,7 @@ void main() {
       rig.player.play(index: 0);
       rig.player.addLayer(AnimationLayer(clip: 1));
       rig.player.addLayer(AnimationLayer(clip: 2));
-      rig.player.update(0.0);
+      rig.player.advance(0.0);
 
       expect(rig.nodes[1].position.x, closeTo(8.0, 1e-6));
     });
@@ -233,7 +233,7 @@ void main() {
       final layer = rig.player.addLayer(
         AnimationLayer(clip: 1, wrap: AnimationWrap.loop),
       );
-      rig.player.update(0.25);
+      rig.player.advance(0.25);
 
       expect(layer.timeSeconds, closeTo(0.25, 1e-6));
     });
@@ -247,13 +247,13 @@ void main() {
       final layer = rig.player.playLayer(
         1,
         wrap: AnimationWrap.once,
-        fadeIn: 0.0,
+        fade: Duration.zero,
       );
 
-      rig.player.update(0.5);
+      rig.player.advance(0.5);
       expect(layer.isFinished, isFalse);
 
-      rig.player.update(1.0);
+      rig.player.advance(1.0);
       expect(layer.isFinished, isTrue);
       expect(
         layer.timeSeconds,
@@ -266,7 +266,7 @@ void main() {
   group('the weight ramp', () {
     test('reaches its target exactly, and not before', () {
       final layer = AnimationLayer(clip: 0, weight: 0.0)
-        ..fadeTo(1.0, seconds: 0.2);
+        ..fadeTo(1.0, fade: const Duration(milliseconds: 200));
 
       layer.advance(0.1, 1.0);
       expect(layer.weight, closeTo(0.5, 1e-6));
@@ -279,7 +279,7 @@ void main() {
     });
 
     test('a ramp to nothing is how a layer leaves', () {
-      final layer = AnimationLayer(clip: 0)..fadeTo(0.0, seconds: 0.1);
+      final layer = AnimationLayer(clip: 0)..fadeTo(0.0, fade: const Duration(milliseconds: 100));
       layer.advance(0.05, 1.0);
       expect(layer.weight, closeTo(0.5, 1e-6));
       layer.advance(0.05, 1.0);
@@ -288,14 +288,14 @@ void main() {
 
     test('with no time at all is immediate', () {
       final layer = AnimationLayer(clip: 0, weight: 0.0)
-        ..fadeTo(1.0, seconds: 0.0);
+        ..fadeTo(1.0, fade: Duration.zero);
       expect(layer.weight, 1.0);
     });
 
     test('clamps what it is asked for', () {
-      final layer = AnimationLayer(clip: 0)..fadeTo(4.0, seconds: 0.0);
+      final layer = AnimationLayer(clip: 0)..fadeTo(4.0, fade: Duration.zero);
       expect(layer.weight, 1.0);
-      layer.fadeTo(-2.0, seconds: 0.0);
+      layer.fadeTo(-2.0, fade: Duration.zero);
       expect(layer.weight, 0.0);
     });
   });
@@ -327,7 +327,7 @@ void main() {
       rig.player.addLayer(
         AnimationLayer(clip: 1, mask: AnimationMask(const <int>[])),
       );
-      rig.player.update(0.0);
+      rig.player.advance(0.0);
 
       expect(rig.nodes[1].position.x, closeTo(1.0, 1e-6));
     });
@@ -346,7 +346,7 @@ void main() {
         _pose('wave', <int, double>{1: 6.0}),
       ]);
       rig.player.addLayer(AnimationLayer(clip: 0));
-      rig.player.update(0.0);
+      rig.player.advance(0.0);
 
       expect(rig.nodes[1].position.x, closeTo(6.0, 1e-6));
     });
@@ -357,7 +357,7 @@ void main() {
       ]);
       rig.player.play(index: 0);
       rig.player.addLayer(AnimationLayer(clip: 7));
-      rig.player.update(0.1);
+      rig.player.advance(0.1);
 
       expect(rig.nodes[1].position.x, closeTo(1.0, 1e-6));
     });

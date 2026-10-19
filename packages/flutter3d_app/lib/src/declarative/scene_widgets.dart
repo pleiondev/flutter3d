@@ -1358,7 +1358,7 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
   void advance(double seconds) {
     final player = _instance?.player;
     if (player == null || !widget.playing || _playingClip == null) return;
-    player.update(seconds);
+    player.advance(seconds);
   }
 
   @override

@@ -166,13 +166,18 @@ final class AnimationLayer {
     _playing = true;
   }
 
-  /// Moves [weight] to [to] over [seconds], or immediately when that is zero.
+  /// How long a fade takes when the call does not say: 0.15 s, short enough
+  /// to answer a button and long enough not to pop.
+  static const Duration defaultFade = Duration(milliseconds: 150);
+
+  /// Moves [weight] to [to] over [fade], or immediately when that is zero.
   ///
   /// The ramp that keeps a layer from popping in. Fading *out* is the same call
   /// with a target of nought, and a caller that wants the layer gone rather
   /// than silent removes it from `AnimationPlayer.layers` once it gets there.
-  void fadeTo(double to, {double seconds = 0.15}) {
+  void fadeTo(double to, {Duration fade = defaultFade}) {
     final wanted = to.clamp(0.0, 1.0);
+    final seconds = fade.inMicroseconds / Duration.microsecondsPerSecond;
     if (seconds <= 0.0) {
       weight = wanted;
       _targetWeight = wanted;
@@ -183,8 +188,9 @@ final class AnimationLayer {
     _rampRemaining = seconds;
   }
 
-  /// Advances the playhead and the weight ramp. Called by the player.
-  void advance(double deltaSeconds, double clipDuration) {
+  /// Advances the playhead and the weight ramp along a clip [clipSeconds]
+  /// long. Called by the player.
+  void advance(double deltaSeconds, double clipSeconds) {
     if (_rampRemaining > 0.0) {
       if (deltaSeconds >= _rampRemaining) {
         weight = _targetWeight;
@@ -197,12 +203,12 @@ final class AnimationLayer {
       }
     }
 
-    if (!_playing || clipDuration <= 0.0) return;
+    if (!_playing || clipSeconds <= 0.0) return;
 
     final advanced = advanceTime(
       seconds: _time,
       deltaSeconds: deltaSeconds * speed,
-      length: clipDuration,
+      length: clipSeconds,
       wrap: wrap,
       reversing: _reversing,
     );

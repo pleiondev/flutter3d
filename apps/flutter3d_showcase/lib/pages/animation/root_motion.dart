@@ -144,7 +144,7 @@ final class RootMotionDemo extends ShowcaseDemo {
   void update(DemoContext context, double dt) {
     // #region live
     final double fromTime = _lastTime;
-    _player.update(dt);
+    _player.advance(dt);
     _lastTime = _player.timeSeconds;
     final Vector3? delta = _player.rootMotionDelta(
       0,

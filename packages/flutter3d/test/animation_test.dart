@@ -326,20 +326,20 @@ void main() {
     test('update advances the pose', () {
       final (:player, :node) = build();
       player.play();
-      player.update(0.5);
+      player.advance(0.5);
       expect(node.readPosition().x, closeTo(5.0, 1e-5));
     });
 
     test('pause freezes the pose and resume continues from it', () {
       final (:player, :node) = build();
       player.play();
-      player.update(0.25);
+      player.advance(0.25);
       player.pause();
-      player.update(10.0);
+      player.advance(10.0);
       expect(node.readPosition().x, closeTo(2.5, 1e-5));
 
       player.play();
-      player.update(0.25);
+      player.advance(0.25);
       expect(node.readPosition().x, closeTo(5.0, 1e-5));
     });
 
@@ -358,7 +358,7 @@ void main() {
       final (:player, :node) = build();
       player.wrap = AnimationWrap.loop;
       player.play();
-      player.update(1.25);
+      player.advance(1.25);
       expect(player.isPlaying, isTrue);
       expect(player.timeSeconds, closeTo(0.25, 1e-6));
       expect(node.readPosition().x, closeTo(2.5, 1e-5));
@@ -368,7 +368,7 @@ void main() {
       final (:player, :node) = build();
       player.wrap = AnimationWrap.loop;
       player.play();
-      player.update(100.5);
+      player.advance(100.5);
       expect(player.timeSeconds, closeTo(0.5, 1e-4));
     });
 
@@ -376,7 +376,7 @@ void main() {
       final (:player, :node) = build();
       player.wrap = AnimationWrap.once;
       player.play();
-      player.update(5.0);
+      player.advance(5.0);
       expect(player.isPlaying, isFalse);
       expect(player.timeSeconds, 1.0);
       expect(node.readPosition().x, closeTo(10.0, 1e-5));
@@ -386,10 +386,10 @@ void main() {
       final (:player, :node) = build();
       player.wrap = AnimationWrap.pingPong;
       player.play();
-      player.update(1.5);
+      player.advance(1.5);
       // Half a second past the end means half a second back into the clip.
       expect(player.timeSeconds, closeTo(0.5, 1e-5));
-      player.update(0.25);
+      player.advance(0.25);
       expect(player.timeSeconds, closeTo(0.25, 1e-5));
     });
 
@@ -399,7 +399,7 @@ void main() {
       player.play();
       player.seek(1.0);
       player.speed = -1.0;
-      player.update(0.5);
+      player.advance(0.5);
       expect(player.timeSeconds, closeTo(0.5, 1e-5));
       expect(node.readPosition().x, closeTo(5.0, 1e-5));
     });
@@ -411,7 +411,7 @@ void main() {
       final before = node.readRotation();
 
       player.play();
-      player.update(0.5);
+      player.advance(0.5);
 
       final after = node.readRotation();
       expect(after.x, closeTo(before.x, 1e-6));
@@ -466,7 +466,7 @@ void main() {
       // back at time zero, which would make this assert the start pose.
       player.wrap = AnimationWrap.once;
       player.play();
-      player.update(1.0);
+      player.advance(1.0);
 
       // No update pass was run: the version counters make the child's world
       // matrix current the moment it is read.
@@ -510,7 +510,7 @@ void main() {
       );
       expect(player.hasClips, isFalse);
       expect(() => player.play(), returnsNormally);
-      expect(() => player.update(1.0), returnsNormally);
+      expect(() => player.advance(1.0), returnsNormally);
       expect(player.clip, isNull);
     });
 

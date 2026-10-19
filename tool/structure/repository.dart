@@ -4174,6 +4174,9 @@ const Map<String, String> spellingAllowed = <String, String>{
   'AnimationLayer.advance':
       'playback: moves a layer along its clip\'s own timeline, wrapped at '
       'the clip\'s length',
+  'AnimationPlayer.advance':
+      'playback: moves the base clip, a crossfade and the layers along their '
+      'clips\' own timelines',
   'SequencePlayer.advance': 'playback: moves a sequence along its timeline',
   'ManualTime.advance':
       'playback: a time source a person or a test moves by hand along the '

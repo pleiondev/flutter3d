@@ -85,7 +85,7 @@ final class AnimationLayersDemo extends ShowcaseDemo {
       1,
       mask: AnimationMask(<int>[1]),
       wrap: AnimationWrap.loop,
-      fadeIn: 0.0,
+      fade: Duration.zero,
     );
     // #endregion layer
 
@@ -126,7 +126,7 @@ final class AnimationLayersDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     // #region live
-    _player.update(dt);
+    _player.advance(dt);
     // #endregion live
   }
 

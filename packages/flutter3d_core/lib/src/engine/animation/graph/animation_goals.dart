@@ -38,9 +38,10 @@ abstract final class AnimationGoal {
   /// the goal, which a snapshot keeps, and not off a flag of its own.
   double get fadingTo => _target;
 
-  /// Moves [weight] to [target] over [seconds] of steps; at once for none.
-  void fadeTo(double target, double seconds) {
+  /// Moves [weight] to [target] over [fade] of steps; at once for none.
+  void fadeTo(double target, Duration fade) {
     _target = target.clamp(0.0, 1.0);
+    final seconds = fade.inMicroseconds / Duration.microsecondsPerSecond;
     if (seconds <= 0.0) {
       weight = _target;
       return;

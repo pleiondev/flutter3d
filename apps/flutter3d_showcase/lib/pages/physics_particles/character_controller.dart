@@ -141,7 +141,7 @@ final class CharacterControllerDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     _placeModel();
-    _model?.player?.update(dt);
+    _model?.player?.advance(dt);
   }
 
   @override

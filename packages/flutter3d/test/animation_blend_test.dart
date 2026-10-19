@@ -74,9 +74,9 @@ void main() {
       player.apply();
       expect(target.position.x, closeTo(0.0, 1e-6));
 
-      player.crossFadeTo(1, durationSeconds: 0.2);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 200));
       for (var i = 0; i < 6; i++) {
-        player.update(1.0 / 60.0);
+        player.advance(1.0 / 60.0);
       }
       player.apply();
 
@@ -90,9 +90,9 @@ void main() {
         targets: <AnimationTarget?>[target],
       )..play(index: 0);
 
-      player.crossFadeTo(1, durationSeconds: 0.2);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 200));
       for (var i = 0; i < 20; i++) {
-        player.update(1.0 / 60.0);
+        player.advance(1.0 / 60.0);
       }
       player.apply();
 
@@ -107,7 +107,7 @@ void main() {
         targets: <AnimationTarget?>[target],
       )..play(index: 0);
 
-      player.crossFadeTo(1, durationSeconds: 0.0);
+      player.crossFadeTo(1, fade: Duration.zero);
       player.apply();
 
       expect(player.isCrossFading, isFalse);
@@ -122,7 +122,7 @@ void main() {
         targets: <AnimationTarget?>[_Recorder()],
       )..play(index: 1);
 
-      player.update(0.3);
+      player.advance(0.3);
       final before = player.timeSeconds;
       player.crossFadeTo(1);
 
@@ -136,13 +136,13 @@ void main() {
         targets: <AnimationTarget?>[_Recorder()],
       )..play(index: 0);
 
-      player.crossFadeTo(1, durationSeconds: 0.2);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 200));
       expect(player.fadeWeight, closeTo(0.0, 1e-9));
 
-      player.update(0.1);
+      player.advance(0.1);
       expect(player.fadeWeight, closeTo(0.5, 0.05));
 
-      player.update(0.2);
+      player.advance(0.2);
       expect(player.fadeWeight, 1.0);
     });
 
@@ -157,11 +157,11 @@ void main() {
         targets: <AnimationTarget?>[target],
       )..play(index: 0);
 
-      player.crossFadeTo(1, durationSeconds: 0.2);
-      player.update(0.05);
-      player.crossFadeTo(2, durationSeconds: 0.2);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 200));
+      player.advance(0.05);
+      player.crossFadeTo(2, fade: const Duration(milliseconds: 200));
       for (var i = 0; i < 20; i++) {
-        player.update(1.0 / 60.0);
+        player.advance(1.0 / 60.0);
       }
       player.apply();
 
@@ -190,8 +190,8 @@ void main() {
         targets: <AnimationTarget?>[moved, untouched],
       )..play(index: 0);
 
-      player.crossFadeTo(1, durationSeconds: 0.2);
-      player.update(1.0 / 60.0);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 200));
+      player.advance(1.0 / 60.0);
       player.apply();
 
       // Nothing to blend from, so it arrives at once rather than at a
@@ -208,8 +208,8 @@ void main() {
         targets: <AnimationTarget?>[target],
       )..play(index: 0);
 
-      player.crossFadeTo(1, durationSeconds: 0.2);
-      player.update(0.1);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 200));
+      player.advance(0.1);
       player.apply();
 
       final forward = target.rotation.rotate(Vector3(0.0, 0.0, -1.0));
@@ -228,8 +228,8 @@ void main() {
         targets: <AnimationTarget?>[target],
       )..play(index: 0);
 
-      player.crossFadeTo(1, durationSeconds: 0.2);
-      player.update(0.1);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 200));
+      player.advance(0.1);
       player.apply();
 
       final forward = target.rotation.rotate(Vector3(0.0, 0.0, -1.0));
@@ -252,8 +252,8 @@ void main() {
       player.apply();
       final unblended = target.rotation.rotate(Vector3(0.0, 0.0, -1.0));
 
-      player.crossFadeTo(1, durationSeconds: 0.2);
-      player.update(0.1);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 200));
+      player.advance(0.1);
       player.apply();
       final blended = target.rotation.rotate(Vector3(0.0, 0.0, -1.0));
 

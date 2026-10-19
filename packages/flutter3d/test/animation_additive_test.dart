@@ -112,7 +112,7 @@ _Recorder _posedAt(
   final rig = _rig(clips);
   rig.player.play(index: 0);
   rig.player.addLayer(layer);
-  rig.player.update(seconds);
+  rig.player.advance(seconds);
   return rig.node;
 }
 

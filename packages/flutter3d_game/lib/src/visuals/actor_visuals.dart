@@ -699,7 +699,7 @@ final class ActorVisuals {
       }
       entry.value
         ..wrap = wrapWhen(isAlive: alive)
-        ..update(dt)
+        ..advance(dt)
         ..apply();
       if (corpses != null && alive) _keepPose(actor);
     }

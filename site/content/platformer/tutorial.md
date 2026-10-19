@@ -420,7 +420,9 @@ void _animateRunner(double dt) {
     // blending into a take-off is a quarter of a second of the runner still
     // standing there while the body is already in the air.
     player.crossFadeToNamed(wanted,
-        duration: wanted == RunnerClips.jump ? 0.06 : 0.14);
+        fade: wanted == RunnerClips.jump
+            ? const Duration(milliseconds: 60)
+            : const Duration(milliseconds: 140));
     _clip = wanted;
   }
 
@@ -428,7 +430,7 @@ void _animateRunner(double dt) {
       runner.body.velocity.z * runner.body.velocity.z);
   player
     ..speed = RunnerClips.rateFor(wanted, speed)
-    ..update(dt);
+    ..advance(dt);
 }
 ```
 

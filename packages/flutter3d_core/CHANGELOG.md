@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a fade's length is a `Duration`, and playback advances.**
+  One fade was spelled three ways: `AnimationLayer.fadeTo(seconds:)`,
+  `AnimationPlayer.playLayer(fadeIn:)` and `crossFadeTo(durationSeconds:)`,
+  and `AnimationGoal.fadeTo` and `AnimationGraphLayer.fadeTo` took bare
+  seconds. Every one takes `fade`, a `Duration`, defaulting to
+  `AnimationLayer.defaultFade` (0.15 s, as before). `AnimationPlayer.update`
+  is `advance`, the verb `AnimationLayer` already used for playback.
+  `dart fix` rewrites the calls.
 - **Breaking: a picture is exposed once, and a texture view as the screen
   is.** `CameraViewSettings.exposure` defaulted to 1.0 where a frame's is
   1.6, so a monitor or a mirror showed the scene at 1/1.6 of the screen's

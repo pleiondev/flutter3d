@@ -140,7 +140,7 @@ final class InterpolationDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     // #region live
-    _player.update(dt);
+    _player.advance(dt);
     // #endregion live
   }
 

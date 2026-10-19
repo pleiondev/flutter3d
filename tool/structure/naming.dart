@@ -2478,9 +2478,11 @@ List<String> publicLateFinalsIn(String source) {
 // ---------------------------------------------------------------- time
 
 /// The words that name a span or a moment of time, as the last word of a
-/// name: `duration`, `coyoteTime`, `attackCooldown`.
+/// name: `duration`, `coyoteTime`, `attackCooldown`, and a fade's length,
+/// `fadeIn` (a `fade` alone may be how dark a screen is).
 final RegExp _timeWord = RegExp(
   r'^(?:duration|time|delay|interval|timeout|period|elapsed|cooldown|'
+  r'fadeIn|fadeOut|'
   r'lifetime|age|[a-z][\w$]*(?:Duration|Time|Delay|Interval|Timeout|Period|'
   r'Elapsed|Cooldown|Lifetime|Age))$',
 );
@@ -3993,6 +3995,7 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  final double lapTime\n'
     '  double get elapsed\n'
     '  void hold({double delay = 0.0, double dt = 0.0})\n'
+    '  void blend({double fadeIn = 0.15})\n'
     '  void step(double dt)\n'
     '  final double lapSeconds\n'
     '  final Duration fade\n'
@@ -4006,12 +4009,14 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Racer.lapTime',
       'Racer.elapsed',
       'Racer.hold(delay)',
+      // Mutation: drop the fade words, and `playLayer(fadeIn: 0.15)` passes.
+      'Racer.blend(fadeIn)',
     }),
-    'a tick, a double time field, a getter and a named parameter',
+    'a tick, a double time field, a getter and named parameters',
   );
   quiet(
     'time vocabulary',
-    times.length == 4,
+    times.length == 5,
     '`step(dt)`, a field in seconds, a Duration, a threshold and a '
         'positional time',
     'the first three say their clock or unit, a threshold is no time, and '

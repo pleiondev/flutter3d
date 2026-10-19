@@ -1174,7 +1174,7 @@ class _SpikePageState extends State<_SpikePage>
     final delta =
         (_elapsed - _lastTick).inMicroseconds / Duration.microsecondsPerSecond;
     _lastTick = _elapsed;
-    if (delta > 0.0 && delta < 0.5) _instance?.player?.update(delta);
+    if (delta > 0.0 && delta < 0.5) _instance?.player?.advance(delta);
 
     // A golden run holds its surface back until the scene is staged, so that
     // the frame it counts as its first is the first one drawn of the scene it

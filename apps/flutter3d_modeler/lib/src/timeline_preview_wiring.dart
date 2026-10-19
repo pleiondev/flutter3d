@@ -8,7 +8,7 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter3d/flutter3d.dart' show AnimationWrap;
+import 'package:flutter3d/flutter3d.dart' show AnimationLayer, AnimationWrap;
 import 'package:flutter3d_model_core/flutter3d_model_core.dart' hide Outcome;
 
 import 'scene_sync.dart';
@@ -131,7 +131,7 @@ class TimelinePreviewWiring {
   void setSpeed(double speed) => _preview?.setSpeed(speed);
 
   /// `S7`'s own row: the retarget screen's blend slider — crossfades the
-  /// preview onto clip [index] over [duration] seconds, through
+  /// preview onto clip [index] over [fade], through
   /// [TimelinePlayback.crossFadeTo]. A no-op when there is nothing to
   /// preview yet, the same guard every other method here already gives its
   /// own [_preview]/[_previewFor] call.
@@ -139,8 +139,8 @@ class TimelinePreviewWiring {
     ModelProject project,
     SceneSync? sync,
     int index, {
-    double duration = 0.15,
-  }) => _previewFor(project, sync)?.crossFadeTo(index, duration: duration);
+    Duration fade = AnimationLayer.defaultFade,
+  }) => _previewFor(project, sync)?.crossFadeTo(index, fade: fade);
 
   /// One tick of whatever clip is currently playing — through [_previewFor]
   /// for the same reason [scrub] is: called every frame, so a rebuild the

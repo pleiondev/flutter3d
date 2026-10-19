@@ -8244,3 +8244,87 @@ entries:
     symbol: GamePadAxis
     kind: rename
     to: GamepadAxis
+
+  - id: core-AnimationPlayer-update-advance
+    package: flutter3d_core
+    symbol: AnimationPlayer.update
+    kind: rename
+    to: AnimationPlayer.advance
+    guidance: >-
+      Playback's verb is `advance`, as `AnimationLayer.advance` and
+      `SequencePlayer.advance` say; `update(dt)` is the frame's.
+
+  - id: core-AnimationLayer-fadeTo-Duration
+    package: flutter3d_core
+    symbol: AnimationLayer.fadeTo
+    kind: argument
+    arguments: [seconds]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      A fade's length is a `Duration` named `fade` on every animation call:
+      `fadeTo(1.0, seconds: 0.2)` is `fadeTo(1.0, fade: Duration(milliseconds:
+      200))`. The default is `AnimationLayer.defaultFade`, 0.15 s as before.
+
+  - id: core-AnimationPlayer-playLayer-fade
+    package: flutter3d_core
+    symbol: AnimationPlayer.playLayer
+    kind: argument
+    arguments: [fadeIn]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      A fade's length is a `Duration` named `fade` on every animation call:
+      `fadeIn: 0.0` is `fade: Duration.zero`.
+
+  - id: core-AnimationPlayer-crossFadeTo-fade
+    package: flutter3d_core
+    symbol: AnimationPlayer.crossFadeTo
+    kind: argument
+    arguments: [durationSeconds]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      A fade's length is a `Duration` named `fade` on every animation call:
+      `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
+
+  - id: core-AnimationPlayer-crossFadeToNamed-fade
+    package: flutter3d_core
+    symbol: AnimationPlayer.crossFadeToNamed
+    kind: argument
+    arguments: [durationSeconds]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      A fade's length is a `Duration` named `fade` on every animation call:
+      `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
+
+  - id: core-AnimationGoal-fadeTo-Duration
+    package: flutter3d_core
+    symbol: AnimationGoal.fadeTo
+    kind: rewrite
+    template: '{target}.fadeTo({0}, Duration(microseconds: (({1}) * 1e6).round()))'
+    guidance: >-
+      A fade's length is a `Duration` on every animation call; the goal
+      still fades over the graph's steps.
+
+  - id: core-AnimationGraphLayer-fadeTo-Duration
+    package: flutter3d_core
+    symbol: AnimationGraphLayer.fadeTo
+    kind: rewrite
+    template: '{target}.fadeTo({0}, Duration(microseconds: (({1}) * 1e6).round()))'
+    guidance: >-
+      A fade's length is a `Duration` on every animation call; the layer
+      still fades over the graph's steps.
+
+  - id: core-AnimationLayer-advance-clipSeconds
+    package: flutter3d_core
+    symbol: AnimationLayer.advance
+    kind: none
+    reason: >-
+      A positional parameter is renamed `clipSeconds`, for the unit it is
+      in; no call names it.

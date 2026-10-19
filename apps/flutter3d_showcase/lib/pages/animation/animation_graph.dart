@@ -285,8 +285,8 @@ final class AnimationGraphDemo extends ShowcaseDemo {
     // #region drive
     // The game writes the parameters between steps; the graph decides.
     _graph.parameters.setFloat('speed', speed);
-    _wave.fadeTo(waving ? 1.0 : 0.0, 0.3);
-    _look.fadeTo(watching ? 1.0 : 0.0, 0.3);
+    _wave.fadeTo(waving ? 1.0 : 0.0, const Duration(milliseconds: 300));
+    _look.fadeTo(watching ? 1.0 : 0.0, const Duration(milliseconds: 300));
     final Matrix4 toPose = Matrix4.inverted(_model.root.sceneMatrix);
     _look.target.setFrom(
       toPose.transformed3(context.camera.readScenePosition()),

@@ -213,7 +213,7 @@ final class VariantsAndPointersDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     // #region tick
-    _player.update(dt);
+    _player.advance(dt);
     // #endregion tick
   }
 
