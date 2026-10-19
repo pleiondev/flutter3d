@@ -14,7 +14,7 @@ import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show FlutterError;
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show FlutterVersion, rootBundle;
 import 'package:flutter3d_hardware/backend.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/flutter3d_shaders.dart'
@@ -28,6 +28,11 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 /// Flutter release ships one Dart. Read here rather than asked of Flutter,
 /// which has no API for its own version.
 String get runningSdk => Platform.version.split(' ').first;
+
+/// The Flutter engine revision this application was built with, or null
+/// when the tool that built it did not say: `FlutterVersion.engineRevision`,
+/// which `flutter run` and `flutter build` define and a bare VM does not.
+String? get runningEngine => FlutterVersion.engineRevision;
 
 /// The section this backend reads out of [bundle], or the refusal.
 ///
@@ -78,7 +83,9 @@ ByteData impellerSectionOf(ShaderBundle bundle, {required String running}) {
 /// package carries — when it did not. Each is held to [running] (amendment
 /// 4): a bundle compiled on another SDK is a [ShaderBundleException] with
 /// `stale` set and the asset and what to do named, never a library that parses
-/// and draws something else.
+/// and draws something else. So is one from another Flutter engine revision
+/// on the same Dart, when the stamp and [engine] ([runningEngine] outside a
+/// test) both name one; an empty or absent revision is not checked.
 ///
 /// [load] reads an asset or answers null for one that is not there; the
 /// application's asset bundle outside a test.
@@ -86,9 +93,11 @@ Future<gpu.ShaderLibrary> loadEngineShaderLibrary(
   String shippedAsset, {
   Future<ByteData?> Function(String key)? load,
   String? running,
+  String? engine,
 }) async {
   final read = load ?? _loadAsset;
   final sdk = running ?? runningSdk;
+  final revision = engine ?? runningEngine;
   final project = await read(EngineBundleStamp.projectAsset);
   final asset = project == null ? shippedAsset : EngineBundleStamp.projectAsset;
   final bytes = project ?? await read(shippedAsset);
@@ -99,15 +108,14 @@ Future<gpu.ShaderLibrary> loadEngineShaderLibrary(
       reason:
           'neither it nor ${EngineBundleStamp.projectAsset} is in the '
           "application's assets",
-      advice:
-          'Run the build through flutter3d_build\'s hook, which writes '
-          'the project\'s bundle',
+      advice: _hookAdvice,
     );
   }
   final section = engineSectionOf(
     bytes,
     asset: asset,
     running: sdk,
+    engine: revision,
     fromProject: project != null,
   );
   final library = await gpu.ShaderLibrary.fromBytes(section);
@@ -132,7 +140,8 @@ Future<ByteData?> _loadAsset(String key) async {
 }
 
 /// The compiled section of the engine bundle [bytes], loaded from [asset]:
-/// out of the engine's container, held to [running], or the bytes as they are
+/// out of the engine's container, held to [running] and, when it and the
+/// bundle's stamp both name one, to the engine revision [engine], or the bytes as they are
 /// when they are `impellerc`'s own output — what `tool/build_shaders.sh`
 /// writes in a checkout, which carries no SDK to check.
 ///
@@ -145,6 +154,7 @@ ByteData engineSectionOf(
   required String asset,
   required String running,
   required bool fromProject,
+  String? engine,
 }) {
   if (!_isContainer(bytes)) return bytes;
   final ShaderBundle bundle;
@@ -161,12 +171,29 @@ ByteData engineSectionOf(
       stack,
     );
   }
+  final stamp = EngineBundleStamp.decode(
+    bundle.section(EngineBundleStamp.section),
+  );
   try {
-    return impellerSectionOf(bundle, running: running);
+    final section = impellerSectionOf(bundle, running: running);
+    // The Dart matches; a Flutter hotfix moves the engine and keeps it, so
+    // the revision is held too when both sides know theirs.
+    if ((stamp?.engine, engine) case (
+      final String built,
+      final String runs,
+    ) when built.isNotEmpty && runs.isNotEmpty && built != runs) {
+      throw ShaderBundleException(
+        name: bundle.name,
+        reason:
+            'its compiled section is for Flutter engine $built and this '
+            'application runs on engine $runs, on the same Dart. The bundle '
+            'format is tied to the engine revision; rebuild the bundle with '
+            'the SDK the application is built with.',
+        stale: true,
+      );
+    }
+    return section;
   } on ShaderBundleException catch (refused, stack) {
-    final stamp = EngineBundleStamp.decode(
-      bundle.section(EngineBundleStamp.section),
-    );
     Error.throwWithStackTrace(
       ShaderBundleException(
         name: refused.name,
@@ -180,14 +207,21 @@ ByteData engineSectionOf(
             : fromProject
             ? 'Build the application again: flutter3d_build\'s hook compiles '
                   'the bundle for the SDK that runs it'
-            : 'Add flutter3d_build\'s hook to the application '
-                  '(hook/build.dart calling buildAssets), which compiles the '
-                  'engine\'s bundle for the SDK the application is built with',
+            : _hookAdvice,
       ),
       stack,
     );
   }
 }
+
+/// What a project without the hook is told: the command that writes it.
+/// With the hook the project compiles the engine's bundle for its own SDK,
+/// and moves Flutter without waiting for a release of this package.
+const String _hookAdvice =
+    'Run "dart run flutter3d_build:init" in the application: it adds '
+    'flutter3d_build\'s hook (hook/build.dart calling buildAssets), which '
+    'compiles the engine\'s bundle for the SDK the application is built '
+    'with';
 
 /// Whether [bytes] start with the engine container's magic rather than
 /// being `impellerc`'s flatbuffer.
