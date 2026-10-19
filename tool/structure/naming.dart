@@ -539,13 +539,29 @@ const Map<String, String> refusedSpellings = <String, String>{
 /// **The floating origin had five verbs.** A scene and the loop shifted it,
 /// both physics worlds moved it, and three things followed it by three
 /// names; one took a delta of three doubles where the rest took a place.
+///
+/// **And `followOrigin` pointed both ways.** `particles.followOrigin(scene)`
+/// had the receiver follow and `loop.followOrigin(world)` the argument; a
+/// holder carries a thing with `carryWithOrigin`, and a thing follows a
+/// holder with `followOrigin`, listed.
+///
+/// **And a clock had three.** `advance` moved frames, fixed steps and
+/// playback alike, so a reader could not tell which clock a call was on;
+/// it is playback's alone, each such type listed in `spellingAllowed`.
 const Map<String, String> refusedVerbs = <String, String>{
   'moveOriginTo': 'shiftOrigin(WorldPosition to)',
-  'shiftsPhysics': 'followOrigin, answering a Registration',
-  'shiftsWithOrigin': 'followOrigin, answering a Registration',
+  'shiftsPhysics': 'carryWithOrigin, answering a Registration',
+  'shiftsWithOrigin': 'carryWithOrigin, answering a Registration',
+  'followOrigin':
+      'carryWithOrigin(thing) on the holder of the origin: followOrigin(holder) '
+      'is said by the thing that follows, each such type listed in '
+      'spellingAllowed',
   'raycast': 'rayCast',
   'raycastBounds': 'rayCastBounds',
   'raycastAll': 'rayCastAll',
+  'advance':
+      'update(dt) for a frame, step(dt) for a fixed step: advance is '
+      'playback, an animation or a time source moved along its own timeline',
 };
 
 /// Every declared name and parameter in [snapshot] spelled as
@@ -580,6 +596,19 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
         // turns a camera), which is not the concept.
         if (!isHeader && parameterListOf(line) == null) check(short, subject);
         if (!isHeader &&
+            type.endsWith('Hit') &&
+            short == 'at' &&
+            RegExp(
+              r'\bdouble\??\s+(?:get\s+)?at$',
+            ).hasMatch(splitAnnotations(line).rest)) {
+          out.add((
+            subject: subject,
+            what:
+                'holds a hit\'s number as `at`: a ray\'s is `distance`, a '
+                'cast\'s `fraction`',
+          ));
+        }
+        if (!isHeader &&
             simulated &&
             short == 'rotation' &&
             parameterListOf(line) == null) {
@@ -588,6 +617,20 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
             what:
                 'spells as `rotation` the turn of a type that steps itself: '
                 'a simulated body says `orientation`',
+          ));
+        }
+        if (!isHeader &&
+            short == 'listen' &&
+            parameterListOf(line) != null &&
+            !RegExp(
+              r'^(?:static\s+)?Registration\s',
+            ).hasMatch(splitAnnotations(line).rest)) {
+          out.add((
+            subject: subject,
+            what:
+                'is a `listen` that answers no `Registration`: `listen` '
+                'subscribes, and a lookup is `…For` (`impulsesFor`, '
+                '`cuesFor`)',
           ));
         }
         if (!isHeader && parameterListOf(line) != null) {
@@ -614,7 +657,7 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
 /// Names of a light's amount: a value spelled so is in a photometric unit
 /// (lux, candela, nits) or is a linear exposure, and says which.
 final RegExp _lightName = RegExp(
-  r'^(?:light|glow|exposure|illuminance|luminance|'
+  r'^(?:light|glow|exposure|illuminance|luminance|zenith|horizon|sky|'
   r'sun(?:Color|Intensity|Illuminance|Light|Luminance))$',
 );
 
@@ -2276,8 +2319,8 @@ List<NamingProblem> timeVocabularyIn(String snapshot) {
           ));
         }
         final field = RegExp(
-          r'^(?:static\s+)?(?:final\s+|const\s+)?double\??\s+(?:get\s+)?'
-          r'([\w$]+)$',
+          r'^(?:static\s+|abstract\s+)?(?:final\s+|const\s+)?double\??\s+'
+          r'(?:get\s+)?([\w$]+)$',
         ).firstMatch(bare.replaceFirst(RegExp(r'\s*=.*$'), ''));
         if (field != null && _timeWord.hasMatch(field.group(1)!)) {
           final named = field.group(1)!;
@@ -2299,8 +2342,98 @@ List<NamingProblem> timeVocabularyIn(String snapshot) {
                 '`${p.name}Seconds`, or a `Duration`',
           ));
         }
+        // A number called `step` is a count of steps: a span is `dt`, an
+        // increment has a name of its own.
+        if (!identical(line, block.header) &&
+            memberName(line) == 'step' &&
+            parameterListOf(line) == null) {
+          final t = _fieldTypes(<String>[line])['step'];
+          if (t != null && !_countOrOwn(t, type)) {
+            out.add((subject: '$type.step', what: _stepWhat));
+          }
+        }
+        for (final p in parametersOf(line)) {
+          if (!p.named || p.name != 'step') continue;
+          final t = p.type.isEmpty
+              ? _fieldTypes(block.members)['step']
+              : p.type;
+          if (t == null || _countOrOwn(t, type)) continue;
+          out.add((subject: '$subject(step)', what: _stepWhat));
+        }
       }
     }
+  }
+  return out;
+}
+
+/// The declared type of each field and getter in [members], by name.
+Map<String, String> _fieldTypes(List<String> members) => <String, String>{
+  for (final m in members)
+    if (RegExp(
+          r'^(?:static\s+)?(?:final\s+|const\s+|late\s+)*([\w$<>?]+)\s+'
+          r'(?:get\s+)?([\w$]+)$',
+        ).firstMatch(
+          splitAnnotations(m).rest.replaceFirst(RegExp(r'\s*=.*$'), ''),
+        )
+        case final RegExpMatch f)
+      f.group(2)!: f.group(1)!,
+};
+
+/// Whether [t] is no fractional number: a count (`int`), or anything else
+/// a `step` names (a stage of a pipeline, an open set's constant), which is
+/// another noun.
+bool _countOrOwn(String t, String type) =>
+    !RegExp(r'^(?:double|num)\??$').hasMatch(t);
+
+const String _stepWhat =
+    'is a fractional number named `step`: a number of steps is an `int`, '
+    'a step\'s length is `dt`, and an increment has a name of its own '
+    '(`growth`)';
+
+/// The public `double` fields and getters of [source]'s public classes
+/// whose doc says they hold seconds ("in seconds", "seconds of travel"),
+/// named without `Seconds` and other than `dt`, `seconds` or `timeSeconds`,
+/// as `Type.member`: the time [timeVocabularyIn] cannot see by name
+/// (`window`, `patience`, `life`, `crossFade`, `clock`). A rate ("per
+/// second") is no time.
+List<String> timeDocsIn(String source) {
+  final out = <String>[];
+  String? type;
+  final doc = StringBuffer();
+  for (final line in source.split('\n')) {
+    final header = RegExp(
+      r'^(?:(?:abstract|base|final|sealed|interface|mixin)\s+)*'
+      r'(?:class|mixin)\s+([\w$]+)',
+    ).firstMatch(line);
+    if (header != null) {
+      type = header.group(1)!.startsWith('_') ? null : header.group(1);
+      doc.clear();
+      continue;
+    }
+    if (line.startsWith('}')) type = null;
+    final t = line.trimLeft();
+    if (t.startsWith('///')) {
+      doc.write(' ${t.substring(3)}');
+      continue;
+    }
+    if (type != null && !t.startsWith('@')) {
+      final field = RegExp(
+        r'^  (?:final\s+|late\s+final\s+)?double\??\s+(?:get\s+)?'
+        r'([a-z][\w$]*)\s*(?:[;=]|=>)',
+      ).firstMatch(line);
+      final name = field?.group(1);
+      if (name != null &&
+          !name.endsWith('Seconds') &&
+          !name.endsWith('Dt') &&
+          !const <String>{'dt', 'seconds', 'timeSeconds'}.contains(name) &&
+          RegExp(
+            r'\b(?:in|of) seconds\b(?! per)|\bseconds of\b',
+            caseSensitive: false,
+          ).hasMatch(doc.toString())) {
+        out.add('$type.$name');
+      }
+    }
+    if (!t.startsWith('@')) doc.clear();
   }
   return out;
 }
@@ -3018,6 +3151,40 @@ List<(String, String)> proveNamingDetectorsWork() {
     'final class Node\n'
     '  final Quaternion rotation\n',
   ).map((NamingProblem p) => p.subject).toList();
+  final listens = refusedSpellingsIn(
+    '${lib}final class CueSheet\n'
+    '  List<Heard> listen(Iterable<BusEvent> events)\n\n'
+    'final class Elements\n'
+    '  Registration listen(ElementsListener listener)\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'one spelling',
+    listens.contains('CueSheet.listen'),
+    'a listen that answers a list',
+  );
+  quiet(
+    'one spelling',
+    listens.length == 1,
+    'a listen that answers a Registration',
+    'a subscription is what `listen` names',
+  );
+  final hits = refusedSpellingsIn(
+    '${lib}final class NativeHit\n'
+    '  final double at\n\n'
+    'final class GizmoHit\n'
+    '  final Vector3 at\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'one spelling',
+    hits.contains('NativeHit.at'),
+    'a hit whose number is called at',
+  );
+  quiet(
+    'one spelling',
+    hits.length == 1,
+    'a hit whose point is called at',
+    'a point is where the hit is, as a placed thing\'s `at`',
+  );
   fires(
     'one spelling',
     stepped.contains('Vessel.rotation'),
@@ -3553,6 +3720,56 @@ List<(String, String)> proveNamingDetectorsWork() {
         'positional time',
     'the first three say their clock or unit, a threshold is no time, and '
         'a positional name is not API',
+  );
+
+  final steps = timeVocabularyIn(
+    '${lib}final class Context\n'
+    '  final double step\n'
+    '  void aim({double step = 1.0 / 60.0})\n'
+    '  final int stepCount\n\n'
+    'final class Frame\n'
+    '  final int step\n'
+    '  void seek({int step = 0})\n'
+    '  void step(double dt)\n',
+  ).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'step is a count',
+    steps.containsAll(<String>{'Context.step', 'Context.aim(step)'}),
+    'a field and a named parameter called step that hold seconds',
+  );
+  quiet(
+    'step is a count',
+    steps.length == 2,
+    'an int field and parameter called step, and a step method',
+    'a count of steps is the name\'s meaning, and `step(dt)` is the verb',
+  );
+  final timeDocs = timeDocsIn(
+    'final class Hunter {\n'
+    '  /// How long it waits before it gives up, in seconds.\n'
+    '  final double patience;\n\n'
+    '  /// How long a particle lives, in seconds.\n'
+    '  double get life => _life;\n\n'
+    '  /// How fast it turns, in radians per second.\n'
+    '  final double turnRate;\n\n'
+    '  /// How long the run has been going, in seconds.\n'
+    '  final double timeSeconds;\n\n'
+    '  /// The step\'s length, in seconds.\n'
+    '  final double dt;\n}\n\n'
+    'final class _Hidden {\n'
+    '  /// How long, in seconds.\n'
+    '  final double wait;\n}\n',
+  );
+  fires(
+    'time docs',
+    timeDocs.contains('Hunter.patience') && timeDocs.contains('Hunter.life'),
+    'a field and a getter whose doc says seconds and whose name does not',
+  );
+  quiet(
+    'time docs',
+    timeDocs.length == 2,
+    'a rate, a name ending in Seconds, dt, and a private class\'s field',
+    'a rate is no time, the two names say seconds, and a private class is '
+        'no API',
   );
 
   // A setting's time is a Duration.

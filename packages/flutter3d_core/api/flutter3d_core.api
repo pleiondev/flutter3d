@@ -3793,13 +3793,13 @@ final class OrbitController
   double yaw
   final Vector3 target
   final double framingFieldOfView
-  void advance(double seconds)
   void animateTo({double? yaw, double? pitch, double seconds = 0.25})
   void apply()
   void frameBounds(Aabb3 bounds, {double fieldOfView = math.pi / 4, double margin = 1.25})
   void pan(double deltaX, double deltaY, {double viewportHeight = 600.0})
   void rotate(double deltaYaw, double deltaPitch)
   void syncProjectionDepth(CameraNode camera)
+  void update(double seconds)
   void zoom(double factor)
 
 final class OrthographicProjection extends Projection

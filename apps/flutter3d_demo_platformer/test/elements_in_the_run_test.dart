@@ -374,7 +374,7 @@ void main() {
       if (stop?.body == slab) stopped++;
       final middle = stop == null
           ? FireExposure.middleOf(fire)
-          : fire.at + fire.axis * (0.5 * stop.at);
+          : fire.at + fire.axis * (0.5 * stop.distance);
       standing += onto(middle, fire);
       whole += onto(FireExposure.middleOf(fire), fire);
     }

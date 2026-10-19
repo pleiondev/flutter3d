@@ -693,9 +693,9 @@ final class FireView {
       }
       system.clear();
     }
-    _flames.advance(dt);
-    _embers.advance(dt);
-    _smoke.advance(dt);
+    _flames.update(dt);
+    _embers.update(dt);
+    _smoke.update(dt);
   }
 
   /// Which of its steps the view takes ([FireSteps]).

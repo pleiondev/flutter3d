@@ -173,9 +173,9 @@ _play(
   // without it, the most recent `maxRollbackFrames` steps of the run this
   // test actually cares about would never fire `onSettled` at all.
   for (var i = 0; i < steps + 32; i++) {
-    sessionA.advance();
+    sessionA.stepOnce();
     tickA();
-    sessionB.advance();
+    sessionB.stepOnce();
     tickB();
   }
   return (a: digestsA, b: digestsB, sessionA: sessionA, sessionB: sessionB);
@@ -323,9 +323,9 @@ void main() {
       );
     }
     for (var i = 0; i < 240; i++) {
-      rollbacks[0].advance();
+      rollbacks[0].step();
       wireA.step();
-      rollbacks[1].advance();
+      rollbacks[1].step();
       wireB.step();
     }
     // Mutation: a correction restored without the loop's snapshots, or the
@@ -368,7 +368,7 @@ void main() {
     expect(session.droppedEarly, 1000);
 
     for (var i = 0; i < 4; i++) {
-      session.advance();
+      session.stepOnce();
     }
     expect(applied[3][1], <String, Object?>{'move': 1});
   });

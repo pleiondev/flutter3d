@@ -293,7 +293,7 @@ final class SandboxRun {
 
   void _world(double dt) {
     if (walk.body.position.y < floorOfTheVoid) walk.body.teleport(spawn);
-    day.advance(dt);
+    day.update(dt);
   }
 
   /// Takes out the block looked at, and says whether there was one to take.

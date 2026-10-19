@@ -68,7 +68,7 @@ void main() {
   test('a later wave waits for its own clock', () {
     final it = _room(<Wave>[
       const Wave(monster: Monsters.runner),
-      const Wave(monster: Monsters.runner, count: 2, after: 2.0),
+      const Wave(monster: Monsters.runner, count: 2, afterSeconds: 2.0),
     ]);
 
     it.spawner.activate(const Activation());

@@ -60,7 +60,7 @@ void main() {
       10.0,
     )!;
     expect(hit.body, crate);
-    expect(hit.at, closeTo(4.0, 0.01));
+    expect(hit.distance, closeTo(4.0, 0.01));
     final transforms = world.readTransforms();
     expect(transforms.bodies, <NativeBody>[floor, crate]);
     expect(transforms.transforms[8], closeTo(0.5, 0.01));
@@ -107,7 +107,7 @@ void main() {
         NativeParticle(
           position: Vector3.zero(),
           velocity: Vector3(1.0, 0.0, 0.0),
-          life: 1.0,
+          lifeSeconds: 1.0,
         ),
       ])
       ..step(

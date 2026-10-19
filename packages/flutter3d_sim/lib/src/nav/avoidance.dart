@@ -3,7 +3,7 @@
 /// ## Reciprocal velocity obstacles
 ///
 /// Each neighbour rules out the velocities that would bring the two bodies
-/// into contact within [Avoidance.timeHorizon] — a cone, cut off near its
+/// into contact within [Avoidance.timeHorizonSeconds] — a cone, cut off near its
 /// apex by the horizon — and each body takes half the turning needed to
 /// leave it, trusting the other to take the other half. Half of the cone is
 /// a half-plane of allowed velocities; the velocity chosen is the one in
@@ -83,16 +83,19 @@ double _det(double ax, double az, double bx, double bz) => ax * bz - az * bx;
 /// How a body picks a velocity that keeps it clear of its neighbours.
 final class Avoidance {
   /// Avoidance looking 1.5 seconds ahead at up to eight bodies within five
-  /// metres, by default. Asserts [timeHorizon] is above nought.
+  /// metres, by default. Asserts [timeHorizonSeconds] is above nought.
   const Avoidance({
-    this.timeHorizon = 1.5,
+    this.timeHorizonSeconds = 1.5,
     this.neighborDistance = 5.0,
     this.maxNeighbors = 8,
-  }) : assert(timeHorizon > 0.0, 'a horizon of nought sees nothing coming');
+  }) : assert(
+         timeHorizonSeconds > 0.0,
+         'a horizon of nought sees nothing coming',
+       );
 
   /// How far ahead, in seconds, a contact counts. Longer turns sooner and
   /// wider; shorter lets bodies brush past.
-  final double timeHorizon;
+  final double timeHorizonSeconds;
 
   /// Bodies further than this, centre to centre, are not looked at. In
   /// metres.
@@ -102,7 +105,7 @@ final class Avoidance {
   final int maxNeighbors;
 
   /// The velocity nearest `(prefX, prefZ)`, no faster than [maxSpeed], that
-  /// meets none of [neighbors] within [timeHorizon], for a body of
+  /// meets none of [neighbors] within [timeHorizonSeconds], for a body of
   /// [radius] at `(x, z)` moving at `(vx, vz)`. [dt] is the step, for a body
   /// that already overlaps one: it is asked to be out by the next.
   AvoidanceVelocity velocity({
@@ -117,7 +120,7 @@ final class Avoidance {
     required List<AvoidanceNeighbor> neighbors,
     required double dt,
   }) {
-    final invHorizon = 1.0 / timeHorizon;
+    final invHorizon = 1.0 / timeHorizonSeconds;
     final lines = <_Line>[
       for (final other in neighbors)
         _lineFor(x, z, vx, vz, radius, other, invHorizon, dt),

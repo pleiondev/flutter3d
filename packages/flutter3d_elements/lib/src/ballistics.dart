@@ -32,7 +32,7 @@ abstract final class Ballistics {
   /// The wind is [world]'s where the throw starts, the same along the
   /// flight; a wind across the heading carries the solid aside, and the
   /// throw is aimed at the mark's distance along it, not corrected for
-  /// that. [step] is the step the game steps its world at: the flight is
+  /// that. [dt] is the step the game steps its world at: the flight is
   /// flown at it, so the throw lands where the game's flight of it does.
   ///
   /// Throws an [ArgumentError] when [to] is straight over or under
@@ -45,7 +45,7 @@ abstract final class Ballistics {
     required Vector3 from,
     required Vector3 to,
     required double elevation,
-    double step = 1.0 / 60.0,
+    double dt = 1.0 / 60.0,
   }) {
     final flat = Vector3(to.x - from.x, 0.0, to.z - from.z);
     final reach = flat.length;
@@ -75,7 +75,7 @@ abstract final class Ballistics {
       ..wind = world.windAt(from);
     try {
       double past(double speed) =>
-          _flight(air, solid, from, along * speed, flat, to.y, step) - reach;
+          _flight(air, solid, from, along * speed, flat, to.y, dt) - reach;
       var lo = vacuum, hi = vacuum;
       var fLo = past(lo), fHi = fLo;
       if (fLo.abs() < 1e-4) return along * vacuum;
@@ -127,7 +127,7 @@ abstract final class Ballistics {
   }
 
   /// How far along [heading] [solid] thrown from [from] at [velocity]
-  /// comes down through [height], flown in [air] at [step]; nought when it
+  /// comes down through [height], flown in [air] at [dt]; nought when it
   /// never comes down through it.
   static double _flight(
     NativeWorld air,
@@ -136,7 +136,7 @@ abstract final class Ballistics {
     Vector3 velocity,
     Vector3 heading,
     double height,
-    double step,
+    double dt,
   ) {
     final body = air.addBody(position: from, mass: solid.mass);
     try {
@@ -153,8 +153,8 @@ abstract final class Ballistics {
       var before = from.clone();
       // A minute and a half of flight is further than anything a game
       // throws by hand or by charge.
-      for (var t = 0.0; t < 90.0; t += step) {
-        air.step(step);
+      for (var t = 0.0; t < 90.0; t += dt) {
+        air.step(dt);
         final now = air.localPositionOf(body);
         if (now.y <= height && air.velocityOf(body).y < 0.0) {
           final share = (before.y - height) / (before.y - now.y);

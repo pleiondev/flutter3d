@@ -164,7 +164,7 @@ final class TrackElements {
             positive: upload(sheet.positive),
             negative: upload(sheet.negative),
             ambient: Vector3.all(
-              0.45 * sky.ambientIntensity + 0.2,
+              0.45 * sky.ambientIlluminance / LightNode.defaultIntensity + 0.2,
             ).toLinearColor(),
           ),
           flipbook: Flipbook(columns: 4, rows: 4),
@@ -179,12 +179,13 @@ final class TrackElements {
     _elements
       ..sun(
         along: -sky.directionToSun,
-        color: _rgb(sky.sunColor.scaled(sky.sunIntensity)).toLinearColor(),
-        illuminance: LightNode.defaultIntensity,
+        color: _rgb(sky.sunColor).toLinearColor(),
+        illuminance: sky.sunIlluminance,
       )
       ..sky(
         zenith: _rgb(sky.zenith).toLinearColor(),
         horizon: _rgb(sky.horizon).toLinearColor(),
+        luminance: _skyNits(_rgb(sky.zenith)),
       );
     // The race's world — its gravity, air and wind — so the spray, the fires
     // and the water fall and drift as the cars do: one gravity in a race.
@@ -1224,8 +1225,8 @@ final class TrackElements {
       return out;
     });
     _throwUp(progress);
-    _haze.advance(step);
-    _spray.advance(step);
+    _haze.update(step);
+    _spray.update(step);
   }
 
   // ------------------------------------------------------------- the sound
@@ -1291,3 +1292,9 @@ final class TrackElements {
 
 /// [color]'s channels as the water's lighting takes them.
 Vector3 _rgb(LinearColor color) => Vector3(color.r, color.g, color.b);
+
+/// The luminance, in nits, of a colour the renderer draws its sky in, where
+/// one is `RenderMaterial.defaultEmissiveStrength` nits.
+double _skyNits(Vector3 c) =>
+    (0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z) *
+    RenderMaterial.defaultEmissiveStrength;

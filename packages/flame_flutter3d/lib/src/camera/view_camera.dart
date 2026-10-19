@@ -56,7 +56,7 @@ final class ViewCamera {
 
   /// Moves the camera for this frame; a frame [view] answers false for
   /// leaves it where it is.
-  void advance(double dt) {
+  void update(double dt) {
     if (!framing.ask()) return;
     virtualCamera.update(dt);
     camera
@@ -111,5 +111,5 @@ final class ViewCameraComponent extends Component {
   final ViewCamera viewCamera;
 
   @override
-  void update(double dt) => viewCamera.advance(dt);
+  void update(double dt) => viewCamera.update(dt);
 }

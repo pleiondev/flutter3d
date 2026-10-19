@@ -112,7 +112,7 @@ void main() {
   });
 
   test('a hunter forgets a player it cannot see', () {
-    final hunter = Hunter(sight: 5.0, patience: 0.5);
+    final hunter = Hunter(sight: 5.0, patienceSeconds: 0.5);
     final world = CollisionWorld(properties: platformerWorld);
     final level = Level(
       brushes: <Brush>[

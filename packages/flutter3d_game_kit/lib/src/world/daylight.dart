@@ -79,7 +79,7 @@ final class Daylight {
   double get hour => _hour;
 
   /// Moves the day on by [dt] real seconds.
-  void advance(double dt) => _hour = (_hour + dt / secondsPerHour) % 24.0;
+  void update(double dt) => _hour = (_hour + dt / secondsPerHour) % 24.0;
 
   /// The unit vector towards the sun: one great circle a day, through the
   /// horizon at six, noon's point at twelve, the opposite horizon at

@@ -42,7 +42,7 @@ MeshData buildRoadMesh(TrackSpline track, {RoadMeshSettings settings = const Roa
 
 MeshData buildVergeMesh(TrackSpline track, {required int side, RoadMeshSettings settings = const RoadMeshSettings(), VertexLayout? layout})
 
-List<Vector2> trackOutline(TrackSpline track, {double step = 12.0})
+List<Vector2> trackOutline(TrackSpline track, {double spacing = 12.0})
 
 library package:flutter3d_game_racing/flutter3d_game_racing.dart
 
@@ -251,7 +251,7 @@ final class RacerProgress
   bool offRoad
   bool wrongWay
   double bestDrift
-  double driftFor
+  double driftForSeconds
   double driftScore
   double lapSeconds
   double lastLap
@@ -312,7 +312,7 @@ final class RacingPlugin extends GenrePlugin<RacingSimulation>
 
 final class RacingSimulation
   List<String> systemsIn(LoopPhase phase)
-  RacingSimulation({required this.collision, required this.vehicles, required this.race, this.mechanisms, this.dynamics, this.killPlane = -50.0, this.offRoadPatience = 4.0, this.contactRestitution = 0.35, this.difficulty = Difficulty.normal, this.assisted = const <int>{0}})
+  RacingSimulation({required this.collision, required this.vehicles, required this.race, this.mechanisms, this.dynamics, this.killPlane = -50.0, this.offRoadPatienceSeconds = 4.0, this.contactRestitution = 0.35, this.difficulty = Difficulty.normal, this.assisted = const <int>{0}})
   Registration addSystem(String name, LoopPhase phase, LoopSystem system, {List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration publishTo(EventRegistry bus)
   Snapshot save()
@@ -326,7 +326,7 @@ final class RacingSimulation
   final Set<int> assisted
   final double contactRestitution
   final double killPlane
-  final double offRoadPatience
+  final double offRoadPatienceSeconds
   static const double driftAngle = 0.14
   static const double driftMinimum = 0.5
   static const double driftSpeed = 8.0
@@ -357,14 +357,14 @@ final class SkyPreset
   LinearColor inScatterAlong(Vector3 viewDir)
   Vector3 get directionToSun
   Vector3 get sunDirection
-  const SkyPreset({required this.name, required this.sunElevation, required this.sunAzimuth, required this.sunColor, required this.sunIntensity, required this.zenith, required this.horizon, required this.belowHorizon, required this.glowWide, required this.glowStrength, required this.fogDensity, required this.fogBacklitExponent, required this.fogBacklitStrength, required this.ambientIntensity, required this.exposure, this.sunDisc = 0.0})
+  const SkyPreset({required this.name, required this.sunElevation, required this.sunAzimuth, required this.sunColor, required this.sunIlluminance, required this.zenith, required this.horizon, required this.belowHorizon, required this.glowWide, required this.glowStrength, required this.fogDensity, required this.fogBacklitExponent, required this.fogBacklitStrength, required this.ambientIlluminance, required this.exposure, this.sunDisc = 0.0})
   factory SkyPreset.fromJson(Map<String, Object?> json)
   final LinearColor belowHorizon
   final LinearColor horizon
   final LinearColor sunColor
   final LinearColor zenith
   final String name
-  final double ambientIntensity
+  final double ambientIlluminance
   final double exposure
   final double fogBacklitExponent
   final double fogBacklitStrength
@@ -374,7 +374,7 @@ final class SkyPreset
   final double sunAzimuth
   final double sunDisc
   final double sunElevation
-  final double sunIntensity
+  final double sunIlluminance
 
 abstract final class SkyPresets
   static SkyPreset? byName(String name)

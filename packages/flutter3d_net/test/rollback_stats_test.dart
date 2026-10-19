@@ -43,9 +43,9 @@ import 'package:test/test.dart';
   a = session(0);
   b = session(1);
   for (var i = 0; i < steps; i++) {
-    a.advance();
+    a.stepOnce();
     first.step();
-    b.advance();
+    b.stepOnce();
     second.step();
   }
   return (first: a, second: b);

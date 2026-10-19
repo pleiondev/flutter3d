@@ -68,7 +68,7 @@ final class AgreedEnding<S> {
 ///
 /// ## Input delay
 ///
-/// Hands captured on [advance] are not applied here until [inputDelay] steps
+/// Hands captured on [step] are not applied here until [inputDelay] steps
 /// later, which gives them that long, and the wire's time, to reach the
 /// other machines before they need them. High enough for the connection and
 /// a correction rarely reaches far back; nought and every unconfirmed step
@@ -240,7 +240,7 @@ final class RollbackSession<S> {
   final Duration Function() elapsed;
 
   /// Stops hearing the wire. The session sends nothing more once nobody
-  /// calls [advance]; the wire stays open for whoever else listens.
+  /// calls [step]; the wire stays open for whoever else listens.
   void dispose() => _hearing.cancel();
 
   int _step = 0;
@@ -305,7 +305,7 @@ final class RollbackSession<S> {
 
   /// Captures this machine's hands, sends them, and runs one step. Once a
   /// fixed step.
-  void advance() {
+  void stepOnce() {
     final appliesAt = _step + inputDelay;
     final captured = captureLocalFrame();
     _pendingLocal[appliesAt] = captured;

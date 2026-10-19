@@ -286,7 +286,7 @@ final class _PlatformerRun extends RestorableRun {
   RunOutcome get outcome => _sim.state.outcome;
 
   /// The body's float32 position read against the world's origin, which the
-  /// loop moves with its own (`EngineLoop.followOrigin`).
+  /// loop moves with its own (`EngineLoop.carryWithOrigin`).
   @override
   WorldPosition get position => staged.runner.body.position.toWorldPosition(
     origin: staged.actors.world.origin,

@@ -23,16 +23,19 @@ import 'monster_def.dart';
 
 /// One wave: what arrives, and how long after the one before.
 final class Wave {
-  /// [count] of [monster], arriving [after] seconds behind the wave before.
+  /// [count] of [monster], arriving [afterSeconds] seconds behind the wave before.
   ///
-  /// Asserts [count] is above nought and [after] is not negative.
+  /// Asserts [count] is above nought and [afterSeconds] is not negative.
   const Wave({
     required this.monster,
     this.count = 1,
-    this.after = 0.0,
+    this.afterSeconds = 0.0,
     this.spread = 1.5,
   }) : assert(count > 0, 'a wave of nothing is not a wave'),
-       assert(after >= 0.0, 'a wave cannot arrive before the one before it');
+       assert(
+         afterSeconds >= 0.0,
+         'a wave cannot arrive before the one before it',
+       );
 
   /// What arrives.
   final MonsterDef monster;
@@ -42,7 +45,7 @@ final class Wave {
 
   /// How long after the previous wave finished arriving, in seconds. Zero on
   /// the first wave means the moment the spawner fires.
-  final double after;
+  final double afterSeconds;
 
   /// How far from the spawner's own point they are placed, in metres.
   ///
@@ -108,7 +111,7 @@ final class Spawner extends Mechanism {
   ActivationOutcome activate(Activation by) {
     if (_spent) return const NothingToDo();
     _spent = true;
-    _due = waves.first.after;
+    _due = waves.first.afterSeconds;
     // A wave due immediately arrives on this step rather than the next, so a
     // door that opens onto an ambush opens onto it.
     if (_due <= 0.0) _release();
@@ -145,7 +148,7 @@ final class Spawner extends Mechanism {
       );
     }
     _wave += 1;
-    if (_wave < waves.length) _due = waves[_wave].after;
+    if (_wave < waves.length) _due = waves[_wave].afterSeconds;
   }
 
   @override

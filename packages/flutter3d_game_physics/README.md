@@ -209,7 +209,7 @@ final day = Daylight();
 
 loop.addSystem('world.day', LoopPhase.animate, (frame) {
   day
-    ..advance(frame.dt)
+    ..update(frame.dt)
     ..light(sun: sun, moon: moon)
     ..lightWater(elements);
   elementSounds.play(audio.scene, elements.hearing);

@@ -224,12 +224,12 @@ final class Dynamics extends RigidDynamics {
   @override
   final List<RigidBody> bodies = <RigidBody>[];
 
-  /// Below this speed for [sleepAfter] seconds, a body stops being simulated.
+  /// Below this speed for [sleepAfterSeconds] seconds, a body stops being simulated.
   /// In metres per second.
   double sleepSpeed = 0.08;
 
   /// How long a body must stay below [sleepSpeed] to sleep, in seconds.
-  double sleepAfter = 0.5;
+  double sleepAfterSeconds = 0.5;
 
   /// How much overlap is tolerated before it is corrected, in metres.
   /// Correcting the last millimetre is what makes a resting box hum.
@@ -381,7 +381,7 @@ final class Dynamics extends RigidDynamics {
 
     for (final body in bodies) {
       if (!body.isMovable) continue;
-      body.updateSleep(dt, sleepSpeed, sleepAfter);
+      body.updateSleep(dt, sleepSpeed, sleepAfterSeconds);
     }
 
     // The broadphase is holding every body where it was before this step, and
@@ -461,7 +461,7 @@ final class Dynamics extends RigidDynamics {
   void _pushByForces(RigidBody body, double dt) {
     final p = body.collider.position, v = body.velocity;
     final s = _exact ? _state[body] : null;
-    final context = BodyForceContext(body, step: dt)
+    final context = BodyForceContext(body, dt: dt)
       ..moveTo(
         0.0,
         s?[0] ?? p.x,
@@ -500,7 +500,7 @@ final class Dynamics extends RigidDynamics {
       // Under a constant acceleration the parabola is the answer, to the
       // rounding of the doubles: no integrator to hold to a tolerance.
       final m = body.inverseMass;
-      final context = BodyForceContext(body, step: dt)
+      final context = BodyForceContext(body, dt: dt)
         ..moveTo(0.0, s[0], s[1], s[2], s[3], s[4], s[5]);
       for (final force in forces) {
         force.addForce(context);
@@ -534,7 +534,7 @@ final class Dynamics extends RigidDynamics {
   void _fly(RigidBody body, Float64List state, Vector3 gravity, double dt) {
     final m = body.inverseMass;
     final gx = gravity.x, gy = gravity.y, gz = gravity.z;
-    final context = BodyForceContext(body, step: dt);
+    final context = BodyForceContext(body, dt: dt);
     (_integrators[body] ??= DormandPrince()).integrate(state, 0.0, dt, (
       double t,
       Float64List y,

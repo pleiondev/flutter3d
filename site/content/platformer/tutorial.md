@@ -308,7 +308,7 @@ void _onTick(Duration now) {
   _loop.paused = !_devices.isCaptured || _sim == null;
   _loop.advance(dt.clamp(0.0, 0.25));
 
-  _particles.advance(dt);
+  _particles.update(dt);
   _animateRunner(dt);
   _placeCamera(dt);
   _fixtures?.sync(_elapsed);

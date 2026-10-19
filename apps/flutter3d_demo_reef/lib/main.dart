@@ -305,7 +305,7 @@ class _ReefScreenState extends State<_ReefScreen>
   EngineLoop _loopFor(ReefRun run) {
     final loop = EngineLoop(
       input: _input,
-      longestFrame: 1.0 / 30.0,
+      longestFrameSeconds: 1.0 / 30.0,
       drainLook: (Vector2 out) {
         out.setFrom(_drag);
         _drag.setZero();

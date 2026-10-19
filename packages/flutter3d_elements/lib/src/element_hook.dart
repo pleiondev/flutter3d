@@ -348,7 +348,7 @@ final class NativeElementFields extends ElementFields {
       toward.scale(1.0 / far);
       final hit = world.rayCast(from, toward, far, ignore: fire.body);
       if (hit != null && hit.body != target) continue;
-      final at = hit?.at ?? far;
+      final at = hit?.distance ?? far;
       total += FireExposure.fluxFrom(fire, at * at);
     }
     return total;

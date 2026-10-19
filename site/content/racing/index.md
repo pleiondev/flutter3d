@@ -161,7 +161,7 @@ void step(double dt) {
 
 The order is the platformer's with three insertions. The car list is a `List` and not a `Set` on purpose: cars are pushed apart in pairs, and a collection that iterated differently on another machine would separate them differently and take the replay with it.
 
-`offRoadPatience` is how long a car may be off the surface before it is put back: long enough to run wide and recover, short enough that cutting the course is not a strategy.
+`offRoadPatienceSeconds` is how long a car may be off the surface before it is put back: long enough to run wide and recover, short enough that cutting the course is not a strategy.
 
 ## AI drivers
 

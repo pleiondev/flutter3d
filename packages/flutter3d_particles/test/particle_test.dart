@@ -47,7 +47,7 @@ void main() {
           Vector3.zero(),
           perSecond: 4000.0,
         )
-        ..advance(1 / 60)
+        ..update(1 / 60)
         ..stopEmitting(torch);
       expect(system.aliveCount, 4, reason: 'the pool should be full');
       system.step(0.2);
@@ -161,7 +161,7 @@ void main() {
       system.emit(key, effect, Vector3.zero(), perSecond: perSecond);
       final dt = 1.0 / hz;
       for (var i = 0; i < hz.round(); i++) {
-        system.advance(dt);
+        system.update(dt);
       }
 
       final vertices = Float32List(
@@ -217,12 +217,12 @@ void main() {
         Vector3.zero(),
         perSecond: 60.0,
       );
-      system.advance(0.5);
+      system.update(0.5);
       final lit = system.aliveCount;
       expect(lit, greaterThan(0));
 
       system.stopEmitting(key);
-      system.advance(0.5);
+      system.update(0.5);
       expect(
         system.aliveCount,
         lit,
@@ -242,7 +242,7 @@ void main() {
       );
 
       final watch = Stopwatch()..start();
-      system.advance(30.0);
+      system.update(30.0);
       watch.stop();
 
       expect(
@@ -282,7 +282,7 @@ void main() {
           perSecond: 40.0,
         );
         for (var i = 0; i < 30; i++) {
-          system.advance(1 / 60);
+          system.update(1 / 60);
         }
         return quadsOf(system);
       }
@@ -722,7 +722,7 @@ void _glowCentreTests() {
       // A step with nothing emitted must not promote the origin into an
       // answer. This is the whole guard: a light following an unlocated glow
       // sits at (0, 0, 0), which in a level is inside something.
-      system.advance(1.0 / 60.0);
+      system.update(1.0 / 60.0);
       expect(torch.glow.isLocated, isFalse);
     });
 
@@ -733,7 +733,7 @@ void _glowCentreTests() {
         final torch = _Torch();
         final origin = Vector3(12.0, 3.0, -7.0);
         system.emit(torch, _effect(count: 1), origin, perSecond: 240.0);
-        system.advance(1.0 / 60.0);
+        system.update(1.0 / 60.0);
 
         expect(torch.glow.isLocated, isTrue);
         // Within the burst's own spread of the emitter, not a tenth of the way
@@ -764,12 +764,12 @@ void _glowCentreTests() {
         Vector3(4.0, 1.0, 0.0),
         perSecond: 300.0,
       );
-      system.advance(0.5);
+      system.update(0.5);
       expect(torch.glow.power, greaterThan(0.0), reason: 'it should be lit');
 
       system.stopEmitting(torch);
       for (var i = 0; i < 60; i++) {
-        system.advance(1.0 / 60.0);
+        system.update(1.0 / 60.0);
       }
       expect(torch.glow.count, 0);
       expect(
@@ -794,13 +794,13 @@ void _glowCentreTests() {
       );
       expect(emitted, 24);
 
-      system.advance(1.0 / 60.0);
+      system.update(1.0 / 60.0);
       expect(muzzle.glow.count, greaterThan(0));
       expect(muzzle.glow.power, greaterThan(0.0));
       expect((muzzle.glow.center - where).length, lessThan(1.0));
 
       for (var i = 0; i < 60; i++) {
-        system.advance(1.0 / 60.0);
+        system.update(1.0 / 60.0);
       }
       expect(muzzle.glow.count, 0);
       expect(
@@ -819,10 +819,10 @@ void _glowCentreTests() {
         Vector3.zero(),
         perSecond: 60.0,
       );
-      system.advance(0.2);
+      system.update(0.2);
       system.stopEmitting(torch);
       for (var i = 0; i < 60; i++) {
-        system.advance(1.0 / 60.0);
+        system.update(1.0 / 60.0);
       }
       expect(torch.glow.count, 0);
 
@@ -830,7 +830,7 @@ void _glowCentreTests() {
         _effect(count: 32, lifetime: const Range.exact(0.5)),
         Vector3(1.0, 0.0, 0.0),
       );
-      system.advance(1.0 / 60.0);
+      system.update(1.0 / 60.0);
       expect(torch.glow.count, 0);
     });
 
@@ -847,12 +847,12 @@ void _glowCentreTests() {
         origin,
         perSecond: 240.0,
       );
-      system.advance(1.0 / 60.0);
+      system.update(1.0 / 60.0);
       final settled = torch.glow.center.clone();
 
       system.stopEmitting(torch);
       for (var i = 0; i < 30; i++) {
-        system.advance(1.0 / 60.0);
+        system.update(1.0 / 60.0);
       }
       expect(torch.glow.count, 0, reason: 'everything should have died');
       expect(torch.glow.isLocated, isTrue);

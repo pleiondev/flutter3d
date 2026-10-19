@@ -461,7 +461,7 @@ void main() {
       final shot = CameraShot(eye: Vector3.zero(), target: Vector3(0, 0, -1));
       var t = 0.0;
       while (t < seconds - 1e-9) {
-        shake.advance(_frame);
+        shake.update(_frame);
         t += _frame;
       }
       shake.apply(shot);

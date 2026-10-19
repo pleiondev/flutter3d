@@ -32,7 +32,7 @@ void _run(ParticleSystem system, double seconds, {void Function()? each}) {
   const frame = 1.0 / 60.0;
   for (var elapsed = 0.0; elapsed < seconds - 1e-9; elapsed += frame) {
     each?.call();
-    system.advance(frame);
+    system.update(frame);
   }
 }
 

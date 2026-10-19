@@ -186,7 +186,7 @@ final class FollowCamera {
          minPitch: settings.minPitch,
          maxPitch: settings.maxPitch,
          sensitivity: settings.sensitivity,
-         lookAhead:
+         lookAheadSeconds:
              settings.lookAhead.inMicroseconds / Duration.microsecondsPerSecond,
          lookAheadLimit: settings.lookAheadLimit,
          recenter: settings.recenter,

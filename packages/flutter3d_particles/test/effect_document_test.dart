@@ -34,7 +34,7 @@ Float32List _burstAndRun(
   system.burst(effect, Vector3(0.0, 1.0, 0.0), direction: Vector3(0, 1, 0));
   // A frame at a time: one `advance` takes at most eight sub-steps.
   for (var t = 0.0; t < seconds; t += 1.0 / 60.0) {
-    system.advance(1.0 / 60.0);
+    system.update(1.0 / 60.0);
   }
   final out = Float32List(512 * ParticleSystem.floatsPerInstance);
   final count = system.writeInstances(out);
@@ -481,7 +481,7 @@ void main() {
       expect(center.x, closeTo(5.0, 1.0));
 
       // The smoke is a timed rate: nothing until the system steps.
-      effects.system.advance(0.5);
+      effects.system.update(0.5);
       expect(effects.triggerCounts, const TriggerCounts(fired: 3, unplaced: 0));
     });
 
@@ -503,7 +503,7 @@ void main() {
           effects.triggerCounts,
           const TriggerCounts(fired: 1, unplaced: 3),
         );
-        effects.system.advance(0.5);
+        effects.system.update(0.5);
         expect(effects.system.aliveCount, greaterThan(0));
       },
     );
@@ -559,7 +559,7 @@ void main() {
       final key = Object();
       for (var frame = 0; frame < 30; frame++) {
         effects.emit(key, 'smoke', Vector3.zero());
-        effects.system.advance(1.0 / 60.0);
+        effects.system.update(1.0 / 60.0);
       }
       // The document's 34 a second for half a second, none old enough to die.
       expect(effects.system.aliveCount, inInclusiveRange(16, 17));

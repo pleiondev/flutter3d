@@ -251,8 +251,8 @@ void main() {
       ];
 
       for (var i = 0; i < 400; i++) {
-        plays[0].advance();
-        plays[1].advance();
+        plays[0].stepOnce();
+        plays[1].stepOnce();
         wireA.step();
         wireB.step();
       }
@@ -297,7 +297,7 @@ void main() {
         save: game.save,
         restore: game.restore,
         inputDelay: 0,
-      ).advance();
+      ).stepOnce();
       // This machine is slot one: its own hands are second.
       expect(seen.single, <Map<String, Object?>>[
         <String, Object?>{},

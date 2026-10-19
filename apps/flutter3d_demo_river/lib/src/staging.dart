@@ -60,7 +60,7 @@ extension RiverGameStaging on RiverGame {
       lookOffset: Vector3(0.0, -flightHeight, -9.0),
       followAcross: 0.35,
       lookAcross: 0.5,
-    )..advance(0.0);
+    )..update(0.0);
     // After everything that moves the jet, so it follows this frame's move.
     add(FlameChaseCameraComponent(chase));
     built = true;

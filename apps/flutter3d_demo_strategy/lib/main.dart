@@ -291,7 +291,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   late final EngineLoop _loop = EngineLoop(
     input: InputState(),
     timing: strategyWorld,
-    longestFrame: _longestFrame,
+    longestFrameSeconds: _longestFrame,
     plugins: <Flutter3dPlugin>[_plugin, _spoken],
     registries: <PluginRegistry>[EntityKinds()],
   );

@@ -18,15 +18,15 @@ import 'dart:math' as math;
 /// twelve frames a second. This is not a tuning warning; it is the game running
 /// at a speed nobody chose.
 final class Pace {
-  /// A pace judged over a [window] of three seconds and a [tolerance] of
+  /// A pace judged over a [windowSeconds] of three seconds and a [toleranceSeconds] of
   /// half a second by default. Asserts both are above nought.
-  Pace({this.window = 3.0, this.tolerance = 0.5})
-    : assert(window > 0.0),
-      assert(tolerance > 0.0);
+  Pace({this.windowSeconds = 3.0, this.toleranceSeconds = 0.5})
+    : assert(windowSeconds > 0.0),
+      assert(toleranceSeconds > 0.0);
 
   /// How long a stall keeps counting against the machine, as a time constant
   /// in seconds.
-  final double window;
+  final double windowSeconds;
 
   /// How much lost time inside that window is worth telling the player about,
   /// in seconds.
@@ -35,7 +35,7 @@ final class Pace {
   /// or a window being dragged between monitors drops a step and means nothing.
   /// Half a second of simulated time inside three is a game that is visibly
   /// running slowly.
-  final double tolerance;
+  final double toleranceSeconds;
 
   int _seen = 0;
   double _recent = 0.0;
@@ -45,10 +45,10 @@ final class Pace {
   ///
   /// Cumulative, and it is what makes the run timer honest: a run showing 9:12
   /// after four seconds were dropped took 9:16 of the player's life.
-  double get lost => _lost;
+  double get lostSeconds => _lost;
 
   /// Whether the machine has been failing to keep up just now.
-  bool get isBehind => _recent > tolerance;
+  bool get isBehind => _recent > toleranceSeconds;
 
   /// Takes the loop's running total and the length of the frame just drawn.
   ///
@@ -64,7 +64,7 @@ final class Pace {
     _seen = dropped;
     final justLost = fresh > 0 ? fresh * stepSeconds : 0.0;
     _lost += justLost;
-    _recent = _recent * math.exp(-dt / window) + justLost;
+    _recent = _recent * math.exp(-dt / windowSeconds) + justLost;
   }
 
   /// Forgets everything, keeping the loop's total so it is not counted twice.

@@ -1,12 +1,19 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ParticleSystem.advance` is `update`.** A frame's time goes
+  to `update`, which spends it in fixed sub-steps of `step`; `advance` is
+  playback's alone. `dart fix` renames the calls.
+- **Breaking: `Emission.remaining` is `remainingSeconds`.** A time in a
+  `double` says seconds in its name; the same value. `dart fix` renames the
+  field and the argument.
 - **Breaking: `ParticleSystem.shiftOrigin` takes the `WorldPosition` the
   origin moves to, where it took the offset as three doubles, and the system
   keeps its `origin`.** Everything that holds scene-space positions shifts
-  its origin with `shiftOrigin(WorldPosition to)`, and a thing that moves
-  with an origin follows it with `followOrigin`, answering a `Registration`:
-  the floating origin had five verbs, one of them taking a delta of three
-  doubles.
+  its origin with `shiftOrigin(WorldPosition to)`; a holder carries a thing with its origin by `carryWithOrigin`,
+  and a thing that follows a holder says `followOrigin(holder)`, answering a
+  `Registration` either way: the floating origin had five verbs, one of
+  them taking a delta of three doubles, and `followOrigin` pointed both
+  ways.
 - **Breaking: `ParticleSpin.turnsPerSecond` is `ParticleSpin.rate`, in
   radians a second**, as every angle in the engine is: `turnsPerSecond: 1.2`
   is `rate: 1.2 * 2 * pi`, which `flutter3d_lints:migrate` writes. An effect

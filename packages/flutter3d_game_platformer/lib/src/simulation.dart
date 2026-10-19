@@ -387,7 +387,7 @@ final class PlatformerSimulation {
     for (final String ended in powers.step(dt)) {
       _publish(PowerEnded(ended));
     }
-    final lapsed = scoring.advance(dt);
+    final lapsed = scoring.step(dt);
     if (lapsed != null) _publish(ChainEnded(lapsed));
 
     if (state == RunState.finished || state == RunState.lost) return;

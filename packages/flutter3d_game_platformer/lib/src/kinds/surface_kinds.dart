@@ -162,7 +162,7 @@ final class CrumblingKind extends EntityKind {
         name: entity.name,
         collider: collider,
         delaySeconds: entity.number('delay') ?? 0.5,
-        gone: entity.number('gone') ?? 2.5,
+        goneSeconds: entity.number('gone') ?? 2.5,
       ),
     );
     context.reveal(

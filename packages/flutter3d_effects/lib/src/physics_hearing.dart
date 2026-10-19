@@ -5,6 +5,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -118,10 +120,13 @@ final class PhysicsHearing {
   /// How wide a square of falling water is heard as one, in metres.
   static const double fallCell = 6.0;
 
-  /// Falling water of [liquid], [density] kg/m³, heard: the liquid's, from
-  /// its preset — [NativeLiquidProperties.water]'s when none is given.
-  void listen(NativeShallowLiquid liquid, {double? density}) =>
-      _liquids.add((liquid, density ?? NativeLiquidProperties.water.density));
+  /// Falling water of [liquid], [density] kg/m³, heard until the answer is
+  /// cancelled (or [unlisten] is called): the liquid's density, from its
+  /// preset — [NativeLiquidProperties.water]'s when none is given.
+  Registration listen(NativeShallowLiquid liquid, {double? density}) {
+    _liquids.add((liquid, density ?? NativeLiquidProperties.water.density));
+    return Registration(() => unlisten(liquid));
+  }
 
   /// Falling water of [liquid] no longer heard, for a water taken out.
   void unlisten(NativeShallowLiquid liquid) =>

@@ -424,7 +424,7 @@ final class Elements {
   }
 
   ({Vector3 along, LinearColor color, double illuminance})? _sun;
-  ({LinearColor zenith, LinearColor horizon})? _sky;
+  ({LinearColor zenith, LinearColor horizon, double luminance})? _sky;
 
   /// The sun every water is lit by: the direction its light travels
   /// [along], its [color], and its [illuminance] in lux on a surface facing
@@ -440,11 +440,16 @@ final class Elements {
     }
   }
 
-  /// The sky every water mirrors, linear.
-  void sky({required LinearColor zenith, required LinearColor horizon}) {
-    _sky = (zenith: zenith, horizon: horizon);
+  /// The sky every water mirrors: its colour overhead and at the horizon,
+  /// and its [luminance] overhead in nits, as `LiquidLook.sky` takes them.
+  void sky({
+    required LinearColor zenith,
+    required LinearColor horizon,
+    required double luminance,
+  }) {
+    _sky = (zenith: zenith, horizon: horizon, luminance: luminance);
     for (final w in _waters) {
-      w.look.sky(zenith: zenith, horizon: horizon);
+      w.look.sky(zenith: zenith, horizon: horizon, luminance: luminance);
     }
   }
 
@@ -523,7 +528,13 @@ final class Elements {
         illuminance: sun.illuminance,
       );
     }
-    if (sky != null) look.sky(zenith: sky.zenith, horizon: sky.horizon);
+    if (sky != null) {
+      look.sky(
+        zenith: sky.zenith,
+        horizon: sky.horizon,
+        luminance: sky.luminance,
+      );
+    }
     final view = LiquidView(
       world: world,
       liquid: native,

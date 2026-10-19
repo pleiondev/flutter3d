@@ -2049,21 +2049,21 @@ final class NativeContact {
       'NativeContact($a, $b, normal: $normal, point: $point, depth: $depth)';
 }
 
-/// Where a query met a body: the point and the normal there, out of the
-/// body, relative to the origin, and the distance along a ray or the
-/// fraction of a cast.
+/// Where a ray met a body: the point and the normal there, out of the body,
+/// relative to the origin, and how far along the ray.
 ///
 /// A class rather than a record, so it can later carry the material hit.
 final class NativeHit {
-  /// A hit on [body] at [point] with [normal] there, [at] along the query.
+  /// A hit on [body] at [point] with [normal] there, [distance] along the
+  /// ray.
   const NativeHit({
     required this.body,
     required this.point,
     required this.normal,
-    required this.at,
+    required this.distance,
   });
 
-  /// The body the query met.
+  /// The body the ray met.
   final NativeBody body;
 
   /// Where, relative to the origin.
@@ -2072,8 +2072,8 @@ final class NativeHit {
   /// The surface's normal there, out of the body.
   final Vector3 normal;
 
-  /// The distance along a ray, m, or the fraction of a cast, nought to one.
-  final double at;
+  /// How far along the ray, in metres.
+  final double distance;
 
   @override
   bool operator ==(Object other) =>
@@ -2081,14 +2081,60 @@ final class NativeHit {
       other.body == body &&
       other.point == point &&
       other.normal == normal &&
-      other.at == at;
+      other.distance == distance;
 
   @override
-  int get hashCode => Object.hash(body, point, normal, at);
+  int get hashCode => Object.hash(body, point, normal, distance);
 
   @override
   String toString() =>
-      'NativeHit($body, point: $point, normal: $normal, at: $at)';
+      'NativeHit($body, point: $point, normal: $normal, distance: $distance)';
+}
+
+/// Where a shape moved through the world met a body: the point and the
+/// normal there, out of the body, relative to the origin, and how much of
+/// the move it got, as `SweepHit` says it for the Dart core.
+///
+/// A class of its own, not a [NativeHit] with a number that means two
+/// things: a ray's hit is a distance, a cast's a fraction.
+final class NativeSweepHit {
+  /// A hit on [body] at [point] with [normal] there, [fraction] of the way
+  /// through the move.
+  const NativeSweepHit({
+    required this.body,
+    required this.point,
+    required this.normal,
+    required this.fraction,
+  });
+
+  /// The body the shape met.
+  final NativeBody body;
+
+  /// Where, relative to the origin.
+  final Vector3 point;
+
+  /// The surface's normal there, out of the body.
+  final Vector3 normal;
+
+  /// How much of the move the shape got before it met [body], a fraction
+  /// from nought (overlapping at the start) to one.
+  final double fraction;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NativeSweepHit &&
+      other.body == body &&
+      other.point == point &&
+      other.normal == normal &&
+      other.fraction == fraction;
+
+  @override
+  int get hashCode => Object.hash(body, point, normal, fraction);
+
+  @override
+  String toString() =>
+      'NativeSweepHit($body, point: $point, normal: $normal, '
+      'fraction: $fraction)';
 }
 
 /// Where a character ended up, and what it stood on.
@@ -3127,7 +3173,7 @@ final class NativeWorld {
     body: NativeBody(body),
     point: Vector3(h[0], h[1], h[2]),
     normal: Vector3(h[3], h[4], h[5]),
-    at: h[6],
+    distance: h[6],
   );
 
   /// The nearest body a ray from [origin] along [direction] meets within
@@ -3257,7 +3303,7 @@ final class NativeWorld {
   /// The first body [shape] meets moved from [position] by [translation]
   /// without turning, and the fraction of the move it got; nought when it
   /// starts overlapping.
-  NativeHit? castShape(
+  NativeSweepHit? castShape(
     NativeShape shape,
     Vector3 position,
     Vector3 translation, {
@@ -3292,7 +3338,14 @@ final class NativeWorld {
         body,
         hit,
       );
-      return found == 0 ? null : _hitAt(body[0], hit);
+      return found == 0
+          ? null
+          : NativeSweepHit(
+              body: NativeBody(body[0]),
+              point: Vector3(hit[0], hit[1], hit[2]),
+              normal: Vector3(hit[3], hit[4], hit[5]),
+              fraction: hit[6],
+            );
     } finally {
       body.free();
       hit.free();

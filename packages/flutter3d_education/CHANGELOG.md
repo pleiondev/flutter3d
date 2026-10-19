@@ -1,5 +1,7 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `LabClock.advance` is `update`.** A frame's time goes to
+  `update`, and `advance` is playback's alone. `dart fix` renames the calls.
 - **Breaking: a pendulum names its gravity.** `PendulumSimulation` and
   `PendulumLabRun` require `gravity`, where it defaulted to the Earth's:
   `standardGravity` for the Earth, or the world's. `dart fix` adds `gravity:

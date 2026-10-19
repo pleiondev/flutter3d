@@ -122,7 +122,7 @@ final class EnemyKind extends EntityKind {
         'leaper' => Leaper(route: route, speed: speed),
         'hunter' => Hunter(
           sight: entity.number('sight') ?? 14.0,
-          patience: entity.number('patience') ?? 3.0,
+          patienceSeconds: entity.number('patience') ?? 3.0,
         ),
         _ => Patrol(route: route, speed: speed),
       },

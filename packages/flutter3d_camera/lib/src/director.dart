@@ -242,7 +242,7 @@ final class CameraDirector {
       }
     }
 
-    shake.advance(dt);
+    shake.update(dt);
     shot.setFrom(_settled);
     shake.apply(shot);
   }

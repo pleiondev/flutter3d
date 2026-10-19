@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `BodyForceContext.step` is `dt`, and `Dynamics.sleepAfter` is
+  `sleepAfterSeconds`.** A step's length is `dt`, as every loop names it,
+  and a time in a `double` says seconds in its name. The same values;
+  `dart fix` renames them.
 - **Breaking: `FluidWorld` and `LiquidBody` speak the world's
   vocabulary.** A `FluidWorld` is made in a `WorldProperties` and takes its
   gravity and its air from it, where it took a gravity of its own and fell
@@ -17,12 +21,13 @@
   The same values under the one name; serialized keys are unchanged, and
   `dart fix` renames the calls, the arguments and the overrides.
 - **Breaking: `CollisionWorld.moveOriginTo` is `shiftOrigin`, and
-  `CollisionWorld.shiftsWithOrigin` is `followOrigin`, answering a
+  `CollisionWorld.shiftsWithOrigin` is `carryWithOrigin`, answering a
   `Registration`.** Everything that holds scene-space positions shifts its
-  origin with `shiftOrigin(WorldPosition to)`, and a thing that moves with
-  an origin follows it with `followOrigin`, answering a `Registration`: the
-  floating origin had five verbs, one of them taking a delta of three
-  doubles.
+  origin with `shiftOrigin(WorldPosition to)`; a holder carries a thing with its origin by `carryWithOrigin`,
+  and a thing that follows a holder says `followOrigin(holder)`, answering a
+  `Registration` either way: the floating origin had five verbs, one of
+  them taking a delta of three doubles, and `followOrigin` pointed both
+  ways.
 - **Breaking: `CharacterController.tuning` is `settings`.** A parameter or a
   field that holds a `…Settings` is named `settings`, as every other one is,
   where some were `tuning`, `config` or `options`: the same value under one

@@ -282,7 +282,7 @@ final class Arsenal {
 
   /// How long the reload has left, or zero when none is running.
   /// In seconds.
-  double get reloading => _reloading;
+  double get reloadingSeconds => _reloading;
   double _reloading = 0.0;
 
   /// Whether a reload would do anything: there is room in the magazine, there

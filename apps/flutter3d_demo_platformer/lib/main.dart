@@ -1299,7 +1299,7 @@ class _GameScreenState extends State<_GameScreen> {
         'platformer_demo.particles',
         LoopPhase.animate,
         // The frame the loop accepted — see `EngineLoop.lastFrame`.
-        (LoopContext frame) => _particles.advance(frame.dt),
+        (LoopContext frame) => _particles.update(frame.dt),
       )
       ..addSystem(
         'platformer_demo.runner',
@@ -1860,7 +1860,7 @@ class _GameScreenState extends State<_GameScreen> {
                   keys: _runner?.keys ?? const <String>{},
                   message: _said,
                   behind: _pace.isBehind,
-                  lost: _pace.lost,
+                  lost: _pace.lostSeconds,
                   // The end of the *game*, not of a level: the last level is
                   // the one with nowhere to go next, which the document says
                   // and this widget must not guess at.

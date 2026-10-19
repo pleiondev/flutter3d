@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `Ballistics.aim(step:)` is `aim(dt:)`.** The length of the
+  step a throw is flown at is `dt`, as every loop names it; a number called
+  `step` is a count of steps. `dart fix` renames the argument.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

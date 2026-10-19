@@ -120,7 +120,7 @@ void main() {
         applyAndStep: (_) {},
         save: () => 0,
         restore: (_) {},
-      ).advance();
+      ).stepOnce();
       expectOnTheWire(tap.sent.single, 'rollback');
     });
 

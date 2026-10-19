@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `PhysicsHearing.listen` answers a `Registration`** that stops
+  hearing the liquid, as every `listen` does; `unlisten` stays, and a call
+  that ignored the answer compiles as before.
+- **Breaking: the sky the water mirrors is in nits.** `LiquidLook.sky` and
+  `Elements.sky` take the zenith's `luminance` in nits beside the two
+  colours, which give the hue and the horizon's brightness against the
+  zenith, and turn it into the renderer's scale as `glow` is. The colours
+  were handed to the shader raw beside a sun scaled from lux, so a 100 000
+  lux sun left the sky where a 15 000 lux one would.
 - **Breaking: the elements' sun is in lux and a liquid's glow in nits.**
   `Elements.sun`, `LiquidLook.sun` and `SeabedLook.sun` take the sun's
   `color` and its `illuminance` in lux, as a directional `LightNode` does,

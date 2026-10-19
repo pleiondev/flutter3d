@@ -261,7 +261,7 @@ final simulation = RacingSimulation(
   collision: loaded.collision,
   vehicles: cars,          // a List: index nought is the player
   race: race,
-  offRoadPatience: 4.0,    // long enough to run wide, short enough not to cut
+  offRoadPatienceSeconds: 4.0, // long enough to run wide, short enough not to cut
   contactRestitution: 0.35,
   killPlane: -50.0,
 );

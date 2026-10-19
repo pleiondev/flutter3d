@@ -235,7 +235,7 @@ final class OrbitController {
   /// Where a turn in progress began and where it is going.
   ///
   /// A length of zero is the resting state, which is why nothing here is
-  /// nullable: [advance] on a controller nobody asked to turn has one number to
+  /// nullable: [update] on a controller nobody asked to turn has one number to
   /// look at.
   double _fromYaw = 0.0;
   double _fromPitch = 0.0;
@@ -282,7 +282,7 @@ final class OrbitController {
 
   /// Advances a turn by [seconds] of wall clock. Does nothing when none is
   /// playing, so a viewport can call it every frame without asking first.
-  void advance(double seconds) {
+  void update(double seconds) {
     if (_turnLength <= 0.0) return;
     _turnAt += seconds;
     final double t = (_turnAt / _turnLength).clamp(0.0, 1.0);

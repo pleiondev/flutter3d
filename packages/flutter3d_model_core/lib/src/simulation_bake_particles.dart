@@ -48,7 +48,7 @@ final class BakeParticleSystemJobRequest with SimulationBakeRequest {
     this.dt = 1.0 / 60.0,
     void Function(double dt)? advancePerFrame,
     this.label = 'Particles',
-  }) : advancePerFrame = advancePerFrame ?? system.advance;
+  }) : advancePerFrame = advancePerFrame ?? system.update;
 
   @override
   final int objectId;

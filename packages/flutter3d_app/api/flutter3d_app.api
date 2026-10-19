@@ -125,7 +125,7 @@ final class Flutter3dEngine
   CameraNode get camera
   DeviceLoss? get loss
   GraphicsDevice get device
-  Registration followOrigin(ParticleSystem particles)
+  Registration carryWithOrigin(ParticleSystem particles)
   Renderer get renderer
   Scene get scene
   ValueListenable<PublishedState> get published

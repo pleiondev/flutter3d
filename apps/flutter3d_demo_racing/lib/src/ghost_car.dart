@@ -42,7 +42,7 @@ final class GhostKeeper {
   );
 
   /// The lap to beat here, in seconds, or null before anybody has driven one.
-  double? get record => _best.record;
+  double? get record => _best.recordSeconds;
 
   /// A lap has ended. Keeps it if it beat the record, and starts the next.
   /// Returns whether it was kept.

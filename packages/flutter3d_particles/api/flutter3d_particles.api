@@ -115,9 +115,9 @@ final class EffectVocabulary
   static const EffectVocabulary standard = EffectVocabulary()
 
 final class Emission
-  Emission({required this.effect, required this.origin, required this.perSecond, this.direction, this.remaining})
+  Emission({required this.effect, required this.origin, required this.perSecond, this.direction, this.remainingSeconds})
   bool get isSpent
-  double? remaining
+  double? remainingSeconds
   final ParticleEffect effect
   final Vector3 origin
   final Vector3? direction
@@ -365,7 +365,6 @@ final class ParticleSystem
   set world(WorldProperties value)
   static const int floatsPerInstance = 3 + 4 + 1
   static const int floatsPerParticle = 4 * (3 + 4 + 2)
-  void advance(double dt)
   void clear()
   void emit(Object key, ParticleEffect effect, Vector3 at, {required double perSecond, Vector3? direction})
   void emitInWorld(Object key, ParticleEffect effect, WorldPosition at, {required Scene scene, required double perSecond, Vector3? direction})
@@ -375,6 +374,7 @@ final class ParticleSystem
   void shiftOrigin(WorldPosition to)
   void step(double dt)
   void stopEmitting(Object key)
+  void update(double dt)
 
 final class ParticleTurbulence extends ParticleAffector
   const ParticleTurbulence({this.strength = 2.0, this.scale = 0.6, this.a = 1.0, this.b = 1.0, this.c = 1.0})

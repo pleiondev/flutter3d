@@ -20,7 +20,7 @@ List<NativeParticle> _spray() => <NativeParticle>[
         ((i * 13) % 9).toDouble(),
         ((i * 7) % 5) - 2.0,
       ),
-      life: 0.5 + (i % 30) * 0.1,
+      lifeSeconds: 0.5 + (i % 30) * 0.1,
     ),
 ];
 
@@ -41,7 +41,7 @@ void main() {
       NativeParticle(
         position: Vector3.zero(),
         velocity: Vector3(3.0, 4.0, 0.0),
-        life: 0.49,
+        lifeSeconds: 0.49,
       ),
     ]);
     // It lives thirty steps of a sixtieth, then stays where it died.

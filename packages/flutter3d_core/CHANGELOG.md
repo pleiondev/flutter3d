@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `OrbitController.advance` is `update`.** A frame's time goes
+  to `update`, and `advance` is playback's alone (`AnimationLayer.advance`
+  keeps it). `dart fix` renames the calls.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

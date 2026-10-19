@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `Arsenal.reloading`, `PatrolBrain.waited` and `Wave.after`
+  are `reloadingSeconds`, `waitedSeconds` and `afterSeconds`.** A time in
+  a `double` says seconds in its name; the same values. `dart fix` renames
+  them.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

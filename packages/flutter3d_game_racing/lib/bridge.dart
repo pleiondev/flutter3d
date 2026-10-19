@@ -228,11 +228,11 @@ List<MeshData> buildBarrierMeshes(
 ///
 /// Returned in world XZ and left unscaled: what a map is drawn at is the map's
 /// business, and a helper that decided it would have to know how big the corner
-/// of the screen was.
-List<Vector2> trackOutline(TrackSpline track, {double step = 12.0}) {
+/// of the screen was. A point every [spacing] metres along the centre line.
+List<Vector2> trackOutline(TrackSpline track, {double spacing = 12.0}) {
   final points = <Vector2>[];
   final at = Vector3.zero();
-  for (var s = 0.0; s < track.length; s += step) {
+  for (var s = 0.0; s < track.length; s += spacing) {
     track.centerAt(s, at);
     points.add(Vector2(at.x, at.z));
   }

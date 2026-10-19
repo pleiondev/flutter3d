@@ -150,7 +150,7 @@ class _WaterScreenState extends State<_WaterScreen>
         input: _input,
       );
       if (!mounted) return;
-      final loop = EngineLoop(input: _input, longestFrame: 1.0 / 30.0);
+      final loop = EngineLoop(input: _input, longestFrameSeconds: 1.0 / 30.0);
       run.install(loop);
       _loop = loop;
       _runs = WaterRuns(

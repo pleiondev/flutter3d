@@ -23,7 +23,7 @@ final class LabClock {
   /// pendulum sixty steps at once.
   LabClock({this.mostStepsAFrame = 5});
 
-  /// The most steps one [advance] takes. A count.
+  /// The most steps one [update] takes. A count.
   final int mostStepsAFrame;
 
   double _owed = 0.0;
@@ -35,7 +35,7 @@ final class LabClock {
   /// Takes [frameSeconds] of the display's time and steps [pendulum] by
   /// [labFixedDt] as many times as it and what was owed cover; returns how
   /// many. A negative frame counts as none.
-  int advance(PendulumSimulation pendulum, double frameSeconds) {
+  int update(PendulumSimulation pendulum, double frameSeconds) {
     _owed += frameSeconds > 0.0 ? frameSeconds : 0.0;
     var steps = 0;
     // A hair under a whole step still counts as one: sixty frames of a

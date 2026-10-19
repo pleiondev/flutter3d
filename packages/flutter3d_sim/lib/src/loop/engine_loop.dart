@@ -82,7 +82,7 @@ part 'subsystems.dart';
 ///   [digest], [rewindTo], the double-step check, a rewind buffer, a
 ///   timeline — with the world as its first part and every plugin's own
 ///   state beside it: a genre's run under its plugin id, a physics world's
-///   origin ([followOrigin]).
+///   origin ([carryWithOrigin]).
 /// * **[published] is what the view reads** (item 19): built after every
 ///   step while anybody reads it ([onPublished], or a frame system reading
 ///   `LoopContext.published`), immutable, with the world's published
@@ -107,7 +107,7 @@ final class EngineLoop extends LoopRegistry {
   /// [materials] null takes the first [MaterialCatalog] in [registries], or
   /// the built-in one. [reconcileWindow] is in steps (600, ten seconds at
   /// 60 Hz) and [stepEventLimit] is the most events one step may publish
-  /// (4096); both must be above nought. [longestFrame] is in seconds.
+  /// (4096); both must be above nought. [longestFrameSeconds] is in seconds.
   EngineLoop({
     required this.input,
     EcsWorld? world,
@@ -115,7 +115,7 @@ final class EngineLoop extends LoopRegistry {
     this.simulationBase = SimulationVersion.engineOnly,
     this.catchUp = const CatchUp.announce(),
     this.drainLook,
-    this.longestFrame = 0.25,
+    this.longestFrameSeconds = 0.25,
     Iterable<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[],
     Iterable<PluginRegistry> registries = const <PluginRegistry>[],
     MaterialCatalog? materials,
@@ -307,7 +307,7 @@ final class EngineLoop extends LoopRegistry {
   /// The longest real frame accepted, in seconds; the excess is announced
   /// as [TimeLostReason.longFrame] rather than stepped through — a debugger's
   /// pause or a backgrounded app is not a quarter of a minute of play.
-  final double longestFrame;
+  final double longestFrameSeconds;
 
   /// Where each live step's input is written, after the tape or the look is
   /// applied and before the latches open. A resimulated step writes nothing:
@@ -685,20 +685,21 @@ final class EngineLoop extends LoopRegistry {
 
   /// Calls [hook] whenever the origin moves, before anything else runs: the
   /// place to move bodies (`CollisionWorld.shiftOrigin`, which
-  /// [followOrigin] installs) and particles (`ParticleSystem.shiftOrigin`)
+  /// [carryWithOrigin] installs) and particles (`ParticleSystem.shiftOrigin`)
   /// by the opposite of the shift.
   Registration onOriginShift(void Function(OriginShifted shift) hook) {
     _originHooks.add(hook);
     return Registration(() => _originHooks.remove(hook));
   }
 
-  /// Moves [world]'s colliders and characters with the origin from now on,
-  /// and makes its origin part of the snapshots: [onOriginShift] with
+  /// Carries [world]'s colliders and characters with the loop's origin from
+  /// now on, and makes its origin part of the snapshots — the loop holds the
+  /// origin, and the argument is what it carries: [onOriginShift] with
   /// `CollisionWorld.shiftOrigin`, and `CollisionWorld.originPart` added to
   /// [snapshots], so a rewind across a shift puts the bodies back in the
   /// frame they were captured in. The physics hook a game with a world
   /// larger than float32 holds installs once.
-  Registration followOrigin(CollisionWorld world) {
+  Registration carryWithOrigin(CollisionWorld world) {
     final moving = onOriginShift((shift) => world.shiftOrigin(shift.to));
     final saving = snapshots.add(world.originPart);
     return Registration(() {
@@ -768,7 +769,7 @@ final class EngineLoop extends LoopRegistry {
   /// One displayed frame of [dt] real seconds. Returns how many steps ran.
   int frame(double dt) {
     final real = dt.isFinite && dt > 0.0 ? dt : 0.0;
-    _realFrame = real < longestFrame ? real : longestFrame;
+    _realFrame = real < longestFrameSeconds ? real : longestFrameSeconds;
     final steps = _advance(real);
     events._deliverFrame();
     _runFrame();
@@ -860,8 +861,12 @@ final class EngineLoop extends LoopRegistry {
       _wasPaused = false;
       _accumulator = 0.0;
     }
-    if (real > longestFrame) {
-      _lose((real - longestFrame) * _timeScale, 0, TimeLostReason.longFrame);
+    if (real > longestFrameSeconds) {
+      _lose(
+        (real - longestFrameSeconds) * _timeScale,
+        0,
+        TimeLostReason.longFrame,
+      );
     }
     _lastFrame = _realFrame * _timeScale;
     _accumulator += _lastFrame;

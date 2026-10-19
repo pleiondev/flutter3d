@@ -1160,7 +1160,7 @@ final class NativeWorldRays extends WorldRays {
     );
     if (hit == null) return false;
     out
-      ..distance = hit.at
+      ..distance = hit.distance
       ..collider = dynamics.colliderOf(hit.body);
     out.point.setFrom(hit.point);
     out.normal.setFrom(hit.normal);
@@ -1192,9 +1192,9 @@ final class NativeWorldSweeps extends WorldSweeps {
       mask: query.mask & Layers.all,
       ignore: ignore == null ? null : dynamics.handleOfCollider(ignore),
     );
-    if (hit == null || hit.at <= 0.0) return false;
+    if (hit == null || hit.fraction <= 0.0) return false;
     out
-      ..fraction = hit.at
+      ..fraction = hit.fraction
       ..collider = dynamics.colliderOf(hit.body);
     out.normal.setFrom(hit.normal);
     return true;

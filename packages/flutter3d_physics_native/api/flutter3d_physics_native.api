@@ -597,11 +597,11 @@ final class NativeForceFields
 final class NativeHit
   String toString()
   bool operator ==(Object other)
-  const NativeHit({required this.body, required this.point, required this.normal, required this.at})
+  const NativeHit({required this.body, required this.point, required this.normal, required this.distance})
   final NativeBody body
   final Vector3 normal
   final Vector3 point
-  final double at
+  final double distance
   int get hashCode
 
 extension type const NativeHull(int id)
@@ -760,10 +760,10 @@ final class NativeOutlet
 final class NativeParticle
   String toString()
   bool operator ==(Object other)
-  const NativeParticle({required this.position, required this.velocity, required this.life})
+  const NativeParticle({required this.position, required this.velocity, required this.lifeSeconds})
   final Vector3 position
   final Vector3 velocity
-  final double life
+  final double lifeSeconds
   int get hashCode
 
 abstract base mixin class NativeParticleCloud
@@ -889,6 +889,16 @@ final class NativeSubmersion
   final int water
   int get hashCode
 
+final class NativeSweepHit
+  String toString()
+  bool operator ==(Object other)
+  const NativeSweepHit({required this.body, required this.point, required this.normal, required this.fraction})
+  final NativeBody body
+  final Vector3 normal
+  final Vector3 point
+  final double fraction
+  int get hashCode
+
 final class NativeTransformBlock
   String toString()
   bool operator ==(Object other)
@@ -950,7 +960,6 @@ final class NativeWorld
   NativeCharacterMove moveCharacter({required NativeShape shape, required Vector3 position, required Vector3 move, Vector3? velocity, double maxSlopeCos = 0.7071067811865476, double stepHeight = 0.35, bool mayStep = true, int mask = 0xffffffff, int fromAbove = 0, NativeBody? ignore})
   NativeCompound createCompound(List<NativeCompoundPart> parts)
   NativeFireBlock readFires()
-  NativeHit? castShape(NativeShape shape, Vector3 position, Vector3 translation, {Quaternion? orientation, double rounding = 0.0, int mask = 0xffffffff, NativeBody? ignore})
   NativeHit? rayCast(Vector3 origin, Vector3 direction, double maxDistance, {int mask = 0xffffffff, NativeBody? ignore})
   NativeHull createHull(List<Vector3> points)
   NativeJoint createDistanceJoint(NativeBody a, NativeBody b, {required Vector3 anchorA, required Vector3 anchorB})
@@ -968,6 +977,7 @@ final class NativeWorld
   NativeShallowSurface readShallowSurface(NativeShallowLiquid water)
   NativeShallowVolume shallowVolume(NativeShallowLiquid water)
   NativeSubmersion submergedOf(NativeBody body)
+  NativeSweepHit? castShape(NativeShape shape, Vector3 position, Vector3 translation, {Quaternion? orientation, double rounding = 0.0, int mask = 0xffffffff, NativeBody? ignore})
   NativeTransformBlock readTransforms()
   NativeVehicle createVehicle(NativeBody chassis, {Vector3? up, Vector3? forward})
   NativeWorld()

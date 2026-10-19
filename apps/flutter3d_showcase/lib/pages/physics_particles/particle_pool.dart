@@ -66,7 +66,7 @@ final class ParticlePoolDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     // #region advance
-    _particles.advance(dt);
+    _particles.update(dt);
     // #endregion advance
 
     if (_particles.aliveCount == 0) {

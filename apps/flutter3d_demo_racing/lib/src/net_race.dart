@@ -155,5 +155,5 @@ final class NetRace {
   /// Advances by one fixed step — call once per fixed step, the same
   /// moment `RacingSimulation.step` would otherwise have been called at
   /// directly.
-  void advance() => session.advance();
+  void advance() => session.stepOnce();
 }

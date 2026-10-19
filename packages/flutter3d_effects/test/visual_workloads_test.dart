@@ -150,7 +150,7 @@ List<NativeParticle> _spray(int n) => <NativeParticle>[
         ((i * 13) % 9).toDouble(),
         ((i * 7) % 5) - 2.0,
       ),
-      life: 0.5 + (i % 30) * 0.1,
+      lifeSeconds: 0.5 + (i % 30) * 0.1,
     ),
 ];
 

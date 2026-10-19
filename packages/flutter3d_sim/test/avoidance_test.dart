@@ -111,12 +111,15 @@ void main() {
       final apart = _closest(a, (pa.x, pa.z), (4.0, 0.01), (
         pb.x,
         pb.z,
-      ), _avoid.timeHorizon);
+      ), _avoid.timeHorizonSeconds);
       expect(apart, greaterThanOrEqualTo(2 * _radius - 1e-6));
       // Half each is just enough: they brush past rather than give each
       // other a wide berth.
       expect(apart, lessThan(2 * _radius * 1.1));
-      expect(_closest(a, va, b, vb, _avoid.timeHorizon), lessThan(2 * _radius));
+      expect(
+        _closest(a, va, b, vb, _avoid.timeHorizonSeconds),
+        lessThan(2 * _radius),
+      );
     });
 
     test('of a body overlapping another points out of it', () {

@@ -492,7 +492,7 @@ void main() {
       }
 
       expect(pace.isBehind, isTrue);
-      expect(pace.lost, greaterThan(0.0));
+      expect(pace.lostSeconds, greaterThan(0.0));
     });
 
     test('steps the race in physics, between the driver and the reading', () {

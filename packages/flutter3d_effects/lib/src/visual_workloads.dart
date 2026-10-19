@@ -302,7 +302,7 @@ final class ParticleCloudWorkload extends _VisualWorkload<NativeParticles>
               slots[i * particleSlotFloats + 5],
               slots[i * particleSlotFloats + 6],
             ),
-            life: slots[i * particleSlotFloats + 3],
+            lifeSeconds: slots[i * particleSlotFloats + 3],
           ),
     ]);
     return host;
@@ -321,7 +321,7 @@ final class ParticleCloudWorkload extends _VisualWorkload<NativeParticles>
               p.position.x,
               p.position.y,
               p.position.z,
-              p.life,
+              p.lifeSeconds,
               p.velocity.x,
               p.velocity.y,
               p.velocity.z,

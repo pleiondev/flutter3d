@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `Flutter3dEngine.followOrigin(particles)` is
+  `carryWithOrigin(particles)`.** The engine holds the origin and carries
+  the particles with it; `followOrigin` is said by a thing that follows a
+  holder (`particles.followOrigin(scene)`), so one name no longer points
+  both ways. `dart fix` renames the calls.
 - **The stores a test needs are in memory.** `MemoryBinaryStorage` stands
   in for a `BinaryStorage` and keeps a copy of what it is handed, as a disk
   does, so a reused buffer cannot change a save; `refusal` makes a write

@@ -17,12 +17,12 @@ void main() {
       effect: effect,
       origin: Vector3(1.0, 2.0, 3.0),
       perSecond: 30.0,
-      remaining: 0.5,
+      remainingSeconds: 0.5,
     );
     expect(emission.direction, isNull);
     expect(emission.perSecond, 30.0);
     expect(emission.isSpent, isFalse);
-    emission.remaining = 0.0;
+    emission.remainingSeconds = 0.0;
     expect(emission.isSpent, isTrue);
     expect(
       Emission(effect: effect, origin: Vector3.zero(), perSecond: 1.0).isSpent,

@@ -56,7 +56,7 @@ final class BestRun {
   /// **The tape's own time, not a number kept beside it.** One document, so
   /// the ghost a player is racing and the time they are chasing cannot come
   /// apart.
-  double? get record => best?.seconds;
+  double? get recordSeconds => best?.seconds;
 
   /// Samples the run being played, [seconds] into it.
   void watch(
@@ -77,7 +77,7 @@ final class BestRun {
   bool finished(double seconds) {
     final tape = _recorder.finish(seconds);
     _recorder.reset();
-    final standing = record;
+    final standing = recordSeconds;
     if (standing != null && seconds >= standing) return false;
     if (tape.poses.length < fewestPoses) return false;
     best = tape;

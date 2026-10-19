@@ -10,13 +10,13 @@ import 'particle_effect.dart';
 /// countdown, not part of what a particle effect is.
 final class Emission {
   /// An emission of [effect] from [origin] at [perSecond], running until
-  /// stopped unless [remaining] gives it seconds.
+  /// stopped unless [remainingSeconds] gives it seconds.
   Emission({
     required this.effect,
     required this.origin,
     required this.perSecond,
     this.direction,
-    this.remaining,
+    this.remainingSeconds,
   });
 
   /// The recipe each emitted particle is born from.
@@ -38,8 +38,8 @@ final class Emission {
   /// should last a quarter of a second emits the same particles whether the
   /// frame took four milliseconds or forty. That is the same reason the
   /// accumulator exists.
-  double? remaining;
+  double? remainingSeconds;
 
   /// Whether this emission has run out and should be dropped.
-  bool get isSpent => remaining != null && remaining! <= 0.0;
+  bool get isSpent => remainingSeconds != null && remainingSeconds! <= 0.0;
 }

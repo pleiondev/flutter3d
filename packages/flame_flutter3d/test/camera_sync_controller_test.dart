@@ -22,7 +22,7 @@ void main() {
       plane: BridgePlane.ground(),
     );
 
-    controller.advance(1 / 60);
+    controller.update(1 / 60);
 
     expect(viewfinder.position, Vector2(3.0, 4.0));
   });
@@ -39,7 +39,7 @@ void main() {
       plane: BridgePlane.ground(),
     );
 
-    controller.advance(1 / 60);
+    controller.update(1 / 60);
 
     expect(viewfinder.zoom, 0.25);
   });
@@ -55,7 +55,7 @@ void main() {
         plane: BridgePlane.ground(),
       );
 
-      controller.advance(1 / 60);
+      controller.update(1 / 60);
 
       expect(viewfinder.zoom, 2.0);
     },
@@ -72,7 +72,7 @@ void main() {
       direction: SyncDirection.flameToScene,
     );
 
-    controller.advance(1 / 60);
+    controller.update(1 / 60);
 
     final read = camera.readPosition();
     expect(read.x, 5.0);
@@ -93,7 +93,7 @@ void main() {
       direction: SyncDirection.flameToScene,
     );
 
-    controller.advance(1 / 60);
+    controller.update(1 / 60);
 
     final projection = camera.projection;
     expect(projection, isA<OrthographicProjection>());
@@ -111,7 +111,7 @@ void main() {
       direction: SyncDirection.flameToScene,
     );
 
-    controller.advance(1 / 60);
+    controller.update(1 / 60);
 
     expect(camera.projection, same(projection));
   });
@@ -130,7 +130,7 @@ void main() {
       viewfinder: viewfinder,
       plane: BridgePlane.ground(),
       viewportHeight: () => 512.0,
-    ).advance(0.0);
+    ).update(0.0);
     expect(viewfinder.zoom, closeTo(2.0, 1e-9));
 
     viewfinder.zoom = 4.0;
@@ -140,7 +140,7 @@ void main() {
       plane: BridgePlane.ground(),
       direction: SyncDirection.flameToScene,
       viewportHeight: () => 512.0,
-    ).advance(0.0);
+    ).update(0.0);
     expect(
       (camera.projection as OrthographicProjection).height,
       closeTo(128.0, 1e-9),
@@ -163,9 +163,9 @@ void main() {
       plane: BridgePlane.ground(),
       direction: SyncDirection.flameToScene,
       syncAngle: true,
-    ).advance(0.0);
+    ).update(0.0);
 
-    reader.advance(0.0);
+    reader.update(0.0);
     expect(reader.viewfinder.angle, closeTo(0.4, 1e-5));
   });
 
@@ -188,7 +188,7 @@ void main() {
       direction: SyncDirection.flameToScene,
       eyeOffset: Vector3(0.0, 12.0, 10.0),
       syncAngle: true,
-    )..advance(0.0);
+    )..update(0.0);
 
     final eye = camera.readPosition();
     expect(eye.x, closeTo(3.0, 1e-5));
@@ -202,7 +202,7 @@ void main() {
 
     // A quarter turn of the viewfinder takes the eye round the point.
     viewfinder.angle = 1.5707963267948966;
-    controller.advance(0.0);
+    controller.update(0.0);
     final turned = camera.readPosition();
     expect(turned.distanceTo(Vector3(3.0, 0.0, -4.0)), closeTo(7.8102, 1e-3));
     expect((turned.x - 3.0).abs(), closeTo(5.0, 1e-4));
@@ -225,7 +225,7 @@ void main() {
       plane: BridgePlane.ground(),
       direction: SyncDirection.flameToScene,
       eyeOffset: Vector3(10.0, 10.0, 10.0),
-    ).advance(0.0);
+    ).update(0.0);
 
     final eye = camera.readPosition();
     expect(eye.x, closeTo(12.0, 1e-5), reason: 'not nearer for the zoom');
@@ -258,7 +258,7 @@ void main() {
     camera.lookAt(Vector3(-5.0, 10.0, -5.0));
     controller
       ..captureRest()
-      ..advance(0.0);
+      ..update(0.0);
     expect(controller.viewfinder.angle, closeTo(0.0, 1e-5));
   });
 }

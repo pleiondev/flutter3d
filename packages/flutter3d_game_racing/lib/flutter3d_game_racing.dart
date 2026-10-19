@@ -35,7 +35,7 @@ export 'src/racer_progress.dart';
 export 'src/racing_world.dart';
 export 'src/simulation.dart';
 export 'src/simulation_version.dart';
-export 'src/sky.dart';
+export 'src/sky.dart' hide trackLightUnit;
 export 'src/sky_presets.dart';
 export 'src/track.dart';
 export 'src/track_field.dart';

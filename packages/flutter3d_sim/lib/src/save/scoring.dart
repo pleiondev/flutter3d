@@ -11,28 +11,29 @@ import 'dart:math' as math;
 /// **A combo is a clock, not a counter.** Every game that scores a chain does
 /// it this way and for the same reason: counting to five and then waiting for
 /// ever is a chain a player cannot lose, and losing it is the entire tension. A
-/// run here ends when [window] passes with nothing scored, which is a rule a
+/// run here ends when [windowSeconds] pass with nothing scored, which is a rule a
 /// player can feel from the third one.
 ///
 /// Nothing in this class decides what anything is worth. A genre passes the
 /// value in, because a coin, a headshot and a clean sector are worth what the
 /// game says and there is no shared answer.
 final class Scoring {
-  /// Scoring with a two-second [window], a [step] of a half and a
-  /// [ceiling] of eight by default.
+  /// Scoring with a two-second window ([windowSeconds]), a [growth] of a
+  /// half and a [ceiling] of eight by default.
   ///
-  /// Asserts [window] is above nought, [step] not negative and [ceiling]
-  /// at least one.
-  Scoring({this.window = 2.0, this.step = 0.5, this.ceiling = 8.0})
-    : assert(window > 0.0, 'a chain with no window cannot be broken'),
-      assert(step >= 0.0, 'a chain that pays less each time is not a chain'),
+  /// Asserts [windowSeconds] is above nought, [growth] not negative and
+  /// [ceiling] at least one.
+  Scoring({this.windowSeconds = 2.0, this.growth = 0.5, this.ceiling = 8.0})
+    : assert(windowSeconds > 0.0, 'a chain with no window cannot be broken'),
+      assert(growth >= 0.0, 'a chain that pays less each time is not a chain'),
       assert(ceiling >= 1.0, 'a multiplier below one is a penalty');
 
   /// How long a run survives with nothing added to it, in seconds.
-  final double window;
+  final double windowSeconds;
 
-  /// How much the multiplier grows with each scoring event.
-  final double step;
+  /// How much the multiplier grows with each scoring event, a unitless
+  /// increment.
+  final double growth;
 
   /// The most the multiplier may reach.
   ///
@@ -56,10 +57,10 @@ final class Scoring {
 
   /// What the next thing scored is multiplied by: a unitless multiplier.
   double get multiplier =>
-      _chainLength == 0 ? 1.0 : math.min(ceiling, 1.0 + step * _chainLength);
+      _chainLength == 0 ? 1.0 : math.min(ceiling, 1.0 + growth * _chainLength);
 
   /// How long the run has left before it lapses, in seconds.
-  double get remaining => _remaining;
+  double get remainingSeconds => _remaining;
   double _remaining = 0.0;
 
   /// Whether a run is going.
@@ -82,7 +83,7 @@ final class Scoring {
     _total += scored;
     _chain += scored;
     _chainLength += 1;
-    _remaining = window;
+    _remaining = windowSeconds;
     return scored;
   }
 
@@ -93,7 +94,7 @@ final class Scoring {
   /// flag in this repository became an event: the end of a chain is a moment,
   /// and a chain worth nought afterwards cannot be told from one that never
   /// happened.
-  double? advance(double dt) {
+  double? step(double dt) {
     if (_chainLength == 0 || dt <= 0.0) return null;
     _remaining -= dt;
     if (_remaining > 0.0) return null;
@@ -113,7 +114,7 @@ final class Scoring {
   double? breakChain() {
     if (_chainLength == 0) return null;
     _remaining = 0.0;
-    return advance(double.maxFinite);
+    return step(double.maxFinite);
   }
 
   /// Forgets everything, for a run starting over.

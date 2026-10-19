@@ -24,7 +24,7 @@ abstract base class BodyForce
   const BodyForce()
 
 final class BodyForceContext
-  BodyForceContext(this.body, {this.step = 0.0})
+  BodyForceContext(this.body, {this.dt = 0.0})
   double get forceX
   double get forceY
   double get forceZ
@@ -36,7 +36,7 @@ final class BodyForceContext
   double get y
   double get z
   final RigidBody body
-  final double step
+  final double dt
   void add(double fx, double fy, double fz)
   void moveTo(double time, double x, double y, double z, double vx, double vy, double vz)
 
@@ -331,7 +331,7 @@ final class CollisionWorld
   Iterable<Collider> get movers
   Iterable<Collider> get statics
   MaterialCatalog get materials
-  Registration followOrigin(Vector3 point)
+  Registration carryWithOrigin(Vector3 point)
   SnapshotPart get originPart
   WorldPosition get origin
   WorldProperties properties
@@ -426,7 +426,7 @@ final class Dynamics extends RigidDynamics
   double correction
   double margin
   double restitutionThreshold
-  double sleepAfter
+  double sleepAfterSeconds
   double sleepSpeed
   double slop
   final CollisionWorld world

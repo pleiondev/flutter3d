@@ -70,7 +70,7 @@ void main() {
     }
     for (var tick = 0; tick < 300; tick++) {
       for (final machine in machines) {
-        machine.advance();
+        machine.stepOnce();
       }
       party.step();
     }
@@ -131,13 +131,13 @@ void main() {
       );
       for (var tick = 0; tick < 200; tick++) {
         for (final machine in machines) {
-          machine.advance();
+          machine.stepOnce();
         }
         // It turns up a quarter of the way through, and watches.
         if (tick >= 50) {
           watcher
             ..ask()
-            ..advance();
+            ..step();
         }
         party.step();
       }
@@ -192,9 +192,9 @@ void main() {
     for (var tick = 0; tick < 240; tick++) {
       if (tick == 180) pressing = false;
       for (final client in clients) {
-        client.advance();
+        client.step();
       }
-      authority.advance();
+      authority.stepOnce();
       party.step();
     }
     // Mutation: a client that takes the state and does not run its own
@@ -244,7 +244,7 @@ void main() {
         hello: ahead,
       );
       for (var tick = 0; tick < 20; tick++) {
-        other.advance();
+        other.step();
         // Slot two sends hands the way a build from before the hello did:
         // under the key, with no hello. Mutation: queue hands before a
         // hello is heard, and these run.
@@ -262,7 +262,7 @@ void main() {
                 reliable: false,
               ),
             );
-        authority.advance();
+        authority.stepOnce();
         party.step();
       }
       // Mutation: the hello not compared — the next major's hands run.

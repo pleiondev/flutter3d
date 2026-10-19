@@ -6335,9 +6335,9 @@ entries:
     package: flutter3d_physics
     symbol: CollisionWorld.shiftsWithOrigin
     kind: rename
-    to: CollisionWorld.followOrigin
+    to: CollisionWorld.carryWithOrigin
     guidance: >-
-      A thing that moves with an origin follows it with `followOrigin`,
+      The holder of an origin carries a thing with it by `carryWithOrigin`,
       which answers a `Registration` to stop: the same point, held as
       before, and a call that ignores the answer behaves as it did.
 
@@ -6345,10 +6345,10 @@ entries:
     package: flutter3d_sim
     symbol: EngineLoop.shiftsPhysics
     kind: rename
-    to: EngineLoop.followOrigin
+    to: EngineLoop.carryWithOrigin
     guidance: >-
-      A world that moves with the loop's origin follows it with
-      `followOrigin`, as particles and characters do: the same
+      The loop carries a world with its origin by `carryWithOrigin`, as a
+      collision world carries a character's point: the same
       `Registration` under the one name.
 
   - id: particles-ParticleSystem-shiftOrigin
@@ -7120,3 +7120,590 @@ entries:
       It reads as before, the world's gravity as a `Vector3`; it is a copy
       now, so a change to it changes nothing, and the gravity is changed by
       setting `world` (`x4-physics-FluidWorld-FluidWorld-world`).
+
+  - id: x4-flame_flutter3d-ModelAnimationComponent-crossFade-seconds
+    package: flame_flutter3d
+    symbol: ModelAnimationComponent.crossFade
+    kind: rename
+    to: ModelAnimationComponent.crossFadeSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-camera-OrbitFraming-lookAhead-seconds
+    package: flutter3d_camera
+    symbol: OrbitFraming.lookAhead
+    kind: rename
+    to: OrbitFraming.lookAheadSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_kit-BestRun-record-seconds
+    package: flutter3d_game_kit
+    symbol: BestRun.record
+    kind: rename
+    to: BestRun.recordSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_physics-WadingHearing-hush-seconds
+    package: flutter3d_game_physics
+    symbol: WadingHearing.hush
+    kind: rename
+    to: WadingHearing.hushSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_platformer-Crumbling-gone-seconds
+    package: flutter3d_game_platformer
+    symbol: Crumbling.gone
+    kind: rename
+    to: Crumbling.goneSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_platformer-Crumbling-sinceTouched-seconds
+    package: flutter3d_game_platformer
+    symbol: Crumbling.sinceTouched
+    kind: rename
+    to: Crumbling.sinceTouchedSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_platformer-Hunter-patience-seconds
+    package: flutter3d_game_platformer
+    symbol: Hunter.patience
+    kind: rename
+    to: Hunter.patienceSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_platformer-Patrol-pause-seconds
+    package: flutter3d_game_platformer
+    symbol: Patrol.pause
+    kind: rename
+    to: Patrol.pauseSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_racing-RacerProgress-driftFor-seconds
+    package: flutter3d_game_racing
+    symbol: RacerProgress.driftFor
+    kind: rename
+    to: RacerProgress.driftForSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_racing-RacingSimulation-offRoadPatience-seconds
+    package: flutter3d_game_racing
+    symbol: RacingSimulation.offRoadPatience
+    kind: rename
+    to: RacingSimulation.offRoadPatienceSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_shooter-Arsenal-reloading-seconds
+    package: flutter3d_game_shooter
+    symbol: Arsenal.reloading
+    kind: rename
+    to: Arsenal.reloadingSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_shooter-PatrolBrain-waited-seconds
+    package: flutter3d_game_shooter
+    symbol: PatrolBrain.waited
+    kind: rename
+    to: PatrolBrain.waitedSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_shooter-Wave-after-seconds
+    package: flutter3d_game_shooter
+    symbol: Wave.after
+    kind: rename
+    to: Wave.afterSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-game_strategy-Producer-progress-seconds
+    package: flutter3d_game_strategy
+    symbol: Producer.progress
+    kind: rename
+    to: Producer.progressSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-particles-Emission-remaining-seconds
+    package: flutter3d_particles
+    symbol: Emission.remaining
+    kind: rename
+    to: Emission.remainingSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-physics-Dynamics-sleepAfter-seconds
+    package: flutter3d_physics
+    symbol: Dynamics.sleepAfter
+    kind: rename
+    to: Dynamics.sleepAfterSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-sim-Avoidance-timeHorizon-seconds
+    package: flutter3d_sim
+    symbol: Avoidance.timeHorizon
+    kind: rename
+    to: Avoidance.timeHorizonSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-sim-EngineLoop-longestFrame-seconds
+    package: flutter3d_sim
+    symbol: EngineLoop.longestFrame
+    kind: rename
+    to: EngineLoop.longestFrameSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-sim-Pace-window-seconds
+    package: flutter3d_sim
+    symbol: Pace.window
+    kind: rename
+    to: Pace.windowSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-sim-Pace-tolerance-seconds
+    package: flutter3d_sim
+    symbol: Pace.tolerance
+    kind: rename
+    to: Pace.toleranceSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-sim-Pace-lost-seconds
+    package: flutter3d_sim
+    symbol: Pace.lost
+    kind: rename
+    to: Pace.lostSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-sim-Scoring-window-seconds
+    package: flutter3d_sim
+    symbol: Scoring.window
+    kind: rename
+    to: Scoring.windowSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-sim-Scoring-remaining-seconds
+    package: flutter3d_sim
+    symbol: Scoring.remaining
+    kind: rename
+    to: Scoring.remainingSeconds
+    guidance: >-
+      A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
+
+  - id: x4-flame_flutter3d-ModelAnimationComponent-ModelAnimationComponent-names
+    package: flame_flutter3d
+    symbol: ModelAnimationComponent.ModelAnimationComponent
+    kind: parameters
+    changes:
+      - rename: crossFade
+        to: crossFadeSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-game_physics-WadingHearing-WadingHearing-names
+    package: flutter3d_game_physics
+    symbol: WadingHearing.WadingHearing
+    kind: parameters
+    changes:
+      - rename: hush
+        to: hushSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-game_platformer-Hunter-Hunter-names
+    package: flutter3d_game_platformer
+    symbol: Hunter.Hunter
+    kind: parameters
+    changes:
+      - rename: patience
+        to: patienceSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-game_platformer-Patrol-Patrol-names
+    package: flutter3d_game_platformer
+    symbol: Patrol.Patrol
+    kind: parameters
+    changes:
+      - rename: pause
+        to: pauseSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-game_racing-RacingSimulation-RacingSimulation-names
+    package: flutter3d_game_racing
+    symbol: RacingSimulation.RacingSimulation
+    kind: parameters
+    changes:
+      - rename: offRoadPatience
+        to: offRoadPatienceSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-game_shooter-Wave-Wave-names
+    package: flutter3d_game_shooter
+    symbol: Wave.Wave
+    kind: parameters
+    changes:
+      - rename: after
+        to: afterSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-particles-Emission-Emission-names
+    package: flutter3d_particles
+    symbol: Emission.Emission
+    kind: parameters
+    changes:
+      - rename: remaining
+        to: remainingSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-sim-Avoidance-Avoidance-names
+    package: flutter3d_sim
+    symbol: Avoidance.Avoidance
+    kind: parameters
+    changes:
+      - rename: timeHorizon
+        to: timeHorizonSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-sim-EngineLoop-EngineLoop-names
+    package: flutter3d_sim
+    symbol: EngineLoop.EngineLoop
+    kind: parameters
+    changes:
+      - rename: longestFrame
+        to: longestFrameSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-sim-Pace-Pace-names
+    package: flutter3d_sim
+    symbol: Pace.Pace
+    kind: parameters
+    changes:
+      - rename: window
+        to: windowSeconds
+      - rename: tolerance
+        to: toleranceSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-sim-Scoring-Scoring-names
+    package: flutter3d_sim
+    symbol: Scoring.Scoring
+    kind: parameters
+    changes:
+      - rename: window
+        to: windowSeconds
+      - rename: step
+        to: growth
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-physics-BodyForceContext-BodyForceContext-names
+    package: flutter3d_physics
+    symbol: BodyForceContext.BodyForceContext
+    kind: parameters
+    changes:
+      - rename: step
+        to: dt
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-game_platformer-Leaper-Leaper-names
+    package: flutter3d_game_platformer
+    symbol: Leaper.Leaper
+    kind: parameters
+    changes:
+      - rename: pause
+        to: pauseSeconds
+    guidance: >-
+      The named arguments are renamed with the fields they set: a time in a
+      `double` says seconds, a step's length is `dt`, and an increment has
+      a name of its own. The same values.
+
+  - id: x4-sim-Scoring-step
+    package: flutter3d_sim
+    symbol: Scoring.step
+    kind: rename
+    to: Scoring.growth
+    guidance: >-
+      How much the multiplier grows with each event is `growth`: a number
+      called `step` is a count of steps. The same increment.
+
+  - id: x4-physics-BodyForceContext-step
+    package: flutter3d_physics
+    symbol: BodyForceContext.step
+    kind: rename
+    to: BodyForceContext.dt
+    guidance: >-
+      The step's length is `dt`, as every loop names it; a number called
+      `step` is a count of steps. The same seconds.
+
+  - id: x4-elements-Ballistics-aim-dt
+    package: flutter3d_elements
+    symbol: Ballistics.aim
+    kind: parameters
+    changes:
+      - rename: step
+        to: dt
+    guidance: >-
+      The length of the step the flight is flown at is `dt`, as every loop
+      names it. The same seconds.
+
+  - id: x4-game_racing-trackOutline-spacing
+    package: flutter3d_game_racing
+    symbol: trackOutline
+    kind: parameters
+    changes:
+      - rename: step
+        to: spacing
+    guidance: >-
+      The distance between the outline's points is `spacing`, in metres
+      along the centre line: a number called `step` is a count of steps.
+
+  - id: x4-flame_flutter3d-CameraSyncController-advance
+    package: flame_flutter3d
+    symbol: CameraSyncController.advance
+    kind: rename
+    to: CameraSyncController.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-flame_flutter3d-FlameChaseCamera-advance
+    package: flame_flutter3d
+    symbol: FlameChaseCamera.advance
+    kind: rename
+    to: FlameChaseCamera.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-flame_flutter3d-ViewCamera-advance
+    package: flame_flutter3d
+    symbol: ViewCamera.advance
+    kind: rename
+    to: ViewCamera.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-flame_multiplayer-AuthorityServer-advance
+    package: flame_multiplayer
+    symbol: AuthorityServer.advance
+    kind: rename
+    to: AuthorityServer.stepOnce
+    guidance: >-
+      One fixed step is `stepOnce`, the step's verb; `advance` is playback. The same call under the clock's own name. `step` is the step's number on this type, so the method is `stepOnce`.
+
+  - id: x4-flame_multiplayer-PartyTapeWatcher-advance
+    package: flame_multiplayer
+    symbol: PartyTapeWatcher.advance
+    kind: rename
+    to: PartyTapeWatcher.step
+    guidance: >-
+      One fixed step is `step`, the step's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-flame_multiplayer-PredictingClient-advance
+    package: flame_multiplayer
+    symbol: PredictingClient.advance
+    kind: rename
+    to: PredictingClient.step
+    guidance: >-
+      One fixed step is `step`, the step's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-audio_core-Mixer-advance
+    package: flutter3d_audio_core
+    symbol: Mixer.advance
+    kind: rename
+    to: Mixer.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-camera-ImpulseShake-advance
+    package: flutter3d_camera
+    symbol: ImpulseShake.advance
+    kind: rename
+    to: ImpulseShake.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-core-OrbitController-advance
+    package: flutter3d_core
+    symbol: OrbitController.advance
+    kind: rename
+    to: OrbitController.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-education-LabClock-advance
+    package: flutter3d_education
+    symbol: LabClock.advance
+    kind: rename
+    to: LabClock.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-game_kit-Daylight-advance
+    package: flutter3d_game_kit
+    symbol: Daylight.advance
+    kind: rename
+    to: Daylight.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-net-EngineRollback-advance
+    package: flutter3d_net
+    symbol: EngineRollback.advance
+    kind: rename
+    to: EngineRollback.step
+    guidance: >-
+      One fixed step is `step`, the step's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-net-RollbackSession-advance
+    package: flutter3d_net
+    symbol: RollbackSession.advance
+    kind: rename
+    to: RollbackSession.stepOnce
+    guidance: >-
+      One fixed step is `stepOnce`, the step's verb; `advance` is playback. The same call under the clock's own name. `step` is the step's number on this type, so the method is `stepOnce`.
+
+  - id: x4-particles-ParticleSystem-advance
+    package: flutter3d_particles
+    symbol: ParticleSystem.advance
+    kind: rename
+    to: ParticleSystem.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-sim-IsolateSimulation-advance
+    package: flutter3d_sim
+    symbol: IsolateSimulation.advance
+    kind: rename
+    to: IsolateSimulation.update
+    guidance: >-
+      A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-sim-RunStats-advance
+    package: flutter3d_sim
+    symbol: RunStats.advance
+    kind: rename
+    to: RunStats.step
+    guidance: >-
+      One fixed step is `step`, the step's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-sim-Scoring-advance
+    package: flutter3d_sim
+    symbol: Scoring.advance
+    kind: rename
+    to: Scoring.step
+    guidance: >-
+      One fixed step is `step`, the step's verb; `advance` is playback. The same call under the clock's own name.
+
+  - id: x4-app-Flutter3dEngine-followOrigin
+    package: flutter3d_app
+    symbol: Flutter3dEngine.followOrigin
+    kind: rename
+    to: Flutter3dEngine.carryWithOrigin
+    guidance: >-
+      The engine holds the origin and carries the particles with it, so it
+      says `carryWithOrigin(particles)`; `followOrigin` is said by a thing
+      that follows a holder, as `particles.followOrigin(scene)`. The same
+      `Registration`.
+
+  - id: x4-effects-Elements-sky-luminance
+    package: flutter3d_effects
+    symbol: Elements.sky
+    kind: manual
+    guidance: >-
+      The sky the water mirrors takes its brightness in nits, so it scales
+      beside a sun given in lux: `sky(zenith: z, horizon: h, luminance: n)`,
+      where `n` is the zenith's luminance. Colours written in the scene's
+      light keep their look with `n` = (0.2126 z.r + 0.7152 z.g + 0.0722 z.b)
+      × `RenderMaterial.defaultEmissiveStrength` (1843.2).
+
+  - id: x4-effects-LiquidLook-sky-luminance
+    package: flutter3d_effects
+    symbol: LiquidLook.sky
+    kind: manual
+    guidance: >-
+      As `Elements.sky`: the sky's luminance overhead in nits, with the
+      colours giving the hue and the horizon's brightness against the
+      zenith. Colours written in the scene's light keep their look with the
+      zenith's luminance times 1843.2 nits.
+
+  - id: x4-game_racing-SkyPreset-lux
+    package: flutter3d_game_racing
+    symbol: SkyPreset
+    kind: manual
+    members: [sunIntensity, ambientIntensity]
+    guidance: >-
+      A preset's light is in lux: `sunIlluminance` and `ambientIlluminance`
+      where `sunIntensity` and `ambientIntensity` were in the level format's
+      scale. A value written in that scale is that number times 5790.583578
+      (`LightNode.defaultIntensity`); `SkyPreset.fromJson` converts a track
+      file's numbers, which keep their keys. The sun's colour is a
+      chromaticity: `sunColor.scaled(sunIntensity)` with `illuminance:
+      LightNode.defaultIntensity` is `sunColor` with `illuminance:
+      sunIlluminance`.
+
+  - id: x4-game_kit-CueSheet-listen
+    package: flutter3d_game_kit
+    symbol: CueSheet.listen
+    kind: rename
+    to: CueSheet.cuesFor
+    guidance: >-
+      What events sound like is looked up with `cuesFor`, as
+      `ImpulseTable.impulsesFor` looks up a shake; `listen` subscribes and
+      answers a `Registration` everywhere else. The same list.
+
+  - id: x4-effects-PhysicsHearing-listen
+    package: flutter3d_effects
+    symbol: PhysicsHearing.listen
+    kind: none
+    reason: >-
+      It answers a `Registration` where it answered nothing, so a call that
+      ignored the answer compiles and behaves as before; cancelling the
+      answer is `unlisten`, which stays. Only a subclass overriding it would
+      see the change, and the class is `final`.

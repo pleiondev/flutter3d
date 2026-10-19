@@ -87,8 +87,8 @@ void main() {
         ),
     ];
     for (var i = 0; i < 300; i++) {
-      plays[0].advance();
-      plays[1].advance();
+      plays[0].stepOnce();
+      plays[1].stepOnce();
       await _pause();
     }
 

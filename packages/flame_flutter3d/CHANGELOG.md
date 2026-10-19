@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `CameraSyncController.advance`, `FlameChaseCamera.advance` and
+  `ViewCamera.advance` are `update`.** A frame's time goes to `update`, and
+  `advance` is playback's alone. `dart fix` renames the calls.
+- **Breaking: `ModelAnimationComponent.crossFade` is `crossFadeSeconds`.**
+  A time in a `double` says seconds in its name; the same value. `dart fix`
+  renames the field and the argument.
 - **Breaking: `ColliderRegistry.register` is `add` and
   `ColliderRegistry.unregister` is `remove`.** A registry's verb is `add`,
   as every other registry's is, with the same `Registration` in answer.

@@ -353,7 +353,7 @@ void main() {
       final loop = EngineLoop(
         input: InputState(),
         timing: _binary,
-        longestFrame: 3 * _tick,
+        longestFrameSeconds: 3 * _tick,
       );
       loop.events.onFrame<TimeLost>('pace', (d) => lost.add(d.event));
       expect(loop.frame(30.0), 3);

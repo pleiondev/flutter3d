@@ -529,9 +529,9 @@ final class StrategySimulation {
       final Stockpile purse = stock[producer.building.side];
       if (!producer.isBusy && !purse.spend(producer.cost)) continue;
 
-      producer.progress += dt;
-      if (producer.progress < producer.seconds) continue;
-      producer.progress = 0.0;
+      producer.progressSeconds += dt;
+      if (producer.progressSeconds < producer.seconds) continue;
+      producer.progressSeconds = 0.0;
       producer.ordered -= 1;
 
       // Out of the near face rather than the middle, so a unit is not born

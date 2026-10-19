@@ -69,7 +69,7 @@ final class RacingSimulation {
     this.mechanisms,
     this.dynamics,
     this.killPlane = -50.0,
-    this.offRoadPatience = 4.0,
+    this.offRoadPatienceSeconds = 4.0,
     this.contactRestitution = 0.35,
     this.difficulty = Difficulty.normal,
     this.assisted = const <int>{0},
@@ -137,7 +137,7 @@ final class RacingSimulation {
   /// Long enough to run wide and recover, short enough that cutting the course
   /// is not a strategy.
   /// In seconds.
-  final double offRoadPatience;
+  final double offRoadPatienceSeconds;
 
   /// How much of the speed of a bump between two cars comes back out of it.
   final double contactRestitution;
@@ -460,7 +460,7 @@ final class RacingSimulation {
         car.isGrounded && sideways >= driftAngle && car.speed >= driftSpeed;
 
     if (sliding) {
-      racer.driftFor += dt;
+      racer.driftForSeconds += dt;
       // Linear in both, which is the shape every game that scores this uses:
       // a slow slide at a small angle should be worth almost nothing, or a
       // driver scores by wobbling.
@@ -468,14 +468,14 @@ final class RacingSimulation {
       return;
     }
 
-    if (racer.driftFor >= driftMinimum) {
+    if (racer.driftForSeconds >= driftMinimum) {
       racer.totalDrift += racer.driftScore;
       if (racer.driftScore > racer.bestDrift) {
         racer.bestDrift = racer.driftScore;
       }
-      _publish(DriftScored(racer, racer.driftScore, racer.driftFor));
+      _publish(DriftScored(racer, racer.driftScore, racer.driftForSeconds));
     }
-    racer.driftFor = 0.0;
+    racer.driftForSeconds = 0.0;
     racer.driftScore = 0.0;
   }
 
@@ -672,7 +672,7 @@ final class RacingSimulation {
     }
 
     final fell = vehicle.position.y < killPlane;
-    final lost = _offRoadFor[index] > offRoadPatience;
+    final lost = _offRoadFor[index] > offRoadPatienceSeconds;
     if (!fell && !lost) return;
 
     // Back to the last checkpoint reached, facing the way the track goes. Not
@@ -803,7 +803,7 @@ final class RacingSimulation {
         ..offRoad = false
         ..wrongWay = false
         ..lateral = 0.0
-        ..driftFor = 0.0
+        ..driftForSeconds = 0.0
         ..driftScore = 0.0;
       racer.sectorTimes.clear();
     }

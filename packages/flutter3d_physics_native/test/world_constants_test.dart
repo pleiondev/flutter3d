@@ -82,7 +82,7 @@ void main() {
         NativeParticle(
           position: Vector3.zero(),
           velocity: Vector3.zero(),
-          life: 10.0,
+          lifeSeconds: 10.0,
         ),
       ])
       ..step(

@@ -114,6 +114,17 @@ const Map<String, String> manualAllowlist = <String, String>{
       'makes, an argument of another constructor, which no kind writes; a '
       'default world in its place would pour a lab on the Moon at the '
       'Earth\'s gravity',
+  'x4-effects-Elements-sky-luminance':
+      'the luminance that keeps a call\'s look is computed from the zenith '
+      'colour it passes, an expression over another argument no kind '
+      'writes; a constant in its place would light every sky alike',
+  'x4-effects-LiquidLook-sky-luminance':
+      'as `x4-effects-Elements-sky-luminance`',
+  'x4-game_racing-SkyPreset-lux':
+      'a value changes its unit with its name, lux where it was the format\'s '
+      'scale: a rename alone would keep the old number under a name that '
+      'says lux, and a multiplied constructor argument is an expression no '
+      'kind writes',
   'sim-InputTapePlayback':
       'which of the two constructors a call means depends on where its '
       'tape came from, a recording or the run itself, which no kind can '

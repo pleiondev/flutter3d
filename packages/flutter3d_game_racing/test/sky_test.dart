@@ -9,7 +9,7 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:flutter3d/flutter3d.dart' show RenderSettings;
+import 'package:flutter3d/flutter3d.dart' show LightNode, RenderSettings;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -267,6 +267,32 @@ void main() {
 
     expect(preset.zenith, const LinearColor(0.1, 0.2, 0.3));
   });
+
+  test(
+    'a track file\'s light is read into lux, as its angles into radians',
+    () {
+      // Mutation: keep the file's number as it is, and a noon sun of 3.6
+      // lights a world in lux as 3.6 lux: dark, under a sky at full strength.
+      final preset = SkyPreset.fromJson(<String, Object?>{
+        'sunIntensity': 2.0,
+        'ambientIntensity': 0.1,
+      });
+
+      expect(
+        preset.sunIlluminance,
+        closeTo(2.0 * LightNode.defaultIntensity, 1e-6),
+      );
+      expect(
+        preset.ambientIlluminance,
+        closeTo(0.1 * LightNode.defaultIntensity, 1e-6),
+      );
+      expect(
+        SkyPresets.noon.sunIlluminance,
+        greaterThan(10000.0),
+        reason: 'a clear noon is some tens of thousands of lux',
+      );
+    },
+  );
 
   test('the default morning is exposed as any frame is by default', () {
     // Mutation: write the engine's 1.6 here again, and a change to the

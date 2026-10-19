@@ -63,7 +63,7 @@ final class RacerProgress {
   /// the driving. Scoring it is only a matter of reading, which is what this
   /// is — and it is why a drift can be caught, held and driven out of rather
   /// than entered.
-  double driftFor = 0.0;
+  double driftForSeconds = 0.0;
 
   /// What the current slide is worth so far.
   ///

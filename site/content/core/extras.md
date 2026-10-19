@@ -15,7 +15,7 @@ final particles = ParticleSystem(capacity: 2000);
 renderer.renderSteps.addContributor(ParticleContributor(particles));
 
 // once a frame
-particles.advance(dt);
+particles.update(dt);
 ```
 
 That is the whole integration. `ParticleContributor` is a `PassContributor`, the seam that lets something draw inside an existing pass without the renderer learning what it is.

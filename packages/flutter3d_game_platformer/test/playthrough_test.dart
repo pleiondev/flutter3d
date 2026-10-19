@@ -441,7 +441,7 @@ void main() {
     // of what a platformer's scoring is for.
 
     test('a coin is worth what it says, times the chain in hand', () {
-      final scoring = Scoring(step: 0.5);
+      final scoring = Scoring(growth: 0.5);
 
       expect(scoring.score(100.0), 100.0);
       expect(scoring.score(100.0), 150.0);
@@ -468,7 +468,7 @@ void main() {
 
     test('and a death breaks the chain rather than letting it ride', () {
       // A run that survived dying would be a run nobody had to protect.
-      final scoring = Scoring(window: 30.0)
+      final scoring = Scoring(windowSeconds: 30.0)
         ..score(10.0)
         ..score(10.0);
 

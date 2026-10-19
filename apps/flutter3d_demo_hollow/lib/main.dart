@@ -246,7 +246,7 @@ class _HollowScreenState extends State<_HollowScreen>
       if (!mounted) return;
       // A stall in the window is not a flood in the valley: never more than
       // a thirtieth of a second of it is stepped, as before the loop.
-      final loop = EngineLoop(input: _input, longestFrame: 1.0 / 30.0)
+      final loop = EngineLoop(input: _input, longestFrameSeconds: 1.0 / 30.0)
         ..snapshots.add(_runPartOf(run));
       run.install(loop);
       _loop = loop;

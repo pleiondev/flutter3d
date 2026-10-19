@@ -11,7 +11,7 @@ import 'package:vector_math/vector_math.dart';
 /// collider that leaves the world and comes back. What makes it a *mechanism*
 /// rather than a script is that it has to be honest about the moment it goes —
 /// a player who was walking across it and a player who has already jumped off
-/// deserve the same platform, and that is what [sinceTouched] counting only
+/// deserve the same platform, and that is what [sinceTouchedSeconds] counting only
 /// while somebody is on it buys.
 ///
 /// Removal is deferred (`removeLater`), because the touch that starts the
@@ -19,12 +19,12 @@ import 'package:vector_math/vector_math.dart';
 /// out of the world there is how a broadphase gets corrupted.
 final class Crumbling extends Mechanism with CollisionListener {
   /// A platform over [collider], holding [delaySeconds] seconds of weight and gone
-  /// for [gone] seconds; [collider] is made static and pointed back here.
+  /// for [goneSeconds] seconds; [collider] is made static and pointed back here.
   Crumbling({
     super.name,
     required this.collider,
     this.delaySeconds = 0.5,
-    this.gone = 2.5,
+    this.goneSeconds = 2.5,
   }) {
     collider
       ..kind = ColliderKind.static
@@ -44,12 +44,12 @@ final class Crumbling extends Mechanism with CollisionListener {
   /// Zero or less means it never returns, which is a one-shot bridge — a fine
   /// thing to author and a terrible default.
   /// In seconds.
-  final double gone;
+  final double goneSeconds;
 
   final Vector3 _restingAt = Vector3.zero();
 
   /// Seconds of weight it has taken. Infinite until somebody stands on it.
-  double sinceTouched = double.infinity;
+  double sinceTouchedSeconds = double.infinity;
 
   /// Whether it is currently out of the world.
   bool get hasFallen => _fallen;
@@ -67,19 +67,19 @@ final class Crumbling extends Mechanism with CollisionListener {
     crumbledThisStep = false;
 
     if (_fallen) {
-      if (gone <= 0.0) return;
+      if (goneSeconds <= 0.0) return;
       _away += dt;
-      if (_away < gone) return;
+      if (_away < goneSeconds) return;
       _fallen = false;
       _away = 0.0;
-      sinceTouched = double.infinity;
+      sinceTouchedSeconds = double.infinity;
       world.collisions.add(collider);
       return;
     }
 
-    if (sinceTouched.isInfinite) return;
-    sinceTouched += dt;
-    if (sinceTouched < delaySeconds) return;
+    if (sinceTouchedSeconds.isInfinite) return;
+    sinceTouchedSeconds += dt;
+    if (sinceTouchedSeconds < delaySeconds) return;
 
     _fallen = true;
     crumbledThisStep = true;
@@ -97,12 +97,12 @@ final class Crumbling extends Mechanism with CollisionListener {
   /// trigger volume cannot tell the difference.
   void bearWeight() {
     if (_fallen) return;
-    if (sinceTouched.isInfinite) sinceTouched = 0.0;
+    if (sinceTouchedSeconds.isInfinite) sinceTouchedSeconds = 0.0;
   }
 
   @override
   Map<String, Object?> save() => <String, Object?>{
-    'since': sinceTouched.isFinite ? sinceTouched : null,
+    'since': sinceTouchedSeconds.isFinite ? sinceTouchedSeconds : null,
     'fallen': _fallen,
     'away': _away,
   };
@@ -125,7 +125,7 @@ final class Crumbling extends Mechanism with CollisionListener {
   void restore(Map<String, Object?> from) {
     final wasFallen = _fallen;
     final since = from['since'];
-    sinceTouched = since is num ? since.toDouble() : double.infinity;
+    sinceTouchedSeconds = since is num ? since.toDouble() : double.infinity;
     _fallen = from['fallen'] == true;
     final away = from['away'];
     _away = away is num ? away.toDouble() : 0.0;

@@ -109,12 +109,12 @@ final class _Party {
   /// then whatever the wire has due arrives.
   void tick() {
     for (final machine in machines) {
-      machine.advance();
+      machine.stepOnce();
     }
     if (ticks >= 40) {
       watcher
         ..ask()
-        ..advance();
+        ..step();
     }
     wire.step();
     ticks++;

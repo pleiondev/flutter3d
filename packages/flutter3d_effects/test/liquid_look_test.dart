@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter3d_core/flutter3d_core.dart' show LightNode;
+import 'package:flutter3d_core/flutter3d_core.dart' show LightNode, RenderMaterial;
 import 'package:flutter3d_core/formats.dart' show parseMaterial;
 import 'package:flutter3d_effects/flutter3d_effects.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
@@ -63,5 +63,26 @@ void main() {
     );
     // Towards the sun, a unit vector, whatever length it was given as.
     expect(look.material.parameters['toSun'], <double>[0.0, 1.0, 0.0]);
+  });
+
+  test('the mirrored sky is in nits, as bright beside the sun as it is', () {
+    final look = LiquidLook.of(waterBundle())
+      ..sky(
+        zenith: LinearColor(0.2, 0.4, 0.8),
+        horizon: LinearColor(0.4, 0.8, 1.6),
+        luminance: RenderMaterial.defaultEmissiveStrength,
+      );
+    final zenith = look.material.parameters['zenith']!;
+    final horizon = look.material.parameters['horizon']!;
+
+    // Mutation: hand the colours over raw, and a sky said in nits draws a
+    // thousand times too bright beside a sun said in lux. One emissive unit
+    // of luminance is one in the renderer's scale, and the colour's own
+    // scale is not read: only its hue and the horizon against the zenith.
+    expect(
+      0.2126 * zenith[0] + 0.7152 * zenith[1] + 0.0722 * zenith[2],
+      closeTo(1.0, 1e-5),
+    );
+    expect(horizon[1] / zenith[1], closeTo(2.0, 1e-5));
   });
 }

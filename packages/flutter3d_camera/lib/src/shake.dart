@@ -94,7 +94,7 @@ final class ImpulseShake {
   final List<_Live> _live = <_Live>[];
   double _time = 0.0;
 
-  /// Seconds since the shake was made, as [advance] counted them.
+  /// Seconds since the shake was made, as [update] counted them.
   double get timeSeconds => _time;
 
   /// Whether anything is still shaking.
@@ -123,7 +123,7 @@ final class ImpulseShake {
   }
 
   /// Moves the shake on by [dt] seconds and drops what has died away.
-  void advance(double dt) {
+  void update(double dt) {
     if (dt > 0.0) _time += dt;
     _live.removeWhere(
       (_Live live) => _time - live.start >= live.impulse.seconds,

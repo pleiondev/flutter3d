@@ -506,7 +506,7 @@ class _Particles3DState extends _SpatialState<Particles3D, SceneNode>
     // The particles live in the scene's space and are not nodes: a floating
     // origin moves them as it moves the nodes, so none jumps in the world.
     // Through the system's own handler, which a game following it too
-    // (`Flutter3dEngine.followOrigin`) shares rather than doubles.
+    // (`Flutter3dEngine.carryWithOrigin`) shares rather than doubles.
     _followsOrigin = _system.followOrigin(host.scene);
     return SceneNode(name: 'particles');
   }
@@ -522,7 +522,7 @@ class _Particles3DState extends _SpatialState<Particles3D, SceneNode>
         node.readWorldPosition(),
         perSecond: widget.visible ? widget.perSecond : 0.0,
       )
-      ..advance(seconds);
+      ..update(seconds);
   }
 
   @override

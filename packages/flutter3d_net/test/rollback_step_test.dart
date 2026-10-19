@@ -34,7 +34,7 @@ void main() {
     );
     addTearDown(session.dispose);
 
-    session.advance();
+    session.stepOnce();
     expect(steps.single.step, 0);
     expect(steps.single.resimulated, isFalse);
     expect(steps.single.statusOf(0), InputStatus.confirmed);
@@ -62,7 +62,7 @@ void main() {
       }),
     );
     ours.step();
-    session.advance();
+    session.stepOnce();
     expect(steps.last.step, 1);
     expect(steps.last.statusOf(1), InputStatus.confirmed);
   });
@@ -81,7 +81,7 @@ void main() {
     );
     addTearDown(session.dispose);
     await ours.close();
-    session.advance();
+    session.stepOnce();
     expect(steps.single.statusOf(1), InputStatus.disconnected);
     expect(steps.single.statusOf(0), InputStatus.confirmed);
   });

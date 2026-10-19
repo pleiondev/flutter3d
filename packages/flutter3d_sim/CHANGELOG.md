@@ -1,5 +1,16 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `IsolateSimulation.advance` is `update`, and
+  `RunStats.advance` and `Scoring.advance` are `step`.** A frame's time goes
+  to `update` and a fixed step's to `step`; `advance` is playback's alone
+  (`SequencePlayer`, `ManualTime`). `dart fix` renames the calls.
+- **Breaking: `Scoring`, `Pace`, `Avoidance` and `EngineLoop` name their
+  times in seconds, and `Scoring.step` is `growth`.** `Scoring.window`,
+  `Scoring.remaining`, `Pace.window`, `Pace.tolerance`, `Pace.lost`,
+  `Avoidance.timeHorizon` and `EngineLoop.longestFrame` end in `Seconds`,
+  as every time held in a `double` does; how much a chain's multiplier
+  grows is `growth`, since a number called `step` is a count of steps. The
+  same values, and `dart fix` renames the fields and the arguments.
 - **Breaking: `BodyPose.rotation` is `orientation`.** A body's saved pose
   speaks the body's dialect, as `RigidBody`, `RigidPose` and the native
   core do; `rotation` is a scene node's word. The record's file keeps its
@@ -10,11 +21,13 @@
   names them: `CameraKey`, `CameraKey.fovY`. The same values under
   the one name; serialized keys are unchanged, and `dart fix` renames the
   calls, the arguments and the overrides.
-- **Breaking: `EngineLoop.shiftsPhysics` is `followOrigin`.** Everything
-  that holds scene-space positions shifts its origin with
-  `shiftOrigin(WorldPosition to)`, and a thing that moves with an origin
-  follows it with `followOrigin`, answering a `Registration`: the floating
-  origin had five verbs, one of them taking a delta of three doubles.
+- **Breaking: `EngineLoop.shiftsPhysics` is `carryWithOrigin`.**
+  Everything that holds scene-space positions shifts its origin with
+  `shiftOrigin(WorldPosition to)`; a holder carries a thing with its origin by `carryWithOrigin`,
+  and a thing that follows a holder says `followOrigin(holder)`, answering a
+  `Registration` either way: the floating origin had five verbs, one of
+  them taking a delta of three doubles, and `followOrigin` pointed both
+  ways.
 - **Breaking: `ExitReachable.config` is `settings`, and `NavMesh.bake`,
   `bakeLevel`, `bakeLevelFor`, `NavMesh.config`, `NavLattice.of` and
   `JumpReach.of` name theirs `settings`.** A parameter or a field that holds

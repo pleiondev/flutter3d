@@ -84,7 +84,7 @@ final class AudioBus {
 /// uses none of it: with no parents set, no snapshot in, no rule and no
 /// effect, [gainFor] is exactly what it was — bus times master.
 ///
-/// Snapshots blend and ducks move only when [advance] is called with the
+/// Snapshots blend and ducks move only when [update] is called with the
 /// seconds that passed; `AudioScene.update` does it once a mix.
 final class Mixer {
   /// A mixer with every bus full, then each of [volumes] set as
@@ -246,7 +246,7 @@ final class Mixer {
   ///
   /// Entering one already in, or on its way out, turns it round from where
   /// it is, with this definition replacing the old one; one with no blend
-  /// time is in at once, before the next [advance].
+  /// time is in at once, before the next [update].
   void enterSnapshot(MixSnapshot snapshot) {
     final at = _snapshots.indexWhere((s) => s.snapshot.name == snapshot.name);
     final entry = at < 0 ? _InSnapshot(snapshot) : _snapshots[at];
@@ -328,7 +328,7 @@ final class Mixer {
   /// as linear audible gain, which is what a [DuckRule] listens to;
   /// `AudioScene.update` hands over its own. Seconds that are not a positive
   /// finite number move nothing.
-  void advance(
+  void update(
     double seconds, {
     Map<AudioBus, double> activity = const <AudioBus, double>{},
   }) {

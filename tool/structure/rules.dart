@@ -625,10 +625,13 @@ List<Rule> get allRules => <Rule>[
     name:
         'time is stepped, updated or advanced, and a double time says '
         'seconds',
-    run: () => _namingRule(
-      (String snapshot, String package) => timeVocabularyIn(snapshot),
-      timeNameAllowed,
-    ),
+    run: () => <Finding>[
+      ..._namingRule(
+        (String snapshot, String package) => timeVocabularyIn(snapshot),
+        timeNameAllowed,
+      ),
+      ..._timeDocs(),
+    ],
   ),
   (
     name: 'a setting or a widget takes time as a Duration',
@@ -9139,6 +9142,58 @@ List<Finding> _typedefsNameExportedTypes() {
         ),
       );
     }
+  }
+  return found;
+}
+
+/// A public `double` whose doc says it holds seconds says so in its name
+/// ([timeDocsIn]), in every published package's `lib/`: the time the word
+/// list cannot see (`patience`, `window`, `life`). An exemption in
+/// [timeDocAllowed] says why; a member a snapshot does not print (a
+/// class the barrel hides) is not read, since no caller names it.
+///
+/// Mutation: rename `Pace.windowSeconds` back to `window`, and this names
+/// it.
+List<Finding> _timeDocs() {
+  final found = <Finding>[];
+  final seen = <String>{};
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries) {
+    final snapshot = _publishedSnapshots[package];
+    final lib = Directory('${dir.path}/lib');
+    if (snapshot == null || !lib.existsSync()) continue;
+    final printed = <String>{
+      for (final library in parseApi(snapshot).values)
+        for (final MapEntry(key: type, value: block)
+            in library.declarations.entries)
+          for (final m in block.members) '$type.${memberName(m)}',
+    };
+    for (final file in dartFilesIn(lib)) {
+      for (final subject in timeDocsIn(file.readAsStringSync())) {
+        if (!printed.contains(subject)) continue;
+        if (timeNameAllowed.containsKey(subject)) continue;
+        if (timeDocAllowed.containsKey(subject)) {
+          seen.add(subject);
+          continue;
+        }
+        found.add(
+          Finding(
+            '$package/${relative(file, dir)}',
+            '`$subject` is documented in seconds and its name does not say '
+                'so: `…Seconds`, or `dt`, `seconds` or `timeSeconds`',
+          ),
+        );
+      }
+    }
+  }
+  for (final name in timeDocAllowed.keys) {
+    if (seen.contains(name)) continue;
+    found.add(
+      Finding(
+        'tool/structure/repository.dart',
+        '`timeDocAllowed` names `$name`, which no doc says is in seconds any '
+            'more: take the entry out',
+      ),
+    );
   }
   return found;
 }

@@ -29,7 +29,7 @@ final rollback = EngineRollback(
   applyFrames: (step) => game.applyHands(step.frames),
 );
 // Once a fixed step, in place of loop.frame:
-rollback.advance();
+rollback.step();
 ```
 
 `RollbackSession` is the same rollback for a game whose state is not a loop's:
