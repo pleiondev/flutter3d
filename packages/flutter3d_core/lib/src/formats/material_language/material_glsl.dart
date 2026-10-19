@@ -333,7 +333,7 @@ String emitMaterialFragment(MaterialProgram program) {
 const String materialNothingBehind = '1000000.0';
 
 /// A material lit by the engine's standard model (`lighting standard;`,
-/// version 3): `lighting/pbr.frag`'s stage, the material's injection points
+/// version 4): `lighting/pbr.frag`'s stage, the material's injection points
 /// switched on in front of it and defined after it.
 ///
 /// **The standard model is included, not copied.** `lib/pbr.glsl` declares
@@ -1033,7 +1033,7 @@ final class MaterialBindings {
   final bool usesLightList;
 
   /// Whether the stage samples the environment and its tables: a material
-  /// lit by the standard model — version 3 — as `LightingModel.pbr` does.
+  /// lit by the standard model — version 4 — as `LightingModel.pbr` does.
   final bool usesEnvironment;
 
   /// The [LightingModel] these bindings describe, with the label and entry

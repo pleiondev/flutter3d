@@ -2,6 +2,25 @@
 
 - **The `subscription` migration kind**, generated into the lints' table
   and the guide: `to:` names the method a slot became.
+- **The backend template's compiler names its backend with a `BackendId`**,
+  and its doc comments are the null backend example's, file for file.
+- **`migrate` reads `flutter3d_lints:migrate`'s versioned document.** One
+  `f3d.cli` document or the lines the command printed before, through
+  `lintsMigrateJsonVersion`; a newer version fails the step with a sentence
+  naming both, where a renamed key was a cast error mid-migration.
+- **Typed uniform blocks name what they write by the material accessors'
+  scheme.** A class is the stage's name with its first letter raised
+  (`acme__Ink` is `Acme__InkParamsBlock`, no longer camel-cased into the
+  same class as `acme_Ink`), and a member is named as the shader declares
+  it, `Value` after a name the class or Dart has, through
+  `flutter3d_build_hooks`' `materialMemberName`: `light_color` and
+  `lightColor` are two fields, and a member is the same field in
+  `uniform_blocks.g.dart` as in `materials.g.dart`.
+- **A `flutter3d_backend:` marker naming a section the engine keeps is
+  refused.** Discovery throws a `PluginDiscoveryException` naming the
+  package for `section: d3d12`, `kernel`, `flutter3d.stamp` or an engine
+  backend's section, and the shader build never asks a compiler for
+  `d3d12`.
 - **Typed uniform blocks, checked at build time.** The material build
   reflects each material's fragment stage with `impellerc`, holds the
   material language's layout of its blocks to the compiler's, and writes

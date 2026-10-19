@@ -1881,6 +1881,10 @@ const Map<String, String> notAVersionedFormat = <String, String>{
   'packages/flutter3d_core/lib/src/formats/material_language/material_parser.dart#materialLanguageUpdatesVersion':
       'the `.f3dmat` version that brought a material\'s own version, one '
       '`f3dmatFormat` already lists; its fixture is v3/rim_glow.f3dmat',
+  'packages/flutter3d_core/lib/src/formats/material_language/material_parser.dart#materialLanguageStandardVersion':
+      'the `.f3dmat` version that opened the standard model to a material, '
+      'one `f3dmatFormat` already lists; its fixtures are v4/rim_glow.f3dmat '
+      'and v4/sheen_standard.f3dmat',
   'packages/flutter3d_core/lib/src/formats/material_language/material_ast.dart#materialLanguageVariantsVersion':
       'the `.f3dmat` version from which a vertex block has its instanced '
       'and lightmapped halves, 3, one `f3dmatFormat` already lists; its '
@@ -1922,6 +1926,16 @@ const Map<String, String> notAVersionedFormat = <String, String>{
       'script and never opened as a file; it is written in the envelope '
       'every document carries, and the keys it covers are snapshotted in '
       '`api/flutter3d_build.cli` (`cliJsonBodies`)',
+  'packages/flutter3d_build/lib/src/migrate/project.dart#lintsMigrateJsonVersion':
+      'the newest shape of what `flutter3d_lints:migrate --json` prints that '
+      '`flutter3d migrate` reads off its stdout, never a file; it is the '
+      'envelope\'s `version`, and the keys are snapshotted in '
+      '`flutter3d_lints/api/flutter3d_lints.cli`',
+  'packages/flutter3d_lints/lib/src/migration/migrate_cli.dart#migrateJsonVersion':
+      'the shape of what `flutter3d_lints:migrate --json` prints, read off '
+      'stdout by `flutter3d migrate` and never opened as a file; it is '
+      'written in the envelope, and the keys it covers are snapshotted in '
+      '`api/flutter3d_lints.cli` (`migrateJsonBody`)',
   'packages/flutter3d_voxel/lib/src/voxel_terrain.dart#generatorVersion':
       'the version of the drawing seeded terrain is made with, saved inside '
       'a voxel world beside the seed; the world document is the format '
@@ -3138,6 +3152,7 @@ const List<String> _coreMaterialLanguage = <String>[
   'materialLanguageFirstVersion',
   'materialLanguageStagesVersion',
   'materialLanguageUpdatesVersion',
+  'materialLanguageStandardVersion',
   'materialLanguageVariantsVersion',
   'materialLanguageVersion',
   'materialLightInputs',
@@ -3214,7 +3229,6 @@ const List<String> _coreRendererInternals = <String>[
   'splatLowPass',
   'splatReach',
   'splatSortStages',
-  'standardVertices',
   'textureDecodeCap',
   'uploadCoatMap',
   'uploadSheenMap',

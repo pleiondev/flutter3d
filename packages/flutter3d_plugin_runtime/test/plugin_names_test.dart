@@ -94,6 +94,17 @@ void main() {
           isNull,
         );
       });
+
+      test('taken twice is a NameTakenException', () {
+        // Mutation: throw the ArgumentError again for the second name.
+        expect(
+          _install('acme', (h) {
+            register(h, 'acme.heat');
+            register(h, 'acme.heat');
+          }),
+          isA<NameTakenException>().having((e) => e.name, 'name', 'acme.heat'),
+        );
+      });
     });
   }
 

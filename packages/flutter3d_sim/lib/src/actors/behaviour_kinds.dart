@@ -170,20 +170,25 @@ final class BehaviorKinds {
 
   /// Says what the leaf kind [kind] is.
   ///
-  /// Throws for a composite's name, built in or registered, and for a kind
-  /// already registered unless [replace] says that is meant — a game
-  /// swapping the standard `goTo` for one that routes is the case for it.
-  /// Thrown, because this is a game's own setup and a clash there is a
-  /// mistake in the code, not in a document.
+  /// Throws a [NameTakenException] for a composite's name, built in or
+  /// registered, and for a kind already registered unless [replace] says
+  /// that is meant — a game swapping the standard `goTo` for one that
+  /// routes is the case for it. A name taken is what two plugins that both
+  /// thought of `patrol` meet, so it is the refusal an install catches.
   void leaf(String kind, LeafBuilder build, {bool replace = false}) {
     if (composites.contains(kind)) {
-      throw ArgumentError.value(kind, 'kind', 'is a composite the reader owns');
+      throw NameTakenException(
+        kind,
+        what: 'the behavior kind',
+        owner: 'the reader',
+        detail: 'it is one of the composites the reader owns',
+      );
     }
     if (_composites.containsKey(kind)) {
-      throw ArgumentError.value(kind, 'kind', 'is already a composite kind');
+      throw NameTakenException(kind, what: 'the composite kind');
     }
     if (!replace && _leaves.containsKey(kind)) {
-      throw ArgumentError.value(kind, 'kind', 'is already a leaf kind');
+      throw NameTakenException(kind, what: 'the leaf kind');
     }
     _leaves[kind] = build;
   }
@@ -191,19 +196,23 @@ final class BehaviorKinds {
   /// Says what the composite kind [kind] is: a node with `children` (or one
   /// `child`) that [build]'s [BehaviorComposite] ticks.
   ///
-  /// Throws for the name of a composite the reader owns — those six are not
-  /// replaced, so a tree naming them means the same in every game — for a
-  /// leaf kind's name, and for a composite already registered unless
-  /// [replace] says that is meant.
+  /// Throws a [NameTakenException] for the name of a composite the reader
+  /// owns — those six are not replaced, so a tree naming them means the
+  /// same in every game — for a leaf kind's name, and for a composite
+  /// already registered unless [replace] says that is meant.
   void composite(String kind, CompositeBuilder build, {bool replace = false}) {
     if (composites.contains(kind)) {
-      throw ArgumentError.value(kind, 'kind', 'is a composite the reader owns');
+      throw NameTakenException(
+        kind,
+        what: 'the composite kind',
+        owner: 'the reader',
+      );
     }
     if (_leaves.containsKey(kind)) {
-      throw ArgumentError.value(kind, 'kind', 'is already a leaf kind');
+      throw NameTakenException(kind, what: 'the leaf kind');
     }
     if (!replace && _composites.containsKey(kind)) {
-      throw ArgumentError.value(kind, 'kind', 'is already a composite kind');
+      throw NameTakenException(kind, what: 'the composite kind');
     }
     _composites[kind] = build;
   }
@@ -219,7 +228,7 @@ final class BehaviorKinds {
     bool replace = false,
   }) {
     if (!replace && _considerations.containsKey(kind)) {
-      throw ArgumentError.value(kind, 'kind', 'is already a consideration');
+      throw NameTakenException(kind, what: 'the consideration kind');
     }
     _considerations[kind] = build;
   }
@@ -394,9 +403,14 @@ final class BehaviorKindsRegistry extends PluginRegistry {
     }
     try {
       register();
-    } on ArgumentError catch (error, stackTrace) {
+    } on NameTakenException catch (error, stackTrace) {
       Error.throwWithStackTrace(
-        ArgumentError.value(kind, 'kind', '${error.message} ($_owner)'),
+        NameTakenException(
+          error.name,
+          what: error.what,
+          owner: error.owner,
+          detail: 'asked for again by $_owner',
+        ),
         stackTrace,
       );
     }

@@ -300,11 +300,15 @@ List<Rule> get allRules => <Rule>[
     run: _schemaBreaksLabelled,
   ),
   (
+    name: 'an MCP alias is a name a release published',
+    run: _aliasesWerePublished,
+  ),
+  (
     name: 'a server protocol only grows within its major',
     run: _protocolOnlyGrows,
   ),
   (
-    name: 'the flutter3d command is the surface its package commits',
+    name: 'the flutter3d command and migrate are the surfaces they commit',
     run: _cliSurfaceCurrent,
   ),
   (
@@ -1083,14 +1087,23 @@ List<Finding> _renderNamesNamespaced() {
 /// Where a plugin registry is held to [NameTakenException] for a name
 /// already taken: the plugin API and its runtime, whole, the renderer's
 /// registries, the formats' (lighting models, texture codecs, model
-/// decoders and asset schemes), and the shaders' material compilers. A
-/// registry elsewhere that still throws an `ArgumentError` for one is its
-/// package's to move, and joins here then.
+/// decoders and asset schemes), the shaders' material compilers, the
+/// simulation's loop, events, components, snapshot parts, fields and
+/// subsystems, and the editor's pieces, hints and panels. A registry
+/// elsewhere that still throws an `ArgumentError` for one is its package's
+/// to move, and joins here then.
+///
+/// The docs are held too: an abstract registry whose doc promises an
+/// `ArgumentError` for a taken name tells every plugin to catch the wrong
+/// thing.
 const Map<String, List<String>> takenNameScopes = <String, List<String>>{
   'flutter3d_plugin_api': <String>['lib'],
   'flutter3d_plugin_runtime': <String>['lib'],
   'flutter3d_core': <String>['lib/src/engine/render', 'lib/src/formats'],
   'flutter3d_shaders': <String>['lib'],
+  'flutter3d_sim': <String>['lib/src/loop', 'lib/src/ecs'],
+  'flutter3d_editor_core': <String>['lib'],
+  'flutter3d_editor_widgets': <String>['lib'],
 };
 
 List<Finding> _takenNamesTyped() => <Finding>[
@@ -1099,13 +1112,20 @@ List<Finding> _takenNamesTyped() => <Finding>[
       for (final under in dirs)
         for (final file in dartFilesIn(Directory('${dir.path}/$under')))
           if (file.readAsStringSync() case final source
-              when declaresRegistry(source))
+              when declaresRegistry(source)) ...[
             for (final line in takenNameArgumentErrorsIn(source))
               Finding(
                 '$package/${relative(file, dir)}:$line',
                 'refuses a name already taken with an ArgumentError: a taken '
                     'name is a NameTakenException, naming what it is and whose',
               ),
+            for (final line in takenNameArgumentErrorDocsIn(source))
+              Finding(
+                '$package/${relative(file, dir)}:$line',
+                'says a name already taken is refused with an ArgumentError: '
+                    'it is a NameTakenException, and the doc says so',
+              ),
+          ],
 ];
 
 // ------------------------------------------------- readers and their tables
@@ -6825,6 +6845,56 @@ List<Finding> _schemaBreaksLabelled() => _breaksSinceRelease(
   versionsIn: schemaVersions,
 );
 
+/// Every `alias` line of a package's `api/<package>.mcp` names a tool or an
+/// alias the snapshot had at the newest release tag ([inventedAliases]).
+///
+/// **The kit made an alias of every written name it published under
+/// another**, so a tool new since the release, written `render_graph` and
+/// published as `render.graph`, arrived with an alias no release ever
+/// published, promised until 2.0 like the 224 that keep pre-1.0 names
+/// answering. A new tool's written name is its published one.
+///
+/// Mutation: write `render.graph` as `render_graph` again and regenerate
+/// the snapshot, and this names the alias.
+List<Finding> _aliasesWerePublished() {
+  final tags =
+      <String>[
+        for (final tag
+            in ((Process.runSync('git', <String>[
+                      'tag',
+                      '--list',
+                      'v*',
+                    ], workingDirectory: repositoryRoot.path).stdout
+                    as String)
+                .split('\n')))
+          if (parseVersion(tag.trim().replaceFirst('v', '')) != null)
+            tag.trim(),
+      ]..sort(
+        (String a, String b) =>
+            compareVersionTexts(b.substring(1), a.substring(1))!,
+      );
+  if (tags.isEmpty) return const <Finding>[];
+  return <Finding>[
+    for (final MapEntry(key: name, value: dir) in _publishedPackages.entries)
+      if (File('${dir.path}/api/$name.mcp') case final now
+          when now.existsSync())
+        for (final alias in inventedAliases(switch (Process.runSync(
+          'git',
+          <String>['show', '${tags.first}:${relative(now, repositoryRoot)}'],
+          workingDirectory: repositoryRoot.path,
+        )) {
+          final shown when shown.exitCode == 0 => shown.stdout as String,
+          _ => '',
+        }, now.readAsStringSync()))
+          Finding(
+            relative(now, repositoryRoot),
+            'aliases `$alias`, a name ${tags.first} never published: an alias '
+            'is an old name kept for a rename, promised until the next '
+            'major. Publish the tool under the name it is written with',
+          ),
+  ];
+}
+
 /// A server protocol, `api/<package>.hub`, only grows within its major
 /// since the last release: the tools rule above, over the model hub's
 /// exchanges.
@@ -7418,16 +7488,30 @@ List<Finding> _migrationNumbers() {
 /// regenerating the snapshot, and this names the file; regenerate it, and
 /// with a release tag before it this asks for the `**Breaking:**` entry
 /// naming the word.
-List<Finding> _cliSurfaceCurrent() {
-  final home = '${repositoryRoot.path}/packages/flutter3d_build';
-  final snapshot = File('$home/api/flutter3d_build.cli');
-  const update =
-      'run `dart tool/cli_surface.dart > api/flutter3d_build.cli` in '
-      'packages/flutter3d_build';
+List<Finding> _cliSurfaceCurrent() => <Finding>[
+  for (final package in cliSurfacePackages) ..._cliSurfaceOf(package),
+];
+
+/// The packages whose command line is snapshotted as `api/<package>.cli`
+/// and printed by their `tool/cli_surface.dart`: the `flutter3d` command,
+/// and `flutter3d_lints:migrate`, which `flutter3d migrate` runs in a
+/// project and reads, and so is held to the promise though its package's
+/// Dart API is not.
+const List<String> cliSurfacePackages = <String>[
+  'flutter3d_build',
+  'flutter3d_lints',
+];
+
+List<Finding> _cliSurfaceOf(String package) {
+  final home = '${repositoryRoot.path}/packages/$package';
+  final snapshot = File('$home/api/$package.cli');
+  final update =
+      'run `dart tool/cli_surface.dart > api/$package.cli` in '
+      'packages/$package';
   if (!snapshot.existsSync()) {
     return <Finding>[
       Finding(
-        'packages/flutter3d_build/api/flutter3d_build.cli',
+        'packages/$package/api/$package.cli',
         'is missing: the command\'s surface is a contract nobody is '
             'watching; $update',
       ),
@@ -7444,7 +7528,7 @@ List<Finding> _cliSurfaceCurrent() {
   if (result.exitCode != 0) {
     return <Finding>[
       Finding(
-        'packages/flutter3d_build/tool/cli_surface.dart',
+        'packages/$package/tool/cli_surface.dart',
         'failed (exit ${result.exitCode}): ${(result.stderr as String).trim()}',
       ),
     ];
@@ -7454,8 +7538,8 @@ List<Finding> _cliSurfaceCurrent() {
   if (result.stdout as String != committed) {
     found.add(
       Finding(
-        'packages/flutter3d_build/api/flutter3d_build.cli',
-        'is not what `flutter3d help --surface` prints now. If the change is '
+        'packages/$package/api/$package.cli',
+        'is not what the command\'s surface prints now. If the change is '
             'deliberate, write it in CHANGELOG.md (a removed command or flag is '
             '**Breaking:**) and $update',
       ),
@@ -7482,7 +7566,7 @@ List<Finding> _cliSurfaceCurrent() {
   if (tags.isEmpty) return found;
   final released = Process.runSync('git', <String>[
     'show',
-    '${tags.first}:packages/flutter3d_build/api/flutter3d_build.cli',
+    '${tags.first}:packages/$package/api/$package.cli',
   ], workingDirectory: repositoryRoot.path);
   if (released.exitCode != 0) return found;
   final gone = cliSurfaceWords(
@@ -7500,7 +7584,7 @@ List<Finding> _cliSurfaceCurrent() {
     }
     found.add(
       Finding(
-        'packages/flutter3d_build/CHANGELOG.md',
+        'packages/$package/CHANGELOG.md',
         '`$word` was in the command\'s surface at ${tags.first} and is gone: '
             'a script that calls it breaks, so the top section needs a '
             '**Breaking:** entry naming `$word`',

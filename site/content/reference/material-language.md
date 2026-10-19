@@ -1,5 +1,5 @@
 ---
-description: The .f3dmat material language, version 3. Surfaces, the light, ambient and composite hooks, plugin light types, the vertex block that also moves the shadow, state in the file, the scene behind a translucent surface, a material's own version and updates, full-screen stages for render steps, computed textures lowered to the kernel language, typed accessors, and what each backend does with each construct.
+description: The .f3dmat material language, version 4. Surfaces, the light, ambient and composite hooks, plugin light types, the vertex block that also moves the shadow, state in the file, the scene behind a translucent surface, a material's own version and updates, full-screen stages for render steps, computed textures lowered to the kernel language, typed accessors, and what each backend does with each construct.
 ---
 
 # The material language
@@ -24,7 +24,7 @@ Put it under `assets_src/` and the build hook compiles it into `flutter3d_genera
 
 ## Versions
 
-The first line may name the version: `f3dmat 1`, `f3dmat 2` or `f3dmat 3`. A file without that line is version 1. A build reads every version up to its own `materialLanguageVersion`, which is 3 in 1.0, and refuses a newer file with the version that reads it.
+The first line may name the version: `f3dmat 1`, `f3dmat 2`, `f3dmat 3` or `f3dmat 4`. A file without that line is version 1. A build reads every version up to its own `materialLanguageVersion`, which is 4 in 1.0, and refuses a newer file with the version that reads it. Version 4 is the standard model's injection points; the 1.0.0-rc.1 published on 2026-10-14 reads up to version 3.
 
 Each construct below is read only in a file whose version has it. A version 1 file keeps every name it used, so a `let sceneDepth` written before version 2 still compiles.
 
@@ -94,14 +94,14 @@ These hooks are how a [registered lighting model](/core/rendering/) is written: 
 
 ### Injecting into the standard model
 
-A material need not light itself. From version 3, `lighting standard;` makes it the engine's own metal-rough model, with its environment, its maps and its shadows, and the material's blocks become places in it:
+A material need not light itself. From version 4, `lighting standard;` makes it the engine's own metal-rough model, with its environment, its maps and its shadows, and the material's blocks become places in it:
 
 - `surface { out roughness = ...; }` rewrites the surface after the engine has read it and applied its maps, before any light. It writes `albedo`, `alpha`, `normal`, `metallic`, `roughness`, `occlusion` and `emissive` with `out`, each computed against the surface as it was read; what it does not write keeps the engine's value, and a written `normal` is made unit length.
 - `light { return ...; }` answers each light, as a material's own light block does, and reads the model's own answer as `standard`. Returning `standard` is the model unchanged; `standard + sheen * rim` adds a term to it.
 - `lighttype tube = acme.tube;` lets a plugin's light type into the model's light loop, which skips every plugin light otherwise. The model lights it as a point at its row's position, and the light block reads `tube`, `lightKind` and `lightParams` to treat it as its own.
 
 ```text
-f3dmat 3
+f3dmat 4
 material Velvet {
   lighting standard;
   uniform vec3 sheen = vec3(0.3, 0.25, 0.4);

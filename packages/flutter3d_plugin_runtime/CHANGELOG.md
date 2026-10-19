@@ -1,5 +1,18 @@
 ## 1.0.0-rc.1
 
+- **A Wasm render module's memory is held to one rule on every runtime.**
+  One that imports `param_floats` exports its memory, and one with a
+  memory declares a maximum within its limits' `memoryPages`: refused by
+  name at decode and when its `WasmRenderNode` is made, where the browser
+  runtime refused both only at the first frame and the interpreter never.
+- **New: `DataSections.reservedKeys`, and `vertexLayouts` refused.** A
+  `.f3dplugin` naming a key reserved for a later minor is refused when it
+  is read, naming it, and no section may take one: a plugin's own vertex
+  layouts, which nothing of the engine binds yet, were read and ignored,
+  and the minor that binds one would have changed what such a plugin draws.
+- **A world field's name taken is a `NameTakenException`.**
+  `WorldFields.add` refused it with an `ArgumentError`, naming both owners;
+  it still names both.
 - **Breaking: `DataSections.register` is `add`.** A registry's verb is
   `add`, as every other registry's is, with the same `Registration` in
   answer. `dart fix` renames the calls and the overrides.

@@ -1,9 +1,9 @@
-// A material in version 3 of the material language lit by the engine's
+// A material in version 4 of the material language lit by the engine's
 // standard model, with its three injection points: the surface rewritten
 // before any light, a term added to the model's own answer to each light,
 // and a light type of a plugin's own lit in the model's loop. Never
 // rewritten once a release has read it.
-f3dmat 3
+f3dmat 4
 material SheenStandard {
   lighting standard;
   uniform vec3 sheen = vec3(0.3, 0.25, 0.4);

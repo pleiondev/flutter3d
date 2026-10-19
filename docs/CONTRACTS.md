@@ -466,6 +466,26 @@ reading through `FormatSpec.aliases`. `Flutter3dView` builds the registry
 from `coreFormats` and `simFormats` and the formats it is handed
 (`gameFormats` from `flutter3d_game`), and a plugin asks the loop for it.
 
+### The frame graph snapshot
+
+`FrameGraphSnapshot.toJson` writes `{"format": "f3d.frameGraph", "version":
+1, "passes": [...], "skipped": [...], "outputs": [...]}`: what
+`ext.flutter3d.render.graph` and the MCP tool `render.graph` answer, and
+what a bug report carries. A pass that ran has `name`, `reads` and
+`writes` (each a name to the version it read or produced) and `keeps`; a
+pass that did not has `name`, `reason`, `reads` and `writes` by name, and
+for a quarantined one `owner` (worded for a person), `plugin` (the id of
+the plugin that placed it, absent for the application's) and `error`.
+
+It grows as `PassSkip` does, so its readers keep what they do not know:
+
+- **A reason a later minor adds is read and kept by name.**
+  `SkippedPassSnapshot.reason` is null for it and `reasonName` holds the
+  word, written back as it was.
+- **A key a later minor adds is ignored**, at the top and in each pass.
+- **A newer `version` is refused** with a sentence naming both; a minor
+  adds keys and reasons without moving it.
+
 ### Binary containers
 
 `.f3d` and `.f3dproj` are a header and a directory of sections, each entry
@@ -572,6 +592,12 @@ for 1.x:
   the declaration** (`parameters`, `lights`), as a step module's fields
   are. A render module drives one render step of its own document, written
   in the material language, through the plugin API's `RenderProgram`.
+- **Its memory is held to one rule on every runtime**, the one a browser
+  can keep: a render module that imports `param_floats` exports its
+  memory, and a render module with a memory declares its maximum, within
+  its limits' `memoryPages`. The first two are refused at decode and the
+  third when its node is made, by name, on the interpreter as in the
+  browser, so a module that runs on one runs on the other.
 - A render node has no I/O and needs no permission of its own; a module
   fetched from a URL, of either kind, runs only with the `sha256` of the
   bytes its declaration pins, and is refused without one or with bytes
@@ -583,7 +609,10 @@ for 1.x:
 MCP tools and VM service extensions are snapshotted (`api/*.mcp`,
 `api/*.vm`) with their input and output schemas. A rename keeps the old name
 as an alias until the next major: a call to it is answered, `tools/list`
-does not offer it, and the snapshot holds it as an `alias` line. Each server
+does not offer it, and the snapshot holds it as an `alias` line. An alias
+is only ever a name a release published (the structure rule *an MCP alias
+is a name a release published*): a tool added since is written under the
+name it is published with, so it brings no alias. Each server
 announces its schema version. **What a refusal says is not a contract**: a
 tool that declines answers with `isError` and a sentence, and the sentence
 may be reworded in any release. A client that has to tell refusals apart
@@ -620,8 +649,14 @@ was edited by hand, which no run of `init` would make current.
   options and exit codes, for a project without `flutter3d_build`.
 - The four MCP servers' entry points: `dart run flutter3d_mcp:editor_mcp`,
   `:model_mcp`, `:project_mcp` and `dart run flutter3d_build:plugin_mcp`.
-- `dart run flutter3d_lints:migrate --json [--automatic] <project>`, the
-  part of the lints' command `flutter3d migrate` calls.
+- `dart run flutter3d_lints:migrate [--dry-run] [--json] [--automatic]
+  <project>`, which `flutter3d migrate` calls, although the lints' Dart API
+  is outside the promise: its usage, exits and `--json` keys are
+  snapshotted in `packages/flutter3d_lints/api/flutter3d_lints.cli` under
+  the same rule, it answers help, an unknown option and a missing project
+  as every command does, and its `--json` is one `f3d.cli` document
+  (`files`, a report a file), whose newer `version` `flutter3d migrate`
+  refuses with a sentence.
 
 **Outside the contract**, published and usable but free to change in a
 minor: `flutter3d:skills`, `flutter3d_sim:headless_run` and
@@ -865,10 +900,15 @@ version above the base's newest. So a minor that adds an input or an
 import under a version 1.0 read is caught before a 1.0 build refuses the
 source using it by an unknown name instead of by its version.
 
-**Decided before the tag.** The injection points a material sets in the
-engine's PBR model arrive as `f3dmat 3` if they land before rc.1 is
-tagged, with the version 3 fixture extended and the vocabulary's base
-recorded again; anything after the tag is `f3dmat 4`.
+**A version a release read does not grow.** The published 1.0.0-rc.1
+(2026-10-14) reads `f3dmat 3`, so the injection points a material sets in
+the engine's PBR model, which landed after it, are `f3dmat 4`:
+`lighting standard;`, the `surface` block, the `standard` input and the
+names `StandardLight`, `ShadeSurfaceHook`, `ShadeLightHook` and
+`F3dLightTypeHook`, which a version 3 source may still bind. That release
+refuses a version 4 file by its version, and every version 3 file it read
+reads the same here; the fixtures are `v4/rim_glow.f3dmat` and
+`v4/sheen_standard.f3dmat`.
 
 The kernel language grows the same way, under its own `kernel <N>`. Every
 word its parser reads as its own (a declaration, a statement, a type, a
@@ -1022,7 +1062,18 @@ source, and of every plugin material's bundle; a project whose only GPU
 backend is from outside gets its bundle with that section alone. The
 engine's three GPU sections and the `flutter3d.stamp` section are written
 by the build's own tools, and a compiler naming one of them is not asked.
-Two backends never write one section. **In 1.0.0-rc.1 no shipped path hands
+Two backends never write one section.
+
+**The engine keeps seven section names**
+(`MaterialCompilerRegistry.reservedSections`): `impeller`, `webgl`, `webgpu` and `material`, each
+written by the compiler of the engine's backend of that id (`cpu` for
+`material`), and `kernel`, `flutter3d.stamp` and `d3d12`, which no
+compiler writes; `d3d12` is reserved since 1.0 for the engine's own
+Direct3D 12 writer. The registry refuses a compiler of any other backend
+naming one with a `NameTakenException`, and the build refuses a
+`flutter3d_backend:` marker naming one with a `PluginDiscoveryException`
+naming the package, so a backend from outside writes a section of its
+own and never loses it to the engine. **In 1.0.0-rc.1 no shipped path hands
 `runShaderBuild` a registry**: the build hook, `flutter3d shaders` and
 `material_build.dart` call it without one, because the build cannot load a
 package's compiler without importing it. So a backend from outside reaches

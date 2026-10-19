@@ -216,9 +216,13 @@ int _editDistance(String a, String b) {
 /// The name of the class [generateUniformBlocks] writes for [block] of
 /// [stage]: `<Stage><Block>Block`, with a material's `MaterialParams`
 /// written `Params`, so `RimLight`'s is `RimLightParamsBlock`.
+///
+/// Only the first letter of each is raised, nothing else changed, so two
+/// names a shader keeps apart stay apart: a plugin's `acme__Ink` is
+/// `Acme__InkParamsBlock`, and `acme_Ink` is `Acme_InkParamsBlock`.
 String uniformBlockClassName(String stage, String block) =>
-    '${_upperFirst(_identifier(stage))}'
-    '${block == 'MaterialParams' ? 'Params' : _upperFirst(_identifier(block))}'
+    '${_upperFirst(stage)}'
+    '${block == 'MaterialParams' ? 'Params' : _upperFirst(block)}'
     'Block';
 
 /// The Dart of one library with a `UniformBlock` class per block of each
@@ -237,6 +241,11 @@ String generateUniformBlocks(
 }) {
   final out = StringBuffer()
     ..writeln(header)
+    // Names are the shader's, kept apart as it keeps them: a plugin's
+    // `acme__Ink` and a `light_color` member are not camel case.
+    ..writeln(
+      '// ignore_for_file: camel_case_types, non_constant_identifier_names',
+    )
     ..writeln()
     ..writeln('/// The uniform blocks of the project\'s stages, typed: a class')
     ..writeln('/// per block, a field per member, laid out as the compiler')
@@ -287,7 +296,7 @@ String generateUniformBlocks(
           ..writeln()
           ..writeln('  /// `$name`: $what, at byte ${m.offset}.')
           ..writeln(
-            '  final Float32List ${_member(name)} = '
+            '  final Float32List ${materialMemberName(name)} = '
             'Float32List(${math.max(1, m.byteLength ~/ 4)});',
           );
       }
@@ -299,7 +308,7 @@ String generateUniformBlocks(
           '<String, Float32List>{',
         );
       for (final MapEntry(key: name) in members) {
-        out.writeln("    '$name': ${_member(name)},");
+        out.writeln("    '$name': ${materialMemberName(name)},");
       }
       out
         ..writeln('  };')
@@ -345,27 +354,3 @@ Map<String, UniformBlockLayouts> uniformBlocksInSource(String dart) {
 
 String _upperFirst(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
-
-/// [name] as a Dart identifier: a namespaced stage (`acme__Hair`) and a
-/// snake-case member (`light_color`) in camel case.
-String _identifier(String name) {
-  final parts = name.split(RegExp('_+')).where((p) => p.isNotEmpty).toList();
-  if (parts.isEmpty) return name;
-  return parts.first + parts.skip(1).map(_upperFirst).join();
-}
-
-/// A member's field name: camel case, with `Value` after a name the class
-/// or Dart already has.
-String _member(String name) {
-  final camel = _identifier(name);
-  return _taken.contains(camel) ? '${camel}Value' : camel;
-}
-
-const Set<String> _taken = <String>{
-  'name', 'members', 'layout', 'stage', 'hashCode', 'runtimeType', //
-  'toString', 'noSuchMethod', 'assert', 'break', 'case', 'catch', 'class',
-  'const', 'continue', 'default', 'do', 'else', 'enum', 'extends', 'false',
-  'final', 'finally', 'for', 'if', 'in', 'is', 'new', 'null', 'rethrow',
-  'return', 'super', 'switch', 'this', 'throw', 'true', 'try', 'var', 'void',
-  'while', 'with',
-};

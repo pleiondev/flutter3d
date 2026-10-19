@@ -353,7 +353,7 @@ final class FrameResources {
 
     final desc = _declared[id.name];
     if (desc == null) {
-      throw FrameGraphError(
+      throw FrameGraphException(
         'a pass asked for "$key", which is neither declared nor provided. The '
         'graph accepted it because some node writes it — this is the other '
         'half of that promise, and the two are declared in different places',
@@ -391,11 +391,11 @@ final class FrameResources {
   }
 
   /// The buffer the node now running reads as [id]. Throws a
-  /// [FrameGraphError] when no node provided one.
+  /// [FrameGraphException] when no node provided one.
   StorageBuffer buffer(ResourceId id) {
     final found = tryBuffer(id);
     if (found != null) return found;
-    throw FrameGraphError(
+    throw FrameGraphException(
       'a pass asked for the buffer "${id.name}", which no pass before it '
       'provided. A buffer is provided by the node that writes it, with '
       'FrameResources.provideBuffer',
@@ -422,7 +422,7 @@ final class FrameResources {
   /// field between the nodes that declared it and allocates nothing for it.
   void provideField(ResourceId id, FieldStorage field) {
     if (field.declaration.id != id.name) {
-      throw FrameGraphError(
+      throw FrameGraphException(
         'a pass provided field "${field.declaration.id}" as "${id.name}". A '
         'field is a resource under its own id, which its readers name',
       );
@@ -431,10 +431,10 @@ final class FrameResources {
   }
 
   /// The field the node now running reads as [id]. Throws a
-  /// [FrameGraphError] when no node provided one.
+  /// [FrameGraphException] when no node provided one.
   FieldStorage field(ResourceId id) =>
       tryField(id) ??
-      (throw FrameGraphError(
+      (throw FrameGraphException(
         'a pass asked for the field "${id.name}", which no pass before it '
         'provided. A field is provided by the node that writes it, with '
         'FrameResources.provideField',
@@ -567,7 +567,7 @@ final class FrameResources {
       final version = graph.writeVersionOf(index, id);
       if (version == null) continue;
       if (_live.containsKey(ResourceVersion(id, version))) continue;
-      throw FrameGraphError(
+      throw FrameGraphException(
         '"${graph.order[index].name}" declares that it keeps "${id.name}" and '
         'left it unbound. A maintained resource is provided on every frame the '
         'node runs, drawn into or not — that a frame which drew nothing still '
@@ -684,7 +684,7 @@ final class FrameResources {
               node.writes.any((other) => other.name == id.name) ||
               node.keeps.any((other) => other.name == id.name));
       if (!declared) {
-        throw FrameGraphError(
+        throw FrameGraphException(
           _node < 0
               ? 'something outside any node asked for "${id.name}". Every read '
                     'belongs to a node, and the node has to declare it.'

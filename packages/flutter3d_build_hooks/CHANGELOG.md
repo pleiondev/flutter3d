@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **New: `materialMemberName`, the one naming scheme for generated
+  material code.** A uniform's accessor is named as the source declares
+  it, with `Value` after a name Dart, the accessor or a typed uniform block
+  already has; `flutter3d_build`'s typed uniform blocks name their fields
+  with it too. `name`, `members`, `layout`, `stage` and the rest of
+  Dart's reserved words join the names that take `Value`.
 - **`compileMaterial(namespace:)` compiles a plugin's material in its
   namespace.** The bare name the source writes (`material Hair`) is the
   stage `<namespace>__Hair` (`materialStageIn`), every stage and the source

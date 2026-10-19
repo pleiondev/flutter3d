@@ -199,8 +199,8 @@ void main() {
             .hints
             .addEntityKind(const EntityKindHints(type: 'boat')),
         throwsA(
-          isA<ArgumentError>().having(
-            (e) => '${e.message}',
+          isA<NameTakenException>().having(
+            (e) => e.message,
             'message',
             contains('plugin "boats"'),
           ),

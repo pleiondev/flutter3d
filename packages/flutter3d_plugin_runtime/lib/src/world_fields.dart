@@ -80,9 +80,9 @@ final class WorldFields extends PluginRegistry {
   final _FieldStore _store;
   final PluginScope? _scope;
 
-  /// Adds [field]. Throws an [ArgumentError] naming both owners when a field
-  /// of that name is already here, and a [PluginException] when a plugin
-  /// adds one outside its namespace (`PluginManifest.nameProblem`).
+  /// Adds [field]. Throws a [NameTakenException] naming both owners when a
+  /// field of that name is already here, and a [PluginException] when a
+  /// plugin adds one outside its namespace (`PluginManifest.nameProblem`).
   Registration add(WorldField field) {
     final scope = _scope;
     if (scope?.manifest.nameProblem(field.name, what: 'the world field')
@@ -94,11 +94,11 @@ final class WorldFields extends PluginRegistry {
         : 'plugin "${scope.manifest.id}"';
     final existing = _store.fields[field.name];
     if (existing != null) {
-      throw ArgumentError.value(
+      throw NameTakenException(
         field.name,
-        'field',
-        'a world field of this name was added by ${existing.$2}, and again '
-            'by $owner; a field name is unique in one engine',
+        what: 'the world field',
+        owner: existing.$2,
+        detail: '$owner adds it again; a field name is unique in one engine',
       );
     }
     _store.fields[field.name] = (field, owner);

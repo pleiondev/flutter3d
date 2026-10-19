@@ -341,7 +341,7 @@ void main() {
         expect(
           () => graph.compile(outputs: <ResourceId>[final_]),
           throwsA(
-            isA<FrameGraphError>().having(
+            isA<FrameGraphException>().having(
               (e) => e.message,
               'message',
               allOf(contains('composite'), contains('bloom')),
@@ -395,7 +395,7 @@ void main() {
       expect(
         () => graph.compile(outputs: <ResourceId>[final_]),
         throwsA(
-          isA<FrameGraphError>().having(
+          isA<FrameGraphException>().having(
             (e) => e.message,
             'message',
             allOf(contains('loop'), contains('a'), contains('b')),
@@ -410,7 +410,7 @@ void main() {
 
       expect(
         () => graph.compile(outputs: <ResourceId>[final_]),
-        throwsA(isA<FrameGraphError>()),
+        throwsA(isA<FrameGraphException>()),
       );
     });
 
@@ -419,7 +419,7 @@ void main() {
 
       expect(
         () => graph.addNode(const TestNode('bloom')),
-        throwsA(isA<FrameGraphError>()),
+        throwsA(isA<FrameGraphException>()),
       );
     });
   });
@@ -636,7 +636,7 @@ void main() {
 
       expect(
         () => graph.compile(outputs: <ResourceId>[final_]),
-        throwsA(isA<FrameGraphError>()),
+        throwsA(isA<FrameGraphException>()),
       );
     });
 
@@ -1008,7 +1008,7 @@ void main() {
 
       expect(
         () => graph.compile(outputs: <ResourceId>[out]),
-        throwsA(isA<FrameGraphError>()),
+        throwsA(isA<FrameGraphException>()),
       );
     });
 
@@ -1184,7 +1184,7 @@ void main() {
 
       expect(
         () => graph.compile(outputs: <ResourceId>[atlas]),
-        throwsA(isA<FrameGraphError>()),
+        throwsA(isA<FrameGraphException>()),
       );
     });
 
@@ -1326,7 +1326,7 @@ void main() {
           disabled: <String>{'middel'},
         ),
         throwsA(
-          isA<FrameGraphError>().having(
+          isA<FrameGraphException>().having(
             (e) => e.message,
             'message',
             allOf(contains('"middel"'), contains('middle')),
@@ -1462,7 +1462,7 @@ void main() {
             disabled: <String>{name},
           ),
           throwsA(
-            isA<FrameGraphError>().having(
+            isA<FrameGraphException>().having(
               (e) => e.message,
               'message',
               allOf(contains('"$name"'), contains('forMeasurement')),

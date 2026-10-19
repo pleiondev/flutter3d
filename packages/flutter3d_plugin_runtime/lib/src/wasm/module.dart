@@ -943,6 +943,23 @@ final class _Decoder {
           'view — and return nothing',
         );
       }
+      // One rule for every runtime: what a browser can run is what every
+      // host takes, so a module is refused here rather than at its first
+      // frame there (CONTRACTS, "Wasm render modules").
+      if (_importNames.contains('param_floats') && _memoryExport == null) {
+        _refuse(
+          'the module imports param_floats and exports no memory: a render '
+          'module that hands floats over exports its memory, which a host '
+          'reads them from',
+        );
+      }
+      if (_memoryMin != null && _memoryMax == null) {
+        _refuse(
+          'the module\'s memory declares no maximum: a render module with a '
+          'memory declares a maximum within its limits\' memoryPages, since '
+          'a browser cannot stop a memory from growing',
+        );
+      }
       return;
     }
     final step = _functionExports['f3d_step'];

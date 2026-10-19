@@ -432,6 +432,44 @@ final class MigrationReport {
   }
 }
 
+/// The newest version of `flutter3d_lints:migrate --json`'s document this
+/// release reads.
+const int lintsMigrateJsonVersion = 1;
+
+/// The file reports `flutter3d_lints:migrate --json` printed as [output]:
+/// one document in the `f3d.cli` envelope, its `files` each `{file,
+/// applied, manual, hidden}`, or a report a line, as the command printed
+/// them before it had the envelope.
+///
+/// **A newer document is refused with a sentence**, never read halfway: the
+/// lints a project resolves are not this release's, and a key a later one
+/// renamed would otherwise be a cast error in the middle of a migration.
+/// Throws a [FormatException] naming both versions.
+List<Map<String, Object?>> lintsMigrateReports(
+  String output,
+) => <Map<String, Object?>>[
+  for (final line in LineSplitter.split(output))
+    if (line.startsWith('{'))
+      ...switch (jsonDecode(line)) {
+        {'format': 'f3d.cli', 'version': final int version}
+            when version > lintsMigrateJsonVersion =>
+          throw FormatException(
+            'flutter3d_lints:migrate wrote version $version of its JSON, and '
+            'this flutter3d_build reads up to $lintsMigrateJsonVersion: '
+            'update flutter3d_build, or activate the flutter3d_lints of '
+            'its release',
+          ),
+        {'format': 'f3d.cli', 'files': final List<Object?> files} =>
+          <Map<String, Object?>>[
+            for (final file in files) (file! as Map).cast<String, Object?>(),
+          ],
+        final Map<String, Object?> report => <Map<String, Object?>>[report],
+        _ => throw FormatException(
+          'flutter3d_lints:migrate printed a line that is not a report: $line',
+        ),
+      },
+];
+
 /// Runs [executable] in [dir], recording it in [report].
 Future<ProcessResult> runStep(
   MigrationReport report,

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A name taken is a `NameTakenException` in `EditorPieces` and the
+  editor's hints.** A command, a component, a palette entry, a gizmo, an
+  importer, an asset entry or a hint under a name another owner has, or
+  one of the editor's own, was an `ArgumentError`; it is the
+  `PluginException` every other registry throws, naming whose it is.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

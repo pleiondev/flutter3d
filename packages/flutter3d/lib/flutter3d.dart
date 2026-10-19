@@ -209,7 +209,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         FrameFraction,
         FrameGraph,
         FrameGraphBuilder,
-        FrameGraphError,
+        FrameGraphException,
         FrameGraphNode,
         FrameGraphPassSnapshot,
         FrameGraphSnapshot,

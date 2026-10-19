@@ -37,7 +37,6 @@ server flutter3d.editor
   alias render_debug_views -> render.debugViews
   alias render_draw -> render.draw
   alias render_draws -> render.draws
-  alias render_graph -> render.graph
   alias render_memory -> render.memory
   alias render_pass_output -> render.passOutput
   alias render_passes -> render.passes

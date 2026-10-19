@@ -13,6 +13,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter3d_build/src/migrate/lints_table.dart';
+import 'package:flutter3d_build/src/migrate/project.dart'
+    show lintsMigrateReports;
 import 'package:flutter3d_build/src/migrate/table.dart';
 import 'package:test/test.dart';
 
@@ -126,10 +128,7 @@ Future<List<Map<String, Object?>>> migrateKindFixture(
       reason: '$relative is not what the migration should leave',
     );
   }
-  return <Map<String, Object?>>[
-    for (final line in '${run.stdout}'.split('\n'))
-      if (line.trim().isNotEmpty) jsonDecode(line) as Map<String, Object?>,
-  ];
+  return lintsMigrateReports('${run.stdout}');
 }
 
 /// The manual items of [report], as `id:line`.

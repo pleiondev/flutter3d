@@ -46,10 +46,13 @@ final class _LoopFields extends FieldRegistry {
       throw PluginException(problem);
     }
     if (declarationOf(field.id) != null) {
-      throw ArgumentError.value(
+      throw NameTakenException(
         field.id,
-        'field',
-        'a field "${field.id}" is already declared',
+        what: 'the field',
+        owner: switch (_declaredBy[field.id]) {
+          final owner? => 'plugin "$owner"',
+          null => 'the application',
+        },
       );
     }
     _fields.add(field);
@@ -161,11 +164,7 @@ final class _LoopSubsystems extends SubsystemRegistry {
       );
     }
     if (_declared.any((d) => d.id == id)) {
-      throw ArgumentError.value(
-        id,
-        'subsystem',
-        'a subsystem "$id" is already registered',
-      );
+      throw NameTakenException(id, what: 'the subsystem');
     }
     final fields = _loop._fields;
     for (final name in <String>[

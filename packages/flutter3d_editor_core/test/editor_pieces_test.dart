@@ -184,7 +184,7 @@ void main() {
       // then register `moveBy`, and the editor's own would answer anyway.
       expect(
         () => pieces.addCommand('moveBy', _Lift.read),
-        throwsA(isA<ArgumentError>()),
+        throwsA(isA<NameTakenException>()),
       );
       // Mutation: drop the duplicate check. Two readers for one name, and
       // whichever was added first answers for both. Another plugin's `lift`
@@ -194,8 +194,8 @@ void main() {
         () =>
             pieces.forPlugin(_Scope('boats', 1)).addCommand('lift', _Lift.read),
         throwsA(
-          isA<ArgumentError>().having(
-            (ArgumentError e) => e.message,
+          isA<NameTakenException>().having(
+            (NameTakenException e) => e.message,
             'message',
             contains('plugin "boats"'),
           ),
@@ -306,15 +306,15 @@ void main() {
         () => pieces.addComponent(
           const EditorComponent(kind: 'brush.collision', title: 'Collision'),
         ),
-        throwsA(isA<ArgumentError>()),
+        throwsA(isA<NameTakenException>()),
       );
       // Mutation: drop the duplicate check, and two sections are
       // `boats.buoyancy`. A plugin under another id has its own kind.
       expect(
         () => pieces.forPlugin(_Scope('boats', 1)).addComponent(_buoyancy),
         throwsA(
-          isA<ArgumentError>().having(
-            (ArgumentError e) => e.message,
+          isA<NameTakenException>().having(
+            (NameTakenException e) => e.message,
             'message',
             contains('plugin "boats"'),
           ),
@@ -481,8 +481,8 @@ void main() {
       expect(
         () => pieces.addPaletteEntry(const PaletteEntry('raft')),
         throwsA(
-          isA<ArgumentError>().having(
-            (ArgumentError e) => e.message,
+          isA<NameTakenException>().having(
+            (NameTakenException e) => e.message,
             'message',
             contains('plugin "boats"'),
           ),

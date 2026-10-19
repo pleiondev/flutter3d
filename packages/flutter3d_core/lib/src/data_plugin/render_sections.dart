@@ -1,5 +1,5 @@
 /// A data plugin's `materials`, `renderSteps`, `bindings`, `pipeline`,
-/// `lightTypes`, `vertexLayouts` and `lodTables`: the sections of a
+/// `lightTypes` and `lodTables`: the sections of a
 /// `.f3dplugin` document the renderer reads, through the plugin API's
 /// `DataSectionRegistry`.
 library;
@@ -14,8 +14,6 @@ import 'package:flutter3d_core/flutter3d_core.dart'
         RenderHooks,
         RendererSteps;
 import 'package:flutter3d_core/formats.dart' show PipelineDocument;
-import 'package:flutter3d_core/geometry.dart'
-    show VertexAttribute, VertexLayout;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show
         DataSection,
@@ -51,7 +49,6 @@ const List<DataSection> renderDataSections = <DataSection>[
   bindingsSection,
   pipelineSection,
   lightTypesSection,
-  vertexLayoutsSection,
   lodTablesSection,
 ];
 
@@ -69,22 +66,6 @@ const List<DataSection> renderDataSections = <DataSection>[
 /// asks with `light_code`. On an engine that draws nothing it is read and
 /// noted.
 const DataSection lightTypesSection = _LightTypesSection();
-
-/// A data plugin's `vertexLayouts`: the vertex layouts its meshes and its
-/// materials' stages are written against, by name, each a list of the
-/// engine's vertex attributes.
-///
-/// ```json
-/// "vertexLayouts": [{"name": "ribbon", "attributes": ["position", "color"]}]
-/// ```
-///
-/// **Declared, and held to what the engine draws.** Every attribute is one
-/// of the engine's (`position`, `normal`, `texcoord`, `tangent`, `color`,
-/// `joints`, `weights`), in a layout no larger than the engine's skinned
-/// one; an attribute of a plugin's own is refused when the document is
-/// read, naming it, since a stage that read one would be bound to nothing.
-/// The declaration is the shape a later minor's own attributes arrive in.
-const DataSection vertexLayoutsSection = _VertexLayoutsSection();
 
 /// A data plugin's `lodTables`: levels of detail chosen by distance, a
 /// table each, for the groups named after it.
@@ -782,97 +763,6 @@ final class _LightTypesSection extends DataSection {
         ),
       );
     }
-  }
-}
-
-/// A data plugin's vertex layout, as read: its name and its attributes, in
-/// order.
-final class DataVertexLayout {
-  /// A layout named [name] made of the engine's [attributes], in order.
-  const DataVertexLayout({required this.name, required this.attributes});
-
-  /// The name without the plugin's prefix.
-  final String name;
-
-  /// The engine's attributes it is made of, in order.
-  final List<String> attributes;
-
-  /// It as the engine describes a layout.
-  VertexLayout get layout => VertexLayout(<VertexAttribute>[
-    for (final attribute in attributes) _vertexAttributes[attribute]!,
-  ]);
-
-  /// The entry as written in the document's `vertexLayouts` list.
-  Map<String, Object?> toJson() => <String, Object?>{
-    'name': name,
-    'attributes': attributes,
-  };
-}
-
-/// The engine's vertex attributes, by name: what a layout may hold.
-const Map<String, VertexAttribute> _vertexAttributes =
-    <String, VertexAttribute>{
-      'position': VertexLayout.position,
-      'normal': VertexLayout.normal,
-      'texcoord': VertexLayout.texcoord,
-      'tangent': VertexLayout.tangent,
-      'color': VertexLayout.color,
-      'joints': VertexLayout.joints,
-      'weights': VertexLayout.weights,
-    };
-
-final class _VertexLayoutsSection extends DataSection {
-  const _VertexLayoutsSection();
-
-  @override
-  String get name => 'vertexLayouts';
-
-  @override
-  Object read(DataSectionRead step) =>
-      List<DataVertexLayout>.unmodifiable(<DataVertexLayout>[
-        for (final entry in _entries(step.written, name)) _vertexLayout(entry),
-      ]);
-
-  static DataVertexLayout _vertexLayout(Map<String, Object?> entry) {
-    final layout = _ownName(entry['name'], 'a vertex layout');
-    final attributes = switch (entry['attributes']) {
-      final List<Object?> list
-          when list.isNotEmpty && list.every((e) => e is String) =>
-        List<String>.unmodifiable(list.cast<String>()),
-      _ => throw DocumentFormatException(
-        'vertex layout "$layout": "attributes" is not a list of the '
-        'engine\'s attribute names',
-      ),
-    };
-    for (final attribute in attributes) {
-      if (!_vertexAttributes.containsKey(attribute)) {
-        throw DocumentFormatException(
-          'vertex layout "$layout" names the attribute "$attribute", which '
-          'no stage of this engine reads: a layout is made of '
-          '${_vertexAttributes.keys.join(', ')}; an attribute of a plugin\'s '
-          'own arrives with the minor that binds one',
-        );
-      }
-    }
-    if (attributes.toSet().length != attributes.length) {
-      throw DocumentFormatException(
-        'vertex layout "$layout" names an attribute twice',
-      );
-    }
-    return DataVertexLayout(name: layout, attributes: attributes);
-  }
-
-  @override
-  Object? write(Object section) => <Object?>[
-    for (final layout in section as List<DataVertexLayout>) layout.toJson(),
-  ];
-
-  @override
-  void install(DataSectionInstall step) {
-    // Held to the engine's attributes when read; nothing of the engine's
-    // takes a plugin's layout by name yet, so what installs is the
-    // declaration the document keeps, which a minor's own attributes
-    // arrive in.
   }
 }
 

@@ -117,7 +117,7 @@ final class FrameGraphSnapshot {
     for (final pass in skipped) {
       node(
         's:${pass.name}',
-        '["${_label('${pass.name} (${pass.reason.name})')}"]:::skipped',
+        '["${_label('${pass.name} (${pass.reasonName})')}"]:::skipped',
       );
       final self = idOf('s:${pass.name}');
       for (final name in pass.reads) {
@@ -203,38 +203,55 @@ final class FrameGraphPassSnapshot {
 }
 
 /// One pass that did not run, as a [FrameGraphSnapshot] holds it.
+///
+/// **A reason a later minor adds is kept by name.** [PassSkip] is an open
+/// set that grows, so a snapshot from a newer renderer may skip a pass for
+/// a reason this version does not know: it is read, [reason] is null, and
+/// [reasonName] holds the word as it was written, and is written back.
 final class SkippedPassSnapshot {
-  /// [name], left out for [reason], declaring [reads] and [writes]; [owner]
-  /// and [error] for a [PassSkip.failed] pass.
-  const SkippedPassSnapshot({
+  /// [name], left out for [reason], declaring [reads] and [writes]; [owner],
+  /// [plugin] and [error] for a [PassSkip.failed] pass.
+  SkippedPassSnapshot({
     required this.name,
-    required this.reason,
+    required PassSkip reason,
     this.reads = const <String>[],
     this.writes = const <String>[],
     this.owner,
+    this.plugin,
     this.error,
+  }) : reasonName = reason.name;
+
+  SkippedPassSnapshot._named({
+    required this.name,
+    required this.reasonName,
+    required this.reads,
+    required this.writes,
+    required this.owner,
+    required this.plugin,
+    required this.error,
   });
 
   factory SkippedPassSnapshot._read(Map<String, Object?> json) =>
-      SkippedPassSnapshot(
+      SkippedPassSnapshot._named(
         name: json['name']! as String,
-        reason:
-            PassSkip.byName(json['reason']! as String) ??
-            (throw FormatException(
-              'a skipped pass "${json['name']}" with the reason '
-              '"${json['reason']}", which this version does not know',
-            )),
+        reasonName: json['reason']! as String,
         reads: _strings(json['reads']),
         writes: _strings(json['writes']),
         owner: json['owner'] as String?,
+        plugin: json['plugin'] as String?,
         error: json['error'] as String?,
       );
 
   /// The pass's name.
   final String name;
 
-  /// Why it did not run.
-  final PassSkip reason;
+  /// Why it did not run, as the snapshot names it: a [PassSkip.name], or a
+  /// reason added after this version.
+  final String reasonName;
+
+  /// Why it did not run; null for a reason this version does not know,
+  /// which [reasonName] still names.
+  PassSkip? get reason => PassSkip.byName(reasonName);
 
   /// What it declared it reads, required and optional, by name.
   final List<String> reads;
@@ -242,23 +259,29 @@ final class SkippedPassSnapshot {
   /// What it declared it writes or maintains, by name.
   final List<String> writes;
 
-  /// For a [PassSkip.failed] pass, who placed it (`NodeFailure.owner`).
+  /// For a [PassSkip.failed] pass, who placed it, as a person reads it
+  /// (`NodeFailure.owner`).
   final String? owner;
+
+  /// For a [PassSkip.failed] pass a plugin placed, the plugin's id
+  /// (`NodeFailure.plugin`); null for the application's.
+  final String? plugin;
 
   /// For a [PassSkip.failed] pass, what it threw, as text.
   final String? error;
 
   Map<String, Object?> _json() => <String, Object?>{
     'name': name,
-    'reason': reason.name,
+    'reason': reasonName,
     'reads': reads,
     'writes': writes,
     'owner': ?owner,
+    'plugin': ?plugin,
     'error': ?error,
   };
 
   @override
-  String toString() => 'SkippedPassSnapshot($name, ${reason.name})';
+  String toString() => 'SkippedPassSnapshot($name, $reasonName)';
 }
 
 /// A [CompiledFrameGraph] written down.
@@ -295,6 +318,7 @@ FrameGraphSnapshot _snapshotOf(CompiledFrameGraph graph) {
                 for (final id in declared.keeps) id.name,
               ],
               owner: entry.failure?.owner,
+              plugin: entry.failure?.plugin,
               error: entry.failure?.error.toString(),
             );
           }(),
@@ -302,6 +326,7 @@ FrameGraphSnapshot _snapshotOf(CompiledFrameGraph graph) {
             name: entry.name,
             reason: entry.reason,
             owner: entry.failure?.owner,
+            plugin: entry.failure?.plugin,
             error: entry.failure?.error.toString(),
           ),
         },

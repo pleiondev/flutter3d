@@ -34,13 +34,6 @@ final class DataRenderStep
   final String name
   final bool present
 
-final class DataVertexLayout
-  Map<String, Object?> toJson()
-  VertexLayout get layout
-  const DataVertexLayout({required this.name, required this.attributes})
-  final List<String> attributes
-  final String name
-
 abstract final class RuntimeBackends
   static String? normalize(String? backend)
   static const String cpu = 'cpu'
@@ -89,7 +82,7 @@ const DataSection materialsSection = _MaterialsSection()
 
 const DataSection pipelineSection = _PipelineSection()
 
-const List<DataSection> renderDataSections = <DataSection>[materialsSection, renderStepsSection, bindingsSection, pipelineSection, lightTypesSection, vertexLayoutsSection, lodTablesSection]
+const List<DataSection> renderDataSections = <DataSection>[materialsSection, renderStepsSection, bindingsSection, pipelineSection, lightTypesSection, lodTablesSection]
 
 const DataSection renderStepsSection = _RenderStepsSection()
 
@@ -98,8 +91,6 @@ ShaderBundle runtimeMaterialBundle(String source, {required String? backend, req
 const String runtimeShaderSdk = 'flutter3d run time'
 
 PackedStage spliceMaterialWgsl(MaterialProgram program, PackedStage host, {required String from})
-
-const DataSection vertexLayoutsSection = _VertexLayoutsSection()
 
 library package:flutter3d_core/flutter3d_core.dart
 
@@ -1875,10 +1866,9 @@ final class FrameGraphBuilder
   void readIfProduced(ResourceId id)
   void write(ResourceId id)
 
-final class FrameGraphError extends Error
-  FrameGraphError(this.message)
+final class FrameGraphException extends PluginException
   String toString()
-  final String message
+  const FrameGraphException(super.message)
 
 abstract base class FrameGraphNode
   List<ResourceId> get keeps
@@ -5270,14 +5260,16 @@ final class SkippedPass
   int get hashCode
 
 final class SkippedPassSnapshot
+  PassSkip? get reason
+  SkippedPassSnapshot({required this.name, required PassSkip reason, this.reads = const <String>[], this.writes = const <String>[], this.owner, this.plugin, this.error})
   String toString()
-  const SkippedPassSnapshot({required this.name, required this.reason, this.reads = const <String>[], this.writes = const <String>[], this.owner, this.error})
   final List<String> reads
   final List<String> writes
-  final PassSkip reason
   final String name
+  final String reasonName
   final String? error
   final String? owner
+  final String? plugin
 
 typedef SkyColor = LinearColor Function(SkyLook look);
 
@@ -6303,11 +6295,13 @@ const int materialLanguageFirstVersion = 1
 
 const int materialLanguageStagesVersion = 2
 
+const int materialLanguageStandardVersion = 4
+
 const int materialLanguageUpdatesVersion = 3
 
 const int materialLanguageVariantsVersion = 3
 
-const int materialLanguageVersion = 3
+const int materialLanguageVersion = 4
 
 const List<MaterialInput> materialLightInputs = …
 
@@ -6329,7 +6323,7 @@ const List<MaterialInput> materialSceneInputs = …
 
 String? materialStageIn(String namespace, String material)
 
-const MaterialInput materialStandardLightInput = MaterialInput('standard', ExpressionType.vec3, 'f3d_standard', since: 3)
+const MaterialInput materialStandardLightInput = MaterialInput('standard', ExpressionType.vec3, 'f3d_standard', since: 4)
 
 const String materialStandardLighting = 'standard'
 
@@ -6510,8 +6504,6 @@ const int splatVerticesPerSplat = 6
 const int spzLatestVersion = 4
 
 double srgbToLinear(double c)
-
-Float32List standardVertices(Float32List vertices, VertexLayout layout, int vertexCount)
 
 SurfaceMaterial surfaceMaterialFromJson(Map<String, Object?> json, {LightingModels? lightingModels, String? name, List<String>? warnings, TextureBinding? baseColorTexture, TextureBinding? normalTexture, TextureBinding? metallicRoughnessTexture, TextureBinding? occlusionTexture, TextureBinding? emissiveTexture, MaterialExtensions? extensions})
 
@@ -8522,11 +8514,13 @@ const int materialLanguageFirstVersion = 1
 
 const int materialLanguageStagesVersion = 2
 
+const int materialLanguageStandardVersion = 4
+
 const int materialLanguageUpdatesVersion = 3
 
 const int materialLanguageVariantsVersion = 3
 
-const int materialLanguageVersion = 3
+const int materialLanguageVersion = 4
 
 const List<MaterialInput> materialLightInputs = …
 
@@ -8548,7 +8542,7 @@ const List<MaterialInput> materialSceneInputs = …
 
 String? materialStageIn(String namespace, String material)
 
-const MaterialInput materialStandardLightInput = MaterialInput('standard', ExpressionType.vec3, 'f3d_standard', since: 3)
+const MaterialInput materialStandardLightInput = MaterialInput('standard', ExpressionType.vec3, 'f3d_standard', since: 4)
 
 const String materialStandardLighting = 'standard'
 

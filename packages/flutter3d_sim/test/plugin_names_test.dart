@@ -71,6 +71,16 @@ Matcher _refused(String name) => isA<PluginException>().having(
   allOf(contains('"$name"'), contains('acme.<name>')),
 );
 
+/// The refusal of [name] registered a second time: a [NameTakenException],
+/// a [PluginException] an install catches, naming the name.
+Matcher _takenTwice(String name) => isA<NameTakenException>()
+    .having((e) => e.name, 'name', name)
+    .having((e) => e.message, 'message', contains('"$name"'));
+
+final class _Armor {
+  const _Armor();
+}
+
 /// Each simulation-side registry, as a function registering [name] there.
 final Map<String, void Function(PluginHost host, String name)> _registries =
     <String, void Function(PluginHost host, String name)>{
@@ -124,6 +134,21 @@ void main() {
         expect(_install('acme', (h) => register(h, 'acme.health')), isNull);
       });
 
+      // A codec registered again for its own type is the same entry; a
+      // second type under the name is the test below.
+      if (what != 'a component codec') {
+        test('taken twice is a NameTakenException, naming what and whose', () {
+          // Mutation: throw the ArgumentError again for the second name.
+          expect(
+            _install('acme', (h) {
+              register(h, 'acme.health');
+              register(h, 'acme.health');
+            }),
+            _takenTwice('acme.health'),
+          );
+        });
+      }
+
       test('is taken bare from one of the engine\'s own packages', () {
         expect(
           _install('flutter3d_game_racing', (h) => register(h, 'health')),
@@ -132,6 +157,23 @@ void main() {
       });
     });
   }
+
+  test('a component name another type has is a NameTakenException', () {
+    // Mutation: throw the ArgumentError again for the second type.
+    expect(
+      _install('acme', (h) {
+        _registries['a component codec']!(h, 'acme.health');
+        h.registry<ComponentRegistry>().register<_Armor>(
+          ComponentCodec<_Armor>.of(
+            id: 'acme.health',
+            encode: (_) => null,
+            decode: (_) => const _Armor(),
+          ),
+        );
+      }),
+      _takenTwice('acme.health'),
+    );
+  });
 
   test('a package named like the engine\'s is held to its namespace', () {
     // Mutation: decide engine-ness by the `flutter3d_` prefix again.

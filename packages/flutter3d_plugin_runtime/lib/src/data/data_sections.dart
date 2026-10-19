@@ -42,6 +42,17 @@ final class DataSections extends DataSectionRegistry {
     'expressions',
   };
 
+  /// The keys of a `.f3dplugin` document reserved for a later minor, which
+  /// a document is refused for and no section may take: `vertexLayouts`,
+  /// the vertex layouts of a plugin's own, which nothing of the engine
+  /// binds yet.
+  ///
+  /// **Refused rather than kept.** An unknown key is kept and ignored; one
+  /// the engine will give a meaning would then change what a plugin that
+  /// already carries it draws, in a minor. The minor that gives a key its
+  /// meaning takes it out of this set, which refuses nothing that read.
+  static const Set<String> reservedKeys = <String>{'vertexLayouts'};
+
   final List<DataSection> _sections = <DataSection>[];
 
   @override
@@ -54,6 +65,14 @@ final class DataSections extends DataSectionRegistry {
         name,
         'section',
         'is a key the runtime reads itself; a section takes a name of its own',
+      );
+    }
+    if (reservedKeys.contains(name)) {
+      throw ArgumentError.value(
+        name,
+        'section',
+        'is reserved for a later minor of the engine; a section takes a name '
+            'of its own',
       );
     }
     // A section's name is a key of the document, which the engine's own

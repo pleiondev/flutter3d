@@ -618,9 +618,9 @@ final class PluginsFileReport
   final bool written
 
 final class ProcessMaterialCompiler extends MaterialCompiler
+  BackendId get backend
   MaterialCompileResult compile(MaterialCompileRequest request)
   ProcessMaterialCompiler(this.package, {String? dart})
-  String get backend
   String get bundleSection
   String toString()
   final BackendCompilerPackage package

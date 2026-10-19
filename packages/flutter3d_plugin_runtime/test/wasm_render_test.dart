@@ -301,7 +301,9 @@ void main() {
     test('param_floats copies the floats during the call', () {
       // Mutation: hand the frame a view of the module's memory. What the
       // host kept would change under it the next time the module wrote.
-      final m = ModuleBuilder()..memory(1);
+      final m = ModuleBuilder()
+        ..memory(1, max: 1)
+        ..exportMemory('memory');
       final floats = m.importOf('param_floats', const <int>[
         i32Type,
         i32Type,
@@ -322,7 +324,9 @@ void main() {
       node.run(_Frame(time: 9.0));
       expect(first.floats.single, <double>[1.5, 1.5]);
 
-      final ragged = ModuleBuilder()..memory(1);
+      final ragged = ModuleBuilder()
+        ..memory(1, max: 1)
+        ..exportMemory('memory');
       final again = ragged.importOf('param_floats', const <int>[
         i32Type,
         i32Type,
@@ -376,6 +380,44 @@ void main() {
         'param 0 1 17.0',
         'param 0 2 -1.0',
       ]);
+    });
+  });
+
+  group('its memory, held to one rule on every runtime', () {
+    ModuleBuilder floats({int? max, bool exported = true}) {
+      final m = ModuleBuilder()..memory(1, max: max);
+      if (exported) m.exportMemory('memory');
+      final hand = m.importOf('param_floats', const <int>[
+        i32Type,
+        i32Type,
+        i32Type,
+      ], const <int>[]);
+      m.render(
+        node: <int>[...konst(0), ...konst(0), ...konst(4), call, ...u32(hand)],
+      );
+      return m;
+    }
+
+    test('a module that hands floats over exports its memory', () {
+      // Mutation: let the interpreter read an unexported memory again. The
+      // module would run here and trap at its first frame in a browser,
+      // which reads floats only from an exported memory.
+      expect(
+        () => _render(floats(max: 1, exported: false)),
+        _refused('exports its memory'),
+      );
+      expect(() => _render(floats(max: 1)), returnsNormally);
+    });
+
+    test('a module with a memory declares its maximum, within the limits', () {
+      // Mutation: drop either check. A browser cannot stop a memory from
+      // growing, so it refuses such a module, and only there.
+      expect(() => _render(floats()), _refused('declares a maximum'));
+      expect(() => _node(floats(max: 32)), _refused('within 16 pages'));
+      expect(
+        () => _node(floats(max: 32), limits: const WasmLimits(memoryPages: 32)),
+        returnsNormally,
+      );
     });
   });
 

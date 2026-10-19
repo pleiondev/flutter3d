@@ -1,0 +1,26 @@
+== flutter3d_lints:migrate ==
+Usage: dart run flutter3d_lints:migrate [--dry-run] [--json] [--automatic] <project dir>
+
+Applies the flutter3d migrations from an earlier release that need the
+resolved code, across a project.
+
+  --dry-run       say what would change, and write nothing
+  --json          print one JSON document (format f3d.cli) instead of text
+  --rules=<file>  check against the rules in this JSON file (a list of
+                  what flutter3d_build's lintsRules writes) instead of
+                  the shipped table: how a test runs a table of its own
+  --automatic     carry out only what a rule writes by itself, and leave
+                  no TODO: the pass `migrate` runs before `dart fix`
+
+Exit codes:
+  0  ok
+  1  failed
+  2  usage error
+
+-h and --help print the usage to stdout and exit 0; an option the command
+does not take exits 2, with the usage on stderr; a project directory
+that is not there exits 1.
+
+== --json ==
+"format": "f3d.cli", "version": 1, "command": "migrate", then:
+migrate {files: [{file, applied, manual: [{id, line, message, link}], hidden}]}

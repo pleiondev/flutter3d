@@ -3108,9 +3108,9 @@ entries:
     symbol: renderDataSections
     kind: none
     reason: >-
-      The renderer's sections gain `lightTypes`, `vertexLayouts` and
-      `lodTables`; a loader handed the list reads them too, and a document
-      without them reads as before.
+      The renderer's sections gain `lightTypes` and `lodTables`; a loader
+      handed the list reads them too, and a document without them reads as
+      before.
 
   - id: plugin_runtime-DataSections-runtimeKeys
     package: flutter3d_plugin_runtime
@@ -8008,3 +8008,80 @@ entries:
       ignored the answer compiles and behaves as before; cancelling the
       answer is `unlisten`, which stays. Only a subclass overriding it would
       see the change, and the class is `final`.
+  - id: core-FrameGraphError-exception
+    package: flutter3d_core
+    symbol: FrameGraphError
+    kind: rename
+    to: FrameGraphException
+    guidance: >-
+      A graph that cannot compile is a `FrameGraphException`, a
+      `PluginException`, where it was an `Error`: what it reports comes from
+      nodes plugins and data documents supply. The same message under the
+      new name; `on FrameGraphError` becomes `on FrameGraphException`, and a
+      catcher of `PluginException` now sees it too.
+
+  - id: core-materialLanguageVersion-4
+    package: flutter3d_core
+    symbol: materialLanguageVersion
+    kind: none
+    reason: >-
+      The material language reads version 4 now, the standard model's
+      injection points; every version 3 source reads as the published
+      1.0.0-rc.1 read it. Code that compared a source's version with this
+      constant reads the newer number.
+
+  - id: core-standardVertices-internal
+    package: flutter3d_core
+    symbol: standardVertices
+    kind: internal
+    instead: >-
+      Copy the attributes the standard layout has from your own vertices:
+      the standard layout is the skinned one's prefix, so a skinned vertex's
+      first `VertexLayout.standard.floatsPerVertex` floats are it. The
+      renderer does this for a skinning hook's output itself.
+
+  - id: shaders-MaterialCompiler-backend
+    package: flutter3d_shaders
+    symbol: MaterialCompiler.backend
+    kind: manual
+    guidance: >-
+      A compiler of your own overrides `backend` with the `BackendId` type:
+      `BackendId get backend => const BackendId('mybackend');`, with the
+      same string its device's `backendId` gives. Code that reads it keeps
+      compiling: a `BackendId` is a `String`.
+
+  - id: cpu-CpuSectionCompiler-backend
+    package: flutter3d_cpu
+    symbol: CpuSectionCompiler
+    kind: none
+    reason: >-
+      `CpuSectionCompiler.backend` answers a `BackendId`, an extension type that
+      implements `String` and holds the same text, so every read compiles
+      and compares as it did.
+
+  - id: impeller-ImpellerSectionCompiler-backend
+    package: flutter3d_impeller
+    symbol: ImpellerSectionCompiler
+    kind: none
+    reason: >-
+      `ImpellerSectionCompiler.backend` answers a `BackendId`, an extension type that
+      implements `String` and holds the same text, so every read compiles
+      and compares as it did.
+
+  - id: webgl-WebGlSectionCompiler-backend
+    package: flutter3d_webgl
+    symbol: WebGlSectionCompiler
+    kind: none
+    reason: >-
+      `WebGlSectionCompiler.backend` answers a `BackendId`, an extension type that
+      implements `String` and holds the same text, so every read compiles
+      and compares as it did.
+
+  - id: webgpu-WebGpuSectionCompiler-backend
+    package: flutter3d_webgpu
+    symbol: WebGpuSectionCompiler
+    kind: none
+    reason: >-
+      `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that
+      implements `String` and holds the same text, so every read compiles
+      and compares as it did.

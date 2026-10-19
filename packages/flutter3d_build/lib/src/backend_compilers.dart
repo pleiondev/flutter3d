@@ -18,6 +18,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_build_hooks/flutter3d_build_hooks.dart'
     show flutterSdkRootFrom;
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_shaders/backend.dart'
     show
         MaterialCompileException,
@@ -54,7 +55,7 @@ final class ProcessMaterialCompiler extends MaterialCompiler {
   final String _dart;
 
   @override
-  String get backend => package.backend;
+  BackendId get backend => BackendId(package.backend);
 
   @override
   String get bundleSection => package.section;

@@ -137,8 +137,8 @@ void main() {
     );
     expect(
       installRefusal(loop.plugins),
-      isA<ArgumentError>().having(
-        (e) => '${e.message}',
+      isA<NameTakenException>().having(
+        (e) => e.message,
         'message',
         allOf(contains('first'), contains('second')),
       ),

@@ -251,7 +251,7 @@ Map<String, List<double>> _surfaceInputs(
 };
 
 /// A material lit by the standard model, its blocks as the model's
-/// injection points — version 3, `lighting standard;`: what `pbr.frag`'s
+/// injection points — version 4, `lighting standard;`: what `pbr.frag`'s
 /// `ShadeSurfaceHook`, `ShadeLightHook` and `F3dLightTypeHook` are in the
 /// emitted stage.
 ///

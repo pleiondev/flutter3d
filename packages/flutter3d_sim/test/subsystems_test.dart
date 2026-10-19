@@ -320,8 +320,19 @@ void main() {
         refused('whose writer is simulation "acme.soak"'),
       );
       loop.subsystems.add(_soak());
-      expect(() => loop.subsystems.add(_soak()), refused('already registered'));
-      expect(() => loop.fields.declare(_water()), refused('already declared'));
+      // A name taken is data, not a bug in the caller (D114).
+      expect(
+        () => loop.subsystems.add(_soak()),
+        throwsA(
+          isA<NameTakenException>().having((e) => e.name, 'name', 'acme.soak'),
+        ),
+      );
+      expect(
+        () => loop.fields.declare(_water()),
+        throwsA(
+          isA<NameTakenException>().having((e) => e.what, 'what', 'the field'),
+        ),
+      );
     });
   });
 

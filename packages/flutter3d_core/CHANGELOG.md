@@ -9,6 +9,16 @@
 - **Breaking: `OrbitController.advance` is `update`.** A frame's time goes
   to `update`, and `advance` is playback's alone (`AnimationLayer.advance`
   keeps it). `dart fix` renames the calls.
+- **Breaking: `standardVertices` is no longer public.** It is the copy a
+  skinning hook's output goes through on its way to the GPU, and was
+  exported by mistake; nothing outside the renderer had a use for it.
+- **Breaking: `FrameGraphError` is `FrameGraphException`, a
+  `PluginException`.** A graph that cannot compile — a pass reading what
+  nothing writes, a name claimed twice — is made of nodes plugins and data
+  documents supply, so it is data a correct program can be handed, not a
+  bug: it extended `Error`, which no well-behaved catcher handles. The
+  same message under the new name; `dart fix` renames every use, and a
+  catcher of `PluginException` or `Flutter3dException` now sees it.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine
@@ -88,7 +98,10 @@
   `PassSkip` reason and what it declared; the outputs. `toJson` and
   `FrameGraphSnapshot.fromJson` carry it to a tool, `toMermaid` draws it
   with the skipped passes dashed. `Renderer.lastFrameGraph` is the graph of
-  the last frame drawn.
+  the last frame drawn. A reason a later minor adds to `PassSkip` is read
+  and kept by name (`SkippedPassSnapshot.reasonName`, with `reason` null),
+  and a quarantined pass names its plugin's id in `plugin` beside the
+  `owner` sentence; CONTRACTS says what a reader keeps.
 - **An orthographic view's near shadow slabs hold still.** Their ends and
   their radii round onto steps a sixteenth of their length's power of two,
   so a camera panning by less than a step, or a caster rising or falling,
@@ -98,18 +111,24 @@
 - **Splats fog in a height fog as the ground does.** The splat contributor
   binds the fog's falloff (`FogInfo.eye.w`), and the stages integrate it
   along the ray where they fogged at the camera's density the whole way.
-- **Injection points in the standard model, in version 3 of the material
-  language.** `lighting standard;` lights a material by the engine's PBR,
+- **Injection points in the standard model, in version 4 of the material
+  language.** Version 3 is what the published 1.0.0-rc.1 read, so it does
+  not grow: `materialLanguageVersion` is 4, and a version 3 source keeps
+  the names the injection points take (`StandardLight`,
+  `ShadeSurfaceHook`, `ShadeLightHook`, `F3dLightTypeHook`).
+  `lighting standard;` lights a material by the engine's PBR,
   with a `surface` block that rewrites the surface once its maps are read,
   a `light` block that answers each light given the model's own answer
   (`standard`), and a `lighttype` of a plugin's lit in the model's loop.
   The GPU stage is `lighting/pbr.frag` with the hooks switched on, the
   software backend runs the same through `PbrShader.hooked`, and a
   material that injects nothing is the engine's PBR to the pixel.
-- **Breaking: a data plugin's light types, vertex layouts and level-of-detail
-  tables.** `renderDataSections` gains `lightTypesSection`,
-  `vertexLayoutsSection` and `lodTablesSection`; a render step a Wasm
-  module drives is handed its `RenderProgram` (`RuntimeRenderStep.program`).
+- **Breaking: a data plugin's light types and level-of-detail tables.**
+  `renderDataSections` gains `lightTypesSection` and `lodTablesSection`; a
+  render step a Wasm module drives is handed its `RenderProgram`
+  (`RuntimeRenderStep.program`). A plugin's own vertex layouts are not
+  among them: nothing of the engine binds one yet, so the runtime refuses
+  a document that names `vertexLayouts` rather than read and ignore it.
 - **Breaking: the splat sort is placed, not handed a device.**
   `SplatGpuSort.place(device)` (new) asks the hardware layer for the
   drawing device's site (`FrameCompute.placeOnFrame`) and answers null

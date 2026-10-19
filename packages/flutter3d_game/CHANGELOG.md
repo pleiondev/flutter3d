@@ -13,6 +13,9 @@
   It answered null for a refused demo too, and a game could not tell a
   player with nothing to send from one whose file needs the newer build.
   `parse` reads a document's text the same way.
+- **Breaking: `FrameGraphError` is `FrameGraphException`**, re-exported
+  from `flutter3d_core` under its new name: a graph that cannot compile is
+  a `PluginException`, not an `Error`. `dart fix` renames every use.
 - **A cloud and a mouse a test can hold.** `MemoryCloudSaves` versions
   each copy and answers `CloudMoved` to a write over a version that moved,
   as the HTTP store does, which a test of both holds it to;

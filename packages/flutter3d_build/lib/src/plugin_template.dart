@@ -1295,7 +1295,7 @@ final class {{stem}}MaterialCompiler extends MaterialCompiler {
 
   /// The device's `backendId`, which the registry matches exactly.
   @override
-  String get backend => {{stem}}Device.name;
+  BackendId get backend => const BackendId({{stem}}Device.name);
 
   /// [{{lowerStem}}Section], which no other backend's compiler may take.
   @override
@@ -1809,6 +1809,7 @@ final class {{stem}}ShaderLibrary with ShaderLibrary {
 
 /// A loaded bundle's stages by name, kept across a reload that keeps them.
 final class {{stem}}LoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary {
+  /// The stages of [bundle], named as its sections name them.
   {{stem}}LoadedShaderLibrary(ShaderBundle bundle)
     : _bundle = bundle,
       _names = _namesIn(bundle);
@@ -1891,8 +1892,10 @@ import '{{label}}_device.dart';
 /// bundles) has a default that refuses with the feature named, which is
 /// this device's answer; a backend that has the feature overrides it.
 final class {{stem}}Pass extends PassEncoder with CommandEncoder {
+  /// A pass recorded for [device], which nothing draws.
   {{stem}}Pass(this.device);
 
+  /// The device that opened this pass, whose textures a clear writes.
   final {{stem}}Device device;
 
   PipelineHandle? _pipeline;
@@ -2063,8 +2066,10 @@ final class {{stem}}Pass extends PassEncoder with CommandEncoder {
 /// and the rest refused by their features through [TransferEncoder]'s own
 /// defaults, since it has no buffers.
 final class {{stem}}Transfer extends TransferEncoder {
+  /// A copy encoder for [device]'s textures.
   {{stem}}Transfer(this.device);
 
+  /// The device whose textures the copies read and write.
   final {{stem}}Device device;
 
   @override
@@ -2125,6 +2130,9 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 /// keeps its texture in that API instead; this is the part of a backend
 /// such an API does for it.
 final class {{stem}}Texels {
+  /// Zeroed texels for [layers] layers of [levels] mip levels each, the
+  /// first level [width] by [height] and each next one half as big, never
+  /// below one texel.
   {{stem}}Texels({
     required this.width,
     required this.height,
@@ -2138,7 +2146,10 @@ final class {{stem}}Texels {
            ],
        ];
 
+  /// Width of the first mip level, in texels.
   final int width;
+
+  /// Height of the first mip level, in texels.
   final int height;
   final List<List<Float32List>> _levels;
 

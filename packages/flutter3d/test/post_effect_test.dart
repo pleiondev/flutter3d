@@ -227,8 +227,8 @@ void main() {
     await expectLater(
       _draw(at: RenderAnchor.afterScene),
       throwsA(
-        isA<FrameGraphError>().having(
-          (FrameGraphError e) => e.toString(),
+        isA<FrameGraphException>().having(
+          (FrameGraphException e) => e.toString(),
           'message',
           contains('depend on each other in a loop'),
         ),

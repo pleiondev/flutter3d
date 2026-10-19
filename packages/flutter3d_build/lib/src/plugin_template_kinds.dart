@@ -13,7 +13,7 @@ library;
 
 /// The material's source, which both the library and `assets_src/` carry.
 const String materialTemplateSource = '''
-f3dmat 3
+f3dmat 4
 material {{pascal}} {
   lighting standard;
   uniform vec3 sheen = vec3(0.25, 0.2, 0.3);
@@ -40,7 +40,7 @@ const String materialLib = r'''
 /// shadows, with two places of the material's own: its `surface` block
 /// roughens the surface by wear before any light, and its `light` block adds
 /// a sheen to the model's own answer to each light (`standard`). Written in
-/// the material language, version 3.
+/// the material language, version 4.
 ///
 /// **Two routes to the GPU, one source.** `flutter3d_build`'s hook compiles
 /// `assets_src/{{name}}.f3dmat` for every backend of an application that

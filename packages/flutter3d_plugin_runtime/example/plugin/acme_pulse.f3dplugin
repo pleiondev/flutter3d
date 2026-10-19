@@ -7,7 +7,7 @@
     "id": "acme_sample.pulse",
     "apiVersion": "1.0",
     "touches": "view",
-    "description": "A render step driven by a Wasm render module, with a light type, a vertex layout and a level-of-detail table of its own, as data."
+    "description": "A render step driven by a Wasm render module, with a light type and a level-of-detail table of its own, as data."
   },
   "renderSteps": [
     {
@@ -26,9 +26,6 @@
   ],
   "lightTypes": [
     {"name": "glowtube", "base": "point", "params": [1.5, 0, 0, 0]}
-  ],
-  "vertexLayouts": [
-    {"name": "ribbon", "attributes": ["position", "color", "texcoord"]}
   ],
   "lodTables": [
     {"name": "shrubs", "distances": [10, 30]}

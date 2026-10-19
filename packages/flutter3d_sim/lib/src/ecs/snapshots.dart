@@ -87,11 +87,16 @@ final class Snapshots extends SnapshotRegistry {
     }
     for (final existing in _parts) {
       if (existing.id == part.id) {
-        throw ArgumentError.value(
+        throw NameTakenException(
           part.id,
-          'part.id',
-          'a snapshot part named "${part.id}" is already registered; a part '
-              'id is unique in one engine, so prefix it with the plugin id',
+          what: 'the snapshot part',
+          owner: switch (_owners[existing]) {
+            final owner? => 'plugin "$owner"',
+            null => null,
+          },
+          detail:
+              'a part id is unique in one engine, so prefix it with the '
+              'plugin id',
         );
       }
     }

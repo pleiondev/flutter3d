@@ -805,7 +805,7 @@ Every exception the engine throws for a caller to handle is a
 `ArgumentError`, `StateError` and `AssertionError` mean a programming
 mistake and are not part of the families. Two `Error`s are thrown on
 purpose: `DeterminismError` (a step that ran differently twice) and
-`FrameGraphError` (a frame graph that cannot be built).
+`FrameGraphException` (a frame graph that cannot be built).
 
 ```dart
 Future<void> guarded(GraphicsDevice device) async {

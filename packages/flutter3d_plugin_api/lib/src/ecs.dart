@@ -331,8 +331,8 @@ abstract base class ComponentRegistry extends PluginRegistry {
   /// through its host.
   const ComponentRegistry();
 
-  /// Says how components of type [T] are written down. Throws an
-  /// [ArgumentError] when [codec]'s id is taken by another type.
+  /// Says how components of type [T] are written down. Throws a
+  /// [NameTakenException] when [codec]'s id is taken by another type.
   Registration register<T extends Object>(
     ComponentCodec<T> codec, {
     bool published = false,
@@ -620,7 +620,7 @@ abstract base class SnapshotRegistry extends PluginRegistry {
   /// For the engine's registry, which extends this.
   const SnapshotRegistry();
 
-  /// Adds [part]. Throws an [ArgumentError] when its id is taken.
+  /// Adds [part]. Throws a [NameTakenException] when its id is taken.
   Registration add(SnapshotPart part);
 
   /// The ids of the parts, in the order they are captured and restored.

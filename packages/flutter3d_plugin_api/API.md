@@ -885,7 +885,7 @@ A material of a plugin's own is written in the material language
 What a plugin relies on:
 
 **Versions.** The first line may be `f3dmat <N>`; none is version 1. A
-build reads every version up to `materialLanguageVersion` (3) and refuses
+build reads every version up to `materialLanguageVersion` (4) and refuses
 a newer one with the version that reads it. Version 2
 (`materialLanguageStagesVersion`) added the `state`, `vertex`, `ambient`
 and `composite` blocks, the `fullscreen` and `compute` kinds, the scene
@@ -893,7 +893,9 @@ inputs and a material's own blocks and textures; version 3
 (`materialLanguageUpdatesVersion`, `materialLanguageVariantsVersion`) added
 a material's own version and `updates`, the instanced and lightmapped
 halves of a `vertex` block, `lighttype`, and the light row in a `light`
-block.
+block; version 4 (`materialLanguageStandardVersion`) the standard model's
+injection points. The published 1.0.0-rc.1 reads up to version 3, and a
+version a release read never grows.
 
 **`since`.** Each input carries the version it arrived in
 (`MaterialInput.since`) and each builtin too (`materialBuiltinVersions`). A
@@ -927,7 +929,7 @@ minus one where no hook packs the type. Such a block gathers the plugin's
 lights through the material's own loop with no falloff or shadow of the
 engine's.
 
-**Injecting into the standard model.** From version 3, `lighting
+**Injecting into the standard model.** From version 4, `lighting
 standard;` makes a material the engine's own metal-rough model
 (`MaterialProgram.isStandard`) with three injection points of its own: a
 `surface` block that rewrites the surface before any light
@@ -1179,7 +1181,8 @@ A data plugin is a `.f3dplugin` JSON document (`f3d.plugin`,
 | `expressions` | the runtime | `ExpressionSystemSpec`s in the expression language; read and kept, and a plugin that brings one is refused at install, naming the systems, until this build evaluates the language |
 | `entityKinds` | `flutter3d_sim`'s `entityKindsSection` | Entity kinds as `DataEntityKind` |
 | `materials`, `renderSteps`, `bindings`, `pipeline` | `flutter3d_core`'s `renderDataSections` | Materials in the material language, render steps (`DataRenderStep`, `"shaders": {"material": "fog.f3dmat"}`), scene bindings, pipeline nodes |
-| `lightTypes`, `vertexLayouts`, `lodTables` | `flutter3d_core`'s `renderDataSections` | Light types of the plugin's own (`DataLightType`: `name`, `base`, up to four `params` in the row's last `vec4`), vertex layouts held to the engine's attributes (`DataVertexLayout`), levels of detail by distance for the groups named `<id>.<table>` (`DataLodTable`) |
+| `lightTypes`, `lodTables` | `flutter3d_core`'s `renderDataSections` | Light types of the plugin's own (`DataLightType`: `name`, `base`, up to four `params` in the row's last `vec4`), levels of detail by distance for the groups named `<id>.<table>` (`DataLodTable`) |
+| `vertexLayouts` | reserved | Refused when a document is read (`DataSections.reservedKeys`): nothing of the engine binds a plugin's own vertex layout yet, and a key read and ignored now would change what a plugin draws in the minor that binds one |
 | `effects` | `flutter3d_particles`' `effectsSection` | Particle effects |
 | `physicalMaterials`, `materialPairs` | `flutter3d_matter`'s sections | `PhysicalMaterial` bodies and pairs, held to SI and the namespace when read; the document `requires` `f3d.physicalMaterials` |
 
@@ -1254,7 +1257,11 @@ plugin's own), `limits`, `sha256`. The module runs in an instance of its
 own (`WasmRenderNode`, a `RenderProgram`), outside the run's save and
 digest, and only on an engine that draws; its fuel is counted per frame
 (`WasmLimits.fuelPerFrame`), and a trap switches its step's node off with
-the plugin named. The renderer and the runtime meet in this package:
+the plugin named. Its memory follows one rule on every runtime: a module
+that imports `param_floats` exports its memory, and a module with a memory
+declares a maximum within `limits.memoryPages`, refused by name at decode
+and when its node is made, so what runs on the interpreter runs in a
+browser. The renderer and the runtime meet in this package:
 `RenderProgram` and `RenderProgramFrame`, which a render step section asks
 for with `DataSectionContext.renderProgram`. A step module that exports a
 function named `f3d_render_node` is not read for it. The sample is

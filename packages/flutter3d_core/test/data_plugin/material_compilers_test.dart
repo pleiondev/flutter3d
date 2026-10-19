@@ -11,7 +11,8 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter3d_core/data_plugins.dart';
-import 'package:flutter3d_hardware/flutter3d_hardware.dart' show ShaderBundle;
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show BackendId, ShaderBundle;
 import 'package:flutter3d_shaders/backend.dart';
 import 'package:test/test.dart';
 
@@ -30,7 +31,7 @@ final class _Vulkan extends MaterialCompiler {
   final bool atRunTime;
 
   @override
-  String get backend => 'vulkan';
+  BackendId get backend => const BackendId('vulkan');
 
   @override
   String get bundleSection => 'vulkan';

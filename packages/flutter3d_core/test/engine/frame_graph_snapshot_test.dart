@@ -8,6 +8,8 @@ library;
 import 'dart:convert';
 
 import 'package:flutter3d_core/flutter3d_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show PluginException;
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:test/test.dart';
 
@@ -75,6 +77,22 @@ CompiledFrameGraph _compiled() {
 }
 
 void main() {
+  test('a graph that cannot compile is a PluginException, not an Error', () {
+    // Mutation: extend Error again. A node a plugin supplies can make the
+    // graph uncompilable, which is data, and a host catching a plugin's
+    // refusals, or every Flutter3dException, would let it through.
+    final graph = FrameGraph()
+      ..addNode(const _Node('composite', reads: <ResourceId>[_color]));
+    expect(
+      () => graph.compile(outputs: const <ResourceId>[_frame]),
+      throwsA(
+        isA<FrameGraphException>()
+            .having((e) => e, 'refusal', isA<PluginException>())
+            .having((e) => e.message, 'message', contains('"color"')),
+      ),
+    );
+  });
+
   test('the passes that ran carry the versions they read and wrote', () {
     // Mutation: write the names without their versions. The composite's
     // read of color@1 cannot be told from the scene's write.
@@ -110,6 +128,46 @@ void main() {
     );
     expect(jsonEncode(back.toJson()), text);
     expect(back.skipped.last.reason, PassSkip.starved);
+  });
+
+  test('a reason a later minor adds is kept by name, as are the plugin and '
+      'its owner', () {
+    // Mutation: refuse a reason `PassSkip.byName` does not know. `PassSkip`
+    // is open, and a tool built against this version would refuse every
+    // snapshot of a renderer that skips a pass for a reason added since.
+    final back = FrameGraphSnapshot.fromJson(const <String, Object?>{
+      'format': FrameGraphSnapshot.format,
+      'version': FrameGraphSnapshot.version,
+      'later': <String, Object?>{'a': 1},
+      'skipped': <Object?>[
+        <String, Object?>{
+          'name': 'acme.glow',
+          'reason': 'throttled',
+          'later': true,
+        },
+        <String, Object?>{
+          'name': 'acme.ink',
+          'reason': 'failed',
+          'owner': 'plugin "acme"',
+          'plugin': 'acme',
+          'error': 'StateError',
+        },
+      ],
+    });
+    final [throttled, failed] = back.skipped;
+    final written = <Map<String, Object?>>[
+      for (final entry in back.toJson()['skipped']! as List<Object?>)
+        entry! as Map<String, Object?>,
+    ];
+    expect(throttled.reason, isNull);
+    expect(throttled.reasonName, 'throttled');
+    expect(written.first['reason'], 'throttled');
+    expect(back.toMermaid(), contains('acme.glow (throttled)'));
+    // Mutation: drop `plugin`. A tool grouping failures by plugin parses
+    // the owner's sentence, which is worded for a person.
+    expect(failed.reason, PassSkip.failed);
+    expect((failed.owner, failed.plugin), ('plugin "acme"', 'acme'));
+    expect(written.last['plugin'], 'acme');
   });
 
   test('a document of another format or a newer version is refused', () {
@@ -153,7 +211,7 @@ void main() {
 
   test('the renderer keeps the last drawn frame\'s graph', () {
     // Mutation: drop `_lastFrameGraph = frameGraph`. The editor's
-    // `render_graph` answers that nothing was drawn.
+    // `render.graph` answers that nothing was drawn.
     final device = FakeBackend();
     final camera = CameraNode();
     final scene = Scene()

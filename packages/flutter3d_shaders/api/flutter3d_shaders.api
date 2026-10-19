@@ -35,8 +35,8 @@ final class MaterialCompileResult
 
 abstract base class MaterialCompiler
   String toString()
+  abstract BackendId get backend
   abstract MaterialCompileResult compile(MaterialCompileRequest request)
-  abstract String get backend
   abstract String get bundleSection
   bool get compilesAtRunTime
   bool get isSectionWrittenByBuild
@@ -48,6 +48,7 @@ final class MaterialCompilerRegistry
   MaterialCompilerRegistry([Iterable<MaterialCompiler> compilers = const []])
   Registration add(MaterialCompiler compiler)
   Set<String> get backends
+  static const Map<String, BackendId?> reservedSections = …
 
 abstract final class MaterialStageBudget
   static String? problem(String stage, {required int textures, required int samplers, required int uniformBlocks})

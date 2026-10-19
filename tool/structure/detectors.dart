@@ -2463,6 +2463,43 @@ List<int> takenNameArgumentErrorsIn(String source) {
   return out;
 }
 
+/// The lines of [source] where a doc comment says an `ArgumentError` is
+/// thrown for a name already taken: a `///` sentence in which the words
+/// after `[ArgumentError]`, up to the next exception it names, say
+/// `already` or `taken`.
+///
+/// A doc is what an author of a plugin reads and catches by, so one that
+/// promises the old refusal is as wrong as the throw. A sentence over
+/// several lines is read whole, and is reported at the line `ArgumentError`
+/// is on. "an [ArgumentError] for an empty name, and a
+/// [NameTakenException] for one already added" names the right refusal.
+List<int> takenNameArgumentErrorDocsIn(String source) {
+  final out = <int>[];
+  final lines = source.split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    if (!lines[i].trimLeft().startsWith('///')) continue;
+    if (!lines[i].contains('ArgumentError')) continue;
+    // The sentence: from `ArgumentError` on this line, over the doc lines
+    // that follow, to its full stop.
+    final rest = StringBuffer(
+      lines[i].substring(lines[i].indexOf('ArgumentError') + 13),
+    );
+    for (
+      var k = i + 1;
+      k < lines.length &&
+          lines[k].trimLeft().startsWith('///') &&
+          !rest.toString().contains(RegExp(r'\.(\s|$)'));
+      k++
+    ) {
+      rest.write(' ${lines[k].trimLeft().substring(3)}');
+    }
+    final sentence = rest.toString().split(RegExp(r'\.(\s|$)')).first;
+    final clause = sentence.split(RegExp(r'\[\w*(Exception|Error)\]')).first;
+    if (RegExp(r'\b(already|taken)\b').hasMatch(clause)) out.add(i + 1);
+  }
+  return out;
+}
+
 /// Whether [source] declares a registry: a class that `extends` one
 /// (`extends PluginRegistry`, `extends DecoderRegistry`) or one named so
 /// (`final class MaterialCompilerRegistry {`). A file that only imports or
@@ -2972,6 +3009,25 @@ List<Finding> proveDetectorsWork() {
     ).isEmpty,
     'a refusal of something else, the typed throw, a doc and a comment',
     'only a thrown ArgumentError that says the name is taken breaks the rule',
+  );
+  fires(
+    'taken names',
+    takenNameArgumentErrorDocsIn(
+          '  /// Adds [part]. Throws an [ArgumentError] when its id is\n'
+          '  /// taken by another part.\n',
+        ).join(',') ==
+        '1',
+    'a doc promising the old refusal, over two lines',
+  );
+  quiet(
+    'taken names',
+    takenNameArgumentErrorDocsIn(
+      '  /// Throws an [ArgumentError] for an empty or dotted name, and a\n'
+      '  /// [NameTakenException] for a name another owner already added.\n'
+      '  /// Throws an [ArgumentError] for a bad id. Nothing is taken.\n',
+    ).isEmpty,
+    'a doc naming the typed refusal for a taken name',
+    'only a doc that promises an ArgumentError for a taken name breaks the rule',
   );
   fires(
     'taken names',

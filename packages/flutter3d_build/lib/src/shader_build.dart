@@ -87,16 +87,13 @@ const Set<String> _backendPackages = <String>{
 };
 
 /// The sections the engine writes itself, with tools of its own or none at
-/// all: a registered compiler for one of them is not asked here. The stamp
-/// among them, which holds the revision a device checks the bundle by.
-const Set<String> _engineSections = <String>{
-  EngineBundleStamp.section,
-  ShaderBundle.impellerSection,
-  ShaderBundle.webglSection,
-  ShaderBundle.webgpuSection,
-  ShaderBundle.materialSection,
-  ShaderBundle.kernelSection,
-};
+/// all, or keeps for a writer of its own (`d3d12`): a registered compiler
+/// for one of them is not asked here. The stamp among them, which holds the
+/// revision a device checks the bundle by.
+final Set<String> _engineSections = MaterialCompilerRegistry
+    .reservedSections
+    .keys
+    .toSet();
 
 /// The compilers [registry] holds for backends outside the engine, by
 /// backend id in order: each writes a section of its own.

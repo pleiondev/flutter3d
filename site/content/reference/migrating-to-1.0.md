@@ -177,7 +177,7 @@ the game reads every version of them as before.
 |---|---|---|---|---|
 | `f3d.model` | `.f3d` | `flutter3d_core` | v1–v2 | read as it is: its version is in its own header |
 | `f3d.fmat` | `.fmat` | `flutter3d_core` | v1 | nothing to lift |
-| `f3d.materialLanguage` | `.f3dmat` | `flutter3d_core` | v1–v3 | read as it is: its version is in its own header |
+| `f3d.materialLanguage` | `.f3dmat` | `flutter3d_core` | v1–v4 | read as it is: its version is in its own header |
 | `f3d.splat` | `.f3dsplat` | `flutter3d_core` | v1 | read as it is: its version is in its own header |
 | `f3d.frameCapture` | `.capture.json` | `flutter3d_core` | v1–v2 | lifted to v2 through its chain |
 | `f3d.pipeline` | `.pipeline.json` | `flutter3d_core` | v1–v2 | lifted to v2 through its chain |
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 777 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 45 by hand: 370 `dart fix`, 193 `migrate`, 45 by hand, 161 nothing to do, 2 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 785 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 193 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -355,6 +355,7 @@ carried out:
 
 ### `flutter3d_core`
 
+- <a id="internal-flutter3d_core"></a>**1 name was the package's own** (gone internal): they are not exported since the release after 1.0.0-rc.1, and the import of `flutter3d_core` that brought them gets one diagnostic for all of them. <a id="core-standardVertices-internal"></a>`standardVertices`. Copy the attributes the standard layout has from your own vertices: the standard layout is the skinned one's prefix, so a skinned vertex's first `VertexLayout.standard.floatsPerVertex` floats are it. The renderer does this for a skinning hook's output itself.
 - <a id="core-AbsolutePixels-resolve-record"></a>**`AbsolutePixels.resolve`** (`migrate`). `AbsolutePixels` is a class: `.$1` is `.width`, `.$2` is `.height`; a destructuring pattern is yours to rewrite. `resolve` answers a `PixelExtent` with `width` and `height`, where it answered a pair; only a destructuring pattern names the class.
 - <a id="core-AnimationClip-AnimationClip"></a>**`AnimationClip.AnimationClip`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-AnimationClip-duration"></a>**`AnimationClip.duration`** (`dart fix`). `AnimationClip.duration` is `AnimationClip.durationSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
@@ -400,6 +401,7 @@ carried out:
 - <a id="core-FrameContext"></a>**`FrameContext`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="core-FrameContext-jitter-record"></a>**`FrameContext.jitter`** (`migrate`). `FrameContext` is a class: `.x` is `.x`, `.y` is `.y`; a destructuring pattern is yours to rewrite. `jitter` is a `PixelJitter` with `x` and `y`, in pixels, where it was a record; field reads are unchanged.
 - <a id="core-FrameFraction-resolve-record"></a>**`FrameFraction.resolve`** (`migrate`). `FrameFraction` is a class: `.$1` is `.width`, `.$2` is `.height`; a destructuring pattern is yours to rewrite. `resolve` answers a `PixelExtent` with `width` and `height`, where it answered a pair; only a destructuring pattern names the class.
+- <a id="core-FrameGraphError-exception"></a>**`FrameGraphError`** (`dart fix`). `FrameGraphError` is `FrameGraphException`. A graph that cannot compile is a `FrameGraphException`, a `PluginException`, where it was an `Error`: what it reports comes from nodes plugins and data documents supply. The same message under the new name; `on FrameGraphError` becomes `on FrameGraphException`, and a catcher of `PluginException` now sees it too.
 - <a id="core-FrameHistory"></a>**`FrameHistory`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="core-FrameResourceIds-f3d"></a>**`FrameResourceIds`** (nothing to do). Each frame resource is named `f3d.<name>` (`f3d.scene_color`, `f3d.hdr_color`); code that reads it through the constant is unchanged. Code that compared the name with a string uses the new word.
 - <a id="core-FrameView"></a>**`FrameView`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
@@ -471,10 +473,11 @@ carried out:
 - <a id="core-encodeUniversalBlock"></a>**`encodeUniversalBlock`** (nothing to do). It takes or answers the final class that replaced a record (its own entry names the fields): a record literal passed to it is written as that class, with the same field names.
 - <a id="core-hdrSizeOf-record"></a>**`hdrSizeOf`** (`migrate`). `hdrSizeOf` is a class: `.width` is `.width`, `.height` is `.height`; a destructuring pattern is yours to rewrite. `hdrSizeOf` answers a `PixelExtent?`, where it answered a `({int width, int height})?`; `width` and `height` read as before.
 - <a id="core-jitterOffset-record"></a>**`jitterOffset`** (`migrate`). `jitterOffset` is a class: `.$1` is `.x`, `.$2` is `.y`; a destructuring pattern is yours to rewrite. `jitterOffset` answers a `PixelJitter` with `x` and `y`, where it answered a pair; only a destructuring pattern names the class.
+- <a id="core-materialLanguageVersion-4"></a>**`materialLanguageVersion`** (nothing to do). The material language reads version 4 now, the standard model's injection points; every version 3 source reads as the published 1.0.0-rc.1 read it. Code that compared a source's version with this constant reads the newer number.
 - <a id="core-mergeSplats-spelling"></a>**`mergeSplats`** (`dart fix`). Half of a size is `halfExtents` (one number, `halfExtent`), as every shape names it: the same value under the one name.
 - <a id="core-pipelineVersion-2"></a>**`pipelineVersion`** (nothing to do). `f3d.pipeline` is version 2, which writes the engine's anchors, resources and steps as `f3d.<name>`; a version 1 file reads, its words renamed. Code that compared a document's version with this constant reads the newer number.
 - <a id="core-projectPoint-record"></a>**`projectPoint`** (`migrate`). `projectPoint` is a class: `.x` is `.x`, `.y` is `.y`; a destructuring pattern is yours to rewrite. `projectPoint` answers a `ScreenPoint?` with `x` and `y`, in logical pixels, where it answered a record; field reads are unchanged.
-- <a id="core-renderDataSections"></a>**`renderDataSections`** (nothing to do). The renderer's sections gain `lightTypes`, `vertexLayouts` and `lodTables`; a loader handed the list reads them too, and a document without them reads as before.
+- <a id="core-renderDataSections"></a>**`renderDataSections`** (nothing to do). The renderer's sections gain `lightTypes` and `lodTables`; a loader handed the list reads them too, and a document without them reads as before.
 - <a id="core-symmetricEigen3-record"></a>**`symmetricEigen3`** (`migrate`). `symmetricEigen3` is a class: `.$1` is `.values`, `.$2` is `.vectors`; a destructuring pattern is yours to rewrite. `symmetricEigen3` answers a `SymmetricEigen` with `values` and `vectors`, where it answered a pair; destructure with `final SymmetricEigen(:values, :vectors) = ...`.
 - <a id="core-toGltfFilters-record"></a>**`toGltfFilters`** (`migrate`). `toGltfFilters` is a class: `.$1` is `.magFilter`, `.$2` is `.minFilter`; a destructuring pattern is yours to rewrite. `toGltfFilters` answers `GltfFilters` with `magFilter` and `minFilter`, where it answered a pair; destructure with `final GltfFilters(:magFilter, :minFilter) = ...`.
 
@@ -484,6 +487,7 @@ carried out:
 - <a id="cpu-CpuDevice-new-standInForGpu"></a>**`CpuDevice.CpuDevice`** (by hand). `standInForGpu:` is gone from the constructor. A test that made a device stand in for a GPU calls `cpuComputeDeviceStandingInForGpu()` from `package:flutter3d_cpu/testing.dart`; one that passed false drops the argument.
 - <a id="cpu-CpuDevice-backendId"></a>**`CpuDevice.backendId`** (nothing to do). `CpuDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 - <a id="cpu-CpuDevice-standInForGpu"></a>**`CpuDevice.standInForGpu`** (`migrate`). `CpuDevice.standInForGpu` becomes `!x.isSoftware`. Standing in for a GPU is a test's knob in `testing.dart`; the device says it as `isSoftware`, false while it stands in.
+- <a id="cpu-CpuSectionCompiler-backend"></a>**`CpuSectionCompiler`** (nothing to do). `CpuSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 - <a id="cpu-bloomSource-record"></a>**`bloomSource`** (`migrate`). `bloomSource` is a class: `.source` is `.source`, `.tx` is `.tx`, `.ty` is `.ty`, `.params` is `.params`; a destructuring pattern is yours to rewrite. `bloomSource` answers a `BloomSource` with the same four fields, where it answered a record; field reads keep compiling.
 - <a id="cpu-clusterAt-record"></a>**`clusterAt`** (`migrate`). `clusterAt` is a class: `.offset` is `.offset`, `.count` is `.count`; a destructuring pattern is yours to rewrite. `clusterAt` answers a `ClusterSpan` with `offset` and `count`, where it answered a record; field reads keep compiling.
 - <a id="cpu-contributorLight-record"></a>**`contributorLight`** (`migrate`). `contributorLight` is a class: `.toLight` is `.toLight`, `.radiance` is `.radiance`; a destructuring pattern is yours to rewrite. `contributorLight` answers a `ContributorLightSample` with `toLight` and `radiance`, where it answered a record; field reads keep compiling.
@@ -807,6 +811,7 @@ carried out:
 ### `flutter3d_impeller`
 
 - <a id="impeller-GpuRenderBackend-backendId"></a>**`GpuRenderBackend.backendId`** (nothing to do). `GpuRenderBackend.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="impeller-ImpellerSectionCompiler-backend"></a>**`ImpellerSectionCompiler`** (nothing to do). `ImpellerSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 
 ### `flutter3d_level_scene`
 
@@ -1028,6 +1033,7 @@ carried out:
 ### `flutter3d_shaders`
 
 - <a id="x3-shaders-BundleStageSource-class"></a>**`BundleStageSource`** (`migrate`). `BundleStageSource` is a class: `.file` is `.file`, `.fragment` is `.fragment`, `.resolved` is `.resolved`; a destructuring pattern is yours to rewrite. `BundleStageSource` is a final class with the same fields and `==`. A literal `(file: …, fragment: …, resolved: …)` becomes `BundleStageSource(file: …, fragment: …, resolved: …)`; only a destructuring pattern names the class.
+- <a id="shaders-MaterialCompiler-backend"></a>**`MaterialCompiler.backend`** (by hand). A compiler of your own overrides `backend` with the `BackendId` type: `BackendId get backend => const BackendId('mybackend');`, with the same string its device's `backendId` gives. Code that reads it keeps compiling: a `BackendId` is a `String`.
 - <a id="shaders-MaterialCompilerRegistry-register-add"></a>**`MaterialCompilerRegistry.register`** (`dart fix`). `MaterialCompilerRegistry.register` is `MaterialCompilerRegistry.add`. A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
 - <a id="x3-shaders-PackedStage-class"></a>**`PackedStage`** (`migrate`). `PackedStage` is a class: `.wgsl` is `.wgsl`, `.prepared` is `.prepared`; a destructuring pattern is yours to rewrite. `PackedStage` is a final class with the same fields and `==`. A literal `(wgsl: …, prepared: …)` becomes `PackedStage(wgsl: …, prepared: …)`; only a destructuring pattern names the class.
 - <a id="x3-shaders-PreparedAttribute-class"></a>**`PreparedAttribute`** (`migrate`). `PreparedAttribute` is a class: `.name` is `.name`, `.location` is `.location`, `.format` is `.format`; a destructuring pattern is yours to rewrite. `PreparedAttribute` is a final class with the same fields and `==`. A literal `(name: …, location: …, format: …)` becomes `PreparedAttribute(name: …, location: …, format: …)`; only a destructuring pattern names the class.
@@ -1148,10 +1154,12 @@ carried out:
 ### `flutter3d_webgl`
 
 - <a id="webgl-WebGlDevice-backendId"></a>**`WebGlDevice.backendId`** (nothing to do). `WebGlDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="webgl-WebGlSectionCompiler-backend"></a>**`WebGlSectionCompiler`** (nothing to do). `WebGlSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 
 ### `flutter3d_webgpu`
 
 - <a id="webgpu-WebGpuDevice-backendId"></a>**`WebGpuDevice.backendId`** (nothing to do). `WebGpuDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="webgpu-WebGpuSectionCompiler-backend"></a>**`WebGpuSectionCompiler`** (nothing to do). `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 
 ### `pad_input`
 

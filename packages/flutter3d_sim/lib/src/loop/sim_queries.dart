@@ -31,11 +31,11 @@ final class SimQueries extends SimulationQueryRegistry {
       throw PluginException(problem);
     }
     if (answerFor(name) != null) {
-      throw ArgumentError.value(
+      throw NameTakenException(
         name,
-        'name',
-        'a question named "$name" is already answered; a name is unique in '
-            'one engine, so prefix it with the plugin id',
+        what: 'the question',
+        detail:
+            'a name is unique in one engine, so prefix it with the plugin id',
       );
     }
     final entry = (name, answer);

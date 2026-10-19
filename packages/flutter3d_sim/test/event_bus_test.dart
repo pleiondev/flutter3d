@@ -415,8 +415,8 @@ void main() {
     expect(
       () => loop.events.declare<_Echo>('test.landed'),
       throwsA(
-        isA<ArgumentError>().having(
-          (e) => '${e.message}',
+        isA<NameTakenException>().having(
+          (e) => e.message,
           'message',
           allOf(contains('app'), contains('test.landed')),
         ),

@@ -205,35 +205,6 @@ void main() {
       );
     });
 
-    test('a vertex layout is held to the engine\'s attributes', () {
-      // Mutation: accept any attribute name. A stage reading `sway` would
-      // be bound to nothing on every backend.
-      final layouts =
-          read(vertexLayoutsSection, <Object?>[
-                <String, Object?>{
-                  'name': 'ribbon',
-                  'attributes': <Object?>['position', 'color'],
-                },
-              ])
-              as List<DataVertexLayout>;
-      expect(layouts.single.layout.floatsPerVertex, 7);
-      expect(
-        () => read(vertexLayoutsSection, <Object?>[
-          <String, Object?>{
-            'name': 'grass',
-            'attributes': <Object?>['position', 'sway'],
-          },
-        ]),
-        throwsA(
-          isA<DocumentFormatException>().having(
-            (e) => e.message,
-            'message',
-            contains('"sway"'),
-          ),
-        ),
-      );
-    });
-
     test('a level-of-detail table climbs', () {
       // Mutation: accept distances out of order. The policy would never
       // reach a level past the first one it skipped.
@@ -257,7 +228,14 @@ void main() {
       );
       expect(
         renderDataSections.map((s) => s.name),
-        containsAll(<String>['lightTypes', 'vertexLayouts', 'lodTables']),
+        containsAll(<String>['lightTypes', 'lodTables']),
+      );
+      // Mutation: put the vertex layouts back among the engine's sections.
+      // A layout nothing binds would be read and ignored, and the minor
+      // that binds one would change what every plugin carrying one draws.
+      expect(
+        renderDataSections.map((s) => s.name),
+        isNot(contains('vertexLayouts')),
       );
     });
   });

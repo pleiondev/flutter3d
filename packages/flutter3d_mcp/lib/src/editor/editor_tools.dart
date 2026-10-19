@@ -283,7 +283,7 @@ List<EditorTool> get _renderTools {
       <String, Schema>{},
     ),
     tool(
-      'render_graph',
+      'render.graph',
       'graph',
       'The running game\'s last frame graph: every pass that ran, in order, '
           'with the version of each resource it read and wrote; every pass '

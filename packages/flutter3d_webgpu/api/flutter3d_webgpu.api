@@ -9,8 +9,8 @@ final WebGpuSectionStages webGpuEngineShaders
 library package:flutter3d_webgpu/flutter3d_webgpu.dart
 
 final class WebGpuSectionCompiler extends MaterialCompiler
+  BackendId get backend
   MaterialCompileResult compile(MaterialCompileRequest request)
-  String get backend
   String get bundleSection
   bool get compilesAtRunTime
   const WebGpuSectionCompiler()

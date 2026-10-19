@@ -210,7 +210,7 @@ void main() {
         const ResourceId('acme.cold'),
         HostField(_heat()),
       ),
-      throwsA(isA<FrameGraphError>()),
+      throwsA(isA<FrameGraphException>()),
     );
     expect(
       () => FieldUpload(HostField(_heat()), residence: FieldResidence.host),

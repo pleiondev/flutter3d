@@ -51,7 +51,6 @@
 /// ```
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import '../cli_contract.dart'
@@ -241,9 +240,8 @@ Future<void> _migrate(
   for (var pass = 0; pass < 3; pass++) {
     final early = await lintsPass(automaticOnly: true);
     var rewrote = false;
-    for (final line in LineSplitter.split('${early.stdout}')) {
-      if (!line.startsWith('{')) continue;
-      final r = jsonDecode(line) as Map<String, Object?>;
+    final reports = _lintsReports(report, '${early.stdout}');
+    for (final r in reports ?? const <Map<String, Object?>>[]) {
       report.hidden.addAll(
         (r['hidden']! as List<Object?>).map((Object? h) => '$h'),
       );
@@ -254,7 +252,7 @@ Future<void> _migrate(
         rewrote = true;
       }
     }
-    if (!rewrote || early.exitCode != 0) break;
+    if (reports == null || !rewrote || early.exitCode != 0) break;
   }
   await runStep(report, 'dart fix', 'dart', <String>[
     'fix',
@@ -269,9 +267,8 @@ Future<void> _migrate(
     // What is left by hand is what the last pass found.
     report.manual.clear();
     var rewrote = false;
-    for (final line in LineSplitter.split('${lints.stdout}')) {
-      if (!line.startsWith('{')) continue;
-      final r = jsonDecode(line) as Map<String, Object?>;
+    final reports = _lintsReports(report, '${lints.stdout}');
+    for (final r in reports ?? const <Map<String, Object?>>[]) {
       for (final m
           in (r['manual']! as List<Object?>).cast<Map<String, Object?>>()) {
         report.manual.add((
@@ -292,7 +289,7 @@ Future<void> _migrate(
         rewrote = true;
       }
     }
-    if (!rewrote || lints.exitCode != 0) break;
+    if (reports == null || !rewrote || lints.exitCode != 0) break;
   }
 
   // 6. Dependencies the new imports need. `dart fix` may have added some
@@ -369,3 +366,20 @@ Map<String, String> _snapshot(Directory project) => <String, String>{
   for (final f in projectDartFiles(project))
     f.path.substring(project.path.length + 1): f.readAsStringSync(),
 };
+
+/// What `flutter3d_lints:migrate` printed as [output], read by
+/// [lintsMigrateReports]; null, with the step failed and the sentence in
+/// [report], for a document this release cannot read.
+List<Map<String, Object?>>? _lintsReports(
+  MigrationReport report,
+  String output,
+) {
+  try {
+    return lintsMigrateReports(output);
+  } on FormatException catch (e) {
+    report
+      ..failed = true
+      ..steps.add('failed flutter3d_lints:migrate: ${e.message}');
+    return null;
+  }
+}

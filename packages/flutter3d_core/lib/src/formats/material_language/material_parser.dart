@@ -182,7 +182,15 @@ const List<String> materialTextureBindings = <String>[
 /// An update is `rename a -> b`, `scale a <factor>` or `remove a`, under
 /// the version it leads to, from 2 to the material's own;
 /// `MaterialProgram.lift` applies them. Everything else reads as version 2.
-const int materialLanguageVersion = 3;
+///
+/// **Version 4** (1.0) opens the engine's standard model to a material:
+/// `lighting standard;`, a `surface` block that rewrites the surface before
+/// any light, a `light` block that reads the model's own answer as
+/// `standard`, and a `lighttype` lit in the model's loop. Its own number,
+/// because the published 1.0.0-rc.1 already read version 3 without them:
+/// that release refuses a version 4 file by its version, and a version 3
+/// file keeps the names the injection points now take.
+const int materialLanguageVersion = 4;
 
 /// The material language version that adds the `state`, `vertex`,
 /// `ambient` and `composite` blocks, the `fullscreen` and `compute` kinds,
@@ -192,6 +200,10 @@ const int materialLanguageStagesVersion = 2;
 /// The material language version that gives a material a version of its
 /// own and an `updates` block.
 const int materialLanguageUpdatesVersion = 3;
+
+/// The material language version that opens the engine's standard model:
+/// `lighting standard;`, the `surface` block and the `standard` input.
+const int materialLanguageStandardVersion = 4;
 
 /// `.f3dmat` in the format registry: text, versioned by an optional
 /// `f3dmat <N>` line, so it has no JSON envelope and no fixed magic.
@@ -527,7 +539,7 @@ final class _Parser extends ExpressionParser {
   bool get inLight => block?.opening == 'light';
 
   /// The engine's model the material is lit by — `lighting standard;`,
-  /// version 3 — or null for a material that lights itself.
+  /// version 4 — or null for a material that lights itself.
   String? lighting;
 
   /// Whether the material is lit by the standard model.
@@ -713,10 +725,10 @@ final class _Parser extends ExpressionParser {
         parseLightType();
       } else if (word == 'lighting' &&
           surface &&
-          version < materialLanguageUpdatesVersion) {
+          version < materialLanguageStandardVersion) {
         fail(
-          '"lighting" is material language version 3: open the file with '
-          '"f3dmat 3".',
+          '"lighting" is material language version 4: open the file with '
+          '"f3dmat 4".',
         );
       } else if (word == 'lighting' && surface) {
         position++;
@@ -750,10 +762,10 @@ final class _Parser extends ExpressionParser {
         lighting = model.text;
       } else if (word == 'surface' &&
           surface &&
-          version < materialLanguageUpdatesVersion) {
+          version < materialLanguageStandardVersion) {
         fail(
-          '"surface" is material language version 3: open the file with '
-          '"f3dmat 3".',
+          '"surface" is material language version 4: open the file with '
+          '"f3dmat 4".',
         );
       } else if (word == 'surface' && surface) {
         if (!standard) {
@@ -1630,7 +1642,9 @@ final class _Parser extends ExpressionParser {
                 version >= materialLanguageVariantsVersion &&
                 materialVariantReservedNames.contains(name)) ||
             (version >= materialLanguageUpdatesVersion &&
-                materialVersion3ReservedNames.contains(name))) {
+                materialVersion3ReservedNames.contains(name)) ||
+            (version >= materialLanguageStandardVersion &&
+                materialVersion4ReservedNames.contains(name))) {
           fail(
             '"$name" is a name the generated shader already uses — GLSL, '
             '`surface.glsl` or the emitter itself — so a binding of it would '
@@ -1712,7 +1726,7 @@ final class _Parser extends ExpressionParser {
   }
 
   /// `out name = value;` in a `vertex` block — version 2 — or a `surface`
-  /// block — version 3.
+  /// block — version 4.
   MaterialOutput parseOutput() {
     final nameToken = expectToken('name', 'the output\'s name');
     final name = nameToken.text;

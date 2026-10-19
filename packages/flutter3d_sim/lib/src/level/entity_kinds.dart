@@ -35,7 +35,7 @@ abstract base class EntityKindRegistry extends PluginRegistry {
 ///   same" is `==`, identity unless a kind says otherwise, so a kind built at
 ///   run time (a `LightFixtureKind` with its size) is shared only when the
 ///   very same object is handed in twice.
-/// * **A different kind is refused** with an [ArgumentError] naming both
+/// * **A different kind is refused** with a [NameTakenException] naming both
 ///   claimants — two genres whose `key` spawns different things cannot both
 ///   be what a level's `key` means — unless the second one is added with
 ///   [replace]: then it stands over the first for as long as it is held, and
@@ -70,8 +70,8 @@ final class EntityKinds extends EntityKindRegistry {
       List<String>.unmodifiable(_at(type)?.owners ?? const <String>[]);
 
   /// Adds [kind] for the application, or shares it when the same kind is
-  /// already there. Throws an [ArgumentError] naming who holds its type when
-  /// a different kind does.
+  /// already there. Throws a [NameTakenException] naming who holds its type
+  /// when a different kind does.
   Registration add(EntityKind kind) => _add(kind, null);
 
   /// Adds every one of [kinds]; one registration takes them all out again.
@@ -133,12 +133,13 @@ final class EntityKinds extends EntityKindRegistry {
     }
     if (existing != null) {
       if (existing.kind != kind) {
-        throw ArgumentError.value(
+        throw NameTakenException(
           kind.type,
-          'kind',
-          'the entity type "${kind.type}" is added by ${existing.owners.first} '
-              '(${existing.kind.runtimeType}) and again by $owner '
-              '(${kind.runtimeType}); a type name is one kind in one engine — '
+          what: 'the entity type',
+          owner: existing.owners.first,
+          detail:
+              'as ${existing.kind.runtimeType}, and $owner adds it again as '
+              '${kind.runtimeType}; a type name is one kind in one engine — '
               'hand in the same kind to share it, or replace it',
         );
       }

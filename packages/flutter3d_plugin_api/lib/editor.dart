@@ -734,17 +734,18 @@ abstract base class EditorHintRegistry extends PluginRegistry {
   const EditorHintRegistry();
 
   /// Shows [hints] in the inspector of every entity they belong on. Throws
-  /// an [ArgumentError] for an id another owner already hinted, naming it.
+  /// a [NameTakenException] for an id another owner already hinted, naming
+  /// it.
   Registration addComponent(ComponentHints hints);
 
   /// Shows [hints] in the inspector of every entity of its type, and offers
-  /// the type in the palette. Throws an [ArgumentError] for a type another
-  /// owner already hinted, naming it.
+  /// the type in the palette. Throws a [NameTakenException] for a type
+  /// another owner already hinted, naming it.
   Registration addEntityKind(EntityKindHints hints);
 
   /// Shows [hints] in the material panel of every material whose lighting
-  /// model is [MaterialHints.model]. Throws an [ArgumentError] for a model
-  /// another owner already hinted, naming it.
+  /// model is [MaterialHints.model]. Throws a [NameTakenException] for a
+  /// model another owner already hinted, naming it.
   Registration addMaterial(MaterialHints hints);
 
   /// Every component's hints, in order: the application's, then each

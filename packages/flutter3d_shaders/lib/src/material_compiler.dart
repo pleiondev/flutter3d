@@ -7,9 +7,12 @@ import 'dart:typed_data';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show CapabilityException, Registration;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
-    show ShaderStageKind;
+    show BackendId, ShaderStageKind;
+import 'package:flutter3d_hardware/shader_bundle.dart' show ShaderBundle;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show NameTakenException;
+
+import 'engine_bundle.dart' show EngineBundleStamp;
 
 /// One stage a `.f3dmat` source becomes, as GLSL the engine's emitter wrote:
 /// the fragment stage, and a `vertex` block's two vertex stages.
@@ -150,7 +153,7 @@ abstract base class MaterialCompiler {
   /// `webgpu`, `vulkan`. [MaterialCompilerRegistry.forBackend] compares it
   /// as written; the engine's four are `cpu`, `webgl`, `webgpu` and
   /// `impeller`.
-  String get backend;
+  BackendId get backend;
 
   /// The key of the section this compiler writes in a `ShaderBundle`, and
   /// that the backend's device reads back.
@@ -192,6 +195,26 @@ final class MaterialCompilerRegistry {
     compilers.forEach(add);
   }
 
+  /// The bundle sections the engine keeps, each with the backend whose
+  /// compiler may write it, or null for one no compiler writes: the stamp,
+  /// the kernel section, and `d3d12`, reserved since 1.0 for the engine's
+  /// own Direct3D 12 writer.
+  ///
+  /// **Refused to every other compiler, by name**, so a backend from
+  /// outside never ships a format of its own under a name the engine
+  /// writes, or will: when the engine's writer arrives, neither it nor
+  /// that backend loses the section. A backend of a plugin's own names a
+  /// section of its own.
+  static const Map<String, BackendId?> reservedSections = <String, BackendId?>{
+    ShaderBundle.impellerSection: BackendId.impeller,
+    ShaderBundle.webglSection: BackendId.webgl,
+    ShaderBundle.webgpuSection: BackendId.webgpu,
+    ShaderBundle.materialSection: BackendId.cpu,
+    ShaderBundle.kernelSection: null,
+    ShaderBundle.d3d12Section: null,
+    EngineBundleStamp.section: null,
+  };
+
   final List<MaterialCompiler> _compilers = <MaterialCompiler>[];
 
   /// Every compiler registered, the latest last.
@@ -217,8 +240,21 @@ final class MaterialCompilerRegistry {
   ///
   /// Throws a [NameTakenException] when another compiler for another
   /// backend already writes the same [MaterialCompiler.bundleSection]: two
-  /// backends reading one section would read each other's bytes.
+  /// backends reading one section would read each other's bytes; and for
+  /// a section in [reservedSections] that is not the compiler's backend's.
   Registration add(MaterialCompiler compiler) {
+    final section = compiler.bundleSection;
+    if (reservedSections.containsKey(section) &&
+        reservedSections[section] != compiler.backend) {
+      throw NameTakenException(
+        section,
+        what: 'the bundle section',
+        owner: 'the engine',
+        detail:
+            '${compiler.backend} names a section of its own; the engine '
+            'keeps ${reservedSections.keys.join(', ')}',
+      );
+    }
     for (final other in _compilers) {
       if (other.backend != compiler.backend &&
           other.bundleSection == compiler.bundleSection) {

@@ -285,10 +285,10 @@ void main() {
       // the runner gives up on it.
       renderer.renderSteps.addNode(const _MisreadingNode());
       final asked = renderer.pickPixel(0.5, 0.5);
-      expect(frame, throwsA(isA<FrameGraphError>()));
+      expect(frame, throwsA(isA<FrameGraphException>()));
       expect(idPasses(), isEmpty, reason: 'no pass ran');
       expect(device.readbacks, isEmpty);
-      await expectLater(asked, throwsA(isA<FrameGraphError>()));
+      await expectLater(asked, throwsA(isA<FrameGraphException>()));
     },
   );
 

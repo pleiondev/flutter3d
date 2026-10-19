@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_hardware/shader_bundle.dart';
 import 'package:flutter3d_shaders/backend.dart';
 import 'package:flutter3d_shaders/translate.dart'
@@ -36,7 +37,7 @@ final class WebGpuSectionCompiler extends MaterialCompiler {
   const WebGpuSectionCompiler();
 
   @override
-  String get backend => 'webgpu';
+  BackendId get backend => BackendId.webgpu;
 
   @override
   String get bundleSection => ShaderBundle.webgpuSection;

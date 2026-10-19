@@ -77,6 +77,7 @@ import 'dart:io';
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show PluginException;
+import 'package:flutter3d_shaders/backend.dart' show MaterialCompilerRegistry;
 import 'package:flutter3d_shaders/flutter3d_shaders.dart' show ShaderStageNeed;
 import 'package:yaml/yaml.dart';
 
@@ -184,7 +185,8 @@ final class BackendCompilerPackage {
 
 /// What [pubspec], of [package] at [root], says under [backendMarkerKey],
 /// or null when it says nothing. Throws a [PluginDiscoveryException] naming
-/// the package for a marker without its three strings.
+/// the package for a marker without its three strings, and for a section
+/// the engine keeps (`MaterialCompilerRegistry.reservedSections`).
 BackendCompilerPackage? backendCompilerOf(
   String package,
   Map<Object?, Object?> pubspec, {
@@ -192,6 +194,13 @@ BackendCompilerPackage? backendCompilerOf(
   required String packageConfig,
 }) => switch (pubspec[backendMarkerKey]) {
   null => null,
+  {'section': final String section}
+      when MaterialCompilerRegistry.reservedSections.containsKey(section) =>
+    throw PluginDiscoveryException(
+      '$package: `$backendMarkerKey: section: "$section"` names a section '
+      'the engine keeps (${MaterialCompilerRegistry.reservedSections.keys.join(', ')}); '
+      'a backend from outside writes a section of its own',
+    ),
   {
     'backend': final String backend,
     'section': final String section,

@@ -1625,7 +1625,7 @@ final class Renderer with RenderServices {
   /// The graph the last drawn frame was compiled to, or null before the
   /// first: the passes it ran, and through `skipped` the ones it left out
   /// and why. [CompiledFrameGraph.snapshot] writes it down as JSON or
-  /// Mermaid, for the editor, the MCP server's `render_graph` and a bug
+  /// Mermaid, for the editor, the MCP server's `render.graph` and a bug
   /// report. A [planFrame] does not replace it.
   CompiledFrameGraph? get lastFrameGraph => _lastFrameGraph;
 

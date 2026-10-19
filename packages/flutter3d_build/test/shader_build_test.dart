@@ -20,7 +20,10 @@ import 'dart:typed_data';
 import 'package:flutter3d_backend_null/flutter3d_backend_null.dart';
 import 'package:flutter3d_build/flutter3d_build.dart';
 import 'package:flutter3d_build_hooks/flutter3d_build_hooks.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
 import 'package:flutter3d_hardware/shader_bundle.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show NameTakenException;
 import 'package:flutter3d_shaders/backend.dart';
 import 'package:flutter3d_shaders/compile.dart';
 import 'package:flutter3d_shaders/flutter3d_shaders.dart';
@@ -411,16 +414,41 @@ done
       },
     );
 
-    test('is never asked for the engine\'s stamp section', () {
-      // Mutation: drop the stamp from the engine's sections, and the build
-      // asks a compiler for the section that holds the revision the bundle
-      // is checked by (this one throws when asked).
-      build(
-        registry: MaterialCompilerRegistry(<MaterialCompiler>[
+    test('cannot take a section the engine keeps', () {
+      // Mutation: let the registry take a compiler for the stamp, and the
+      // build would ask it for the section that holds the revision the
+      // bundle is checked by (this one throws when asked).
+      expect(
+        () => MaterialCompilerRegistry(<MaterialCompiler>[
           const _StampCompiler(),
         ]),
+        throwsA(isA<NameTakenException>()),
       );
-      expect(bundle().section(EngineBundleStamp.section), isNotNull);
+      // Mutation: read the marker's section as it is written. A package
+      // naming `d3d12` would be asked and written, like any other.
+      for (final section in <String>['d3d12', 'flutter3d.stamp', 'kernel']) {
+        expect(
+          () => backendCompilerOf(
+            'acme_d3d12',
+            <Object?, Object?>{
+              'flutter3d_backend': <Object?, Object?>{
+                'backend': 'acme',
+                'section': section,
+                'compiler': 'bin/material_compiler.dart',
+              },
+            },
+            root: project.path,
+            packageConfig: '${project.path}/package_config.json',
+          ),
+          throwsA(
+            isA<PluginDiscoveryException>().having(
+              (e) => e.message,
+              'message',
+              allOf(contains('"$section"'), contains('acme_d3d12')),
+            ),
+          ),
+        );
+      }
     });
   });
 
@@ -618,7 +646,7 @@ final class _StampCompiler extends MaterialCompiler {
   const _StampCompiler();
 
   @override
-  String get backend => 'stamp';
+  BackendId get backend => const BackendId('stamp');
 
   @override
   String get bundleSection => EngineBundleStamp.section;

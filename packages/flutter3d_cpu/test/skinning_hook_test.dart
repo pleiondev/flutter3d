@@ -210,7 +210,7 @@ void main() {
     mesh.skeleton!.update(mesh.worldMatrix);
     final blend = SkinBlend(_skinnedTriangle())
       ..blend(Float32List.fromList(mesh.skeleton!.matrices));
-    final expected = standardVertices(blend.vertices, VertexLayout.skinned, 3);
+    final expected = _standard(blend.vertices, 3);
     expect(copied, hasLength(1));
     // Bit for bit: the floats SkinBlend computes are the floats drawn.
     expect(copied.single, expected);
@@ -247,4 +247,16 @@ void main() {
     expect(device.readbacks, isEmpty);
     expect(device.calls.where((c) => c.name == 'readBuffer'), isEmpty);
   });
+}
+
+/// [vertices] of [VertexLayout.skinned] as [count] vertices of
+/// [VertexLayout.standard], whose attributes are the skinned layout's
+/// prefix: what a skinning hook's output is copied as.
+Float32List _standard(Float32List vertices, int count) {
+  final from = VertexLayout.skinned.floatsPerVertex;
+  final to = VertexLayout.standard.floatsPerVertex;
+  return Float32List.fromList(<double>[
+    for (var v = 0; v < count; v++)
+      ...vertices.sublist(v * from, v * from + to),
+  ]);
 }

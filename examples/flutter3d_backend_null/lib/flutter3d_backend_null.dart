@@ -64,7 +64,7 @@ final class NullMaterialCompiler extends MaterialCompiler {
 
   /// The device's `backendId`, which the registry matches exactly.
   @override
-  String get backend => NullDevice.name;
+  BackendId get backend => const BackendId(NullDevice.name);
 
   /// [nullSection], which no other backend's compiler may take.
   @override

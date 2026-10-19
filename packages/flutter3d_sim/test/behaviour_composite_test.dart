@@ -173,7 +173,7 @@ void main() {
       // `selector` would be shadowed in one game and not in another.
       expect(
         () => BehaviorKinds().composite('selector', (p) => const _Veto()),
-        throwsArgumentError,
+        throwsA(isA<NameTakenException>()),
       );
     });
 
@@ -183,11 +183,11 @@ void main() {
       // order.
       expect(
         () => _kinds().composite('hold', (p) => const _Veto()),
-        throwsArgumentError,
+        throwsA(isA<NameTakenException>()),
       );
       expect(
         () => _kinds().leaf('firstSuccess', (p) => const _Hold()),
-        throwsArgumentError,
+        throwsA(isA<NameTakenException>()),
       );
     });
 
@@ -196,7 +196,7 @@ void main() {
       // Mutation: ignore `replace`. Both calls throw, or neither does.
       expect(
         () => kinds.composite('firstSuccess', (p) => const _Veto()),
-        throwsArgumentError,
+        throwsA(isA<NameTakenException>()),
       );
       kinds.composite('firstSuccess', (p) => const _Veto(), replace: true);
     });
@@ -248,7 +248,7 @@ void main() {
           BehaviorKinds(),
         ).forPlugin(scope).composite('sequence', (p) => const _Veto()),
         throwsA(
-          isA<ArgumentError>().having(
+          isA<NameTakenException>().having(
             (e) => e.message,
             'message',
             contains('plugin "tactics"'),

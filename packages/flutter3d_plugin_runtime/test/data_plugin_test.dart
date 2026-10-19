@@ -274,6 +274,33 @@ void main() {
       );
     });
 
+    test('a section reserved for a later minor is refused, by name', () {
+      // Mutation: keep "vertexLayouts" in `extra` as an unknown key. The
+      // engine would ignore it, and the minor that gives it meaning would
+      // change what every plugin carrying one draws.
+      expect(
+        () => DataPluginDocument.parse(
+          _document(<String, Object?>{
+            'vertexLayouts': <Object?>[
+              <String, Object?>{
+                'name': 'ribbon',
+                'attributes': <Object?>['position'],
+              },
+            ],
+          }),
+          sections: _sections,
+        ),
+        throwsA(
+          isA<DataPluginFormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains('"vertexLayouts"'), contains('reserved')),
+          ),
+        ),
+      );
+      expect(DataSections.reservedKeys, contains('vertexLayouts'));
+    });
+
     test('an event a system publishes must be declared', () {
       // Mutation: skip the check against "events". Two plugins publishing
       // one undeclared name would collide on the bus with nobody told.

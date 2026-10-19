@@ -136,12 +136,14 @@ final class EventBus extends EventRegistry {
     _refuseOutside(scope, name, 'the event');
     for (final d in _declared) {
       if (d.declaration.name == name) {
-        throw ArgumentError.value(
+        throw NameTakenException(
           name,
-          'name',
-          'the event "$name" is declared by ${d.declaration.declaredBy} '
-              '(${d.declaration.type}) and again by $by ($T); an event name '
-              'is unique in one engine, so prefix it with the plugin id',
+          what: 'the event',
+          owner: d.declaration.declaredBy,
+          detail:
+              'as ${d.declaration.type}, and $by declares it again as $T; an '
+              'event name is unique in one engine, so prefix it with the '
+              'plugin id',
         );
       }
     }

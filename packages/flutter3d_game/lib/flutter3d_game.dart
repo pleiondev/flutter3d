@@ -342,7 +342,7 @@ export 'package:flutter3d/flutter3d.dart'
         FrameFraction,
         FrameGraph,
         FrameGraphBuilder,
-        FrameGraphError,
+        FrameGraphException,
         FrameGraphNode,
         FrameGraphPassSnapshot,
         FrameGraphSnapshot,

@@ -12,6 +12,9 @@
 /// nobody can see. Here it is a read and a write.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show PluginException;
+
 import 'resource_desc.dart';
 
 part 'frame_graph_compile.dart';
@@ -603,14 +606,18 @@ final class SkippedPass {
 }
 
 /// A graph that failed to compile, with the reason a person can act on.
-final class FrameGraphError extends Error {
-  /// An error carrying [message].
-  FrameGraphError(this.message);
+///
+/// **A [PluginException], not an `Error`.** A graph is made of nodes that
+/// plugins and data documents supply, and one that reads what nothing
+/// writes, or claims a name twice, is data a correct program can be
+/// handed: a host catching a plugin's refusals, or every
+/// `Flutter3dException`, catches it too.
+final class FrameGraphException extends PluginException {
+  /// A refusal of the graph that [message] explains.
+  const FrameGraphException(super.message);
 
-  /// What went wrong, worded for a person to act on.
-  final String message;
   @override
-  String toString() => 'FrameGraphError: $message';
+  String toString() => 'FrameGraphException: $message';
 }
 
 /// The result: the nodes to run, in order, what was dropped, and how long each

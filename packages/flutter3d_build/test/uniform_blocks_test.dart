@@ -88,6 +88,43 @@ void main() {
       });
     });
 
+    test('names follow the material accessors\' scheme, and stay apart', () {
+      // Mutation: camel-case the names again. `acme__Ink` and `acme_Ink`
+      // would write one class, `light_color` and `lightColor` one field,
+      // and a member would be named otherwise than in `materials.g.dart`.
+      expect(
+        uniformBlockClassName('acme__Ink', 'MaterialParams'),
+        'Acme__InkParamsBlock',
+      );
+      expect(
+        uniformBlockClassName('acme_Ink', 'MaterialParams'),
+        'Acme_InkParamsBlock',
+      );
+      UniformMemberLayout at(int offset) => UniformMemberLayout(
+        offset: offset,
+        byteLength: 12,
+        elements: 1,
+        type: 'vec3',
+      );
+      final dart = generateUniformBlocks(<String, UniformBlockLayouts>{
+        'Ink': <String, Map<String, UniformMemberLayout>>{
+          'MaterialParams': <String, UniformMemberLayout>{
+            'light_color': at(0),
+            'lightColor': at(16),
+            'parameters': at(32),
+            'layout': at(48),
+          },
+        },
+      });
+      expect(dart, contains('final Float32List light_color = '));
+      expect(dart, contains('final Float32List lightColor = '));
+      // One taken set for both generators: a name either class has.
+      expect(materialMemberName('parameters'), 'parametersValue');
+      expect(materialMemberName('layout'), 'layoutValue');
+      expect(dart, contains('final Float32List parametersValue = '));
+      expect(dart, contains('final Float32List layoutValue = '));
+    });
+
     test('a misspelt member is named, with the one the stage has', () {
       // Mutation: drop `_nearest`. The build says what is missing and not
       // what was meant.

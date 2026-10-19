@@ -83,8 +83,8 @@ final class WebGlFramePresenter extends StatelessWidget
   final WebGlDevice device
 
 final class WebGlSectionCompiler extends MaterialCompiler
+  BackendId get backend
   MaterialCompileResult compile(MaterialCompileRequest request)
-  String get backend
   String get bundleSection
   bool get compilesAtRunTime
   const WebGlSectionCompiler()

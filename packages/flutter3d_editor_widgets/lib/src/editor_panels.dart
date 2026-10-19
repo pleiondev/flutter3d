@@ -154,9 +154,10 @@ final class EditorPanels extends PluginRegistry {
   /// view.
   ///
   /// Throws an [ArgumentError] for an empty id, for a dotted one through
-  /// the root or with a dot of its own after the namespace's, and for an id
-  /// another owner already added, naming it; a [PluginException] for an id
-  /// in another namespace than the plugin's.
+  /// the root or with a dot of its own after the namespace's; a
+  /// [NameTakenException] for an id another owner already added, naming
+  /// it; a [PluginException] for an id in another namespace than the
+  /// plugin's.
   Registration addPanel(EditorPanel panel) {
     final written = panel.id;
     if (written.isEmpty) {
@@ -180,11 +181,7 @@ final class EditorPanels extends PluginRegistry {
         : 'plugin "${scope.manifest.id}"';
     for (final existing in _store.panels) {
       if (existing.panel.id != id) continue;
-      throw ArgumentError.value(
-        id,
-        'id',
-        'the panel "$id" is already added, by ${existing.owner}',
-      );
+      throw NameTakenException(id, what: 'the panel', owner: existing.owner);
     }
     final added = _Added(
       EditorPanel(

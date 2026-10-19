@@ -9,6 +9,20 @@
   them could gain a field; each is a `final class` with the same named
   fields and `==`. A literal `(wgsl: …, prepared: …)` is
   `PackedStage(wgsl: …, prepared: …)`; reads are unchanged.
+- **Breaking: `MaterialCompiler.backend` is a `BackendId`.** The one type
+  a backend is named by, as `GraphicsDevice.backendId` is: a compiler of
+  your own writes `BackendId get backend => const BackendId('mybackend');`
+  with the string it returned before. Reading it compiles as before, a
+  `BackendId` being a `String`; `reservedSections` names the engine's
+  backends by `BackendId` too.
+- **New: `MaterialCompilerRegistry.reservedSections`, and the sections the
+  engine keeps refused to every other backend.** `impeller`, `webgl`,
+  `webgpu` and `material` go to the engine's backend of that id, and
+  `kernel`, `flutter3d.stamp` and `d3d12` to no compiler: a compiler of
+  another backend naming one is a `NameTakenException`. `d3d12` was
+  reserved in a doc comment only, so a Direct3D 12 backend from outside
+  could have shipped a format of its own under the name the engine's
+  writer will take.
 - **Breaking: `MaterialCompilerRegistry.register` is `add`.** A registry's
   verb is `add`, as every other registry's is, with the same `Registration`
   in answer. `dart fix` renames the calls and the overrides.
