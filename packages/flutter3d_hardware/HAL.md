@@ -2,7 +2,7 @@
 
 `flutter3d_hardware` is the interface the engine draws through and a graphics
 backend implements. This file describes all of it, for two readers: a
-contributor changing the engine or one of its four backends, and the author of
+contributor changing the engine or one of its five backends, and the author of
 a backend outside the repository (Vulkan, Metal without Flutter GPU, a
 console, a headless server renderer).
 
@@ -180,7 +180,7 @@ adds the feature to `features` in the same change.
 | Group | Member | Default |
 |---|---|---|
 | Identity | `String get backendName` | the runtime type |
-| | `String get backendId` | `backendName` in lower case; override with a constant |
+| | `BackendId get backendId` | `BackendId(backendName.toLowerCase())`; override with a constant |
 | Refusal builders (`@protected`) | `refuse(DeviceFeature feature, {String? reason})` | an `UnsupportedCapabilityException` naming `backendName` |
 | | `refuseResource(String operation, String reason, {Object? cause})` | a `DeviceResourceException` naming `backendName` |
 | Pipelines | `createPipelineFrom(PipelineDescriptor)` | `PipelineDescriptor.checkFeatures`, then `createPipeline` with the descriptor's stages and layout, then `setLabel` with its label |
@@ -365,6 +365,13 @@ constructor is private: a backend makes handles through `backend.dart`
 `dispose` comes back to its `release…` member. `wrapGeometry` and
 `wrapShader` take a `release` callback instead.
 
+**Creators and releasers do not all pair by name, and stay so.**
+`createBuffer` is released by `releaseStorageBuffer`, `uploadGeometry` by
+`releaseGeometry`, and `releaseSampler(SamplerDescriptor)` takes the value a
+sampler was described by rather than a handle. Backends override them, so
+the names are frozen with the rest of 1.x; `dispose` on a handle is the one
+spelling a caller needs.
+
 ### Textures
 
 `TextureDescriptor` (`base class`, extended by `RenderTargetDescriptor`)
@@ -503,7 +510,10 @@ that `TextureHandle` has no `==`.
 Every descriptor whose fields can need a feature carries
 `checkFeatures(DeviceFeatures features, {required String backend})`, which
 throws `UnsupportedCapabilityException` for the first field the device
-cannot honour. **A backend calls it on the way in**, so every backend
+cannot honour. Its `backend:` is the backend's display name
+(`backendName`), as on `DeviceFeatures.require` and the exceptions; the
+`backend` a `MaterialCompiler` answers is a `BackendId`. Both meanings stand
+for 1.x. **A backend calls it on the way in**, so every backend
 refuses the same requests in the same words, and a field a minor adds with
 its feature is refused by a backend written before it rather than ignored.
 
