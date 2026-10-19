@@ -16,7 +16,7 @@ const GameAction _left = GameAction('steerLeft');
 const GameAction _right = GameAction('steerRight');
 
 /// The steering the game would ask the car for, given what the devices said.
-double _steer(InputState input) => input.value(_right) - input.value(_left);
+double _steer(InputState input) => input.magnitude(_right) - input.magnitude(_left);
 
 void main() {
   testWidgets('the wheel is analogue, which is the whole point of it', (
@@ -91,8 +91,8 @@ void main() {
     await tester.startGesture(Offset(band.right - 1, band.center.dy));
     await tester.pump();
 
-    expect(input.value(_right), closeTo(1.0, 0.02));
-    expect(input.value(_left), 0.0);
+    expect(input.magnitude(_right), closeTo(1.0, 0.02));
+    expect(input.magnitude(_left), 0.0);
   });
 
   testWidgets('and the thumb on the wheel outranks a key held down', (
@@ -105,7 +105,7 @@ void main() {
     // both says the wheel is what the player is moving; releasing withdraws
     // both, and the keyboard has it back.
     //
-    // Mutation: `clearActionValue` the idle side in `_steer` rather than set it
+    // Mutation: `clearMagnitude` the idle side in `_steer` rather than set it
     // to nought — the first expectation fails.
     final input = InputState()..press(_left);
     await tester.pumpWidget(

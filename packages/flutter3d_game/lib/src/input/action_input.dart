@@ -89,9 +89,9 @@ final class ActionInput {
         if (reading.pressed && _xrDown.add(source)) state.press(button);
         if (!reading.pressed && _xrDown.remove(source)) state.release(button);
         if (reading.value > 0.0) {
-          state.setActionValue(button, reading.value.clamp(0.0, 1.0));
+          state.setMagnitude(button, reading.value.clamp(0.0, 1.0));
         } else {
-          state.clearActionValue(button);
+          state.clearMagnitude(button);
         }
       }
       if (!routes(source)) continue;
@@ -132,7 +132,7 @@ final class ActionInput {
       if (map.buttons[source] case final GameAction button) {
         state
           ..release(button)
-          ..clearActionValue(button);
+          ..clearMagnitude(button);
       }
     }
     _xrDown.clear();

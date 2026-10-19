@@ -488,9 +488,9 @@ final class XrActionSource {
           if (reading.pressed && _down.add(id)) input.press(button);
           if (!reading.pressed && _down.remove(id)) input.release(button);
           if (reading.value > 0.0) {
-            input.setActionValue(button, reading.value.clamp(0.0, 1.0));
+            input.setMagnitude(button, reading.value.clamp(0.0, 1.0));
           } else {
-            input.clearActionValue(button);
+            input.clearMagnitude(button);
           }
         case final AxisAction axis:
           input.setAxis(
@@ -515,7 +515,7 @@ final class XrActionSource {
       if (bindings[id] case final GameAction button) {
         input
           ..release(button)
-          ..clearActionValue(button);
+          ..clearMagnitude(button);
       }
     }
     _down.clear();

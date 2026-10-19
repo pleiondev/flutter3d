@@ -37,11 +37,11 @@ CollisionWorld _worldFor(TrackDocument document) {
 
 void _drive(InputState input, int step, {int offset = 0}) {
   final s = step + offset;
-  input.setActionValue(_throttle, s % 40 < 30 ? 1.0 : 0.0);
-  input.setActionValue(_brake, (s % 200 >= 150 && s % 200 < 170) ? 0.6 : 0.0);
+  input.setMagnitude(_throttle, s % 40 < 30 ? 1.0 : 0.0);
+  input.setMagnitude(_brake, (s % 200 >= 150 && s % 200 < 170) ? 0.6 : 0.0);
   final steeringRight = s % 80 < 40;
-  input.setActionValue(_right, steeringRight ? 0.4 : 0.0);
-  input.setActionValue(_left, steeringRight ? 0.0 : 0.4);
+  input.setMagnitude(_right, steeringRight ? 0.4 : 0.0);
+  input.setMagnitude(_left, steeringRight ? 0.0 : 0.4);
 }
 
 void main() {

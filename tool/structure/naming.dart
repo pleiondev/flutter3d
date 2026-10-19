@@ -2765,7 +2765,8 @@ List<String> engineOnlyDocsIn(String source) {
 // ---------------------------------------------------------------- sound
 
 /// The public `double` fields and getters of [source]'s public classes whose
-/// doc says they hold decibels and whose name does not end in `Decibels`,
+/// doc says they hold decibels ("in decibels") and whose name does not
+/// end in `Decibels`,
 /// as `Type.member`.
 ///
 /// **A gain is linear, and a level in decibels says so.** `gain: 0.5` is
@@ -2802,7 +2803,7 @@ List<String> decibelDocsIn(String source) {
       if (name != null &&
           !name.endsWith('Decibels') &&
           name != 'decibels' &&
-          RegExp(r'\b(?:in|of) decibels\b|\bdB\b').hasMatch(doc.toString())) {
+          RegExp(r'\b(?:in|of) decibels\b').hasMatch(doc.toString())) {
         out.add('$type.$name');
       }
     }
@@ -2815,7 +2816,9 @@ List<String> decibelDocsIn(String source) {
 /// `Type.member(parameter)`: the engine writes `Decibels`.
 List<NamingProblem> decibelSpellingsIn(String snapshot) {
   final out = <NamingProblem>[];
-  final db = RegExp(r'^(?:db|[\w$]*(?:Db|DB|dB))$');
+  // `Db` or `DB` at the end: `gainDb`. Not `dB`, which ends `idB`, the
+  // id of body B.
+  final db = RegExp(r'^(?:db|[\w$]*(?:Db|DB))$');
   for (final library in parseApi(snapshot).values) {
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries) {

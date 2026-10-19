@@ -646,4 +646,17 @@ void main() {
       expect(light.parent, isNull, reason: 'forgotten but still attached');
     });
   });
+
+  test('the children view is read-only and follows the children', () {
+    // Mutation: hand out the node's own list again, and an `add` to it
+    // skips the parent, the scene's lists and the cycle guard.
+    final parent = SceneNode();
+    final view = parent.childrenView;
+    final child = SceneNode();
+    expect(() => view.add(child), throwsUnsupportedError);
+    expect(child.parent, isNull);
+    parent.add(child);
+    expect(view, <SceneNode>[child]);
+    expect(identical(parent.childrenView, view), isTrue);
+  });
 }

@@ -359,7 +359,7 @@ void main() {
       final input = InputState();
       PadInput(state: input, pad: fake, actions: _map(pedal())).update(1 / 60);
 
-      expect(input.value(throttle), closeTo(0.42, 1e-6));
+      expect(input.magnitude(throttle), closeTo(0.42, 1e-6));
     });
 
     test('two on one action answer with the harder press', () {
@@ -383,19 +383,19 @@ void main() {
       );
 
       pad.update(1 / 60);
-      expect(input.value(throttle), closeTo(1.0, 1e-6));
+      expect(input.magnitude(throttle), closeTo(1.0, 1e-6));
 
       fake.state.setAxis(GamepadAxis.triggerLeft, 0.0);
       pad.update(1 / 60);
       expect(
-        input.value(throttle),
+        input.magnitude(throttle),
         closeTo(0.2, 1e-6),
         reason: 'the right trigger is still at 0.2',
       );
 
       fake.state.setAxis(GamepadAxis.triggerRight, 0.0);
       pad.update(1 / 60);
-      expect(input.value(throttle), 0.0);
+      expect(input.magnitude(throttle), 0.0);
     });
 
     test('unbound while pressed, it stops answering for the action', () {
@@ -414,12 +414,12 @@ void main() {
       final pad = PadInput(state: input, pad: fake, actions: _map(bindings));
 
       pad.update(1 / 60);
-      expect(input.value(throttle), closeTo(1.0, 1e-6));
+      expect(input.magnitude(throttle), closeTo(1.0, 1e-6));
 
       bindings.unbind(InputSource.pad(GamepadButton.triggerLeft.id));
       pad.update(1 / 60);
       expect(
-        input.value(throttle),
+        input.magnitude(throttle),
         closeTo(0.3, 1e-6),
         reason: 'the unbound trigger still counted',
       );
@@ -455,7 +455,7 @@ void main() {
     });
 
     test('at rest gives the keyboard the action back', () {
-      // **The subtle one, and the reason `clearActionValue` exists.** A
+      // **The subtle one, and the reason `clearMagnitude` exists.** A
       // magnitude present is authoritative, so a trigger that came home and
       // wrote nought would shadow `W` for the rest of the process: hold `W`,
       // brush a trigger once, and the throttle is dead until relaunch.
@@ -465,7 +465,7 @@ void main() {
 
       pad.update(1 / 60);
       expect(
-        input.value(throttle),
+        input.magnitude(throttle),
         closeTo(0.8, 1e-6),
         reason: 'the trigger is what the player is moving',
       );
@@ -473,7 +473,7 @@ void main() {
       fake.state.setAxis(GamepadAxis.triggerRight, 0.0);
       pad.update(1 / 60);
       expect(
-        input.value(throttle),
+        input.magnitude(throttle),
         1.0,
         reason: 'the key is still down, so full throttle',
       );
@@ -491,8 +491,8 @@ void main() {
         actions: _driving(steerLeft, steerRight),
       ).update(1 / 60);
 
-      expect(input.value(steerRight), closeTo(0.6, 1e-6));
-      expect(input.value(steerLeft), 0.0);
+      expect(input.magnitude(steerRight), closeTo(0.6, 1e-6));
+      expect(input.magnitude(steerLeft), 0.0);
       expect(input.held(steerRight), isTrue, reason: '0.6 is past the press');
       expect(input.held(steerLeft), isFalse);
     });
@@ -506,8 +506,8 @@ void main() {
         actions: _driving(steerLeft, steerRight),
       ).update(1 / 60);
 
-      expect(input.value(steerLeft), closeTo(1.0, 1e-6));
-      expect(input.value(steerRight), 0.0);
+      expect(input.magnitude(steerLeft), closeTo(1.0, 1e-6));
+      expect(input.magnitude(steerRight), 0.0);
     });
   });
 
@@ -552,12 +552,12 @@ void main() {
         ..bind(InputSource.pad(GamepadButton.triggerRight.id), throttle);
       final pad = PadInput(state: input, pad: fake, actions: _map(bindings))
         ..update(1 / 60);
-      expect(input.value(throttle), closeTo(1.0, 1e-9));
+      expect(input.magnitude(throttle), closeTo(1.0, 1e-9));
 
       fake.state.disconnect();
       pad.update(1 / 60);
 
-      expect(input.value(throttle), 0.0);
+      expect(input.magnitude(throttle), 0.0);
       expect(input.held(throttle), isFalse);
     });
 

@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: how far an action is pulled is its `magnitude`.**
+  `InputState.value(jump)` answered 1.0 while `valueOf(jump)` answered
+  `true`, two readings of one action under one word. The analogue reading
+  is `magnitude`, with `magnitudes`, `setMagnitude` and `clearMagnitude`;
+  `valueOf` stays the typed read every kind of action answers, as it is on
+  `GameSettings` and `MaterialParameters`, and `held` the bool of a
+  button. `dart fix` renames every use.
 - **A dual axis is read as a copy.** `InputState.dualAxis` handed out the
   live vector for move, look and every other dual axis, while `moveAxis`
   beside it cloned, so a caller that scaled what it read moved the player

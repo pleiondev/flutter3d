@@ -12,6 +12,11 @@
   documented as the renderer's own and were public; they are the
   package's now, and a structure rule refuses a member documented as the
   engine's on a public type.
+- **`SceneNode.childrenView` is read-only, and `bindToScene` is the
+  scene's.** The view was the node's own list, so an `add` to it skipped
+  the parent, the scene's lists and the cycle guard; it is an unmodifiable
+  view made once, still with no copy per read. `SceneNode.bindToScene`,
+  which only a `Scene` calls for its root, is the package's own.
 - **Breaking: a mask is 32 bits.** A view, a texture view, a planar
   reflection, a scene ray and a photo defaulted their layer mask to `~0`,
   all 64 bits on the VM and 32 on the web, so a node on bit 40 was drawn on
@@ -24,8 +29,10 @@
   question could not grow, so the tiles, crops and jitter carried what
   they needed in fields of their own. It takes a `ProjectionRequest`: the
   aspect and, where the caller knows them, the target's width and height
-  in pixels (`ProjectionRequest.size`). `projectToNdc(…, aspect:)` stays
-  as it was. The migration rewrites calls and overrides.
+  in pixels (`ProjectionRequest.size`); `PerspectiveProjection`,
+  `OrthographicProjection`, `OffAxisProjection`, `TiledProjection`,
+  `CropProjection` and `JitteredProjection` override it so. `projectToNdc(…,
+  aspect:)` stays as it was. The migration rewrites calls and overrides.
 - **Breaking: a fade's length is a `Duration`, and playback advances.**
   One fade was spelled three ways: `AnimationLayer.fadeTo(seconds:)`,
   `AnimationPlayer.playLayer(fadeIn:)` and `crossFadeTo(durationSeconds:)`,

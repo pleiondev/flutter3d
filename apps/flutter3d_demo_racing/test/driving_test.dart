@@ -41,9 +41,9 @@ Bindings _padTable() => Bindings(<InputSource, GameAction>{})
 
 /// What `_readDriver` does with whatever the devices said.
 ({double throttle, double brake, double steer}) _asDriven(InputState input) => (
-  throttle: input.value(_throttle),
-  brake: input.value(_brake),
-  steer: input.value(_right) - input.value(_left),
+  throttle: input.magnitude(_throttle),
+  brake: input.magnitude(_brake),
+  steer: input.magnitude(_right) - input.magnitude(_left),
 );
 
 /// The pad's table with the stick's two halves bound to the steering, as the
@@ -108,10 +108,10 @@ void main() {
     // digital for as long as the game existed.
     final game = File('lib/main.dart').readAsStringSync();
 
-    expect(game, contains(r'_input.value(Drive.throttle)'));
+    expect(game, contains(r'_input.magnitude(Drive.throttle)'));
     expect(
       game,
-      contains(r'_input.value(Drive.right) - _input.value(Drive.left)'),
+      contains(r'_input.magnitude(Drive.right) - _input.magnitude(Drive.left)'),
     );
     expect(
       game,

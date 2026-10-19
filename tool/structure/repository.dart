@@ -1360,10 +1360,10 @@ liveVectorGetterAllowed = <String, Map<String, String>>{
     'SceneNode.localMatrix':
         'live: the object\'s own cache, read-only by contract; '
         'rebuilt from position, rotation and scale when read after a change',
-    'SceneNode.worldMatrix':
+    'SceneNode.sceneMatrix':
         'live: the object\'s own cache, read-only by contract; '
         'verified against the ancestors\' epoch when read',
-    'SceneNode.inverseWorldMatrix':
+    'SceneNode.inverseSceneMatrix':
         'live: the object\'s own cache, read-only by contract; '
         'inverted when read on a new world version',
     'SceneNode.subtreeBounds':
@@ -1379,16 +1379,16 @@ liveVectorGetterAllowed = <String, Map<String, String>>{
     'MeshNode.localBounds':
         'live: the mesh\'s own bounds, read-only by contract; the mesh can '
         'be swapped, and a field would keep the old one\'s box',
-    'MeshNode.worldBounds':
+    'MeshNode.sceneBounds':
         'live: the object\'s own cache, read-only by contract; '
         'refreshed when read after the transform or the mesh changed',
     'MeshNode.ownBounds':
         'live: the object\'s own cache, read-only by contract; '
         'the world bounds, refreshed when read',
-    'MeshNode.worldBoundsCenter':
+    'MeshNode.sceneBoundsCenter':
         'live: the object\'s own cache, read-only by contract; '
         'refreshed with the world bounds when read',
-    'MeshNode.worldNormalMatrix':
+    'MeshNode.sceneNormalMatrix':
         'live: the object\'s own cache, read-only by contract; '
         'inverted and transposed when read on a new world version',
   },
@@ -2471,6 +2471,8 @@ const Map<String, String> hookParametersAllowed = <String, String>{
       'flutter3d_camera: the ground\'s height at x and z, as GroundHeight',
   'Model3D.errorBuilder':
       'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Image.errorBuilder`; the failure is the object that grows',
+  'ViewSettings.errorBuilder':
+      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Model3D.errorBuilder`; `Flutter3dViewFailure` is the object that grows',
   'PendulumLabRun.lengthAt':
       'flutter3d_education: the pendulum\'s length at a step from the length before, a function of the two',
   'PlaySession.push':
@@ -2811,7 +2813,6 @@ const Map<String, String> hookValueParameters = <String, String>{
   'TextureBuild': 'flutter3d_app: an asset built from its bytes, $_codec',
   'TextureCodec.sniff':
       'flutter3d_core: whether bytes are this codec\'s, $_codec',
-  'TextureDecodeContext': 'flutter3d_core: $_engineImplements',
   'TexturePathField.onWrite': 'flutter3d_editor_widgets: $_valueChanged',
   'ToolTableServer': 'flutter3d_mcp: $_serverEmbedding',
   'UpdatesAtRoot': 'flame_flutter3d: $_stepLength',
@@ -4210,7 +4211,9 @@ const Map<String, String> stringWarningsAllowed = <String, String>{
   'convertDocument(report)': 'as bakeImpostors(report)',
   'encodeDocumentTextures(report)': 'as bakeImpostors(report)',
   'fitDocumentTextures(report)': 'as bakeImpostors(report)',
-  'LightmapBaker.bake(report)': 'as bakeImpostors(report)',
+  'LightmapBaker.bake(log)':
+      'each stage of the bake as it completes, a progress line, not a '
+      'warning about the level',
 };
 
 /// Members named for the world that the world-names rule lets stand, as

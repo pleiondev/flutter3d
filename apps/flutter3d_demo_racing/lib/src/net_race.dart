@@ -13,10 +13,10 @@ const GameAction _handbrake = GameAction('handbrake');
 /// `_readDriver` turns into a [VehicleInput], aimed at a [Map] instead so
 /// it can travel.
 Map<String, Object?> captureDriverFrame(InputState input) => <String, Object?>{
-  'throttle': input.value(_throttle),
-  'brake': input.value(_brake),
+  'throttle': input.magnitude(_throttle),
+  'brake': input.magnitude(_brake),
   'handbrake': input.held(_handbrake),
-  'steer': input.value(_right) - input.value(_left),
+  'steer': input.magnitude(_right) - input.magnitude(_left),
 };
 
 /// The far side of [captureDriverFrame]: writes a received frame into

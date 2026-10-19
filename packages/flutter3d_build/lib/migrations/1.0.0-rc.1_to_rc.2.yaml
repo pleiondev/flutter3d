@@ -8719,3 +8719,40 @@ entries:
     reason: >-
       Only the pad types it names were renamed, `GamepadButton` and
       `GamepadAxis`; their own entries carry the fix, and a call needs none.
+
+  - id: sim-InputState-value-magnitude
+    package: flutter3d_sim
+    symbol: InputState.value
+    kind: rename
+    to: InputState.magnitude
+    guidance: >-
+      How far an action is pulled, nought to one, is its `magnitude`;
+      `valueOf` stays the typed read every kind of action answers, and
+      `held` the bool of a button.
+
+  - id: sim-InputState-analogValues-magnitudes
+    package: flutter3d_sim
+    symbol: InputState.analogValues
+    kind: rename
+    to: InputState.magnitudes
+
+  - id: sim-InputState-setActionValue-setMagnitude
+    package: flutter3d_sim
+    symbol: InputState.setActionValue
+    kind: rename
+    to: InputState.setMagnitude
+
+  - id: sim-InputState-clearActionValue-clearMagnitude
+    package: flutter3d_sim
+    symbol: InputState.clearActionValue
+    kind: rename
+    to: InputState.clearMagnitude
+
+  - id: core-SceneNode-bindToScene-engine
+    package: flutter3d_core
+    symbol: SceneNode.bindToScene
+    kind: none
+    reason: >-
+      It was how a `Scene` binds its own root, documented as never user
+      code's (a node joins a scene through `add`), and it is the package's
+      own now.

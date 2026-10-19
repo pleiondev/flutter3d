@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show WorldPosition;
 import 'package:vector_math/vector_math.dart';
@@ -164,8 +166,13 @@ base class SceneNode with AnimationTarget {
   /// copy made on each call; see [childrenView] for a hot loop.
   List<SceneNode> get children => List<SceneNode>.unmodifiable(_children);
 
-  /// Direct access for internal traversal, avoiding the unmodifiable copy.
-  List<SceneNode> get childrenView => _children;
+  /// The direct children as a read-only view of the node's own list, made
+  /// once: no copy per call, for a hot loop, and nothing added to it skips
+  /// [add]'s parent, scene and cycle checks. It changes as the children do.
+  List<SceneNode> get childrenView => _childrenView;
+  late final List<SceneNode> _childrenView = UnmodifiableListView<SceneNode>(
+    _children,
+  );
 
   /// Changes whenever [sceneMatrix] changes. Use it as an invalidation key.
   int get matrixVersion {
@@ -651,10 +658,6 @@ base class SceneNode with AnimationTarget {
   bool _visibleCached = true;
   int _visibleEpoch = 0;
 
-  /// Binds this node's subtree to [scene]. Called by [Scene] for its own root;
-  /// user code attaches nodes with [add] instead.
-  void bindToScene(Scene? scene) => _propagateScene(scene);
-
   void _propagateScene(Scene? next) {
     final previous = _scene;
     if (previous == next) return;
@@ -703,3 +706,11 @@ void noteSceneChange() => SceneNode._dirtyEpoch++;
 /// How many times a `SceneNode.sceneMatrix` read has had to walk to the root
 /// — `gfx-65n`, for a test to hold the cache to.
 int get sceneAncestorWalks => SceneNode._ancestorWalks;
+
+/// How a [Scene] binds its own root: the package's own, left out of
+/// `flutter3d_core.dart`. User code attaches nodes with [SceneNode.add].
+extension SceneNodeInternals on SceneNode {
+  /// Binds this node's subtree to [scene]. Called by [Scene] for its own
+  /// root.
+  void bindToScene(Scene? scene) => _propagateScene(scene);
+}

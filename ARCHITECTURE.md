@@ -3044,7 +3044,7 @@ released must not stop the player.
 
 **Magnitude belongs to the action rather than to a second input type.**
 `InputState.value` gives 0.42 from a trigger and 1.0 from a key, and the simulation
-never learns which it was. `clearActionValue` exists because a device that fell
+never learns which it was. `clearMagnitude` exists because a device that fell
 silent holding zero would otherwise shadow the keyboard until a restart.
 
 **Everything is bound, and a half-axis keeps its magnitude.** A stick is a

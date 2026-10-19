@@ -175,7 +175,11 @@ export 'src/engine/scene/scene.dart' hide SceneRegistry;
 export 'src/engine/scene/scene_binding.dart';
 export 'src/engine/scene/scene_graph.dart' hide LightBuffer, ShaderLightType;
 export 'src/engine/scene/scene_node.dart'
-    hide noteSceneChange, sceneAncestorWalks, sceneChangeEpoch;
+    hide
+        SceneNodeInternals,
+        noteSceneChange,
+        sceneAncestorWalks,
+        sceneChangeEpoch;
 export 'src/engine/scene/scene_spheres.dart';
 export 'src/engine/scene/screen_bounds.dart';
 export 'src/engine/scene/skeleton.dart';

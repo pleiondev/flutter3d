@@ -37,7 +37,7 @@ import 'pad_device.dart';
 /// authoritative while the trigger is off its rest: a player feathering a
 /// trigger and holding `W` gets the trigger's number, because the trigger is
 /// what they are moving. A trigger fully at rest withdraws its number
-/// ([InputState.clearActionValue]) and `W` means full again.
+/// ([InputState.clearMagnitude]) and `W` means full again.
 /// **The file is `pad_actions.dart` and the class is `PadInput`**, which is a
 /// mismatch on purpose. The plugin this reads is now called `pad_input`, and a
 /// file of that name importing `package:pad_input/pad_input.dart` is two
@@ -506,9 +506,9 @@ final class PadInput {
           (best, s) => s.magnitude > best ? s.magnitude : best,
         );
     if (strongest > 0.0) {
-      state.setActionValue(action, strongest);
+      state.setMagnitude(action, strongest);
     } else if (spoke) {
-      state.clearActionValue(action);
+      state.clearMagnitude(action);
     }
   }
 
@@ -532,7 +532,7 @@ final class PadInput {
       state.release(action);
     }
     for (final spoken in _speaking.values) {
-      state.clearActionValue(spoken.action);
+      state.clearMagnitude(spoken.action);
     }
     _holding.clear();
     _speaking.clear();

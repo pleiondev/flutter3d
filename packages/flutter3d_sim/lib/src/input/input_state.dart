@@ -51,7 +51,7 @@ final class InputState {
   /// How hard an action is being asked for, where a device can say.
   ///
   /// Only holds the actions something has given a magnitude to; everything else
-  /// answers from [held] — see [value].
+  /// answers from [held] — see [magnitude].
   final Map<GameAction, double> _values = <GameAction, double>{};
 
   final Vector2 _moveAxis = Vector2.zero();
@@ -82,8 +82,8 @@ final class InputState {
   /// caller owns.
   Vector2 get lookDelta => _lookDelta.clone();
 
-  /// Whether [action] is down now: some press has not been released yet, or
-  /// a toggled action is latched on.
+  /// Is [action] down? The bool of a button: some press has not been
+  /// released yet, or a toggled action is latched on.
   bool held(GameAction action) => _held.contains(action);
 
   /// True for the one step that consumes a press, even if the button was already
@@ -125,10 +125,11 @@ final class InputState {
   ///
   /// A trigger held half way is not a press and not a release, so a tape that
   /// recorded only transitions would replay a run with the accelerator off.
-  Map<GameAction, double> get analogValues =>
+  Map<GameAction, double> get magnitudes =>
       Map<GameAction, double>.unmodifiable(_values);
 
-  /// How hard [action] is being asked for, from nought to one.
+  /// How far is [action] pulled? A number from nought to one, the analogue
+  /// side of [held].
   ///
   /// **An action has a magnitude as well as a bit**, and the point is that
   /// nothing downstream learns which device supplied it. A key gives one, a
@@ -138,13 +139,13 @@ final class InputState {
   ///
   /// A held action with no magnitude answers one, so every existing caller that
   /// switches to this keeps behaving exactly as it did. That is what makes it
-  /// safe to read `value` everywhere and `held` only where a bit is genuinely
+  /// safe to read `magnitude` everywhere and `held` only where a bit is genuinely
   /// what is wanted.
   ///
   /// Deliberately **not** folded into [moveAxis]: movement is already analogue
   /// through the stick, and an action's magnitude is about how far a trigger is
   /// pulled, which is a different question with a different answer.
-  double value(GameAction action) =>
+  double magnitude(GameAction action) =>
       _values[action] ?? (held(action) ? 1.0 : 0.0);
 
   /// Where [action] stands, from minus one to one; nought when nothing has
@@ -162,8 +163,8 @@ final class InputState {
     _ => _dualAxes[action]?.clone() ?? Vector2.zero(),
   };
 
-  /// What [action] asks for, typed by its kind: whether a button is held, an
-  /// axis's number, a dual axis's vector.
+  /// What does [action] read as, typed by its kind? [held] for a button, an
+  /// axis's number, a dual axis's vector, as every `valueOf` reads a key.
   ///
   /// For code that holds an [InputAction] without knowing which kind — a
   /// rebinding screen showing live values, a debugger, a test. A game that
@@ -338,7 +339,7 @@ final class InputState {
   /// each in a different place. A magnitude of nought is not a release —
   /// releasing is [release] — so a trigger returning to rest still has to say so
   /// both ways.
-  void setActionValue(GameAction action, double magnitude) {
+  void setMagnitude(GameAction action, double magnitude) {
     if (muted) return;
     _values[action] = magnitude.clamp(0.0, 1.0);
   }
@@ -352,7 +353,7 @@ final class InputState {
   /// number rather than set it to zero — otherwise the last thing the pad said
   /// shadows the keyboard for the rest of the process, and `W` stops working the
   /// first time anybody touches a trigger.
-  void clearActionValue(GameAction action) {
+  void clearMagnitude(GameAction action) {
     if (muted) return;
     _values.remove(action);
   }

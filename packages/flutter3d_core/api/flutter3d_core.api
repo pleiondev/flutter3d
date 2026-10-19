@@ -4952,7 +4952,6 @@ base class SceneNode with AnimationTarget
   set isVisible(bool value)
   void add(SceneNode child)
   void attach(SceneNode child)
-  void bindToScene(Scene? scene)
   void lookAt(Vector3 target, {Vector3? up})
   void onAttachedToScene(Scene scene)
   void onDetachedFromScene(Scene scene)
@@ -4969,6 +4968,9 @@ base class SceneNode with AnimationTarget
   void setWorldPosition(WorldPosition position)
   void translate(double dx, double dy, double dz)
   void traverse(void Function(SceneNode node) visit)
+
+extension SceneNodeInternals on SceneNode
+  void bindToScene(Scene? scene)
 
 abstract base class SceneNodeKind
   abstract SceneNode create(SceneBindingContext context)

@@ -302,10 +302,10 @@ final class _CircuitReplay {
   /// `_readDriver`, then the simulation.
   void step(double dt) {
     staged.sim.inputs[0]
-      ..throttle = input.value(_throttle)
-      ..brake = input.value(_brake)
+      ..throttle = input.magnitude(_throttle)
+      ..brake = input.magnitude(_brake)
       ..handbrake = input.held(_handbrake)
-      ..steer = input.value(_right) - input.value(_left);
+      ..steer = input.magnitude(_right) - input.magnitude(_left);
     staged.sim.step(dt);
   }
 

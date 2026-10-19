@@ -85,15 +85,15 @@ class _SteeringBandState extends State<SteeringBand> {
     // wheel. The control being moved is the one the player means, which is the
     // same rule the pad's triggers follow.
     widget.state
-      ..setActionValue(widget.left, to < 0 ? -to : 0.0)
-      ..setActionValue(widget.right, to > 0 ? to : 0.0);
+      ..setMagnitude(widget.left, to < 0 ? -to : 0.0)
+      ..setMagnitude(widget.right, to > 0 ? to : 0.0);
     if (widget.axis case final AxisAction axis) widget.state.setAxis(axis, to);
   }
 
   void _letGo() {
     widget.state
-      ..clearActionValue(widget.left)
-      ..clearActionValue(widget.right);
+      ..clearMagnitude(widget.left)
+      ..clearMagnitude(widget.right);
     if (widget.axis case final AxisAction axis) widget.state.clearAxis(axis);
   }
 
@@ -101,7 +101,7 @@ class _SteeringBandState extends State<SteeringBand> {
     _pointer = null;
     setState(() => _at = 0.0);
     // Withdrawn rather than set to nought, which is the difference that lets a
-    // keyboard take the wheel back afterwards — see [InputState.clearActionValue].
+    // keyboard take the wheel back afterwards — see [InputState.clearMagnitude].
     _letGo();
   }
 

@@ -1624,10 +1624,10 @@ class _RaceScreenState extends State<_RaceScreen>
     // lock, which is the whole reason `VehicleInput` holds doubles.
     final input = simulation.inputs[0];
     input
-      ..throttle = _input.value(Drive.throttle)
-      ..brake = _input.value(Drive.brake)
+      ..throttle = _input.magnitude(Drive.throttle)
+      ..brake = _input.magnitude(Drive.brake)
       ..handbrake = _input.held(Drive.handbrake)
-      ..steer = _input.value(Drive.right) - _input.value(Drive.left);
+      ..steer = _input.magnitude(Drive.right) - _input.magnitude(Drive.left);
   }
 
   void _driveTheRest(RacingSimulation simulation, RaceState race) {

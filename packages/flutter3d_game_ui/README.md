@@ -109,7 +109,7 @@ cannot tell which it was.
 | Widget | What it is | Writes |
 |---|---|---|
 | `TouchStick` | two analogue axes under a thumb | `setDualAxis`; cleared on release |
-| `SteeringBand` | a strip a thumb slides along: one analogue axis | `setActionValue` on two actions, 0 to 1 each; withdrawn on release |
+| `SteeringBand` | a strip a thumb slides along: one analogue axis | `setMagnitude` on two actions, 0 to 1 each; withdrawn on release |
 | `TouchButton` | an action held while a finger is on it, round or a pedal (`TouchButton.pedal`), labelled for a screen reader | `press` / `release` |
 | `TouchToggle` | a control that is set rather than held; the caller owns whether it is on | the caller's tap |
 | `TouchSlots`, `TouchSlot` | the numbered slots as buttons | `requestSlot` |

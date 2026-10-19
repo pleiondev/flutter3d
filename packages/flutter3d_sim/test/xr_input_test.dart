@@ -175,7 +175,7 @@ void main() {
       // Mutation: press on every frame it is held and `pressed` stays true
       // after the step; drop the travel and `value` reads one.
       expect(input.pressed(GameAction.use), isTrue);
-      expect(input.value(GameAction.use), closeTo(0.8, 1e-12));
+      expect(input.magnitude(GameAction.use), closeTo(0.8, 1e-12));
       input.endStep();
       xr.apply(<String, XrControlReading>{
         trigger: const XrControlReading(pressed: true, value: 0.9),
