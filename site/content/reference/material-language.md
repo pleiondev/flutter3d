@@ -20,7 +20,7 @@ material Kelp {
 }
 ```
 
-Put it under `assets_src/` and the build hook compiles it into `flutter3d_generated/`. A mistake fails the build with the file, line and column. See [the asset pipeline](/reference/asset-pipeline/).
+Put it under `assets_src/` and the build hook compiles it into `flutter3d_generated/`. A mistake fails the build with the file, line and column. See [the asset pipeline](/reference/asset-pipeline/), and [your own material](/core/own-material/) for the steps from the source to a `RenderMaterial` drawn with it on every backend.
 
 ## Versions
 

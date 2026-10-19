@@ -288,6 +288,10 @@ On `flutter3d_app`'s example the native bundle is 3.7 MB with 95 of 105 stages, 
 
 `flutter3d_generated/shaders/` needs its own line under `flutter: assets:`, for the reason the warning above gives. `init` adds it to a project that draws.
 
+### The application's materials {#own-materials}
+
+A `.f3dmat` anywhere under the project's `assets_src/` but `assets_src/shaders/` is compiled for every backend into a bundle beside it under `flutter3d_generated/`, which `HotSwap.loadMaterial` reads by the source's path. `init` writes the `flutter: assets:` line for each directory that holds one. [Your own material](/core/own-material/) is the whole path, from the source to a `RenderMaterial` drawn with it.
+
 ### Plugins' materials {#plugin-materials}
 
 A package that marks plugins and keeps `.f3dmat` sources under its own `assets_src/` has every one compiled into the project, as `flutter3d_generated/shaders/<material>.f3dshaders`, for the SDK that builds the application. **In the package's namespace:** the source writes the bare name, `material Hair`, and a package `acme_hair` from outside the engine compiles it as `acme_hair__Hair`, the stage of its lighting model `acme_hair.Hair`; the source the bundle carries is renamed to match, and a name in another package's namespace is refused. On Impeller a data plugin's material, and a render step's `fullscreen` stage, is found there by its stage name (`RuntimeShaders`' `prebuilt`, which `readPluginStage` from `flutter3d_app` answers); one the build did not write is off, with a `MissingShaderStageException` in `RuntimeShaders.refusals` that names it and the plugin. `Flutter3dView` does not build the `RuntimeShaders` itself in 1.0.0-rc.1: the application puts one in `PluginSettings.registries`, as the [`flutter3d_plugin_runtime` README](https://github.com/pleiondev/flutter3d/blob/main/packages/flutter3d_plugin_runtime/README.md) shows for each backend.

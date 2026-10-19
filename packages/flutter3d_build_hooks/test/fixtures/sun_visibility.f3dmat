@@ -1,0 +1,6 @@
+f3dmat 2
+material SunVisibility {
+  light { return albedo; }
+  composite { return direct * occlusion + indirect + emissive; }
+  fragment { return vec4(lit, alpha); }
+}
