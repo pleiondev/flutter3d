@@ -7,9 +7,10 @@ CONTRIBUTING.md has the longer reasons; this page is where to start.
 ## What this is
 
 A 3D engine on Flutter GPU, a game layer on top of it, the games, editors and
-laboratories built from both, and the tools that hold them together: 61
-packages and 17 applications in one pub workspace, published to pub.dev under
-strict semver from 1.0.0.
+laboratories built from both, and the tools that hold them together:
+62 packages and 18 applications in one pub workspace. Every package but
+`flutter3d_demo_content` is published to pub.dev, under strict semver from
+1.0.0.
 
 | Where | What |
 |---|---|
