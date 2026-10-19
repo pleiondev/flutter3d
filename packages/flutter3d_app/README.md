@@ -53,6 +53,14 @@ frame's settings are `view: ViewSettings(settings: …)` and an option the view
 gains is a scene's too. A frame drawn from widgets is the frame the same scene draws when
 built by hand, to the byte — `test/scene_widgets_test.dart` holds that.
 
+**One material type.** `crate` and `grey` above are `RenderMaterial`s, the
+type every mesh draws with. In a widget tree the same thing is a
+`Material3D`, which makes a `RenderMaterial` and draws the `Mesh3D`s below it
+that name none of their own. Other types in the engine have *material* in
+their names and are not for drawing; the
+[glossary](https://flutter3d.pleion.dev/reference/glossary/#materials) says
+what each is for.
+
 ## Universal, and that is the rule for what goes in
 
 The modeller, the level editor, the lessons and every game use this package, so
