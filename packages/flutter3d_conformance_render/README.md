@@ -21,7 +21,8 @@ A plugin names the points it reaches in `PluginRenderPoints`, and each one
 is drawn through the renderer on the device the suite is given:
 
 - **render.nodes**: every node the plugin places runs in a frame, and none
-  once the plugin is switched off.
+  once the plugin is switched off; a node named in `drawn` changes the
+  picture.
 - **render.litModel**: a box drawn through the plugin's lit model is a
   picture of its own, and every block and texture of its slot table reaches
   the stage.

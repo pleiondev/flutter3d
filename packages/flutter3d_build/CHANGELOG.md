@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **`migrate` across several tables takes the newest table's versions.**
+  A package off the engine's number at an older release and back on it
+  since (`pad_input`, `flutter3d_pointer_lock`, at 0.5 at 0.8) moves to the
+  engine's constraint, where it was moved to the `^0.5.0` the closed table
+  named.
 - **The `subscription` migration kind**, generated into the lints' table
   and the guide: `to:` names the method a slot became.
 - **The backend template's compiler names its backend with a `BackendId`**,

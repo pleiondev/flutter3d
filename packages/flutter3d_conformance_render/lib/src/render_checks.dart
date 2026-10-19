@@ -25,6 +25,7 @@ final class PluginRenderPoints {
   /// Points named for the checks, every one unset by default and so not asked.
   const PluginRenderPoints({
     this.nodes = const <String>[],
+    this.drawn = const <String>[],
     this.litModel,
     this.lightType,
     this.decal,
@@ -42,6 +43,12 @@ final class PluginRenderPoints {
   /// places is named here: one it places and this does not name fails
   /// `render.nodes`.
   final List<String> nodes;
+
+  /// The nodes among [nodes] whose output reaches the picture: on a device
+  /// that draws, `render.nodes` holds the frame with the plugin on to a
+  /// picture other than the one once it is off. Empty, the frame is held to
+  /// which nodes ran and nothing more.
+  final List<String> drawn;
 
   /// A draw-list hook the plugin adds, by its type: found among the
   /// renderer's while the plugin is on, asked of a frame's meshes, and gone
@@ -240,8 +247,11 @@ final class _Stage {
         views: <CameraView>[CameraView(camera: camera)],
       );
 
-  Future<Uint8List> picture(Scene scene, {RenderSettings? settings}) async {
-    final frame = render(scene, settings: settings);
+  Future<Uint8List> picture(Scene scene, {RenderSettings? settings}) =>
+      read(render(scene, settings: settings));
+
+  /// The pixels of a [frame] drawn on this stage.
+  Future<Uint8List> read(FrameResult frame) async {
     final bytes = await device.readback(frame.frame);
     return bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes);
   }
@@ -415,17 +425,42 @@ Future<List<PluginCheckOutcome>> checkPluginRender(
                 '${why.isEmpty ? '' : ' (skipped: ${why.join(', ')})'}',
           );
         }
+        // The picture is read only where it is compared.
+        final on = points.drawn.isEmpty || pictures != null
+            ? null
+            : await stage.read(frame);
         stage.switchOff();
-        final after = <String>{
-          for (final pass in stage.render(stage.scene()).passes) pass.name,
-        };
+        final off = stage.render(stage.scene());
+        final after = <String>{for (final pass in off.passes) pass.name};
         final left = points.nodes.where(after.contains).toList();
+        if (left.isNotEmpty) {
+          return outcome(
+            'render.nodes',
+            false,
+            '${left.join(', ')} still ran once the plugin was off',
+          );
+        }
+        // What the drawn nodes wrote reaches the picture: the frame they
+        // ran in is not the frame drawn without them. A device that draws
+        // no picture is held to which nodes ran, and says so.
+        final held =
+            '${points.nodes.length} nodes ran, and none once '
+            'switched off';
+        if (on == null) {
+          return outcome(
+            'render.nodes',
+            true,
+            points.drawn.isEmpty ? held : '$held; $pictures',
+          );
+        }
+        final seen = !_same(on, await stage.read(off));
         return outcome(
           'render.nodes',
-          left.isEmpty,
-          left.isEmpty
-              ? '${points.nodes.length} nodes ran, and none once switched off'
-              : '${left.join(', ')} still ran once the plugin was off',
+          seen,
+          seen
+              ? '$held; ${points.drawn.join(', ')} changed the picture'
+              : '${points.drawn.join(', ')} ran, and the picture is the one '
+                    'drawn once the plugin is off',
         );
       }),
     if (points.litModel case final model?)

@@ -25,7 +25,9 @@
 ///
 /// * **render.nodes**: every node the plugin places runs in a frame, and
 ///   none once the plugin is switched off; and the points name every node
-///   it places.
+///   it places. Where the points name nodes as `drawn` and the device
+///   draws, the frame they ran in is a picture other than the one once the
+///   plugin is off.
 /// * **render.litModel**: a box drawn through the plugin's lit model is a
 ///   picture of its own, and every block and texture of its slot table
 ///   reaches the stage: moving a block's first member, or darkening a

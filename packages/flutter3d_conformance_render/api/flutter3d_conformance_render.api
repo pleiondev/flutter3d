@@ -12,11 +12,12 @@ final class PluginCodecPoint
   final int? width
 
 final class PluginRenderPoints
-  const PluginRenderPoints({this.nodes = const <String>[], this.litModel, this.lightType, this.decal, this.velocityReader, this.shadows, this.drawList, this.lod, this.skinning, this.computeStep, this.codec})
+  const PluginRenderPoints({this.nodes = const <String>[], this.drawn = const <String>[], this.litModel, this.lightType, this.decal, this.velocityReader, this.shadows, this.drawList, this.lod, this.skinning, this.computeStep, this.codec})
   final DrawListHook? drawList
   final LightType? lightType
   final LightingModel? decal
   final LightingModel? litModel
+  final List<String> drawn
   final List<String> nodes
   final LodPolicy? lod
   final PluginCodecPoint? codec
