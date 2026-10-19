@@ -26,7 +26,7 @@ BC, ASTC, ETC2 or RGBA8 when the texture is uploaded.
 ## The `flutter3d` command
 
 ```sh
-dart pub global activate flutter3d_build 1.0.0-rc.1
+dart pub global activate flutter3d_build 1.0.0-rc.2
 flutter3d help
 ```
 

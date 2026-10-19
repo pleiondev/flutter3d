@@ -64,7 +64,7 @@ The hook also compiles the engine's shaders into your project, with your SDK's o
 <p><strong>Why <code>flutter clean</code>.</strong> A project that was built once before the hook existed keeps build output that has never heard of it, and Flutter does not always notice that a hook appeared. Cleaning once, right after <code>init</code>, makes the first build run it. You do not need to clean again for a new model; the hook picks those up by itself.</p>
 </div>
 
-`dart run flutter3d_build:flutter3d doctor` (or `flutter3d doctor`, after `dart pub global activate flutter3d_build 1.0.0-rc.1`) checks the hook, the asset lines, the shader bundle and the platform keys of the next step, and says what to change.
+`dart run flutter3d_build:flutter3d doctor` (or `flutter3d doctor`, after `dart pub global activate flutter3d_build 1.0.0-rc.2`) checks the hook, the asset lines, the shader bundle and the platform keys of the next step, and says what to change.
 
 ## Turn Flutter GPU on for the app {.step}
 
@@ -217,7 +217,7 @@ flutter run -d macos
 The steps above are what `flutter3d create project` does in one command, with an application of one of three kinds already in `lib/main.dart` and a `test/widget_test.dart` that opens it on the software device:
 
 ```bash
-dart pub global activate flutter3d_build 1.0.0-rc.1
+dart pub global activate flutter3d_build 1.0.0-rc.2
 flutter3d create project my_viewer --kind viewer   # a model a drag turns, on Flutter3dView
 flutter3d create project my_arcade --kind arcade   # a Flame game over a 3D layer
 flutter3d create project my_scene                  # one lit sphere in a Scene3D
