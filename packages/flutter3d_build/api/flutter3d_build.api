@@ -299,6 +299,7 @@ library package:flutter3d_build/flutter3d_build.dart
 
 final class AssetBuildManifest
   AssetRule? ruleFor(String relativePath)
+  List<String> unclaimedOptionWarnings(Set<String> plugins)
   const AssetBuildManifest({this.rules = const <AssetRule>[], this.classes = const <DeviceClassBudget>[], this.shaders = ShaderSelection.none})
   factory AssetBuildManifest.parse(String yamlText)
   final List<AssetRule> rules
@@ -307,7 +308,7 @@ final class AssetBuildManifest
   static AssetBuildManifest readFrom(Directory projectRoot)
   static const AssetBuildManifest empty = AssetBuildManifest()
   static const FormatSpec spec = FormatSpec(id: 'f3d.assets', version: formatVersion, suffixes: <String>['flutter3d_assets.yaml'], fixture: 'test/fixtures/v<N>/flutter3d_assets.yaml')
-  static const int formatVersion = 1
+  static const int formatVersion = 2
 
 final class AssetBuildReport
   const AssetBuildReport({required this.converted, required this.skipped, required this.dependencies})
@@ -332,9 +333,11 @@ final class AssetPlan
   final String source
 
 final class AssetRule
-  AssetRule({required this.glob, this.textures, this.mips, this.objNormals, this.lods, this.impostor = false, this.chunks, this.exclude = false})
+  AssetRule({required this.glob, this.textures, this.mips, this.objNormals, this.lods, this.impostor = false, this.chunks, this.exclude = false, this.options = const <String, Object?>{}})
+  Map<String, Object?> optionsOf(String plugin)
   final Glob glob
   final List<double>? lods
+  final Map<String, Object?> options
   final ObjNormals? objNormals
   final TextureFamily? textures
   final bool exclude
