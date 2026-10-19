@@ -4817,6 +4817,98 @@ List<Finding> proveDetectorsWork() {
     'prose explaining the rule, and a length, are not an ordinal',
   );
 
+  fires(
+    'a Dart name in a file',
+    dartNamesWrittenIn(
+          "  _ => wrap.name,\n"
+          "        'blend': layer.blendMode.name,\n"
+          "    return model.name;\n"
+          "  (PaintBlendMode it) => it.name == row['blend'],\n",
+        ).map((e) => e.line).toList().join(',') ==
+        '1,2,3,4',
+    'a name returned as the word, written under a key, and compared with '
+        'a document',
+  );
+  quiet(
+    'a Dart name in a file',
+    dartNamesWrittenIn(
+      "  'name': node.name,\n"
+      '      final (offset, length) = _string(node.name);\n'
+      "  String toString() => '\$name (\${kind.name})';\n"
+      '      if (kind.name == name) return kind;\n'
+      '  // _ => wrap.name,\n',
+    ).isEmpty,
+    'a user\'s name under its own key, handed to a string writer, in a '
+        'toString, in a byName and in a comment',
+    'a user\'s string is not a code, and a lookup by its own argument reads '
+        'no document',
+  );
+
+  // A description read as YAML reads it: the quotes and the fold are not
+  // part of its length, the words on a continuation line are.
+  final longWords = List<String>.filled(37, 'words').join(' ');
+  fires(
+    'a description too long for pub.dev',
+    (pubspecDescriptionOf(
+              'name: p\ndescription: >-\n  $longWords\n  over two lines\n'
+              'version: 1.0.0\n',
+            )?.length ??
+            0) >
+        pubDescriptionLimit,
+    'a folded description over 180 characters',
+  );
+  fires(
+    'a description too long for pub.dev',
+    pubspecDescriptionOf(
+          'description: "a \\"quoted\\" one"\nversion: 1.0.0\n',
+        ) ==
+        'a "quoted" one',
+    'a double-quoted description with escaped quotes',
+  );
+  quiet(
+    'a description too long for pub.dev',
+    pubspecDescriptionOf(
+          "name: p\ndescription: '${'x' * 178}'\nversion: 1.0.0\n",
+        )?.length ==
+        178,
+    'a quoted description of 178 characters',
+    'the quotes around a description are not part of it',
+  );
+
+  // The package lists: a row naming two packages counts both, a sentence
+  // after the table and a path in a heading count for nothing.
+  fires(
+    'a package the README table leaves out',
+    readmeTablePackagesIn(
+      '# x\n\n## What is here\n\n| Package | What |\n|---|---|\n'
+      '| [`packages/a`](packages/a), [`b`](packages/b) | two |\n\n'
+      '## Next\n\nSee [`c`](packages/c).\n',
+    ).containsAll(<String>{'a', 'b'}),
+    'a row naming two packages',
+  );
+  quiet(
+    'a package the README table leaves out',
+    !readmeTablePackagesIn(
+      '## What is here\n\n| [`a`](packages/a) | one |\n\n'
+      '## Next\n\nSee [`c`](packages/c).\n',
+    ).contains('c'),
+    'a package named in a later section',
+    'only the table is the list a reader scans',
+  );
+  fires(
+    'a package the package index leaves out',
+    packageIndexHeadingsIn(
+      '## Tools\n\n### `a`: the first\n\n#### `b`\n',
+    ).containsAll(<String>{'a', 'b'}),
+    'a heading with a subtitle, and a subheading',
+  );
+  quiet(
+    'a package the package index leaves out',
+    packageIndexHeadingsIn('### `apps/x_demo`\n\nDepends on `c`.\n').isEmpty,
+    'an application\'s path and a package in prose',
+    'a heading is the index entry; a path is not a package',
+  );
+
   // The layers. A made-up tree: a foundation, a contract over it, a core
   // over that, and a shell that may not have the core's sibling.
   const toyLayers = <String, int>{'f': 0, 'c': 1, 'r': 2, 's': 2, 'x': 3};
@@ -6713,6 +6805,101 @@ List<int> enumOrdinalsIn(String source) {
       if (ordinal.hasMatch(_codeOf(lines[i]))) i + 1,
   ];
 }
+
+/// The lines of [source] that write a `.name` into a document as a code, or
+/// read one back by comparing `.name` with what a document holds, each with
+/// the expression (`layer.blendMode.name`).
+///
+/// **A name is an identifier, and an identifier is renamed.** `.fmat` wrote a
+/// wrap mode as `wrap.name` beside the words it spells out for the other
+/// modes, and a project wrote a paint layer's blend as `blendMode.name` and
+/// read it back by comparing names: rename the constant and every file
+/// already written means something else, or nothing. A user's string is
+/// written under its own key, `'name': node.name`, and handed to a string
+/// writer, `_string(node.name)`; neither is a code, and neither fires. What
+/// fires is a `.name` returned as the word (`=> wrap.name`, `return
+/// model.name`), written under another key (`'blend': mode.name`), or
+/// compared with an indexed document (`it.name == row['blend']`).
+List<({int line, String expression})> dartNamesWrittenIn(String source) {
+  final returned = RegExp(r'(?:=>|\breturn)\s+([\w$.]+\.name)\s*[,;)]?\s*$');
+  final keyed = RegExp(r"'(\w+)'\s*:\s*([\w$.]+\.name)\b");
+  final compared = RegExp(r'([\w$.]+\.name)\s*==\s*[\w$]+\[');
+  final lines = source.split('\n');
+  return <({int line, String expression})>[
+    for (var i = 0; i < lines.length; i++)
+      for (final expression in <String?>[
+        returned.firstMatch(_codeOf(lines[i]))?.group(1),
+        if (keyed.firstMatch(_codeOf(lines[i])) case final m?
+            when m.group(1) != 'name')
+          m.group(2),
+        compared.firstMatch(_codeOf(lines[i]))?.group(1),
+      ].nonNulls)
+        (line: i + 1, expression: expression),
+  ];
+}
+
+/// The `description:` of a [pubspec], as a YAML reader would give it, or
+/// null when it has none.
+///
+/// **pub.dev scores a description over 180 characters down**, and the length
+/// that counts is the value's, not the line's: a folded `>-` block written
+/// over three lines is one sentence, and the quotes around a quoted one are
+/// not part of it. So the value is read the way YAML reads the four shapes
+/// the workspace writes: plain (with indented continuation lines), double
+/// quoted, single quoted, and a folded or literal block.
+String? pubspecDescriptionOf(String pubspec) {
+  final lines = pubspec.split('\n');
+  final start = lines.indexWhere((String l) => l.startsWith('description:'));
+  if (start < 0) return null;
+  final head = lines[start].substring('description:'.length).trim();
+  final rest = <String>[
+    for (final line
+        in lines
+            .skip(start + 1)
+            .takeWhile((String l) => l.trim().isEmpty || l.startsWith(' ')))
+      line.trim(),
+  ];
+  if (head.startsWith('>') || head.startsWith('|')) {
+    final body = rest.join(head.startsWith('>') ? ' ' : '\n');
+    return body.trim();
+  }
+  final plain = <String>[head, ...rest].where((l) => l.isNotEmpty).join(' ');
+  if (plain.startsWith('"') && plain.endsWith('"') && plain.length > 1) {
+    return plain.substring(1, plain.length - 1).replaceAll(r'\"', '"');
+  }
+  if (plain.startsWith("'") && plain.endsWith("'") && plain.length > 1) {
+    return plain.substring(1, plain.length - 1).replaceAll("''", "'");
+  }
+  return plain;
+}
+
+/// The packages the README's package table links to: every
+/// `(packages/<name>)` under `## What is here`, up to the next heading of
+/// that level. A package named in a sentence elsewhere is not in the table.
+Set<String> readmeTablePackagesIn(String readme) {
+  final start = readme.indexOf('## What is here');
+  if (start < 0) return const <String>{};
+  final end = readme.indexOf('\n## ', start + 1);
+  final table = readme.substring(start, end < 0 ? readme.length : end);
+  return <String>{
+    for (final match in RegExp(
+      r'\]\(packages/([a-z0-9_]+)\)',
+    ).allMatches(table))
+      match.group(1)!,
+  };
+}
+
+/// The packages the package index gives a heading to: every backticked name
+/// on a `###` or `####` line that is not a path (`apps/…`, `…/example`).
+Set<String> packageIndexHeadingsIn(String page) => <String>{
+  for (final line in page.split('\n'))
+    if (line.startsWith('###'))
+      for (final match in RegExp('`([a-z0-9_]+)`').allMatches(line))
+        match.group(1)!,
+};
+
+/// The longest `description:` pub.dev gives full marks for.
+const int pubDescriptionLimit = 180;
 
 /// [line] up to a `//` comment, or empty for a comment line.
 String _codeOf(String line) {

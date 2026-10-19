@@ -127,6 +127,10 @@ List<Rule> get allRules => <Rule>[
     run: _gpuIsEnabled,
   ),
   (name: 'the publishing order names every package', run: _publishingOrder),
+  (
+    name: 'a published description fits what pub.dev scores in full',
+    run: _descriptionsFit,
+  ),
   (name: 'a package depends only on the layers below it', run: _layersBelow),
   (
     name: 'the runtime depends on no editor, build tool or server',
@@ -190,6 +194,10 @@ List<Rule> get allRules => <Rule>[
   (
     name: 'the documents agree on how many packages there are',
     run: _packageCount,
+  ),
+  (
+    name: 'the package table and the package index name every package',
+    run: _packageListsComplete,
   ),
   (
     name: 'SECURITY and ROADMAP are revised for the release the packages carry',
@@ -2349,7 +2357,8 @@ List<Finding> _packageCount() {
           found.add(
             Finding(
               where,
-              'says "${match.group(0)}"; $actual packages are $what',
+              'says "${_oneLine(match.group(0)!)}"; $actual packages are '
+              '$what',
             ),
           );
         }
@@ -2363,10 +2372,58 @@ List<Finding> _packageCount() {
         found.add(
           Finding(
             where,
-            'says "${match.group(0)}"; the workspace has ${apps.length} '
-            'applications',
+            'says "${_oneLine(match.group(0)!)}"; the workspace has '
+            '${apps.length} applications',
           ),
         );
+      }
+    }
+  }
+  return found;
+}
+
+/// The README's package table and the package index name every package in
+/// the workspace.
+///
+/// **Counted right and listed short.** The documents agreed on how many
+/// packages there are, and the README's table still left out nine of them
+/// and the package index ten, among them the C physics core and the
+/// compute backend: a reader who scans either list for what the workspace
+/// holds finds the count and not the package. The count rule could not see
+/// it, because a number can be right while a list is not.
+///
+/// Mutation: take `flutter3d_voxel`'s row out of the README's table, and
+/// this names the README and the package.
+List<Finding> _packageListsComplete() {
+  final found = <Finding>[];
+  for (final (path, read, where)
+      in <(String, Set<String> Function(String), String)>[
+        ('README.md', readmeTablePackagesIn, 'the package table'),
+        (
+          'site/content/reference/packages.md',
+          packageIndexHeadingsIn,
+          'a heading',
+        ),
+      ]) {
+    final file = File('${repositoryRoot.path}/$path');
+    if (!file.existsSync()) {
+      found.add(Finding(path, 'is not there'));
+      continue;
+    }
+    final named = read(file.readAsStringSync());
+    if (named.isEmpty) {
+      found.add(
+        Finding(
+          path,
+          'no longer has $where naming packages, so nothing here can tell '
+          'whether every package is listed',
+        ),
+      );
+      continue;
+    }
+    for (final name in packages.keys.toList()..sort()) {
+      if (!named.contains(name)) {
+        found.add(Finding(path, '$name is a package and $where leaves it out'));
       }
     }
   }
@@ -2506,6 +2563,29 @@ List<Finding> _gpuIsEnabled() {
   }
   return found;
 }
+
+/// Every published package's `description:` is at most
+/// [pubDescriptionLimit] characters.
+///
+/// **Three descriptions were 184, 187 and 194 characters on a sheet that
+/// ticked the limit as met.** pub.dev takes points off a description over
+/// 180 characters, and the tick was a person's reading of a pubspec, which
+/// nobody repeats after the next edit to it.
+///
+/// Mutation: lengthen `flutter3d_hub`'s description past 180 characters,
+/// and this names the pubspec and its length.
+List<Finding> _descriptionsFit() => <Finding>[
+  for (final MapEntry(key: name, value: dir) in _publishedPackages.entries)
+    if (pubspecDescriptionOf(
+          File('${dir.path}/pubspec.yaml').readAsStringSync(),
+        )
+        case final description? when description.length > pubDescriptionLimit)
+      Finding(
+        _inRepository(File('${dir.path}/pubspec.yaml')),
+        '$name\'s description is ${description.length} characters; pub.dev '
+        'scores one over $pubDescriptionLimit down',
+      ),
+];
 
 /// Every package appears in the publishing order, and nothing else does.
 ///
@@ -4292,12 +4372,23 @@ final String _countSlot = () {
   return '(?<![\\w-])(\\d+|${spellings.join('|')})(?![\\w-])';
 }();
 
+/// [phrase] with each run of white space made one space, for a finding that
+/// quotes a sentence the document wrapped.
+String _oneLine(String phrase) => phrase.replaceAll(RegExp(r'\s+'), ' ');
+
 /// A phrasing that states a count, with `#` where the number goes.
 ///
 /// The group a `#` becomes holds digits for a claim to compare, or a word for a
 /// claim to refuse with [_spelledOut].
-RegExp _countPhrasing(String phrasing, {bool caseSensitive = true}) =>
-    RegExp(phrasing.replaceAll('#', _countSlot), caseSensitive: caseSensitive);
+///
+/// A space in the phrasing is any run of white space, a line break among
+/// them: AGENTS.md said "61\npackages and 17 applications" on a day the
+/// workspace held 62 and 18, and a phrasing read with a literal space never
+/// saw the sentence, because the paragraph wrapped inside it.
+RegExp _countPhrasing(String phrasing, {bool caseSensitive = true}) => RegExp(
+  phrasing.replaceAll(' ', r'\s+').replaceAll('#', _countSlot),
+  caseSensitive: caseSensitive,
+);
 
 /// The finding for a count spelled as a word where the rule wants digits.
 Finding _spelledOut(String where, String phrase, String word) => Finding(
@@ -8198,10 +8289,21 @@ List<Finding> _snapshotsKeepRequires() {
 /// tables now (`f3d_wire.dart`); this keeps `.index` and `values[` out of
 /// every path in [formatCodePaths].
 ///
+/// **And a name is held the same way** ([dartNamesWrittenIn]). The contract
+/// says a word written to a file comes from an explicit table, never from an
+/// identifier's `.name`, and the rule that kept ordinals out did not read
+/// names: `.fmat` wrote a wrap mode and an alpha mode it had no word for by
+/// `.name`, and a project's paint layers wrote and read their blend by it.
+/// A registered name that is the format's code by contract is listed in
+/// [formatNamesAllowed] with why.
+///
 /// Mutation: write `material.alphaMode.index` back in
-/// `f3d_writer_materials.dart`, and this names the line.
+/// `f3d_writer_materials.dart`, and this names the line; write
+/// `'blend': layer.blendMode.name` back in `project_format.dart`, and this
+/// names that one.
 List<Finding> _noEnumOrdinalsInFormats() {
   final found = <Finding>[];
+  final allowedSeen = <String>{};
   for (final path in formatCodePaths) {
     final directory = Directory('${repositoryRoot.path}/$path');
     final file = File('${repositoryRoot.path}/$path');
@@ -8224,6 +8326,34 @@ List<Finding> _noEnumOrdinalsInFormats() {
           ),
         );
       }
+      for (final (:line, :expression) in dartNamesWrittenIn(
+        each.readAsStringSync(),
+      )) {
+        final key = '${_inRepository(each)}: $expression';
+        if (formatNamesAllowed.containsKey(key)) {
+          allowedSeen.add(key);
+          continue;
+        }
+        found.add(
+          Finding(
+            '${_inRepository(each)}:$line',
+            'writes or reads `$expression` as a code, which renaming the '
+                'constant changes: spell the word out in an explicit table, '
+                'as the format does for its neighbours, or name it in '
+                '`formatNamesAllowed` with the reason',
+          ),
+        );
+      }
+    }
+  }
+  for (final key in formatNamesAllowed.keys) {
+    if (!allowedSeen.contains(key)) {
+      found.add(
+        Finding(
+          'formatNamesAllowed → $key',
+          'is no name the format paths write any more: take it off the list',
+        ),
+      );
     }
   }
   return found;

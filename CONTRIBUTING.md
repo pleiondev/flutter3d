@@ -86,7 +86,7 @@ contract, or says in `edgesWithoutFakes` why a test needs none; the rule
 
 ## Architecture is checked by scans, not by review
 
-`dart run tool/structure.dart` holds 156 rules about how the repository is
+`dart run tool/structure.dart` holds 158 rules about how the repository is
 arranged — that a genre package names no other genre, that the hardware layer
 names no graphics API, that the engine names no backend, that a simulation step
 reaches for no clock and no loose dice. It runs first in CI and takes under a

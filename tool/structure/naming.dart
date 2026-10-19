@@ -1493,6 +1493,17 @@ List<NamingProblem> openSetShapeIn(String snapshot) {
         ).hasMatch(m),
       );
       if (named.length < 2) continue;
+      // A type whose values an operator composes (`Unit.meter /
+      // Unit.second`) is a quantity's vocabulary: its constants are the
+      // ones it names, every product of them is a value too, and no
+      // `values` could list them.
+      if (block.members.any(
+        (String m) => RegExp(
+          r'^[\w$<>?]+\s+operator\s*[-+*/]',
+        ).hasMatch(splitAnnotations(m).rest),
+      )) {
+        continue;
+      }
       final names = <String>{for (final m in block.members) memberName(m)};
       final missing = <String>[
         if (!names.contains('values')) '`values`',
@@ -3787,7 +3798,11 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  final double r\n\n'
     'final class Dimension\n'
     "  static const Dimension length = Dimension(<String, int>{'m': 1})\n"
-    "  static const Dimension mass = Dimension(<String, int>{'kg': 1})\n",
+    "  static const Dimension mass = Dimension(<String, int>{'kg': 1})\n\n"
+    'final class Unit\n'
+    '  Unit operator *(Unit other)\n'
+    '  static const Unit meter = Unit(\'m\', Dimension.length)\n'
+    '  static const Unit second = Unit(\'s\', Dimension.time)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
     'open set shape',
@@ -3798,9 +3813,11 @@ List<(String, String)> proveNamingDetectorsWork() {
   quiet(
     'open set shape',
     sets.length == 2,
-    '`DeviceFeature`, a class with one constant, and a colour with presets',
-    'the first is the shape, one preset is not a set, and a value type with '
-        'no name has nothing to look up',
+    '`DeviceFeature`, a class with one constant, a colour with presets and '
+        'a unit that multiplies',
+    'the first is the shape, one preset is not a set, a value type with no '
+        'name has nothing to look up, and values an operator composes are '
+        'more than any list of them',
   );
 
   // Units in docs.
