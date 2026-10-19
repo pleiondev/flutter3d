@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `DescribedElement` is a class.** It was a record typedef;
+  it is a `final class` with the same fields and `==`, and `normal`,
+  `area` and `length` may be left out.
 - **An edited project keeps only the later sections flagged safe-to-copy.**
   `writeProject` wrote back every section it did not read, so a 1.0 editor
   that moved the objects kept a later section naming them by their old

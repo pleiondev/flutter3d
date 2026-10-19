@@ -450,7 +450,7 @@ void _sameBits(String wasm, Directory scratch, {int threads = 1}) {
     anchor: Vector3(-6.0, 4.0, 0.0),
     axis: Vector3(0.0, 0.0, 1.0),
   );
-  world.setJointLimits(swing, (lower: -1.2, upper: 1.2));
+  world.setJointLimits(swing, JointLimits(lower: -1.2, upper: 1.2));
   for (var i = 0; i < _steps; i++) {
     world.step(_dt);
   }

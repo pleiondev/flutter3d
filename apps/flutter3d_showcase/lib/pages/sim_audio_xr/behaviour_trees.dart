@@ -21,7 +21,7 @@ final class BehaviourTreesDemo extends ShowcaseDemo {
   Actor get _guard => _run.$2;
   late final MeshNode _guardMesh;
   late final MeshNode _targetMesh;
-  Renderer? _renderer;
+  Registration? _lines;
 
   final Vector3 _target = Vector3(0.0, 0.9, 4.0);
   double _clock = 0.0;
@@ -137,10 +137,9 @@ final class BehaviourTreesDemo extends ShowcaseDemo {
     // #region overlay
     // The overlay reads the boards and never makes one, so turning it on
     // cannot change what a snapshot holds.
-    _renderer = context.renderer
-      ..debugLines = (DebugDraw lines) {
-        if (overlay) BehaviorOverlay(_system).draw(lines);
-      };
+    _lines = context.renderer.addDebugLines((DebugDraw lines) {
+      if (overlay) BehaviorOverlay(_system).draw(lines);
+    });
     // #endregion overlay
     _place();
     return Scene()
@@ -171,7 +170,7 @@ final class BehaviourTreesDemo extends ShowcaseDemo {
 
   @override
   void dispose() {
-    _renderer?.debugLines = null;
+    _lines?.cancel();
   }
 
   void _place() {

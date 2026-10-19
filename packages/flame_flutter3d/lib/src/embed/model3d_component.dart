@@ -210,7 +210,7 @@ base class Model3dComponent extends PositionComponent {
   Future<GraphicsDevice> _acquire() {
     final game = _sharedFrom = findGame()!;
     final shared = _devices[game] ??= _SharedDevice(
-      sharedDeviceOpener(width: 256, height: 256),
+      sharedDeviceOpener(const DeviceRequest(width: 256, height: 256)),
     );
     shared.users++;
     return shared.opening;

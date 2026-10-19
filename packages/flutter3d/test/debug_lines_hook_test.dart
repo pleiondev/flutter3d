@@ -37,16 +37,31 @@ void main() {
     expect(renderer.debugDraw.lineCount, 0);
 
     // A hitbox's edge, say, which the scene knows nothing about.
-    renderer.debugLines = (DebugDraw lines) => lines.addLine(
-      Vector3(-1.0, 0.0, 0.0),
-      Vector3(1.0, 0.0, 0.0),
-      const LinearColor(0.0, 1.0, 0.0),
+    final hitbox = renderer.addDebugLines(
+      (DebugDraw lines) => lines.addLine(
+        Vector3(-1.0, 0.0, 0.0),
+        Vector3(1.0, 0.0, 0.0),
+        const LinearColor(0.0, 1.0, 0.0),
+      ),
     );
     frame();
     expect(renderer.debugDraw.lineCount, 1);
 
-    renderer.debugLines = null;
+    // A second one draws beside the first rather than in its place.
+    // Mutation: hold one function, and the hitbox's edge goes.
+    final path = renderer.addDebugLines(
+      (DebugDraw lines) => lines.addLine(
+        Vector3(0.0, -1.0, 0.0),
+        Vector3(0.0, 1.0, 0.0),
+        const LinearColor(1.0, 0.0, 0.0),
+      ),
+    );
     frame();
-    expect(renderer.debugDraw.lineCount, 1, reason: 'not rebuilt: skipped');
+    expect(renderer.debugDraw.lineCount, 2);
+
+    hitbox.cancel();
+    path.cancel();
+    frame();
+    expect(renderer.debugDraw.lineCount, 2, reason: 'not rebuilt: skipped');
   });
 }

@@ -26,12 +26,48 @@ export 'package:flutter3d_mcp/kit.dart' show Answer;
 /// What a call says it acts on, instead of leaving it to the selection —
 /// `ux-20`. See [ModelSession.targetIn] for how it is read out of a call's
 /// own arguments, and [ModelSession.runOn] for what it does.
-typedef CommandTarget = ({
-  int? object,
-  String? level,
-  List<int>? elements,
-  List<int>? objects,
-});
+final class CommandTarget {
+  /// A call acting on [object], on [elements] of [level] in it, or on
+  /// [objects]; each null where the call does not say.
+  const CommandTarget({this.object, this.level, this.elements, this.objects});
+
+  /// The object it acts on, or null for the selected one.
+  final int? object;
+
+  /// The level its [elements] are at: `vertices`, `edges` or `faces`.
+  final String? level;
+
+  /// The elements of [object] it acts on, at [level].
+  final List<int>? elements;
+
+  /// The objects it acts on, where it acts on several.
+  final List<int>? objects;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CommandTarget &&
+      other.object == object &&
+      other.level == level &&
+      _same(other.elements, elements) &&
+      _same(other.objects, objects);
+
+  @override
+  int get hashCode => Object.hash(
+    object,
+    level,
+    Object.hashAll(elements ?? const <int>[]),
+    Object.hashAll(objects ?? const <int>[]),
+  );
+}
+
+bool _same(List<int>? a, List<int>? b) {
+  if (a == null || b == null) return identical(a, b);
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
 
 /// One model project, open, with the editor's own verbs on it.
 ///
@@ -658,7 +694,7 @@ final class ModelSession {
     for (final MapEntry<String, String> named in _targetLevels.entries) {
       final List<int>? found = _intsIn(arguments[named.key]);
       if (found != null) {
-        return (
+        return CommandTarget(
           object: arguments['object'] as int?,
           level: named.value,
           elements: found,
@@ -666,10 +702,8 @@ final class ModelSession {
         );
       }
     }
-    return (
+    return CommandTarget(
       object: arguments['object'] as int?,
-      level: null,
-      elements: null,
       objects: _intsIn(arguments['ids']),
     );
   }

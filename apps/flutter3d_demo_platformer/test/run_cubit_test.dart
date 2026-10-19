@@ -5,7 +5,7 @@
 /// **What this covers and what it does not.** `run_test.dart` already drives
 /// `PlatformerRun` itself — starting, dying, moving on, saving, resuming — in
 /// full, straight through `RunSession`. A `Cubit` is a thin wrapper around
-/// that: it forwards every call and re-exposes `RunSession.onChanged` as
+/// that: it forwards every call and re-exposes `RunSession.listen` as
 /// `emit`. What is worth a test of its own is the wrapping — that `state`
 /// tracks the run, that a failed load is readable off it the way `main.dart`
 /// now reads it, and that BLoC's own promise holds here too: a status is

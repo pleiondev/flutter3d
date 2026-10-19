@@ -1122,9 +1122,20 @@ rules hold them over every published API snapshot (`tool/structure/naming.dart`)
   type, a field, a getter) is a `final` class with named fields and `==`,
   so it can gain a field in a minor; a record never can. Only a named
   record typedef whose shape is fixed by its mathematics stays, each with
-  its reason. What an outside author implements is a base class, or a
+  its reason. A parameter takes a class too (a joint's `JointMotor`, not
+  `(speed: …, maxForce: …)`); a record stays in a parameter only as a pair
+  whose halves are the whole of it, listed with its reason (a collision
+  layer and its mask, a workgroup's three axes). What an outside author
+  implements is a base class, or a
   base mixin class to mix in beside a superclass of its own, so a member a
   minor adds arrives with a body.
+- **A subscription answers a `Registration`.** No public field or setter
+  holds a function a second subscriber would replace: a listener is added
+  with a method that answers a `Registration` (`Renderer.addDebugLines`,
+  `Breaches.onHole`, `RunSession.listen`), a function one owner hands in
+  is a final constructor argument, and a call that starts something
+  answers the `Registration` that stops it, never a closure. A strategy
+  a class consults for an answer is listed with its reason.
 - **A creation callback is `onCreated`** on every widget of the engine's,
   handed what that widget made (`Flutter3dView`'s engine, `Scene3D`'s
   controller).

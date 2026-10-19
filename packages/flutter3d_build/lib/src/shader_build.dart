@@ -367,9 +367,11 @@ ShaderBuildReport runShaderBuild(
       : declaredShaderNeeds(projectRoot, plugins: plugins);
   final wanted = everything
       ? shaders.stages.keys.toSet()
-      : ShaderStageNeed.stagesFor(<ShaderStageNeed>[
-          for (final name in needs) ?ShaderStageNeed.byName(name),
-        ]).toSet();
+      // Every stage the needs bring, the base's always among them.
+      : <String>{
+          ...ShaderStageNeed.base.stages,
+          for (final name in needs) ...?ShaderStageNeed.byName(name)?.stages,
+        };
   final stages = <String>[
     for (final name in shaders.stages.keys)
       if (wanted.contains(name)) name,

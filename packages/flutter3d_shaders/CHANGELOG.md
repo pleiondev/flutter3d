@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `ShaderStageNeed.stagesFor` is gone.** It was the build's
+  own step, public by accident; the build collects the base's stages and
+  each need's itself.
 - **Breaking: a prepared stage's rows are classes.** `PackedStage`,
   `BundleStageSource`, `PreparedAttribute`, `PreparedMember`,
   `PreparedBlock` and `PreparedSampler` were record typedefs, so none of

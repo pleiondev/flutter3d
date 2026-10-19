@@ -41,8 +41,8 @@ import 'api.dart';
 /// command's own import rewrite — and `none` into nothing but a line in the
 /// guide, with the reason a caller has nothing to do. `regroup`,
 /// `enumToClass`, `recordToClass`, `nullToThrow`, `argument`,
-/// `hookContext` and `subclassModifier` are carried out by the lints with
-/// the resolved code;
+/// `hookContext`, `subclassModifier` and `subscription` are carried out by
+/// the lints with the resolved code;
 /// `internal` is one diagnostic per import and one line per package in the
 /// guide.
 const Map<String, String?> migrationKinds = <String, String?>{
@@ -62,6 +62,7 @@ const Map<String, String?> migrationKinds = <String, String?>{
   'manual': 'guidance',
   'none': 'reason',
   'import': 'to',
+  'subscription': 'to',
 };
 
 /// The keys a kind needs beside the one [migrationKinds] names.
@@ -83,6 +84,17 @@ const int manualCeiling = 308;
 /// `manual` entries past [manualCeiling], each with why no kind carries it
 /// out. Entry id to reason. Empty: the ceiling holds the whole count.
 const Map<String, String> manualAllowlist = <String, String>{
+  'x3-game-replayAfterHotSwap-registration':
+      'a function kept and called later is a Registration cancelled there: '
+      'where the answer was kept, and where it is called, is the '
+      'caller\'s, which no kind follows',
+  'x3-game-captureToolEvents-registration':
+      'the same change as `x3-game-replayAfterHotSwap-registration`, kept '
+      'wherever the caller kept it',
+  'x3-flame-overrideSharedDeviceOpener-opener':
+      'the opener a test hands in is a closure of its own, whose two named '
+      'parameters become reads of one request inside its body, and its '
+      'answer is kept as `x3-game-replayAfterHotSwap-registration` says',
   'hardware-GraphicsDevice-backendId':
       'an override\'s return type, `String` to `BackendId`, in an outside '
       'backend: no kind rewrites a declaration\'s type, and the string it '

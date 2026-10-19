@@ -235,9 +235,11 @@ void main() {
     tester,
   ) async {
     // Compared by `identical` against a fresh tear-off, which never is, the
-    // game kept calling back into, and holding, the disposed host.
+    // game kept calling back into, and holding, the disposed host. The host
+    // now holds a `Registration` and cancels it.
     //
-    // Mutation: compare `owner.redrawer3d` with `_redraw` again.
+    // Mutation: drop the host's `addRedrawer3d`, and a paused game's
+    // `redraw3d` draws nothing.
     final device = CpuDevice(
       width: 32,
       height: 24,
@@ -255,10 +257,14 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(game.redrawer3d, isNotNull);
+    game.redraw3d();
+    expect(tester.binding.hasScheduledFrame, isTrue);
+    await tester.pump();
 
     await tester.pumpWidget(const SizedBox());
-    expect(game.redrawer3d, isNull);
+    await tester.pump();
+    game.redraw3d();
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 }
 

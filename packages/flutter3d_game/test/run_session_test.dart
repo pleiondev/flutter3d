@@ -349,7 +349,7 @@ void main() {
       final game = _game();
       await game.begin();
       final seen = <RunStatus<_Level>>[];
-      game.onChanged = seen.add;
+      game.listen(seen.add);
 
       for (var i = 0; i < 30; i++) {
         game.observe();

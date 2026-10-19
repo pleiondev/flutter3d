@@ -619,7 +619,15 @@ final class DeleteShape extends ModelCommand
   final int id
   final int shapeIndex
 
-typedef DescribedElement = ({int id, Vector3 at, Vector3? normal, double? area, double? length});
+final class DescribedElement
+  bool operator ==(Object other)
+  const DescribedElement({required this.id, required this.at, this.normal, this.area, this.length})
+  final Vector3 at
+  final Vector3? normal
+  final double? area
+  final double? length
+  final int id
+  int get hashCode
 
 final class DissolveEdges extends ModelCommand
   Map<String, Object?> get arguments

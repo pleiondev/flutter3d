@@ -398,7 +398,6 @@ final class ShaderStageNeed
   final List<String> stages
   final String name
   int get hashCode
-  static List<String> stagesFor(Iterable<ShaderStageNeed> needs)
   static ShaderStageNeed? bringing(String stage)
   static ShaderStageNeed? byName(String name)
   static const List<ShaderStageNeed> engine = <ShaderStageNeed>[pbrLayered, blinnPhong, lambert, toon, impostor]

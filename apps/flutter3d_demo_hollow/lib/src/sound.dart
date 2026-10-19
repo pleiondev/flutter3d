@@ -71,7 +71,7 @@ final class HollowSound {
   }
 
   static Held _held(Audible a) =>
-      (key: a.key, at: a.at, gain: a.loudness, rate: a.rate);
+      Held(key: a.key, at: a.at, gain: a.loudness, rate: a.rate);
 
   /// Every voice stopped, for the window closing.
   void stop() => _scene.stopAll();

@@ -713,7 +713,7 @@ final class NativeRagdoll {
             anchor: bone.head,
             axis: turnBy(bone.orientation, axis),
           );
-          world.setJointLimits(joint, (lower: lower, upper: upper));
+          world.setJointLimits(joint, JointLimits(lower: lower, upper: upper));
         case RagdollBall(:final cone, :final twistLower, :final twistUpper):
           joint = world.createJoint(
             NativeJointType.spherical,
@@ -724,7 +724,10 @@ final class NativeRagdoll {
           );
           world
             ..setJointCone(joint, cone)
-            ..setJointLimits(joint, (lower: twistLower, upper: twistUpper));
+            ..setJointLimits(
+              joint,
+              JointLimits(lower: twistLower, upper: twistUpper),
+            );
         case RagdollSwing():
           joint = world.createJoint(
             NativeJointType.spherical,
@@ -738,7 +741,10 @@ final class NativeRagdoll {
               joint,
               _swingOf(held, bone, rest.first, ahead, above),
             )
-            ..setJointLimits(joint, (lower: -held.twist, upper: held.twist));
+            ..setJointLimits(
+              joint,
+              JointLimits(lower: -held.twist, upper: held.twist),
+            );
         case null:
           joint = world.createJoint(
             NativeJointType.fixed,
@@ -913,10 +919,13 @@ void _soften(
   final group = tissue.stiffnessOf(held.group ?? bone.joint?.group);
   // The joint's own stiffness, where it has no stiffness at a limit: a
   // cone's.
-  world.setJointLimitSoftness(joint, (
-    stiffness: group?.flexion ?? tissue.limitStiffness,
-    ratio: tissue.limitRatio,
-  ));
+  world.setJointLimitSoftness(
+    joint,
+    JointSoftness(
+      stiffness: group?.flexion ?? tissue.limitStiffness,
+      ratio: tissue.limitRatio,
+    ),
+  );
   if (group == null) {
     world.setJointLimitStiffness(
       joint,

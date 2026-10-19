@@ -467,6 +467,13 @@ List<Rule> get allRules => <Rule>[
     ],
   ),
   (
+    name: 'a parameter names no record but a listed pair',
+    run: () => _namingRule(
+      (String snapshot, String package) => recordsInParametersIn(snapshot),
+      recordInParameterAllowed,
+    ),
+  ),
+  (
     name: 'every public class says how it may be extended',
     run: () => _namingRule(
       (String snapshot, String package) => plainClassesIn(snapshot),

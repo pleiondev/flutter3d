@@ -1,3 +1,5 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -96,7 +98,7 @@ List<Brush> subtractBox(Brush brush, Aabb3 hole) {
 /// hole is a new line of sight; the bridge drops the table when it rebuilds
 /// the batches, and the level draws everything from then on. The navigation
 /// grid keeps its walls: a flow field does not learn a new route through a
-/// breach. A tiled navigation mesh does — whoever holds one listens on
+/// breach. A tiled navigation mesh does — whoever holds one subscribes with
 /// [onHole] and [onRestore] and bakes the part a hole changed again.
 ///
 /// The baked light is kept, and [origins] is how. A lightmap is planned by
@@ -149,14 +151,27 @@ final class Breaches {
   /// Every hole so far, in the order they were blown.
   final List<Aabb3> holes = <Aabb3>[];
 
-  /// Told of every hole as it is blown, after the brushes are cut: the box
-  /// it took out.
-  void Function(Aabb3 hole)? onHole;
+  /// Tells [heard] of every hole as it is blown, after the brushes are cut:
+  /// the box it took out. Every subscriber is told, in the order they
+  /// subscribed, until its [Registration] is cancelled.
+  Registration onHole(void Function(Aabb3 hole) heard) {
+    _holeHeard.add(heard);
+    return Registration(() => _holeHeard.remove(heard));
+  }
 
-  /// Told when [restore] has put the level back and blown the saved holes
-  /// again — which [onHole] is not told of, since a listener that follows
-  /// holes one by one has its own state to put back first.
-  void Function()? onRestore;
+  final List<void Function(Aabb3 hole)> _holeHeard =
+      <void Function(Aabb3 hole)>[];
+
+  /// Tells [heard] when [restore] has put the level back and blown the saved
+  /// holes again — which [onHole]'s subscribers are not told of, since a
+  /// listener that follows holes one by one has its own state to put back
+  /// first.
+  Registration onRestore(void Function() heard) {
+    _restoreHeard.add(heard);
+    return Registration(() => _restoreHeard.remove(heard));
+  }
+
+  final List<void Function()> _restoreHeard = <void Function()>[];
 
   /// Bumped on every breach, so a renderer can tell the walls changed.
   int get version => _version;
@@ -229,7 +244,9 @@ final class Breaches {
     holes.add(Aabb3.copy(box));
     _apply(box);
     _version++;
-    onHole?.call(box);
+    for (final heard in List<void Function(Aabb3 hole)>.of(_holeHeard)) {
+      heard(box);
+    }
   }
 
   void _apply(Aabb3 box) {
@@ -317,6 +334,8 @@ final class Breaches {
       }
     }
     _version++;
-    onRestore?.call();
+    for (final heard in List<void Function()>.of(_restoreHeard)) {
+      heard();
+    }
   }
 }

@@ -50,7 +50,7 @@ final class Actor with Damageable, Rider {
   /// One handle per entity, kept by the system, because [onDamage] is on it: a
   /// second handle made on the side would answer every question correctly and
   /// route damage past the thing that counts deaths.
-  Actor(this.entities, this.entity, {this.name});
+  Actor(this.entities, this.entity, {this.name, this.onDamage});
 
   /// The world the actor's components live in.
   final EcsWorld entities;
@@ -114,13 +114,16 @@ final class Actor with Damageable, Rider {
   /// How fast it turns, in radians per second.
   double get turnRate => facing?.turnRate ?? 0.0;
 
-  /// Installed by the system, so that being hurt goes through the system that
-  /// counts deaths and stops corpses blocking corridors.
+  /// Handed in by the system that made the actor, so that being hurt goes
+  /// through the system that counts deaths and stops corpses blocking
+  /// corridors; null applies damage to [health] alone.
   ///
   /// A closure rather than a reference to the system, because that file already
   /// imports this one and naming it here would close a cycle. Handed the
   /// [Damage] itself, so what a minor adds to it reaches the system too.
-  bool Function(Damage damage)? onDamage;
+  /// Final, because the system is its one owner: a second one set over it
+  /// would route damage past the deaths it counts.
+  final bool Function(Damage damage)? onDamage;
 
   /// Takes damage, if there is anything here to hurt.
   ///

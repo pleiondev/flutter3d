@@ -234,6 +234,34 @@ final class JointLimitStiffness
   final double toSide
   final double upper
 
+final class JointLimits
+  bool operator ==(Object other)
+  const JointLimits({required this.lower, required this.upper})
+  final double lower
+  final double upper
+  int get hashCode
+
+final class JointMotor
+  bool operator ==(Object other)
+  const JointMotor({required this.speed, required this.maxForce})
+  final double maxForce
+  final double speed
+  int get hashCode
+
+final class JointSoftness
+  bool operator ==(Object other)
+  const JointSoftness({required this.stiffness, required this.ratio})
+  final double ratio
+  final double stiffness
+  int get hashCode
+
+final class JointSpring
+  bool operator ==(Object other)
+  const JointSpring({required this.hertz, required this.damping})
+  final double damping
+  final double hertz
+  int get hashCode
+
 final class JointSwing
   const JointSwing({required this.neutral, required this.ahead, required this.forward, required this.back, required this.toSide, required this.fromSide})
   final Vector3 ahead
@@ -1050,11 +1078,11 @@ final class NativeWorld
   void setJointDriveFade(NativeJoint joint, {required double floor, required double seconds})
   void setJointFriction(NativeJoint joint, double? torque)
   void setJointLength(NativeJoint joint, {required double length, required double least, required double most})
-  void setJointLimitSoftness(NativeJoint joint, ({double stiffness, double ratio})? softness)
+  void setJointLimitSoftness(NativeJoint joint, JointSoftness? softness)
   void setJointLimitStiffness(NativeJoint joint, JointLimitStiffness? stiffness)
-  void setJointLimits(NativeJoint joint, ({double lower, double upper})? limits)
-  void setJointMotor(NativeJoint joint, ({double speed, double maxForce})? motor)
-  void setJointSpring(NativeJoint joint, ({double hertz, double damping})? spring)
+  void setJointLimits(NativeJoint joint, JointLimits? limits)
+  void setJointMotor(NativeJoint joint, JointMotor? motor)
+  void setJointSpring(NativeJoint joint, JointSpring? spring)
   void setJointSwing(NativeJoint joint, JointSwing? swing)
   void setLaw(NativeBody body, NativeLawProperty property, NativeLaw? law)
   void setLinkCone(NativeMultibody multibody, int link, {double? swing, double twist = 3.141592653589793})

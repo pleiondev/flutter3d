@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `CommandTarget` is a class.** It was a record typedef whose
+  optional fields showed it had grown once already; it is a `final class`
+  with the same fields, each optional, and `==`.
 - **Breaking: `ModelSession.import` takes `settings:`, where it took
   `options:`.** A parameter or a field that holds a `…Settings` is named
   `settings`, as every other one is, where some were `tuning`, `config` or

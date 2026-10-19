@@ -10,7 +10,7 @@ const SoundDef _crackle = SoundDef(
 );
 
 Held _at(int key, double x, {double gain = 1.0}) =>
-    (key: key, at: Vector3(x, 0.0, 0.0), gain: gain, rate: 1.0);
+    Held(key: key, at: Vector3(x, 0.0, 0.0), gain: gain, rate: 1.0);
 
 void main() {
   test('a voice a key, held while heard and stopped when not', () {

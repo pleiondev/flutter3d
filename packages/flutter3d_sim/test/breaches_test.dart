@@ -188,5 +188,29 @@ void main() {
       expect(breaches.brushes, level.brushes);
       expect(world.staticCount, level.brushes.length);
     });
+
+    test('tells every subscriber of a hole and a restore, until it '
+        'cancels', () {
+      final level = _rooms();
+      final world = CollisionWorld();
+      level.addTo(world);
+      world.update();
+      final breaches = Breaches(level, world);
+      final heard = <String>[];
+      // Mutation: hold one handler, and the navigation mesh's rebake loses
+      // the holes to the sound that subscribed after it.
+      final mesh = breaches.onHole((Aabb3 hole) => heard.add('mesh'));
+      breaches
+        ..onHole((Aabb3 hole) => heard.add('sound'))
+        ..onRestore(() => heard.add('restored'));
+
+      breaches.blast(Vector3(8.0, 1.0, 4.0), Vector3(-1.0, 0.0, 0.0));
+      expect(heard, <String>['mesh', 'sound']);
+
+      mesh.cancel();
+      breaches.blast(Vector3(8.0, 1.0, 2.0), Vector3(-1.0, 0.0, 0.0));
+      breaches.restore(breaches.save());
+      expect(heard, <String>['mesh', 'sound', 'sound', 'restored']);
+    });
   });
 }

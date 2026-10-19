@@ -280,6 +280,26 @@ void main() {
       // Every page once, none twice.
       expect(large, bytes.length);
     });
+
+    test('tells every subscriber of a page, until it cancels', () async {
+      final paged = await PagedSplatOctree.open(splatBytesReader(bytes));
+      final first = <int>[], second = <int>[];
+      // Mutation: hold one handler, and a widget's repaint loses the pages
+      // to whatever subscribed after it.
+      final cancelled = paged.onPage(first.add);
+      paged.onPage(second.add);
+      final children = <int>[
+        for (var i = 1; i < paged.tree.nodes.length; i++)
+          if (!paged.tree.nodes[i].isLoaded) i,
+      ];
+      paged.request(children[0]);
+      await paged.idle;
+      cancelled.cancel();
+      paged.request(children[1]);
+      await paged.idle;
+      expect(first, <int>[children[0]]);
+      expect(second, <int>[children[0], children[1]]);
+    });
   });
 
   group('SplatQuads.lod', () {

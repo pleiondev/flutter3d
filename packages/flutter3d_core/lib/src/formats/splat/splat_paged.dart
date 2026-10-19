@@ -18,6 +18,9 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
+
 import 'splat_octree.dart';
 
 /// Reads [length] bytes of the tree file starting at [offset].
@@ -75,10 +78,16 @@ final class PagedSplatOctree {
   int get bytesRead => _bytesRead;
   int _bytesRead = 0;
 
-  /// Called after every page is attached; `SplatQuads` does not need it —
-  /// it watches [SplatOctree.pageVersion] — but a widget that only repaints
+  /// Tells [heard] of every page after it is attached, with its node, until
+  /// the [Registration] is cancelled; `SplatQuads` does not need it — it
+  /// watches [SplatOctree.pageVersion] — but a widget that only repaints
   /// when asked does.
-  void Function(int node)? onPage;
+  Registration onPage(void Function(int node) heard) {
+    _pageHeard.add(heard);
+    return Registration(() => _pageHeard.remove(heard));
+  }
+
+  final List<void Function(int node)> _pageHeard = <void Function(int node)>[];
 
   /// The last page request that failed, if one has.
   Object? lastError;
@@ -109,7 +118,9 @@ final class PagedSplatOctree {
       final bytes = await _read(node.pageOffset, length);
       _bytesRead += length;
       tree.attach(index, decodeSplatPage(bytes, node.splatCount));
-      onPage?.call(index);
+      for (final heard in List<void Function(int node)>.of(_pageHeard)) {
+        heard(index);
+      }
     } finally {
       _inFlight.remove(index);
       _pending.remove(index)?.ignore();

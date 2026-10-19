@@ -15,7 +15,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 /// Lines cannot carry words, so the names are [describe]'s, for whatever text
 /// the game shows beside the picture.
 ///
-/// Hand [draw] to `Renderer.debugLines`.
+/// Hand [draw] to `Renderer.addDebugLines`.
 final class BehaviorOverlay {
   /// An overlay over [actors].
   BehaviorOverlay(this.actors);

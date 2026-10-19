@@ -278,7 +278,7 @@ final class DebugDraw {
   /// relative to [origin] in doubles and only then narrowed to scene space,
   /// so a line ten kilometres out is drawn where it is. For a game drawing
   /// what it holds as `WorldPosition`s — a route its AI planned, a ray a gun
-  /// cast — from `Renderer.debugLines`.
+  /// cast — from `Renderer.addDebugLines`.
   void addWorldLine(WorldPosition a, WorldPosition b, LinearColor color) {
     final from = a.relativeTo(origin);
     final to = b.relativeTo(origin);

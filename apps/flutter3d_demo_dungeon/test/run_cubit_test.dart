@@ -271,7 +271,7 @@ void main() {
       addTearDown(
         captureToolEvents(
           (String kind, Map<String, Object?> data) => posted.add((kind, data)),
-        ),
+        ).cancel,
       );
       return posted;
     }

@@ -1244,7 +1244,7 @@ final class TrackElements {
     final hearing = _elements.hearing!;
     _fires.hold(scene, <Held>[
       for (final f in hearing.fires)
-        (key: f.key, at: f.at, gain: f.loudness, rate: f.rate),
+        Held(key: f.key, at: f.at, gain: f.loudness, rate: f.rate),
     ]);
     for (final s in hearing.splashes) {
       scene.play(ElementSounds.splash, s.at)
@@ -1268,12 +1268,14 @@ final class TrackElements {
       }
       wader.wet = wet;
       if (wet && speed > 3.0) {
-        washing.add((
-          key: i,
-          at: p,
-          gain: (speed / 35.0).clamp(0.2, 1.0),
-          rate: 0.9 + 0.3 * (speed / 60.0).clamp(0.0, 1.0),
-        ));
+        washing.add(
+          Held(
+            key: i,
+            at: p,
+            gain: (speed / 35.0).clamp(0.2, 1.0),
+            rate: 0.9 + 0.3 * (speed / 60.0).clamp(0.0, 1.0),
+          ),
+        );
       }
     }
     _washes.hold(scene, washing);

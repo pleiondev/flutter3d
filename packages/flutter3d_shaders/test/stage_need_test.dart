@@ -58,19 +58,10 @@ void main() {
     },
   );
 
-  test('a need is found by its name, and stages are collected once', () {
+  test('a need is found by its name', () {
     expect(ShaderStageNeed.byName('toon'), ShaderStageNeed.toon);
     expect(ShaderStageNeed.byName('base'), ShaderStageNeed.base);
     expect(ShaderStageNeed.byName('acme.glow'), isNull);
-    final stages = ShaderStageNeed.stagesFor(<ShaderStageNeed>[
-      ShaderStageNeed.toon,
-      ShaderStageNeed.toon,
-      const ShaderStageNeed('acme.glow', <String>['AcmeGlow']),
-    ]);
-    expect(stages, containsAll(ShaderStageNeed.base.stages));
-    expect(stages.where((s) => s == 'Toon'), hasLength(1));
-    expect(stages.last, 'AcmeGlow');
-    expect(stages, isNot(contains('PbrLayered')));
   });
 
   test('a missing stage names the need that brings it', () {

@@ -842,7 +842,8 @@ abstract base class RunSession<L>
   Future<void> restart()
   Future<void> startOver()
   L? get level
-  RunSession({required this.firstLevel, required this.saves, this.onChanged})
+  Registration listen(void Function(RunStatus<L> status) heard)
+  RunSession({required this.firstLevel, required this.saves, void Function(RunStatus<L> status)? onChanged})
   RunStatus<L> get status
   abstract Future<L> loadLevel(String asset)
   abstract RunOutcome outcomeOf(L level)
@@ -854,7 +855,6 @@ abstract base class RunSession<L>
   final SaveFile saves
   final String firstLevel
   int stepOf(L level)
-  void Function(RunStatus<L> status)? onChanged
   void carryFrom(RunCarryContext<L> context)
   void disposeLevel(L level)
   void observe()
@@ -1135,7 +1135,7 @@ void registerTuningExtensions(InputState input, Tunables tunables)
 
 EntityRegistry registryFor(Level level)
 
-VoidCallback replayAfterHotSwap(RunTimeline timeline, {double seconds = 3.0, void Function(CodeReplay replay)? onReplayed, HotSwap? hotSwap})
+Registration replayAfterHotSwap(RunTimeline timeline, {double seconds = 3.0, void Function(CodeReplay replay)? onReplayed, HotSwap? hotSwap})
 
 DemoReplay replayDemoOnLoop({required Demo demo, required EngineLoop loop, required String part, void Function(Level level)? swapLevel, SimulationVersion? simulation, ActionSet? actions})
 
@@ -2633,4 +2633,4 @@ library package:flutter3d_game/testing.dart
 
 typedef ToolEventPoster = void Function(String kind, Map<String, Object?> data);
 
-void Function() captureToolEvents(ToolEventPoster heard)
+Registration captureToolEvents(ToolEventPoster heard)

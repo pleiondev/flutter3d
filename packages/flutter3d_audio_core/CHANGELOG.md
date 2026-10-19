@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `Held` is a class.** It was a record typedef, so a held
+  sound could never carry more than its key, place, gain and rate; it is a
+  `final class` with the same fields and `==`.
 - **Breaking: `AudioBackend.dispose` and `SilentBackend.dispose` are
   `close`.** `dispose()` is synchronous, as Flutter's is, and an end that
   has to be waited for is `Future<void> close()`: a `Future` from `dispose`

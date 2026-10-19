@@ -107,13 +107,10 @@ void main() {
       // keep the first device for ever.
       var opened = 0;
       addTearDown(
-        overrideSharedDeviceOpener(({
-          required int width,
-          required int height,
-        }) async {
+        overrideSharedDeviceOpener((DeviceRequest request) async {
           opened++;
           return _device();
-        }),
+        }).cancel,
       );
 
       final game = await _game();

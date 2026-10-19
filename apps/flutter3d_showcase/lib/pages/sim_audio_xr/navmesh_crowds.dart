@@ -102,7 +102,7 @@ final class NavmeshCrowdsDemo extends ShowcaseDemo {
   late _Crowd _crowd;
   late final Scene _scene;
   late final MeshNode _door;
-  Renderer? _renderer;
+  Registration? _lines;
 
   final List<MeshNode> _people = <MeshNode>[];
   late final MeshNode _walker;
@@ -240,14 +240,14 @@ final class NavmeshCrowdsDemo extends ShowcaseDemo {
       _people.add(person);
       _scene.add(person);
     }
-    _renderer = context.renderer..debugLines = _draw;
+    _lines = context.renderer.addDebugLines(_draw);
     _place();
     return _scene;
   }
 
   @override
   void dispose() {
-    _renderer?.debugLines = null;
+    _lines?.cancel();
   }
 
   // #region hole

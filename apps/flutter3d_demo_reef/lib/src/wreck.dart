@@ -322,7 +322,7 @@ final class Boat {
         (_world.localPositionOf(anchor) - _world.localPositionOf(body)).length +
         1.0;
     _world
-      ..setJointSpring(rope, (hertz: 0.0, damping: 0.0))
+      ..setJointSpring(rope, JointSpring(hertz: 0.0, damping: 0.0))
       ..setJointLength(rope, length: length, least: 0.0, most: length);
     _anchor = anchor;
     _rope = rope;

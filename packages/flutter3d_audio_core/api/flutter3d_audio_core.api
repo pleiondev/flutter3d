@@ -153,7 +153,14 @@ final class Heard
   final SoundDef sound
   final Vector3 at
 
-typedef Held = ({int key, Vector3 at, double gain, double rate});
+final class Held
+  bool operator ==(Object other)
+  const Held({required this.key, required this.at, required this.gain, required this.rate})
+  final Vector3 at
+  final double gain
+  final double rate
+  final int key
+  int get hashCode
 
 final class HeldVoices
   HeldVoices(this.sound, {AudioBus? bus})

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter3d_app/flutter3d_app.dart' show HotSwap;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
 
 import 'game_events.dart';
 import 'run_timeline.dart';
@@ -25,8 +27,8 @@ import 'run_timeline.dart';
 /// `HotSwap.instance` unless the game runs its own — an engine with a
 /// `HotSwap` of its own, or a test that swaps by hand.
 ///
-/// Returns the call that stops it.
-VoidCallback replayAfterHotSwap(
+/// Returns the [Registration] that stops it.
+Registration replayAfterHotSwap(
   RunTimeline timeline, {
 
   /// How much of the timeline's end is replayed, in seconds.
@@ -43,7 +45,7 @@ VoidCallback replayAfterHotSwap(
   }
 
   swaps.addListener(replay);
-  return () => swaps.removeListener(replay);
+  return Registration(() => swaps.removeListener(replay));
 }
 
 void _say(CodeReplay replay) => debugPrint(switch (replay.divergence) {
