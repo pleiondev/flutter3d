@@ -3693,7 +3693,7 @@ storage.
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
 | Unit tests | **15354 tests** across 62 packages and 18 applications |
-| Structure rules | 152, `dart run tool/structure.dart`, the first CI step |
+| Structure rules | 153, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
 ### 13.1 The published-enum boundary
