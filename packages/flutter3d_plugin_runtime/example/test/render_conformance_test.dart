@@ -23,6 +23,7 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_conformance_render/flutter3d_conformance_render.dart';
 import 'package:flutter3d_core/data_plugins.dart';
 import 'package:flutter3d_core/flutter3d_core.dart' show Renderer;
@@ -145,11 +146,15 @@ void main() {
     // same checks as the Dart plugin. Mutation: hand the engine's loop no
     // backend, and the data plugin's render steps are never installed.
     //
-    // **On the recording fake, which takes any stage.** The software
-    // rasteriser draws a run-time material only with the material-language
-    // compiler `flutter3d_app` hands it (`materialLanguageCompiler`), a
-    // Flutter package this example does not reach; an application's own
-    // suite runs the same group on it.
+    // **Drawn on the software rasteriser, recorded on the fake.** The
+    // rasteriser compiles the run-time material with the material-language
+    // compiler an application hands it (`materialLanguageCompiler`), and
+    // `render.nodes` holds the frame with the module's tint to a picture
+    // other than the one once the plugin is off. The material's `strength`
+    // defaults to nought, so a picture that moved is the module's writes
+    // reaching the stage. Mutations: leave the compiler out, and the frame
+    // skips the step; return the scene unmixed from `pulse.f3dmat`, and the
+    // step runs and the picture does not move.
     late DataPlugin pulse;
     setUpAll(() async {
       pulse = await DataPluginLoader(sections: DataSections(renderDataSections))
@@ -171,12 +176,27 @@ void main() {
         addMaterials: renderer.renderSteps.addMaterials,
       ),
     ];
+    const points = PluginRenderPoints(
+      nodes: <String>['acme_sample.pulse.beat'],
+      drawn: <String>['acme_sample.pulse.beat'],
+    );
+    runPluginRenderConformance(
+      () => pulse,
+      backend: 'cpu, data',
+      points: points,
+      device: () => CpuDevice(
+        width: 32,
+        height: 32,
+        shaders: CpuShaderLibrary(builtinCpuShaders()),
+        materialCompiler: materialLanguageCompiler,
+      ),
+      registries: runtimeShaders,
+      engineBackend: RuntimeBackends.cpu,
+    );
     runPluginRenderConformance(
       () => pulse,
       backend: 'fake, data',
-      points: const PluginRenderPoints(
-        nodes: <String>['acme_sample.pulse.beat'],
-      ),
+      points: points,
       device: FakeBackend.new,
       registries: runtimeShaders,
       engineBackend: RuntimeBackends.cpu,

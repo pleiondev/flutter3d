@@ -14,6 +14,11 @@
   (`RenderCheckRegistries`), and `engineBackend` the backend the engine
   says it draws with, so a `.f3dplugin`'s render steps and its Wasm render
   nodes install and are drawn.
+- **A node is held to its picture where it says it draws.**
+  `PluginRenderPoints.drawn` names the nodes whose output reaches the
+  picture, and on a device that draws `render.nodes` fails when the frame
+  they ran in is the frame drawn once the plugin is off. A recording fake
+  is held to which nodes ran, as before.
 - **Breaking: the render checks are named like tools.**
   `render.lit model`, `render.lit model defaults` and `render.light type`
   are `render.litModel`, `render.litModelDefaults` and `render.lightType`;
