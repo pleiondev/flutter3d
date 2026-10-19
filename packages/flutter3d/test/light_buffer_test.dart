@@ -23,7 +23,7 @@ void main() {
         LightNode(
           type: LightType.directional,
           color: LinearColor(1.0, 0.5, 0.25),
-          intensity: 2.0 * LightNode.defaultIntensity,
+          intensity: 2.0 * LightNode.legacyUnit,
           name: 'key',
         ),
       );

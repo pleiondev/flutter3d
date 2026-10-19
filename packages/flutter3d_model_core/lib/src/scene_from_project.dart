@@ -80,12 +80,12 @@ Scene sceneFromProject(
   final scene = Scene()
     ..add(
       LightNode(type: LightType.directional, name: 'key')
-        ..intensity = 3.2 * LightNode.defaultIntensity
+        ..intensity = 3.2 * LightNode.legacyUnit
         ..setLocalForward(Vector3(-0.5, -1.0, -0.6)),
     )
     ..add(
       LightNode(type: LightType.directional, name: 'fill')
-        ..intensity = 1.1 * LightNode.defaultIntensity
+        ..intensity = 1.1 * LightNode.legacyUnit
         ..setLocalForward(Vector3(0.7, -0.3, 0.8)),
     );
   // Additive over the fixed pair above — see [LightingSync.sync]'s own doc

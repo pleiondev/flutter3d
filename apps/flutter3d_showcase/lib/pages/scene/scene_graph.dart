@@ -80,13 +80,13 @@ final class SceneGraphDemo extends ShowcaseDemo {
     )..setUniformScale(1.15);
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.2, 0.26, 0.42)
-      ..ambientIntensity = 0.12 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.12 * LightNode.legacyUnit
       ..add(star)
       ..add(_systemPivot)
       ..add(
         LightNode(
           type: LightType.point,
-          intensity: 24.0 * LightNode.defaultIntensity,
+          intensity: 24.0 * LightNode.legacyUnit,
           range: 12.0,
           name: 'starlight',
         ),

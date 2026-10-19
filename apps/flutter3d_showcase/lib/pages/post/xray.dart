@@ -92,7 +92,7 @@ final class XrayDemo extends ShowcaseDemo {
       ..add(wall)
       ..add(monster)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -0.8, -0.6)),
       );
   }

@@ -280,11 +280,11 @@ void main() {
 
       expect(
         preset.sunIlluminance,
-        closeTo(2.0 * LightNode.defaultIntensity, 1e-6),
+        closeTo(2.0 * LightNode.legacyUnit, 1e-6),
       );
       expect(
         preset.ambientIlluminance,
-        closeTo(0.1 * LightNode.defaultIntensity, 1e-6),
+        closeTo(0.1 * LightNode.legacyUnit, 1e-6),
       );
       expect(
         SkyPresets.noon.sunIlluminance,

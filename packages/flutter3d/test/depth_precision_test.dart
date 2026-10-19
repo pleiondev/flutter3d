@@ -547,7 +547,7 @@ Future<Uint8List> _shadowShot({
     ..add(
       LightNode(
         type: LightType.directional,
-        intensity: 0.55 * LightNode.defaultIntensity,
+        intensity: 0.55 * LightNode.legacyUnit,
         castsShadow: true,
         name: 'sun',
       )..setLocalForward(_sunTravels),

@@ -114,7 +114,7 @@ final class AlphaModesDemo extends ShowcaseDemo {
     return scene
       ..add(wall)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.2, -0.3, -1.0)),
       );
   }

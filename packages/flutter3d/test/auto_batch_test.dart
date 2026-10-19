@@ -74,7 +74,7 @@ Scene _field(
   }
   return scene
     ..add(
-      LightNode(intensity: 4.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 4.0 * LightNode.legacyUnit)
         ..setPosition(2.0, 4.0, 6.0)
         ..lookAt(Vector3.zero()),
     )

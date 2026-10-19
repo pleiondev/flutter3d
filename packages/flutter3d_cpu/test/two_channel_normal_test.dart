@@ -83,10 +83,10 @@ Float32List _render(TextureHandle Function(CpuDevice device) normal) {
     )
     ..add(camera)
     ..add(
-      LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 3.0 * LightNode.legacyUnit)
         ..setRotationYawPitchRoll(0.4, -1.0, 0.0),
     )
-    ..ambientIntensity = 0.25 * LightNode.defaultIntensity;
+    ..ambientIntensity = 0.25 * LightNode.legacyUnit;
   final result = Renderer.create(device: device).render(
     width: _size,
     height: _size,

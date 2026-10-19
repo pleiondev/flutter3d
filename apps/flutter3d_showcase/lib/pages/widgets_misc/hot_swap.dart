@@ -227,7 +227,7 @@ final class HotSwapDemo extends ShowcaseDemo {
   Scene build(DemoContext context) {
     _scene
       ..ambientColor = LinearColor(0.5, 0.55, 0.65)
-      ..ambientIntensity = 0.3 * LightNode.defaultIntensity;
+      ..ambientIntensity = 0.3 * LightNode.legacyUnit;
     return _scene;
   }
 

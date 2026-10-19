@@ -52,10 +52,10 @@ final class PlanarReflectionsDemo extends ShowcaseDemo {
     // #endregion floor
 
     final Scene scene = Scene()
-      ..ambientIntensity = 0.3 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.3 * LightNode.legacyUnit
       ..add(floor)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.5, -0.7, -0.4)),
       );
 

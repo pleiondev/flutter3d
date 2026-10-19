@@ -378,14 +378,18 @@ renderer looks the same here.
 Before 1.0, light intensity was in an engine unit where 1.0 was
 1843.2 cd/m² of luminance and π times that in lux. (The reference camera
 draws 1843.2 cd/m² at 1.6, past white; its white is 1152 cd/m².) A pre-1.0 light, ambient or
-sun-disc number times `LightNode.defaultIntensity` (about 5 790.6), and a pre-1.0
+sun-disc number times `LightNode.legacyUnit` (about 5 790.6), and a pre-1.0
 emissive strength times `RenderMaterial.defaultEmissiveStrength` (1 843.2), is the same light
 now, so a picture does not change when a project moves. A level of format 5
 writes its lights in candela, and its sun in lux; the lift from format 4
 multiplies by that unit, and a light that never named its strength keeps
-meaning the same one. `Light3D`'s defaults are photometric too: the
-directional default and `Light3D.sun()` are 15 000 lux, and a point light
-and `Light3D.lamp()` an 800-lumen bulb, about 63.7 cd.
+meaning the same one. **A light given no intensity is the sun or a bulb**,
+the same on `LightNode` and `Light3D` (`LightNode.defaultIntensityFor`): a
+directional light, `Light3D.sun()` among them, is 15 000 lux
+(`LightNode.sunIlluminance`), and a point, spot or area light, as
+`Light3D.lamp()`, an 800-lumen bulb (`LightNode.lampLumens`) over the solid
+angle it covers, about 63.7 cd for a point. `LightNode.legacyUnit` is a
+conversion factor and nobody's default.
 
 ## Files
 

@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a `LightNode` made with no intensity is the sun or a bulb.**
+  It was 5 790.6 lux or candela whatever its type, so a default point
+  light was some 73 000 lumens beside `Light3D`'s 800-lumen lamp. Now both
+  take `LightNode.defaultIntensityFor` the type: 15 000 lux
+  (`sunIlluminance`) for a directional light, 800 lumens (`lampLumens`)
+  over the cone for a point, spot or area light. The old number is
+  `LightNode.legacyUnit`, a conversion factor (`defaultIntensity` was its
+  name, which read as a default); pass `intensity: LightNode.legacyUnit`
+  to keep a light as it was. `dart fix` renames the constant.
 - **Breaking: a scene node's scene-space members say `scene`.**
   `SceneNode.worldMatrix` answered scene space, float32 and relative to
   `Scene.origin`, beside `worldPosition`, which answers the world in

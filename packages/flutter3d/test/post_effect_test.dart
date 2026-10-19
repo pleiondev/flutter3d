@@ -122,7 +122,7 @@ final class _TintShader extends CpuFragmentShader {
 }
 
 ({Scene scene, CameraNode camera}) _ball() {
-  final scene = Scene()..ambientIntensity = 0.8 * LightNode.defaultIntensity;
+  final scene = Scene()..ambientIntensity = 0.8 * LightNode.legacyUnit;
   final device = CpuDevice(
     width: 4,
     height: 4,

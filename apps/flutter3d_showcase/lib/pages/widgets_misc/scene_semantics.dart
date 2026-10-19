@@ -36,7 +36,7 @@ final class SceneSemanticsDemo extends ShowcaseDemo {
       ..add(_leftWheel)
       ..add(_rightWheel)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -1.0, -0.3)),
       );
   }

@@ -608,7 +608,7 @@ void main() {
             lights: <ProjectLight>[
               ProjectLight(
                 type: LightType.point,
-                intensity: 80.0 * LightNode.defaultIntensity,
+                intensity: 80.0 * LightNode.legacyUnit,
                 transform: Matrix4.translation(Vector3(1.5, 1.5, 1.5)),
               ),
             ],

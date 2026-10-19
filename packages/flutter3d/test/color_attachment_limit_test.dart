@@ -94,7 +94,7 @@ Future<List<int>> _pixels(
       )..setPosition(0.0, -0.6, 0.0),
     )
     ..add(
-      LightNode(intensity: 6.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 6.0 * LightNode.legacyUnit)
         ..setPosition(2.0, 3.0, 4.0)
         ..lookAt(Vector3.zero()),
     )

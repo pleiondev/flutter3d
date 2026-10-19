@@ -57,7 +57,7 @@ Float32List _render(
     );
   }
   scene.add(
-    LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+    LightNode(intensity: 3.0 * LightNode.legacyUnit)
       ..lookAt(Vector3(0.0, -0.3, -1.0).normalized()),
   );
   final camera = CameraNode(projection: projection);

@@ -88,7 +88,7 @@ final class FlameLevelSceneDemo extends ShowcaseDemo {
     );
     final Scene level = Scene()
       ..ambientColor = air.toLinearColor()
-      ..ambientIntensity = 0.35 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.35 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(
@@ -100,7 +100,7 @@ final class FlameLevelSceneDemo extends ShowcaseDemo {
         )..setPosition(0.0, -0.05, 0.0),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 2.4 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.4 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.6, -0.4)),
       );
     for (var i = 0; i < 14; i++) {

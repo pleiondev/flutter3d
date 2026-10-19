@@ -100,7 +100,7 @@ const int _height = 128;
 
   scene.root.add(
     LightNode(name: 'lamp', type: LightType.point)
-      ..intensity = 14.0 * LightNode.defaultIntensity
+      ..intensity = 14.0 * LightNode.legacyUnit
       ..range = 14.0
       ..castsShadow = true
       ..setPosition(0.0, 2.0, 0.0),

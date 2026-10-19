@@ -89,11 +89,11 @@ final class HeightfieldCollisionDemo extends ShowcaseDemo {
 
     return Scene()
       ..ambientColor = LinearColor(0.5, 0.55, 0.65)
-      ..ambientIntensity = 0.3 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.3 * LightNode.legacyUnit
       ..add(_terrain(context, heights))
       ..add(_body)
       ..add(
-        LightNode(name: 'sun', intensity: 2.5 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.5 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.6, -0.4)),
       );
   }

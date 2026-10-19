@@ -60,7 +60,7 @@ final class ModelAssetDemo extends ShowcaseDemo {
     // #endregion instantiate
 
     scene.add(
-      LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
         ..setLocalForward(Vector3(-0.4, -1.0, -0.3)),
     );
     return scene;

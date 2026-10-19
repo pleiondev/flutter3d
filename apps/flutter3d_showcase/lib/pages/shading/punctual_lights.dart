@@ -62,7 +62,7 @@ final class PunctualLightsDemo extends ShowcaseDemo {
     final LightNode sun = LightNode(
       name: 'sun',
       type: LightType.directional,
-      intensity: 2.0 * LightNode.defaultIntensity,
+      intensity: 2.0 * LightNode.legacyUnit,
     )..setLocalForward(Vector3(-0.3, -0.6, -0.7));
     // #endregion directional
 
@@ -70,7 +70,7 @@ final class PunctualLightsDemo extends ShowcaseDemo {
     _point = LightNode(
       name: 'lamp',
       type: LightType.point,
-      intensity: 6.0 * LightNode.defaultIntensity,
+      intensity: 6.0 * LightNode.legacyUnit,
       range: pointRange,
     )..setPosition(0.0, 1.6, 1.2);
     // #endregion point
@@ -79,7 +79,7 @@ final class PunctualLightsDemo extends ShowcaseDemo {
     _spot = LightNode(
       name: 'torch',
       type: LightType.spot,
-      intensity: 10.0 * LightNode.defaultIntensity,
+      intensity: 10.0 * LightNode.legacyUnit,
       range: 6.0,
       innerConeAngle: 0.0,
       outerConeAngle: spotOuterDegrees * math.pi / 180.0,

@@ -92,7 +92,7 @@ class _IncidentScreenState extends State<_IncidentScreen>
     scene.add(
       LightNode(
         type: LightType.point,
-        intensity: 8.0 * LightNode.defaultIntensity,
+        intensity: 8.0 * LightNode.legacyUnit,
         name: 'sun',
       )..setPositionFrom(Vector3(1.0, 4.0, -3.0)),
     );

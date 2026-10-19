@@ -51,7 +51,7 @@ void main() {
       ..sun(
         along: Vector3(0.0, -2.0, 0.0),
         color: LinearColor(2.0, 2.0, 2.0),
-        illuminance: LightNode.defaultIntensity,
+        illuminance: LightNode.legacyUnit,
       );
     // Held as 32-bit floats, as the material's block is.
     expect(look.material.parameters['time'], <double>[2.5]);

@@ -102,7 +102,7 @@ const int projectMagic = 0x50443346;
 ///
 /// **2:** a light's `intensity` is lux for a directional light and candela
 /// for the others, as `LightNode.intensity` is. Version 1 held the engine's
-/// pre-1.0 unit, and [readProject] lifts it by `LightNode.defaultIntensity`,
+/// pre-1.0 unit, and [readProject] lifts it by `LightNode.legacyUnit`,
 /// one of that unit, as it reads.
 ///
 /// **3:** `.f3d`'s version 2 directory. The header grows a fifth word, the

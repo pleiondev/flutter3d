@@ -8167,3 +8167,44 @@ entries:
     symbol: MeshOverlay.worldSize
     kind: rename
     to: MeshOverlay.sceneSize
+
+  - id: core-LightNode-defaultIntensity-legacyUnit
+    package: flutter3d_core
+    symbol: LightNode.defaultIntensity
+    kind: rename
+    to: LightNode.legacyUnit
+    guidance: >-
+      It is what one pre-1.0 unit of intensity is worth, and no light's
+      default any more: a `LightNode` made with no intensity is 15 000 lux
+      for a directional light and an 800-lumen bulb for a point, spot or
+      area light, as a `Light3D` is (`LightNode.defaultIntensityFor`). A
+      light that relied on the old default and should keep its brightness
+      says `intensity: LightNode.legacyUnit`.
+
+  - id: core-LightNode-default-by-type
+    package: flutter3d_core
+    symbol: LightNode.LightNode
+    kind: manual
+    guidance: >-
+      A `LightNode` made with no `intensity` is 15 000 lux for a directional
+      light and an 800-lumen bulb for a point, spot or area light, as a
+      `Light3D` is; it was 5 790.6 lux or candela whatever its type, a
+      stadium floodlight for a lamp. Where the light should keep its old
+      brightness, pass `intensity: LightNode.legacyUnit`; where it set
+      `intensity` afterwards, nothing changes.
+
+  - id: core-PhysicalSky-default-legacyUnit
+    package: flutter3d_core
+    symbol: PhysicalSky.PhysicalSky
+    kind: none
+    reason: >-
+      The default `sunIlluminance` is the same number, written with the
+      constant's new name, `LightNode.legacyUnit`.
+
+  - id: core-DebugDrawGizmos-addNormals-sceneMatrix
+    package: flutter3d_core
+    symbol: DebugDrawGizmos.addNormals
+    kind: none
+    reason: >-
+      A positional parameter is renamed `sceneMatrix`, for the space it is
+      in; no call names it.

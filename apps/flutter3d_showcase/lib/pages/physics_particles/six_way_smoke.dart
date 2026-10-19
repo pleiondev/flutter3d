@@ -22,7 +22,7 @@ final class SixWaySmokeDemo extends ShowcaseDemo {
   /// circle at a radius of 3 m, opposite each other.
   double angle = 0.0;
 
-  /// Each light's intensity as a multiple of `LightNode.defaultIntensity`,
+  /// Each light's intensity as a multiple of `LightNode.legacyUnit`,
   /// 0 to 24.
   double intensity = 12.0;
 
@@ -75,7 +75,7 @@ final class SixWaySmokeDemo extends ShowcaseDemo {
     // #region lights
     LightNode point(Vector3 color) => LightNode(
       type: LightType.point,
-      intensity: intensity * LightNode.defaultIntensity,
+      intensity: intensity * LightNode.legacyUnit,
       color: color.toLinearColor(),
     )..castsShadow = false;
     _red = point(Vector3(1.0, 0.2, 0.1));
@@ -130,10 +130,10 @@ final class SixWaySmokeDemo extends ShowcaseDemo {
     // The slider is in multiples of the default, as the lights were built.
     _red
       ..setPosition(-c, 0.0, -s)
-      ..intensity = intensity * LightNode.defaultIntensity;
+      ..intensity = intensity * LightNode.legacyUnit;
     _blue
       ..setPosition(c, 0.0, s)
-      ..intensity = intensity * LightNode.defaultIntensity;
+      ..intensity = intensity * LightNode.legacyUnit;
     _sheet.ambient = LinearColor(ambient, ambient, ambient);
     // #endregion orbit
 

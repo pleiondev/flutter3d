@@ -65,7 +65,7 @@ final class TextureFilteringDemo extends ShowcaseDemo {
     return Scene()
       ..add(ground)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -1.0, -0.4)),
       );
   }

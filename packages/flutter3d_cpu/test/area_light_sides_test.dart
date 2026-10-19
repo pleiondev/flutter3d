@@ -100,7 +100,7 @@ LightNode _panel({
 }) =>
     LightNode(
         type: LightType.area,
-        intensity: intensity * LightNode.defaultIntensity,
+        intensity: intensity * LightNode.legacyUnit,
       )
       ..width = size
       ..height = size

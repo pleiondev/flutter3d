@@ -97,7 +97,7 @@ final class CollisionLayersDemo extends ShowcaseDemo {
         )..setPositionFrom(_zoneCentre),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 2.5 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.5 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.6, -0.4)),
       );
   }

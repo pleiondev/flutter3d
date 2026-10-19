@@ -98,7 +98,7 @@ final class LevelElements {
       elements.sun(
         along: light.direction,
         color: sunlight.toLinearColor(),
-        illuminance: LightNode.defaultIntensity,
+        illuminance: LightNode.legacyUnit,
       );
       break;
     }
@@ -190,7 +190,7 @@ final class LevelElements {
       look.sun(
         along: sun.along,
         color: sun.light.toLinearColor(),
-        illuminance: LightNode.defaultIntensity,
+        illuminance: LightNode.legacyUnit,
       );
     }
     // Metal mirrors the fog dimly, water brighter towards its horizon.

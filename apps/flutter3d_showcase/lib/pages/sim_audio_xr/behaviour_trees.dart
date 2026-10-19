@@ -143,9 +143,9 @@ final class BehaviourTreesDemo extends ShowcaseDemo {
     // #endregion overlay
     _place();
     return Scene()
-      ..ambientIntensity = 0.35 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.35 * LightNode.legacyUnit
       ..add(
-        LightNode(name: 'sun', intensity: 2.5 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.5 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.8, -0.4)),
       )
       ..add(

@@ -112,7 +112,7 @@ const double _margin = 0.10;
   scene.add(
     LightNode(
       type: LightType.directional,
-      intensity: LightNode.defaultIntensity,
+      intensity: LightNode.legacyUnit,
       castsShadow: true,
       name: 'sun',
     )..setLocalForward(Vector3(-0.3, -0.9, 0.2)),

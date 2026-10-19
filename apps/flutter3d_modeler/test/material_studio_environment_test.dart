@@ -21,7 +21,7 @@ void main() {
     expect(environment.current, isNotNull);
     expect(scene.environment, same(environment.current));
     expect(scene.environmentLevels, greaterThan(0));
-    expect(scene.ambientIntensity, LightNode.defaultIntensity);
+    expect(scene.ambientIntensity, LightNode.legacyUnit);
     expect(device.releasedTextures, isEmpty);
   });
 

@@ -79,10 +79,10 @@ Float32List _render(
   final scene = Scene()
     ..add(plane)
     ..add(camera)
-    ..ambientIntensity = 0.25 * LightNode.defaultIntensity;
+    ..ambientIntensity = 0.25 * LightNode.legacyUnit;
   if (lit) {
     scene.add(
-      LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 3.0 * LightNode.legacyUnit)
         ..setRotationYawPitchRoll(0.4, -1.0, 0.0),
     );
   }

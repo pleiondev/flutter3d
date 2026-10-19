@@ -57,11 +57,11 @@ final class ClearCoatDemo extends ShowcaseDemo {
       SphereShape(radius: 0.5, segments: 48, rings: 24).build(),
     );
     final Scene scene = Scene()
-      ..ambientIntensity = 0.15 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.15 * LightNode.legacyUnit
       ..add(MeshNode(ball, _bare, name: 'bare')..setPosition(-0.6, 0.0, 0.0))
       ..add(MeshNode(ball, _coated, name: 'coated')..setPosition(0.6, 0.0, 0.0))
       ..add(
-        LightNode(name: 'key', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.35, -0.45, -1.0).normalized()),
       );
     // #endregion spheres

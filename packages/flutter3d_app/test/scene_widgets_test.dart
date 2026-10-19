@@ -389,7 +389,7 @@ void main() {
       Camera3D(position: Vector3(2.0, 2.0, 4.0), target: Vector3.zero()),
       Light3D.directional(
         direction: Vector3(-1.0, -2.0, -1.5),
-        intensity: 3.0 * LightNode.defaultIntensity,
+        intensity: 3.0 * LightNode.legacyUnit,
       ),
       Mesh3D(
         shape: CuboidShape(),
@@ -427,7 +427,7 @@ void main() {
     scene
       ..add(camera)
       ..add(
-        LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-1.0, -2.0, -1.5).normalized()),
       )
       ..add(
@@ -655,7 +655,7 @@ void main() {
           Camera3D(position: Vector3(2.0, 2.0, 4.0), target: Vector3.zero()),
           Light3D.directional(
             direction: Vector3(-1.0, -2.0, -1.5),
-            intensity: 3.0 * LightNode.defaultIntensity,
+            intensity: 3.0 * LightNode.legacyUnit,
           ),
           Material3D(
             baseColor: LinearColor.fromSrgb(0.6, 0.6, 0.6, 1.0),
@@ -672,7 +672,7 @@ void main() {
       scene
         ..add(camera)
         ..add(
-          LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+          LightNode(intensity: 3.0 * LightNode.legacyUnit)
             ..setLocalForward(Vector3(-1.0, -2.0, -1.5).normalized()),
         )
         ..add(

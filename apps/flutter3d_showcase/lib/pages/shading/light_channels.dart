@@ -54,7 +54,7 @@ final class LightChannelsDemo extends ShowcaseDemo {
         LightNode(
             name: 'red',
             type: LightType.point,
-            intensity: 6.0 * LightNode.defaultIntensity,
+            intensity: 6.0 * LightNode.legacyUnit,
           )
           ..color = LinearColor(1.0, 0.25, 0.2)
           ..channels = LightChannels.only(0)
@@ -63,7 +63,7 @@ final class LightChannelsDemo extends ShowcaseDemo {
 
     final LightNode fill = LightNode(
       name: 'fill',
-      intensity: 1.2 * LightNode.defaultIntensity,
+      intensity: 1.2 * LightNode.legacyUnit,
     )..setLocalForward(Vector3(-0.3, -0.6, -0.6));
 
     return Scene()

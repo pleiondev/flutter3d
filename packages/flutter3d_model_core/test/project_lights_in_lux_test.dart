@@ -50,12 +50,12 @@ void main() {
     final read = _opened(bytes);
     expect(
       read.lighting.lights.single.intensity,
-      2.5 * LightNode.defaultIntensity,
+      2.5 * LightNode.legacyUnit,
     );
   });
 
   test('a new light is the default light, in its own unit', () {
-    expect(ProjectLight().intensity, LightNode.defaultIntensity);
+    expect(ProjectLight().intensity, LightNode.legacyUnit);
   });
 
   test('the sync hands the scene the number the project holds', () {

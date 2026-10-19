@@ -139,7 +139,7 @@ final class RiverWater {
       ..sun(
         along: -_toSun,
         color: _sunLight.toLinearColor(),
-        illuminance: LightNode.defaultIntensity,
+        illuminance: LightNode.legacyUnit,
       )
       ..sky(
         zenith: _zenith.toLinearColor(),

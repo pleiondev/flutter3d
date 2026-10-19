@@ -74,9 +74,9 @@ final class GaussianSplatsDemo extends ShowcaseDemo {
 
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.4, 0.46, 0.6)
-      ..ambientIntensity = 0.24 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.24 * LightNode.legacyUnit
       ..add(
-        LightNode(name: 'key', intensity: 1.2 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 1.2 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -0.7, -0.5)),
       );
     return scene;

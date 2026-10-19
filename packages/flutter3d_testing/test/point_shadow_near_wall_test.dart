@@ -65,7 +65,7 @@ void main() {
           LightNode(
             type: LightType.point,
             color: LinearColor(1.0, 1.0, 1.0),
-            intensity: 6.0 * LightNode.defaultIntensity,
+            intensity: 6.0 * LightNode.legacyUnit,
             range: 13.0,
             castsShadow: true,
             name: 'torch',

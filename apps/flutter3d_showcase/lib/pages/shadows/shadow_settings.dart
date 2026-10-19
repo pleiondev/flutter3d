@@ -87,7 +87,7 @@ final class ShadowSettingsDemo extends ShowcaseDemo {
     scene.add(
       LightNode(
         name: 'sun',
-        intensity: 3.0 * LightNode.defaultIntensity,
+        intensity: 3.0 * LightNode.legacyUnit,
         castsShadow: true,
       )..setLocalForward(Vector3(-0.5, -0.9, -0.4)),
     );

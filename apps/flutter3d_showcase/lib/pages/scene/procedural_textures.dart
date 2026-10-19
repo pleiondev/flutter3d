@@ -62,7 +62,7 @@ final class ProceduralTexturesDemo extends ShowcaseDemo {
     // #region scene
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.45, 0.54, 0.72)
-      ..ambientIntensity = 0.14 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.14 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(
@@ -89,7 +89,7 @@ final class ProceduralTexturesDemo extends ShowcaseDemo {
         )..setPosition(1.65, 1.05, 0.0),
       )
       ..add(
-        LightNode(name: 'key', intensity: 3.3 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 3.3 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.45, -0.82, -0.35)),
       );
     // #endregion scene

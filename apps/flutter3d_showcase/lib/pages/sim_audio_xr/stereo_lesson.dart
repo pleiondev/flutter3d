@@ -61,7 +61,7 @@ final class StereoLessonDemo extends ShowcaseDemo {
       ..add(ball)
       ..add(_detail)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -1.0, -0.3)),
       );
     return _scene;

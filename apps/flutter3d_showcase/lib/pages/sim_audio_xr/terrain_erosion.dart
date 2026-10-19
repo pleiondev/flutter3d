@@ -106,12 +106,12 @@ final class TerrainErosionDemo extends ShowcaseDemo {
     )..setPosition(_apart / 2, 0.0, 0.0);
     return Scene()
       ..ambientColor = LinearColor(0.5, 0.55, 0.65)
-      ..ambientIntensity = 0.3 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.3 * LightNode.legacyUnit
       ..add(_left)
       ..add(_right)
       ..add(
         // Low, so the gullies throw shadows of their own.
-        LightNode(name: 'sun', intensity: 2.8 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.8 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.8, -0.5, -0.3)),
       );
   }

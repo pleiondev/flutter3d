@@ -59,7 +59,7 @@ final class ProceduralSkyDemo extends ShowcaseDemo {
       roughness: 0.35,
     );
     // #region sun
-    _sun = LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity);
+    _sun = LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit);
     // #endregion sun
 
     // #region dome
@@ -77,7 +77,7 @@ final class ProceduralSkyDemo extends ShowcaseDemo {
     // #endregion dome
 
     return Scene()
-      ..ambientIntensity = 0.4 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.4 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(

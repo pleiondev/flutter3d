@@ -16,7 +16,7 @@ final class IrradianceFieldDemo extends ShowcaseDemo {
   bool baked = true;
 
   /// The scene's ambient intensity as a multiple of
-  /// `LightNode.defaultIntensity`, 0 to 2 on the "Ambient strength" slider.
+  /// `LightNode.legacyUnit`, 0 to 2 on the "Ambient strength" slider.
   double ambient = 0.5;
 
   late final IrradianceField _field;
@@ -71,7 +71,7 @@ final class IrradianceFieldDemo extends ShowcaseDemo {
       )
       ..add(wallNode)
       ..add(
-        LightNode(name: 'sun', intensity: 4.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 4.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.6, -0.7, 0.15)),
       );
 
@@ -96,7 +96,7 @@ final class IrradianceFieldDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     _scene.irradianceField = baked ? _field : null;
-    _scene.ambientIntensity = ambient * LightNode.defaultIntensity;
+    _scene.ambientIntensity = ambient * LightNode.legacyUnit;
   }
   // #endregion live
 

@@ -164,7 +164,7 @@ final class TrackElements {
             positive: upload(sheet.positive),
             negative: upload(sheet.negative),
             ambient: Vector3.all(
-              0.45 * sky.ambientIlluminance / LightNode.defaultIntensity + 0.2,
+              0.45 * sky.ambientIlluminance / LightNode.legacyUnit + 0.2,
             ).toLinearColor(),
           ),
           flipbook: Flipbook(columns: 4, rows: 4),

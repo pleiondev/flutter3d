@@ -214,7 +214,7 @@ class _ViewerState extends State<Viewer> {
     engine.view.clearColor = LinearColor.fromSrgb(0.08, 0.09, 0.11, 1.0);
     engine.scene.add(
       // Lux: a bright overcast day, from above and in front.
-      LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
         ..setLocalForward(Vector3(-0.4, -1.0, -0.5)),
     );
     unawaited(_load(engine));

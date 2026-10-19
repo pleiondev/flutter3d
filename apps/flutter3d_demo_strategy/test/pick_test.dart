@@ -49,7 +49,7 @@ void main() {
       LightNode(
         type: LightType.directional,
         color: LinearColor(1.0, 0.96, 0.88),
-        intensity: 3.2 * LightNode.defaultIntensity,
+        intensity: 3.2 * LightNode.legacyUnit,
         name: 'sun',
       )..lookAt(vm.Vector3(0.35, -1.0, 0.5)),
     );

@@ -2550,7 +2550,7 @@ final class LightGroup
   set level(double value)
 
 final class LightNode extends SceneNode
-  LightNode({this.type = LightType.directional, this.color = LinearColor.white, this.intensity = defaultIntensity, this.range = 0.0, bool? castsShadow, this.innerConeAngle = 0.0, this.outerConeAngle = math.pi / 4.0, super.name})
+  LightNode({this.type = LightType.directional, this.color = LinearColor.white, double? intensity, this.range = 0.0, bool? castsShadow, this.innerConeAngle = 0.0, this.outerConeAngle = math.pi / 4.0, super.name})
   LightNode.lumens(double lumens, {LightType type = LightType.point, LinearColor color = LinearColor.white, double range = 0.0, bool? castsShadow, double innerConeAngle = 0.0, double outerConeAngle = math.pi / 4.0, String? name})
   LightType type
   LinearColor color
@@ -2567,7 +2567,10 @@ final class LightNode extends SceneNode
   double range
   double width
   int channels
-  static const double defaultIntensity = 5790.583578
+  static const double lampLumens = 800.0
+  static const double legacyUnit = 5790.583578
+  static const double sunIlluminance = 15000.0
+  static double defaultIntensityFor(LightType type, {double outerConeAngle = math.pi / 4.0})
   static int get maxExtraLights
   static int get maxLights
   void onAttachedToScene(Scene scene)
@@ -4015,7 +4018,7 @@ final class PhysicalSky
   Vector3 get resolvedRayleigh
   Vector3 radiance(Vector3 direction, Vector3 toSun)
   Vector3 sunlight(Vector3 toSun)
-  const PhysicalSky({this.rayleigh, this.rayleighScaleHeight = 8000.0, this.mie = 3.996e-6, this.mieAbsorption = 0.444e-6, this.mieScaleHeight = 1200.0, this.mieAnisotropy = 0.8, this.ozone = 1.0, this.planetRadius = 6360000.0, this.atmosphereHeight = 60000.0, this.altitude = 200.0, this.sunIlluminance = 20.0 * LightNode.defaultIntensity, this.groundAlbedo = 0.3, this.starBrightness = 1.0, this.starDensity = 0.02, this.starCells = 160})
+  const PhysicalSky({this.rayleigh, this.rayleighScaleHeight = 8000.0, this.mie = 3.996e-6, this.mieAbsorption = 0.444e-6, this.mieScaleHeight = 1200.0, this.mieAnisotropy = 0.8, this.ozone = 1.0, this.planetRadius = 6360000.0, this.atmosphereHeight = 60000.0, this.altitude = 200.0, this.sunIlluminance = 20.0 * LightNode.legacyUnit, this.groundAlbedo = 0.3, this.starBrightness = 1.0, this.starDensity = 0.02, this.starCells = 160})
   double get eyeRadius
   double get resolvedAnisotropy
   double illuminance(Vector3 toSun, {int skySamples = 8})

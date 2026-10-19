@@ -58,7 +58,7 @@ final class ParticlePoolDemo extends ShowcaseDemo {
     // #endregion burst
 
     return Scene()..add(
-      LightNode(name: 'sun', intensity: 2.0 * LightNode.defaultIntensity)
+      LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
         ..setLocalForward(Vector3(-0.3, -0.6, -0.4)),
     );
   }

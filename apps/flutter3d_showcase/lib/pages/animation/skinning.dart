@@ -80,7 +80,7 @@ final class SkinningDemo extends ShowcaseDemo {
     return Scene()
       ..add(banner)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.6, -0.7)),
       );
   }

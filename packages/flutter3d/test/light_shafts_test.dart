@@ -52,7 +52,7 @@ Future<List<int>> _frame({
     )
     ..add(
       LightNode(
-          intensity: 8.0 * LightNode.defaultIntensity,
+          intensity: 8.0 * LightNode.legacyUnit,
           castsShadow: shadows,
         )
         ..setPosition(3.0, 3.0, 3.0)

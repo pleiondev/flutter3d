@@ -67,7 +67,7 @@ final class ClipPlaybackDemo extends ShowcaseDemo {
     return Scene()
       ..add(cube)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -0.7, -0.5)),
       );
   }

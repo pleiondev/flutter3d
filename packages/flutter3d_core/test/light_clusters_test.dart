@@ -116,12 +116,12 @@ void main() {
       for (var i = 0; i < 30; i++)
         LightNode(
           type: LightType.point,
-          intensity: 0.08 * LightNode.defaultIntensity,
+          intensity: 0.08 * LightNode.legacyUnit,
           range: 20.0,
         )..setPosition((i - 15) * 0.1, 1.5, 0.0),
       LightNode(
         type: LightType.point,
-        intensity: 150.0 * LightNode.defaultIntensity,
+        intensity: 150.0 * LightNode.legacyUnit,
         range: 40.0,
       )..setPosition(3.0, 1.5, 0.0),
     ];

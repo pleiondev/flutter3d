@@ -80,7 +80,7 @@ List<_Frame> _render({
   final scene = Scene()
     ..add(scan)
     ..add(
-      LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 3.0 * LightNode.legacyUnit)
         ..setRotationYawPitchRoll(0.4, -0.7, 0.0),
     )
     ..add(camera);

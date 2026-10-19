@@ -106,7 +106,7 @@ final class CharacterControllerDemo extends ShowcaseDemo {
         )..setPosition(0.0, -0.5, 0.0),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 2.5 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.5 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.6, -0.4)),
       );
 

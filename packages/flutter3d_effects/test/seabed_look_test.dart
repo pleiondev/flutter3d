@@ -36,7 +36,7 @@ void main() {
       ..sun(
         along: Vector3(0.0, -1.0, 0.0),
         color: LinearColor(2.0, 2.0, 2.0),
-        illuminance: LightNode.defaultIntensity,
+        illuminance: LightNode.legacyUnit,
       );
     expect(look.material.parameters['level'], <double>[1.5]);
     expect(look.material.parameters['toSun'], <double>[0.0, 1.0, 0.0]);

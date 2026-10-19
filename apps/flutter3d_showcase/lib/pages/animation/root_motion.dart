@@ -135,7 +135,7 @@ final class RootMotionDemo extends ShowcaseDemo {
     scene.add(_controller);
 
     return scene..add(
-      LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
         ..setLocalForward(Vector3(-0.4, -0.7, -0.5)),
     );
   }

@@ -35,7 +35,7 @@ final class FrameCaptureDemo extends ShowcaseDemo {
         ),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -0.8, -0.3)),
       );
     final CameraNode probeCamera = CameraNode()
@@ -62,7 +62,7 @@ final class FrameCaptureDemo extends ShowcaseDemo {
     // #region scene
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.42, 0.48, 0.64)
-      ..ambientIntensity = 0.16 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.16 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(
@@ -78,7 +78,7 @@ final class FrameCaptureDemo extends ShowcaseDemo {
         ),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 3.2 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.2 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.42, -0.8, -0.34)),
       );
     // #endregion scene

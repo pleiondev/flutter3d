@@ -91,12 +91,12 @@ const HighContrastSettings _neutral = HighContrastSettings(
     name: 'ball',
   )..setPosition(0.7, 0.4, 0.2);
   final scene = Scene()
-    ..ambientIntensity = 0.3 * LightNode.defaultIntensity
+    ..ambientIntensity = 0.3 * LightNode.legacyUnit
     ..add(floor)
     ..add(box)
     ..add(ball)
     ..add(
-      LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 3.0 * LightNode.legacyUnit)
         ..setLocalForward(Vector3(-0.5, -1.0, -0.4).normalized()),
     )
     ..add(

@@ -57,7 +57,7 @@ import 'sky_presets.dart';
 
 /// What one unit of a track file's light is worth, in lux: the engine's
 /// light scale before 1.0, which the level format kept (`π × 1843.2`, as
-/// `LightNode.defaultIntensity` says it in the renderer, which this file does
+/// `LightNode.legacyUnit` says it in the renderer, which this file does
 /// not import).
 const double trackLightUnit = 5790.583578;
 

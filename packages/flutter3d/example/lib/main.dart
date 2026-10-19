@@ -300,7 +300,7 @@ class _SpikePageState extends State<_SpikePage>
     _sun = LightNode(
       type: LightType.directional,
       color: LinearColor(1.0, 0.95, 0.85),
-      intensity: 4.0 * LightNode.defaultIntensity,
+      intensity: 4.0 * LightNode.legacyUnit,
       name: 'sun',
     );
     _scene.add(_sun);
@@ -345,7 +345,7 @@ class _SpikePageState extends State<_SpikePage>
       // Dim, because a light parented to the camera is a headlight: it fills in
       // every shadow the viewer can see, which is the one place a shadow needs
       // to survive. It earns its keep as a fill, not as a key.
-      intensity: 0.35 * LightNode.defaultIntensity,
+      intensity: 0.35 * LightNode.legacyUnit,
       name: 'key light',
     );
     _camera.add(_light);
@@ -361,7 +361,7 @@ class _SpikePageState extends State<_SpikePage>
     _fill = LightNode(
       type: LightType.point,
       color: LinearColor(0.35, 0.62, 1.0),
-      intensity: 4.0 * LightNode.defaultIntensity,
+      intensity: 4.0 * LightNode.legacyUnit,
       name: 'fill light',
       // Set only by the golden that wants to look at the cube atlas, because
       // the atlas costs six views of the scene and nothing else here needs it.
@@ -370,7 +370,7 @@ class _SpikePageState extends State<_SpikePage>
     _spot = LightNode(
       type: LightType.spot,
       color: LinearColor(1.0, 0.45, 0.25),
-      intensity: 12.0 * LightNode.defaultIntensity,
+      intensity: 12.0 * LightNode.legacyUnit,
       innerConeAngle: 0.25,
       outerConeAngle: 0.5,
       name: 'spot light',
@@ -390,7 +390,7 @@ class _SpikePageState extends State<_SpikePage>
       final light = LightNode(
         type: LightType.point,
         color: LinearColor(1.0, 0.72, 0.4),
-        intensity: 4.0 * LightNode.defaultIntensity,
+        intensity: 4.0 * LightNode.legacyUnit,
         name: 'extra point $i',
         castsShadow: true,
       );
@@ -557,7 +557,7 @@ class _SpikePageState extends State<_SpikePage>
       // see `ReflectionProbeNode.intensity` — and this knob does not reach
       // them.
       instance.removeFromScene();
-      _scene.ambientIntensity = 1.0 * LightNode.defaultIntensity;
+      _scene.ambientIntensity = 1.0 * LightNode.legacyUnit;
       _modelPivot.add(GoldenExtras.probeRoom(_device!));
       return;
     }
@@ -582,7 +582,7 @@ class _SpikePageState extends State<_SpikePage>
       // sun, everything on the floor that is not the floor is the march's.
       instance.removeFromScene();
       _sun.isVisible = false;
-      _scene.ambientIntensity = 0.25 * LightNode.defaultIntensity;
+      _scene.ambientIntensity = 0.25 * LightNode.legacyUnit;
       for (final node in GoldenExtras.mirrorRoom(_device!)) {
         _modelPivot.add(node);
       }
@@ -595,7 +595,7 @@ class _SpikePageState extends State<_SpikePage>
       // cent off the corners and is invisible.
       instance.removeFromScene();
       _sun.isVisible = false;
-      _scene.ambientIntensity = 0.9 * LightNode.defaultIntensity;
+      _scene.ambientIntensity = 0.9 * LightNode.legacyUnit;
       for (final node in GoldenExtras.occlusionCorner(_device!)) {
         _modelPivot.add(node);
       }
@@ -1040,7 +1040,7 @@ class _SpikePageState extends State<_SpikePage>
     // The factor on each is the one the constructor gives these lights, and
     // without it they are some five thousand times too dim to show.
     _fill
-      ..intensity = 1.0 * LightNode.defaultIntensity * distance * distance
+      ..intensity = 1.0 * LightNode.legacyUnit * distance * distance
       ..range = distance * 6.0;
 
     // Spread around the model, each at a different distance and height, so no
@@ -1062,7 +1062,7 @@ class _SpikePageState extends State<_SpikePage>
           center.y + distance * (0.9 - 0.12 * i),
           center.z + math.sin(angle) * radius,
         )
-        ..intensity = 1.0 * LightNode.defaultIntensity * distance * distance
+        ..intensity = 1.0 * LightNode.legacyUnit * distance * distance
         ..range = distance * 6.0;
     }
 
@@ -1073,7 +1073,7 @@ class _SpikePageState extends State<_SpikePage>
     );
     _spot
       ..lookAt(center)
-      ..intensity = 2.5 * LightNode.defaultIntensity * distance * distance
+      ..intensity = 2.5 * LightNode.legacyUnit * distance * distance
       ..range = distance * 6.0;
   }
 
@@ -1304,10 +1304,10 @@ class _SpikePageState extends State<_SpikePage>
                     // The slider is a share of the old unit; the scene's
                     // ambient is lux.
                     ambient:
-                        _scene.ambientIntensity / LightNode.defaultIntensity,
+                        _scene.ambientIntensity / LightNode.legacyUnit,
                     onAmbient: (v) => setState(
                       () => _scene.ambientIntensity =
-                          v * LightNode.defaultIntensity,
+                          v * LightNode.legacyUnit,
                     ),
                     wireframe: _wireframe,
                     onWireframe: (v) => setState(() => _wireframe = v),

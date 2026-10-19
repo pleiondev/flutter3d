@@ -84,6 +84,10 @@ const int manualCeiling = 308;
 /// `manual` entries past [manualCeiling], each with why no kind carries it
 /// out. Entry id to reason. Empty: the ceiling holds the whole count.
 const Map<String, String> manualAllowlist = <String, String>{
+  'core-LightNode-default-by-type':
+      'a default that changed for a light made without the argument: the '
+      'call compiles and runs as written, so no tool sees it, and whether '
+      'the old brightness was meant is the caller\'s to say',
   'x3-game-replayAfterHotSwap-registration':
       'a function kept and called later is a Registration cancelled there: '
       'where the answer was kept, and where it is called, is the '

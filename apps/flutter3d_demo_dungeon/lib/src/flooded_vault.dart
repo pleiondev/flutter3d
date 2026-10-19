@@ -46,7 +46,7 @@ final class FloodedVault {
       ..sun(
         along: Vector3(0.0, -0.5, 0.85),
         color: flameLight.toLinearColor(),
-        illuminance: LightNode.defaultIntensity,
+        illuminance: LightNode.legacyUnit,
       )
       ..sky(
         zenith: LinearColor(0.012, 0.01, 0.008),
@@ -205,7 +205,7 @@ final class FloodedVault {
     look.sun(
       along: image - shone,
       color: flameLight.toLinearColor(),
-      illuminance: LightNode.defaultIntensity,
+      illuminance: LightNode.legacyUnit,
     );
   }
 

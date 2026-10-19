@@ -79,7 +79,7 @@ final class ParticleLightsDemo extends ShowcaseDemo {
     final ParticleGlow glow = _torch.glow;
     if (glow.isLocated) {
       _glow.setPositionFrom(glow.center);
-      _glow.intensity = glow.power * 0.6 * LightNode.defaultIntensity;
+      _glow.intensity = glow.power * 0.6 * LightNode.legacyUnit;
     }
     // #endregion follow
   }

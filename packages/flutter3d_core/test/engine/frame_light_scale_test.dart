@@ -32,7 +32,7 @@ void main() {
     // A default directional light is one unit of illuminance: π units of
     // luminance on a white diffuse surface, which is lux over π nits.
     expect(
-      LightNode.defaultIntensity / frame.nitsPerHdrUnit,
+      LightNode.legacyUnit / frame.nitsPerHdrUnit,
       closeTo(3.14159265, 1e-6),
     );
   });

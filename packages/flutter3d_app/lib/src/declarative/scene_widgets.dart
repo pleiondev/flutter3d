@@ -949,11 +949,12 @@ final class Light3D extends Spatial3D {
        outerConeAngle = null;
 
   /// What [Light3D.sun] and a directional light shine with by default, in
-  /// lux: 15 000, the sun through a thin haze.
+  /// lux: 15 000, the sun through a thin haze. The same as
+  /// `LightNode.sunIlluminance`, which a `LightNode` made with none takes.
   static const double sunIlluminance = 15000.0;
 
   /// The flux a lamp or a spot puts out by default, in lumens: an ordinary
-  /// household bulb's 800.
+  /// household bulb's 800. The same as `LightNode.lampLumens`.
   static const double lampLumens = 800.0;
 
   /// What [Light3D.lamp] and a point light shine with by default, in
@@ -1015,24 +1016,6 @@ class _Light3DState extends _SpatialState<Light3D, LightNode> {
     return node;
   }
 
-  /// What a light given no intensity shines with, by what it is lit as: a
-  /// plugin's own type takes its base's.
-  double _defaultIntensity(LightNode node) => switch (widget.type.base) {
-    LightType.directional => Light3D.sunIlluminance,
-    LightType.spot => Photometric.fromLumens(
-      Light3D.lampLumens,
-      type: LightType.spot,
-      outerConeAngle: node.outerConeAngle,
-    ),
-    LightType.area => Photometric.fromLumens(
-      Light3D.lampLumens,
-      type: LightType.area,
-    ),
-    // A point, and any base a later release adds: a bulb's candela, the
-    // unit every light but a directional one is measured in.
-    _ => Light3D.lampIntensity,
-  };
-
   @override
   void apply(LightNode node, _Scene3DScope scope) {
     node
@@ -1043,7 +1026,12 @@ class _Light3DState extends _SpatialState<Light3D, LightNode> {
     if (widget.innerConeAngle case final cone?) node.innerConeAngle = cone;
     if (widget.outerConeAngle case final cone?) node.outerConeAngle = cone;
     // After the cones: a spot's default pours its flux into the outer one.
-    node.intensity = widget.intensity ?? _defaultIntensity(node);
+    node.intensity =
+        widget.intensity ??
+        LightNode.defaultIntensityFor(
+          widget.type,
+          outerConeAngle: node.outerConeAngle,
+        );
     if (widget.direction case final direction?) {
       node.setLocalForward(direction.normalized());
     }

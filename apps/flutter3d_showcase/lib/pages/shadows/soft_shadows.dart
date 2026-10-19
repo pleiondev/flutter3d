@@ -86,13 +86,13 @@ final class SoftShadowsDemo extends ShowcaseDemo {
     // #region lights
     _sun = LightNode(
       name: 'sun',
-      intensity: 3.0 * LightNode.defaultIntensity,
+      intensity: 3.0 * LightNode.legacyUnit,
       castsShadow: true,
     )..setLocalForward(Vector3(-0.55, -0.7, -0.35));
     _lamp = LightNode(
       name: 'lamp',
       type: LightType.point,
-      intensity: 60.0 * LightNode.defaultIntensity,
+      intensity: 60.0 * LightNode.legacyUnit,
       range: 20.0,
     )..setPosition(2.5, 3.2, 2.5);
     scene
@@ -107,10 +107,10 @@ final class SoftShadowsDemo extends ShowcaseDemo {
     final bool lamp = lightChoice == 1;
     _sun
       ..castsShadow = !lamp
-      ..intensity = lamp ? 0.0 : 3.0 * LightNode.defaultIntensity;
+      ..intensity = lamp ? 0.0 : 3.0 * LightNode.legacyUnit;
     _lamp
       ..castsShadow = lamp
-      ..intensity = lamp ? 60.0 * LightNode.defaultIntensity : 0.0;
+      ..intensity = lamp ? 60.0 * LightNode.legacyUnit : 0.0;
   }
 
   @override

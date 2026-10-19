@@ -51,10 +51,10 @@ final class MeshOverlayDemo extends ShowcaseDemo {
     );
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.45, 0.52, 0.68)
-      ..ambientIntensity = 0.16 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.16 * LightNode.legacyUnit
       ..add(cube)
       ..add(
-        LightNode(name: 'key', intensity: 3.6 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 3.6 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.45, -0.8, -0.35)),
       );
     // #endregion surface

@@ -128,7 +128,7 @@ void _light(CpuDevice device, Scene scene, {int levels = 4}) {
     // Turned up from the default so the indirect term is the thing being
     // measured rather than a rounding of it. This scales both the flat ambient
     // and the environment, which is the point of them sharing the knob.
-    ..ambientIntensity = 1.0 * LightNode.defaultIntensity;
+    ..ambientIntensity = 1.0 * LightNode.legacyUnit;
 }
 
 void main() {
@@ -136,7 +136,7 @@ void main() {
     // The state of the world before this feature, kept as a test so the claim
     // is measured rather than remembered.
     final it = _ball();
-    it.scene.ambientIntensity = 1.0 * LightNode.defaultIntensity;
+    it.scene.ambientIntensity = 1.0 * LightNode.legacyUnit;
 
     expect(
       _onTheBall(await _draw(it)),
@@ -183,11 +183,11 @@ void main() {
     // nothing. Mutation: bind the fallback cube *and* report a level count —
     // every existing reference image moves and this fails first.
     final it = _ball();
-    it.scene.ambientIntensity = 1.0 * LightNode.defaultIntensity;
+    it.scene.ambientIntensity = 1.0 * LightNode.legacyUnit;
     final before = await _draw(it);
 
     final again = _ball();
-    again.scene.ambientIntensity = 1.0 * LightNode.defaultIntensity;
+    again.scene.ambientIntensity = 1.0 * LightNode.legacyUnit;
     expect(await _draw(again), equals(before));
   });
 }

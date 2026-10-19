@@ -55,7 +55,7 @@ Future<List<int>> _quadWithTangent(Vector4 tangent) async {
       ),
     )
     ..add(
-      LightNode(intensity: 4.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 4.0 * LightNode.legacyUnit)
         ..setPosition(5.0, 0.0, 0.9)
         ..lookAt(Vector3.zero()),
     )

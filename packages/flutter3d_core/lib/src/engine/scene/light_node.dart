@@ -51,18 +51,25 @@ final class LightNode extends SceneNode {
   /// `lightChannels` mask): the test every pass applies before lighting it.
   bool reaches(int lightChannels) => LightBuffer.reaches(this, lightChannels);
 
-  /// A white light of [type] at [defaultIntensity]; it casts shadows by
-  /// default only when it is directional.
+  /// A white light of [type]; it casts shadows by default only when it is
+  /// directional.
+  ///
+  /// [intensity] left null is [defaultIntensityFor] the type: the sun through
+  /// a thin haze for a directional light, an ordinary bulb for a point, spot
+  /// or area light.
   LightNode({
     this.type = LightType.directional,
     this.color = LinearColor.white,
-    this.intensity = defaultIntensity,
+    double? intensity,
     this.range = 0.0,
     bool? castsShadow,
     this.innerConeAngle = 0.0,
     this.outerConeAngle = math.pi / 4.0,
     super.name,
-  }) : castsShadow = castsShadow ?? type.base == LightType.directional;
+  }) : intensity =
+           intensity ??
+           defaultIntensityFor(type, outerConeAngle: outerConeAngle),
+       castsShadow = castsShadow ?? type.base == LightType.directional;
 
   /// A light of [type] rated at [lumens] of luminous flux, converted once to
   /// the candela [intensity] holds — [Photometric.fromLumens] over the light's
@@ -136,24 +143,48 @@ final class LightNode extends SceneNode {
 
   /// How bright this light is: **lux** for a directional light, **candela**
   /// for a point, spot or area light — see [Photometric] (since 1.0; the
-  /// engine's own unit before it, one of which is [defaultIntensity]).
+  /// engine's own unit before it, one of which is [legacyUnit]).
   ///
-  /// The default is [defaultIntensity].
+  /// The default is [defaultIntensityFor] the light's type.
   double intensity;
 
-  /// The intensity a light is made with when none is given: 5 790.583578,
-  /// lux for a sun and candela for a lamp.
+  /// What a directional light shines with when it is given no intensity, in
+  /// lux: 15 000, the sun through a thin haze, which the default camera
+  /// (f/4, 1/60 s, ISO 100) exposes as daylight.
+  static const double sunIlluminance = 15000.0;
+
+  /// The flux a point, spot or area light puts out when it is given no
+  /// intensity, in lumens: an ordinary household bulb's 800.
+  static const double lampLumens = 800.0;
+
+  /// The intensity a light of [type] is made with when none is given:
+  /// [sunIlluminance] lux for a directional light, and [lampLumens] for any
+  /// other, in candela over the solid angle it covers ([Photometric.fromLumens]
+  /// with the spot's [outerConeAngle]): about 63.7 cd for a point lamp. A
+  /// plugin's own type takes its base's.
+  static double defaultIntensityFor(
+    LightType type, {
+    double outerConeAngle = math.pi / 4.0,
+  }) => switch (type.base) {
+    LightType.directional => sunIlluminance,
+    LightType.spot || LightType.area => Photometric.fromLumens(
+      lampLumens,
+      type: type.base,
+      outerConeAngle: outerConeAngle,
+    ),
+    // A point, and any base a later release adds: a bulb's candela, the
+    // unit every light but a directional one is measured in.
+    _ => lampLumens / (4.0 * math.pi),
+  };
+
+  /// What one unit of the engine's pre-1.0 intensity is worth in lux, or in
+  /// candela for a lamp: 5 790.583578 (`π × 1.6 × 1.2 × 960`). A light, an
+  /// ambient or a sun written before 1.0 with `x` is `x * LightNode.legacyUnit`
+  /// now.
   ///
-  /// The light a default-made node always was, kept so a scene of default
-  /// lights draws as it did: about 5 790.6 lux is a bright overcast day, and
-  /// about 5 790.6 cd for a lamp is some 73 000 lumens, a stadium floodlight
-  /// rather than a bulb. Say what a lamp is: [LightNode.lumens] makes one
-  /// from what its box says, and about 100 cd is a household bulb.
-  ///
-  /// It is also what one unit of the engine's pre-1.0 intensity is worth
-  /// (`π × 1.6 × 1.2 × 960`): a light, an ambient or a sun written before
-  /// 1.0 with `x` is `x * LightNode.defaultIntensity` now.
-  static const double defaultIntensity = 5790.583578; // π × 1843.2
+  /// A conversion factor, not a default: a light made with no intensity
+  /// takes [defaultIntensityFor] its type.
+  static const double legacyUnit = 5790.583578; // π × 1843.2
 
   /// Distance at which a point or spot light stops contributing. Zero means
   /// unbounded, matching glTF's default.
@@ -166,7 +197,7 @@ final class LightNode extends SceneNode {
   /// Half-angle from the spot axis to where the light ends, in radians.
   double outerConeAngle;
 
-  /// How wide the rectangle is, in world metres, along the node's local +X —
+  /// How wide the rectangle is, in metres, along the node's local +X —
   /// `gfx-77n`. Ignored by every other kind.
   double width = 1.0;
 
@@ -178,7 +209,7 @@ final class LightNode extends SceneNode {
   /// In metres.
   double height = 1.0;
 
-  /// The rectangle's half-width vector in world space, i.e. local +X scaled by
+  /// The rectangle's half-width vector in scene space, i.e. local +X scaled by
   /// half of [width]. Mutates and returns [out].
   ///
   /// A vector rather than a scalar, because the shader needs the rectangle's
@@ -248,7 +279,7 @@ final class LightNode extends SceneNode {
 /// camera fixed what it was worth: one unit of illuminance was about
 /// 5 790.6 lux (one unit of luminance 1 843.2 cd/m², and a white Lambertian
 /// surface shows `E/π`). A light written before 1.0 with intensity `x` is
-/// the same light at `x` times [LightNode.defaultIntensity] now, which is
+/// the same light at `x` times [LightNode.legacyUnit] now, which is
 /// that number, and the renderer divides by it on the way to the shaders,
 /// so the picture is the picture it was. An emissive strength of `x` is
 /// `x` times `RenderMaterial.defaultEmissiveStrength` nits.

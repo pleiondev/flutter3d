@@ -48,7 +48,7 @@ final class RenderTexturesDemo extends ShowcaseDemo {
     _renderer = context.renderer;
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.55, 0.6, 0.7)
-      ..ambientIntensity = 0.3 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.3 * LightNode.legacyUnit
       ..add(
         _slab(
           context,
@@ -68,7 +68,7 @@ final class RenderTexturesDemo extends ShowcaseDemo {
         ),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 2.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.6, -1.0, -0.4)),
       );
     _spinner = _slab(

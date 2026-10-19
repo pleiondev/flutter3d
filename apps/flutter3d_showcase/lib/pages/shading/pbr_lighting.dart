@@ -17,7 +17,7 @@ final class PbrLightingDemo extends ShowcaseDemo {
   /// The ball's roughness, 0.05 to 1.
   double roughness = 0.4;
 
-  /// The sun's intensity as a multiple of `LightNode.defaultIntensity`, 0 to
+  /// The sun's intensity as a multiple of `LightNode.legacyUnit`, 0 to
   /// 6.
   double sunIntensity = 3.0;
 
@@ -50,7 +50,7 @@ final class PbrLightingDemo extends ShowcaseDemo {
     // #region light
     _sun = LightNode(
       name: 'sun',
-      intensity: sunIntensity * LightNode.defaultIntensity,
+      intensity: sunIntensity * LightNode.legacyUnit,
     )..setLocalForward(Vector3(-0.4, -1.0, -0.3));
     // #endregion light
 
@@ -65,7 +65,7 @@ final class PbrLightingDemo extends ShowcaseDemo {
     _ball
       ..metallic = metallic
       ..roughness = roughness;
-    _sun.intensity = sunIntensity * LightNode.defaultIntensity;
+    _sun.intensity = sunIntensity * LightNode.legacyUnit;
     // #endregion live
   }
 

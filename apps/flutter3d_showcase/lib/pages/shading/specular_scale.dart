@@ -45,7 +45,7 @@ final class SpecularScaleDemo extends ShowcaseDemo {
     );
 
     // #region light
-    _sun = LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+    _sun = LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
       ..setLocalForward(Vector3(-0.3, -0.6, -0.7));
     // #endregion light
 

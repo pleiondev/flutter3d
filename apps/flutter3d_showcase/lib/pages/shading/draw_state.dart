@@ -105,7 +105,7 @@ final class DrawStateDemo extends ShowcaseDemo {
       ..add(panel)
       ..add(flag)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.5, -1.0)),
       );
   }

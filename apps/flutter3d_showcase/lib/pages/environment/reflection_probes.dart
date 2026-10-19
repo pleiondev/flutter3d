@@ -76,7 +76,7 @@ final class ReflectionProbesDemo extends ShowcaseDemo {
           );
 
     return Scene()
-      ..ambientIntensity = 0.15 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.15 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(
@@ -99,7 +99,7 @@ final class ReflectionProbesDemo extends ShowcaseDemo {
         )..setPosition(0.0, 0.9, 0.0),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.5, -0.7, -0.35)),
       )
       ..add(_probe);

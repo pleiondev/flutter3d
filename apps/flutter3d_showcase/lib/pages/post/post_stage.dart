@@ -87,7 +87,7 @@ final class PostStage {
 
     final LightNode sun = LightNode(
       name: 'sun',
-      intensity: sunIntensity * LightNode.defaultIntensity,
+      intensity: sunIntensity * LightNode.legacyUnit,
       castsShadow: shadows,
     )..setLocalForward(Vector3(-0.5, -0.8, -0.35));
 

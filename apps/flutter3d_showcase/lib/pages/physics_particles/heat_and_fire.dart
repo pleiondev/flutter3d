@@ -228,9 +228,9 @@ final class HeatAndFireDemo extends ShowcaseDemo {
       ..setPosition(_apart, 0.1, 0.0);
     final Scene scene = (_scene ?? Scene())
       ..ambientColor = LinearColor(0.5, 0.55, 0.65)
-      ..ambientIntensity = 0.3 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.3 * LightNode.legacyUnit
       ..add(
-        LightNode(name: 'sun', intensity: 2.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.7, -0.5)),
       )
       ..add(

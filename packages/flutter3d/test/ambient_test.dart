@@ -56,7 +56,7 @@ const int _height = 48;
 /// with each other whatever the ambient did.
 ({Scene scene, CameraNode camera}) _ball({double ambient = 0.5}) {
   final scene = Scene()
-    ..ambientIntensity = ambient * LightNode.defaultIntensity;
+    ..ambientIntensity = ambient * LightNode.legacyUnit;
   final device = CpuDevice(
     width: 4,
     height: 4,
@@ -200,7 +200,7 @@ void main() {
         nadir: LinearColor(0.6, 0.3, 0.05),
         // Straight up, and blindingly bright.
         directionToSun: Vector3(0.0, 1.0, 0.0),
-        sunIntensity: 400.0 * LightNode.defaultIntensity,
+        sunIntensity: 400.0 * LightNode.legacyUnit,
       ),
     );
 

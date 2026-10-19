@@ -67,13 +67,13 @@ final class DebugDrawDemo extends ShowcaseDemo {
     // #region scene
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.38, 0.46, 0.62)
-      ..ambientIntensity = 0.14 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.14 * LightNode.legacyUnit
       ..add(hip)
       ..add(body)
       ..add(
         LightNode(
           type: LightType.point,
-          intensity: 14.0 * LightNode.defaultIntensity,
+          intensity: 14.0 * LightNode.legacyUnit,
           range: 8.0,
           name: 'debugged light',
         )..setPosition(-2.2, 3.2, 2.0),

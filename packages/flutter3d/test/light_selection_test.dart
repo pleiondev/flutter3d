@@ -41,7 +41,7 @@ LightNode _lamp(
   LightNode(
     type: LightType.point,
     color: LinearColor(1.0, 1.0, 1.0),
-    intensity: intensity * LightNode.defaultIntensity,
+    intensity: intensity * LightNode.legacyUnit,
     range: range,
     name: name,
   )..setPosition(x, y, 0.0),
@@ -203,7 +203,7 @@ void main() {
       final sun = scene.add(
         LightNode(
           type: LightType.directional,
-          intensity: 1.0 * LightNode.defaultIntensity,
+          intensity: 1.0 * LightNode.legacyUnit,
           name: 'sun',
         ),
       );

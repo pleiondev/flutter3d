@@ -27,7 +27,7 @@ final class AmbientOcclusionDemo extends ShowcaseDemo {
   Scene build(DemoContext context) {
     // #region ambient
     final Scene scene = PostStage.build(context).scene;
-    scene.ambientIntensity = 0.6 * LightNode.defaultIntensity;
+    scene.ambientIntensity = 0.6 * LightNode.legacyUnit;
     // #endregion ambient
     return scene;
   }

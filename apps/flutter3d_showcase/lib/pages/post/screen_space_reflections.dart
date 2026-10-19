@@ -66,7 +66,7 @@ final class ScreenSpaceReflectionsDemo extends ShowcaseDemo {
       ..add(floorMesh)
       ..add(beacon)
       ..add(
-        LightNode(name: 'sun', intensity: 1.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 1.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -1.0, -0.3)),
       );
   }
