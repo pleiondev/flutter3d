@@ -296,6 +296,65 @@ void main() {
       expect(impeller.shaders.lighting('Glow'), isNotNull);
     });
 
+    test('on Impeller a render step\'s stage is the build\'s compiled one, '
+        'found by its name', () async {
+      // Mutation: build a step's stage at run time on Impeller as on the
+      // other backends, and it is refused for good though the build wrote
+      // it: a data plugin's step never draws there.
+      const pulse = '''
+f3dmat 2
+fullscreen Pulse {
+  uniform float strength = 0.0;
+  fragment { return sample(scene, uv) * strength; }
+}
+''';
+      RuntimeRenderStep step(String name) => RuntimeRenderStep(
+        name: name,
+        anchor: RenderAnchor.afterTonemap,
+        shaders: const <String, String>{RuntimeRenderStep.materialStage: pulse},
+      );
+      final asked = <String>[];
+      final steps = Renderer.create(device: FakeBackend()).renderSteps;
+      final impeller = _shaders(
+        'impeller',
+        prebuilt: (stage) async {
+          asked.add(stage);
+          return ShaderBundle(
+            name: stage,
+            sdk: '3.13.0',
+            stages: <ShaderBundleStage>[
+              ShaderBundleStage(stage, fragment: true),
+            ],
+          ).encode();
+        },
+      );
+      impeller.shaders.addRenderStep(step('acme.beat'), steps);
+      await impeller.shaders.settled;
+      expect(asked, <String>['Pulse']);
+      expect(impeller.shaders.statuses['acme.beat'], isNull);
+      expect(impeller.shaders.refusals, isEmpty);
+
+      // One the build did not write is off with the typed refusal.
+      final none = _shaders('impeller', prebuilt: (_) async => null);
+      final registration = none.shaders.addRenderStep(
+        step('acme.rest'),
+        Renderer.create(device: FakeBackend()).renderSteps,
+      );
+      await none.shaders.settled;
+      final refusal = none.shaders.refusals['acme.rest']!;
+      expect(
+        refusal,
+        isA<MissingShaderStageException>().having(
+          (e) => e.stage,
+          'stage',
+          'Pulse',
+        ),
+      );
+      expect(none.shaders.statuses['acme.rest'], refusal.message);
+      registration.cancel();
+      expect(none.shaders.refusals, isEmpty);
+    });
+
     test('on Impeller a material the build did not write is refused by '
         'name', () async {
       final impeller = _shaders('impeller', prebuilt: (_) async => null);

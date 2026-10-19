@@ -532,7 +532,9 @@ final class RuntimeRenderStep {
 /// SDK that builds it; [prebuilt] hands back that bundle for a material's
 /// name (`EngineBundleStamp.projectMaterialAsset`). A material it has no
 /// bundle for is off with a [MissingShaderStageException] in [refusals]
-/// naming the stage and the plugin.
+/// naming the stage and the plugin. A render step's stage in the material
+/// language is found the same way, by the stage's name, and a step with
+/// none is off under the step's name.
 final class RuntimeShaders extends PluginRegistry {
   /// A registry building shaders for [backend] (normalised, see
   /// [RuntimeBackends.normalize]), loading each with [loadShaders] and
@@ -542,8 +544,8 @@ final class RuntimeShaders extends PluginRegistry {
   /// [compilers] are what [runtimeMaterialBundle] takes for WebGL2, WebGPU
   /// and a backend's own compiler; a build that needs one and lacks it
   /// switches the material off with the reason. [prebuilt] finds the
-  /// bundle the build compiled for a material on Impeller, null where the
-  /// build made none.
+  /// bundle the build compiled for a material, or for a render step's
+  /// stage, on Impeller by the stage's name, null where the build made none.
   RuntimeShaders({
     required String? backend,
     required Future<LoadedShaderLibrary> Function(ByteData bundle) loadShaders,
@@ -822,6 +824,7 @@ final class RuntimeShaders extends PluginRegistry {
           registration.cancel();
         }
         _store.statuses.remove(step.name);
+        _store.refusals.remove(step.name);
       }),
     );
   }
@@ -866,21 +869,6 @@ final class RuntimeShaders extends PluginRegistry {
           '`scene`, or add the stage from Dart with FullscreenEffect.material';
       return;
     }
-    final ShaderBundle bundle;
-    try {
-      bundle = runtimeMaterialBundle(
-        source,
-        backend: _store.backend,
-        from: step.name,
-        engineSources: _store.engineSources,
-        webGpuHost: _store.webGpuHost,
-        webGpuFullscreenUvLocation: _store.webGpuFullscreenUvLocation,
-        compilers: _store.compilers,
-      );
-    } on RuntimeShadersException catch (refused) {
-      _store.statuses[step.name] = refused.message;
-      return;
-    }
     final bindings = describeMaterial(program);
     // What a driving program names must be the stage's: a parameter it
     // sets and the stage does not read would be a number nothing draws.
@@ -896,8 +884,7 @@ final class RuntimeShaders extends PluginRegistry {
           '${bindings.uniforms.keys.isEmpty ? 'none' : bindings.uniforms.keys.join(', ')}';
       return;
     }
-    _store.statuses[step.name] = null;
-    _store.load(bundle, step.name, (library) {
+    void arrived(LoadedShaderLibrary library) {
       final shader = library[program.name];
       if (shader == null) {
         _store.statuses[step.name] =
@@ -926,7 +913,71 @@ final class RuntimeShaders extends PluginRegistry {
               uniforms: uniforms,
               readsSurface: bindings.readsSurfaceBuffer,
             );
-    });
+    }
+
+    if (_store.backend == RuntimeBackends.impeller) {
+      return _prebuiltStep(step.name, program.name, arrived);
+    }
+    final ShaderBundle bundle;
+    try {
+      bundle = runtimeMaterialBundle(
+        source,
+        backend: _store.backend,
+        from: step.name,
+        engineSources: _store.engineSources,
+        webGpuHost: _store.webGpuHost,
+        webGpuFullscreenUvLocation: _store.webGpuFullscreenUvLocation,
+        compilers: _store.compilers,
+      );
+    } on RuntimeShadersException catch (refused) {
+      _store.statuses[step.name] = refused.message;
+      return;
+    }
+    _store.statuses[step.name] = null;
+    _store.load(bundle, step.name, arrived);
+  }
+
+  /// The render step [name] on Impeller, whose stage [stage] is found as a
+  /// material's is (D19): the bundle the build compiled of it, from
+  /// [_ShaderStore.prebuilt], handed to [arrived] once loaded, or the typed
+  /// refusal when there is none.
+  void _prebuiltStep(
+    String name,
+    String stage,
+    void Function(LoadedShaderLibrary library) arrived,
+  ) {
+    final missing = MissingShaderStageException(
+      stage,
+      need: _scope?.manifest.id,
+      backend: 'Impeller',
+      detail:
+          'Impeller runs what impellerc compiled ahead of time, and render '
+          'step "$name" draws there with the bundle the build compiled of '
+          'its stage; '
+          '${_store.prebuilt == null ? 'this engine was given no way to read it' : 'the build did not write it'}.',
+    );
+    void refuse(Flutter3dException refusal) {
+      _store.statuses[name] = refusal.message;
+      _store.refusals[name] = refusal;
+    }
+
+    final find = _store.prebuilt;
+    if (find == null) return refuse(missing);
+    _store.statuses[name] = null;
+    late final Future<void> done;
+    done = find(stage)
+        .then((bytes) async {
+          if (bytes == null) return refuse(missing);
+          final library = await _store.loadShaders(bytes);
+          if (library[stage] == null) return refuse(missing);
+          arrived(library);
+        })
+        .catchError((Object error) {
+          _store.statuses[name] = 'the device refused it: $error';
+          if (error is Flutter3dException) _store.refusals[name] = error;
+        })
+        .whenComplete(() => _store.pending.remove(done));
+    _store.pending.add(done);
   }
 
   RenderStep _builtInStep(String name, String wanted) {
