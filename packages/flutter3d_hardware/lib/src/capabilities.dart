@@ -682,7 +682,8 @@ final class DeviceFeature extends Capability {
   /// than its front: `StencilState.readMask` and `writeMask` per face.
   /// Vulkan, Metal, OpenGL ES and flutter_gpu state them per face; WebGPU
   /// has one pair per pipeline, and so has Direct3D 12 without
-  /// `IndependentFrontAndBackStencilRefMaskSupported`. A backend without it
+  /// `IndependentFrontAndBackStencilRefMaskSupported`. WebGL takes them per
+  /// face and then refuses every draw whose faces differ. A backend without it
   /// refuses differing masks (`StencilState.checkFaces`) rather than draw
   /// both faces with the front's. The compare and the three operations are
   /// per face everywhere and need nothing.

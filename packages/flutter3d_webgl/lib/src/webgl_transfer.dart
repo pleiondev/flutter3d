@@ -137,10 +137,13 @@ final class WebGlTransferEncoder extends TransferEncoder {
     );
     final from = source.texture;
     final to = destination.texture;
-    if (from.format != to.format) {
-      // The contract allows an sRGB pair; GL ES does not copy between the
-      // two encodings with `copyTexSubImage`, and a blit would convert the
-      // bytes rather than copy them.
+    // The contract allows an sRGB pair; GL ES does not copy between the two
+    // encodings with `copyTexSubImage`, and a blit would convert the bytes
+    // rather than copy them, so the pair goes through a buffer.
+    final encodingPair =
+        from.format != to.format &&
+        _plainLayoutOf(from.format) == _plainLayoutOf(to.format);
+    if (from.format != to.format && !encodingPair) {
       throw webglRefusal(
         'copyTextureToTexture',
         'WebGL2 copies texels only between textures of one format; '
@@ -172,6 +175,19 @@ final class WebGlTransferEncoder extends TransferEncoder {
     final src = _region(source, width, height, depthOrArrayLayers);
     final dst = _region(destination, width, height, depthOrArrayLayers);
     final flip = src.rendered != dst.rendered;
+    if (encodingPair) {
+      _copyThroughBuffer(
+        source,
+        destination,
+        srcY: src.glY,
+        dstY: dst.glY,
+        flip: flip,
+        width: width,
+        height: height,
+        layers: depthOrArrayLayers,
+      );
+      return;
+    }
     final dstBackend = to.backend as WebGlTexture;
     final readFb = _gl.createFramebuffer();
     final drawFb = depth ? _gl.createFramebuffer() : null;
@@ -242,6 +258,94 @@ final class WebGlTransferEncoder extends TransferEncoder {
         ..bindFramebuffer(web.WebGL2RenderingContext.DRAW_FRAMEBUFFER, null)
         ..deleteFramebuffer(readFb)
         ..deleteFramebuffer(drawFb);
+    }
+  }
+
+  /// The eight-bit layout [format] stores, whichever encoding it names: an
+  /// sRGB format and its linear twin hold the same bytes.
+  static TextureFormat _plainLayoutOf(TextureFormat format) => switch (format) {
+    TextureFormat.r8g8b8a8UNormIntSRGB => TextureFormat.r8g8b8a8UNormInt,
+    TextureFormat.b8g8r8a8UNormIntSRGB => TextureFormat.b8g8r8a8UNormInt,
+    _ => format,
+  };
+
+  /// Copies a box between an sRGB texture and its linear twin byte for byte:
+  /// `readPixels` into a scratch buffer and `texSubImage` out of it, neither
+  /// of which converts an encoding. [srcY] and [dstY] are the boxes' bottom
+  /// GL rows; [flip] turns the rows over, a row at a time.
+  void _copyThroughBuffer(
+    TextureCopyLocation source,
+    TextureCopyLocation destination, {
+    required int srcY,
+    required int dstY,
+    required bool flip,
+    required int width,
+    required int height,
+    required int layers,
+  }) {
+    final transfer = webglTransferOf(destination.texture.format)!;
+    final rowBytes = width * transfer.texelBytes;
+    final scratch = _gl.createBuffer();
+    final readFb = _gl.createFramebuffer();
+    _gl
+      ..bindBuffer(web.WebGL2RenderingContext.PIXEL_PACK_BUFFER, scratch)
+      ..bufferData(
+        web.WebGL2RenderingContext.PIXEL_PACK_BUFFER,
+        (rowBytes * height).toJS,
+        web.WebGL2RenderingContext.STREAM_COPY,
+      )
+      ..bindFramebuffer(web.WebGL2RenderingContext.READ_FRAMEBUFFER, readFb)
+      ..pixelStorei(web.WebGLRenderingContext.PACK_ALIGNMENT, 1)
+      ..pixelStorei(web.WebGLRenderingContext.UNPACK_ALIGNMENT, 1);
+    try {
+      for (var i = 0; i < layers; i++) {
+        _attach(
+          web.WebGL2RenderingContext.READ_FRAMEBUFFER,
+          source,
+          source.z + i,
+          depth: false,
+        );
+        _requireComplete(web.WebGL2RenderingContext.READ_FRAMEBUFFER);
+        _gl
+          ..bindBuffer(web.WebGL2RenderingContext.PIXEL_PACK_BUFFER, scratch)
+          ..readPixels(
+            source.x,
+            srcY,
+            width,
+            height,
+            transfer.format,
+            transfer.type,
+            0.toJS,
+          )
+          ..bindBuffer(web.WebGL2RenderingContext.PIXEL_PACK_BUFFER, null)
+          ..bindBuffer(web.WebGL2RenderingContext.PIXEL_UNPACK_BUFFER, scratch);
+        final backend = destination.texture.backend as WebGlTexture;
+        webglBindForUpload(_gl, backend.target, backend.texture);
+        final rows = flip ? height : 1;
+        for (var r = 0; r < rows; r++) {
+          _unpack(
+            destination,
+            destination.z + i,
+            y: flip ? dstY + height - 1 - r : dstY,
+            width: width,
+            height: flip ? 1 : height,
+            format: transfer.format,
+            type: transfer.type,
+            offset: r * rowBytes,
+          );
+        }
+        _gl.bindBuffer(web.WebGL2RenderingContext.PIXEL_UNPACK_BUFFER, null);
+      }
+    } finally {
+      _gl
+        ..pixelStorei(web.WebGLRenderingContext.PACK_ALIGNMENT, 4)
+        ..pixelStorei(web.WebGLRenderingContext.UNPACK_ALIGNMENT, 4)
+        ..bindBuffer(web.WebGL2RenderingContext.PIXEL_PACK_BUFFER, null)
+        // Unbound without fail, as in copyBufferToTexture.
+        ..bindBuffer(web.WebGL2RenderingContext.PIXEL_UNPACK_BUFFER, null)
+        ..bindFramebuffer(web.WebGL2RenderingContext.READ_FRAMEBUFFER, null)
+        ..deleteFramebuffer(readFb)
+        ..deleteBuffer(scratch);
     }
   }
 

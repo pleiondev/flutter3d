@@ -183,6 +183,7 @@ TextureHandle webglCreateTextureWithDescriptor(
       rendered:
           descriptor.usage.contains(TextureUsage.renderTarget) &&
           !format.isCompressed,
+      levels: descriptor.mipLevelCount,
     ),
   );
 }

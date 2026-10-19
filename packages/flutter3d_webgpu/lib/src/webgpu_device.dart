@@ -551,6 +551,7 @@ final class WebGpuDevice extends GraphicsDevice
     TextureFormat.r16g16b16a16Float,
     TextureFormat.r32g32b32a32Float,
     TextureFormat.r32Float,
+    TextureFormat.r11g11b10UFloat,
   };
 
   /// The conversion shader, compiled once for the life of the device.
@@ -2279,7 +2280,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
 
   /// The one-entry layout the conversion binds its source through, one per
   /// distinct [sampleType] — which on a device with `float32-filterable` is one
-  /// for all three formats.
+  /// for every format.
   GPUBindGroupLayout _conversionLayout(String sampleType) =>
       _conversionLayouts[sampleType] ??= _gpuDevice.createBindGroupLayout(
         GPUBindGroupLayoutDescriptor(

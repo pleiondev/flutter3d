@@ -1,5 +1,22 @@
 ## 1.0.0-rc.1
 
+- **The packed float format reads back.** A readback of an
+  `r11g11b10UFloat` texture asked `readPixels` for bytes, which a float
+  colour buffer refuses, and came back as zeros; it is read as floats and
+  converted like the other float targets.
+- **`copyTextureToTexture` copies between an sRGB texture and its linear
+  twin**, as the contract allows, through a scratch pixel buffer:
+  `readPixels` into it and `texSubImage` out of it, neither of which
+  converts the encoding. It was refused.
+- **A level clamp picks the level on a texture with a chain.** A sampler
+  whose mip filter is `nearest` bound a chained texture with GL's plain
+  filter, which reads the base level whatever `lodMinClamp` says; it is
+  `*_MIPMAP_NEAREST` there now, the level nearest the footprint. A texture
+  with one level is bound as before.
+- **`separateStencilMasks` is not listed.** WebGL refuses every draw whose
+  front and back faces differ in their stencil masks, so a pass that set
+  two mask pairs drew nothing and said nothing; `setStencil` now refuses
+  the pair by name, as on WebGPU.
 - **Breaking: `WebGlSectionCompiler.backend` is a `BackendId`**, as the device's
   `backendId` is, holding the same text; a read compiles and compares as
   it did, a `BackendId` being a `String`.

@@ -407,10 +407,12 @@ int minMagFilterToGl(MinMagFilter filter) => switch (filter) {
 /// prefiltered cube — every level of which is a different roughness — reads
 /// as a mirror at every roughness.
 ///
-/// [MipFilter.nearest] is left as the plain filter rather than turned into
-/// `*_MIPMAP_NEAREST`, and deliberately: it is [SamplerDescriptor]' default, it
-/// is what a texture with a single level is bound with, and turning it into a
-/// mipmap filter would change nothing there but the driver's opinion of it.
+/// [MipFilter.nearest] on a texture with one level ([chained] false) is left
+/// as the plain filter: it is [SamplerDescriptor]' default, it is what such a
+/// texture is bound with, and a mipmap filter would change nothing there but
+/// the driver's opinion of it. On a chain it is `*_MIPMAP_NEAREST`, the one
+/// level nearest the footprint — the plain filter read the base level
+/// whatever a level-of-detail clamp said, so `lodMinClamp` did nothing.
 ///
 /// **What this does move.** Every sampler that says [MipFilter.linear] now
 /// minifies through the chain, not only the probe's cube:
@@ -421,18 +423,25 @@ int minMagFilterToGl(MinMagFilter filter) => switch (filter) {
 /// backend was not giving; the recorded picture of a scene with such a
 /// texture moves with it, and `particles-textured` is the one in the golden
 /// set — see the note beside its budget in `test/cross_backend_test.dart`.
-int minFilterToGl(MinMagFilter filter, MipFilter mip) =>
-    switch ((filter, mip)) {
-      (MinMagFilter.nearest, MipFilter.linear) =>
-        web.WebGLRenderingContext.NEAREST_MIPMAP_LINEAR,
-      (MinMagFilter.linear, MipFilter.linear) =>
-        web.WebGLRenderingContext.LINEAR_MIPMAP_LINEAR,
-      (final MinMagFilter plain, MipFilter.nearest) => minMagFilterToGl(plain),
-      _ => throw webglRefusal(
-        'minFilterToGl',
-        'WebGL2 has no minification filter for ${(filter, mip)}',
-      ),
-    };
+int minFilterToGl(
+  MinMagFilter filter,
+  MipFilter mip, {
+  required bool chained,
+}) => switch ((filter, mip)) {
+  (MinMagFilter.nearest, MipFilter.linear) =>
+    web.WebGLRenderingContext.NEAREST_MIPMAP_LINEAR,
+  (MinMagFilter.linear, MipFilter.linear) =>
+    web.WebGLRenderingContext.LINEAR_MIPMAP_LINEAR,
+  (MinMagFilter.nearest, MipFilter.nearest) when chained =>
+    web.WebGLRenderingContext.NEAREST_MIPMAP_NEAREST,
+  (MinMagFilter.linear, MipFilter.nearest) when chained =>
+    web.WebGLRenderingContext.LINEAR_MIPMAP_NEAREST,
+  (final MinMagFilter plain, MipFilter.nearest) => minMagFilterToGl(plain),
+  _ => throw webglRefusal(
+    'minFilterToGl',
+    'WebGL2 has no minification filter for ${(filter, mip)}',
+  ),
+};
 
 /// The wrap constant for [mode]. Throws an [UnsupportedCapabilityException] for
 /// `clampToBorder`, which WebGL2 lacks, and a `DeviceResourceException` for a

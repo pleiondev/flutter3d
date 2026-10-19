@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **The packed float format reads back.** A readback of an
+  `r11g11b10UFloat` texture was refused for want of a conversion; it is
+  drawn into an eight-bit target like the other float targets.
 - **Breaking: `WebGpuSectionCompiler.backend` is a `BackendId`**, as the device's
   `backendId` is, holding the same text; a read compiles and compares as
   it did, a `BackendId` being a `String`.

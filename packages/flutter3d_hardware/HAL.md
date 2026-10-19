@@ -282,7 +282,7 @@ have; `blendConstantAlpha`, the half of the blend constant WebGPU cannot
 form, split from `blendConstant`; `fractionalViewport`; `uniformBuffers`
 for `PassEncoder.bindUniformBuffer`; and `separateStencilMasks`, a back
 face whose stencil masks differ from the front's, which WebGPU cannot
-draw; and `exactIntegerClear`, an integer clear past 2^24, which
+draw and WebGL forbids; and `exactIntegerClear`, an integer clear past 2^24, which
 flutter_gpu's float32 clear cannot hold. A capability every 1.0 backend accepts
 cannot become a feature in a minor: the honesty check would then demand a
 refusal from a backend written before it.
@@ -1152,7 +1152,7 @@ What each reports, at this commit. "if …" is decided when the device opens;
 | `rg11b10Renderable` | no | if `EXT_color_buffer_float` | if adapter | no | no |
 | `samplerBorderColor` | yes | no | no | no | no |
 | `samplerCompare`, `samplerLodClamp` | yes | yes | yes | no | no |
-| `separateStencilMasks` | yes | yes | no | yes | no |
+| `separateStencilMasks` | yes | no | no | yes | no |
 | `shaderF16`, `subgroups` | no | no | if adapter | no | no |
 | `sharedBuffers`, `sharedFences`, `sharedTextures` | no | no | no | no | no |
 | `stencil` | yes | yes | yes | if there is a depth-stencil format | no |
