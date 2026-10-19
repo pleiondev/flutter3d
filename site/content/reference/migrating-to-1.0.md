@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 785 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 193 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 792 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 200 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -486,6 +486,7 @@ carried out:
 - <a id="cpu-CpuComputeShader-workgroupSize-record"></a>**`CpuComputeShader.workgroupSize`** (`migrate`). `CpuComputeShader` is a class: `.$1` is `.x`, `.$2` is `.y`, `.$3` is `.z`; a destructuring pattern is yours to rewrite. `workgroupSize` is a `WorkgroupSize` (the shader package's own type, re-exported from `flutter3d_cpu`), where it was a triple; a stage writes `WorkgroupSize get workgroupSize => const WorkgroupSize(64, 1, 1);`.
 - <a id="cpu-CpuDevice-new-standInForGpu"></a>**`CpuDevice.CpuDevice`** (by hand). `standInForGpu:` is gone from the constructor. A test that made a device stand in for a GPU calls `cpuComputeDeviceStandingInForGpu()` from `package:flutter3d_cpu/testing.dart`; one that passed false drops the argument.
 - <a id="cpu-CpuDevice-backendId"></a>**`CpuDevice.backendId`** (nothing to do). `CpuDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="cpu-CpuDevice-onGpuTimings"></a>**`CpuDevice.onGpuTimings`** (`migrate`). `CpuDevice.onGpuTimings` becomes `x.gpuTimings.listen({0})`. As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is `device.gpuTimings.listen(f)`, which every listener hears.
 - <a id="cpu-CpuDevice-standInForGpu"></a>**`CpuDevice.standInForGpu`** (`migrate`). `CpuDevice.standInForGpu` becomes `!x.isSoftware`. Standing in for a GPU is a test's knob in `testing.dart`; the device says it as `isSoftware`, false while it stands in.
 - <a id="cpu-CpuSectionCompiler-backend"></a>**`CpuSectionCompiler`** (nothing to do). `CpuSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 - <a id="cpu-bloomSource-record"></a>**`bloomSource`** (`migrate`). `bloomSource` is a class: `.source` is `.source`, `.tx` is `.tx`, `.ty` is `.ty`, `.params` is `.params`; a destructuring pattern is yours to rewrite. `bloomSource` answers a `BloomSource` with the same four fields, where it answered a record; field reads keep compiling.
@@ -790,17 +791,20 @@ carried out:
 - <a id="hardware-ComputePlacementException-new"></a>**`ComputePlacementException.ComputePlacementException`** (`dart fix`). A step no longer demands a placement, so a refusal has no demand to carry.
 - <a id="hardware-ComputePlacementException-demand"></a>**`ComputePlacementException.demand`** (`migrate`). `ComputePlacementException.demand` becomes `null`. Nothing demands a placement any more, so there is none to read: the refusal says why nothing ran (`reason`, `tried`), never where it was asked to.
 - <a id="hardware-FakeBackend-createdCubeRenderTargets-record"></a>**`FakeBackend.createdCubeRenderTargets`** (`migrate`). `FakeBackend` is a class: `.size` is `.size`, `.format` is `.format`, `.mipLevels` is `.mipLevels`; a destructuring pattern is yours to rewrite. `createdCubeRenderTargets` lists `FakeCubeTarget`s with the same three fields, where it listed records; field reads keep compiling.
+- <a id="hardware-FakeBackend-onGpuTimings"></a>**`FakeBackend.onGpuTimings`** (`migrate`). `FakeBackend.onGpuTimings` becomes `x.gpuTimings.listen({0})`. As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is `device.gpuTimings.listen(f)`, which every listener hears.
 - <a id="hardware-FakeBackend-overwrites-record"></a>**`FakeBackend.overwrites`** (`migrate`). `FakeBackend` is a class: `.backend` is `.backend`, `.offsetInBytes` is `.offsetInBytes`, `.lengthInBytes` is `.lengthInBytes`; a destructuring pattern is yours to rewrite. `overwrites` lists `FakeGeometryOverwrite`s with the same three fields, where it listed records; field reads keep compiling.
 - <a id="hardware-FakeBackend-overwrittenTextures-record"></a>**`FakeBackend.overwrittenTextures`** (`migrate`). `FakeBackend` is a class: `.format` is `.format`, `.region` is `.region`, `.mipLevel` is `.mipLevel`; a destructuring pattern is yours to rewrite. `overwrittenTextures` lists `FakeTextureOverwrite`s with the same three fields, where it listed records; field reads keep compiling.
 - <a id="hardware-FakeBackend-readbacks-record"></a>**`FakeBackend.readbacks`** (`migrate`). `FakeBackend` is a class: `.texture` is `.texture`, `.region` is `.region`; a destructuring pattern is yours to rewrite. `readbacks` lists `FakeReadback`s with `texture` and `region`, where it listed records; field reads keep compiling.
 - <a id="hardware-FakePass-setViewport"></a>**`FakePass.setViewport`** (`migrate`). `FakePass.setViewport` becomes `x.setViewport(PassViewport.ofRect({0}))`. The fake pass takes a `PassViewport`, as every pass does.
 - <a id="hardware-GraphicsDevice-backendId"></a>**`GraphicsDevice.backendId`** (by hand). A backend of your own overrides `backendId` with the `BackendId` type: `BackendId get backendId => const BackendId('mybackend');` with the same string as before. Code that reads it keeps compiling: a `BackendId` is a `String`.
+- <a id="hardware-GraphicsDevice-onGpuTimings"></a>**`GraphicsDevice.onGpuTimings`** (`migrate`). `GraphicsDevice.onGpuTimings` becomes `x.gpuTimings.listen({0})`. GPU timings are a broadcast stream, so the renderer and a profiler each hear every frame: `device.onGpuTimings(f)` is `device.gpuTimings.listen(f)`, and `onGpuTimings(null)` is cancelling the subscription `listen` answers. A backend of your own overrides `Stream<GpuFrameTimings> get gpuTimings` instead, measuring while something listens; its old override no longer overrides anything.
 - <a id="hardware-PassEncoder-setViewport"></a>**`PassEncoder.setViewport`** (`migrate`). `PassEncoder.setViewport` becomes `x.setViewport(PassViewport.ofRect({0}))`. The viewport is a `PassViewport`, a rectangle in doubles with a depth range: `setViewport(rect)` is `setViewport(PassViewport.ofRect(rect))`. A backend's override takes a `PassViewport` and calls `viewport.checkFeatures` on the way in; a rectangle off whole pixels needs `DeviceFeature.fractionalViewport`.
 - <a id="hardware-PassState-copyWith"></a>**`PassState.copyWith`** (`migrate`). `viewport: ScreenRect(x)` of `PassState.copyWith` is `viewport: PassViewport.ofRect(ScreenRect(x))`. `copyWith(viewport: rect)` is `copyWith(viewport: PassViewport.ofRect(rect))`; the four setters `PassState` carries now (`colorWriteMask`, `depthBias`, `depthClamp`, `alphaToCoverage`) are new named parameters, left out as before.
 - <a id="hardware-PassState-viewport"></a>**`PassState.viewport`** (`migrate`). `viewport: ScreenRect(x)` of `PassState.viewport` is `viewport: PassViewport.ofRect(ScreenRect(x))`. `PassState(viewport: rect)` is `PassState(viewport: PassViewport.ofRect(rect))`; a read of `state.viewport` is a `PassViewport`, whose `rect` is the whole pixels.
 - <a id="hardware-RecordedViewport-new"></a>**`RecordedViewport.RecordedViewport`** (nothing to do). A fake pass records it; a test reads it. `rect` still answers the rectangle in whole pixels, and `viewport` the `PassViewport` set.
 - <a id="hardware-RecordedViewport-rect"></a>**`RecordedViewport.rect`** (nothing to do). A getter where it was a field, answering the same `ScreenRect`.
 - <a id="hardware-RecordingDevice-backendId"></a>**`RecordingDevice.backendId`** (nothing to do). `RecordingDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="hardware-RecordingDevice-onGpuTimings"></a>**`RecordingDevice.onGpuTimings`** (`migrate`). `RecordingDevice.onGpuTimings` becomes `x.gpuTimings.listen({0})`. As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is `device.gpuTimings.listen(f)`, which every listener hears.
 - <a id="hardware-TraceColorTarget-clearValue"></a>**`TraceColorTarget.clearValue`** (`migrate`). `clearValue: Vector4(x, y, z, w)` of `TraceColorTarget.clearValue` is `clearValue: ClearColor(x, y, z, w)`. A traced attachment's clear is a `ClearColor`, as `ColorTarget`'s is.
 - <a id="hardware-TraceSetViewport-new"></a>**`TraceSetViewport.TraceSetViewport`** (`migrate`). `TraceSetViewport.TraceSetViewport` becomes `TraceSetViewport({0}, PassViewport.ofRect({1}))`. A traced viewport is a `PassViewport`; a trace written before it reads as one over the same pixels.
 - <a id="hardware-TraceSetViewport-rect"></a>**`TraceSetViewport.rect`** (`migrate`). `TraceSetViewport.rect` becomes `x.viewport.rect`. The event carries the `PassViewport` as `viewport`; its `rect` is the whole pixels the field held.
@@ -811,6 +815,7 @@ carried out:
 ### `flutter3d_impeller`
 
 - <a id="impeller-GpuRenderBackend-backendId"></a>**`GpuRenderBackend.backendId`** (nothing to do). `GpuRenderBackend.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="impeller-GpuRenderBackend-onGpuTimings"></a>**`GpuRenderBackend.onGpuTimings`** (`migrate`). `GpuRenderBackend.onGpuTimings` becomes `x.gpuTimings.listen({0})`. As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is `device.gpuTimings.listen(f)`, which every listener hears.
 - <a id="impeller-ImpellerSectionCompiler-backend"></a>**`ImpellerSectionCompiler`** (nothing to do). `ImpellerSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 
 ### `flutter3d_level_scene`
@@ -1154,11 +1159,13 @@ carried out:
 ### `flutter3d_webgl`
 
 - <a id="webgl-WebGlDevice-backendId"></a>**`WebGlDevice.backendId`** (nothing to do). `WebGlDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="webgl-WebGlDevice-onGpuTimings"></a>**`WebGlDevice.onGpuTimings`** (`migrate`). `WebGlDevice.onGpuTimings` becomes `x.gpuTimings.listen({0})`. As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is `device.gpuTimings.listen(f)`, which every listener hears.
 - <a id="webgl-WebGlSectionCompiler-backend"></a>**`WebGlSectionCompiler`** (nothing to do). `WebGlSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 
 ### `flutter3d_webgpu`
 
 - <a id="webgpu-WebGpuDevice-backendId"></a>**`WebGpuDevice.backendId`** (nothing to do). `WebGpuDevice.backendId` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
+- <a id="webgpu-WebGpuDevice-onGpuTimings"></a>**`WebGpuDevice.onGpuTimings`** (`migrate`). `WebGpuDevice.onGpuTimings` becomes `x.gpuTimings.listen({0})`. As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is `device.gpuTimings.listen(f)`, which every listener hears.
 - <a id="webgpu-WebGpuSectionCompiler-backend"></a>**`WebGpuSectionCompiler`** (nothing to do). `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that implements `String` and holds the same text, so every read compiles and compares as it did.
 
 ### `pad_input`

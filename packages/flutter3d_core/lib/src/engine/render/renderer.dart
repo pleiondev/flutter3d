@@ -1476,6 +1476,10 @@ final class Renderer with RenderServices {
   /// because the GPU has to finish a frame before its timestamps can be read.
   Map<String, int> _lastGpuMicros = const <String, int>{};
 
+  /// This renderer's own subscription to `GraphicsDevice.gpuTimings`, given
+  /// up in [dispose]; anyone else listening on the device keeps theirs.
+  StreamSubscription<GpuFrameTimings>? _gpuTimings;
+
   /// The six directions a cube shadow looks in, and the up vector for each.
   ///
   /// Order fixes the atlas layout, so the shader's face selection and this
@@ -2438,6 +2442,8 @@ final class Renderer with RenderServices {
   /// already-trimmed pool, so a caller does not have to track whether it
   /// already ran.
   void dispose() {
+    unawaited(_gpuTimings?.cancel());
+    _gpuTimings = null;
     // Every pipeline the caches and the passes hold, given back now, since a
     // disposed renderer has no later frame to wait for; then those already
     // waiting in the ring.
@@ -3330,7 +3336,7 @@ final class Renderer with RenderServices {
 
   void _listenForGpuTimings() {
     if (!device.features.has(DeviceFeature.gpuTimestamps)) return;
-    device.onGpuTimings((GpuFrameTimings timings) {
+    _gpuTimings = device.gpuTimings.listen((GpuFrameTimings timings) {
       final byNode = <String, int>{};
       for (final pass in timings.passes) {
         byNode[pass.label] = (byNode[pass.label] ?? 0) + pass.micros;
@@ -6245,7 +6251,7 @@ final class Renderer with RenderServices {
             : null;
         // One span and one pass label per node, named by the node — `H2`.
         // The label reaches every pass the node opens through this renderer,
-        // so a GPU debugger and `GraphicsDevice.onGpuTimings` see the graph's
+        // so a GPU debugger and `GraphicsDevice.gpuTimings` see the graph's
         // own names rather than a pass nobody can place.
         _passLabel = node.name;
         passState.journal?.beginPass(i, node.name);

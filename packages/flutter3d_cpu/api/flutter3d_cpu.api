@@ -746,7 +746,6 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback
   void beginFrame()
   void dispose()
   void onFrameComplete(void Function() whenDone)
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void releaseGeometry(GeometryBuffer geometry)
   void releaseQuerySet(QuerySet querySet)

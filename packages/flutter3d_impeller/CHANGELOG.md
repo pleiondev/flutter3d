@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: GPU timings are a stream.** `GpuRenderBackend.gpuTimings`
+  replaces `onGpuTimings(listener)`: every listener hears each frame's
+  labelled passes. The registration adds the backend as
+  `BackendId.impeller`.
 - **Breaking: `ImpellerSectionCompiler.backend` is a `BackendId`**, as the device's
   `backendId` is, holding the same text; a read compiles and compares as
   it did, a `BackendId` being a `String`.

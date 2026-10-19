@@ -215,7 +215,7 @@ adds the feature to `features` in the same change.
 | Loss | `Stream<DeviceLoss> get lost` | an empty stream ("never lost") |
 | | `bool get isLost` | false |
 | Late errors | `Stream<DeviceError> get errors` | an empty stream: every refusal is thrown from its call |
-| Timing | `onGpuTimings(void Function(GpuFrameTimings)? listener)` | nothing |
+| Timing | `Stream<GpuFrameTimings> get gpuTimings` | an empty stream ("nothing measured"); a slot, `onGpuTimings(listener)`, before 1.0.0-rc.2 |
 | Labels | `setLabel(Object resource, String label)`, `labelOf(Object resource)` | kept in an `Expando`, read back by `labelOf` |
 
 A backend whose API carries labels passes `setLabel` on as well. The empty
@@ -483,8 +483,13 @@ a minor adds arrives as a new `QueryType` with its own stride.
 A pass names its occlusion set in `RenderPassDescriptor.occlusionQuerySet`
 and its timestamps in `timestampWrites`; `readQueryResults` answers once
 every pass submitted before it has finished, reading zero for a query no pass
-wrote. `gpuTimestamps` is a different thing: whole-frame timings delivered
-to `onGpuTimings`.
+wrote. `gpuTimestamps` is a different thing: whole-frame timings on the
+`gpuTimings` stream, which the renderer, a profiler and a test can each
+listen on without taking the others' (a single-listener slot,
+`onGpuTimings(listener)`, until 1.0.0-rc.2). **The two read in different
+units, both in the units rule**: `readQueryResults` answers a timestamp in
+nanoseconds, as every explicit API counts it, and `GpuPassTiming.micros` a
+pass's span in microseconds, as the engine's profiler reports it.
 
 **What grows in a minor**: constants of `TextureFormat`, `TextureDimension`,
 `StorageMode`, `TextureUsage` and `BufferUsage` bits, `QueryType`,
@@ -1390,7 +1395,7 @@ declaration.
 | Draws | indexed, non-indexed, instanced, base vertex and instance, indexed indirect, multi-draw, multi-draw indirect with a count buffer; every topology, strips and points behind their features with restart always on, 32-bit indices behind `indexUint32` | non-indexed indirect draws, mesh and task stages (`meshShaders` is reserved): `ShaderStageKind` values, a mesh pipeline's own descriptor and creating member, and encoder members with defaults; triangle fans: a `PrimitiveType` constant and its feature | none: strips, points and 32-bit indices became features before the freeze |
 | Ray tracing | none | `rayQuery` is reserved; acceleration structures as a new handle type, a `StageBindings` field and members with defaults | none |
 | Synchronisation | ordering by submission; the backend tracks hazards and defers destruction; timeline fences for sharing | a second queue: a new pass-opening member with a default (`beginComputePass` cannot gain a parameter); fences without export, a CPU wait on a fence: a feature and members with defaults | none |
-| Queries | occlusion, timestamp, pipeline statistics (five counters, a fixed stride); whole-frame timings through `onGpuTimings` | timestamps inside a pass, results resolved into a buffer, binary occlusion and conditional drawing: members with defaults and `QueryType` constants; more statistics as a new `QueryType`, since the five are frozen | none |
+| Queries | occlusion, timestamp, pipeline statistics (five counters, a fixed stride); whole-frame timings on the `gpuTimings` stream | timestamps inside a pass, results resolved into a buffer, binary occlusion and conditional drawing: members with defaults and `QueryType` constants; more statistics as a new `QueryType`, since the five are frozen | none |
 | Readback and staging | `readback`, `readBuffer`, `mapBuffer`, transfer copies, synchronous readback for tests | a region readback of another format: a new member with a default, since `readbackFormats` decides for every backend at once | none |
 | Sharing and interop | `NativeHandle` export and import of textures, buffers and fences, `SharedTexture` and `SharedBuffer` with a host-memory fallback | `NativeHandleKind` constants | none |
 | Debugging | debug groups, markers, labels, `RecordingDevice` and replayable traces | a GPU capture trigger: a member with a default | none |

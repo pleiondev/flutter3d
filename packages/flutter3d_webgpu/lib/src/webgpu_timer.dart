@@ -4,7 +4,7 @@
 /// written at the start and the end of the pass. At the start of the next
 /// frame the set is resolved into a buffer, copied to one that can be mapped,
 /// and read when the GPU gets there — which is why a frame's timings reach
-/// `GraphicsDevice.onGpuTimings` a frame or two after it was drawn.
+/// `GraphicsDevice.gpuTimings` a frame or two after it was drawn.
 library;
 
 import 'dart:async';
@@ -16,9 +16,9 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'webgpu_interop.dart';
 
 /// The per-frame timestamp queries of one device, resolved and read back a
-/// frame or two late into `GraphicsDevice.onGpuTimings`.
+/// frame or two late into `GraphicsDevice.gpuTimings`.
 ///
-/// Asked for writes only while a timings listener is set and only for
+/// Asked for writes only while something listens on the timings and only for
 /// labelled passes.
 final class WebGpuTimer {
   /// A timer on the GPU device `_gpu`; its query set is made on first use.

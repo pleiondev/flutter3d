@@ -543,20 +543,27 @@ abstract base class GraphicsDevice with TextureAllocator {
   // naming the [DeviceFeature] it lacks.
   // ------------------------------------------------------------------------
 
-  /// Sets where each frame's GPU timings go, a frame or two after it was
-  /// encoded; null stops them. The engine does not call it on a device whose
-  /// features lack `DeviceFeature.gpuTimestamps`; a backend without the
-  /// feature may still answer a caller that asks, with what it can measure
-  /// and its doc saying what that is (Impeller times each labelled pass from
-  /// submission to completion, and puts it on the Dart timeline).
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) {}
+  /// Each frame's GPU timings, a frame or two after it was encoded — since
+  /// 1.0.0-rc.2, when it replaced `onGpuTimings(listener)`, whose one slot a
+  /// second caller took from the renderer. A broadcast stream: the renderer,
+  /// a profiler and a test each listen without taking the others' timings,
+  /// and a backend measures only while something listens.
+  ///
+  /// The engine does not listen on a device whose features lack
+  /// `DeviceFeature.gpuTimestamps`; a backend without the feature may still
+  /// answer a caller that listens, with what it can measure and its doc
+  /// saying what that is (Impeller times each labelled pass from submission
+  /// to completion, and puts it on the Dart timeline). Empty here, which
+  /// reads as "nothing measured".
+  Stream<GpuFrameTimings> get gpuTimings =>
+      const Stream<GpuFrameTimings>.empty();
 
   /// A pipeline from a compute stage of this device's shader library.
   ComputePipelineHandle createComputePipeline(ShaderHandle shader) =>
       throw refuse(DeviceFeature.compute);
 
   /// Opens a compute pass; [label] names it to a debugger and to
-  /// [onGpuTimings]. [timestampWrites] (since 1.0) names where the pass
+  /// [gpuTimings]. [timestampWrites] (since 1.0) names where the pass
   /// writes its start and end GPU times — `DeviceFeature.timestampQuery`.
   ComputeEncoder beginComputePass({
     String? label,

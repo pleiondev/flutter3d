@@ -8085,3 +8085,73 @@ entries:
       `WebGpuSectionCompiler.backend` answers a `BackendId`, an extension type that
       implements `String` and holds the same text, so every read compiles
       and compares as it did.
+
+  # GPU timings are a stream every listener hears, not a slot the next
+  # caller takes.
+
+  - id: hardware-GraphicsDevice-onGpuTimings
+    package: flutter3d_hardware
+    symbol: GraphicsDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      GPU timings are a broadcast stream, so the renderer and a profiler
+      each hear every frame: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, and `onGpuTimings(null)` is cancelling
+      the subscription `listen` answers. A backend of your own overrides
+      `Stream<GpuFrameTimings> get gpuTimings` instead, measuring while
+      something listens; its old override no longer overrides anything.
+
+  - id: hardware-RecordingDevice-onGpuTimings
+    package: flutter3d_hardware
+    symbol: RecordingDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: hardware-FakeBackend-onGpuTimings
+    package: flutter3d_hardware
+    symbol: FakeBackend.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: cpu-CpuDevice-onGpuTimings
+    package: flutter3d_cpu
+    symbol: CpuDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: impeller-GpuRenderBackend-onGpuTimings
+    package: flutter3d_impeller
+    symbol: GpuRenderBackend.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: webgl-WebGlDevice-onGpuTimings
+    package: flutter3d_webgl
+    symbol: WebGlDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: webgpu-WebGpuDevice-onGpuTimings
+    package: flutter3d_webgpu
+    symbol: WebGpuDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.

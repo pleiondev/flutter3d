@@ -2,7 +2,7 @@
 ///
 /// The CPU side of a frame is measured where it is encoded; the GPU side can
 /// only be read back once the GPU is done, which is a frame or two later. So
-/// it arrives through `GraphicsDevice.onGpuTimings` rather than in the frame's
+/// it arrives through `GraphicsDevice.gpuTimings` rather than in the frame's
 /// own result, tagged with the frame it belongs to.
 library;
 

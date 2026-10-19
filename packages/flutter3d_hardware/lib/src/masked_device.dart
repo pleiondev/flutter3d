@@ -320,8 +320,9 @@ final class MaskedDevice extends GraphicsDevice {
 
   /// [inner]'s timings, or none at all without `gpuTimestamps`.
   @override
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) =>
-      inner.onGpuTimings(_off(DeviceFeature.gpuTimestamps) ? null : listener);
+  Stream<GpuFrameTimings> get gpuTimings => _off(DeviceFeature.gpuTimestamps)
+      ? const Stream<GpuFrameTimings>.empty()
+      : inner.gpuTimings;
 
   // ------------------------------------------------------------- textures
 

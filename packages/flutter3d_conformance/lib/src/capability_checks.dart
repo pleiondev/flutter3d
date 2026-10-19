@@ -55,7 +55,7 @@ const Map<String, String> unprobedFeatures = <String, String>{
   'manual-mipmaps': 'held by "a cube takes the mip chain it is handed"',
   'alpha-to-coverage': 'a device without it ignores the call, by contract',
   'stencil': 'held by "a stencil test keeps what it should"',
-  'gpu-timestamps': 'reported through onGpuTimings, never refused',
+  'gpu-timestamps': 'reported through gpuTimings, never refused',
   'independent-blend': 'a device without it sets attachment zero, by contract',
   'reversed-depth':
       'no call of its own: it describes the depth range and the depth '

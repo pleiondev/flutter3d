@@ -923,6 +923,13 @@ List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
 /// renderer's debug lines, a breach's holes, a run's status. A strategy a
 /// class consults (an occlusion test, an outline colour) holds no
 /// subscriber, and is listed in `listenerSlotAllowed` with why.
+///
+/// **Nor whether it is written as a setter.** A `void` method whose one
+/// parameter is a nullable function is a setter spelled as a method: "null
+/// stops them" says it holds one. `GraphicsDevice.onGpuTimings` was one,
+/// and the renderer's timings went to whichever caller set it last; its
+/// backends override it, so once frozen it would have stayed. A one-shot
+/// `onFrameComplete(void Function() whenDone)` takes no null and is not one.
 List<NamingProblem> listenerProblemsIn(String snapshot) {
   final out = <NamingProblem>[];
   const functionType =
@@ -936,6 +943,10 @@ List<NamingProblem> listenerProblemsIn(String snapshot) {
   final functionField = RegExp(
     r'^(?!final\s|const\s|static\s|late\s+final\s|get\s)(?:late\s+)?'
     '$functionType\\s+([\\w\$]+)\$',
+  );
+  final slotMethod = RegExp(
+    r'^void\s+([\w$]+)\(\s*(?:.*\bFunction\(.*\)|VoidCallback|'
+    r'Value(?:Changed|Setter)<.+>|[\w$<>]+Listener)\?\s+[\w$]+\)$',
   );
   for (final library in parseApi(snapshot).values) {
     for (final MapEntry(key: type, value: block)
@@ -957,6 +968,16 @@ List<NamingProblem> listenerProblemsIn(String snapshot) {
             what:
                 'answers a closure that undoes it: answer a `Registration`, '
                 'which every other subscription in the engine answers',
+          ));
+          continue;
+        }
+        if (slotMethod.firstMatch(bare) case final slot?) {
+          out.add((
+            subject: '$type.${slot.group(1)}',
+            what:
+                'is a setter written as a method, holding one function that '
+                'the next call replaces and null clears: answer a `Stream` '
+                'or a `Registration`',
           ));
           continue;
         }
@@ -3241,7 +3262,9 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  VoidCallback watch(void Function() heard)\n'
     '  void Function()? get redraw\n'
     '  Registration onCrack(void Function(Aabb3 hole) heard)\n'
-    '  final bool Function(Brush brush) breakable\n\n'
+    '  final bool Function(Brush brush) breakable\n'
+    '  void onSpill(void Function(Aabb3 hole)? heard)\n'
+    '  void onSealed(void Function() whenDone)\n\n'
     'VoidCallback replayAfterSwap(Timeline timeline)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
@@ -3253,19 +3276,22 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Breach.onHole',
       'Breach.onMend',
       'Breach.watch',
+      'Breach.onSpill',
       'replayAfterSwap',
     }),
     'a setter, a mutable field and a listener\'s callback without on; a '
-        'mutable function field, a function setter, and a method and a '
-        'function answering a closure that undoes them',
+        'mutable function field, a function setter, a method that takes a '
+        'nullable function as a setter would, and a method and a function '
+        'answering a closure that undoes them',
   );
   quiet(
     'listener slots',
-    slots.length == 7,
+    slots.length == 8,
     'a getter, a subscription, a final field, a callback spelled on, a '
         'duration and a strategy hook outside a listener; a getter of a '
         'function type, a method taking a handler and answering a '
-        'Registration, and a final function field',
+        'Registration, a final function field, and a one-shot callback that '
+        'takes no null',
     'none of them holds or replaces a subscriber, and a hook a strategy '
         'calls is not an event',
   );

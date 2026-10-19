@@ -11,6 +11,7 @@
 /// `gpu_frame.dart`.
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -115,7 +116,8 @@ final class GpuRenderBackend extends GraphicsDevice
     msaa: features.has(DeviceFeature.offscreenMultisample),
   );
 
-  void Function(GpuFrameTimings timings)? _timingListener;
+  final StreamController<GpuFrameTimings> _timings =
+      StreamController<GpuFrameTimings>.broadcast();
 
   /// The bundle this package ships, package-qualified.
   ///
@@ -224,13 +226,16 @@ final class GpuRenderBackend extends GraphicsDevice
   /// completion callback — see `GpuFrame.timePass` for what that span is and
   /// is not. [features] does not list `gpuTimestamps`, because this is not a
   /// timestamp query and the engine's own profiler should not read it as
-  /// one; a caller that wants the spans anyway asks here, and every labelled
-  /// pass is on the Dart timeline whether anybody asks or not.
+  /// one; a caller that wants the spans anyway listens here, and every
+  /// labelled pass is on the Dart timeline whether anybody listens or not.
   @override
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) =>
-      _timingListener = listener;
+  Stream<GpuFrameTimings> get gpuTimings => _timings.stream;
 
-  void _timings(GpuFrameTimings timings) => _timingListener?.call(timings);
+  /// Hands a settled frame to [gpuTimings], unless the device was disposed
+  /// while the queue was still finishing it.
+  void _reportTimings(GpuFrameTimings timings) {
+    if (_timings.hasListener && !_timings.isClosed) _timings.add(timings);
+  }
 
   /// Refuses every compute member below with the same words.
   // TODO(impeller): flutter_gpu has no compute pipeline, compute pass or
@@ -937,7 +942,7 @@ final class GpuRenderBackend extends GraphicsDevice
     // pass nobody will ever submit and its callbacks never run.
     _openFrame.abandonUnsubmitted();
     _openFrame.settleIfDone();
-    _openFrame = GpuFrame(number: ++_frameNumber, report: _timings);
+    _openFrame = GpuFrame(number: ++_frameNumber, report: _reportTimings);
 
     _frame = (_frame + 1) % _kFramesInFlight;
     // **This allocator leaks a block per boundary crossing, so past a budget
@@ -1175,6 +1180,7 @@ final class GpuRenderBackend extends GraphicsDevice
   @override
   void dispose() {
     _loss.dispose();
+    unawaited(_timings.close());
   }
 
   /// A no-op, and the reason is flutter_gpu's rather than this backend's:

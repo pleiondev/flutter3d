@@ -166,7 +166,7 @@ final class DeviceFeature extends Capability {
   static const stencil = DeviceFeature._('stencil', FeatureStability.stable);
 
   /// Each labelled pass is timed on the GPU and reported through
-  /// `GraphicsDevice.onGpuTimings`. Was `supportsGpuTimestamps`. Explicit
+  /// `GraphicsDevice.gpuTimings`. Was `supportsGpuTimestamps`. Explicit
   /// query sets are [timestampQuery].
   static const gpuTimestamps = DeviceFeature._(
     'gpu-timestamps',

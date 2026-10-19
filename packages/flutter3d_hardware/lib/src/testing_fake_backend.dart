@@ -123,9 +123,6 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
   // makes a caller take its fallback.
 
   @override
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) {}
-
-  @override
   ComputePipelineHandle createComputePipeline(ShaderHandle shader) {
     if (!_compute) throw _noCompute();
     calls.add(RecordedCall('createComputePipeline', arguments: shader));

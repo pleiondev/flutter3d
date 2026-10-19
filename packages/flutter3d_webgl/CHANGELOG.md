@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: GPU timings are a stream.** `WebGlDevice.gpuTimings`
+  replaces `onGpuTimings(listener)`: every listener hears each frame's
+  timed passes, and the elapsed-time queries run while one listens. The
+  registration adds the backend as `BackendId.webgl`.
 - **Every float colour format reads back.** `r16Float`, `r16g16Float` and
   `r32g32Float` were read as bytes, which a float colour buffer refuses,
   and came back as zeros; which formats are read as floats now follows

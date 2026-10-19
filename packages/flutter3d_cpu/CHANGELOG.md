@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `CpuDevice.onGpuTimings` is gone** with the member it
+  overrode; the device inherits `gpuTimings`, which carries nothing, as it
+  measures no GPU. Its registration adds it as `BackendId.cpu`.
 - **Breaking: `CpuSectionCompiler.backend` is a `BackendId`**, as the device's
   `backendId` is, holding the same text; a read compiles and compares as
   it did, a `BackendId` being a `String`.

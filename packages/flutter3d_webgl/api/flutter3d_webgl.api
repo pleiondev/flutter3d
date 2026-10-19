@@ -41,6 +41,7 @@ final class WebGlDevice extends GraphicsDevice with EncodedImageUpload, Synchron
   ShaderLibrary get shaders
   StorageBuffer createBuffer(BufferDescriptor descriptor, {ByteData? contents})
   Stream<DeviceLoss> get lost
+  Stream<GpuFrameTimings> get gpuTimings
   String debugCanvasState()
   String debugFramebufferStatus()
   String get backendName
@@ -64,7 +65,6 @@ final class WebGlDevice extends GraphicsDevice with EncodedImageUpload, Synchron
   void blitToCanvas(TextureHandle frame)
   void dispose()
   void onFrameComplete(void Function() whenDone)
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void releaseGeometry(GeometryBuffer geometry)
   void releasePipeline(PipelineHandle pipeline)

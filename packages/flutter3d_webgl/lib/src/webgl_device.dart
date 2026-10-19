@@ -67,16 +67,18 @@ final class WebGlDevice extends GraphicsDevice
   /// drawn: `EXT_disjoint_timer_query_webgl2`'s elapsed-time queries around
   /// each pass with a label, read at the next [beginFrame] that finds them
   /// answered (see [WebGlFrameTimer]). Ignored on a context without the
-  /// extension, which does not list `gpuTimestamps`.
+  /// extension, which does not list `gpuTimestamps`, and nothing arrives.
   @override
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) =>
-      _timingListener = _frameTimer == null ? null : listener;
+  Stream<GpuFrameTimings> get gpuTimings => _timings.stream;
 
   WebGlDevice._(this._gl, this._canvas, this._library);
 
-  void Function(GpuFrameTimings timings)? _timingListener;
+  /// Synchronous, so a listener hears a frame inside the [beginFrame] that
+  /// read it.
+  final StreamController<GpuFrameTimings> _timings =
+      StreamController<GpuFrameTimings>.broadcast(sync: true);
 
-  /// The elapsed-time queries behind [onGpuTimings], where the extension was
+  /// The elapsed-time queries behind [gpuTimings], where the extension was
   /// granted — whether or not it counts timestamps, which [_timerQuery]
   /// needs and this does not.
   WebGlFrameTimer? _frameTimer;
@@ -653,7 +655,7 @@ final class WebGlDevice extends GraphicsDevice
       // attachment this backend makes is allocated in.
       DeviceFeature.stencil,
       // Elapsed-time queries around each labelled pass, which is what
-      // `onGpuTimings` reports; not compute (see the TODO at
+      // `gpuTimings` reports; not compute (see the TODO at
       // `createStorageBuffer`).
       if (_frameTimer != null) DeviceFeature.gpuTimestamps,
       //
@@ -1025,6 +1027,7 @@ final class WebGlDevice extends GraphicsDevice
       );
     }
     unawaited(_lost.close());
+    unawaited(_timings.close());
     webglDisposePersistentResources(
       _gl,
       _persistentTextures,
@@ -1695,7 +1698,8 @@ final class WebGlDevice extends GraphicsDevice
   /// The member is not dead weight — it is where a backend says "nothing",
   /// which is different from the engine assuming nothing needs saying.
   @override
-  void beginFrame() => _frameTimer?.endFrame(_timingListener);
+  void beginFrame() =>
+      _frameTimer?.endFrame(_timings.hasListener ? _timings.add : null);
 
   @override
   void onFrameComplete(void Function() whenDone) {
@@ -2260,9 +2264,8 @@ extension WebGlDeviceInternals on WebGlDevice {
   /// where it was not granted or answers no timestamp bits.
   web.EXT_disjoint_timer_query_webgl2? get timerQuery => _timerQuery;
 
-  /// The frame timer, while something listens on `onGpuTimings`.
-  WebGlFrameTimer? get frameTimer =>
-      _timingListener == null ? null : _frameTimer;
+  /// The frame timer, while something listens on [gpuTimings].
+  WebGlFrameTimer? get frameTimer => _timings.hasListener ? _frameTimer : null;
 
   /// `OVR_multiview2`, or null where the context does not offer it and a stereo
   /// frame takes one pass per view.

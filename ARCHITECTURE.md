@@ -1704,7 +1704,7 @@ device without it. The pre-1.0 `supportsX` getters are gone: each is a
   `StencilState.narrowReference` is where the eight bits of a *reference* are
   decided — once, rather than once per backend, which is how a software
   rasteriser came to wrap what GL clamps. A descriptor's `label` names the
-  pass to a GPU debugger and to `onGpuTimings`, and `DepthTarget.loadAction`
+  pass to a GPU debugger and to `gpuTimings`, and `DepthTarget.loadAction`
   and `storeAction` (clear and don't-care by default, which is what every pass
   did before) let a later pass test against depth an earlier one stored.
 - **`ShaderHandle.kept` and `ShaderHandle.layouts`, `UniformBlock` and
@@ -4470,8 +4470,8 @@ where the adapter grants `timestamp-query`, up to 64 labelled passes a frame, a
 frame or two late. flutter_gpu has no timer query, so Impeller times each
 labelled pass from its submission to the queue's completion callback, puts the
 span on the Dart timeline as `GPU <label>` with its frame, where DevTools and
-Perfetto show it, and hands each finished frame's spans to an `onGpuTimings`
-listener. It does not list `gpuTimestamps`: such a span includes the wait
+Perfetto show it, and hands each finished frame's spans to whoever listens on
+`gpuTimings`. It does not list `gpuTimestamps`: such a span includes the wait
 behind earlier passes. Several entries in
 [§14](#14-performance-characteristics) are still per-subsystem; the per-frame
 number there comes from `tool/pacing.sh`.

@@ -349,8 +349,20 @@ final class WebGpuDevice extends GraphicsDevice
   final Map<TextureFormat, TextureFormatSupport> _formatSupport =
       <TextureFormat, TextureFormatSupport>{};
 
-  void Function(GpuFrameTimings timings)? _timingListener;
+  final StreamController<GpuFrameTimings> _timings =
+      StreamController<GpuFrameTimings>.broadcast();
   late final WebGpuTimer _timer = WebGpuTimer(_gpuDevice);
+
+  /// Whether this frame's labelled passes are timed: while something listens
+  /// on [gpuTimings], on a device that grants the timestamps.
+  bool get _timing =>
+      _timings.hasListener && features.has(DeviceFeature.gpuTimestamps);
+
+  /// Hands one frame's timings to [gpuTimings], unless the device was
+  /// disposed while the GPU was still writing them.
+  void _reportTimings(GpuFrameTimings timings) {
+    if (!_timings.isClosed) _timings.add(timings);
+  }
 
   /// The staging buffers [readBuffer] and a read [mapBuffer] copy through,
   /// kept between reads — since 1.0.0-rc.1.
@@ -628,10 +640,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
       );
 
   @override
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) =>
-      _timingListener = features.has(DeviceFeature.gpuTimestamps)
-      ? listener
-      : null;
+  Stream<GpuFrameTimings> get gpuTimings => _timings.stream;
 
   @override
   ComputePipelineHandle createComputePipeline(ShaderHandle shader) {
@@ -1953,7 +1962,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
   @override
   void beginFrame() {
     _frame++;
-    _timer.endFrame(_timingListener);
+    _timer.endFrame(_timing ? _reportTimings : null);
     _uniformArena.reset();
     _vertexArena.reset();
     _indexArena.reset();
@@ -1996,7 +2005,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     // pass writes into one set, and the caller asked for theirs by name.
     final timestamps =
         _timestampWritesOf(descriptor.timestampWrites) ??
-        (_timingListener != null && label != null ? _timer.next(label) : null);
+        (_timing && label != null ? _timer.next(label) : null);
     return WebGpuEncoder(this, descriptor, timestampWrites: timestamps);
   }
 
@@ -2722,6 +2731,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     }
     unawaited(_lost.close());
     unawaited(_deviceErrors.close());
+    unawaited(_timings.close());
     webgpuDisposePersistentResources(_textures, _buffers);
     _blanks.clear();
     _uniformArena.dispose();

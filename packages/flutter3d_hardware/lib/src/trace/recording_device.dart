@@ -179,8 +179,7 @@ final class RecordingDevice extends GraphicsDevice
   @override
   List<TextureFormat> get hdrOutputFormats => inner.hdrOutputFormats;
   @override
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) =>
-      inner.onGpuTimings(listener);
+  Stream<GpuFrameTimings> get gpuTimings => inner.gpuTimings;
 
   // ---------------------------------------------------------- resources
 

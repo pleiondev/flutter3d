@@ -232,10 +232,6 @@ final class WebGpuSpikeDevice extends GraphicsDevice {
       ? const TextureFormatSupport(sampled: true)
       : TextureFormatSupport.none;
 
-  /// Never called: [features] has no `gpuTimestamps`.
-  @override
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) {}
-
   @override
   ComputePipelineHandle createComputePipeline(ShaderHandle shader) =>
       spikeRefuses(DeviceFeature.compute);

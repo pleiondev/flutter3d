@@ -58,6 +58,7 @@ final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, Encoded
   StorageBuffer createBuffer(BufferDescriptor descriptor, {ByteData? contents})
   Stream<DeviceError> get errors
   Stream<DeviceLoss> get lost
+  Stream<GpuFrameTimings> get gpuTimings
   String get backendName
   TextureFormat get defaultColorFormat
   TextureFormat get defaultDepthStencilFormat
@@ -89,7 +90,6 @@ final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, Encoded
   void copyToCanvas(TextureHandle frame)
   void dispose()
   void onFrameComplete(void Function() whenDone)
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void releaseGeometry(GeometryBuffer geometry)
   void releasePipeline(PipelineHandle pipeline)

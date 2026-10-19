@@ -1,8 +1,13 @@
 ## 1.0.0-rc.1
 
-- **`readBuffer` is refused as `buffers`, not `compute`**, by a device that
-  does not override it: reading a buffer back needs buffers, and a device
-  with them and no compute was told it lacked compute.
+- **Breaking: GPU timings are a stream.** `GraphicsDevice.gpuTimings`
+  (new) carries each frame's `GpuFrameTimings` to every listener, empty by
+  default; `onGpuTimings(listener)` is gone, on `RecordingDevice` and
+  `MaskedDevice` too. It held one listener and replaced it, so a profiler
+  that set it took the renderer's timings, and the renderer's next device
+  took the profiler's. `device.onGpuTimings(f)` is
+  `device.gpuTimings.listen(f)`; a backend overrides the getter, measuring
+  while something listens.
 - **Pipeline and bundle descriptors have `checkFeatures`.**
   `PipelineDescriptor`, `ComputePipelineDescriptor` and
   `RenderBundleDescriptor` gain it, asking nothing yet; the default
@@ -15,6 +20,9 @@
   positionally.** `readBack` and `readBackRange` are `readback` and
   `readbackRange`, the device's word; `dispatch(kernel, x, y, z)` takes y
   and z as `ComputeEncoder.dispatch` does, where they were named.
+- **`readBuffer` is refused as `buffers`, not `compute`**, by a device that
+  does not override it: reading a buffer back needs buffers, and a device
+  with them and no compute was told it lacked compute.
 - **A registry matches a backend by its `BackendId`.**
   `DeviceRegistry.addBackend` takes an `id:` (the name in lower case when
   not given), `backendIds` lists them in `backendNames`' order, and

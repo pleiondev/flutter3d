@@ -39,9 +39,10 @@ void main() {
     }
 
     final arrived = Completer<GpuFrameTimings>();
-    device.onGpuTimings((timings) {
+    final listening = device.gpuTimings.listen((timings) {
       if (!arrived.isCompleted) arrived.complete(timings);
     });
+    addTearDown(listening.cancel);
 
     final target = device.createTexture(
       const RenderTargetDescriptor(
