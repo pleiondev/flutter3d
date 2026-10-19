@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A level clamp picks the level on a texture with a chain.** A sampler
+  whose mip filter is `nearest` bound a chained texture with GL's plain
+  filter, which reads the base level whatever `lodMinClamp` says; it is
+  `*_MIPMAP_NEAREST` there now, the level nearest the footprint. A texture
+  with one level is bound as before.
 - **`separateStencilMasks` is not listed.** WebGL refuses every draw whose
   front and back faces differ in their stencil masks, so a pass that set
   two mask pairs drew nothing and said nothing; `setStencil` now refuses

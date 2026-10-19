@@ -150,6 +150,7 @@ TextureHandle? webglCreateCubeTextureFromPixels(
     backend: WebGlTexture(
       texture: texture,
       target: web.WebGLRenderingContext.TEXTURE_CUBE_MAP,
+      levels: 1 + levels.length,
     ),
     width: size,
     height: size,
@@ -196,6 +197,7 @@ TextureHandle webglCreateCubeRenderTarget(
       // `readPixels`, so the flag decides nothing today; it is stated so a
       // reader that does finds the answer written down.
       rendered: true,
+      levels: levels,
     ),
     width: size,
     height: size,
@@ -254,7 +256,7 @@ TextureHandle webglCreateTexture(
     spec.height,
   );
   return webglTextureHandle(
-    WebGlTexture(texture: texture, rendered: rendered),
+    WebGlTexture(texture: texture, rendered: rendered, levels: levels),
     spec,
   );
 }
@@ -592,7 +594,11 @@ TextureHandle? _webglCreateCompressedTextureFromPixels(
   }
 
   return webglTextureHandle(
-    WebGlTexture(texture: texture, rendered: false),
+    WebGlTexture(
+      texture: texture,
+      rendered: false,
+      levels: mipLevels == null ? 1 : mipLevels.length + 1,
+    ),
     RenderTargetDescriptor(width: width, height: height, format: format),
   );
 }

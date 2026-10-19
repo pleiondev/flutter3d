@@ -1076,7 +1076,11 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
         _gl.texParameteri(backend.target, name, value);
     set(
       web.WebGLRenderingContext.TEXTURE_MIN_FILTER,
-      minFilterToGl(options.minFilter, options.mipFilter),
+      minFilterToGl(
+        options.minFilter,
+        options.mipFilter,
+        chained: backend.levels > 1,
+      ),
     );
     set(
       web.WebGLRenderingContext.TEXTURE_MAG_FILTER,

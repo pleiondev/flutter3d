@@ -42,6 +42,7 @@ final class WebGlTexture {
     this.renderbuffer,
     this.target = web.WebGLRenderingContext.TEXTURE_2D,
     this.rendered = false,
+    this.levels = 1,
   });
 
   /// The texture object, or null when this is a renderbuffer.
@@ -73,6 +74,13 @@ final class WebGlTexture {
   /// literally, and a cube bound as a 2D texture is not an error — it is a
   /// different texture object, so the draw samples nothing and shows black.
   final int target;
+
+  /// Levels its storage was allocated with, counting the base.
+  ///
+  /// Carried here because the handles made before `mipLevelCount` existed
+  /// report one whatever chain they allocated, and a sampler binds a chain
+  /// with a different minification filter than a single level.
+  final int levels;
 
   /// Whether a stage can sample this: false for a renderbuffer.
   bool get isSampleable => texture != null;
