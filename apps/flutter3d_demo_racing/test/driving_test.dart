@@ -125,7 +125,7 @@ void main() {
     );
     expect(
       game,
-      contains('_pad.tick('),
+      contains('_pad.update('),
       reason: 'the pad is built and never polled',
     );
   });
