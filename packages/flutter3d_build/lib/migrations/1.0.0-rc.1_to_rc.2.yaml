@@ -8587,3 +8587,135 @@ entries:
       A codec says why it left an image out through `context.onIssue`, an
       `IssueSink`: `context.report?.call(message)` is
       `context.onIssue?.call(Issue(message))`.
+
+  - id: core-CropProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: CropProjection
+    kind: none
+    reason: >-
+      `CropProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-JitteredProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: JitteredProjection
+    kind: none
+    reason: >-
+      `JitteredProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-OffAxisProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: OffAxisProjection
+    kind: none
+    reason: >-
+      `OffAxisProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-OrthographicProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: OrthographicProjection
+    kind: none
+    reason: >-
+      `OrthographicProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-PerspectiveProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: PerspectiveProjection
+    kind: none
+    reason: >-
+      `PerspectiveProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-TiledProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: TiledProjection
+    kind: none
+    reason: >-
+      `TiledProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-PlanarReflectorNode-mask-32
+    package: flutter3d_core
+    symbol: PlanarReflectorNode
+    kind: none
+    reason: >-
+      `reflectedLayers` defaults to `RenderLayers.all`, `0xFFFFFFFF`, where it was
+      `~0`: the same layers on the web, and on the VM every layer there is,
+      since a mask is 32 bits. A call compiles as it did.
+
+  - id: core-Raycaster-mask-32
+    package: flutter3d_core
+    symbol: Raycaster
+    kind: none
+    reason: >-
+      `intersectScene`'s `layerMask` defaults to `RenderLayers.all`, `0xFFFFFFFF`, where it was
+      `~0`: the same layers on the web, and on the VM every layer there is,
+      since a mask is 32 bits. A call compiles as it did.
+
+  - id: core-capturePhoto-mask-32
+    package: flutter3d_core
+    symbol: capturePhoto
+    kind: none
+    reason: >-
+      `layerMask` defaults to `RenderLayers.all`, `0xFFFFFFFF`, where it was
+      `~0`: the same layers on the web, and on the VM every layer there is,
+      since a mask is 32 bits. A call compiles as it did.
+
+  - id: core-RenderSettings-camera-default
+    package: flutter3d_core
+    symbol: RenderSettings
+    kind: none
+    reason: >-
+      `camera` defaults to null, the frame exposed at `exposure`, where it
+      defaulted to the reference camera, whose factor is `exposure`'s own
+      default; `RenderSettings.camera`'s entry says what a given camera does
+      now.
+
+  - id: core-SettingsExtensions-onIssue-class
+    package: flutter3d_core
+    symbol: SettingsExtensions
+    kind: none
+    reason: >-
+      `SettingsExtensions.fromJson` takes `onIssue` where it took `warnings`;
+      its own entry rewrites the argument.
+
+  - id: core-TextureDecodeContext-onIssue-class
+    package: flutter3d_core
+    symbol: TextureDecodeContext
+    kind: none
+    reason: >-
+      The constructor's `report` and the field are `onIssue`, an `IssueSink`;
+      `TextureDecodeContext.report`'s entry rewrites the argument and names
+      the read.
+
+  - id: game-PadInput-Gamepad
+    package: flutter3d_game
+    symbol: PadInput
+    kind: none
+    reason: >-
+      Only the pad types it names were renamed, `GamepadButton` and
+      `GamepadAxis`; their own entries carry the fix, and a call needs none.
+
+  - id: game-PadPresses-Gamepad
+    package: flutter3d_game
+    symbol: PadPresses
+    kind: none
+    reason: >-
+      Only the pad types it names were renamed, `GamepadButton` and
+      `GamepadAxis`; their own entries carry the fix, and a call needs none.
+
+  - id: game-PadReading-Gamepad
+    package: flutter3d_game
+    symbol: PadReading
+    kind: none
+    reason: >-
+      Only the pad types it names were renamed, `GamepadButton` and
+      `GamepadAxis`; their own entries carry the fix, and a call needs none.
