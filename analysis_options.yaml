@@ -10,7 +10,7 @@
 # Written by the SDK, not by hand. `flutter analyze` on 3.47 rewrites every
 # analysis_options.yaml it reads, printing "Upgrading analysis_options.yaml to
 # exclude build and platform directories" as it goes. It is committed here — in
-# all twenty-nine of them — because the alternative is a tree that goes dirty every
+# all 82 of them — because the alternative is a tree that goes dirty every
 # time anyone analyses it, and a CI job that reports modified files it did not
 # modify on purpose.
 analyzer:
@@ -56,12 +56,13 @@ linter:
   # or a specific dart file by using the `// ignore: name_of_lint` and
   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
   # producing the lint.
-  # **One home, and every other package points here.** The twenty-eight other
-  # `analysis_options.yaml` in this tree are each a two-line `include:` of this
-  # file rather than a copy of it — before, they were nineteen identical copies
-  # of the SDK's boilerplate, which meant enabling a rule was a nineteen-file
-  # commit and nobody ever did it. Zero rules beyond `flutter_lints` have ever
-  # been on.
+  # **One home, and every other package points here.** 78 of the 81 other
+  # `analysis_options.yaml` in this tree are each an `include:` of this file
+  # rather than a copy of it; the 3 under `cloud/` copy the rules, because they
+  # resolve outside the workspace and do not depend on `flutter_lints`. Before,
+  # they were 19 identical copies of the SDK's boilerplate, which meant enabling
+  # a rule was a 19-file commit, and until then no rule beyond `flutter_lints`
+  # had ever been on.
   #
   # The per-package files keep their own `analyzer: exclude:` block, because
   # that is the part `flutter analyze` on 3.47 rewrites in place — see the note

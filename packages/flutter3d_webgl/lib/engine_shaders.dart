@@ -17414,7 +17414,7 @@ vec3 EonAlbedo(vec3 rho, float r, float mu) {
   return rho * e + EonMultiAlbedo(rho, FonAverage(r)) * (1.0 - e);
 }
 
-// **The injection points of a material lit by this model** — version 3 of
+// **The injection points of a material lit by this model** — version 4 of
 // the material language, `lighting standard;`. A material switches each on
 // with its define before it includes this file and defines it after:
 // `ShadeSurfaceHook` rewrites the surface once its maps are applied,
@@ -21330,7 +21330,7 @@ vec3 EonAlbedo(vec3 rho, float r, float mu) {
   return rho * e + EonMultiAlbedo(rho, FonAverage(r)) * (1.0 - e);
 }
 
-// **The injection points of a material lit by this model** — version 3 of
+// **The injection points of a material lit by this model** — version 4 of
 // the material language, `lighting standard;`. A material switches each on
 // with its define before it includes this file and defines it after:
 // `ShadeSurfaceHook` rewrites the surface once its maps are applied,
@@ -36291,7 +36291,7 @@ vec3 EonAlbedo(vec3 rho, float r, float mu) {
   return rho * e + EonMultiAlbedo(rho, FonAverage(r)) * (1.0 - e);
 }
 
-// **The injection points of a material lit by this model** — version 3 of
+// **The injection points of a material lit by this model** — version 4 of
 // the material language, `lighting standard;`. A material switches each on
 // with its define before it includes this file and defines it after:
 // `ShadeSurfaceHook` rewrites the surface once its maps are applied,
@@ -40204,7 +40204,7 @@ vec3 EonAlbedo(vec3 rho, float r, float mu) {
   return rho * e + EonMultiAlbedo(rho, FonAverage(r)) * (1.0 - e);
 }
 
-// **The injection points of a material lit by this model** — version 3 of
+// **The injection points of a material lit by this model** — version 4 of
 // the material language, `lighting standard;`. A material switches each on
 // with its define before it includes this file and defines it after:
 // `ShadeSurfaceHook` rewrites the surface once its maps are applied,
