@@ -2900,6 +2900,10 @@ const Map<String, String> nullAsErrorAllowed = <String, String>{
   'DeviceClassMemory.read':
       'absent: no device class remembered yet, so the picker measures one',
   'InMemoryDeviceClassMemory.read': 'absent, as DeviceClassMemory.read',
+  'readPluginStage':
+      'absent: the build hook compiled no stage of that name, which '
+      'RuntimeShaders turns into its typed MissingShaderStageException; a '
+      'bundle that is there and does not load is the device\'s refusal',
   'ConformanceReportFile.readIn':
       'absent: a plugin whose suite has not run, or does not call '
       'runPluginConformance, has no report; a file that is there and does '

@@ -2,7 +2,9 @@
 
 - **A data plugin's render step draws on Impeller.** Its stage in the
   material language is found through `RuntimeShaders.prebuilt` by the
-  stage's name, as a material's is, where it was refused for good; a step
+  stage's name in the plugin's namespace (`acme__Pulse`), the name the
+  build hook compiles a plugin's `assets_src/` source under, as a
+  material's is, where it was refused for good; a step
   the build compiled nothing for is off with a
   `MissingShaderStageException` under the step's name.
 - **A `.fmat` slot clamped to its border reads back clamped.** The writer

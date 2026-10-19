@@ -427,6 +427,11 @@ final class PluginSettings {
   /// The application's own registries, handed to the loop ahead of the
   /// view's. A registry is found by its type, so a `FormatRegistry` or a
   /// `VmExtensions` here is used in place of the one the view would build.
+  ///
+  /// A `RuntimeShaders` here names the loop's backend (its `backend`), so a
+  /// data plugin's materials and render steps install; without one the
+  /// loop draws nothing for them. On Impeller it takes `readPluginStage` as
+  /// `prebuilt`.
   final Iterable<PluginRegistry> registries;
 
   /// Reads the bundle the build hook compiled for a plugin's lighting model,
