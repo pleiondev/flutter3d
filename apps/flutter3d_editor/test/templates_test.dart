@@ -340,11 +340,8 @@ void main() {
       final LevelLight sun = racing.level.lights.single;
 
       expect(sun.type, LightType.directional);
-      // The preset's strength is in the pre-1.0 unit; the level's in lux.
-      expect(
-        sun.intensity,
-        closeTo(morning.sunIntensity * LevelLight.defaultIntensity, 1e-6),
-      );
+      // Both the preset's strength and the level's are in lux.
+      expect(sun.intensity, closeTo(morning.sunIlluminance, 1e-6));
       _closeTo(_vector(sun.color), _vector(morning.sunColor), 0.001);
       _closeTo(sun.direction, morning.sunDirection, 0.001);
       _closeTo(

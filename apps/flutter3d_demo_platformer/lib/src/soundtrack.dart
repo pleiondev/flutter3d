@@ -93,7 +93,7 @@ final class Soundtrack {
     PlatformerSimulation sim,
     Runner runner,
     List<GameEvent> events,
-  ) => heardOnStep(sim, runner, events)..addAll(placed.listen(events));
+  ) => heardOnStep(sim, runner, events)..addAll(placed.cuesFor(events));
 
   /// What this step made a noise about that needs the runner as the step left
   /// it: the jumps, the landing, the footsteps, the end of the level, and the
