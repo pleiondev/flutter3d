@@ -113,7 +113,7 @@ void _copy(Directory from, Directory to) {
 }
 
 /// Every package of this repository by path: the project resolves against
-/// this tree, as it would against 1.0.0-rc.1 on pub.dev.
+/// this tree, as it would against 1.0.0-rc.2 on pub.dev.
 String _overrides(Directory repo) {
   final out = StringBuffer('dependency_overrides:\n');
   for (final parent in <String>['packages']) {

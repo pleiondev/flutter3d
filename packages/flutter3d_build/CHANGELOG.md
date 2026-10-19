@@ -5,6 +5,10 @@
   `flutter3d_generated/fx/`, and Flutter bundles a declared directory
   without its subdirectories; `init` wrote that line for a model's
   directory only, so a material there was built and never shipped.
+- **`migrate` moves the constraints to `^1.0.0-rc.2`.** The rc.1 to rc.2
+  table rewrites code to rc.2's API, so the constraint it writes leaves
+  rc.1 out: a project it migrated cannot resolve against the release
+  its code no longer compiles with.
 - **`migrate` across several tables takes the newest table's versions.**
   A package off the engine's number at an older release and back on it
   since (`pad_input`, `flutter3d_pointer_lock`, at 0.5 at 0.8) moves to the

@@ -931,8 +931,7 @@ dart pub global run flutter3d_build:migrate --dry-run .
 dart pub global run flutter3d_build:migrate .
 ```
 
-`flutter3d migrate` moves the constraints to `^1.0.0-rc.1`, which
-resolves 1.0.0-rc.2, rewrites the
+`flutter3d migrate` moves the constraints to `^1.0.0-rc.2`, rewrites the
 imports of libraries that moved, runs `dart fix` with the fix data every
 package ships, applies the rewrites that need resolved code through the
 `flutter3d_lints` plugin, and prints a report; each change it leaves to you
