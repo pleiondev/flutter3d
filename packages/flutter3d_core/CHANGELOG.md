@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the renderer's notes leave the types a game holds.**
+  `CameraView.markDrawn` and `DrawJournal.beginPass` and `endPass` were
+  documented as the renderer's own and were public; they are the
+  package's now, and a structure rule refuses a member documented as the
+  engine's on a public type.
 - **Breaking: a mask is 32 bits.** A view, a texture view, a planar
   reflection, a scene ray and a photo defaulted their layer mask to `~0`,
   all 64 bits on the VM and 32 on the web, so a node on bit 40 was drawn on

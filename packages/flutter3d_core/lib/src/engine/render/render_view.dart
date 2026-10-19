@@ -273,9 +273,6 @@ final class CameraView {
   bool get isDue =>
       settings.refreshEveryFrame || _drawnGeneration != _generation;
 
-  /// Called by the renderer once the picture is in [texture].
-  void markDrawn() => _drawnGeneration = _generation;
-
   /// Whether [dispose] has run.
   bool get isDisposed => _disposed;
   bool _disposed = false;
@@ -303,6 +300,9 @@ extension CameraViewInternals on CameraView {
   /// Runs [release] when the view is disposed — how a renderer gives back
   /// the history textures it kept for this view.
   void whenDisposed(void Function() release) => _onDispose.add(release);
+
+  /// Called by the renderer once the picture is in [CameraView.texture].
+  void markDrawn() => _drawnGeneration = _generation;
 }
 
 /// The settings of one [CameraView] that are not its camera, target or

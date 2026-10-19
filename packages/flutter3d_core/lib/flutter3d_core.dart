@@ -99,7 +99,8 @@ export 'src/engine/render/compute_step.dart'
 export 'src/engine/render/debug_draw.dart';
 export 'src/engine/render/debug_draw_gizmos.dart';
 export 'src/engine/render/device_resources.dart';
-export 'src/engine/render/draw_journal.dart' hide engineDrawJournal;
+export 'src/engine/render/draw_journal.dart'
+    hide DrawJournalInternals, engineDrawJournal;
 export 'src/engine/render/empty_frame.dart';
 export 'src/engine/render/environment_map.dart';
 export 'src/engine/render/field_pass.dart';

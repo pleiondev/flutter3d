@@ -8378,3 +8378,111 @@ entries:
     changes:
       - rename: clearFailure
         to: clearErrorBuilder
+
+  - id: physics-CollisionWorld-reindex-backend
+    package: flutter3d_physics
+    symbol: CollisionWorld.reindex
+    kind: rewrite
+    template: '{target}.reindex()'
+    imports: ['package:flutter3d_physics/backend.dart']
+    guidance: >-
+      `CollisionWorld.reindex` is the step's bookkeeping, not a game's, and is in
+      `package:flutter3d_physics/backend.dart` now
+      (`CollisionWorldStepping`): the call is the same once that
+      library is imported. `CollisionWorld.update` stays where it was.
+
+  - id: physics-CollisionWorld-clearKinematicDeltas-backend
+    package: flutter3d_physics
+    symbol: CollisionWorld.clearKinematicDeltas
+    kind: rewrite
+    template: '{target}.clearKinematicDeltas()'
+    imports: ['package:flutter3d_physics/backend.dart']
+    guidance: >-
+      `CollisionWorld.clearKinematicDeltas` is the step's bookkeeping, not a game's, and is in
+      `package:flutter3d_physics/backend.dart` now
+      (`CollisionWorldStepping`): the call is the same once that
+      library is imported. `CollisionWorld.update` stays where it was.
+
+  - id: physics-Collider-clearDelta-backend
+    package: flutter3d_physics
+    symbol: Collider.clearDelta
+    kind: rewrite
+    template: '{target}.clearDelta()'
+    imports: ['package:flutter3d_physics/backend.dart']
+    guidance: >-
+      `Collider.clearDelta` is the step's bookkeeping, not a game's, and is in
+      `package:flutter3d_physics/backend.dart` now
+      (`ColliderStepping`): the call is the same once that
+      library is imported. `CollisionWorld.update` stays where it was.
+
+  - id: physics-RigidBody-drainForces-engine
+    package: flutter3d_physics
+    symbol: RigidBody.drainForces
+    kind: none
+    reason: >-
+      It was the integrator's own step, called by the dynamics at the start of a step, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: physics-RigidBody-integrateOrientation-engine
+    package: flutter3d_physics
+    symbol: RigidBody.integrateOrientation
+    kind: none
+    reason: >-
+      It was the integrator's own step, called by the dynamics, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: physics-RigidBody-updateSleep-engine
+    package: flutter3d_physics
+    symbol: RigidBody.updateSleep
+    kind: none
+    reason: >-
+      It was the sleep clock the world advances, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: physics-CollisionWorld-refreshReporter-engine
+    package: flutter3d_physics
+    symbol: CollisionWorld.refreshReporter
+    kind: none
+    reason: >-
+      It was what a collider tells its world when its listener changes, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: physics-SweptContact-set-engine
+    package: flutter3d_physics
+    symbol: SweptContact.set
+    kind: none
+    reason: >-
+      It was how the world points a contact at what it touched before a filter reads it, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: core-CameraView-markDrawn-engine
+    package: flutter3d_core
+    symbol: CameraView.markDrawn
+    kind: none
+    reason: >-
+      It was the renderer's note that a texture view's picture is in its texture, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: core-DrawJournal-beginPass-engine
+    package: flutter3d_core
+    symbol: DrawJournal.beginPass
+    kind: none
+    reason: >-
+      It was how the renderer marks a pass in the journal, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: core-DrawJournal-endPass-engine
+    package: flutter3d_core
+    symbol: DrawJournal.endPass
+    kind: none
+    reason: >-
+      It was how the renderer marks a pass in the journal, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.

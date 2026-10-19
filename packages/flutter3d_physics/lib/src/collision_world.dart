@@ -250,18 +250,6 @@ final class CollisionWorld {
     return collider;
   }
 
-  /// Keeps the reporter list in step with a collider whose listener changed.
-  ///
-  /// Called by [Collider.onContact] and its cancel. See the note there: a listener
-  /// attached after the collider joined the world is the normal case.
-  void refreshReporter(Collider collider) {
-    if (collider.listeners.isNotEmpty) {
-      if (!_reporters.contains(collider)) _reporters.add(collider);
-    } else {
-      _reporters.remove(collider);
-    }
-  }
-
   /// Removes [collider] once the current step's callbacks have finished.
   ///
   /// [remove] renumbers the very lists the overlap dispatch is walking, and the
@@ -391,42 +379,6 @@ final class CollisionWorld {
   /// bodies' own parts then write their positions over it in the frame they
   /// were taken in. `EngineLoop.carryWithOrigin` registers it.
   SnapshotPart get originPart => _CollisionOriginPart(this);
-
-  /// Re-indexes everything that moves, without firing any callbacks.
-  ///
-  /// Separate from [update] because a step has two moving halves: the doors and
-  /// lifts go first, and the character controller has to sweep against where
-  /// they are now rather than where they were last step — a lift indexed one
-  /// step late is a lift a fast player can pass through.
-  void reindex() => _rebuildMoverGrid();
-
-  /// Re-indexes everything that moves and fires overlap callbacks.
-  ///
-  /// Called once per simulation step, after everything has moved. Before, and a
-  /// trigger reports where things were rather than where they are.
-  void update() {
-    _rebuildMoverGrid();
-    _dispatchOverlaps();
-    if (_pendingRemoval.isNotEmpty) {
-      for (final collider in _pendingRemoval) {
-        remove(collider);
-      }
-      _pendingRemoval.clear();
-    }
-    for (final mirror in mirrors) {
-      mirror.mirror();
-    }
-  }
-
-  /// Clears the per-step motion of every kinematic body.
-  ///
-  /// Separate from [update] because the character controller reads that motion
-  /// to carry a passenger, and it has to still be there when it does.
-  void clearKinematicDeltas() {
-    for (final mover in _movers) {
-      mover.clearDelta();
-    }
-  }
 
   void _rebuildMoverGrid() {
     _moverGrid.clearEntries();
@@ -1143,6 +1095,26 @@ final class CollisionWorld {
       a.max.y > b.min.y &&
       a.min.z < b.max.z &&
       a.max.z > b.min.z;
+
+  /// Re-indexes everything that moves and fires overlap callbacks.
+  ///
+  /// Called once per simulation step, after everything has moved, and once
+  /// after a level is added to a world that is queried without a step.
+  /// Before, and a trigger reports where things were rather than where they
+  /// are.
+  void update() {
+    _rebuildMoverGrid();
+    _dispatchOverlaps();
+    if (_pendingRemoval.isNotEmpty) {
+      for (final collider in _pendingRemoval) {
+        remove(collider);
+      }
+      _pendingRemoval.clear();
+    }
+    for (final mirror in mirrors) {
+      mirror.mirror();
+    }
+  }
 }
 
 final class _CollisionOriginPart extends SnapshotPart {
@@ -1169,6 +1141,52 @@ final class _CollisionOriginPart extends SnapshotPart {
       world.shiftOrigin(
         WorldPosition(x.toDouble(), y.toDouble(), z.toDouble()),
       );
+    }
+  }
+}
+
+/// What a [Collider] tells the world it is in about itself: the package's
+/// own, left out of `flutter3d_physics.dart`.
+extension CollisionWorldInternals on CollisionWorld {
+  /// Keeps the reporter list in step with a collider whose listener changed.
+  ///
+  /// Called by [Collider.onContact] and its cancel. See the note there: a listener
+  /// attached after the collider joined the world is the normal case.
+  void refreshReporter(Collider collider) {
+    if (collider.listeners.isNotEmpty) {
+      if (!_reporters.contains(collider)) _reporters.add(collider);
+    } else {
+      _reporters.remove(collider);
+    }
+  }
+}
+
+/// The bookkeeping a step does to a [CollisionWorld] between its moving
+/// halves: re-indexing what moved without firing overlaps, and forgetting
+/// the kinematic bodies' motion once a passenger has been carried.
+///
+/// **For whoever writes the step, not for a game.** `WorldStep` in
+/// `flutter3d_sim` and a native world's dynamics call these in a fixed
+/// order around [CollisionWorld.update]; a game that steps through them
+/// does not. They are in
+/// `package:flutter3d_physics/backend.dart`, beside [ColliderStepping], so
+/// the order a step owes them is not on the type every game holds.
+extension CollisionWorldStepping on CollisionWorld {
+  /// Re-indexes everything that moves, without firing any callbacks.
+  ///
+  /// Separate from [CollisionWorld.update] because a step has two moving halves: the doors and
+  /// lifts go first, and the character controller has to sweep against where
+  /// they are now rather than where they were last step — a lift indexed one
+  /// step late is a lift a fast player can pass through.
+  void reindex() => _rebuildMoverGrid();
+
+  /// Clears the per-step motion of every kinematic body.
+  ///
+  /// Separate from [CollisionWorld.update] because the character controller reads that motion
+  /// to carry a passenger, and it has to still be there when it does.
+  void clearKinematicDeltas() {
+    for (final mover in _movers) {
+      mover.clearDelta();
     }
   }
 }

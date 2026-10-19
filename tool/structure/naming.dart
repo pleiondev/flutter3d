@@ -2667,6 +2667,58 @@ List<String> timeDocsIn(String source) {
   return out;
 }
 
+// -------------------------------------------------------- engine-only
+
+/// The public members of [source]'s public classes whose doc says the
+/// engine calls them and a game does not ("Called by the renderer", "not by
+/// a game"), as `Type.member`.
+///
+/// **A step of the engine on the type a game holds freezes the step.**
+/// `RigidBody.integrateOrientation` was the integrator's own step, public,
+/// and a frozen integrator step is a frozen integrator; `CameraView.markDrawn`
+/// let a game tell the renderer a picture was drawn that was not. Such a
+/// member lives in an extension the package's library hides
+/// (`CameraViewInternals`), or in a `backend.dart` beside it for the author
+/// of a step.
+List<String> engineOnlyDocsIn(String source) {
+  final out = <String>[];
+  String? type;
+  final doc = StringBuffer();
+  for (final line in source.split('\n')) {
+    final header = RegExp(
+      r'^(?:(?:abstract|base|final|sealed|interface|mixin)\s+)*'
+      r'(?:class|mixin)\s+([\w$]+)',
+    ).firstMatch(line);
+    if (header != null) {
+      type = header.group(1)!.startsWith('_') ? null : header.group(1);
+      doc.clear();
+      continue;
+    }
+    if (line.startsWith('}')) type = null;
+    final t = line.trimLeft();
+    if (t.startsWith('///')) {
+      doc.write(' ${t.substring(3)}');
+      continue;
+    }
+    if (type != null && !t.startsWith('@')) {
+      final member = RegExp(
+        r'^  (?!static\b)[\w$<>?, ]*?\b([a-z][\w$]*)\s*\(',
+      ).firstMatch(line);
+      final name = member?.group(1);
+      if (name != null &&
+          RegExp(
+            r'\bcalled by the (?:renderer|dynamics|world|engine)\b|'
+            r'\bnot by a game\b',
+            caseSensitive: false,
+          ).hasMatch(doc.toString())) {
+        out.add('$type.$name');
+      }
+    }
+    if (!t.startsWith('@')) doc.clear();
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- sound
 
 /// The public `double` fields and getters of [source]'s public classes whose
@@ -3468,6 +3520,25 @@ List<(String, String)> proveNamingDetectorsWork() {
     }),
     'a ghost tool under the generic name, two named parameters and a field '
         'under the refused words, and a refused verb',
+  );
+  // Mutation: drop the check, and the integrator's step stays on the body
+  // a game holds.
+  final engineOnly = engineOnlyDocsIn(
+    'final class Body {\n'
+    '  /// Called by the dynamics at the start of a step, not by a game.\n'
+    '  bool drainForces(double dt) => true;\n'
+    '  /// Pushes the body; a game calls it.\n'
+    '  void applyForce(Vector3 force) {}\n'
+    '}\n'
+    'extension BodyInternals on Body {\n'
+    '  /// Called by the world, not by a game.\n'
+    '  void updateSleep(double dt) {}\n'
+    '}\n',
+  );
+  fires(
+    'a member the engine calls is not on a user\'s type',
+    engineOnly.length == 1 && engineOnly.single == 'Body.drainForces',
+    'a method documented as the dynamics\' own',
   );
   // Mutation: drop the doc check, and a duck depth documented in decibels
   // reads as a linear gain by its name.

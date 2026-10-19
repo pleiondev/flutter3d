@@ -8,6 +8,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter3d_matter/flutter3d_matter.dart';
+import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show SimulationProfile;

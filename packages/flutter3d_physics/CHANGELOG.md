@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the step's bookkeeping leaves the types a game holds.**
+  `RigidBody.drainForces`, `integrateOrientation` and `updateSleep`,
+  `CollisionWorld.refreshReporter` and `SweptContact.set` were the
+  integrator's and the world's own steps, documented as nobody else's, on
+  public types; they are the package's now. `CollisionWorld.reindex`,
+  `clearKinematicDeltas` and `Collider.clearDelta`, which a hand-written
+  step does call, are in `package:flutter3d_physics/backend.dart`.
+  `CollisionWorld.update` stays where it was. The migration adds the
+  import.
 - **Breaking: `BodyForceContext.step` is `dt`, and `Dynamics.sleepAfter` is
   `sleepAfterSeconds`.** A step's length is `dt`, as every loop names it,
   and a time in a `double` says seconds in its name. The same values;

@@ -263,9 +263,6 @@ final class Collider {
     position.setFrom(to);
   }
 
-  /// Forgets this step's motion: [delta] back to zero.
-  void clearDelta() => delta.setZero();
-
   /// Cached bounds, refreshed by the world when it indexes this collider.
   final Aabb3 bounds = Aabb3();
 
@@ -294,3 +291,10 @@ final class Collider {
 /// [Collider.world], not exported.
 void fileColliderInWorld(Collider collider, CollisionWorld? world) =>
     collider._world = world;
+
+/// What a step does to a [Collider] once it has been moved and read: in
+/// `package:flutter3d_physics/backend.dart`, as [CollisionWorldStepping].
+extension ColliderStepping on Collider {
+  /// Forgets this step's motion: [delta] back to zero.
+  void clearDelta() => delta.setZero();
+}

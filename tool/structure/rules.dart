@@ -392,6 +392,24 @@ List<Rule> get allRules => <Rule>[
     run: _exceptionsHaveTheRoot,
   ),
   (
+    name: 'a member the engine calls is not on a user\'s type',
+    run: () => <Finding>[
+      for (final MapEntry(key: package, value: dir)
+          in _publishedPackages.entries)
+        if (_publishedSnapshots[package] case final String snapshot)
+          if (Directory('${dir.path}/lib') case final lib when lib.existsSync())
+            for (final file in dartFilesIn(lib))
+              for (final subject in engineOnlyDocsIn(file.readAsStringSync()))
+                if (_printedMembers(snapshot).contains(subject))
+                  Finding(
+                    '$package/${relative(file, dir)}',
+                    '`$subject` is documented as the engine\'s own and is on '
+                        'the public type: move it into an extension the '
+                        'library hides, or a `backend.dart`',
+                  ),
+    ],
+  ),
+  (
     name: 'a gain is linear, and a level in decibels says Decibels',
     run: () => <Finding>[
       ..._namingRule(

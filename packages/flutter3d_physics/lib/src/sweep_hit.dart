@@ -52,12 +52,6 @@ final class SweptContact {
   /// do not keep it — and it is a face of whatever was touched rather than an
   /// axis, which for a ramp or a hillside is a direction of its own.
   final Vector3 normal = Vector3.zero();
-
-  /// Points this at one contact. Called by the world, not by a filter.
-  void set(Collider other, Vector3 normal) {
-    _other = other;
-    this.normal.setFrom(normal);
-  }
 }
 
 /// Where a swept shape first touched something.
@@ -95,5 +89,15 @@ final class SweepHit {
     fraction = 1.0;
     normal.setZero();
     collider = null;
+  }
+}
+
+/// How the world points a [SweptContact] at the contact it hands a
+/// filter: the package's own, left out of `flutter3d_physics.dart`.
+extension SweptContactInternals on SweptContact {
+  /// Points this at one contact. Called by the world, not by a filter.
+  void set(Collider other, Vector3 normal) {
+    _other = other;
+    this.normal.setFrom(normal);
   }
 }
