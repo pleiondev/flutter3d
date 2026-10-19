@@ -1035,9 +1035,19 @@ final class GpuRenderBackend extends GraphicsDevice
   void onFrameComplete(void Function() whenDone) =>
       _openFrame.whenDone.add(whenDone);
 
+  /// The formats flutter_gpu's `asImage().toByteData` converts: the engine's
+  /// `ToSkColorType` knows these and answers "Failed to get color type from
+  /// pixel format" for the rest, the 32-bit floats among them.
+  static const Set<TextureFormat> _imageReadable = <TextureFormat>{
+    TextureFormat.r8g8b8a8UNormInt,
+    TextureFormat.b8g8r8a8UNormInt,
+    TextureFormat.r16g16b16a16Float,
+  };
+
   /// The whole of a texture outside `readbackFormats`, converted — what
   /// [readback] answers when `readbackConverts` says so.
   Future<ByteData> _readConverted(TextureHandle texture) {
+    if (!_imageReadable.contains(texture.format)) return _readDrawn(texture);
     // Premultiplied, which is what `rawRgba` means and what the reference PNGs
     // are decoded as. The two sides of a golden comparison must agree, and the
     // engine's own output is opaque, so this is the layout with no conversion
@@ -1059,6 +1069,83 @@ final class GpuRenderBackend extends GraphicsDevice
                     'texture to RGBA8',
               )),
         );
+  }
+
+  /// [texture] drawn into an eight-bit target by the engine's full-screen
+  /// copy, one tap a texel, and that target read back: the conversion
+  /// flutter_gpu does not make for a format outside [_imageReadable].
+  ///
+  /// The copy writes red, green and blue and an alpha of one, which is what
+  /// the one- and two-channel float formats expand to; a four-channel one
+  /// loses its alpha. Refused when the device's library has no such stages.
+  // TODO(impeller): read the float formats through `asImage` once
+  // flutter_gpu's `ToSkColorType` maps them (R32Float, R32G32Float,
+  // R32G32B32A32Float), or hands a buffer's bytes back to Dart.
+  Future<ByteData> _readDrawn(TextureHandle texture) async {
+    final vertex = _library['FullscreenVertex'];
+    final fragment = _library['SceneColorCopy'];
+    if (vertex == null || fragment == null) {
+      throw refuseResource(
+        'readback',
+        'flutter_gpu converts no ${texture.format.name} texture to RGBA8, and '
+            'the full-screen copy that would draw it into eight bits is not '
+            'loaded',
+      );
+    }
+    final width = texture.width;
+    final height = texture.height;
+    final eight = createTexture(
+      RenderTargetDescriptor(
+        width: width,
+        height: height,
+        format: TextureFormat.r8g8b8a8UNormInt,
+      ),
+    );
+    try {
+      // One oversized triangle, its texture coordinates from the top left.
+      final corners = Float32List.fromList(<double>[
+        -1, -1, 0, 1, //
+        3, -1, 2, 1,
+        -1, 3, 0, -1,
+      ]);
+      beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[
+              ColorTarget(
+                texture: eight,
+                clearValue: ClearColor.transparentBlack,
+              ),
+            ],
+          ),
+        )
+        ..setPrimitiveType(PrimitiveType.triangle)
+        ..setCullMode(CullMode.none)
+        ..bindPipeline(
+          createPipelineFrom(
+            PipelineDescriptor(vertex: vertex, fragment: fragment),
+          ),
+        )
+        ..bindTexture(
+          fragment,
+          'source_texture',
+          texture,
+          sampler: SamplerDescriptor.nearestClamp,
+        )
+        ..bindUniformBlock(fragment, 'SceneCopyInfo', <String, Float32List>{
+          'params': Float32List.fromList(<double>[1, 1 / width, 1 / height, 0]),
+        })
+        ..bindVertexData(ByteData.sublistView(corners), 3)
+        ..bindIndexData(
+          ByteData.sublistView(Uint16List.fromList(<int>[0, 1, 2])),
+          IndexType.int16,
+          3,
+        )
+        ..draw()
+        ..submit();
+      return await readback(eight);
+    } finally {
+      releaseTexture(eight);
+    }
   }
 
   /// A copy queued in order and read off a staging texture when the queue
