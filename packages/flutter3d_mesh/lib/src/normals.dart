@@ -29,6 +29,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 import 'package:vector_math/vector_math.dart';
 
 import 'attributes.dart';
@@ -103,7 +104,7 @@ final class MeshNormals {
     _resize(mesh);
     _buildFaceNormals(mesh);
     _buildPrevious(mesh);
-    _groupCorners(mesh, math.cos(smoothAngle));
+    _groupCorners(mesh, Portable.cos(smoothAngle));
     _accumulate(mesh);
     _normalize(mesh);
   }
@@ -215,7 +216,7 @@ final class MeshNormals {
     // A union only ever links two corners at the same vertex, and every corner
     // at every touched vertex is in `corners` — so no rebuilt corner can be
     // joined to a root left over from the last build.
-    final cosLimit = math.cos(smoothAngle);
+    final cosLimit = Portable.cos(smoothAngle);
     for (final int half in corners) {
       final face = mesh.faceOf(half);
       if (_breaks(mesh, half, face, cosLimit)) continue;
@@ -232,7 +233,10 @@ final class MeshNormals {
       mesh.positionOf(mesh.originOf(_previous[half]), behind);
       ahead.sub(here);
       behind.sub(here);
-      final weight = math.atan2(ahead.cross(behind).length, ahead.dot(behind));
+      final weight = Portable.atan2(
+        ahead.cross(behind).length,
+        ahead.dot(behind),
+      );
       final at = _find(half) * 3;
       _sums[at] += _faces[face * 3] * weight;
       _sums[at + 1] += _faces[face * 3 + 1] * weight;
@@ -412,7 +416,7 @@ final class MeshNormals {
         // cut leaves them that way — and acos there is all rounding error. It
         // also needs no guard: two coincident neighbours give atan2(0, 0),
         // which is zero, and a corner that weighs nothing adds nothing.
-        final weight = math.atan2(
+        final weight = Portable.atan2(
           ahead.cross(behind).length,
           ahead.dot(behind),
         );

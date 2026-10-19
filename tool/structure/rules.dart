@@ -233,6 +233,10 @@ List<Rule> get allRules => <Rule>[
     run: _portableKernelArithmetic,
   ),
   (
+    name: 'a generated mesh asks no machine for an answer',
+    run: _portableMeshArithmetic,
+  ),
+  (
     name: 'the view reads what the simulation publishes, not its world',
     run: _noWorldOutsideSimulation,
   ),
@@ -4740,6 +4744,38 @@ List<Finding> _portableKernelArithmetic() {
 }
 
 // -------------------------------------- the view reads the published state
+
+/// The files that turn a parametric shape into vertex bytes, which the
+/// software rasteriser's goldens are drawn from on a Mac and on a Linux
+/// runner alike.
+const List<String> portableMeshSources = <String>[
+  'packages/flutter3d_core/lib/src/geometry/mikktspace.dart',
+  'packages/flutter3d_mesh/lib/src/parametric.dart',
+  'packages/flutter3d_mesh/lib/src/normals.dart',
+];
+
+/// The files in [portableMeshSources] call no transcendental from
+/// `dart:math`.
+///
+/// **A sphere was three floats apart between macOS and Linux.** MikkTSpace
+/// weighed each corner by `math.acos` of its angle, the two libms disagree on
+/// the last bit of it, and a tangent component that nearly cancels keeps only
+/// that bit. No golden caught it, because the pixels happened not to move;
+/// `flutter3d_mesh/test/portable_geometry_test.dart` pins the bytes, and
+/// this scan says which call brought the difference back before a machine
+/// does. Mutation: put `math.acos` back in `mikktspace.dart`.
+List<Finding> _portableMeshArithmetic() => <Finding>[
+  for (final path in portableMeshSources)
+    for (final match in _machineArithmetic.allMatches(
+      _withoutComments(File('${repositoryRoot.path}/$path').readAsStringSync()),
+    ))
+      Finding(
+        path,
+        'calls `math.${match.group(1)}`, whose answer is the platform\'s libm, '
+        'in a file that places a generated mesh\'s vertices. Call '
+        '`Portable.${match.group(1)}`',
+      ),
+];
 
 /// No library outside [simulationStack] reaches into a run's live world.
 ///

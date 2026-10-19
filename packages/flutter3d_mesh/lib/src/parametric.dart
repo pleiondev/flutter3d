@@ -30,6 +30,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter3d_core/geometry.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 import 'package:vector_math/vector_math.dart';
 
 import 'attributes.dart';
@@ -323,8 +324,8 @@ final class ParametricSphere extends ParametricShape {
       profile: <Vector2>[
         for (var k = 0; k <= rings; k++)
           () {
-            final phi = -math.pi / 2 + math.pi * (k / rings);
-            return Vector2(radius * math.cos(phi), radius * math.sin(phi));
+            final turn = Portable.sinCos(-math.pi / 2 + math.pi * (k / rings));
+            return Vector2(radius * turn.cos, radius * turn.sin);
           }(),
       ],
       segments: segments,
@@ -440,10 +441,10 @@ final class ParametricTorus extends ParametricShape {
       profile: <Vector2>[
         for (var k = 0; k < tubeSegments; k++)
           () {
-            final phi = math.pi * 2 * (k / tubeSegments);
+            final turn = Portable.sinCos(math.pi * 2 * (k / tubeSegments));
             return Vector2(
-              radius + tubeRadius * math.cos(phi),
-              tubeRadius * math.sin(phi),
+              radius + tubeRadius * turn.cos,
+              tubeRadius * turn.sin,
             );
           }(),
       ],
@@ -561,13 +562,14 @@ EditMesh _lathe(ParametricLathe spec) {
       continue;
     }
     for (var i = 0; i < columns; i++) {
-      final angle = spec.startAngle + spec.sweepAngle * (i / spec.segments);
+      // Through `Portable` rather than `dart:math`: the host's libm answers
+      // a twentieth of a turn differently on macOS and on Linux, and a vertex
+      // a last bit apart is a mesh that is not the same mesh everywhere.
+      final turn = Portable.sinCos(
+        spec.startAngle + spec.sweepAngle * (i / spec.segments),
+      );
       builder.addVertex(
-        Vector3(
-          band.at.x * math.cos(angle),
-          band.at.y,
-          band.at.x * math.sin(angle),
-        ),
+        Vector3(band.at.x * turn.cos, band.at.y, band.at.x * turn.sin),
       );
     }
   }
