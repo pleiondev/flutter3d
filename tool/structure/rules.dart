@@ -4382,11 +4382,9 @@ String _oneLine(String phrase) => phrase.replaceAll(RegExp(r'\s+'), ' ');
 /// claim to refuse with [_spelledOut].
 ///
 /// A space in the phrasing is any run of white space, a line break among
-/// them: AGENTS.md said "61\npackages and 17 applications" on a day the
-/// workspace held 62 and 18, and a phrasing read with a literal space never
-/// saw the sentence, because the paragraph wrapped inside it.
+/// them ([wrappedPhrasing]).
 RegExp _countPhrasing(String phrasing, {bool caseSensitive = true}) => RegExp(
-  phrasing.replaceAll(' ', r'\s+').replaceAll('#', _countSlot),
+  wrappedPhrasing(phrasing).replaceAll('#', _countSlot),
   caseSensitive: caseSensitive,
 );
 
