@@ -885,7 +885,7 @@ A material of a plugin's own is written in the material language
 What a plugin relies on:
 
 **Versions.** The first line may be `f3dmat <N>`; none is version 1. A
-build reads every version up to `materialLanguageVersion` (3) and refuses
+build reads every version up to `materialLanguageVersion` (4) and refuses
 a newer one with the version that reads it. Version 2
 (`materialLanguageStagesVersion`) added the `state`, `vertex`, `ambient`
 and `composite` blocks, the `fullscreen` and `compute` kinds, the scene
@@ -893,7 +893,9 @@ inputs and a material's own blocks and textures; version 3
 (`materialLanguageUpdatesVersion`, `materialLanguageVariantsVersion`) added
 a material's own version and `updates`, the instanced and lightmapped
 halves of a `vertex` block, `lighttype`, and the light row in a `light`
-block.
+block; version 4 (`materialLanguageStandardVersion`) the standard model's
+injection points. The published 1.0.0-rc.1 reads up to version 3, and a
+version a release read never grows.
 
 **`since`.** Each input carries the version it arrived in
 (`MaterialInput.since`) and each builtin too (`materialBuiltinVersions`). A
@@ -927,7 +929,7 @@ minus one where no hook packs the type. Such a block gathers the plugin's
 lights through the material's own loop with no falloff or shadow of the
 engine's.
 
-**Injecting into the standard model.** From version 3, `lighting
+**Injecting into the standard model.** From version 4, `lighting
 standard;` makes a material the engine's own metal-rough model
 (`MaterialProgram.isStandard`) with three injection points of its own: a
 `surface` block that rewrites the surface before any light
