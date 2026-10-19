@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **`readBuffer` is refused as `buffers`, not `compute`**, by a device that
+  does not override it: reading a buffer back needs buffers, and a device
+  with them and no compute was told it lacked compute.
 - **Breaking: `WorkloadRecorder` spells `readback`, and takes y and z
   positionally.** `readBack` and `readBackRange` are `readback` and
   `readbackRange`, the device's word; `dispatch(kernel, x, y, z)` takes y

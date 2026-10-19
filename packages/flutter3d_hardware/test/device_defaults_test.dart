@@ -48,6 +48,17 @@ void main() {
     );
   });
 
+  test('reading a buffer back is refused as buffers, not compute', () async {
+    // Mutation: refuse `compute`, as the default did, and a device with
+    // buffers but no compute (WebGL2) is told it lacks compute.
+    await expectLater(
+      _BareDevice().readBuffer(
+        wrapStorageBuffer(backend: Object(), lengthInBytes: 16),
+      ),
+      _refuses(DeviceFeature.buffers),
+    );
+  });
+
   test('a transfer pass is never refused; its copies are', () {
     // Mutation: refuse `bufferCopy` from `beginTransferPass`, as the default
     // did against its own doc, and a device with texture copies alone cannot

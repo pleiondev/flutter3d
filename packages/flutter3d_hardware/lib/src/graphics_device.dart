@@ -566,7 +566,7 @@ abstract base class GraphicsDevice with TextureAllocator {
   /// The contents of [buffer], once every pass submitted before this call has
   /// finished writing it. [buffer] must be `hostReadable`.
   Future<ByteData> readBuffer(StorageBuffer buffer) =>
-      Future<ByteData>.error(refuse(DeviceFeature.compute));
+      Future<ByteData>.error(refuse(DeviceFeature.buffers));
 
   /// Releases one storage buffer, as [releaseGeometry] releases geometry.
   void releaseStorageBuffer(StorageBuffer buffer) {}

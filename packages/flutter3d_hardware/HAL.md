@@ -195,7 +195,7 @@ adds the feature to `features` in the same change.
 | | `releaseComputePipeline(ComputePipelineHandle)` | nothing |
 | Buffers | `createBuffer(BufferDescriptor, {ByteData? contents})` | refuses `buffers` |
 | | `writeBuffer(StorageBuffer, int, ByteData)` | refuses `buffers` |
-| | `readBuffer(StorageBuffer)` | a future failing with the `compute` refusal |
+| | `readBuffer(StorageBuffer)` | a future failing with the `buffers` refusal (`compute` before 1.0.0-rc.2) |
 | | `mapBuffer(StorageBuffer, MapMode, {int offsetInBytes, int? sizeInBytes})` | a future failing with the `mappedBuffers` refusal |
 | | `releaseStorageBuffer(StorageBuffer)` | nothing |
 | Textures | `writeTexture(TextureHandle, ByteData, {TextureRegion? region, int mipLevel, int? bytesPerRow})` | refuses `textureWrites` |
