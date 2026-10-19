@@ -1787,6 +1787,20 @@ const List<String> formatCodePaths = <String>[
   'packages/flutter3d_model_core/lib/src/project_format.dart',
 ];
 
+/// A `.name` the format paths write as a code, as `path: expression`, each
+/// with why that name is the format's code rather than a Dart identifier.
+const Map<String, String> formatNamesAllowed = <String, String>{
+  'packages/flutter3d_core/lib/src/formats/fmat/lighting_json.dart: '
+          'model.name':
+      'a lighting model\'s registered name, `<namespace>.<Name>`, which the '
+      'contract makes the word a file names it by (CONTRACTS, "A lighting '
+      'model is"); a plugin\'s model is a string its manifest declares, '
+      'not a constant of ours',
+  'packages/flutter3d_model_core/lib/src/project_format.dart: model.name':
+      'the same registered lighting model name, written as `.fmat` and '
+      '`.f3d` write it',
+};
+
 /// Libraries that play a recorded run's tape as it is, by path from the
 /// repository root, with the reason: the rule
 /// `a recorded run is played only on the simulation it was recorded on`
@@ -3733,11 +3747,20 @@ final Map<String, String> thirdPartyTypeAllowed = <String, String>{
       'the engine\'s sound',
   'flame_multiplayer_dashwire:WireConnection':
       'dashwire\'s: the package is the adapter from dashwire\'s connection '
-      'to the engine\'s transport, and dashwire is before 1.0; it is why the package is outside the 1.0 promise (SUPPORT.md)',
+      'to the engine\'s transport, and dashwire is before 1.0; it is why the '
+      'package is outside the 1.0 promise (SUPPORT.md)',
+  // Ours and not exported, which the rule reads the same way as a type of
+  // another package's: a caller is handed one and never writes its name.
   'flutter3d_conformance:FuzzVertex':
-      'ours, a vertex of a generated fuzz draw: the generator and the shrinker make every one, and a caller hands `FuzzDraw.triangles` back to `copyWith` without writing its name',
+      'a vertex of a generated fuzz draw: the generator and the shrinker '
+      'make every one, and a caller hands `FuzzDraw.triangles` back to '
+      '`copyWith` without writing its name',
   'flutter3d_webgpu:WebGpuStage':
-      'ours, and unexported on purpose: a WGSL reflection class that changes with what reflection cannot say; `WebGpuSectionStages` carries it from `decodeWebGpuSection` to `WebGpuDevice.open`, and a caller never writes its name',
+      'a WGSL reflection class, unexported because it changes with what '
+      'reflection cannot say: `WebGpuSectionStages` carries it from '
+      '`decodeWebGpuSection` to `WebGpuDevice.open`, and a caller never '
+      'writes its name',
+  // Another package's.
   'flutter3d_app:Clock':
       '`package:clock`\'s, the Dart team\'s injectable wall clock, which a '
       'test of a frame clock overrides; a 1.x major of it is not expected',
@@ -3893,13 +3916,9 @@ const Map<String, String> plainClassAllowed = <String, String>{};
 /// Types the open-set rule reads as sets and that are not, each with why.
 /// Every one of the hundred and three sets that predated the rule has
 /// `values` and `byName` now, and the types that only looked like sets (a
-/// colour's presets, a sampler, a usage bit set) are no longer read as sets.
-const Map<String, String> openSetShapePending = <String, String>{
-  'Unit':
-      'a value, not a set: a symbol with a dimension and a scale that `*` and '
-      '`/` compose, and `Unit.parse` reads any unit written, not only the '
-      'constants',
-};
+/// colour's presets, a sampler, a usage bit set, a unit that `*` and `/`
+/// compose) are no longer read as sets. Empty.
+const Map<String, String> openSetShapePending = <String, String>{};
 
 /// Constructors that keep optional positional parameters, as `Type.Type`
 /// or `Type.named`, each with why it never grows (E.5).
@@ -4052,10 +4071,13 @@ const Map<String, String> lightUnitsAllowed = <String, String>{
   'Elements.sky(zenith)':
       'a colour, unitless: the hue, and how much brighter the horizon is; '
       'the amount is `luminance`, in nits',
-  'Elements.sky(horizon)': 'as `Elements.sky(zenith)`: unitless, nits given apart',
+  'Elements.sky(horizon)':
+      'as `Elements.sky(zenith)`: unitless, nits given apart',
   'Elements.sky(luminance)': 'nits, the sky overhead',
-  'LiquidLook.sky(zenith)': 'as `Elements.sky(zenith)`: unitless, nits given apart',
-  'LiquidLook.sky(horizon)': 'as `Elements.sky(zenith)`: unitless, nits given apart',
+  'LiquidLook.sky(zenith)':
+      'as `Elements.sky(zenith)`: unitless, nits given apart',
+  'LiquidLook.sky(horizon)':
+      'as `Elements.sky(zenith)`: unitless, nits given apart',
   'LiquidLook.sky(luminance)': 'nits, the sky overhead',
   'SkyPreset.exposure':
       'a linear exposure, as `RenderSettings.exposure` takes it',

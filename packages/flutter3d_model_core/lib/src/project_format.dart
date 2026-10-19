@@ -3703,7 +3703,7 @@ Map<String, Object?> _paintJson(PaintStack stack) => <String, Object?>{
       <String, Object?>{
         'tilesX': layer.tilesX,
         'tilesY': layer.tilesY,
-        'blend': layer.blendMode.name,
+        'blend': _blendWord(layer.blendMode),
         'tiles': <String, Object?>{
           for (final MapEntry<int, PaintTile> tile in layer.tiles.entries)
             '${tile.key}': base64Encode(
@@ -3753,13 +3753,31 @@ PaintStack? _paintFrom(Object? json) {
       PaintLayer(
         tilesX: tilesX,
         tilesY: tilesY,
-        blendMode: PaintBlendMode.values.firstWhere(
-          (PaintBlendMode it) => it.name == row['blend'],
-          orElse: () => PaintBlendMode.normal,
-        ),
+        blendMode: _blendMode(row['blend']),
         tiles: tiles,
       ),
     );
   }
   return PaintStack(layers);
 }
+
+/// The word a project file says for a paint layer's [mode], spelled out so
+/// a rename of the constant does not change what a file says.
+String _blendWord(PaintBlendMode mode) => switch (mode) {
+  PaintBlendMode.normal => 'normal',
+  PaintBlendMode.multiply => 'multiply',
+  PaintBlendMode.add => 'add',
+  PaintBlendMode.overlay => 'overlay',
+  PaintBlendMode.screen => 'screen',
+  _ => throw UnsupportedError('a project file has no word for $mode'),
+};
+
+/// The inverse of [_blendWord]; a word it does not know composites as
+/// [PaintBlendMode.normal].
+PaintBlendMode _blendMode(Object? word) => switch (word) {
+  'multiply' => PaintBlendMode.multiply,
+  'add' => PaintBlendMode.add,
+  'overlay' => PaintBlendMode.overlay,
+  'screen' => PaintBlendMode.screen,
+  _ => PaintBlendMode.normal,
+};

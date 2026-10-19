@@ -4,7 +4,7 @@ description: Every package in the workspace, what it owns, what it depends on, a
 
 # Package index
 
-62 packages and 18 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 61 of them on pub.dev. All 61 carry the release candidate 1.0.0-rc.1, and any `^1.0.0-rc.1` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `pad_input` and `flutter3d_pointer_lock` keep a line of their own at 0.5.0, since neither names a sibling, and `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
+62 packages and 18 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 61 of them on pub.dev. All 61 carry the release candidate 1.0.0-rc.1, and any `^1.0.0-rc.1` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
 
 ## Engine
 
@@ -62,6 +62,9 @@ Not a fallback. Two hardware backends agreeing proves less than it looks like: b
 
 It is how 96 golden scenes are checkable with no GPU in the room, and it is a dev dependency of every game because three shipped bugs would have been caught by rendering a single frame in a test. It stopped being *only* a dev dependency once `flutter3d_app` started reaching for it as the runtime fallback when Impeller will not start, which makes it a real production path now, if a last-resort one.
 
+### `flutter3d_wgpu`: compute only
+A `GraphicsDevice` that computes and draws nothing, over [wgpu-native](https://github.com/gfx-rs/wgpu-native) through `dart:ffi`. A frame's compute step runs where the frame can run it: on the device that draws, when it has compute; on this sidecar, a GPU beside it on every native target; and on the CPU through `flutter3d_cpu` last. The order is the hardware layer's (`FrameCompute`), and nothing above it names this package.
+
 ### `flutter3d_conformance`
 The suite any fourth backend would have to pass before it counted as one, plus the cross-backend comparison with per-scene budgets.
 
@@ -70,6 +73,9 @@ Two tiers, and the split is a correction. The library said it was shader-free as
 A plugin has a suite here too: `package:flutter3d_conformance/plugins.dart` checks its manifest, its switch at a step boundary, its determinism, every backend it declares and the budget it declares, and says whether it earns the conformance badge.
 
 → [Writing a HAL backend](/core/backends/) · [Plugin catalogue](/reference/plugins/)
+
+### `flutter3d_conformance_render`
+The render half of the conformance suite: what a plugin adds to the frame, drawn through the renderer on a backend and checked. A package apart from `flutter3d_conformance` because it needs the renderer and the backend checks do not.
 
 ### `flutter3d_testing`
 Renders a scene through the software backend and compares it against a reference image, so a game built on the engine gets pixel regression tests on a machine with no display.
@@ -89,6 +95,12 @@ The reason is practical. A server that verifies a submitted run has to replay it
 
 ### `flutter3d_physics`
 Collision shapes, a uniform-grid broadphase, sweeps and rays that do not tunnel, `CharacterController`, `Dynamics` and `RigidBody`. Plain Dart, no Flutter, no renderer, runs under `dart test`.
+
+### `flutter3d_physics_native`
+The physics core in C11, reached through `dart:ffi`, and in the browser a WebAssembly module built from the same sources: rigid bodies under generational handles, contacts and islands that sleep, joints a ragdoll is built from, heat and fire on every body, and water. `flutter3d_physics` is its reference and its fallback. It steps in f32 to bits of its own, the same on every platform, so a run's digests differ from the reference's.
+
+### `flutter3d_fields`
+One contract for a 3D grid of quantities that the simulation, the renderer and the audio share, and for a solver that says what it reads and writes before it runs. Plain Dart, over `flutter3d_foundation` and `flutter3d_plugin_api`.
 
 ### `flutter3d_matter`
 What a world is made of, with nothing that moves it: `WorldProperties` (gravity, the air, the wind, the medium), the standard world's defaults, the constants of nature, and `MaterialCatalog`, the `PhysicalMaterial`s an engine knows by id, each group citing its source. The physics, the audio core and the particles read it; the native core's C header is generated from it. How often a world is stepped is not here: that is the loop's `WorldTiming`.
@@ -133,9 +145,9 @@ There is no package for this. The rules about how the repository is arranged (wh
 dart run tool/structure.dart
 ```
 
-156 rules, no device, and all but two read source text in under a second with no `pub get`. The two that do not are the snapshots of the API and of the tools for agents, which parse every published package with the analyzer and so wait for a resolved workspace. They were a `boundaries_test.dart` in each package until thirteen packages of twenty-one turned out to have none, all thirteen clean and not one of them checked. A runner that walks `packages/` covers a package the day it exists.
+158 rules, no device, and all but two read source text in under a second with no `pub get`. The two that do not are the snapshots of the API and of the tools for agents, which parse every published package with the analyzer and so wait for a resolved workspace. They were a `boundaries_test.dart` in each package until thirteen packages of twenty-one turned out to have none, all thirteen clean and not one of them checked. A runner that walks `packages/` covers a package the day it exists.
 
-The detectors prove they fire before a single file is scanned, and a broken detector stops the run rather than letting 156 green scans be reported behind it. See [Testing](/reference/testing/).
+The detectors prove they fire before a single file is scanned, and a broken detector stops the run rather than letting 158 green scans be reported behind it. See [Testing](/reference/testing/).
 
 ## Assembling an application
 
@@ -189,6 +201,9 @@ The elements drawn and heard: `LiquidView`, `FireView`, `PhysicsHearing`, and `E
 ### `flutter3d_audio`
 Positional audio: attenuation curves, panning, occlusion through a callback, voice limiting, buses. `SilentBackend` and `SoLoudBackend`, so a machine with no audio device still plays the game.
 
+### `flutter3d_audio_core`
+The same audio without a backend or Flutter: `AudioScene` with its attenuation, panning, occlusion and voice limiting, the buses of a `Mixer`, and the `SoundDef` and `SoundBank` a game describes its sounds with. `AudioBackend` is the seam a backend fills. `flutter3d_audio` re-exports it and adds SoLoud; a server or a test that plays no sound depends on this one.
+
 → [Particles & audio](/core/extras/)
 
 ### `flutter3d_pointer_lock`
@@ -209,6 +224,12 @@ Sticks, triggers and buttons, read as a snapshot the caller asks for once per fr
 Button names are **physical positions** (`face.south`, not `a`), because the string lands in a player's config file and is read back years later, possibly on a different pad: Xbox's lower face button is `A`, PlayStation's is Cross, and Nintendo swaps `A` and `B`.
 
 Knows nothing about games. The translation into actions is `PadInput` in `flutter3d_game`, beside the keyboard's. The web backend is pure Dart over `navigator.getGamepads()`; macOS, iOS and Android wait for a controller in hand, for the reason `ARCHITECTURE.md` §11.1 records. Windows and Linux are not implemented yet.
+
+### `flutter3d_voxel`
+A world of blocks: chunks over a seeded terrain, edits saved as deltas against the seed, greedy meshes to draw, greedy boxes to collide with on either physics backend, and a navigation mesh baked again only where an edit landed. Plain Dart: a chunk becomes `MeshData` and the game uploads it, so a server holding a sandbox's state runs the same code the player did.
+
+### `flutter3d_hub`
+The client contract of the model hub, models.pleion.dev: the reference `<uuid>@<n>` with an optional checksum, why the hub refuses one, how a fetched model may be cached, and what a client and a server say to each other. Plain Dart over `flutter3d_foundation` alone; the client that downloads arrives on top of it.
 
 ### `flutter3d_stereo`
 A rig of two eyes under a head, and `StereoSurface`, the widget that draws the pair side by side into one frame. Each eye gets the off-axis frustum its half of the screen calls for, from the viewer profile and the screen's size in metres. The head is turned by a `HeadTracker`; the one that reads a sensor is Android's rotation vector, three degrees of freedom. It is a pair for a phone in a holder: there is no lens distortion correction and no XR runtime behind it.
@@ -284,6 +305,9 @@ It was eight files of `apps/flutter3d_editor/lib/src`, and moving them was not t
 
 It does not read a disk, and knows no genre. Building a scene from a level, which its light optimizer and the application's loader both need, is `flutter3d_level_scene`'s.
 
+### `flutter3d_editor_play`
+Play from a level editor: the game a level belongs to is run with `flutter run --machine`, reloaded, restarted and stopped from the editor, and a level saved while it runs is sent to it and taken without the game starting over. It is what the editor's Play button runs and what the `play` tools of `flutter3d_mcp`'s `editor.dart` run. Outside the 1.0 promise, because its signatures carry `vm_service`.
+
 ### `flutter3d_level_scene`
 A level document turned into a scene: `LevelScene` builds the brushes into uploaded meshes, per material or per brush (`LevelBatching`), and the lights, probes, decals, mirrors and camera screens into nodes; `meshDataOf` interleaves a `BrushSurface` into the engine's vertex layout. Plain Dart. The application's `LevelLoader` hands it the textures it decoded; the editor's agent server hands it nothing and draws the level flat on the software renderer. It was part of `flutter3d_editor_core` until 1.0.0-rc.1, which made the application depend on the editor to load a level. Two files stayed with the application and say where the line is: the fly camera needs a renderer to have a camera, and reading a file off a disk is where a crash loses somebody's work.
 
@@ -333,8 +357,14 @@ Two servers. `SimMcpServer` is a level an agent can play without seeing it: open
 ### `flutter3d_build`
 The build hook `dart run flutter3d_build:init` wires into a project. It converts model and texture sources into what the engine loads on every build, from the rules in `flutter3d_assets.yaml`, with a content-hash cache so an unchanged source costs nothing. Textures are cooked once into a block format the device turns into BC, ASTC, ETC2 or RGBA8 when it loads them. Plain Dart, because the Flutter tool starts a hook as a separate process with no SDK to resolve inside it. See [The asset pipeline](/reference/asset-pipeline/) for `init`, the manifest, the families, and what a failed hook actually says.
 
+### `flutter3d_build_hooks`
+What a package's own build hook needs to compile its materials, and nothing else: `compileMaterial` turns a `.f3dmat` source into one shader bundle every GPU backend loads, and `MaterialCompilers` finds the programs in the Flutter SDK running the hook. A hook runs for every application that depends on its package, so it brings no converters, servers or Flutter.
+
 ### `flutter3d_editor_widgets`
 The controls the modeller and the level editor share, so neither keeps its own copy: number, colour, range, enum and texture fields and the row they assemble into, over one theme.
+
+### `flutter3d_demo_content`
+What this repository's demo games are made of and the engine is not: the shooter's roster, crypt and staging, and the strategy map's water, fire and stones. The one package not published, so the engine's published API carries none of a demo's own content.
 
 ## Applications
 
