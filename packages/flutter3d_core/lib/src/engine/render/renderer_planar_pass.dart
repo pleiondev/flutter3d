@@ -301,13 +301,13 @@ extension _PlanarPasses on Renderer {
       final lens = camera.projection;
       final aspect = rect.width / rect.height;
       final projection = lens.far.isFinite
-          ? lens.toMatrix(aspect)
+          ? lens.toMatrix(ProjectionRequest(aspect: aspect))
           : (withDepthPlanes(
-                  lens.toMatrix(aspect),
+                  lens.toMatrix(ProjectionRequest(aspect: aspect)),
                   near: lens.near,
                   far: _DepthConvention._finiteFar(lens),
                 ) ??
-                lens.toMatrix(aspect));
+                lens.toMatrix(ProjectionRequest(aspect: aspect)));
       final clipped =
           obliqueNearPlane(
             projection,

@@ -80,7 +80,9 @@ final class ProjectionsDemo extends ShowcaseDemo {
     // bottom-right entry of the 4x4 is 0. An orthographic one does not: a
     // point at any depth keeps w = 1, so that entry is 1. This is the one
     // number that tells the two matrices apart.
-    final Matrix4 matrix = _projection.toMatrix(16 / 9);
+    final Matrix4 matrix = _projection.toMatrix(
+      ProjectionRequest(aspect: 16 / 9),
+    );
     final double bottomRight = matrix.storage[15];
     final bool isOrthographic = _projection is OrthographicProjection;
     if (isOrthographic && bottomRight != 1.0) {

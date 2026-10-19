@@ -59,7 +59,9 @@ void main() {
 
       final list = RenderList();
       final view = CameraView(camera: camera);
-      final projection = PerspectiveProjection().toMatrix(1.0);
+      final projection = PerspectiveProjection().toMatrix(
+        ProjectionRequest(aspect: 1.0),
+      );
       final viewMatrix = Matrix4.identity();
       list.build(
         scene,

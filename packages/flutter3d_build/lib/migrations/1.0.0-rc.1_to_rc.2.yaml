@@ -8328,3 +8328,30 @@ entries:
     reason: >-
       A positional parameter is renamed `clipSeconds`, for the unit it is
       in; no call names it.
+
+  - id: core-Projection-toMatrix-request
+    package: flutter3d_core
+    symbol: Projection.toMatrix
+    kind: rewrite
+    template: '{target}.toMatrix(ProjectionRequest(aspect: {0}))'
+    imports: ['package:flutter3d_core/flutter3d_core.dart']
+    guidance: >-
+      A projection is asked for its matrix with a `ProjectionRequest`, the
+      target's aspect and, where the caller knows it, its size in pixels
+      (`ProjectionRequest.size(width, height)`), where it was handed a bare
+      aspect. A projection of your own overrides
+      `toMatrix(ProjectionRequest request)` and reads `request.aspect`; one
+      object can gain members in a minor release, where a second parameter
+      would break every subclass.
+
+  - id: hook-core-Projection-toMatrix
+    package: flutter3d_core
+    symbol: Projection.toMatrix
+    kind: hookContext
+    context: ProjectionRequest
+    fields:
+      '0': aspect
+    guidance: >-
+      `Projection.toMatrix` takes one `ProjectionRequest` where it took the
+      aspect; an override reads `request.aspect`, and `request.width` and
+      `request.height` where the caller knew the target's size.

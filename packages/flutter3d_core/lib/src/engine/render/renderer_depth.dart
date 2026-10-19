@@ -98,7 +98,7 @@ extension _DepthConvention on Renderer {
     final projection = camera.projection;
     if (projection.far.isFinite) return camera.viewProjection(aspect);
     final finite = withDepthPlanes(
-      projection.toMatrix(aspect),
+      projection.toMatrix(ProjectionRequest(aspect: aspect)),
       near: projection.near,
       far: math.max(_kFarStandIn, projection.near * 2.0),
     );
@@ -145,7 +145,7 @@ extension _DepthConvention on Renderer {
     final aspect = rect.width / rect.height;
     final temporal = settings.antiAlias.temporal;
     if (!temporal.enabled || device.limits.maxColorAttachments < 2) {
-      return camera.projection.toMatrix(aspect);
+      return camera.projection.toMatrix(ProjectionRequest(aspect: aspect));
     }
     return JitteredProjection.frame(
       camera.projection,
@@ -153,7 +153,7 @@ extension _DepthConvention on Renderer {
       length: temporal.sequenceLength,
       width: rect.width,
       height: rect.height,
-    ).toMatrix(aspect);
+    ).toMatrix(ProjectionRequest(aspect: aspect));
   }
 
   /// The matrix the view's depth is drawn through — `A2.8`, `A2.9`.
@@ -275,6 +275,7 @@ extension _DepthConvention on Renderer {
 
   /// Whether [camera] sees through an orthographic lens however its
   /// projection is wrapped — a jitter or a crop around an orthographic one.
-  static bool isOrthographicLens(CameraNode camera) =>
-      isOrthographic(camera.projection.toMatrix(1.0));
+  static bool isOrthographicLens(CameraNode camera) => isOrthographic(
+    camera.projection.toMatrix(ProjectionRequest(aspect: 1.0)),
+  );
 }

@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a projection is asked with a `ProjectionRequest`.**
+  `Projection.toMatrix` took a bare aspect, a hook outsiders extend whose
+  question could not grow, so the tiles, crops and jitter carried what
+  they needed in fields of their own. It takes a `ProjectionRequest`: the
+  aspect and, where the caller knows them, the target's width and height
+  in pixels (`ProjectionRequest.size`). `projectToNdc(…, aspect:)` stays
+  as it was. The migration rewrites calls and overrides.
 - **Breaking: a fade's length is a `Duration`, and playback advances.**
   One fade was spelled three ways: `AnimationLayer.fadeTo(seconds:)`,
   `AnimationPlayer.playLayer(fadeIn:)` and `crossFadeTo(durationSeconds:)`,

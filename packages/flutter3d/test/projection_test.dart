@@ -25,7 +25,7 @@ void main() {
       fieldOfView: fieldOfView,
       near: near,
       far: far,
-    ).toMatrix(16.0 / 9.0);
+    ).toMatrix(ProjectionRequest(aspect: 16.0 / 9.0));
 
     test('the near plane maps to 0', () {
       // The camera looks down -Z, so the near plane sits at z = -near.
@@ -61,7 +61,7 @@ void main() {
         fieldOfView: fieldOfView,
         near: near,
         far: far,
-      ).toMatrix(1.0);
+      ).toMatrix(ProjectionRequest(aspect: 1.0));
       final ndc = projectToNdc(projection, Vector3(0.0, 0.0, -5.0));
       expect(ndc.x, closeTo(0.0, 1e-6));
       expect(ndc.y, closeTo(0.0, 1e-6));
@@ -74,7 +74,7 @@ void main() {
         fieldOfView: fieldOfView,
         near: near,
         far: far,
-      ).toMatrix(1.0);
+      ).toMatrix(ProjectionRequest(aspect: 1.0));
       final ndc = projectToNdc(projection, Vector3(0.0, 1.0, -5.0));
       expect(ndc.y, greaterThan(0.0));
     });
@@ -84,7 +84,7 @@ void main() {
         fieldOfView: fieldOfView,
         near: near,
         far: far,
-      ).toMatrix(1.0);
+      ).toMatrix(ProjectionRequest(aspect: 1.0));
       // A point exactly on the top edge of the frustum lands at y = 1.
       const distance = 5.0;
       final edgeY = math.tan(fieldOfView / 2.0) * distance;
@@ -97,12 +97,12 @@ void main() {
         fieldOfView: fieldOfView,
         near: near,
         far: far,
-      ).toMatrix(2.0);
+      ).toMatrix(ProjectionRequest(aspect: 2.0));
       final square = PerspectiveProjection(
         fieldOfView: fieldOfView,
         near: near,
         far: far,
-      ).toMatrix(1.0);
+      ).toMatrix(ProjectionRequest(aspect: 1.0));
       final point = Vector3(1.0, 1.0, -5.0);
 
       final wideNdc = projectToNdc(wide, point);
@@ -120,21 +120,27 @@ void main() {
           fieldOfView: fieldOfView,
           near: near,
           far: far,
-        ).toMatrix(0.0),
+        ).toMatrix(ProjectionRequest(aspect: 0.0)),
         throwsArgumentError,
       );
     });
 
     test('rejects near >= far', () {
       expect(
-        () => const PerspectiveProjection(near: 10.0, far: 10.0).toMatrix(1.0),
+        () => const PerspectiveProjection(
+          near: 10.0,
+          far: 10.0,
+        ).toMatrix(ProjectionRequest(aspect: 1.0)),
         throwsArgumentError,
       );
     });
 
     test('rejects a non-positive near plane', () {
       expect(
-        () => const PerspectiveProjection(near: 0.0, far: far).toMatrix(1.0),
+        () => const PerspectiveProjection(
+          near: 0.0,
+          far: far,
+        ).toMatrix(ProjectionRequest(aspect: 1.0)),
         throwsArgumentError,
       );
     });
@@ -187,12 +193,12 @@ void _offAxisTests() {
         aspect: aspect,
         near: near,
         far: far,
-      ).toMatrix(aspect);
+      ).toMatrix(ProjectionRequest(aspect: aspect));
       final perspective = const PerspectiveProjection(
         fieldOfView: fieldOfView,
         near: near,
         far: far,
-      ).toMatrix(aspect);
+      ).toMatrix(ProjectionRequest(aspect: aspect));
 
       for (var i = 0; i < 16; i++) {
         expect(
@@ -204,12 +210,17 @@ void _offAxisTests() {
     });
 
     test('the two shear terms are what makes it off-axis, and they vanish', () {
-      final m = OffAxisProjection.symmetric(aspect: 2.0).toMatrix(1.0);
+      final m = OffAxisProjection.symmetric(
+        aspect: 2.0,
+      ).toMatrix(ProjectionRequest(aspect: 1.0));
       expect(m.entry(0, 2), closeTo(0.0, 1e-12));
       expect(m.entry(1, 2), closeTo(0.0, 1e-12));
       // And do not vanish when the frustum really is off-axis, or the check
       // above would pass on a matrix that had dropped them entirely.
-      expect(eye.toMatrix(1.0).entry(0, 2), isNot(closeTo(0.0, 1e-3)));
+      expect(
+        eye.toMatrix(ProjectionRequest(aspect: 1.0)).entry(0, 2),
+        isNot(closeTo(0.0, 1e-3)),
+      );
     });
   });
 
@@ -220,7 +231,7 @@ void _offAxisTests() {
     // whole image sideways in one eye.
     test('a point on each side plane lands on that edge of NDC', () {
       const depth = 5.0;
-      final m = eye.toMatrix(1.0);
+      final m = eye.toMatrix(ProjectionRequest(aspect: 1.0));
 
       expect(
         projectToNdc(m, Vector3(eye.tanLeft * depth, 0.0, -depth)).x,
@@ -244,13 +255,16 @@ void _offAxisTests() {
       // What "off-axis" means, stated as a picture: looking straight ahead does
       // not land at x = 0. An implementation that quietly symmetrised the
       // frustum would pass every other check in this group.
-      final ndc = projectToNdc(eye.toMatrix(1.0), Vector3(0.0, 0.0, -5.0));
+      final ndc = projectToNdc(
+        eye.toMatrix(ProjectionRequest(aspect: 1.0)),
+        Vector3(0.0, 0.0, -5.0),
+      );
       expect(ndc.x, isNot(closeTo(0.0, 1e-3)));
       expect(ndc.y, closeTo(0.0, 1e-9));
     });
 
     test('depth still maps near to 0 and far to 1', () {
-      final m = eye.toMatrix(1.0);
+      final m = eye.toMatrix(ProjectionRequest(aspect: 1.0));
       expect(projectToNdc(m, Vector3(0.0, 0.0, -near)).z, closeTo(0.0, 1e-6));
       expect(projectToNdc(m, Vector3(0.0, 0.0, -far)).z, closeTo(1.0, 1e-5));
     });
@@ -261,8 +275,8 @@ void _offAxisTests() {
       // Deliberate, and the doc comment says why: the four tangents already
       // state the shape. Dividing by an aspect here would squash one eye
       // against the other by the ratio between them.
-      final square = eye.toMatrix(1.0);
-      final wide = eye.toMatrix(2.0);
+      final square = eye.toMatrix(ProjectionRequest(aspect: 1.0));
+      final wide = eye.toMatrix(ProjectionRequest(aspect: 2.0));
       for (var i = 0; i < 16; i++) {
         expect(wide.storage[i], equals(square.storage[i]), reason: 'entry $i');
       }
@@ -307,7 +321,7 @@ void _offAxisTests() {
           tanRight: 1.0,
           tanDown: -1.0,
           tanUp: 1.0,
-        ).toMatrix(1.0),
+        ).toMatrix(ProjectionRequest(aspect: 1.0)),
         throwsArgumentError,
       );
       expect(
@@ -316,7 +330,7 @@ void _offAxisTests() {
           tanRight: 1.0,
           tanDown: 1.0,
           tanUp: -1.0,
-        ).toMatrix(1.0),
+        ).toMatrix(ProjectionRequest(aspect: 1.0)),
         throwsArgumentError,
       );
     });
@@ -330,7 +344,7 @@ void _offAxisTests() {
           tanUp: 1.0,
           near: 10.0,
           far: 10.0,
-        ).toMatrix(1.0),
+        ).toMatrix(ProjectionRequest(aspect: 1.0)),
         throwsArgumentError,
       );
     });
@@ -368,7 +382,7 @@ void _depthRangeTests() {
       fieldOfView: 1.0,
       near: near,
       far: far,
-    ).toMatrix(1.0);
+    ).toMatrix(ProjectionRequest(aspect: 1.0));
 
     double ndcZ(Matrix4 m, double viewZ) {
       // A point on the -Z axis at distance |viewZ|, projected and divided.
@@ -409,4 +423,45 @@ void _depthRangeTests() {
       );
     });
   });
+
+  test('a projection reads the target it is drawn into', () {
+    // Mutation: hand the hook the aspect alone, and a pixel-exact view has
+    // no size to be exact to. One world unit is one pixel here.
+    const lens = _PixelOrthographic();
+    final m = lens.toMatrix(ProjectionRequest.size(640, 360));
+    final edge = projectToNdc(m, Vector3(320.0, 180.0, -1.0));
+    expect(edge.x, closeTo(1.0, 1e-9));
+    expect(edge.y, closeTo(1.0, 1e-9));
+    expect(
+      ProjectionRequest.size(640, 360),
+      const ProjectionRequest(aspect: 640 / 360, width: 640, height: 360),
+    );
+    expect(
+      lens.projectToNdc(Vector3(0.0, 0.0, -1.0), aspect: 2.0).x,
+      closeTo(0.0, 1e-9),
+    );
+  });
+}
+
+/// An orthographic view one pixel to the world unit, the projection a pixel
+/// art game or a 2D overlay wants and the reason the request carries a size.
+final class _PixelOrthographic extends Projection {
+  const _PixelOrthographic();
+
+  @override
+  double get near => 0.1;
+
+  @override
+  double get far => 100.0;
+
+  @override
+  Matrix4 toMatrix(ProjectionRequest request) {
+    final height = (request.height ?? 2).toDouble();
+    final width = (request.width ?? (height * request.aspect)).toDouble();
+    return OrthographicProjection(
+      height: height,
+      near: near,
+      far: far,
+    ).toMatrix(ProjectionRequest(aspect: width / height));
+  }
 }

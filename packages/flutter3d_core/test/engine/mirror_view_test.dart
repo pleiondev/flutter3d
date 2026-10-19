@@ -50,7 +50,9 @@ void main() {
     final mirrored =
         camera.viewMatrix * mirrorAcrossPlane(normal, Vector3.zero())
             as Matrix4;
-    final projection = camera.projection.toMatrix(1.0);
+    final projection = camera.projection.toMatrix(
+      ProjectionRequest(aspect: 1.0),
+    );
     final clipped = obliqueNearPlane(
       projection,
       planeInEyeSpace(mirrored, normal, Vector3.zero()),

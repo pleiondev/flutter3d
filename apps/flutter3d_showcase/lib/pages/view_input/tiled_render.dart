@@ -170,14 +170,14 @@ final class TiledRenderDemo extends ShowcaseDemo {
     // the crop this projection applies must be the identity in that case,
     // whatever grid is currently on screen.
     const double aspect = 320 / 180;
-    final Matrix4 whole = _base.toMatrix(aspect);
+    final Matrix4 whole = _base.toMatrix(ProjectionRequest(aspect: aspect));
     final Matrix4 singleTile = TiledProjection(
       _base,
       tileX: 0,
       tileY: 0,
       tilesX: 1,
       tilesY: 1,
-    ).toMatrix(aspect);
+    ).toMatrix(ProjectionRequest(aspect: aspect));
     for (var i = 0; i < 16; i++) {
       if ((whole.storage[i] - singleTile.storage[i]).abs() > 1e-9) {
         throw StateError('a single tile did not reproduce the whole frustum');

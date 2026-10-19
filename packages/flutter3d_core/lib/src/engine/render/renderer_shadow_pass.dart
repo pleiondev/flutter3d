@@ -550,7 +550,7 @@ extension _ShadowPasses on Renderer {
       fieldOfView: isSpot ? 2.0 * math.atan(spotTanHalf) : math.pi / 2,
       near: 0.05,
       far: range,
-    ).toMatrix(1.0);
+    ).toMatrix(ProjectionRequest(aspect: 1.0));
 
     final shaderMatrices = <vm.Matrix4>[];
     final drawMatrices = <vm.Matrix4>[];
@@ -2327,7 +2327,7 @@ extension _ShadowPasses on Renderer {
         height: radius * 2.0 * padding,
         near: 0.01,
         far: distance + ownDepth,
-      ).toMatrix(1.0);
+      ).toMatrix(ProjectionRequest(aspect: 1.0));
 
       final matrix = vm.Matrix4.copy(projection)..multiply(view);
       // `A2.8`: drawn turned round when the map stores it so, and only drawn:

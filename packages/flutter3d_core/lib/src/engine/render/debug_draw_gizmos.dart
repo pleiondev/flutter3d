@@ -479,11 +479,11 @@ extension DebugDrawGizmos on DebugDraw {
         final matrix = lens.far.isFinite
             ? camera.viewProjection(aspect)
             : ((withDepthPlanes(
-                      lens.toMatrix(aspect),
+                      lens.toMatrix(ProjectionRequest(aspect: aspect)),
                       near: lens.near,
                       far: math.max(sceneSize, lens.near * 100.0),
                     ) ??
-                    lens.toMatrix(aspect))
+                    lens.toMatrix(ProjectionRequest(aspect: aspect)))
                 ..multiply(camera.viewMatrix));
         addFrustum(matrix, DebugColors.frustum);
       }

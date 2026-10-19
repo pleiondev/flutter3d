@@ -426,6 +426,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         ProceduralTexture,
         Projection,
         ProjectionLayerNode,
+        ProjectionRequest,
         QualityContext,
         QualityPolicy,
         QualityRow,

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: fa6d68a2524cca58
+# table-stamp: a450289a6f8cd973
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -2690,3 +2690,12 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'legacyUnit'
+  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPlayer-update-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'update'
+      inClass: 'AnimationPlayer'
+    changes:
+      - kind: 'rename'
+        newName: 'advance'

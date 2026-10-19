@@ -82,7 +82,7 @@ Matrix4 probeFaceViewProjection(
     fieldOfView: math.pi / 2,
     near: near,
     far: far,
-  ).toMatrix(1.0);
+  ).toMatrix(ProjectionRequest(aspect: 1.0));
   // Mirror x in clip space: the cube-map table is left-handed, and a
   // right-handed camera puts every face's left on the right. And y where row
   // zero is at the bottom, so the picture's top lands on the last row. Typed,

@@ -11,6 +11,7 @@ import 'package:flutter3d_shaders/internal.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../scene/camera_node.dart';
+import '../scene/projection.dart' show ProjectionRequest;
 import 'identity_indices.dart';
 import 'pass_contributor.dart';
 import 'render_node.dart' show FrameContextInternals;
@@ -288,7 +289,9 @@ final class MeshOverlay extends PassContributor {
   /// height)` is the pixel either way, and its bottom row says which.
   void lookThrough(CameraNode camera, double width, double height) {
     final world = camera.sceneMatrix.storage;
-    final projection = camera.projection.toMatrix(width / height).storage;
+    final projection = camera.projection
+        .toMatrix(ProjectionRequest(aspect: width / height))
+        .storage;
     lookFrom(
       eye: camera.readScenePosition(),
       right: Vector3(world[0], world[1], world[2]),

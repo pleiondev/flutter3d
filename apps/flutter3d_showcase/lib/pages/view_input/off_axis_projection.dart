@@ -87,7 +87,7 @@ final class OffAxisProjectionDemo extends ShowcaseDemo {
     // The off-centre term in column 2 of the matrix is what shears the
     // frustum. It is zero only when the frustum is symmetric: away from
     // shift == 0 it must be non-zero, or the shift did nothing.
-    final Matrix4 matrix = _off.toMatrix(16 / 9);
+    final Matrix4 matrix = _off.toMatrix(ProjectionRequest(aspect: 16 / 9));
     final double offCentre = matrix.storage[8];
     if (shift != 0.0 && offCentre == 0.0) {
       throw StateError('a shifted frustum should not be symmetric');

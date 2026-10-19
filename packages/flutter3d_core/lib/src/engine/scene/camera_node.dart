@@ -32,7 +32,7 @@ final class CameraNode extends SceneNode {
   /// Not cached: aspect changes with the viewport, and the multiply is cheap next
   /// to the per-draw work it feeds.
   Matrix4 viewProjection(double aspect) =>
-      projection.toMatrix(aspect) * viewMatrix;
+      projection.toMatrix(ProjectionRequest(aspect: aspect)) * viewMatrix;
 
   /// World-space forward direction, the node's local -Z.
   ///

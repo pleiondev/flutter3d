@@ -5042,7 +5042,7 @@ final class Renderer with RenderServices {
       height: rect.height,
     );
     return toDepthRange(
-      jittered.toMatrix(aspect) * camera.viewMatrix,
+      jittered.toMatrix(ProjectionRequest(aspect: aspect)) * camera.viewMatrix,
       device.depthRange,
     );
   }

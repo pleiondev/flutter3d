@@ -125,7 +125,7 @@ void main() {
       const projection = PerspectiveProjection(near: near, far: far);
       // Identity view: the camera sits at the origin looking down -Z.
       final draw = DebugDraw();
-      draw.addFrustum(projection.toMatrix(1.0), red);
+      draw.addFrustum(projection.toMatrix(ProjectionRequest(aspect: 1.0)), red);
 
       expect(draw.lineCount, 12);
 

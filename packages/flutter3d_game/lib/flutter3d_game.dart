@@ -662,6 +662,7 @@ export 'package:flutter3d/flutter3d.dart'
         ProceduralTexture,
         Projection,
         ProjectionLayerNode,
+        ProjectionRequest,
         PropertyGroup,
         PropertyInterval,
         PropertyLaw,

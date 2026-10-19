@@ -138,7 +138,7 @@ void main() {
     final forward = camera.readForward();
     final infinite = camera.viewProjection(aspect);
     final projection = withDepthPlanes(
-      camera.projection.toMatrix(aspect),
+      camera.projection.toMatrix(ProjectionRequest(aspect: aspect)),
       near: 0.1,
       far: double.infinity,
       reversed: true,

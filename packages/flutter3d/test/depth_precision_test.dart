@@ -48,7 +48,7 @@ void _projections() {
   group('an infinite far plane', () {
     test('keeps everything in front of the near plane inside the range', () {
       const lens = PerspectiveProjection(far: double.infinity);
-      final m = lens.toMatrix(1.5);
+      final m = lens.toMatrix(ProjectionRequest(aspect: 1.5));
       expect(_depthAt(m, lens.near), closeTo(0.0, 1e-6));
       var previous = -1.0;
       for (final distance in <double>[1.0, 1e2, 1e4, 1e6, 1e8]) {
@@ -63,17 +63,17 @@ void _projections() {
       const named = PerspectiveProjection.infinite(near: 0.25);
       expect(named.far, double.infinity);
       expect(
-        named.toMatrix(1.0).storage,
+        named.toMatrix(ProjectionRequest(aspect: 1.0)).storage,
         const PerspectiveProjection(
           near: 0.25,
           far: double.infinity,
-        ).toMatrix(1.0).storage,
+        ).toMatrix(ProjectionRequest(aspect: 1.0)).storage,
       );
     });
 
     test('is taken by an off-axis frustum too', () {
       final eye = OffAxisProjection.symmetric(far: double.infinity);
-      final z = _depthAt(eye.toMatrix(1.0), 1e6);
+      final z = _depthAt(eye.toMatrix(ProjectionRequest(aspect: 1.0)), 1e6);
       expect(z.isFinite, isTrue);
       expect(z, inInclusiveRange(0.0, 1.0));
     });
@@ -83,14 +83,14 @@ void _projections() {
     const lens = PerspectiveProjection(near: 0.1, far: 100.0);
 
     test('puts the near plane at one and the far plane at nought', () {
-      final m = toReversedDepth(lens.toMatrix(1.0));
+      final m = toReversedDepth(lens.toMatrix(ProjectionRequest(aspect: 1.0)));
       expect(_depthAt(m, 0.1), closeTo(1.0, 1e-5));
       expect(_depthAt(m, 100.0), closeTo(0.0, 1e-5));
       expect(_depthAt(m, 1.0), greaterThan(_depthAt(m, 2.0)));
     });
 
     test('given twice gives the matrix back', () {
-      final m = lens.toMatrix(1.3);
+      final m = lens.toMatrix(ProjectionRequest(aspect: 1.3));
       final twice = toReversedDepth(toReversedDepth(m));
       for (var i = 0; i < 16; i++) {
         expect(twice.storage[i], closeTo(m.storage[i], 1e-6));
@@ -100,7 +100,9 @@ void _projections() {
     test('worked out from the planes, an infinite one is near over '
         'distance', () {
       final m = withDepthPlanes(
-        const PerspectiveProjection.infinite(near: 0.1).toMatrix(1.0),
+        const PerspectiveProjection.infinite(
+          near: 0.1,
+        ).toMatrix(ProjectionRequest(aspect: 1.0)),
         near: 0.1,
         far: double.infinity,
         reversed: true,
@@ -116,7 +118,7 @@ void _projections() {
 
     test('worked out from the planes, the ordinary row is the camera\'s to '
         'the bit', () {
-      final m = lens.toMatrix(1.7);
+      final m = lens.toMatrix(ProjectionRequest(aspect: 1.7));
       final rebuilt = withDepthPlanes(m, near: 0.1, far: 100.0)!;
       expect(rebuilt.storage, m.storage);
     });
@@ -124,13 +126,16 @@ void _projections() {
     test('a matrix with no pair of planes to move is left alone', () {
       expect(
         withDepthPlanes(
-          const OrthographicProjection().toMatrix(1.0),
+          const OrthographicProjection().toMatrix(
+            ProjectionRequest(aspect: 1.0),
+          ),
           near: 0.1,
           far: 10.0,
         ),
         isNull,
       );
-      final oblique = lens.toMatrix(1.0)..setEntry(2, 0, 0.3);
+      final oblique = lens.toMatrix(ProjectionRequest(aspect: 1.0))
+        ..setEntry(2, 0, 0.3);
       expect(withDepthPlanes(oblique, near: 0.1, far: 10.0), isNull);
     });
 
@@ -145,7 +150,7 @@ void _projections() {
       final ordinary = const PerspectiveProjection(
         near: near,
         far: far,
-      ).toMatrix(1.0);
+      ).toMatrix(ProjectionRequest(aspect: 1.0));
       final reversed = withDepthPlanes(
         ordinary,
         near: near,
