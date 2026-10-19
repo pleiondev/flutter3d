@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **A dual axis is read as a copy.** `InputState.dualAxis` handed out the
+  live vector for move, look and every other dual axis, while `moveAxis`
+  beside it cloned, so a caller that scaled what it read moved the player
+  on the next read. Every answer is a copy the caller owns.
 - **Breaking: a breach's listeners subscribe.** `Breaches.onHole` and
   `onRestore` were fields holding one handler, so a navigation mesh's
   rebake and a game's sound took each other's place; each is a method that
