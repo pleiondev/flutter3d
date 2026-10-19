@@ -39,7 +39,8 @@ migration has moved the constraints.
 `migrate` works through the project in this order:
 
 1. **Dependencies.** Every dependency on a flutter3d package moves to
-   `^1.0.0-rc.1`, or to the package's own number for the few that are
+   `^1.0.0-rc.1`, which resolves 1.0.0-rc.2, or to the package's own
+   number for the few that are
    versioned apart (`pad_input`, `flutter3d_pointer_lock`). A renamed package
    is renamed in the pubspec (`pointer_lock` is `flutter3d_pointer_lock`). Path
    and git dependencies are left alone and listed.
