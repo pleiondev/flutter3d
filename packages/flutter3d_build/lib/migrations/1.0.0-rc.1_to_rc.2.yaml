@@ -8137,3 +8137,27 @@ entries:
       the authority. `(frame) => ...` is `(step) => ...` reading
       `step.frame`; `migrate` wraps the old function,
       `(step) => (old)(step.frame)`, which runs as it did.
+
+  - id: f44-game-HttpCloudSaves-fetch
+    package: flutter3d_game
+    symbol: HttpCloudSaves.fetch
+    kind: hookContext
+    context: CloudFetchRequest
+    fields:
+      '0': slot
+    guidance: >-
+      `HttpCloudSaves.fetch` takes one `CloudFetchRequest`, as every
+      `CloudSaveStore` does: a call is
+      `saves.fetch(CloudFetchRequest(slot: name))`.
+
+  - id: f44-game-PlatformCloudSaves-fetch
+    package: flutter3d_game
+    symbol: PlatformCloudSaves.fetch
+    kind: hookContext
+    context: CloudFetchRequest
+    fields:
+      '0': slot
+    guidance: >-
+      `PlatformCloudSaves.fetch` takes one `CloudFetchRequest`, as every
+      `CloudSaveStore` does: a call is
+      `saves.fetch(CloudFetchRequest(slot: name))`.

@@ -2,7 +2,8 @@
 
 - **Breaking: `CloudSaveStore.fetch` takes a `CloudFetchRequest`.** As
   `put` takes a `CloudPutRequest`: a store reads `request.slot`, and a call
-  is `store.fetch(CloudFetchRequest(slot: name))`. One request can be
+  is `store.fetch(CloudFetchRequest(slot: name))`, on `HttpCloudSaves` and
+  `PlatformCloudSaves` as on a store of your own. One request can be
   handed more in a minor without breaking a store written against 1.0;
   `migrate` rewrites both.
 - **Breaking: a run's status is listened to.** `RunSession.onChanged` was

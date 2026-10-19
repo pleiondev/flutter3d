@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.1, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 2880 places,
+only in a major version. To get there, and on to this release, the API changed in 2886 places,
 354 of them left to you; 383 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -197,7 +197,7 @@ the game reads every version of them as before.
 | `f3d.physicalMaterial` | `.material.json` | `flutter3d_matter` | v1–v2 | lifted to v2 through its chain |
 | `f3d.voxelWorld` | `.voxels.json` | `flutter3d_voxel` | v1 | nothing to lift |
 | `f3d.experiment` | `.f3d.experiment` | `flutter3d_education` | v1 | nothing to lift |
-| `f3d.assets` | `flutter3d_assets.yaml` | `flutter3d_build` | v1–v2 | read as it is: a version-1 manifest is a version-2 one with no plugin options |
+| `f3d.assets` | `flutter3d_assets.yaml` | `flutter3d_build` | v1–v2 | read as it is: a version-1 manifest is a version-2 one with no plugin settings |
 | `f3d.convertReport` | `.report.json` | `flutter3d_build` | v1 | nothing to lift |
 | `f3d.settings` | `.settings.json` | `flutter3d_game` | v1–v2 | left as it is below v2: its package needs Flutter, and the game lifts it on every read |
 | `f3d.actions` | `.actions.json` | `flutter3d_game` | v1 | nothing to lift: v1 is its only version |
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 789 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 197 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 791 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 199 `migrate`, 46 by hand, 166 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -630,7 +630,9 @@ carried out:
 - <a id="game-DualAxisBinding-tuning-settings"></a>**`DualAxisBinding.tuning`** (`dart fix`). `DualAxisBinding.tuning` is `DualAxisBinding.settings`. A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
 - <a id="game-GameSettingsController-rebinding"></a>**`GameSettingsController.rebinding`** (nothing to do). `rebinding` was a public `late final` with no initialiser: a setter that worked once and threw `LateInitializationError` the second time. It is a getter now; every read compiles as it did, and only an assignment, which could never succeed after construction, is refused.
 - <a id="game-GameSettingsController-setTuning-settings-positional"></a>**`GameSettingsController.setTuning`** (nothing to do). Only a positional parameter it names was renamed, to `settings`; no call names a positional parameter, and the value is as before.
+- <a id="f44-game-HttpCloudSaves-fetch"></a>**`HttpCloudSaves.fetch`** (`migrate`). `HttpCloudSaves.fetch` takes one `CloudFetchRequest`: an override reads its old parameters from it (parameter 1 is `.slot`), and a call builds one. `HttpCloudSaves.fetch` takes one `CloudFetchRequest`, as every `CloudSaveStore` does: a call is `saves.fetch(CloudFetchRequest(slot: name))`.
 - <a id="game-PadInput-tick"></a>**`PadInput.tick`** (`dart fix`). `PadInput.tick` is `PadInput.update`. One verb per clock: `step` is the fixed simulation step, `update` the variable frame, `advance` playback, and `tick` is none of them. Same behaviour under the new name.
+- <a id="f44-game-PlatformCloudSaves-fetch"></a>**`PlatformCloudSaves.fetch`** (`migrate`). `PlatformCloudSaves.fetch` takes one `CloudFetchRequest`: an override reads its old parameters from it (parameter 1 is `.slot`), and a call builds one. `PlatformCloudSaves.fetch` takes one `CloudFetchRequest`, as every `CloudSaveStore` does: a call is `saves.fetch(CloudFetchRequest(slot: name))`.
 - <a id="x3-game-RunSession-onChanged"></a>**`RunSession.onChanged`** (`migrate`, with a TODO where it was cleared). `x.onChanged = handler` becomes `x.listen(handler)`, which answers a `Registration`; where the slot was set to `null`, cancel that instead. `listen` takes the handler and answers a `Registration`; the constructor's `onChanged:` still listens from the start. `run.onChanged = emit` is `run.listen(emit)`, and setting it to `null` in a cubit's `close` is cancelling the `Registration` there.
 - <a id="game-SaveFile-parse"></a>**`SaveFile.parse`** (by hand). `parse` answers a `SaveRead`: a `SaveFound` holding the record or a `SaveNotRead` with the reason. `.record` is the record or null, as before.
 - <a id="game-SaveFile-read"></a>**`SaveFile.read`** (by hand). `read` answers a `SaveRead?`: null when nothing is saved, a `SaveFound` holding the record, or a `SaveNotRead` with the reason (and `newer` when a later build wrote it). Switch over it to tell a broken or newer save from none, or read `?.record` for the record or null, as before.
