@@ -228,11 +228,13 @@ List<InitStep> planInit(Directory projectRoot, {bool force = false}) {
 /// bundles the hook's own bookkeeping file and silently drops every model
 /// it converted. Found by shipping it, not by reading the framework's own
 /// contract for what `assets:` promises: `ap-12` in
-/// `doc/asset-pipeline-plan.md` names the failure directly.
+/// `doc/asset-pipeline-plan.md` names the failure directly. A material
+/// ([AssetLayout.materialPlan]) lands in the same tree and needs the same
+/// line, or `HotSwap.loadMaterial` finds no bundle to read.
 Set<String> _generatedAssetEntries(AssetLayout layout) {
   final root = layout.generatedDir.path;
   final relatives = <String>{''};
-  for (final plan in layout.plan()) {
+  for (final plan in <AssetPlan>[...layout.plan(), ...layout.materialPlan()]) {
     var directory = File(plan.destination).parent.path;
     while (directory.length > root.length) {
       relatives.add(directory.substring(root.length + 1));

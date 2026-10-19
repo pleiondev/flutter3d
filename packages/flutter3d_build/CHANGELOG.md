@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **`init` declares the directories materials compile into.** A
+  `.f3dmat` under `assets_src/fx/` compiles to
+  `flutter3d_generated/fx/`, and Flutter bundles a declared directory
+  without its subdirectories; `init` wrote that line for a model's
+  directory only, so a material there was built and never shipped.
 - **`migrate` across several tables takes the newest table's versions.**
   A package off the engine's number at an older release and back on it
   since (`pad_input`, `flutter3d_pointer_lock`, at 0.5 at 0.8) moves to the

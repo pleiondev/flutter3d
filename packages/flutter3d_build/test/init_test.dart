@@ -288,6 +288,22 @@ environment:
     expect(planInit(scratch), isEmpty);
   });
 
+  test('a material in a subdirectory gets its assets: entry as a model '
+      'does', () async {
+    // Mutation: walk only the model plan, and `assets_src/fx/sun.f3dmat`
+    // compiles to `flutter3d_generated/fx/sun.f3dshaders`, which no line
+    // bundles: `HotSwap.loadMaterial` finds nothing to read.
+    writePubspec(_freshPubspec);
+    File('${scratch.path}/assets_src/fx/sun.f3dmat')
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('material Sun { fragment { return vec4(1.0); } }');
+
+    await runInit(<String>[], out: _BufferSink(), projectRoot: scratch);
+    final pubspec = File('${scratch.path}/pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('- flutter3d_generated/fx/'));
+    expect(planInit(scratch), isEmpty);
+  });
+
   test('a pinned flutter3d_build constraint is left as the person set it', () {
     writePubspec('''
 name: my_app
