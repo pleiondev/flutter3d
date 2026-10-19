@@ -392,6 +392,13 @@ List<Rule> get allRules => <Rule>[
     run: _exceptionsHaveTheRoot,
   ),
   (
+    name: 'a warning reaches a caller through an IssueSink',
+    run: () => _namingRule(
+      (String snapshot, String package) => stringWarningsIn(snapshot),
+      stringWarningsAllowed,
+    ),
+  ),
+  (
     name: 'a member the engine calls is not on a user\'s type',
     run: () => <Finding>[
       for (final MapEntry(key: package, value: dir)

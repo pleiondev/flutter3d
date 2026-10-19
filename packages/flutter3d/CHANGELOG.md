@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `bindMaterial` and `loadMaterial` tell `onIssue`.** They
+  filled a `List<String>? warnings`; they take an `IssueSink? onIssue`, as
+  the rest of the engine does. `warnings: list` is `onIssue: (issue) =>
+  list.add(issue.message)`, which the migration writes.
 - **Breaking: `FrameGraphError` is `FrameGraphException`**, re-exported
   from `flutter3d_core` under its new name: a graph that cannot compile is
   a `PluginException`, not an `Error`. `dart fix` renames every use.

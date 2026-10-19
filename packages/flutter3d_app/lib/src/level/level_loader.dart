@@ -855,7 +855,7 @@ final class LevelLoader {
         device: device,
         resolveUri: source.resolveUri,
         name: name,
-        warnings: warnings,
+        onIssue: (Issue issue) => warnings.add(issue.message),
         codecs: codecs,
       );
     } catch (error) {
@@ -902,8 +902,8 @@ final class LevelLoader {
         // A KTX2 the device does not sample, or a feature of one the reader
         // does not have, is a flat wall with a sentence beside it — the same
         // treatment a missing file gets below.
-        report: (message) =>
-            issues.add(LevelIssue(Severity.warning, message, where: path)),
+        onIssue: (issue) =>
+            issues.add(LevelIssue(issue.severity, issue.message, where: path)),
       );
       return (texture, bytes);
     } catch (error) {

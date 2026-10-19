@@ -180,7 +180,7 @@ void main() {
           ),
         ),
         device: device,
-        warnings: warnings,
+        onIssue: (Issue issue) => warnings.add(issue.message),
       );
 
       expect(material.name, 'brass');
@@ -224,7 +224,7 @@ void main() {
           _materialBeside('{"fmat": 1, "textures": {"normal": "gone.ktx2"}}'),
         ),
         device: FakeBackend(),
-        warnings: warnings,
+        onIssue: (Issue issue) => warnings.add(issue.message),
       );
 
       expect(material.normal, isNull);
@@ -270,7 +270,7 @@ void main() {
             ),
           ),
           device: FakeBackend(),
-          warnings: warnings,
+          onIssue: (Issue issue) => warnings.add(issue.message),
         );
 
         expect(warnings.single, allOf(contains('flow'), contains('sampler')));
@@ -291,7 +291,7 @@ void main() {
       final material = await loadMaterial(
         FileAssetSource('test/fixtures/materials/$fixture'),
         device: FakeBackend(),
-        warnings: warnings,
+        onIssue: (Issue issue) => warnings.add(issue.message),
         programs: <String, MaterialProgram>{program.name: program},
       );
       return (material, warnings);
@@ -330,7 +330,7 @@ void main() {
       final material = await loadMaterial(
         FileAssetSource(path),
         device: FakeBackend(),
-        warnings: warnings,
+        onIssue: (Issue issue) => warnings.add(issue.message),
         programs: <String, MaterialProgram>{program.name: program},
       );
       expect(material.parameters['inkColor'], <double>[1, 1, 1]);

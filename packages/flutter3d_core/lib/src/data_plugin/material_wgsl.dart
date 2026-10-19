@@ -463,11 +463,13 @@ PreparedBlock _paramsBlock(
       _ => (16, 16),
     };
     offset = (offset + align - 1) ~/ align * align;
-    members.add(PreparedMember(
-      name: parameter.name,
-      offsetInBytes: offset,
-      sizeInBytes: size,
-    ));
+    members.add(
+      PreparedMember(
+        name: parameter.name,
+        offsetInBytes: offset,
+        sizeInBytes: size,
+      ),
+    );
     offset += size;
   }
   return PreparedBlock(

@@ -2667,6 +2667,49 @@ List<String> timeDocsIn(String source) {
   return out;
 }
 
+// ------------------------------------------------------------- issues
+
+/// Every named parameter in [snapshot] that hands a caller's non-fatal
+/// warnings back as bare strings — a `List<String>? warnings` the callee
+/// fills, or a `void Function(String)` called `report`, `log` or `warn` —
+/// as `Type.member(parameter)` or `function(parameter)`.
+///
+/// **One channel for a warning, and it can grow.** A user loading a model
+/// and its materials met three: a list filled in, an `IssueSink`, and a
+/// function of a string. A list of strings cannot gain a severity, a code
+/// or a source; an `Issue` can, so `onIssue` is the one channel.
+List<NamingProblem> stringWarningsIn(String snapshot) {
+  final out = <NamingProblem>[];
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in <String>[block.header, ...block.members]) {
+        final isHeader = identical(line, block.header);
+        final name = memberName(line);
+        final short = name.contains('.') ? name.split('.').last : name;
+        final subject = isHeader ? short : '$type.$short';
+        for (final p in parametersOf(line)) {
+          if (!p.named) continue;
+          final list =
+              p.name == 'warnings' &&
+              RegExp(r'^List<String>\??$').hasMatch(p.type);
+          final callback =
+              const <String>{'report', 'log', 'warn'}.contains(p.name) &&
+              RegExp(r'^void Function\(String(?: \w+)?\)\??$').hasMatch(p.type);
+          if (!list && !callback) continue;
+          out.add((
+            subject: '$subject(${p.name})',
+            what:
+                'hands warnings back as bare strings: a non-fatal warning '
+                'reaches a caller through `IssueSink? onIssue`',
+          ));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 // -------------------------------------------------------- engine-only
 
 /// The public members of [source]'s public classes whose doc says the
@@ -3520,6 +3563,20 @@ List<(String, String)> proveNamingDetectorsWork() {
     }),
     'a ghost tool under the generic name, two named parameters and a field '
         'under the refused words, and a refused verb',
+  );
+  // Mutation: drop the check, and `parseMtl(warnings:)` beside an
+  // `IssueSink` is a third channel again.
+  final channels = stringWarningsIn(
+    '${lib}Map<String, Mtl> parseMtl(String text, {List<String>? warnings})\n'
+    'Future<Texture> upload(Uint8List bytes, {void Function(String message)? report})\n'
+    'Future<Model> load(String path, {IssueSink? onIssue})\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'a warning reaches a caller through an IssueSink',
+    channels.length == 2 &&
+        channels.contains('parseMtl(warnings)') &&
+        channels.contains('upload(report)'),
+    'a list filled in and a function of a string',
   );
   // Mutation: drop the check, and the integrator's step stays on the body
   // a game holds.

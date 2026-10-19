@@ -469,8 +469,8 @@ final class {{pascal}}Codec extends TextureCodec {
     final height = bytes[5];
     final texels = width * height * 4;
     if (width == 0 || height == 0 || bytes.length < 6 + texels) {
-      context.report?.call(
-        'a {{name}} file of $width by $height ends early',
+      context.onIssue?.call(
+        Issue('a {{name}} file of $width by $height ends early'),
       );
       return null;
     }

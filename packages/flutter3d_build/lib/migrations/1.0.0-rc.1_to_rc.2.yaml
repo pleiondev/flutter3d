@@ -8486,3 +8486,104 @@ entries:
       It was how the renderer marks a pass in the journal, documented as the engine's and never a game's to
       call, and it is the package's own now: a call to it had nothing to
       do that the engine does not do itself.
+
+  - id: facade-bindMaterial-onIssue
+    package: flutter3d
+    symbol: bindMaterial
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: facade-loadMaterial-onIssue
+    package: flutter3d
+    symbol: loadMaterial
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-SettingsExtensions-fromJson-onIssue
+    package: flutter3d_core
+    symbol: SettingsExtensions.fromJson
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-materialExtensionsFromJson-onIssue
+    package: flutter3d_core
+    symbol: materialExtensionsFromJson
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-parseMtl-onIssue
+    package: flutter3d_core
+    symbol: parseMtl
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-surfaceMaterialFromJson-onIssue
+    package: flutter3d_core
+    symbol: surfaceMaterialFromJson
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-uploadEncodedImage-onIssue
+    package: flutter3d_core
+    symbol: uploadEncodedImage
+    kind: argument
+    arguments: [report]
+    to: onIssue
+    template: '(issue) => ({value})(issue.message)'
+    guidance: >-
+      What a plugin's codec says while it decodes reaches the caller as an
+      `Issue` through `onIssue`, where it was a string handed to `report`.
+
+  - id: core-TextureDecodeContext-onIssue
+    package: flutter3d_core
+    symbol: TextureDecodeContext.report
+    kind: argument
+    arguments: [report]
+    to: onIssue
+    template: '(issue) => ({value})(issue.message)'
+    guidance: >-
+      A codec says why it left an image out through `context.onIssue`, an
+      `IssueSink`: `context.report?.call(message)` is
+      `context.onIssue?.call(Issue(message))`.

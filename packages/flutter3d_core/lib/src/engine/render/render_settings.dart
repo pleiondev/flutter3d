@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show LinearColor;
+    show Issue, IssueSink, LinearColor;
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../scene/occlusion/occlusion_test.dart';

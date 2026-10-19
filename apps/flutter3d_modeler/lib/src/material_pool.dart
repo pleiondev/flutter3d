@@ -116,7 +116,8 @@ final class MaterialPool {
           bytes,
           decodeImage: defaultImageDecoder,
           sampling: sampling,
-          report: (String message) => warnings.add('image $index: $message'),
+          onIssue: (Issue issue) =>
+              warnings.add('image $index: ${issue.message}'),
         );
       } on Flutter3dException catch (refused) {
         warnings.add(

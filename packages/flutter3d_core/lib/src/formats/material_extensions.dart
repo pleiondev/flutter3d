@@ -1,5 +1,5 @@
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show LinearColor;
+    show Issue, IssueSink, LinearColor;
 
 import 'surface_material.dart';
 
@@ -354,12 +354,12 @@ final class MaterialExtensions {
 /// the numbers, their names and their defaults are the extension's, so they
 /// are spelled out once.
 ///
-/// Textures the renderer does not draw are reported through [warnings],
-/// once each, with [where] naming the material.
+/// Textures the renderer does not draw are reported to [onIssue], once
+/// each, with [where] naming the material.
 MaterialExtensions? materialExtensionsFromJson(
   Map<String, Object?> extensions, {
   required TextureBinding? Function(Object? info) texture,
-  List<String>? warnings,
+  IssueSink? onIssue,
   String where = 'a material',
 }) {
   Map<String, Object?>? object(String name) => switch (extensions[name]) {
@@ -441,28 +441,36 @@ MaterialExtensions? materialExtensionsFromJson(
   // The plan for 0.8: two packed maps and no more samplers, so these three
   // are carried and not drawn. Said once per material rather than silently.
   if (read.specularTexture != null || read.specularColorTexture != null) {
-    warnings?.add(
-      '$where: KHR_materials_specular\'s textures are kept for export and '
-      'not drawn; only its factors shade the surface.',
+    onIssue?.call(
+      Issue(
+        '$where: KHR_materials_specular\'s textures are kept for export and '
+        'not drawn; only its factors shade the surface.',
+      ),
     );
   }
   if (read.anisotropyTexture != null) {
-    warnings?.add(
-      '$where: KHR_materials_anisotropy\'s texture is kept for export and '
-      'not drawn; its strength and rotation shade the surface.',
+    onIssue?.call(
+      Issue(
+        '$where: KHR_materials_anisotropy\'s texture is kept for export and '
+        'not drawn; its strength and rotation shade the surface.',
+      ),
     );
   }
   if (read.iridescenceTexture != null ||
       read.iridescenceThicknessTexture != null) {
-    warnings?.add(
-      '$where: KHR_materials_iridescence\'s textures are kept for export and '
-      'not drawn; the film is its factor strong and its maximum thick.',
+    onIssue?.call(
+      Issue(
+        '$where: KHR_materials_iridescence\'s textures are kept for export and '
+        'not drawn; the film is its factor strong and its maximum thick.',
+      ),
     );
   }
   if (read.clearcoatNormalTexture != null) {
-    warnings?.add(
-      '$where: the clear coat\'s normal map is kept for export and not '
-      'drawn; the coat is lit on the geometric normal.',
+    onIssue?.call(
+      Issue(
+        '$where: the clear coat\'s normal map is kept for export and not '
+        'drawn; the coat is lit on the geometric normal.',
+      ),
     );
   }
   return read;

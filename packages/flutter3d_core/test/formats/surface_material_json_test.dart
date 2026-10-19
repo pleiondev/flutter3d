@@ -91,13 +91,16 @@ void main() {
 
   test('an alpha mode this build has never heard of warns and reads as '
       'opaque', () {
-    final warnings = <String>[];
+    // Mutation: collect into a list of strings again, and the warning has
+    // no severity for an application to sort it by.
+    final heard = <Issue>[];
     final surface = surfaceMaterialFromJson(const <String, Object?>{
       'alphaMode': 'wobbly',
-    }, warnings: warnings);
+    }, onIssue: heard.add);
 
     expect(surface.alphaMode, SurfaceAlphaMode.opaque);
-    expect(warnings.single, contains('wobbly'));
+    expect(heard.single.message, contains('wobbly'));
+    expect(heard.single.severity, Severity.warning);
   });
 
   test('texture bindings are never read from json — the caller\'s own '

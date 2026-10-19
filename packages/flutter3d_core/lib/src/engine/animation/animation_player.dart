@@ -211,7 +211,8 @@ final class AnimationPlayer {
     if (index < 0 || index >= clips.length) return;
     if (index == _clipIndex && _playing) return;
 
-    final durationSeconds = fade.inMicroseconds / Duration.microsecondsPerSecond;
+    final durationSeconds =
+        fade.inMicroseconds / Duration.microsecondsPerSecond;
     if (durationSeconds > 0.0 && _clipIndex >= 0 && _clipIndex < clips.length) {
       _fadingFrom = _clipIndex;
       _fadeFromTime = _time;

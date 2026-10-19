@@ -288,7 +288,9 @@ final class FrameGraph {
     }
     for (final id in outputs) {
       if (known.contains(id.name)) continue;
-      throw FrameGraphException('the frame asks for "$id", which nothing produces');
+      throw FrameGraphException(
+        'the frame asks for "$id", which nothing produces',
+      );
     }
 
     // A name nobody carries, checked here for the same reason a misspelled

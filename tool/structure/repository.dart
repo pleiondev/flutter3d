@@ -4201,6 +4201,18 @@ const Map<String, String> spellingAllowed = <String, String>{
   'EnumField.EnumField(options)': 'as EnumField.options',
 };
 
+/// Parameters the IssueSink rule lets stand, as the subject it reports,
+/// each with why the strings are not a caller's warnings.
+const Map<String, String> stringWarningsAllowed = <String, String>{
+  'bakeImpostors(report)':
+      'a build step\'s progress, the lines the command line prints as it '
+      'goes, not a warning about the input',
+  'convertDocument(report)': 'as bakeImpostors(report)',
+  'encodeDocumentTextures(report)': 'as bakeImpostors(report)',
+  'fitDocumentTextures(report)': 'as bakeImpostors(report)',
+  'LightmapBaker.bake(report)': 'as bakeImpostors(report)',
+};
+
 /// Members named for the world that the world-names rule lets stand, as
 /// the subject it reports, each with the space or the thing its word means.
 const Map<String, String> worldNameAllowed = <String, String>{

@@ -4,8 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show SamplerAddressMode;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show LinearColor;
-import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart' show FormatSpec;
+    show FormatSpec, Issue, IssueSink, LinearColor;
 import 'package:vector_math/vector_math.dart';
 
 import '../format_exceptions.dart';
@@ -187,7 +186,7 @@ MaterialDocument readFmat(
     parsed,
     lightingModels: lightingModels,
     name: name.isEmpty ? null : name,
-    warnings: warnings,
+    onIssue: (Issue issue) => warnings.add(issue.message),
     baseColorTexture: binding(textures['albedo']),
     metallicRoughnessTexture: binding(textures['metallicRoughness']),
     normalTexture: binding(textures['normal']),
@@ -200,7 +199,7 @@ MaterialDocument readFmat(
       final Map<String, Object?> layers => materialExtensionsFromJson(
         layers,
         texture: binding,
-        warnings: warnings,
+        onIssue: (Issue issue) => warnings.add(issue.message),
         where: name.isEmpty ? 'this material' : name,
       ),
       _ => null,
@@ -455,59 +454,71 @@ Map<String, Object?> surfaceMaterialToJson(
 ///
 /// A field [json] does not carry reads as the same default
 /// [SurfaceMaterial]'s own constructor gives it; an `alphaMode` this build
-/// has never heard of is reported through [warnings] and read as `opaque`,
+/// has never heard of is reported to [onIssue] and read as `opaque`,
 /// the identical fallback [readFmat] has always given one.
 SurfaceMaterial surfaceMaterialFromJson(
   Map<String, Object?> json, {
   LightingModels? lightingModels,
   String? name,
-  List<String>? warnings,
+  IssueSink? onIssue,
   TextureBinding? baseColorTexture,
   TextureBinding? normalTexture,
   TextureBinding? metallicRoughnessTexture,
   TextureBinding? occlusionTexture,
   TextureBinding? emissiveTexture,
   MaterialExtensions? extensions,
-}) => SurfaceMaterial(
-  name: json['name'] as String? ?? name,
-  baseColor: switch (_vec4(json['baseColor'])) {
-    final Vector4 srgb => LinearColor.fromSrgb(srgb.x, srgb.y, srgb.z, srgb.w),
-    null => LinearColor.white,
-  },
-  metallic: _number(json['metallic'], 0.0),
-  roughness: _number(json['roughness'], 0.5),
-  baseColorTexture: baseColorTexture,
-  metallicRoughnessTexture: metallicRoughnessTexture,
-  normalTexture: normalTexture,
-  normalScale: _number(json['normalScale'], 1.0),
-  occlusionTexture: occlusionTexture,
-  occlusionStrength: _number(json['occlusionStrength'], 1.0),
-  emissiveTexture: emissiveTexture,
-  emissive: switch (_vec3(json['emissive'])) {
-    final Vector3 linear => LinearColor(linear.x, linear.y, linear.z),
-    null => LinearColor.black,
-  },
-  emissiveStrength: _number(json['emissiveStrength'], 1.0),
-  alphaMode: _alphaMode(json['alphaMode'], warnings ?? <String>[]),
-  alphaCutoff: _number(json['alphaCutoff'], 0.5),
-  doubleSided: json['doubleSided'] as bool? ?? false,
-  unlit: json['unlit'] as bool? ?? false,
-  lightingModel: readLightingJson(
-    json['lightingModel'],
-    warnings ?? <String>[],
-    key: 'lightingModel',
-    models: lightingModels,
-  ),
-  extensions: extensions,
-  physicalMaterial: switch (json['physicalMaterial']) {
-    final String id => id,
-    _ => null,
-  },
-  materialVersion: switch (json['materialVersion']) {
-    final num version => version.toInt(),
-    _ => null,
-  },
-);
+}) {
+  final heard = <String>[];
+  final material = SurfaceMaterial(
+    name: json['name'] as String? ?? name,
+    baseColor: switch (_vec4(json['baseColor'])) {
+      final Vector4 srgb => LinearColor.fromSrgb(
+        srgb.x,
+        srgb.y,
+        srgb.z,
+        srgb.w,
+      ),
+      null => LinearColor.white,
+    },
+    metallic: _number(json['metallic'], 0.0),
+    roughness: _number(json['roughness'], 0.5),
+    baseColorTexture: baseColorTexture,
+    metallicRoughnessTexture: metallicRoughnessTexture,
+    normalTexture: normalTexture,
+    normalScale: _number(json['normalScale'], 1.0),
+    occlusionTexture: occlusionTexture,
+    occlusionStrength: _number(json['occlusionStrength'], 1.0),
+    emissiveTexture: emissiveTexture,
+    emissive: switch (_vec3(json['emissive'])) {
+      final Vector3 linear => LinearColor(linear.x, linear.y, linear.z),
+      null => LinearColor.black,
+    },
+    emissiveStrength: _number(json['emissiveStrength'], 1.0),
+    alphaMode: _alphaMode(json['alphaMode'], heard),
+    alphaCutoff: _number(json['alphaCutoff'], 0.5),
+    doubleSided: json['doubleSided'] as bool? ?? false,
+    unlit: json['unlit'] as bool? ?? false,
+    lightingModel: readLightingJson(
+      json['lightingModel'],
+      heard,
+      key: 'lightingModel',
+      models: lightingModels,
+    ),
+    extensions: extensions,
+    physicalMaterial: switch (json['physicalMaterial']) {
+      final String id => id,
+      _ => null,
+    },
+    materialVersion: switch (json['materialVersion']) {
+      final num version => version.toInt(),
+      _ => null,
+    },
+  );
+  for (final message in heard) {
+    onIssue?.call(Issue(message));
+  }
+  return material;
+}
 
 /// A slot's `transform`, `KHR_texture_transform`'s three fields under its
 /// own names (`offset` for its `offset`, `scale`, `rotation` in radians),

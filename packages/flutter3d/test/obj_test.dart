@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_core/formats.dart';
 import 'package:flutter3d_core/geometry.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Issue;
 import 'package:flutter3d_samples/flutter3d_samples.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -461,7 +462,7 @@ Ni 1.45
 
 newmtl also
 map_Bump other_n.png
-''', warnings: warnings);
+''', onIssue: (Issue issue) => warnings.add(issue.message));
 
       expect(
         warnings.single,
@@ -483,7 +484,10 @@ map_Bump other_n.png
     // and this reports false.
     test('and says nothing about a library it fully understands', () {
       final warnings = <String>[];
-      parseMtl('# a comment\nnewmtl a\nKd 1 1 1\n', warnings: warnings);
+      parseMtl(
+        '# a comment\nnewmtl a\nKd 1 1 1\n',
+        onIssue: (Issue issue) => warnings.add(issue.message),
+      );
       expect(warnings, isEmpty);
     });
   });

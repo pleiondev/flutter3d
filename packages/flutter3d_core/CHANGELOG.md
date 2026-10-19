@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a warning reaches a caller through an `IssueSink`.**
+  `parseMtl`, `surfaceMaterialFromJson`, `materialExtensionsFromJson` and
+  `SettingsExtensions.fromJson` filled a `List<String>? warnings`,
+  `uploadEncodedImage` called `report` with a string, and a codec's
+  `TextureDecodeContext.report` did the same, beside the `IssueSink` the
+  app and game layers use. Each takes `IssueSink? onIssue` now, whose
+  `Issue` can carry a severity; a structure rule refuses a third channel.
 - **Breaking: the renderer's notes leave the types a game holds.**
   `CameraView.markDrawn` and `DrawJournal.beginPass` and `endPass` were
   documented as the renderer's own and were public; they are the

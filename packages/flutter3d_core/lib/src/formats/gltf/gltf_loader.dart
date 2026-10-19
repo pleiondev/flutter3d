@@ -6,7 +6,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show SamplerAddressMode;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show Flutter3dFormatException, LinearColor;
+    show Flutter3dFormatException, Issue, LinearColor;
 import 'package:vector_math/vector_math.dart';
 
 import '../animation/animation_clip.dart';
