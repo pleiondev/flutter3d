@@ -1063,6 +1063,11 @@ final class Renderer with RenderServices {
   Map<FrameGraphNode, _AnchoredNode> _placedEntries =
       const <FrameGraphNode, _AnchoredNode>{};
 
+  /// The placed nodes the frame graph refused at compile since the last
+  /// frame reported, each quarantined then: the frame lists them in
+  /// `FrameResult.nodeFailures` beside the nodes that threw while it ran.
+  final List<NodeFailure> _compileFailures = <NodeFailure>[];
+
   /// Where the frame's placer has put the nodes that asked with
   /// `FrameGraphBuilder.place`, kept between frames.
   late final _FramePlacements _placements = _FramePlacements(this);
@@ -4386,8 +4391,16 @@ final class Renderer with RenderServices {
     // A placed node that reads the velocity asks for it as the engine's two
     // readers do (`RenderStep.velocity`), so a plugin's effect gets the
     // motion of every pixel without switching either of them on.
+    // A node whose setup throws asks for nothing here; the compile
+    // quarantines it.
     _velocityAsked = renderSteps._store.nodes.any((entry) {
-      final declared = NodeDeclarations.of(entry.node);
+      if (entry.failure != null) return false;
+      final NodeDeclarations declared;
+      try {
+        declared = NodeDeclarations.of(entry.node);
+      } on Object {
+        return false;
+      }
       return <ResourceId>[
         ...declared.reads,
         ...declared.optionalReads,
@@ -4574,7 +4587,7 @@ final class Renderer with RenderServices {
       s,
       also: renderSteps.added,
     );
-    return graph.compile(
+    CompiledFrameGraph compile() => graph.compile(
       // `FrameGraphBuilder.place`, wired: a node's compute request goes to
       // the hardware layer's placement through this renderer's placer.
       placer: _placements.placer,
@@ -4618,6 +4631,23 @@ final class Renderer with RenderServices {
         if (objectIds.isActive) FrameResourceIds.objectIds,
       ],
     );
+    // `R4`: a plugin's node the compile refuses for what it declared is
+    // quarantined as one that throws in `execute` is, and the frame is
+    // compiled again without it; the engine's own refusal, or one no node
+    // owns, still ends the frame. Each quarantine leaves one more node out,
+    // so this ends.
+    while (true) {
+      try {
+        return compile();
+      } on FrameGraphException catch (error, stack) {
+        final entry = <_AnchoredNode?>[
+          for (final entry in placed)
+            if (entry.node.name == error.node && entry.failure == null) entry,
+        ].firstOrNull;
+        if (entry == null) rethrow;
+        _compileFailures.add(entry.fail(error, stack));
+      }
+    }
   }
 
   /// A signature of what a static bake of this light would capture.
@@ -6219,8 +6249,11 @@ final class Renderer with RenderServices {
             readFloats: _captureFloats,
           );
     passState.journal = _capture?.journal;
-    // The placed nodes that threw in this frame, each quarantined from the
+    // The placed nodes the compile refused for this frame, already left out
+    // of it as failed, and those that threw in it, each quarantined from the
     // next one on.
+    final compileFailures = List<NodeFailure>.of(_compileFailures);
+    _compileFailures.clear();
     final nodeFailures = <NodeFailure>[];
     try {
       for (var i = 0; i < frameGraph.order.length; i++) {
@@ -6565,12 +6598,15 @@ final class Renderer with RenderServices {
       targetBytes: resources.targetBytes,
       pipelineStalls: List<PipelineStall>.unmodifiable(_frameStalls),
       pipelineRefusals: refusals,
-      nodeFailures: List<NodeFailure>.unmodifiable(nodeFailures),
+      nodeFailures: List<NodeFailure>.unmodifiable(<NodeFailure>[
+        ...compileFailures,
+        ...nodeFailures,
+      ]),
     );
     // Said once, on the frame it happened, in debug builds; the report
     // carries it either way.
     assert(() {
-      for (final failure in nodeFailures) {
+      for (final failure in result.nodeFailures) {
         developer.log(
           '$failure; it is left out of the frames that follow',
           name: 'flutter3d.nodeFailed',

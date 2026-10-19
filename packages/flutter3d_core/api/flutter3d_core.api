@@ -1877,7 +1877,8 @@ final class FrameGraphBuilder
 
 final class FrameGraphException extends PluginException
   String toString()
-  const FrameGraphException(super.message)
+  const FrameGraphException(super.message, {this.node})
+  final String? node
 
 abstract base class FrameGraphNode
   List<ResourceId> get keeps

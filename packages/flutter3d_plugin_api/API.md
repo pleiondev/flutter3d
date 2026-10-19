@@ -861,6 +861,14 @@ happened in, which a debug build hands to `FlutterError.reportError`.
 Switching the plugin off and on places the node again. The engine's own
 passes still end the frame they throw in.
 
+**A node the graph refuses is quarantined the same way.** One that reads
+what nothing writes, writes and keeps one name, or throws in `setup` is
+named by the `FrameGraphException` the compile throws (`node`); the
+renderer quarantines it before any pass runs, compiles the frame again
+without it and lists it in that frame's `nodeFailures`. A refusal no
+placed node owns, such as a cycle among the engine's passes, still ends
+the frame.
+
 `ComputeContext` holds `device`, `site`, `frame`, `step`,
 `stage(kernel)`, `beginPass()`, `isOnFrameDevice`. `ContributorFrame`
 extends `FrameContext` with the pass `encoder`, `viewProjection`, `lights`

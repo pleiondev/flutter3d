@@ -221,7 +221,9 @@ final class RendererSteps extends RenderStepRegistry {
   /// plugin that placed it named (`SkippedPass.failure`); what only read
   /// its output is culled or does without; the frame it threw in is drawn
   /// to the end and lists it in `FrameResult.nodeFailures`. Placing it again
-  /// — the plugin switched off and on — lets it run again.
+  /// — the plugin switched off and on — lets it run again. A node the frame
+  /// graph refuses at compile for what it declares, or for a `setup` that
+  /// throws, is quarantined the same way before the frame runs.
   Registration addNode(
     RenderNode node, {
     RenderAnchor? at,

@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **A node the frame graph refuses is quarantined, not the frame.** A
+  placed node that reads what nothing writes, writes and keeps one name,
+  or throws in `setup` lost every frame at compile; now the
+  `FrameGraphException` names it (`node`), the renderer quarantines it as
+  one that throws in `execute`, compiles the frame again without it and
+  lists it in `FrameResult.nodeFailures`. A refusal no placed node owns
+  still ends the frame.
 - **Breaking: `OcclusionTest.mayBeVisible` takes an
   `OcclusionQueryContext`.** It took the box alone, which left a stereo
   or layered view no way to say which view was asking; the context carries

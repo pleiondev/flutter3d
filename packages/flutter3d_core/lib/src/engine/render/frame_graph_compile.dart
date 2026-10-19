@@ -118,7 +118,10 @@ final class FrameGraph {
     FramePlacer? placer,
   }) {
     final declared = <FrameGraphNode, NodeDeclarations>{
-      for (final node in _nodes) node: NodeDeclarations.of(node),
+      for (final node in _nodes)
+        node: failed.contains(node.name)
+            ? NodeDeclarations._ofFailed(node)
+            : NodeDeclarations._blaming(node),
     };
     final key = _inputsOf(
       declared,
@@ -260,6 +263,9 @@ final class FrameGraph {
       for (final id in <ResourceId>[...d.writes, ...d.keeps]) {
         known.add(id.name);
       }
+      // A quarantined node is not run, so what it declared is not held to
+      // account: only its writes stay known, for a reader of them.
+      if (failed.contains(node.name)) continue;
       // Two opposite promises about one name. Checked here rather than trusted,
       // because the reader that would suffer is in another package and the
       // symptom — a texture that is sometimes this frame's and sometimes not —
@@ -270,11 +276,13 @@ final class FrameGraph {
           '"${node.name}" both writes and keeps "$id". A write says the pixels '
           'are this frame\'s and a keep says they may not be; one name cannot '
           'mean both',
+          node: node.name,
         );
       }
     }
 
     for (final node in _nodes) {
+      if (failed.contains(node.name)) continue;
       final d = declared[node]!;
       for (final id in <ResourceId>[...d.reads, ...d.optionalReads]) {
         if (known.contains(id.name)) continue;
@@ -283,12 +291,15 @@ final class FrameGraph {
           'registered as external. Either a pass is missing or the name is '
           'misspelled — both look identical at runtime, which is why this is '
           'checked here',
+          node: node.name,
         );
       }
     }
     for (final id in outputs) {
       if (known.contains(id.name)) continue;
-      throw FrameGraphException('the frame asks for "$id", which nothing produces');
+      throw FrameGraphException(
+        'the frame asks for "$id", which nothing produces',
+      );
     }
 
     // A name nobody carries, checked here for the same reason a misspelled
