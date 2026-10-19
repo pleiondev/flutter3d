@@ -8,7 +8,7 @@ From `flutter create` to a model on screen that you can turn with a finger, in a
 
 <div class="goal">
 <ul>
-<li>A new Flutter app with the engine at <code>^1.0.0-rc.1</code></li>
+<li>A new Flutter app with the engine at <code>^1.0.0-rc.2</code></li>
 <li>The build hook that converts your models and compiles the shaders your app needs</li>
 <li>The two platform keys, and how to tell when they are missing</li>
 <li>A <code>Scene3D</code> with a <code>Model3D</code> in it, on macOS and in Chrome</li>
@@ -41,17 +41,17 @@ cd my_scene
 `flutter3d` is the engine. `flutter3d_app` is the view and the widgets that run it, and it depends on the backends your platform draws with (Impeller on a device, WebGPU and WebGL2 in a browser, the software rasteriser when none of them starts), choosing among them at run time.
 
 ```bash
-flutter pub add flutter3d:^1.0.0-rc.1 flutter3d_app:^1.0.0-rc.1
+flutter pub add flutter3d:^1.0.0-rc.2 flutter3d_app:^1.0.0-rc.2
 ```
 
 <div class="warn">
-<p><strong>Write the constraint.</strong> Until 1.0.0 is out, pub.dev's default version is still 0.8.x, so a plain <code>flutter pub add flutter3d</code> brings 0.8.5, and nothing on this page is true of it. <code>^1.0.0-rc.1</code> asks for the release candidate and admits 1.0.0 when it follows.</p>
+<p><strong>Write the constraint.</strong> Until 1.0.0 is out, pub.dev's default version is still 0.8.x, so a plain <code>flutter pub add flutter3d</code> brings 0.8.5, and nothing on this page is true of it. <code>^1.0.0-rc.2</code> asks for the candidate this page is written against and admits 1.0.0 when it follows. The <code>1.0.0-rc.1</code> upload has only 45 of the 61 packages, without the build tool of the next step, and nothing here was written against it.</p>
 </div>
 
 ## Add the build hook {.step}
 
 ```bash
-flutter pub add dev:flutter3d_build:^1.0.0-rc.1
+flutter pub add dev:flutter3d_build:^1.0.0-rc.2
 dart run flutter3d_build:init
 flutter clean
 ```
@@ -265,4 +265,4 @@ tool/ci.sh                                   # shaders, analyze, every test
 (cd packages/flutter3d_physics && dart test) # plain Dart, no Flutter needed
 ```
 
-There are 15392 tests across 62 packages and 18 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 96 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.
+There are 15398 tests across 62 packages and 18 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 96 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.

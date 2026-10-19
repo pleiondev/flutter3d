@@ -24,11 +24,13 @@ that draws starts with two of them,
 widgets that run it. A game starts with
 [`flutter3d_game`](https://pub.dev/packages/flutter3d_game) instead: it is
 the one facade, re-exporting the renderer, the view and what a first game
-uses of the simulation, the physics and the audio. All 61 are at
-`1.0.0-rc.1`, one number for all, and it goes out first as that release
-candidate, so ask for `^1.0.0-rc.1`: that resolves against every other and
-admits 1.0.0 itself, which follows. Until then pub.dev keeps 0.8.x as the
-default, and a plain `flutter pub add flutter3d` brings 0.8.5. From 1.0.0
+uses of the simulation, the physics and the audio. All 61 packages carry
+one number and go out together as the release candidate `1.0.0-rc.2`, so ask
+for `^1.0.0-rc.2`: that resolves against every other and admits 1.0.0
+itself, which follows. `1.0.0-rc.1` went up on 2026-10-14 with 45 of them,
+the build tool not among them, so it is not one to start from. Until 1.0.0
+pub.dev keeps 0.8.x as the default, and a plain `flutter pub add flutter3d`
+brings 0.8.5. From 1.0.0
 they follow strict semver, and the candidate already does: a break waits
 for a major, and [SUPPORT.md](SUPPORT.md) says which platforms, backends and
 releases are supported.
@@ -59,8 +61,8 @@ tasks, one file each. The model editor runs in a browser at
 
 ```bash
 flutter create my_scene && cd my_scene
-flutter pub add flutter3d:^1.0.0-rc.1 flutter3d_app:^1.0.0-rc.1
-flutter pub add dev:flutter3d_build:^1.0.0-rc.1
+flutter pub add flutter3d:^1.0.0-rc.2 flutter3d_app:^1.0.0-rc.2
+flutter pub add dev:flutter3d_build:^1.0.0-rc.2
 dart run flutter3d_build:init   # the build hook, the assets line, .gitignore
 flutter clean
 ```
@@ -82,7 +84,7 @@ The level editor and the model editor are MCP servers too, plain Dart over
 stdio, one document per process. Add the package to your project:
 
 ```bash
-flutter pub add dev:flutter3d_mcp:^1.0.0-rc.1
+flutter pub add dev:flutter3d_mcp:^1.0.0-rc.2
 ```
 
 and give your agent's host the two servers:
@@ -123,11 +125,11 @@ tools are listed in the
 | [`packages/flutter3d_audio`](packages/flutter3d_audio) | Positional audio: attenuation, panning and voice limiting, with a pluggable backend |
 | [`packages/flutter3d_audio_core`](packages/flutter3d_audio_core) | The same audio without a backend: attenuation, panning, occlusion and voice limiting, the mixer's buses, and the sounds a game describes. `flutter3d_audio` re-exports it and adds the SoLoud backend. Plain Dart |
 | [`packages/pad_input`](packages/pad_input) | A gamepad, read as a snapshot once per frame. Button names are physical positions, because they end up in a player's config file; the web backend is pure Dart. [README](packages/pad_input/README.md) |
-| [`packages/flutter3d_pointer_lock`](packages/flutter3d_pointer_lock) | Relative mouse deltas: a method channel on macOS, the browser's own Pointer Lock API on the web. Flutter surfaces neither |
+| [`packages/flutter3d_pointer_lock`](packages/flutter3d_pointer_lock) | Relative mouse deltas: a method channel on macOS, Windows and Linux under X11, the browser's own Pointer Lock API on the web. Flutter surfaces neither |
 | [`packages/flutter3d_samples`](packages/flutter3d_samples) | The Khronos test models, as fixtures rather than as the engine's own assets, so a game built on it carries the decoders and not the 4.1 MB they were checked against |
 | [`packages/flutter3d_core`](packages/flutter3d_core) | The renderer with no Flutter SDK behind it, and two libraries it draws from that import on their own: `geometry.dart` (vertex layouts, mesh data, shape generators, tangents, morph targets, ray intersections) and `formats.dart` (`ModelDocument` and its materials, glTF/GLB, OBJ, STL, USDZ, `.f3d`, `.fmat`, and an FBX decoder that refuses with a reason). Plain Dart, so a modeller's document layer or a tool an agent starts can read a mesh or a `.glb` without a window |
 | [`packages/flutter3d_hardware`](packages/flutter3d_hardware) | The abstraction over graphics APIs: a device, an encoder, a pass. Its vocabulary is its own and names no API, so a fourth backend changes no user code. Plain Dart |
-| [`packages/flutter3d_impeller`](packages/flutter3d_impeller) | The desktop backend, over `flutter_gpu`. Also where the shader build lives |
+| [`packages/flutter3d_impeller`](packages/flutter3d_impeller) | The native backend, over `flutter_gpu`: Metal on Apple platforms, Vulkan elsewhere, OpenGL ES where Vulkan is missing. Also where the shader build lives |
 | [`packages/flutter3d_webgl`](packages/flutter3d_webgl) | The web backend, over WebGL2. What an ordinary browser build draws through |
 | [`packages/flutter3d_webgpu`](packages/flutter3d_webgpu) | The second web backend, over WebGPU. The only one whose shaders are not the same text the others read: its WGSL is translated from the same GLSL through `glslangValidator` and `naga`. A browser build tries it first and falls back to WebGL2; `--dart-define=FLUTTER3D_WEBGPU=false` builds WebGL2 alone. [README](packages/flutter3d_webgpu/README.md) |
 | [`packages/flutter3d_cpu`](packages/flutter3d_cpu) | A software rasteriser, built for testing rather than teaching. It gives a second, independent set of reference images and lets the renderer be tested in CI with no GPU |
@@ -226,10 +228,12 @@ everything:
 ```bash
 flutter pub get
 
-# Required before the first run, after every Flutter SDK change, and after every
-# edit to a shader. The bundle format is tied to the SDK version, the built
-# bundle is gitignored so a fresh checkout has none, and a `.frag` edited without
-# rebuilding changes nothing an application loads.
+# The games build their own shader bundle through hook/build.dart, as any
+# project `flutter3d init` set up does. This one is the bundle
+# flutter3d_impeller ships for an application without the hook; it is
+# gitignored, tied to the SDK that built it, and the structure rules refuse it
+# when it is older than a shader. Run it after a Flutter upgrade or a shader
+# edit.
 (cd packages/flutter3d_impeller && ./tool/build_shaders.sh)
 
 # The second bundle: the one the engine demo loads at runtime rather than links.
@@ -250,9 +254,9 @@ flutter pub get
 (cd packages/flutter3d/example && flutter run -d macos)
 ```
 
-In a browser it is the same command with a different device, and no shader
-bundle: the WebGL backend translates the same GLSL and the browser compiles it.
-A browser build tries WebGPU first and falls back to WebGL2 where the browser
+In a browser it is the same command with a different device. The hook writes
+the bundle's WebGL2 section for the browser to compile, and its WebGPU section
+where `glslangValidator` and `naga` are installed. A browser build tries WebGPU first and falls back to WebGL2 where the browser
 has no adapter to give. WebGPU became the default in 1.0.0, once its golden set
 held every scene the other backends hold. A build that wants WebGL2 alone
 passes `--dart-define=FLUTTER3D_WEBGPU=false`. That saves the 376,649 bytes of
@@ -262,17 +266,18 @@ costs.
 ```bash
 (cd apps/flutter3d_demo_dungeon && flutter run -d chrome)
 
-# What the demos are published as. --wasm builds the JavaScript output beside
-# the WebAssembly one and the loader picks; the games are the one thing here
-# that spends its frame budget in Dart rather than in a driver.
-(cd apps/flutter3d_demo_dungeon && flutter build web --wasm --release)
+# What the demos are published as (site/tool/demos.sh): JavaScript, without
+# --wasm, because the dart2wasm build of the WebGL backend throws on its first
+# frame and draws nothing. The tests compile with dart2js, so they cannot see it.
+(cd apps/flutter3d_demo_dungeon && flutter build web --release)
 ```
 
 Flutter GPU and Impeller are enabled per application through `Info.plist`,
 so every app in this repository sets `FLTEnableFlutterGPU` and
-`FLTEnableImpeller` for itself. A new one that skips them fails to initialise
-the shader library and renders nothing. Neither setting means anything to a
-browser build, which reaches WebGL2 through `flutter3d_app` instead.
+`FLTEnableImpeller` for itself. A new one that skips them still opens, and
+draws through the software rasteriser under a banner saying the GPU backend
+would not start; `flutter3d doctor` names the key that is missing. Neither
+setting means anything to a browser build.
 
 ## Tests
 
@@ -287,7 +292,7 @@ Or one package at a time:
 (cd packages/flutter3d_physics && dart test)   # plain Dart, no Flutter needed
 ```
 
-There are 15392 tests across 62 packages and 18 applications. The
+There are 15398 tests across 62 packages and 18 applications. The
 only ones that need a GPU are the Impeller half of the golden set. The other
 half is rendered by the software backend, which is what makes 96 scenes
 checkable in a headless run.
@@ -339,7 +344,7 @@ binary has not got, and binding a slot a compiled shader does not have takes
 the frame down. The message names nothing that leads back to the file that was
 edited.
 
-So `dart run tool/structure.dart` checks it: one of its 159 rules compares
+So `dart run tool/structure.dart` checks it: one of its 160 rules compares
 the bundle against the sources it was built from and says which of them are
 newer. The rule skips when there is no bundle at all, which is every fresh
 checkout and every CI run. `impellerc` is not there to build one, and a rule
@@ -384,6 +389,8 @@ levels, models and templates are generated rather than edited. All of it is in
 
 MIT. See [LICENSE](LICENSE).
 
-Third-party assets keep their own terms, recorded beside them in `LICENSES.md`
-with author, source, licence and what was changed. Everything shipped today is
-CC0 or generated in this repository.
+Third-party material keeps its own terms. [LICENSES.md](LICENSES.md) lists
+all of it, and the `LICENSES.md` beside each asset records its author,
+source, licence and what was changed. Most of it is CC0 or a test fixture no
+application ships. Three things do reach a built application, and that file
+says what an application that ships them owes.
