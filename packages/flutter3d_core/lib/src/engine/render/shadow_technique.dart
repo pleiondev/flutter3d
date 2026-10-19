@@ -11,7 +11,9 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart'
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../scene/camera_node.dart';
+import '../scene/light_node.dart';
 import 'render_node.dart';
+import 'render_view.dart';
 import 'shadow_settings.dart';
 
 /// What a [ShadowTechnique] is told when the frame asks it for a producer
@@ -51,11 +53,30 @@ final class ShadowProducerContext {
 /// light, the device's features, the quality row — rather than the
 /// application's [ShadowSettings], which a technique has no say in.
 final class ShadowTechniqueContext {
-  /// What a technique is asked under, for one frame, [settings] first.
-  const ShadowTechniqueContext({required this.settings});
+  /// What a technique is asked under, for one frame, [settings] first,
+  /// about [light] as seen through [view], the frame's view at [viewIndex].
+  const ShadowTechniqueContext({
+    required this.settings,
+    this.light,
+    this.view,
+    this.viewIndex = 0,
+  });
 
   /// The frame's shadow settings.
   final ShadowSettings settings;
+
+  /// The light the question is about, or null where it is about the
+  /// frame's directional settings as a whole — which is every question the
+  /// engine asks today: the map's kernel, prefilter and cascade count are
+  /// chosen once a frame, before any light is drawn.
+  final LightNode? light;
+
+  /// The view the question is asked for, or null where the answer serves
+  /// every view of the frame, as the engine's questions do.
+  final CameraView? view;
+
+  /// Which of the frame's views [view] is, from nought.
+  final int viewIndex;
 }
 
 /// The cube atlas of point and spot lights as the engine laid it out and

@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `OcclusionTest.mayBeVisible` takes an
+  `OcclusionQueryContext`.** It took the box alone, which left a stereo
+  or layered view no way to say which view was asking; the context carries
+  `bounds`, `view` and `viewIndex`, and the render list hands one context
+  again and again with the box changed, so it costs no allocation per node.
+  `migrate` rewrites the overrides and the calls.
 - **Breaking: three render hooks take a context of their own.**
   `ShadowTechnique.kernelFor`, `prefilterFor` and `cascadesFor` take a
   `ShadowTechniqueContext` where they took the application's
@@ -9,6 +15,9 @@
   where it took the `GraphicsDevice`. Each can gain what a later minor
   hands the hook; a setting, a view or the device grows for its own
   reasons. `migrate` rewrites the overrides and the calls.
+  `ShadowTechniqueContext` already says which `light` and which `view`
+  (`viewIndex`) it asks about: null and nought for every question the
+  engine asks today, which are about the frame's directional settings.
 - **Breaking: `RenderHooks.addSkinningHook` places its hook, and
   `RendererSteps.placeSkinningHook` is gone.** A hook added there was only
   listed and skinned nothing, beside `addLodPolicy` and `addDrawListHook`,

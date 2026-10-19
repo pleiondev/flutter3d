@@ -11,6 +11,7 @@ import 'package:vector_math/vector_math.dart';
 import '../geometry/device_mesh.dart';
 import '../scene/mesh_node.dart';
 import '../scene/occlusion/occlusion_test.dart';
+import 'render_view.dart';
 
 /// Marks in [visible] (one byte per cluster) the clusters of [clusters] a
 /// view may see, and returns how many.
@@ -20,7 +21,8 @@ import '../scene/occlusion/occlusion_test.dart';
 /// against [frustum]; its cone against [eye], the view's eye in the mesh's
 /// own space (null for a view with no single eye, such as an orthographic
 /// one, and for a draw that culls no back faces); and the world box against
-/// [occlusion], when there is one.
+/// [occlusion], when there is one, asked for [view], the frame's view at
+/// [viewIndex].
 int selectVisibleClusters({
   required MeshClusters clusters,
   required Matrix4 world,
@@ -28,10 +30,17 @@ int selectVisibleClusters({
   required Uint8List visible,
   Vector3? eye,
   OcclusionTest? occlusion,
+  CameraView? view,
+  int viewIndex = 0,
   Aabb3? scratch,
 }) {
   final local = Aabb3();
   final box = scratch ?? Aabb3();
+  final query = OcclusionQueryContext(
+    bounds: box,
+    view: view,
+    viewIndex: viewIndex,
+  );
   var count = 0;
   for (var i = 0; i < clusters.length; i++) {
     clusters.boundsInto(i, local);
@@ -40,7 +49,7 @@ int selectVisibleClusters({
     final keep =
         frustum.intersectsWithAabb3(box) &&
         (eye == null || !clusters.facesAwayFrom(i, eye.x, eye.y, eye.z)) &&
-        (occlusion == null || occlusion.mayBeVisible(box));
+        (occlusion == null || occlusion.mayBeVisible(query));
     visible[i] = keep ? 1 : 0;
     if (keep) count++;
   }
@@ -175,6 +184,7 @@ final class ClusterDraws {
           visible: slot.visible,
           eye: eye,
           occlusion: occlusion,
+          viewIndex: view,
           scratch: _box,
         );
       _culled += table.length - slot.visibleCount;

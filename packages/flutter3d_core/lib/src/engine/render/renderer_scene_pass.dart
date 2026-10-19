@@ -328,6 +328,7 @@ extension _ScenePasses on Renderer {
         viewMatrix: viewMatrix,
         frustum: frustum,
         occlusion: occlusion,
+        viewIndex: _frameViewIndex(view),
       );
       developer.Timeline.finishSync();
 

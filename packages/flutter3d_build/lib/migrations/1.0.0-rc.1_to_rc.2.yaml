@@ -8197,3 +8197,18 @@ entries:
       `PassContributor.boundsFor` takes one `ContributorBoundsContext` where
       it took the view, which it reads as `context.view`, beside the
       frame's index for it, `context.viewIndex`.
+
+  - id: hook-core-OcclusionTest-mayBeVisible
+    package: flutter3d_core
+    symbol: OcclusionTest.mayBeVisible
+    kind: hookContext
+    context: OcclusionQueryContext
+    fields:
+      '0': bounds
+    guidance: >-
+      `OcclusionTest.mayBeVisible` takes one `OcclusionQueryContext` where it
+      took the box, which it reads as `context.bounds`, beside the view it
+      is asked for, `context.view` and `context.viewIndex`. The render list
+      hands one context again and again with the box changed, so a test
+      keeps neither the context nor its box; a caller of its own wraps the
+      box, `test.mayBeVisible(OcclusionQueryContext(bounds: box))`.

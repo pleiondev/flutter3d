@@ -92,6 +92,28 @@ final class _Wrapping extends ShadowTechnique {
   int cascadesFor(ShadowTechniqueContext context) => inner.cascadesFor(context);
 }
 
+/// Writes down every context the frame asks it under, and answers as pcf.
+final class _Listening extends ShadowTechnique {
+  _Listening();
+
+  final List<ShadowTechniqueContext> heard = <ShadowTechniqueContext>[];
+
+  @override
+  String get name => 'listening';
+
+  @override
+  ShadowKernel kernelFor(ShadowTechniqueContext context) {
+    heard.add(context);
+    return ShadowTechnique.pcf.kernelFor(context);
+  }
+
+  @override
+  int cascadesFor(ShadowTechniqueContext context) {
+    heard.add(context);
+    return ShadowTechnique.pcf.cascadesFor(context);
+  }
+}
+
 /// A sun of a fixed size, whatever the settings say.
 final class _FixedSun extends ShadowTechnique {
   const _FixedSun(this.radius);
@@ -215,6 +237,27 @@ void main() {
   });
 
   group('a technique of one\'s own', () {
+    test('is asked about the frame, not one light or one view', () async {
+      final listening = _Listening();
+      final shadows = _base.copyWith(
+        filter: ShadowFilter.custom(
+          'listening',
+          base: ShadowFilter.pcf,
+          technique: listening,
+        ),
+      );
+      await _draw(shadows);
+      // Mutation: hand the context the caster or the first view — a
+      // technique would read a light the question is not about.
+      expect(listening.heard, isNotEmpty);
+      for (final context in listening.heard) {
+        expect(context.settings, shadows);
+        expect(context.light, isNull);
+        expect(context.view, isNull);
+        expect(context.viewIndex, 0);
+      }
+    });
+
     for (final filter in ShadowFilter.values) {
       test('wrapping ${filter.name} draws ${filter.name}\'s frame', () async {
         final (builtIn, _) = await _draw(_base.copyWith(filter: filter));

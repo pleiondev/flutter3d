@@ -1,5 +1,7 @@
 import 'package:vector_math/vector_math.dart';
 
+import '../../render/render_view.dart';
+
 /// How the scene pass rejects what is hidden behind something else — `C2`,
 /// `C3`. `RenderSettings.occlusion` picks one; [none] is the default and the
 /// frame every golden was recorded from.
@@ -59,7 +61,48 @@ final class OcclusionMode {
 /// member added in a 1.x release arrives with a body and nothing that mixes
 /// it in has to change.
 abstract base mixin class OcclusionTest {
-  /// Returns whether anything of [box] may be in view; false only when the
-  /// box is certainly hidden.
-  bool mayBeVisible(Aabb3 box);
+  /// Returns whether anything of [OcclusionQueryContext.bounds] may be in
+  /// view; false only when the box is certainly hidden.
+  bool mayBeVisible(OcclusionQueryContext context);
+}
+
+/// What an [OcclusionTest] is asked about: one box, and the view it is
+/// asked for, in one object that can gain members — the eye of a stereo
+/// pair, the layer a view draws — rather than the box alone, which left an
+/// XR view no way to say which eye was asking.
+///
+/// **Asked for every box the render list tests**, so the engine hands one
+/// context again and again, the box changed between questions: an
+/// implementation reads it while it answers and keeps neither the context
+/// nor its [bounds].
+final class OcclusionQueryContext {
+  /// The question about [bounds], seen through [view], the frame's view at
+  /// [viewIndex].
+  // The box is settable only through `about`, so the field is private and
+  // the parameter keeps the public name a caller writes.
+  // ignore: prefer_initializing_formals
+  OcclusionQueryContext({required Aabb3 bounds, this.view, this.viewIndex = 0})
+    : _bounds = bounds;
+
+  Aabb3 _bounds;
+
+  /// The box, in scene space.
+  Aabb3 get bounds => _bounds;
+
+  /// The view the box is tested for, or null where the caller has none —
+  /// a test asked directly.
+  final CameraView? view;
+
+  /// Which of the frame's views [view] is, from nought.
+  final int viewIndex;
+}
+
+/// What the render list needs from an [OcclusionQueryContext], and nobody
+/// else. Not exported by `flutter3d_core.dart`.
+extension OcclusionQueryInternals on OcclusionQueryContext {
+  /// Asks about [box] next, through the same context.
+  OcclusionQueryContext about(Aabb3 box) {
+    _bounds = box;
+    return this;
+  }
 }

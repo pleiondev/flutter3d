@@ -191,9 +191,17 @@ final class RenderList {
     required Matrix4 viewMatrix,
     required Frustum frustum,
     OcclusionTest? occlusion,
+    int viewIndex = 0,
   }) {
     reset();
 
+    // One question for every box this build asks, the box changed between
+    // them: a context per box would be an allocation per node per frame.
+    final query = OcclusionQueryContext(
+      bounds: Aabb3(),
+      view: view,
+      viewIndex: viewIndex,
+    );
     final meshes = scene.meshes;
     final viewRow = viewMatrix.storage;
     final center = Vector3.zero();
@@ -232,7 +240,8 @@ final class RenderList {
         // The sphere is still what the BVH is built over, which is `gfx-62n`'s
         // row rather than this one.
         if (!frustum.intersectsWithAabb3(node.worldBounds)) return;
-        if (occlusion != null && !occlusion.mayBeVisible(node.worldBounds)) {
+        if (occlusion != null &&
+            !occlusion.mayBeVisible(query.about(node.worldBounds))) {
           occluded++;
           return;
         }
@@ -305,7 +314,7 @@ final class RenderList {
       } else {
         bvh.queryFrustumWhere(
           frustum,
-          occlusion.mayBeVisible,
+          (Aabb3 box) => occlusion.mayBeVisible(query.about(box)),
           (index) => consider(meshes[index]),
           scratch: _bvhScratch,
         );
@@ -339,7 +348,8 @@ final class RenderList {
         if (box == null) continue;
         if (!node.isSubtreeAlwaysDrawn &&
             (!frustum.intersectsWithAabb3(box) ||
-                (occlusion != null && !occlusion.mayBeVisible(box)))) {
+                (occlusion != null &&
+                    !occlusion.mayBeVisible(query.about(box))))) {
           continue;
         }
       }

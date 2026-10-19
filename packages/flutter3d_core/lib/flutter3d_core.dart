@@ -162,7 +162,8 @@ export 'src/engine/scene/mesh_node.dart';
 export 'src/engine/scene/morph_state.dart';
 export 'src/engine/scene/occlusion/hi_z_occlusion.dart' hide engineHiZOcclusion;
 export 'src/engine/scene/occlusion/occlusion_buffer.dart';
-export 'src/engine/scene/occlusion/occlusion_test.dart';
+export 'src/engine/scene/occlusion/occlusion_test.dart'
+    hide OcclusionQueryInternals;
 export 'src/engine/scene/occlusion/software_occlusion.dart';
 export 'src/engine/scene/orbit_controller.dart';
 export 'src/engine/scene/planar_reflector_node.dart';

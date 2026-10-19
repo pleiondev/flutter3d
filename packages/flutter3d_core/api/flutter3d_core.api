@@ -952,11 +952,15 @@ final class ComputePlacementRequest extends PlacementRequest
   final List<ComputeKernel> kernels
   int get hashCode
 
+final class ComputePrepareContext
+  const ComputePrepareContext({required this.device})
+  final GraphicsDevice device
+
 abstract base class ComputeStep extends RenderNode
   ComputePlacementException? get refusal
   ComputeSite? get site
   ComputeStep()
-  Future<ComputePlacementException?> prepare(GraphicsDevice device)
+  Future<ComputePlacementException?> prepare(ComputePrepareContext context)
   RenderAnchor get defaultAnchor
   Set<ComputeRequirement> get requirements
   ViewRuns get viewRuns
@@ -986,6 +990,11 @@ final class ContactShadowSettings
   final double thickness
   final int steps
   int get hashCode
+
+final class ContributorBoundsContext
+  const ContributorBoundsContext({required this.view, this.viewIndex = 0})
+  final CameraView view
+  final int viewIndex
 
 final class ContributorFrame extends FrameContext
   ContributorFrame({required this.encoder, required super.device, required super.services, required super.settings, required super.width, required super.height, super.view, this.viewProjection, super.frameIndex, super.timeSeconds, super.origin, super.views, super.viewIndex, this.temporal = false, this.lights, this.sceneDepth, this.reversedDepth = false})
@@ -3718,7 +3727,7 @@ final class ObjectIdFrame
 
 final class OcclusionBuffer with OcclusionTest
   OcclusionBuffer({this.width = defaultWidth, this.height = defaultHeight})
-  bool mayBeVisible(Aabb3 box)
+  bool mayBeVisible(OcclusionQueryContext context)
   double depthAt(int x, int y)
   final Matrix4 viewProjection
   final int height
@@ -3742,9 +3751,15 @@ final class OcclusionMode
   static const OcclusionMode none = OcclusionMode._(0, 'none')
   static const OcclusionMode software = OcclusionMode._(1, 'software')
 
+final class OcclusionQueryContext
+  Aabb3 get bounds
+  OcclusionQueryContext({required Aabb3 bounds, this.view, this.viewIndex = 0})
+  final CameraView? view
+  final int viewIndex
+
 abstract base mixin class OcclusionTest
   OcclusionTest()
-  abstract bool mayBeVisible(Aabb3 box)
+  abstract bool mayBeVisible(OcclusionQueryContext context)
 
 final class OffAxisProjection extends Projection
   Matrix4 toMatrix(double aspect)
@@ -4676,15 +4691,15 @@ final class RendererSteps extends RenderStepRegistry
   List<String> get nodeNames
   List<String> nodesAt(RenderAnchor anchor)
   Registration addAnchor(RenderAnchor anchor)
-  Registration addComputeStep(ComputeStep step, {RenderAnchor? at, RenderStep? owner, List<String> after = const <String>[], List<String> before = const <String>[]})
-  Registration addFieldUpload(FieldUpload upload, {RenderAnchor? at, RenderStep? owner, List<String> after = const <String>[], List<String> before = const <String>[]})
+  Registration addComputeStep(ComputeStep computeStep, {RenderAnchor? at, RenderStep? step, List<String> after = const <String>[], List<String> before = const <String>[]})
+  Registration addContributor(PassContributor contributor)
+  Registration addFieldUpload(FieldUpload upload, {RenderAnchor? at, RenderStep? step, List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addMaterials(ShaderLibrary library)
   Registration addNode(RenderNode node, {RenderAnchor? at, RenderStep? step, List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addSettings(SettingsSlot<Object> slot)
   Registration addStep(RenderStep step)
   Registration addWorkload(ComputeWorkload workload, {RenderAnchor? at})
   Registration fromDocument(PipelineDocument document)
-  Registration placeSkinningHook(SkinningHook hook)
   Registration provide(RenderStep step)
   RenderAnchor? anchorNamed(String name)
   RenderSettings settingsFor(PipelineDocument document, RenderSettings settings)
@@ -4693,9 +4708,7 @@ final class RendererSteps extends RenderStepRegistry
   Set<RenderStep> get withdrawn
   SettingsSlot<Object>? settingsNamed(String id)
   String? providerOf(RenderStep step)
-  T addContributor<T extends PassContributor>(T contributor)
   WorkloadStep? workloadStep(ComputeWorkload workload)
-  bool removeContributor(PassContributor contributor)
 
 final class ResourceCache<K, V>
   Future<ResourceHandle<V>> acquire(K key, {ResourcePriority priority = ResourcePriority.normal})
@@ -5196,15 +5209,22 @@ final class ShadowSlotAllocator
 abstract base class ShadowTechnique
   RenderNode? cubeAtlasProducer(ShadowProducerContext context)
   RenderNode? shadowMapProducer(ShadowProducerContext context)
-  ShadowPrefilter? prefilterFor(ShadowSettings settings)
+  ShadowPrefilter? prefilterFor(ShadowTechniqueContext context)
   String toString()
-  abstract ShadowKernel kernelFor(ShadowSettings settings)
+  abstract ShadowKernel kernelFor(ShadowTechniqueContext context)
   abstract String get name
   const ShadowTechnique()
-  int cascadesFor(ShadowSettings settings)
+  int cascadesFor(ShadowTechniqueContext context)
   static const ShadowTechnique evsm = _EvsmTechnique()
   static const ShadowTechnique pcf = _PcfTechnique()
   static const ShadowTechnique pcss = _PcssTechnique()
+
+final class ShadowTechniqueContext
+  const ShadowTechniqueContext({required this.settings, this.light, this.view, this.viewIndex = 0})
+  final CameraView? view
+  final LightNode? light
+  final ShadowSettings settings
+  final int viewIndex
 
 abstract base class Shape
   abstract MeshData build({VertexLayout layout = VertexLayout.standard})
@@ -5979,7 +5999,7 @@ abstract final class WebDecodeWorker
   static void use(Uri script)
 
 final class WorkloadStep extends ComputeStep
-  Future<ComputePlacementException?> prepare(GraphicsDevice device)
+  Future<ComputePlacementException?> prepare(ComputePrepareContext context)
   List<ResourceId> get writes
   Set<ComputeRequirement> get requirements
   String get name
@@ -6443,7 +6463,7 @@ ScreenBounds? screenBoundsOfBox(Matrix4 viewProjection, Aabb3 box, {required dou
 
 double screenMotion(vm.Matrix4 previous, vm.Matrix4 current)
 
-int selectVisibleClusters({required MeshClusters clusters, required Matrix4 world, required Frustum frustum, required Uint8List visible, Vector3? eye, OcclusionTest? occlusion, Aabb3? scratch})
+int selectVisibleClusters({required MeshClusters clusters, required Matrix4 world, required Frustum frustum, required Uint8List visible, Vector3? eye, OcclusionTest? occlusion, CameraView? view, int viewIndex = 0, Aabb3? scratch})
 
 TextureTransform? sharedTextureTransform(SurfaceMaterial material)
 
