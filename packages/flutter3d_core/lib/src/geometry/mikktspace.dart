@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
+
 /// The smallest normal single-precision float, which is what MikkTSpace means
 /// by "not zero": its arithmetic is in `float`, and this keeps the same
 /// verdicts on the same degenerate triangles.
@@ -367,7 +369,10 @@ Float64List _evaluate(
       -1.0,
       1.0,
     );
-    final angle = math.acos(cos);
+    // `Portable`, not the host's libm: macOS and glibc disagree on the last
+    // bit of this angle, and on a tangent that nearly cancels that bit is
+    // the whole answer.
+    final angle = Portable.acos(cos);
     sx += angle * projected[0];
     sy += angle * projected[1];
     sz += angle * projected[2];
