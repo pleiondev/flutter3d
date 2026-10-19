@@ -6809,10 +6809,10 @@ List<Finding> _aliasesWerePublished() {
           _ => '',
         }, now.readAsStringSync()))
           Finding(
-            '${relative(now, repositoryRoot)}',
+            relative(now, repositoryRoot),
             'aliases `$alias`, a name ${tags.first} never published: an alias '
-                'is an old name kept for a rename, promised until the next '
-                'major. Publish the tool under the name it is written with',
+            'is an old name kept for a rename, promised until the next '
+            'major. Publish the tool under the name it is written with',
           ),
   ];
 }

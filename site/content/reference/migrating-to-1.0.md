@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.1, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 2768 places,
+only in a major version. To get there, and on to this release, the API changed in 2771 places,
 317 of them left to you; 380 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -177,7 +177,7 @@ the game reads every version of them as before.
 |---|---|---|---|---|
 | `f3d.model` | `.f3d` | `flutter3d_core` | v1–v2 | read as it is: its version is in its own header |
 | `f3d.fmat` | `.fmat` | `flutter3d_core` | v1 | nothing to lift |
-| `f3d.materialLanguage` | `.f3dmat` | `flutter3d_core` | v1–v3 | read as it is: its version is in its own header |
+| `f3d.materialLanguage` | `.f3dmat` | `flutter3d_core` | v1–v4 | read as it is: its version is in its own header |
 | `f3d.splat` | `.f3dsplat` | `flutter3d_core` | v1 | read as it is: its version is in its own header |
 | `f3d.frameCapture` | `.capture.json` | `flutter3d_core` | v1–v2 | lifted to v2 through its chain |
 | `f3d.pipeline` | `.pipeline.json` | `flutter3d_core` | v1–v2 | lifted to v2 through its chain |
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 673 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 37 by hand: 299 `dart fix`, 179 `migrate`, 37 by hand, 156 nothing to do, 2 gone internal.*
+*Generated from `flutter3d_build/lib/migrations/` — 676 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 37 by hand: 300 `dart fix`, 179 `migrate`, 37 by hand, 157 nothing to do, 3 gone internal.*
 
 ### `flame_flutter3d`
 
@@ -337,6 +337,7 @@ carried out:
 
 ### `flutter3d_core`
 
+- <a id="internal-flutter3d_core"></a>**1 name was the package's own** (gone internal): they are not exported since the release after 1.0.0-rc.1, and the import of `flutter3d_core` that brought them gets one diagnostic for all of them. <a id="core-standardVertices-internal"></a>`standardVertices`. Copy the attributes the standard layout has from your own vertices: the standard layout is the skinned one's prefix, so a skinned vertex's first `VertexLayout.standard.floatsPerVertex` floats are it. The renderer does this for a skinning hook's output itself.
 - <a id="core-AbsolutePixels-resolve-record"></a>**`AbsolutePixels.resolve`** (`migrate`). `AbsolutePixels` is a class: `.$1` is `.width`, `.$2` is `.height`; a destructuring pattern is yours to rewrite. `resolve` answers a `PixelExtent` with `width` and `height`, where it answered a pair; only a destructuring pattern names the class.
 - <a id="core-AnimationClip-AnimationClip"></a>**`AnimationClip.AnimationClip`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-AnimationClip-duration"></a>**`AnimationClip.duration`** (`dart fix`). `AnimationClip.duration` is `AnimationClip.durationSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
@@ -382,6 +383,7 @@ carried out:
 - <a id="core-FrameContext"></a>**`FrameContext`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="core-FrameContext-jitter-record"></a>**`FrameContext.jitter`** (`migrate`). `FrameContext` is a class: `.x` is `.x`, `.y` is `.y`; a destructuring pattern is yours to rewrite. `jitter` is a `PixelJitter` with `x` and `y`, in pixels, where it was a record; field reads are unchanged.
 - <a id="core-FrameFraction-resolve-record"></a>**`FrameFraction.resolve`** (`migrate`). `FrameFraction` is a class: `.$1` is `.width`, `.$2` is `.height`; a destructuring pattern is yours to rewrite. `resolve` answers a `PixelExtent` with `width` and `height`, where it answered a pair; only a destructuring pattern names the class.
+- <a id="core-FrameGraphError-exception"></a>**`FrameGraphError`** (`dart fix`). `FrameGraphError` is `FrameGraphException`. A graph that cannot compile is a `FrameGraphException`, a `PluginException`, where it was an `Error`: what it reports comes from nodes plugins and data documents supply. The same message under the new name; `on FrameGraphError` becomes `on FrameGraphException`, and a catcher of `PluginException` now sees it too.
 - <a id="core-FrameHistory"></a>**`FrameHistory`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="core-FrameResourceIds-f3d"></a>**`FrameResourceIds`** (nothing to do). Each frame resource is named `f3d.<name>` (`f3d.scene_color`, `f3d.hdr_color`); code that reads it through the constant is unchanged. Code that compared the name with a string uses the new word.
 - <a id="core-FrameView"></a>**`FrameView`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
@@ -450,10 +452,11 @@ carried out:
 - <a id="core-encodeUniversalBlock"></a>**`encodeUniversalBlock`** (nothing to do). It takes or answers the final class that replaced a record (its own entry names the fields): a record literal passed to it is written as that class, with the same field names.
 - <a id="core-hdrSizeOf-record"></a>**`hdrSizeOf`** (`migrate`). `hdrSizeOf` is a class: `.width` is `.width`, `.height` is `.height`; a destructuring pattern is yours to rewrite. `hdrSizeOf` answers a `PixelExtent?`, where it answered a `({int width, int height})?`; `width` and `height` read as before.
 - <a id="core-jitterOffset-record"></a>**`jitterOffset`** (`migrate`). `jitterOffset` is a class: `.$1` is `.x`, `.$2` is `.y`; a destructuring pattern is yours to rewrite. `jitterOffset` answers a `PixelJitter` with `x` and `y`, where it answered a pair; only a destructuring pattern names the class.
+- <a id="core-materialLanguageVersion-4"></a>**`materialLanguageVersion`** (nothing to do). The material language reads version 4 now, the standard model's injection points; every version 3 source reads as the published 1.0.0-rc.1 read it. Code that compared a source's version with this constant reads the newer number.
 - <a id="core-mergeSplats-spelling"></a>**`mergeSplats`** (`dart fix`). Half of a size is `halfExtents` (one number, `halfExtent`), as every shape names it: the same value under the one name.
 - <a id="core-pipelineVersion-2"></a>**`pipelineVersion`** (nothing to do). `f3d.pipeline` is version 2, which writes the engine's anchors, resources and steps as `f3d.<name>`; a version 1 file reads, its words renamed. Code that compared a document's version with this constant reads the newer number.
 - <a id="core-projectPoint-record"></a>**`projectPoint`** (`migrate`). `projectPoint` is a class: `.x` is `.x`, `.y` is `.y`; a destructuring pattern is yours to rewrite. `projectPoint` answers a `ScreenPoint?` with `x` and `y`, in logical pixels, where it answered a record; field reads are unchanged.
-- <a id="core-renderDataSections"></a>**`renderDataSections`** (nothing to do). The renderer's sections gain `lightTypes`, `vertexLayouts` and `lodTables`; a loader handed the list reads them too, and a document without them reads as before.
+- <a id="core-renderDataSections"></a>**`renderDataSections`** (nothing to do). The renderer's sections gain `lightTypes` and `lodTables`; a loader handed the list reads them too, and a document without them reads as before.
 - <a id="core-symmetricEigen3-record"></a>**`symmetricEigen3`** (`migrate`). `symmetricEigen3` is a class: `.$1` is `.values`, `.$2` is `.vectors`; a destructuring pattern is yours to rewrite. `symmetricEigen3` answers a `SymmetricEigen` with `values` and `vectors`, where it answered a pair; destructure with `final SymmetricEigen(:values, :vectors) = ...`.
 - <a id="core-toGltfFilters-record"></a>**`toGltfFilters`** (`migrate`). `toGltfFilters` is a class: `.$1` is `.magFilter`, `.$2` is `.minFilter`; a destructuring pattern is yours to rewrite. `toGltfFilters` answers `GltfFilters` with `magFilter` and `minFilter`, where it answered a pair; destructure with `final GltfFilters(:magFilter, :minFilter) = ...`.
 

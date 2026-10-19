@@ -6964,3 +6964,35 @@ entries:
       The abstract `rayCast` a backend of your own writes is the `raycast` it
       wrote before, under its new name, and `dart fix` renames the override
       with the calls (`physics-WorldRays-raycast-spelling`).
+
+  - id: core-FrameGraphError-exception
+    package: flutter3d_core
+    symbol: FrameGraphError
+    kind: rename
+    to: FrameGraphException
+    guidance: >-
+      A graph that cannot compile is a `FrameGraphException`, a
+      `PluginException`, where it was an `Error`: what it reports comes from
+      nodes plugins and data documents supply. The same message under the
+      new name; `on FrameGraphError` becomes `on FrameGraphException`, and a
+      catcher of `PluginException` now sees it too.
+
+  - id: core-materialLanguageVersion-4
+    package: flutter3d_core
+    symbol: materialLanguageVersion
+    kind: none
+    reason: >-
+      The material language reads version 4 now, the standard model's
+      injection points; every version 3 source reads as the published
+      1.0.0-rc.1 read it. Code that compared a source's version with this
+      constant reads the newer number.
+
+  - id: core-standardVertices-internal
+    package: flutter3d_core
+    symbol: standardVertices
+    kind: internal
+    instead: >-
+      Copy the attributes the standard layout has from your own vertices:
+      the standard layout is the skinned one's prefix, so a skinned vertex's
+      first `VertexLayout.standard.floatsPerVertex` floats are it. The
+      renderer does this for a skinning hook's output itself.
