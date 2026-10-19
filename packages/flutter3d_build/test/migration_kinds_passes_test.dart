@@ -20,5 +20,8 @@ void main() {
     // one.
     final report = await migrateKindFixture('passes', passes: 2);
     expect(manualOf(report), isEmpty);
-  });
+    // Two passes of the migrator, each analysing the fixture in a process of
+    // its own: 83 s on an M3 Pro under a CI run's load on 2026-10-19, under
+    // the minute on an idle one.
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }

@@ -55,7 +55,9 @@ void main() {
           reason: '${analysis.stdout}\n${analysis.stderr}',
         );
         expect('${analysis.stdout}', contains('No issues found'));
-      });
+        // A cold analysis server for a project of its own: 1 to 7 min a kind
+        // on an M3 Pro under a CI run's load on 2026-10-19.
+      }, timeout: const Timeout(Duration(minutes: 8)));
 
       test(
         'passes its own widget test on the software device',

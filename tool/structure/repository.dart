@@ -4412,7 +4412,13 @@ const Map<String, String> slowTestsAllowed = <String, String>{
       'analysed and its own widget test run by `flutter test` in a process '
       'of its own, which runs the build hooks first (the C physics core and '
       'the shader bundle): 2 to 4.5 min a kind the first time on an M3 Pro '
-      'on 2026-10-12, 10 to 75 s once the hooks are built',
+      'on 2026-10-12, 10 to 75 s once the hooks are built; and the '
+      'analysis of each, a cold analysis server, 1 to 7 min a kind under a '
+      'CI run\'s load on 2026-10-19',
+  'packages/flutter3d_build/test/migration_kinds_passes_test.dart':
+      'two passes of the migrator over its fixture, each analysing it in a '
+      'process of its own: 83 s on an M3 Pro under a CI run\'s load on '
+      '2026-10-19, under the minute on an idle one',
   'packages/flutter3d_demo_content/test/sim_mcp/sim_mcp_test.dart':
       'starts the MCP server once, in `setUpAll`, as a `flutter test` of its '
       'own that compiles every genre: 45 s for the file alone on an M3 Pro '
