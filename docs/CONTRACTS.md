@@ -527,7 +527,9 @@ check reads.
 The F3SB shader bundle is a build artifact, never a file a plugin ships: a
 plugin package ships `.f3dmat` sources, the application's build compiles
 them for the backends it targets, and a bundle compiled by another Dart
-SDK is refused as stale.
+SDK is refused as stale. The engine's bundle is refused on the Dart version
+always and, when the running application and the bundle's stamp both know
+it, on the Flutter engine revision.
 
 The physics core's world snapshot (`F3DS`, major 1) is a file a 1.x core
 keeps reading: the 1.0 bytes, in floats and in doubles, are committed and

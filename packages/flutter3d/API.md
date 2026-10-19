@@ -802,6 +802,16 @@ Every exception the engine throws for a caller to handle is a
 | `CapabilityException` | What this device, backend or profile cannot do | `UnsupportedCapabilityException` (`feature`, `backend`, `reason`), `ComputePlacementException`, `FieldResidenceException`, `SimulationCapabilityException`, `RuntimeShadersException` |
 | `PluginException` | A plugin that cannot install or did what it may not | `ConstraintCycleException`, `PermissionException`, `WasmException`, `WasmTrapException`, `UnknownMaterialException`, `FormatRegistrationException` |
 
+**A stale shader bundle on Impeller.** `flutter3d_impeller` ships the
+engine's bundle compiled for one Flutter, and a device refuses it on another
+Dart, or on another engine revision when the application knows its own,
+with `ShaderBundleException(stale: true)`. An application on a Flutter
+whose Dart is not the one `flutter3d_impeller` shipped for needs
+`flutter3d_build`'s hook (`dart run flutter3d_build:init` writes it): the
+hook compiles the bundle for the application's own Flutter, so with it the
+application moves Flutter on its own. A project that builds without the
+hook writes the bundle with `stampedEngineBundle`.
+
 `ArgumentError`, `StateError` and `AssertionError` mean a programming
 mistake and are not part of the families. Two `Error`s are thrown on
 purpose: `DeterminismError` (a step that ran differently twice) and
