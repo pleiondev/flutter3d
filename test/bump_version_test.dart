@@ -1,0 +1,170 @@
+/// `tool/bump_version.dart`: the day's move from one published number to the
+/// next, proved on a small tree of its own rather than on this one.
+///
+///     dart test test/bump_version_test.dart
+library;
+
+import 'dart:io';
+
+import 'package:test/test.dart';
+
+import '../tool/bump_version.dart';
+
+const _siblings = <String>{'flutter3d_core', 'flutter3d_hardware'};
+
+/// A tree with two packages, an application and a fixture, committed to a git
+/// repository of its own, as `planBump` reads the tracked pubspecs.
+Directory _tree({String coreHeading = '## 1.0.0-rc.1'}) {
+  final root = Directory.systemTemp.createTempSync('bump_version_');
+  addTearDown(() => root.deleteSync(recursive: true));
+  void write(String path, String text) => File('${root.path}/$path')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(text);
+
+  write(
+    'packages/flutter3d_hardware/pubspec.yaml',
+    'name: flutter3d_hardware\nversion: 1.0.0-rc.1\n',
+  );
+  write(
+    'packages/flutter3d_hardware/CHANGELOG.md',
+    '## 1.0.0-rc.1\n\n- Hardware.\n\n## 0.8.0\n',
+  );
+  write(
+    'packages/flutter3d_core/pubspec.yaml',
+    'name: flutter3d_core\nversion: 1.0.0-rc.1\n'
+        'dependencies:\n'
+        '  flutter3d_hardware: ^1.0.0-rc.1\n'
+        '  meta: ^1.0.0-rc.1\n',
+  );
+  write(
+    'packages/flutter3d_core/CHANGELOG.md',
+    '$coreHeading\n\n- Core.\n\n## 0.8.0\n',
+  );
+  write(
+    'apps/flutter3d_editor/pubspec.yaml',
+    'name: flutter3d_editor\nversion: 1.0.0-rc.1\n'
+        'dependencies:\n'
+        "  flutter3d_core: '>=1.0.0-rc.1 <1.1.0'\n"
+        "  flutter3d_hardware: '>=0.9.0 <1.1.0'\n",
+  );
+  write(
+    'packages/flutter3d_core/test/fixtures/after/pubspec.yaml',
+    "name: fixture\ndependencies:\n  flutter3d_core: '>=1.0.0-rc.1 <1.1.0'\n",
+  );
+  write(
+    'tool/structure/repository.dart',
+    'const String? nextPublication = null;\n',
+  );
+  write(
+    'packages/flutter3d_build/lib/migrations/1.0.0-rc.1_to_rc.2.yaml',
+    'format: 1\nfrom: 1.0.0-rc.1\nto: unchosen\n',
+  );
+  write(
+    'packages/flutter3d_build/lib/migrations/0.8_to_1.0.yaml',
+    'format: 1\nfrom: 0.8.5\nto: unchosen\n',
+  );
+  for (final args in <List<String>>[
+    <String>['init', '-q'],
+    <String>['add', '.'],
+  ]) {
+    Process.runSync('git', args, workingDirectory: root.path);
+  }
+  return root;
+}
+
+Map<String, String> _plan(Directory root) => <String, String>{
+  for (final edit in planBump(root, '1.0.0-rc.1', '1.0.0-rc.2'))
+    edit.path: edit.after,
+};
+
+void main() {
+  test('a sibling floor at the old number moves; others stay as written', () {
+    final after = bumpPubspec(
+      "version: 1.0.0-rc.1\n  flutter3d_core: '>=1.0.0-rc.1 <1.1.0'\n"
+          "  flutter3d_hardware: '>=0.9.0 <1.1.0'\n"
+          "  outside: '>=1.0.0-rc.1 <1.1.0'\n",
+      '1.0.0-rc.1',
+      '1.0.0-rc.2',
+      _siblings,
+      ownVersion: true,
+    );
+    expect(after, contains('version: 1.0.0-rc.2\n'));
+    expect(after, contains("flutter3d_core: '>=1.0.0-rc.2 <1.1.0'"));
+    // Mutation: match any floor rather than `from`, and the floor somebody
+    // chose on purpose moves with the rest.
+    expect(after, contains("flutter3d_hardware: '>=0.9.0 <1.1.0'"));
+    // Mutation: drop the sibling check, and a package that is not ours moves.
+    expect(after, contains("outside: '>=1.0.0-rc.1 <1.1.0'"));
+  });
+
+  test('a move to the next minor moves the ceiling with the floor', () {
+    expect(
+      bumpPubspec(
+        "  flutter3d_core: '>=1.0.0 <1.1.0'\n",
+        '1.0.0',
+        '1.1.0',
+        _siblings,
+        ownVersion: false,
+      ),
+      "  flutter3d_core: '>=1.1.0 <1.2.0'\n",
+    );
+  });
+
+  test('a top CHANGELOG heading at another number is refused', () {
+    expect(
+      bumpChangelog('## 1.0.0-rc.1\n\n- x\n', '1.0.0-rc.1', '1.0.0-rc.2'),
+      '## 1.0.0-rc.2\n\n- x\n',
+    );
+    expect(bumpChangelog('## 1.0.0\n', '1.0.0-rc.1', '1.0.0-rc.2'), isNull);
+  });
+
+  test(
+    'the tree moves: versions, floors, headings, the number and the table',
+    () {
+      final plan = _plan(_tree());
+      expect(plan.keys, <String>{
+        'apps/flutter3d_editor/pubspec.yaml',
+        'packages/flutter3d_core/pubspec.yaml',
+        'packages/flutter3d_hardware/pubspec.yaml',
+        'packages/flutter3d_core/CHANGELOG.md',
+        'packages/flutter3d_hardware/CHANGELOG.md',
+        'tool/structure/repository.dart',
+        'packages/flutter3d_build/lib/migrations/1.0.0-rc.1_to_rc.2.yaml',
+      });
+      final core = plan['packages/flutter3d_core/pubspec.yaml']!;
+      expect(core, contains('version: 1.0.0-rc.2\n'));
+      expect(core, contains('flutter3d_hardware: ^1.0.0-rc.2\n'));
+      expect(core, contains('meta: ^1.0.0-rc.1\n'));
+      // An application moves its floors and keeps its own number.
+      final editor = plan['apps/flutter3d_editor/pubspec.yaml']!;
+      expect(editor, contains('version: 1.0.0-rc.1\n'));
+      expect(editor, contains("flutter3d_core: '>=1.0.0-rc.2 <1.1.0'"));
+      expect(
+        plan['packages/flutter3d_core/CHANGELOG.md'],
+        startsWith('## 1.0.0-rc.2\n\n- Core.\n\n## 0.8.0'),
+      );
+      expect(
+        plan['tool/structure/repository.dart'],
+        "const String? nextPublication = '1.0.0-rc.2';\n",
+      );
+      expect(
+        plan['packages/flutter3d_build/lib/migrations/1.0.0-rc.1_to_rc.2.yaml'],
+        'format: 1\nfrom: 1.0.0-rc.1\nto: 1.0.0-rc.2\n',
+      );
+    },
+  );
+
+  test('a package whose notes are not under the old number stops the run', () {
+    final root = _tree(coreHeading: '## Unreleased');
+    expect(
+      () => _plan(root),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('packages/flutter3d_core/CHANGELOG.md'),
+        ),
+      ),
+    );
+  });
+}
