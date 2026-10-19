@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Assigning what a mesh node draws moves its bounds.** `MeshNode.mesh`,
+  `skeleton`, `morph` and `skinReach` were plain fields: the node's own box
+  noticed a new mesh, but the subtree boxes and the BVH are cached on the
+  scene's change epoch, which an assignment left alone, so a branch was
+  culled with the box of what it used to draw. They are a getter and a
+  setter now, and a different value invalidates the bounds; a morph weight
+  written on a node in a scene does the same. `markBoundsDirty` is left for
+  bounds that change with nothing assigned.
 - **A data plugin's render step draws on Impeller.** Its stage in the
   material language is found through `RuntimeShaders.prebuilt` by the
   stage's name in the plugin's namespace (`acme__Pulse`), the name the

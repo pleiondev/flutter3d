@@ -3273,12 +3273,12 @@ base class MeshNode extends SceneNode
   MaterialParameters? parameters
   Matrix4 get worldNormalMatrix
   MeshData? occluderMesh
-  MeshGeometry mesh
-  MeshNode(this.mesh, this.material, {super.name})
-  MorphState? morph
+  MeshGeometry get mesh
+  MeshNode(MeshGeometry mesh, this.material, {super.name})
+  MorphState? get morph
   RenderMaterial material
   ShadowCastingMode get shadowCasting
-  Skeleton? skeleton
+  Skeleton? get skeleton
   Vector3 get worldBoundsCenter
   bool frustumCulled
   bool get castsShadow
@@ -3292,13 +3292,17 @@ base class MeshNode extends SceneNode
   bool occluder
   bool receivesTranslucentShadows
   bool shadowIsStatic
+  double get skinReach
   double get worldBoundsRadius
   double lodFade
-  double skinReach
   int drawOrder
   set castsShadow(bool value)
   set isVisible(bool value)
+  set mesh(MeshGeometry value)
+  set morph(MorphState? value)
   set shadowCasting(ShadowCastingMode mode)
+  set skeleton(Skeleton? value)
+  set skinReach(double value)
   void markBoundsDirty()
   void onAttachedToScene(Scene scene)
   void onDetachedFromScene(Scene scene)

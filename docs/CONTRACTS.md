@@ -120,7 +120,10 @@ scene-graph matrices and bounds, and `MorphState.growth` stay getters whose
 docs say "live: the object's own cache, read-only by contract", and the
 rule's exemption table names each with what the read refreshes. The table
 also names the one `const` constructor that keeps its vector through its
-initializer list.
+initializer list. Assigning what a `MeshNode` draws (`mesh`, `skeleton`,
+`morph`, `skinReach`), or writing a weight on its morph, invalidates its
+bounds and every box derived from them; nobody calls `markBoundsDirty` for
+that.
 
 ### Three spaces
 

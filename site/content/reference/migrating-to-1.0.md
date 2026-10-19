@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 2887 places,
+only in a major version. To get there, and on to this release, the API changed in 2891 places,
 354 of them left to you; 383 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 792 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 199 `migrate`, 46 by hand, 167 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 796 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 46 by hand: 371 `dart fix`, 199 `migrate`, 46 by hand, 171 nothing to do, 3 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -419,6 +419,10 @@ carried out:
 - <a id="core-LightingModels-register-add"></a>**`LightingModels.register`** (`dart fix`). `LightingModels.register` is `LightingModels.add`. A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
 - <a id="core-MaterialExtensions-coatMapSources-record"></a>**`MaterialExtensions.coatMapSources`** (`migrate`). `MaterialExtensions` is a class: `.binding` is `.binding`, `.channel` is `.channel`; a destructuring pattern is yours to rewrite. `coatMapSources` is a list of `PackedMapSource?` with `binding` and `channel`, where it was a list of records; field reads are unchanged.
 - <a id="core-MaterialExtensions-sheenMapSources-record"></a>**`MaterialExtensions.sheenMapSources`** (`migrate`). `MaterialExtensions` is a class: `.binding` is `.binding`, `.channel` is `.channel`; a destructuring pattern is yours to rewrite. `sheenMapSources` is a list of `PackedMapSource?` with `binding` and `channel`, where it was a list of records; field reads are unchanged.
+- <a id="core-MeshNode-mesh-setter"></a>**`MeshNode.mesh`** (nothing to do). `MeshNode.mesh` is a getter and a setter where it was a field, so every read and assignment compiles as before; an assignment now invalidates the node's bounds itself, and a `markBoundsDirty()` written after it is redundant.
+- <a id="core-MeshNode-morph-setter"></a>**`MeshNode.morph`** (nothing to do). `MeshNode.morph` is a getter and a setter where it was a field, so every read and assignment compiles as before; an assignment now invalidates the node's bounds itself, and a `markBoundsDirty()` written after it is redundant.
+- <a id="core-MeshNode-skeleton-setter"></a>**`MeshNode.skeleton`** (nothing to do). `MeshNode.skeleton` is a getter and a setter where it was a field, so every read and assignment compiles as before; an assignment now invalidates the node's bounds itself, and a `markBoundsDirty()` written after it is redundant.
+- <a id="core-MeshNode-skinReach-setter"></a>**`MeshNode.skinReach`** (nothing to do). `MeshNode.skinReach` is a getter and a setter where it was a field, so every read and assignment compiles as before; an assignment now invalidates the node's bounds itself, and a `markBoundsDirty()` written after it is redundant.
 - <a id="core-MeshOverlay"></a>**`MeshOverlay`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="core-ModelPerspectiveCamera-ModelPerspectiveCamera-spelling"></a>**`ModelPerspectiveCamera.ModelPerspectiveCamera`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="core-ModelPerspectiveCamera-yfov-spelling"></a>**`ModelPerspectiveCamera.yfov`** (`dart fix`). `ModelPerspectiveCamera.yfov` is `ModelPerspectiveCamera.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.

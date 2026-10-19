@@ -15,11 +15,16 @@
 /// frames held to it too.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter3d_core/geometry.dart';
 import 'package:flutter3d_core/src/engine/render/material.dart';
 import 'package:flutter3d_core/src/engine/render/render_list.dart';
 import 'package:flutter3d_core/src/engine/render/render_view.dart';
+import 'package:flutter3d_core/src/engine/scene/morph_state.dart';
 import 'package:flutter3d_core/src/engine/scene/scene_graph.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -161,4 +166,109 @@ void main() {
     expect(group.subtreeBounds, isNull);
     expect(group.isSubtreeAlwaysDrawn, isFalse);
   });
+
+  // **Assigning what a node draws moves its box.** The node's own world box
+  // noticed a new mesh, but the subtree boxes and the tree's packed spheres
+  // are cached on the epoch, and an assignment did not advance it: a branch
+  // was culled with the box of what it used to draw, until something else in
+  // the scene moved. Each case below keeps the camera where it was across the
+  // change, and runs once down the hierarchy and once through the tree.
+  for (final (path, threshold) in <(String, int)>[
+    ('walk', RenderList.defaultBvhThreshold),
+    ('BVH', 1),
+  ]) {
+    group('assigning what a node draws, $path:', () {
+      /// A scene holding [node] in a group, a camera at 20 looking at the
+      /// origin, and a list that culls down [path].
+      (Scene, CameraNode, RenderList) stage(MeshNode node) {
+        final scene = Scene()..add(SceneNode(name: 'group')..add(node));
+        final camera = scene.add(CameraNode())
+          ..setPosition(0.0, 0.0, 20.0)
+          ..lookAt(Vector3.zero());
+        return (scene, camera, RenderList()..bvhThreshold = threshold);
+      }
+
+      test('a larger mesh reaches into view off the old box', () {
+        final node = MeshNode(
+          CpuMesh(CuboidShape().build()),
+          RenderMaterial(),
+          name: 'swapped',
+        )..setPosition(60.0, 0.0, 0.0);
+        final (scene, camera, list) = stage(node);
+        buildFor(list, scene, camera);
+        expect(list.length, 0);
+        expect(list.usedBvh, threshold == 1);
+
+        node.mesh = CpuMesh(
+          CuboidShape(size: Vector3(130.0, 1.0, 1.0)).build(),
+        );
+        buildFor(list, scene, camera);
+        expect(
+          list.length,
+          1,
+          reason: 'the branch was culled with the box of the old mesh',
+        );
+      });
+
+      test('another skeleton moves the box to its joints', () {
+        Skeleton at(double x) => Skeleton(
+          joints: <SceneNode>[SceneNode()..setPosition(x, 0.0, 0.0)],
+          inverseBindMatrices: <Matrix4>[Matrix4.identity()],
+        );
+        // Both made before the first frame: placing a joint advances the
+        // epoch, which would hide the assignment's own part.
+        final (away, here) = (at(60.0), at(0.0));
+        final node = MeshNode(
+          CpuMesh(CuboidShape().build()),
+          RenderMaterial(),
+          name: 'skinned',
+        )..skeleton = away;
+        final (scene, camera, list) = stage(node);
+        buildFor(list, scene, camera);
+        expect(list.length, 0);
+
+        node.skeleton = here;
+        buildFor(list, scene, camera);
+        expect(
+          list.length,
+          1,
+          reason: "the branch was culled with the old skeleton's box",
+        );
+      });
+
+      test('a morph weight that grows the box brings it into view', () {
+        final morph = MorphState(
+          texture: FakeBackend().createTextureFromPixels(
+            width: 1,
+            height: 1,
+            format: TextureFormat.r32g32b32a32Float,
+            pixels: ByteData(16),
+          ),
+          targetCount: 1,
+          reaches: <Aabb3>[
+            Aabb3.minMax(Vector3(-80.0, 0.0, 0.0), Vector3.zero()),
+          ],
+        );
+        final node =
+            MeshNode(
+                CpuMesh(CuboidShape().build()),
+                RenderMaterial(),
+                name: 'morphing',
+              )
+              ..setPosition(60.0, 0.0, 0.0)
+              ..morph = morph;
+        final (scene, camera, list) = stage(node);
+        buildFor(list, scene, camera);
+        expect(list.length, 0);
+
+        morph.weights[0] = 1.0;
+        buildFor(list, scene, camera);
+        expect(
+          list.length,
+          1,
+          reason: 'the branch was culled with the box of the shape at rest',
+        );
+      });
+    });
+  }
 }

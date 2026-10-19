@@ -8170,3 +8170,42 @@ entries:
       `PlatformCloudSaves.fetch` takes one `CloudFetchRequest`, as every
       `CloudSaveStore` does: a call is
       `saves.fetch(CloudFetchRequest(slot: name))`.
+  - id: core-MeshNode-mesh-setter
+    package: flutter3d_core
+    symbol: MeshNode.mesh
+    kind: none
+    reason: >-
+      `MeshNode.mesh` is a getter and a setter where it was a field, so every
+      read and assignment compiles as before; an assignment now invalidates
+      the node's bounds itself, and a `markBoundsDirty()` written after it
+      is redundant.
+
+  - id: core-MeshNode-skeleton-setter
+    package: flutter3d_core
+    symbol: MeshNode.skeleton
+    kind: none
+    reason: >-
+      `MeshNode.skeleton` is a getter and a setter where it was a field, so every
+      read and assignment compiles as before; an assignment now invalidates
+      the node's bounds itself, and a `markBoundsDirty()` written after it
+      is redundant.
+
+  - id: core-MeshNode-morph-setter
+    package: flutter3d_core
+    symbol: MeshNode.morph
+    kind: none
+    reason: >-
+      `MeshNode.morph` is a getter and a setter where it was a field, so every
+      read and assignment compiles as before; an assignment now invalidates
+      the node's bounds itself, and a `markBoundsDirty()` written after it
+      is redundant.
+
+  - id: core-MeshNode-skinReach-setter
+    package: flutter3d_core
+    symbol: MeshNode.skinReach
+    kind: none
+    reason: >-
+      `MeshNode.skinReach` is a getter and a setter where it was a field, so every
+      read and assignment compiles as before; an assignment now invalidates
+      the node's bounds itself, and a `markBoundsDirty()` written after it
+      is redundant.
