@@ -45,8 +45,8 @@ The tag waits for:
   on a Galaxy A55 and a mid-range iPhone (p50 at most 16.7 ms, p99 at most
   33.3 ms); the C physics core bitwise equal across six compilers and
   targets on two recorded tapes; the APK, IPA and web sizes of the example
-  app under their limits; and the nightly run on the A55 green seven nights
-  in a row. A two-hour soak and rollback between eight phones join these
+  app under their limits; and the nightly run on the A55 green three nights
+  in a row (seven for rc.3). A two-hour soak and rollback between eight phones join these
   if their tools are ready in time, and move to rc.3 if not.
 - **One proof per audience.** A game is the pacing above. A twin reads one
   real source, keeps its history on a tape and scrubs it. A laboratory has
@@ -55,7 +55,7 @@ The tag waits for:
 - **Published.** All 61 packages on pub.dev in the layer order, the five
   names they replaced marked discontinued, and a fresh `flutter create`
   project reaching a first frame on macOS and in Chrome with
-  `^1.0.0-rc.1`.
+  `^1.0.0-rc.2`.
 - **Ready for the first visitor.** The quickstart from the pub user's side,
   a cookbook of 20 short recipes that builds in CI, a release page for the
   tag, the migration guide live, and a place to ask questions.
