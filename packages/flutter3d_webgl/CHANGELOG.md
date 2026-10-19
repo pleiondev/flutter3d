@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **`copyTextureToTexture` copies between an sRGB texture and its linear
+  twin**, as the contract allows, through a scratch pixel buffer:
+  `readPixels` into it and `texSubImage` out of it, neither of which
+  converts the encoding. It was refused.
 - **A level clamp picks the level on a texture with a chain.** A sampler
   whose mip filter is `nearest` bound a chained texture with GL's plain
   filter, which reads the base level whatever `lodMinClamp` says; it is
