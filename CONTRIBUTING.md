@@ -267,10 +267,14 @@ Three structure rules hold it:
 
 Before a release, `tool/publish_check.sh` also runs
 `tool/api_against_pub.sh`, which hands each package to `dart_apitool` against
-its latest version on pub.dev. It resolves types where the snapshot reads
-text, so the two catch different mistakes. It is not installed by anything
-here (`dart pub global activate dart_apitool`) and skips, saying so, without
-it or offline.
+the newest version pub.dev has, a candidate included. It resolves types
+where the snapshot reads text, so the two catch different mistakes. Against
+a release it holds the version to what changed; against a candidate it asks
+what the rules above ask, of pub.dev's copy: every break named in a
+`**Breaking:` entry and in the migration table from that version, where the
+name is declared (`tool/api_against_pub.dart`). It is not installed by
+anything here (`dart pub global activate dart_apitool`) and fails, saying
+so, without it or offline.
 
 ### A break comes with its migration
 

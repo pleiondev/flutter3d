@@ -55,6 +55,12 @@ fi
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/api_against_pub.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT INT TERM
 
+# dart_apitool's report of each package compared with a candidate. Kept in
+# `$API_AGAINST_PUB_REPORTS` when that names a directory, to read them again
+# with `dart run tool/api_against_pub.dart <dir>` without asking pub.dev.
+REPORTS="${API_AGAINST_PUB_REPORTS:-$WORK/reports}"
+mkdir -p "$REPORTS"
+
 # Every package of this repository, "name directory" per line, so a copy can
 # be pointed at its siblings. A file rather than an associative array: the
 # bash macOS ships is 3.2, which has none.
@@ -87,7 +93,7 @@ while read -r name dir <&3; do
     continue
   fi
 
-  status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+  status="$(curl -s -o "$WORK/$name.json" -w '%{http_code}' --max-time 10 \
     "https://pub.dev/api/packages/$name")"
   if [ "$status" = 404 ]; then
     printf '%-28s not on pub.dev yet, nothing to compare\n' "$name"
@@ -98,6 +104,14 @@ while read -r name dir <&3; do
     FAILED=1
     continue
   fi
+  # **The newest version pub.dev has, not its `latest`.** `latest` is the
+  # newest stable one, so for a package whose candidate went up beside a
+  # 0.8 it is the 0.8, and a candidate compared with that is a major past
+  # it whatever it broke: every package "agreed" while the candidate it
+  # replaces went unread. pub.dev lists `versions` in semver's order, a
+  # build number (`1.0.0-rc.1+1`) after the version it builds on.
+  old="$(python3 -I -c 'import json, sys
+print(json.load(open(sys.argv[1]))["versions"][-1]["version"])' "$WORK/$name.json")"
 
   copy="$WORK/$name"
   mkdir -p "$copy"
@@ -124,17 +138,38 @@ while read -r name dir <&3; do
     done < "$EXAMPLES"
   } > "$copy/pubspec_overrides.yaml"
 
-  # `fully`: a break needs a major, an addition a minor, as pub.dev's latest
-  # version and the pubspec's say.
-  out="$("$APITOOL" diff --old "pub://$name" --new "$copy" \
-    --version-check-mode=fully 2>&1)"
+  # Against a release, `fully`: a break needs a major, an addition a minor,
+  # as the two versions say. **Against a candidate, the label.** Semver lets
+  # one candidate break the one before it, and the version a break goes out
+  # under is held by the structure rule against `nextPublication`; what
+  # this asks there is what the snapshots' rules ask, read from pub.dev's
+  # copy rather than the tag's: every break is named in a `**Breaking:`
+  # entry and has a migration (tool/api_against_pub.dart).
+  case "$old" in
+    *-*) mode=none ;;
+    *) mode=fully ;;
+  esac
+  out="$("$APITOOL" diff --old "pub://$name/$old" --new "$copy" \
+    --version-check-mode=$mode --report-format json \
+    --report-file-path "$REPORTS/$name.json" 2>&1)"
   if [ $? -ne 0 ]; then
-    printf '%-28s FAILED\n' "$name"
+    printf '%-28s FAILED against %s\n' "$name" "$old"
     echo "$out" | sed 's/^/    /'
     FAILED=1
+  elif [ "$mode" = none ]; then
+    printf '%-28s compared with %s\n' "$name" "$old"
   else
-    printf '%-28s agrees with its version\n' "$name"
+    printf '%-28s agrees with its version against %s\n' "$name" "$old"
+    rm -f "$REPORTS/$name.json"
   fi
+  rm -rf "$copy"
 done 3< "$LIST"
+
+# The reports against a candidate, each break looked for in the CHANGELOG
+# and the open migration table.
+if ls "$REPORTS"/*.json > /dev/null 2>&1; then
+  echo ""
+  dart run tool/api_against_pub.dart "$REPORTS" || FAILED=1
+fi
 
 exit $FAILED
