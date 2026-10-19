@@ -75,8 +75,7 @@ void main() {
 
   test('a puddle evaporates, leaves what was in it, and is counted', () {
     final world = FluidWorld(
-      gravity: Vector3(0, -9.81, 0),
-      world: WorldProperties(airHumidity: 0.3),
+      world: WorldProperties(gravity: Vector3(0, -9.81, 0), airHumidity: 0.3),
     );
     final bench = PuddleSurface(
       PlaneObstacle(normal: Vector3(0, 1, 0), offset: 0),
@@ -92,7 +91,7 @@ void main() {
     final total = world.volume;
     final puddle = bench.puddles.single;
     for (var i = 0; i < 240 * 60; i++) {
-      world.advance(world.step);
+      world.update(world.dt);
     }
     // A minute in drier air takes some of it.
     expect(world.evaporated, greaterThan(0.0));

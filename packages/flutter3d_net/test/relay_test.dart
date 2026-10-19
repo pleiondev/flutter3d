@@ -149,8 +149,8 @@ void main() {
       // relay between one side's step and the other's.
       const steps = 200;
       for (var i = 0; i < steps + 40; i++) {
-        sessionA.advance();
-        sessionB.advance();
+        sessionA.stepOnce();
+        sessionB.stepOnce();
         await Future<void>.delayed(const Duration(milliseconds: 2));
       }
 

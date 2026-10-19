@@ -23,13 +23,15 @@ final class ClothBall
   int get hashCode
 
 final class ClothColoring
-  factory ClothColoring.of(ClothMesh mesh)
+  factory ClothColoring.of(CoreClothMesh mesh)
   final Float32List compliance
   final Float32List rest
   final Uint32List colorStart
   final Uint32List pairs
   int get colorCount
   int get edgeCount
+
+typedef ClothEdge = (int, int);
 
 final class ClothFrame
   String toString()
@@ -54,13 +56,30 @@ abstract base mixin class ClothSystem
   abstract void step(ClothSystemStep step)
 
 final class ClothSystemStep
-  ClothSettings settings
   ClothSystemStep({required this.settings, required this.dt})
+  CoreClothSettings settings
   double dt
 
-typedef CoreClothMesh = ClothMesh;
+final class CoreClothMesh
+  CoreClothMesh({required this.points, required this.inverseMasses, required this.edges, required this.compliances})
+  factory CoreClothMesh.grid({required int columns, required int rows, double width = 1.0, double depth = 1.0, Vector3? origin, double mass = 0.2, double stretch = 1e-7, double bend = 1e-6, Set<int> pinned = const <int>{}})
+  final List<ClothEdge> edges
+  final List<Vector3> points
+  final List<double> compliances
+  final List<double> inverseMasses
 
-typedef CoreClothSettings = ClothSettings;
+final class CoreClothSettings
+  CoreClothSettings copyWith({Vector3? gravity, Vector3? wind, double? drag, double? damping, double? floorY, double? thickness, double? friction, int? substeps})
+  CoreClothSettings({required this.gravity, Vector3? wind, this.drag = 0.0, this.damping = 0.5, this.floorY = -1e9, this.thickness = 0.01, this.friction = 0.3, this.substeps = 16})
+  factory CoreClothSettings.of(NativeWorld world)
+  final Vector3 gravity
+  final Vector3 wind
+  final double damping
+  final double drag
+  final double floorY
+  final double friction
+  final double thickness
+  final int substeps
 
 final class DebrisBody
   String toString()
@@ -91,9 +110,10 @@ final class DebrisPlane extends DebrisStatic
   final double offset
 
 final class DebrisSettings
-  DebrisSettings copyWith({Vector3? gravity, double? friction, double? restitution, double? linearDamping, double? angularDamping, double? maxSpeed, int? substeps, int? iterations, bool clearGravity = false})
-  DebrisSettings({NativeWorld? world, Vector3? gravity, this.friction = MaterialCatalog.defaultFriction, this.restitution = 0.2, this.linearDamping = 0.0, this.angularDamping = 0.5, this.maxSpeed = 50.0, this.substeps = 8, this.iterations = 4})
+  DebrisSettings copyWith({Vector3? gravity, double? friction, double? restitution, double? linearDamping, double? angularDamping, double? maxSpeed, int? substeps, int? iterations})
+  DebrisSettings({required this.gravity, this.friction = MaterialCatalog.defaultFriction, this.restitution = 0.2, this.linearDamping = 0.0, this.angularDamping = 0.5, this.maxSpeed = 50.0, this.substeps = 8, this.iterations = 4})
   bool operator ==(Object other)
+  factory DebrisSettings.of(NativeWorld world)
   final Vector3 gravity
   final double angularDamping
   final double friction
@@ -147,9 +167,10 @@ final class FluidParticle
   int get hashCode
 
 final class FluidSettings
-  FluidSettings copyWith({Vector3? tankMin, Vector3? tankMax, Vector3? gravity, double? viscosity, double? relaxation, int? substeps, int? iterations, bool clearGravity = false})
-  FluidSettings({required this.tankMin, required this.tankMax, NativeWorld? world, Vector3? gravity, this.viscosity = 0.01, this.relaxation = 10.0, this.substeps = 2, this.iterations = 4})
+  FluidSettings copyWith({Vector3? tankMin, Vector3? tankMax, Vector3? gravity, double? viscosity, double? relaxation, int? substeps, int? iterations})
+  FluidSettings({required this.tankMin, required this.tankMax, required this.gravity, this.viscosity = 0.01, this.relaxation = 10.0, this.substeps = 2, this.iterations = 4})
   bool operator ==(Object other)
+  factory FluidSettings.of(NativeWorld world, {required Vector3 tankMin, required Vector3 tankMax})
   final Vector3 gravity
   final Vector3 tankMax
   final Vector3 tankMin
@@ -397,7 +418,7 @@ final class NativeCharacterMover extends CharacterMover
 
 final class NativeCloth implements ClothSystem
   ClothFrame? read({bool wait = true})
-  NativeCloth(ClothMesh mesh)
+  NativeCloth(CoreClothMesh mesh)
   int get colorCount
   int get pointCount
   void dispose()
@@ -603,11 +624,11 @@ final class NativeForceFields
 final class NativeHit
   String toString()
   bool operator ==(Object other)
-  const NativeHit({required this.body, required this.point, required this.normal, required this.at})
+  const NativeHit({required this.body, required this.point, required this.normal, required this.distance})
   final NativeBody body
   final Vector3 normal
   final Vector3 point
-  final double at
+  final double distance
   int get hashCode
 
 extension type const NativeHull(int id)
@@ -766,10 +787,10 @@ final class NativeOutlet
 final class NativeParticle
   String toString()
   bool operator ==(Object other)
-  const NativeParticle({required this.position, required this.velocity, required this.life})
+  const NativeParticle({required this.position, required this.velocity, required this.lifeSeconds})
   final Vector3 position
   final Vector3 velocity
-  final double life
+  final double lifeSeconds
   int get hashCode
 
 abstract base mixin class NativeParticleCloud
@@ -895,6 +916,16 @@ final class NativeSubmersion
   final int water
   int get hashCode
 
+final class NativeSweepHit
+  String toString()
+  bool operator ==(Object other)
+  const NativeSweepHit({required this.body, required this.point, required this.normal, required this.fraction})
+  final NativeBody body
+  final Vector3 normal
+  final Vector3 point
+  final double fraction
+  int get hashCode
+
 final class NativeTransformBlock
   String toString()
   bool operator ==(Object other)
@@ -956,7 +987,6 @@ final class NativeWorld
   NativeCharacterMove moveCharacter({required NativeShape shape, required Vector3 position, required Vector3 move, Vector3? velocity, double maxSlopeCos = 0.7071067811865476, double stepHeight = 0.35, bool mayStep = true, int mask = 0xffffffff, int fromAbove = 0, NativeBody? ignore})
   NativeCompound createCompound(List<NativeCompoundPart> parts)
   NativeFireBlock readFires()
-  NativeHit? castShape(NativeShape shape, Vector3 position, Vector3 translation, {Quaternion? orientation, double rounding = 0.0, int mask = 0xffffffff, NativeBody? ignore})
   NativeHit? rayCast(Vector3 origin, Vector3 direction, double maxDistance, {int mask = 0xffffffff, NativeBody? ignore})
   NativeHull createHull(List<Vector3> points)
   NativeJoint createDistanceJoint(NativeBody a, NativeBody b, {required Vector3 anchorA, required Vector3 anchorB})
@@ -974,6 +1004,7 @@ final class NativeWorld
   NativeShallowSurface readShallowSurface(NativeShallowLiquid water)
   NativeShallowVolume shallowVolume(NativeShallowLiquid water)
   NativeSubmersion submergedOf(NativeBody body)
+  NativeSweepHit? castShape(NativeShape shape, Vector3 position, Vector3 translation, {Quaternion? orientation, double rounding = 0.0, int mask = 0xffffffff, NativeBody? ignore})
   NativeTransformBlock readTransforms()
   NativeVehicle createVehicle(NativeBody chassis, {Vector3? up, Vector3? forward})
   NativeWorld()
@@ -1137,7 +1168,8 @@ final class ParticleCloudStep
   int steps
 
 final class ParticleForces
-  ParticleForces({NativeWorld? world, Vector3? gravity, Vector3? wind, this.drag = 0.0, this.floorY = double.negativeInfinity, this.restitution = 0.0, this.friction = 0.0})
+  ParticleForces({required this.gravity, Vector3? wind, this.drag = 0.0, this.floorY = double.negativeInfinity, this.restitution = 0.0, this.friction = 0.0})
+  factory ParticleForces.of(NativeWorld world)
   final Vector3 gravity
   final Vector3 wind
   final double drag

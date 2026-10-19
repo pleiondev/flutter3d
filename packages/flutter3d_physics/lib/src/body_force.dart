@@ -36,13 +36,13 @@ abstract base class BodyForce {
 /// ones, widened.
 final class BodyForceContext {
   /// A context for [body], at rest at the origin until [moveTo] places it.
-  BodyForceContext(this.body, {this.step = 0.0});
+  BodyForceContext(this.body, {this.dt = 0.0});
 
   /// The body the force is asked about.
   final RigidBody body;
 
-  /// The step being taken, in seconds.
-  final double step;
+  /// The length of the step being taken, in seconds.
+  final double dt;
 
   double _t = 0.0;
   double _x = 0.0, _y = 0.0, _z = 0.0;

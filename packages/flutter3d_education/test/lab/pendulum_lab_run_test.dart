@@ -93,10 +93,10 @@ void main() {
       final fastClock = LabClock();
       var slowSteps = 0, fastSteps = 0;
       for (var i = 0; i < 90; i++) {
-        slowSteps += slowClock.advance(slow, 1.0 / 30.0);
+        slowSteps += slowClock.update(slow, 1.0 / 30.0);
       }
       for (var i = 0; i < 360; i++) {
-        fastSteps += fastClock.advance(fast, 1.0 / 120.0);
+        fastSteps += fastClock.update(fast, 1.0 / 120.0);
       }
       for (var i = 0; i < 180; i++) {
         recorded.step(labFixedDt);
@@ -110,7 +110,7 @@ void main() {
     test('a stalled frame is forgiven, not owed', () {
       final p = PendulumSimulation(gravity: standardGravity, length: 1.0);
       final clock = LabClock();
-      expect(clock.advance(p, 1.0), clock.mostStepsAFrame);
+      expect(clock.update(p, 1.0), clock.mostStepsAFrame);
       expect(clock.owed, 0.0);
     });
   });

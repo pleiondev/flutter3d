@@ -3,7 +3,6 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:vector_math/vector_math.dart';
 
 import 'core/core.dart' as c;
@@ -13,22 +12,24 @@ import 'native_world.dart';
 /// second, and a floor at [floorY] they bounce off with [restitution] and
 /// lose [friction] of their sliding speed on.
 ///
-/// The gravity is the [world]'s, read when the forces are made, or
-/// [standardGravityVector] without one — see `ClothSettings`.
+/// The gravity is required, or read from a world by [ParticleForces.of] —
+/// see `CoreClothSettings`.
 final class ParticleForces {
-  /// Forces whose [gravity] is [world]'s when not given, or
-  /// [standardGravityVector] with neither; still air, no drag and no floor
-  /// unless given.
+  /// Forces falling at [gravity]; still air, no drag and no floor unless
+  /// given.
   ParticleForces({
-    NativeWorld? world,
-    Vector3? gravity,
+    required this.gravity,
     Vector3? wind,
     this.drag = 0.0,
     this.floorY = double.negativeInfinity,
     this.restitution = 0.0,
     this.friction = 0.0,
-  }) : gravity = gravity ?? world?.gravity ?? standardGravityVector,
-       wind = wind ?? Vector3.zero();
+  }) : wind = wind ?? Vector3.zero();
+
+  /// Forces in [world], falling at its gravity, in still air with no drag
+  /// and no floor.
+  factory ParticleForces.of(NativeWorld world) =>
+      ParticleForces(gravity: world.gravity);
 
   /// Gravity, m/s².
   final Vector3 gravity;
@@ -55,11 +56,11 @@ final class ParticleForces {
 /// A class rather than a record, so it can carry more in a minor without
 /// breaking a backend that mixes the system in.
 final class NativeParticle {
-  /// A particle at [position] moving at [velocity], living [life] seconds.
+  /// A particle at [position] moving at [velocity], living [lifeSeconds] seconds.
   const NativeParticle({
     required this.position,
     required this.velocity,
-    required this.life,
+    required this.lifeSeconds,
   });
 
   /// Where, in metres.
@@ -69,7 +70,7 @@ final class NativeParticle {
   final Vector3 velocity;
 
   /// How long it lives, in seconds.
-  final double life;
+  final double lifeSeconds;
 
   /// Equal to another with the same fields, as the record it was compared.
   @override
@@ -77,14 +78,14 @@ final class NativeParticle {
       other is NativeParticle &&
       other.position == position &&
       other.velocity == velocity &&
-      other.life == life;
+      other.lifeSeconds == lifeSeconds;
 
   @override
-  int get hashCode => Object.hash(position, velocity, life);
+  int get hashCode => Object.hash(position, velocity, lifeSeconds);
 
   @override
   String toString() =>
-      'NativeParticle(position: $position, velocity: $velocity, life: $life)';
+      'NativeParticle(position: $position, velocity: $velocity, life: $lifeSeconds)';
 }
 
 /// A set of particle slots, filled round and round, that fall, drift,
@@ -146,7 +147,7 @@ c.F32s packParticles(List<NativeParticle> particles) {
     data[i * 7 + 3] = p.velocity.x;
     data[i * 7 + 4] = p.velocity.y;
     data[i * 7 + 5] = p.velocity.z;
-    data[i * 7 + 6] = p.life;
+    data[i * 7 + 6] = p.lifeSeconds;
   }
   return data;
 }

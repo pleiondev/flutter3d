@@ -94,10 +94,10 @@ final class Gamepad {
   /// For tests: a dozen files share one process, and an instance built by the
   /// first of them holds a platform it was given before the second file
   /// installed its own fake.
-  static Future<void> disposeInstance() async {
+  static Future<void> closeInstance() async {
     final existing = _instance;
     _instance = null;
-    await existing?.dispose();
+    await existing?.close();
   }
 
   final GamepadPlatform _platform;
@@ -164,5 +164,5 @@ final class Gamepad {
   /// Releases the platform's listeners. The platform is every [Gamepad]'s
   /// in the process, so a second player's pad is let go of with the game,
   /// not with its player: this is for the one that owns the platform.
-  Future<void> dispose() => _platform.dispose();
+  Future<void> close() => _platform.close();
 }

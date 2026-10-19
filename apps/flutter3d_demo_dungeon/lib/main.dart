@@ -1698,7 +1698,7 @@ class _GameScreenState extends State<_GameScreen>
     _effects.burnTorches(_fixtureVisuals, _particles);
     // The frame the loop accepted — see `EngineLoop.lastFrame`. This game had no
     // limit of its own at all.
-    _particles.advance(_loop.lastFrame);
+    _particles.update(_loop.lastFrame);
 
     // Last, so every source has already moved this step. The listener is the
     // simulated eye rather than the interpolated one: the mix should follow

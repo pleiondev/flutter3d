@@ -161,15 +161,15 @@ final class CrateKind extends EntityKind
 
 final class Crumbling extends Mechanism with CollisionListener
   ActivationOutcome activate(Activation by)
-  Crumbling({super.name, required this.collider, this.delaySeconds = 0.5, this.gone = 2.5})
+  Crumbling({super.name, required this.collider, this.delaySeconds = 0.5, this.goneSeconds = 2.5})
   Map<String, Object?> save()
   Vector3 get origin
   bool crumbledThisStep
   bool get hasFallen
-  double sinceTouched
+  double sinceTouchedSeconds
   final Collider collider
   final double delaySeconds
-  final double gone
+  final double goneSeconds
   void bearWeight()
   void restore(Map<String, Object?> from)
   void step(double dt)
@@ -271,10 +271,10 @@ final class HazardKind extends EntityKind
   void validate(EntityCheck check)
 
 final class Hunter extends Brain
-  Hunter({this.sight = 14.0, this.patience = 3.0})
+  Hunter({this.sight = 14.0, this.patienceSeconds = 3.0})
   Map<String, Object?> save()
   bool get isHunting
-  final double patience
+  final double patienceSeconds
   final double sight
   void act(Mind it)
   void restore(Map<String, Object?> from)
@@ -302,7 +302,7 @@ abstract base mixin class Launchable
   abstract void launch(double speed)
 
 final class Leaper extends Patrol
-  Leaper({required super.route, super.speed, super.pause, super.ledgeProbe, this.reach = 5.0})
+  Leaper({required super.route, super.speed, super.pauseSeconds, super.ledgeProbe, this.reach = 5.0})
   final double reach
   void act(Mind it)
 
@@ -333,10 +333,10 @@ final class OneWayKind extends EntityKind
 
 base class Patrol extends Brain
   Map<String, Object?> save()
-  Patrol({required List<Vector3> route, this.speed = 0.55, this.pause = 0.6, this.ledgeProbe = 0.9})
+  Patrol({required List<Vector3> route, this.speed = 0.55, this.pauseSeconds = 0.6, this.ledgeProbe = 0.9})
   Vector3 get destination
   final double ledgeProbe
-  final double pause
+  final double pauseSeconds
   final double speed
   int get target
   void act(Mind it)

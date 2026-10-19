@@ -103,7 +103,7 @@ final class MethodChannelGamepad extends GamepadPlatform {
   }
 
   @override
-  Future<void> dispose() async {
+  Future<void> close() async {
     if (_listening && _buttonsThroughKeyboard.contains(defaultTargetPlatform)) {
       HardwareKeyboard.instance.removeHandler(_onKey);
     }

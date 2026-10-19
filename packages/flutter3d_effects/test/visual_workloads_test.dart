@@ -29,6 +29,8 @@ import 'package:flutter3d_effects/flutter3d_effects.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart'
     show FakeBackend, computePlacementOf;
+import 'package:flutter3d_matter/flutter3d_matter.dart'
+    show standardGravityVector;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
 import 'package:test/test.dart';
@@ -148,11 +150,12 @@ List<NativeParticle> _spray(int n) => <NativeParticle>[
         ((i * 13) % 9).toDouble(),
         ((i * 7) % 5) - 2.0,
       ),
-      life: 0.5 + (i % 30) * 0.1,
+      lifeSeconds: 0.5 + (i % 30) * 0.1,
     ),
 ];
 
 final ParticleForces _weather = ParticleForces(
+  gravity: standardGravityVector,
   wind: Vector3(2.0, 0.0, 1.0),
   drag: 0.5,
   floorY: 0.0,
@@ -266,7 +269,10 @@ Future<void> _stack(_Machine machine) async {
   }
   final frame = await _place(machine, onDevice);
   if (frame == null) return;
-  final settings = DebrisSettings(restitution: 0.0);
+  final settings = DebrisSettings(
+    gravity: standardGravityVector,
+    restitution: 0.0,
+  );
   for (var step = 1; step <= 120; step++) {
     cpu.step(DebrisSystemStep(settings: settings, dt: 1 / 60));
     onDevice.step(DebrisSystemStep(settings: settings, dt: 1 / 60));
@@ -300,7 +306,10 @@ Future<void> _pourInto(_Machine machine, int n, int steps) async {
   }
   final frame = await _place(machine, onDevice);
   if (frame == null) return;
-  final settings = DebrisSettings(restitution: 0.0);
+  final settings = DebrisSettings(
+    gravity: standardGravityVector,
+    restitution: 0.0,
+  );
   Future<DebrisFrame> stepTo(int to) async {
     for (var s = 0; s < to; s++) {
       cpu.step(DebrisSystemStep(settings: settings, dt: 1 / 60));
@@ -345,7 +354,7 @@ final List<(CoreClothMesh, CoreClothSettings, List<ClothBall>)> _clothScenes =
           edges: <(int, int)>[(0, 1)],
           compliances: <double>[0.0],
         ),
-        CoreClothSettings(damping: 0.0),
+        CoreClothSettings(gravity: standardGravityVector, damping: 0.0),
         <ClothBall>[],
       ),
       (
@@ -356,6 +365,7 @@ final List<(CoreClothMesh, CoreClothSettings, List<ClothBall>)> _clothScenes =
           compliances: <double>[1e-3],
         ),
         CoreClothSettings(
+          gravity: standardGravityVector,
           damping: 2.0,
           wind: Vector3(3.0, 0.0, 0.0),
           drag: 0.5,
@@ -369,7 +379,11 @@ final List<(CoreClothMesh, CoreClothSettings, List<ClothBall>)> _clothScenes =
           edges: <(int, int)>[(0, 1)],
           compliances: <double>[1e-6],
         ),
-        CoreClothSettings(floorY: 0.0, friction: 0.2),
+        CoreClothSettings(
+          gravity: standardGravityVector,
+          floorY: 0.0,
+          friction: 0.2,
+        ),
         <ClothBall>[ClothBall(center: Vector3(0.0, 0.3, 0.0), radius: 0.3)],
       ),
       (
@@ -380,6 +394,7 @@ final List<(CoreClothMesh, CoreClothSettings, List<ClothBall>)> _clothScenes =
           compliances: <double>[],
         ),
         CoreClothSettings(
+          gravity: standardGravityVector,
           floorY: 0.1,
           thickness: 0.02,
           friction: 0.4,
@@ -454,7 +469,10 @@ Future<void> _hang(_Machine machine, int side) async {
   addTearDown(onDevice.dispose);
   final frame = await _place(machine, onDevice);
   if (frame == null) return;
-  final settings = CoreClothSettings(damping: 1.0);
+  final settings = CoreClothSettings(
+    gravity: standardGravityVector,
+    damping: 1.0,
+  );
   Future<ClothFrame> stepTo(int to) async {
     for (var s = 0; s < to; s++) {
       cpu.step(ClothSystemStep(settings: settings, dt: 1 / 60));
@@ -487,6 +505,7 @@ Future<void> _hang(_Machine machine, int side) async {
 
 /// A tank a metre long, half a metre wide.
 FluidSettings _tank() => FluidSettings(
+  gravity: standardGravityVector,
   tankMin: Vector3(-0.5, 0.0, -0.25),
   tankMax: Vector3(0.5, 2.0, 0.25),
 );

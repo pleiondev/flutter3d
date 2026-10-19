@@ -127,7 +127,7 @@ final class FloatingBody {
 
   /// The volume of it under the surface of [liquid] as it is now.
   double submergedIn(LiquidBody liquid) {
-    final turnBack = liquid.rotation.clone()..transpose();
+    final turnBack = liquid.orientation.clone()..transpose();
     final center = turnBack.transformed(
       body.collider.position - liquid.position,
     );

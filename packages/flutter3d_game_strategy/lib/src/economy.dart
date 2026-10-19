@@ -182,7 +182,7 @@ final class Producer {
 
   /// How far through the current one it is, in seconds. Nought when nothing is
   /// being made — a producer that cannot afford to start has not started.
-  double progress = 0.0;
+  double progressSeconds = 0.0;
 
   /// What kind it has been asked for, or null for one nobody has asked
   /// anything of.
@@ -200,7 +200,7 @@ final class Producer {
   bool get isWanted => wanted != null && ordered > 0;
 
   /// Whether it has begun one it has not finished.
-  bool get isBusy => progress > 0.0;
+  bool get isBusy => progressSeconds > 0.0;
 
   /// Asks for [count] of [type], in place of whatever was asked for before.
   void order(UnitType type, {int count = 1}) {
@@ -210,7 +210,7 @@ final class Producer {
 
   /// What it is making, how far through it is, and how many more are wanted.
   ///
-  /// **[progress] is the field that pays for the whole pair.** A producer
+  /// **[progressSeconds] is the field that pays for the whole pair.** A producer
   /// restored at nought has not merely lost a few seconds: it has forgotten
   /// that it already paid, so the stockpile is charged a second time for a unit
   /// that was three-quarters built — and the side that saved while building
@@ -224,17 +224,17 @@ final class Producer {
   /// What it costs and how long it takes are what the game set it to, and come
   /// back from the game.
   Map<String, Object?> save() => <String, Object?>{
-    'progress': progress,
+    'progress': progressSeconds,
     'ordered': ordered,
     if (wanted case final UnitType type) 'wanted': type.toJson(),
   };
 
   /// Puts back what [save] wrote.
   ///
-  /// A missing [progress] keeps the current one; a missing order book reads
+  /// A missing [progressSeconds] keeps the current one; a missing order book reads
   /// as nothing asked for, with [ordered] at nought and [wanted] null.
   void restore(Map<String, Object?> from) {
-    progress = from.number('progress', orElse: progress);
+    progressSeconds = from.number('progress', orElse: progressSeconds);
     ordered = from.integer('ordered');
     wanted = switch (from.object('wanted')) {
       final Map<String, Object?> row => UnitType.fromJson(row),

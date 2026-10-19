@@ -129,15 +129,15 @@ final class Flutter3dEngine {
   DeviceLoss? get loss => _loss;
   DeviceLoss? _loss;
 
-  /// Moves [particles]' live particles with every origin shift of this
-  /// engine's scenes, until the registration is cancelled — item 18's hook
-  /// for particles, which hold positions in the scene's space and are not
-  /// nodes the shift moves.
+  /// Carries [particles]' live particles with every origin shift of this
+  /// engine's scenes, until the registration is cancelled: the engine holds
+  /// the origin, and the argument is what it carries. Particles hold
+  /// positions in the scene's space and are not nodes the shift moves.
   ///
   /// Through `ParticleSystem.followOrigin` on [scene], and again on the
   /// scene a game swaps in: the system's one handler per scene, so a system
   /// a `Particles3D` draws as well moves once a shift, not twice.
-  Registration followOrigin(ParticleSystem particles) {
+  Registration carryWithOrigin(ParticleSystem particles) {
     final follower = _shiftFollowers.putIfAbsent(
       particles,
       () => _Follower(particles.followOrigin(_scene)),
@@ -1278,7 +1278,7 @@ final class _FallbackBanner extends StatelessWidget {
 
 /// A particle system an engine moves with its scene's origin: the system's
 /// registration on the scene drawn now, and how many
-/// [Flutter3dEngine.followOrigin] registrations hold it.
+/// [Flutter3dEngine.carryWithOrigin] registrations hold it.
 final class _Follower {
   _Follower(this.onScene);
 

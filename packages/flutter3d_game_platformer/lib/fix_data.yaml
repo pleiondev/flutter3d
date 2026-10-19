@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 44b987b1d8a74131
+# table-stamp: 964ba63ad93f41f5
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -255,3 +255,69 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'extraFieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Crumbling-gone-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      field: 'gone'
+      inClass: 'Crumbling'
+    changes:
+      - kind: 'rename'
+        newName: 'goneSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Crumbling-sinceTouched-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      field: 'sinceTouched'
+      inClass: 'Crumbling'
+    changes:
+      - kind: 'rename'
+        newName: 'sinceTouchedSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Hunter-patience-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      field: 'patience'
+      inClass: 'Hunter'
+    changes:
+      - kind: 'rename'
+        newName: 'patienceSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Patrol-pause-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      field: 'pause'
+      inClass: 'Patrol'
+    changes:
+      - kind: 'rename'
+        newName: 'pauseSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Hunter-Hunter-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      constructor: ''
+      inClass: 'Hunter'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'patience'
+        newName: 'patienceSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Patrol-Patrol-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      constructor: ''
+      inClass: 'Patrol'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'pause'
+        newName: 'pauseSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Leaper-Leaper-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      constructor: ''
+      inClass: 'Leaper'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'pause'
+        newName: 'pauseSeconds'

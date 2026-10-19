@@ -169,12 +169,23 @@ final class LiquidLook {
       .scaled(1.0 / RenderMaterial.defaultEmissiveStrength)
       .toVector3();
 
-  /// The sky the water mirrors: what the scene's sky draws overhead and at
-  /// the horizon.
-  /// Both linear.
-  void sky({required LinearColor zenith, required LinearColor horizon}) {
+  /// The sky the water mirrors: the colour the sky has overhead and at the
+  /// horizon, linear, and the [luminance] overhead in nits (a clear noon sky
+  /// is some thousands, a deep blue one at dusk a few). The colours give the
+  /// hue and how much brighter or dimmer the horizon is than the zenith;
+  /// their own scale is not read. Turned into the renderer's scale here, as
+  /// [glow] is, so a sky stays as bright beside the [sun] as it is.
+  void sky({
+    required LinearColor zenith,
+    required LinearColor horizon,
+    required double luminance,
+  }) {
+    final y = 0.2126 * zenith.r + 0.7152 * zenith.g + 0.0722 * zenith.b;
+    final scale = y > 0.0
+        ? luminance / y / RenderMaterial.defaultEmissiveStrength
+        : 0.0;
     _params
-      ..zenith = zenith.toVector3()
-      ..horizon = horizon.toVector3();
+      ..zenith = zenith.scaled(scale).toVector3()
+      ..horizon = horizon.scaled(scale).toVector3();
   }
 }

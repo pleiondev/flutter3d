@@ -79,7 +79,7 @@ final class PatrolBrain extends ChaseBrain {
 
   /// How long this monster has been standing at the point it reached.
   /// In seconds.
-  double waited = 0.0;
+  double waitedSeconds = 0.0;
 
   final Vector3 _target = Vector3.zero();
 
@@ -99,15 +99,15 @@ final class PatrolBrain extends ChaseBrain {
     _target.setFrom(route[leg % route.length]);
     final gap = _target.distanceTo(here);
     if (gap <= reachedWithin) {
-      waited += it.dt;
-      if (waited >= pauseSeconds) {
-        waited = 0.0;
+      waitedSeconds += it.dt;
+      if (waitedSeconds >= pauseSeconds) {
+        waitedSeconds = 0.0;
         leg = (leg + 1) % route.length;
       }
       return;
     }
 
-    waited = 0.0;
+    waitedSeconds = 0.0;
     it.steerTowards(_target);
     final heading = it.system.heading;
     it.turnTowards(heading.x, heading.z);
@@ -117,13 +117,13 @@ final class PatrolBrain extends ChaseBrain {
   Map<String, Object?> save() => <String, Object?>{
     ...super.save(),
     'leg': leg,
-    'waited': waited,
+    'waited': waitedSeconds,
   };
 
   @override
   void restore(Map<String, Object?> from) {
     super.restore(from);
     leg = (from['leg'] as num?)?.toInt() ?? 0;
-    waited = (from['waited'] as num?)?.toDouble() ?? 0.0;
+    waitedSeconds = (from['waited'] as num?)?.toDouble() ?? 0.0;
   }
 }

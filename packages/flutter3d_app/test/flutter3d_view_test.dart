@@ -340,7 +340,7 @@ void main() {
       return out[0];
     }
 
-    final registration = engine!.followOrigin(particles);
+    final registration = engine!.carryWithOrigin(particles);
     // Ten metres along X: what stood at x = 1 stands at x = -9 now.
     engine!.loop.shiftOrigin(const WorldPosition(10.0, 0.0, 0.0));
     expect(firstX(), closeTo(-9.0, 1e-4));
@@ -354,7 +354,7 @@ void main() {
   ) async {
     // Mutation: move the engine's followers from `_shiftOrigin` beside the
     // scene's own handlers, as it did. A system the declarative `Particles3D`
-    // draws and the game also hands `followOrigin` then moves twice: 20 m
+    // draws and the game also hands `carryWithOrigin` then moves twice: 20 m
     // for a 10 m shift, a jump in the world.
     final device = FakeBackend();
     Flutter3dEngine? engine;
@@ -381,7 +381,7 @@ void main() {
       device: engine!.device,
       children: <Widget>[Particles3D(effect: effect, system: particles)],
     );
-    final followed = engine!.followOrigin(particles);
+    final followed = engine!.carryWithOrigin(particles);
     engine!.loop.shiftOrigin(const WorldPosition(10.0, 0.0, 0.0));
     expect(firstX(), closeTo(-9.0, 1e-4));
     // Either way of following keeps it following while the other goes.

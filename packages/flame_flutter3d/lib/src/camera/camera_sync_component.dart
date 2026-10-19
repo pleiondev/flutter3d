@@ -57,5 +57,5 @@ final class CameraSyncComponent extends Component with UpdatesAtRoot {
   bool get needsRoot => controller.direction == SyncDirection.flameToScene;
 
   @override
-  void rootUpdate(double dt) => controller.advance(dt);
+  void rootUpdate(double dt) => controller.update(dt);
 }

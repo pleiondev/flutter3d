@@ -19,22 +19,22 @@ import 'shape_solves.dart';
 /// Liquids in a world: the vessels, the pipes between them, and the streams
 /// running from one to another, stepped together at a fixed step.
 ///
-/// **The world's gravity, not its own.** [gravity] is a vector the world
-/// shares — pass the one a `Dynamics` uses, and a crate and a glass of water
-/// fall the same way; set it to the Moon's and every slosh, spill and stream
-/// on it is the Moon's. Where gravity differs from place to place, a
+/// **The world's gravity, not its own.** [gravity] is [world]'s — hand it
+/// the world a `CollisionWorld` holds, and a crate and a glass of water fall
+/// the same way; set [world] to the Moon's and every slosh, spill and
+/// stream on it is the Moon's. Where gravity differs from place to place, a
 /// [field] says it, and each vessel, drop and parcel of a stream falls by
 /// the gravity where it is.
 ///
-/// **The world's air.** [air] is the world's (`WorldProperties`' temperature,
-/// pressure, humidity and wind, [FluidAir.of]): drops fall against a
+/// **The world's air.** [air] is [world]'s (its temperature, pressure,
+/// humidity and wind, [FluidAir.of]): drops fall against a
 /// sphere's drag at their own size, streams bend in a crosswind, and open
 /// liquid evaporates into it — a vessel up its column and out of its mouth,
 /// a puddle off its surface, a drop off its sphere. Only the solvent
 /// leaves, so a solution grows stronger, and what left is counted in
 /// [evaporated].
 ///
-/// **A fixed step**, like the rest of this package: [advance] takes however
+/// **A fixed step**, like the rest of this package: [update] takes however
 /// long a frame was and runs as many whole steps as fit, carrying the rest
 /// over, so a run is the same run on any frame rate.
 ///
@@ -46,24 +46,23 @@ import 'shape_solves.dart';
 /// ([FluidSolver]). What is where, and how much, is kept here either way,
 /// and so are the air and the drops in flight, the same on every backend.
 final class FluidWorld {
-  /// A world of liquids falling by [gravity], stepped every [step] seconds,
-  /// its spilt liquid as particles [particleSpacing] apart landing on
-  /// [floor], in the air of [world] (the standard world's when not given)
-  /// or [air] said outright.
+  /// A world of liquids in [world], falling by its gravity in its air,
+  /// stepped every [dt] seconds, its spilt liquid as particles
+  /// [particleSpacing] apart landing on [floor].
   FluidWorld({
-    required this.gravity,
-    this.step = 1.0 / 240.0,
+    required WorldProperties world,
+    this.dt = 1.0 / 240.0,
     this.particleSpacing = 0.002,
     this.floor,
     FluidSolver? solver,
     PhysicsBackend backend = const DartPhysics(),
     this.profile = SimulationProfile.deterministic,
-    WorldProperties? world,
-    FluidAir? air,
     this.field,
     this.shapes = LiquidShapeSolver.immediate,
   }) : solver = solver ?? backend.fluid,
-       air = air ?? (world == null ? FluidAir.standard : FluidAir.of(world)) {
+       _world = world,
+       _gravity = world.gravity,
+       _air = FluidAir.of(world) {
     if (profile.isBitExact && !shapes.answersAtOnce) {
       throw ArgumentError.value(
         shapes,
@@ -88,20 +87,34 @@ final class FluidWorld {
   /// as they do under the deterministic profile, which is the default.
   final SimulationProfile profile;
 
-  /// Metres per second squared, shared with whoever else falls.
-  final Vector3 gravity;
+  /// The world the liquids are in: its gravity, and its air. Set to
+  /// another (`world.copyWith(gravity: …)`) and the next step falls and
+  /// evaporates by that one.
+  WorldProperties get world => _world;
+  WorldProperties _world;
+  set world(WorldProperties value) {
+    _world = value;
+    _gravity.setFrom(value.gravity);
+    _air = FluidAir.of(value);
+  }
+
+  /// [world]'s gravity, metres per second squared. A fresh vector each
+  /// call.
+  Vector3 get gravity => _gravity.clone();
+  final Vector3 _gravity;
 
   /// Gravity that differs from place to place, when there is some: then
   /// each vessel, drop and parcel of a stream feels [GravityField.at] where
   /// it is, and [gravity] is not read. Null, every one feels [gravity].
   final GravityField? field;
 
-  /// The air: what drops and streams fall through and what open liquid
-  /// evaporates into.
-  final FluidAir air;
+  /// [world]'s air: what drops and streams fall through and what open
+  /// liquid evaporates into.
+  FluidAir get air => _air;
+  FluidAir _air;
 
   /// Seconds per step.
-  final double step;
+  final double dt;
 
   /// What steps the waves, the streams, the particles, the pipes and what
   /// floats:
@@ -143,7 +156,7 @@ final class FluidWorld {
   final Map<String, ParticleFluid> particles = {};
 
   /// The gravity at [point], m/s²: [field]'s there, or [gravity].
-  Vector3 gravityAt(Vector3 point) => field?.at(point) ?? gravity;
+  Vector3 gravityAt(Vector3 point) => field?.at(point) ?? _gravity;
 
   /// Cubic metres of liquid gone to vapour, from vessels, puddles and
   /// drops: counted, so that every cubic metre poured in is still found.
@@ -165,20 +178,20 @@ final class FluidWorld {
   double _carried = 0.0;
   int _ran = 0;
 
-  /// Seconds handed to [advance] so far, the part not yet stepped included:
+  /// Seconds handed to [update] so far, the part not yet stepped included:
   /// the time of whatever the caller places for the frame it is on, as
   /// `LiquidBody.place`'s `time` wants it. Bodies added at the start share
   /// this clock.
-  double get timeSeconds => _ran * step + _carried;
+  double get timeSeconds => _ran * dt + _carried;
 
-  /// Runs as many whole steps as [elapsed] seconds hold, plus what was left
+  /// Runs as many whole steps as [elapsedSeconds] hold, plus what was left
   /// over from the last call; returns how many it ran.
-  int advance(double elapsed) {
-    _carried += elapsed;
+  int update(double elapsedSeconds) {
+    _carried += elapsedSeconds;
     var ran = 0;
-    while (_carried >= step) {
-      _carried -= step;
-      _stepOnce(step);
+    while (_carried >= dt) {
+      _carried -= dt;
+      _stepOnce(dt);
       ran++;
       _ran++;
     }
@@ -279,7 +292,7 @@ final class FluidWorld {
       fluid.step(
         dt,
         gravity: field == null || positions.isEmpty
-            ? gravity
+            ? _gravity
             : field.at(positions.first),
         obstacles: everywhere,
         receivers: receivers,

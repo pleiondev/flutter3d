@@ -239,7 +239,7 @@ final class ParticleSystem {
 
   /// Keeps [effect] emitting from [key] until told otherwise.
   ///
-  /// What [advance] drains. Nothing is emitted here: the rate is recorded for
+  /// What [update] drains. Nothing is emitted here: the rate is recorded for
   /// this frame and spent inside each sub-step, so a burst at 30 Hz is not one
   /// fat clump where 120 Hz gives four thin ones — what a frame-at-once
   /// emission (`emitFor`, removed in 1.0) could not deliver.
@@ -326,7 +326,7 @@ final class ParticleSystem {
       origin: at.clone(),
       perSecond: perSecond,
       direction: direction,
-      remaining: seconds,
+      remainingSeconds: seconds,
     );
   }
 
@@ -367,7 +367,7 @@ final class ParticleSystem {
   /// is the thing being removed. At eight milliseconds it is not visible, and
   /// interpolating for render would need a second position buffer to fix
   /// something nobody can see.
-  void advance(double dt) {
+  void update(double dt) {
     if (dt <= 0.0) return;
     _accumulator += dt;
 
@@ -401,10 +401,10 @@ final class ParticleSystem {
       // per sub-step. So there is no expired case to handle, and a branch for
       // one would be a branch nothing can reach.
       var slice = h;
-      final left = emission.remaining;
+      final left = emission.remainingSeconds;
       if (left != null) {
         if (left < slice) slice = left;
-        emission.remaining = left - h;
+        emission.remainingSeconds = left - h;
         if (emission.isSpent) (spent ??= <Object>[]).add(entry.key);
       }
 
@@ -448,7 +448,7 @@ final class ParticleSystem {
   /// remainder, and slow enough that a 30 Hz frame is four rather than eight.
   static const double _stepSize = 1.0 / 120.0;
 
-  /// Sub-steps one [advance] may take before it gives up and drops the rest.
+  /// Sub-steps one [update] may take before it gives up and drops the rest.
   static const int _maxSubSteps = 8;
 
   double _accumulator = 0.0;
@@ -573,7 +573,7 @@ final class ParticleSystem {
   /// Runs one step of [dt] seconds as it is, with no sub-stepping and no
   /// emission: ages every live particle, retires those past their lifetime,
   /// applies their affectors and moves them. Does nothing for a [dt] of
-  /// nought or less. [advance] calls it in fixed sub-steps.
+  /// nought or less. [update] calls it in fixed sub-steps.
   void step(double dt) {
     if (dt <= 0.0) return;
 

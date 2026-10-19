@@ -125,6 +125,15 @@ void main() {
       expect(read.frames.last.bodies.single![4], closeTo(0.1247, 1e-4));
     });
 
+    test('a body\'s pose holds its orientation, as the body does', () {
+      final turned = Quaternion.axisAngle(Vector3(0.0, 1.0, 0.0), 0.25);
+      final pose = BodyPose('runner', Vector3.zero(), turned);
+
+      // A saved pose speaks the body's dialect: `RigidBody.orientation`,
+      // `RigidPose.orientation`, never a scene node's `rotation`.
+      expect(pose.orientation, same(turned));
+    });
+
     test('a body that leaves is written absent, in one null', () {
       final recorder = PoseRecorder(every: 1)
         ..record(0, <BodyPose>[

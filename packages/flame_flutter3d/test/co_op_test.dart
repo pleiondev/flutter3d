@@ -288,12 +288,12 @@ void main() {
       },
     );
 
-    view.advance(1 / 60);
+    view.update(1 / 60);
     expect(camera.readPosition(), Vector3(0.0, 10.0, 5.0));
 
     told = false;
     camera.setPosition(9.0, 9.0, 9.0);
-    view.advance(1 / 60);
+    view.update(1 / 60);
     expect(camera.readPosition(), Vector3(9.0, 9.0, 9.0));
   });
 

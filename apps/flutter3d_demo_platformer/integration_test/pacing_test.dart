@@ -150,7 +150,7 @@ void main() {
       if (apart == null) {
         ascent.step(dt);
       } else {
-        apart.advance(dt);
+        apart.update(dt);
         ascent.elapse(dt);
       }
     }

@@ -120,7 +120,7 @@ final class LiquidBody with JetReceiver {
   Vector3 load(Vector3 gravity) {
     final mass = _layers.fold(0.0, (s, l) => s + l.medium.density * l.volume);
     final out = (gravity - _acceleration) * mass;
-    out.add(rotation.transformed(surface.force(medium.density)));
+    out.add(orientation.transformed(surface.force(medium.density)));
     final spilt = _lastSpill;
     if (spilt != null) {
       out.addScaled(spilt.velocity, -spilt.medium.density * spilt.flow);
@@ -154,14 +154,14 @@ final class LiquidBody with JetReceiver {
 
   /// The seconds this liquid has been stepped through: what [place] stamps
   /// a position with.
-  double get clock => _clock;
-  double _clock = 0.0;
+  double get timeSeconds => _timeSeconds;
+  double _timeSeconds = 0.0;
 
   /// Cubic metres of liquid, every layer.
   double get volume => _layers.fold(0.0, (sum, l) => sum + l.volume);
 
-  /// The vessel's turn and place in the world, as last [place]d.
-  final Matrix3 rotation = Matrix3.identity();
+  /// The vessel's orientation in the world, as last [place]d.
+  final Matrix3 orientation = Matrix3.identity();
 
   /// Where the vessel's frame stands in the world, in metres, as last
   /// [place]d.
@@ -176,18 +176,19 @@ final class LiquidBody with JetReceiver {
   /// The height of the surface's plane along [up], in metres.
   double get height => surface.height;
 
-  /// Puts the vessel at [at], turned by [orientation], as it is at [timeSeconds] seconds
-  /// on the liquid's clock — by default the clock as it stands, the place
-  /// for the next [step]. The vessel's acceleration is read off its path, so
-  /// the time must be when the vessel was there: a caller placing it once a
-  /// frame and stepping a whole number of fixed steps after passes the
-  /// frame's own time (`FluidWorld.time` plus the frame), since stamped with
-  /// the clock instead, a frame that ran one step and the next that ran
-  /// three read as a jolt worth a good part of gravity, and the liquid
-  /// threw itself out of the glass.
+  /// Puts the vessel at [at], turned by [orientation], as it is at
+  /// [timeSeconds] seconds on the liquid's clock — by default the clock as
+  /// it stands (this body's [timeSeconds]), the place for the next [step].
+  /// The vessel's acceleration is read off its path, so the time must be
+  /// when the vessel was there: a caller placing it once a frame and
+  /// stepping a whole number of fixed steps after passes the frame's own
+  /// time (`FluidWorld.timeSeconds` plus the frame), since stamped with the
+  /// clock instead, a frame that ran one step and the next that ran three
+  /// read as a jolt worth a good part of gravity, and the liquid threw
+  /// itself out of the glass.
   void place(Matrix3 orientation, Vector3 at, {double? timeSeconds}) {
-    final stamp = timeSeconds ?? _clock;
-    rotation.setFrom(orientation);
+    final stamp = timeSeconds ?? _timeSeconds;
+    this.orientation.setFrom(orientation);
     position.setFrom(at);
     // Placed again for the same moment: the newer place stands for it.
     if (_history.isNotEmpty && _history.last.time >= stamp) {
@@ -228,7 +229,7 @@ final class LiquidBody with JetReceiver {
     pour(volume, medium: medium, concentrations: concentrations);
     if (patch <= 0.0) return;
     // How fast it comes down onto the surface: along the vessel's up.
-    final down = -(rotation.clone()..transpose())
+    final down = -(orientation.clone()..transpose())
         .transformed(velocity)
         .dot(_up);
     surface.land(
@@ -247,7 +248,7 @@ final class LiquidBody with JetReceiver {
   Vector3? _near(Vector3 point, double margin) {
     final shape = this.shape;
     if (shape is! RevolvedVessel) return null;
-    final m = rotation.storage;
+    final m = orientation.storage;
     final dx = point.x - position.x;
     final dy = point.y - position.y;
     final dz = point.z - position.z;
@@ -269,14 +270,14 @@ final class LiquidBody with JetReceiver {
     final half = 0.5 * (shape.top - shape.floor);
     final middle =
         position +
-        rotation.transformed(Vector3(0, 0.5 * (shape.top + shape.floor), 0));
+        orientation.transformed(Vector3(0, 0.5 * (shape.top + shape.floor), 0));
     final ball =
         math.sqrt(shape.widest * shape.widest + half * half) + distance;
     return center.distanceToSquared(middle) < ball * ball;
   }
 
   Vector3 _toLocal(Vector3 point) =>
-      (rotation.clone()..transpose()).transformed(point - position);
+      (orientation.clone()..transpose()).transformed(point - position);
 
   /// Adds [amount] cubic metres of [medium] — the top liquid's, if none is
   /// named — carrying [concentrations]; landing, it knocks the surface at
@@ -387,7 +388,7 @@ final class LiquidBody with JetReceiver {
     // bench's nine glasses are that, and stepping them two hundred and
     // forty times a second was most of what a frame cost in a browser.
     if (_asleep && _sameAsAsleep(gravity)) {
-      _clock += dt;
+      _timeSeconds += dt;
       return Spill.none;
     }
     _asleep = false;
@@ -457,7 +458,7 @@ final class LiquidBody with JetReceiver {
       displaced == _sleptDisplaced &&
       surface.disturbances == _sleptDisturbances &&
       position == _sleptAt &&
-      rotation == _sleptTurn &&
+      orientation == _sleptTurn &&
       gravity == _sleptGravity;
 
   /// Falls asleep after a step in which it was still: placed where it was
@@ -477,7 +478,7 @@ final class LiquidBody with JetReceiver {
     _sleptDisplaced = displaced;
     _sleptDisturbances = surface.disturbances;
     _sleptAt.setFrom(position);
-    _sleptTurn.setFrom(rotation);
+    _sleptTurn.setFrom(orientation);
     _sleptGravity.setFrom(gravity);
   }
 
@@ -497,11 +498,11 @@ final class LiquidBody with JetReceiver {
         felt.sub(_acceleration);
       }
     }
-    _clock += dt;
+    _timeSeconds += dt;
     _g = felt.length;
     final g = felt.length;
     if (g > 1e-9) {
-      final turnBack = rotation.clone()..transpose();
+      final turnBack = orientation.clone()..transpose();
       _up = turnBack.transformed(-felt / g)..normalize();
     }
     _relayIfMoved();
@@ -680,11 +681,11 @@ final class LiquidBody with JetReceiver {
     // over the stretch passing most instead, as an overfull glass first
     // runs down the side whose rim is a hair lower.
     final spread = along.length < 0.5 * flow;
-    final point = rotation.transformed(spread ? mostAt : at / flow);
+    final point = orientation.transformed(spread ? mostAt : at / flow);
     final direction = spread
-        ? rotation.transformed(mostOut)
+        ? orientation.transformed(mostOut)
         : (along.length2 > 0.0
-              ? rotation.transformed(along.normalized())
+              ? orientation.transformed(along.normalized())
               : Vector3.zero());
     final speed = flow / crest;
     // The top layer runs out, and no more of it than there is: in the step
@@ -755,7 +756,7 @@ final class InsideWalls with JetObstacle {
     final glass = body.wallThickness > 0.0 ? 0.5 * body.wallThickness : radius;
     if (at.distance <= -radius || at.distance >= glass) return null;
     return ObstacleTouch(
-      normal: body.rotation.transformed(-at.normal),
+      normal: body.orientation.transformed(-at.normal),
       depth: at.distance + radius,
     );
   }
@@ -798,7 +799,7 @@ final class OutsideWalls with JetObstacle {
       if (r >= clear || r < shape.radiusAt(shape.floor)) return null;
       final out = r > 1e-12 ? Vector3(q.x / r, 0, q.z / r) : Vector3(1, 0, 0);
       return ObstacleTouch(
-        normal: body.rotation.transformed(out),
+        normal: body.orientation.transformed(out),
         depth: clear - r,
       );
     }
@@ -812,7 +813,7 @@ final class OutsideWalls with JetObstacle {
     final clear = thickness + radius;
     if (at.distance < 0.5 * thickness || at.distance >= clear) return null;
     return ObstacleTouch(
-      normal: body.rotation.transformed(at.normal),
+      normal: body.orientation.transformed(at.normal),
       depth: clear - at.distance,
     );
   }

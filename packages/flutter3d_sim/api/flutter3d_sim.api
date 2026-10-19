@@ -239,9 +239,9 @@ final class Automap
 
 final class Avoidance
   AvoidanceVelocity velocity({required double x, required double z, required double vx, required double vz, required double radius, required double maxSpeed, required double prefX, required double prefZ, required List<AvoidanceNeighbor> neighbors, required double dt})
-  const Avoidance({this.timeHorizon = 1.5, this.neighborDistance = 5.0, this.maxNeighbors = 8})
+  const Avoidance({this.timeHorizonSeconds = 1.5, this.neighborDistance = 5.0, this.maxNeighbors = 8})
   final double neighborDistance
-  final double timeHorizon
+  final double timeHorizonSeconds
   final int maxNeighbors
 
 typedef AvoidanceNeighbor = ({double x, double z, double vx, double vz, double radius});
@@ -393,8 +393,8 @@ final class Blackboard
   void setPoint(String key, Vector3 at)
 
 final class BodyPose
-  const BodyPose(this.name, this.position, this.rotation)
-  final Quaternion rotation
+  const BodyPose(this.name, this.position, this.orientation)
+  final Quaternion orientation
   final String name
   final Vector3 position
 
@@ -833,7 +833,7 @@ abstract base class EduDataSource
   const EduDataSource()
 
 final class EngineLoop extends LoopRegistry
-  EngineLoop({required this.input, EcsWorld? world, WorldTiming timing = const WorldTiming(), this.simulationBase = SimulationVersion.engineOnly, this.catchUp = const CatchUp.announce(), this.drainLook, this.longestFrame = 0.25, Iterable<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[], Iterable<PluginRegistry> registries = const <PluginRegistry>[], MaterialCatalog? materials, String? backend, int reconcileWindow = 600, int stepEventLimit = 4096, this.determinismCheck, this.profile = SimulationProfile.deterministic})
+  EngineLoop({required this.input, EcsWorld? world, WorldTiming timing = const WorldTiming(), this.simulationBase = SimulationVersion.engineOnly, this.catchUp = const CatchUp.announce(), this.drainLook, this.longestFrameSeconds = 0.25, Iterable<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[], Iterable<PluginRegistry> registries = const <PluginRegistry>[], MaterialCatalog? materials, String? backend, int reconcileWindow = 600, int stepEventLimit = 4096, this.determinismCheck, this.profile = SimulationProfile.deterministic})
   FieldRegistry get fields
   FrameCadence? cadence
   InputTapePlayback? playback
@@ -849,7 +849,7 @@ final class EngineLoop extends LoopRegistry
   Registration addAssimilation(String name, Assimilation assimilation, {List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addSystem(String name, LoopPhase phase, LoopSystem system, {List<String> after = const <String>[], List<String> before = const <String>[], List<String> reads = const <String>[], List<String> writes = const <String>[]})
-  Registration followOrigin(CollisionWorld world)
+  Registration carryWithOrigin(CollisionWorld world)
   Registration onChange(void Function(LoopChange change) observer)
   Registration onOriginShift(void Function(OriginShifted shift) hook)
   Registration onPublished(void Function(PublishedState state) listener)
@@ -881,7 +881,7 @@ final class EngineLoop extends LoopRegistry
   final SimQueries queries
   final SimulationProfile profile
   final SimulationVersion simulationBase
-  final double longestFrame
+  final double longestFrameSeconds
   final void Function(Vector2 out)? drainLook
   int digest()
   int frame(double dt)
@@ -1533,8 +1533,8 @@ final class IsolateSimulation extends SimulationHandle
   final bool ownsClock
   static Future<IsolateSimulation> open(SimulationFactory factory, {Object? arguments, bool ownsClock = true, String? debugName})
   static bool get isSupported
-  void advance(double seconds)
   void submit(Object? input, {int seat = 0})
+  void update(double seconds)
 
 extension JsonColorWriter on Vector4
   List<double> toJson()
@@ -2258,11 +2258,11 @@ abstract base class OrderedGame extends HeadlessGame
   const OrderedGame()
 
 final class Pace
-  Pace({this.window = 3.0, this.tolerance = 0.5})
+  Pace({this.windowSeconds = 3.0, this.toleranceSeconds = 0.5})
   bool get isBehind
-  double get lost
-  final double tolerance
-  final double window
+  double get lostSeconds
+  final double toleranceSeconds
+  final double windowSeconds
   void note({required int dropped, required double dt, required double stepSeconds})
   void reset(int dropped)
 
@@ -2638,10 +2638,10 @@ final class RunStats
   RunStats({Map<String, bool Function(GameEvent)>? counting})
   double elapsedSeconds
   final Tally tally
-  void advance(double dt, List<GameEvent> events)
   void clear()
   void count(String name, bool Function(GameEvent) matches)
   void restore(Map<String, Object?> from)
+  void step(double dt, List<GameEvent> events)
 
 typedef RunTransport = Future<RunResponse> Function(RunRequest request);
 
@@ -2710,19 +2710,19 @@ abstract final class ScatterKit
 
 final class Scoring
   Map<String, Object?> save()
-  Scoring({this.window = 2.0, this.step = 0.5, this.ceiling = 8.0})
+  Scoring({this.windowSeconds = 2.0, this.growth = 0.5, this.ceiling = 8.0})
   bool get isRunning
   double get bestChain
   double get chain
   double get multiplier
-  double get remaining
+  double get remainingSeconds
   double get total
   double score(double value)
-  double? advance(double dt)
   double? breakChain()
+  double? step(double dt)
   final double ceiling
-  final double step
-  final double window
+  final double growth
+  final double windowSeconds
   int get chainLength
   void clear()
   void restore(Map<String, Object?> from)

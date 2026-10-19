@@ -5,6 +5,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
@@ -65,7 +66,7 @@ void main() {
     final background = BackgroundShapeSolver();
     addTearDown(background.dispose);
     final world = FluidWorld(
-      gravity: Vector3(0, -9.81, 0),
+      world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
       shapes: background,
       profile: SimulationProfile.accurate,
     );
@@ -81,7 +82,7 @@ void main() {
     );
     world.bodies.add(tube);
     tube.place(Matrix3.identity(), Vector3.zero());
-    world.advance(world.step);
+    world.update(world.dt);
     await background.settled();
     for (var i = 0; i < 4; i++) {
       tube.place(
@@ -89,7 +90,7 @@ void main() {
         Vector3.zero(),
         timeSeconds: world.timeSeconds,
       );
-      world.advance(world.step);
+      world.update(world.dt);
     }
     expect(tube.surface.wavenumbers, isNotEmpty);
     expect(background.pending, 0);

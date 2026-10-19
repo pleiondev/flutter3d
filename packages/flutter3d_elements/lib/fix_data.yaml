@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 44b987b1d8a74131
+# table-stamp: 964ba63ad93f41f5
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -134,3 +134,13 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onFireLost'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-elements-Ballistics-aim-dt'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_elements/flutter3d_elements.dart']
+      method: 'aim'
+      inClass: 'Ballistics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'step'
+        newName: 'dt'

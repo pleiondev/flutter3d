@@ -5,7 +5,7 @@
 library package:flutter3d_elements/flutter3d_elements.dart
 
 abstract final class Ballistics
-  static Vector3 aim(NativeWorld world, Solid solid, {required Vector3 from, required Vector3 to, required double elevation, double step = 1.0 / 60.0})
+  static Vector3 aim(NativeWorld world, Solid solid, {required Vector3 from, required Vector3 to, required double elevation, double dt = 1.0 / 60.0})
 
 final class Bed
   const Bed({required this.roughness})

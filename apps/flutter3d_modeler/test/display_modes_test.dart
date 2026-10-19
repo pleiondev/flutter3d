@@ -75,7 +75,7 @@ void main() {
 
       expect(orbit.isTurning, isTrue);
       expect(orbit.yaw, closeTo(0.0, 1e-9));
-      orbit.advance(1.0);
+      orbit.update(1.0);
       expect(orbit.yaw.abs(), closeTo(math.pi, 1e-6));
     });
   });

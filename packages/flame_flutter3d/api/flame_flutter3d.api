@@ -136,8 +136,8 @@ final class CameraSyncController
   final Viewfinder viewfinder
   final bool syncAngle
   final double Function()? viewportHeight
-  void advance(double dt)
   void captureRest()
+  void update(double dt)
 
 base class CellGridComponent extends Object3dComponent
   CellGridComponent({required this.grid, required this.device, required super.scene, required super.plane, required this.material, this.depth, this.color, this.instanced = false, this.hitboxes = false, super.position, super.elevation})
@@ -247,7 +247,7 @@ final class FlameChaseCamera
   double get stiffness
   final CameraNode camera
   final FlameChaseFraming framing
-  void advance(double dt)
+  void update(double dt)
 
 final class FlameChaseCameraComponent extends Component
   FlameChaseCameraComponent(this.chase, {super.priority = BridgePriority.camera})
@@ -472,12 +472,12 @@ base class Model3dComponent extends PositionComponent
   void update(double dt)
 
 base class ModelAnimationComponent extends Component
-  ModelAnimationComponent(this.player, {this.crossFade = 0.15, String? start})
+  ModelAnimationComponent(this.player, {this.crossFadeSeconds = 0.15, String? start})
   String? get current
   bool has(String name)
   bool play(String name, {double? fade, bool restart = false})
   final AnimationPlayer player
-  final double crossFade
+  final double crossFadeSeconds
   void update(double dt)
 
 base class Move3dEffect extends ComponentEffect<Node3dComponent>
@@ -719,7 +719,7 @@ final class ViewCamera
   double get stiffness
   final CameraNode camera
   final ViewFraming framing
-  void advance(double dt)
+  void update(double dt)
 
 final class ViewCameraComponent extends Component
   ViewCameraComponent(this.viewCamera, {super.priority = BridgePriority.camera})

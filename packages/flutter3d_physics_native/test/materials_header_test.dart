@@ -202,7 +202,10 @@ void main() {
       NativeMaterial.inert().emissivity,
       _f32(MaterialCatalog.defaultEmissivity),
     );
-    expect(DebrisSettings().friction, MaterialCatalog.defaultFriction);
+    expect(
+      DebrisSettings(gravity: standardGravityVector).friction,
+      MaterialCatalog.defaultFriction,
+    );
     final header = generateMaterialsHeader();
     expect(
       header,

@@ -173,10 +173,10 @@ void main() {
       await first.saved;
       final again = BestRun(storage: storage, name: 'best-yard.json');
       await again.load();
-      expect(again.record, closeTo(4.0, 1e-9));
+      expect(again.recordSeconds, closeTo(4.0, 1e-9));
       _play(again, seconds: 9.0);
       expect(again.finished(9.0), isFalse);
-      expect(again.record, closeTo(4.0, 1e-9));
+      expect(again.recordSeconds, closeTo(4.0, 1e-9));
     });
 
     test('is not a run with almost nothing in it', () {

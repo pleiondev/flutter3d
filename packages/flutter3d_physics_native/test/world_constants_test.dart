@@ -56,27 +56,24 @@ void main() {
     world.gravity = Vector3(0.0, -1.62, 0.0);
     expect(world.gravityMagnitude, closeTo(1.62, 1e-6));
 
-    // Mutation: drop `world?.gravity` from any one of these defaults —
+    // Mutation: read the standard gravity in any one of these `of`s —
     // fails because that one falls at 9.81 on the Moon.
     final moon = _f32(-1.62);
-    expect(CoreClothSettings(world: world).gravity.y, moon);
+    expect(CoreClothSettings.of(world).gravity.y, moon);
     expect(
-      FluidSettings(
+      FluidSettings.of(
+        world,
         tankMin: Vector3.zero(),
         tankMax: Vector3.all(1.0),
-        world: world,
       ).gravity.y,
       moon,
     );
-    expect(ParticleForces(world: world).gravity.y, moon);
-    expect(DebrisSettings(world: world).gravity.y, moon);
+    expect(ParticleForces.of(world).gravity.y, moon);
+    expect(DebrisSettings.of(world).gravity.y, moon);
 
-    // Without a world, the standard one; an explicit gravity wins over both.
-    expect(CoreClothSettings().gravity, standardGravityVector);
-    expect(
-      ParticleForces(world: world, gravity: Vector3.zero()).gravity,
-      Vector3.zero(),
-    );
+    // The cloth's wind is the world's too.
+    world.wind = Vector3(3.0, 0.0, 0.0);
+    expect(CoreClothSettings.of(world).wind.x, closeTo(3.0, 1e-6));
 
     // And through the core: a spark dropped for one second of 60 steps falls
     // by the Moon's ½gt², not the Earth's.
@@ -85,12 +82,12 @@ void main() {
         NativeParticle(
           position: Vector3.zero(),
           velocity: Vector3.zero(),
-          life: 10.0,
+          lifeSeconds: 10.0,
         ),
       ])
       ..step(
         ParticleCloudStep(
-          forces: ParticleForces(world: world),
+          forces: ParticleForces.of(world),
           dt: 1.0 / 60.0,
           steps: 60,
         ),

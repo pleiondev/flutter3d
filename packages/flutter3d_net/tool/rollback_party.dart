@@ -248,7 +248,7 @@ List<Map<String, Object?>> _play(_Options o) {
   final tail = o.window + 2 * _delaySteps(o.rttMs) + o.inputDelay + 2;
   for (var i = 0; i < steps + tail; i++) {
     for (final session in sessions) {
-      session.advance();
+      session.stepOnce();
     }
     party.step();
   }

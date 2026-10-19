@@ -45,7 +45,7 @@ void main() {
   for (final scene in contactScenes) {
     RigidDynamics reference(CollisionWorld world) =>
         Dynamics(world: world)
-          ..sleepAfter = scene.sleeps ? 0.5 : double.infinity;
+          ..sleepAfterSeconds = scene.sleeps ? 0.5 : double.infinity;
     RigidDynamics core(CollisionWorld world) {
       world.properties = world.properties.copyWith(airDensity: 1e-30);
       final dynamics = NativeDynamics(world: world);

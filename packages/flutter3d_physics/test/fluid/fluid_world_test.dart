@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter3d_matter/flutter3d_matter.dart' show WorldProperties;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -9,15 +10,35 @@ RevolvedVessel _tube(double r, double h) =>
 
 void main() {
   test('a world runs whole steps and carries the rest over', () {
-    final world = FluidWorld(gravity: Vector3(0, -9.81, 0), step: 0.01);
-    expect(world.advance(0.025), 2);
-    expect(world.advance(0.006), 1);
-    expect(world.advance(0.003), 0);
+    final world = FluidWorld(
+      world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
+      dt: 0.01,
+    );
+    expect(world.update(0.025), 2);
+    expect(world.update(0.006), 1);
+    expect(world.update(0.003), 0);
+  });
+
+  test('a world of liquids falls and breathes as its world does', () {
+    final moon = WorldProperties(
+      gravity: Vector3(0, -1.62, 0),
+      airHumidity: 0.1,
+    );
+    final world = FluidWorld(world: moon);
+
+    // Mutation: take gravity apart from the world, or fall back to the
+    // standard air, and a lab on the Moon pours at the Earth's.
+    expect(world.gravity.y, closeTo(-1.62, 1e-6));
+    expect(world.air.humidity, 0.1);
+
+    world.world = moon.copyWith(gravity: Vector3(0, -24.0, 0));
+    expect(world.gravity.y, closeTo(-24.0, 1e-6));
+    expect(world.gravityAt(Vector3.zero()).y, closeTo(-24.0, 1e-6));
   });
 
   test('poured from one glass into another, no liquid is lost or made', () {
     final gravity = Vector3(0, -9.81, 0);
-    final world = FluidWorld(gravity: gravity);
+    final world = FluidWorld(world: WorldProperties(gravity: gravity));
     final source = LiquidBody(
       shape: _tube(0.008, 0.1),
       medium: FluidMedium.water,
@@ -38,7 +59,7 @@ void main() {
     for (var i = 0; i < 480; i++) {
       source.place(turn, Vector3(0, 0.1, -0.1045));
       target.place(Matrix3.identity(), Vector3.zero());
-      world.advance(world.step);
+      world.update(world.dt);
     }
 
     // Mutation: let the source's own inside catch its spill back, and
@@ -57,7 +78,9 @@ void main() {
       // with the liquid's clock, and the frames that ran one step against
       // those that ran three read as a jolt, and the surface rocks by
       // five centimetres in a tube sixteen millimetres across.
-      final world = FluidWorld(gravity: Vector3(0, -9.81, 0));
+      final world = FluidWorld(
+        world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
+      );
       final glass = LiquidBody(
         shape: _tube(0.008, 0.1),
         medium: FluidMedium.water,
@@ -76,7 +99,7 @@ void main() {
           Vector3(0.2 * seconds, 0, 0),
           timeSeconds: world.timeSeconds + frame,
         );
-        world.advance(frame);
+        world.update(frame);
         worst = math.max(worst, glass.surface.reach);
       }
       expect(worst, lessThan(1e-5));

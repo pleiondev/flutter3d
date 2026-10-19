@@ -49,7 +49,7 @@ final class FakePad extends GamepadPlatform {
   }
 
   @override
-  Future<void> dispose() async => _connections.close();
+  Future<void> close() async => _connections.close();
 }
 
 void main() {
@@ -239,7 +239,7 @@ void main() {
       expect(seen, <PadConnection>[PadConnection.disconnected]);
 
       await subscription.cancel();
-      await pad.dispose();
+      await pad.close();
     });
   });
 
@@ -484,7 +484,7 @@ void main() {
   });
 
   group('the shared instance', () {
-    tearDown(Gamepad.disposeInstance);
+    tearDown(Gamepad.closeInstance);
 
     test('is one pad, with one dead zone', () {
       // Which is right for a game — one window, one player, one settings panel
@@ -495,11 +495,21 @@ void main() {
       expect(identical(Gamepad.instance, Gamepad.instance), isTrue);
     });
 
+    test('closing it closes the platform it listens to', () async {
+      final platform = FakePad();
+      GamepadPlatform.instance = platform;
+      final done = Gamepad.instance.connectionChanges.toList();
+
+      await Gamepad.closeInstance();
+
+      expect(await done, isEmpty);
+    });
+
     test('and a dropped one is not the next one', () async {
       GamepadPlatform.instance = FakePad();
       final first = Gamepad.instance..deadzone = const Deadzone(stick: 0.3);
 
-      await Gamepad.disposeInstance();
+      await Gamepad.closeInstance();
       GamepadPlatform.instance = FakePad();
 
       expect(identical(first, Gamepad.instance), isFalse);

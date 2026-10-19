@@ -30,7 +30,7 @@ would mean the step no longer sees a consistent snapshot of its inputs.
 
 ## Releasing is a signal, not an error
 
-Losing window focus drops the capture and announces it on `onStateChanged`;
+Losing window focus drops the capture and announces it on `stateChanges`;
 anything else would leave a hidden cursor over another application. **Treat an
 unrequested `CaptureState.released` as a reason to pause the game.**
 

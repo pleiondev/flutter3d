@@ -137,12 +137,12 @@ void main() {
 
     for (var tick = 0; tick < 240; tick++) {
       for (final machine in machines) {
-        machine.advance();
+        machine.stepOnce();
       }
       if (tick > 60) {
         watcher
           ..ask()
-          ..advance();
+          ..step();
       }
       // Real sockets: let the messages move.
       await Future<void>.delayed(const Duration(milliseconds: 2));

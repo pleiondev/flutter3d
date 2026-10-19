@@ -107,11 +107,11 @@ final class _Shown {
     scene.add(
       LightNode(
         color: hour.sunColor,
-        intensity: hour.sunIntensity * LightNode.defaultIntensity,
+        intensity: hour.sunIlluminance,
         name: 'sun',
       )..lookAt(hour.sunDirection),
     );
-    scene.ambientIntensity = hour.ambientIntensity * LightNode.defaultIntensity;
+    scene.ambientIntensity = hour.ambientIlluminance;
 
     // The shipped assembly, not this file's own. What is left here is the half
     // that needs a device.
@@ -605,8 +605,8 @@ void main() {
           expect(written.exposure, closeTo(named.exposure, 1e-9));
           expect(written.sunDisc, closeTo(named.sunDisc, 1e-9));
           expect(
-            written.ambientIntensity,
-            closeTo(named.ambientIntensity, 1e-9),
+            written.ambientIlluminance,
+            closeTo(named.ambientIlluminance, 1e-9),
           );
           expect(_apart(written.horizon, named.horizon), lessThan(1e-6));
           expect(_apart(written.zenith, named.zenith), lessThan(1e-6));

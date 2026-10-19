@@ -468,14 +468,14 @@ void main() {
       // be about −6 dB, not −10.
       final mixer = Mixer()..enterSnapshot(underWater);
       expect(mixer.snapshotWeight('under water'), 0.0);
-      mixer.advance(0.5);
+      mixer.update(0.5);
       expect(mixer.levelOf(AudioBus.sfx), closeTo(-10.0, 1e-12));
       expect(
         mixer.gainFor(AudioBus.sfx),
         closeTo(decibelsToGain(-10.0), 1e-12),
       );
       expect(mixer.muffleFor(AudioBus.sfx), closeTo(0.5, 1e-12));
-      mixer.advance(0.75);
+      mixer.update(0.75);
       expect(mixer.snapshotWeight('under water'), 1.0);
       expect(mixer.levelOf(AudioBus.sfx), -20.0);
 

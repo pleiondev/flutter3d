@@ -5,11 +5,29 @@
   and `setJointSpring` took records, so a motor that later wants a target
   would break every caller who wrote the literal; they take `JointLimits`,
   `JointSoftness`, `JointMotor` and `JointSpring`.
+- **A ray's hit says `distance` and a cast's `fraction`.** `NativeHit.at`
+  was the distance along a ray and the fraction of a cast's move in one
+  field; `rayCast` and `rayCastAll` answer a `NativeHit` with `distance`,
+  and `castShape` a `NativeSweepHit` with `fraction`, as the Dart core's
+  `RayHit` and `SweepHit` say them.
+- `NativeParticle.life` is `lifeSeconds`: a time in a `double` says seconds
+  in its name.
+- **Breaking: the core's cloth, debris, fluid and particles fall as their
+  world does or as they are told, never by the Earth's gravity unasked.**
+  `CoreClothSettings`, `DebrisSettings`, `FluidSettings` and
+  `ParticleForces` take `gravity` as required, and each has `of(world)`,
+  which reads a `NativeWorld`'s gravity (and, for the cloth, its wind);
+  without either they fell at 9.81 in a world that fell at 24.
+  `CoreClothMesh` and `CoreClothSettings` are classes of their own where
+  they were aliases over classes the library hid, so their members are in
+  the API snapshot, and an edge is a `ClothEdge`.
 - **Breaking: `NativeWorld.moveOriginTo` is `shiftOrigin`.** Everything that
   holds scene-space positions shifts its origin with
-  `shiftOrigin(WorldPosition to)`, and a thing that moves with an origin
-  follows it with `followOrigin`, answering a `Registration`: the floating
-  origin had five verbs, one of them taking a delta of three doubles.
+  `shiftOrigin(WorldPosition to)`; a holder carries a thing with its origin by `carryWithOrigin`,
+  and a thing that follows a holder says `followOrigin(holder)`, answering a
+  `Registration` either way: the floating origin had five verbs, one of
+  them taking a delta of three doubles, and `followOrigin` pointed both
+  ways.
 - **Breaking: `NativeLiquidHeat.of` and `NativeLiquidHeat.water` require
   their `temperature`**, the air's of the world the liquid is poured into
   (`NativeWorld.airTemperature`), where it defaulted to the standard air's.

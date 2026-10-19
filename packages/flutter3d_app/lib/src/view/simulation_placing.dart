@@ -60,7 +60,7 @@ Future<PlacedSimulation> placeSimulation(
       ownsClock: false,
       debugName: placement.debugName,
     );
-    return PlacedSimulation._(apart, apart.advance, apart.close);
+    return PlacedSimulation._(apart, apart.update, apart.close);
   }
   final SimulationSetup setup = factory(placement.arguments);
   final here = setup.local();

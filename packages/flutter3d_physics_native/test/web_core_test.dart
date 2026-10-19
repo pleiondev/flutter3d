@@ -12,7 +12,7 @@ library;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show CompiledExpression, ExpressionScope, ExpressionType, parseExpression;
 import 'package:flutter3d_matter/flutter3d_matter.dart'
-    show MatterState, Materials, WorldProperties;
+    show MatterState, Materials, WorldProperties, standardGravityVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
@@ -60,7 +60,7 @@ void main() {
       10.0,
     )!;
     expect(hit.body, crate);
-    expect(hit.at, closeTo(4.0, 0.01));
+    expect(hit.distance, closeTo(4.0, 0.01));
     final transforms = world.readTransforms();
     expect(transforms.bodies, <NativeBody>[floor, crate]);
     expect(transforms.transforms[8], closeTo(0.5, 0.01));
@@ -107,11 +107,15 @@ void main() {
         NativeParticle(
           position: Vector3.zero(),
           velocity: Vector3(1.0, 0.0, 0.0),
-          life: 1.0,
+          lifeSeconds: 1.0,
         ),
       ])
       ..step(
-        ParticleCloudStep(forces: ParticleForces(), dt: 1 / 60, steps: 30),
+        ParticleCloudStep(
+          forces: ParticleForces(gravity: standardGravityVector),
+          dt: 1 / 60,
+          steps: 30,
+        ),
       );
     expect(particles.read()[0], closeTo(0.5, 1e-5));
     particles.dispose();
@@ -128,7 +132,10 @@ void main() {
     for (var i = 0; i < 120; i++) {
       debris.step(
         DebrisSystemStep(
-          settings: DebrisSettings(restitution: 0.0),
+          settings: DebrisSettings(
+            gravity: standardGravityVector,
+            restitution: 0.0,
+          ),
           dt: 1 / 60,
         ),
       );
@@ -139,7 +146,12 @@ void main() {
       CoreClothMesh.grid(columns: 6, rows: 6, pinned: <int>{0, 5}),
     );
     for (var i = 0; i < 60; i++) {
-      cloth.step(ClothSystemStep(settings: CoreClothSettings(), dt: 1 / 60));
+      cloth.step(
+        ClothSystemStep(
+          settings: CoreClothSettings(gravity: standardGravityVector),
+          dt: 1 / 60,
+        ),
+      );
     }
     expect(cloth.read()!.points[1], 0.0);
     cloth.dispose();
@@ -153,6 +165,7 @@ void main() {
     water.step(
       FluidSystemStep(
         settings: FluidSettings(
+          gravity: standardGravityVector,
           tankMin: Vector3(-1.0, 0.0, -1.0),
           tankMax: Vector3(1.0, 2.0, 1.0),
         ),
@@ -197,7 +210,10 @@ void main() {
     double pour(FluidSolver solver) {
       RevolvedVessel tube(double r) =>
           RevolvedVessel([Vector2(0, 0), Vector2(r, 0), Vector2(r, 0.1)]);
-      final world = FluidWorld(gravity: Vector3(0, -9.81, 0), solver: solver);
+      final world = FluidWorld(
+        world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
+        solver: solver,
+      );
       final source = LiquidBody(
         shape: tube(0.008),
         medium: FluidMedium.water,
@@ -216,7 +232,7 @@ void main() {
       for (var i = 0; i < 240; i++) {
         source.place(Matrix3.rotationX(1.3), Vector3(0, 0.1, -0.1045));
         target.place(Matrix3.identity(), Vector3.zero());
-        world.advance(world.step);
+        world.update(world.dt);
       }
       return target.volume;
     }
@@ -234,7 +250,10 @@ void main() {
       final gravity = Vector3(0, -9.81, 0);
       final collisions = CollisionWorld();
       final dynamics = Dynamics(world: collisions, gravity: gravity);
-      final world = FluidWorld(gravity: gravity, solver: solver);
+      final world = FluidWorld(
+        world: WorldProperties(gravity: gravity),
+        solver: solver,
+      );
       final a = LiquidBody(
         shape: tube(),
         medium: FluidMedium.water,
@@ -269,8 +288,8 @@ void main() {
       for (var i = 0; i < 240; i++) {
         a.place(Matrix3.identity(), Vector3.zero());
         b.place(Matrix3.identity(), Vector3(0.2, 0, 0));
-        world.advance(world.step);
-        dynamics.step(world.step);
+        world.update(world.dt);
+        dynamics.step(world.dt);
       }
       return (a.height - b.height, ball.position.y);
     }

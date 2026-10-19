@@ -62,7 +62,7 @@ final class SoundtrackPlugin extends Flutter3dPlugin {
   void install(PluginHost host) {
     host.events.onFrame<BusEvent>('$id.play', (Delivered<BusEvent> delivered) {
       if (delivered.resimulated && !playCorrections) return;
-      final heard = cues.listen(<BusEvent>[delivered.event]);
+      final heard = cues.cuesFor(<BusEvent>[delivered.event]);
       if (heard.isEmpty) return;
       final into = scene();
       for (final h in heard) {

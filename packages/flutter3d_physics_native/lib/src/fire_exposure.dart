@@ -42,7 +42,7 @@ abstract final class FireExposure {
     );
     return stop == null
         ? middleOf(fire)
-        : fire.at + fire.axis * (0.5 * stop.at);
+        : fire.at + fire.axis * (0.5 * stop.distance);
   }
 
   /// W/m² a flame radiating [radiant] W, its soot glowing at

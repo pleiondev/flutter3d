@@ -326,14 +326,16 @@ final class CollisionWorld {
 
   final List<WeakReference<Vector3>> _alsoShifted = <WeakReference<Vector3>>[];
 
-  /// Shifts [point] with this world's origin, until the answer is cancelled:
-  /// a position this world's colliders do not hold themselves — a character
-  /// controller's, a camera rig's. Held weakly, so a point nobody else holds
-  /// is let go.
+  /// Carries [point] with this world's origin, until the answer is
+  /// cancelled: a position this world's colliders do not hold themselves —
+  /// a character controller's, a camera rig's. The world holds the origin,
+  /// and the argument is what it carries. Held weakly, so a point nobody
+  /// else holds is let go.
   ///
-  /// **The one way a thing follows an origin**, as `ParticleSystem` and
-  /// `EngineLoop` follow theirs: a subscription with its `Registration`.
-  Registration followOrigin(Vector3 point) {
+  /// **The one way a holder carries a thing**, as `EngineLoop` carries a
+  /// world: a subscription with its `Registration`. A thing that follows a
+  /// holder says it the other way round (`ParticleSystem.followOrigin`).
+  Registration carryWithOrigin(Vector3 point) {
     final held = WeakReference<Vector3>(point);
     _alsoShifted.add(held);
     return Registration(() => _alsoShifted.remove(held));
@@ -347,14 +349,14 @@ final class CollisionWorld {
   WorldPosition get origin => _origin;
 
   /// Moves the origin to [to]: every collider, and every point given to
-  /// [followOrigin], moves the other way by the difference, taken in
+  /// [carryWithOrigin], moves the other way by the difference, taken in
   /// doubles, so nothing moves in the world and what is near the new origin
   /// gets float32's full precision back. Kinematic deltas are not touched —
   /// this is not motion.
   ///
   /// **The one origin call of a physics world**, the same as the native
   /// core's `NativeWorld.shiftOrigin`. The physics hook of item 18:
-  /// `EngineLoop.followOrigin` calls it with `OriginShifted.to`. A backend's
+  /// `EngineLoop.carryWithOrigin` calls it with `OriginShifted.to`. A backend's
   /// own copy of the world is told through its [mirrors] at the next
   /// [update]; a backend that holds an origin of its own (the native core)
   /// is moved by its own hook.
@@ -387,7 +389,7 @@ final class CollisionWorld {
   /// somewhere else. So the origin goes back first — [shiftOrigin] the one
   /// captured, which carries the level's static colliders along — and the
   /// bodies' own parts then write their positions over it in the frame they
-  /// were taken in. `EngineLoop.followOrigin` registers it.
+  /// were taken in. `EngineLoop.carryWithOrigin` registers it.
   SnapshotPart get originPart => _CollisionOriginPart(this);
 
   /// Re-indexes everything that moves, without firing any callbacks.

@@ -305,7 +305,7 @@ class _ReefScreenState extends State<_ReefScreen>
   EngineLoop _loopFor(ReefRun run) {
     final loop = EngineLoop(
       input: _input,
-      longestFrame: 1.0 / 30.0,
+      longestFrameSeconds: 1.0 / 30.0,
       drainLook: (Vector2 out) {
         out.setFrom(_drag);
         _drag.setZero();
@@ -421,7 +421,7 @@ class _ReefScreenState extends State<_ReefScreen>
     final run = _playing?.run;
     final loop = _loop;
     if (run == null || loop == null) return;
-    final demo = await _runs.read();
+    final demo = (await _runs.read())?.demo;
     if (!mounted) return;
     if (demo == null) {
       setState(() => _told = 'There is no saved dive to play back.');

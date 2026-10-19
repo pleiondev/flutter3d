@@ -277,14 +277,25 @@ void main() {
     it.sim.stock[0].amount = 30.0;
     _steps(it.sim, 45);
 
-    expect(it.maker.progress, greaterThan(0.0), reason: 'it never started');
-    expect(it.maker.progress, lessThan(4.0), reason: 'it already finished');
+    expect(
+      it.maker.progressSeconds,
+      greaterThan(0.0),
+      reason: 'it never started',
+    );
+    expect(
+      it.maker.progressSeconds,
+      lessThan(4.0),
+      reason: 'it already finished',
+    );
     expect(it.sim.stock[0].amount, closeTo(5.0, 1e-9));
 
     final loaded = _camp()..sim.stock[0].amount = 30.0;
     loaded.sim.restore(roundTrip(it.sim.save()));
 
-    expect(loaded.maker.progress, closeTo(it.maker.progress, 1e-9));
+    expect(
+      loaded.maker.progressSeconds,
+      closeTo(it.maker.progressSeconds, 1e-9),
+    );
     expect(loaded.sim.stock[0].amount, closeTo(5.0, 1e-9));
   });
 

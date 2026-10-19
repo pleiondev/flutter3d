@@ -2081,6 +2081,9 @@ const Map<String, String> closedForGood = <String, String>{
   'CompareFunction':
       'never, always and the six comparisons: every function from less, equal '
       'and greater to pass or fail',
+  'DemoRead':
+      'found or not read: the two answers to whether a document holds a run, '
+      'with the reason inside the refusal, as `SaveRead`',
   'FramebufferOrigin':
       'whether row zero is the top or the bottom: the sign of the y axis',
   'GltfAccessorType':
@@ -2855,9 +2858,8 @@ const Map<String, String> nullAsErrorAllowed = <String, String>{
       'absent: nothing saved in the slot; a document that is there and does '
       'not read is a SaveNotRead, the sealed answer, with its reason',
   'DemoFile.read':
-      'absent or refused, the reason said through onIssue: a demo is a bug '
-      'report a person sends on, and no game branches on why it did not '
-      'read; it has no sealed answer of its own yet',
+      'absent: no demo kept; a document that is there and does not read is '
+      'a DemoNotRead, the sealed answer, with its reason',
   'Storage.read':
       'absent: a key-value store has no document by that name; one it '
       'could not read is reported by the store, and a document\'s reader '
@@ -3830,6 +3832,9 @@ const Map<String, String> recordInResultAllowed = <String, String>{
       'two actions of an axis, negative and positive; an axis has two ends',
   'ChangedBounds': 'a pixel rectangle: left, top, right, bottom',
   'ChunkKey': 'integer chunk coordinates, x, y, z',
+  'ClothEdge':
+      'the two point indices a cloth constraint joins: an edge has two ends, '
+      'a fixed pair',
   'DisplacementMap': 'a square height grid and its range',
   'EffectPlace': 'a point and an optional direction',
   'FocusPoint': 'a point and the body it is on',
@@ -4000,15 +4005,6 @@ const Map<String, String> verbAllowed = <String, String>{
       'declares the codec of a component type for the world\'s life, by its '
       'type argument (`register<Health>(codec)`): a type made known, not an '
       'entry a `Registration` takes back, and it answers nothing',
-  'Gamepad.dispose':
-      'a 0.x platform plugin, outside the 1.0 set: its teardown waits for '
-      'the method channel to stop the platform\'s listener, and its own '
-      'minor decides its shape',
-  'GamepadPlatform.dispose':
-      'the platform interface of the same 0.x plugin, as Gamepad.dispose',
-  'PointerLock.dispose':
-      'a 0.x platform plugin, as Gamepad.dispose: it waits for the platform '
-      'to let the pointer go',
   'HasFlutter3d.open3d':
       'a step of Flame\'s own lifecycle, paired with `close3d` and the '
       '`onOpen3d` hook a game overrides: the device it opens on is already '
@@ -4031,11 +4027,22 @@ const Map<String, String> lightUnitsAllowed = <String, String>{
       'being `sunIlluminance`',
   'Light3D.sunIlluminance': 'lux: the illuminance a default sun gives',
   'SkyPreset.sunColor':
-      'a colour, unitless: the chromaticity `sunIntensity` multiplies',
-  'SkyPreset.sunIntensity':
-      'the track file\'s own number, in the level format\'s light scale, read '
-      'as the file writes it and turned into lux where the level is built: '
-      'a format\'s field, which changes with the format\'s version',
+      'a colour, unitless: the chromaticity `sunIlluminance` gives the amount '
+      'of',
+  'SkyPreset.sunIlluminance': 'lux, on a surface facing the sun',
+  'SkyPreset.zenith':
+      'a colour of the gradient the renderer draws, relative luminance where '
+      'one is `RenderMaterial.defaultEmissiveStrength` nits, as the sky '
+      'settings\' colours are',
+  'SkyPreset.horizon': 'as `SkyPreset.zenith`: nits over 1843.2',
+  'Elements.sky(zenith)':
+      'a colour, unitless: the hue, and how much brighter the horizon is; '
+      'the amount is `luminance`, in nits',
+  'Elements.sky(horizon)': 'as `Elements.sky(zenith)`: unitless, nits given apart',
+  'Elements.sky(luminance)': 'nits, the sky overhead',
+  'LiquidLook.sky(zenith)': 'as `Elements.sky(zenith)`: unitless, nits given apart',
+  'LiquidLook.sky(horizon)': 'as `Elements.sky(zenith)`: unitless, nits given apart',
+  'LiquidLook.sky(luminance)': 'nits, the sky overhead',
   'SkyPreset.exposure':
       'a linear exposure, as `RenderSettings.exposure` takes it',
   'Elements.sun(illuminance)': 'lux, on a surface facing the sun',
@@ -4121,6 +4128,21 @@ const Map<String, String> listenerSlotAllowed = <String, String>{
 /// Names the one-spelling rule (`refusedSpellings`) lets stand, as the
 /// subject it reports, each with why the word means something else there.
 const Map<String, String> spellingAllowed = <String, String>{
+  'ParticleSystem.followOrigin':
+      'the receiver follows its argument\'s origin, the one direction '
+      '`followOrigin` names: a system follows a scene',
+  'AnimationLayer.advance':
+      'playback: moves a layer along its clip\'s own timeline, wrapped at '
+      'the clip\'s length',
+  'SequencePlayer.advance': 'playback: moves a sequence along its timeline',
+  'ManualTime.advance':
+      'playback: a time source a person or a test moves by hand along the '
+      'loop\'s timeline',
+  'RunSession.advance':
+      'moves a run on to its next level, a stage of the run and no clock',
+  'SceneWidgetsMount.advance':
+      'moves the mounted widgets\' animations along by a frame; the mount\'s '
+      '`update` is the widget list\'s, as an element\'s is in Flutter',
   'PipelineNode.options':
       'a pipeline node\'s open map of a plugin\'s own keys, as the document '
       'writes them: no `…Settings` type, and not the engine\'s to name',
@@ -4201,6 +4223,53 @@ const Map<String, String> timeNameAllowed = <String, String>{
       'in the unit of its cycle\'s `period`, whatever the caller chose',
   'AtmosphereComponent.time':
       'in the unit of its cycle\'s `period`, as `AtmosphereKey.time`',
+  // A number called `step` that is an increment of a control, not time.
+  'AdaptiveScaleSettings.AdaptiveScaleSettings(step)':
+      'how much the render scale moves at a time, a fraction of the full '
+      'resolution: an increment, no time',
+  'AdaptiveScaleSettings.copyWith(step)': 'as its constructor\'s `step`',
+  'AdaptiveScaleSettings.step': 'as its constructor\'s `step`',
+  'RangeHint.RangeHint(step)': _controlIncrement,
+  'RangeHint.step': _controlIncrement,
+  'NumberField.NumberField(step)': _controlIncrement,
+  'NumberField.step': _controlIncrement,
+  'RangeSliderField.RangeSliderField(step)': _controlIncrement,
+  'RangeSliderField.step': _controlIncrement,
+  'DoubleHint.DoubleHint(step)': _controlIncrement,
+  'DoubleHint.step': _controlIncrement,
+  'Vector3Hint.Vector3Hint(step)': _controlIncrement,
+  'Vector3Hint.step': _controlIncrement,
+  'FieldHint.FieldHint(step)': _controlIncrement,
+  'FieldHint.FieldHint.number(step)': _controlIncrement,
+  'FieldHint.step': _controlIncrement,
+  'RenderProgramFrame.time':
+      'the clock a render program reads, named as the `time` input a '
+      'shader\'s own programs read; the frame says seconds in its doc',
+  'ribbon(step)':
+      'the distance between a ribbon\'s rings along its path, in metres: a '
+      'step along a curve, as a mesh generator names it, no time',
+};
+
+const String _controlIncrement =
+    'the increment an editor\'s control moves its value by, as a slider\'s '
+    'or a number field\'s step: in the value\'s own unit, no time';
+
+/// Members whose doc says seconds and whose name does not, which the time
+/// rule's doc reading lets stand, each with why.
+const Map<String, String> timeDocAllowed = <String, String>{
+  'PhysicalCamera.shutter':
+      'a camera\'s shutter time, named as photography names it beside '
+      '`aperture` and `iso`, the three exposure settings a photographer sets',
+  'ProjectProfile.fps':
+      'frames per second, a rate: its doc names seconds for the key times it '
+      'converts, not for itself',
+  'PacingReport.limit':
+      'a field of a report of frame times, all in seconds as the report\'s '
+      'doc says once: the percentiles and the limit are named as statistics '
+      'names them',
+  'PacingReport.max': 'as `PacingReport.limit`',
+  'PacingReport.p50': 'as `PacingReport.limit`',
+  'PacingReport.p99': 'as `PacingReport.limit`',
 };
 
 /// Times a caller sets that the settings-time rule lets stay `double`
@@ -4249,9 +4318,13 @@ const Map<String, String> settingsAllowed = <String, String>{
       'component is shown, as a `.f3dplugin`\'s `bindings:` writes it, not a '
       'setting',
   'DebrisSettings':
-      'its defaults come from the world it is given (`world.gravity`), which '
-      'a `const` constructor cannot read',
-  'FluidSettings': 'as `DebrisSettings`: defaults from the world',
+      'the core\'s step block as the C side lays it out: its gravity is a '
+      '`Vector3`, which has no `const` constructor, and `of(world)` reads '
+      'it from a `NativeWorld`',
+  'FluidSettings': 'as `DebrisSettings`: a `Vector3` gravity and tank',
+  'CoreClothSettings':
+      'as `DebrisSettings`: a `Vector3` gravity and wind, read from a '
+      '`NativeWorld` by `of(world)`',
 };
 
 /// Each published package's public `double` fields and getters whose doc

@@ -14,17 +14,17 @@ final class Deadzone
 
 final class Gamepad
   Deadzone deadzone
-  Future<void> dispose()
+  Future<void> close()
   Gamepad({GamepadPlatform? platform, Deadzone deadzone = const Deadzone(), this.index = 0})
   Stream<PadConnection> get connectionChanges
   bool get isSupported
   final int index
-  static Future<void> disposeInstance()
+  static Future<void> closeInstance()
   static Gamepad get instance
   void read(PadSnapshot out)
 
 abstract base class GamepadPlatform extends PlatformInterface
-  Future<void> dispose()
+  Future<void> close()
   GamepadPlatform()
   abstract Stream<PadConnection> get connectionChanges
   abstract bool get isSupported

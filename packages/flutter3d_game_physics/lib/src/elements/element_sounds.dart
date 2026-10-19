@@ -114,7 +114,7 @@ final class ElementCues {
 /// **The game's mapping, as `HearingScale` is for what the physics does.**
 /// [standard] is a person or an animal; [car] a car through a ford.
 final class WadingHearing {
-  /// A mapping with every speed in metres per second given, and [hush]
+  /// A mapping with every speed in metres per second given, and [hushSeconds]
   /// four tenths of a second unless a game picks its own.
   const WadingHearing({
     required this.splashFrom,
@@ -122,7 +122,7 @@ final class WadingHearing {
     required this.loud,
     required this.washLoud,
     required this.washFast,
-    this.hush = 0.4,
+    this.hushSeconds = 0.4,
   });
 
   /// A walker: a splash from an ordinary walk on dry ground, 1.4 m/s
@@ -163,7 +163,7 @@ final class WadingHearing {
   /// How long after one splash, in seconds, a body going in again is not
   /// heard splashing: a car hopping along the edge of a puddle is one
   /// splash.
-  final double hush;
+  final double hushSeconds;
 }
 
 /// A body moving through or by water this frame, as [ElementSounds.wade]
@@ -229,7 +229,7 @@ final class ElementSounds {
 
   /// This frame's [waders] heard on [scene], [dt] seconds after the last:
   /// a splash as each goes into water at [WadingHearing.splashFrom] or
-  /// faster, as loud as it goes, and not again for [WadingHearing.hush]; a
+  /// faster, as loud as it goes, and not again for [WadingHearing.hushSeconds]; a
   /// wash ([ElementCues.wash]) held to each in water at
   /// [WadingHearing.washFrom] or faster, louder and faster the faster it
   /// goes; a wader not given this frame is let go.
@@ -247,7 +247,7 @@ final class ElementSounds {
       var hush = math.max(0.0, (was?.hush ?? 0.0) - dt);
       final goesIn = w.wet && !(was?.wet ?? false);
       if (goesIn && w.speed > hearing.splashFrom && hush <= 0.0) {
-        hush = hearing.hush;
+        hush = hearing.hushSeconds;
         scene.play(cues.splash, w.at, bus: bus).gain = (w.speed / hearing.loud)
             .clamp(0.3, 1.0);
       }

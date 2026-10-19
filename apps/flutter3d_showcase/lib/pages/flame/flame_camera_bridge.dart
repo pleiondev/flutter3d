@@ -196,13 +196,13 @@ final class FlameCameraBridgeDemo extends ShowcaseDemo {
       _lens
         ..setPosition(x, _eyeHeight, z)
         ..projection = OrthographicProjection(height: height);
-      _sceneLeads.advance(dt);
+      _sceneLeads.update(dt);
     } else {
       // Flame leads: the viewfinder moves and the camera is told.
       viewfinder
         ..position = Vector2(x, z)
         ..zoom = 1.0 / height;
-      _flameLeads.advance(dt);
+      _flameLeads.update(dt);
     }
     // #endregion drive
     // The controller's zoom is one over the height, which is not a size on
@@ -241,7 +241,7 @@ final class FlameCameraBridgeDemo extends ShowcaseDemo {
       plane: plane,
     );
     camera.setPosition(3.0, 0.0, 2.0);
-    sceneToFlame.advance(1 / 60);
+    sceneToFlame.update(1 / 60);
     final double viewfinderX = viewfinder.position.x;
     final double viewfinderZoom = viewfinder.zoom;
     // #endregion scene-to-flame
@@ -257,7 +257,7 @@ final class FlameCameraBridgeDemo extends ShowcaseDemo {
     );
     viewfinder.position = Vector2(1.0, -1.0);
     viewfinder.zoom = 0.5;
-    flameToScene.advance(1 / 60);
+    flameToScene.update(1 / 60);
     final double cameraX = camera.readPosition().x;
     final double orthoHeight =
         (camera.projection as OrthographicProjection).height;

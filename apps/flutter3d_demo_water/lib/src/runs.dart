@@ -110,7 +110,7 @@ final class WaterRuns {
   /// Throws [ReplayException] for a run recorded on another simulation; its
   /// pose record is what a viewer plays instead.
   Future<DemoReplay?> replay([Demo? demo]) async {
-    final playing = demo ?? await file.read();
+    final playing = demo ?? (await file.read())?.demo;
     if (playing == null) return null;
     _stop();
     try {

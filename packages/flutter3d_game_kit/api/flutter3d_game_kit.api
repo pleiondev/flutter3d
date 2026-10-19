@@ -10,7 +10,7 @@ final class BestRun
   Future<void> load()
   GhostTape? best
   bool finished(double seconds)
-  double? get record
+  double? get recordSeconds
   final Storage storage
   final String name
   final int fewestPoses
@@ -25,7 +25,7 @@ final class CueContext<T extends BusEvent>
 
 final class CueSheet
   CueSheet()
-  List<Heard> listen(Iterable<BusEvent> events)
+  List<Heard> cuesFor(Iterable<BusEvent> events)
   List<Type> get types
   void hear(Iterable<BusEvent> events, List<Heard> out)
   void on<T extends BusEvent>(Cue<T> cue)
@@ -44,8 +44,8 @@ final class Daylight
   static const double defaultSecondsPerHour = 50.0
   static const double defaultSunIntensity = 15000.0
   static const double morning = 9.0
-  void advance(double dt)
   void light({required LightNode sun, required LightNode moon})
+  void update(double dt)
 
 typedef DepthRules = LevelRules Function(int depth);
 
@@ -274,7 +274,7 @@ final class BestRun
   Future<void> load()
   GhostTape? best
   bool finished(double seconds)
-  double? get record
+  double? get recordSeconds
   final Storage storage
   final String name
   final int fewestPoses
@@ -450,7 +450,7 @@ final class CueContext<T extends BusEvent>
 
 final class CueSheet
   CueSheet()
-  List<Heard> listen(Iterable<BusEvent> events)
+  List<Heard> cuesFor(Iterable<BusEvent> events)
   List<Type> get types
   void hear(Iterable<BusEvent> events, List<Heard> out)
   void on<T extends BusEvent>(Cue<T> cue)
@@ -520,8 +520,8 @@ final class Daylight
   static const double defaultSecondsPerHour = 50.0
   static const double defaultSunIntensity = 15000.0
   static const double morning = 9.0
-  void advance(double dt)
   void light({required LightNode sun, required LightNode moon})
+  void update(double dt)
 
 typedef GroundHeight = double Function(double x, double z);
 

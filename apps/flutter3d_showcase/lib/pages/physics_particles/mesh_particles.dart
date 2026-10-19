@@ -67,7 +67,7 @@ final class MeshParticlesDemo extends ShowcaseDemo {
 
   @override
   void update(DemoContext context, double dt) {
-    _particles.advance(dt);
+    _particles.update(dt);
 
     if (_particles.aliveCount == 0) {
       _cooldown -= dt;

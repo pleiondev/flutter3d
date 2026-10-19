@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 44b987b1d8a74131
+# table-stamp: 964ba63ad93f41f5
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -474,7 +474,7 @@ transforms:
       inClass: 'CollisionWorld'
     changes:
       - kind: 'rename'
-        newName: 'followOrigin'
+        newName: 'carryWithOrigin'
   - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionBox-raycast-spelling'
     date: 2026-10-14
     element:
@@ -556,3 +556,67 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-FluidWorld-step'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_physics/flutter3d_physics.dart']
+      field: 'step'
+      inClass: 'FluidWorld'
+    changes:
+      - kind: 'rename'
+        newName: 'dt'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-FluidWorld-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_physics/flutter3d_physics.dart']
+      method: 'advance'
+      inClass: 'FluidWorld'
+    changes:
+      - kind: 'rename'
+        newName: 'update'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-LiquidBody-rotation'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      field: 'rotation'
+      inClass: 'LiquidBody'
+    changes:
+      - kind: 'rename'
+        newName: 'orientation'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-LiquidBody-clock'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      getter: 'clock'
+      inClass: 'LiquidBody'
+    changes:
+      - kind: 'rename'
+        newName: 'timeSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-Dynamics-sleepAfter-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      field: 'sleepAfter'
+      inClass: 'Dynamics'
+    changes:
+      - kind: 'rename'
+        newName: 'sleepAfterSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-BodyForceContext-BodyForceContext-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      constructor: ''
+      inClass: 'BodyForceContext'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'step'
+        newName: 'dt'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-BodyForceContext-step'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
+      field: 'step'
+      inClass: 'BodyForceContext'
+    changes:
+      - kind: 'rename'
+        newName: 'dt'

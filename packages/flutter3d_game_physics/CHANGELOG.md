@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- `Daylight.lightWater` hands the water its sky's luminance in nits, which
+  `Elements.sky` now takes.
+- **Breaking: `WadingHearing.hush` is `hushSeconds`.** A time in a `double`
+  says seconds in its name; the same value. `dart fix` renames it.
 - **Breaking: `PartySession.dispose` is `close`, as `RoomSession.close`
   is.** `dispose()` is synchronous, as Flutter's is, and an end that has to
   be waited for is `Future<void> close()`: a `Future` from `dispose` was

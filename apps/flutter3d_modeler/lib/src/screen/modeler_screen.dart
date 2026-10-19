@@ -795,7 +795,7 @@ class _ModelerScreenState extends State<ModelerScreen>
       :final mode,
       :final animationSubmode,
     )) {
-      stage.orbit.advance(seconds);
+      stage.orbit.update(seconds);
       // Reasserted every frame rather than only when a chip is pressed: the
       // lens and the shading are two of the three things a newly opened model
       // has to inherit, and a state that is reasserted cannot be got out of

@@ -54,7 +54,7 @@ final class PointerLock {
   ///
   /// Made on first use rather than at load, so a build that never captures a
   /// pointer never subscribes to a platform channel — and so that
-  /// [disposeInstance] can be followed by another [instance].
+  /// [closeInstance] can be followed by another [instance].
   static PointerLock get instance => _instance ??= PointerLock();
   static PointerLock? _instance;
 
@@ -66,10 +66,10 @@ final class PointerLock {
   /// and a fake platform installed by the second file is one the already-built
   /// instance never sees. `late final` subscriptions outliving the test that
   /// caused them is the shape of half the flaky tests there are.
-  static Future<void> disposeInstance() async {
+  static Future<void> closeInstance() async {
     final existing = _instance;
     _instance = null;
-    await existing?.dispose();
+    await existing?.close();
   }
 
   final PointerLockPlatform _platform;
@@ -93,11 +93,11 @@ final class PointerLock {
   /// is connected, and it learns that a moment after start. A game that picks
   /// touch controls from [isSupported] listens here to swap them for the
   /// mouse when one arrives and back when it leaves.
-  Stream<bool> get onSupportChanged => _platform.supportChanges;
+  Stream<bool> get supportChanges => _platform.supportChanges;
 
   /// Whether the platform last reported the pointer as captured.
   ///
-  /// Follows [onStateChanged], so it turns false on a release the
+  /// Follows [stateChanges], so it turns false on a release the
   /// application did not ask for as well as on [release].
   bool get isCaptured => _isCaptured;
 
@@ -106,7 +106,7 @@ final class PointerLock {
   /// Losing window focus drops the capture — anything else would leave a hidden
   /// cursor over another application, which the user cannot recover from. A game
   /// should treat an unrequested [CaptureState.released] as a reason to pause.
-  Stream<CaptureState> get onStateChanged => _stateController.stream;
+  Stream<CaptureState> get stateChanges => _stateController.stream;
 
   /// Holds the pointer in place and starts accumulating motion.
   ///
@@ -129,7 +129,7 @@ final class PointerLock {
   /// release between two simulation steps does not lose the last fragment.
   ///
   /// The other half of [capture], not a teardown: the lock can be captured
-  /// again. [dispose] is the teardown.
+  /// again. [close] is the teardown.
   Future<void> release() async {
     if (!_platform.isSupported || !_isCaptured) return;
     await _platform.release();
@@ -164,7 +164,7 @@ final class PointerLock {
   }
 
   /// Lets go of the platform's streams. Nothing may be called after it.
-  Future<void> dispose() async {
+  Future<void> close() async {
     await _deltaSubscription?.cancel();
     await _stateSubscription.cancel();
     await _stateController.close();

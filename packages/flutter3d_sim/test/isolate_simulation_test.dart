@@ -123,7 +123,7 @@ void main() {
     final heard = <PublishedState>[];
     handle.onPublished(heard.add);
     for (var i = 0; i < 3; i++) {
-      handle.advance(_oneStep);
+      handle.update(_oneStep);
     }
     final state = await _reach(handle, 3);
     expect(state.read(_Count.codec, _counter)?.value, state.step);
@@ -145,7 +145,7 @@ void main() {
     final handle = await open();
     handle
       ..submit(5)
-      ..advance(_oneStep);
+      ..update(_oneStep);
     final state = await _reach(handle, 1);
     expect(state.read(_Count.codec, _counter)?.value, 6);
   });
@@ -179,7 +179,7 @@ void main() {
     // afterwards is still step 4's.
     final handle = await open(arguments: 10);
     for (var i = 0; i < 4; i++) {
-      handle.advance(_oneStep);
+      handle.update(_oneStep);
     }
     await _reach(handle, 4);
     expect(await handle.ask('test.count'), 4);
@@ -195,7 +195,7 @@ void main() {
     // Mutation: start no timer — nothing is ever published past step 0.
     final handle = await open(ownsClock: true);
     expect(handle.ownsClock, isTrue);
-    expect(() => handle.advance(_oneStep), throwsStateError);
+    expect(() => handle.update(_oneStep), throwsStateError);
     final state = await _reach(handle, 2);
     expect(state.step, greaterThanOrEqualTo(2));
   });

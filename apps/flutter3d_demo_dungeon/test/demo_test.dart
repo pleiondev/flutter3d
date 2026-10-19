@@ -187,7 +187,7 @@ void main() {
       ),
       isTrue,
     );
-    final read = await file.read();
+    final read = (await file.read())?.demo;
 
     expect(read, isNotNull);
     expect(read!.steps, 30);

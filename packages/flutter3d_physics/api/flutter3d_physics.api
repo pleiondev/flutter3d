@@ -24,7 +24,7 @@ abstract base class BodyForce
   const BodyForce()
 
 final class BodyForceContext
-  BodyForceContext(this.body, {this.step = 0.0})
+  BodyForceContext(this.body, {this.dt = 0.0})
   double get forceX
   double get forceY
   double get forceZ
@@ -36,7 +36,7 @@ final class BodyForceContext
   double get y
   double get z
   final RigidBody body
-  final double step
+  final double dt
   void add(double fx, double fy, double fz)
   void moveTo(double time, double x, double y, double z, double vx, double vy, double vz)
 
@@ -331,7 +331,7 @@ final class CollisionWorld
   Iterable<Collider> get movers
   Iterable<Collider> get statics
   MaterialCatalog get materials
-  Registration followOrigin(Vector3 point)
+  Registration carryWithOrigin(Vector3 point)
   SnapshotPart get originPart
   WorldPosition get origin
   WorldProperties properties
@@ -426,7 +426,7 @@ final class Dynamics extends RigidDynamics
   double correction
   double margin
   double restitutionThreshold
-  double sleepAfter
+  double sleepAfterSeconds
   double sleepSpeed
   double slop
   final CollisionWorld world
@@ -515,12 +515,14 @@ abstract base class FluidSolver
   void ringModes(ModeRinging ringing)
 
 final class FluidWorld
-  FluidWorld({required this.gravity, this.step = 1.0 / 240.0, this.particleSpacing = 0.002, this.floor, FluidSolver? solver, PhysicsBackend backend = const DartPhysics(), this.profile = SimulationProfile.deterministic, WorldProperties? world, FluidAir? air, this.field, this.shapes = LiquidShapeSolver.immediate})
+  FluidAir get air
+  FluidWorld({required WorldProperties world, this.dt = 1.0 / 240.0, this.particleSpacing = 0.002, this.floor, FluidSolver? solver, PhysicsBackend backend = const DartPhysics(), this.profile = SimulationProfile.deterministic, this.field, this.shapes = LiquidShapeSolver.immediate})
+  Vector3 get gravity
   Vector3 gravityAt(Vector3 point)
+  WorldProperties get world
   double get evaporated
   double get timeSeconds
   double get volume
-  final FluidAir air
   final FluidSolver solver
   final GravityField? field
   final LiquidShapeSolver shapes
@@ -532,10 +534,10 @@ final class FluidWorld
   final Map<LiquidBody, Jet> jets
   final Map<String, ParticleFluid> particles
   final SimulationProfile profile
-  final Vector3 gravity
+  final double dt
   final double particleSpacing
-  final double step
-  int advance(double elapsed)
+  int update(double elapsedSeconds)
+  set world(WorldProperties value)
   void float(RigidBody body)
 
 final class FreeSurface
@@ -691,15 +693,15 @@ final class LiquidBody with JetReceiver
   double displaced
   double evaporate(double dt, FluidAir air)
   double get capillaryPressure
-  double get clock
   double get gravity
   double get height
+  double get timeSeconds
   double get volume
   double meniscusAt(Vector3 point)
   double pressureAt(Vector3 point)
   double surfaceAt(Vector3 point)
   final FreeSurface surface
-  final Matrix3 rotation
+  final Matrix3 orientation
   final Vector3 position
   final VesselShape shape
   final double wallThickness

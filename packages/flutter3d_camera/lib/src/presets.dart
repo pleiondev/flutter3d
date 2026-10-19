@@ -154,7 +154,7 @@ final class ChaseFraming extends CameraFraming {
 /// orbit those two describe round the subject. Two things on top make a long
 /// level bearable: it drifts back behind the subject once it is moving
 /// ([recenter]), and it aims a fraction of a second up the subject's path
-/// ([lookAhead]), horizontally only — leading a jump vertically points the
+/// ([lookAheadSeconds]), horizontally only — leading a jump vertically points the
 /// camera at the sky and the floor twice a second.
 final class OrbitFraming extends CameraFraming {
   /// An orbit with these numbers, starting at [yaw]. The defaults are a
@@ -172,7 +172,7 @@ final class OrbitFraming extends CameraFraming {
     this.minPitch = -1.2,
     this.maxPitch = 0.9,
     this.sensitivity = 0.0035,
-    this.lookAhead = 0.34,
+    this.lookAheadSeconds = 0.34,
     this.lookAheadLimit = 4.0,
     this.recenter = 1.6,
     this.recenterAbove = 3.0,
@@ -205,7 +205,7 @@ final class OrbitFraming extends CameraFraming {
 
   /// How far ahead of the subject it aims, in seconds of travel, and the most
   /// that may ever be, in metres.
-  final double lookAhead;
+  final double lookAheadSeconds;
 
   /// The most the aim may lead the subject by, in metres.
   final double lookAheadLimit;
@@ -265,9 +265,9 @@ final class OrbitFraming extends CameraFraming {
   }
 
   void _aimAhead(Vector3 target, Vector3? moving) {
-    if (moving == null || lookAhead <= 0.0) return;
-    var x = moving.x * lookAhead;
-    var z = moving.z * lookAhead;
+    if (moving == null || lookAheadSeconds <= 0.0) return;
+    var x = moving.x * lookAheadSeconds;
+    var z = moving.z * lookAheadSeconds;
     final reach = math.sqrt(x * x + z * z);
     if (reach > lookAheadLimit) {
       final scale = lookAheadLimit / reach;

@@ -15,8 +15,8 @@ final class AuthorityServer<S>
   final int snapshotEvery
   final void Function(Map<int, Map<String, Object?>> frames) applyAndStep
   int get step
-  void advance()
   void receive(int from, Map<String, Object?> message)
+  void stepOnce()
 
 final class BatonStream
   BatonStream(this.transport, {required bool holding, required this.onFrame, required this.onEvent, required this.onBaton, this.catchUpAfter = 4})
@@ -46,7 +46,7 @@ final class PartyTape<S>
 final class PartyTapeWatcher<S>
   PartyTapeWatcher({required this.wire, required this.decode, required this.restore, required this.applyAndStep, this.hello = WireHello.engineOnly})
   String? get refusal
-  bool advance()
+  bool step()
   final PeerWire wire
   final S Function(Object? encoded) decode
   final WireHello hello
@@ -76,8 +76,8 @@ final class PredictingClient<S>
   final void Function(S state) restore
   int get unacknowledged
   int replayed
-  void advance()
   void receive(int from, Map<String, Object?> message)
+  void step()
 
 export package:flutter3d_net/flutter3d_net.dart show AgreedEnding, InputStatus, LoopbackPair, LoopbackParty, LoopbackWire, ObserverFeed, ObserverFilter, ObserverMode, ObserverRestore, ObserverSnapshot, PeerBytes, PeerBytesDelivery, PeerDelivery, PeerMessage, PeerRoom, PeerSend, PeerSendBytes, PeerWire, RollbackSession, RollbackStep, SettledStep, SimulationObserver, WireHello, WireState
   AgreedEnding

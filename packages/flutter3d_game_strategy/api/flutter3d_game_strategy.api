@@ -244,7 +244,7 @@ final class Producer
   UnitType? wanted
   bool get isBusy
   bool get isWanted
-  double progress
+  double progressSeconds
   final Building building
   final double cost
   final double seconds

@@ -47,7 +47,7 @@ PhysicalMaterial _lossy(double eta) => PhysicalMaterial(
       ),
     )
     ..update();
-  final dynamics = Dynamics(world: world)..sleepAfter = double.infinity;
+  final dynamics = Dynamics(world: world)..sleepAfterSeconds = double.infinity;
   final body = dynamics.add(
     RigidBody(
       world: world,

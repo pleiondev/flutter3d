@@ -125,9 +125,9 @@ void main() {
 
       test('a PointerLock above it announces the change', () async {
         final lock = PointerLock(platform: channel);
-        addTearDown(lock.dispose);
+        addTearDown(lock.close);
         final changes = <bool>[];
-        final subscription = lock.onSupportChanged.listen(changes.add);
+        final subscription = lock.supportChanges.listen(changes.add);
         addTearDown(subscription.cancel);
         await Future<void>.delayed(Duration.zero);
 

@@ -337,13 +337,13 @@ final class LoopSettings {
   /// half a metre at 4000 km. So after each frame, when the camera stands
   /// further than this from the origin, the view calls
   /// `EngineLoop.shiftOrigin` with the camera's place rounded to whole
-  /// metres: the loop's hooks move the bodies (`EngineLoop.followOrigin`),
+  /// metres: the loop's hooks move the bodies (`EngineLoop.carryWithOrigin`),
   /// the scene its nodes and the particles that follow it, and nothing
   /// moves in the world.
   ///
   /// **What the game holds in the old frame stays there.** A game that
   /// copies its bodies' float32 positions onto nodes each frame registers
-  /// its world with `EngineLoop.followOrigin`, so the bodies move with the
+  /// its world with `EngineLoop.carryWithOrigin`, so the bodies move with the
   /// shift; one that does not passes null here until it does.
   ///
   /// The shift happens between steps, at the view's camera, which is not on

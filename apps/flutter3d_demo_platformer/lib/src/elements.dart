@@ -194,10 +194,12 @@ final class LevelElements {
       );
     }
     // Metal mirrors the fog dimly, water brighter towards its horizon.
+    final zenith = pool.molten ? _fog : _fog * 2.0;
     look.sky(
-      zenith: (pool.molten ? _fog : _fog * 2.0).toLinearColor(),
+      zenith: zenith.toLinearColor(),
       horizon: (pool.molten ? _fog * 2.0 : _fog * 4.0 + Vector3.all(0.05))
           .toLinearColor(),
+      luminance: _skyNits(zenith),
     );
     final view = LiquidView(
       world: world,
@@ -766,3 +768,9 @@ final class LevelElements {
     world.dispose();
   }
 }
+
+/// The luminance, in nits, of a colour the renderer draws its sky in, where
+/// one is `RenderMaterial.defaultEmissiveStrength` nits.
+double _skyNits(Vector3 c) =>
+    (0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z) *
+    RenderMaterial.defaultEmissiveStrength;

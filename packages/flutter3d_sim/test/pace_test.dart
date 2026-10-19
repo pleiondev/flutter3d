@@ -36,7 +36,7 @@ void main() {
       _smooth(pace, 600);
 
       expect(pace.isBehind, isFalse);
-      expect(pace.lost, 0.0);
+      expect(pace.lostSeconds, 0.0);
     });
 
     test('one hitch is not a slow machine', () {
@@ -46,7 +46,7 @@ void main() {
       pace.note(dropped: 3, dt: 0.1, stepSeconds: _step);
 
       expect(pace.isBehind, isFalse);
-      expect(pace.lost, closeTo(3 * _step, 1e-9));
+      expect(pace.lostSeconds, closeTo(3 * _step, 1e-9));
     });
 
     test('but a run of them is', () {
@@ -59,7 +59,7 @@ void main() {
       }
 
       expect(pace.isBehind, isTrue);
-      expect(pace.lost, closeTo(1.0, 1e-6));
+      expect(pace.lostSeconds, closeTo(1.0, 1e-6));
     });
 
     test('and it forgets once the machine catches up', () {
@@ -80,7 +80,11 @@ void main() {
         isFalse,
         reason: 'still complaining ten seconds on',
       );
-      expect(pace.lost, closeTo(1.0, 1e-6), reason: 'the run still lost it');
+      expect(
+        pace.lostSeconds,
+        closeTo(1.0, 1e-6),
+        reason: 'the run still lost it',
+      );
     });
 
     test('a level load is not the machine failing', () {
@@ -92,10 +96,10 @@ void main() {
       pace.reset(120);
 
       expect(pace.isBehind, isFalse);
-      expect(pace.lost, 0.0);
+      expect(pace.lostSeconds, 0.0);
       // And the loop's total is not counted again on the next frame.
       pace.note(dropped: 120, dt: _frame, stepSeconds: _step);
-      expect(pace.lost, 0.0);
+      expect(pace.lostSeconds, 0.0);
     });
   });
 }

@@ -31,7 +31,7 @@ void main() {
     // weapons.
     final stats = RunStats();
 
-    stats.advance(1.0, <GameEvent>[const _Coin(), const _Death()]);
+    stats.step(1.0, <GameEvent>[const _Coin(), const _Death()]);
 
     expect(stats.tally.counts, isEmpty);
     expect(stats.elapsedSeconds, 1.0);
@@ -42,7 +42,7 @@ void main() {
       ..count('coins', (GameEvent e) => e is _Coin)
       ..count('deaths', (GameEvent e) => e is _Death);
 
-    stats.advance(1.0 / 60.0, <GameEvent>[
+    stats.step(1.0 / 60.0, <GameEvent>[
       const _Coin(),
       const _Coin(),
       const _Death(),
@@ -59,7 +59,7 @@ void main() {
       ..count('coins', (GameEvent e) => e is _Coin)
       ..count('taken', (GameEvent e) => e is _Coin);
 
-    stats.advance(0.0, <GameEvent>[const _Coin()]);
+    stats.step(0.0, <GameEvent>[const _Coin()]);
 
     expect(stats.tally['coins'], 1);
     expect(stats.tally['taken'], 1);
@@ -70,7 +70,7 @@ void main() {
     // machine it was set on.
     final stats = RunStats();
     for (var i = 0; i < 120; i++) {
-      stats.advance(1.0 / 60.0, const <GameEvent>[]);
+      stats.step(1.0 / 60.0, const <GameEvent>[]);
     }
 
     expect(stats.elapsedSeconds, closeTo(2.0, 1e-9));
@@ -80,19 +80,19 @@ void main() {
     // Clearing the counters would be a results screen that stops counting
     // after the first restart.
     final stats = RunStats()..count('coins', (GameEvent e) => e is _Coin);
-    stats.advance(1.0, <GameEvent>[const _Coin()]);
+    stats.step(1.0, <GameEvent>[const _Coin()]);
 
     stats.clear();
     expect(stats.tally['coins'], 0);
     expect(stats.elapsedSeconds, 0.0);
 
-    stats.advance(1.0, <GameEvent>[const _Coin()]);
+    stats.step(1.0, <GameEvent>[const _Coin()]);
     expect(stats.tally['coins'], 1, reason: 'it stopped counting');
   });
 
   test('and a round trip keeps both numbers', () {
     final stats = RunStats()..count('coins', (GameEvent e) => e is _Coin);
-    stats.advance(3.0, <GameEvent>[const _Coin(), const _Coin()]);
+    stats.step(3.0, <GameEvent>[const _Coin(), const _Coin()]);
 
     final loaded = RunStats()..restore(stats.save());
 

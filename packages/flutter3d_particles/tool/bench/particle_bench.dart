@@ -111,7 +111,7 @@ ParticleSystem warmed({required int capacity, required int torches}) {
     for (var t = 0; t < torches; t++) {
       system.emit(t, effect, Vector3(t * 2.0, 1.0, 0.0), perSecond: 150.0);
     }
-    system.advance(1 / 60);
+    system.update(1 / 60);
   }
   return system;
 }
@@ -138,7 +138,7 @@ void main() {
       for (var t = 0; t < 5; t++) {
         system.emit(t, effect, Vector3(t * 2.0, 1.0, 0.0), perSecond: 150.0);
       }
-      system.advance(dt);
+      system.update(dt);
       system.writeQuads(right, up, vertices, indices);
     }, items: alive);
 

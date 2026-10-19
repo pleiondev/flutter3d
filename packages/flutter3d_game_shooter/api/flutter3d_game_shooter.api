@@ -90,7 +90,7 @@ final class Arsenal
   bool wantsToFire({required bool held, required bool pressed})
   bool wantsToFireAlternate({required bool held, required bool pressed})
   double get cooldownRemaining
-  double get reloading
+  double get reloadingSeconds
   final List<WeaponDef> slots
   int addAmmo(AmmoType type, int amount)
   int ammoOf(AmmoType type)
@@ -379,7 +379,7 @@ final class PatrolBrain extends ChaseBrain
   Map<String, Object?> save()
   PatrolBrain({required super.def, required super.shot, required this.route, super.difficulty, this.reachedWithin = 0.6, this.pauseSeconds = 0.0})
   bool get isResting
-  double waited
+  double waitedSeconds
   final List<Vector3> route
   final double pauseSeconds
   final double reachedWithin
@@ -586,9 +586,9 @@ final class TreeBrain extends ChaseBrain with HasBehaviorTree
   void think(Mind it)
 
 final class Wave
-  const Wave({required this.monster, this.count = 1, this.after = 0.0, this.spread = 1.5})
+  const Wave({required this.monster, this.count = 1, this.afterSeconds = 0.0, this.spread = 1.5})
   final MonsterDef monster
-  final double after
+  final double afterSeconds
   final double spread
   final int count
 

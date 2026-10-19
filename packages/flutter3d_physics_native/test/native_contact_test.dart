@@ -419,7 +419,7 @@ void main() {
         if (mine == null) continue;
         met++;
         expect(pairs[mine.body], same(hit.collider), reason: 'ray $q');
-        expect(mine.at, closeTo(hit.distance, 1e-5), reason: 'ray $q');
+        expect(mine.distance, closeTo(hit.distance, 1e-5), reason: 'ray $q');
         expect((mine.normal - hit.normal).length, lessThan(1e-4));
       }
       expect(met, greaterThan(10));
@@ -435,7 +435,10 @@ void main() {
         at + Vector3(0.0, 30.0, 0.0),
         Vector3(0.0, -40.0, 0.0),
       );
-      expect(cast, isNotNull);
+      // A cast's number is the share of its move, a ray's a distance: one
+      // field meaning both is what a reader cannot tell apart.
+      expect(cast, isA<NativeSweepHit>());
+      expect(cast!.fraction, inInclusiveRange(0.0, 1.0));
       expect(
         world.rayCastAll(
           at + Vector3(0.0, 30.0, 0.0),

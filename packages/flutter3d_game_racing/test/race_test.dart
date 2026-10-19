@@ -842,7 +842,7 @@ void main() {
       final it = Race(laps: 2);
       it.simulation.step(_step);
 
-      expect(it.player.driftFor, 0.0);
+      expect(it.player.driftForSeconds, 0.0);
       expect(it.player.driftScore, 0.0);
       expect(it.player.totalDrift, 0.0);
     });

@@ -354,7 +354,7 @@ void main() {
       pad = MethodChannelGamepad();
     });
 
-    tearDown(() async => pad.dispose());
+    tearDown(() async => pad.close());
 
     test('says nothing until a device is announced', () {
       final out = PadSnapshot()..isConnected = true;

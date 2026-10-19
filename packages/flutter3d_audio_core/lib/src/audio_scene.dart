@@ -340,7 +340,7 @@ final class AudioScene {
   /// nought, nothing blends and no velocity is measured — the mix as it
   /// was before there were either.
   void update(AudioListener listener, {double dt = 0.0}) {
-    mixer.advance(dt, activity: _activity);
+    mixer.update(dt, activity: _activity);
     listener.syncPose(dt);
     spatial.beginMix(listener);
     _audible.clear();

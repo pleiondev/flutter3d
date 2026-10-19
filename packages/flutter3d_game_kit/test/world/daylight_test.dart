@@ -25,11 +25,11 @@ void main() {
   });
 
   test('the day moves at the rate the game set, and wraps', () {
-    final day = Daylight(hour: 23.5)..advance(Daylight.defaultSecondsPerHour);
+    final day = Daylight(hour: 23.5)..update(Daylight.defaultSecondsPerHour);
     // Mutation: forget the modulo, and the twenty-fifth hour is a sky the
     // circle has no place for.
     expect(day.hour, closeTo(0.5, 1e-9));
-    final fast = Daylight(hour: 9.0, secondsPerHour: 1.0)..advance(3.0);
+    final fast = Daylight(hour: 9.0, secondsPerHour: 1.0)..update(3.0);
     expect(fast.hour, closeTo(12.0, 1e-9));
   });
 

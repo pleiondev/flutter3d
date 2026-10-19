@@ -70,7 +70,7 @@ void main() {
   test('a sheet hears each event through the cue for its type, in order', () {
     // Mutation: drop the type check in `CueSheet.on`. Every cue would sound
     // for every event, and a jump would also be a locked door.
-    final heard = _sheet().listen(<BusEvent>[
+    final heard = _sheet().cuesFor(<BusEvent>[
       _Jumped(Vector3(1.0, 0.0, 0.0)),
       const _Locked(),
       _Jumped(Vector3(2.0, 0.0, 0.0)),

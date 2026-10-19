@@ -74,7 +74,7 @@ import 'camera_sync_component.dart';
 /// which an unmounted [Viewfinder] does not carry and which this class was
 /// built to work without. A caller that needs that tighter guarantee scales
 /// [Viewfinder.zoom] by its viewport's pixel height on its own before or
-/// after calling [advance]; this class only guarantees the two lenses agree
+/// after calling [update]; this class only guarantees the two lenses agree
 /// with each other under its own convention, consistently, every frame.
 final class CameraSyncController {
   /// A controller keeping [camera] and [viewfinder] together on [plane],
@@ -162,7 +162,7 @@ final class CameraSyncController {
   /// asking which ones actually use the elapsed time. This one does not: a
   /// copy has no notion of speed, unlike `OrbitController`'s own `advance`,
   /// which is easing a turn already in flight.
-  void advance(double dt) {
+  void update(double dt) {
     switch (direction) {
       case SyncDirection.sceneToFlame:
         _sceneToFlame();

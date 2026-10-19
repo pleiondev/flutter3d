@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a pad ends with `close()`.** `Gamepad.close`,
+  `GamepadPlatform.close` and `Gamepad.closeInstance` are what `dispose`
+  and `disposeInstance` were: an awaited teardown is `close` across the
+  engine, and `dispose` is the synchronous one. A platform written for
+  rc.1 overrides `close`; `dart fix` renames each call and override.
 - **`ScriptedGamepad`, a platform a test holds the controllers of.** A pad
   is plugged into a slot, set, and pulled out, zeroed before the news, as a
   backend owes; it installs as `GamepadPlatform.instance`, which a fake
@@ -8,8 +13,8 @@
   `1.0.0-rc.1`, the version every package of flutter3d is at, though it
   names none of them: it is released with the engine, so its number says
   which engine it goes with, and the engine asks for it with the same
-  `'>=1.0.0-rc.1 <1.1.0'` it asks of every sibling. The API is unchanged;
-  an application that pinned `^0.5.0` moves the pin, which `migrate` does.
+  `'>=1.0.0-rc.1 <1.1.0'` it asks of every sibling.
+  An application that pinned `^0.5.0` moves the pin, which `migrate` does.
 
 ## 0.5.1
 

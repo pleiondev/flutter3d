@@ -20,7 +20,7 @@ void main() {
   });
 
   test('and the second is worth more, because a run has started', () {
-    final scoring = Scoring(step: 0.5)..score(100.0);
+    final scoring = Scoring(growth: 0.5)..score(100.0);
 
     expect(scoring.multiplier, 1.5);
     expect(scoring.score(100.0), 150.0);
@@ -32,7 +32,7 @@ void main() {
     // A scoring system without one is a system where the last minute of a long
     // run is worth more than the whole of a short one, and nobody can read a
     // number like that.
-    final scoring = Scoring(step: 1.0, ceiling: 3.0);
+    final scoring = Scoring(growth: 1.0, ceiling: 3.0);
     for (var i = 0; i < 20; i++) {
       scoring.score(1.0);
     }
@@ -43,12 +43,12 @@ void main() {
   test('a run ends when the window passes with nothing in it', () {
     // A combo is a clock, not a counter: counting to five and then waiting for
     // ever is a chain a player cannot lose, and losing it is the tension.
-    final scoring = Scoring(window: 1.0)..score(100.0);
+    final scoring = Scoring(windowSeconds: 1.0)..score(100.0);
 
-    expect(scoring.advance(0.5), isNull);
+    expect(scoring.step(0.5), isNull);
     expect(scoring.isRunning, isTrue);
 
-    final ended = scoring.advance(0.6);
+    final ended = scoring.step(0.6);
 
     expect(ended, 100.0);
     expect(scoring.isRunning, isFalse);
@@ -57,25 +57,25 @@ void main() {
   });
 
   test('and it is reported exactly once', () {
-    final scoring = Scoring(window: 1.0)..score(10.0);
+    final scoring = Scoring(windowSeconds: 1.0)..score(10.0);
 
-    expect(scoring.advance(2.0), 10.0);
-    expect(scoring.advance(2.0), isNull);
+    expect(scoring.step(2.0), 10.0);
+    expect(scoring.step(2.0), isNull);
   });
 
   test('scoring again inside the window keeps the run alive', () {
-    final scoring = Scoring(window: 1.0)..score(10.0);
+    final scoring = Scoring(windowSeconds: 1.0)..score(10.0);
 
-    scoring.advance(0.9);
+    scoring.step(0.9);
     scoring.score(10.0);
 
-    expect(scoring.advance(0.9), isNull, reason: 'the clock did not reset');
+    expect(scoring.step(0.9), isNull, reason: 'the clock did not reset');
     expect(scoring.chainLength, 2);
   });
 
   test('breaking a run ends it now, for a reason of the game own', () {
     // A death, a lap, a room cleared — rather than the clock running out.
-    final scoring = Scoring(window: 30.0)..score(40.0);
+    final scoring = Scoring(windowSeconds: 30.0)..score(40.0);
 
     expect(scoring.breakChain(), 40.0);
     expect(scoring.isRunning, isFalse);
@@ -83,13 +83,13 @@ void main() {
   });
 
   test('the best run of a session is kept', () {
-    final scoring = Scoring(window: 1.0)
+    final scoring = Scoring(windowSeconds: 1.0)
       ..score(10.0)
-      ..advance(2.0)
+      ..step(2.0)
       ..score(50.0)
-      ..advance(2.0)
+      ..step(2.0)
       ..score(20.0)
-      ..advance(2.0);
+      ..step(2.0);
 
     expect(scoring.bestChain, 50.0);
     expect(scoring.total, 80.0);
@@ -103,12 +103,12 @@ void main() {
   });
 
   test('a round trip keeps the run as well as the total', () {
-    final scoring = Scoring(window: 5.0)
+    final scoring = Scoring(windowSeconds: 5.0)
       ..score(10.0)
       ..score(10.0);
     final saved = scoring.save();
 
-    final loaded = Scoring(window: 5.0)..restore(saved);
+    final loaded = Scoring(windowSeconds: 5.0)..restore(saved);
 
     expect(loaded.total, scoring.total);
     expect(loaded.chain, scoring.chain);

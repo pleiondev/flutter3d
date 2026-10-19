@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `AuthorityServer.advance` is `stepOnce`, and
+  `PartyTapeWatcher.advance` and `PredictingClient.advance` are `step`.**
+  One fixed step is `step`, and `advance` is playback's alone; on
+  `AuthorityServer`, whose `step` is the step's number, it is `stepOnce`.
+  `dart fix` renames the calls.
 - **The party, the turns and the feed speak under the reserved key.**
   `PartyTape`, `PartyTapeWatcher`, `AuthorityServer` and
   `PredictingClient` send `{"f3d": "party", "event": …}`, `BatonStream`

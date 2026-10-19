@@ -133,8 +133,7 @@ Future<_Circuit?> _open(
     }
     cars.add((car: car, node: node, lift: lift));
   }
-  scene.ambientIntensity =
-      document.sky.ambientIntensity * LightNode.defaultIntensity;
+  scene.ambientIntensity = document.sky.ambientIlluminance;
   if (EnvironmentMap.isSupportedOn(device)) {
     final environment = EnvironmentMap.fromSky(device, _skyOf(document.sky));
     scene

@@ -583,12 +583,19 @@ List<Rule> get allRules => <Rule>[
   ),
   (
     name: 'a world-living default is read from the world, not a constant',
-    run: () => _namingRule(
-      (String snapshot, String package) => package == 'flutter3d_matter'
-          ? const <NamingProblem>[]
-          : worldDefaultsIn(snapshot),
-      worldDefaultAllowed,
-    ),
+    run: () => <Finding>[
+      ..._namingRule(
+        (String snapshot, String package) => package == 'flutter3d_matter'
+            ? const <NamingProblem>[]
+            : worldDefaultsIn(snapshot),
+        worldDefaultAllowed,
+      ),
+      ..._worldFallbacksInSources(),
+    ],
+  ),
+  (
+    name: 'a typedef that renames a type renames one its package exports',
+    run: _typedefsNameExportedTypes,
   ),
   (
     name: 'one concept has one spelling',
@@ -629,10 +636,13 @@ List<Rule> get allRules => <Rule>[
     name:
         'time is stepped, updated or advanced, and a double time says '
         'seconds',
-    run: () => _namingRule(
-      (String snapshot, String package) => timeVocabularyIn(snapshot),
-      timeNameAllowed,
-    ),
+    run: () => <Finding>[
+      ..._namingRule(
+        (String snapshot, String package) => timeVocabularyIn(snapshot),
+        timeNameAllowed,
+      ),
+      ..._timeDocs(),
+    ],
   ),
   (
     name: 'a setting or a widget takes time as a Duration',
@@ -9137,6 +9147,119 @@ List<Finding> _thrownTypesArePublic() {
         'tool/structure/repository.dart',
         '`thrownTypeAllowed` names `$key`, which that package no longer '
             'throws unexported: take the entry out',
+      ),
+    );
+  }
+  return found;
+}
+
+/// No published package's `lib/` falls back to one of the world's standard
+/// constants in an initializer or a body ([worldFallbacksIn]), which the
+/// snapshot rule beside it cannot see. `flutter3d_matter` declares them and
+/// the world that holds them, and is not read.
+///
+/// Mutation: give `CoreClothSettings` back `gravity ?? world?.gravity ??
+/// standardGravityVector`, and this names its file and line.
+List<Finding> _worldFallbacksInSources() => <Finding>[
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries)
+    if (package != 'flutter3d_matter' &&
+        Directory('${dir.path}/lib').existsSync())
+      for (final file in dartFilesIn(Directory('${dir.path}/lib')))
+        for (final fallback in worldFallbacksIn(file.readAsStringSync()))
+          Finding(
+            '$package/${relative(file, dir)}',
+            'falls back to the standard world at $fallback, which a game\'s '
+                'own world never reaches: read the world '
+                '(`WorldProperties`, `NativeWorld`), or make the number '
+                'required',
+          ),
+];
+
+/// Every typedef in a published snapshot that renames a class renames one
+/// its package exports ([hiddenTypedefTargetsIn]): an alias over a hidden
+/// class prints a name and none of its members.
+///
+/// Mutation: hide `CoreClothSettings` from the physics_native barrel and
+/// export `typedef CoreClothSettings = ClothSettings` over it again, and
+/// this names the alias.
+List<Finding> _typedefsNameExportedTypes() {
+  final found = <Finding>[];
+  final declaration = RegExp(
+    r'^(?:(?:abstract|base|final|sealed|interface|mixin)\s+)*'
+    r'(?:class|mixin|enum)\s+([A-Z][\w$]*)',
+    multiLine: true,
+  );
+  for (final MapEntry(key: package, value: snapshot)
+      in _publishedSnapshots.entries) {
+    final dir = _publishedPackages[package];
+    if (dir == null || !Directory('${dir.path}/lib').existsSync()) continue;
+    final printed = <String>{
+      for (final library in parseApi(snapshot).values)
+        ...library.declarations.keys,
+    };
+    final hidden = <String>{
+      for (final file in dartFilesIn(Directory('${dir.path}/lib')))
+        for (final m in declaration.allMatches(file.readAsStringSync()))
+          if (!printed.contains(m.group(1))) m.group(1)!,
+    };
+    for (final problem in hiddenTypedefTargetsIn(snapshot, hidden)) {
+      found.add(
+        Finding(
+          '$package/api/$package.api',
+          '`${problem.subject}` ${problem.what}',
+        ),
+      );
+    }
+  }
+  return found;
+}
+
+/// A public `double` whose doc says it holds seconds says so in its name
+/// ([timeDocsIn]), in every published package's `lib/`: the time the word
+/// list cannot see (`patience`, `window`, `life`). An exemption in
+/// [timeDocAllowed] says why; a member a snapshot does not print (a
+/// class the barrel hides) is not read, since no caller names it.
+///
+/// Mutation: rename `Pace.windowSeconds` back to `window`, and this names
+/// it.
+List<Finding> _timeDocs() {
+  final found = <Finding>[];
+  final seen = <String>{};
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries) {
+    final snapshot = _publishedSnapshots[package];
+    final lib = Directory('${dir.path}/lib');
+    if (snapshot == null || !lib.existsSync()) continue;
+    final printed = <String>{
+      for (final library in parseApi(snapshot).values)
+        for (final MapEntry(key: type, value: block)
+            in library.declarations.entries)
+          for (final m in block.members) '$type.${memberName(m)}',
+    };
+    for (final file in dartFilesIn(lib)) {
+      for (final subject in timeDocsIn(file.readAsStringSync())) {
+        if (!printed.contains(subject)) continue;
+        if (timeNameAllowed.containsKey(subject)) continue;
+        if (timeDocAllowed.containsKey(subject)) {
+          seen.add(subject);
+          continue;
+        }
+        found.add(
+          Finding(
+            '$package/${relative(file, dir)}',
+            '`$subject` is documented in seconds and its name does not say '
+                'so: `…Seconds`, or `dt`, `seconds` or `timeSeconds`',
+          ),
+        );
+      }
+    }
+  }
+  for (final name in timeDocAllowed.keys) {
+    if (seen.contains(name)) continue;
+    found.add(
+      Finding(
+        'tool/structure/repository.dart',
+        '`timeDocAllowed` names `$name`, which no doc says is in seconds any '
+            'more: take the entry out',
       ),
     );
   }

@@ -17,7 +17,7 @@ final class EngineRollback
   RollbackSession<LoopState> get session
   final EngineLoop loop
   final void Function(RollbackStep step) applyFrames
-  void advance()
+  void step()
 
 final class InputStatus
   String toString()
@@ -205,9 +205,9 @@ final class RollbackSession<S>
   int get step
   int stepsRerun
   static const String messageKind = 'rollback'
-  void advance()
   void dispose()
   void receive(int from, Map<String, Object?> message)
+  void stepOnce()
 
 final class RollbackStats
   Map<String, Object?> toJson()

@@ -61,7 +61,7 @@ final class OrbitControllerDemo extends ShowcaseDemo {
   // #region advance
   @override
   void update(DemoContext context, double dt) {
-    context.orbit.advance(dt);
+    context.orbit.update(dt);
   }
   // #endregion advance
 

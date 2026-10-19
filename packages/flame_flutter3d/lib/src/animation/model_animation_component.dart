@@ -10,15 +10,18 @@ import 'package:flutter3d/flutter3d.dart';
 /// component whose node wears the model, this advances the player in its
 /// own `update`, which Flame does not call while paused.
 ///
-/// [play] changes the clip by name, crossfading over [crossFade] seconds
+/// [play] changes the clip by name, crossfading over [crossFadeSeconds] seconds
 /// unless told otherwise; asking for the clip already playing does nothing,
 /// so a game can ask every frame for the clip its state wants.
 base class ModelAnimationComponent extends Component {
   /// A component advancing [player], blending changes of clip over
-  /// [crossFade] seconds (0.15 by default), and playing the clip [start]
+  /// [crossFadeSeconds] seconds (0.15 by default), and playing the clip [start]
   /// names at once when it is given.
-  ModelAnimationComponent(this.player, {this.crossFade = 0.15, String? start})
-    : _current = start {
+  ModelAnimationComponent(
+    this.player, {
+    this.crossFadeSeconds = 0.15,
+    String? start,
+  }) : _current = start {
     if (start != null) player.playNamed(start);
   }
 
@@ -26,7 +29,7 @@ base class ModelAnimationComponent extends Component {
   final AnimationPlayer player;
 
   /// How long a change of clip blends, in seconds.
-  final double crossFade;
+  final double crossFadeSeconds;
 
   String? _current;
 
@@ -37,7 +40,7 @@ base class ModelAnimationComponent extends Component {
   bool has(String name) => player.clipNames.contains(name);
 
   /// Plays the clip called [name], blending from the one playing over
-  /// [fade] seconds, or [crossFade]. False when there is no such clip.
+  /// [fade] seconds, or [crossFadeSeconds]. False when there is no such clip.
   ///
   /// [restart] plays it from its start even when it is the clip playing: a
   /// second jump, a second hit. Asking for the clip playing did nothing, so
@@ -54,7 +57,10 @@ base class ModelAnimationComponent extends Component {
     }
     final found = _current == null
         ? player.playNamed(name)
-        : player.crossFadeToNamed(name, durationSeconds: fade ?? crossFade);
+        : player.crossFadeToNamed(
+            name,
+            durationSeconds: fade ?? crossFadeSeconds,
+          );
     if (found) _current = name;
     return found;
   }

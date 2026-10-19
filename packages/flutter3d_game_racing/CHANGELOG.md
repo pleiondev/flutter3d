@@ -1,5 +1,15 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `SkyPreset.sunIntensity` and `ambientIntensity` are
+  `sunIlluminance` and `ambientIlluminance`, in lux.** They were Dart
+  fields of a value type in the level format's light scale; the reader
+  turns a track file's numbers into lux, as it turns its degrees into
+  radians, and the file keeps its keys. `sunColor` is a chromaticity.
+- **Breaking: `trackOutline(step:)` is `trackOutline(spacing:)`, and
+  `RacingSimulation.offRoadPatience` and `RacerProgress.driftFor` end in
+  `Seconds`.** The outline's points are `spacing` metres apart, since a
+  number called `step` is a count of steps, and a time in a `double` says
+  seconds in its name. The same values; `dart fix` renames them.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

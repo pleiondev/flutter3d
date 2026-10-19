@@ -758,7 +758,7 @@ class _RaceScreenState extends State<_RaceScreen>
       ..addSystem(
         'racing_app.particles',
         LoopPhase.animate,
-        (LoopContext frame) => _particles.advance(frame.dt),
+        (LoopContext frame) => _particles.update(frame.dt),
         after: <String>['racing_app.clocks'],
       )
       ..addSystem(
@@ -1170,8 +1170,7 @@ class _RaceScreenState extends State<_RaceScreen>
       // generator, so the sun the shadows fall from and the sun the sky glows
       // around are the same sun by construction rather than by agreement.
       // The sky document's number is in the engine's old unit; lux here.
-      scene.ambientIntensity =
-          document.sky.ambientIntensity * LightNode.defaultIntensity;
+      scene.ambientIntensity = document.sky.ambientIlluminance;
 
       // **The circuit reflects the sky it is raced under, and costs nothing to
       // do it.** A sky is already a function from direction to colour, which is

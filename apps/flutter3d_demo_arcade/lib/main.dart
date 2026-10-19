@@ -138,7 +138,7 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
       held(_game.ship.position.x, viewHeight * 0.5 * aspect, arenaHalfWidth),
       held(_game.ship.position.y, viewHeight * 0.5, arenaHalfDepth),
     );
-    _cameraSync.advance(dt);
+    _cameraSync.update(dt);
     WidgetsBinding.instance.addPostFrameCallback((Duration _) {
       if (mounted) setState(() {});
     });

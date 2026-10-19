@@ -291,7 +291,7 @@ void main() {
   group('the map in the corner', () {
     test('the outline goes round the lap once', () {
       final track = ring(radius: 60.0);
-      final outline = trackOutline(track, step: 10.0);
+      final outline = trackOutline(track, spacing: 10.0);
 
       expect(outline.length, closeTo(track.length / 10.0, 2));
       for (final point in outline) {

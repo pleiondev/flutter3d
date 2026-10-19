@@ -27,7 +27,7 @@ double _heightAfterASecond(WorldProperties world, ParticleAffector gravity) {
   );
   system.burst(effect, Vector3(0.0, 10.0, 0.0));
   for (var i = 0; i < 60; i++) {
-    system.advance(1.0 / 60.0);
+    system.update(1.0 / 60.0);
   }
   final out = Float32List(4 * ParticleSystem.floatsPerInstance);
   expect(system.writeInstances(out), 1);

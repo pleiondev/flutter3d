@@ -45,7 +45,7 @@ Float32List _run(
   final key = Object();
   for (var t = 0.0; t < window; t += 1.0 / 60.0) {
     if (burning) system.emit(key, effect, at, perSecond: 150.0, direction: up);
-    system.advance(1.0 / 60.0);
+    system.update(1.0 / 60.0);
   }
   final out = Float32List(2048 * ParticleSystem.floatsPerInstance);
   final count = system.writeInstances(out);

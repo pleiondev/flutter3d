@@ -51,6 +51,9 @@ final class FloodedVault {
       ..sky(
         zenith: LinearColor(0.012, 0.01, 0.008),
         horizon: LinearColor(0.12, 0.08, 0.042),
+        // The dark vault overhead: some 19 nits, what the zenith colour
+        // stood for at the renderer's scale.
+        luminance: 19.0,
       );
     view = LiquidView(
       world: world,

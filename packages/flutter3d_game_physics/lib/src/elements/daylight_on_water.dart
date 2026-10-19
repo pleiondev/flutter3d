@@ -1,3 +1,4 @@
+import 'package:flutter3d_core/flutter3d_core.dart' show RenderMaterial;
 import 'package:flutter3d_effects/flutter3d_effects.dart' show Elements;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Vector3Foundation;
@@ -20,6 +21,7 @@ extension DaylightOnWater on Daylight {
   void lightWater(Elements water) {
     final up = towardsSun;
     final seen = sky;
+    final zenith = seen.sample(Vector3(0.0, 1.0, 0.0));
     water
       ..sun(
         along: -up,
@@ -27,8 +29,13 @@ extension DaylightOnWater on Daylight {
         illuminance: sunIntensity,
       )
       ..sky(
-        zenith: seen.sample(Vector3(0.0, 1.0, 0.0)).toLinearColor(),
+        zenith: zenith.toLinearColor(),
         horizon: seen.sample(Vector3(1.0, 0.02, 0.0)).toLinearColor(),
+        // The sky is drawn in the renderer's scale, where one is
+        // `RenderMaterial.defaultEmissiveStrength` nits.
+        luminance:
+            (0.2126 * zenith.x + 0.7152 * zenith.y + 0.0722 * zenith.z) *
+            RenderMaterial.defaultEmissiveStrength,
       );
   }
 }

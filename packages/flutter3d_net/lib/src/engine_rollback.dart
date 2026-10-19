@@ -88,7 +88,7 @@ final class EngineRollback {
 
   /// Captures this machine's hands, sends them, and runs one step of the
   /// loop. Once a fixed step.
-  void advance() => session.advance();
+  void step() => session.stepOnce();
 
   void _step(RollbackStep step) {
     applyFrames(step);

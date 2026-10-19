@@ -191,7 +191,7 @@ final class LabClock
   LabClock({this.mostStepsAFrame = 5})
   double get owed
   final int mostStepsAFrame
-  int advance(PendulumSimulation pendulum, double frameSeconds)
+  int update(PendulumSimulation pendulum, double frameSeconds)
 
 final class LabDivergence
   const LabDivergence({required this.step, required this.assigned, required this.actual})
@@ -252,7 +252,7 @@ final class LabClock
   LabClock({this.mostStepsAFrame = 5})
   double get owed
   final int mostStepsAFrame
-  int advance(PendulumSimulation pendulum, double frameSeconds)
+  int update(PendulumSimulation pendulum, double frameSeconds)
 
 final class LabDivergence
   const LabDivergence({required this.step, required this.assigned, required this.actual})

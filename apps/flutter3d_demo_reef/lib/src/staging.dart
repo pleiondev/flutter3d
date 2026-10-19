@@ -274,7 +274,7 @@ final class ReefRun {
         .rayCastAll(from, along, reach)
         .where((hit) => hit.body == _solid || wreck.bodies.contains(hit.body))
         .firstOrNull
-        ?.at,
+        ?.distance,
   );
 
   /// What lies on the bottom to be brought up.

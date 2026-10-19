@@ -62,7 +62,7 @@ final class BurstLightDemo extends ShowcaseDemo {
 
   @override
   void update(DemoContext context, double dt) {
-    _particles.advance(dt);
+    _particles.update(dt);
 
     // #region follow
     final ParticleGlow glow = _flash.glow;

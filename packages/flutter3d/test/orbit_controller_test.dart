@@ -169,7 +169,7 @@ void main() {
       orbit.animateTo(yaw: 1.0, seconds: 0.2);
 
       expect(orbit.isTurning, isTrue);
-      orbit.advance(0.05);
+      orbit.update(0.05);
       // A quarter of the time and well short of a quarter of the turn, because
       // the view is still getting under way. Mutation: drop the easing and hold
       // the yaw linear, and this is 0.25 — a turn that leaves at full speed and
@@ -177,15 +177,15 @@ void main() {
       // rather than moved. The midpoint would have shown nothing: smoothstep
       // and a straight line agree at exactly one half.
       expect(orbit.yaw, closeTo(0.15625, 1e-9));
-      orbit.advance(0.05);
+      orbit.update(0.05);
       expect(orbit.yaw, closeTo(0.5, 1e-9));
       expect(orbit.isTurning, isTrue);
 
-      orbit.advance(1.0);
+      orbit.update(1.0);
       expect(orbit.yaw, closeTo(1.0, 1e-9));
       expect(orbit.isTurning, isFalse);
       // And it stays there: an advance past the end must not carry on turning.
-      orbit.advance(1.0);
+      orbit.update(1.0);
       expect(orbit.yaw, closeTo(1.0, 1e-9));
     });
 
@@ -195,7 +195,7 @@ void main() {
       // interpolate the two yaws directly and the model spins nearly all the
       // way round to reach a view a few degrees away.
       orbit.animateTo(yaw: -3.0, seconds: 1.0);
-      orbit.advance(0.5);
+      orbit.update(0.5);
 
       // Halfway along the short arc is past the seam, not back near zero.
       expect(orbit.yaw.abs(), greaterThan(3.1));
@@ -206,7 +206,7 @@ void main() {
       orbit.animateTo(yaw: 1.0, seconds: 1.0);
       orbit.rotate(10.0, 0.0);
       final interrupted = orbit.yaw;
-      orbit.advance(1.0);
+      orbit.update(1.0);
 
       // Mutation: leave the turn running through `rotate`, and the view walks
       // back to where the animation was going while somebody is dragging it —

@@ -101,7 +101,7 @@ final class PartyRace {
   /// which captures this machine's frame and steps the cars it can.
   void advance() {
     report.pingIfDue(wire, session.step);
-    session.advance();
+    session.stepOnce();
   }
 
   /// [report] for this race, as `tool/rollback_report.dart` reads it.

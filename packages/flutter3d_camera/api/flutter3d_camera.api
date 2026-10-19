@@ -179,10 +179,10 @@ final class ImpulseShake
   final int limit
   final int seed
   int get count
-  void advance(double dt)
   void apply(CameraShot shot)
   void clear()
   void impulse(CameraImpulse impulse, {required int step, int sequence = 0, Vector3? eye})
+  void update(double dt)
 
 final class ImpulseTable
   ImpulseTable()
@@ -203,7 +203,7 @@ final class LookAtFraming extends CameraFraming
   void frame(FramingStep step)
 
 final class OrbitFraming extends CameraFraming
-  OrbitFraming({this.distance = 7.0, this.height = 2.6, this.aimHeight = 1.2, this.lag = 9.0, double pitch = -0.22, this.minPitch = -1.2, this.maxPitch = 0.9, this.sensitivity = 0.0035, this.lookAhead = 0.34, this.lookAheadLimit = 4.0, this.recenter = 1.6, this.recenterAbove = 3.0, this.fieldOfView = 1.0, double yaw = 0.0})
+  OrbitFraming({this.distance = 7.0, this.height = 2.6, this.aimHeight = 1.2, this.lag = 9.0, double pitch = -0.22, this.minPitch = -1.2, this.maxPitch = 0.9, this.sensitivity = 0.0035, this.lookAheadSeconds = 0.34, this.lookAheadLimit = 4.0, this.recenter = 1.6, this.recenterAbove = 3.0, this.fieldOfView = 1.0, double yaw = 0.0})
   Vector3? traveling
   double fieldOfView
   double get pitch
@@ -213,8 +213,8 @@ final class OrbitFraming extends CameraFraming
   final double distance
   final double height
   final double lag
-  final double lookAhead
   final double lookAheadLimit
+  final double lookAheadSeconds
   final double maxPitch
   final double minPitch
   final double recenter

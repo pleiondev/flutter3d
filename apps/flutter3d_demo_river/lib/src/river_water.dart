@@ -141,7 +141,11 @@ final class RiverWater {
         color: _sunLight.toLinearColor(),
         illuminance: LightNode.defaultIntensity,
       )
-      ..sky(zenith: _zenith.toLinearColor(), horizon: _horizon.toLinearColor());
+      ..sky(
+        zenith: _zenith.toLinearColor(),
+        horizon: _horizon.toLinearColor(),
+        luminance: _skyNits(_zenith),
+      );
   }
 
   final RiverGame _game;
@@ -608,3 +612,9 @@ final class _Plunge {
   final TrackedBody ball;
   double life = 1.5;
 }
+
+/// The luminance, in nits, of a colour the renderer draws its sky in, where
+/// one is `RenderMaterial.defaultEmissiveStrength` nits.
+double _skyNits(Vector3 c) =>
+    (0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z) *
+    RenderMaterial.defaultEmissiveStrength;

@@ -52,7 +52,7 @@ final class RunStats {
   /// Called once a step with what that step reported, which is the same list
   /// everything else reads — so a counter cannot disagree with a sound about
   /// whether something happened.
-  void advance(double dt, List<GameEvent> events) {
+  void step(double dt, List<GameEvent> events) {
     elapsedSeconds += dt;
     if (events.isEmpty || _counting.isEmpty) return;
     for (final GameEvent event in events) {

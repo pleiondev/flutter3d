@@ -89,7 +89,7 @@ base class Particles3dComponent extends Component {
   @override
   void update(double dt) {
     super.update(dt);
-    system.advance(dt);
+    system.update(dt);
   }
 
   @override

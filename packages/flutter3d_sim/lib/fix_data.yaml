@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 44b987b1d8a74131
+# table-stamp: 964ba63ad93f41f5
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -733,7 +733,7 @@ transforms:
       inClass: 'EngineLoop'
     changes:
       - kind: 'rename'
-        newName: 'followOrigin'
+        newName: 'carryWithOrigin'
   - title: 'flutter3d after 1.0.0-rc.1: sim-CameraKey-CameraKey-spelling'
     date: 2026-10-14
     element:
@@ -753,3 +753,157 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-BodyPose-rotation'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'rotation'
+      inClass: 'BodyPose'
+    changes:
+      - kind: 'rename'
+        newName: 'orientation'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Avoidance-timeHorizon-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'timeHorizon'
+      inClass: 'Avoidance'
+    changes:
+      - kind: 'rename'
+        newName: 'timeHorizonSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-EngineLoop-longestFrame-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'longestFrame'
+      inClass: 'EngineLoop'
+    changes:
+      - kind: 'rename'
+        newName: 'longestFrameSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Pace-window-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'window'
+      inClass: 'Pace'
+    changes:
+      - kind: 'rename'
+        newName: 'windowSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Pace-tolerance-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'tolerance'
+      inClass: 'Pace'
+    changes:
+      - kind: 'rename'
+        newName: 'toleranceSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Pace-lost-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_sim/flutter3d_sim.dart']
+      getter: 'lost'
+      inClass: 'Pace'
+    changes:
+      - kind: 'rename'
+        newName: 'lostSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-window-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'window'
+      inClass: 'Scoring'
+    changes:
+      - kind: 'rename'
+        newName: 'windowSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-remaining-seconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      getter: 'remaining'
+      inClass: 'Scoring'
+    changes:
+      - kind: 'rename'
+        newName: 'remainingSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Avoidance-Avoidance-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      constructor: ''
+      inClass: 'Avoidance'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'timeHorizon'
+        newName: 'timeHorizonSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-EngineLoop-EngineLoop-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      constructor: ''
+      inClass: 'EngineLoop'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'longestFrame'
+        newName: 'longestFrameSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Pace-Pace-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_sim/flutter3d_sim.dart']
+      constructor: ''
+      inClass: 'Pace'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'window'
+        newName: 'windowSeconds'
+      - kind: 'renameParameter'
+        oldName: 'tolerance'
+        newName: 'toleranceSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-Scoring-names'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      constructor: ''
+      inClass: 'Scoring'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'window'
+        newName: 'windowSeconds'
+      - kind: 'renameParameter'
+        oldName: 'step'
+        newName: 'growth'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-step'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      field: 'step'
+      inClass: 'Scoring'
+    changes:
+      - kind: 'rename'
+        newName: 'growth'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-IsolateSimulation-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'advance'
+      inClass: 'IsolateSimulation'
+    changes:
+      - kind: 'rename'
+        newName: 'update'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-RunStats-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'advance'
+      inClass: 'RunStats'
+    changes:
+      - kind: 'rename'
+        newName: 'step'
+  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-advance'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
+      method: 'advance'
+      inClass: 'Scoring'
+    changes:
+      - kind: 'rename'
+        newName: 'step'

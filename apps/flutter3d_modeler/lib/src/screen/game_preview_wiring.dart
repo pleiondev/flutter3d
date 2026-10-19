@@ -43,7 +43,7 @@ extension _GamePreviewWiring on _ModelerScreenState {
       // own `Ticker` is what keeps calling this at all while the editor's is
       // muted underneath it.
       onTick: (double seconds) {
-        state.stage.orbit.advance(seconds);
+        state.stage.orbit.update(seconds);
         _timelinePreview.tick(_history.project, state.stage.sync, seconds);
       },
     );

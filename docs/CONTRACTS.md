@@ -146,11 +146,26 @@ and do not take a `WorldPosition`.
 ## Time
 
 - **Seconds, as a `double`, in the simulation.** A step's `dt`, a cooldown,
-  an animation's length and a replay's timestamps are seconds.
-- **`Duration` only where a clock the platform owns comes in**: a widget
-  parameter, an animation controller, a vsync timestamp, a frame-time budget
-  the renderer measures against the wall clock. The engine converts once,
-  where the value comes in, and nothing a step runs reads one.
+  an animation's length and a replay's timestamps are seconds. A `double`
+  that holds a time says so in its name: `…Seconds`, or `dt`, `seconds` or
+  `timeSeconds`. A value a step reads as data (a `…Def`, a `…Rule`, a bus
+  effect, a brain) keeps its time this way.
+- **A setting or a widget takes time as a `Duration`**, as does a clock the
+  platform owns (an animation controller, a vsync timestamp, a frame-time
+  budget the renderer measures against the wall clock). A `Duration` needs
+  no suffix. The class that reads it converts once, where the value comes
+  in, and nothing a step runs reads one: `RunnerSettings.coyote` is a
+  `Duration`, and the runner holds it as seconds from its constructor on.
+  What a document or a tape writes stays as it is, and its reader converts.
+- **One verb per clock.** `step(dt)` is the fixed simulation step (or one
+  step of a session that steps), `update(dt)` the variable frame, and
+  `advance(seconds)` playback: an animation, a sequence or a manual time
+  source moved along its own timeline. `tick` is none of them. A number
+  called `step` is an `int`, a count of steps; a span is `dt`, and an
+  increment has a name of its own (`growth`). The structure
+  rules `time is stepped, updated or advanced, and a double time says
+  seconds` and `a setting or a widget takes time as a Duration` hold these
+  over every published snapshot, and read a field's doc as well as its name.
 - **A measurement may be integral microseconds; a budget is a `Duration`.**
   What the engine reports having measured (a pass's GPU time, a frame's CPU
   time) may be an `int` of microseconds named `…Micros`, while a budget or a

@@ -197,7 +197,7 @@ final class PartyTapeWatcher<S> {
   /// the first step is played.
   final void Function(S state) restore;
 
-  /// Runs one settled step on its frames, keyed by slot: what [advance]
+  /// Runs one settled step on its frames, keyed by slot: what [step]
   /// calls for each step in order.
   final void Function(Map<int, Map<String, Object?>> frames) applyAndStep;
 
@@ -276,7 +276,7 @@ final class PartyTapeWatcher<S> {
   }
 
   /// Plays the next settled step if it has come; whether it did.
-  bool advance() {
+  bool step() {
     final at = _next;
     if (at == null) return false;
     final frames = _steps.remove(at);
@@ -346,7 +346,7 @@ final class AuthorityServer<S> {
 
   int _step = 0;
 
-  /// How many steps [advance] has run, a count from nought.
+  /// How many steps [step] has run, a count from nought.
   int get step => _step;
 
   final Map<int, Map<int, Map<String, Object?>>> _queued =
@@ -389,7 +389,7 @@ final class AuthorityServer<S> {
   }
 
   /// One step of the game, for everybody.
-  void advance() {
+  void stepOnce() {
     final frames = <int, Map<String, Object?>>{};
     for (var slot = 0; slot < players; slot++) {
       if (slot == wire.slot) continue;
@@ -450,7 +450,7 @@ final class PredictingClient<S> {
   /// states come in on it.
   final PeerWire wire;
 
-  /// Reads this machine's hands for the step: what [advance] sends and
+  /// Reads this machine's hands for the step: what [step] sends and
   /// predicts with.
   final Map<String, Object?> Function() captureLocalFrame;
 
@@ -494,7 +494,7 @@ final class PredictingClient<S> {
 
   /// One step of this machine: reads its hands, sends them numbered with
   /// the unacknowledged ones before them, and predicts the step at once.
-  void advance() {
+  void step() {
     final frame = captureLocalFrame();
     _unacknowledged[++_sequence] = frame;
     wire.send(

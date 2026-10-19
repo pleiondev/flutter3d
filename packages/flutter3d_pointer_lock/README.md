@@ -54,7 +54,7 @@ consistent snapshot of its inputs.
 
 ## Releasing
 
-Losing window focus drops the capture and announces it on `onStateChanged`.
+Losing window focus drops the capture and announces it on `stateChanges`.
 Otherwise a hidden cursor would be left over another application, and the user
 could not get it back. Treat an unrequested `CaptureState.released` as a reason
 to pause.
@@ -82,11 +82,11 @@ a build where it is false, the camera turns by dragging.
 
 On a phone or a tablet the answer follows the mouse: it is false until the
 native side has said one is connected, a moment after start, and changes when
-one comes or goes. Listen to `onSupportChanged` to swap touch controls for the
+one comes or goes. Listen to `supportChanges` to swap touch controls for the
 mouse:
 
 ```dart
-capture.onSupportChanged.listen((supported) {
+capture.supportChanges.listen((supported) {
   setState(() => showTouchControls = !supported);
 });
 ```
@@ -94,7 +94,7 @@ capture.onSupportChanged.listen((supported) {
 ### What an iPad asks for
 
 iPadOS grants the lock only to a scene that fills the screen, so a game in
-Split View or Slide Over stays released, and `onStateChanged` never reports a
+Split View or Slide Over stays released, and `stateChanges` never reports a
 capture it did not get. The Flutter view controller has to be the root of its
 window, or a container above it has to return it from
 `childViewControllerForPointerLock`. The plugin adds the

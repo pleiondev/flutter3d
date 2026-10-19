@@ -76,7 +76,7 @@ typedef SimulationFactory = SimulationSetup Function(Object? arguments);
 ///
 /// By default the isolate runs its own clock: a timer at the loop's step
 /// rate, measured against a stopwatch, handed to `EngineLoop.frame`. With
-/// `ownsClock: false` it steps only when told, by [advance] — what a test,
+/// `ownsClock: false` it steps only when told, by [update] — what a test,
 /// or a view that paces the simulation by its own frames, does.
 ///
 /// ## Where it runs
@@ -107,7 +107,7 @@ final class IsolateSimulation extends SimulationHandle {
   /// [arguments], and answers once it has published its first state.
   ///
   /// [ownsClock] true (the default) steps the loop on a timer of its own;
-  /// false steps it only through [advance]. [debugName] names the isolate
+  /// false steps it only through [update]. [debugName] names the isolate
   /// in a debugger.
   ///
   /// Completes with a [SimulationCapabilityException] on a platform with no
@@ -139,7 +139,7 @@ final class IsolateSimulation extends SimulationHandle {
   final SimulationVersion _simulation;
   PublishedState _published;
 
-  /// Whether the isolate steps on its own timer, or only through [advance].
+  /// Whether the isolate steps on its own timer, or only through [update].
   final bool ownsClock;
 
   final List<void Function(PublishedState state)> _listeners =
@@ -173,7 +173,7 @@ final class IsolateSimulation extends SimulationHandle {
   ///
   /// Throws a [StateError] on a handle whose isolate keeps its own clock:
   /// two clocks would step the world twice as fast.
-  void advance(double seconds) {
+  void update(double seconds) {
     if (ownsClock) {
       throw StateError(
         'this simulation keeps its own clock; open it with ownsClock: false '

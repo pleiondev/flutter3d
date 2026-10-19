@@ -79,7 +79,7 @@ import 'package:flutter3d_effects/flutter3d_effects.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 final liquid = await placeKernelLiquid(FrameCompute.of(device));
-final world = FluidWorld(gravity: gravity, solver: liquid);
+final world = FluidWorld(world: properties, solver: liquid);
 ```
 
 Where the loops run is the hardware layer's to say, and the simulation imports nothing that draws: `placeKernelLiquid` in `flutter3d_effects` asks `FrameCompute.placeHosted` and builds the solver on the executor the work landed on. Under a bit-exact profile (`SimulationProfile.deterministic`, the default) the work requires `ComputeRequirement.bitExact`: the kernels divide and take square roots, which a GPU computes only to within a tolerance, so a GPU is passed over and they run on the CPU kernel, their Dart translation rounded to f32 after every operation, which gives the same bytes on every machine and in the browser. Where the run need not replay, the device's or the sidecar's compute takes them if it reads back in the same turn.

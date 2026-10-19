@@ -24,7 +24,7 @@ base class Patrol extends Brain {
   Patrol({
     required List<Vector3> route,
     this.speed = 0.55,
-    this.pause = 0.6,
+    this.pauseSeconds = 0.6,
     this.ledgeProbe = 0.9,
   }) : _route = <Vector3>[for (final at in route) at.clone()],
        assert(
@@ -40,7 +40,7 @@ base class Patrol extends Brain {
   final double speed;
 
   /// How long it waits at each post, in seconds. Zero paces without stopping.
-  final double pause;
+  final double pauseSeconds;
 
   /// How far ahead to look for floor, in metres.
   final double ledgeProbe;
@@ -101,7 +101,7 @@ base class Patrol extends Brain {
 
   void _arrive() {
     _target = (_target + 1) % _route.length;
-    _waiting = pause;
+    _waiting = pauseSeconds;
   }
 
   /// Whether there is floor under the next step.
@@ -167,7 +167,7 @@ final class Leaper extends Patrol {
   Leaper({
     required super.route,
     super.speed,
-    super.pause,
+    super.pauseSeconds,
     super.ledgeProbe,
     this.reach = 5.0,
   });
@@ -239,17 +239,17 @@ final class Leaper extends Patrol {
 /// patrol without the sense to turn round.
 ///
 /// It notices the player by sight within [sight] metres and forgets them
-/// after [patience] seconds out of sight, so a runner who breaks line of
+/// after [patienceSeconds] seconds out of sight, so a runner who breaks line of
 /// sight and keeps going is a runner who got away.
 final class Hunter extends Brain {
-  /// A hunter seeing [sight] metres and keeping on for [patience] seconds.
-  Hunter({this.sight = 14.0, this.patience = 3.0});
+  /// A hunter seeing [sight] metres and keeping on for [patienceSeconds] seconds.
+  Hunter({this.sight = 14.0, this.patienceSeconds = 3.0});
 
   /// How far it sees, in metres.
   final double sight;
 
   /// How long it keeps coming after losing sight, in seconds.
-  final double patience;
+  final double patienceSeconds;
 
   double _memory = 0.0;
 
@@ -259,7 +259,7 @@ final class Hunter extends Brain {
   @override
   void think(Mind it) {
     if (it.distance <= sight && it.canSee()) {
-      _memory = patience;
+      _memory = patienceSeconds;
     }
   }
 

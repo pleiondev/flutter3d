@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `Patrol.pause`, `Leaper(pause:)`, `Hunter.patience`,
+  `Crumbling.gone` and `Crumbling.sinceTouched` end in `Seconds`.** A time
+  in a `double` says seconds in its name, which `Crumbling(delaySeconds:,
+  gone:)` said in one constructor and not in the other half; the same
+  values. `dart fix` renames the fields and the arguments.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

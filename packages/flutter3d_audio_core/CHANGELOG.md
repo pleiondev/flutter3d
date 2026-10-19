@@ -3,6 +3,8 @@
 - **Breaking: `Held` is a class.** It was a record typedef, so a held
   sound could never carry more than its key, place, gain and rate; it is a
   `final class` with the same fields and `==`.
+- **Breaking: `Mixer.advance` is `update`.** A frame's time goes to
+  `update`, and `advance` is playback's alone. `dart fix` renames the calls.
 - **Breaking: `AudioBackend.dispose` and `SilentBackend.dispose` are
   `close`.** `dispose()` is synchronous, as Flutter's is, and an end that
   has to be waited for is `Future<void> close()`: a `Future` from `dispose`

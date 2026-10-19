@@ -10,7 +10,7 @@ final particles = ParticleSystem(seed: 7);
 renderer.addContributor(ParticleContributor(particles));
 
 particles.burst(effect, at, direction: normal);
-particles.advance(loop.lastFrame);
+particles.update(loop.lastFrame);
 ```
 
 Every live particle is drawn in a single instanced call on any backend;

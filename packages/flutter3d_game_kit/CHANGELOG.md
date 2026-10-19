@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `CueSheet.listen` is `cuesFor`.** It looks up what events
+  sound like, as `ImpulseTable.impulsesFor` looks up a shake; `listen`
+  subscribes and answers a `Registration` everywhere else. `dart fix`
+  renames the calls.
+- **Breaking: `Daylight.advance` is `update`.** A frame's time goes to
+  `update`, and `advance` is playback's alone. `dart fix` renames the calls.
+- **Breaking: `BestRun.record` is `recordSeconds`.** A time in a `double`
+  says seconds in its name; the same value. `dart fix` renames it.
 - **Breaking: a ghost track is a `GhostTape`.** `BestRun`, `Ghost`,
   `RunGhost`, `ghostOfRun`, `tapeFromJson` and `tapeToJson` name the
   engine's renamed type; the values are the same.

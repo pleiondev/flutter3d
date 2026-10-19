@@ -76,7 +76,7 @@ void main() {
   });
 
   tearDown(() async {
-    await capture.dispose();
+    await capture.close();
     await platform.close();
   });
 
@@ -159,7 +159,7 @@ void main() {
       await capture.capture();
 
       final states = <CaptureState>[];
-      final subscription = capture.onStateChanged.listen(states.add);
+      final subscription = capture.stateChanges.listen(states.add);
 
       await platform.loseFocus();
       await subscription.cancel();
@@ -185,7 +185,7 @@ void main() {
 
     test('the state stream does not repeat a state it is already in', () async {
       final states = <CaptureState>[];
-      final subscription = capture.onStateChanged.listen(states.add);
+      final subscription = capture.stateChanges.listen(states.add);
 
       await capture.capture();
       await platform.loseFocus();
@@ -222,7 +222,7 @@ void main() {
     });
 
     tearDown(() async {
-      await unsupportedCapture.dispose();
+      await unsupportedCapture.close();
       await unsupported.close();
     });
 
@@ -251,7 +251,7 @@ void main() {
   });
 
   group('the shared instance', () {
-    tearDown(PointerLock.disposeInstance);
+    tearDown(PointerLock.closeInstance);
 
     test('is made on first use, not at load', () {
       // A build that never captures a pointer never subscribes to a platform
@@ -285,7 +285,7 @@ void main() {
       PointerLockPlatform.instance = FakePointerLockPlatform();
       final first = PointerLock.instance;
 
-      await PointerLock.disposeInstance();
+      await PointerLock.closeInstance();
       PointerLockPlatform.instance = FakePointerLockPlatform();
       final second = PointerLock.instance;
 

@@ -46,7 +46,7 @@ final class CharacterController {
         layer: layer,
       ),
     );
-    world.followOrigin(this.position);
+    world.carryWithOrigin(this.position);
   }
 
   /// The world the body moves through and is registered in, which shifts

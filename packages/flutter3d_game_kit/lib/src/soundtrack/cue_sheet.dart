@@ -42,7 +42,7 @@ final class CueContext<T extends BusEvent> {
 /// final cues = CueSheet()
 ///   ..on<Jumped>((c) => c.out.add(Heard(Sounds.jump, c.event.at)))
 ///   ..on<DoorLocked>((c) => c.out.add(Heard(Sounds.locked, c.event.at)));
-/// for (final heard in cues.listen(events)) scene.play(heard.sound, heard.at);
+/// for (final heard in cues.cuesFor(events)) scene.play(heard.sound, heard.at);
 /// ```
 ///
 /// A game makes its own sheet with `CueSheet()` and fills it with `on`.
@@ -78,7 +78,7 @@ final class CueSheet {
   }
 
   /// What [events] sound like.
-  List<Heard> listen(Iterable<BusEvent> events) {
+  List<Heard> cuesFor(Iterable<BusEvent> events) {
     final out = <Heard>[];
     hear(events, out);
     return out;

@@ -131,7 +131,7 @@ _Measured _headOn(
 
 void main() {
   RigidDynamics reference(CollisionWorld world) =>
-      Dynamics(world: world)..sleepAfter = double.infinity;
+      Dynamics(world: world)..sleepAfterSeconds = double.infinity;
   RigidDynamics core(CollisionWorld world) {
     final dynamics = NativeDynamics(world: world);
     dynamics.native.setSleep(speed: 0.0, timeSeconds: 0.0);

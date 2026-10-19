@@ -37,8 +37,8 @@ final class Wader
   final int key
 
 final class WadingHearing
-  const WadingHearing({required this.splashFrom, required this.washFrom, required this.loud, required this.washLoud, required this.washFast, this.hush = 0.4})
-  final double hush
+  const WadingHearing({required this.splashFrom, required this.washFrom, required this.loud, required this.washLoud, required this.washFast, this.hushSeconds = 0.4})
+  final double hushSeconds
   final double loud
   final double splashFrom
   final double washFast
@@ -213,8 +213,8 @@ final class Wader
   final int key
 
 final class WadingHearing
-  const WadingHearing({required this.splashFrom, required this.washFrom, required this.loud, required this.washLoud, required this.washFast, this.hush = 0.4})
-  final double hush
+  const WadingHearing({required this.splashFrom, required this.washFrom, required this.loud, required this.washLoud, required this.washFast, this.hushSeconds = 0.4})
+  final double hushSeconds
   final double loud
   final double splashFrom
   final double washFast

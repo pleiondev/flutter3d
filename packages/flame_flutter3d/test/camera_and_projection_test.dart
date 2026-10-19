@@ -36,7 +36,7 @@ void main() {
         lookOffset: Vector3(0.0, -1.7, -9.0),
         followAcross: 0.35,
         lookAcross: 0.5,
-      ).advance(1 / 60);
+      ).update(1 / 60);
 
       final eye = camera.readPosition();
       expect(eye.x, closeTo(4.0 * 0.35, 1e-6));
@@ -60,11 +60,11 @@ void main() {
         target: jet,
         offset: Vector3(0.0, 10.0, 10.0),
         lookOffset: Vector3.zero(),
-      )..advance(1 / 60);
+      )..update(1 / 60);
       jet
         ..position.y = -3.0
         ..updateTree(0.0);
-      chase.advance(1 / 60);
+      chase.update(1 / 60);
       expect(camera.readPosition().z, closeTo(7.0, 1e-4));
     });
 
@@ -75,13 +75,13 @@ void main() {
         target: _jet(Vector2.zero()),
         offset: Vector3(0.0, 10.0, 10.0),
         lookOffset: Vector3.zero(),
-      )..advance(1 / 60);
+      )..update(1 / 60);
       chase.rig.shake(0.5);
-      chase.advance(1 / 60);
+      chase.update(1 / 60);
       final shaken = camera.readPosition()..sub(Vector3(0.0, 11.7, 10.0));
       expect(shaken.length, greaterThan(1e-3));
       for (var i = 0; i < 180; i++) {
-        chase.advance(1 / 60);
+        chase.update(1 / 60);
       }
       final settled = camera.readPosition()..sub(Vector3(0.0, 11.7, 10.0));
       expect(settled.length, lessThan(1e-3));
@@ -96,13 +96,13 @@ void main() {
         offset: Vector3(0.0, 10.0, 10.0),
         lookOffset: Vector3.zero(),
         stiffness: 4.0,
-      )..advance(1 / 60);
+      )..update(1 / 60);
       expect(camera.readPosition().z, closeTo(10.0, 1e-6), reason: 'placed');
 
       jet
         ..position.y = -10.0
         ..updateTree(0.0);
-      chase.advance(0.1);
+      chase.update(0.1);
       final z = camera.readPosition().z;
       expect(z, lessThan(10.0));
       expect(z, greaterThan(0.0), reason: 'not there in one tenth of a second');

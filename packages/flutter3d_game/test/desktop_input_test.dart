@@ -58,7 +58,7 @@ void main() {
     // states are what this test sees turned into the game's.
     platform = _FakeCapture();
     PointerLockPlatform.instance = platform;
-    await PointerLock.disposeInstance();
+    await PointerLock.closeInstance();
     state = InputState();
     input = DesktopInput(state: state, capture: MouseCapture.platform());
   });

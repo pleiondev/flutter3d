@@ -225,13 +225,13 @@ final class Mixer
   factory Mixer.fromJson(Map<String, Object?> json)
   static const int effectSlots = 4
   void addDucking(DuckRule rule)
-  void advance(double seconds, {Map<AudioBus, double> activity = const <AudioBus, double>{}})
   void enterSnapshot(MixSnapshot snapshot)
   void leaveSnapshot(String name)
   void removeDucking(DuckRule rule)
   void setEffect(AudioBus bus, int slot, BusEffect? effect)
   void setParent(AudioBus bus, AudioBus parent)
   void setVolume(AudioBus bus, double volume)
+  void update(double seconds, {Map<AudioBus, double> activity = const <AudioBus, double>{}})
 
 abstract base mixin class MixingBackend
   MixingBackend()

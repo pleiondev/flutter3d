@@ -52,7 +52,7 @@ class _PointerLockExampleState extends State<_PointerLockExample>
       });
     })..start();
 
-    _events = _capture.onStateChanged.listen((CaptureState state) {
+    _events = _capture.stateChanges.listen((CaptureState state) {
       setState(() => _lastEvent = state.name);
     });
   }

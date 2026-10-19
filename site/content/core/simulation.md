@@ -26,7 +26,7 @@ final steps = loop.frame(dt);
 drawnAt.read(loop.alpha, out);
 ```
 
-`EngineLoop` accumulates real time and hands out whole steps, each running the systems of every step phase in order. A frame longer than `longestFrame` (a quarter of a second) counts as that long, and `catchUp` caps the steps one frame may run (`CatchUp.announce`, five by default) so a stall does not turn into a spiral of death. `loop.alpha` is the fraction between the last two steps.
+`EngineLoop` accumulates real time and hands out whole steps, each running the systems of every step phase in order. A frame longer than `longestFrameSeconds` (a quarter of a second) counts as that long, and `catchUp` caps the steps one frame may run (`CatchUp.announce`, five by default) so a stall does not turn into a spiral of death. `loop.alpha` is the fraction between the last two steps.
 
 ```mermaid
 flowchart LR

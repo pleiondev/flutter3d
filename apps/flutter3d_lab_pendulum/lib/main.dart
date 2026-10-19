@@ -266,7 +266,7 @@ class _PendulumLabScreenState extends State<_PendulumLabScreen>
     // has, on a 60 Hz display and a 120 Hz one alike.
     // Paused, the frames still pass and the length still shows on the
     // string; only the steps stop.
-    if (_running.value) _clock.advance(_pendulum, dt.clamp(0.0, 0.05));
+    if (_running.value) _clock.update(_pendulum, dt.clamp(0.0, 0.05));
     _placeBob();
     _placeString();
     unawaited(_panel.update());

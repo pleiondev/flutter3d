@@ -2522,7 +2522,7 @@ spent loading, which happened in no game.
 **State goes one way.** The loop's `snapshots` hold every part of the
 state: the loop's world first, then each genre's run under its plugin id
 (`GenrePlugin` adds it, capturing the run's own `save`), a physics world's
-floating origin (`followOrigin`, restored before the bodies written in it),
+floating origin (`carryWithOrigin`, restored before the bodies written in it),
 a data plugin's Wasm memory, and whatever part a plugin adds. `rewindTo`, a
 rollback, the double-step check, a rewind buffer (`RewindBuffer.attach`), the
 run timeline, a replay test and the conformance harness all capture and
@@ -3692,7 +3692,7 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **15352 tests** across 62 packages and 18 applications |
+| Unit tests | **15354 tests** across 62 packages and 18 applications |
 | Structure rules | 153, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 

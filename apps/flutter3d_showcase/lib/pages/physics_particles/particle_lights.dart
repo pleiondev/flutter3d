@@ -72,7 +72,7 @@ final class ParticleLightsDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     // #region advance
-    _particles.advance(dt);
+    _particles.update(dt);
     // #endregion advance
 
     // #region follow

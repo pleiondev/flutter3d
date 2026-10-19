@@ -25,7 +25,7 @@
 ///   blends [ambient_sky] and [ambient_ground] by which way a surface faces,
 ///   and the renderer builds both from the sky's own gradient — so a preset
 ///   already tints the ambient, through [zenith], [horizon] and [belowHorizon],
-///   and [ambientIntensity] is what it always was: the overall strength. A
+///   and [ambientIlluminance] is what it always was: the overall strength. A
 ///   separate ambient colour would now be a *second* answer to a question the
 ///   gradient already answers, which is a better reason to leave it out than
 ///   the old one.
@@ -55,6 +55,12 @@ import 'package:vector_math/vector_math.dart';
 
 import 'sky_presets.dart';
 
+/// What one unit of a track file's light is worth, in lux: the engine's
+/// light scale before 1.0, which the level format kept (`π × 1843.2`, as
+/// `LightNode.defaultIntensity` says it in the renderer, which this file does
+/// not import).
+const double trackLightUnit = 5790.583578;
+
 /// A time of day: the sun, the gradient, the haze and the exposure that go with
 /// it.
 ///
@@ -71,7 +77,7 @@ final class SkyPreset {
     required this.sunElevation,
     required this.sunAzimuth,
     required this.sunColor,
-    required this.sunIntensity,
+    required this.sunIlluminance,
     required this.zenith,
     required this.horizon,
     required this.belowHorizon,
@@ -80,7 +86,7 @@ final class SkyPreset {
     required this.fogDensity,
     required this.fogBacklitExponent,
     required this.fogBacklitStrength,
-    required this.ambientIntensity,
+    required this.ambientIlluminance,
     required this.exposure,
     this.sunDisc = 0.0,
   });
@@ -96,6 +102,11 @@ final class SkyPreset {
     double number(String key, double fallbackValue) {
       final value = json[key];
       return value is num ? value.toDouble() : fallbackValue;
+    }
+
+    double lux(String key, double fallbackLux) {
+      final value = json[key];
+      return value is num ? value.toDouble() * trackLightUnit : fallbackLux;
     }
 
     double angle(String degreesKey, double fallbackRadians) {
@@ -127,7 +138,9 @@ final class SkyPreset {
       sunElevation: angle('sunElevationDeg', fallback.sunElevation),
       sunAzimuth: angle('sunAzimuthDeg', fallback.sunAzimuth),
       sunColor: color('sunColor', fallback.sunColor),
-      sunIntensity: number('sunIntensity', fallback.sunIntensity),
+      // The file's light is in its own scale, as its angles are in degrees:
+      // turned into lux here, at the reader.
+      sunIlluminance: lux('sunIntensity', fallback.sunIlluminance),
       zenith: color('zenith', fallback.zenith),
       horizon: color('horizon', fallback.horizon),
       belowHorizon: color('belowHorizon', fallback.belowHorizon),
@@ -142,7 +155,7 @@ final class SkyPreset {
         'fogBacklitStrength',
         fallback.fogBacklitStrength,
       ),
-      ambientIntensity: number('ambientIntensity', fallback.ambientIntensity),
+      ambientIlluminance: lux('ambientIntensity', fallback.ambientIlluminance),
       exposure: number('exposure', fallback.exposure),
       sunDisc: number('sunDisc', fallback.sunDisc),
     );
@@ -158,13 +171,15 @@ final class SkyPreset {
   /// Radians clockwise from north, in the same frame the track is laid out in.
   final double sunAzimuth;
 
-  /// The colour and strength of the directional light, linear. The generator
-  /// derives the level's one sun from these rather than repeating them.
+  /// The colour of the directional light, linear: a chromaticity, its
+  /// amount being [sunIlluminance]. The generator derives the level's one
+  /// sun from these rather than repeating them.
   final LinearColor sunColor;
 
-  /// The strength is a unitless multiplier on [sunColor], in the pre-1.0 light
-  /// scale [ambientIntensity] is in.
-  final double sunIntensity;
+  /// How much light the sun gives, in lux on a surface facing it, as a
+  /// directional light's intensity is. A track file writes it in its own
+  /// scale (`sunIntensity`), which [SkyPreset.fromJson] turns into lux.
+  final double sunIlluminance;
 
   /// The sky straight up, at the horizon, and below it.
   ///
@@ -206,12 +221,10 @@ final class SkyPreset {
   /// haze is one plus this times as bright.
   final double fogBacklitStrength;
 
-  /// What the renderer is told about the light that is not the sun, and how much
-  /// light the camera is set for.
-  /// [ambientIntensity] is the track file's number, in the level format's
-  /// light scale, which the level's reader turns into lux; [exposure] is a
-  /// linear multiplier, as `RenderSettings.exposure` takes it.
-  final double ambientIntensity;
+  /// The light that is not the sun, in lux, as a scene's ambient intensity
+  /// is. A track file writes it in its own scale (`ambientIntensity`),
+  /// which [SkyPreset.fromJson] turns into lux.
+  final double ambientIlluminance;
 
   /// A linear multiplier on the light.
   final double exposure;

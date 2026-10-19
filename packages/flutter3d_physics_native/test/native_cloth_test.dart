@@ -3,6 +3,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_matter/flutter3d_matter.dart'
+    show standardGravityVector;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -49,7 +51,10 @@ void main() {
     expect(cloth.pointCount, 144);
     expect(cloth.colorCount, inInclusiveRange(12, 24));
     expect(cloth.read(), isNull);
-    final settings = CoreClothSettings(damping: 1.0);
+    final settings = CoreClothSettings(
+      gravity: standardGravityVector,
+      damping: 1.0,
+    );
     for (var i = 0; i < 120; i++) {
       cloth.step(ClothSystemStep(settings: settings, dt: 1 / 60));
     }

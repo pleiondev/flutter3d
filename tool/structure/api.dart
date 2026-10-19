@@ -2884,7 +2884,8 @@ List<(String, String)> proveApiDetectorsWork() {
     for (final name in <String>['Pq', 'Qr', 'St', 'Uv', 'Wx', 'Yz', 'Missing'])
       if (standsInFor(fakes, name, 'Ab')) name,
   };
-  if (standing.length != 3 || !standing.containsAll(<String>{'Pq', 'Wx', 'Yz'})) {
+  if (standing.length != 3 ||
+      !standing.containsAll(<String>{'Pq', 'Wx', 'Yz'})) {
     broken.add((
       'edge fakes',
       'found $standing standing in for Ab, where only a concrete class that '

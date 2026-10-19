@@ -9,8 +9,8 @@ import 'tape.dart';
 /// Where one body was at one recorded step: what [PoseRecorder.record] is
 /// handed. The vectors are copied, so a caller may pass the body's own.
 final class BodyPose {
-  /// Body [name] at [position], turned by [rotation].
-  const BodyPose(this.name, this.position, this.rotation);
+  /// Body [name] at [position], turned by [orientation].
+  const BodyPose(this.name, this.position, this.orientation);
 
   /// The body's name, stable for the run: `'runner'`, `'crate#3'`.
   final String name;
@@ -18,8 +18,8 @@ final class BodyPose {
   /// Where the body is, in metres in the world.
   final Vector3 position;
 
-  /// The body's rotation, a unit quaternion.
-  final Quaternion rotation;
+  /// The body's orientation, a unit quaternion.
+  final Quaternion orientation;
 }
 
 /// One recorded step: the step it was taken after, and each body's place and
@@ -258,15 +258,15 @@ final class PoseRecorder {
         values.add(null);
         return _bodies.length - 1;
       });
-      final rotation = body.rotation;
+      final orientation = body.orientation;
       values[index] = Float64List.fromList(<double>[
         body.position.x,
         body.position.y,
         body.position.z,
-        rotation.x,
-        rotation.y,
-        rotation.z,
-        rotation.w,
+        orientation.x,
+        orientation.y,
+        orientation.z,
+        orientation.w,
       ]);
     }
     _frames.add(PoseRecordFrame(step, values));

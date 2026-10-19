@@ -7,6 +7,10 @@
   refuse a minor below `WireHello.lowestProtocolMinor` (1) with a sentence
   naming 3.1.
 
+- **Breaking: `EngineRollback.advance` is `step`, and
+  `RollbackSession.advance` is `stepOnce`.** One fixed step is `step`, and
+  `advance` is playback's alone; on `RollbackSession`, whose `step` is the
+  step's number, it is `stepOnce`. `dart fix` renames the calls.
 - **Breaking: event callbacks are spelled `on…`.** `SimulationObserver`'s
   `restore`, `replay`, `show` and `readings` are `onRestore`, `onReplay`,
   `onShow` and `onReadings`, and the `left:` of `findParty`, `joinParty` and

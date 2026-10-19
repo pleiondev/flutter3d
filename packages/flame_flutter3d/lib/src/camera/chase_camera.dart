@@ -25,7 +25,7 @@ import '../transform/object3d_component.dart';
 /// **Stiff or springy.** With [stiffness] at zero the camera is exactly
 /// where the offsets say every frame. Above zero it closes on that place
 /// exponentially, [stiffness] being how many times its distance it closes
-/// per second, and the first [advance] still puts it there outright.
+/// per second, and the first [update] still puts it there outright.
 ///
 /// **A [VirtualCamera] with a [FlameChaseFraming].** The framing says where
 /// the camera wants to be; the virtual camera's [CameraRig] eases it there,
@@ -96,7 +96,7 @@ final class FlameChaseCamera {
 
   /// Moves the camera for this frame. Call it once the target has moved,
   /// from `Flutter3dFlameWidget.onTick` or through [FlameChaseCameraComponent].
-  void advance(double dt) {
+  void update(double dt) {
     virtualCamera.update(dt);
     camera
       ..setPositionFrom(virtualCamera.shot.eye)
@@ -177,5 +177,5 @@ final class FlameChaseCameraComponent extends Component {
   final FlameChaseCamera chase;
 
   @override
-  void update(double dt) => chase.advance(dt);
+  void update(double dt) => chase.update(dt);
 }
