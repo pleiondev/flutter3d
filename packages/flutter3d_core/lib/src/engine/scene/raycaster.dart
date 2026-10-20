@@ -152,6 +152,17 @@ final class _HitScratch {
 /// The bounding volumes follow both — see `MeshNode.skinReach` and
 /// `MorphState.growth` — so a deformed model is found as a candidate and
 /// culled correctly either way.
+///
+/// ## Not what a material's own vertex stage moved
+///
+/// A ray meets the mesh's own triangles, skinned as above, and nothing a
+/// material's vertex block did to them on the GPU: a wave, glyphs laid
+/// along a path, a billboard turned to the eye, a polyline widened on
+/// screen. Geometry moved that way is hit where it was built, not where it
+/// was drawn — and the pick pass (`Renderer.pickPixel`, `ObjectIdFrame`)
+/// says the same, since it draws with the engine's vertex stages. A caller
+/// that needs the moved shape hits a mesh built from the same function on
+/// the host.
 final class Raycaster {
   /// A raycaster with no ray set yet.
   Raycaster();

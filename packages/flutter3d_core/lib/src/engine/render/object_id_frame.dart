@@ -12,6 +12,14 @@ import '../scene/mesh_node.dart';
 /// pointer can ask what is on the screen everywhere at once: how many pixels
 /// a wall owns, where on the screen it is, and what stands in front of it.
 ///
+/// **Drawn with the engine's own vertex stages**, the plain, skinned and
+/// instanced ones, never a material's: geometry a material's vertex block
+/// moves — a wave, glyphs laid along a path, a polyline widened on screen —
+/// is named where it was built, not where it was drawn, and a polyline's
+/// band, which only its own stage widens, owns no pixel here at all. The
+/// velocity pass makes the same choice, and `Raycaster` the same answer on
+/// the CPU.
+///
 /// Rows run from the top, like every picture this engine reads back.
 final class ObjectIdFrame {
   /// A [width] by [height] frame of [ids], with the [nodes] they name.
