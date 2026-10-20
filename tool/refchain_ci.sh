@@ -442,6 +442,9 @@ case "$KIND" in
       ce79869e1307ed8ee1e2baa86a412b1eb5b75d10a01006d788a6f968bcfaee94
     export JAVA_HOME="$STATE/tools/jdk-21.0.12.1/jdk-21.0.12.1+1"
     export ANDROID_HOME="$STATE/android-sdk"
+    # The Gradle plugin keeps its own settings under the JVM's user.home,
+    # which is the account's home and not $HOME, unless told otherwise.
+    export ANDROID_USER_HOME="$STATE/android-user"
     if [[ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
       unpacked cmdline-tools-16111833 \
         https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip \

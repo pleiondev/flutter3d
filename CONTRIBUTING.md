@@ -24,9 +24,10 @@ CI runs on the refchain host's three runners, each check where it fits: Linux
 for the suites, the software and browser goldens and every build that needs no
 other OS; Windows for MSVC, WARP and the Windows builds; the Mac, the one
 machine with a GPU, for Impeller, Metal and iOS. `fast` runs on every push and
-is what a merge request waits for; the rest runs on the heads of main and
-1.0.0, the half that says whether the tree is sound on the integration branch
-too. [.refchain/README.md](.refchain/README.md) has the table of which job runs
+is what a merge request waits for. The full suite, the software goldens, the
+native Windows suites and the Mac's GPU checks run on the heads of main, 1.0.0
+and the integration branch; the builds, the application goldens and the rest
+on main and 1.0.0 only. [.refchain/README.md](.refchain/README.md) has the table of which job runs
 where, and `CARGO_TARGET_DIR=<a cache directory> tool/refchain_ci.sh <kind>`
 runs any of them by name, with its own SDK and tools. The GitHub
 workflows still run beside them until the forge's jobs have been green.
