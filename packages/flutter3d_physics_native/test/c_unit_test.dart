@@ -17,6 +17,7 @@
 @TestOn('mac-os || linux || windows')
 library;
 
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:test/test.dart';
@@ -124,6 +125,54 @@ void main() {
       );
     }
   }
+
+  // The core as clang builds it for x86-64 Linux, every warning an error,
+  // in both precisions: four doubles are an AVX register, and clang warns
+  // about passing one without AVX (`-Wpsabi`) only for that target, so an
+  // arm64 Mac building for itself never sees it. On a Mac the SDK's headers
+  // stand in for glibc's; the object is compiled, never linked.
+  test(
+    'the core builds warning-free with clang for x86-64',
+    () async {
+      final sdk = Platform.isMacOS
+          ? '${(await Process.run('xcrun', const <String>['--show-sdk-path'])).stdout}'
+                .trim()
+          : null;
+      final builds = <Future<(String, ProcessResult)>>[
+        for (final precision in const <String>['f32', 'f64'])
+          for (final source in coreSources)
+            Process.run('clang', <String>[
+              '-target',
+              'x86_64-linux-gnu',
+              if (sdk != null) ...<String>['-isystem', '$sdk/usr/include'],
+              '-std=c11',
+              '-O1',
+              '-Wall',
+              '-Wextra',
+              '-Werror',
+              '-pedantic',
+              '-ffp-contract=off',
+              if (precision == 'f64') '-DF3D_REAL_DOUBLE',
+              '-Icsrc/include',
+              '-Icsrc/src',
+              '-c',
+              source,
+              '-o',
+              '/dev/null',
+            ]).then((r) => ('$source ($precision)', r)),
+      ];
+      final failed = <String>[
+        for (final (name, built) in await Future.wait(builds))
+          if (built.exitCode != 0) '$name:\n${built.stdout}${built.stderr}',
+      ];
+      expect(failed, isEmpty, reason: failed.join('\n'));
+    },
+    skip: switch (Abi.current()) {
+      _ when Platform.isWindows => 'MSVC builds the core here',
+      Abi.linuxArm64 => 'no x86-64 glibc headers on an arm64 Linux',
+      _ => false,
+    },
+  );
 
   test('the fast mode lands on the same bits on vectors as without', () async {
     // The fast mode solves a colour's contacts in lanes of a vector where
