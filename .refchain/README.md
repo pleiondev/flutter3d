@@ -27,10 +27,20 @@ them, which a job cannot install for itself because it is not root.
 | `goldens-webgl`, `goldens-webgpu` | linux | the browser golden sets on SwiftShader | by hand; hold nothing yet |
 
 The browser golden sets were recorded by a Mac's GPU, and SwiftShader is a
-different rasteriser. Until a run on the Linux runner says how far apart the
-two are, those jobs are by hand and hold nothing. If they differ, the answer
-is a budget per backend in `golden_runner.dart`, not a set re-recorded on the
-runner: the references are the hardware's pictures and should stay so.
+different rasteriser. A trial in an x86-64 Ubuntu container (Chrome for
+Testing 155 under emulation, 2026-10-20) drew 93 of the 97 WebGL2 scenes and
+94 WebGPU ones: 13 of each pass the Mac's references as they stand, half
+differ in under 0.03 % of their pixels and nine in ten in under 0.27 %. The
+rest are scenes that accumulate over frames or sample derivatives:
+`taa-railing*`, `motion-blur-spin`, `anisotropic-floor`, and on WebGPU
+`velocity-shapes` (3.8 %), `cascade-walk` (13.6 %) and `motion-blur-spin`
+(28.6 %). The emulated Chrome also stalled on four and three scenes past 300
+seconds, which the runner's own x86-64 should not. Until a run on the runner
+itself says the same, those jobs are by hand and hold nothing. The answer
+then is a budget for the software rasteriser in `golden_runner.dart` (a pixel
+fraction near 0.3 %, and the temporal scenes left to the Mac), not a set
+re-recorded on the runner: the references are the hardware's pictures and
+should stay so.
 
 ## Linux runner (x86-64, Ubuntu 24.04)
 
