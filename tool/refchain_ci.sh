@@ -326,6 +326,9 @@ MOBILE_DEMOS=(dungeon platformer racing strategy)
 case "$KIND" in
   fast | floor)
     # `floor` differs only in the SDK: FLUTTER_VERSION from the job's env.
+    # The shader tools because the sample plugin's bundle step fails without
+    # a WebGPU section, which glslang and naga write.
+    shader_tools
     exec tool/ci.sh --fast
     ;;
   full)
