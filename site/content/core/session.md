@@ -35,6 +35,8 @@ What it does not decide is `fixedResolution`: whether the backend renders to a f
 <p>The backend choice lives in <code>flutter3d_app</code>, which every application stands on, <code>apps/flutter3d_editor</code> included, even though the editor is desktop only and resolves the WebGL backend anyway; the conditional import is what keeps a native build from compiling it. It was its own package once, until most of its consumers turned out to already reach it through that same barrel and the few that didn't cost nothing to repoint.</p>
 </div>
 
+**On the web the 3D is a platform view, and it behaves as one.** The canvas sits in the page beside Flutter's own, not inside Flutter's picture, which has four consequences an application meets. A Flutter widget drawn above the view (a menu, a tooltip, a dialog's scrim) makes the engine split its picture around the platform view, and each layer above one costs the page a further canvas, so keep overlays few and flat. `RepaintBoundary.toImage` does not see the 3D: a screenshot of the page has a hole where the view is, and a still of the scene comes from the renderer (`capturePhoto`). A `Transform` above the view is applied to the canvas as a CSS transform, so rotation and scale work, at the cost of the browser resampling the picture. And a click on the view gives it the keyboard focus, so keys stop reaching Flutter's widgets until something else is clicked, which strands a keyboard-only user; [the demo](/strategy/demo/) asks for a click on the frame for the same reason.
+
 ## The frame surface
 
 `SceneSurface` is the widget every game's build method ends with:
