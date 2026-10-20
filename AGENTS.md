@@ -90,6 +90,12 @@ cd packages/flutter3d_build && dart tool/cli_surface.dart > api/flutter3d_build.
   and `dart run tool/generate_migrations.dart` in `packages/flutter3d_build`
   writes `fix_data.yaml`, the lints' table and the site's guide
   (`--check` to verify).
+- **A rename reaches the documents too.** `migrate` and `dart fix` never
+  touch the site, the READMEs or the `API.md` files. `cd tool/api && dart
+  run api_snapshot:doc_blocks` analyzes every Dart block there against
+  today's API (a block that is not meant to compile opens with
+  ` ```dart fragment `); a name in prose is found only by searching for
+  the old spelling, so search for it.
 - **A growing set is a class**, not an enum: `static const` members and a
   private constructor, as `DeviceFeature` is. A public `enum` or `sealed`
   type stays only when listed in `closedForGood` with a reason.
@@ -120,6 +126,7 @@ or other engines as a reference. Run before you commit:
 ```sh
 dart analyze                        # or flutter analyze, in the packages you touched
 dart run tool/structure.dart
+(cd tool/api && dart run api_snapshot:doc_blocks)   # after a rename, or a page edit
 ```
 
 ## How the code is written
