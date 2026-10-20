@@ -257,7 +257,10 @@ void main() {
         final loop = _loop()..runSteps(60);
         final glow = OutsidePlugin.glow(loop.fields)!;
         final device = _cpu();
-        expect(await glow.prepare(device), isNull);
+        expect(
+          await glow.prepare(ComputePrepareContext(device: device)),
+          isNull,
+        );
         expect(glow.site!.isOnFrameDevice, isTrue);
         final reader = _Glowing();
         final graph =
