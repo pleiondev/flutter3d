@@ -11,7 +11,9 @@
 #     flat-dart        tool/flat_dart_check.sh, with no Flutter in sight
 #     goldens-cpu [SCENE…]
 #                      the golden scenes through the software backend
-#     goldens-app APP  an application's `golden` tag (modeller, showcase)
+#     goldens-app APP [ARG…]
+#                      an application's `golden` tag (modeller, showcase);
+#                      tool/goldens_linux.sh runs it in a container
 #     goldens-web B [SCENE…]
 #                      the browser golden set of backend B (webgl, webgpu)
 #                      in headless Chrome on SwiftShader
@@ -162,7 +164,7 @@ linux_packages() {
       if command -v clang >/dev/null &&
         ! echo 'int main(void) { return 0; }' |
         clang -fsanitize=address -x c - -o "${TMPDIR:-/tmp}/asan-probe" 2>/dev/null; then
-        MISSING+=("libclang-rt-$(clang -dumpversion | cut -d. -f1)-dev")
+        MISSING+=(libclang-rt-dev)
       fi
       ;;
   esac
@@ -395,7 +397,8 @@ case "$KIND" in
     [[ -n "$ARG" && -d "apps/$ARG" ]] || die "goldens-app needs an application: flutter3d_modeler or flutter3d_showcase"
     workspace
     cd "apps/$ARG"
-    exec flutter test --tags golden
+    # The rest goes to `flutter test`: `--update-goldens`, a test file.
+    exec flutter test --tags golden "${@:3}"
     ;;
   goldens-web)
     [[ "$ARG" == webgl || "$ARG" == webgpu ]] || die "goldens-web needs a backend: webgl or webgpu"
@@ -445,6 +448,12 @@ case "$KIND" in
     # The Gradle plugin keeps its own settings under the JVM's user.home,
     # which is the account's home and not $HOME, unless told otherwise.
     export ANDROID_USER_HOME="$STATE/android-user"
+    # The applications ask Gradle for an 8 GB heap, and the Linux runner has
+    # 7 GB in all. The Gradle home's properties win over a project's, so the
+    # runner's limit is set there and the applications' files stay as they are.
+    mkdir -p "$GRADLE_USER_HOME"
+    printf '%s\n' 'org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g' \
+      'kotlin.daemon.jvmargs=-Xmx1g' 'org.gradle.workers.max=2' >"$GRADLE_USER_HOME/gradle.properties"
     if [[ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
       unpacked cmdline-tools-16111833 \
         https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip \
