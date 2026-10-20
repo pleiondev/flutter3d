@@ -921,6 +921,32 @@ The next `render` draws every visible mesh once more with a stage that writes th
 <p>A control wired to a settings panel but not to <code>RenderSettings</code> looks convincing. To find out, capture the same frame with the feature on and off and diff the two; a zero difference answers the question. The same check found five of six lighting goldens recording identical images, described under <a href="/reference/testing/">testing</a>.</p>
 </div>
 
+## Exporting beside a live preview
+
+`capturePhoto` draws a still at any size, in tiles, on a renderer it is given, and **nothing else may draw on that renderer until it returns**: a hardware readback resolves a frame or two after it is asked, and a frame drawn in between takes its targets from the same pool as the tile waiting to be read. A game pauses its world and stops redrawing for the photo. An editor or a configurator whose preview has to keep moving while a 4K still is written gives the export a renderer of its own, on the device the view already has:
+
+```dart
+Future<void> exportStill(Flutter3dEngine engine, CameraNode shot, IOSink sink) async {
+  // A second renderer on the same device: its own targets and its own pool,
+  // so the view keeps drawing through engine.renderer meanwhile.
+  final exporter = Renderer.create(device: engine.device);
+  try {
+    await capturePhoto(
+      renderer: exporter,
+      scene: engine.scene,
+      camera: shot,
+      width: 3840,
+      height: 2160,
+      onRows: (rows) => sink.add(rows.bytes),
+    );
+  } finally {
+    exporter.dispose();
+  }
+}
+```
+
+The two renderers draw one `Scene` through two cameras, which is the arrangement the view-sharing test holds (`flutter3d_app/test/view_sharing_test.dart`: one scene under two views, each drawn through its own camera on one device). Give the export its own `CameraNode` rather than the view's, so the preview's orbit moving in the middle of a capture does not move the still. What the second renderer costs is its own targets at the tile size and its own pipelines, not a second device. Two captures on one renderer at once, or a capture sharing the view's renderer while the view draws, are not supported in 1.0.
+
 ## Frame capture
 
 Judging a render by eye does not scale, and grabbing the window needs a logged-in session with the display awake. The demo can write the render target straight to a PNG and quit.
