@@ -99,6 +99,10 @@ final class GeoOrigin {
 
   /// The one frame a world's axes keep on the Earth in 1.0: east-north-up,
   /// laid on the engine's axes as +x east, +y up, −z north.
+  ///
+  /// `frame` names east-north-up for all of 1.x; a minor adds other frames
+  /// (an Earth-fixed globe) as an instance member and the document's `frame`
+  /// key, which a 1.0 reader already refuses by name.
   static const String frame = 'enu';
   // As the document says them, in degrees: what equality and the document
   // read, so a place written and read back is the same place to the bit.
