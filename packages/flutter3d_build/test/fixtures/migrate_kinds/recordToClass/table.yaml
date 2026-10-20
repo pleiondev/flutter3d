@@ -18,3 +18,11 @@ entries:
     fields:
       width: width
       height: height
+  - id: kinds-Ruler-measure-class
+    package: flutter3d_kinds
+    symbol: Ruler.measure
+    kind: recordToClass
+    to: Extent
+    fields:
+      $1: width
+      $2: height

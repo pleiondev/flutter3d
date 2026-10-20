@@ -50,3 +50,8 @@ final List<Frame> grown = <Frame>[
 ];
 
 final sized = <String, Frame>{'unit': (width: 1, height: 1)};
+
+int measured(String text) {
+  final size = const Ruler().measure(text);
+  return size.$1 * size.$2;
+}

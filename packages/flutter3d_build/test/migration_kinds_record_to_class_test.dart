@@ -39,6 +39,9 @@ void main() {
       'kinds-Frame-class',
       'kinds-Frame-class',
       'kinds-Frame-class',
+      // A method's record: the class it became, not the class it is on.
+      'kinds-Ruler-measure-class',
+      'kinds-Ruler-measure-class',
     ]);
     expect(manualOf(report), <String>['kinds-Span-class:11']);
   }, timeout: const Timeout(Duration(minutes: 3)));
