@@ -168,6 +168,7 @@ SurfaceMaterial _remapMaterial(SurfaceMaterial surface, Map<int, int> imageAt) {
     normalScale: surface.normalScale,
     occlusionTexture: remap(surface.occlusionTexture),
     occlusionStrength: surface.occlusionStrength,
+    occlusionAffects: surface.occlusionAffects,
     emissiveTexture: remap(surface.emissiveTexture),
     emissive: surface.emissive,
     emissiveStrength: surface.emissiveStrength,

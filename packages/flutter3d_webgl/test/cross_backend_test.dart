@@ -344,6 +344,9 @@ const Map<String, double> _budgets = <String, double>{
   // dart2js truncates first, so this set drew a different floor — see
   // `GoldenStages.pavingGrey`.
   'high-contrast': 0.01,
+  // 0.730% measured against Impeller on 2026-10-20, fifteen spheres'
+  // silhouettes, which Impeller multisamples and WebGL2 here does not.
+  'occlusion-affects': 0.8,
 };
 
 /// Scenes budgeted before this set had a picture of them.

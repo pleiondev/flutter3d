@@ -1,5 +1,16 @@
 ## 1.0.0-rc.1
 
+- **An occlusion map can darken the lights or the sky alone.**
+  `RenderMaterial.occlusionAffects` and `SurfaceMaterial.occlusionAffects`
+  take an `OcclusionAffects`: `both`, the default and the look every
+  model had, `direct` or `indirect`. A map baked as the sun's visibility
+  wants `direct`, which leaves the ambient, the environment and the
+  lightmap alone under lambert, blinn-phong, toon, pbr and the layered
+  pbr, on every backend. `.fmat` reads and writes it as
+  `"occlusionAffects"`, at version 1, written only when it is not `both`;
+  glTF has no word for it. A material-language stage decides in its own
+  `composite` and does not read it.
+
 - **Assigning what a mesh node draws moves its bounds.** `MeshNode.mesh`,
   `skeleton`, `morph` and `skinReach` were plain fields: the node's own box
   noticed a new mesh, but the subtree boxes and the BVH are cached on the

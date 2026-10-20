@@ -10205,11 +10205,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -10829,8 +10852,9 @@ void main() {
   // No ORM map: a purely diffuse model has no response to metallic or
   // roughness, so sampling it would leave a slot the compiler then drops.
   ApplyCommonMaps(s);
-  vec3 ambient = s.albedo * (s.ambient + SampleLightmap()) * s.occlusion;
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + s.emissive;
+  vec3 ambient =
+      s.albedo * (s.ambient + SampleLightmap()) * IndirectOcclusion(s);
+  vec3 lit = AccumulateLights(s) * DirectOcclusion(s) + ambient + s.emissive;
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
 }
@@ -13168,11 +13192,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -13798,8 +13845,9 @@ void main() {
   // Roughness drives the Phong exponent, so the ORM map does reach the
   // output here.
   ApplyMetallicRoughnessMap(s);
-  vec3 ambient = s.albedo * (s.ambient + SampleLightmap()) * s.occlusion;
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + s.emissive;
+  vec3 ambient =
+      s.albedo * (s.ambient + SampleLightmap()) * IndirectOcclusion(s);
+  vec3 lit = AccumulateLights(s) * DirectOcclusion(s) + ambient + s.emissive;
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
 }
@@ -16160,11 +16208,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -17551,10 +17622,15 @@ void main() {
     diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
   }
 
-  // Ambient occlusion darkens indirect light. It is applied to the direct term
-  // too, which is not physical, but with no environment the flat ambient is far
-  // too weak for an occlusion map to be visible otherwise.
-  vec3 ambient = diffuseColor * s.ambient * s.occlusion;
+  // Ambient occlusion darkens indirect light. By default it is applied to the
+  // direct term too, which is not physical, but with no environment the flat
+  // ambient is far too weak for an occlusion map to be visible otherwise.
+  // `RenderMaterial.occlusionAffects` keeps it to one half: the lights, or
+  // everything below that is not a light — the flat ambient, the
+  // environment's irradiance and reflections, the lightmap.
+  float directOcclusion = DirectOcclusion(s);
+  float indirectOcclusion = IndirectOcclusion(s);
+  vec3 ambient = diffuseColor * s.ambient * indirectOcclusion;
 #ifdef F3D_LAYERED
   // `M3`: without an environment the light passing through is the flat
   // ambient too, less what the medium takes — unless the scene behind is
@@ -17634,7 +17710,7 @@ void main() {
       specular += multiple * missed * irradiance;
     }
     ambient = (diffuseColor * irradiance + specular) * frag_info.material.z *
-              s.occlusion;
+              indirectOcclusion;
 #ifdef F3D_LAYERED
     // `M3`: the transmitted share of the diffuse light is the environment
     // behind the surface instead, less what the dielectric reflects and what
@@ -17648,7 +17724,7 @@ void main() {
                        : TransmittedRadiance(s, levels) * g_transmittance *
                              (vec3(1.0) - min(reflects, vec3(1.0)));
     ambient += diffuseColor * (through - irradiance) * g_transmission *
-               frag_info.material.z * s.occlusion;
+               frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
@@ -17658,7 +17734,7 @@ void main() {
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
-                  frag_info.material.z * s.occlusion;
+                  frag_info.material.z * indirectOcclusion;
     sheenIncoming =
         textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
         frag_info.material.z;
@@ -17697,19 +17773,20 @@ void main() {
   // lightmapped draw; see `_encodeNode` in renderer_mesh_encode.dart. A sky
   // environment over a lightmapped level still adds, and should: sky light
   // is not what the bake measured.
-  ambient += diffuseColor * SampleLightmap() * s.occlusion;
+  ambient += diffuseColor * SampleLightmap() * indirectOcclusion;
 
 #ifdef F3D_LAYERED
   // What shines from under the coat is dimmed by it on the way out, the
   // emission included — glTF's own layering. The direct light was scaled in
   // `ShadeLight`.
-  vec3 sheenAmbient = g_sheen * g_sheen_albedo * sheenIncoming * s.occlusion;
-  vec3 lit = AccumulateLights(s) * s.occlusion +
+  vec3 sheenAmbient =
+      g_sheen * g_sheen_albedo * sheenIncoming * indirectOcclusion;
+  vec3 lit = AccumulateLights(s) * directOcclusion +
              (ambient * g_sheen_scale + sheenAmbient + s.emissive) *
                  g_coat_through +
              coatAmbient;
 #else
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + s.emissive;
+  vec3 lit = AccumulateLights(s) * directOcclusion + ambient + s.emissive;
 #endif
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
@@ -20076,11 +20153,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -21467,10 +21567,15 @@ void main() {
     diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
   }
 
-  // Ambient occlusion darkens indirect light. It is applied to the direct term
-  // too, which is not physical, but with no environment the flat ambient is far
-  // too weak for an occlusion map to be visible otherwise.
-  vec3 ambient = diffuseColor * s.ambient * s.occlusion;
+  // Ambient occlusion darkens indirect light. By default it is applied to the
+  // direct term too, which is not physical, but with no environment the flat
+  // ambient is far too weak for an occlusion map to be visible otherwise.
+  // `RenderMaterial.occlusionAffects` keeps it to one half: the lights, or
+  // everything below that is not a light — the flat ambient, the
+  // environment's irradiance and reflections, the lightmap.
+  float directOcclusion = DirectOcclusion(s);
+  float indirectOcclusion = IndirectOcclusion(s);
+  vec3 ambient = diffuseColor * s.ambient * indirectOcclusion;
 #ifdef F3D_LAYERED
   // `M3`: without an environment the light passing through is the flat
   // ambient too, less what the medium takes — unless the scene behind is
@@ -21550,7 +21655,7 @@ void main() {
       specular += multiple * missed * irradiance;
     }
     ambient = (diffuseColor * irradiance + specular) * frag_info.material.z *
-              s.occlusion;
+              indirectOcclusion;
 #ifdef F3D_LAYERED
     // `M3`: the transmitted share of the diffuse light is the environment
     // behind the surface instead, less what the dielectric reflects and what
@@ -21564,7 +21669,7 @@ void main() {
                        : TransmittedRadiance(s, levels) * g_transmittance *
                              (vec3(1.0) - min(reflects, vec3(1.0)));
     ambient += diffuseColor * (through - irradiance) * g_transmission *
-               frag_info.material.z * s.occlusion;
+               frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
@@ -21574,7 +21679,7 @@ void main() {
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
-                  frag_info.material.z * s.occlusion;
+                  frag_info.material.z * indirectOcclusion;
     sheenIncoming =
         textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
         frag_info.material.z;
@@ -21613,19 +21718,20 @@ void main() {
   // lightmapped draw; see `_encodeNode` in renderer_mesh_encode.dart. A sky
   // environment over a lightmapped level still adds, and should: sky light
   // is not what the bake measured.
-  ambient += diffuseColor * SampleLightmap() * s.occlusion;
+  ambient += diffuseColor * SampleLightmap() * indirectOcclusion;
 
 #ifdef F3D_LAYERED
   // What shines from under the coat is dimmed by it on the way out, the
   // emission included — glTF's own layering. The direct light was scaled in
   // `ShadeLight`.
-  vec3 sheenAmbient = g_sheen * g_sheen_albedo * sheenIncoming * s.occlusion;
-  vec3 lit = AccumulateLights(s) * s.occlusion +
+  vec3 sheenAmbient =
+      g_sheen * g_sheen_albedo * sheenIncoming * indirectOcclusion;
+  vec3 lit = AccumulateLights(s) * directOcclusion +
              (ambient * g_sheen_scale + sheenAmbient + s.emissive) *
                  g_coat_through +
              coatAmbient;
 #else
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + s.emissive;
+  vec3 lit = AccumulateLights(s) * directOcclusion + ambient + s.emissive;
 #endif
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
@@ -23966,11 +24072,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -24607,10 +24736,11 @@ void main() {
   // outside the loop — adding it per light would make it brighten with the
   // number of lamps in the scene.
   float rim = pow(1.0 - s.n_dot_v, 3.0) * frag_info.material.w;
-  vec3 ambient = s.albedo * (s.ambient + SampleLightmap()) * s.occlusion;
+  vec3 ambient =
+      s.albedo * (s.ambient + SampleLightmap()) * IndirectOcclusion(s);
 
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + vec3(rim * 0.35) +
-             s.emissive;
+  vec3 lit = AccumulateLights(s) * DirectOcclusion(s) + ambient +
+             vec3(rim * 0.35) + s.emissive;
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
 }
@@ -29068,11 +29198,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -29692,8 +29845,9 @@ void main() {
   // No ORM map: a purely diffuse model has no response to metallic or
   // roughness, so sampling it would leave a slot the compiler then drops.
   ApplyCommonMaps(s);
-  vec3 ambient = s.albedo * (s.ambient + SampleLightmap()) * s.occlusion;
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + s.emissive;
+  vec3 ambient =
+      s.albedo * (s.ambient + SampleLightmap()) * IndirectOcclusion(s);
+  vec3 lit = AccumulateLights(s) * DirectOcclusion(s) + ambient + s.emissive;
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
 }
@@ -32031,11 +32185,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -32661,8 +32838,9 @@ void main() {
   // Roughness drives the Phong exponent, so the ORM map does reach the
   // output here.
   ApplyMetallicRoughnessMap(s);
-  vec3 ambient = s.albedo * (s.ambient + SampleLightmap()) * s.occlusion;
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + s.emissive;
+  vec3 ambient =
+      s.albedo * (s.ambient + SampleLightmap()) * IndirectOcclusion(s);
+  vec3 lit = AccumulateLights(s) * DirectOcclusion(s) + ambient + s.emissive;
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
 }
@@ -35037,11 +35215,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -36428,10 +36629,15 @@ void main() {
     diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
   }
 
-  // Ambient occlusion darkens indirect light. It is applied to the direct term
-  // too, which is not physical, but with no environment the flat ambient is far
-  // too weak for an occlusion map to be visible otherwise.
-  vec3 ambient = diffuseColor * s.ambient * s.occlusion;
+  // Ambient occlusion darkens indirect light. By default it is applied to the
+  // direct term too, which is not physical, but with no environment the flat
+  // ambient is far too weak for an occlusion map to be visible otherwise.
+  // `RenderMaterial.occlusionAffects` keeps it to one half: the lights, or
+  // everything below that is not a light — the flat ambient, the
+  // environment's irradiance and reflections, the lightmap.
+  float directOcclusion = DirectOcclusion(s);
+  float indirectOcclusion = IndirectOcclusion(s);
+  vec3 ambient = diffuseColor * s.ambient * indirectOcclusion;
 #ifdef F3D_LAYERED
   // `M3`: without an environment the light passing through is the flat
   // ambient too, less what the medium takes — unless the scene behind is
@@ -36511,7 +36717,7 @@ void main() {
       specular += multiple * missed * irradiance;
     }
     ambient = (diffuseColor * irradiance + specular) * frag_info.material.z *
-              s.occlusion;
+              indirectOcclusion;
 #ifdef F3D_LAYERED
     // `M3`: the transmitted share of the diffuse light is the environment
     // behind the surface instead, less what the dielectric reflects and what
@@ -36525,7 +36731,7 @@ void main() {
                        : TransmittedRadiance(s, levels) * g_transmittance *
                              (vec3(1.0) - min(reflects, vec3(1.0)));
     ambient += diffuseColor * (through - irradiance) * g_transmission *
-               frag_info.material.z * s.occlusion;
+               frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
@@ -36535,7 +36741,7 @@ void main() {
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
-                  frag_info.material.z * s.occlusion;
+                  frag_info.material.z * indirectOcclusion;
     sheenIncoming =
         textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
         frag_info.material.z;
@@ -36574,19 +36780,20 @@ void main() {
   // lightmapped draw; see `_encodeNode` in renderer_mesh_encode.dart. A sky
   // environment over a lightmapped level still adds, and should: sky light
   // is not what the bake measured.
-  ambient += diffuseColor * SampleLightmap() * s.occlusion;
+  ambient += diffuseColor * SampleLightmap() * indirectOcclusion;
 
 #ifdef F3D_LAYERED
   // What shines from under the coat is dimmed by it on the way out, the
   // emission included — glTF's own layering. The direct light was scaled in
   // `ShadeLight`.
-  vec3 sheenAmbient = g_sheen * g_sheen_albedo * sheenIncoming * s.occlusion;
-  vec3 lit = AccumulateLights(s) * s.occlusion +
+  vec3 sheenAmbient =
+      g_sheen * g_sheen_albedo * sheenIncoming * indirectOcclusion;
+  vec3 lit = AccumulateLights(s) * directOcclusion +
              (ambient * g_sheen_scale + sheenAmbient + s.emissive) *
                  g_coat_through +
              coatAmbient;
 #else
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + s.emissive;
+  vec3 lit = AccumulateLights(s) * directOcclusion + ambient + s.emissive;
 #endif
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
@@ -38950,11 +39157,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -40341,10 +40571,15 @@ void main() {
     diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
   }
 
-  // Ambient occlusion darkens indirect light. It is applied to the direct term
-  // too, which is not physical, but with no environment the flat ambient is far
-  // too weak for an occlusion map to be visible otherwise.
-  vec3 ambient = diffuseColor * s.ambient * s.occlusion;
+  // Ambient occlusion darkens indirect light. By default it is applied to the
+  // direct term too, which is not physical, but with no environment the flat
+  // ambient is far too weak for an occlusion map to be visible otherwise.
+  // `RenderMaterial.occlusionAffects` keeps it to one half: the lights, or
+  // everything below that is not a light — the flat ambient, the
+  // environment's irradiance and reflections, the lightmap.
+  float directOcclusion = DirectOcclusion(s);
+  float indirectOcclusion = IndirectOcclusion(s);
+  vec3 ambient = diffuseColor * s.ambient * indirectOcclusion;
 #ifdef F3D_LAYERED
   // `M3`: without an environment the light passing through is the flat
   // ambient too, less what the medium takes — unless the scene behind is
@@ -40424,7 +40659,7 @@ void main() {
       specular += multiple * missed * irradiance;
     }
     ambient = (diffuseColor * irradiance + specular) * frag_info.material.z *
-              s.occlusion;
+              indirectOcclusion;
 #ifdef F3D_LAYERED
     // `M3`: the transmitted share of the diffuse light is the environment
     // behind the surface instead, less what the dielectric reflects and what
@@ -40438,7 +40673,7 @@ void main() {
                        : TransmittedRadiance(s, levels) * g_transmittance *
                              (vec3(1.0) - min(reflects, vec3(1.0)));
     ambient += diffuseColor * (through - irradiance) * g_transmission *
-               frag_info.material.z * s.occlusion;
+               frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
@@ -40448,7 +40683,7 @@ void main() {
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
-                  frag_info.material.z * s.occlusion;
+                  frag_info.material.z * indirectOcclusion;
     sheenIncoming =
         textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
         frag_info.material.z;
@@ -40487,19 +40722,20 @@ void main() {
   // lightmapped draw; see `_encodeNode` in renderer_mesh_encode.dart. A sky
   // environment over a lightmapped level still adds, and should: sky light
   // is not what the bake measured.
-  ambient += diffuseColor * SampleLightmap() * s.occlusion;
+  ambient += diffuseColor * SampleLightmap() * indirectOcclusion;
 
 #ifdef F3D_LAYERED
   // What shines from under the coat is dimmed by it on the way out, the
   // emission included — glTF's own layering. The direct light was scaled in
   // `ShadeLight`.
-  vec3 sheenAmbient = g_sheen * g_sheen_albedo * sheenIncoming * s.occlusion;
-  vec3 lit = AccumulateLights(s) * s.occlusion +
+  vec3 sheenAmbient =
+      g_sheen * g_sheen_albedo * sheenIncoming * indirectOcclusion;
+  vec3 lit = AccumulateLights(s) * directOcclusion +
              (ambient * g_sheen_scale + sheenAmbient + s.emissive) *
                  g_coat_through +
              coatAmbient;
 #else
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + s.emissive;
+  vec3 lit = AccumulateLights(s) * directOcclusion + ambient + s.emissive;
 #endif
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
@@ -42840,11 +43076,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {
@@ -43481,10 +43740,11 @@ void main() {
   // outside the loop — adding it per light would make it brighten with the
   // number of lamps in the scene.
   float rim = pow(1.0 - s.n_dot_v, 3.0) * frag_info.material.w;
-  vec3 ambient = s.albedo * (s.ambient + SampleLightmap()) * s.occlusion;
+  vec3 ambient =
+      s.albedo * (s.ambient + SampleLightmap()) * IndirectOcclusion(s);
 
-  vec3 lit = AccumulateLights(s) * s.occlusion + ambient + vec3(rim * 0.35) +
-             s.emissive;
+  vec3 lit = AccumulateLights(s) * DirectOcclusion(s) + ambient +
+             vec3(rim * 0.35) + s.emissive;
   if (WriteDebugView(s, lit)) return;
   WriteSurface(lit, s.alpha, s.roughness);
 }

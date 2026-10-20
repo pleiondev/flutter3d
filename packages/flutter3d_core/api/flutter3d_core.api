@@ -3730,6 +3730,15 @@ final class ObjectIdFrame
   final int width
   int idAt(int x, int y)
 
+final class OcclusionAffects
+  String toString()
+  final String name
+  static OcclusionAffects? byName(String name)
+  static const List<OcclusionAffects> values = <OcclusionAffects>[both, direct, indirect]
+  static const OcclusionAffects both = OcclusionAffects._('both')
+  static const OcclusionAffects direct = OcclusionAffects._('direct')
+  static const OcclusionAffects indirect = OcclusionAffects._('indirect')
+
 final class OcclusionBuffer with OcclusionTest
   OcclusionBuffer({this.width = defaultWidth, this.height = defaultHeight})
   bool mayBeVisible(OcclusionQueryContext context)
@@ -4432,8 +4441,9 @@ final class RenderMaterial
   MaterialAlphaMode alphaMode
   MaterialBlendMode blendMode
   MaterialExtensions? extensions
+  OcclusionAffects occlusionAffects
   RenderMaterial copy()
-  RenderMaterial({this.name, this.lighting = LightingModel.pbr, LinearColor baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.albedo, this.albedoSampler, this.normal, this.normalSampler, this.normalScale = 1.0, this.metallicRoughness, this.metallicRoughnessSampler, this.occlusion, this.occlusionSampler, this.occlusionStrength = 1.0, this.emissiveTexture, this.emissiveSampler, this.emissive = LinearColor.black, this.emissiveStrength = defaultEmissiveStrength, this.alphaMode = MaterialAlphaMode.opaque, this.alphaCutoff = 0.5, this.alphaToCoverage = false, this.doubleSided = false, this.fogged = true, this.extensions, this.coatMap, this.coatMapSampler, this.sheenMap, this.sheenMapSampler, Map<MaterialMap, TextureTransform>? textureTransforms, this.drawBucket = 0, this.depthWrite, this.depthCompare, this.parameterBlock = 'MaterialParams', MaterialParameters? parameters, Map<String, TextureHandle>? extraTextures, this.blendMode = MaterialBlendMode.alpha, this.depthLayer = 0, this.effectsDepth = false, this.physicalMaterial})
+  RenderMaterial({this.name, this.lighting = LightingModel.pbr, LinearColor baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.albedo, this.albedoSampler, this.normal, this.normalSampler, this.normalScale = 1.0, this.metallicRoughness, this.metallicRoughnessSampler, this.occlusion, this.occlusionSampler, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissiveSampler, this.emissive = LinearColor.black, this.emissiveStrength = defaultEmissiveStrength, this.alphaMode = MaterialAlphaMode.opaque, this.alphaCutoff = 0.5, this.alphaToCoverage = false, this.doubleSided = false, this.fogged = true, this.extensions, this.coatMap, this.coatMapSampler, this.sheenMap, this.sheenMapSampler, Map<MaterialMap, TextureTransform>? textureTransforms, this.drawBucket = 0, this.depthWrite, this.depthCompare, this.parameterBlock = 'MaterialParams', MaterialParameters? parameters, Map<String, TextureHandle>? extraTextures, this.blendMode = MaterialBlendMode.alpha, this.depthLayer = 0, this.effectsDepth = false, this.physicalMaterial})
   SamplerDescriptor? albedoSampler
   SamplerDescriptor? coatMapSampler
   SamplerDescriptor? emissiveSampler
@@ -5590,12 +5600,13 @@ final class SurfaceAlphaMode
 
 final class SurfaceMaterial
   String toString()
-  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
+  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
   final LightingModel? lightingModel
   final LinearColor baseColor
   final LinearColor emissive
   final Map<String, Object?>? extras
   final MaterialExtensions? extensions
+  final OcclusionAffects occlusionAffects
   final String? name
   final String? physicalMaterial
   final SurfaceAlphaMode alphaMode
@@ -7948,6 +7959,15 @@ final class ObjWriter
   final int decimals
   late final List<String> warnings
 
+final class OcclusionAffects
+  String toString()
+  final String name
+  static OcclusionAffects? byName(String name)
+  static const List<OcclusionAffects> values = <OcclusionAffects>[both, direct, indirect]
+  static const OcclusionAffects both = OcclusionAffects._('both')
+  static const OcclusionAffects direct = OcclusionAffects._('direct')
+  static const OcclusionAffects indirect = OcclusionAffects._('indirect')
+
 final class PackedMapSource
   String toString()
   bool operator ==(Object other)
@@ -8180,12 +8200,13 @@ final class SurfaceAlphaMode
 
 final class SurfaceMaterial
   String toString()
-  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
+  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
   final LightingModel? lightingModel
   final LinearColor baseColor
   final LinearColor emissive
   final Map<String, Object?>? extras
   final MaterialExtensions? extensions
+  final OcclusionAffects occlusionAffects
   final String? name
   final String? physicalMaterial
   final SurfaceAlphaMode alphaMode

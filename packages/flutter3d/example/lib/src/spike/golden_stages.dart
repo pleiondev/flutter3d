@@ -2567,6 +2567,68 @@ abstract final class GoldenStages {
           physical: _air,
         ),
       );
+
+  // ------------------------------------------------------- occlusionAffects
+
+  /// Sixteen texels across, white and black by turns, read without filtering:
+  /// an occlusion map whose bands show which light it took.
+  static TextureHandle _occlusionBands(GraphicsDevice device) =>
+      device.createTextureFromPixels(
+        width: 16,
+        height: 1,
+        format: TextureFormat.r8g8b8a8UNormInt,
+        pixels: ByteData.sublistView(
+          Uint8List.fromList(<int>[
+            for (var i = 0; i < 16; i++)
+              ...(i.isEven
+                  ? const <int>[255, 255, 255, 255]
+                  : const <int>[0, 0, 0, 255]),
+          ]),
+        ),
+      );
+
+  /// `occlusion-affects`: a row of spheres for each of
+  /// `RenderMaterial.occlusionAffects`' values, top to bottom both, direct
+  /// and indirect, and in each row the five lit models — lambert,
+  /// blinn-phong, toon, pbr and layered pbr — under a sun from the upper
+  /// left and a sky ambient, banded by an occlusion map of black and white —
+  /// `occlusion_affects_test.dart`'s sphere, fifteen times. In the black
+  /// bands the top row is black, the middle row keeps the sky's light and
+  /// the bottom row the sun's.
+  static Future<GoldenStaged> occlusionAffects(GoldenStage stage) async {
+    stage.sun.isVisible = false;
+    stage.scene.ambientIntensity = 0.3 * LightNode.defaultIntensity;
+    final device = stage.device;
+    final bands = _occlusionBands(device);
+    const models = <LightingModel>[
+      LightingModel.lambert,
+      LightingModel.blinnPhong,
+      LightingModel.toon,
+      LightingModel.pbr,
+      LightingModel.pbrLayered,
+    ];
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        for (final (row, affects) in OcclusionAffects.values.indexed)
+          for (final (column, lighting) in models.indexed)
+            _sphere(
+              device,
+              Vector3((column - 2) * 1.15, (1 - row) * 1.15, 0.0),
+              RenderMaterial(
+                lighting: lighting,
+                baseColor: LinearColor.fromSrgb(0.6, 0.6, 0.6, 1.0),
+                roughness: 0.6,
+                occlusion: bands,
+                occlusionSampler: SamplerDescriptor.nearestClamp,
+                occlusionAffects: affects,
+              ),
+            ),
+        _directional(Vector3(0.5, -0.4, -1.0), intensity: 0.8),
+      ],
+      everyFrame: (_, _) =>
+          _look(stage.camera, Vector3(0.0, 0.0, 7.5), Vector3(0.0, 0.0, 0.0)),
+    );
+  }
 }
 
 /// A `Vector4` holding a colour sRGB-encoded, as the linear colour it names.

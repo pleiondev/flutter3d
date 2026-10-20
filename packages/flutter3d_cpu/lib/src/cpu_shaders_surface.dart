@@ -454,12 +454,32 @@ void applyOcclusionMap(
     transformed: transformed,
   );
   final occlusion = map.sample(mu, mv, du: uv.du, dv: uv.dv).x;
-  final strength = b
-      .vec4('FragInfo', 'material2', Vector4.zero())
-      .z
-      .clamp(0.0, 1.0);
+  final strength =
+      (b.vec4('FragInfo', 'material2', Vector4.zero()).z -
+              2.0 * occlusionTarget(b))
+          .clamp(0.0, 1.0);
   s.occlusion = 1.0 + (occlusion - 1.0) * strength;
 }
+
+/// `OcclusionTarget`: which light the occlusion darkens, 0 both, 1 direct
+/// only, 2 indirect only — `RenderMaterial.occlusionAffects`, packed into
+/// `material2.z` as twice itself beside the strength.
+double occlusionTarget(ShaderBindings b) =>
+    (b.vec4('FragInfo', 'material2', Vector4.zero()).z * 0.5).floorToDouble();
+
+/// `DirectOcclusion`: what the lights are darkened by — [Surface.occlusion],
+/// or none when the material keeps its occlusion for indirect light.
+double directOcclusionOf(Surface s, ShaderBindings b) =>
+    occlusionTarget(b) > 1.5 ? 1.0 : s.occlusion;
+
+/// `IndirectOcclusion`: what the ambient, the environment and the lightmap
+/// are darkened by — [Surface.occlusion], or none when the material keeps
+/// its occlusion for direct light.
+double indirectOcclusionOf(Surface s, ShaderBindings b) =>
+    switch (occlusionTarget(b)) {
+      > 0.5 && < 1.5 => 1.0,
+      _ => s.occlusion,
+    };
 
 /// `SampleLightmap`: the baked irradiance at this fragment, RGBM-decoded as
 /// `rgb × a × 8`, or black when the slot holds the renderer's one-texel

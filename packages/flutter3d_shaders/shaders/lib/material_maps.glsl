@@ -86,11 +86,34 @@ void ApplyMetallicRoughnessMap(inout Surface s) {
 }
 #endif
 
+/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
+/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
+/// [0, 1] plus twice this, packed by the renderer beside the strength because
+/// the block has no member to spare.
+float OcclusionTarget() {
+  return floor(frag_info.material2.z * 0.5);
+}
+
 void ApplyOcclusionMap(inout Surface s) {
   float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
   // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
   // full", which is why it is a mix and not a multiply.
-  s.occlusion = mix(1.0, occlusion, clamp(frag_info.material2.z, 0.0, 1.0));
+  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
+  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
+}
+
+/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
+/// material keeps its occlusion for indirect light.
+float DirectOcclusion(Surface s) {
+  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
+}
+
+/// The occlusion the ambient, the environment and the lightmap are darkened
+/// by: `s.occlusion`, or none when the material keeps its occlusion for
+/// direct light.
+float IndirectOcclusion(Surface s) {
+  float target = OcclusionTarget();
+  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
 }
 
 void ApplyEmissiveMap(inout Surface s) {

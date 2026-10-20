@@ -420,6 +420,14 @@ Map<String, Object?> surfaceMaterialToJson(
   if (surface.normalScale != 1.0) 'normalScale': surface.normalScale,
   if (surface.occlusionStrength != 1.0)
     'occlusionStrength': surface.occlusionStrength,
+  if (surface.occlusionAffects != OcclusionAffects.both)
+    'occlusionAffects': switch (surface.occlusionAffects) {
+      OcclusionAffects.direct => 'direct',
+      OcclusionAffects.indirect => 'indirect',
+      _ => throw UnsupportedError(
+        '.fmat has no word for ${surface.occlusionAffects}',
+      ),
+    },
   if (surface.emissive.r != 0.0 ||
       surface.emissive.g != 0.0 ||
       surface.emissive.b != 0.0)
@@ -482,6 +490,10 @@ SurfaceMaterial surfaceMaterialFromJson(
   normalScale: _number(json['normalScale'], 1.0),
   occlusionTexture: occlusionTexture,
   occlusionStrength: _number(json['occlusionStrength'], 1.0),
+  occlusionAffects: _occlusionAffects(
+    json['occlusionAffects'],
+    warnings ?? <String>[],
+  ),
   emissiveTexture: emissiveTexture,
   emissive: switch (_vec3(json['emissive'])) {
     final Vector3 linear => LinearColor(linear.x, linear.y, linear.z),
@@ -705,6 +717,19 @@ SurfaceAlphaMode _alphaMode(Object? value, List<String> warnings) =>
       }(),
     };
 
+/// An additive key at version 1: a reader before it skips it with a warning
+/// and draws the occlusion over both halves, as it always did.
+OcclusionAffects _occlusionAffects(Object? value, List<String> warnings) =>
+    switch (value) {
+      null || 'both' => OcclusionAffects.both,
+      'direct' => OcclusionAffects.direct,
+      'indirect' => OcclusionAffects.indirect,
+      _ => () {
+        warnings.add('"$value" is not an occlusionAffects; treated as both');
+        return OcclusionAffects.both;
+      }(),
+    };
+
 double _number(Object? value, double fallback) =>
     value is num ? value.toDouble() : fallback;
 
@@ -769,6 +794,7 @@ const Set<String> _writtenKeys = <String>{
   'roughness',
   'normalScale',
   'occlusionStrength',
+  'occlusionAffects',
   'emissive',
   'emissiveStrength',
   'alphaMode',

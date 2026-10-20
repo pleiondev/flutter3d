@@ -249,6 +249,8 @@ const Map<String, double> _budgets = <String, double>{
   // because both are built by dart2js and both baked the stage's paving
   // through a hash that overflowed thirty-two bits.
   'high-contrast': 0.01,
+  // 0 of 172800 measured against Impeller on 2026-10-20.
+  'occlusion-affects': 0.01,
 };
 
 /// Scenes this set holds no picture of, and why the picture was refused.

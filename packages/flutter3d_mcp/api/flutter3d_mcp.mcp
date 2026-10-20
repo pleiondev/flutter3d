@@ -1071,7 +1071,7 @@ tool material.remove
 tool material.setField
   says Set one field of a material by the name `.fmat` writes it under.
   hints writes
-  arg field required {"enum":["name","baseColor","metallic","roughness","normalScale","occlusionStrength","emissive","emissiveStrength","alphaMode","alphaCutoff","doubleSided","unlit"],"type":"string"}
+  arg field required {"enum":["name","baseColor","metallic","roughness","normalScale","occlusionStrength","occlusionAffects","emissive","emissiveStrength","alphaMode","alphaCutoff","doubleSided","unlit"],"type":"string"}
   arg index required {"type":"integer"}
   arg value required {"anyOf":[{"type":"string"},{"type":"number"},{"type":"boolean"},{"items":{"type":"number"},"type":"array"}]}
   out {"properties":{"did":{"type":"boolean"},"ids":{"items":{"type":"integer"},"type":"array"},"says":{"type":"string"},"selection":{"properties":{"elements":{"items":{"type":"integer"},"type":"array"},"level":{"type":"string"},"mode":{"type":"string"},"object":{"type":"integer"},"objects":{"items":{"type":"integer"},"type":"array"}},"required":["mode","objects"],"type":"object"}},"required":["did","ids","says","selection"],"type":"object"}

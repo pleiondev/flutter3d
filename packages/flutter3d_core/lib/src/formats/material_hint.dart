@@ -154,6 +154,24 @@ final Map<String, MaterialHint> builtInMaterialHints = <String, MaterialHint>{
     label: 'Occlusion strength',
     help: 'How much of the occlusion map is applied. Nought ignores it.',
   ),
+  'occlusionAffects': MaterialHint(
+    EnumHint(<EnumHintValue>[
+      for (final affects in OcclusionAffects.values)
+        EnumHintValue(
+          affects.name,
+          label: switch (affects) {
+            OcclusionAffects.both => 'All light',
+            OcclusionAffects.direct => 'The lights only',
+            OcclusionAffects.indirect => 'Ambient and reflections only',
+            _ => affects.name,
+          },
+        ),
+    ]),
+    label: 'Occlusion darkens',
+    help:
+        'Which light the occlusion map takes away. A map of the sun\'s '
+        'visibility darkens the lights only.',
+  ),
   'normalScale': const MaterialHint(
     RangeHint(0.0, 1.0, step: 0.01),
     label: 'Normal scale',
@@ -166,7 +184,7 @@ final Map<String, MaterialHint> builtInMaterialHints = <String, MaterialHint>{
         'The colour the surface glows in. It has no alpha: a surface does '
         'not glow transparently.',
   ),
-  // Both enums are derived from the lists the engine already keeps rather than
+  // The enums are derived from the lists the engine already keeps rather than
   // spelled out again. `SurfaceAlphaMode.values` in a `switch` with no default
   // is what makes a fourth mode a compile error here instead of a picker that
   // quietly cannot offer it; `LightingModel.builtIn` is described where it is
