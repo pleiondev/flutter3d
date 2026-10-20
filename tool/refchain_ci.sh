@@ -155,6 +155,18 @@ linux_packages() {
   needs xz xz-utils
   needs python3 python3
   case "$KIND" in
+    fast | floor | full | tapes)
+      # The native physics suite builds its C tests with AddressSanitizer,
+      # whose runtime is a package of its own that `clang` only recommends.
+      needs clang clang
+      if command -v clang >/dev/null &&
+        ! echo 'int main(void) { return 0; }' |
+        clang -fsanitize=address -x c - -o "${TMPDIR:-/tmp}/asan-probe" 2>/dev/null; then
+        MISSING+=("libclang-rt-$(clang -dumpversion | cut -d. -f1)-dev")
+      fi
+      ;;
+  esac
+  case "$KIND" in
     full | goldens-cpu | desktop-linux | tapes)
       needs clang clang
       needs cmake cmake
@@ -344,10 +356,15 @@ case "$KIND" in
     # and `loaded-shader` has nothing to load on WebGPU.
     shader_tools
     chrome
+    # No GPU and no display: ANGLE on SwiftShader rather than the default,
+    # which looks for an X server, fails, and takes the GPU process down with
+    # it; and WebGPU on the SwiftShader Vulkan that Chrome for Testing ships.
+    # Later flags win, so these override the table's `--use-angle=default`.
+    FLUTTER3D_WEB_CHROME_FLAGS="--use-angle=swiftshader"
     if [[ "$ARG" == webgpu ]]; then
-      # No GPU: WebGPU on the SwiftShader Vulkan that Chrome for Testing ships.
-      export FLUTTER3D_WEB_CHROME_FLAGS="--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader --disable-vulkan-surface"
+      FLUTTER3D_WEB_CHROME_FLAGS+=" --enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader --disable-vulkan-surface"
     fi
+    export FLUTTER3D_WEB_CHROME_FLAGS
     # Ninety frames rasterised on the CPU take longer than on the Mac's GPU
     # the default was measured on.
     export FLUTTER3D_WEB_SCENE_TIMEOUT="${FLUTTER3D_WEB_SCENE_TIMEOUT:-300}"
