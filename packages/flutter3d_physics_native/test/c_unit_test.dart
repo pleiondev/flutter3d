@@ -90,6 +90,10 @@ Future<ProcessResult> _buildWithCc(
     '-ffp-contract=off',
     '-fsanitize=address,undefined',
     '-fno-sanitize-recover=all',
+    // glibc's nonnull memcpy and memset on every libc, so a null pointer
+    // with nought bytes fails here on a Mac as it does on Linux.
+    '-include',
+    'csrc/tests/nonnull.h',
     '-g',
     ...defines,
     // The pool's threads: in libc everywhere but older glibc.
