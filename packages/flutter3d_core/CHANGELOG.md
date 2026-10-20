@@ -9,6 +9,12 @@
   Exposure one, no tone curve, the meter, bloom and the look off, as
   `forMeasurement()` does, but edge smoothing kept: a color scale reads
   true inside a surface and its edges stay blended.
+- **A decoder can read its file in ranges.** A `ModelDecoder` whose
+  `ranged` is true is chosen by the file's name and handed its context
+  before anything is read; `ModelDecodeContext.read(range)` is a ranged
+  read of the source, and `progress(fraction)` reaches the load's
+  progress listener. Any other decoder is handed the whole file as
+  before, and may call `read` too, which cuts the bytes it already has.
 - **Breaking: the scene graph's own counters are the package's.**
   `noteSceneChange`, `sceneChangeEpoch` and `sceneAncestorWalks` were
   public through `scene_graph.dart`'s re-export of the scene node, though
