@@ -282,4 +282,4 @@ final class Blackboard {
 /// nothing live, so a restore can build a new one, and an entity whose board
 /// the save did not have gets a fresh one the next time its brain thinks.
 void registerBlackboard(EcsWorld entities) =>
-    entities.components.register<Blackboard>(Blackboard.codec);
+    entities.components.add<Blackboard>(Blackboard.codec);

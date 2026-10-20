@@ -675,13 +675,17 @@ class _ModelerViewportState extends State<ModelerViewport> {
   /// that lights one arm and drags another.
   List<GizmoHandle> _handles = const <GizmoHandle>[];
 
-  MeshOverlay _newOverlay(Renderer renderer) =>
-      renderer.renderSteps.addContributor(
-        MeshOverlay(
-          vertexShader: renderer.shaders['DebugLineVertex']!,
-          fragmentShader: renderer.shaders['DebugLine']!,
-        ),
-      );
+  /// What takes each overlay [_newOverlay] made out of the frame again.
+  final List<Registration> _overlays = <Registration>[];
+
+  MeshOverlay _newOverlay(Renderer renderer) {
+    final overlay = MeshOverlay(
+      vertexShader: renderer.shaders['DebugLineVertex']!,
+      fragmentShader: renderer.shaders['DebugLine']!,
+    );
+    _overlays.add(renderer.renderSteps.addContributor(overlay));
+    return overlay;
+  }
 
   /// The wireframe, rebuilt only when it has to be.
   final MeshOverlayBuilder _builder = MeshOverlayBuilder();
@@ -712,16 +716,8 @@ class _ModelerViewportState extends State<ModelerViewport> {
   @override
   void dispose() {
     widget.frames?.removeListener(_nextFrame);
-    for (final MeshOverlay? overlay in <MeshOverlay?>[
-      _ground,
-      _mesh,
-      _gizmo,
-      _shapePoints,
-      _uvSeams,
-    ]) {
-      if (overlay != null) {
-        widget.renderer.renderSteps.removeContributor(overlay);
-      }
+    for (final overlay in _overlays) {
+      overlay.cancel();
     }
     _lookFocus.dispose();
     super.dispose();

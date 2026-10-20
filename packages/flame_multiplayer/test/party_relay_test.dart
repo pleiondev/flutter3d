@@ -132,7 +132,7 @@ void main() {
       wire: watching.wire,
       decode: (encoded) => List<int>.from(encoded! as List),
       restore: (state) => watched = state,
-      applyAndStep: (frames) => watched = _step(watched, frames),
+      applyAndStep: (step) => watched = _step(watched, step.frames),
     );
 
     for (var tick = 0; tick < 240; tick++) {

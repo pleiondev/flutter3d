@@ -110,7 +110,7 @@ final class ProjectKind
   static const List<ProjectKind> values = <ProjectKind>[scene, viewer, arcade]
   static const ProjectKind arcade = ProjectKind._('arcade', 'a Flame game drawn over a 3D layer through flame_flutter3d: a catcher, ' 'falling orbs and a score')
   static const ProjectKind scene = ProjectKind._('scene', 'one lit sphere in a Scene3D, the smallest application')
-  static const ProjectKind viewer = ProjectKind._('viewer', 'a model from assets_src/ that a drag turns and a pinch or a scroll ' 'brings closer, through Flutter3dView')
+  static const ProjectKind viewer = ProjectKind._('viewer', 'a model from assets_src/ that a drag turns and a pinch or a scroll ' 'brings closer, through Scene3D and Model3D')
 
 final class ToolFailedException extends ResourceException
   String toString()
@@ -299,6 +299,7 @@ library package:flutter3d_build/flutter3d_build.dart
 
 final class AssetBuildManifest
   AssetRule? ruleFor(String relativePath)
+  List<String> unclaimedSettingWarnings(Set<String> plugins)
   const AssetBuildManifest({this.rules = const <AssetRule>[], this.classes = const <DeviceClassBudget>[], this.shaders = ShaderSelection.none})
   factory AssetBuildManifest.parse(String yamlText)
   final List<AssetRule> rules
@@ -307,7 +308,7 @@ final class AssetBuildManifest
   static AssetBuildManifest readFrom(Directory projectRoot)
   static const AssetBuildManifest empty = AssetBuildManifest()
   static const FormatSpec spec = FormatSpec(id: 'f3d.assets', version: formatVersion, suffixes: <String>['flutter3d_assets.yaml'], fixture: 'test/fixtures/v<N>/flutter3d_assets.yaml')
-  static const int formatVersion = 1
+  static const int formatVersion = 2
 
 final class AssetBuildReport
   const AssetBuildReport({required this.converted, required this.skipped, required this.dependencies})
@@ -332,9 +333,11 @@ final class AssetPlan
   final String source
 
 final class AssetRule
-  AssetRule({required this.glob, this.textures, this.mips, this.objNormals, this.lods, this.impostor = false, this.chunks, this.exclude = false})
+  AssetRule({required this.glob, this.textures, this.mips, this.objNormals, this.lods, this.impostor = false, this.chunks, this.exclude = false, this.settings = const <String, Object?>{}})
+  Map<String, Object?> settingsOf(String plugin)
   final Glob glob
   final List<double>? lods
+  final Map<String, Object?> settings
   final ObjNormals? objNormals
   final TextureFamily? textures
   final bool exclude

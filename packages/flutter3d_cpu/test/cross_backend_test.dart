@@ -354,6 +354,9 @@ const Map<String, double> _budgets = <String, double>{
   // lines and rings without multisampling on both, so the silhouettes that
   // usually separate the two sets are the look's own, drawn alike.
   'high-contrast': 0.01,
+  // 1.143% measured against Impeller on 2026-10-20, fifteen spheres'
+  // silhouettes, which Impeller multisamples and this rasteriser does not.
+  'occlusion-affects': 1.25,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.

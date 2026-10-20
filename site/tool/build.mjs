@@ -162,6 +162,7 @@ const NAV = [
       { file: 'core/rendering.md', url: '/core/rendering/', title: 'The frame' },
       { file: 'core/scene.md', url: '/core/scene/', title: 'Scene graph' },
       { file: 'core/geometry.md', url: '/core/geometry/', title: 'Geometry & materials' },
+      { file: 'core/own-material.md', url: '/core/own-material/', title: 'Your own material', kind: 'guide' },
       { file: 'core/assets.md', url: '/core/assets/', title: 'Assets & animation' },
       { file: 'core/simulation.md', url: '/core/simulation/', title: 'Simulation layer' },
       { file: 'core/physics.md', url: '/core/physics/', title: 'Collision & physics' },

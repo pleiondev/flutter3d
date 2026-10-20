@@ -10,7 +10,13 @@ import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_elements/flutter3d_elements.dart'
     show FireSteps, SmokePlume;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show LightType, LinearColor, LinearColorVector, Portable, Vector3Foundation;
+    show
+        LightType,
+        LinearColor,
+        LinearColorVector,
+        Portable,
+        Registration,
+        Vector3Foundation;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:flutter3d_particles/flutter3d_particles.dart';
@@ -440,8 +446,8 @@ final class FireView {
     //
     // Both are soft against the scene over a few centimetres, no more: a
     // torch's flame stands a hand from the wall it is fixed to.
-    renderer
-      ..renderSteps.addContributor(
+    _drawn.addAll(<Registration>[
+      renderer.renderSteps.addContributor(
         ParticleContributor(
           _smoke,
           sixWay: SixWayMaterial(
@@ -451,16 +457,17 @@ final class FireView {
           flipbook: Flipbook(columns: 4, rows: 4),
           softness: 0.3,
         ),
-      )
-      ..renderSteps.addContributor(
+      ),
+      renderer.renderSteps.addContributor(
         ParticleContributor(
           _flames,
           texture: tongues,
           flipbook: Flipbook(columns: _tongueFrames, rows: 1, loops: 2),
           softness: 0.03,
         ),
-      )
-      ..renderSteps.addContributor(ParticleContributor(_embers));
+      ),
+      renderer.renderSteps.addContributor(ParticleContributor(_embers)),
+    ]);
   }
 
   final NativeWorld _world;
@@ -495,6 +502,9 @@ final class FireView {
   final List<LightNode> _lights = <LightNode>[];
 
   final ParticleSystem _flames, _embers, _smoke;
+
+  /// What takes the smoke, the flames and the embers out of the frame.
+  final List<Registration> _drawn = <Registration>[];
   final List<_Watched> _watched = <_Watched>[];
   final Set<int> _alight = <int>{};
   double _clock = 0.0;
@@ -602,6 +612,15 @@ final class FireView {
       charred == null ? Vector4(0.06, 0.05, 0.045, 1.0) : _srgbVector(charred),
     ),
   );
+
+  /// Takes the smoke, the flames and the embers out of the renderer's
+  /// passes: what `Elements.dispose` does with its fires.
+  void dispose() {
+    for (final drawn in _drawn) {
+      drawn.cancel();
+    }
+    _drawn.clear();
+  }
 
   /// Stops charring [body]'s look.
   void forget(NativeBody body) => _watched.removeWhere((w) => w.body == body);

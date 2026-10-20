@@ -40,11 +40,11 @@ final class ProjectKind {
   );
 
   /// A model on a stand, turned by a drag and moved in by a pinch or a
-  /// scroll, through `Flutter3dView`.
+  /// scroll, through `Scene3D`, `OrbitCamera3D` and `Model3D`.
   static const ProjectKind viewer = ProjectKind._(
     'viewer',
     'a model from assets_src/ that a drag turns and a pinch or a scroll '
-        'brings closer, through Flutter3dView',
+        'brings closer, through Scene3D and Model3D',
   );
 
   /// A Flame game over a 3D layer, through `flame_flutter3d`.

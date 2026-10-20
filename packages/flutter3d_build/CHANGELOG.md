@@ -1,5 +1,28 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a viewer project is written in `Scene3D`, `OrbitCamera3D`
+  and `Model3D`.** `create project --kind viewer` wrote a `Flutter3dView` with
+  an `OrbitController` and gesture handlers of its own; it now writes the
+  widgets the quickstart teaches, the orbit camera taking the drag, the
+  pinch and the wheel itself, and the model still fitted to a metre and a
+  half whatever unit its file is in. `ProjectKind.viewer.about` says so.
+- **`init` declares the directories materials compile into.** A
+  `.f3dmat` under `assets_src/fx/` compiles to
+  `flutter3d_generated/fx/`, and Flutter bundles a declared directory
+  without its subdirectories; `init` wrote that line for a model's
+  directory only, so a material there was built and never shipped.
+- **`migrate` moves the constraints to `^1.0.0-rc.2`.** The rc.1 to rc.2
+  table rewrites code to rc.2's API, so the constraint it writes leaves
+  rc.1 out: a project it migrated cannot resolve against the release
+  its code no longer compiles with.
+- **`flutter3d_assets.yaml` is at `format: 2`: a rule carries a plugin's
+  settings.** A key spelt `<pluginId>.<setting>` (`acme_boats.hullDetail:
+  high`) is kept in `AssetRule.settings`, `settingsOf(plugin)` gives one
+  plugin's without its id, and the build reads none of them; one whose id
+  is no installed plugin package is a warning in the build's log. Under
+  format 1 such a key is refused with the format that reads it, so a build
+  that cannot read it says to update. Every format 1 manifest reads as it
+  did.
 - **`migrate` across several tables takes the newest table's versions.**
   A package off the engine's number at an older release and back on it
   since (`pad_input`, `flutter3d_pointer_lock`, at 0.5 at 0.8) moves to the

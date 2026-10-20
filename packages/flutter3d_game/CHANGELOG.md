@@ -5,6 +5,12 @@
   UI's `GamepadSection` and the W3C Gamepad API write one. The wire names
   in an `ActionMap` are values and do not change. `dart fix` renames every
   use.
+- **Breaking: `CloudSaveStore.fetch` takes a `CloudFetchRequest`.** As
+  `put` takes a `CloudPutRequest`: a store reads `request.slot`, and a call
+  is `store.fetch(CloudFetchRequest(slot: name))`, on `HttpCloudSaves` and
+  `PlatformCloudSaves` as on a store of your own. One request can be
+  handed more in a minor without breaking a store written against 1.0;
+  `migrate` rewrites both.
 - **Breaking: a run's status is listened to.** `RunSession.onChanged` was
   a field holding one handler; `RunSession.listen` takes one and answers a
   `Registration`, and the constructor's `onChanged:` listens from the

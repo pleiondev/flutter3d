@@ -741,6 +741,9 @@ platform's own) implements `XrSession`; the view drives it through an
 Poses enter the simulation as external state through the `XrPoses`
 assimilation, so a recorded XR session replays. A capability a runtime
 lacks is refused with an `UnsupportedCapabilityException`.
+A panel is sent only as a layer the session reports it composes: a
+quad needs `quadLayers`, a cylinder `cylinderLayers`; a panel whose
+kind the runtime lacks is neither drawn nor sent.
 `package:flutter3d_app/xr_testing.dart` has `FakeXrSession` for tests.
 
 **What grows in 1.x.** New capabilities, layers and frame members.
@@ -801,6 +804,16 @@ Every exception the engine throws for a caller to handle is a
 | `ResourceException` | Something outside the program: a missing asset, a device, a store, a process | `AssetNotFoundException`, `StorageException`, `DeviceResourceException`, `DeviceUnavailableException`, `PipelineRefusedException`, `ShaderBundleException` (`stale` for a bundle to rebuild) |
 | `CapabilityException` | What this device, backend or profile cannot do | `UnsupportedCapabilityException` (`feature`, `backend`, `reason`), `ComputePlacementException`, `FieldResidenceException`, `SimulationCapabilityException`, `RuntimeShadersException` |
 | `PluginException` | A plugin that cannot install or did what it may not | `ConstraintCycleException`, `PermissionException`, `WasmException`, `WasmTrapException`, `UnknownMaterialException`, `FormatRegistrationException` |
+
+**A stale shader bundle on Impeller.** `flutter3d_impeller` ships the
+engine's bundle compiled for one Flutter, and a device refuses it on another
+Dart, or on another engine revision when the application knows its own,
+with `ShaderBundleException(stale: true)`. An application on a Flutter
+whose Dart is not the one `flutter3d_impeller` shipped for needs
+`flutter3d_build`'s hook (`dart run flutter3d_build:init` writes it): the
+hook compiles the bundle for the application's own Flutter, so with it the
+application moves Flutter on its own. A project that builds without the
+hook writes the bundle with `stampedEngineBundle`.
 
 `ArgumentError`, `StateError` and `AssertionError` mean a programming
 mistake and are not part of the families. Two `Error`s are thrown on
@@ -931,7 +944,7 @@ dart pub global run flutter3d_build:migrate --dry-run .
 dart pub global run flutter3d_build:migrate .
 ```
 
-`flutter3d migrate` moves the constraints to `^1.0.0-rc.1`, rewrites the
+`flutter3d migrate` moves the constraints to `^1.0.0-rc.2`, rewrites the
 imports of libraries that moved, runs `dart fix` with the fix data every
 package ships, applies the rewrites that need resolved code through the
 `flutter3d_lints` plugin, and prints a report; each change it leaves to you

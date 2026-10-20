@@ -34,6 +34,13 @@
 /// version 1, which is every manifest written before the key existed; a
 /// newer one is refused with the version that reads it, rather than read
 /// with keys this build would misunderstand.
+///
+/// **`format: 2` lets a rule carry a plugin's settings**, keys spelt
+/// `<pluginId>.<setting>` (`acme_boats.hullDetail: high`), which the build
+/// keeps for that plugin's importer and reads none of. Under format 1 such
+/// a key is refused with the version that reads it, so a build that cannot
+/// read it says to update rather than "unknown key". One whose plugin is
+/// not installed is a warning in the build's log.
 library;
 
 import 'dart:io';
@@ -79,6 +86,7 @@ final class AssetRule {
     this.impostor = false,
     this.chunks,
     this.exclude = false,
+    this.settings = const <String, Object?>{},
   });
 
   /// The rule's `glob:`, matched against a path relative to `assets_src/`;
@@ -116,6 +124,19 @@ final class AssetRule {
   /// The rule's `exclude: true`: a matched model or material is not
   /// converted at all.
   final bool exclude;
+
+  /// The rule's plugin settings, `<pluginId>.<setting>` keys with their
+  /// values as YAML gave them (maps, lists, text, numbers, booleans): what
+  /// a plugin's importer reads for a matched file, so a plugin's import
+  /// settings need no new manifest format. The build reads none of them.
+  final Map<String, Object?> settings;
+
+  /// [settings] that [plugin] claims, by setting name without the id:
+  /// `acme.detail` is `detail` to `acme`.
+  Map<String, Object?> settingsOf(String plugin) => <String, Object?>{
+    for (final MapEntry(:key, :value) in settings.entries)
+      if (key.startsWith('$plugin.')) key.substring(plugin.length + 1): value,
+  };
 }
 
 /// The keys the manifest reads, at the top, under a class and in a rule.
@@ -171,6 +192,19 @@ const Set<String> _ruleKeys = <String>{
   'exclude',
 };
 
+/// The family of rule keys a plugin reads, beside [_ruleKeys]: a plugin's
+/// id, a dot, and the setting's name. Counted with the sets above.
+const String _ruleKeyPattern = '<pluginId>.<setting>';
+
+/// [_ruleKeyPattern] as the reader matches it: a package name, then an
+/// setting name.
+final RegExp _pluginSettingKey = RegExp(
+  r'^([a-z][a-z0-9_]*)\.([A-Za-z][A-Za-z0-9_]*)$',
+);
+
+/// The format that first reads [_ruleKeyPattern].
+const int _pluginSettingsSince = 2;
+
 /// A parsed `flutter3d_assets.yaml`, or the empty manifest a project without
 /// one gets — the same object either way, so nothing downstream branches on
 /// whether a file existed.
@@ -224,6 +258,10 @@ final class AssetBuildManifest {
     }
 
     final formatNode = document.nodes['format'];
+    final format = switch (formatNode?.value) {
+      final int said => said,
+      _ => 1,
+    };
     if (formatNode != null) {
       final said = formatNode is YamlScalar ? formatNode.value : null;
       if (said is! int || said < 1) {
@@ -257,7 +295,7 @@ final class AssetBuildManifest {
     return AssetBuildManifest(
       rules: <AssetRule>[
         if (rulesNode is YamlList)
-          for (final ruleNode in rulesNode.nodes) _parseRule(ruleNode),
+          for (final ruleNode in rulesNode.nodes) _parseRule(ruleNode, format),
       ],
       classes: classesNode == null
           ? const <DeviceClassBudget>[]
@@ -272,8 +310,9 @@ final class AssetBuildManifest {
   /// source, and only the stages materials and plugins bring.
   static const AssetBuildManifest empty = AssetBuildManifest();
 
-  /// The manifest's version, read from `format:`; absent is 1.
-  static const int formatVersion = 1;
+  /// The manifest's version, read from `format:`; absent is 1. Version 2
+  /// reads a plugin's `<pluginId>.<setting>` keys in a rule.
+  static const int formatVersion = 2;
 
   /// `flutter3d_assets.yaml` among the engine's formats.
   static const FormatSpec spec = FormatSpec(
@@ -436,7 +475,7 @@ final class AssetBuildManifest {
     );
   }
 
-  static AssetRule _parseRule(YamlNode node) {
+  static AssetRule _parseRule(YamlNode node, int format) {
     if (node is! YamlMap) {
       throw ManifestFormatException(
         'each rule must be a mapping with at least "glob"',
@@ -452,15 +491,28 @@ final class AssetBuildManifest {
     var impostor = false;
     int? chunks;
     var exclude = false;
+    final settings = <String, Object?>{};
 
     for (final entry in node.nodes.entries) {
       final keyNode = entry.key as YamlNode;
       final key = _textOf(keyNode, 'a rule key');
       final valueNode = entry.value;
+      if (!_ruleKeys.contains(key) && _pluginSettingKey.hasMatch(key)) {
+        if (format < _pluginSettingsSince) {
+          throw ManifestFormatException(
+            '"$key" is a plugin\'s setting, read from format '
+            '$_pluginSettingsSince: say `format: $_pluginSettingsSince` at the '
+            'top, so a build that cannot read it says to update',
+            keyNode.span.start.line + 1,
+          );
+        }
+        settings[key] = _plainOf(valueNode);
+        continue;
+      }
       if (!_ruleKeys.contains(key)) {
         throw ManifestFormatException(
           'unknown key "$key" in a rule — expected one of '
-          '${_ruleKeys.join(', ')}',
+          '${_ruleKeys.join(', ')}, or a plugin\'s $_ruleKeyPattern',
           keyNode.span.start.line + 1,
         );
       }
@@ -537,8 +589,19 @@ final class AssetBuildManifest {
       impostor: impostor,
       chunks: chunks,
       exclude: exclude,
+      settings: Map<String, Object?>.unmodifiable(settings),
     );
   }
+
+  /// [node] as plain Dart: a mapping by text keys, a list, or its scalar.
+  static Object? _plainOf(YamlNode node) => switch (node) {
+    final YamlMap map => <String, Object?>{
+      for (final MapEntry(:key, :value) in map.nodes.entries)
+        '${(key as YamlNode).value}': _plainOf(value),
+    },
+    final YamlList list => <Object?>[for (final n in list.nodes) _plainOf(n)],
+    _ => node.value,
+  };
 
   /// A list of ratios, each strictly between zero and one — the same rule
   /// `convert --lods` holds, and refused on the line that broke it.
@@ -578,6 +641,22 @@ final class AssetBuildManifest {
       node.span.start.line + 1,
     );
   }
+
+  /// A warning for each plugin setting in [rules] whose id is none of
+  /// [plugins], the installed plugin packages: a misspelt id, or a plugin
+  /// taken out, would otherwise be carried and read by nothing.
+  List<String> unclaimedSettingWarnings(Set<String> plugins) => <String>[
+    for (final rule in rules)
+      for (final key in rule.settings.keys)
+        if (key.substring(0, key.indexOf('.')) case final plugin
+            when !plugins.contains(plugin))
+          _unclaimed(key, rule, plugin),
+  ];
+
+  static String _unclaimed(String key, AssetRule rule, String plugin) =>
+      'flutter3d_assets.yaml: "$key" in the rule for '
+      '"${rule.glob.pattern}" is a setting of "$plugin", which no installed '
+      'plugin package is';
 
   /// The rule that applies to [relativePath], or null when nothing does.
   ///

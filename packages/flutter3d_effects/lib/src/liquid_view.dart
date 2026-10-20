@@ -381,7 +381,6 @@ final class LiquidView {
       );
       surfaceNode.mesh = computed;
     }
-    surfaceNode.markBoundsDirty();
     _stale = true;
   }
 

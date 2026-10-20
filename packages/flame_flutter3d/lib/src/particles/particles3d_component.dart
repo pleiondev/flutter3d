@@ -35,8 +35,7 @@ base class Particles3dComponent extends Component {
   /// The plane [burstAt] places a Flame point on.
   final BridgePlane plane;
 
-  Renderer? _renderer;
-  MeshParticleContributor? _contributor;
+  Registration? _contributor;
   ({Renderer renderer, DrawableGeometry mesh, BlendState blend})? _drawing;
 
   /// Draws every particle as a copy of [mesh] through [renderer]'s scene
@@ -59,7 +58,6 @@ base class Particles3dComponent extends Component {
     final drawing = _drawing;
     if (drawing == null) return;
     _stopDrawing();
-    _renderer = drawing.renderer;
     _contributor = drawing.renderer.renderSteps.addContributor(
       MeshParticleContributor(system, mesh: drawing.mesh, blend: drawing.blend),
     );
@@ -100,11 +98,7 @@ base class Particles3dComponent extends Component {
   }
 
   void _stopDrawing() {
-    final contributor = _contributor;
-    if (contributor != null) {
-      _renderer?.renderSteps.removeContributor(contributor);
-    }
+    _contributor?.cancel();
     _contributor = null;
-    _renderer = null;
   }
 }

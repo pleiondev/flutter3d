@@ -700,7 +700,8 @@ base class SceneNode with AnimationTarget {
 int get sceneChangeEpoch => SceneNode._dirtyEpoch;
 
 /// Advances [sceneChangeEpoch] for a change the graph itself cannot see: the
-/// one caller is `MeshNode.markBoundsDirty`.
+/// callers are `MeshNode.markBoundsDirty` and a morph weight written on a
+/// state a node in a scene holds.
 void noteSceneChange() => SceneNode._dirtyEpoch++;
 
 /// How many times a `SceneNode.sceneMatrix` read has had to walk to the root

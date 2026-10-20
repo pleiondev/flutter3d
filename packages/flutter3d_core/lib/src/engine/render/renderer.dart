@@ -1063,6 +1063,11 @@ final class Renderer with RenderServices {
   Map<FrameGraphNode, _AnchoredNode> _placedEntries =
       const <FrameGraphNode, _AnchoredNode>{};
 
+  /// The placed nodes the frame graph refused at compile since the last
+  /// frame reported, each quarantined then: the frame lists them in
+  /// `FrameResult.nodeFailures` beside the nodes that threw while it ran.
+  final List<NodeFailure> _compileFailures = <NodeFailure>[];
+
   /// Where the frame's placer has put the nodes that asked with
   /// `FrameGraphBuilder.place`, kept between frames.
   late final _FramePlacements _placements = _FramePlacements(this);
@@ -1475,6 +1480,10 @@ final class Renderer with RenderServices {
   /// device reported on — `H2`. A frame or two behind the one being drawn,
   /// because the GPU has to finish a frame before its timestamps can be read.
   Map<String, int> _lastGpuMicros = const <String, int>{};
+
+  /// This renderer's own subscription to `GraphicsDevice.gpuTimings`, given
+  /// up in [dispose]; anyone else listening on the device keeps theirs.
+  StreamSubscription<GpuFrameTimings>? _gpuTimings;
 
   /// The six directions a cube shadow looks in, and the up vector for each.
   ///
@@ -2438,6 +2447,8 @@ final class Renderer with RenderServices {
   /// already-trimmed pool, so a caller does not have to track whether it
   /// already ran.
   void dispose() {
+    unawaited(_gpuTimings?.cancel());
+    _gpuTimings = null;
     // Every pipeline the caches and the passes hold, given back now, since a
     // disposed renderer has no later frame to wait for; then those already
     // waiting in the ring.
@@ -3308,7 +3319,7 @@ final class Renderer with RenderServices {
 
   /// `gfx-76n`'s strength, in x. Neutral is zero, which the composite reads as
   /// a multiplier of exactly one — the same arrangement the occlusion's
-  /// strength has, and for the same reason: 96 goldens go through this
+  /// strength has, and for the same reason: 97 goldens go through this
   /// block and "off" has to be a number the shader cancels, not one it nearly
   /// cancels.
   Float32List get _compositeContact => _compositeInfo.contact;
@@ -3330,7 +3341,7 @@ final class Renderer with RenderServices {
 
   void _listenForGpuTimings() {
     if (!device.features.has(DeviceFeature.gpuTimestamps)) return;
-    device.onGpuTimings((GpuFrameTimings timings) {
+    _gpuTimings = device.gpuTimings.listen((GpuFrameTimings timings) {
       final byNode = <String, int>{};
       for (final pass in timings.passes) {
         byNode[pass.label] = (byNode[pass.label] ?? 0) + pass.micros;
@@ -4386,8 +4397,16 @@ final class Renderer with RenderServices {
     // A placed node that reads the velocity asks for it as the engine's two
     // readers do (`RenderStep.velocity`), so a plugin's effect gets the
     // motion of every pixel without switching either of them on.
+    // A node whose setup throws asks for nothing here; the compile
+    // quarantines it.
     _velocityAsked = renderSteps._store.nodes.any((entry) {
-      final declared = NodeDeclarations.of(entry.node);
+      if (entry.failure != null) return false;
+      final NodeDeclarations declared;
+      try {
+        declared = NodeDeclarations.of(entry.node);
+      } on Object {
+        return false;
+      }
       return <ResourceId>[
         ...declared.reads,
         ...declared.optionalReads,
@@ -4574,7 +4593,7 @@ final class Renderer with RenderServices {
       s,
       also: renderSteps.added,
     );
-    return graph.compile(
+    CompiledFrameGraph compile() => graph.compile(
       // `FrameGraphBuilder.place`, wired: a node's compute request goes to
       // the hardware layer's placement through this renderer's placer.
       placer: _placements.placer,
@@ -4618,6 +4637,23 @@ final class Renderer with RenderServices {
         if (objectIds.isActive) FrameResourceIds.objectIds,
       ],
     );
+    // `R4`: a plugin's node the compile refuses for what it declared is
+    // quarantined as one that throws in `execute` is, and the frame is
+    // compiled again without it; the engine's own refusal, or one no node
+    // owns, still ends the frame. Each quarantine leaves one more node out,
+    // so this ends.
+    while (true) {
+      try {
+        return compile();
+      } on FrameGraphException catch (error, stack) {
+        final entry = <_AnchoredNode?>[
+          for (final entry in placed)
+            if (entry.node.name == error.node && entry.failure == null) entry,
+        ].firstOrNull;
+        if (entry == null) rethrow;
+        _compileFailures.add(entry.fail(error, stack));
+      }
+    }
   }
 
   /// A signature of what a static bake of this light would capture.
@@ -6219,8 +6255,11 @@ final class Renderer with RenderServices {
             readFloats: _captureFloats,
           );
     passState.journal = _capture?.journal;
-    // The placed nodes that threw in this frame, each quarantined from the
+    // The placed nodes the compile refused for this frame, already left out
+    // of it as failed, and those that threw in it, each quarantined from the
     // next one on.
+    final compileFailures = List<NodeFailure>.of(_compileFailures);
+    _compileFailures.clear();
     final nodeFailures = <NodeFailure>[];
     try {
       for (var i = 0; i < frameGraph.order.length; i++) {
@@ -6245,7 +6284,7 @@ final class Renderer with RenderServices {
             : null;
         // One span and one pass label per node, named by the node — `H2`.
         // The label reaches every pass the node opens through this renderer,
-        // so a GPU debugger and `GraphicsDevice.onGpuTimings` see the graph's
+        // so a GPU debugger and `GraphicsDevice.gpuTimings` see the graph's
         // own names rather than a pass nobody can place.
         _passLabel = node.name;
         passState.journal?.beginPass(i, node.name);
@@ -6565,12 +6604,15 @@ final class Renderer with RenderServices {
       targetBytes: resources.targetBytes,
       pipelineStalls: List<PipelineStall>.unmodifiable(_frameStalls),
       pipelineRefusals: refusals,
-      nodeFailures: List<NodeFailure>.unmodifiable(nodeFailures),
+      nodeFailures: List<NodeFailure>.unmodifiable(<NodeFailure>[
+        ...compileFailures,
+        ...nodeFailures,
+      ]),
     );
     // Said once, on the frame it happened, in debug builds; the report
     // carries it either way.
     assert(() {
-      for (final failure in nodeFailures) {
+      for (final failure in result.nodeFailures) {
         developer.log(
           '$failure; it is left out of the frames that follow',
           name: 'flutter3d.nodeFailed',

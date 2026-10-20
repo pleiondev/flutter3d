@@ -1,5 +1,16 @@
 ## 1.0.0-rc.1
 
+- **A Wasm system declares the fields it touches.** It was added to the
+  loop with no `reads:` or `writes:`, so two modules writing one field
+  with nothing ordering them were never named. It now reads each field it
+  declares and writes those marked `write`, by `WorldFields.stateOf`
+  (`world_field.heat`), and the loop names such a pair.
+- **A render module on the browser's runtime is held by a clock.** The
+  browser's WebAssembly counts no fuel, so `WasmLimits.fuelPerFrame` held
+  nothing there; now a frame's call on a runtime that is not metered is
+  timed, and one longer than `WasmRenderNode.frameTimeLimit` (50 ms by
+  default) switches the node off as a trap does. CONTRACTS says the browser
+  is the exception to counting fuel.
 - **A Wasm render module's memory is held to one rule on every runtime.**
   One that imports `param_floats` exports its memory, and one with a
   memory declares a maximum within its limits' `memoryPages`: refused by

@@ -202,6 +202,16 @@ void main() {
     final kept = <String>{for (final n in report.notCarried) n.path};
     for (final MapEntry(key: path, value: (spec, version)) in placed.entries) {
       if (!spec.enveloped || version == spec.version) continue;
+      // A YAML manifest below its version reads as it is, and is current.
+      if (path.endsWith('.yaml')) {
+        expect(
+          File('${scratch.path}/$path').readAsBytesSync(),
+          before[path],
+          reason: path,
+        );
+        expect(report.current[spec.id], 1, reason: path);
+        continue;
+      }
       expect(
         kept.contains(path) ||
             text.contains('$path: ${spec.id} v$version → v${spec.version}'),
@@ -346,6 +356,7 @@ void main() {
     expect(row('f3d.run'), contains('kept below v5'));
     expect(row('f3d.effect'), contains('lifted to v2 through its chain'));
     expect(row('f3d.model'), contains('read as it is'));
+    expect(row('f3d.assets'), contains('read as it is: a version-1'));
     expect(row('f3d.match'), contains('left as it is'));
   });
 

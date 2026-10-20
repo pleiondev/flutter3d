@@ -278,7 +278,7 @@ void main() {
       final loop = EngineLoop(input: InputState());
       final walker = loop.world.spawn();
       loop.world
-        ..components.register<_Walked>(
+        ..components.add<_Walked>(
           ComponentCodec<_Walked>.of(
             id: 'test.walked',
             encode: (w) => <int>[w.a, w.b],

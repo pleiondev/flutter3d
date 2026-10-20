@@ -13,7 +13,7 @@ final class AuthorityServer<S>
   final WireHello hello
   final int players
   final int snapshotEvery
-  final void Function(Map<int, Map<String, Object?>> frames) applyAndStep
+  final void Function(PartyStep step) applyAndStep
   int get step
   void receive(int from, Map<String, Object?> message)
   void stepOnce()
@@ -33,6 +33,22 @@ final class BatonStream
   void tellEvent(Map<String, Object?> event)
   void tellFrame(Map<String, Object?> frame)
 
+final class PartyInput
+  String toString()
+  final String name
+  static PartyInput? byName(String name)
+  static const List<PartyInput> values = <PartyInput>[fresh, reused, gone]
+  static const PartyInput fresh = PartyInput._('fresh')
+  static const PartyInput gone = PartyInput._('gone')
+  static const PartyInput reused = PartyInput._('reused')
+
+final class PartyStep
+  PartyInput inputOf(int slot)
+  String toString()
+  const PartyStep({required this.step, required this.frames, Map<int, PartyInput> this._inputs = const <int, PartyInput>{}})
+  final Map<int, Map<String, Object?>> frames
+  final int step
+
 final class PartyTape<S>
   Map<int, String> get refusals
   PartyTape({required this.wire, required this.encode, this.host = 0, this.hello = WireHello.engineOnly})
@@ -50,7 +66,7 @@ final class PartyTapeWatcher<S>
   final PeerWire wire
   final S Function(Object? encoded) decode
   final WireHello hello
-  final void Function(Map<int, Map<String, Object?>> frames) applyAndStep
+  final void Function(PartyStep step) applyAndStep
   final void Function(S state) restore
   int get waiting
   int? get next
@@ -64,6 +80,13 @@ final class PeerFeed
   final int every
   void tell(Map<String, Object?> Function() state)
 
+final class PredictedStep
+  String toString()
+  const PredictedStep({required this.step, required this.frame, this.resimulated = false})
+  final Map<String, Object?> frame
+  final bool resimulated
+  final int step
+
 final class PredictingClient<S>
   PredictingClient({required this.wire, required this.captureLocalFrame, required this.predict, required this.restore, required this.decode, this.redundancy = 8, this.hello = WireHello.engineOnly})
   String? get refusal
@@ -72,7 +95,7 @@ final class PredictingClient<S>
   final S Function(Object? encoded) decode
   final WireHello hello
   final int redundancy
-  final void Function(Map<String, Object?> frame) predict
+  final void Function(PredictedStep step) predict
   final void Function(S state) restore
   int get unacknowledged
   int replayed

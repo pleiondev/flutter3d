@@ -70,7 +70,9 @@ void main() {
     // Mutation: place it on the drawing device regardless, and a device
     // without compute is handed a compute pass.
     final step = _Step();
-    final refused = await step.prepare(FakeBackend());
+    final refused = await step.prepare(
+      ComputePrepareContext(device: FakeBackend()),
+    );
     expect(refused!.reason, ComputeRefusalReason.noExecutor);
     expect(step.refusal, same(refused));
     expect(step.site, isNull);

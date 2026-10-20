@@ -135,6 +135,11 @@ const Map<String, Map<String, String>> restrictedLibraryUsers =
             'the diagnostic frame an agent asks for is drawn headless, on '
             'the software device',
       },
+      'package:flutter3d_plugin_api/testing.dart': <String, String>{
+        'flutter3d_testing':
+            'the test kit exports the plugin host and the registry fakes, so '
+            'a game\'s tests reach every fake through the one dev dependency',
+      },
       'package:flutter3d_hardware/testing.dart': <String, String>{
         'flutter3d_build':
             'the plugin template writes a render test that imports it; the '
@@ -182,6 +187,10 @@ const Map<String, String> reexportsAllowed = <String, String>{
   'flutter3d_game -> flutter3d_audio_core':
       'the one facade: the listener, the emitters and the sound bank, by '
       'name',
+  'flutter3d_testing -> flutter3d_plugin_api':
+      'the plugin host and the registry fakes (`PluginTestHost`, `TestLoop`, '
+      '`TestEvents`, `TestComponents`) from its testing library, so a game\'s '
+      'tests reach every fake through the one dev dependency',
   'flutter3d -> flutter3d_core':
       'the Flutter shell over the core split out of it: its barrel names '
       'what an application spells of the core, so the two are one API',

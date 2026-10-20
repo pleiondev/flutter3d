@@ -757,6 +757,7 @@ final class LinkMaterialFile extends ModelCommand {
         roughness: document.surface.roughness,
         normalScale: document.surface.normalScale,
         occlusionStrength: document.surface.occlusionStrength,
+        occlusionAffects: document.surface.occlusionAffects,
         emissive: document.surface.emissive,
         emissiveStrength: document.surface.emissiveStrength,
         alphaMode: document.surface.alphaMode,
@@ -860,6 +861,7 @@ SurfaceMaterial _surfaceWith(
   TextureBinding? occlusionTexture,
   bool setOcclusionTexture = false,
   double? occlusionStrength,
+  OcclusionAffects? occlusionAffects,
   TextureBinding? emissiveTexture,
   bool setEmissiveTexture = false,
   LinearColor? emissive,
@@ -883,6 +885,7 @@ SurfaceMaterial _surfaceWith(
   normalScale: normalScale ?? s.normalScale,
   occlusionTexture: setOcclusionTexture ? occlusionTexture : s.occlusionTexture,
   occlusionStrength: occlusionStrength ?? s.occlusionStrength,
+  occlusionAffects: occlusionAffects ?? s.occlusionAffects,
   emissiveTexture: setEmissiveTexture ? emissiveTexture : s.emissiveTexture,
   emissive: emissive ?? s.emissive,
   emissiveStrength: emissiveStrength ?? s.emissiveStrength,
@@ -904,7 +907,8 @@ SurfaceMaterial _surfaceWith(
 /// [value] is not its shape.
 ///
 /// The shapes: `name` is a string or null; `baseColor` and `emissive` are four
-/// and three numbers; `alphaMode` is one of [SurfaceAlphaMode]'s names;
+/// and three numbers; `alphaMode` is one of [SurfaceAlphaMode]'s names and
+/// `occlusionAffects` one of [OcclusionAffects]'s;
 /// `lightingModel` is a model [models] names (`LightingModels.named`: a
 /// built-in one in any case, a plugin's by its name or stage) or null to
 /// clear it; every other field is a number or, for `doubleSided`/`unlit`, a
@@ -940,6 +944,14 @@ SurfaceMaterial? _fieldSet(
       return value is num
           ? _surfaceWith(s, occlusionStrength: value.toDouble())
           : null;
+    case 'occlusionAffects':
+      return switch (value is String ? OcclusionAffects.byName(value) : null) {
+        final OcclusionAffects affects => _surfaceWith(
+          s,
+          occlusionAffects: affects,
+        ),
+        null => null,
+      };
     case 'emissive':
       return switch (_doubles(value, 3)) {
         final List<double> c => _surfaceWith(

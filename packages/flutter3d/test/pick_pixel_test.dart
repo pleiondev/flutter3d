@@ -50,20 +50,18 @@ final class _FailingNode extends RenderNode {
   void execute(RenderFrame frame) => throw StateError('the overlay went wrong');
 }
 
-/// An application node that reads a name nothing writes. The graph refuses it
-/// at compile, before any pass has run — so by the time the frame fails, the
-/// question was taken off the renderer and no pass ever handed it to the
-/// device.
-final class _MisreadingNode extends RenderNode {
-  const _MisreadingNode();
+/// An application node whose `isActive` throws. The compile asks it before
+/// any pass has run, and the failure is no declaration the renderer can
+/// quarantine the node for — so by the time the frame fails, the question
+/// was taken off the renderer and no pass ever handed it to the device.
+final class _UndecidedNode extends RenderNode {
+  const _UndecidedNode();
 
   @override
-  String get name => 'misreading overlay';
+  String get name => 'undecided overlay';
 
   @override
-  List<ResourceId> get reads => const <ResourceId>[
-    ResourceId('a_texture_nothing_writes'),
-  ];
+  bool get isActive => throw StateError('the overlay cannot decide');
 
   @override
   List<ResourceId> get writes => const <ResourceId>[FrameResourceIds.hdrColor];
@@ -277,18 +275,18 @@ void main() {
   test(
     'a question whose frame fails to build is answered with the failure',
     () async {
-      // The graph refuses a node reading a name nothing writes before any pass
-      // has run: no id pass, no readback, nothing that could ever answer the
-      // question but the frame itself. Mutation: take the questions off the
+      // The compile fails on a node that cannot say whether it runs, before
+      // any pass has: no id pass, no readback, nothing that could ever answer
+      // the question but the frame itself. Mutation: take the questions off the
       // renderer outside the `try` that builds the frame — the completer is
       // on no list anybody finishes, and this test hangs on the await until
       // the runner gives up on it.
-      renderer.renderSteps.addNode(const _MisreadingNode());
+      renderer.renderSteps.addNode(const _UndecidedNode());
       final asked = renderer.pickPixel(0.5, 0.5);
-      expect(frame, throwsA(isA<FrameGraphException>()));
+      expect(frame, throwsA(isA<StateError>()));
       expect(idPasses(), isEmpty, reason: 'no pass ran');
       expect(device.readbacks, isEmpty);
-      await expectLater(asked, throwsA(isA<FrameGraphException>()));
+      await expectLater(asked, throwsA(isA<StateError>()));
     },
   );
 

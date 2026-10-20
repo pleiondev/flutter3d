@@ -392,8 +392,10 @@ final class _ShadowMomentsNode extends RenderNode {
   /// bound to a lookup that would read them as depth.
   ShadowPrefilter? get _prefilter {
     final technique = _renderer._directionalTechnique(settings);
-    return technique.kernelFor(settings).readsMoments
-        ? technique.prefilterFor(settings)
+    return technique
+            .kernelFor(ShadowTechniqueContext(settings: settings))
+            .readsMoments
+        ? technique.prefilterFor(ShadowTechniqueContext(settings: settings))
         : null;
   }
 

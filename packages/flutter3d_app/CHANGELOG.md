@@ -8,6 +8,11 @@
   it was thrown, and why each backend tried first refused.
   `copyWith(clearFailure:)` is `clearErrorBuilder`. The migration wraps an
   old builder.
+- **A panel is sent only as a layer the runtime composes.** `XrDriver`
+  sends a quad panel when the session reports `quadLayers` and a cylinder
+  when it reports `cylinderLayers`, and draws neither otherwise; it sent
+  every panel whatever the session said, and a runtime without the layer
+  kind got a layer it could not show.
 - **A data plugin's materials and render steps install under
   `Flutter3dView` when the application hands run-time shaders.** With a
   `RuntimeShaders` among `PluginSettings.registries`, the loop names its

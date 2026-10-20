@@ -127,7 +127,7 @@ void main() {
         wire: party.wire(players),
         decode: (encoded) => List<int>.of(encoded! as List<int>),
         restore: (state) => watched = state,
-        applyAndStep: (frames) => watched = _step(watched, frames),
+        applyAndStep: (step) => watched = _step(watched, step.frames),
       );
       for (var tick = 0; tick < 200; tick++) {
         for (final machine in machines) {
@@ -162,7 +162,7 @@ void main() {
     final authority = AuthorityServer<List<int>>(
       wire: party.wire(0),
       players: players,
-      applyAndStep: (frames) => server = _step(server, frames),
+      applyAndStep: (step) => server = _step(server, step.frames),
       save: () => List<int>.of(server),
       encode: (state) => state,
     );
@@ -180,9 +180,9 @@ void main() {
             captureLocalFrame: () => <String, Object?>{
               'dx': pressing ? _input(slot, captures++) : 0,
             },
-            predict: (frame) => views[slot] = _step(
+            predict: (step) => views[slot] = _step(
               views[slot],
-              <int, Map<String, Object?>>{slot: frame},
+              <int, Map<String, Object?>>{slot: step.frame},
             ),
             restore: (state) => views[slot] = List<int>.of(state),
             decode: (encoded) => List<int>.of(encoded! as List<int>),
@@ -212,6 +212,63 @@ void main() {
     expect(clients.map((c) => c.unacknowledged), everyElement(lessThan(12)));
   });
 
+  test('the authority tells a fresh hand from a reused one and from a '
+      'machine that is gone, and a client its hands from their replays', () {
+    const ahead = WireHello(
+      simulation: SimulationVersion.engineOnly,
+      protocolMajor: WireHello.currentProtocolMajor + 1,
+    );
+    final party = LoopbackParty(4);
+    final steps = <PartyStep>[];
+    final authority = AuthorityServer<int>(
+      wire: party.wire(0),
+      players: 4,
+      applyAndStep: steps.add,
+      save: () => 0,
+      encode: (s) => s,
+      snapshotEvery: 2,
+    );
+    final predicted = <PredictedStep>[];
+    final eager = PredictingClient<int>(
+      wire: party.wire(1),
+      captureLocalFrame: () => const <String, Object?>{'dx': 1},
+      predict: predicted.add,
+      restore: (_) {},
+      decode: (e) => e! as int,
+    );
+    final refused = PredictingClient<int>(
+      wire: party.wire(3),
+      captureLocalFrame: () => const <String, Object?>{'dx': 1},
+      predict: (_) {},
+      restore: (_) {},
+      decode: (e) => e! as int,
+      hello: ahead,
+    );
+    // Slot two sends nothing: its hand is reused, the empty frame.
+    for (var tick = 0; tick < 6; tick++) {
+      eager.step();
+      refused.step();
+      party.step();
+      authority.stepOnce();
+    }
+    // Mutation: hand the frames alone, or call every repeated hand fresh,
+    // and the game cannot tell a late player from a present one.
+    expect(steps.map((s) => s.step), <int>[0, 1, 2, 3, 4, 5]);
+    final last = steps.last;
+    expect(last.inputOf(1), PartyInput.fresh);
+    expect(last.inputOf(2), PartyInput.reused);
+    expect(last.inputOf(3), PartyInput.gone);
+    expect(() => last.inputOf(0), throwsRangeError, reason: 'its own');
+    expect(predicted.first.step, 0);
+    expect(predicted.first.resimulated, isFalse);
+    expect(predicted.where((p) => p.resimulated), isNotEmpty);
+    // A closed wire: nobody's hand will come again.
+    party.cut.add(0);
+    authority.stepOnce();
+    expect(steps.last.inputOf(1), PartyInput.gone);
+    expect(steps.last.inputOf(2), PartyInput.gone);
+  });
+
   group('the hello before the party', () {
     // The other build's hello: the next protocol major.
     const ahead = WireHello(
@@ -226,8 +283,8 @@ void main() {
       final authority = AuthorityServer<int>(
         wire: party.wire(0),
         players: 3,
-        applyAndStep: (frames) {
-          for (final MapEntry(:key, :value) in frames.entries) {
+        applyAndStep: (step) {
+          for (final MapEntry(:key, :value) in step.frames.entries) {
             if (value['dx'] case final int dx) ran[key] = (ran[key] ?? 0) + dx;
           }
         },

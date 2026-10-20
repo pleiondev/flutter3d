@@ -15,6 +15,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show MaterialParameters;
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 
 final class _Ember extends SceneNodeKind {
@@ -74,11 +75,9 @@ void main() {
       DataSectionRead(<Object?>[_heat.toJson()], context: context),
     );
     expect(bindingsSection.write(read), <Object?>[_heat.toJson()]);
-    PluginManager(
-      loop: _Loop(),
-      events: _Events(),
+    PluginTestHost(
       registries: <PluginRegistry>[renderer.renderSteps],
-    ).installAll(<Flutter3dPlugin>[
+    ).install(<Flutter3dPlugin>[
       _Plugin('acme_forge', (host) {
         bindingsSection.install(
           DataSectionInstall(read, host: host, context: context),
@@ -104,58 +103,4 @@ final class _Plugin extends Flutter3dPlugin {
 
   @override
   void install(PluginHost host) => body(host);
-}
-
-final class _Loop extends LoopRegistry {
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => this;
-}
-
-final class _Events extends EventRegistry {
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    String? description,
-    EventCodec<T>? codec,
-  }) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) {}
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
 }

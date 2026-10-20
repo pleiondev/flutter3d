@@ -27,7 +27,9 @@ void main() {
         }),
       );
 
-      final fetched = await store.fetch('save.json');
+      final fetched = await store.fetch(
+        const CloudFetchRequest(slot: 'save.json'),
+      );
 
       expect(
         asked.single.url.toString(),
@@ -45,7 +47,10 @@ void main() {
         client: MockClient((_) async => http.Response('', 404)),
       );
 
-      expect(await store.fetch('save.json'), isA<CloudEmpty>());
+      expect(
+        await store.fetch(const CloudFetchRequest(slot: 'save.json')),
+        isA<CloudEmpty>(),
+      );
     });
 
     test('a write is conditional on the version it replaces', () async {
@@ -90,7 +95,7 @@ void main() {
         client: MockClient((_) async => http.Response('{}', 200)),
       );
 
-      final fetched = await store.fetch('s');
+      final fetched = await store.fetch(const CloudFetchRequest(slot: 's'));
 
       expect(fetched, isA<CloudUnavailable>());
       expect((fetched as CloudUnavailable).reason, contains('ETag'));
@@ -105,7 +110,10 @@ void main() {
         client: MockClient((_) async => throw http.ClientException('down')),
       );
 
-      expect(await store.fetch('s'), isA<CloudUnavailable>());
+      expect(
+        await store.fetch(const CloudFetchRequest(slot: 's')),
+        isA<CloudUnavailable>(),
+      );
       expect(
         await store.put(CloudPutRequest(slot: 's', document: '{}')),
         isA<CloudUnavailable>(),
@@ -133,7 +141,9 @@ void main() {
         });
         final store = PlatformCloudSaves(CloudProvider.playGames);
 
-        final fetched = await store.fetch('save.json');
+        final fetched = await store.fetch(
+          const CloudFetchRequest(slot: 'save.json'),
+        );
         final put = await store.put(
           CloudPutRequest(slot: 'save.json', document: '{}', replacing: 'r7'),
         );
@@ -159,7 +169,10 @@ void main() {
       );
       final store = PlatformCloudSaves(CloudProvider.iCloud);
 
-      expect(await store.fetch('s'), isA<CloudEmpty>());
+      expect(
+        await store.fetch(const CloudFetchRequest(slot: 's')),
+        isA<CloudEmpty>(),
+      );
       expect(
         await store.put(CloudPutRequest(slot: 's', document: '{}')),
         isA<CloudMoved>(),
@@ -171,7 +184,7 @@ void main() {
       // iCloud where it cannot reach it then crashes on the settings screen.
       final store = PlatformCloudSaves(CloudProvider.iCloud);
 
-      final fetched = await store.fetch('s');
+      final fetched = await store.fetch(const CloudFetchRequest(slot: 's'));
 
       expect(fetched, isA<CloudUnavailable>());
       expect(

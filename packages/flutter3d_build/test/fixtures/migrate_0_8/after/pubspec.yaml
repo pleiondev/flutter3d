@@ -9,10 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter3d: ^1.0.0-rc.1
-  flutter3d_sim: ^1.0.0-rc.1
+  flutter3d: ^1.0.0-rc.2
+  flutter3d_sim: ^1.0.0-rc.2
 
-  flutter3d_particles: ^1.0.0-rc.1
-  flutter3d_physics: ^1.0.0-rc.1
+  flutter3d_particles: ^1.0.0-rc.2
+  flutter3d_physics: ^1.0.0-rc.2
 dev_dependencies:
-  flutter3d_build: ^1.0.0-rc.1
+  flutter3d_build: ^1.0.0-rc.2

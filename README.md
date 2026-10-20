@@ -203,8 +203,8 @@ too.
 
 ## Coming from 0.8
 
-From 0.8 to this release the API changed in 2951 places, 355 of them left
-to you; 383 are backend internals no application called. One command does the rest:
+From 0.8 to this release the API changed in 2985 places, 358 of them left
+to you; 386 are backend internals no application called. One command does the rest:
 
 ```bash
 dart pub global activate flutter3d_build 1.0.0-rc.2
@@ -287,9 +287,9 @@ Or one package at a time:
 (cd packages/flutter3d_physics && dart test)   # plain Dart, no Flutter needed
 ```
 
-There are 15398 tests across 62 packages and 18 applications. The
+There are 15432 tests across 62 packages and 18 applications. The
 only ones that need a GPU are the Impeller half of the golden set. The other
-half is rendered by the software backend, which is what makes 96 scenes
+half is rendered by the software backend, which is what makes 97 scenes
 checkable in a headless run.
 
 Several steps run in a browser. `flutter test --platform chrome` covers the two
@@ -339,7 +339,7 @@ binary has not got, and binding a slot a compiled shader does not have takes
 the frame down. The message names nothing that leads back to the file that was
 edited.
 
-So `dart run tool/structure.dart` checks it: one of its 164 rules compares
+So `dart run tool/structure.dart` checks it: one of its 166 rules compares
 the bundle against the sources it was built from and says which of them are
 newer. The rule skips when there is no bundle at all, which is every fresh
 checkout and every CI run. `impellerc` is not there to build one, and a rule

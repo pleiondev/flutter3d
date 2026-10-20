@@ -6,7 +6,6 @@
 /// `PointerLock`, the platform's capture, does with motion and focus.
 library;
 
-
 import 'package:flutter3d_game/flutter3d_game.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -39,11 +38,14 @@ void _storeContract(String name, CloudSaveStore Function() make) {
   group('$name keeps the cloud store contract:', () {
     test('nothing kept is empty; a first write is kept', () async {
       final store = make();
-      expect(await store.fetch('slot'), isA<CloudEmpty>());
+      expect(
+        await store.fetch(const CloudFetchRequest(slot: 'slot')),
+        isA<CloudEmpty>(),
+      );
       final put = await store.put(
         const CloudPutRequest(slot: 'slot', document: '{"a":1}'),
       );
-      final fetched = await store.fetch('slot');
+      final fetched = await store.fetch(const CloudFetchRequest(slot: 'slot'));
       expect(fetched, isA<CloudDocument>());
       expect((fetched as CloudDocument).document, '{"a":1}');
       expect(fetched.version, (put as CloudStored).version);
@@ -69,7 +71,12 @@ void _storeContract(String name, CloudSaveStore Function() make) {
         await store.put(const CloudPutRequest(slot: 's', document: '4')),
         isA<CloudMoved>(),
       );
-      expect(((await store.fetch('s')) as CloudDocument).document, '2');
+      expect(
+        ((await store.fetch(const CloudFetchRequest(slot: 's')))
+                as CloudDocument)
+            .document,
+        '2',
+      );
     });
   });
 }
@@ -104,7 +111,10 @@ void main() {
 
     test('a store out of reach answers, and throws nothing', () async {
       final store = MemoryCloudSaves()..unavailable = 'offline';
-      expect(await store.fetch('s'), isA<CloudUnavailable>());
+      expect(
+        await store.fetch(const CloudFetchRequest(slot: 's')),
+        isA<CloudUnavailable>(),
+      );
       expect(
         await store.put(const CloudPutRequest(slot: 's', document: 'a')),
         isA<CloudUnavailable>(),

@@ -25,7 +25,7 @@ void main() {
     expect(pubspec, contains('flutter3d_build'));
   });
 
-  test('a viewer: Flutter3dView with an orbit, and a model in assets_src', () {
+  test('a viewer: Scene3D with an orbit camera, and a model in assets_src', () {
     final target = '${scratch.path}/trophy_view';
     final answer = createProject(
       target,
@@ -34,8 +34,11 @@ void main() {
     );
     expect(answer.did, isTrue, reason: answer.says);
     final main = File('$target/lib/main.dart').readAsStringSync();
-    expect(main, contains('Flutter3dView('));
-    expect(main, contains('OrbitController('));
+    // The widget API of the first hour, not the view underneath it.
+    expect(main, contains('Scene3D('));
+    expect(main, contains('OrbitCamera3D('));
+    expect(main, contains('Model3D('));
+    expect(main, isNot(contains('Flutter3dView(')));
     expect(main, contains("'assets_src/model.glb'"));
     final model = File('$target/assets_src/model.glb').readAsBytesSync();
     // A GLB: the magic, then version 2.

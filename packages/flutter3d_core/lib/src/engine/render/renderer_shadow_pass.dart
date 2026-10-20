@@ -850,7 +850,9 @@ extension _ShadowPasses on Renderer {
     // bundle without the stage — and then every caster is drawn as before.
     final transmittanceShader =
         settings.translucentCasters &&
-            !_directionalTechnique(settings).kernelFor(settings).readsMoments
+            !_directionalTechnique(
+              settings,
+            ).kernelFor(ShadowTechniqueContext(settings: settings)).readsMoments
         ? shaders['ShadowTransmittance']
         : null;
     final transmits = transmittanceShader != null;
@@ -1386,7 +1388,7 @@ extension _ShadowPasses on Renderer {
         final skinned = skeleton != null;
         // `gfx-60n`. A cut-out caster goes through a stage with a sampler in
         // it; everything else keeps the stage it has always had, which is why
-        // the masked half costs the common path nothing and why 96
+        // the masked half costs the common path nothing and why 97
         // goldens recorded against the plain stage cannot move.
         final masked = maskedShadowShader != shadowShader && _castsMasked(node);
         final kind =
@@ -2119,7 +2121,7 @@ extension _ShadowPasses on Renderer {
     // built-in filter.
     final count = _directionalTechnique(
       settings,
-    ).cascadesFor(settings).clamp(1, 3);
+    ).cascadesFor(ShadowTechniqueContext(settings: settings)).clamp(1, 3);
 
     // Where each cascade looks, and how much it covers.
     //

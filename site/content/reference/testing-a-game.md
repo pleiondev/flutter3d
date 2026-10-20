@@ -64,6 +64,7 @@ An edge is a seam the engine leaves open to the outside world, and every one of 
 | `GraphicsDevice` | `FakeBackend`, or `cpuTestDevice` to draw for real | `flutter3d_hardware`, `flutter3d_cpu` |
 | `PeerWire` | `LoopbackWire`, `LoopbackPair` | `flutter3d_net` |
 | `PluginSource` | `MemoryPluginSource` | `flutter3d_plugin_runtime` |
+| `LoopRegistry`, `EventRegistry`, `ComponentRegistry`, what a plugin installs into | `PluginTestHost`, with `TestLoop`, `TestEvents`, `TestComponents` | `flutter3d_plugin_api` (`testing.dart`), exported by `flutter3d_testing` |
 | `PlayedGame`, the editor's Play panel | `ScriptedPlayedGame` | `flutter3d_editor_play` |
 
 The fakes for the seams a game's simulation meets live in `flutter3d_testing`, which a game already has as a dev dependency. The rest live beside their seam, because the seam's package sits above the test kit or is a plugin of its own.
@@ -134,6 +135,7 @@ What to use instead:
 | A level, start to finish | The headless game, or `testReplay` with a committed run |
 | What leaves the process (network, disk, sensor, controller, GPU) | The fake in the table above |
 | An edge whose fake doesn't do what you need | A class of your own that `extends` the seam, the way the shipped fake does |
+| A plugin's registrations | `PluginTestHost`: the plugin registries are the engine's to implement, and a call that grows a named parameter in a minor breaks a subclass of your own, but not the shipped fakes |
 
 ## Keeping it true
 

@@ -28,12 +28,11 @@ final class MeshOverlayDemo extends ShowcaseDemo {
   @override
   Scene build(DemoContext context) {
     // #region contributor
-    _overlay = context.renderer.renderSteps.addContributor(
-      MeshOverlay(
-        vertexShader: context.renderer.shaders['DebugLineVertex']!,
-        fragmentShader: context.renderer.shaders['DebugLine']!,
-      ),
+    _overlay = MeshOverlay(
+      vertexShader: context.renderer.shaders['DebugLineVertex']!,
+      fragmentShader: context.renderer.shaders['DebugLine']!,
     );
+    context.renderer.renderSteps.addContributor(_overlay);
     // #endregion contributor
 
     // #region surface

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the scene graph's own counters are the package's.**
+  `noteSceneChange`, `sceneChangeEpoch` and `sceneAncestorWalks` were
+  public through `scene_graph.dart`'s re-export of the scene node, though
+  `flutter3d_core.dart` hid them; the re-export hides them too.
 - **Breaking: a warning reaches a caller through an `IssueSink`.**
   `parseMtl`, `surfaceMaterialFromJson`, `materialExtensionsFromJson` and
   `SettingsExtensions.fromJson` filled a `List<String>? warnings`,
@@ -70,6 +74,69 @@
   the model's, `AnimationPose.modelMatrices` and `modelMatrixOf`, and
   `MeshOverlay.worldSize` is `sceneSize`. `world` is left to what takes or
   answers a `WorldPosition`. `dart fix` renames every use.
+- **An occlusion map can darken the lights or the sky alone.**
+  `RenderMaterial.occlusionAffects` and `SurfaceMaterial.occlusionAffects`
+  take an `OcclusionAffects`: `both`, the default and the look every
+  model had, `direct` or `indirect`. A map baked as the sun's visibility
+  wants `direct`, which leaves the ambient, the environment and the
+  lightmap alone under lambert, blinn-phong, toon, pbr and the layered
+  pbr, on every backend. `.fmat` reads and writes it as
+  `"occlusionAffects"`, at version 1, written only when it is not `both`;
+  glTF has no word for it. A material-language stage decides in its own
+  `composite` and does not read it.
+
+- **Assigning what a mesh node draws moves its bounds.** `MeshNode.mesh`,
+  `skeleton`, `morph` and `skinReach` were plain fields: the node's own box
+  noticed a new mesh, but the subtree boxes and the BVH are cached on the
+  scene's change epoch, which an assignment left alone, so a branch was
+  culled with the box of what it used to draw. They are a getter and a
+  setter now, and a different value invalidates the bounds; a morph weight
+  written on a node in a scene does the same. `markBoundsDirty` is left for
+  bounds that change with nothing assigned.
+- **A node the frame graph refuses is quarantined, not the frame.** A
+  placed node that reads what nothing writes, writes and keeps one name,
+  or throws in `setup` lost every frame at compile; now the
+  `FrameGraphException` names it (`node`), the renderer quarantines it as
+  one that throws in `execute`, compiles the frame again without it and
+  lists it in `FrameResult.nodeFailures`. A refusal no placed node owns
+  still ends the frame.
+- **Breaking: `OcclusionTest.mayBeVisible` takes an
+  `OcclusionQueryContext`.** It took the box alone, which left a stereo
+  or layered view no way to say which view was asking; the context carries
+  `bounds`, `view` and `viewIndex`, and the render list hands one context
+  again and again with the box changed, so it costs no allocation per node.
+  `migrate` rewrites the overrides and the calls.
+- **Breaking: three render hooks take a context of their own.**
+  `ShadowTechnique.kernelFor`, `prefilterFor` and `cascadesFor` take a
+  `ShadowTechniqueContext` where they took the application's
+  `ShadowSettings`; `PassContributor.boundsFor` takes a
+  `ContributorBoundsContext` (`view`, `viewIndex`) where it took the
+  `CameraView`; `ComputeStep.prepare` takes a `ComputePrepareContext`
+  where it took the `GraphicsDevice`. Each can gain what a later minor
+  hands the hook; a setting, a view or the device grows for its own
+  reasons. `migrate` rewrites the overrides and the calls.
+  `ShadowTechniqueContext` already says which `light` and which `view`
+  (`viewIndex`) it asks about: null and nought for every question the
+  engine asks today, which are about the frame's directional settings.
+- **Breaking: `RenderHooks.addSkinningHook` places its hook, and
+  `RendererSteps.placeSkinningHook` is gone.** A hook added there was only
+  listed and skinned nothing, beside `addLodPolicy` and `addDrawListHook`,
+  which work; now it is the one entrance, and it does what
+  `placeSkinningHook` did.
+- **Breaking: `RendererSteps.addContributor` answers a `Registration`.**
+  It was the one registration that answered what it was handed, with a
+  second way out, `removeContributor`, which is gone: cancelling the
+  `Registration` takes the contributor out, and only the one who added it
+  holds that. The verb rule now names a registry's `add` that answers
+  anything else.
+- **Breaking: the render step that switches a node is `step:` on every
+  registration.** `RendererSteps.addComputeStep` and `addFieldUpload` took
+  it as `owner:` beside `addNode`'s `step:`, and `owner` names a person
+  everywhere else. `addComputeStep`'s positional parameter is
+  `computeStep`. `dart fix` renames the argument.
+- **The renderer listens on `GraphicsDevice.gpuTimings`**, beside anyone
+  else, and stops in `dispose`; it set the device's one timings listener
+  before, which a profiler set after it took away.
 - **A data plugin's render step draws on Impeller.** Its stage in the
   material language is found through `RuntimeShaders.prebuilt` by the
   stage's name in the plugin's namespace (`acme__Pulse`), the name the

@@ -320,8 +320,9 @@ final class MaskedDevice extends GraphicsDevice {
 
   /// [inner]'s timings, or none at all without `gpuTimestamps`.
   @override
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) =>
-      inner.onGpuTimings(_off(DeviceFeature.gpuTimestamps) ? null : listener);
+  Stream<GpuFrameTimings> get gpuTimings => _off(DeviceFeature.gpuTimestamps)
+      ? const Stream<GpuFrameTimings>.empty()
+      : inner.gpuTimings;
 
   // ------------------------------------------------------------- textures
 
@@ -472,14 +473,20 @@ final class MaskedDevice extends GraphicsDevice {
     VertexLayoutDescriptor? layout,
   }) => inner.createPipelineAsync(vertex, fragment, layout: layout);
 
+  /// Checks [descriptor] against the masked features, then hands it on.
   @override
-  PipelineHandle createPipelineFrom(PipelineDescriptor descriptor) =>
-      inner.createPipelineFrom(descriptor);
+  PipelineHandle createPipelineFrom(PipelineDescriptor descriptor) {
+    descriptor.checkFeatures(features, backend: backendName);
+    return inner.createPipelineFrom(descriptor);
+  }
 
   @override
   Future<PipelineHandle> createPipelineFromAsync(
     PipelineDescriptor descriptor,
-  ) => inner.createPipelineFromAsync(descriptor);
+  ) async {
+    descriptor.checkFeatures(features, backend: backendName);
+    return inner.createPipelineFromAsync(descriptor);
+  }
 
   @override
   void releasePipeline(PipelineHandle pipeline) =>
@@ -507,6 +514,7 @@ final class MaskedDevice extends GraphicsDevice {
     RenderBundleDescriptor descriptor,
   ) {
     _require(DeviceFeature.renderBundles);
+    descriptor.checkFeatures(features, backend: backendName);
     return inner.createRenderBundleEncoder(descriptor);
   }
 
@@ -543,6 +551,7 @@ final class MaskedDevice extends GraphicsDevice {
     ComputePipelineDescriptor descriptor,
   ) {
     _require(DeviceFeature.compute);
+    descriptor.checkFeatures(features, backend: backendName);
     return inner.createComputePipelineFrom(descriptor);
   }
 
@@ -551,6 +560,7 @@ final class MaskedDevice extends GraphicsDevice {
     ComputePipelineDescriptor descriptor,
   ) async {
     _require(DeviceFeature.compute);
+    descriptor.checkFeatures(features, backend: backendName);
     return inner.createComputePipelineFromAsync(descriptor);
   }
 

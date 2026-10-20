@@ -1358,6 +1358,17 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     bloom: false,
     configure: GoldenStages.debugViewSplit,
   ),
+
+  // `RenderMaterial.occlusionAffects`: an occlusion map of bands under a sun
+  // and a sky, one row per value, the five lit models in each.
+  const GoldenScene(
+    name: 'occlusion-affects',
+    source: 'Cube',
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenStages.occlusionAffects,
+  ),
 ];
 
 /// Looks up a scene by name.

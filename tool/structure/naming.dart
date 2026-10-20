@@ -410,6 +410,21 @@ List<NamingProblem> verbProblemsIn(String snapshot) {
                 'and `remove`, answering a `Registration`',
           ));
         }
+        // And what a registry's `add` answers is the `Registration`, never
+        // what it was handed: `addContributor` gave back the contributor,
+        // with a `removeContributor` beside it as a second way out.
+        if (!isHeader &&
+            RegExp(r'\bextends\s+\w*Registry\b').hasMatch(block.header) &&
+            RegExp(r'^add([A-Z]|$)').hasMatch(short) &&
+            returns.replaceFirst(RegExp(r'^abstract\s+'), '') !=
+                'Registration') {
+          out.add((
+            subject: subject,
+            what:
+                'is a registry\'s `add` answering `$returns`: what it '
+                'answers is the `Registration` that takes the entry back',
+          ));
+        }
         // **`dispose` is synchronous, as Flutter's is.** A caller writes
         // `x.dispose();` in a widget's own `dispose` and moves on; one that
         // returned a `Future` left that call unawaited and its errors with
@@ -608,8 +623,11 @@ const Map<String, String> refusedTypeParts = <String, String>{
 
 /// Every declared name and parameter in [snapshot] spelled as
 /// [refusedSpellings] refuses, as `Type`, `Type.member` or
-/// `Type.member(parameter)`, and every type whose name holds a part
-/// [refusedTypeParts] refuses.
+/// `Type.member(parameter)`; every type whose name holds a part
+/// [refusedTypeParts] refuses; and a named `RenderStep` parameter called
+/// anything but `step`, which `addComputeStep` and `addFieldUpload` once
+/// called `owner` beside `addNode`'s `step`. Mutation: name one `owner`
+/// again, regenerate the snapshot, and this names it.
 List<NamingProblem> refusedSpellingsIn(String snapshot) {
   final out = <NamingProblem>[];
   void check(String name, String subject) {
@@ -685,6 +703,20 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
                 '`cuesFor`)',
           ));
         }
+        // A device's bytes coming back to the host are a `readback`, as
+        // `GraphicsDevice.readback` and `readbackFormats` spell it; a model
+        // written and read again is another thing, and takes no bytes.
+        if (!isHeader &&
+            short.startsWith('readBack') &&
+            line.contains('ByteData')) {
+          out.add((
+            subject: subject,
+            what:
+                'spells a device\'s bytes read back to the host as '
+                '`$short`: the hardware layer spells it '
+                '`readback${short.substring('readBack'.length)}`',
+          ));
+        }
         if (!isHeader && parameterListOf(line) != null) {
           if (refusedVerbs[short] case final String use) {
             out.add((
@@ -697,6 +729,18 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
         // it, and it is free to change.
         for (final p in parametersOf(line)) {
           if (p.named) check(p.name, '$subject(${p.name})');
+          // The render step that switches what is added is `step:` on
+          // every registration, never `owner:`, which names a person.
+          if (p.named &&
+              p.name != 'step' &&
+              RegExp(r'^RenderStep\??$').hasMatch(p.type)) {
+            out.add((
+              subject: '$subject(${p.name})',
+              what:
+                  'names the render step that switches what it adds '
+                  '`${p.name}`: it is `step` on every registration',
+            ));
+          }
         }
       }
     }
@@ -1016,6 +1060,13 @@ List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
 /// renderer's debug lines, a breach's holes, a run's status. A strategy a
 /// class consults (an occlusion test, an outline colour) holds no
 /// subscriber, and is listed in `listenerSlotAllowed` with why.
+///
+/// **Nor whether it is written as a setter.** A `void` method whose one
+/// parameter is a nullable function is a setter spelled as a method: "null
+/// stops them" says it holds one. `GraphicsDevice.onGpuTimings` was one,
+/// and the renderer's timings went to whichever caller set it last; its
+/// backends override it, so once frozen it would have stayed. A one-shot
+/// `onFrameComplete(void Function() whenDone)` takes no null and is not one.
 List<NamingProblem> listenerProblemsIn(String snapshot) {
   final out = <NamingProblem>[];
   const functionType =
@@ -1029,6 +1080,10 @@ List<NamingProblem> listenerProblemsIn(String snapshot) {
   final functionField = RegExp(
     r'^(?!final\s|const\s|static\s|late\s+final\s|get\s)(?:late\s+)?'
     '$functionType\\s+([\\w\$]+)\$',
+  );
+  final slotMethod = RegExp(
+    r'^void\s+([\w$]+)\(\s*(?:.*\bFunction\(.*\)|VoidCallback|'
+    r'Value(?:Changed|Setter)<.+>|[\w$<>]+Listener)\?\s+[\w$]+\)$',
   );
   for (final library in parseApi(snapshot).values) {
     for (final MapEntry(key: type, value: block)
@@ -1050,6 +1105,16 @@ List<NamingProblem> listenerProblemsIn(String snapshot) {
             what:
                 'answers a closure that undoes it: answer a `Registration`, '
                 'which every other subscription in the engine answers',
+          ));
+          continue;
+        }
+        if (slotMethod.firstMatch(bare) case final slot?) {
+          out.add((
+            subject: '$type.${slot.group(1)}',
+            what:
+                'is a setter written as a method, holding one function that '
+                'the next call replaces and null clears: answer a `Stream` '
+                'or a `Registration`',
           ));
           continue;
         }
@@ -3333,6 +3398,9 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  factory Game.open()\n\n'
     'final class Speakers\n  Future<void> dispose()\n\n'
     'final class Models\n  Registration register(Model model)\n\n'
+    'final class Steps extends RenderStepRegistry\n'
+    '  T addContributor<T extends PassContributor>(T contributor)\n'
+    '  Registration addNode(RenderNode node)\n\n'
     'Registry openRegistryFor(Object rules)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
@@ -3348,6 +3416,7 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Game.open',
       'Speakers.dispose',
       'Models.register',
+      'Steps.addContributor',
       'GlowNode.release',
       'Upload',
     }),
@@ -3355,7 +3424,8 @@ List<(String, String)> proveNamingDetectorsWork() {
         'asynchronous create, a synchronous open on a type and at the top, '
         'one with a digit after open and a synchronous factory open, '
         'a dispose that answers a Future, '
-        'a registry that registers, '
+        'a registry that registers, a registry\'s add answering what it '
+        'was handed, '
         'a node that ends its life with `release`, and `release` beside '
         '`dispose`',
   );
@@ -3365,6 +3435,7 @@ List<(String, String)> proveNamingDetectorsWork() {
         !verbs.contains('Lock.getter') &&
         !verbs.contains('Server.open') &&
         !verbs.contains('Server.openEvents') &&
+        !verbs.contains('Steps.addNode') &&
         !verbs.any((String v) => v.startsWith('Sink')) &&
         !verbs.any((String v) => v.startsWith('Pool')) &&
         !verbs.any((String v) => v.startsWith('PointerLock')),
@@ -3515,7 +3586,9 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  VoidCallback watch(void Function() heard)\n'
     '  void Function()? get redraw\n'
     '  Registration onCrack(void Function(Aabb3 hole) heard)\n'
-    '  final bool Function(Brush brush) breakable\n\n'
+    '  final bool Function(Brush brush) breakable\n'
+    '  void onSpill(void Function(Aabb3 hole)? heard)\n'
+    '  void onSealed(void Function() whenDone)\n\n'
     'VoidCallback replayAfterSwap(Timeline timeline)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
@@ -3527,19 +3600,22 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Breach.onHole',
       'Breach.onMend',
       'Breach.watch',
+      'Breach.onSpill',
       'replayAfterSwap',
     }),
     'a setter, a mutable field and a listener\'s callback without on; a '
-        'mutable function field, a function setter, and a method and a '
-        'function answering a closure that undoes them',
+        'mutable function field, a function setter, a method that takes a '
+        'nullable function as a setter would, and a method and a function '
+        'answering a closure that undoes them',
   );
   quiet(
     'listener slots',
-    slots.length == 7,
+    slots.length == 8,
     'a getter, a subscription, a final field, a callback spelled on, a '
         'duration and a strategy hook outside a listener; a getter of a '
         'function type, a method taking a handler and answering a '
-        'Registration, and a final function field',
+        'Registration, a final function field, and a one-shot callback that '
+        'takes no null',
     'none of them holds or replaces a subscriber, and a hook a strategy '
         'calls is not an event',
   );
@@ -3695,6 +3771,25 @@ List<(String, String)> proveNamingDetectorsWork() {
     listens.length == 1,
     'a listen that answers a Registration',
     'a subscription is what `listen` names',
+  );
+  final reads = refusedSpellingsIn(
+    '${lib}final class Workload\n'
+    '  bool readBack(String buffer, void Function(ByteData bytes) done)\n'
+    '  bool readBackRange(String b, int o, void Function(ByteData) done)\n\n'
+    'final class Writer\n'
+    '  Future<ModelDocument> readBack(ModelWrite written)\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'one spelling',
+    reads.contains('Workload.readBack') &&
+        reads.contains('Workload.readBackRange'),
+    'a device\'s bytes read back under readBack',
+  );
+  quiet(
+    'one spelling',
+    reads.length == 2,
+    'a written model read again',
+    'a model read back is no device readback',
   );
   final hits = refusedSpellingsIn(
     '${lib}final class NativeHit\n'

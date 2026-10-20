@@ -88,6 +88,18 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a default that changed for a light made without the argument: the '
       'call compiles and runs as written, so no tool sees it, and whether '
       'the old brightness was meant is the caller\'s to say',
+  'core-RendererSteps-addContributor-registration':
+      'the answer changes type, from the contributor to the `Registration` '
+      'that takes it out: where a caller used the answer as the contributor '
+      'is the caller\'s, which no kind follows',
+  'core-RendererSteps-removeContributor':
+      'a call becomes a cancel of the `Registration` that `addContributor` '
+      'answered, which the caller kept or did not, somewhere no kind can '
+      'find',
+  'core-RendererSteps-placeSkinningHook-addSkinningHook':
+      'the call moves to another object, `renderer.hooks` for '
+      '`renderer.renderSteps` or another registry in a plugin: a rename '
+      'keeps the receiver, and no kind rewrites it',
   'x3-game-replayAfterHotSwap-registration':
       'a function kept and called later is a Registration cancelled there: '
       'where the answer was kept, and where it is called, is the '

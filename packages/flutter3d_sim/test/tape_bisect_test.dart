@@ -32,7 +32,7 @@ final class _Health {
 final class _Toy {
   _Toy({this.defectAt}) {
     world
-      ..components.register<_Position>(
+      ..components.add<_Position>(
         ComponentCodec<_Position>.of(
           id: 'Position',
           encode: (p) => p.x,
@@ -42,7 +42,7 @@ final class _Toy {
           },
         ),
       )
-      ..components.register<_Health>(
+      ..components.add<_Health>(
         ComponentCodec<_Health>.of(
           id: 'Health',
           encode: (h) => h.hp,

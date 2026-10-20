@@ -218,7 +218,7 @@ The steps above are what `flutter3d create project` does in one command, with an
 
 ```bash
 dart pub global activate flutter3d_build 1.0.0-rc.2
-flutter3d create project my_viewer --kind viewer   # a model a drag turns, on Flutter3dView
+flutter3d create project my_viewer --kind viewer   # a model a drag turns: Scene3D, OrbitCamera3D, Model3D
 flutter3d create project my_arcade --kind arcade   # a Flame game over a 3D layer
 flutter3d create project my_scene                  # one lit sphere in a Scene3D
 ```
@@ -265,4 +265,4 @@ tool/ci.sh                                   # shaders, analyze, every test
 (cd packages/flutter3d_physics && dart test) # plain Dart, no Flutter needed
 ```
 
-There are 15398 tests across 62 packages and 18 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 96 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.
+There are 15432 tests across 62 packages and 18 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 97 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.

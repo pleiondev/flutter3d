@@ -62,7 +62,10 @@ part of 'renderer.dart';
 /// A node given a `step` runs only while the step is on: switched off, the
 /// node is inactive, and the frame reports its pass as switched off.
 final class RendererSteps extends RenderStepRegistry {
-  RendererSteps._() : _store = _StepStore(), _scope = null;
+  RendererSteps._() : _store = _StepStore(), _scope = null {
+    _store.hooks.skinningPlacer = (SkinningHook hook, PluginScope? scope) =>
+        (scope == null ? this : forPlugin(scope))._placeSkinningHook(hook);
+  }
 
   RendererSteps._scoped(RendererSteps root, PluginScope scope)
     : _store = root._store,
@@ -218,7 +221,9 @@ final class RendererSteps extends RenderStepRegistry {
   /// plugin that placed it named (`SkippedPass.failure`); what only read
   /// its output is culled or does without; the frame it threw in is drawn
   /// to the end and lists it in `FrameResult.nodeFailures`. Placing it again
-  /// — the plugin switched off and on — lets it run again.
+  /// — the plugin switched off and on — lets it run again. A node the frame
+  /// graph refuses at compile for what it declares, or for a `setup` that
+  /// throws, is quarantined the same way before the frame runs.
   Registration addNode(
     RenderNode node, {
     RenderAnchor? at,
@@ -271,8 +276,8 @@ final class RendererSteps extends RenderStepRegistry {
 
   /// Completes once every placement started by this renderer's
   /// registrations so far has settled — [addComputeStep], [addWorkload],
-  /// [addFieldUpload], [placeSkinningHook], and the compute a node asked
-  /// for with `FrameGraphBuilder.place` — placed, refused or failed.
+  /// [addFieldUpload], `RenderHooks.addSkinningHook`, and the compute a
+  /// node asked for with `FrameGraphBuilder.place` — placed, refused or failed.
   ///
   /// **What a test or a loading screen waits on; a frame never does.** The
   /// registrations are synchronous and the frame draws without what is
@@ -358,9 +363,9 @@ final class RendererSteps extends RenderStepRegistry {
     ),
   };
 
-  /// Adds [step] as a node at [at], as [addNode] does, and places it
+  /// Adds [computeStep] as a node at [at], as [addNode] does, and places it
   /// (`ComputeStep.prepare`) — the one call that puts a compute step in the
-  /// frame.
+  /// frame. [step] is the render step that switches it, as [addNode]'s is.
   ///
   /// **Added at once, placed behind it, because a frame cannot wait.**
   /// Loading a kernel is asynchronous on every device; the registration is
@@ -381,24 +386,24 @@ final class RendererSteps extends RenderStepRegistry {
   /// **Breaking in 1.0.0-rc.1:** no executors are handed in, and the
   /// result is the [Registration] itself, not a `Future` of it.
   Registration addComputeStep(
-    ComputeStep step, {
+    ComputeStep computeStep, {
     RenderAnchor? at,
-    RenderStep? owner,
+    RenderStep? step,
     List<String> after = const <String>[],
     List<String> before = const <String>[],
   }) {
     // The checks first, then the node, then the placement: a name refused
     // loads no kernel on any device.
     final entry = _checkedNode(
-      step,
+      computeStep,
       at: at,
-      step: owner,
+      step: step,
       after: after,
       before: before,
     );
     final device = _drawing('addComputeStep');
     final registration = _placeNode(entry);
-    _follow(entry, step.prepare(device));
+    _follow(entry, computeStep.prepare(ComputePrepareContext(device: device)));
     return registration;
   }
 
@@ -435,7 +440,7 @@ final class RendererSteps extends RenderStepRegistry {
     // nobody will draw: they go at once, since no frame ever ran it there.
     _follow(
       entry,
-      step.prepare(device),
+      step.prepare(ComputePrepareContext(device: device)),
       afterCancelled: () {
         if (step.binding != null) step.dispose();
       },
@@ -454,7 +459,8 @@ final class RendererSteps extends RenderStepRegistry {
 
   /// Adds [upload] as a node and places it (`FieldUpload.place`), as
   /// [addComputeStep] does for a compute step: the one call that puts a
-  /// simulation's field in the frame.
+  /// simulation's field in the frame. [step] is the render step that
+  /// switches it, as [addNode]'s is.
   ///
   /// In the frame at once, `PassSkip.pending` until it is placed. An upload
   /// nothing can hold stays in the frame: the frame reports it as
@@ -470,14 +476,14 @@ final class RendererSteps extends RenderStepRegistry {
   Registration addFieldUpload(
     FieldUpload upload, {
     RenderAnchor? at,
-    RenderStep? owner,
+    RenderStep? step,
     List<String> after = const <String>[],
     List<String> before = const <String>[],
   }) {
     final entry = _checkedNode(
       upload,
       at: at,
-      step: owner,
+      step: step,
       after: after,
       before: before,
     );
@@ -487,28 +493,9 @@ final class RendererSteps extends RenderStepRegistry {
     return registration;
   }
 
-  /// Puts [hook] in the frame and places it: the one call that makes a
-  /// [SkinningHook] skin (D22b).
-  ///
-  /// A hook with kernels is placed as a `ComputeStep` is, by the hardware
-  /// layer, except never beside the drawing device, whose vertices would
-  /// reach it only through the host: on the drawing device, or on the CPU.
-  /// Until it is placed it claims no mesh, and the engine skins them as it
-  /// would without the hook. A [HostSkinningHook] needs no placement. The
-  /// step runs before the shadows and writes
-  /// `FrameResourceIds.skinnedVertices`, which the scene reads. Through a
-  /// plugin's view the step is named in the plugin's namespace,
-  /// `<namespace>.skinning_<n>`.
-  ///
-  /// The hook is listed in [RenderHooks.skinningHooks] too, and the result
-  /// takes both out again.
-  ///
-  /// **Breaking in 1.0.0-rc.1:** no executors are handed in, a hook
-  /// demands nothing, `skinningPlacement` and `skinningRefusal` are gone (a
-  /// hook nothing can place is reported by the frame, as any compute step
-  /// is), and the result is the [Registration] itself, not a `Future` of
-  /// it.
-  Registration placeSkinningHook(SkinningHook hook) {
+  /// [hook] in the frame and placed, as `RenderHooks.addSkinningHook`
+  /// says: what that call does through this view.
+  Registration _placeSkinningHook(SkinningHook hook) {
     final scope = _scope;
     final step = _SkinningStep(
       hook,
@@ -519,8 +506,8 @@ final class RendererSteps extends RenderStepRegistry {
     );
     final entry = _checkedNode(step);
     final placed = hook is! HostSkinningHook && hook.kernels.isNotEmpty;
-    final device = placed ? _drawing('placeSkinningHook') : null;
-    final listed = _store.hooks.addSkinningHook(hook);
+    final device = placed ? _drawing('addSkinningHook') : null;
+    final listed = _store.hooks.listSkinningHook(hook, _scope);
     _store.skinning.steps.add(step);
     final registration = _placeNode(
       entry,
@@ -602,43 +589,31 @@ final class RendererSteps extends RenderStepRegistry {
   /// Adds [contributor] — draws that go inside the engine's own passes: the
   /// scene's, the transparent half, the velocity and the depth pre-pass —
   /// ordered by [PassContributor.order] and then by when they were added,
-  /// and hands it back. [removeContributor] takes it out again; one added
-  /// by a plugin goes when the plugin is uninstalled.
+  /// until the result is cancelled; one added by a plugin goes when the
+  /// plugin is uninstalled.
+  ///
+  /// **Only the one who added it takes it out**, by cancelling what this
+  /// answered, so one plugin cannot switch off another's particles. A
+  /// contributor added twice is counted once, by the first who added it:
+  /// the second answer takes nothing out.
   ///
   /// Through the view of a plugin that touches only tooling, a
-  /// [PluginException]: a game draws without that plugin. A contributor
-  /// added twice is counted once, by the first who added it.
-  T addContributor<T extends PassContributor>(T contributor) {
+  /// [PluginException]: a game draws without that plugin.
+  Registration addContributor(PassContributor contributor) {
     _notTooling('a contributor to the engine\'s passes');
-    if (_store.contributorOwners[contributor] != null) return contributor;
-    _store.contributors.add(contributor);
-    _store.contributorOwners[contributor] = _ContributorOwner(_scope);
-    _scope?.track(Registration(() => _removeContributor(contributor)));
-    return contributor;
-  }
-
-  /// Takes [contributor] out, and says whether it was there: an editor
-  /// switching a feature off, a widget leaving the tree.
-  ///
-  /// **Only the caller's own.** The application's view takes out what the
-  /// application added, and a plugin's view what that plugin added; a
-  /// contributor somebody else added is a [PluginException] naming who, so
-  /// one plugin cannot switch off another's particles.
-  bool removeContributor(PassContributor contributor) {
-    final owner = _store.contributorOwners[contributor];
-    if (owner == null) return false;
-    if (owner.id != _scope?.manifest.id) {
-      throw PluginException(
-        '$_owner took out a contributor ${owner.name} added: only the one '
-        'who adds a contributor takes it out',
-      );
+    if (_store.contributorEntries[contributor] != null) {
+      return Registration(() {});
     }
-    return _removeContributor(contributor);
-  }
-
-  bool _removeContributor(PassContributor contributor) {
-    _store.contributorOwners[contributor] = null;
-    return _store.contributors.remove(contributor);
+    final entry = Object();
+    _store.contributors.add(contributor);
+    _store.contributorEntries[contributor] = entry;
+    final registration = Registration(() {
+      if (!identical(_store.contributorEntries[contributor], entry)) return;
+      _store.contributorEntries[contributor] = null;
+      _store.contributors.remove(contributor);
+    });
+    _scope?.track(registration);
+    return registration;
   }
 
   /// The steps taken with [provide], in the order they were taken.
@@ -997,9 +972,9 @@ final class _StepStore {
   final Expando<String> kindOf = Expando<String>();
   final ContributorRegistry contributors = ContributorRegistry();
 
-  /// Who added each contributor, which only they may take out again.
-  final Expando<_ContributorOwner> contributorOwners =
-      Expando<_ContributorOwner>();
+  /// The entry each contributor was added under: what only its own
+  /// registration takes out again.
+  final Expando<Object> contributorEntries = Expando<Object>();
 
   /// What each plugin from outside the engine declared it takes over, by
   /// plugin id: built-in step names and engine stage names, from its
@@ -1114,17 +1089,6 @@ extension RendererStepsTakeovers on RendererSteps {
 }
 
 /// Who added a contributor: a plugin's id, or null for the application.
-final class _ContributorOwner {
-  _ContributorOwner(PluginScope? scope) : id = scope?.manifest.id;
-
-  final String? id;
-
-  String get name => switch (id) {
-    final String id => 'plugin "$id"',
-    null => 'the application',
-  };
-}
-
 /// A library an outside plugin added, answering only the stages in its
 /// namespace and those it declared it takes over.
 final class _ConfinedLibrary with ShaderLibrary {

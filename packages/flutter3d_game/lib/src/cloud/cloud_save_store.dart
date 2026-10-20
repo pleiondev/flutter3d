@@ -28,13 +28,25 @@ abstract base class CloudSaveStore {
   /// the sentences a sync answers with.
   String get name;
 
-  /// The copy kept under [slot], if there is one.
-  Future<CloudFetch> fetch(String slot);
+  /// The copy kept under the request's slot, if there is one.
+  Future<CloudFetch> fetch(CloudFetchRequest request);
 
   /// Keeps the request's document under its slot in place of the copy at
   /// [CloudPutRequest.replacing], or only if there is no copy at all when
   /// that is null.
   Future<CloudPut> put(CloudPutRequest request);
+}
+
+/// What [CloudSaveStore.fetch] is handed.
+///
+/// **One object, so a minor can ask a store more**, as [CloudPutRequest]
+/// can, without breaking a store written against 1.0.
+final class CloudFetchRequest {
+  /// A request for the copy kept under [slot].
+  const CloudFetchRequest({required this.slot});
+
+  /// The name the copy is kept under.
+  final String slot;
 }
 
 /// What [CloudSaveStore.put] is handed.
@@ -163,9 +175,9 @@ final class MemoryCloudSaves extends CloudSaveStore {
       _copies[slot] = CloudDocument(document, version: _nextVersion());
 
   @override
-  Future<CloudFetch> fetch(String slot) async {
+  Future<CloudFetch> fetch(CloudFetchRequest request) async {
     if (unavailable case final String why) return CloudUnavailable(why);
-    return _copies[slot] ?? const CloudEmpty();
+    return _copies[request.slot] ?? const CloudEmpty();
   }
 
   @override

@@ -151,6 +151,75 @@ rules:
     });
   });
 
+  group("a plugin's settings", () {
+    test('a rule carries <pluginId>.<setting> keys, read by the plugin', () {
+      final manifest = AssetBuildManifest.parse('''
+format: 2
+rules:
+  - glob: "hulls/**"
+    acme_boats.hullDetail: high
+    acme_boats.keel: {depth: 1.5}
+    other.flag: true
+''');
+      final rule = manifest.ruleFor('hulls/a.boat')!;
+      expect(rule.settings, <String, Object?>{
+        'acme_boats.hullDetail': 'high',
+        'acme_boats.keel': <String, Object?>{'depth': 1.5},
+        'other.flag': true,
+      });
+      expect(rule.settingsOf('acme_boats'), <String, Object?>{
+        'hullDetail': 'high',
+        'keel': <String, Object?>{'depth': 1.5},
+      });
+      expect(rule.settingsOf('nobody'), isEmpty);
+    });
+
+    test('they come with format 2, so an older build says to update', () {
+      // Mutation: read them under format 1 and a build at 1.0.0-rc.1, which
+      // refuses the key as unknown, gets the wrong sentence.
+      expect(
+        () => AssetBuildManifest.parse('''
+rules:
+  - glob: "hulls/**"
+    acme_boats.hullDetail: high
+'''),
+        throwsA(
+          isA<ManifestFormatException>()
+              .having((e) => e.line, 'line', 3)
+              .having((e) => e.message, 'message', contains('format: 2')),
+        ),
+      );
+      expect(AssetBuildManifest.formatVersion, 2);
+    });
+
+    test('a setting no installed plugin claims is a warning', () {
+      final manifest = AssetBuildManifest.parse('''
+format: 2
+rules:
+  - glob: "**"
+    acme_boats.hullDetail: high
+    acme_sails.cloth: silk
+''');
+      final warnings = manifest.unclaimedSettingWarnings(<String>{
+        'acme_boats',
+      });
+      expect(warnings, hasLength(1));
+      expect(warnings.single, contains('acme_sails.cloth'));
+      expect(manifest.unclaimedSettingWarnings(<String>{}), hasLength(2));
+    });
+
+    test('the version-2 fixture reads, and so does the version-1 one', () {
+      final two = AssetBuildManifest.parse(
+        File('test/fixtures/v2/flutter3d_assets.yaml').readAsStringSync(),
+      );
+      expect(two.rules.last.settingsOf('acme_boats'), isNotEmpty);
+      final one = AssetBuildManifest.parse(
+        File('test/fixtures/v1/flutter3d_assets.yaml').readAsStringSync(),
+      );
+      expect(one.rules, hasLength(2));
+    });
+  });
+
   group('AssetBuildManifest.readFrom', () {
     test('a project with no manifest file gets the empty manifest', () {
       final manifest = AssetBuildManifest.readFrom(

@@ -137,6 +137,7 @@ final material = RenderMaterial(
   metallicRoughness: ormTexture,
   occlusion: ormTexture,
   occlusionStrength: 1.0,
+  occlusionAffects: OcclusionAffects.both,
   emissiveTexture: emissive,
   emissive: const LinearColor(0.9, 0.5, 0.2),
   emissiveStrength: 2.0,
@@ -154,6 +155,12 @@ final material = RenderMaterial(
 ### Neutral fallbacks instead of per-map flags
 
 A material with no normal map is bound the engine's flat-normal texture; one with no albedo gets white. So the shader needs **no branch** and the engine no bookkeeping about which maps a material has, which is also why `Renderer.create` demands both fallbacks up front.
+
+### Which light the occlusion map darkens
+
+`occlusionAffects` says what the occlusion map takes away under lambert, blinn-phong, toon, pbr and the layered pbr. `both`, the default, darkens every light and the ambient alike, as the models always have. `direct` darkens the lights only, for a map baked as the sun's visibility, and leaves the ambient, the environment's irradiance and reflections and the lightmap as they are. `indirect` is the other half: the ambient, the environment and the lightmap darken and the lights do not, for a map baked against the sky in a level whose lights cast their own shadows. A `.fmat` writes it as `"occlusionAffects": "direct"`; glTF has no word for it, so a glTF material reads as `both`. A material in [the material language](/reference/material-language/) adds up its light in its own `composite` block and does not read it.
+
+{{golden occlusion-affects | One row per value, both, direct and indirect from the top, the five lit models across: in the black bands of the map the top row is dark, the middle keeps the sky and the bottom keeps the sun.}}
 
 ### Alpha modes
 

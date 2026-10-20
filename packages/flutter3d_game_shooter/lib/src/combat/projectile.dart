@@ -42,7 +42,7 @@ final class ProjectileSystem {
   }) : _resolver = BlastResolver(world),
        entities = entities ?? EcsWorld() {
     this.entities.components
-      ..register<InFlight>(
+      ..add<InFlight>(
         ComponentCodec<InFlight>.of(
           id: 'inFlight',
           encode: (value) => value.toJson(),
@@ -57,7 +57,7 @@ final class ProjectileSystem {
           },
         ),
       )
-      ..register<FiredBy>(
+      ..add<FiredBy>(
         ComponentCodec<FiredBy>.of(
           id: 'firedBy',
           encode: (value) => _ownerKey(value.collider),

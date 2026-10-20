@@ -1,0 +1,14 @@
+{
+  "format": "f3d.fmat",
+  "version": 1,
+  "requires": [],
+  "generator": "flutter3d",
+  "fmat": 1,
+  "name": "sunlit",
+  "baseColor": [0.75, 0.75, 0.75, 1.0],
+  "roughness": 0.75,
+  "occlusionAffects": "direct",
+  "textures": {
+    "occlusion": "sun_visibility.png"
+  }
+}

@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a party's `applyAndStep` is handed a `PartyStep`, and
+  `predict` a `PredictedStep`.** `AuthorityServer` reused a quiet player's
+  last hand without saying so, and a game could not tell it from a fresh
+  one or from a machine that was gone. `PartyStep` carries the step's
+  number, the frames and `inputOf(slot)`: `PartyInput.fresh`, `reused` or
+  `gone` (refused, or behind a closed wire); `PartyTapeWatcher` hands every
+  settled frame as fresh. `PredictedStep` carries the hand, its number and
+  whether it is a replay on top of the authority's state. `migrate` wraps
+  an old function, `(step) => (old)(step.frames)`, which runs as it did.
 - **Breaking: `AuthorityServer.advance` is `stepOnce`, and
   `PartyTapeWatcher.advance` and `PredictingClient.advance` are `step`.**
   One fixed step is `step`, and `advance` is playback's alone; on

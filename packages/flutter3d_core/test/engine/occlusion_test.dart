@@ -76,7 +76,10 @@ void main() {
     test('an empty grid hides nothing', () {
       final buffer = OcclusionBuffer()
         ..begin(_camera().viewProjection(_aspect));
-      expect(buffer.mayBeVisible(_box(0, 0, -20)), isTrue);
+      expect(
+        buffer.mayBeVisible(OcclusionQueryContext(bounds: _box(0, 0, -20))),
+        isTrue,
+      );
     });
 
     test('an occluder fills the pixels it covers and no others', () {
@@ -183,24 +186,38 @@ void main() {
 
         // Mutation: flip the comparison in `mayBeVisible` (`limit < depth`) and
         // the first two expectations swap.
-        expect(buffer.mayBeVisible(_box(0, 0, -5)), isFalse, reason: 'behind');
-        expect(buffer.mayBeVisible(_box(0, 0, 3)), isTrue, reason: 'in front');
+        expect(
+          buffer.mayBeVisible(OcclusionQueryContext(bounds: _box(0, 0, -5))),
+          isFalse,
+          reason: 'behind',
+        );
+        expect(
+          buffer.mayBeVisible(OcclusionQueryContext(bounds: _box(0, 0, 3))),
+          isTrue,
+          reason: 'in front',
+        );
         // Behind, but reaching past the wall's edge where nothing covers it.
         expect(
-          buffer.mayBeVisible(_box(3.5, 0, -2)),
+          buffer.mayBeVisible(OcclusionQueryContext(bounds: _box(3.5, 0, -2))),
           isTrue,
           reason: 'past edge',
         );
         // The wall's own box: its face is its box's face.
         expect(
           buffer.mayBeVisible(
-            Aabb3.minMax(Vector3(-3, -2, -0.1), Vector3(3, 2, 0.1)),
+            OcclusionQueryContext(
+              bounds: Aabb3.minMax(Vector3(-3, -2, -0.1), Vector3(3, 2, 0.1)),
+            ),
           ),
           isTrue,
           reason: 'itself',
         );
         // Around the eye: a corner behind the near plane decides nothing.
-        expect(buffer.mayBeVisible(_box(0, 0, 10, 1)), isTrue, reason: 'eye');
+        expect(
+          buffer.mayBeVisible(OcclusionQueryContext(bounds: _box(0, 0, 10, 1))),
+          isTrue,
+          reason: 'eye',
+        );
       },
     );
   });
@@ -347,7 +364,12 @@ void main() {
       // Twelve triangles is one box: the wall, which is widest on screen,
       // rather than the front cube, which is nearer and smaller.
       expect(software.occluders, 1);
-      expect(software.buffer.mayBeVisible(_box(2.5, 0, -4)), isFalse);
+      expect(
+        software.buffer.mayBeVisible(
+          OcclusionQueryContext(bounds: _box(2.5, 0, -4)),
+        ),
+        isFalse,
+      );
     });
   });
 
@@ -408,10 +430,22 @@ void main() {
         take(hiZ, camera, reading(10.0, camera.projection.far));
         final test = ask(hiZ, camera)!;
         // The wall is ten metres out, at z = 0.
-        expect(test.mayBeVisible(_box(0, 0, -5)), isFalse, reason: 'behind');
-        expect(test.mayBeVisible(_box(0, 0, 3)), isTrue, reason: 'in front');
+        expect(
+          test.mayBeVisible(OcclusionQueryContext(bounds: _box(0, 0, -5))),
+          isFalse,
+          reason: 'behind',
+        );
+        expect(
+          test.mayBeVisible(OcclusionQueryContext(bounds: _box(0, 0, 3))),
+          isTrue,
+          reason: 'in front',
+        );
         // A box straddling the wall's plane reaches in front of it.
-        expect(test.mayBeVisible(_box(0, 0, 0.2)), isTrue, reason: 'on it');
+        expect(
+          test.mayBeVisible(OcclusionQueryContext(bounds: _box(0, 0, 0.2))),
+          isTrue,
+          reason: 'on it',
+        );
       },
     );
 
@@ -429,8 +463,14 @@ void main() {
         ),
       );
       final test = ask(hiZ, camera)!;
-      expect(test.mayBeVisible(_box(-3, 0, -5)), isTrue);
-      expect(test.mayBeVisible(_box(3, 0, -5)), isFalse);
+      expect(
+        test.mayBeVisible(OcclusionQueryContext(bounds: _box(-3, 0, -5))),
+        isTrue,
+      );
+      expect(
+        test.mayBeVisible(OcclusionQueryContext(bounds: _box(3, 0, -5))),
+        isFalse,
+      );
     });
 
     test(
@@ -443,7 +483,13 @@ void main() {
         // Half a metre sideways: the wall is still there, and a box well
         // behind its middle still hidden.
         camera.setPosition(0.5, 0.0, 10.0);
-        expect(ask(hiZ, camera)!.mayBeVisible(_box(0.5, 0, -8)), isFalse);
+        expect(
+          ask(
+            hiZ,
+            camera,
+          )!.mayBeVisible(OcclusionQueryContext(bounds: _box(0.5, 0, -8))),
+          isFalse,
+        );
 
         // Mutation: raise `cutDistance` past five metres — the reading is
         // reprojected across the jump and this is no longer null.
@@ -476,7 +522,13 @@ void main() {
         ),
       );
       // Still, the post covers what it covered: nothing has opened up.
-      expect(ask(hiZ, camera)!.mayBeVisible(_box(0, 0, -8)), isFalse);
+      expect(
+        ask(
+          hiZ,
+          camera,
+        )!.mayBeVisible(OcclusionQueryContext(bounds: _box(0, 0, -8))),
+        isFalse,
+      );
 
       // Half a metre sideways the post has slid thirteen pixels across
       // what was behind it, while the wall beside it moved four.
@@ -484,9 +536,17 @@ void main() {
       // moves as one plane at the wall's depth and this box is hidden.
       camera.setPosition(0.5, 0.0, 10.0);
       final moved = ask(hiZ, camera)!;
-      expect(moved.mayBeVisible(_box(0.5, 0, -8)), isTrue, reason: 'behind');
+      expect(
+        moved.mayBeVisible(OcclusionQueryContext(bounds: _box(0.5, 0, -8))),
+        isTrue,
+        reason: 'behind',
+      );
       // The flat wall away from the post still occludes.
-      expect(moved.mayBeVisible(_box(-4.5, 0, -8)), isFalse, reason: 'wall');
+      expect(
+        moved.mayBeVisible(OcclusionQueryContext(bounds: _box(-4.5, 0, -8))),
+        isFalse,
+        reason: 'wall',
+      );
     });
 
     test('a pixel two moved cells cover twice in part is not covered', () {

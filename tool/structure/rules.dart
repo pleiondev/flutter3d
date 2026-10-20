@@ -58,6 +58,10 @@ List<Rule> get allRules => <Rule>[
     name: 'every compute encoder checks its ranges and its dispatches',
     run: _computeEncodersCheck,
   ),
+  (
+    name: 'a backend creating from a pipeline or bundle descriptor checks it',
+    run: _descriptorCreatorsCheck,
+  ),
   (name: 'a test knob stays in testing.dart', run: _testKnobsInTesting),
   (
     name: 'the kernel guide names every tolerance, and the sample computes',
@@ -378,6 +382,10 @@ List<Rule> get allRules => <Rule>[
     run: _noNewInterfaces,
   ),
   (name: 'an edge of the engine ships its fake', run: _edgesHaveFakes),
+  (
+    name: 'a test stands in for an engine registry with its fake',
+    run: _registryDoublesAreFakes,
+  ),
   (name: 'a public enum or sealed type is decided', run: _closedSetsDecided),
   (
     name: 'a hook an outside author implements takes one context',
@@ -5314,6 +5322,79 @@ List<Finding> _computeEncodersCheck() {
   return found;
 }
 
+/// The overrides of [descriptorCreators] that hand the descriptor to
+/// another device which checks it, keyed `path Class.member`, with why.
+const Map<String, String> delegatingDescriptorCreators = <String, String>{
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createPipelineFrom':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createPipelineFromAsync':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createComputePipelineFrom':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createComputePipelineFromAsync':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createRenderBundleEncoder':
+      'records the call and hands the descriptor to the inner device, which '
+      'checks it',
+};
+
+/// **A backend that creates from a pipeline or bundle descriptor checks
+/// it.** Every override of [descriptorCreators] under a package's `lib/`
+/// calls the descriptor's `checkFeatures`, as the defaults on
+/// `GraphicsDevice` do: that call is the one way a field a minor adds with
+/// its feature reaches a backend written before it, which otherwise builds
+/// the pipeline or records the bundle without it. An override that only
+/// throws refuses every descriptor already; [delegatingDescriptorCreators]
+/// lists the ones that hand the descriptor on, with why.
+///
+/// Mutation: take `checkFeatures` out of the CPU device's
+/// `createRenderBundleEncoder`, and this names
+/// `CpuDevice.createRenderBundleEncoder`.
+List<Finding> _descriptorCreatorsCheck() {
+  final found = <Finding>[];
+  final listed = <String>{};
+  for (final MapEntry(key: name, value: dir) in packages.entries) {
+    final lib = Directory('${dir.path}/lib');
+    if (!lib.existsSync()) continue;
+    for (final file in dartFilesIn(lib)) {
+      final path = '$name/lib/${relative(file, lib)}';
+      for (final member in uncheckedDescriptorOverridesIn(
+        file.readAsStringSync(),
+      )) {
+        final key = '$path $member';
+        if (delegatingDescriptorCreators.containsKey(key)) {
+          listed.add(key);
+          continue;
+        }
+        found.add(
+          Finding(
+            path,
+            '`$member` creates from a descriptor without calling its '
+            '`checkFeatures`: call it before reading the descriptor, or name '
+            '"$key" in `delegatingDescriptorCreators` with the reason',
+          ),
+        );
+      }
+    }
+  }
+  for (final key in delegatingDescriptorCreators.keys) {
+    if (!listed.contains(key)) {
+      found.add(
+        Finding(
+          key,
+          'is listed in `delegatingDescriptorCreators` and checks for itself, '
+          'or is gone: take it off the list',
+        ),
+      );
+    }
+  }
+  return found;
+}
+
 /// **A test knob stays in `testing.dart`.** No package's API snapshot
 /// (`api/*.api`) shows a `standIn…` name in a library other than a
 /// `testing.dart`: a knob a test turns (the CPU device standing in for a
@@ -8559,6 +8640,65 @@ List<Finding> _edgesHaveFakes() {
   return found;
 }
 
+/// No test, example or app extends a registry the engine implements: it
+/// uses the fake [edgeFakes] names for it.
+///
+/// **Which registries.** The plugin API's, those [hookParametersAllowed]
+/// exempts as "a registry the engine implements": their calls grow by optional named
+/// parameters in a minor, which every caller leaves out and every override
+/// must add. A double written in a test breaks at that minor, as sixteen
+/// did when `LoopRegistry.addSystem` gained `reads:` and `writes:`; the
+/// fake in `package:flutter3d_plugin_api/testing.dart` takes the parameter
+/// in the same release.
+///
+/// Mutation: write `final class _Loop extends LoopRegistry` in any test,
+/// and this names it.
+List<Finding> _registryDoublesAreFakes() {
+  final registries = <String>[
+    for (final MapEntry(key: name, value: reason)
+        in hookParametersAllowed.entries)
+      if (reason.startsWith(
+        'flutter3d_plugin_api: a registry the engine implements',
+      ))
+        name,
+  ];
+  final found = <Finding>[
+    for (final registry in registries)
+      if (!edgeFakes.containsKey(registry))
+        Finding(
+          'tool/structure/repository.dart',
+          '`$registry` is a registry the engine implements and `edgeFakes` '
+              'names no fake for it',
+        ),
+  ];
+  final extending = RegExp(
+    r'class\s+\w+(?:<[^>]*>)?\s+extends\s+(' + registries.join('|') + r')\b',
+  );
+  final root = repositoryRoot.path;
+  for (final file in _everyDartFile()) {
+    final path = file.path.substring(root.length + 1);
+    final segments = path.split('/');
+    if (!segments.contains('test') &&
+        !segments.contains('example') &&
+        segments.first != 'apps') {
+      continue;
+    }
+    for (final match in extending.allMatches(file.readAsStringSync())) {
+      final registry = match.group(1)!;
+      found.add(
+        Finding(
+          path,
+          '`${match.group(0)}`: a double of `$registry`, which the engine '
+          'implements and grows by named parameters in a minor. Use '
+          '`${edgeFakes[registry]!.split(':').last}` from '
+          '`package:flutter3d_plugin_api/testing.dart`',
+        ),
+      );
+    }
+  }
+  return found;
+}
+
 /// No published type is an `interface class`, except a marker or a value
 /// shape [interfaceClassAllowed] names with its reason.
 ///
@@ -8817,18 +8957,34 @@ List<Finding> _pluginApiVersionMoves() {
 /// parameter is a type of the engine's own grows by that type's members;
 /// one handed a value grows only by a second parameter, which is a break.
 ///
+/// **And not every type of the engine's is a context.** Counting the
+/// engine's types as contexts let `ShadowTechnique.kernelFor` take the
+/// application's `ShadowSettings`, `PassContributor.boundsFor` a
+/// `CameraView` and `ComputeStep.prepare` the `GraphicsDevice`: what those
+/// gain is a setting, a view or the hardware interface, never the hook's.
+/// A context is a type whose name says the engine makes it for the call
+/// (`…Context`, `…Frame`, `…Request`, `…Probe`, `…Builder`, `…Call`) or one
+/// [hookContextTypes] declares, with its reason; an entry there that no
+/// hook is handed fails.
+///
 /// An entry is a key as the rule above writes it (`Type.member`, a
 /// callback's field, a typedef's name) or `Type` for every member of a
 /// type; a type [hookParametersAllowed] names whole is allowed here too, for
 /// its reason. One that names nothing a snapshot declares fails.
 ///
 /// Mutation: make `ProjectToolRun` take `Map<String, Object?> arguments`
-/// again, regenerate the snapshot, and this names it.
+/// again, or `ShadowTechnique.kernelFor` take `ShadowSettings`, regenerate
+/// the snapshot, and this names it.
 List<Finding> _hooksTakeNoBareValue() {
   final found = <Finding>[];
   final seen = <String>{};
+  final handed = <String>{};
   for (final entry in _publishedSnapshots.entries) {
-    final hooks = wideHooksIn(entry.value);
+    final hooks = wideHooksIn(
+      entry.value,
+      contexts: hookContextTypes.keys.toSet(),
+    );
+    handed.addAll(hooks.handed);
     for (final (:type, :member, :parameter, :callback) in hooks.value) {
       final key = member.isEmpty ? type : '$type.$member';
       seen.add(key);
@@ -8840,10 +8996,16 @@ List<Finding> _hooksTakeNoBareValue() {
       found.add(
         Finding(
           '${entry.key}/api/${entry.key}.api',
-          '`$key` hands an outside author one `$parameter`, a value that '
-              'cannot gain members, so a minor can hand it nothing more without '
-              'a second parameter. Give it a context object, or say in '
-              '`hookValueParameters` why it needs none',
+          isValueParameterType(parameter)
+              ? '`$key` hands an outside author one `$parameter`, a value '
+                    'that cannot gain members, so a minor can hand it nothing '
+                    'more without a second parameter. Give it a context '
+                    'object, or say in `hookValueParameters` why it needs none'
+              : '`$key` hands an outside author one `$parameter`, which is '
+                    'not a context the engine makes for the call: what it '
+                    'gains is not the hook\'s to choose. Give it a context '
+                    'object, list the type in `hookContextTypes` if it is '
+                    'one, or say in `hookValueParameters` why it needs none',
         ),
       );
     }
@@ -8859,6 +9021,16 @@ List<Finding> _hooksTakeNoBareValue() {
         '`hookValueParameters` names `$name`, and no hook, callback or '
             'typedef a snapshot declares hands it a single value. Take the '
             'entry out',
+      ),
+    );
+  }
+  for (final name in hookContextTypes.keys) {
+    if (handed.contains(name)) continue;
+    found.add(
+      Finding(
+        'tool/structure/repository.dart',
+        '`hookContextTypes` names `$name`, and no hook, callback or typedef '
+            'a snapshot declares is handed one. Take the entry out',
       ),
     );
   }

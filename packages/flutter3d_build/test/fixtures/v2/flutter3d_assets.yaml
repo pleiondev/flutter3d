@@ -1,0 +1,8 @@
+# A version-2 asset manifest: a rule may carry a plugin's own options.
+format: 2
+rules:
+  - glob: "**/*.glb"
+    textures: universal
+  - glob: "hulls/**"
+    acme_boats.hullDetail: high
+classes: [phone, desktop]

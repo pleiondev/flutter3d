@@ -400,7 +400,7 @@ void main() {
       overlay.throughGeometry(
         () => overlay.point(Vector3(0, 3, 4), LinearColor(1, 0, 0)),
       );
-      final bounds = overlay.boundsFor(view);
+      final bounds = overlay.boundsFor(ContributorBoundsContext(view: view));
       expect(bounds.min.x, closeTo(-1.0, 1e-5));
       expect(bounds.min.z, closeTo(-2.0, 1e-5));
       expect(bounds.max.z, closeTo(4.0, 1e-5));
@@ -408,7 +408,7 @@ void main() {
     });
 
     test('is an empty box, drawing nothing, when every batch is empty', () {
-      final bounds = looking().boundsFor(view);
+      final bounds = looking().boundsFor(ContributorBoundsContext(view: view));
       expect(bounds.min.x, greaterThan(bounds.max.x));
     });
   });

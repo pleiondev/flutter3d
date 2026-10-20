@@ -543,20 +543,27 @@ abstract base class GraphicsDevice with TextureAllocator {
   // naming the [DeviceFeature] it lacks.
   // ------------------------------------------------------------------------
 
-  /// Sets where each frame's GPU timings go, a frame or two after it was
-  /// encoded; null stops them. The engine does not call it on a device whose
-  /// features lack `DeviceFeature.gpuTimestamps`; a backend without the
-  /// feature may still answer a caller that asks, with what it can measure
-  /// and its doc saying what that is (Impeller times each labelled pass from
-  /// submission to completion, and puts it on the Dart timeline).
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) {}
+  /// Each frame's GPU timings, a frame or two after it was encoded — since
+  /// 1.0.0-rc.2, when it replaced `onGpuTimings(listener)`, whose one slot a
+  /// second caller took from the renderer. A broadcast stream: the renderer,
+  /// a profiler and a test each listen without taking the others' timings,
+  /// and a backend measures only while something listens.
+  ///
+  /// The engine does not listen on a device whose features lack
+  /// `DeviceFeature.gpuTimestamps`; a backend without the feature may still
+  /// answer a caller that listens, with what it can measure and its doc
+  /// saying what that is (Impeller times each labelled pass from submission
+  /// to completion, and puts it on the Dart timeline). Empty here, which
+  /// reads as "nothing measured".
+  Stream<GpuFrameTimings> get gpuTimings =>
+      const Stream<GpuFrameTimings>.empty();
 
   /// A pipeline from a compute stage of this device's shader library.
   ComputePipelineHandle createComputePipeline(ShaderHandle shader) =>
       throw refuse(DeviceFeature.compute);
 
   /// Opens a compute pass; [label] names it to a debugger and to
-  /// [onGpuTimings]. [timestampWrites] (since 1.0) names where the pass
+  /// [gpuTimings]. [timestampWrites] (since 1.0) names where the pass
   /// writes its start and end GPU times — `DeviceFeature.timestampQuery`.
   ComputeEncoder beginComputePass({
     String? label,
@@ -566,7 +573,7 @@ abstract base class GraphicsDevice with TextureAllocator {
   /// The contents of [buffer], once every pass submitted before this call has
   /// finished writing it. [buffer] must be `hostReadable`.
   Future<ByteData> readBuffer(StorageBuffer buffer) =>
-      Future<ByteData>.error(refuse(DeviceFeature.compute));
+      Future<ByteData>.error(refuse(DeviceFeature.buffers));
 
   /// Releases one storage buffer, as [releaseGeometry] releases geometry.
   void releaseStorageBuffer(StorageBuffer buffer) {}
@@ -728,7 +735,8 @@ abstract base class GraphicsDevice with TextureAllocator {
   /// Opens an encoder whose draws are kept as a [RenderBundle], to be
   /// replayed into any pass whose attachments match [descriptor] —
   /// `DeviceFeature.renderBundles`. See [RenderBundleEncoder] for what a
-  /// bundle cannot record.
+  /// bundle cannot record. An override calls
+  /// [RenderBundleDescriptor.checkFeatures] once it has the feature.
   RenderBundleEncoder createRenderBundleEncoder(
     RenderBundleDescriptor descriptor,
   ) => throw refuse(DeviceFeature.renderBundles);
@@ -836,9 +844,12 @@ abstract base class GraphicsDevice with TextureAllocator {
   /// [PipelineDescriptor.label] through [setLabel], so a backend that
   /// overrides only [createPipeline] builds the same pipeline through either
   /// form. A backend overrides this one to read a field [createPipeline]
-  /// has no room for. The refusal rules are [createPipeline]'s: a pair the
-  /// driver will not build is reported on [pipelineRefusals], not thrown.
+  /// has no room for, and calls [PipelineDescriptor.checkFeatures] first, as
+  /// this does. The refusal rules are [createPipeline]'s: a pair the driver
+  /// will not build is reported on [pipelineRefusals], not thrown; a field
+  /// this device lacks the feature for is thrown.
   PipelineHandle createPipelineFrom(PipelineDescriptor descriptor) {
+    descriptor.checkFeatures(features, backend: backendName);
     final pipeline = createPipeline(
       descriptor.vertex,
       descriptor.fragment,
@@ -855,6 +866,7 @@ abstract base class GraphicsDevice with TextureAllocator {
   Future<PipelineHandle> createPipelineFromAsync(
     PipelineDescriptor descriptor,
   ) async {
+    descriptor.checkFeatures(features, backend: backendName);
     final pipeline = await createPipelineAsync(
       descriptor.vertex,
       descriptor.fragment,
@@ -871,6 +883,7 @@ abstract base class GraphicsDevice with TextureAllocator {
   ComputePipelineHandle createComputePipelineFrom(
     ComputePipelineDescriptor descriptor,
   ) {
+    descriptor.checkFeatures(features, backend: backendName);
     final pipeline = createComputePipeline(descriptor.shader);
     if (descriptor.label case final label?) setLabel(pipeline, label);
     return pipeline;
@@ -881,6 +894,7 @@ abstract base class GraphicsDevice with TextureAllocator {
   Future<ComputePipelineHandle> createComputePipelineFromAsync(
     ComputePipelineDescriptor descriptor,
   ) async {
+    descriptor.checkFeatures(features, backend: backendName);
     final pipeline = await createComputePipelineAsync(descriptor.shader);
     if (descriptor.label case final label?) setLabel(pipeline, label);
     return pipeline;

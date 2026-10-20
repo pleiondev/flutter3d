@@ -840,7 +840,17 @@ extension _MeshEncode on Renderer {
       // tangent and made its shading depend on how the tangent ran.
       // Scaling xy to nothing leaves exactly (0, 0, 1) on every backend.
       _material2Data[1] = material.normal == null ? 0.0 : material.normalScale;
-      _material2Data[2] = material.occlusionStrength;
+      // The strength in [0, 1] plus twice which light the occlusion darkens
+      // — 0 both, 1 direct, 2 indirect — beside it rather than in a member
+      // the block does not have. `OcclusionTarget` in material_maps.glsl
+      // takes them apart.
+      _material2Data[2] =
+          material.occlusionStrength.clamp(0.0, 1.0) +
+          switch (material.occlusionAffects) {
+            OcclusionAffects.direct => 2.0,
+            OcclusionAffects.indirect => 4.0,
+            _ => 0.0,
+          };
       _material2Data[3] = nitsToEngine(material.emissiveStrength);
 
       _frameParams[0] = settings.cameraExposure;
@@ -884,7 +894,7 @@ extension _MeshEncode on Renderer {
           : _shadowKernelSlot(
               _directionalTechnique(
                 settings.shadows,
-              ).kernelFor(settings.shadows),
+              ).kernelFor(ShadowTechniqueContext(settings: settings.shadows)),
               hasMoments: shadows.directionalMoments != null,
             );
 

@@ -241,6 +241,14 @@ const Map<String, (int, String)> _keptBelow = <String, (int, String)>{
   ),
 };
 
+/// Formats whose every version reads as it is, each with why: nothing in
+/// an older file is behind, so `migrate --data` counts it current and
+/// leaves it alone.
+const Map<String, String> _readAsItIs = <String, String>{
+  'f3d.assets':
+      'a version-1 manifest is a version-2 one with no plugin settings',
+};
+
 /// What happened to one data file.
 typedef DataFileResult = ({
   /// The file, relative to the project, with `/` between directories.
@@ -466,9 +474,11 @@ DataMigration migrateData(
     try {
       decoded = jsonDecode(file.readAsStringSync());
     } on FormatException {
-      // A YAML manifest is no JSON, and is at its only version; a broken
-      // JSON file is the reader's to refuse, not this command's to guess.
-      if (!path.endsWith('.json') && spec.version == spec.since) {
+      // A YAML manifest is no JSON, and every version of it reads as it
+      // is; a broken JSON file is the reader's to refuse, not this
+      // command's to guess.
+      if (!path.endsWith('.json') &&
+          (spec.version == spec.since || _readAsItIs.containsKey(spec.id))) {
         result.current[spec.id] = (result.current[spec.id] ?? 0) + 1;
       } else {
         result.notCarried.add((
@@ -573,6 +583,8 @@ String generateDataGuide() {
       'kept below v${_keptBelow[spec.id]!.$1}, at the lowest version that '
           'holds it',
     _ when spec.version == spec.since => 'nothing to lift',
+    _ when _readAsItIs.containsKey(spec.id) =>
+      'read as it is: ${_readAsItIs[spec.id]}',
     _ when _readerLifts.containsKey(spec.id) =>
       'lifted to v${spec.version} by its reader',
     _ => 'lifted to v${spec.version} through its chain',

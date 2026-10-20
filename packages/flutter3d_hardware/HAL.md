@@ -2,7 +2,7 @@
 
 `flutter3d_hardware` is the interface the engine draws through and a graphics
 backend implements. This file describes all of it, for two readers: a
-contributor changing the engine or one of its four backends, and the author of
+contributor changing the engine or one of its five backends, and the author of
 a backend outside the repository (Vulkan, Metal without Flutter GPU, a
 console, a headless server renderer).
 
@@ -62,13 +62,20 @@ What is deliberately absent:
 
 - **Device enumeration, swapchains and windows.** An application opens a
   backend and hands it over. Each engine owns a `DeviceRegistry`
-  (`addBackend`, `open`, `openFor`), and what shows a finished frame is a
-  presenter added with `addPresenter<T>` and found with `presenterFor`. A
-  device never presents. A `BackendOpener` and a `ComputeOpener` take one
-  `DeviceRequest` (the size, then `requiredFeatures`, `requiredLimits` by
-  their `DeviceLimits.toMap` names, `powerPreference`, `validation`, a
-  `label`, every one but the size defaulted), so a field a minor adds breaks
-  no opener; the registry holds the device each opener answers to
+  (`addBackend`, `open`, `openFor`; `openById` and `backendIds` match a
+  backend by its `BackendId`, the name only says it), and what shows a
+  finished frame is a presenter added with `addPresenter<T>` and found
+  with `presenterFor`. A device never presents. A presenter is a function
+  type, `FramePresenter`, that takes the device and the frame's
+  `TextureHandle` and gains no parameter in 1.x: the colour space a frame
+  is shown in, when `presenterColorSpaces` gets its calls, is a field
+  added to `TextureDescriptor` and carried on the handle beside its
+  `format`, sRGB by default, so a presenter written against 1.0 keeps
+  compiling and shows sRGB. A `BackendOpener` and a `ComputeOpener` take
+  one `DeviceRequest` (the size, then `requiredFeatures`, `requiredLimits`
+  by their `DeviceLimits.toMap` names, `powerPreference`, `validation`, a
+  `label`, every one but the size defaulted), so a field a minor adds
+  breaks no opener; the registry holds the device each opener answers to
   `DeviceRequest.checkSatisfiedBy`, disposing one that falls short and
   trying the next.
 - **Globals.** A `GraphicsDevice` is a value. Two engines in one isolate open
@@ -179,22 +186,22 @@ adds the feature to `features` in the same change.
 | Group | Member | Default |
 |---|---|---|
 | Identity | `String get backendName` | the runtime type |
-| | `String get backendId` | `backendName` in lower case; override with a constant |
+| | `BackendId get backendId` | `BackendId(backendName.toLowerCase())`; override with a constant |
 | Refusal builders (`@protected`) | `refuse(DeviceFeature feature, {String? reason})` | an `UnsupportedCapabilityException` naming `backendName` |
 | | `refuseResource(String operation, String reason, {Object? cause})` | a `DeviceResourceException` naming `backendName` |
-| Pipelines | `createPipelineFrom(PipelineDescriptor)` | `createPipeline` with the descriptor's stages and layout, then `setLabel` with its label |
+| Pipelines | `createPipelineFrom(PipelineDescriptor)` | `PipelineDescriptor.checkFeatures`, then `createPipeline` with the descriptor's stages and layout, then `setLabel` with its label |
 | | `createPipelineFromAsync(PipelineDescriptor)` | the same through `createPipelineAsync` |
 | | `createPipelineAsync(...)` | `createPipeline` in the calling turn, as a completed future |
 | | `releasePipeline(PipelineHandle)` | nothing |
 | | `PipelineRefusals get pipelineRefusals` | a record kept by the base class |
 | Compute | `createComputePipeline(ShaderHandle)` | refuses `compute` |
 | | `createComputePipelineAsync(ShaderHandle)` | `createComputePipeline`, as a future |
-| | `createComputePipelineFrom(ComputePipelineDescriptor)`, `createComputePipelineFromAsync(...)` | `createComputePipeline` (or its async twin) with the descriptor's stage, then its label |
+| | `createComputePipelineFrom(ComputePipelineDescriptor)`, `createComputePipelineFromAsync(...)` | `ComputePipelineDescriptor.checkFeatures`, then `createComputePipeline` (or its async twin) with the descriptor's stage, then its label |
 | | `beginComputePass({String? label, PassTimestampWrites? timestampWrites})` | refuses `compute` |
 | | `releaseComputePipeline(ComputePipelineHandle)` | nothing |
 | Buffers | `createBuffer(BufferDescriptor, {ByteData? contents})` | refuses `buffers` |
 | | `writeBuffer(StorageBuffer, int, ByteData)` | refuses `buffers` |
-| | `readBuffer(StorageBuffer)` | a future failing with the `compute` refusal |
+| | `readBuffer(StorageBuffer)` | a future failing with the `buffers` refusal (`compute` before 1.0.0-rc.2) |
 | | `mapBuffer(StorageBuffer, MapMode, {int offsetInBytes, int? sizeInBytes})` | a future failing with the `mappedBuffers` refusal |
 | | `releaseStorageBuffer(StorageBuffer)` | nothing |
 | Textures | `writeTexture(TextureHandle, ByteData, {TextureRegion? region, int mipLevel, int? bytesPerRow})` | refuses `textureWrites` |
@@ -214,7 +221,7 @@ adds the feature to `features` in the same change.
 | Loss | `Stream<DeviceLoss> get lost` | an empty stream ("never lost") |
 | | `bool get isLost` | false |
 | Late errors | `Stream<DeviceError> get errors` | an empty stream: every refusal is thrown from its call |
-| Timing | `onGpuTimings(void Function(GpuFrameTimings)? listener)` | nothing |
+| Timing | `Stream<GpuFrameTimings> get gpuTimings` | an empty stream ("nothing measured"); a slot, `onGpuTimings(listener)`, before 1.0.0-rc.2 |
 | Labels | `setLabel(Object resource, String label)`, `labelOf(Object resource)` | kept in an `Expando`, read back by `labelOf` |
 
 A backend whose API carries labels passes `setLabel` on as well. The empty
@@ -364,6 +371,13 @@ constructor is private: a backend makes handles through `backend.dart`
 `dispose` comes back to its `release…` member. `wrapGeometry` and
 `wrapShader` take a `release` callback instead.
 
+**Creators and releasers do not all pair by name, and stay so.**
+`createBuffer` is released by `releaseStorageBuffer`, `uploadGeometry` by
+`releaseGeometry`, and `releaseSampler(SamplerDescriptor)` takes the value a
+sampler was described by rather than a handle. Backends override them, so
+the names are frozen with the rest of 1.x; `dispose` on a handle is the one
+spelling a caller needs.
+
 ### Textures
 
 `TextureDescriptor` (`base class`, extended by `RenderTargetDescriptor`)
@@ -482,8 +496,13 @@ a minor adds arrives as a new `QueryType` with its own stride.
 A pass names its occlusion set in `RenderPassDescriptor.occlusionQuerySet`
 and its timestamps in `timestampWrites`; `readQueryResults` answers once
 every pass submitted before it has finished, reading zero for a query no pass
-wrote. `gpuTimestamps` is a different thing: whole-frame timings delivered
-to `onGpuTimings`.
+wrote. `gpuTimestamps` is a different thing: whole-frame timings on the
+`gpuTimings` stream, which the renderer, a profiler and a test can each
+listen on without taking the others' (a single-listener slot,
+`onGpuTimings(listener)`, until 1.0.0-rc.2). **The two read in different
+units, both in the units rule**: `readQueryResults` answers a timestamp in
+nanoseconds, as every explicit API counts it, and `GpuPassTiming.micros` a
+pass's span in microseconds, as the engine's profiler reports it.
 
 **What grows in a minor**: constants of `TextureFormat`, `TextureDimension`,
 `StorageMode`, `TextureUsage` and `BufferUsage` bits, `QueryType`,
@@ -497,7 +516,10 @@ that `TextureHandle` has no `==`.
 Every descriptor whose fields can need a feature carries
 `checkFeatures(DeviceFeatures features, {required String backend})`, which
 throws `UnsupportedCapabilityException` for the first field the device
-cannot honour. **A backend calls it on the way in**, so every backend
+cannot honour. Its `backend:` is the backend's display name
+(`backendName`), as on `DeviceFeatures.require` and the exceptions; the
+`backend` a `MaterialCompiler` answers is a `BackendId`. Both meanings stand
+for 1.x. **A backend calls it on the way in**, so every backend
 refuses the same requests in the same words, and a field a minor adds with
 its feature is refused by a backend written before it rather than ignored.
 
@@ -512,12 +534,24 @@ its feature is refused by a backend written before it rather than ignored.
 | `StencilState.checkFaces` | `setStencil` | `separateStencilMasks` for a back face whose read or write mask differs from the front's in the eight bits an attachment has |
 | `PrimitiveTypeFeatures.checkFeatures` | `setPrimitiveType` | `primitiveStrips` for a strip, `pointPrimitives` for points |
 | `IndexTypeFeatures.checkFeatures` | `bindIndexBuffer`, `bindIndexData` | `indexUint32` for 32-bit indices |
+| `PipelineDescriptor.checkFeatures` | `createPipelineFrom`, `createPipelineFromAsync` | nothing yet: the hook a later pipeline field's feature is asked through |
+| `ComputePipelineDescriptor.checkFeatures` | `createComputePipelineFrom`, `createComputePipelineFromAsync` | nothing yet, for the same reason |
+| `RenderBundleDescriptor.checkFeatures` | `createRenderBundleEncoder`, once `renderBundles` is granted | nothing yet; a bundle's view mask, when it comes, asks `multiview` |
 | `RenderPassDescriptor.checkFeatures` | `beginRenderPass` | `renderToArrayLayer`, `renderToMipLevel`, `occlusionQuery`, `timestampQuery`, `multiview` for a `viewMask`, `exactIntegerClear` for an integer clear with a channel past 2^24; and an `ArgumentError` for a clear whose `ClearColorKind` is not its target format's |
 
 `RenderPassDescriptor.checkAttachmentLimit(limit, backend:)` sits beside the
 last one and throws a `DeviceResourceException`, since a limit is not a
 feature. What a descriptor cannot know (which formats a device holds,
 whether it creates general textures at all) is the device's to refuse.
+
+The three with nothing to ask yet are there since 1.0.0-rc.2 because a
+backend that overrides `createPipelineFrom` or `createRenderBundleEncoder`
+calls nothing else of the HAL a minor could teach about a new field: without
+the call, a 1.0 backend would build a pipeline without specialisation
+constants, or record a bundle without its view mask, and say nothing. The
+defaults on `GraphicsDevice` call them, and a structure rule holds every
+override in the repository to calling them too; an outside backend owes the
+same call.
 
 **What grows in a minor**: a descriptor field and the clause in its
 `checkFeatures` that asks for it. **What is frozen**: the order of the
@@ -539,9 +573,14 @@ fields (`vertex`, `fragment`, `layout`), with a `label`, and
 `createComputePipelineFrom(ComputePipelineDescriptor)` takes `shader` and
 `label`; each has an async twin. A member a backend overrides can never gain
 a parameter within a major, so **every pipeline input after 1.0
-(specialisation constants, a cache blob, a hint of the pass state, mesh
-stages) lands as a descriptor field** with a default that means what a
-pipeline did before it, never as another `createPipelineX` member. The
+(specialisation constants, a cache blob, a hint of the pass state) lands as
+a descriptor field** with a default that means what a pipeline did before
+it, never as another `createPipelineX` member. Two kinds of pipeline are
+the exception, because `vertex` and `fragment` are required and non-null: a
+mesh pipeline (task and mesh stages in place of the vertex stage) arrives as
+a descriptor and a member of its own with a default that refuses its
+feature, and a depth-only pipeline is drawn with an empty fragment stage.
+The
 default bodies go through `createPipeline` and `createComputePipeline`, so a
 backend that overrides only those builds the same pipeline through either
 form; a backend overrides the descriptor form to read a field the parameter
@@ -1369,10 +1408,10 @@ declaration.
 | Binding model | by name per stage (`bindTexture`, `bindUniformBlock`, `bindStorageBuffer`, `bindStorageTexture`), reflected in `StageBindings` and `UniformMemberLayout` | bindless resources (`bindlessResources` is reserved) and binding kinds: `StageBindings` fields and encoder members with defaults | none |
 | Render passes | load and store actions, several colour targets, a depth-stencil target, read-only depth, rendering into a face, level or layer, multiview by `viewMask` with a fallback, render bundles; a viewport in doubles with a depth range (`PassViewport`); a clear colour of float, unsigned or signed integers (`ClearColor`) | variable rate shading (reserved), depth bounds (reserved) | none: the viewport and the clear colour took their shapes before the freeze |
 | Compute | dispatch, indirect dispatch, storage buffers and textures, workgroup limits, `subgroups`, `shaderF16`, three placements | a second queue (`asyncCompute` is reserved) as a `ComputePlacement` | none |
-| Draws | indexed, non-indexed, instanced, base vertex and instance, indexed indirect, multi-draw, multi-draw indirect with a count buffer; every topology, strips and points behind their features with restart always on, 32-bit indices behind `indexUint32` | non-indexed indirect draws, mesh and task stages (`meshShaders` is reserved): `ShaderStageKind` values and encoder members with defaults; triangle fans: a `PrimitiveType` constant and its feature | none: strips, points and 32-bit indices became features before the freeze |
+| Draws | indexed, non-indexed, instanced, base vertex and instance, indexed indirect, multi-draw, multi-draw indirect with a count buffer; every topology, strips and points behind their features with restart always on, 32-bit indices behind `indexUint32` | non-indexed indirect draws, mesh and task stages (`meshShaders` is reserved): `ShaderStageKind` values, a mesh pipeline's own descriptor and creating member, and encoder members with defaults; triangle fans: a `PrimitiveType` constant and its feature | none: strips, points and 32-bit indices became features before the freeze |
 | Ray tracing | none | `rayQuery` is reserved; acceleration structures as a new handle type, a `StageBindings` field and members with defaults | none |
 | Synchronisation | ordering by submission; the backend tracks hazards and defers destruction; timeline fences for sharing | a second queue: a new pass-opening member with a default (`beginComputePass` cannot gain a parameter); fences without export, a CPU wait on a fence: a feature and members with defaults | none |
-| Queries | occlusion, timestamp, pipeline statistics (five counters, a fixed stride); whole-frame timings through `onGpuTimings` | timestamps inside a pass, results resolved into a buffer, binary occlusion and conditional drawing: members with defaults and `QueryType` constants; more statistics as a new `QueryType`, since the five are frozen | none |
+| Queries | occlusion, timestamp, pipeline statistics (five counters, a fixed stride); whole-frame timings on the `gpuTimings` stream | timestamps inside a pass, results resolved into a buffer, binary occlusion and conditional drawing: members with defaults and `QueryType` constants; more statistics as a new `QueryType`, since the five are frozen | none |
 | Readback and staging | `readback`, `readBuffer`, `mapBuffer`, transfer copies, synchronous readback for tests | a region readback of another format: a new member with a default, since `readbackFormats` decides for every backend at once | none |
 | Sharing and interop | `NativeHandle` export and import of textures, buffers and fences, `SharedTexture` and `SharedBuffer` with a host-memory fallback | `NativeHandleKind` constants | none |
 | Debugging | debug groups, markers, labels, `RecordingDevice` and replayable traces | a GPU capture trigger: a member with a default | none |
@@ -1735,6 +1774,7 @@ Registration registerVulkanBackend(DeviceRegistry<Object> registry) =>
       'Vulkan',
       (DeviceRequest request) =>
           VulkanDevice.open(width: request.width, height: request.height),
+      id: const BackendId('vulkan'),
     );
 ```
 

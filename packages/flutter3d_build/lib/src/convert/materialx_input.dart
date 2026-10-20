@@ -313,6 +313,7 @@ final class _MtlxDocument {
         normalScale: s.normalScale,
         occlusionTexture: s.occlusionTexture,
         occlusionStrength: s.occlusionStrength,
+        occlusionAffects: s.occlusionAffects,
         emissiveTexture: s.emissiveTexture,
         emissive: s.emissive,
         emissiveStrength: s.emissiveStrength,

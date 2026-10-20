@@ -61,12 +61,13 @@ rules:
 | `impostor` | `true` ends each node's levels in a baked card |
 | `chunks` | `true`, or a triangle count: split static meshes above it into clusters the renderer culls one by one |
 | `exclude` | Leaves the file alone: no conversion, no entry in `flutter3d_generated/` |
+| `<pluginId>.<setting>` | A plugin's own setting for the files this rule matches (`acme_boats.hullDetail: high`), from `format: 2`. The build carries it and reads none of it; the plugin's importer gets it as `ImportRequest.settings`. An id that is no installed plugin package is a warning in the build's log |
 
 <div class="warn">
 <p><strong>A rule's <code>textures</code>, <code>mips</code> and <code>objNormals</code> do not reach the build hook yet.</strong> The manifest parses all eight keys and <code>AssetLayout.plan</code> carries the matching rule with every file it plans. <code>buildAssets</code> applies <code>exclude</code>, <code>lods</code>, <code>impostor</code> and <code>chunks</code>, and converts everything else with the converter's defaults and the build's own texture family: those three keys are read, checked, and ignored.</p>
 </div>
 
-The **last** matching rule wins, not the first, so a broad rule and a narrower exception below it read the way a person writes them. A bad glob or an unknown key names the line it is on, in `flutter3d_assets.yaml:N: ...` form, because the manifest's own author reads that error, not a player of the finished game.
+The **last** matching rule wins, not the first, so a broad rule and a narrower exception below it read the way a person writes them. A bad glob, an unknown key, or a plugin's setting in a manifest that does not say `format: 2` names the line it is on, in `flutter3d_assets.yaml:N: ...` form, because the manifest's own author reads that error, not a player of the finished game.
 
 ## What a `.f3d` holds {#f3d}
 
@@ -284,9 +285,13 @@ need "toon": list it under "shaders:" in flutter3d_assets.yaml, or build with
 
 On `flutter3d_app`'s example the native bundle is 3.7 MB with 95 of 105 stages, against 8.5 MB for all of them, measured on 2026-10-11 with Flutter 3.47.0. `flutter3d shaders` writes the bundle by hand and prints its size, and `--json` says which stages and needs it holds.
 
-**The bundle is compiled for the SDK it runs on.** Its header carries the Dart that built it and its `EngineBundleStamp` section the engine revision. Impeller loads the project's bundle first and refuses one from another SDK with `ShaderBundleException(stale: true)`, naming the file and saying to build again; it never loads one that parses and draws something else. A project without the hook gets the bundle `flutter3d_impeller` ships, held to the same check, and is told to add the hook when its SDK is not the one that bundle was published with. The bundle written before stays beside the new one as `flutter3d.previous.f3dshaders`, for an application that reloads across the rebuild; anything older is removed.
+**The bundle is compiled for the SDK it runs on.** Its header carries the Dart that built it and its `EngineBundleStamp` section the engine revision. Impeller loads the project's bundle first and refuses one from another SDK with `ShaderBundleException(stale: true)`, naming the file and saying to build again; it never loads one that parses and draws something else. The Dart is always checked; the engine revision is checked too when the application knows its own (`FlutterVersion.engineRevision`, which `flutter run` and `flutter build` set), so a Flutter hotfix on the same Dart is refused rather than loaded. A project without the hook gets the bundle `flutter3d_impeller` ships, held to the same check, and is told to run `dart run flutter3d_build:init`, which writes the hook: with it the project moves Flutter on its own, without waiting for a release of `flutter3d_impeller`. A project that builds its bundle with a script of its own writes it with `stampedEngineBundle` from `flutter3d_impeller`, to the same `flutter3d_generated/shaders/flutter3d.f3dshaders`. The bundle written before stays beside the new one as `flutter3d.previous.f3dshaders`, for an application that reloads across the rebuild; anything older is removed.
 
 `flutter3d_generated/shaders/` needs its own line under `flutter: assets:`, for the reason the warning above gives. `init` adds it to a project that draws.
+
+### The application's materials {#own-materials}
+
+A `.f3dmat` anywhere under the project's `assets_src/` but `assets_src/shaders/` is compiled for every backend into a bundle beside it under `flutter3d_generated/`, which `HotSwap.loadMaterial` reads by the source's path. `init` writes the `flutter: assets:` line for each directory that holds one. [Your own material](/core/own-material/) is the whole path, from the source to a `RenderMaterial` drawn with it.
 
 ### Plugins' materials {#plugin-materials}
 

@@ -131,7 +131,7 @@ guide: https://flutter3d.pleion.dev/reference/migrating-to-1.0/
 # name and what to use instead. The structure rule holds `versions:` to the
 # pubspecs.
 packages:
-  constraint: ^1.0.0-rc.1
+  constraint: ^1.0.0-rc.2
   versions:
   renamed:
   removed:
@@ -224,10 +224,12 @@ entries:
     package: flutter3d_core
     symbol: ComputeStep.prepare
     kind: rewrite
-    template: '{target}.prepare({0}.device)'
+    template: '{target}.prepare(ComputePrepareContext(device: {0}.device))'
     guidance: >-
       A step is placed for frames drawn on a device, from the compute the
-      registry that opened it has; it is no longer handed executors.
+      registry that opened it has; it is no longer handed executors, and it
+      is handed one `ComputePrepareContext` that can gain members. An
+      override takes the context and reads `context.device`.
 
   - id: core-ComputeContext-executor
     package: flutter3d_core
@@ -2476,7 +2478,7 @@ entries:
       passes the views on is unchanged.
 
   # 1 break(s), seen in flutter3d_core:
-  #   MeshOverlay.boundsFor changed: Aabb3 boundsFor(RenderView view) -> Aabb3 boundsFor(CameraView view)
+  #   MeshOverlay.boundsFor changed: Aabb3 boundsFor(RenderView view) -> Aabb3 boundsFor(ContributorBoundsContext context)
   - id: core-MeshOverlay
     package: flutter3d_core
     symbol: MeshOverlay
@@ -2487,7 +2489,7 @@ entries:
       passes the views on is unchanged.
 
   # 1 break(s), seen in flutter3d_core:
-  #   PassContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(CameraView view)
+  #   PassContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(ContributorBoundsContext context)
   - id: core-PassContributor
     package: flutter3d_core
     symbol: PassContributor
@@ -2549,7 +2551,7 @@ entries:
       written as that class, with the same field names.
 
   # 1 break(s), seen in flutter3d_core:
-  #   SplatContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(CameraView view)
+  #   SplatContributor.boundsFor changed: Aabb3? boundsFor(RenderView view) -> Aabb3? boundsFor(ContributorBoundsContext context)
   - id: core-SplatContributor
     package: flutter3d_core
     symbol: SplatContributor
@@ -2671,7 +2673,7 @@ entries:
       written as that class, with the same field names.
 
   # 1 break(s), seen in flutter3d_particles:
-  #   MeshParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(CameraView view)
+  #   MeshParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(ContributorBoundsContext context)
   - id: particles-MeshParticleContributor
     package: flutter3d_particles
     symbol: MeshParticleContributor
@@ -2682,7 +2684,7 @@ entries:
       passes the views on is unchanged.
 
   # 1 break(s), seen in flutter3d_particles:
-  #   ParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(CameraView view)
+  #   ParticleContributor.boundsFor changed: vm.Aabb3 boundsFor(RenderView view) -> vm.Aabb3 boundsFor(ContributorBoundsContext context)
   - id: particles-ParticleContributor
     package: flutter3d_particles
     symbol: ParticleContributor
@@ -8756,3 +8758,366 @@ entries:
       It was how a `Scene` binds its own root, documented as never user
       code's (a node joins a scene through `add`), and it is the package's
       own now.
+  - id: build-ProjectKind-viewer-about
+    package: flutter3d_build
+    symbol: ProjectKind
+    kind: none
+    reason: >-
+      `ProjectKind.viewer.about` names the widgets the viewer is now written
+      in (`Scene3D` and `Model3D`) where it named `Flutter3dView`; it is the
+      same constant with another sentence, and code that prints it prints
+      the new one.
+  - id: f44-game-CloudSaveStore-fetch
+    package: flutter3d_game
+    symbol: CloudSaveStore.fetch
+    kind: hookContext
+    context: CloudFetchRequest
+    fields:
+      '0': slot
+    guidance: >-
+      `CloudSaveStore.fetch` takes one `CloudFetchRequest`, as `put` takes a
+      `CloudPutRequest`: a store of your own reads `request.slot` where it
+      read `slot`, and a call is `store.fetch(CloudFetchRequest(slot: name))`.
+      One request can gain members in a minor; a parameter added to the call
+      would break every store written against 1.0.
+
+  - id: f44-flame_multiplayer-AuthorityServer-applyAndStep
+    package: flame_multiplayer
+    symbol: AuthorityServer
+    kind: argument
+    arguments: [applyAndStep]
+    template: '(step) => ({value})(step.frames)'
+    guidance: >-
+      `applyAndStep` is handed one `PartyStep`: the step's number, every
+      slot's frame as `step.frames`, and `step.inputOf(slot)`, whether the
+      slot's hand is fresh, reused because the next had not come, or its
+      machine is gone. `(frames) => ...` is `(step) => ...` reading
+      `step.frames`; `migrate` wraps the old function,
+      `(step) => (old)(step.frames)`, which runs as it did.
+
+  - id: f44-flame_multiplayer-PartyTapeWatcher-applyAndStep
+    package: flame_multiplayer
+    symbol: PartyTapeWatcher
+    kind: argument
+    arguments: [applyAndStep]
+    template: '(step) => ({value})(step.frames)'
+    guidance: >-
+      `applyAndStep` is handed one `PartyStep`, the settled step's number
+      and its frames as `step.frames`; `migrate` wraps the old function,
+      `(step) => (old)(step.frames)`, which runs as it did.
+
+  - id: f44-flame_multiplayer-PredictingClient-predict
+    package: flame_multiplayer
+    symbol: PredictingClient
+    kind: argument
+    arguments: [predict]
+    template: '(step) => ({value})(step.frame)'
+    guidance: >-
+      `predict` is handed one `PredictedStep`: the hand as `step.frame`, its
+      number, and `resimulated` when it runs again on top of a state from
+      the authority. `(frame) => ...` is `(step) => ...` reading
+      `step.frame`; `migrate` wraps the old function,
+      `(step) => (old)(step.frame)`, which runs as it did.
+
+  - id: f44-game-HttpCloudSaves-fetch
+    package: flutter3d_game
+    symbol: HttpCloudSaves.fetch
+    kind: hookContext
+    context: CloudFetchRequest
+    fields:
+      '0': slot
+    guidance: >-
+      `HttpCloudSaves.fetch` takes one `CloudFetchRequest`, as every
+      `CloudSaveStore` does: a call is
+      `saves.fetch(CloudFetchRequest(slot: name))`.
+
+  - id: f44-game-PlatformCloudSaves-fetch
+    package: flutter3d_game
+    symbol: PlatformCloudSaves.fetch
+    kind: hookContext
+    context: CloudFetchRequest
+    fields:
+      '0': slot
+    guidance: >-
+      `PlatformCloudSaves.fetch` takes one `CloudFetchRequest`, as every
+      `CloudSaveStore` does: a call is
+      `saves.fetch(CloudFetchRequest(slot: name))`.
+  - id: core-MeshNode-mesh-setter
+    package: flutter3d_core
+    symbol: MeshNode.mesh
+    kind: none
+    reason: >-
+      `MeshNode.mesh` is a getter and a setter where it was a field, so every
+      read and assignment compiles as before; an assignment now invalidates
+      the node's bounds itself, and a `markBoundsDirty()` written after it
+      is redundant.
+
+  - id: core-MeshNode-skeleton-setter
+    package: flutter3d_core
+    symbol: MeshNode.skeleton
+    kind: none
+    reason: >-
+      `MeshNode.skeleton` is a getter and a setter where it was a field, so every
+      read and assignment compiles as before; an assignment now invalidates
+      the node's bounds itself, and a `markBoundsDirty()` written after it
+      is redundant.
+
+  - id: core-MeshNode-morph-setter
+    package: flutter3d_core
+    symbol: MeshNode.morph
+    kind: none
+    reason: >-
+      `MeshNode.morph` is a getter and a setter where it was a field, so every
+      read and assignment compiles as before; an assignment now invalidates
+      the node's bounds itself, and a `markBoundsDirty()` written after it
+      is redundant.
+
+  - id: core-MeshNode-skinReach-setter
+    package: flutter3d_core
+    symbol: MeshNode.skinReach
+    kind: none
+    reason: >-
+      `MeshNode.skinReach` is a getter and a setter where it was a field, so every
+      read and assignment compiles as before; an assignment now invalidates
+      the node's bounds itself, and a `markBoundsDirty()` written after it
+      is redundant.
+  # The plugin API's last registrations, before the contract freezes.
+
+  - id: plugin_api-ComponentRegistry-register-add
+    package: flutter3d_plugin_api
+    symbol: ComponentRegistry.register
+    kind: rename
+    to: ComponentRegistry.add
+    guidance: >-
+      A registry's verb is `add`, as every other registry's is, with the
+      same `Registration` in answer.
+
+  - id: core-RendererSteps-addComputeStep-step
+    package: flutter3d_core
+    symbol: RendererSteps.addComputeStep
+    kind: parameters
+    changes:
+      - rename: owner
+        to: step
+    guidance: >-
+      The render step that switches the node off is `step:`, as it is on
+      `addNode`.
+
+  - id: core-RendererSteps-addFieldUpload-step
+    package: flutter3d_core
+    symbol: RendererSteps.addFieldUpload
+    kind: parameters
+    changes:
+      - rename: owner
+        to: step
+    guidance: >-
+      The render step that switches the node off is `step:`, as it is on
+      `addNode`.
+
+  - id: core-RendererSteps-addContributor-registration
+    package: flutter3d_core
+    symbol: RendererSteps.addContributor
+    kind: manual
+    guidance: >-
+      It answers the `Registration` that takes the contributor out, as every
+      other registration does, where it answered the contributor. Keep your
+      own reference to the contributor where you used what it answered
+      (`final c = MyContributor(); final added =
+      steps.addContributor(c);`), and keep `added` to take it out.
+
+  - id: core-RendererSteps-removeContributor
+    package: flutter3d_core
+    symbol: RendererSteps.removeContributor
+    kind: manual
+    guidance: >-
+      Cancel the `Registration` that `addContributor` answered. Only the one
+      who added a contributor holds it, so nobody else can take it out.
+
+  - id: core-RendererSteps-placeSkinningHook-addSkinningHook
+    package: flutter3d_core
+    symbol: RendererSteps.placeSkinningHook
+    kind: manual
+    guidance: >-
+      A skinning hook has one entrance, `RenderHooks.addSkinningHook`, which
+      places it as `placeSkinningHook` did and answers the same
+      `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had
+      `renderer.renderSteps.placeSkinningHook(hook)`, and
+      `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.
+
+  - id: hook-core-ShadowTechnique-kernelFor
+    package: flutter3d_core
+    symbol: ShadowTechnique.kernelFor
+    kind: hookContext
+    context: ShadowTechniqueContext
+    fields:
+      '0': settings
+    guidance: >-
+      `ShadowTechnique.kernelFor` takes one `ShadowTechniqueContext` where it
+      took the frame's `ShadowSettings`, which it reads as
+      `context.settings`: the context can gain the light, the device's
+      features or the quality row without breaking a technique.
+
+  - id: hook-core-ShadowTechnique-prefilterFor
+    package: flutter3d_core
+    symbol: ShadowTechnique.prefilterFor
+    kind: hookContext
+    context: ShadowTechniqueContext
+    fields:
+      '0': settings
+    guidance: >-
+      `ShadowTechnique.prefilterFor` takes one `ShadowTechniqueContext`, as
+      `kernelFor` does.
+
+  - id: hook-core-ShadowTechnique-cascadesFor
+    package: flutter3d_core
+    symbol: ShadowTechnique.cascadesFor
+    kind: hookContext
+    context: ShadowTechniqueContext
+    fields:
+      '0': settings
+    guidance: >-
+      `ShadowTechnique.cascadesFor` takes one `ShadowTechniqueContext`, as
+      `kernelFor` does.
+
+  - id: hook-core-PassContributor-boundsFor
+    package: flutter3d_core
+    symbol: PassContributor.boundsFor
+    kind: hookContext
+    context: ContributorBoundsContext
+    fields:
+      '0': view
+    guidance: >-
+      `PassContributor.boundsFor` takes one `ContributorBoundsContext` where
+      it took the view, which it reads as `context.view`, beside the
+      frame's index for it, `context.viewIndex`.
+
+  - id: hook-core-OcclusionTest-mayBeVisible
+    package: flutter3d_core
+    symbol: OcclusionTest.mayBeVisible
+    kind: hookContext
+    context: OcclusionQueryContext
+    fields:
+      '0': bounds
+    guidance: >-
+      `OcclusionTest.mayBeVisible` takes one `OcclusionQueryContext` where it
+      took the box, which it reads as `context.bounds`, beside the view it
+      is asked for, `context.view` and `context.viewIndex`. The render list
+      hands one context again and again with the box changed, so a test
+      keeps neither the context nor its box; a caller of its own wraps the
+      box, `test.mayBeVisible(OcclusionQueryContext(bounds: box))`.
+
+  - id: core-OcclusionBuffer-mayBeVisible
+    package: flutter3d_core
+    symbol: OcclusionBuffer.mayBeVisible
+    kind: hookContext
+    context: OcclusionQueryContext
+    fields:
+      '0': bounds
+    guidance: >-
+      `OcclusionBuffer.mayBeVisible` takes one `OcclusionQueryContext`, as
+      `OcclusionTest.mayBeVisible` does:
+      `buffer.mayBeVisible(OcclusionQueryContext(bounds: box))`.
+
+  - id: plugin_api-ComponentRegistry-add-abstract
+    package: flutter3d_plugin_api
+    symbol: ComponentRegistry.add
+    kind: none
+    reason: >-
+      The abstract `add` a registry of your own writes is the `register` it
+      wrote before, under its new name, and `dart fix` renames the override
+      with the calls (`plugin_api-ComponentRegistry-register-add`). The
+      registry is the engine's to implement: a test uses `TestComponents`
+      from `package:flutter3d_plugin_api/testing.dart`.
+  # GPU timings are a stream every listener hears, not a slot the next
+  # caller takes.
+
+  - id: hardware-GraphicsDevice-onGpuTimings
+    package: flutter3d_hardware
+    symbol: GraphicsDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      GPU timings are a broadcast stream, so the renderer and a profiler
+      each hear every frame: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, and `onGpuTimings(null)` is cancelling
+      the subscription `listen` answers. A backend of your own overrides
+      `Stream<GpuFrameTimings> get gpuTimings` instead, measuring while
+      something listens; its old override no longer overrides anything.
+
+  - id: hardware-RecordingDevice-onGpuTimings
+    package: flutter3d_hardware
+    symbol: RecordingDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: hardware-FakeBackend-onGpuTimings
+    package: flutter3d_hardware
+    symbol: FakeBackend.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: cpu-CpuDevice-onGpuTimings
+    package: flutter3d_cpu
+    symbol: CpuDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: impeller-GpuRenderBackend-onGpuTimings
+    package: flutter3d_impeller
+    symbol: GpuRenderBackend.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: webgl-WebGlDevice-onGpuTimings
+    package: flutter3d_webgl
+    symbol: WebGlDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: webgpu-WebGpuDevice-onGpuTimings
+    package: flutter3d_webgpu
+    symbol: WebGpuDevice.onGpuTimings
+    kind: rewrite
+    template: '{target}.gpuTimings.listen({0})'
+    guidance: >-
+      As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
+      `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: core-noteSceneChange-internal
+    package: flutter3d_core
+    symbol: noteSceneChange
+    kind: internal
+    instead: >-
+      Nothing: it tells the scene graph a node changed, which the nodes do themselves. It was public only through the scene graph's
+      re-export, which now hides it as `flutter3d_core.dart` always did.
+
+  - id: core-sceneAncestorWalks-internal
+    package: flutter3d_core
+    symbol: sceneAncestorWalks
+    kind: internal
+    instead: >-
+      Nothing: it counts the ancestor walks the transform cache saves, a measurement for the engine's own tests. It was public only through the scene graph's
+      re-export, which now hides it as `flutter3d_core.dart` always did.
+
+  - id: core-sceneChangeEpoch-internal
+    package: flutter3d_core
+    symbol: sceneChangeEpoch
+    kind: internal
+    instead: >-
+      Nothing: it is the scene graph's change counter, read by its own caches. It was public only through the scene graph's
+      re-export, which now hides it as `flutter3d_core.dart` always did.

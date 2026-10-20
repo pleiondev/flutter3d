@@ -34,6 +34,8 @@ final class SixWaySmokeDemo extends ShowcaseDemo {
   late final SixWayMaterial _sheet;
   late final ParticleContributor _lit;
   late final ParticleContributor _plain;
+  late ParticleContributor _shown;
+  late Registration _drawn;
   late final LightNode _red;
   late final LightNode _blue;
 
@@ -69,7 +71,8 @@ final class SixWaySmokeDemo extends ShowcaseDemo {
     _burst();
     _lit = ParticleContributor(_particles, sixWay: _sheet);
     _plain = ParticleContributor(_particles);
-    context.renderer.renderSteps.addContributor(_lit);
+    _shown = _lit;
+    _drawn = context.renderer.renderSteps.addContributor(_lit);
     // #endregion puffs
 
     // #region lights
@@ -139,9 +142,10 @@ final class SixWaySmokeDemo extends ShowcaseDemo {
 
     // #region swap
     final ParticleContributor shown = sixWay ? _lit : _plain;
-    final ParticleContributor hidden = sixWay ? _plain : _lit;
-    if (context.renderer.renderSteps.removeContributor(hidden)) {
-      context.renderer.renderSteps.addContributor(shown);
+    if (!identical(shown, _shown)) {
+      _drawn.cancel();
+      _shown = shown;
+      _drawn = context.renderer.renderSteps.addContributor(shown);
     }
     // #endregion swap
   }

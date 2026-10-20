@@ -79,9 +79,8 @@ final class TexturedParticlesDemo extends ShowcaseDemo {
     _particles.burst(_sparksEffect, Vector3.zero());
 
     // #region contributor
-    _contributor = context.renderer.renderSteps.addContributor(
-      ParticleContributor(_particles, texture: sprite),
-    );
+    _contributor = ParticleContributor(_particles, texture: sprite);
+    context.renderer.renderSteps.addContributor(_contributor);
     // #endregion contributor
 
     return Scene()..add(

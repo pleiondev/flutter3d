@@ -953,11 +953,15 @@ final class ComputePlacementRequest extends PlacementRequest
   final List<ComputeKernel> kernels
   int get hashCode
 
+final class ComputePrepareContext
+  const ComputePrepareContext({required this.device})
+  final GraphicsDevice device
+
 abstract base class ComputeStep extends RenderNode
   ComputePlacementException? get refusal
   ComputeSite? get site
   ComputeStep()
-  Future<ComputePlacementException?> prepare(GraphicsDevice device)
+  Future<ComputePlacementException?> prepare(ComputePrepareContext context)
   RenderAnchor get defaultAnchor
   Set<ComputeRequirement> get requirements
   ViewRuns get viewRuns
@@ -987,6 +991,11 @@ final class ContactShadowSettings
   final double thickness
   final int steps
   int get hashCode
+
+final class ContributorBoundsContext
+  const ContributorBoundsContext({required this.view, this.viewIndex = 0})
+  final CameraView view
+  final int viewIndex
 
 final class ContributorFrame extends FrameContext
   ContributorFrame({required this.encoder, required super.device, required super.services, required super.settings, required super.width, required super.height, super.view, this.viewProjection, super.frameIndex, super.timeSeconds, super.origin, super.views, super.viewIndex, this.temporal = false, this.lights, this.sceneDepth, this.reversedDepth = false})
@@ -1867,7 +1876,8 @@ final class FrameGraphBuilder
 
 final class FrameGraphException extends PluginException
   String toString()
-  const FrameGraphException(super.message)
+  const FrameGraphException(super.message, {this.node})
+  final String? node
 
 abstract base class FrameGraphNode
   List<ResourceId> get keeps
@@ -3275,12 +3285,12 @@ base class MeshNode extends SceneNode
   MaterialParameters? parameters
   Matrix4 get sceneNormalMatrix
   MeshData? occluderMesh
-  MeshGeometry mesh
-  MeshNode(this.mesh, this.material, {super.name})
-  MorphState? morph
+  MeshGeometry get mesh
+  MeshNode(MeshGeometry mesh, this.material, {super.name})
+  MorphState? get morph
   RenderMaterial material
   ShadowCastingMode get shadowCasting
-  Skeleton? skeleton
+  Skeleton? get skeleton
   Vector3 get sceneBoundsCenter
   bool frustumCulled
   bool get castsShadow
@@ -3295,18 +3305,22 @@ base class MeshNode extends SceneNode
   bool receivesTranslucentShadows
   bool shadowIsStatic
   double get sceneBoundsRadius
+  double get skinReach
   double lodFade
-  double skinReach
   int drawOrder
   set castsShadow(bool value)
   set isVisible(bool value)
+  set mesh(MeshGeometry value)
+  set morph(MorphState? value)
   set shadowCasting(ShadowCastingMode mode)
+  set skeleton(Skeleton? value)
+  set skinReach(double value)
   void markBoundsDirty()
   void onAttachedToScene(Scene scene)
   void onDetachedFromScene(Scene scene)
 
 final class MeshOverlay extends PassContributor
-  Aabb3 boundsFor(CameraView view)
+  Aabb3 boundsFor(ContributorBoundsContext context)
   MeshOverlay({required this.vertexShader, required this.fragmentShader})
   bool get isActive
   bool get isOverlay
@@ -3718,9 +3732,18 @@ final class ObjectIdFrame
   final int width
   int idAt(int x, int y)
 
+final class OcclusionAffects
+  String toString()
+  final String name
+  static OcclusionAffects? byName(String name)
+  static const List<OcclusionAffects> values = <OcclusionAffects>[both, direct, indirect]
+  static const OcclusionAffects both = OcclusionAffects._('both')
+  static const OcclusionAffects direct = OcclusionAffects._('direct')
+  static const OcclusionAffects indirect = OcclusionAffects._('indirect')
+
 final class OcclusionBuffer with OcclusionTest
   OcclusionBuffer({this.width = defaultWidth, this.height = defaultHeight})
-  bool mayBeVisible(Aabb3 box)
+  bool mayBeVisible(OcclusionQueryContext context)
   double depthAt(int x, int y)
   final Matrix4 viewProjection
   final int height
@@ -3744,9 +3767,15 @@ final class OcclusionMode
   static const OcclusionMode none = OcclusionMode._(0, 'none')
   static const OcclusionMode software = OcclusionMode._(1, 'software')
 
+final class OcclusionQueryContext
+  Aabb3 get bounds
+  OcclusionQueryContext({required Aabb3 bounds, this.view, this.viewIndex = 0})
+  final CameraView? view
+  final int viewIndex
+
 abstract base mixin class OcclusionTest
   OcclusionTest()
-  abstract bool mayBeVisible(Aabb3 box)
+  abstract bool mayBeVisible(OcclusionQueryContext context)
 
 final class OffAxisProjection extends Projection
   Matrix4 toMatrix(ProjectionRequest request)
@@ -3881,7 +3910,7 @@ final class PassContribution
   final int worstChannelDelta
 
 abstract base class PassContributor
-  Aabb3? boundsFor(CameraView view)
+  Aabb3? boundsFor(ContributorBoundsContext context)
   abstract void encode(ContributorFrame frame)
   bool get isActive
   bool get isOverlay
@@ -4430,8 +4459,9 @@ final class RenderMaterial
   MaterialAlphaMode alphaMode
   MaterialBlendMode blendMode
   MaterialExtensions? extensions
+  OcclusionAffects occlusionAffects
   RenderMaterial copy()
-  RenderMaterial({this.name, this.lighting = LightingModel.pbr, LinearColor baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.albedo, this.albedoSampler, this.normal, this.normalSampler, this.normalScale = 1.0, this.metallicRoughness, this.metallicRoughnessSampler, this.occlusion, this.occlusionSampler, this.occlusionStrength = 1.0, this.emissiveTexture, this.emissiveSampler, this.emissive = LinearColor.black, this.emissiveStrength = defaultEmissiveStrength, this.alphaMode = MaterialAlphaMode.opaque, this.alphaCutoff = 0.5, this.alphaToCoverage = false, this.doubleSided = false, this.fogged = true, this.extensions, this.coatMap, this.coatMapSampler, this.sheenMap, this.sheenMapSampler, Map<MaterialMap, TextureTransform>? textureTransforms, this.drawBucket = 0, this.depthWrite, this.depthCompare, this.parameterBlock = 'MaterialParams', MaterialParameters? parameters, Map<String, TextureHandle>? extraTextures, this.blendMode = MaterialBlendMode.alpha, this.depthLayer = 0, this.effectsDepth = false, this.physicalMaterial})
+  RenderMaterial({this.name, this.lighting = LightingModel.pbr, LinearColor baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.albedo, this.albedoSampler, this.normal, this.normalSampler, this.normalScale = 1.0, this.metallicRoughness, this.metallicRoughnessSampler, this.occlusion, this.occlusionSampler, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissiveSampler, this.emissive = LinearColor.black, this.emissiveStrength = defaultEmissiveStrength, this.alphaMode = MaterialAlphaMode.opaque, this.alphaCutoff = 0.5, this.alphaToCoverage = false, this.doubleSided = false, this.fogged = true, this.extensions, this.coatMap, this.coatMapSampler, this.sheenMap, this.sheenMapSampler, Map<MaterialMap, TextureTransform>? textureTransforms, this.drawBucket = 0, this.depthWrite, this.depthCompare, this.parameterBlock = 'MaterialParams', MaterialParameters? parameters, Map<String, TextureHandle>? extraTextures, this.blendMode = MaterialBlendMode.alpha, this.depthLayer = 0, this.effectsDepth = false, this.physicalMaterial})
   SamplerDescriptor? albedoSampler
   SamplerDescriptor? coatMapSampler
   SamplerDescriptor? emissiveSampler
@@ -4694,15 +4724,15 @@ final class RendererSteps extends RenderStepRegistry
   List<String> get nodeNames
   List<String> nodesAt(RenderAnchor anchor)
   Registration addAnchor(RenderAnchor anchor)
-  Registration addComputeStep(ComputeStep step, {RenderAnchor? at, RenderStep? owner, List<String> after = const <String>[], List<String> before = const <String>[]})
-  Registration addFieldUpload(FieldUpload upload, {RenderAnchor? at, RenderStep? owner, List<String> after = const <String>[], List<String> before = const <String>[]})
+  Registration addComputeStep(ComputeStep computeStep, {RenderAnchor? at, RenderStep? step, List<String> after = const <String>[], List<String> before = const <String>[]})
+  Registration addContributor(PassContributor contributor)
+  Registration addFieldUpload(FieldUpload upload, {RenderAnchor? at, RenderStep? step, List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addMaterials(ShaderLibrary library)
   Registration addNode(RenderNode node, {RenderAnchor? at, RenderStep? step, List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addSettings(SettingsSlot<Object> slot)
   Registration addStep(RenderStep step)
   Registration addWorkload(ComputeWorkload workload, {RenderAnchor? at})
   Registration fromDocument(PipelineDocument document)
-  Registration placeSkinningHook(SkinningHook hook)
   Registration provide(RenderStep step)
   RenderAnchor? anchorNamed(String name)
   RenderSettings settingsFor(PipelineDocument document, RenderSettings settings)
@@ -4711,9 +4741,7 @@ final class RendererSteps extends RenderStepRegistry
   Set<RenderStep> get withdrawn
   SettingsSlot<Object>? settingsNamed(String id)
   String? providerOf(RenderStep step)
-  T addContributor<T extends PassContributor>(T contributor)
   WorkloadStep? workloadStep(ComputeWorkload workload)
-  bool removeContributor(PassContributor contributor)
 
 final class ResourceCache<K, V>
   Future<ResourceHandle<V>> acquire(K key, {ResourcePriority priority = ResourcePriority.normal})
@@ -5213,15 +5241,22 @@ final class ShadowSlotAllocator
 abstract base class ShadowTechnique
   RenderNode? cubeAtlasProducer(ShadowProducerContext context)
   RenderNode? shadowMapProducer(ShadowProducerContext context)
-  ShadowPrefilter? prefilterFor(ShadowSettings settings)
+  ShadowPrefilter? prefilterFor(ShadowTechniqueContext context)
   String toString()
-  abstract ShadowKernel kernelFor(ShadowSettings settings)
+  abstract ShadowKernel kernelFor(ShadowTechniqueContext context)
   abstract String get name
   const ShadowTechnique()
-  int cascadesFor(ShadowSettings settings)
+  int cascadesFor(ShadowTechniqueContext context)
   static const ShadowTechnique evsm = _EvsmTechnique()
   static const ShadowTechnique pcf = _PcfTechnique()
   static const ShadowTechnique pcss = _PcssTechnique()
+
+final class ShadowTechniqueContext
+  const ShadowTechniqueContext({required this.settings, this.light, this.view, this.viewIndex = 0})
+  final CameraView? view
+  final LightNode? light
+  final ShadowSettings settings
+  final int viewIndex
 
 abstract base class Shape
   abstract MeshData build({VertexLayout layout = VertexLayout.standard})
@@ -5429,7 +5464,7 @@ final class SplatComposite
   static const SplatComposite sorted = SplatComposite._('sorted')
 
 final class SplatContributor extends PassContributor
-  Aabb3? boundsFor(CameraView view)
+  Aabb3? boundsFor(ContributorBoundsContext context)
   SplatCloud get cloud
   SplatComposite composite
   SplatContributor(SplatCloud cloud, {this.node, this.composite = SplatComposite.automatic})
@@ -5582,12 +5617,13 @@ final class SurfaceAlphaMode
 
 final class SurfaceMaterial
   String toString()
-  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
+  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
   final LightingModel? lightingModel
   final LinearColor baseColor
   final LinearColor emissive
   final Map<String, Object?>? extras
   final MaterialExtensions? extensions
+  final OcclusionAffects occlusionAffects
   final String? name
   final String? physicalMaterial
   final SurfaceAlphaMode alphaMode
@@ -5996,7 +6032,7 @@ abstract final class WebDecodeWorker
   static void use(Uri script)
 
 final class WorkloadStep extends ComputeStep
-  Future<ComputePlacementException?> prepare(GraphicsDevice device)
+  Future<ComputePlacementException?> prepare(ComputePrepareContext context)
   List<ResourceId> get writes
   Set<ComputeRequirement> get requirements
   String get name
@@ -6380,8 +6416,6 @@ final Vector4 neutralWeights
 
 const double noHit = -1.0
 
-void noteSceneChange()
-
 Matrix4? obliqueNearPlane(Matrix4 projection, Vector4 plane)
 
 Uint32List optimizeTriangleOrder(Uint32List indices, int vertexCount, {int cacheSize = defaultVertexCacheSize})
@@ -6452,15 +6486,11 @@ String safeRelativeAssetPath(String uri)
 
 SamplerDescriptor samplerOptionsFor(TextureSampling info)
 
-int get sceneAncestorWalks
-
-int get sceneChangeEpoch
-
 ScreenBounds? screenBoundsOfBox(Matrix4 viewProjection, Aabb3 box, {required double width, required double height})
 
 double screenMotion(vm.Matrix4 previous, vm.Matrix4 current)
 
-int selectVisibleClusters({required MeshClusters clusters, required Matrix4 world, required Frustum frustum, required Uint8List visible, Vector3? eye, OcclusionTest? occlusion, Aabb3? scratch})
+int selectVisibleClusters({required MeshClusters clusters, required Matrix4 world, required Frustum frustum, required Uint8List visible, Vector3? eye, OcclusionTest? occlusion, CameraView? view, int viewIndex = 0, Aabb3? scratch})
 
 TextureTransform? sharedTextureTransform(SurfaceMaterial material)
 
@@ -7940,6 +7970,15 @@ final class ObjWriter
   final int decimals
   late final List<String> warnings
 
+final class OcclusionAffects
+  String toString()
+  final String name
+  static OcclusionAffects? byName(String name)
+  static const List<OcclusionAffects> values = <OcclusionAffects>[both, direct, indirect]
+  static const OcclusionAffects both = OcclusionAffects._('both')
+  static const OcclusionAffects direct = OcclusionAffects._('direct')
+  static const OcclusionAffects indirect = OcclusionAffects._('indirect')
+
 final class PackedMapSource
   String toString()
   bool operator ==(Object other)
@@ -8172,12 +8211,13 @@ final class SurfaceAlphaMode
 
 final class SurfaceMaterial
   String toString()
-  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
+  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
   final LightingModel? lightingModel
   final LinearColor baseColor
   final LinearColor emissive
   final Map<String, Object?>? extras
   final MaterialExtensions? extensions
+  final OcclusionAffects occlusionAffects
   final String? name
   final String? physicalMaterial
   final SurfaceAlphaMode alphaMode

@@ -831,7 +831,7 @@ final class MapWorld {
       ..pace = _pace
       ..afterStep.add(_afterStep);
     final entities = _simulation.entities;
-    entities.components.register<MapWorld>(
+    entities.components.add<MapWorld>(
       InPlaceCodec<MapWorld>.of(
         id: 'map world',
         encode: (map) => map._save(),

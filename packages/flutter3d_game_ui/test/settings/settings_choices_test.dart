@@ -33,7 +33,7 @@ final class _Counted extends CloudSaveStore {
   @override
   String get name => 'the test cloud';
   @override
-  Future<CloudFetch> fetch(String slot) async {
+  Future<CloudFetch> fetch(CloudFetchRequest request) async {
     calls.add('fetch');
     return const CloudEmpty();
   }

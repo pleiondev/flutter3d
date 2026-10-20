@@ -1557,6 +1557,36 @@ void main() {
       expect(after.materials[1].surface.materialVersion, isNull);
     });
 
+    test('which light a material\'s occlusion darkens survives, and an '
+        'editor sets it by its .fmat word', () {
+      final set =
+          const SetMaterialField(
+            index: 0,
+            field: 'occlusionAffects',
+            value: 'direct',
+          ).apply(
+            ModelProject(
+              materials: <ProjectMaterial>[
+                ProjectMaterial(surface: SurfaceMaterial()),
+                ProjectMaterial(surface: SurfaceMaterial()),
+              ],
+            ),
+            ProjectSelection.none,
+          );
+
+      final after = opened(writeProject(set.project!));
+      // Mutation: leave the key out of `_materialJson`, or the case out of
+      // `_fieldSet`, and a sun-visibility map darkens the sky again.
+      expect(
+        after.materials[0].surface.occlusionAffects,
+        OcclusionAffects.direct,
+      );
+      expect(
+        after.materials[1].surface.occlusionAffects,
+        OcclusionAffects.both,
+      );
+    });
+
     test('who made the project and on what terms survive, and an export '
         'carries them', () {
       const rights = DocumentAsset(

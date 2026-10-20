@@ -4,6 +4,9 @@
 ///
 ///     dart test test/engine/node_quarantine_test.dart
 ///
+/// A node the graph refuses at compile, for what it declares or for a setup
+/// that throws, is quarantined the same way.
+///
 /// Mutation: rethrow from the per-node catch in `Renderer.render` and the
 /// first test loses the frame; drop `failed:` from the frame's compile and
 /// the throwing node runs, and throws, every frame; call nothing on cancel
@@ -15,26 +18,15 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart' show TextureFormat;
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show
-        BusChannel,
-        BusEvent,
-        EventCodec,
-        EventDeclaration,
-        EventHandler,
-        EventRegistry,
         Flutter3dPlugin,
-        LoopPhase,
-        LoopRegistry,
-        LoopSystem,
         NameTakenException,
         PluginApiVersion,
         PluginHost,
-        PluginManager,
         PluginManifest,
         PluginRegistry,
-        PluginScope,
         PluginTouches,
-        Registration,
         RenderAnchor;
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 
 const ResourceId _glow = ResourceId('acme.glow');
@@ -100,10 +92,32 @@ final class _UsesGlow extends RenderNode {
   }
 }
 
+/// A node the graph refuses at compile: one that reads what nothing
+/// writes, or, once [throwsInSetup], one whose setup throws.
+final class _Misdeclared extends RenderNode {
+  bool throwsInSetup = false;
+  int ran = 0;
+
+  @override
+  String get name => 'acme.misdeclared';
+
+  @override
+  void setup(FrameGraphBuilder builder) {
+    if (throwsInSetup) throw StateError('the declarations broke');
+    builder
+      ..read(const ResourceId('acme.nowhere'))
+      ..read(FrameResourceIds.hdrColor)
+      ..write(FrameResourceIds.hdrColor);
+  }
+
+  @override
+  void execute(RenderFrame frame) => ran++;
+}
+
 final class _Acme extends Flutter3dPlugin {
   _Acme(this.glow);
 
-  final _Glow glow;
+  final RenderNode glow;
 
   @override
   PluginManifest get manifest => const PluginManifest(
@@ -115,60 +129,6 @@ final class _Acme extends Flutter3dPlugin {
   @override
   void install(PluginHost host) =>
       host.registry<RendererSteps>().addNode(glow, at: RenderAnchor.afterScene);
-}
-
-final class _Loop extends LoopRegistry {
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => this;
-}
-
-final class _Events extends EventRegistry {
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    EventCodec<T>? codec,
-    String? description,
-  }) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) {}
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
 }
 
 typedef _Stage = ({Renderer renderer, Scene scene, CameraNode camera});
@@ -204,11 +164,9 @@ void main() {
     final it = _stage();
     final glow = _Glow();
     final reader = _UsesGlow();
-    PluginManager(
-      loop: _Loop(),
-      events: _Events(),
+    PluginTestHost(
       registries: <PluginRegistry>[it.renderer.renderSteps],
-    ).installAll(<Flutter3dPlugin>[_Acme(glow)]);
+    ).install(<Flutter3dPlugin>[_Acme(glow)]);
     // The application's nodes at an anchor come before the plugins', so a
     // reader of the glow says it runs after it.
     it.renderer.renderSteps.addNode(
@@ -247,6 +205,51 @@ void main() {
     // a blank, and not since.
     expect(reader.ran, 1);
   });
+
+  for (final throwsInSetup in <bool>[false, true]) {
+    test('a plugin node the graph refuses at compile is quarantined, and the '
+        'frame goes on${throwsInSetup ? ' (its setup throws)' : ''}', () {
+      final it = _stage();
+      final node = _Misdeclared();
+      PluginTestHost(
+        registries: <PluginRegistry>[it.renderer.renderSteps],
+      ).install(<Flutter3dPlugin>[_Acme(node)]);
+      // Declared well when it was added, and refused only now.
+      node.throwsInSetup = throwsInSetup;
+
+      // Mutation: rethrow every `FrameGraphException` from the frame's
+      // compile — the plugin's declaration loses this frame and every one
+      // after it.
+      final first = _draw(it);
+      expect(node.ran, 0);
+      final failure = first.nodeFailures.single;
+      expect(failure.node, 'acme.misdeclared');
+      expect(failure.plugin, 'acme');
+      expect(
+        failure.error,
+        isA<FrameGraphException>().having(
+          (e) => e.node,
+          'node',
+          'acme.misdeclared',
+        ),
+      );
+      expect(
+        first.skipped.where((s) => s.reason == PassSkip.failed).single.failure,
+        same(failure),
+      );
+      // The frame was drawn to the end.
+      expect(first.passes.map((pass) => pass.name), contains('composite'));
+
+      // Reported once; left out of the frames that follow.
+      final second = _draw(it);
+      expect(second.nodeFailures, isEmpty);
+      expect(
+        second.skipped.singleWhere((s) => s.name == 'acme.misdeclared').reason,
+        PassSkip.failed,
+      );
+      expect(node.ran, 0);
+    });
+  }
 
   test('the application\'s node is quarantined too, and placing it again '
       'lets it run', () {

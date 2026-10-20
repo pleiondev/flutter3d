@@ -2151,6 +2151,10 @@ Map<String, Object?> _materialJson(ProjectMaterial material) {
     // of, by its id in the engine's catalogue, and the version of its
     // program the instance was written at.
     if (surface.physicalMaterial case final String id) 'physicalMaterial': id,
+    // Which light the occlusion darkens, written only when it is not both,
+    // the word `.fmat` writes.
+    if (surface.occlusionAffects != OcclusionAffects.both)
+      'occlusionAffects': occlusionAffectsWord(surface.occlusionAffects),
     if (surface.materialVersion case final int version)
       'materialVersion': version,
     // Younger than the fields above, read the same optional way `fmat` and
@@ -2312,6 +2316,17 @@ Map<String, Object?>? _bindingJson(TextureBinding? binding) => binding == null
               'Material $i\'s occlusionTexture',
             ),
             occlusionStrength: occlusionStrength.toDouble(),
+            occlusionAffects: switch (entry['occlusionAffects']) {
+              final String word => _named(
+                occlusionAffectsOf,
+                occlusionAffectsWord,
+                word,
+                OcclusionAffects.both,
+                warnings: warnings,
+                context: 'Material $i\'s occlusionAffects',
+              ),
+              _ => OcclusionAffects.both,
+            },
             emissiveTexture: _bindingFrom(
               entry['emissiveTexture'],
               warnings,

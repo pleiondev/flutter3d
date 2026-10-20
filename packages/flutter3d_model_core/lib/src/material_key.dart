@@ -46,6 +46,7 @@ String materialKey(SurfaceMaterial surface, {bool named = true}) =>
       'normalScale': surface.normalScale,
       'occlusionTexture': _bindingKey(surface.occlusionTexture),
       'occlusionStrength': surface.occlusionStrength,
+      'occlusionAffects': surface.occlusionAffects.name,
       'emissiveTexture': _bindingKey(surface.emissiveTexture),
       'emissive': <double>[
         surface.emissive.r,

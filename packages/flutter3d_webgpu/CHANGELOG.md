@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: GPU timings are a stream.** `WebGpuDevice.gpuTimings`
+  replaces `onGpuTimings(listener)`: every listener hears each frame's
+  timed passes, and the timestamp writes are asked for while one listens.
 - **The packed float format reads back.** A readback of an
   `r11g11b10UFloat` texture was refused for want of a conversion; it is
   drawn into an eight-bit target like the other float targets.

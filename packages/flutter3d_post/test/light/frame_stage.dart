@@ -10,20 +10,8 @@ import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show
-        BusChannel,
-        BusEvent,
-        EventCodec,
-        EventDeclaration,
-        EventHandler,
-        EventRegistry,
-        Flutter3dPlugin,
-        LoopPhase,
-        LoopRegistry,
-        LoopSystem,
-        PluginManager,
-        PluginRegistry,
-        PluginScope;
+    show Flutter3dPlugin, PluginManager, PluginRegistry;
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// Every step on, with something to do — the settings the frame order
@@ -138,11 +126,9 @@ final class FrameStage {
   final List<CameraView> views;
 
   /// A plugin host over this renderer's registry, with [plugins] installed.
-  PluginManager install(Iterable<Flutter3dPlugin> plugins) => PluginManager(
-    loop: _Loop(),
-    events: _Events(),
+  PluginManager install(Iterable<Flutter3dPlugin> plugins) => PluginTestHost(
     registries: <PluginRegistry>[renderer.renderSteps],
-  )..installAll(plugins);
+  ).install(plugins);
 
   /// The frame [settings] plans, as the fixture writes a line of it: the
   /// passes that run, those left out, and every skip with its reason.
@@ -193,58 +179,4 @@ final class FrameStage {
             .skipped)
       '${skip.name}: ${skip.reason.name}',
   ];
-}
-
-final class _Loop extends LoopRegistry {
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => this;
-}
-
-final class _Events extends EventRegistry {
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    String? description,
-    EventCodec<T>? codec,
-  }) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) {}
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
 }

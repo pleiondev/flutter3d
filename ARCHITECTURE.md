@@ -391,7 +391,7 @@ a caller for that cannot supply a Flutter SDK.
 
 ### 3.4 Rules that are scanned, not remembered
 
-`tool/structure.dart` walks `packages/` and `apps/` and enforces 164 rules
+`tool/structure.dart` walks `packages/` and `apps/` and enforces 166 rules
 as the first step of CI. All but two read source text in under a second; the
 two snapshot rules run `tool/api` over every published package (its API, and
 the tools it offers agents — see §16), and CI asks for both again by name once
@@ -1704,7 +1704,7 @@ device without it. The pre-1.0 `supportsX` getters are gone: each is a
   `StencilState.narrowReference` is where the eight bits of a *reference* are
   decided — once, rather than once per backend, which is how a software
   rasteriser came to wrap what GL clamps. A descriptor's `label` names the
-  pass to a GPU debugger and to `onGpuTimings`, and `DepthTarget.loadAction`
+  pass to a GPU debugger and to `gpuTimings`, and `DepthTarget.loadAction`
   and `storeAction` (clear and don't-care by default, which is what every pass
   did before) let a later pass test against depth an earlier one stored.
 - **`ShaderHandle.kept` and `ShaderHandle.layouts`, `UniformBlock` and
@@ -3703,8 +3703,8 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **15398 tests** across 62 packages and 18 applications |
-| Structure rules | 164, `dart run tool/structure.dart`, the first CI step |
+| Unit tests | **15432 tests** across 62 packages and 18 applications |
+| Structure rules | 166, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
 ### 13.1 The published-enum boundary
@@ -3749,7 +3749,7 @@ material parameter — is the case `doc/boundary-0.5.0.md` worked through for
 set belongs to whoever builds on the package rather than to the package
 itself.
 
-**Golden render tests.** 96 scenes against **four complete independent
+**Golden render tests.** 97 scenes against **four complete independent
 reference sets** — Impeller, the software rasteriser, WebGL2 and WebGPU — each
 held to zero differing pixels against its own set, with a per-channel tolerance
 of 8.
@@ -4162,7 +4162,7 @@ metres. The directional light's cascades fit the view up to that distance and
 nothing beyond it casts — a level whose far end matters visually wants the
 number raised, and pays for it in texels.
 
-**The web backend draws all 96 golden scenes the way Impeller does**,
+**The web backend draws all 97 golden scenes the way Impeller does**,
 between 0.01% and 0.42% of pixels differing by more than 8 per channel — the
 silhouette's worth of disagreement two rasterisers always have. Two of those
 numbers fell when the minification filter learned to read a sampler's
@@ -4278,7 +4278,7 @@ and charge each of them the bytes, and neither is a change to make on somebody
 else's behalf. A build that wants it says so in one flag, and the engine's own
 example takes the same answer from `?backend=webgpu` in the URL — a query
 parameter rather than a define, because the browser golden stand's whole saving
-is one dart2js run serving 96 scenes and both browser backends.
+is one dart2js run serving 97 scenes and both browser backends.
 
 **`flutter3d_shaders` is one text and no two backends take it the same way.**
 Impeller compiles the GLSL with `impellerc`; the WebGL2 generator translates it
@@ -4470,8 +4470,8 @@ where the adapter grants `timestamp-query`, up to 64 labelled passes a frame, a
 frame or two late. flutter_gpu has no timer query, so Impeller times each
 labelled pass from its submission to the queue's completion callback, puts the
 span on the Dart timeline as `GPU <label>` with its frame, where DevTools and
-Perfetto show it, and hands each finished frame's spans to an `onGpuTimings`
-listener. It does not list `gpuTimestamps`: such a span includes the wait
+Perfetto show it, and hands each finished frame's spans to whoever listens on
+`gpuTimings`. It does not list `gpuTimestamps`: such a span includes the wait
 behind earlier passes. Several entries in
 [§14](#14-performance-characteristics) are still per-subsystem; the per-frame
 number there comes from `tool/pacing.sh`.

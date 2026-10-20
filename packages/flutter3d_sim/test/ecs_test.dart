@@ -37,7 +37,7 @@ final class _Visual {
 
 EcsWorld _world() {
   return EcsWorld()
-    ..components.register<_Position>(
+    ..components.add<_Position>(
       ComponentCodec<_Position>.of(
         id: 'position',
         encode: (_Position p) => <double>[p.x, p.y],
@@ -51,7 +51,7 @@ EcsWorld _world() {
         },
       ),
     )
-    ..components.register<_Name>(
+    ..components.add<_Name>(
       ComponentCodec<_Name>.of(
         id: 'name',
         encode: (_Name n) => n.value,
@@ -311,7 +311,7 @@ void main() {
       // the first sign of it would be a load that produced the wrong world.
       final world = _world();
       expect(
-        () => world.components.register<_Visual>(
+        () => world.components.add<_Visual>(
           ComponentCodec<_Visual>.of(
             id: 'name',
             encode: (_Visual v) => '',
@@ -367,7 +367,7 @@ void main() {
       // wins. Mutation: drop `_keepUnread` from `EcsWorld.restore`, and the
       // shield is gone from the save.
       EcsWorld world() => EcsWorld()
-        ..components.register<_Name>(
+        ..components.add<_Name>(
           ComponentCodec<_Name>.of(
             id: 'name',
             encode: (_Name n) => <String, Object?>{'hp': n.value},

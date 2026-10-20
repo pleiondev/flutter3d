@@ -12,6 +12,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/testing.dart';
 import 'package:test/test.dart';
 
 PluginManifest _manifest(String id) =>
@@ -52,60 +53,6 @@ final class _Asks extends Flutter3dPlugin {
 
   @override
   void install(PluginHost host) => found = host.registry<_Lights>();
-}
-
-final class _Loop extends LoopRegistry {
-  @override
-  Registration addPhase(
-    LoopPhase phase, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  Registration addSystem(
-    String name,
-    LoopPhase phase,
-    LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) => Registration(() {});
-
-  @override
-  LoopRegistry forPlugin(PluginScope scope) => this;
-}
-
-final class _Events extends EventRegistry {
-  @override
-  List<EventDeclaration> get declared => const <EventDeclaration>[];
-
-  @override
-  Registration declare<T extends BusEvent>(
-    String name, {
-    BusChannel channel = BusChannel.step,
-    String? description,
-    EventCodec<T>? codec,
-  }) => Registration(() {});
-
-  @override
-  Registration onFrame<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  Registration onStep<T extends BusEvent>(
-    String label,
-    EventHandler<T> handler,
-  ) => Registration(() {});
-
-  @override
-  void publish(BusEvent event) {}
-
-  @override
-  EventRegistry forPlugin(PluginScope scope) => this;
 }
 
 void main() {
@@ -434,11 +381,9 @@ void main() {
   test('a registry\'s companions are found as if handed in', () {
     final lights = _Lights();
     final plugin = _Asks();
-    PluginManager(
-      loop: _Loop(),
-      events: _Events(),
+    PluginTestHost(
       registries: <PluginRegistry>[_Steps(lights)],
-    ).installAll(<Flutter3dPlugin>[plugin]);
+    ).install(<Flutter3dPlugin>[plugin]);
     expect(plugin.found, isNotNull);
     expect(plugin.found!.scope?.manifest.id, 'acme_lamps.flicker');
   });

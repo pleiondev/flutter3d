@@ -74,18 +74,19 @@ final class PlatformCloudSaves extends CloudSaveStore {
   String get name => provider.title;
 
   @override
-  Future<CloudFetch> fetch(String slot) async => switch (await _ask(
-    'fetch',
-    <String, Object?>{'slot': slot},
-  )) {
-    (_, final CloudUnavailable failed) => failed,
-    (null, _) => const CloudEmpty(),
-    ({'document': final String document, 'version': final String version}, _) =>
-      CloudDocument(document, version: version),
-    (final answer, _) => CloudUnavailable(
-      '$name answered a fetch with $answer',
-    ),
-  };
+  Future<CloudFetch> fetch(CloudFetchRequest request) async =>
+      switch (await _ask('fetch', <String, Object?>{'slot': request.slot})) {
+        (_, final CloudUnavailable failed) => failed,
+        (null, _) => const CloudEmpty(),
+        (
+          {'document': final String document, 'version': final String version},
+          _,
+        ) =>
+          CloudDocument(document, version: version),
+        (final answer, _) => CloudUnavailable(
+          '$name answered a fetch with $answer',
+        ),
+      };
 
   @override
   Future<CloudPut> put(CloudPutRequest request) async {

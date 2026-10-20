@@ -120,7 +120,10 @@ scene-graph matrices and bounds, and `MorphState.growth` stay getters whose
 docs say "live: the object's own cache, read-only by contract", and the
 rule's exemption table names each with what the read refreshes. The table
 also names the one `const` constructor that keeps its vector through its
-initializer list.
+initializer list. Assigning what a `MeshNode` draws (`mesh`, `skeleton`,
+`morph`, `skinReach`), or writing a weight on its morph, invalidates its
+bounds and every box derived from them; nobody calls `markBoundsDirty` for
+that.
 
 ### Three spaces
 
@@ -580,7 +583,9 @@ check reads.
 The F3SB shader bundle is a build artifact, never a file a plugin ships: a
 plugin package ships `.f3dmat` sources, the application's build compiles
 them for the backends it targets, and a bundle compiled by another Dart
-SDK is refused as stale.
+SDK is refused as stale. The engine's bundle is refused on the Dart version
+always and, when the running application and the bundle's stamp both know
+it, on the Flutter engine revision.
 
 The physics core's world snapshot (`F3DS`, major 1) is a file a 1.x core
 keeps reading: the 1.0 bytes, in floats and in doubles, are committed and
@@ -648,9 +653,13 @@ for 1.x:
 - **A render module runs in an instance of its own**, never a step
   system's, and nothing it keeps is part of a save or the run's digest: a
   client that draws and a server that never does stay one run. Its fuel is
-  counted per frame (`WasmLimits.fuelPerFrame`, in instructions); a trap
-  switches its step's node off with the plugin named, and it is not called
-  again.
+  counted per frame (`WasmLimits.fuelPerFrame`, in instructions) on a
+  runtime that meters (`WasmRuntime.isMetered`), which the interpreter
+  does; a trap switches its step's node off with the plugin named, and it
+  is not called again. **The browser's runtime counts no fuel**: there a
+  frame's call is timed instead, and one that takes longer than
+  `WasmRenderNode.frameTimeLimit` (50 ms unless the host says) is a trap
+  once it returns. A call that never returns hangs the page.
 - **Render commands are imports with scalar arguments** (`param`,
   `param_floats`, `draw`, `time`, `view_size`, `light_code`, each since 3).
   **Bulk data is `(ptr, len)` in the module's memory**, copied by the host
@@ -745,7 +754,9 @@ repository's own shader builders.
   `flutter3d_generated/`, a material at `assets_src/<path>.f3dmat` compiled
   to `flutter3d_generated/<path>.f3dshaders`. `flutter3d_generated/shaders/`
   is the engine's bundle and the plugins' materials, and a project material
-  under `assets_src/shaders/` is refused.
+  under `assets_src/shaders/` is refused. An asset is identified by its
+  path under `assets_src/` throughout 1.x; a stable id may be added beside
+  the path in a minor, never in its place.
 
 The version constraints a template writes come from each package's own
 version at that release, held to the pubspecs by a test.
@@ -753,7 +764,13 @@ version at that release, held to the pubspecs by a test.
 **Build configuration.** `flutter3d_assets.yaml` (`f3d.assets`) refuses a
 key it does not read, so a key added in 1.x arrives with a new `format`
 version, held by a structure rule: an older build then says "update
-flutter3d_build" rather than "unknown key". The hook's `user_defines`, under
+flutter3d_build" rather than "unknown key". From `format: 2` a rule also
+carries a plugin's own settings, keys spelt `<pluginId>.<setting>`: the
+build reads none of them and hands the matching rule's to that plugin's
+importer (`ImportRequest.settings`), so a plugin's import settings never
+need a new format; one whose id is no installed plugin package is a
+warning in the build's log, and one under format 1 is refused with the
+format that reads it. The hook's `user_defines`, under
 the project's own package name, are `textures`, `deviceClasses` and
 `fullShaders`; a
 `textures` or `deviceClasses` value that is not one of the choices fails the
@@ -1081,7 +1098,7 @@ are part of it" above).
 ### Skinning hooks
 
 A `SkinningHook` (D22b) skins the meshes it claims into a buffer the
-scene draws. It is placed with `RendererSteps.placeSkinningHook` as a
+scene draws. It is placed with `RenderHooks.addSkinningHook` as a
 `ComputeStep` is, by the hardware layer: on the device drawing the frame
 and then the CPU, and never on the sidecar, whose vertices would reach the
 drawing device only through the host. A hook asks for no placement, and
@@ -1396,10 +1413,18 @@ moved. A plugin writes the number it was written against as a literal,
   and only while it touches the simulation; anything else comes back read
   only.
 - A hook an outside author implements, and a callback one writes, takes
-  one context object that can gain members; the exceptions, and the hooks
-  handed one value, are named with their reasons in
-  `tool/structure/repository.dart` (`hookParametersAllowed`,
-  `hookValueParameters`).
+  one context object that can gain members, made by the engine for the
+  call: never an object the application holds too, such as its settings,
+  a view or the device, whose members grow for their own reasons. The
+  exceptions, the hooks handed one value and the types declared contexts
+  are named with their reasons in `tool/structure/repository.dart`
+  (`hookParametersAllowed`, `hookValueParameters`, `hookContextTypes`).
+- The registries a plugin is handed and the host are the engine's to
+  implement. Their calls grow by optional named parameters in a minor,
+  which every caller may leave out and which breaks a subclass outside the
+  engine; such a subclass is not covered by semver. A test stands in for
+  them with `PluginTestHost` and its `TestLoop`, `TestEvents` and
+  `TestComponents`, which the engine keeps compiling.
 - A Wasm module's saved state has one shape whichever runtime wrote it:
   memory and the exported mutable globals by name, with what only the
   interpreter reaches kept apart and out of the digest. A runtime that
