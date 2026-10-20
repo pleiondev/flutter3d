@@ -62,6 +62,21 @@ final class Frame {
 
 Frame frameOf(int side) => Frame(width: side, height: side);
 
+// 0.8: `(int, int) measure(String text)` of a `Ruler`: a method answered the
+// record, so the class it became is not the name the entry's symbol starts
+// with.
+
+final class Extent {
+  const Extent(this.width, this.height);
+  final int width;
+  final int height;
+}
+
+final class Ruler {
+  const Ruler();
+  Extent measure(String text) => Extent(text.length, 1);
+}
+
 // ---------------------------------------------------------- nullToThrow
 // 0.8: `String? loadText(String path)`, null for a path that is not there.
 

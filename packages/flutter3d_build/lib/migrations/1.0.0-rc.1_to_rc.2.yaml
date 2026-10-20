@@ -465,6 +465,7 @@ entries:
     package: flutter3d_core
     symbol: AbsolutePixels.resolve
     kind: recordToClass
+    to: PixelExtent
     fields:
       $1: width
       $2: height
@@ -476,6 +477,7 @@ entries:
     package: flutter3d_core
     symbol: FrameFraction.resolve
     kind: recordToClass
+    to: PixelExtent
     fields:
       $1: width
       $2: height
@@ -487,6 +489,7 @@ entries:
     package: flutter3d_core
     symbol: ResourceSize.resolve
     kind: recordToClass
+    to: PixelExtent
     fields:
       $1: width
       $2: height
@@ -499,6 +502,7 @@ entries:
     package: flutter3d_core
     symbol: hdrSizeOf
     kind: recordToClass
+    to: PixelExtent
     fields:
       width: width
       height: height
@@ -510,6 +514,7 @@ entries:
     package: flutter3d_core
     symbol: AnimationGraph.passed
     kind: recordToClass
+    to: PassedMarker
     fields:
       state: state
       name: name
@@ -521,6 +526,7 @@ entries:
     package: flutter3d_core
     symbol: AtmosphereCycle.keys
     kind: recordToClass
+    to: AtmosphereKey
     fields:
       $1: time
       $2: atmosphere
@@ -533,6 +539,7 @@ entries:
     package: flutter3d_core
     symbol: ColorVision.applyEncoded
     kind: recordToClass
+    to: RgbTriple
     fields:
       $1: r
       $2: g
@@ -545,6 +552,7 @@ entries:
     package: flutter3d_core
     symbol: ColorVision.applyLinear
     kind: recordToClass
+    to: RgbTriple
     fields:
       $1: r
       $2: g
@@ -557,6 +565,7 @@ entries:
     package: flutter3d_core
     symbol: ColorVision.confusions
     kind: recordToClass
+    to: ColorConfusion
     fields:
       a: a
       b: b
@@ -572,6 +581,7 @@ entries:
     package: flutter3d_core
     symbol: CubeLut.domainMax
     kind: recordToClass
+    to: RgbTriple
     fields:
       $1: r
       $2: g
@@ -584,6 +594,7 @@ entries:
     package: flutter3d_core
     symbol: CubeLut.domainMin
     kind: recordToClass
+    to: RgbTriple
     fields:
       $1: r
       $2: g
@@ -596,6 +607,7 @@ entries:
     package: flutter3d_core
     symbol: CubeLut.lookup
     kind: recordToClass
+    to: RgbTriple
     fields:
       $1: r
       $2: g
@@ -608,6 +620,7 @@ entries:
     package: flutter3d_core
     symbol: FrameContext.jitter
     kind: recordToClass
+    to: PixelJitter
     fields:
       x: x
       y: y
@@ -619,6 +632,7 @@ entries:
     package: flutter3d_core
     symbol: jitterOffset
     kind: recordToClass
+    to: PixelJitter
     fields:
       $1: x
       $2: y
@@ -630,6 +644,7 @@ entries:
     package: flutter3d_core
     symbol: IrradianceField.readDepth
     kind: recordToClass
+    to: DepthMoments
     fields:
       mean: mean
       meanSquare: meanSquare
@@ -641,6 +656,7 @@ entries:
     package: flutter3d_core
     symbol: MaterialExtensions.coatMapSources
     kind: recordToClass
+    to: PackedMapSource
     fields:
       binding: binding
       channel: channel
@@ -652,6 +668,7 @@ entries:
     package: flutter3d_core
     symbol: MaterialExtensions.sheenMapSources
     kind: recordToClass
+    to: PackedMapSource
     fields:
       binding: binding
       channel: channel
@@ -663,6 +680,7 @@ entries:
     package: flutter3d_core
     symbol: OrbitController.suggestedDepthRange
     kind: recordToClass
+    to: ClipDistances
     fields:
       near: near
       far: far
@@ -674,6 +692,7 @@ entries:
     package: flutter3d_core
     symbol: projectPoint
     kind: recordToClass
+    to: ScreenPoint
     fields:
       x: x
       y: y
@@ -685,6 +704,7 @@ entries:
     package: flutter3d_core
     symbol: SolidColorTexture.texel
     kind: recordToClass
+    to: TexelValue
     fields:
       r: r
       g: g
@@ -699,6 +719,7 @@ entries:
     package: flutter3d_core
     symbol: TemporalClip.axes
     kind: recordToClass
+    to: ClipAxis
     fields:
       $1: x
       $2: y
@@ -711,6 +732,7 @@ entries:
     package: flutter3d_core
     symbol: decodeUniversalBlock
     kind: recordToClass
+    to: Rgba8Texel
     fields:
       $1: r
       $2: g
@@ -725,6 +747,7 @@ entries:
     package: flutter3d_core
     symbol: symmetricEigen3
     kind: recordToClass
+    to: SymmetricEigen
     fields:
       $1: values
       $2: vectors
@@ -737,6 +760,7 @@ entries:
     package: flutter3d_core
     symbol: toGltfFilters
     kind: recordToClass
+    to: GltfFilters
     fields:
       $1: magFilter
       $2: minFilter
@@ -749,6 +773,7 @@ entries:
     package: flutter3d_plugin_api
     symbol: OriginShifted.offset
     kind: recordToClass
+    to: WorldOffset
     fields:
       x: x
       y: y
@@ -761,6 +786,7 @@ entries:
     package: flutter3d_foundation
     symbol: Portable.sinCos
     kind: recordToClass
+    to: SinCos
     fields:
       sin: sin
       cos: cos
@@ -773,6 +799,7 @@ entries:
     package: flutter3d_foundation
     symbol: WorldPosition.relativeTo
     kind: recordToClass
+    to: WorldOffset
     fields:
       x: x
       y: y
@@ -786,6 +813,7 @@ entries:
     package: flame_flutter3d
     symbol: BridgeProjector.rayThrough
     kind: recordToClass
+    to: BridgeRay
     fields:
       $1: near
       $2: far
@@ -798,6 +826,7 @@ entries:
     package: flame_flutter3d
     symbol: CellGridComponent.cellAt
     kind: recordToClass
+    to: GridCell
     fields:
       $1: column
       $2: row
@@ -810,6 +839,7 @@ entries:
     package: flame_flutter3d
     symbol: ColliderRegistry.raycast
     kind: recordToClass
+    to: ColliderRayHit
     fields:
       component: component
       point: point
@@ -823,6 +853,7 @@ entries:
     package: flutter3d_cpu
     symbol: CpuComputeShader.workgroupSize
     kind: recordToClass
+    to: WorkgroupSize
     fields:
       $1: x
       $2: y
@@ -837,6 +868,7 @@ entries:
     package: flutter3d_hardware
     symbol: FakeBackend.createdCubeRenderTargets
     kind: recordToClass
+    to: FakeCubeTarget
     fields:
       size: size
       format: format
@@ -849,6 +881,7 @@ entries:
     package: flutter3d_hardware
     symbol: FakeBackend.overwrites
     kind: recordToClass
+    to: FakeGeometryOverwrite
     fields:
       backend: backend
       offsetInBytes: offsetInBytes
@@ -861,6 +894,7 @@ entries:
     package: flutter3d_hardware
     symbol: FakeBackend.overwrittenTextures
     kind: recordToClass
+    to: FakeTextureOverwrite
     fields:
       format: format
       region: region
@@ -873,6 +907,7 @@ entries:
     package: flutter3d_hardware
     symbol: FakeBackend.readbacks
     kind: recordToClass
+    to: FakeReadback
     fields:
       texture: texture
       region: region
@@ -884,6 +919,7 @@ entries:
     package: flame_flutter3d
     symbol: Flutter3dFlameWidget.existing
     kind: recordToClass
+    to: BorrowedRenderer
     fields:
       device: device
       renderer: renderer
@@ -896,6 +932,7 @@ entries:
     package: flame_flutter3d
     symbol: GridMover.cell
     kind: recordToClass
+    to: GridCell
     fields:
       $1: column
       $2: row
@@ -908,6 +945,7 @@ entries:
     package: flutter3d_cpu
     symbol: bloomSource
     kind: recordToClass
+    to: BloomSource
     fields:
       source: source
       tx: tx
@@ -921,6 +959,7 @@ entries:
     package: flutter3d_hardware
     symbol: cappedImageSize
     kind: recordToClass
+    to: ImageExtent
     fields:
       width: width
       height: height
@@ -934,6 +973,7 @@ entries:
     package: flutter3d_cpu
     symbol: clusterAt
     kind: recordToClass
+    to: ClusterSpan
     fields:
       offset: offset
       count: count
@@ -945,6 +985,7 @@ entries:
     package: flutter3d_cpu
     symbol: contributorLight
     kind: recordToClass
+    to: ContributorLightSample
     fields:
       toLight: toLight
       radiance: radiance
@@ -957,6 +998,7 @@ entries:
     package: flutter3d_cpu
     symbol: cpuTestDevice
     kind: recordToClass
+    to: CpuTestKit
     fields:
       device: device
       albedo: albedo
@@ -970,6 +1012,7 @@ entries:
     package: flutter3d_hardware
     symbol: encodedImageSize
     kind: recordToClass
+    to: ImageExtent
     fields:
       width: width
       height: height
@@ -981,6 +1024,7 @@ entries:
     package: flutter3d_hardware
     symbol: indexWindow
     kind: recordToClass
+    to: IndexWindow
     fields:
       first: first
       count: count
@@ -993,6 +1037,7 @@ entries:
     package: flutter3d_cpu
     symbol: mapUv
     kind: recordToClass
+    to: MappedUv
     fields:
       u: u
       v: v
@@ -1006,6 +1051,7 @@ entries:
     package: flutter3d_cpu
     symbol: pixelRay
     kind: recordToClass
+    to: PixelRay
     fields:
       origin: origin
       along: along
@@ -1018,6 +1064,7 @@ entries:
     package: flutter3d_cpu
     symbol: splatNoiseOffset
     kind: recordToClass
+    to: NoiseTileCell
     fields:
       $1: column
       $2: row
@@ -1030,6 +1077,7 @@ entries:
     package: flutter3d_cpu
     symbol: vogelDisc
     kind: recordToClass
+    to: VogelTap
     fields:
       $1: x
       $2: y
@@ -1042,6 +1090,7 @@ entries:
     package: flutter3d_game
     symbol: ActionInput.shapeDelta
     kind: recordToClass
+    to: ShapedPair
     fields:
       $1: x
       $2: y
@@ -1053,6 +1102,7 @@ entries:
     package: flutter3d_game
     symbol: AxisSettings.shapeDelta
     kind: recordToClass
+    to: ShapedPair
     fields:
       $1: x
       $2: y
@@ -1064,6 +1114,7 @@ entries:
     package: flutter3d_game
     symbol: AxisSettings.shapePair
     kind: recordToClass
+    to: ShapedPair
     fields:
       $1: x
       $2: y
@@ -1075,6 +1126,7 @@ entries:
     package: flutter3d_game
     symbol: ActorVisuals.markersPassed
     kind: recordToClass
+    to: ActorMarkerPassed
     fields:
       actor: actor
       state: state
@@ -1087,6 +1139,7 @@ entries:
     package: flutter3d_game
     symbol: ColorRoles.confusions
     kind: recordToClass
+    to: ColorConfusion
     fields:
       a: a
       b: b
@@ -1101,6 +1154,7 @@ entries:
     package: flutter3d_sim
     symbol: Avoidance.velocity
     kind: recordToClass
+    to: AvoidanceVelocity
     fields:
       $1: x
       $2: z
@@ -1112,6 +1166,7 @@ entries:
     package: flutter3d_sim
     symbol: BrushGeometry.faceAxes
     kind: recordToClass
+    to: BrushFaceAxes
     fields:
       $1: normal
       $2: u
@@ -1125,6 +1180,7 @@ entries:
     package: flutter3d_sim
     symbol: HeatmapTrail.positions
     kind: recordToClass
+    to: TrailPoint
     fields:
       $1: x
       $2: z
@@ -1136,6 +1192,7 @@ entries:
     package: flutter3d_sim
     symbol: InputFrame.dualAxes
     kind: recordToClass
+    to: DualAxisValue
     fields:
       x: x
       y: y
@@ -1148,6 +1205,7 @@ entries:
     package: flutter3d_sim
     symbol: LevelRules.perRoom
     kind: recordToClass
+    to: RoomScatter
     fields:
       entity: entity
       count: count
@@ -1160,6 +1218,7 @@ entries:
     package: flutter3d_sim
     symbol: LightmapLayout.neutralUv
     kind: recordToClass
+    to: LightmapUv
     fields:
       $1: u
       $2: v
@@ -1171,6 +1230,7 @@ entries:
     package: flutter3d_sim
     symbol: LightmapLayout.texelOf
     kind: recordToClass
+    to: LightmapTexel
     fields:
       $1: x
       $2: y
@@ -1182,6 +1242,7 @@ entries:
     package: flutter3d_sim
     symbol: LightmapLayout.uvAt
     kind: recordToClass
+    to: LightmapUv
     fields:
       $1: u
       $2: v
@@ -1193,6 +1254,7 @@ entries:
     package: flutter3d_sim
     symbol: LightmapLayout.uvOfPoint
     kind: recordToClass
+    to: LightmapUv
     fields:
       $1: u
       $2: v
@@ -1204,6 +1266,7 @@ entries:
     package: flutter3d_sim
     symbol: ResimulationRetraced.trail
     kind: recordToClass
+    to: TrailPoint
     fields:
       $1: x
       $2: z
@@ -1215,6 +1278,7 @@ entries:
     package: flutter3d_sim
     symbol: bracketFromTraces
     kind: recordToClass
+    to: TraceBracket
     fields:
       agreedAt: agreedAt
       differsAt: differsAt
@@ -1226,6 +1290,7 @@ entries:
     package: flutter3d_sim
     symbol: firstDifferingPath
     kind: recordToClass
+    to: DifferingPath
     fields:
       path: path
       a: a
@@ -1238,6 +1303,7 @@ entries:
     package: flutter3d_sim_mcp
     symbol: DiagnosticFrame.firstNonFinite
     kind: recordToClass
+    to: NonFinitePixel
     fields:
       x: x
       y: y
@@ -1250,6 +1316,7 @@ entries:
     package: flutter3d_sim_mcp
     symbol: PlaytestRun.positions
     kind: recordToClass
+    to: TrailPoint
     fields:
       x: x
       z: z
@@ -1261,6 +1328,7 @@ entries:
     package: flutter3d_audio_core
     symbol: EqualPowerPanner.gains
     kind: recordToClass
+    to: PanGains
     fields:
       left: left
       right: right
@@ -1272,6 +1340,7 @@ entries:
     package: flutter3d_game_physics
     symbol: RagdollPart.tailLength
     kind: recordToClass
+    to: RagdollTailLength
     fields:
       of: of
       times: times
@@ -1284,6 +1353,7 @@ entries:
     package: flutter3d_net
     symbol: RollbackSession.agreedEnd
     kind: recordToClass
+    to: AgreedEnding
     fields:
       step: step
       after: after
@@ -1296,6 +1366,7 @@ entries:
     package: flutter3d_game_ui
     symbol: TouchButton.pedal
     kind: recordToClass
+    to: PedalSize
     fields:
       width: width
       height: height
@@ -1308,6 +1379,7 @@ entries:
     package: flutter3d_voxel
     symbol: VoxelHit.before
     kind: recordToClass
+    to: VoxelCell
     fields:
       x: x
       y: y
@@ -1320,6 +1392,7 @@ entries:
     package: flutter3d_particles
     symbol: EffectRender.sheet
     kind: recordToClass
+    to: SixWaySheetNames
     fields:
       positive: positive
       negative: negative
@@ -1332,6 +1405,7 @@ entries:
     package: flutter3d_effects
     symbol: Elements.waterAt
     kind: recordToClass
+    to: WaterAtPoint
     fields:
       water: water
       sample: sample
@@ -1343,6 +1417,7 @@ entries:
     package: flutter3d_elements
     symbol: ElementsSimulation.waterAt
     kind: recordToClass
+    to: WaterAtPoint
     fields:
       water: water
       sample: sample
@@ -1354,6 +1429,7 @@ entries:
     package: flutter3d_effects
     symbol: FireView.wanted
     kind: recordToClass
+    to: StepBudget
     fields:
       $1: step
       $2: wanted
@@ -1366,6 +1442,7 @@ entries:
     package: flutter3d_effects
     symbol: LiquidView.wanted
     kind: recordToClass
+    to: StepBudget
     fields:
       $1: step
       $2: wanted
@@ -1378,6 +1455,7 @@ entries:
     package: flutter3d_physics
     symbol: MeshVessel.span
     kind: recordToClass
+    to: VesselSpan
     fields:
       low: low
       high: high
@@ -1389,6 +1467,7 @@ entries:
     package: flutter3d_physics_native
     symbol: NativeWorld.charOf
     kind: recordToClass
+    to: NativeChar
     fields:
       share: share
       depth: depth
@@ -1402,6 +1481,7 @@ entries:
     package: flutter3d_physics_native
     symbol: NativeWorld.linkJoint
     kind: recordToClass
+    to: NativeLinkJoint
     fields:
       position: position
       speed: speed
@@ -1414,17 +1494,20 @@ entries:
     package: flutter3d_physics_native
     symbol: NativeWorld.linkTurn
     kind: recordToClass
+    to: NativeLinkTurn
     fields:
-      turn: turn
-      spin: spin
+      turn: orientation
+      spin: angularVelocity
     guidance: >-
-      `linkTurn` answers a `NativeLinkTurn` with `turn` and `spin`, where it
-      answered a record of them; only a destructuring pattern names the class.
+      `linkTurn` answers a `NativeLinkTurn`, where it answered a record:
+      `.turn` is `.orientation` and `.spin` is `.angularVelocity`; only a
+      destructuring pattern names the class.
 
   - id: physics_native-NativeWorld-readFires-record
     package: flutter3d_physics_native
     symbol: NativeWorld.readFires
     kind: recordToClass
+    to: NativeFireBlock
     fields:
       fires: fires
       bodies: bodies
@@ -1437,6 +1520,7 @@ entries:
     package: flutter3d_physics_native
     symbol: NativeWorld.readShallowSurface
     kind: recordToClass
+    to: NativeShallowSurface
     fields:
       surface: surface
       depth: depth
@@ -1449,6 +1533,7 @@ entries:
     package: flutter3d_physics_native
     symbol: NativeWorld.readTransforms
     kind: recordToClass
+    to: NativeTransformBlock
     fields:
       transforms: transforms
       bodies: bodies
@@ -1461,6 +1546,7 @@ entries:
     package: flutter3d_physics_native
     symbol: NativeWorld.shallowVolume
     kind: recordToClass
+    to: NativeShallowVolume
     fields:
       held: held
       lost: lost
@@ -1473,6 +1559,7 @@ entries:
     package: flutter3d_physics_native
     symbol: NativeWorld.submergedOf
     kind: recordToClass
+    to: NativeSubmersion
     fields:
       volume: volume
       water: water
@@ -1485,6 +1572,7 @@ entries:
     package: flutter3d_particles
     symbol: ParticleEffects.looks
     kind: recordToClass
+    to: ParticleLook
     fields:
       render: render
       system: system
@@ -1496,6 +1584,7 @@ entries:
     package: flutter3d_particles
     symbol: ParticleEffects.triggerCounts
     kind: recordToClass
+    to: TriggerCounts
     fields:
       fired: fired
       unplaced: unplaced
@@ -1508,6 +1597,7 @@ entries:
     package: flutter3d_physics
     symbol: RevolvedVessel.span
     kind: recordToClass
+    to: VesselSpan
     fields:
       low: low
       high: high
@@ -1519,6 +1609,7 @@ entries:
     package: flutter3d_physics
     symbol: RevolvedVessel.wallDistance
     kind: recordToClass
+    to: VesselWallDistance
     fields:
       distance: distance
       normal: normal
@@ -1531,6 +1622,7 @@ entries:
     package: flutter3d_physics
     symbol: VesselShape.span
     kind: recordToClass
+    to: VesselSpan
     fields:
       low: low
       high: high
@@ -1543,6 +1635,7 @@ entries:
     package: flutter3d_physics
     symbol: VesselVolumes.lip
     kind: recordToClass
+    to: VesselLip
     fields:
       point: point
       height: height
@@ -1554,6 +1647,7 @@ entries:
     package: flutter3d_physics
     symbol: circularWeir
     kind: recordToClass
+    to: WeirFlow
     fields:
       flow: flow
       area: area
@@ -1565,6 +1659,7 @@ entries:
     package: flutter3d_physics_native
     symbol: customShapeDirections
     kind: recordToClass
+    to: ShapeSampleDirection
     fields:
       $1: x
       $2: y
@@ -1578,6 +1673,7 @@ entries:
     package: flutter3d_particles
     symbol: importSixWay
     kind: recordToClass
+    to: SixWayTextures
     fields:
       positive: positive
       negative: negative
@@ -1590,6 +1686,7 @@ entries:
     package: flutter3d_physics
     symbol: orificeFlow
     kind: recordToClass
+    to: OrificeStream
     fields:
       flow: flow
       speed: speed
@@ -1602,6 +1699,7 @@ entries:
     package: flutter3d_physics
     symbol: overCircularLip
     kind: recordToClass
+    to: LipOverflow
     fields:
       head: head
       speed: speed
@@ -1615,6 +1713,7 @@ entries:
     package: flutter3d_model_core
     symbol: AddNode.position
     kind: recordToClass
+    to: NodePosition
     fields:
       $1: x
       $2: y
@@ -1627,6 +1726,7 @@ entries:
     package: flutter3d_editor_widgets
     symbol: ColorField.hsvToRgb
     kind: recordToClass
+    to: DisplayRgb
     fields:
       $1: r
       $2: g
@@ -1639,6 +1739,7 @@ entries:
     package: flutter3d_editor_widgets
     symbol: ColorField.rgbToHsv
     kind: recordToClass
+    to: HueSaturationValue
     fields:
       hue: hue
       saturation: saturation
@@ -1652,6 +1753,7 @@ entries:
     package: flutter3d_mesh
     symbol: ConvexHull.faces
     kind: recordToClass
+    to: TriangleIndices
     fields:
       $1: a
       $2: b
@@ -1664,6 +1766,7 @@ entries:
     package: flutter3d_mesh
     symbol: EditMesh.compact
     kind: recordToClass
+    to: RemappedMesh
     fields:
       $1: mesh
       $2: remap
@@ -1675,6 +1778,7 @@ entries:
     package: flutter3d_editor_core
     symbol: GizmoMark.bounds
     kind: recordToClass
+    to: GizmoBounds
     fields:
       $1: min
       $2: max
@@ -1686,6 +1790,7 @@ entries:
     package: flutter3d_model_core
     symbol: ImpostorAtlas.pick
     kind: recordToClass
+    to: ImpostorPick
     fields:
       view: view
       next: next
@@ -1698,6 +1803,7 @@ entries:
     package: flutter3d_editor_core
     symbol: LightPlan.pngs
     kind: recordToClass
+    to: LightPlanPngs
     fields:
       before: before
       after: after
@@ -1709,6 +1815,7 @@ entries:
     package: flutter3d_model_core
     symbol: ModelHistory.authorship
     kind: recordToClass
+    to: StepAuthorship
     fields:
       says: says
       author: author
@@ -1722,6 +1829,7 @@ entries:
     package: flutter3d_mesh
     symbol: StaticMeshShape.triangles
     kind: recordToClass
+    to: TriangleIndices
     fields:
       $1: a
       $2: b
@@ -1735,6 +1843,7 @@ entries:
     package: flutter3d_model_core
     symbol: TextureGraph.positions
     kind: recordToClass
+    to: NodePosition
     fields:
       $1: x
       $2: y
@@ -1746,6 +1855,7 @@ entries:
     package: flutter3d_model_core
     symbol: blockLayoutFor
     kind: recordToClass
+    to: CompressedBlock
     fields:
       blockWidth: blockWidth
       blockHeight: blockHeight
@@ -1759,6 +1869,7 @@ entries:
     package: flutter3d_mesh
     symbol: closestPointOn
     kind: recordToClass
+    to: SurfacePoint
     fields:
       triangle: triangle
       distance: distance
@@ -1771,18 +1882,20 @@ entries:
     package: flutter3d_model_core
     symbol: curveSamples
     kind: recordToClass
+    to: CurveSample
     fields:
-      $1: time
+      $1: timeSeconds
       $2: value
     guidance: >-
-      `curveSamples` answers a list of `CurveSample` with `time` and `value`
-      where it held pairs; `for (final CurveSample(:time, :value) in ...)`
-      replaces the record pattern.
+      `curveSamples` answers a list of `CurveSample` with `timeSeconds` and
+      `value` where it held pairs; `for (final CurveSample(:timeSeconds,
+      :value) in ...)` replaces the record pattern.
 
   - id: model_core-dirtyRectOf-record
     package: flutter3d_model_core
     symbol: dirtyRectOf
     kind: recordToClass
+    to: TexelRect
     fields:
       $1: x
       $2: y
@@ -1797,6 +1910,7 @@ entries:
     package: flutter3d_model_core
     symbol: dirtyTilesBetween
     kind: recordToClass
+    to: TileCoord
     fields:
       $1: x
       $2: y
@@ -1808,6 +1922,7 @@ entries:
     package: flutter3d_mesh
     symbol: importMeshData
     kind: recordToClass
+    to: ImportedMesh
     fields:
       $1: mesh
       $2: report
@@ -1821,6 +1936,7 @@ entries:
     package: flutter3d_editor_core
     symbol: inspectorSections
     kind: recordToClass
+    to: InspectorSection
     fields:
       $1: title
       $2: keys
@@ -1833,6 +1949,7 @@ entries:
     package: flutter3d_mesh
     symbol: isotropicRemesh
     kind: recordToClass
+    to: RemeshedMesh
     fields:
       $1: mesh
       $2: report
@@ -1844,6 +1961,7 @@ entries:
     package: flutter3d_mesh
     symbol: mergeAt
     kind: recordToClass
+    to: MergedMesh
     fields:
       $1: mesh
       $2: report
@@ -1855,6 +1973,7 @@ entries:
     package: flutter3d_mesh
     symbol: mergeByDistance
     kind: recordToClass
+    to: MergedMesh
     fields:
       $1: mesh
       $2: report
@@ -1866,6 +1985,7 @@ entries:
     package: flutter3d_model_core
     symbol: polygonEdgesOf
     kind: recordToClass
+    to: EdgeVertices
     fields:
       $1: low
       $2: high
@@ -1877,6 +1997,7 @@ entries:
     package: flutter3d_editor_core
     symbol: projectAt
     kind: recordToClass
+    to: ProjectLocation
     fields:
       root: root
       level: level
@@ -1888,6 +2009,7 @@ entries:
     package: flutter3d_model_core
     symbol: renderPost
     kind: recordToClass
+    to: PostEdit
     fields:
       settings: settings
       graph: graph
@@ -1900,6 +2022,7 @@ entries:
     package: flutter3d_model_core
     symbol: resolveIkConstraint
     kind: recordToClass
+    to: IkSolution
     fields:
       root: root
       mid: mid
@@ -1912,6 +2035,7 @@ entries:
     package: flutter3d_model_core
     symbol: resolveLookAtConstraint
     kind: recordToClass
+    to: LookAtSolution
     fields:
       rotation: rotation
       aimError: aimError
@@ -1923,6 +2047,7 @@ entries:
     package: flutter3d_mesh
     symbol: separateComponents
     kind: recordToClass
+    to: RemappedMesh
     fields:
       $1: mesh
       $2: remap
@@ -1934,6 +2059,7 @@ entries:
     package: flutter3d_mesh
     symbol: subMesh
     kind: recordToClass
+    to: RemappedMesh
     fields:
       $1: mesh
       $2: remap
@@ -1945,6 +2071,7 @@ entries:
     package: flutter3d_model_core
     symbol: tangentHandles
     kind: recordToClass
+    to: TangentHandles
     fields:
       inHandle: inHandle
       outHandle: outHandle
@@ -1956,6 +2083,7 @@ entries:
     package: flutter3d_model_core
     symbol: valueRange
     kind: recordToClass
+    to: CurveValueRange
     fields:
       min: min
       max: max
@@ -1967,6 +2095,7 @@ entries:
     package: flutter3d_mcp
     symbol: PieceReport.covering
     kind: recordToClass
+    to: PieceCover
     fields:
       who: who
       share: share
@@ -1979,6 +2108,7 @@ entries:
     package: flutter3d_mcp
     symbol: PieceReport.depth
     kind: recordToClass
+    to: DepthSpan
     fields:
       near: near
       far: far
@@ -1990,6 +2120,7 @@ entries:
     package: flutter3d_mcp
     symbol: PieceReport.screenBox
     kind: recordToClass
+    to: PixelBox
     fields:
       left: left
       top: top
@@ -2004,6 +2135,7 @@ entries:
     package: flutter3d_mcp
     symbol: ProjectRoot.tryResolve
     kind: recordToClass
+    to: ResolvedPath
     fields:
       path: path
       refused: refused
@@ -2016,6 +2148,7 @@ entries:
     package: flutter3d_editor_play
     symbol: callGameExtension
     kind: recordToClass
+    to: GameExtensionReply
     fields:
       json: json
       refused: refused
@@ -2029,6 +2162,7 @@ entries:
     package: flutter3d_build
     symbol: createProject
     kind: recordToClass
+    to: Answer
     fields:
       did: did
       says: says
@@ -2042,6 +2176,7 @@ entries:
     package: flutter3d_editor_play
     symbol: eventsSince
     kind: recordToClass
+    to: PostedEventPage
     fields:
       events: events
       next: next
@@ -2056,6 +2191,7 @@ entries:
     package: flutter3d_editor_play
     symbol: fakeFlutterRun
     kind: recordToClass
+    to: FakeFlutterRun
     fields:
       run: run
       tool: tool
@@ -2069,6 +2205,7 @@ entries:
     package: flutter3d_education_lti
     symbol: generateRsaKeyPair
     kind: recordToClass
+    to: RsaKeyPair
     fields:
       publicKey: publicKey
       privateKey: privateKey
@@ -2081,6 +2218,7 @@ entries:
     package: flutter3d_build
     symbol: markerOf
     kind: recordToClass
+    to: PluginMarker
     fields:
       $1: value
       legacy: legacy
@@ -2093,6 +2231,7 @@ entries:
     package: flutter3d_build
     symbol: selectPlugins
     kind: recordToClass
+    to: PluginSelection
     fields:
       kept: kept
       excluded: excluded
@@ -2106,6 +2245,7 @@ entries:
     package: flutter3d_build
     symbol: splitLargeMeshes
     kind: recordToClass
+    to: MeshSplit
     fields:
       $1: document
       $2: meshesSplit
@@ -3133,6 +3273,7 @@ entries:
     package: flutter3d_cpu
     symbol: sampleLight
     kind: recordToClass
+    to: LightSample
     fields:
       direction: direction
       radiance: radiance
