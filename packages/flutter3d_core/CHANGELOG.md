@@ -9,12 +9,14 @@
   software one with them, address a vertex by `v % width` and `v ~/ width`.
   A mesh that fits one row is packed as it always was. Eight targets a draw
   stays the stated limit, in `InstancedMeshNode.maxMorphTargets`.
-- **A reshaped mesh is picked as drawn.** `DeviceMesh.overwriteVertices`
-  wrote the device buffer and left `source`, the copy a raycast reads, as
-  uploaded, so a tap after a reshape hit the old surface. It writes the
-  same vertices into the mesh's own copy of `source`, and `MeshNode` keys
-  its bounds on the new `MeshGeometry.version` as well as the mesh, so it
-  refits after an overwrite with no `markBoundsDirty`.
+- **Breaking: a reshaped mesh is picked as drawn.**
+  `DeviceMesh.overwriteVertices` wrote the device buffer and left
+  `source`, the copy a raycast reads, as uploaded, so a tap after a
+  reshape hit the old surface. It writes the same vertices into the mesh's
+  own copy of `source`, which is a getter now (a read compiles as before;
+  `DeviceMesh` is final), and `MeshNode` keys its bounds on the new
+  `MeshGeometry.version` as well as the mesh, so it refits after an
+  overwrite with no `markBoundsDirty`.
 - **Breaking: a photo's rows arrive as a `PhotoRows`.** `capturePhoto`'s
   `onRows` took the bytes, the first row and the count as three positional
   arguments, a shape that could not carry a format, an alpha mode or a
