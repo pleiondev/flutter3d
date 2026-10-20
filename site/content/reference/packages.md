@@ -386,6 +386,21 @@ A map, two sides and a match played to a finish: a camera over the ground, a box
 ### `apps/flutter3d_demo_river`
 *River Sortie*: a jet up a river that never ends, after River Raid. A Flame game from end to end, with Flame's own hitboxes and collision callbacks deciding every hit and Flame painting the instrument panel, and flutter3d drawing the valley, the water and the craft underneath through `Object3dComponent`. Five levels with a task each, whose last bridge stays shielded until the task is done, and targets that go down the way their kind would: a tanker sinks, a helicopter spins into the river, a depot takes its neighbours with it.
 
+### `apps/flutter3d_demo_sandbox`
+A first-person sandbox on `flutter3d_voxel`: walk the hills, dig a block out, put one back from a hotbar of four, and find the world as you left it on the next launch, because what is saved is the edits against the seed.
+
+### `apps/flutter3d_demo_water`
+A valley on the physics core's water: a spring, a stream down a plateau, a waterfall that falls as a sheet and drags air into the pond below, stones and a log to throw in, and a bonfire on the bank that burns and spreads by the core's heat. macOS.
+
+### `apps/flutter3d_demo_hollow`
+*Cobble Hollow*, a stone-age valley: a car on stone rollers, a long-necked crane at the quarry, a river over a waterfall into a lagoon with rafts on it, and a volcano whose red-hot bombs lodge in the thatch and set the village alight.
+
+### `apps/flutter3d_demo_reef`
+*Wreck Reef*, a dive: a reef and a sunken ship under a sea lit through its own surface, a current, air that runs out faster the deeper the breath, and finds brought up by bags of air that swell as they rise.
+
+### `apps/flutter3d_playground`
+A level or a prefab document as JSON in an editor, and the scene it describes beside it, redrawn a quarter of a second after the last key. What stops a document being drawn (JSON that does not parse, another format, an instance of a prefab nobody wrote) is said under the text, and the last document that read stays on screen. Its web build is [the playground](/playground/).
+
 ### `apps/flutter3d_showcase`
 Every capability of the engine on a page of its own, with the version it appeared in, a step-by-step guide that builds it, and the source that runs. The site's [guides by capability](/showcase/learn/) are generated from the same files, and its web build is what [the live showcase](/showcase/) runs.
 

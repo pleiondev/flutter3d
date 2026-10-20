@@ -3043,7 +3043,7 @@ action read back from a file has to be the same action.
 released must not stop the player.
 
 **Magnitude belongs to the action rather than to a second input type.**
-`InputState.value` gives 0.42 from a trigger and 1.0 from a key, and the simulation
+`InputState.magnitude` gives 0.42 from a trigger and 1.0 from a key, and the simulation
 never learns which it was. `clearMagnitude` exists because a device that fell
 silent holding zero would otherwise shadow the keyboard until a restart.
 
@@ -4121,7 +4121,7 @@ vertex stage can sample one, measured on all four backends by
 Additive blending **of a pose** — a delta over a reference pose, which is what
 recoil and lean want — needs a reference frame per clip, and glTF has no
 standard place to say which frame that is. So the clip carries it:
-`AnimationClip.referenceTime` names a moment rather than holding a pose,
+`AnimationClip.referenceSeconds` names a moment rather than holding a pose,
 because the reference is a frame of the clip in almost every case and sampling
 it there needs no second structure. `AnimationLayer.blend` then picks how the
 layer meets the base, and the delta is taken in whatever way undoes itself at
@@ -4568,7 +4568,7 @@ not share memory, so moving the step to a thread is a message protocol and a cop
 of the frame's state rather than a flag. That protocol exists:
 `Flutter3dView(loop: LoopSettings(simulation: SimulationPlacement.isolate(factory)))`
 builds the loop in an isolate of its own from a top-level factory, steps it once a
-frame by the frame's time (`IsolateSimulation.advance`), so it pauses with the
+frame by the frame's time (`IsolateSimulation.update`), so it pauses with the
 view, and draws what it publishes; the game reads the same
 `Flutter3dEngine.simulation` handle inline or not. On the web there is no isolate
 a package can spawn, so the same factory's loop runs in this isolate. Within one

@@ -7,7 +7,7 @@ is short of it.
 
 ## Step 1: The frame clock
 
-`FrameClock.tick` measures the wall between calls. The very first tick
+`FrameClock.nextFrameSeconds` measures the wall between calls. The very first call
 answers nought rather than a guessed sixtieth of a second, because nothing
 has actually been measured yet.
 

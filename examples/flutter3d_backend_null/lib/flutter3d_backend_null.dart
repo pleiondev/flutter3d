@@ -42,6 +42,7 @@ Registration registerNullBackend(
     (DeviceRequest request) =>
         NullDevice.open(width: request.width, height: request.height),
     asFallback: asFallback,
+    id: const BackendId(NullDevice.name),
   );
   final compiler = compilers?.add(const NullMaterialCompiler());
   return Registration(() {
