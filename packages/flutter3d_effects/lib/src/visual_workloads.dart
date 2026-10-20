@@ -380,7 +380,7 @@ final class ParticleCloudWorkload extends _VisualWorkload<NativeParticles>
 
   @override
   void _readBack(WorkloadRecorder recorder, int ran) {
-    recorder.readBack('slots', (ByteData bytes) {
+    recorder.readback('slots', (ByteData bytes) {
       _slots = Float32List.fromList(
         bytes.buffer.asFloat32List(
           bytes.offsetInBytes,
@@ -623,7 +623,7 @@ final class DebrisWorkload extends _VisualWorkload<NativeDebris>
   @override
   void _readBack(WorkloadRecorder recorder, int ran) {
     if (ran == _readStep) return;
-    recorder.readBack('bodies', (ByteData bytes) {
+    recorder.readback('bodies', (ByteData bytes) {
       _bodies = Float32List.fromList(
         bytes.buffer.asFloat32List(
           bytes.offsetInBytes,
@@ -882,7 +882,7 @@ final class ClothWorkload extends _VisualWorkload<NativeCloth>
   @override
   void _readBack(WorkloadRecorder recorder, int ran) {
     if (ran == _readStep) return;
-    recorder.readBack('position', (ByteData bytes) {
+    recorder.readback('position', (ByteData bytes) {
       _points = Float32List.fromList(
         bytes.buffer.asFloat32List(
           bytes.offsetInBytes,
@@ -1128,12 +1128,12 @@ final class FluidWorkload extends _VisualWorkload<NativeFluid>
     if (ran == _readStep) return;
     final n = capacity * fluidParticleFloats;
     recorder
-      ..readBack('velocity', (ByteData bytes) {
+      ..readback('velocity', (ByteData bytes) {
         _velocities = Float32List.fromList(
           bytes.buffer.asFloat32List(bytes.offsetInBytes, n),
         );
       })
-      ..readBack('position', (ByteData bytes) {
+      ..readback('position', (ByteData bytes) {
         _positions = Float32List.fromList(
           bytes.buffer.asFloat32List(bytes.offsetInBytes, n),
         );

@@ -5,7 +5,7 @@
 ///
 /// flutter_gpu has no timestamp query, so the span the backend can see is
 /// the one `GpuFrame` measures; the device hands the frame its passes and
-/// forwards the report to `onGpuTimings`.
+/// forwards the report to `gpuTimings`.
 library;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('passes are reported in submission order, with their spans', () {
     // Mutation: `settleIfDone` not reporting — the listener hears nothing,
-    // as `onGpuTimings` did when it was an empty body.
+    // as `gpuTimings` did when it was empty.
     var now = 0;
     final reports = <GpuFrameTimings>[];
     final frame = GpuFrame(number: 7, now: () => now, report: reports.add);

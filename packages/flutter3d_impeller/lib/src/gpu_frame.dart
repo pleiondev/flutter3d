@@ -37,7 +37,7 @@ final class GpuFrame {
   /// on it, plus whatever it waited for behind the passes before it. Each
   /// labelled pass is that span on the Dart timeline (DevTools, Perfetto,
   /// `flutter run --profile`), named `GPU <label>` with its frame, and in the
-  /// [GpuFrameTimings] the device's `onGpuTimings` listener receives.
+  /// [GpuFrameTimings] the device's `gpuTimings` stream carries.
   ///
   /// Call at submission; call what this returns at completion.
   void Function() timePass(String label) {

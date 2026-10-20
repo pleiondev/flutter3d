@@ -172,11 +172,11 @@ base class ShallowWaterWorkload extends ComputeWorkload {
     if (substeps == 0) return;
     _lipSeconds += taken.seconds;
     final seconds = _lipSeconds;
-    if (recorder.readBack('lip', (bytes) => _throw(bytes, seconds))) {
+    if (recorder.readback('lip', (bytes) => _throw(bytes, seconds))) {
       _lipsTaken = true;
       _lipSeconds = 0.0;
     }
-    recorder.readBack('state', _mirror);
+    recorder.readback('state', _mirror);
   }
 
   /// What a subclass records after the step, on the same executor: a view

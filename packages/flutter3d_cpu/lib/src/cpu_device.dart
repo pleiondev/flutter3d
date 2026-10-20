@@ -378,11 +378,6 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
   // here yet — see the end of `GraphicsDevice`. Each answer is the one that
   // makes a caller take its fallback.
 
-  /// Never called: `gpuTimestamps` is not among [features] — a pass here is
-  /// timed where it is encoded.
-  @override
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener) {}
-
   @override
   ComputePipelineHandle createComputePipeline(ShaderHandle shader) {
     features.require(DeviceFeature.compute, backend: cpuBackendName);
@@ -1366,6 +1361,7 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     RenderBundleDescriptor descriptor,
   ) {
     features.require(DeviceFeature.renderBundles, backend: cpuBackendName);
+    descriptor.checkFeatures(features, backend: cpuBackendName);
     return CpuRenderBundleEncoder(
       descriptor,
       features: features,

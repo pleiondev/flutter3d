@@ -12,6 +12,10 @@
 - **`stampedEngineBundle` is exported**, so a project's own script writes
   `flutter3d_generated/shaders/flutter3d.f3dshaders` from `impellerc`'s
   output without the hook, stamped as the hook stamps it.
+- **Breaking: GPU timings are a stream.** `GpuRenderBackend.gpuTimings`
+  replaces `onGpuTimings(listener)`: every listener hears each frame's
+  labelled passes. The registration adds the backend as
+  `BackendId.impeller`.
 - **Breaking: `ImpellerSectionCompiler.backend` is a `BackendId`**, as the device's
   `backendId` is, holding the same text; a read compiles and compares as
   it did, a `BackendId` being a `String`.

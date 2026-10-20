@@ -27,6 +27,7 @@ Registration registerGpuBackend(
     'Impeller',
     (DeviceRequest request) =>
         GpuRenderBackend.open(width: request.width, height: request.height),
+    id: BackendId.impeller,
   );
   final presenter = registry.addPresenter<GpuRenderBackend>(
     (

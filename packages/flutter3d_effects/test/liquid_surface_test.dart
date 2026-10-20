@@ -64,7 +64,7 @@ final class _Surface extends ShallowWaterWorkload {
     recorder
       ..dispatch('SurfaceHeights', groups)
       ..dispatch('SurfaceVertices', groups)
-      ..readBack(
+      ..readback(
         'vertices',
         (bytes) => vertices = Float32List.fromList(
           bytes.buffer.asFloat32List(bytes.offsetInBytes, water.cells * 16),

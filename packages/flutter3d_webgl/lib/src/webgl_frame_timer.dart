@@ -6,7 +6,7 @@
 /// extension every browser that offers it counts. Some answer
 /// `QUERY_COUNTER_BITS_EXT` of zero for `TIMESTAMP_EXT` — a timestamp query
 /// set reads zeros there and is not listed — while their elapsed-time
-/// queries work, which is all `GraphicsDevice.onGpuTimings` needs.
+/// queries work, which is all `GraphicsDevice.gpuTimings` needs.
 ///
 /// **A result is never waited for.** WebGL2 makes a query's answer available
 /// no earlier than the page's next turn of the event loop, so each frame
@@ -27,7 +27,7 @@ const int webglTimeElapsed =
 /// One labelled pass's query.
 typedef _Timed = ({String label, web.WebGLQuery query});
 
-/// The frame timer behind `WebGlDevice.onGpuTimings`.
+/// The frame timer behind `WebGlDevice.gpuTimings`.
 final class WebGlFrameTimer {
   /// A timer over the context's elapsed-time queries, with none open yet.
   WebGlFrameTimer(this._gl);

@@ -79,7 +79,7 @@ so the draw binds the very buffer the kernels wrote; from a sidecar or the
 CPU executor the engine copies it to a vertex buffer on the drawing device
 through the host after each frame (`SharedBuffer`'s host-copy path), and
 the drawing trails the step by that copy. A buffer declared `readable` can
-be read back (`WorkloadRecorder.readBack`), one read in flight at a time.
+be read back (`WorkloadRecorder.readback`), one read in flight at a time.
 
 For the shallow water: `state` (depths, then x faces' velocities, then z
 faces', the core's own layout), `cells` (ground, what bodies fill,

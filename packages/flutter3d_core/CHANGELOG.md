@@ -60,6 +60,9 @@
   it as `owner:` beside `addNode`'s `step:`, and `owner` names a person
   everywhere else. `addComputeStep`'s positional parameter is
   `computeStep`. `dart fix` renames the argument.
+- **The renderer listens on `GraphicsDevice.gpuTimings`**, beside anyone
+  else, and stops in `dispose`; it set the device's one timings listener
+  before, which a profiler set after it took away.
 - **A data plugin's render step draws on Impeller.** Its stage in the
   material language is found through `RuntimeShaders.prebuilt` by the
   stage's name in the plugin's namespace (`acme__Pulse`), the name the

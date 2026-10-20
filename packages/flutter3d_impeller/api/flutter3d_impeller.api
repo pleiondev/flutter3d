@@ -33,6 +33,7 @@ final class GpuRenderBackend extends GraphicsDevice with PlatformTextures<ui.Ima
   ShaderLibrary get shaders
   StorageBuffer createBuffer(BufferDescriptor descriptor, {ByteData? contents})
   Stream<DeviceLoss> get lost
+  Stream<GpuFrameTimings> get gpuTimings
   String get backendName
   TextureFormat get defaultColorFormat
   TextureFormat get defaultDepthStencilFormat
@@ -56,7 +57,6 @@ final class GpuRenderBackend extends GraphicsDevice with PlatformTextures<ui.Ima
   void beginFrame()
   void dispose()
   void onFrameComplete(void Function() whenDone)
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void releaseGeometry(GeometryBuffer geometry)
   void releasePipeline(PipelineHandle pipeline)

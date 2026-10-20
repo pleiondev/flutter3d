@@ -38,13 +38,22 @@ final class _PairDevice extends GraphicsDevice {
     return wrapComputePipeline(owner: this, backend: Object(), shader: shader);
   }
 
+  /// None: the descriptor forms ask `checkFeatures` before building.
+  @override
+  DeviceFeatures get features => DeviceFeatures.none;
+
   @override
   Never noSuchMethod(Invocation invocation) =>
       throw StateError('${invocation.memberName} has no default body');
 }
 
-/// Overrides nothing: every abstract member answers with a `StateError`.
+/// Overrides nothing but [features]: every other abstract member answers
+/// with a `StateError`.
 final class _BareDevice extends GraphicsDevice {
+  /// None: the descriptor forms ask `checkFeatures` before building.
+  @override
+  DeviceFeatures get features => DeviceFeatures.none;
+
   @override
   Never noSuchMethod(Invocation invocation) =>
       throw StateError('${invocation.memberName} has no default body');

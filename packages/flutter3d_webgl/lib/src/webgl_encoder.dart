@@ -274,7 +274,7 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
     // The pass's first timestamp, last of all its setup: what it times is
     // the pass's own work, as WebGPU's beginning-of-pass write does.
     _writeTimestamp(descriptor.timestampWrites?.beginningOfPassIndex);
-    // And the frame's timing of a labelled pass, for `onGpuTimings`.
+    // And the frame's timing of a labelled pass, for `gpuTimings`.
     final label = descriptor.label;
     _timed = label != null && (_device.frameTimer?.begin(label) ?? false);
   }

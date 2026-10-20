@@ -987,7 +987,7 @@ final class RenderPassDescriptor {
   final PassTimestampWrites? timestampWrites;
 
   /// What the pass is called, for a GPU debugger and for
-  /// `GraphicsDevice.onGpuTimings` — `H2`. The renderer passes its frame
+  /// `GraphicsDevice.gpuTimings` — `H2`. The renderer passes its frame
   /// graph node's name. A backend with nowhere to put it ignores it.
   final String? label;
 

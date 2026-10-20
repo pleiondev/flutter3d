@@ -6,14 +6,17 @@
 /// to `GraphicsDevice.createPipeline` in a minor would break every backend
 /// written before it. A field added to a descriptor breaks nobody. So every
 /// input a pipeline gains after 1.0 (specialisation constants, a cache blob,
-/// a hint of the pass state it will draw under, another kind of stage)
-/// arrives as a field here with a default that means what the pipeline did
-/// before, and `GraphicsDevice.createPipelineFrom` is the one entry point
-/// that reads it.
+/// a hint of the pass state it will draw under) arrives as a field here with
+/// a default that means what the pipeline did before, and
+/// `GraphicsDevice.createPipelineFrom` is the one entry point that reads it.
+/// A mesh pipeline, whose stages are not a vertex and a fragment, arrives as
+/// a descriptor and a member of its own; a depth-only pipeline takes an empty
+/// fragment stage.
 library;
 
 import 'package:meta/meta.dart';
 
+import 'capabilities.dart';
 import 'shader.dart';
 import 'vertex_layout_spec.dart';
 
@@ -50,6 +53,16 @@ final class PipelineDescriptor {
   /// The pipeline's name for a GPU debugger, a frame capture and the memory
   /// report, given through `GraphicsDevice.setLabel`; null for none.
   final String? label;
+
+  /// Throws [UnsupportedCapabilityException] when a field needs a feature
+  /// [features] lacks. Nothing does at 1.0.0, so it throws nothing yet.
+  ///
+  /// **For a backend's `createPipelineFrom` and `createPipelineFromAsync`**,
+  /// since 1.0.0-rc.2: the defaults call it, and so does every override (a
+  /// structure rule holds them to it), so that a field a minor adds with its
+  /// feature is refused by a backend written before it rather than ignored.
+  /// [backend] names the backend as a person would.
+  void checkFeatures(DeviceFeatures features, {required String backend}) {}
 
   /// Equal when every field is: the same stages, the same layout object and
   /// the same label. A layout compares by identity, as the engine's caches
@@ -94,6 +107,12 @@ final class ComputePipelineDescriptor {
 
   /// The pipeline's name for a GPU debugger, as [PipelineDescriptor.label].
   final String? label;
+
+  /// Throws [UnsupportedCapabilityException] when a field needs a feature
+  /// [features] lacks; nothing yet. For a backend's
+  /// `createComputePipelineFrom` and `createComputePipelineFromAsync`, for
+  /// [PipelineDescriptor.checkFeatures]'s reason — since 1.0.0-rc.2.
+  void checkFeatures(DeviceFeatures features, {required String backend}) {}
 
   /// Equal for the same stage and the same label.
   @override

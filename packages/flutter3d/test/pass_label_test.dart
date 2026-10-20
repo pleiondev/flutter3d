@@ -4,7 +4,7 @@
 ///     flutter test test/pass_label_test.dart
 ///
 /// The label is what a GPU debugger shows and what
-/// `GraphicsDevice.onGpuTimings` reports a pass by. A pass without one is a
+/// `GraphicsDevice.gpuTimings` reports a pass by. A pass without one is a
 /// row nobody can place, and a pass labelled with a name the frame result does
 /// not know is a timing that cannot be joined to its CPU half.
 library;

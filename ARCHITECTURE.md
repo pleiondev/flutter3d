@@ -391,7 +391,7 @@ a caller for that cannot supply a Flutter SDK.
 
 ### 3.4 Rules that are scanned, not remembered
 
-`tool/structure.dart` walks `packages/` and `apps/` and enforces 160 rules
+`tool/structure.dart` walks `packages/` and `apps/` and enforces 161 rules
 as the first step of CI. All but two read source text in under a second; the
 two snapshot rules run `tool/api` over every published package (its API, and
 the tools it offers agents — see §16), and CI asks for both again by name once
@@ -1704,7 +1704,7 @@ device without it. The pre-1.0 `supportsX` getters are gone: each is a
   `StencilState.narrowReference` is where the eight bits of a *reference* are
   decided — once, rather than once per backend, which is how a software
   rasteriser came to wrap what GL clamps. A descriptor's `label` names the
-  pass to a GPU debugger and to `onGpuTimings`, and `DepthTarget.loadAction`
+  pass to a GPU debugger and to `gpuTimings`, and `DepthTarget.loadAction`
   and `storeAction` (clear and don't-care by default, which is what every pass
   did before) let a later pass test against depth an earlier one stored.
 - **`ShaderHandle.kept` and `ShaderHandle.layouts`, `UniformBlock` and
@@ -3703,8 +3703,8 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **15422 tests** across 62 packages and 18 applications |
-| Structure rules | 160, `dart run tool/structure.dart`, the first CI step |
+| Unit tests | **15426 tests** across 62 packages and 18 applications |
+| Structure rules | 161, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
 ### 13.1 The published-enum boundary
@@ -4470,8 +4470,8 @@ where the adapter grants `timestamp-query`, up to 64 labelled passes a frame, a
 frame or two late. flutter_gpu has no timer query, so Impeller times each
 labelled pass from its submission to the queue's completion callback, puts the
 span on the Dart timeline as `GPU <label>` with its frame, where DevTools and
-Perfetto show it, and hands each finished frame's spans to an `onGpuTimings`
-listener. It does not list `gpuTimestamps`: such a span includes the wait
+Perfetto show it, and hands each finished frame's spans to whoever listens on
+`gpuTimings`. It does not list `gpuTimestamps`: such a span includes the wait
 behind earlier passes. Several entries in
 [§14](#14-performance-characteristics) are still per-subsystem; the per-frame
 number there comes from `tool/pacing.sh`.

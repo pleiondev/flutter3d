@@ -279,6 +279,7 @@ typedef ComputeOpener = Future<GraphicsDevice> Function(DeviceRequest request);
   final ShaderHandle shader
   final String? label
   int get hashCode
+  void checkFeatures(DeviceFeatures features, {required String backend})
 
 final class ComputePipelineHandle
   bool get isDisposed
@@ -569,10 +570,12 @@ final class DeviceRegistry<P extends Object>
   DeviceRegistry()
   Future<ComputeExecutors> computeExecutors(GraphicsDevice device, {void Function(String message)? onRefused, DeviceRequest request = const DeviceRequest.compute()})
   Future<GraphicsDevice> open({required int width, required int height, void Function(String message)? onFallback})
+  Future<GraphicsDevice> openById(BackendId id, DeviceRequest request, {void Function(String message)? onFallback})
   Future<GraphicsDevice> openFor(DeviceRequest request, {void Function(String message)? onFallback})
+  List<BackendId> get backendIds
   List<String> get backendNames
   P? presenterFor(GraphicsDevice device)
-  Registration addBackend(String name, BackendOpener open, {bool asFallback = false})
+  Registration addBackend(String name, BackendOpener open, {bool asFallback = false, BackendId? id})
   Registration addComputeDevice(ComputePlacement placement, String name, ComputeOpener open)
   Registration addPresenter<T extends GraphicsDevice>(P presenter)
   void adopt(GraphicsDevice device, {void Function(String message)? onRefused})
@@ -702,6 +705,7 @@ abstract base class GraphicsDevice with TextureAllocator
   StorageBuffer importBuffer(NativeHandle handle, BufferDescriptor descriptor)
   Stream<DeviceError> get errors
   Stream<DeviceLoss> get lost
+  Stream<GpuFrameTimings> get gpuTimings
   String get backendName
   String? labelOf(Object resource)
   TextureHandle importTexture(NativeHandle handle, TextureDescriptor descriptor)
@@ -732,7 +736,6 @@ abstract base class GraphicsDevice with TextureAllocator
   abstract void releaseGeometry(GeometryBuffer geometry)
   bool get isLost
   bool get isSoftware
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener)
   void releaseComputePipeline(ComputePipelineHandle pipeline)
   void releaseFence(GpuFence fence)
   void releasePipeline(PipelineHandle pipeline)
@@ -1009,6 +1012,7 @@ extension PassStateApply on PassEncoder
   final String? label
   final VertexLayoutDescriptor? layout
   int get hashCode
+  void checkFeatures(DeviceFeatures features, {required String backend})
 
 final class PipelineHandle
   String toString()
@@ -1138,6 +1142,7 @@ final class RenderBundle
   final String? label
   final TextureFormat? depthStencilFormat
   final int sampleCount
+  void checkFeatures(DeviceFeatures features, {required String backend})
 
 base mixin RenderBundleEncoder on PassEncoder
   abstract RenderBundle finish({String? label})
@@ -1710,10 +1715,10 @@ final class WorkloadBinding
 
 abstract base class WorkloadRecorder
   WorkloadRecorder()
-  abstract bool readBack(String buffer, void Function(ByteData bytes) done)
-  abstract void dispatch(String kernel, int x, {int y = 1, int z = 1})
+  abstract bool readback(String buffer, void Function(ByteData bytes) done)
+  abstract void dispatch(String kernel, int x, [int y = 1, int z = 1])
   abstract void write(String buffer, ByteData bytes, {int offsetInBytes = 0})
-  bool readBackRange(String buffer, int offsetInBytes, int? sizeInBytes, void Function(ByteData bytes) done)
+  bool readbackRange(String buffer, int offsetInBytes, int? sizeInBytes, void Function(ByteData bytes) done)
 
 ImageExtent cappedImageSize(int width, int height, {int? maxDimension})
 
@@ -1893,7 +1898,6 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback
   void finishOldestFrame()
   void lose(DeviceLoss loss)
   void onFrameComplete(void Function() whenDone)
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void releaseComputePipeline(ComputePipelineHandle pipeline)
   void releaseGeometry(GeometryBuffer geometry)
@@ -2088,6 +2092,7 @@ final class MaskedDevice extends GraphicsDevice
   StorageBuffer importBuffer(NativeHandle handle, BufferDescriptor descriptor)
   Stream<DeviceError> get errors
   Stream<DeviceLoss> get lost
+  Stream<GpuFrameTimings> get gpuTimings
   String get backendName
   String toString()
   String? labelOf(Object resource)
@@ -2111,7 +2116,6 @@ final class MaskedDevice extends GraphicsDevice
   void beginFrame()
   void dispose()
   void onFrameComplete(void Function() whenDone)
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void releaseComputePipeline(ComputePipelineHandle pipeline)
   void releaseFence(GpuFence fence)
@@ -2270,6 +2274,7 @@ final class RecordingDevice extends GraphicsDevice with SynchronousBufferReadbac
   StorageBuffer createBuffer(BufferDescriptor descriptor, {ByteData? contents})
   Stream<DeviceError> get errors
   Stream<DeviceLoss> get lost
+  Stream<GpuFrameTimings> get gpuTimings
   String get backendName
   String? labelOf(Object resource)
   TextureFormat get defaultColorFormat
@@ -2289,7 +2294,6 @@ final class RecordingDevice extends GraphicsDevice with SynchronousBufferReadbac
   void beginFrame()
   void dispose()
   void onFrameComplete(void Function() whenDone)
-  void onGpuTimings(void Function(GpuFrameTimings timings)? listener)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void releaseGeometry(GeometryBuffer geometry)
   void releasePipeline(PipelineHandle pipeline)

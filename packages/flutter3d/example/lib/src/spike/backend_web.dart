@@ -87,6 +87,7 @@ DeviceRegistry _webGpuOnly() => DeviceRegistry()
     'WebGPU',
     (DeviceRequest request) =>
         WebGpuDevice.open(width: request.width, height: request.height),
+    id: BackendId.webgpu,
   )
   ..addPresenter<WebGpuDevice>(
     (

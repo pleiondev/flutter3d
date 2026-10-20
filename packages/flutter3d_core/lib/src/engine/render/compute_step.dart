@@ -853,7 +853,7 @@ final class _Recorder extends WorkloadRecorder {
   }
 
   @override
-  void dispatch(String kernel, int x, {int y = 1, int z = 1}) {
+  void dispatch(String kernel, int x, [int y = 1, int z = 1]) {
     if (!_resources.pipelines.containsKey(kernel)) {
       throw ArgumentError.value(
         kernel,
@@ -866,11 +866,11 @@ final class _Recorder extends WorkloadRecorder {
   }
 
   @override
-  bool readBack(String buffer, void Function(ByteData bytes) done) =>
-      readBackRange(buffer, 0, null, done);
+  bool readback(String buffer, void Function(ByteData bytes) done) =>
+      readbackRange(buffer, 0, null, done);
 
   @override
-  bool readBackRange(
+  bool readbackRange(
     String buffer,
     int offsetInBytes,
     int? sizeInBytes,
@@ -882,7 +882,7 @@ final class _Recorder extends WorkloadRecorder {
         size < 0 ||
         offsetInBytes + size > target.lengthInBytes) {
       throw RangeError(
-        'readBackRange: $size bytes at $offsetInBytes leave "$buffer", '
+        'readbackRange: $size bytes at $offsetInBytes leave "$buffer", '
         '${target.lengthInBytes} bytes long',
       );
     }
