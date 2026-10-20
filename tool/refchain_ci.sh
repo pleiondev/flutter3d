@@ -9,9 +9,11 @@
 #                      Xvfb, the shader tables, the generators
 #     floor            tool/ci.sh --fast on the oldest Flutter SUPPORT.md names
 #     flat-dart        tool/flat_dart_check.sh, with no Flutter in sight
-#     goldens-cpu      the golden scenes through the software backend
+#     goldens-cpu [SCENE…]
+#                      the golden scenes through the software backend
 #     goldens-app APP  an application's `golden` tag (modeller, showcase)
-#     goldens-web B    the browser golden set of backend B (webgl, webgpu)
+#     goldens-web B [SCENE…]
+#                      the browser golden set of backend B (webgl, webgpu)
 #                      in headless Chrome on SwiftShader
 #     builds-web       every application tool/build_apps.sh builds for the web
 #     desktop-linux    the desktop applications, built for Linux
@@ -54,6 +56,13 @@ cd "$(dirname "$0")/.."
 
 KIND="${1:?usage: tool/refchain_ci.sh <kind> [argument]; the kinds are in its header}"
 ARG="${2:-}"
+# Scene names after it, for the golden kinds: `goldens-cpu cube-shadow`, or
+# `goldens-web webgl cube-shadow`. A job runs them all.
+case "$KIND" in
+  goldens-cpu) SCENES=("${@:2}") ;;
+  goldens-web) SCENES=("${@:3}") ;;
+  *) SCENES=() ;;
+esac
 STATE="${CARGO_TARGET_DIR:?the refchain runner sets CARGO_TARGET_DIR}"
 
 die() {
@@ -321,7 +330,7 @@ case "$KIND" in
   goldens-cpu)
     workspace
     (cd packages/flutter3d/example && ./tool/build_shaders.sh)
-    exec xvfb-run -a packages/flutter3d/tool/golden.sh --cpu
+    exec xvfb-run -a packages/flutter3d/tool/golden.sh --cpu ${SCENES[@]+"${SCENES[@]}"}
     ;;
   goldens-app)
     [[ -n "$ARG" && -d "apps/$ARG" ]] || die "goldens-app needs an application: flutter3d_modeler or flutter3d_showcase"
@@ -338,7 +347,7 @@ case "$KIND" in
     fi
     workspace
     (cd packages/flutter3d/example && ./tool/build_shaders.sh)
-    exec packages/flutter3d_webgl/tool/golden_web.sh "--backend=$ARG"
+    exec packages/flutter3d_webgl/tool/golden_web.sh "--backend=$ARG" ${SCENES[@]+"${SCENES[@]}"}
     ;;
   builds-web)
     workspace
