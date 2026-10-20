@@ -82,6 +82,53 @@ final class Skeleton {
   /// joints' limits from.
   Matrix4 bindPoseOf(int index) => Matrix4.inverted(_inverseBind[index]);
 
+  /// This skeleton's inverse binds over the nodes under [root] that carry
+  /// its joints' names: a garment's skin worn over a body.
+  ///
+  /// **A garment is exported with its own copy of the body's joints**, bound
+  /// in the same rest pose, and has to follow the body's joints rather than
+  /// its copy's. The bind matrices stay this skeleton's, which is what keeps
+  /// the cloth where it was modelled; only the nodes change. [nameOf] says
+  /// which name to look for under [root] for one of this skeleton's joints,
+  /// its own name when null, for a garment whose joints carry a prefix the
+  /// body's do not. The first node of [root]'s subtree with the name wins,
+  /// [root] included. [skeletonRoot] is matched the same way, and is null
+  /// when [root] has no node of its name.
+  ///
+  /// Throws an [ArgumentError] naming every joint [root] has no node for;
+  /// a skeleton with a hole would fold part of the garment to the origin.
+  Skeleton rebound(
+    SceneNode root, {
+    String? Function(SceneNode joint)? nameOf,
+  }) {
+    final byName = <String, SceneNode>{};
+    root.traverse((node) {
+      if (node.name case final String name) {
+        byName.putIfAbsent(name, () => node);
+      }
+    });
+    String? wanted(SceneNode joint) =>
+        nameOf == null ? joint.name : nameOf(joint);
+    final missing = <String>[
+      for (final joint in joints)
+        if (byName[wanted(joint)] == null) wanted(joint) ?? '(unnamed)',
+    ];
+    if (missing.isNotEmpty) {
+      throw ArgumentError(
+        'Skeleton "${name ?? 'unnamed'}" cannot be rebound to '
+        '"${root.name ?? 'unnamed'}": no node there is called '
+        '${missing.join(', ')}.',
+      );
+    }
+    final skeletonRoot = this.skeletonRoot;
+    return Skeleton(
+      joints: <SceneNode>[for (final joint in joints) byName[wanted(joint)]!],
+      inverseBindMatrices: _inverseBind,
+      skeletonRoot: skeletonRoot == null ? null : byName[wanted(skeletonRoot)],
+      name: name,
+    );
+  }
+
   final Matrix4 _scratch = Matrix4.identity();
   final Matrix4 _measure = Matrix4.identity();
 
