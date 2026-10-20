@@ -20,6 +20,18 @@ with `impellerc`, whether the analyser is clean on a machine that sees the Swift
 and the macOS branches — and a repository whose golden scenes can only be
 re-recorded on macOS has to ask it somewhere.
 
+CI runs on the refchain host's three runners, each check where it fits: Linux
+for the suites, the software and browser goldens and every build that needs no
+other OS; Windows for MSVC, WARP and the Windows builds; the Mac, the one
+machine with a GPU, for Impeller, Metal and iOS. `fast` runs on every push and
+is what a merge request waits for. The full suite, the software goldens, the
+native Windows suites and the Mac's GPU checks run on the heads of main, 1.0.0
+and the integration branch; the builds, the application goldens and the rest
+on main and 1.0.0 only. [.refchain/README.md](.refchain/README.md) has the table of which job runs
+where, and `CARGO_TARGET_DIR=<a cache directory> tool/refchain_ci.sh <kind>`
+runs any of them by name, with its own SDK and tools. The GitHub
+workflows still run beside them until the forge's jobs have been green.
+
 Your machine is an input to the answer as much as your diff is. `math.sin` is
 libm, and libm is the operating system's, so a generator that does not quantise
 its coordinates writes different bytes here from the ones CI regenerates and

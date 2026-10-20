@@ -5,7 +5,7 @@
 # nightly and every six hours between them, and `tool/nightly_badge.sh`
 # turns it orange after 48 hours with no run. Green carries the count of
 # green nights in a row against the number the next tag waits on: three for
-# rc.1, seven for rc.2.
+# rc.2, seven for rc.3.
 #
 # The document lives on a branch of its own, `badges`, which holds nothing
 # else and keeps no history worth reading (each write is one commit that
