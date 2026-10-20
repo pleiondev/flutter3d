@@ -340,11 +340,17 @@ case "$KIND" in
     ;;
   goldens-web)
     [[ "$ARG" == webgl || "$ARG" == webgpu ]] || die "goldens-web needs a backend: webgl or webgpu"
+    # glslang and naga too: without them the example's bundle has no WGSL
+    # and `loaded-shader` has nothing to load on WebGPU.
+    shader_tools
     chrome
     if [[ "$ARG" == webgpu ]]; then
       # No GPU: WebGPU on the SwiftShader Vulkan that Chrome for Testing ships.
       export FLUTTER3D_WEB_CHROME_FLAGS="--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader --disable-vulkan-surface"
     fi
+    # Ninety frames rasterised on the CPU take longer than on the Mac's GPU
+    # the default was measured on.
+    export FLUTTER3D_WEB_SCENE_TIMEOUT="${FLUTTER3D_WEB_SCENE_TIMEOUT:-300}"
     workspace
     (cd packages/flutter3d/example && ./tool/build_shaders.sh)
     exec packages/flutter3d_webgl/tool/golden_web.sh "--backend=$ARG" ${SCENES[@]+"${SCENES[@]}"}
