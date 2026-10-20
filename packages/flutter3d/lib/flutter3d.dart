@@ -376,6 +376,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         ObjNormals,
         ObjWriter,
         ObjectIdFrame,
+        OcclusionAffects,
         OcclusionBuffer,
         OcclusionMode,
         OcclusionQueryContext,

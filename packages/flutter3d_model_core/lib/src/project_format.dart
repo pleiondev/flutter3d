@@ -2154,7 +2154,7 @@ Map<String, Object?> _materialJson(ProjectMaterial material) {
     // Which light the occlusion darkens, written only when it is not both,
     // the word `.fmat` writes.
     if (surface.occlusionAffects != OcclusionAffects.both)
-      'occlusionAffects': surface.occlusionAffects.name,
+      'occlusionAffects': occlusionAffectsWord(surface.occlusionAffects),
     if (surface.materialVersion case final int version)
       'materialVersion': version,
     // Younger than the fields above, read the same optional way `fmat` and
@@ -2318,9 +2318,8 @@ Map<String, Object?>? _bindingJson(TextureBinding? binding) => binding == null
             occlusionStrength: occlusionStrength.toDouble(),
             occlusionAffects: switch (entry['occlusionAffects']) {
               final String word => _named(
-                (Object? word) =>
-                    word is String ? OcclusionAffects.byName(word) : null,
-                (OcclusionAffects value) => value.name,
+                occlusionAffectsOf,
+                occlusionAffectsWord,
                 word,
                 OcclusionAffects.both,
                 warnings: warnings,

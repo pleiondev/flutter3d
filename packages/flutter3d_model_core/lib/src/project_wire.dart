@@ -19,7 +19,11 @@
 library;
 
 import 'package:flutter3d_core/formats.dart'
-    show AnimationInterpolation, AnimationPath, SurfaceAlphaMode;
+    show
+        AnimationInterpolation,
+        AnimationPath,
+        OcclusionAffects,
+        SurfaceAlphaMode;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show SamplerAddressMode;
 import 'package:flutter3d_mesh/flutter3d_mesh.dart'
@@ -99,6 +103,22 @@ SurfaceAlphaMode? alphaModeOf(Object? word) => switch (word) {
   'opaque' => SurfaceAlphaMode.opaque,
   'mask' => SurfaceAlphaMode.mask,
   'blend' => SurfaceAlphaMode.blend,
+  _ => null,
+};
+
+/// A material's `occlusionAffects`, the word `.fmat` writes too.
+String occlusionAffectsWord(OcclusionAffects affects) => switch (affects) {
+  OcclusionAffects.both => 'both',
+  OcclusionAffects.direct => 'direct',
+  OcclusionAffects.indirect => 'indirect',
+  _ => throw UnsupportedError('a project has no word for $affects'),
+};
+
+/// The [OcclusionAffects] [word] names, or null.
+OcclusionAffects? occlusionAffectsOf(Object? word) => switch (word) {
+  'both' => OcclusionAffects.both,
+  'direct' => OcclusionAffects.direct,
+  'indirect' => OcclusionAffects.indirect,
   _ => null,
 };
 

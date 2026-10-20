@@ -559,6 +559,8 @@ int contributorLightCount(ShaderBindings bindings, Vector3 world)
 
 Vector3 decodeSurfaceNormal(double ex, double ey)
 
+double directOcclusionOf(Surface s, ShaderBindings b)
+
 const List<List<double>> diskTaps = …
 
 Vector2 encodeSurfaceNormal(Vector3 n)
@@ -574,6 +576,8 @@ double fract(double x)
 double hashedAlphaNoise(double x, double y, double z, double cutoff)
 
 bool inSlots(ShaderBindings bindings, int row)
+
+double indirectOcclusionOf(Surface s, ShaderBindings b)
 
 bool irradianceEnabled(ShaderBindings b)
 
@@ -592,6 +596,8 @@ MappedUv mapUv(int slot, Float32List v, ShaderBindings b, FragmentContext c, {bo
 double materialLodBias(ShaderBindings b)
 
 bool nonFinite(Vector3 c)
+
+double occlusionTarget(ShaderBindings b)
 
 bool orthographic(ShaderBindings b)
 
