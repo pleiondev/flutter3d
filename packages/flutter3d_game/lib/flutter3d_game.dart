@@ -1052,6 +1052,7 @@ export 'package:flutter3d/flutter3d.dart'
 export 'package:flutter3d_app/flutter3d_app.dart'
     show
         AssetBytes,
+        CanvasSize,
         DeviceLostEvent,
         DeviceSettings,
         DidNotStart,
@@ -1060,6 +1061,7 @@ export 'package:flutter3d_app/flutter3d_app.dart'
         Flutter3dEngine,
         Flutter3dView,
         Flutter3dViewFailure,
+        FrameDemand,
         FrameInfo,
         FramePresenter,
         LevelBatching,

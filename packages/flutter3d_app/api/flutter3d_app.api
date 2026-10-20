@@ -193,8 +193,11 @@ final class FrameClock
 
 final class FrameDemand
   String toString()
+  final String name
+  static FrameDemand? byName(String name)
   static const FrameDemand continuous = FrameDemand._('continuous')
   static const FrameDemand onRequest = FrameDemand._('onRequest')
+  static const List<FrameDemand> values = <FrameDemand>[continuous, onRequest]
 
 final class FrameInfo
   const FrameInfo({required this.seconds, this.result})

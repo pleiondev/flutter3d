@@ -2164,8 +2164,9 @@ export package:flutter3d/flutter3d.dart show AbsolutePixels, AcousticProperties,
   writeKtx2 from flutter3d_core
   writeKtx2WithMips from flutter3d_core
 
-export package:flutter3d_app/flutter3d_app.dart show AssetBytes, DeviceLostEvent, DeviceSettings, DidNotStart, EngineFrame, FileStorage, Flutter3dEngine, Flutter3dView, Flutter3dViewFailure, FrameInfo, FramePresenter, LevelBatching, LevelDocumentText, LevelLoader, ListenerPose, LoadedLevel, LoopSettings, MemoryStorage, PhotoSaved, PhotoTaken, PluginSettings, SeatInput, SharedMeshes, SimulationPlacement, Storage, SwappableTexture, ViewResolution, ViewSettings, VisibilityBatch, VisibilityCuller, XrAnchor, XrAnchorRequest, XrCapability, XrCylinderLayer, XrFieldOfView, XrFrame, XrFrameEnd, XrHaptic, XrInputSource, XrLayer, XrLightEstimate, XrPanel, XrPanelRequest, XrPanelShape, XrProjectionLayer, XrQuadLayer, XrSession, XrSessionRequest, XrSessionState, XrSettings, XrSpace, XrSwapchain, XrSwapchainRequest, XrView
+export package:flutter3d_app/flutter3d_app.dart show AssetBytes, CanvasSize, DeviceLostEvent, DeviceSettings, DidNotStart, EngineFrame, FileStorage, Flutter3dEngine, Flutter3dView, Flutter3dViewFailure, FrameDemand, FrameInfo, FramePresenter, LevelBatching, LevelDocumentText, LevelLoader, ListenerPose, LoadedLevel, LoopSettings, MemoryStorage, PhotoSaved, PhotoTaken, PluginSettings, SeatInput, SharedMeshes, SimulationPlacement, Storage, SwappableTexture, ViewResolution, ViewSettings, VisibilityBatch, VisibilityCuller, XrAnchor, XrAnchorRequest, XrCapability, XrCylinderLayer, XrFieldOfView, XrFrame, XrFrameEnd, XrHaptic, XrInputSource, XrLayer, XrLightEstimate, XrPanel, XrPanelRequest, XrPanelShape, XrProjectionLayer, XrQuadLayer, XrSession, XrSessionRequest, XrSessionState, XrSettings, XrSpace, XrSwapchain, XrSwapchainRequest, XrView
   AssetBytes
+  CanvasSize
   DeviceLostEvent
   DeviceSettings
   DidNotStart
@@ -2174,6 +2175,7 @@ export package:flutter3d_app/flutter3d_app.dart show AssetBytes, DeviceLostEvent
   Flutter3dEngine
   Flutter3dView
   Flutter3dViewFailure
+  FrameDemand
   FrameInfo
   FramePresenter
   LevelBatching from flutter3d_level_scene

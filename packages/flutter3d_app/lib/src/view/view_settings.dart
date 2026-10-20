@@ -223,7 +223,7 @@ final class Flutter3dViewFailure {
 /// upload landing) as a policy here, without a new field beside this one and
 /// without breaking anybody's code, so there is no `switch` to write over it.
 final class FrameDemand {
-  const FrameDemand._(this._name);
+  const FrameDemand._(this.name);
 
   /// A frame on every display refresh, the loop stepped before each: the
   /// default, and what a game or a scene with an animation wants.
@@ -238,10 +238,24 @@ final class FrameDemand {
   /// stands, with nothing stepped and no frame callback called between.
   static const FrameDemand onRequest = FrameDemand._('onRequest');
 
-  final String _name;
+  /// Every policy this version names, in declaration order. A later version
+  /// appends; nothing is removed or renamed within a major.
+  static const List<FrameDemand> values = <FrameDemand>[continuous, onRequest];
+
+  /// The policy called [name], or null for a name this version does not
+  /// know, which is what a setting written by a later version can carry.
+  static FrameDemand? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The policy's name, as its constant is called.
+  final String name;
 
   @override
-  String toString() => 'FrameDemand.$_name';
+  String toString() => 'FrameDemand.$name';
 }
 
 /// What a `Flutter3dView` draws and how: the frame's settings, the view's

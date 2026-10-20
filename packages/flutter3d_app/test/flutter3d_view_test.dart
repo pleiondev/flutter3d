@@ -163,6 +163,14 @@ void main() {
     expect(drawn, built + 1, reason: 'one request, one frame');
   });
 
+  test('a frame demand is read back by its name, and a later one is not '
+      'known', () {
+    for (final demand in FrameDemand.values) {
+      expect(FrameDemand.byName(demand.name), same(demand));
+    }
+    expect(FrameDemand.byName('whileMoving'), isNull);
+  });
+
   testWidgets('the frame follows the layout times the pixel ratio, under its '
       'cap, or holds the size the application fixed', (tester) async {
     // Mutation: ignore `canvasSize` in the surface — the capped frame is
