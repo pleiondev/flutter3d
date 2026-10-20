@@ -242,7 +242,7 @@ view: ViewSettings(
 
 ## The engine under the widgets {.step}
 
-`Scene3D` hands you what it built once the device is open, in `onCreated` (named apart from the view's `onCreated`, which is handed the engine alone):
+`Scene3D` hands you what it built once the device is open, in `onCreated`. It is handed a `Scene3DController`, where the view's `onCreated` of the same name is handed the engine alone:
 
 ```dart
 onCreated: (Scene3DController scene) {

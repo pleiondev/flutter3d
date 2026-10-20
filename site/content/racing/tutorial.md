@@ -308,18 +308,26 @@ void driveTheRest(RacingSimulation simulation, RaceState race) {
 ## Run the loop {.step}
 
 ```dart
+final loop = EngineLoop(input: input)
+  // Every fixed step, in this order: what each driver wants, then the race.
+  ..addSystem('my_racer.drive', LoopPhase.input, (LoopContext step) {
+    readDriver(simulation);
+    driveTheRest(simulation, race);
+  })
+  ..addSystem(
+    'my_racer.race',
+    LoopPhase.physics,
+    (LoopContext step) => simulation.step(step.dt, context: step),
+  );
+
 void _onTick(Duration now) {
   final dt = _lastTick == Duration.zero
       ? 1 / 60
       : (now - _lastTick).inMicroseconds / 1e6;
   _lastTick = now;
 
-  final steps = _step.advance(dt.clamp(0.0, 0.25));
-  for (var i = 0; i < steps; i++) {
-    readDriver(simulation);
-    driveTheRest(simulation, race);
-    simulation.step(_step.stepSeconds);
-  }
+  // As many fixed steps as the frame holds, a quarter of a second at most.
+  loop.frame(dt);
 
   _placeCamera(dt);
   _listen(race);
@@ -327,7 +335,7 @@ void _onTick(Duration now) {
 }
 ```
 
-Inputs are filled **inside** the step loop rather than once a frame. A frame that runs three steps and reads the keys once gives the first step three steps' worth of intent.
+Inputs are filled **inside** the step rather than once a frame. A frame that runs three steps and reads the keys once gives the first step three steps' worth of intent. The demo hands the race to `RacingPlugin` instead of a system of its own, which also captures it into the loop's snapshots and publishes its events.
 
 ## Place the chase camera {.step}
 

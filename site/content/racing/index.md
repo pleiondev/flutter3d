@@ -132,7 +132,7 @@ final race = RaceState(
 | `wrongWay` | True while the car has been going backwards long enough to mean it |
 | `offRoad` | True while the car is off the racing surface |
 | `lateral` | Metres from the centre line |
-| `lapTime`, `bestLap` | In simulated seconds |
+| `lapSeconds`, `bestLap` | In simulated seconds |
 
 <div class="why">
 <p>Checkpoints exist for one reason. Without them a car can drive ten metres past the finish line, turn round and cross it forwards again, for a lap a second. The line only counts when every checkpoint has been passed since the last crossing, in order.</p>
