@@ -78,6 +78,21 @@ void main(List<String> args) {
         name: read('packages/$name/api/$name.api'),
   };
   final declarations = declarationsIn(snapshots.values);
+  final changelogs = <String, String>{
+    for (final name in snapshots.keys)
+      name: read('packages/$name/CHANGELOG.md'),
+  };
+  // The release's own snapshots, by the version a report compared against:
+  // what a type change runs through and what a supertype declared then.
+  final releases = <String, List<String>>{};
+  List<String> releasedSnapshots(String version) => releases[version] ??=
+      switch (Directory('${root.path}/tool/api/baseline/v$version')) {
+        final dir when dir.existsSync() => <String>[
+          for (final file in dir.listSync().whereType<File>())
+            if (file.path.endsWith('.api')) file.readAsStringSync(),
+        ],
+        _ => const <String>[],
+      };
 
   for (final report in reports) {
     final package = report.uri.pathSegments.last.replaceAll('.json', '');
@@ -87,10 +102,13 @@ void main(List<String> args) {
       breaks: breaksIn(json),
       changelogs: <String, String>{
         for (final name in reexported(package, (n) => snapshots[n] ?? ''))
-          name: read('packages/$name/CHANGELOG.md'),
+          name: changelogs[name] ?? '',
       },
       table: tables.where((t) => t.from == from).firstOrNull,
       declarations: declarations,
+      siblings: changelogs,
+      released: declarationsIn(releasedSnapshots(from)),
+      outsideSemver: outsideSemverIn(releasedSnapshots(from)),
     );
     stdout.writeln(
       problems.isEmpty
@@ -132,7 +150,11 @@ List<PubBreak> breaksIn(Map<String, Object?> report) {
         final match? => asSnapshot(match[1]!),
         null => null,
       };
-  String named(String label) => asSnapshot(label.split(' ').last);
+  // A type of a library imported with a prefix is labelled with it
+  // (`Class device.CpuDevice`); the snapshots name it bare.
+  String named(String label) => asSnapshot(
+    label.split(' ').last.replaceFirst(RegExp(r'^[a-z_]\w*\.(?=[A-Z_])'), ''),
+  );
   List<Map<String, Object?>> children(Map<String, Object?> node) =>
       ((node['children'] as List<Object?>?) ?? <Object?>[])
           .cast<Map<String, Object?>>();
@@ -166,6 +188,27 @@ List<PubBreak> breaksIn(Map<String, Object?> report) {
   ];
 
   return breaking == null ? const <PubBreak>[] : under(breaking, null, null);
+}
+
+/// The names [snapshots] declare only in a library outside semver.
+///
+/// **`builtin.dart` and `internal.dart` change in any release** (the
+/// structure rule classifies a change there as a minor's), so a name only
+/// they declared is owed its migration entry, which the engine's packages
+/// read, but no CHANGELOG label.
+Set<String> outsideSemverIn(Iterable<String> snapshots) {
+  final inside = <String>{};
+  final outside = <String>{};
+  for (final snapshot in snapshots) {
+    for (final MapEntry(key: uri, value: library) in parseApi(
+      snapshot,
+    ).entries) {
+      (isOutsideSemver(uri) ? outside : inside).addAll(
+        library.declarations.keys,
+      );
+    }
+  }
+  return outside.difference(inside);
 }
 
 /// Every declaration of [snapshots], by name, wherever it is.
@@ -232,7 +275,50 @@ List<String> unownedBreaks({
   required Map<String, String> changelogs,
   required MigrationTable? table,
   required Map<String, List<ApiBlock>> declarations,
+  Map<String, String> siblings = const <String, String>{},
+  Map<String, List<ApiBlock>> released = const <String, List<ApiBlock>>{},
+  Set<String> outsideSemver = const <String>{},
 }) {
+  // The line of [subject]'s [member] in [blocks], or null.
+  String? lineOf(
+    Map<String, List<ApiBlock>> blocks,
+    String subject,
+    String member,
+  ) => <String?>[
+    for (final block in blocks[subject] ?? const <ApiBlock>[])
+      for (final line in block.members)
+        if (memberName(line) == member) line,
+  ].firstOrNull;
+
+  bool brokeItself(String name) =>
+      (released[name] ?? const <ApiBlock>[]).any(
+        (b) => b.header.startsWith('typedef '),
+      ) ||
+      (released.containsKey(name) && !declarations.containsKey(name));
+
+  // The names a type change runs through that broke themselves: a typedef
+  // of the release (a record that became a class, an alias that became the
+  // type), or a type the release declared and nothing declares now. Read
+  // in the change and in the release's own line, where a typedef
+  // dart_apitool expanded is still named.
+  Set<String> typesThrough(PubBreak change) => <String>{
+    for (final text in <String?>[
+      RegExp(r'changed\. (.*)$').firstMatch(change.what)?[1],
+      switch (change.member) {
+        final member? => lineOf(released, change.subject, member),
+        null =>
+          (released[change.subject] ?? const <ApiBlock>[])
+              .map((b) => b.header)
+              .firstOrNull,
+      },
+    ])
+      if (text != null)
+        for (final name in RegExp(
+          r'\b[A-Z][\w$]*',
+        ).allMatches(text).map((n) => n[0]!))
+          if (name != change.subject && brokeItself(name)) name,
+  };
+
   // Each subject, with every name its breaks may be owed under.
   final owners = <String, Set<String>>{};
   for (final change in breaks) {
@@ -245,22 +331,70 @@ List<String> unownedBreaks({
         change.what.endsWith(' removed')) {
       continue;
     }
-    (owners[change.subject] ??= <String>{change.subject}).addAll(declaring);
+    final through = typesThrough(change);
+    if (released.isNotEmpty && through.isEmpty) {
+      // What the snapshots say did not change, dart_apitool aside: a type
+      // no library of the release exported (it reaches types through the
+      // signatures that use them), a member whose line reads as it did, and
+      // a member added with a body to a class an outsider can only extend.
+      if (member == null &&
+          !released.containsKey(change.subject) &&
+          !declarations.containsKey(change.subject) &&
+          change.what.endsWith(' removed')) {
+        continue;
+      }
+      if (member != null) {
+        final then = lineOf(released, change.subject, member);
+        final now = <String?>[
+          for (final type in <String>[change.subject, ...declaring])
+            lineOf(declarations, type, member),
+        ].nonNulls.firstOrNull;
+        if (then != null && then == now) continue;
+        if (change.what.endsWith(' added (required)') &&
+            now != null &&
+            !now.trimLeft().startsWith('abstract ') &&
+            (declarations[change.subject] ?? const <ApiBlock>[]).every(
+              (b) => RegExp(r'(^|\s)base\s').hasMatch(b.header),
+            )) {
+          continue;
+        }
+      }
+    }
+    (owners[change.subject] ??= <String>{change.subject})
+      ..addAll(declaring)
+      ..addAll(through)
+      ..addAll(
+        member == null
+            ? const <String>[]
+            : declaringSupertypes(change.subject, member, released),
+      );
   }
 
-  bool labelled(Set<String> names) => changelogs.values.any(
-    (text) =>
-        unnamedBreaks(<ApiChange>[
-          for (final name in names) ApiChange('', name, '', Bump.major),
-        ], topSection(text).text).length <
-        names.length,
-  );
+  bool names(String text, Iterable<String> these) =>
+      unnamedBreaks(<ApiChange>[
+        for (final name in these) ApiChange('', name, '', Bump.major),
+      ], topSection(text).text).length <
+      these.length;
+  // A name declared outside semver is labelled by nobody; another owner
+  // than the subject may be labelled in the package that declares it.
+  bool labelled(String subject, Set<String> owned) =>
+      owned.any(outsideSemver.contains) ||
+      changelogs.values.any((text) => names(text, owned)) ||
+      siblings.values.any(
+        (text) => names(text, owned.where((n) => n != subject)),
+      );
   bool migrated(String subject, Set<String> names) =>
       table?.entries.any(
         (entry) => names.any(
           (name) =>
               (name != subject || changelogs.containsKey(entry.package)) &&
-              (entry.symbol == name || entry.symbol.startsWith('$name.')),
+              (entry.symbol == name ||
+                  entry.symbol.startsWith('$name.') ||
+                  // The class a record became, said by the entry of the
+                  // member that answered it (`to: LightSample`).
+                  (name != subject &&
+                      entry.kind == 'recordToClass' &&
+                      entry.fields['to'] == name)),
         ),
       ) ??
       false;
@@ -269,7 +403,7 @@ List<String> unownedBreaks({
     for (final MapEntry(key: subject, value: names)
         in owners.entries.toList()
           ..sort((a, b) => a.key.compareTo(b.key))) ...<String>[
-      if (!labelled(names))
+      if (!labelled(subject, names))
         '`$subject` is in no **Breaking: entry of the CHANGELOG',
       if (!migrated(subject, names))
         table == null

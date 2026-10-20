@@ -67,6 +67,93 @@ MigrationTable _table(List<String> symbols) => readMigrationTable(
   '${[for (final (i, s) in symbols.indexed) '  - id: e$i\n    package: flutter3d_hardware\n    symbol: $s\n    kind: manual\n    guidance: >-\n      Do it.\n'].join('\n')}',
 );
 
+/// What the release declared where it differs from [_snapshot]: a record
+/// typedef that is a class now, a member a supertype gave up, a member a
+/// subtype keeps as it was, and a function of a library outside semver.
+const String _released = '''
+library package:flutter3d_hardware/flutter3d_hardware.dart
+
+typedef Held = ({int key, double gain});
+
+final class Voices
+  void hold(Iterable<Held> heard)
+
+base class Node
+  Matrix4 get worldMatrix
+
+final class CameraNode extends Node
+
+sealed class Read
+
+final class Found extends Read
+  final Record record
+
+final class Ruler
+  T pick<T extends Enum>(T fallback)
+
+typedef Post = Future<({int status})> Function(Uri url);
+
+Post httpPost(Client client)
+
+typedef Sample = ({double nDotL});
+
+Sample? sampleLight(int index)
+
+library package:flutter3d_hardware/builtin.dart
+
+Pair bloomSource(Bindings b)
+''';
+
+const String _current = '''
+library package:flutter3d_hardware/flutter3d_hardware.dart
+
+final class Held
+
+final class Voices
+  void hold(Iterable<Held> heard)
+
+base class Node
+  Matrix4 get sceneMatrix
+
+final class CameraNode extends Node
+
+sealed class Read
+  Record? get record
+
+final class Found extends Read
+  final Record record
+
+final class Ruler
+  T pick<T extends Enum>(T fallback)
+
+abstract base class GraphNode
+  bool get isReady
+
+abstract base class RenderNode extends GraphNode
+  abstract void draw()
+
+typedef Post = Future<Answer> Function(Uri url);
+
+Post httpPost(Client client)
+
+final class Sample
+
+Sample? sampleLight(int index)
+
+final class Shader
+  Vector3 lobe(Sample light)
+
+library package:flutter3d_hardware/builtin.dart
+
+BloomSource bloomSource(Bindings b)
+''';
+
+const String _sibling = '''
+## 1.0.0-rc.2
+
+- **Breaking: `Held`, `Post` and `Node.worldMatrix` changed.** Each, as said.
+''';
+
 List<String> _owed(
   List<Map<String, Object?>> breaking, {
   List<String>? table,
@@ -75,6 +162,21 @@ List<String> _owed(
   changelogs: <String, String>{'flutter3d_hardware': _changelog},
   table: _table(table ?? <String>['PassEncoder.setViewport']),
   declarations: declarationsIn(<String>[_snapshot]),
+);
+
+/// [breaking] against [_released] and [_current], with [_sibling]'s
+/// labels and a table of [table].
+List<String> _owedSince(
+  List<Map<String, Object?>> breaking, {
+  required List<String> table,
+}) => unownedBreaks(
+  breaks: breaksIn(_report(breaking)),
+  changelogs: const <String, String>{'flutter3d_hardware': ''},
+  siblings: const <String, String>{'flutter3d_core': _sibling},
+  table: _table(table),
+  declarations: declarationsIn(<String>[_current]),
+  released: declarationsIn(<String>[_released]),
+  outsideSemver: outsideSemverIn(<String>[_released]),
 );
 
 void main() {
@@ -146,5 +248,185 @@ void main() {
       'flutter3d_core',
       'flutter3d_hardware',
     });
+  });
+
+  test('a signature naming a typedef the release had is owed by it', () {
+    // `Held` was a record typedef and is a class: dart_apitool reports the
+    // change on every signature that names it, which the snapshot reads as
+    // unchanged. Mutation: take only the subject as an owner, and `Voices`
+    // is named twice.
+    expect(
+      _owedSince(
+        <Map<String, Object?>>[
+          _node('Class Voices', <Map<String, Object?>>[
+            _node('Method hold', <Map<String, Object?>>[
+              _change(
+                'Type of parameter "heard" changed. '
+                'Iterable<({double gain, int key})> -> Iterable<Held>',
+              ),
+            ]),
+          ]),
+        ],
+        table: const <String>['Held'],
+      ),
+      isEmpty,
+    );
+  });
+
+  test('a member a supertype declared at the release is owed by it', () {
+    // Mutation: read the supertypes only as they are now, and `CameraNode`
+    // is named twice.
+    expect(
+      _owedSince(
+        <Map<String, Object?>>[
+          _node('Class CameraNode', <Map<String, Object?>>[
+            _change('Field "worldMatrix" removed'),
+          ]),
+        ],
+        table: const <String>['Node.worldMatrix'],
+      ),
+      isEmpty,
+    );
+  });
+
+  test('what dart_apitool reads that the snapshots say did not change is '
+      'no break', () {
+    // A member added with a body to a base class, a type that reads the
+    // same on both sides, a subtype's field a supertype's new getter widens
+    // in dart_apitool's eyes only, a type no library of the release
+    // exported. Mutation: drop any of the four, and its subject is named.
+    expect(
+      _owedSince(<Map<String, Object?>>[
+        _node('Class RenderNode', <Map<String, Object?>>[
+          _change('Field "isReady" added (required)'),
+        ]),
+        _node('Class Ruler', <Map<String, Object?>>[
+          _node('Method pick', <Map<String, Object?>>[
+            _change('Type of parameter "fallback" changed. T -> T'),
+          ]),
+        ]),
+        _node('Class Found', <Map<String, Object?>>[
+          _node('Field record', <Map<String, Object?>>[
+            _change('Type of field changed. Record -> Record?'),
+          ]),
+        ]),
+        _change('Interface "CopyShader" removed'),
+      ], table: const <String>[]),
+      isEmpty,
+    );
+    // An abstract member added is still a break.
+    expect(
+      _owedSince(<Map<String, Object?>>[
+        _node('Class RenderNode', <Map<String, Object?>>[
+          _change('Method "draw" added (required)'),
+        ]),
+      ], table: const <String>[]),
+      hasLength(2),
+    );
+  });
+
+  test('a name only a library outside semver declared needs no label', () {
+    // `builtin.dart` changes in any release, as the structure rule
+    // classifies it, but it still migrates. Mutation: drop
+    // [outsideSemverIn], and `bloomSource` wants a label.
+    expect(
+      _owedSince(
+        <Map<String, Object?>>[
+          _node('Method bloomSource', <Map<String, Object?>>[
+            _change('Return type changed. Pair -> BloomSource'),
+          ]),
+        ],
+        table: const <String>['bloomSource'],
+      ),
+      isEmpty,
+    );
+  });
+
+  test('a library prefix in a label is not part of the name', () {
+    final [change] = breaksIn(
+      _report(<Map<String, Object?>>[
+        _node('Class device.CpuDevice', <Map<String, Object?>>[
+          _node('Field backendId', <Map<String, Object?>>[
+            _change('Type of field changed. String -> BackendId'),
+          ]),
+        ]),
+      ]),
+    );
+    expect(change.subject, 'CpuDevice');
+  });
+
+  test('a function typedef the release named is owed for what it '
+      'answers', () {
+    // dart_apitool expands `Post`, so its name is in neither side of the
+    // change; the release's line names it. Mutation: read only the
+    // change's text, and `httpPost` is named twice.
+    expect(
+      _owedSince(
+        <Map<String, Object?>>[
+          _node('Method httpPost', <Map<String, Object?>>[
+            _change(
+              'Return type changed. Future<({int status})> Function(Uri) -> '
+              'Future<Answer> Function(Uri)',
+            ),
+          ]),
+        ],
+        table: const <String>['Post'],
+      ),
+      isEmpty,
+    );
+  });
+
+  test('a member a base supertype added with a body breaks no subtype', () {
+    // Mutation: read the line only on the subject, and `RenderNode` is
+    // named for `isReady`, which `GraphNode` declares.
+    expect(
+      _owedSince(<Map<String, Object?>>[
+        _node('Class RenderNode', <Map<String, Object?>>[
+          _change('Field "isReady" added (required)'),
+        ]),
+      ], table: const <String>[]),
+      isEmpty,
+    );
+  });
+
+  test('a class a record became is migrated by the entry naming it in '
+      'to:', () {
+    // `Shader.lobe` takes a `Sample`, which `sampleLight`'s entry says the
+    // record became. Mutation: read only the symbols, and it is named.
+    final table = readMigrationTable(
+      'format: 1\nfrom: 1.0.0-rc.1\nto: unchosen\n'
+      'date: 2026-10-14\nguide: https://example.com\n'
+      'packages:\n  constraint: ^1.0.0-rc.1\n  versions:\n  renamed:\n'
+      '  removed:\n\nentries:\n\n'
+      '  - id: e0\n    package: flutter3d_hardware\n    symbol: sampleLight\n'
+      '    kind: recordToClass\n    to: Sample\n    fields:\n'
+      '      nDotL: nDotL\n    guidance: >-\n      Do it.\n',
+    );
+    expect(
+      unownedBreaks(
+        breaks: breaksIn(
+          _report(<Map<String, Object?>>[
+            _node('Class Shader', <Map<String, Object?>>[
+              _node('Method lobe', <Map<String, Object?>>[
+                _change(
+                  'Type of parameter "light" changed. ({double nDotL}) -> '
+                  'Sample',
+                ),
+              ]),
+            ]),
+          ]),
+        ),
+        changelogs: const <String, String>{'flutter3d_hardware': ''},
+        siblings: const <String, String>{
+          'flutter3d_core':
+              '## 1.0.0-rc.2\n\n- **Breaking: `Sample` is a '
+              'class.** As said.\n',
+        },
+        table: table,
+        declarations: declarationsIn(<String>[_current]),
+        released: declarationsIn(<String>[_released]),
+      ),
+      isEmpty,
+    );
   });
 }
