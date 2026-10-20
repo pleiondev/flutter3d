@@ -40,7 +40,15 @@ itself says the same, those jobs are by hand and hold nothing. The answer
 then is a budget for the software rasteriser in `golden_runner.dart` (a pixel
 fraction near 0.3 %, and the temporal scenes left to the Mac), not a set
 re-recorded on the runner: the references are the hardware's pictures and
-should stay so.
+should stay so. The WebGPU set has a flake of its own besides, on the Mac
+too: one or two scenes a full run (`velocity-shapes`, `taa-converge`,
+`motion-blur-spin`) capture a frame from another phase of their animation
+and pass when run alone. Until the harness is fixed the jobs stay optional.
+
+The applications' `golden` tag is the other way round: the modeller's
+tutorial screenshots are references drawn on Linux, x86-64, and fail on a Mac
+by design. They are recorded with `tool/goldens_linux.sh`, which runs this
+same job in a container of the runner's Ubuntu.
 
 ## Linux runner (x86-64, Ubuntu 26.04, 4 vCPU, 7 GB)
 
