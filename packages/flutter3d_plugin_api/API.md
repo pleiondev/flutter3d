@@ -314,9 +314,11 @@ exported by `flutter3d_testing`): a host over `TestLoop`, `TestEvents` and
 engine keeps compiling in the release that grows a call.
 
 ```dart
-final host = PluginTestHost(registries: [renderer.renderSteps]);
-host.install([const GlowPlugin()]);
-expect(host.loop.systems.keys, contains('acme_glow.fade'));
+import 'package:flutter3d_plugin_api/testing.dart';
+
+final host = PluginTestHost();
+host.install([WindPlugin()]);
+expect(host.loop.systems.keys, contains('wind.blow'));
 ```
 
 ## Hooks and the objects they are handed

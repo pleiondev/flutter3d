@@ -155,7 +155,7 @@ Avoid a file name that contains `camera` (structure rule); say `view` or `orbit`
 | morph-targets | Morph targets | `MorphState`, `MorphTexture` | F3D 0.5.2 |
 | instanced-morphs | A face per copy | `InstancedMeshNode.setMorphWeights` (vertex texture) | F3D 0.5.2 |
 | animation-layers | Layers and masks | `AnimationLayer`, `AnimationMask` | F3D 0.5.2 |
-| additive-blend | Additive layers | `AnimationBlend.additive`, `AnimationClip.referenceTime` | F3D 0.7.0 |
+| additive-blend | Additive layers | `AnimationBlend.additive`, `AnimationClip.referenceSeconds` | F3D 0.7.0 |
 | root-motion | Root motion | `AnimationPlayer.rootMotionDelta` (a clip with the `flutter3dRootMotion` extra) | F3D 0.7.0 |
 | two-bone-ik | Two-bone IK | `TwoBoneIk` | F3D 0.7.0 |
 | fabrik-ik | A chain of any length | `FabrikIk` | F3D 0.7.0 |

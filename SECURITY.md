@@ -1,6 +1,6 @@
 # Security policy
 
-Revised 2026-10-15, for the `1.0.0-rc.1` tree.
+Revised 2026-10-20, for the `1.0.0-rc.1` tree.
 
 ## Reporting a vulnerability
 
@@ -51,8 +51,16 @@ talk to a network or load code come after it.
   hand or send to somebody else.
 - **Level, prefab and save documents**: JSON read from disk and from a
   game's own save file, which a player can edit.
-- **Shader bundles**: loaded as assets, and tied to the Flutter version that
-  produced them.
+- **Recorded runs and traces**: a `.f3drun` or a `.f3dtrace` arrives
+  attached to a bug report, and `run.verify` replays one somebody else
+  recorded. A tape that names a simulation other than the one playing it is
+  refused; one that gets further than that and steps out of bounds is in
+  scope.
+- **Materials and effects**: `.fmat`, `.f3dmat`, `.f3dfx` and `.f3dsplat`,
+  which a model or a plugin brings with it.
+- **Shader bundles**: loaded as assets, and tied to the Dart version and,
+  where the app knows it, the engine revision that produced them. A bundle
+  that does not match is refused as stale.
 
 **The parts that talk to a network or load code:**
 
@@ -64,6 +72,10 @@ talk to a network or load code come after it.
   guesses. A code only tells the relay which sockets to join, and it was
   never meant as a password. A game that needs one belongs behind a relay you run yourself, with your own
   authentication in front of it.
+- **The WebRTC transport** (`flutter3d_net_webrtc`). The relay carries only
+  the handshake, and game traffic goes from peer to peer. In scope: a peer
+  that reaches anything but the session's own messages, and a message that
+  crashes the other side.
 - **LTI 1.3 and xAPI** (`flutter3d_education_lti`).
   `LtiLaunchValidator` checks an `id_token`'s signature against the
   platform's JWKS, its issuer, audience and expiry, and the `state` and
@@ -75,7 +87,22 @@ talk to a network or load code come after it.
   `127.0.0.1` with a token per server. In scope: reaching a server without
   its token, from a browser page or another machine; a tool call that reads
   or writes a file outside the project it was given; and a document an
-  agent makes the editor open that gets past the rules above.
+  agent makes the editor open that gets past the rules above. The VM
+  service extensions an application registers (`ext.flutter3d.*`) exist
+  only where the VM service does, in debug and profile builds, and are
+  reached only by whoever already holds its address and token; one that
+  reads or writes outside the application's own assets is in scope.
+- **The build tool** (`flutter3d_build`). Its hook runs on the developer's
+  machine on every build, reads `assets_src/` and runs `impellerc`,
+  `glslangValidator` and `naga` on what it finds there; `migrate` rewrites
+  a project's code. In scope: an asset or a material source that makes the
+  hook write outside the project's `flutter3d_generated/` or run something
+  other than those tools, and a project file that makes `migrate` edit
+  outside the project it was pointed at.
+- **The model hub's references** (`flutter3d_hub`). The 1.0 package holds
+  the reference format and the checksum and downloads nothing; the client
+  that downloads comes later. A reference carrying `#sha256=` that is
+  accepted for other bytes is in scope now.
 - **Wasm plugins** (`flutter3d_plugin_runtime`). A module reaches the world
   only through the `f3d` imports and has no I/O. The default runtime is the
   package's own interpreter, which meters fuel per step, call depth and

@@ -265,7 +265,7 @@ final class VulkanMaterialCompiler extends MaterialCompiler {
   const VulkanMaterialCompiler();
 
   @override
-  String get backend => 'vulkan';
+  BackendId get backend => const BackendId('vulkan');
 
   /// Your section of the bundle; no two backends may write the same one.
   @override

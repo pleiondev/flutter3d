@@ -231,7 +231,7 @@ test('the crypt can be finished', () {
   for (final (action, steps) in route) {
     for (var i = 0; i < steps; i++) {
       game.input.press(action);
-      game.loop.advance(1 / 60);
+      game.loop.runSteps(1);
       game.input.endStep();
     }
     game.input.release(action);

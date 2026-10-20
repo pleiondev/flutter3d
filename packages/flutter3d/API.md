@@ -490,7 +490,7 @@ you; a server or a test makes one by hand.
 
 | Member | What it does |
 |---|---|
-| `EngineLoop({input, world, timing, plugins, registries, materials, backend, profile, determinismCheck, catchUp, longestFrame, ...})` | Makes the loop and installs its plugins |
+| `EngineLoop({input, world, timing, plugins, registries, materials, backend, profile, determinismCheck, catchUp, longestFrameSeconds, ...})` | Makes the loop and installs its plugins |
 | `addSystem(name, phase, system, {after, before})` | A system (`LoopSystem`, handed a `LoopContext`) in a phase, ordered by name |
 | `addPhase(phase, {after, before})`, `addAssimilation(...)` | A phase of your own; a stage that turns external readings into world state |
 | `frame(dt)`, `frameAtVsync(vsync)` | One displayed frame: runs the steps the time source says are due, then the frame phases |
@@ -540,7 +540,7 @@ brings is the `TimeSource`'s answer, and it never changes `dt`:
 | `LogTime` | `TimeSource.log(timestamps)` | A log's timestamps |
 | `ManualTime` | `TimeSource.manual()` | Only what `advance(seconds)` adds |
 
-A frame that falls too far behind is cut at `longestFrame` and announced
+A frame that falls too far behind is cut at `longestFrameSeconds` and announced
 as `TimeLost` on the bus, by the `CatchUp` policy.
 
 ### Profiles and placement
@@ -575,7 +575,7 @@ widget, and a `Demo` keeps the readings of the run it recorded.
 A sensor's reading, a log line or a headset's pose enters as input:
 `InputState.feedExternal(ExternalStateInput(...))` puts it on the next
 live step and its tape. It carries `source`, `value`, `unit`,
-`sourceTime`, `receivedTime`, `quality` (`ReadingQuality`), `kind`
+`sourceSeconds`, `receivedSeconds`, `quality` (`ReadingQuality`), `kind`
 (`ReadingKind`) and `tag`. While the input is muted (during a replay, a
 scrub or a bisection) a reading is dropped. A source on its own clock
 queues readings and drains them from `EngineLoop.onStepInput`.
