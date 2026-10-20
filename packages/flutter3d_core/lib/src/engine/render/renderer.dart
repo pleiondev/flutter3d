@@ -84,6 +84,7 @@ import 'mirror_view.dart';
 import 'object_id_frame.dart';
 import 'pass_contributor.dart';
 import 'physical_sky.dart';
+import 'pick.dart';
 import 'pipeline_nodes.dart';
 import 'probe_faces.dart';
 import 'procedural_texture.dart';
@@ -108,6 +109,7 @@ import 'static_bake_key.dart';
 export 'frame_pacing.dart';
 export 'object_id_frame.dart';
 export 'physical_camera.dart';
+export 'pick.dart';
 export 'render_listener.dart';
 export 'render_settings.dart';
 
@@ -1472,7 +1474,7 @@ final class Renderer with RenderServices {
   /// What the composite last exposed with — see [exposure].
   double _lastExposure = RenderSettings.defaultExposure;
 
-  /// Questions [pickPixel] has been asked since the last frame, answered by
+  /// Questions [pick] has been asked since the last frame, answered by
   /// the next one.
   final List<_PickRequest> _pendingPicks = <_PickRequest>[];
 
@@ -3208,15 +3210,20 @@ final class Renderer with RenderServices {
     );
   }
 
-  /// Which mesh the next frame draws at ([u], [v]) — fractions of the frame
+  /// What the next frame draws at [request]'s point — fractions of the frame
   /// from the top left, so a caller with a widget's local position divides by
   /// the widget's size and need not know the render size.
+  ///
+  /// **One pick method, growing by fields.** A minor adds what a pick reports
+  /// (an instance, a depth, a world position, a contributor) as fields of
+  /// [PickResult] and [PickRequest], never as a second pick method.
   ///
   /// **Exact by pixel, and answered by the frame after this call.** The next
   /// [render] draws every visible mesh once more with a stage that writes the
   /// draw's number instead of its colour, reads the one pixel back through
   /// `GraphicsDevice.readback`, and completes this with the node whose number
-  /// came back — or null for the clear colour, which is nothing. A hardware
+  /// came back, as a [PickResult] — or null for the clear colour, which is
+  /// nothing. A hardware
   /// backend answers a frame or two after that render; the software one
   /// answers when the render returns.
   ///
@@ -3248,11 +3255,16 @@ final class Renderer with RenderServices {
   /// than left for ever; so can the device, a frame or two later, when the
   /// copy is refused or a fence never signals. A caller that awaits this from
   /// a pointer handler catches, and treats the error as "nothing there".
-  Future<MeshNode?> pickPixel(double u, double v) {
-    final request = _PixelPick(u, v);
-    _pendingPicks.add(request);
-    return request.completer.future;
+  Future<PickResult?> pick(PickRequest request) {
+    final question = _PixelPick(request);
+    _pendingPicks.add(question);
+    return question.completer.future;
   }
+
+  /// [pick]'s node at ([u], [v]): `pick(PickRequest(u, v))` answered with
+  /// its [PickResult.node], under the same rules and failing the same way.
+  Future<MeshNode?> pickPixel(double u, double v) =>
+      pick(PickRequest(u, v)).then((PickResult? result) => result?.node);
 
   /// Which mesh the next frame draws at every pixel: [pickPixel]'s pass, run
   /// for the whole frame and read back whole.

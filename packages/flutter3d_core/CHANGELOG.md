@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a photo's rows arrive as a `PhotoRows`.** `capturePhoto`'s
+  `onRows` took the bytes, the first row and the count as three positional
+  arguments, a shape that could not carry a format, an alpha mode or a
+  frame index later. It takes one `PhotoRows` with `bytes`, `top`, `count`
+  and the photo's `width`, which a minor grows by fields.
+- **A pick is asked with a `PickRequest` and answers a `PickResult`.**
+  `Renderer.pick` is the one pick method: what a later pick reports (an
+  instance, a depth, a world position) arrives as fields of the result,
+  never as a second method. `pickPixel` stays, as `pick`'s node.
 - **Breaking: the scene graph's own counters are the package's.**
   `noteSceneChange`, `sceneChangeEpoch` and `sceneAncestorWalks` were
   public through `scene_graph.dart`'s re-export of the scene node, though

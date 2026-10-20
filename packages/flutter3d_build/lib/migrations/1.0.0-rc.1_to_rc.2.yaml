@@ -9902,3 +9902,14 @@ entries:
     guidance: >-
       `NavMesh.bakeLevelFor` takes its bodies as `NavBody`s: write each
       `(radius, height)` pair as `NavBody(radius: radius, height: height)`.
+
+  - id: core-capturePhoto-onRows-PhotoRows
+    package: flutter3d_core
+    symbol: capturePhoto
+    kind: manual
+    guidance: >-
+      `onRows` takes one `PhotoRows` where it took three positional
+      arguments: write `onRows: (rows) => …` where you had
+      `onRows: (rgba, top, count) => …`, and read `rows.bytes`, `rows.top`
+      and `rows.count` (and `rows.width`, the photo's) where you read the
+      three.

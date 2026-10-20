@@ -186,7 +186,7 @@ Future<PhotoTaken> savePhoto({
       tileWidth: tileWidth,
       tileHeight: tileHeight,
       onProgress: onProgress,
-      onRows: (rgba, top, rows) => png.addRows(rgba, rows),
+      onRows: (rows) => png.addRows(rows.bytes, rows.count),
     );
     png.close();
     return PhotoTaken(report: report, saved: await saving.close());

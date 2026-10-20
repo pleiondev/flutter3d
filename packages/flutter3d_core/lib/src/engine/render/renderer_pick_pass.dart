@@ -14,7 +14,7 @@
 /// what makes it exact by construction rather than by a tie-breaking rule.
 ///
 /// It costs a scene's worth of draws on the frame it runs, which is why it
-/// runs only on a frame something asked ([Renderer.pickPixel]) and never
+/// runs only on a frame something asked ([Renderer.pick]) and never
 /// otherwise: the node is inactive with no question pending, and an inactive
 /// node is culled before it costs a texture.
 part of 'renderer.dart';
@@ -78,37 +78,34 @@ int _idAt(ByteData pixels, int offset) =>
     (pixels.getUint8(offset + 1) << 8) |
     (pixels.getUint8(offset + 2) << 16);
 
-/// What is drawn at one point — [Renderer.pickPixel].
+/// What is drawn at one point — [Renderer.pick].
 final class _PixelPick extends _PickRequest {
-  _PixelPick(this.u, this.v);
+  _PixelPick(this.request);
 
   /// Where, as fractions of the frame from the top left.
-  final double u;
+  final PickRequest request;
 
-  /// A 0..1 fraction of the frame's height.
-  final double v;
-
-  final Completer<MeshNode?> completer = Completer<MeshNode?>();
+  final Completer<PickResult?> completer = Completer<PickResult?>();
 
   @override
   Completer<Object?> get _completer => completer;
 
   @override
   ScreenRect _regionOf(TextureHandle target) => ScreenRect(
-    x: (u * target.width).floor().clamp(0, target.width - 1),
-    y: (v * target.height).floor().clamp(0, target.height - 1),
+    x: (request.u * target.width).floor().clamp(0, target.width - 1),
+    y: (request.v * target.height).floor().clamp(0, target.height - 1),
     width: 1,
     height: 1,
   );
 
   @override
-  MeshNode? _answer(
+  PickResult? _answer(
     ByteData pixels,
     TextureHandle target,
     List<MeshNode> nodes,
   ) {
     final id = _idAt(pixels, 0);
-    return id == 0 || id > nodes.length ? null : nodes[id - 1];
+    return id == 0 || id > nodes.length ? null : PickResult(nodes[id - 1]);
   }
 
   /// Nothing, which is what a pick that finds no mesh answers too.

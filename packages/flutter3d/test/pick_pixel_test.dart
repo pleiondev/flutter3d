@@ -202,6 +202,20 @@ void main() {
     expect(identical(await again, left), isTrue);
   });
 
+  test('pick answers the same node inside a PickResult', () async {
+    // Mutation: hand `pick` the id less two — the second draw reads as the
+    // first and the identity fails.
+    device.answerReadback = (_, _) => _pixelWith(2);
+    final asked = renderer.pick(const PickRequest(0.5, 0.5));
+    frame();
+    expect(identical((await asked)?.node, right), isTrue);
+
+    device.answerReadback = (_, _) => _pixelWith(0);
+    final nothing = renderer.pick(const PickRequest(0.5, 0.5));
+    frame();
+    expect(await nothing, isNull);
+  });
+
   test('answers nothing for a number no draw had', () async {
     // A stale texture, a driver that wrote garbage: a number past the list is
     // not a node, and guessing one would be worse than none.

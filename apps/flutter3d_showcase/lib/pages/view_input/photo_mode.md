@@ -58,8 +58,9 @@ projection, which takes the whole frame's aspect rather than the tile's, so
 a narrow tile at the edge does not squash what it shows. Each tile also has
 a margin of picture round it that is drawn and then cropped away, so an
 effect that spreads, like bloom, is not cut off at the tile edge. The rows
-are handed out a row of tiles at a time, so memory holds one row however
-large the picture is, and `PngStripWriter` can write the file a strip at a
+are handed out a row of tiles at a time, each block a `PhotoRows` that says
+which row it starts at, how many it holds and how wide they are, so memory
+holds one row however large the picture is, and `PngStripWriter` can write the file a strip at a
 time from there.
 
 {{code capture}}
