@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A pick leads back to the file.** `ModelInstance.indexOf(node)` gives
+  the asset node a node or a mesh under it stands for, and `extrasOf(node)`
+  that node's glTF `extras`; `materialNamed(name)` finds the material the
+  instance wears by name, its own copy when materials are not shared. A
+  loaded model's `MorphState` carries its targets' names.
 - **Breaking: no public signature names a record.** `ModelInstance`'s
   `drawn:` takes `DrawnPart`s (new), each a mesh node and the part it was
   built from, where it took `(MeshNode, ModelPart)` pairs, and

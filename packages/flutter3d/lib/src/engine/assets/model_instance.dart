@@ -47,6 +47,8 @@ final class ModelInstance {
   /// [drawn] pairs each mesh node with the part it came from, for
   /// [selectVariant] and [adopt]; [materialFor] maps an asset material to
   /// the one this instance wears, the material itself when null.
+  /// [nodeExtras] is each asset node's `extras`, index-aligned with
+  /// [nodes], for [extrasOf].
   ModelInstance({
     required this.root,
     required this.nodes,
@@ -56,6 +58,7 @@ final class ModelInstance {
     this.variants = const <String>[],
     List<DrawnPart> drawn = const <DrawnPart>[],
     this._slots = const <String, int>{},
+    this._nodeExtras = const <Map<String, Object?>?>[],
     RenderMaterial Function(RenderMaterial)? materialFor,
     PointerTargets? pointerTargets,
   }) : _drawn = <(MeshNode, ModelPart)>[
@@ -78,6 +81,66 @@ final class ModelInstance {
   /// Where in [_drawn] each drawn surface sits, by [ModelAssetInstantiate]'s
   /// slot key: the node's name and which of its surfaces or levels this is.
   final Map<String, int> _slots;
+
+  /// The asset's nodes' `extras`, index-aligned with [nodes].
+  final List<Map<String, Object?>?> _nodeExtras;
+
+  /// Each of [nodes] by its index, the [root] left out: a node the hierarchy
+  /// never reached is [root] in [nodes] and is no asset node.
+  late final Map<SceneNode, int> _indexOfNode = <SceneNode, int>{
+    for (final (index, node) in nodes.indexed)
+      if (!identical(node, root)) node: index,
+  };
+
+  /// The index among the asset's nodes of [node], or of the node that draws
+  /// it when [node] is a mesh or a level this instance created; null for a
+  /// node of another instance, of the scene, or for [root].
+  ///
+  /// **What a pick leads back to.** A ray or the pick pass names a
+  /// [MeshNode], and the file's own data — a name, an id, `extras` — is on
+  /// the node above it. The index is the one in the file, so it is also the
+  /// key into an app's own table built from the document.
+  int? indexOf(SceneNode node) {
+    for (SceneNode? at = node; at != null; at = at.parent) {
+      if (identical(at, root)) return null;
+      if (_indexOfNode[at] case final int index) return index;
+    }
+    return null;
+  }
+
+  /// The `extras` the file gave the asset node [node] stands for, found as
+  /// [indexOf] finds it; null when it has none or [node] is not this
+  /// instance's.
+  Map<String, Object?>? extrasOf(SceneNode node) => switch (indexOf(node)) {
+    final int index when index < _nodeExtras.length => _nodeExtras[index],
+    _ => null,
+  };
+
+  /// The material called [name] that this instance wears, or null when none
+  /// is: the asset's own with shared materials, this instance's copy with
+  /// `shareMaterials: false`.
+  ///
+  /// Looked for in what the meshes wear now first, so a variant's material
+  /// of that name wins while the variant is chosen, then among every
+  /// material of the file and every variant. The first of the name wins
+  /// when a file repeats one.
+  RenderMaterial? materialNamed(String name) {
+    for (final (mesh, _) in _drawn) {
+      if (mesh.material.name == name) return mesh.material;
+    }
+    for (final material in pointerTargets.materials.values) {
+      if (material.name == name) return material;
+    }
+    for (final (_, part) in _drawn) {
+      for (final material in <RenderMaterial>[
+        part.material,
+        ...part.variantMaterials.values,
+      ]) {
+        if (material.name == name) return _materialFor(material);
+      }
+    }
+    return null;
+  }
 
   /// The instance's own copy of an asset material, or the material itself
   /// when materials are shared — see [ModelAssetInstantiate.instantiate].
@@ -283,6 +346,15 @@ extension ModelAssetInstantiate on ModelAsset {
   ///
   /// Materials are shared by default, so tinting one instance would tint all of
   /// them; pass `shareMaterials: false` when instances need to differ.
+  ///
+  /// **One part glowing on its own** — the lit lamp in a row of them, the
+  /// selected button on a panel — takes a material of its own, by either of
+  /// two routes: `shareMaterials: false`, which copies every material of
+  /// this instance once, or `node.material = node.material.copy()` on the
+  /// one mesh node, which copies that one alone. Then set its `emissive`.
+  /// `MeshNode.tint` does not do it: it scales the base colour and opacity
+  /// for that node's draw and leaves the emissive colour as the material
+  /// has it.
   ModelInstance instantiate(
     Scene scene, {
     SceneNode? parent,
@@ -471,6 +543,9 @@ extension ModelAssetInstantiate on ModelAsset {
       variants: variants,
       drawn: drawn,
       slots: slots,
+      nodeExtras: <Map<String, Object?>?>[
+        for (final node in nodes) node.extras,
+      ],
       materialFor: materialFor,
       pointerTargets: pointerTargets,
     );
