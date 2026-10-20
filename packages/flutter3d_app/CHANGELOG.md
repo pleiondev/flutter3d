@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **`Material3D` takes the layers beyond metal-rough.** `extensions:`
+  writes a `MaterialExtensions` (clear coat, sheen, transmission and the
+  rest) into its material on every build, as the other fields are written;
+  a lacquered panel under `LightingModel.pbrLayered` no longer needs
+  `onCreated` to reach them.
 - **Breaking: a view's failure is built as Flutter builds one.**
   `ViewSettings.failure` was a `Widget Function(Object)`, with no context
   for a theme and no stack, beside `Model3D.errorBuilder`'s

@@ -479,6 +479,31 @@ void main() {
       expect(shared.baseColor.toSrgb().r, 0.0);
     });
 
+    testWidgets('a Material3D carries its layers beyond metal-rough, '
+        'changed in place', (tester) async {
+      // Mutation: drop the `extensions` line from `_Material3DState._apply` —
+      // the material has no clear coat, before the rebuild or after it.
+      final device = _device();
+      final made = <engine.RenderMaterial>[];
+      Widget scene(double clearcoat) => _scene(device, <Widget>[
+        Material3D(
+          key: const ValueKey<String>('lacquer'),
+          lighting: LightingModel.pbrLayered,
+          extensions: MaterialExtensions(clearcoat: clearcoat),
+          onCreated: made.add,
+          children: <Widget>[Mesh3D(shape: CuboidShape())],
+        ),
+      ]);
+      await _pump(tester, device, const <Widget>[]);
+      await tester.pumpWidget(scene(1.0));
+      expect(made, hasLength(1));
+      expect(made.single.extensions?.clearcoat, 1.0);
+
+      await tester.pumpWidget(scene(0.5));
+      expect(made, hasLength(1));
+      expect(made.single.extensions?.clearcoat, 0.5);
+    });
+
     testWidgets('a mesh with no material and none above is refused', (
       tester,
     ) async {

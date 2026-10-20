@@ -42,6 +42,7 @@ final class Material3D extends StatefulWidget {
     this.alphaMode,
     this.alphaCutoff,
     this.doubleSided,
+    this.extensions,
     this.parameters,
     this.name,
     this.onCreated,
@@ -93,6 +94,12 @@ final class Material3D extends StatefulWidget {
 
   /// Whether back faces are drawn too. Null leaves it.
   final bool? doubleSided;
+
+  /// The layers beyond metal-rough — clear coat, sheen, transmission and the
+  /// rest — `RenderMaterial.extensions`. Read only by
+  /// [LightingModel.pbrLayered], so give that as [lighting] with them. Null
+  /// leaves them.
+  final MaterialExtensions? extensions;
 
   /// Values for the `uniform`s of a material written in the language — `P8`:
   /// each one set is written into `RenderMaterial.parameters` on every
@@ -152,6 +159,7 @@ class _Material3DState extends State<Material3D> {
     if (widget.alphaMode case final v?) m.alphaMode = v;
     if (widget.alphaCutoff case final v?) m.alphaCutoff = v;
     if (widget.doubleSided case final v?) m.doubleSided = v;
+    if (widget.extensions case final e?) m.extensions = e;
     if (widget.parameters case final given?) {
       for (final MapEntry(:key, :value) in given.uniforms.entries) {
         m.parameters[key] = value;
