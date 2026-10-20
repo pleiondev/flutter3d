@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **A reshaped mesh is picked as drawn.** `DeviceMesh.overwriteVertices`
+  wrote the device buffer and left `source`, the copy a raycast reads, as
+  uploaded, so a tap after a reshape hit the old surface. It writes the
+  same vertices into the mesh's own copy of `source`, and `MeshNode` keys
+  its bounds on the new `MeshGeometry.version` as well as the mesh, so it
+  refits after an overwrite with no `markBoundsDirty`.
 - **Breaking: a photo's rows arrive as a `PhotoRows`.** `capturePhoto`'s
   `onRows` took the bytes, the first row and the count as three positional
   arguments, a shape that could not carry a format, an alpha mode or a
