@@ -49,7 +49,9 @@ final class LinkToSource extends ModelCommand {
     }
     return Outcome.done(
       project.withObject(
-        object.copyWith(source: (path: path.trim(), sha: sha)),
+        object.copyWith(
+          source: SourceLink(path: path.trim(), sha: sha),
+        ),
       ),
     );
   }
@@ -159,7 +161,7 @@ final class Reimport extends ModelCommand {
       project.withObject(
         object.copyWith(
           geometry: EditedGeometry(mesh),
-          source: (path: link.path, sha: sha),
+          source: SourceLink(path: link.path, sha: sha),
         ),
       ),
     );

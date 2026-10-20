@@ -280,7 +280,7 @@ final class MapChannel {
         _steps.every((int k) => (_down[k] - down).abs() > 1.2);
     if (!clear) return null;
     final Vector2 at = middle + _across(down) * (n.isEven ? 0.9 : -0.8);
-    return (
+    return RiverStone(
       at: Vector3(at.x, level, at.y),
       down: down,
       size: 0.5 + 0.12 * Portable.sin(n * 2.3),

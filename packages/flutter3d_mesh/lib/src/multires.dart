@@ -58,12 +58,45 @@ import 'subdivide.dart';
 /// normal, row-major, `0` where no triangle covered the texel. [lowest] and
 /// [highest] are the range actually written, which is what a caller needs to
 /// quantize into an 8- or 16-bit image without guessing at a scale.
-typedef DisplacementMap = ({
-  int size,
-  Float32List heights,
-  double lowest,
-  double highest,
-});
+///
+/// [heights] compares by identity: it is a mutable buffer.
+final class DisplacementMap {
+  /// A [size]×[size] field of [heights] spanning [lowest] to [highest].
+  const DisplacementMap({
+    required this.size,
+    required this.heights,
+    required this.lowest,
+    required this.highest,
+  });
+
+  /// The width and height of the field, in texels.
+  final int size;
+
+  /// `size * size` displacements in metres along the normal, row-major.
+  final Float32List heights;
+
+  /// The smallest height written, in metres.
+  final double lowest;
+
+  /// The largest height written, in metres.
+  final double highest;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DisplacementMap &&
+      other.size == size &&
+      identical(other.heights, heights) &&
+      other.lowest == lowest &&
+      other.highest == highest;
+
+  @override
+  int get hashCode => Object.hash(size, heights, lowest, highest);
+
+  @override
+  String toString() =>
+      'DisplacementMap(size: $size, heights: ${heights.length} values, '
+      'lowest: $lowest, highest: $highest)';
+}
 
 /// The tangent, bitangent and normal at every vertex of one level, nine
 /// floats per vertex — the frame a level's own deltas are written in.
@@ -415,7 +448,12 @@ final class Multires {
     final EditMesh mesh = finest;
     final Float32List heights = Float32List(size * size);
     if (!mesh.hasLayer(MeshDomain.corner, MeshAttribute.uv0)) {
-      return (size: size, heights: heights, lowest: 0.0, highest: 0.0);
+      return DisplacementMap(
+        size: size,
+        heights: heights,
+        lowest: 0.0,
+        highest: 0.0,
+      );
     }
 
     final Float32List? deltas = _deltas[levels];
@@ -444,7 +482,12 @@ final class Multires {
         highest = math.max(highest, range.$2);
       }
     }
-    return (size: size, heights: heights, lowest: lowest, highest: highest);
+    return DisplacementMap(
+      size: size,
+      heights: heights,
+      lowest: lowest,
+      highest: highest,
+    );
   }
 
   // ------------------------------------------------------------- machinery

@@ -213,7 +213,7 @@ final class VoxelWorldDemo extends ShowcaseDemo {
     // #region check
     // A column well away from the pit: dig its top block out.
     const int x = 4, z = 26;
-    const ChunkKey chunk = (x: 0, y: 0, z: 1);
+    const ChunkKey chunk = ChunkKey(x: 0, y: 0, z: 1);
     final int top = _top(x, z);
     final int edits = _voxels.editCount;
     final int before = _triangles(chunk);

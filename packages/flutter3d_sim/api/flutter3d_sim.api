@@ -244,7 +244,16 @@ final class Avoidance
   final double timeHorizonSeconds
   final int maxNeighbors
 
-typedef AvoidanceNeighbor = ({double x, double z, double vx, double vz, double radius});
+final class AvoidanceNeighbor
+  String toString()
+  bool operator ==(Object other)
+  const AvoidanceNeighbor({required this.x, required this.z, required this.vx, required this.vz, required this.radius})
+  final double radius
+  final double vx
+  final double vz
+  final double x
+  final double z
+  int get hashCode
 
 final class AvoidanceVelocity
   String toString()
@@ -331,7 +340,15 @@ final class BehaviorParameters
   double number(String name, {double? fallback})
   double? optionalNumber(String name)
 
-typedef BehaviorPathStep = ({int node, String kind, String label, BehaviorStatus status});
+final class BehaviorPathStep
+  String toString()
+  bool operator ==(Object other)
+  const BehaviorPathStep({required this.node, required this.kind, required this.label, required this.status})
+  final BehaviorStatus status
+  final String kind
+  final String label
+  final int node
+  int get hashCode
 
 final class BehaviorStatus
   String toString()
@@ -459,7 +476,21 @@ final class Brush
   final int? layer
   int depthLayerIn(LevelMaterial material)
 
-typedef BrushFace = ({int brush, int face, Vector3 normal, Vector3 u, Vector3 v, double centerX, double centerY, double centerZ, double halfU, double halfV});
+final class BrushFace
+  String toString()
+  bool operator ==(Object other)
+  const BrushFace({required this.brush, required this.face, required this.normal, required this.u, required this.v, required this.centerX, required this.centerY, required this.centerZ, required this.halfU, required this.halfV})
+  final Vector3 normal
+  final Vector3 u
+  final Vector3 v
+  final double centerX
+  final double centerY
+  final double centerZ
+  final double halfU
+  final double halfV
+  final int brush
+  final int face
+  int get hashCode
 
 final class BrushFaceAxes
   String toString()
@@ -509,7 +540,13 @@ final class ButtonKind extends EntityKind
   void spawn(EntitySpawn spawn)
   void validate(EntityCheck check)
 
-typedef ButtonPair = ({GameAction negative, GameAction positive});
+final class ButtonPair
+  String toString()
+  bool operator ==(Object other)
+  const ButtonPair({required this.negative, required this.positive})
+  final GameAction negative
+  final GameAction positive
+  int get hashCode
 
 final class CameraKey
   String toString()
@@ -1140,7 +1177,13 @@ final class FlowField
   void update(Vector3 goal)
   void updateAll(List<Vector3> goals)
 
-typedef FocusPoint = ({Vector3 at, Collider? body});
+final class FocusPoint
+  String toString()
+  bool operator ==(Object other)
+  const FocusPoint({required this.at, required this.body})
+  final Collider? body
+  final Vector3 at
+  int get hashCode
 
 final class FrameCadence
   FrameCadence({double? cap, double? refreshRate, TimeSource? time})
@@ -1536,6 +1579,14 @@ final class IsolateSimulation extends SimulationHandle
   void submit(Object? input, {int seat = 0})
   void update(double seconds)
 
+final class JsonAnswer
+  String toString()
+  bool operator ==(Object other)
+  const JsonAnswer({required this.status, required this.body})
+  final String body
+  final int status
+  int get hashCode
+
 extension JsonColorWriter on Vector4
   List<double> toJson()
 
@@ -1554,7 +1605,7 @@ extension JsonObjectReader on Map<String, Object?>
   double numberOr(String key, double fallback)
   int? integerOrNull(String key)
 
-typedef JsonPost = Future<({int status, String body})> Function(Uri url, String json);
+typedef JsonPost = Future<JsonAnswer> Function(Uri url, String json);
 
 extension JsonValueReader on Object?
   Map<String, Object?> asJsonObject(String context)
@@ -2111,6 +2162,14 @@ abstract final class NavArea
   static const int ground = 1
   static const int none = 0
 
+final class NavBody
+  String toString()
+  bool operator ==(Object other)
+  const NavBody({required this.radius, required this.height})
+  final double height
+  final double radius
+  int get hashCode
+
 final class NavGrid
   List<JumpLink> get jumpLinks
   List<int> linksInto(int cell)
@@ -2183,7 +2242,7 @@ final class NavMesh
   int polygonAt(Vector3 at)
   int polygonVertex(int polygon, int k)
   int polygonVertexCount(int polygon)
-  static List<NavMesh> bakeLevelFor(Level level, Iterable<(double radius, double height)> bodies, {NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, JumpReach? jumps, double maxFall = 2.0})
+  static List<NavMesh> bakeLevelFor(Level level, Iterable<NavBody> bodies, {NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, JumpReach? jumps, double maxFall = 2.0})
   static NavMesh bake(Iterable<Brush> brushes, {Heightfield? ground, NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0, NavLattice? lattice})
   static NavMesh bakeLevel(Level level, {NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0})
   void closestPointOn(int polygon, Vector3 at, Vector3 out)

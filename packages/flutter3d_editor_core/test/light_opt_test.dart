@@ -69,8 +69,8 @@ Level _level(List<Map<String, Object?>> lights) => Level.fromJson(
 /// Two views from the spawn, across the room each way, so the lamp's pool
 /// on the floor and on two walls is in the pictures.
 final List<LightView> _views = <LightView>[
-  (from: Vector3(2.0, 1.6, 2.0), at: Vector3(-1.0, 0.8, -1.0)),
-  (from: Vector3(-2.0, 1.6, 2.0), at: Vector3(1.0, 0.8, -1.5)),
+  LightView(from: Vector3(2.0, 1.6, 2.0), at: Vector3(-1.0, 0.8, -1.0)),
+  LightView(from: Vector3(-2.0, 1.6, 2.0), at: Vector3(1.0, 0.8, -1.5)),
 ];
 
 void main() {
@@ -176,8 +176,8 @@ void main() {
       final plan = optimizer.optimize(
         level,
         views: <LightView>[
-          (from: Vector3(0.0, 1.6, 0.0), at: Vector3(-2.0, 0.5, -2.0)),
-          (from: Vector3(0.0, 1.6, 0.0), at: Vector3(2.0, 0.5, 2.0)),
+          LightView(from: Vector3(0.0, 1.6, 0.0), at: Vector3(-2.0, 0.5, -2.0)),
+          LightView(from: Vector3(0.0, 1.6, 0.0), at: Vector3(2.0, 0.5, 2.0)),
         ],
       );
       expect(plan.after, hasLength(2));

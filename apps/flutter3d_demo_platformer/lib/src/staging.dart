@@ -123,7 +123,7 @@ Staged stage(
       ? RunElements.build(level, genre.mechanisms, genre.runner)
       : null;
   if (elements != null) {
-    genre.sim.parts[elementsPart] = (
+    genre.sim.parts[elementsPart] = PlatformerSnapshotPart(
       save: elements.save,
       restore: elements.restore,
     );
@@ -150,7 +150,7 @@ PlatformerHeadlessGame headlessPlatformer() => PlatformerHeadlessGame(
     if (genre.dynamics is! NativeDynamics) return null;
     final elements = RunElements.build(level, genre.mechanisms, genre.runner);
     if (elements == null) return null;
-    genre.sim.parts[elementsPart] = (
+    genre.sim.parts[elementsPart] = PlatformerSnapshotPart(
       save: elements.save,
       restore: elements.restore,
     );

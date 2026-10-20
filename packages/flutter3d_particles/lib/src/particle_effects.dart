@@ -8,7 +8,28 @@ import 'effect_document.dart';
 import 'particle_system.dart';
 
 /// Where an effect goes off, and which way it leans.
-typedef EffectPlace = ({Vector3 at, Vector3? direction});
+///
+/// Equal when both vectors are, by value.
+final class EffectPlace {
+  /// An effect going off [at], leaning along [direction] if one is given.
+  const EffectPlace({required this.at, this.direction});
+
+  /// Where it goes off, in the world.
+  final Vector3 at;
+
+  /// Which way it leans, or null for no lean.
+  final Vector3? direction;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EffectPlace && other.at == at && other.direction == direction;
+
+  @override
+  int get hashCode => Object.hash(at, direction);
+
+  @override
+  String toString() => 'EffectPlace(at: $at, direction: $direction)';
+}
 
 /// Places [event] for an effect it triggers, or returns null to leave it to
 /// [PlacedEvent] and the trigger.
@@ -241,10 +262,10 @@ final class ParticleEffects extends PluginRegistry {
     if (event.name != eventName) return;
     final at = trigger.at;
     final EffectPlace? found = at != null
-        ? (at: at, direction: null)
+        ? EffectPlace(at: at, direction: null)
         : place?.call(event) ??
               switch (event) {
-                final PlacedEvent placed => (
+                final PlacedEvent placed => EffectPlace(
                   at: placed.at,
                   direction: placed.direction,
                 ),

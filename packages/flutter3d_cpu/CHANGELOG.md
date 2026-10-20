@@ -83,6 +83,14 @@
   field names (a positional `$1` has a name of its own), `==` and
   `hashCode`. A field read compiles as before; a destructuring pattern names
   the class, and `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: no public signature names a record.** `UvFootprint` is a
+  final class with the record's six fields, `==` and `hashCode`, and
+  `CpuComputeShader.runWorkgroup` takes a `WorkgroupId` (from
+  `package:flutter3d_shaders/kernel.dart`) where it took `(int, int, int)`:
+  a shape that can never gain a field would have been frozen for 1.x. A
+  field read compiles as before; a record literal becomes
+  `UvFootprint(...)`, and an override declares `runWorkgroup(WorkgroupId
+  group, …)` and reads `group.x`, `group.y`, `group.z`.
 - **The software rasteriser says it is software.** `CpuDevice.isSoftware`
   answers true, so a compute workload with host code of its own — a physics
   core's water — is not placed on it to be interpreted in Dart while the

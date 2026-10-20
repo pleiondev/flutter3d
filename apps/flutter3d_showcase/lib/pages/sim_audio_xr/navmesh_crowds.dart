@@ -56,7 +56,13 @@ final class _Crowd {
           neighbors: <AvoidanceNeighbor>[
             for (var j = 0; j < count; j++)
               if (j != i)
-                (x: x[j], z: z[j], vx: vx[j], vz: vz[j], radius: radius),
+                AvoidanceNeighbor(
+                  x: x[j],
+                  z: z[j],
+                  vx: vx[j],
+                  vz: vz[j],
+                  radius: radius,
+                ),
           ],
           dt: dt,
         ),

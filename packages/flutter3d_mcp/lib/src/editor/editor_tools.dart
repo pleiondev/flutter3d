@@ -1030,7 +1030,7 @@ List<LightView>? _views(Map<String, Object?> arguments) {
     for (final row in rows.whereType<Map<Object?, Object?>>())
       if (_point(row.cast<String, Object?>(), 'from') case final Vector3 from)
         if (_point(row.cast<String, Object?>(), 'at') case final Vector3 at)
-          (from: from, at: at),
+          LightView(from: from, at: at),
   ];
   return views.isEmpty ? null : views;
 }

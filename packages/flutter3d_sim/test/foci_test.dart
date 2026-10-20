@@ -67,7 +67,7 @@ Actor _chaserAt(ActorSystem system, double x, double z) => system.spawn(
 );
 
 List<FocusPoint> _points(List<Vector3> at) => <FocusPoint>[
-  for (final point in at) (at: point, body: null),
+  for (final point in at) FocusPoint(at: point, body: null),
 ];
 
 void main() {
@@ -233,8 +233,8 @@ void main() {
         ..step(
           _dt,
           foci: <FocusPoint>[
-            (at: Vector3(-5.0, 0.9, 0.0), body: first),
-            (at: Vector3(5.0, 0.9, 0.0), body: second),
+            FocusPoint(at: Vector3(-5.0, 0.9, 0.0), body: first),
+            FocusPoint(at: Vector3(5.0, 0.9, 0.0), body: second),
           ],
         );
 

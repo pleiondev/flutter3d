@@ -30,7 +30,40 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 import '../pixel_extent.dart';
 
 /// A decoded Radiance image: three floats a pixel, row 0 at the top.
-typedef HdrImage = ({int width, int height, Float32List rgb});
+///
+/// Two images are equal when they have the same size and the same [rgb]
+/// buffer object; the floats are not compared one by one.
+final class HdrImage {
+  /// An image [width] by [height] whose pixels are [rgb].
+  const HdrImage({
+    required this.width,
+    required this.height,
+    required this.rgb,
+  });
+
+  /// The width in pixels.
+  final int width;
+
+  /// The height in pixels.
+  final int height;
+
+  /// Red, green and blue a pixel, row-major, linear and unclamped.
+  final Float32List rgb;
+
+  @override
+  bool operator ==(Object other) =>
+      other is HdrImage &&
+      other.width == width &&
+      other.height == height &&
+      identical(other.rgb, rgb);
+
+  @override
+  int get hashCode => Object.hash(width, height, identityHashCode(rgb));
+
+  @override
+  String toString() =>
+      'HdrImage(width: $width, height: $height, rgb: ${rgb.length} floats)';
+}
 
 /// What a file that is not a readable `.hdr` is answered with.
 ///
@@ -107,7 +140,7 @@ HdrImage readHdr(Uint8List bytes) {
       rgb[out + 2] = scanline[x * 4 + 2] * scale;
     }
   }
-  return (width: width, height: height, rgb: rgb);
+  return HdrImage(width: width, height: height, rgb: rgb);
 }
 
 /// What the header said, and where the pixels start.

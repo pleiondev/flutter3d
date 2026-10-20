@@ -134,6 +134,7 @@ export 'package:flutter3d_sim/flutter3d_sim.dart'
         LocalSimulation,
         LogTime,
         ManualTime,
+        NavBody,
         NavMeshLink,
         PlayerStart,
         Prefab,

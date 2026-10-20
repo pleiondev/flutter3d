@@ -31,6 +31,30 @@ import 'element_events.dart';
 import 'element_hook.dart';
 import 'smoke_plume.dart';
 
+/// What a body is and what it meets, as bits: two bodies collide when each
+/// one's [layer] has a bit in the other's [mask] —
+/// `NativeWorld.setCollisionFilter`.
+final class CollisionFilter {
+  /// A body on [layer] meeting [mask].
+  const CollisionFilter({required this.layer, required this.mask});
+
+  /// The bits the body is.
+  final int layer;
+
+  /// The bits it meets.
+  final int mask;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CollisionFilter && other.layer == layer && other.mask == mask;
+
+  @override
+  int get hashCode => Object.hash(layer, mask);
+
+  @override
+  String toString() => 'CollisionFilter(layer: $layer, mask: $mask)';
+}
+
 /// What the elements tell a game as it happens, each callback optional.
 ///
 /// **Called from `Elements.update`, in the order the core said them.** A
@@ -1125,7 +1149,7 @@ final class ElementsSimulation {
 
   /// [solid] at [at], turned [orientation], moving at [velocity] and spinning at
   /// [angularVelocity]: dynamic, or [type]. [friction] and [restitution] as the core
-  /// takes them, and what it collides with by [layer] and [mask]. The core's
+  /// takes them, and what it collides with by [collides]. The core's
   /// body; [track] it to be told about it by [listeners].
   NativeBody addBody(
     Solid solid, {
@@ -1136,7 +1160,7 @@ final class ElementsSimulation {
     NativeBodyType type = NativeBodyType.dynamic,
     double? friction,
     double? restitution,
-    ({int layer, int mask})? collides,
+    CollisionFilter? collides,
   }) {
     final native = world.addBody(position: at, type: type, mass: solid.mass);
     final parts = solid.parts;
@@ -1223,7 +1247,7 @@ final class ElementsSimulation {
   Follower follow(
     RigidPose Function() pose, {
     required NativeShape shape,
-    ({int layer, int mask})? collides,
+    CollisionFilter? collides,
   }) {
     final p = pose();
     final native = world.addBody(

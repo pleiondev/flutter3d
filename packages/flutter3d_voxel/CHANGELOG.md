@@ -16,6 +16,11 @@
   name of its own), `==` and `hashCode`. A field read compiles as before; a
   destructuring pattern names the class, and `flutter3d_build:migrate`
   rewrites the `$1` reads.
+- **Breaking: `ChunkKey` and `VoxelBox` are final classes**, where they
+  were record typedefs a minor could never add a field to. The fields keep
+  their names and both compare by value with `==`; a record literal
+  `(x: …, y: …, z: …)` is `ChunkKey(x: …, y: …, z: …)`, and a record no
+  longer equals one.
 - **A voxel world is a format of its own.** `VoxelWorld.toJson` writes the
   envelope (`f3d.voxelWorld`, `VoxelWorld.format`), keeps the keys a later
   build added, and refuses a newer world; a world saved before the envelope

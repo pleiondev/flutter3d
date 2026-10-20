@@ -2552,7 +2552,14 @@ final class TraceFormatException extends Flutter3dFormatException
   final Object? cause
   final String message
 
-typedef TraceGeometryRange = ({int buffer, int offset, int length});
+final class TraceGeometryRange
+  String toString()
+  bool operator ==(Object other)
+  const TraceGeometryRange({required this.buffer, required this.offset, required this.length})
+  final int buffer
+  final int length
+  final int offset
+  int get hashCode
 
 final class TraceInsertDebugMarker extends TracePassEvent
   Map<String, Object?> toJson(TraceBlobWriter blob)

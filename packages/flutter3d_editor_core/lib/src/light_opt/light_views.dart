@@ -6,7 +6,28 @@ import 'package:vector_math/vector_math.dart';
 
 /// Where the light optimizer looks at a level from: the eye, and the point
 /// it looks at.
-typedef LightView = ({Vector3 from, Vector3 at});
+///
+/// Equal when both points are, by value.
+final class LightView {
+  /// The view from [from] towards [at].
+  const LightView({required this.from, required this.at});
+
+  /// The eye.
+  final Vector3 from;
+
+  /// The point it looks at.
+  final Vector3 at;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LightView && other.from == from && other.at == at;
+
+  @override
+  int get hashCode => Object.hash(from, at);
+
+  @override
+  String toString() => 'LightView(from: $from, at: $at)';
+}
 
 /// How high above the feet a player's eye is, in metres, when a view is
 /// taken from where somebody stood.
@@ -77,8 +98,10 @@ List<LightView> defaultLightViews(
   ];
 }
 
-LightView _looking(Vector3 eye, double yaw) =>
-    (from: eye, at: eye + Vector3(-Portable.sin(yaw), 0.0, -Portable.cos(yaw)));
+LightView _looking(Vector3 eye, double yaw) => LightView(
+  from: eye,
+  at: eye + Vector3(-Portable.sin(yaw), 0.0, -Portable.cos(yaw)),
+);
 
 /// The middle of the level's brushes, at the height of their lowest point:
 /// the floor of a room, near enough, for a level with nowhere to start.

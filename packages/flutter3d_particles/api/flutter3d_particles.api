@@ -75,7 +75,13 @@ final class EffectFormatException extends Flutter3dFormatException
   const EffectFormatException(this.message)
   final String message
 
-typedef EffectPlace = ({Vector3 at, Vector3? direction});
+final class EffectPlace
+  String toString()
+  bool operator ==(Object other)
+  const EffectPlace({required this.at, this.direction})
+  final Vector3 at
+  final Vector3? direction
+  int get hashCode
 
 typedef EffectPlacer = EffectPlace? Function(BusEvent event);
 
@@ -403,7 +409,13 @@ final class Shown
   final Vector3 at
   final Vector3? direction
 
-typedef SixWayChannel = ({int image, int channel});
+final class SixWayChannel
+  String toString()
+  bool operator ==(Object other)
+  const SixWayChannel({required this.image, required this.channel})
+  final int channel
+  final int image
+  int get hashCode
 
 typedef SixWayField = double Function(double x, double y, double z, double t);
 

@@ -15,6 +15,14 @@ final class Bed
   static const double mountainStream = 0.040
   static const double naturalStream = 0.030
 
+final class CollisionFilter
+  String toString()
+  bool operator ==(Object other)
+  const CollisionFilter({required this.layer, required this.mask})
+  final int layer
+  final int mask
+  int get hashCode
+
 extension type const ElementBody(int id)
   ElementBody.of(NativeBody body)
   NativeBody get native
@@ -201,14 +209,14 @@ final class ElementsOverBudget extends BusEvent
 
 final class ElementsSimulation
   Fires get fires
-  Follower follow(RigidPose Function() pose, {required NativeShape shape, ({int layer, int mask})? collides})
+  Follower follow(RigidPose Function() pose, {required NativeShape shape, CollisionFilter? collides})
   List<ElementHook> get elements
   List<ElementsListener> get listeners
   List<NativeEvent> events
   List<TrackedBody> get bodies
   List<WaterBody> get waters
   Map<String, Object?> saveElements()
-  NativeBody addBody(Solid solid, {required Vector3 at, Quaternion? orientation, Vector3? velocity, Vector3? angularVelocity, NativeBodyType type = NativeBodyType.dynamic, double? friction, double? restitution, ({int layer, int mask})? collides})
+  NativeBody addBody(Solid solid, {required Vector3 at, Quaternion? orientation, Vector3? velocity, Vector3? angularVelocity, NativeBodyType type = NativeBodyType.dynamic, double? friction, double? restitution, CollisionFilter? collides})
   Registration addElement(ElementHook hook)
   Registration listen(ElementsListener listener)
   Registration publishTo(EventRegistry bus)

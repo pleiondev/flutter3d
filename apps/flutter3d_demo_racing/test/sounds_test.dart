@@ -106,8 +106,7 @@ double loudnessOf(SilentBackend backend, String asset) {
 /// in three games. What it catches is the one thing no type can: a
 /// `static const SoundDef` declared beside the bank and left out of it. See
 /// `soundTableIn` for why the source is the only place that knows.
-({Set<String> declared, Set<String> inTheBank}) _table() =>
-    soundTableIn('lib/src/sounds.dart');
+SoundTable _table() => soundTableIn('lib/src/sounds.dart');
 
 void main() {
   group('the engine', () {

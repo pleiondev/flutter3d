@@ -256,10 +256,29 @@ final class WebGpuStage {
 }
 
 /// What the section decodes to.
-typedef WebGpuSectionStages = ({
-  Map<String, WebGpuStage> vertex,
-  Map<String, WebGpuStage> fragment,
-});
+final class WebGpuSectionStages {
+  /// The [vertex] and [fragment] stages, by stage name.
+  const WebGpuSectionStages({required this.vertex, required this.fragment});
+
+  /// Each vertex stage, by stage name.
+  final Map<String, WebGpuStage> vertex;
+
+  /// Each fragment stage, by stage name.
+  final Map<String, WebGpuStage> fragment;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WebGpuSectionStages &&
+      other.vertex == vertex &&
+      other.fragment == fragment;
+
+  @override
+  int get hashCode => Object.hash(vertex, fragment);
+
+  @override
+  String toString() =>
+      'WebGpuSectionStages(vertex: $vertex, fragment: $fragment)';
+}
 
 /// The section bytes for [vertex] and [fragment] stages.
 ByteData encodeWebGpuSection({
@@ -302,7 +321,10 @@ WebGpuSectionStages decodeWebGpuSection(ByteData bytes) {
     };
   }
 
-  return (vertex: stages('vertex'), fragment: stages('fragment'));
+  return WebGpuSectionStages(
+    vertex: stages('vertex'),
+    fragment: stages('fragment'),
+  );
 }
 
 Map<String, Object> _stageToJson(WebGpuStage stage) => <String, Object>{

@@ -557,7 +557,9 @@ extension _FileHandling on _ModelerScreenState {
           final ModelObject? object = merged[id];
           if (object == null) continue;
           merged = merged.withObject(
-            object.copyWith(source: (path: path, sha: sha)),
+            object.copyWith(
+              source: SourceLink(path: path, sha: sha),
+            ),
           );
         }
       }

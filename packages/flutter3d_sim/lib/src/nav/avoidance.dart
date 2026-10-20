@@ -28,13 +28,47 @@ import 'dart:math' as math;
 
 /// One body another steers round: where it is, how it moves, how wide it is,
 /// all in plan.
-typedef AvoidanceNeighbor = ({
-  double x,
-  double z,
-  double vx,
-  double vz,
-  double radius,
-});
+final class AvoidanceNeighbor {
+  /// A body of [radius] at ([x], [z]) moving at ([vx], [vz]).
+  const AvoidanceNeighbor({
+    required this.x,
+    required this.z,
+    required this.vx,
+    required this.vz,
+    required this.radius,
+  });
+
+  /// Where it is, X, in metres.
+  final double x;
+
+  /// Where it is, Z, in metres.
+  final double z;
+
+  /// How it moves, X, in metres per second.
+  final double vx;
+
+  /// How it moves, Z, in metres per second.
+  final double vz;
+
+  /// How wide it is: its radius in plan, in metres.
+  final double radius;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AvoidanceNeighbor &&
+      other.x == x &&
+      other.z == z &&
+      other.vx == vx &&
+      other.vz == vz &&
+      other.radius == radius;
+
+  @override
+  int get hashCode => Object.hash(x, z, vx, vz, radius);
+
+  @override
+  String toString() =>
+      'AvoidanceNeighbor(x: $x, z: $z, vx: $vx, vz: $vz, radius: $radius)';
+}
 
 /// A half-plane of allowed velocities: the side of the line through
 /// [px], [pz] along [dx], [dz] that is on its left.

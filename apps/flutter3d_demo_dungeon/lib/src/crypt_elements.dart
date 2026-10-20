@@ -263,7 +263,7 @@ final class CryptElements {
     if (crypt == null) return;
     _seconds += dt;
     _drawWood(crypt);
-    for (final (point, normal) in crypt.takeStruck()) {
+    for (final WoodStrike(:point, :normal) in crypt.takeStruck()) {
       particles.burst(splinters, point, direction: normal);
     }
     wading.clear();

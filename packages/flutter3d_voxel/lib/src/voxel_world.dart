@@ -6,18 +6,79 @@ import 'voxel_format_exception.dart';
 import 'voxel_terrain.dart';
 
 /// Which chunk, counted in chunks from the world's corner.
-typedef ChunkKey = ({int x, int y, int z});
+final class ChunkKey {
+  /// The chunk [x], [y], [z] chunks from the corner.
+  const ChunkKey({required this.x, required this.y, required this.z});
+
+  /// Chunks along x.
+  final int x;
+
+  /// Chunks along y.
+  final int y;
+
+  /// Chunks along z.
+  final int z;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChunkKey && other.x == x && other.y == y && other.z == z;
+
+  @override
+  int get hashCode => Object.hash(x, y, z);
+
+  @override
+  String toString() => 'ChunkKey(x: $x, y: $y, z: $z)';
+}
 
 /// A box of voxels, from its least corner up to but not including
 /// [maxX]/[maxY]/[maxZ] — the corners in metres, since a voxel is a metre.
-typedef VoxelBox = ({
-  int minX,
-  int minY,
-  int minZ,
-  int maxX,
-  int maxY,
-  int maxZ,
-});
+final class VoxelBox {
+  /// The box from ([minX], [minY], [minZ]) up to ([maxX], [maxY], [maxZ]).
+  const VoxelBox({
+    required this.minX,
+    required this.minY,
+    required this.minZ,
+    required this.maxX,
+    required this.maxY,
+    required this.maxZ,
+  });
+
+  /// The least corner's x, included.
+  final int minX;
+
+  /// The least corner's y, included.
+  final int minY;
+
+  /// The least corner's z, included.
+  final int minZ;
+
+  /// The greatest corner's x, not included.
+  final int maxX;
+
+  /// The greatest corner's y, not included.
+  final int maxY;
+
+  /// The greatest corner's z, not included.
+  final int maxZ;
+
+  @override
+  bool operator ==(Object other) =>
+      other is VoxelBox &&
+      other.minX == minX &&
+      other.minY == minY &&
+      other.minZ == minZ &&
+      other.maxX == maxX &&
+      other.maxY == maxY &&
+      other.maxZ == maxZ;
+
+  @override
+  int get hashCode => Object.hash(minX, minY, minZ, maxX, maxY, maxZ);
+
+  @override
+  String toString() =>
+      'VoxelBox(minX: $minX, minY: $minY, minZ: $minZ, '
+      'maxX: $maxX, maxY: $maxY, maxZ: $maxZ)';
+}
 
 /// What changed since the last [VoxelWorld.drainChanges], for whatever keeps
 /// a copy of the world in another shape.
@@ -183,7 +244,7 @@ final class VoxelWorld {
     for (var y = 0; y < chunksY; y++) {
       for (var z = 0; z < chunksZ; z++) {
         for (var x = 0; x < chunksX; x++) {
-          yield (x: x, y: y, z: z);
+          yield ChunkKey(x: x, y: y, z: z);
         }
       }
     }
@@ -359,11 +420,15 @@ final class VoxelWorld {
   /// Marks `(x, y, z)`'s chunk changed, the chunk across any border it lies
   /// on as needing its faces again, and the region grown to cover it.
   void _note(int x, int y, int z) {
-    final key = (x: x ~/ chunkSize, y: y ~/ chunkSize, z: z ~/ chunkSize);
+    final key = ChunkKey(
+      x: x ~/ chunkSize,
+      y: y ~/ chunkSize,
+      z: z ~/ chunkSize,
+    );
     _changed.add(key);
     _surfaces.add(key);
     void across(int dx, int dy, int dz) {
-      final next = (x: key.x + dx, y: key.y + dy, z: key.z + dz);
+      final next = ChunkKey(x: key.x + dx, y: key.y + dy, z: key.z + dz);
       if (next.x >= 0 &&
           next.y >= 0 &&
           next.z >= 0 &&
@@ -383,8 +448,15 @@ final class VoxelWorld {
 
     final was = _bounds;
     _bounds = was == null
-        ? (minX: x, minY: y, minZ: z, maxX: x + 1, maxY: y + 1, maxZ: z + 1)
-        : (
+        ? VoxelBox(
+            minX: x,
+            minY: y,
+            minZ: z,
+            maxX: x + 1,
+            maxY: y + 1,
+            maxZ: z + 1,
+          )
+        : VoxelBox(
             minX: x < was.minX ? x : was.minX,
             minY: y < was.minY ? y : was.minY,
             minZ: z < was.minZ ? z : was.minZ,

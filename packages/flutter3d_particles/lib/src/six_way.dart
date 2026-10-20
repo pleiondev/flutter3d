@@ -75,7 +75,28 @@ final class SixWayMaterial {
 
 /// One channel of one source image: [image] counts from nought, [channel] is
 /// r, g, b, a as nought to three.
-typedef SixWayChannel = ({int image, int channel});
+final class SixWayChannel {
+  /// Channel [channel] of source image [image].
+  const SixWayChannel({required this.image, required this.channel});
+
+  /// Which source image, counting from nought.
+  final int image;
+
+  /// Which channel of it: r, g, b, a as nought to three.
+  final int channel;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SixWayChannel &&
+      other.image == image &&
+      other.channel == channel;
+
+  @override
+  int get hashCode => Object.hash(image, channel);
+
+  @override
+  String toString() => 'SixWayChannel(image: $image, channel: $channel)';
+}
 
 /// Where each of the eight six-way quantities is in a set of source images.
 final class SixWayLayout {
@@ -95,14 +116,14 @@ final class SixWayLayout {
   /// The engine's own layout — see the library's comment — as two images.
   /// Importing through it only turns the cells over.
   static const SixWayLayout positiveNegative = SixWayLayout(
-    right: (image: 0, channel: 0),
-    top: (image: 0, channel: 1),
-    back: (image: 0, channel: 2),
-    coverage: (image: 0, channel: 3),
-    left: (image: 1, channel: 0),
-    bottom: (image: 1, channel: 1),
-    front: (image: 1, channel: 2),
-    emission: (image: 1, channel: 3),
+    right: SixWayChannel(image: 0, channel: 0),
+    top: SixWayChannel(image: 0, channel: 1),
+    back: SixWayChannel(image: 0, channel: 2),
+    coverage: SixWayChannel(image: 0, channel: 3),
+    left: SixWayChannel(image: 1, channel: 0),
+    bottom: SixWayChannel(image: 1, channel: 1),
+    front: SixWayChannel(image: 1, channel: 2),
+    emission: SixWayChannel(image: 1, channel: 3),
   );
 
   /// The puff lit from the right: written to the positive texture's R.

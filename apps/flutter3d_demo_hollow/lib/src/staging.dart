@@ -15,6 +15,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
         ActionSet,
         AxisAction,
         BodyPose,
+        ButtonPair,
         GameAction,
         InputState,
         Snapshot;
@@ -120,11 +121,11 @@ abstract final class HollowActions {
     ActionDeclaration(grab),
     ActionDeclaration(
       lift,
-      fromButtons: (negative: liftDown, positive: liftUp),
+      fromButtons: ButtonPair(negative: liftDown, positive: liftUp),
     ),
     ActionDeclaration(
       swing,
-      fromButtons: (negative: swingRight, positive: swingLeft),
+      fromButtons: ButtonPair(negative: swingRight, positive: swingLeft),
     ),
   ]);
 }

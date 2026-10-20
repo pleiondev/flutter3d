@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: no public signature names a record.** A record can never
+  gain a field, so each of these would have been frozen for 1.x; each is a
+  final class now, with the record's field names, `==` and `hashCode`:
+  `ShaderSet` (whose `stages` hold a `ManifestStage`, new, where they held
+  a `({String file, bool fragment})`) and `WebGlSectionSources`.
+  `DartKernel.runWorkgroup` takes a `WorkgroupId` (new, in `kernel.dart`)
+  where it took `(int, int, int)`. A field read compiles as before; a
+  record literal becomes a constructor call, and a destructuring pattern
+  names the class.
 - **`material2.z` carries which light the occlusion darkens.** The
   occlusion strength in [0, 1] plus twice the material's
   `occlusionAffects` (0 both, 1 direct, 2 indirect), packed beside the

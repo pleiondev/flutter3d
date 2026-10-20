@@ -109,14 +109,53 @@ final class BakedMap {
 }
 
 /// What one covered texel stands for on the low mesh.
-typedef BakeSample = ({
-  int x,
-  int y,
-  Vector3 position,
-  Vector3 normal,
-  Vector3 tangent,
-  Vector3 bitangent,
-});
+final class BakeSample {
+  /// The texel at [x], [y] and the surface frame it stands for.
+  const BakeSample({
+    required this.x,
+    required this.y,
+    required this.position,
+    required this.normal,
+    required this.tangent,
+    required this.bitangent,
+  });
+
+  /// The texel's column.
+  final int x;
+
+  /// The texel's row.
+  final int y;
+
+  /// The point on the low surface, in the mesh's own space.
+  final Vector3 position;
+
+  /// The interpolated surface normal there, unit length.
+  final Vector3 normal;
+
+  /// The direction U increases in, orthogonal to [normal].
+  final Vector3 tangent;
+
+  /// [normal] crossed with [tangent].
+  final Vector3 bitangent;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BakeSample &&
+      other.x == x &&
+      other.y == y &&
+      other.position == position &&
+      other.normal == normal &&
+      other.tangent == tangent &&
+      other.bitangent == bitangent;
+
+  @override
+  int get hashCode => Object.hash(x, y, position, normal, tangent, bitangent);
+
+  @override
+  String toString() =>
+      'BakeSample(x: $x, y: $y, position: $position, normal: $normal, '
+      'tangent: $tangent, bitangent: $bitangent)';
+}
 
 /// Calls [onSample] once for every texel the UV triangles of [low] cover.
 ///
@@ -188,14 +227,16 @@ void rasterizeUv(
         final Vector3 alongU = tangent - normal.scaled(tangent.dot(normal));
         if (alongU.length2 <= 1e-20) return;
         alongU.normalize();
-        onSample((
-          x: x,
-          y: y,
-          position: position,
-          normal: normal,
-          tangent: alongU,
-          bitangent: normal.cross(alongU),
-        ));
+        onSample(
+          BakeSample(
+            x: x,
+            y: y,
+            position: position,
+            normal: normal,
+            tangent: alongU,
+            bitangent: normal.cross(alongU),
+          ),
+        );
       });
     }
   }

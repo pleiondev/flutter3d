@@ -450,7 +450,7 @@ final class EditorSession {
   LevelCamera? _camera(Vector3? from, Vector3? at) {
     final fallback = LevelView.defaultCamera(editing.level);
     if (fallback == null) return null;
-    return (from: from ?? fallback.from, at: at ?? fallback.at);
+    return LevelCamera(from: from ?? fallback.from, at: at ?? fallback.at);
   }
 
   /// A picture of the level from [from] looking at [at].

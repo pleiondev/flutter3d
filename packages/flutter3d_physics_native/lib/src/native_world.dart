@@ -896,12 +896,44 @@ const int nativeBubbleFloats = c.bubbleFloats;
 
 /// What water is like at a point: its surface's height above the water's
 /// origin, its depth, and the flow's velocity in x and z.
-typedef NativeShallowSample = ({
-  double surface,
-  double depth,
-  double flowX,
-  double flowZ,
-});
+final class NativeShallowSample {
+  /// Water whose surface is [surface] metres above the origin, [depth]
+  /// metres deep, flowing at ([flowX], [flowZ]) metres a second.
+  const NativeShallowSample({
+    required this.surface,
+    required this.depth,
+    required this.flowX,
+    required this.flowZ,
+  });
+
+  /// The surface's height above the water's origin, in metres.
+  final double surface;
+
+  /// The water's depth, in metres.
+  final double depth;
+
+  /// The flow's velocity along x, in metres a second.
+  final double flowX;
+
+  /// The flow's velocity along z, in metres a second.
+  final double flowZ;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NativeShallowSample &&
+      other.surface == surface &&
+      other.depth == depth &&
+      other.flowX == flowX &&
+      other.flowZ == flowZ;
+
+  @override
+  int get hashCode => Object.hash(surface, depth, flowX, flowZ);
+
+  @override
+  String toString() =>
+      'NativeShallowSample(surface: $surface, depth: $depth, '
+      'flowX: $flowX, flowZ: $flowZ)';
+}
 
 /// A multibody in a [NativeWorld]: a tree of bodies held by joints in
 /// reduced coordinates. Numbered from one; a number is never given out
@@ -4267,7 +4299,12 @@ final class NativeWorld {
     final out = c.F32s.alloc(4);
     try {
       if (c.f3d_shallow_sample(_live, water.id, x, z, out) == 0) return null;
-      return (surface: out[0], depth: out[1], flowX: out[2], flowZ: out[3]);
+      return NativeShallowSample(
+        surface: out[0],
+        depth: out[1],
+        flowX: out[2],
+        flowZ: out[3],
+      );
     } finally {
       out.free();
     }

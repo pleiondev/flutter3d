@@ -616,7 +616,7 @@ final class EditorPieces extends EditorRegistry {
               level: level,
               kind: kind,
               index: index,
-              selected: chosen.contains((kind: kind, index: index)),
+              selected: chosen.contains(Picked(kind: kind, index: index)),
             ),
           ),
     ];

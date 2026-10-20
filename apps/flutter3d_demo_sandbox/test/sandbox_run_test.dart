@@ -87,7 +87,7 @@ void main() {
     expect(run.blocks.at(22, 3, 20), Voxels.empty);
     // Mutation: an edit that does not hand its chunk to the screen leaves
     // the hole drawn as ground.
-    expect(run.takeStaleSurfaces(), contains((x: 1, y: 0, z: 1)));
+    expect(run.takeStaleSurfaces(), contains(const ChunkKey(x: 1, y: 0, z: 1)));
     expect(run.unsaved, isTrue);
 
     // Straight down to the floor, falling a block each time; the floor

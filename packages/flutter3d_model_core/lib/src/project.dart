@@ -678,9 +678,28 @@ final class ModelObject {
 /// checkout, or restored from a backup, has a modification time that says
 /// nothing about whether its contents moved; the digest of the bytes says
 /// exactly that and nothing else. Which digest it is belongs to whoever
-/// writes it — this record only promises that two equal strings mean two
+/// writes it — this class only promises that two equal strings mean two
 /// identical files.
-typedef SourceLink = ({String path, String sha});
+final class SourceLink {
+  /// The file at [path], whose bytes digested to [sha].
+  const SourceLink({required this.path, required this.sha});
+
+  /// Where the file is.
+  final String path;
+
+  /// The digest of the file's bytes when it was last read.
+  final String sha;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SourceLink && other.path == path && other.sha == sha;
+
+  @override
+  int get hashCode => Object.hash(path, sha);
+
+  @override
+  String toString() => 'SourceLink(path: $path, sha: $sha)';
+}
 
 /// What an export owes somebody for one object — `gal-05`.
 ///

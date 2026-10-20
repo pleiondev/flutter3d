@@ -41,7 +41,7 @@ final class DebrisWorkload extends _VisualWorkload<NativeDebris> with DebrisSyst
 final class Elements
   ElementsSteps get switches
   Fires get fires
-  Follower follow(RigidPose Function() pose, {required NativeShape shape, ({int layer, int mask})? collides})
+  Follower follow(RigidPose Function() pose, {required NativeShape shape, CollisionFilter? collides})
   LiquidLook waterLookOf(WaterBody water)
   LiquidView viewOf(WaterBody water)
   List<ElementHook> get elements
@@ -54,7 +54,7 @@ final class Elements
   Registration publishTo(EventRegistry bus)
   Scene get scene
   SceneNode? lookOf(TrackedBody body)
-  TrackedBody addBody(Solid solid, {required Vector3 at, Quaternion? orientation, Vector3? velocity, Vector3? angularVelocity, SceneNode? look, MeshNode? chars, NativeBodyType type = NativeBodyType.dynamic, double? friction, double? restitution, ({int layer, int mask})? collides})
+  TrackedBody addBody(Solid solid, {required Vector3 at, Quaternion? orientation, Vector3? velocity, Vector3? angularVelocity, SceneNode? look, MeshNode? chars, NativeBodyType type = NativeBodyType.dynamic, double? friction, double? restitution, CollisionFilter? collides})
   TrackedBody track(NativeBody native, {SceneNode? look, MeshNode? chars})
   Vector3 get wind
   WaterAtPoint? waterAt(Vector3 at)
@@ -177,7 +177,13 @@ final class LiquidDetail
   static const LiquidDetail full = LiquidDetail(sheet: 4000, drops: 3000, bubbles: 3000)
   static const LiquidDetail light = LiquidDetail(sheet: 1500, drops: 800, bubbles: 600)
 
-typedef LiquidLayerMesh = ({LiquidLayer layer, MeshData mesh});
+final class LiquidLayerMesh
+  String toString()
+  bool operator ==(Object other)
+  const LiquidLayerMesh({required this.layer, required this.mesh})
+  final LiquidLayer layer
+  final MeshData mesh
+  int get hashCode
 
 final class LiquidLook
   factory LiquidLook.of(ByteData bundle)

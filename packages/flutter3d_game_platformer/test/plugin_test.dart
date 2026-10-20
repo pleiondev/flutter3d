@@ -53,7 +53,7 @@ Level _floor() => Level.fromJson(<String, Object?>{
 final class _Tally {
   int count = 0;
 
-  PlatformerSnapshotPart get part => (
+  PlatformerSnapshotPart get part => PlatformerSnapshotPart(
     save: () => count,
     restore: (Object? saved) => count = saved is int ? saved : 0,
   );

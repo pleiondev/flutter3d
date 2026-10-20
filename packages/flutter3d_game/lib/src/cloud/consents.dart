@@ -7,6 +7,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
     show
         Demo,
         HttpTelemetrySink,
+        JsonAnswer,
         JsonPost,
         RunRequest,
         RunResponse,
@@ -156,7 +157,7 @@ JsonPost httpJsonPost(http.Client client) => (Uri url, String json) async {
     headers: const <String, String>{'content-type': 'application/json'},
     body: json,
   );
-  return (status: answer.statusCode, body: answer.body);
+  return JsonAnswer(status: answer.statusCode, body: answer.body);
 };
 
 /// A game's questions and what answering yes turns on, from one server:

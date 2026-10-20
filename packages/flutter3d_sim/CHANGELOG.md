@@ -149,6 +149,15 @@
   positional `$1` has a name of its own), `==` and `hashCode`. A field read
   compiles as before; a destructuring pattern names the class, and
   `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: no public signature names a record.** `AvoidanceNeighbor`,
+  `BehaviorPathStep`, `BrushFace`, `ButtonPair` and `FocusPoint` were record
+  typedefs, `JsonPost` answered a record, and `NavMesh.bakeLevelFor` took
+  its bodies as `(radius, height)` pairs: a record can never gain a field.
+  Each is a final class now with the record's field names, `==` and
+  `hashCode`; `JsonPost` answers a `JsonAnswer` (`status`, `body`) and
+  `bakeLevelFor` takes `NavBody`s (`radius`, `height`). A field read
+  compiles as before; a record literal names the class, as a destructuring
+  pattern does.
 - **Breaking: what a component mixes in is a base mixin class.** `KeyHolder`
   changed: a type an outside author writes against is mixed in (`with`)
   rather than implemented, so a member a minor adds arrives with a body and

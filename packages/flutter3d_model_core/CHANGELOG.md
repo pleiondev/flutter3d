@@ -69,6 +69,11 @@
   field names (a positional `$1` has a name of its own), `==` and
   `hashCode`. A field read compiles as before; a destructuring pattern names
   the class, and `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: `AtlasCell`, `ImpostorView` and `SourceLink` are final
+  classes**, where they were record typedefs a minor
+  could never add a field to. The fields keep their names, with `==` and
+  `hashCode`; a record literal names the class, as a destructuring pattern
+  does.
 - **A texture clamped to its border is read back as it was written.** The
   project file writes `clampToBorder` for `SamplerAddressMode.clampToBorder`
   and reads the word again; it wrote the name and read nothing before.

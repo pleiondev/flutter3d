@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `PlatformerSnapshotPart` is a final class**, where it was a
+  record typedef a minor could never add a field to. It keeps `save` and
+  `restore`; a part is written `PlatformerSnapshotPart(save: …, restore: …)`.
 - **Breaking: `Patrol.pause`, `Leaper(pause:)`, `Hunter.patience`,
   `Crumbling.gone` and `Crumbling.sinceTouched` end in `Seconds`.** A time
   in a `double` says seconds in its name, which `Crumbling(delaySeconds:,

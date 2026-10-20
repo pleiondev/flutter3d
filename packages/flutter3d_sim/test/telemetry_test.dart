@@ -329,7 +329,10 @@ void main() {
         endpoint: endpoint,
         post: (url, json) async {
           sent = json;
-          return (status: 201, body: '{"run":7,"eraseKey":"abc","says":"ok"}');
+          return JsonAnswer(
+            status: 201,
+            body: '{"run":7,"eraseKey":"abc","says":"ok"}',
+          );
         },
       ).deliver(upload);
       expect(taken.did, isTrue);
@@ -339,8 +342,10 @@ void main() {
 
       final refused = await HttpTelemetrySink(
         endpoint: endpoint,
-        post: (url, json) async =>
-            (status: 422, body: '{"says":"this server plays no walk"}'),
+        post: (url, json) async => JsonAnswer(
+          status: 422,
+          body: '{"says":"this server plays no walk"}',
+        ),
       ).deliver(upload);
       expect(refused.did, isFalse);
       expect(refused.says, 'this server plays no walk');

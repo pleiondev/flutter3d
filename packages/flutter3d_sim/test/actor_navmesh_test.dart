@@ -170,7 +170,11 @@ void main() {
       // after the 0.62, so the widest is not simply the last met.
       final meshes = NavMesh.bakeLevelFor(
         Level(name: 'rooms', brushes: _rooms()),
-        const <(double, double)>[(0.62, 2.4), (0.35, 1.7), (0.38, 1.8)],
+        const <NavBody>[
+          NavBody(radius: 0.62, height: 2.4),
+          NavBody(radius: 0.35, height: 1.7),
+          NavBody(radius: 0.38, height: 1.8),
+        ],
         settings: const NavMeshSettings(cellSize: 0.25),
       );
       expect(meshes.map((m) => m.settings.agentRadius), <double>[0.35, 0.62]);
@@ -184,7 +188,10 @@ void main() {
       final system = ActorSystem(world: CollisionWorld(), random: GameRandom(1))
         ..navMeshes = NavMesh.bakeLevelFor(
           Level(name: 'rooms', brushes: _rooms()),
-          const <(double, double)>[(0.62, 2.4), (0.35, 1.7)],
+          const <NavBody>[
+            NavBody(radius: 0.62, height: 2.4),
+            NavBody(radius: 0.35, height: 1.7),
+          ],
           settings: const NavMeshSettings(cellSize: 0.25),
         ).reversed.toList();
       // Listed widest first. Mutation: taking the first mesh at least as

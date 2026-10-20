@@ -232,6 +232,10 @@
   the record's field names (a positional `$1` has a name of its own), `==`
   and `hashCode`. A field read compiles as before; a destructuring pattern
   names the class, and `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: `TraceGeometryRange` is a final class.** It was a record
+  typedef, which can never gain a field; it keeps `buffer`, `offset` and
+  `length` and gains `==` and `hashCode`. A field read compiles as before;
+  a record literal becomes `TraceGeometryRange(...)`.
 - **Breaking: where compute runs is this package's alone.** A step no
   longer demands a placement: `ComputeExecutors.place` takes no `demand`,
   and `ComputePlacementException` has none to report (its constructor

@@ -107,36 +107,39 @@ void main() {
     // each stage declares alone, and a texture-and-sampler pair in the fragment
     // stage only. Every combination the translation has to tell apart appears
     // once, so a flag word that came from anywhere but the record fails here.
-    final library = WebGpuShaderLibrary(_NoModules(), (
-      vertex: <String, WebGpuStage>{
-        'PairVertex': WebGpuStage(
-          wgsl: 'vertex wgsl',
-          attributes: const <WebGpuAttribute>[
-            WebGpuAttribute(
-              name: 'position',
-              location: 0,
-              format: VertexFormat.float32x2,
-            ),
-          ],
-          blocks: <WebGpuBlock>[
-            _block('FrameInfo', 0, 0),
-            _block('Placement', 0, 1),
-          ],
-          samplers: const <WebGpuSampler>[],
-        ),
-      },
-      fragment: <String, WebGpuStage>{
-        'PairFragment': WebGpuStage(
-          wgsl: 'fragment wgsl',
-          attributes: const <WebGpuAttribute>[],
-          blocks: <WebGpuBlock>[
-            _block('FrameInfo', 0, 0),
-            _block('Tint', 0, 2),
-          ],
-          samplers: <WebGpuSampler>[_sampler('palette', 0, 3)],
-        ),
-      },
-    ));
+    final library = WebGpuShaderLibrary(
+      _NoModules(),
+      WebGpuSectionStages(
+        vertex: <String, WebGpuStage>{
+          'PairVertex': WebGpuStage(
+            wgsl: 'vertex wgsl',
+            attributes: const <WebGpuAttribute>[
+              WebGpuAttribute(
+                name: 'position',
+                location: 0,
+                format: VertexFormat.float32x2,
+              ),
+            ],
+            blocks: <WebGpuBlock>[
+              _block('FrameInfo', 0, 0),
+              _block('Placement', 0, 1),
+            ],
+            samplers: const <WebGpuSampler>[],
+          ),
+        },
+        fragment: <String, WebGpuStage>{
+          'PairFragment': WebGpuStage(
+            wgsl: 'fragment wgsl',
+            attributes: const <WebGpuAttribute>[],
+            blocks: <WebGpuBlock>[
+              _block('FrameInfo', 0, 0),
+              _block('Tint', 0, 2),
+            ],
+            samplers: <WebGpuSampler>[_sampler('palette', 0, 3)],
+          ),
+        },
+      ),
+    );
     final pipeline =
         createWebGpuPipeline(
               library['PairVertex']!,

@@ -70,12 +70,19 @@ UvFootprint uvFootprint(FragmentContext c, {double bias = 0.0}) {
   final ddx = c.ddx;
   final ddy = c.ddy;
   if (ddx == null || ddy == null) {
-    return (du: 0.0, dv: 0.0, dudx: 0.0, dvdx: 0.0, dudy: 0.0, dvdy: 0.0);
+    return UvFootprint(
+      du: 0.0,
+      dv: 0.0,
+      dudx: 0.0,
+      dvdx: 0.0,
+      dudy: 0.0,
+      dvdy: 0.0,
+    );
   }
   if (bias != 0.0) {
     final scale = math.pow(2.0, bias).toDouble();
     final plain = uvFootprint(c);
-    return (
+    return UvFootprint(
       du: plain.du * scale,
       dv: plain.dv * scale,
       dudx: plain.dudx * scale,
@@ -94,7 +101,7 @@ UvFootprint uvFootprint(FragmentContext c, {double bias = 0.0}) {
   // thin parallelogram, and `max` over each axis separately throws away
   // exactly the *ratio* between its sides. The sampler reads them only when a
   // sampler asked for taps, so nothing that did not ask can move.
-  return (
+  return UvFootprint(
     du: math.max(ddx[kVUv].abs(), ddy[kVUv].abs()),
     dv: math.max(ddx[kVUv + 1].abs(), ddy[kVUv + 1].abs()),
     dudx: ddx[kVUv],
@@ -109,14 +116,53 @@ double materialLodBias(ShaderBindings b) =>
     b.vec4('FragInfo', 'target_origin', Vector4.zero()).y;
 
 /// What [uvFootprint] returns.
-typedef UvFootprint = ({
-  double du,
-  double dv,
-  double dudx,
-  double dvdx,
-  double dudy,
-  double dvdy,
-});
+final class UvFootprint {
+  /// The footprint [du] by [dv], from the four screen derivatives.
+  const UvFootprint({
+    required this.du,
+    required this.dv,
+    required this.dudx,
+    required this.dvdx,
+    required this.dudy,
+    required this.dvdy,
+  });
+
+  /// How far u moves across one pixel, at the most.
+  final double du;
+
+  /// How far v moves across one pixel, at the most.
+  final double dv;
+
+  /// u's change along screen x, in UV per pixel.
+  final double dudx;
+
+  /// v's change along screen x, in UV per pixel.
+  final double dvdx;
+
+  /// u's change along screen y, in UV per pixel.
+  final double dudy;
+
+  /// v's change along screen y, in UV per pixel.
+  final double dvdy;
+
+  @override
+  bool operator ==(Object other) =>
+      other is UvFootprint &&
+      other.du == du &&
+      other.dv == dv &&
+      other.dudx == dudx &&
+      other.dvdx == dvdx &&
+      other.dudy == dudy &&
+      other.dvdy == dvdy;
+
+  @override
+  int get hashCode => Object.hash(du, dv, dudx, dvdx, dudy, dvdy);
+
+  @override
+  String toString() =>
+      'UvFootprint(du: $du, dv: $dv, dudx: $dudx, dvdx: $dvdx, dudy: $dudy, '
+      'dvdy: $dvdy)';
+}
 
 /// The maps a lit material reads, in `kMapBaseColor`'s order — `C8`.
 const int kMapBaseColor = 0;
@@ -195,7 +241,7 @@ MappedUv mapUv(
   return MappedUv(
     u: m00 * v[kVUv] + m01 * v[kVUv + 1] + m02,
     v: m10 * v[kVUv] + m11 * v[kVUv + 1] + m12,
-    footprint: (
+    footprint: UvFootprint(
       du: math.max(dudx.abs(), dudy.abs()),
       dv: math.max(dvdx.abs(), dvdy.abs()),
       dudx: dudx,

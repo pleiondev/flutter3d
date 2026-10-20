@@ -110,7 +110,7 @@ void main() {
 
     await _tap(tester, _row(Piece.brush, 1));
 
-    expect(editing.selection, <Picked>[(kind: Piece.brush, index: 1)]);
+    expect(editing.selection, <Picked>[Picked(kind: Piece.brush, index: 1)]);
     expect(_shade(tester, Piece.brush, 1), isNotNull);
   });
 
@@ -203,6 +203,6 @@ void main() {
     await tester.tap(_row(Piece.brush, 1));
     await tester.pumpAndSettle();
 
-    expect(framed, <Picked>[(kind: Piece.brush, index: 1)]);
+    expect(framed, <Picked>[Picked(kind: Piece.brush, index: 1)]);
   });
 }

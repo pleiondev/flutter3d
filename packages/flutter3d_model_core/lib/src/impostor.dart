@@ -43,7 +43,36 @@ import 'project.dart';
 import 'render_snapshot.dart';
 
 /// Where one baked view sits in the atlas, and which way it was taken from.
-typedef ImpostorView = ({int index, double yaw, AtlasCell cell});
+final class ImpostorView {
+  /// View [index], taken from [yaw], stored in [cell].
+  const ImpostorView({
+    required this.index,
+    required this.yaw,
+    required this.cell,
+  });
+
+  /// The view's place in the atlas's order.
+  final int index;
+
+  /// The direction the view was taken from, in radians round Y.
+  final double yaw;
+
+  /// The rectangle of the atlas the view occupies.
+  final AtlasCell cell;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ImpostorView &&
+      other.index == index &&
+      other.yaw == yaw &&
+      other.cell == cell;
+
+  @override
+  int get hashCode => Object.hash(index, yaw, cell);
+
+  @override
+  String toString() => 'ImpostorView(index: $index, yaw: $yaw, cell: $cell)';
+}
 
 /// A rectangle of the atlas, in `0..1`.
 ///
@@ -51,7 +80,42 @@ typedef ImpostorView = ({int index, double yaw, AtlasCell cell});
 /// imports this package already has from `dart:ui` — a second one exported
 /// into the same scope is a name collision in somebody else's file, which is
 /// exactly what it was before this comment.
-typedef AtlasCell = ({double x, double y, double width, double height});
+final class AtlasCell {
+  /// The [width]×[height] rectangle from ([x], [y]).
+  const AtlasCell({
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+  });
+
+  /// The left edge, in `0..1`.
+  final double x;
+
+  /// The top edge, in `0..1`.
+  final double y;
+
+  /// The width, in `0..1`.
+  final double width;
+
+  /// The height, in `0..1`.
+  final double height;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AtlasCell &&
+      other.x == x &&
+      other.y == y &&
+      other.width == width &&
+      other.height == height;
+
+  @override
+  int get hashCode => Object.hash(x, y, width, height);
+
+  @override
+  String toString() =>
+      'AtlasCell(x: $x, y: $y, width: $width, height: $height)';
+}
 
 /// The two baked views a camera stands between, and how far it has turned
 /// from the first toward the second: what [ImpostorAtlas.pick] answers.
@@ -126,10 +190,15 @@ final class ImpostorAtlas {
     final int row = index ~/ columns;
     final double width = 1 / columns;
     final double height = 1 / rows;
-    return (
+    return ImpostorView(
       index: index,
       yaw: index * 2 * math.pi / angles,
-      cell: (x: column * width, y: row * height, width: width, height: height),
+      cell: AtlasCell(
+        x: column * width,
+        y: row * height,
+        width: width,
+        height: height,
+      ),
     );
   }
 

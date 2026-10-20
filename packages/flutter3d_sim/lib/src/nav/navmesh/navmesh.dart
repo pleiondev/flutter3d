@@ -37,6 +37,29 @@ import 'regions.dart';
 import 'route.dart';
 import 'span_field.dart';
 
+/// The size of one kind of body a mesh is baked for, as
+/// [NavMesh.bakeLevelFor] takes a roster of them.
+final class NavBody {
+  /// A body [radius] wide and [height] tall.
+  const NavBody({required this.radius, required this.height});
+
+  /// Its radius in plan, in metres.
+  final double radius;
+
+  /// Its height, in metres.
+  final double height;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NavBody && other.radius == radius && other.height == height;
+
+  @override
+  int get hashCode => Object.hash(radius, height);
+
+  @override
+  String toString() => 'NavBody(radius: $radius, height: $height)';
+}
+
 /// The surfaces a polygon can be, by number.
 ///
 /// A number and not an enum because the set is the game's: mud, a shallow
@@ -445,7 +468,7 @@ final class NavMesh {
   /// fits. Everything else is [settings]'s, and as [bakeLevel].
   static List<NavMesh> bakeLevelFor(
     Level level,
-    Iterable<(double radius, double height)> bodies, {
+    Iterable<NavBody> bodies, {
     NavMeshSettings settings = const NavMeshSettings(),
     int Function(Brush brush)? areaOf,
     JumpReach? jumps,
@@ -454,7 +477,7 @@ final class NavMesh {
     // The widest radius and tallest height of each erosion, by erosion: a
     // map only looked up and then read in sorted order.
     final classes = <int, (double, double)>{};
-    for (final (radius, height) in bodies) {
+    for (final NavBody(:radius, :height) in bodies) {
       final erosion = settings.withBody(radius: radius, height: height).erosion;
       final (r, h) = classes[erosion] ?? (radius, height);
       classes[erosion] = (math.max(r, radius), math.max(h, height));

@@ -2463,8 +2463,8 @@ entries:
     kind: none
     reason: >-
       Its views are typed `CameraView`, which `RenderView` is now; `dart
-      fix` renames the type where code names it, and code that only
-      passes the views on is unchanged.
+      fix` renames the type where code names it. `endFrame` takes its views
+      as `DrawnView`s, which `core-FrameHistory-endFrame-views` says.
 
   # 1 break(s), seen in flutter3d_core:
   #   FrameView.FrameView.ofRenderView is gone
@@ -2729,15 +2729,6 @@ entries:
 
   # 1 break(s), seen in flutter3d_testing:
   #   the declaration changed: typedef QualityScene = ({Scene scene, RenderView view, RenderSettings settings}) Function(GraphicsDevice device); -> typedef QualitySce…
-  - id: testing-QualityScene
-    package: flutter3d_testing
-    symbol: QualityScene
-    kind: none
-    reason: >-
-      Its views are typed `CameraView`, which `RenderView` is now; `dart
-      fix` renames the type where code names it, and code that only
-      passes the views on is unchanged.
-
   - id: core-EnvironmentDepthNode-release
     package: flutter3d_core
     symbol: EnvironmentDepthNode.release
@@ -9121,3 +9112,652 @@ entries:
     instead: >-
       Nothing: it is the scene graph's change counter, read by its own caches. It was public only through the scene graph's
       re-export, which now hides it as `flutter3d_core.dart` always did.
+
+  # No public signature names a record, wherever it stands: a result, a
+  # parameter, a field, a type argument or a typedef. Each became a final
+  # class with the record's field names, `==` and `hashCode`.
+
+  - id: core-ChangedBounds-record
+    package: flutter3d_core
+    symbol: ChangedBounds
+    kind: recordToClass
+    fields:
+      left: left
+      top: top
+      right: right
+      bottom: bottom
+    guidance: >-
+      `ChangedBounds` is a class: a record literal `(left: …, top: …,
+      right: …, bottom: …)` is `ChangedBounds(left: …, top: …, right: …,
+      bottom: …)`; the four fields read as before.
+
+  - id: core-HdrImage-record
+    package: flutter3d_core
+    symbol: HdrImage
+    kind: recordToClass
+    fields:
+      width: width
+      height: height
+      rgb: rgb
+    guidance: >-
+      `HdrImage` is a class: `readHdr` answers one with `width`, `height`
+      and `rgb` as before; a record literal is `HdrImage(width: …,
+      height: …, rgb: …)`.
+
+  - id: core-MeterRect-record
+    package: flutter3d_core
+    symbol: MeterRect
+    kind: recordToClass
+    fields:
+      x: x
+      y: y
+      width: width
+      height: height
+    guidance: >-
+      `MeterRect` is a class: write `MeterRect(x: …, y: …, width: …,
+      height: …)` where a record literal was, for `within:`; the fields
+      read as before.
+
+  - id: core-PackedLane-record
+    package: flutter3d_core
+    symbol: PackedLane
+    kind: recordToClass
+    fields:
+      image: image
+      channel: channel
+    guidance: >-
+      `PackedLane` is a class and no longer nullable itself: write
+      `PackedLane(image: …, channel: …)` where a record literal was, and a
+      list of lanes for `packLanes` is a `List<PackedLane?>`, where it was
+      a `List<PackedLane>` holding nulls.
+
+  - id: core-packLanes-lanes
+    package: flutter3d_core
+    symbol: packLanes
+    kind: recordToClass
+    to: PackedLane
+    fields:
+      image: image
+      channel: channel
+    guidance: >-
+      `packLanes` takes a `List<PackedLane?>`: a lane is
+      `PackedLane(image: …, channel: …)` where a record literal was, and a
+      missing lane is still null.
+
+  - id: core-PackedMap-record
+    package: flutter3d_core
+    symbol: PackedMap
+    kind: recordToClass
+    fields:
+      texture: texture
+      sampler: sampler
+    guidance: >-
+      `PackedMap` is a class: `uploadCoatMap` and `uploadSheenMap` answer
+      one with `texture` and `sampler` as before; a destructuring pattern
+      is `final PackedMap(:texture, :sampler) = …`.
+
+  - id: core-ScreenBounds-record
+    package: flutter3d_core
+    symbol: ScreenBounds
+    kind: recordToClass
+    fields:
+      left: left
+      top: top
+      right: right
+      bottom: bottom
+    guidance: >-
+      `ScreenBounds` is a class: `screenBoundsOfBox` answers one with the
+      same four edges; a record literal is `ScreenBounds(left: …, top: …,
+      right: …, bottom: …)`, and an override that returned one returns the
+      class.
+
+  - id: core-FrameHistory-endFrame-views
+    package: flutter3d_core
+    symbol: FrameHistory.endFrame
+    kind: recordToClass
+    to: DrawnView
+    fields:
+      $1: view
+      $2: viewProjection
+    guidance: >-
+      `FrameHistory.endFrame` takes its `views` as `DrawnView`s: write each
+      `(view, matrix)` as `DrawnView(view: view, viewProjection: matrix)`.
+
+  - id: flutter3d-ModelInstance-drawn
+    package: flutter3d
+    symbol: ModelInstance.ModelInstance
+    kind: recordToClass
+    to: DrawnPart
+    fields:
+      $1: mesh
+      $2: part
+    guidance: >-
+      `ModelInstance(drawn: …)` takes `DrawnPart`s: write each
+      `(mesh, part)` as `DrawnPart(mesh: mesh, part: part)`.
+
+  - id: flutter3d-bindSurfaceMaterial-layerImages
+    package: flutter3d
+    symbol: bindSurfaceMaterial
+    kind: recordToClass
+    to: LayerImages
+    fields:
+      device: device
+      image: image
+    guidance: >-
+      `bindSurfaceMaterial(layerImages: …)` takes a `LayerImages`: write
+      `LayerImages(device: …, image: …)` where the record
+      `(device: …, image: …)` was.
+
+  - id: net-LoopState-record
+    package: flutter3d_net
+    symbol: LoopState
+    kind: recordToClass
+    fields:
+      step: step
+      state: state
+    guidance: >-
+      `LoopState` is a class: a record literal `(step: …, state: …)` is
+      `LoopState(step: …, state: …)`; `step` and `state` read as before.
+
+  - id: testing-QualityScene-shot
+    package: flutter3d_testing
+    symbol: QualityScene
+    kind: recordToClass
+    to: QualityShot
+    fields:
+      scene: scene
+      view: view
+      settings: settings
+    guidance: >-
+      A `QualityScene` returns a `QualityShot`: write
+      `QualityShot(scene: …, view: …, settings: …)` where the record
+      `(scene: …, view: …, settings: …)` was returned; the builder's
+      declared return type is `QualityShot`. Its view is typed
+      `CameraView`, which `RenderView` is now.
+
+  - id: testing-qualityTablesSource-rows
+    package: flutter3d_testing
+    symbol: qualityTablesSource
+    kind: recordToClass
+    to: DeviceQualityRows
+    fields:
+      rows: rows
+      measured: measured
+    guidance: >-
+      `qualityTablesSource` takes a `Map<DeviceClass, DeviceQualityRows>`:
+      write each `(rows: …, measured: …)` as
+      `DeviceQualityRows(rows: …, measured: …)`.
+
+  - id: hardware-TraceGeometryRange-record
+    package: flutter3d_hardware
+    symbol: TraceGeometryRange
+    kind: recordToClass
+    fields:
+      buffer: buffer
+      offset: offset
+      length: length
+    guidance: >-
+      `TraceGeometryRange` is a class: write
+      `TraceGeometryRange(buffer: …, offset: …, length: …)` where a record
+      literal `(buffer: …, offset: …, length: …)` was.
+
+  - id: shaders-ShaderSet-record
+    package: flutter3d_shaders
+    symbol: ShaderSet
+    kind: recordToClass
+    fields:
+      root: root
+      sources: sources
+      stages: stages
+    guidance: >-
+      `ShaderSet` is a class: write `ShaderSet(root: …, sources: …,
+      stages: …)` where a record literal was. Each value of `.stages` is a
+      `ManifestStage`: write `ManifestStage(file: …, fragment: …)` where
+      `(file: …, fragment: …)` was; `.file` and `.fragment` read as before.
+
+  - id: shaders-WebGlSectionSources-record
+    package: flutter3d_shaders
+    symbol: WebGlSectionSources
+    kind: recordToClass
+    fields:
+      vertex: vertex
+      fragment: fragment
+    guidance: >-
+      `WebGlSectionSources` is a class: write
+      `WebGlSectionSources(vertex: …, fragment: …)` where a record literal
+      was; `decodeWebGlSection` reads as before.
+
+  - id: shaders-DartKernel-runWorkgroup-record
+    package: flutter3d_shaders
+    symbol: DartKernel.runWorkgroup
+    kind: recordToClass
+    to: WorkgroupId
+    fields:
+      $1: x
+      $2: y
+      $3: z
+    guidance: >-
+      `DartKernel.runWorkgroup` takes a `WorkgroupId`: write
+      `WorkgroupId(x: gx, y: gy, z: gz)` where `(gx, gy, gz)` was.
+
+  - id: cpu-CpuComputeShader-runWorkgroup-record
+    package: flutter3d_cpu
+    symbol: CpuComputeShader.runWorkgroup
+    kind: recordToClass
+    to: WorkgroupId
+    fields:
+      $1: x
+      $2: y
+      $3: z
+    guidance: >-
+      `CpuComputeShader.runWorkgroup` takes a `WorkgroupId` from
+      `package:flutter3d_shaders/kernel.dart`: an override declares
+      `void runWorkgroup(WorkgroupId group, CpuComputeBindings bindings)`
+      and reads `group.x`, `group.y`, `group.z` where it read `.$1`, `.$2`,
+      `.$3`.
+
+  - id: cpu-UvFootprint-record
+    package: flutter3d_cpu
+    symbol: UvFootprint
+    kind: recordToClass
+    fields:
+      du: du
+      dv: dv
+      dudx: dudx
+      dvdx: dvdx
+      dudy: dudy
+      dvdy: dvdy
+    guidance: >-
+      `UvFootprint` is a class: write `UvFootprint(du: …, dv: …, dudx: …,
+      dvdx: …, dudy: …, dvdy: …)` where a record literal was.
+
+  - id: webgpu-WebGpuSectionStages-record
+    package: flutter3d_webgpu
+    symbol: WebGpuSectionStages
+    kind: recordToClass
+    fields:
+      vertex: vertex
+      fragment: fragment
+    guidance: >-
+      `WebGpuSectionStages` is a class: write
+      `WebGpuSectionStages(vertex: …, fragment: …)` where a record literal
+      was; `.vertex` and `.fragment` read as before.
+
+  - id: physics_native-NativeShallowSample-record
+    package: flutter3d_physics_native
+    symbol: NativeShallowSample
+    kind: recordToClass
+    fields:
+      surface: surface
+      depth: depth
+      flowX: flowX
+      flowZ: flowZ
+    guidance: >-
+      `NativeShallowSample` is a final class: `surface`, `depth`, `flowX`
+      and `flowZ` read as before, and a record literal of them is
+      `NativeShallowSample(surface: …, depth: …, flowX: …, flowZ: …)`.
+
+  - id: elements-ElementsSimulation-addBody-record
+    package: flutter3d_elements
+    symbol: ElementsSimulation.addBody
+    kind: recordToClass
+    to: CollisionFilter
+    fields:
+      layer: layer
+      mask: mask
+    guidance: >-
+      `addBody` takes `collides:` as a `CollisionFilter`, where it took a
+      record: write `collides: CollisionFilter(layer: …, mask: …)` where
+      `collides: (layer: …, mask: …)` was.
+
+  - id: elements-ElementsSimulation-follow-record
+    package: flutter3d_elements
+    symbol: ElementsSimulation.follow
+    kind: recordToClass
+    to: CollisionFilter
+    fields:
+      layer: layer
+      mask: mask
+    guidance: >-
+      `follow` takes `collides:` as a `CollisionFilter`, where it took a
+      record: write `collides: CollisionFilter(layer: …, mask: …)` where
+      `collides: (layer: …, mask: …)` was.
+
+  - id: effects-Elements-addBody-record
+    package: flutter3d_effects
+    symbol: Elements.addBody
+    kind: recordToClass
+    to: CollisionFilter
+    fields:
+      layer: layer
+      mask: mask
+    guidance: >-
+      `addBody` takes `collides:` as `flutter3d_elements`' `CollisionFilter`,
+      where it took a record: write `collides: CollisionFilter(layer: …,
+      mask: …)` where `collides: (layer: …, mask: …)` was.
+
+  - id: effects-Elements-follow-record
+    package: flutter3d_effects
+    symbol: Elements.follow
+    kind: recordToClass
+    to: CollisionFilter
+    fields:
+      layer: layer
+      mask: mask
+    guidance: >-
+      `follow` takes `collides:` as `flutter3d_elements`' `CollisionFilter`,
+      where it took a record: write `collides: CollisionFilter(layer: …,
+      mask: …)` where `collides: (layer: …, mask: …)` was.
+
+  - id: effects-LiquidLayerMesh-record
+    package: flutter3d_effects
+    symbol: LiquidLayerMesh
+    kind: recordToClass
+    fields:
+      layer: layer
+      mesh: mesh
+    guidance: >-
+      `LiquidLayerMesh` is a final class: `layer` and `mesh` read as
+      before, and a record literal of them is
+      `LiquidLayerMesh(layer: …, mesh: …)`.
+
+  - id: physics-JetSample-record
+    package: flutter3d_physics
+    symbol: JetSample
+    kind: recordToClass
+    fields:
+      position: position
+      direction: direction
+      across: across
+      wide: wide
+      thick: thick
+    guidance: >-
+      `JetSample` is a final class: `position`, `direction`, `across`,
+      `wide` and `thick` read as before; a destructuring pattern is
+      `final JetSample(:position, :direction) = …`.
+
+  - id: sim-AvoidanceNeighbor-class
+    package: flutter3d_sim
+    symbol: AvoidanceNeighbor
+    kind: recordToClass
+    fields:
+      x: x
+      z: z
+      vx: vx
+      vz: vz
+      radius: radius
+    guidance: >-
+      `AvoidanceNeighbor` is a class: a record literal `(x: …, …, radius: …)`
+      is `AvoidanceNeighbor(x: …, …, radius: …)`; the fields read as before,
+      and a destructuring pattern is `final AvoidanceNeighbor(:x, …) = …`.
+
+  - id: sim-BehaviorPathStep-class
+    package: flutter3d_sim
+    symbol: BehaviorPathStep
+    kind: recordToClass
+    fields:
+      node: node
+      kind: kind
+      label: label
+      status: status
+    guidance: >-
+      `BehaviorPathStep` is a class: a record literal `(node: …, …, status:
+      …)` is `BehaviorPathStep(node: …, …, status: …)`; the fields read as
+      before, and a destructuring pattern is `final BehaviorPathStep(:node, …)
+      = …`.
+
+  - id: sim-BrushFace-class
+    package: flutter3d_sim
+    symbol: BrushFace
+    kind: recordToClass
+    fields:
+      brush: brush
+      face: face
+      normal: normal
+      u: u
+      v: v
+      centerX: centerX
+      centerY: centerY
+      centerZ: centerZ
+      halfU: halfU
+      halfV: halfV
+    guidance: >-
+      `BrushFace` is a class: a record literal `(brush: …, …, halfV: …)` is
+      `BrushFace(brush: …, …, halfV: …)`; the fields read as before, and a
+      destructuring pattern is `final BrushFace(:brush, …) = …`.
+
+  - id: sim-ButtonPair-class
+    package: flutter3d_sim
+    symbol: ButtonPair
+    kind: recordToClass
+    fields:
+      negative: negative
+      positive: positive
+    guidance: >-
+      `ButtonPair` is a class: a record literal `(negative: …, positive: …)`
+      is `ButtonPair(negative: …, positive: …)`; the fields read as before,
+      and a destructuring pattern is `final ButtonPair(:negative, …) = …`.
+
+  - id: sim-FocusPoint-class
+    package: flutter3d_sim
+    symbol: FocusPoint
+    kind: recordToClass
+    fields:
+      at: at
+      body: body
+    guidance: >-
+      `FocusPoint` is a class: a record literal `(at: …, body: …)` is
+      `FocusPoint(at: …, body: …)`; the fields read as before, and a
+      destructuring pattern is `final FocusPoint(:at, …) = …`.
+
+  - id: voxel-ChunkKey-class
+    package: flutter3d_voxel
+    symbol: ChunkKey
+    kind: recordToClass
+    fields:
+      x: x
+      y: y
+      z: z
+    guidance: >-
+      `ChunkKey` is a class: a record literal `(x: …, y: …, z: …)` is
+      `ChunkKey(x: …, y: …, z: …)`; the fields read as before, and a
+      destructuring pattern is `final ChunkKey(:x, …) = …`.
+
+  - id: voxel-VoxelBox-class
+    package: flutter3d_voxel
+    symbol: VoxelBox
+    kind: recordToClass
+    fields:
+      minX: minX
+      minY: minY
+      minZ: minZ
+      maxX: maxX
+      maxY: maxY
+      maxZ: maxZ
+    guidance: >-
+      `VoxelBox` is a class: a record literal `(minX: …, …, maxZ: …)` is
+      `VoxelBox(minX: …, …, maxZ: …)`; the fields read as before, and a
+      destructuring pattern is `final VoxelBox(:minX, …) = …`.
+
+  - id: mesh-BakeSample-class
+    package: flutter3d_mesh
+    symbol: BakeSample
+    kind: recordToClass
+    fields:
+      x: x
+      y: y
+      position: position
+      normal: normal
+      tangent: tangent
+      bitangent: bitangent
+    guidance: >-
+      `BakeSample` is a class: a record literal `(x: …, …, bitangent: …)` is
+      `BakeSample(x: …, …, bitangent: …)`; the fields read as before, and a
+      destructuring pattern is `final BakeSample(:x, …) = …`.
+
+  - id: mesh-DisplacementMap-class
+    package: flutter3d_mesh
+    symbol: DisplacementMap
+    kind: recordToClass
+    fields:
+      size: size
+      heights: heights
+      lowest: lowest
+      highest: highest
+    guidance: >-
+      `DisplacementMap` is a class: a record literal `(size: …, …, highest:
+      …)` is `DisplacementMap(size: …, …, highest: …)`; the fields read as
+      before, and a destructuring pattern is `final DisplacementMap(:size, …)
+      = …`.
+
+  - id: mesh-UvSpan-class
+    package: flutter3d_mesh
+    symbol: UvSpan
+    kind: recordToClass
+    fields:
+      y: y
+      x0: x0
+      x1: x1
+      weights: weights
+    guidance: >-
+      `UvSpan` is a class: a record literal `(y: …, …, weights: …)` is
+      `UvSpan(y: …, …, weights: …)`; the fields read as before, and a
+      destructuring pattern is `final UvSpan(:y, …) = …`.
+
+  - id: particles-EffectPlace-class
+    package: flutter3d_particles
+    symbol: EffectPlace
+    kind: recordToClass
+    fields:
+      at: at
+      direction: direction
+    guidance: >-
+      `EffectPlace` is a class: a record literal `(at: …, direction: …)` is
+      `EffectPlace(at: …, direction: …)`; the fields read as before, and a
+      destructuring pattern is `final EffectPlace(:at, …) = …`.
+
+  - id: particles-SixWayChannel-class
+    package: flutter3d_particles
+    symbol: SixWayChannel
+    kind: recordToClass
+    fields:
+      image: image
+      channel: channel
+    guidance: >-
+      `SixWayChannel` is a class: a record literal `(image: …, channel: …)` is
+      `SixWayChannel(image: …, channel: …)`; the fields read as before, and a
+      destructuring pattern is `final SixWayChannel(:image, …) = …`.
+
+  - id: model-AtlasCell-class
+    package: flutter3d_model_core
+    symbol: AtlasCell
+    kind: recordToClass
+    fields:
+      x: x
+      y: y
+      width: width
+      height: height
+    guidance: >-
+      `AtlasCell` is a class: a record literal `(x: …, …, height: …)` is
+      `AtlasCell(x: …, …, height: …)`; the fields read as before, and a
+      destructuring pattern is `final AtlasCell(:x, …) = …`.
+
+  - id: model-ImpostorView-class
+    package: flutter3d_model_core
+    symbol: ImpostorView
+    kind: recordToClass
+    fields:
+      index: index
+      yaw: yaw
+      cell: cell
+    guidance: >-
+      `ImpostorView` is a class: a record literal `(index: …, yaw: …, cell:
+      …)` is `ImpostorView(index: …, yaw: …, cell: …)`; the fields read as
+      before, and a destructuring pattern is `final ImpostorView(:index, …) =
+      …`.
+
+  - id: model-SourceLink-class
+    package: flutter3d_model_core
+    symbol: SourceLink
+    kind: recordToClass
+    fields:
+      path: path
+      sha: sha
+    guidance: >-
+      `SourceLink` is a class: a record literal `(path: …, sha: …)` is
+      `SourceLink(path: …, sha: …)`; the fields read as before, and a
+      destructuring pattern is `final SourceLink(:path, …) = …`.
+
+  - id: mcp-LevelCamera-class
+    package: flutter3d_mcp
+    symbol: LevelCamera
+    kind: recordToClass
+    fields:
+      from: from
+      at: at
+    guidance: >-
+      `LevelCamera` is a class: a record literal `(from: …, at: …)` is
+      `LevelCamera(from: …, at: …)`; the fields read as before, and a
+      destructuring pattern is `final LevelCamera(:from, …) = …`.
+
+  - id: editor-LightView-class
+    package: flutter3d_editor_core
+    symbol: LightView
+    kind: recordToClass
+    fields:
+      from: from
+      at: at
+    guidance: >-
+      `LightView` is a class: a record literal `(from: …, at: …)` is
+      `LightView(from: …, at: …)`; the fields read as before, and a
+      destructuring pattern is `final LightView(:from, …) = …`.
+
+  - id: editor-Picked-class
+    package: flutter3d_editor_core
+    symbol: Picked
+    kind: recordToClass
+    fields:
+      kind: kind
+      index: index
+    guidance: >-
+      `Picked` is a class: a record literal `(kind: …, index: …)` is
+      `Picked(kind: …, index: …)`; the fields read as before, and a
+      destructuring pattern is `final Picked(:kind, …) = …`.
+
+  - id: platformer-PlatformerSnapshotPart-class
+    package: flutter3d_game_platformer
+    symbol: PlatformerSnapshotPart
+    kind: recordToClass
+    fields:
+      save: save
+      restore: restore
+    guidance: >-
+      `PlatformerSnapshotPart` is a class: a record literal `(save: …,
+      restore: …)` is `PlatformerSnapshotPart(save: …, restore: …)`; the
+      fields read as before, and a destructuring pattern is `final
+      PlatformerSnapshotPart(:save, …) = …`.
+
+  - id: sim-JsonPost-answer
+    package: flutter3d_sim
+    symbol: JsonPost
+    kind: recordToClass
+    to: JsonAnswer
+    fields:
+      status: status
+      body: body
+    guidance: >-
+      A `JsonPost` answers a `JsonAnswer`: a post of your own returns
+      `JsonAnswer(status: …, body: …)` where it returned
+      `(status: …, body: …)`; `status` and `body` read as before.
+
+  - id: sim-NavMesh-bakeLevelFor-bodies
+    package: flutter3d_sim
+    symbol: NavMesh.bakeLevelFor
+    kind: recordToClass
+    to: NavBody
+    fields:
+      $1: radius
+      $2: height
+    guidance: >-
+      `NavMesh.bakeLevelFor` takes its bodies as `NavBody`s: write each
+      `(radius, height)` pair as `NavBody(radius: radius, height: height)`.

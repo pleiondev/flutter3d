@@ -74,7 +74,7 @@ void main() {
         CoreClothMesh(
           points: <Vector3>[Vector3.zero(), Vector3(1.0, 0.0, 0.0)],
           inverseMasses: <double>[1.0, 1.0],
-          edges: <(int, int)>[(1, 1)],
+          edges: <ClothEdge>[const ClothEdge(a: 1, b: 1)],
           compliances: <double>[0.0],
         ),
       ),

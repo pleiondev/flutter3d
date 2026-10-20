@@ -495,18 +495,14 @@ List<Rule> get allRules => <Rule>[
     },
   ),
   (
-    name: 'a type an outside author implements names no record',
-    run: () {
-      final typedefs = <String>{
-        for (final snapshot in _publishedSnapshots.values)
-          ...recordTypedefsIn(snapshot),
-      };
-      return _namingRule(
-        (String snapshot, String package) =>
-            recordsInContractsIn(snapshot, typedefs),
-        recordInContractAllowed,
-      );
-    },
+    // Results, parameters, fields, type arguments and typedefs alike, with
+    // no list: decision 63. Mutation: give `JointLimits` back its record
+    // shape as a typedef, regenerate the snapshot, and this names it.
+    name: 'no public signature names a record',
+    run: () => _namingRule(
+      (String snapshot, String package) => recordsInSignaturesIn(snapshot),
+      const <String, String>{},
+    ),
   ),
   (name: 'a facade exports every type its API names', run: _facadesAreClosed),
   (
@@ -520,34 +516,6 @@ List<Rule> get allRules => <Rule>[
   (
     name: 'a type the code throws is one a caller can name',
     run: _thrownTypesArePublic,
-  ),
-  (
-    name: 'a result a caller reads names no record',
-    run: () => <Finding>[
-      ..._namingRule(
-        (String snapshot, String package) => recordsInResultsIn(snapshot),
-        recordInResultAllowed,
-      ),
-      // A member's inline record is never let through: what a caller reads
-      // is a final class with `==`, and only a named record typedef with
-      // its reason stays. Mutation: list `Portable.sinCos` in
-      // `recordInResultAllowed`, and this names it.
-      for (final name in recordInResultAllowed.keys)
-        if (name.contains('.') || name.startsWith(RegExp('[a-z]')))
-          Finding(
-            'tool/structure/repository.dart',
-            '`recordInResultAllowed` lets `$name` return an inline record; '
-                'a member or a function answers a final class with named '
-                'fields and `==`, and only a record typedef is listed',
-          ),
-    ],
-  ),
-  (
-    name: 'a parameter names no record but a listed pair',
-    run: () => _namingRule(
-      (String snapshot, String package) => recordsInParametersIn(snapshot),
-      recordInParameterAllowed,
-    ),
   ),
   (
     name: 'every public class says how it may be extended',

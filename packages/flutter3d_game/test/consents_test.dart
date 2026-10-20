@@ -96,7 +96,10 @@ void main() {
           endpoint: Uri.parse('https://example.test/api/telemetry/runs'),
           post: (Uri url, String json) async {
             posted.add(json);
-            return (status: 201, body: '{"run": 1, "eraseKey": "k"}');
+            return const JsonAnswer(
+              status: 201,
+              body: '{"run": 1, "eraseKey": "k"}',
+            );
           },
         ),
       );
@@ -188,7 +191,7 @@ void main() {
       }),
     );
     final answer = await post(Uri.parse('https://example.test/x'), '{"a":1}');
-    expect(answer, (status: 201, body: '{"says": "kept"}'));
+    expect(answer, const JsonAnswer(status: 201, body: '{"says": "kept"}'));
     expect(seen.method, 'POST');
     expect(seen.headers['content-type'], startsWith('application/json'));
     expect(jsonDecode(seen.body), <String, Object?>{'a': 1});

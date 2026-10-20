@@ -17,6 +17,11 @@
   `$1` has a name of its own), `==` and `hashCode`. A field read compiles as
   before; a destructuring pattern names the class, and
   `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: `BakeSample`, `DisplacementMap` and `UvSpan` are final
+  classes**, where they were record typedefs a minor could never add a field
+  to. The fields keep their names, with `==` and `hashCode` (a
+  `DisplacementMap`'s `heights` and a `UvSpan`'s `weights` compare by
+  identity, as the buffers they are); a record literal names the class.
 - **Breaking: `MeshBrush` is a `final class`**, so it can gain a setting
   in a minor.
 - **Breaking: `MeshHit` and `SimplifiedMesh` are classes** with the same

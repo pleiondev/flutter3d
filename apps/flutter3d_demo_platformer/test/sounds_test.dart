@@ -38,8 +38,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// is the only place that knows. This game is the reason the check exists — six
 /// of its fourteen sounds were declared and never banked, and it was half mute
 /// for months.
-({Set<String> declared, Set<String> inTheBank}) _table() =>
-    soundTableIn('lib/src/sounds.dart');
+SoundTable _table() => soundTableIn('lib/src/sounds.dart');
 
 void main() {
   test('every sound the game declares is one the game loads', () {
