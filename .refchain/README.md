@@ -44,7 +44,7 @@ sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
   git curl ca-certificates unzip xz-utils python3 python3-pil ffmpeg \
   clang libclang-rt-18-dev cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libasound2-dev \
-  xvfb xauth libgl1-mesa-dri libegl1 libgles2 \
+  xvfb libgl1-mesa-dri libegl1 libgles2 \
   libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 \
   libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 \
   libpango-1.0-0 libcairo2 libxshmfence1 libvulkan1 fonts-liberation

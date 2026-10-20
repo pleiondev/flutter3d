@@ -178,8 +178,7 @@ linux_packages() {
   esac
   case "$KIND" in
     full | goldens-cpu)
-      needs xvfb-run xvfb
-      needs xauth xauth
+      needs Xvfb xvfb
       ;;
   esac
   case "$KIND" in
