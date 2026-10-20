@@ -5,8 +5,9 @@
 #
 #   Linux, x86-64, no GPU
 #     fast             tool/ci.sh --fast, on every push
-#     full             tool/ci.sh: every suite, the browsers, Impeller under
-#                      Xvfb, the shader tables, the generators
+#     full             tool/ci.sh --no-benchmarks: every suite, the
+#                      browsers, Impeller under Xvfb, the shader tables,
+#                      the generators
 #     floor            tool/ci.sh --fast on the oldest Flutter SUPPORT.md names
 #     flat-dart        tool/flat_dart_check.sh, with no Flutter in sight
 #     goldens-cpu [SCENE…]
@@ -21,6 +22,7 @@
 #     desktop-linux    the desktop applications, built for Linux
 #     android          the four demos' debug APKs
 #     godot            the Godot import check
+#     benchmarks       the `benchmark` tag, alone on the machine
 #     tapes            the physics tapes' digest column (Linux and Windows)
 #   Windows, x86-64, no GPU
 #     windows-native   the native physics suite under MSVC and the wgpu
@@ -385,7 +387,15 @@ case "$KIND" in
     shader_tools
     chrome
     xvfb
-    exec tool/ci.sh
+    exec tool/ci.sh --no-benchmarks
+    ;;
+  benchmarks)
+    # The `benchmark` tag, wall-clock thresholds among it, in a job of its
+    # own: the runner takes one job at a time, so nothing else is on the
+    # machine while these measure. tool/ci.sh's own steps, with the ones
+    # that build what they read.
+    shader_tools
+    exec tool/ci.sh --only '^(pub get|shaders|example shaders|plugin example shaders|effects materials|benchmark frame allocations \(cpu\)|benchmarks)$'
     ;;
   flat-dart)
     # The plain packages resolved and run by Dart alone. The Dart is the one

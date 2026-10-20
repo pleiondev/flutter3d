@@ -56,10 +56,17 @@ pipeline:
         full:
           os: [linux]
           timeout: 300
-          env: { FLUTTER3D_BENCH_OUT: build/bench }
           steps: [tool/refchain_ci.sh full]
           screenshots: ["**/test/**/failures/*.png"]
+        # The `benchmark` tag, out of `full`: some of it holds wall-clock
+        # thresholds, and the Linux runner takes one job at a time.
+        benchmarks:
+          os: [linux]
+          timeout: 90
+          env: { FLUTTER3D_BENCH_OUT: build/bench }
+          steps: [tool/refchain_ci.sh benchmarks]
           artifacts: [build/bench/*.txt]
+          expire_days: 90
         goldens-cpu:
           os: [linux]
           timeout: 180

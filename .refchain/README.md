@@ -10,7 +10,8 @@ them, which a job cannot install for itself because it is not root.
 | job | runner | what | when |
 |---|---|---|---|
 | `fast` | linux | `tool/ci.sh --fast`: structure, format, analysis, the plain-Dart suites | every push; the merge request check |
-| `full` | linux | `tool/ci.sh`: every suite, the browser suites in Chrome, Impeller on Linux under Xvfb, the shader tables, the generators, the 0.8.5 migration corpus | heads of main, 1.0.0, 4.3Z |
+| `full` | linux | `tool/ci.sh --no-benchmarks`: every suite, the browser suites in Chrome, Impeller on Linux under Xvfb, the shader tables, the generators, the 0.8.5 migration corpus | heads of main, 1.0.0, 4.3Z |
+| `benchmarks` | linux | the `benchmark` tag (wall-clock thresholds among it) and the frame's allocation count, alone on a runner that takes one job at a time | heads of main, 1.0.0, 4.3Z |
 | `goldens-cpu` | linux | the golden scenes through the software backend, under Xvfb | heads of main, 1.0.0, 4.3Z |
 | `windows-native` | windows | the native physics suite under MSVC, the wgpu sidecar on WARP | heads of main, 1.0.0, 4.3Z |
 | `gpu` | macos | the Impeller goldens, the conformance harness, the sample plugin on WebGL2, WebGPU and Impeller | heads of main, 1.0.0, 4.3Z |

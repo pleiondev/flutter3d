@@ -39,13 +39,15 @@
 #     web build below is here rather than there for the opposite reason —
 #     anything that runs `flutter` can do it.
 #
-# Three ways to run part of it:
+# Four ways to run part of it:
 #
 #   tool/ci.sh --dry-run             every step's name and command, run none
 #   tool/ci.sh --only 'tool|root'    the steps whose name matches, the rest
 #                                    named as skipped
 #   tool/ci.sh --fast                analysis and the plain-Dart suites, with
 #                                    the shader bundles analysis reads
+#   tool/ci.sh --no-benchmarks       everything but the `benchmark` tag, for
+#                                    a CI that runs it as a job of its own
 #
 # `--dry-run` is how a change to this file, or to the workflow that calls it,
 # is proved to resolve without forty minutes of suites; `--only` is the step
@@ -60,11 +62,13 @@ cd "$(dirname "$0")/.."
 DRY_RUN=false
 ONLY=""
 FAST=false
+BENCHMARKS=true
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=true; shift ;;
     --only) ONLY="$2"; shift 2 ;;
     --fast) FAST=true; shift ;;
+    --no-benchmarks) BENCHMARKS=false; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -680,8 +684,15 @@ step "benchmarks compile" bash -c '
 # does. It runs `flutter test --enable-vmservice --tags benchmark
 # --run-skipped test/frame_allocation_benchmark_test.dart` in
 # `packages/flutter3d`, and fails a run that counted nothing.
-step "benchmark frame allocations (cpu)" bash tool/benchmarks.sh allocations
-step "benchmarks" bash tool/benchmarks.sh tagged
+#
+# Some of them hold a wall-clock threshold, which means anything on the
+# machine: the refchain host runs them as a job of their own, on a runner that
+# takes one job at a time (`.refchain/ci.yml`, `benchmarks`), and asks this
+# script for the rest with `--no-benchmarks`.
+if [[ "$BENCHMARKS" == true ]]; then
+  step "benchmark frame allocations (cpu)" bash tool/benchmarks.sh allocations
+  step "benchmarks" bash tool/benchmarks.sh tagged
+fi
 
 echo ""
 if [[ "$DRY_RUN" == true ]]; then
