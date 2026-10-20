@@ -20,26 +20,28 @@ import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart';
 
 import 'surface/scene_surface.dart';
 
-/// Whether this build renders at a fixed internal resolution.
+/// Whether this build's frames are best drawn at a size the application
+/// fixes.
 ///
-/// True here, and it is a property of the backend rather than a choice: a
-/// `WebGlDevice` owns the canvas it was created with, and a WebGL canvas resets
-/// its drawing buffer when it is resized. So the frame is drawn at one size and
-/// the element is stretched to the layout by CSS — which is also why
-/// [presentFrame] takes a `BoxFit`.
-///
-/// It stays true when [_tryWebGpu] is on, and for a related but not identical
-/// reason: a `WebGpuDevice` draws into textures of its own and *copies* the
-/// finished frame into a canvas, so the canvas could in principle be
-/// reconfigured on a resize while the WebGL2 one cannot. What it renders is
-/// still a fixed-size target, so the answer a caller needs — is the picture
-/// drawn at a size I chose — is the same either way, and the constant does not
-/// have to become a runtime question to stay honest.
+/// True here, and it is a hint about the platform rather than a limit of the
+/// backend: fill rate and memory on the web are a tab's, so a game that reads
+/// this picks a frame size of its own (`DeviceSettings.canvasSize`,
+/// `CanvasSize.fixed`) and the shadow budgets beside it. A `Flutter3dView`
+/// left to its default draws at the layout's size times the pixel ratio, and
+/// the canvas follows: WebGL2's and WebGPU's alike take the size of the frame
+/// they are handed, so a resize is a frame of the new size and a 2560×1440
+/// window is not a stretched 720p picture. A frame of a fixed size is shown
+/// stretched by CSS, which is why [presentFrame] takes a `BoxFit`.
 ///
 /// **What size** is the application's, not this file's: 720p in the crypt and
 /// the platformer, 960×540 in the racing game, each with its own reason written
 /// where the number is.
 const bool fixedResolution = true;
+
+/// Whether a device shows in one widget only: true here, where a device is
+/// one canvas and a canvas one element of the page. `Flutter3dView` refuses
+/// a second live view on one device by it.
+const bool presentsInOneWidget = true;
 
 /// Whether this build may try WebGPU before settling for WebGL2.
 ///

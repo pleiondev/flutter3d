@@ -9902,3 +9902,35 @@ entries:
     guidance: >-
       `NavMesh.bakeLevelFor` takes its bodies as `NavBody`s: write each
       `(radius, height)` pair as `NavBody(radius: radius, height: height)`.
+
+  - id: app-ViewSettings-continuous
+    package: flutter3d_app
+    symbol: ViewSettings.continuous
+    kind: argument
+    arguments: [continuous]
+    to: frames
+    types: [bool]
+    template: '{value} ? FrameDemand.continuous : FrameDemand.onRequest'
+    imports: [package:flutter3d_app/flutter3d_app.dart]
+    guidance: >-
+      When a view draws is a `FrameDemand`, an open class a minor may add
+      policies to, where it was a bool: `continuous: true` is
+      `frames: FrameDemand.continuous`, `continuous: false` is
+      `frames: FrameDemand.onRequest`. A view that draws on request draws
+      when it is built again, as before, and when
+      `Flutter3dEngine.requestFrame` is called; a read of
+      `settings.continuous` is `settings.frames == FrameDemand.continuous`.
+
+  - id: app-ViewSettings-copyWith-continuous
+    package: flutter3d_app
+    symbol: ViewSettings.copyWith
+    kind: argument
+    arguments: [continuous]
+    to: frames
+    types: [bool]
+    template: '{value} ? FrameDemand.continuous : FrameDemand.onRequest'
+    imports: [package:flutter3d_app/flutter3d_app.dart]
+    guidance: >-
+      `copyWith(continuous: x)` is `copyWith(frames: x ?
+      FrameDemand.continuous : FrameDemand.onRequest)`; a literal is
+      `FrameDemand.continuous` or `FrameDemand.onRequest` itself.

@@ -167,10 +167,12 @@ final class Scene3DController {
 /// here. The placeholder while the device opens and the failure when it
 /// will not are [ViewSettings.placeholder] and [ViewSettings.errorBuilder].
 ///
-/// **One frame per vsync while [ViewSettings.continuous]**, which a scene
-/// with an animation needs; with it off a frame is drawn when this widget
-/// is built again, which is enough for a scene that changes only when its
-/// parent's state does, and nothing is advanced between.
+/// **One frame per vsync while [ViewSettings.frames] is
+/// [FrameDemand.continuous]**, which a scene with an animation needs; with
+/// [FrameDemand.onRequest] a frame is drawn when this widget is built again
+/// or one is requested (`Flutter3dEngine.requestFrame`), which is enough for
+/// a scene that changes only when its parent's state does, and nothing is
+/// advanced between.
 ///
 /// **A device lost and recovered** (a browser's WebGL context) has the
 /// children built again on the device that came back, so every mesh is
@@ -210,6 +212,11 @@ final class Scene3D extends StatefulWidget {
 
   /// The colour behind everything, in linear light; the view's default if
   /// null.
+  ///
+  /// **An alpha below one shows what is behind the view**, a product on a
+  /// page or a model over a camera's picture: the frame is presented
+  /// premultiplied (see `FramePresenter`), so a transparent background is a
+  /// clear colour of nought throughout, `LinearColor(0, 0, 0, 0)`.
   final LinearColor? clearColor;
 
   /// A loaded shader library layered over the engine's, for materials whose
@@ -241,8 +248,8 @@ final class Scene3D extends StatefulWidget {
   final DeviceSettings device;
 
   /// `Flutter3dView.view`: the frame's settings, the resolution, when
-  /// frames are drawn (one per vsync while [ViewSettings.continuous]), the
-  /// placeholder while the device opens and the failure when it will not.
+  /// frames are drawn ([ViewSettings.frames]), the placeholder while the
+  /// device opens and the failure when it will not.
   /// [ViewSettings.views] is the scene's own: it draws through the
   /// [Camera3D] built last.
   final ViewSettings view;
@@ -1087,6 +1094,11 @@ class _Camera3DState extends _SpatialState<Camera3D, CameraNode> {
   }
 }
 
+/// Whether the platform asks for less motion where [context] is: what a
+/// widget whose motion is decoration holds still for.
+bool _reduceMotion(BuildContext context) =>
+    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
 /// Something the scene advances by the seconds between frames.
 abstract interface class _Animated {
   void advance(double seconds);
@@ -1099,6 +1111,11 @@ abstract interface class _Animated {
 /// taken out when it has; with none, nothing does. [animation] names the
 /// clip to play — null plays none — at [speed], paused while [playing] is
 /// false; changing either changes the clip in place, where it is.
+///
+/// **Reduce motion is honoured by default.** While the platform asks for
+/// less motion (`MediaQuery.disableAnimations`) the clip holds where it is,
+/// as decorative motion should; [respectReduceMotion] false plays it anyway,
+/// for a clip whose motion carries meaning.
 ///
 /// **Loaded once, owned, and released.** The asset is read when the widget
 /// is first built; a rebuild — a new position, another clip — changes the
@@ -1125,6 +1142,7 @@ final class Model3D extends Spatial3D {
     this.animation,
     this.playing = true,
     this.speed = 1.0,
+    this.respectReduceMotion = true,
     this.onLoaded,
     this.onProgress,
     this.onError,
@@ -1157,6 +1175,12 @@ final class Model3D extends Spatial3D {
 
   /// How fast the clip plays, a multiplier on its own speed.
   final double speed;
+
+  /// Whether the clip holds while the platform asks for less motion
+  /// (`MediaQuery.disableAnimations`). True by default: a model's clip is
+  /// decoration unless the application says otherwise, and false says so —
+  /// a clip that shows how something works, which stopped would mislead.
+  final bool respectReduceMotion;
 
   /// Called once with the instance the model became.
   final void Function(ModelInstance instance)? onLoaded;
@@ -1309,6 +1333,21 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     }
   }
 
+  /// What the load had to give up — a line primitive dropped, a texture
+  /// that would not upload — said in the view's log as warnings, one each,
+  /// or printed under `SceneWidgets.mount`, which has no log: a model that
+  /// loaded in part is not left to look whole.
+  void _warn(_Scene3DScope scope, List<String> warnings) {
+    final from = widget.source ?? 'Model3D';
+    for (final warning in warnings) {
+      if (scope.host.log case final log?) {
+        log.warning('$from: $warning', source: 'Model3D');
+      } else {
+        debugPrint('Model3D $from: $warning');
+      }
+    }
+  }
+
   /// The turns this widget's loads hold, released by [dispose]: a widget
   /// gone while its file is still loading must not keep the models built
   /// after it out of the scene until the file comes back, or for ever if it
@@ -1325,6 +1364,7 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     _asset = asset;
     final instance = asset.instantiate(scope.host.scene, parent: node);
     setState(() => _instance = instance);
+    _warn(scope, asset.warnings);
     _applyAnimation();
     _applyTaps(scope.host);
     widget.onLoaded?.call(instance);
@@ -1358,6 +1398,7 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
   void advance(double seconds) {
     final player = _instance?.player;
     if (player == null || !widget.playing || _playingClip == null) return;
+    if (widget.respectReduceMotion && _reduceMotion(context)) return;
     player.advance(seconds);
   }
 

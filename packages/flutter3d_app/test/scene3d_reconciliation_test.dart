@@ -119,7 +119,7 @@ void main() {
               ),
               presenter: _noPresenter,
             ),
-            view: const ViewSettings(continuous: false),
+            view: const ViewSettings(frames: FrameDemand.onRequest),
             onCreated: (Scene3DController it) => controller = it,
             children: <Widget>[
               Node3D(

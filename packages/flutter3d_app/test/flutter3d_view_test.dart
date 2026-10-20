@@ -39,17 +39,17 @@ Widget _view(
         onDeviceLost: onDeviceLost,
         onDeviceRestored: onDeviceRestored,
       ),
-      view: const ViewSettings(continuous: false),
+      view: const ViewSettings(frames: FrameDemand.onRequest),
       onCreated: onCreated,
     ),
   ),
 );
 
 /// A view that counts the frames it draws into [frames], on a ticker held to
-/// [cap] frames a second while [continuous].
+/// [cap] frames a second while it draws on every refresh ([demand]).
 Widget _capped(
   FakeBackend device, {
-  required bool continuous,
+  required FrameDemand demand,
   required double? cap,
   required List<FrameInfo> frames,
 }) => Directionality(
@@ -59,7 +59,7 @@ Widget _capped(
     height: 24,
     child: Flutter3dView(
       device: DeviceSettings(device: device, presenter: _noPresenter),
-      view: ViewSettings(continuous: continuous, frameRateCap: cap),
+      view: ViewSettings(frames: demand, frameRateCap: cap),
       onFrame: (EngineFrame f) => frames.add(f.frame),
     ),
   ),
@@ -84,21 +84,146 @@ void main() {
     final device = FakeBackend();
     final frames = <FrameInfo>[];
     await tester.pumpWidget(
-      _capped(device, continuous: true, cap: 30.0, frames: frames),
+      _capped(
+        device,
+        demand: FrameDemand.continuous,
+        cap: 30.0,
+        frames: frames,
+      ),
     );
     await tester.pump();
     await _refreshes(tester, 120);
     expect(frames, isNotEmpty);
     await tester.pumpWidget(
-      _capped(device, continuous: false, cap: 30.0, frames: frames),
+      _capped(device, demand: FrameDemand.onRequest, cap: 30.0, frames: frames),
     );
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(
-      _capped(device, continuous: true, cap: 30.0, frames: frames),
+      _capped(
+        device,
+        demand: FrameDemand.continuous,
+        cap: 30.0,
+        frames: frames,
+      ),
     );
     final before = frames.length;
     await _refreshes(tester, 12);
     expect(frames.length - before, greaterThanOrEqualTo(5));
+  });
+
+  testWidgets('a view that draws on request draws a requested frame', (
+    tester,
+  ) async {
+    // Mutation: `requestFrame` tells the view nothing. The view drew when it
+    // was built and never again, so the camera an orbit moved is shown where
+    // it stood before.
+    final device = FakeBackend();
+    var drawn = 0;
+    Flutter3dEngine? engine;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: SizedBox(
+          width: 32,
+          height: 24,
+          child: Flutter3dView(
+            device: DeviceSettings(
+              device: device,
+              presenter:
+                  (
+                    GraphicsDevice device,
+                    TextureHandle frame, {
+                    BoxFit fit = BoxFit.fill,
+                    FilterQuality quality = FilterQuality.none,
+                  }) {
+                    drawn++;
+                    return const SizedBox.expand();
+                  },
+            ),
+            view: const ViewSettings(
+              frames: FrameDemand.onRequest,
+              warmUp: false,
+            ),
+            onCreated: (e) => engine = e,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    final built = drawn;
+    expect(built, greaterThan(0), reason: 'drawn once it was laid out');
+    await _refreshes(tester, 10);
+    expect(drawn, built, reason: 'nothing asked, nothing drawn');
+
+    engine!.requestFrame();
+    await tester.pump();
+    expect(drawn, built + 1);
+    await _refreshes(tester, 10);
+    expect(drawn, built + 1, reason: 'one request, one frame');
+  });
+
+  testWidgets('the frame follows the layout times the pixel ratio, under its '
+      'cap, or holds the size the application fixed', (tester) async {
+    // Mutation: ignore `canvasSize` in the surface — the capped frame is
+    // 3200×1800 and the fixed one the layout's.
+    tester.view
+      ..devicePixelRatio = 2.0
+      ..physicalSize = const Size(4000, 4000);
+    addTearDown(tester.view.reset);
+    final device = FakeBackend();
+    final sizes = <(int, int)>[];
+    Widget view(Size size, CanvasSize canvas) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox.fromSize(
+          size: size,
+          child: Flutter3dView(
+            device: DeviceSettings(
+              device: device,
+              canvasSize: canvas,
+              presenter:
+                  (
+                    GraphicsDevice device,
+                    TextureHandle frame, {
+                    BoxFit fit = BoxFit.fill,
+                    FilterQuality quality = FilterQuality.none,
+                  }) {
+                    sizes.add((frame.width, frame.height));
+                    return const SizedBox.expand();
+                  },
+            ),
+            view: const ViewSettings(
+              frames: FrameDemand.onRequest,
+              warmUp: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      view(const Size(1600, 900), const CanvasSize.layout()),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(sizes.last, (3200, 1800));
+
+    await tester.pumpWidget(
+      view(const Size(800, 600), const CanvasSize.layout()),
+    );
+    expect(sizes.last, (1600, 1200), reason: 'a resize follows');
+
+    await tester.pumpWidget(
+      view(const Size(1600, 900), const CanvasSize.layout(maxPixels: 1440000)),
+    );
+    expect(sizes.last, (1600, 900), reason: 'capped');
+
+    await tester.pumpWidget(
+      view(const Size(1600, 900), const CanvasSize.fixed(960, 540)),
+    );
+    expect(sizes.last, (960, 540));
   });
 
   testWidgets('a cap of nought or less is no cap', (tester) async {
@@ -107,7 +232,7 @@ void main() {
     final device = FakeBackend();
     final frames = <FrameInfo>[];
     await tester.pumpWidget(
-      _capped(device, continuous: true, cap: 0.0, frames: frames),
+      _capped(device, demand: FrameDemand.continuous, cap: 0.0, frames: frames),
     );
     await tester.pump();
     await _refreshes(tester, 30);
@@ -126,7 +251,12 @@ void main() {
     final device = FakeBackend();
     final frames = <FrameInfo>[];
     await tester.pumpWidget(
-      _capped(device, continuous: true, cap: 30.0, frames: frames),
+      _capped(
+        device,
+        demand: FrameDemand.continuous,
+        cap: 30.0,
+        frames: frames,
+      ),
     );
     await tester.pump();
     await _refreshes(tester, 60);
@@ -419,7 +549,7 @@ void main() {
           height: 24,
           child: Flutter3dView(
             device: DeviceSettings(device: device, presenter: _noPresenter),
-            view: const ViewSettings(continuous: false),
+            view: const ViewSettings(frames: FrameDemand.onRequest),
             plugins: PluginSettings(
               plugins: <Flutter3dPlugin>[_InkPlugin()],
               readBundle: (String asset) async {
@@ -465,7 +595,7 @@ void main() {
                 renderer: renderer,
                 presenter: _noPresenter,
               ),
-              view: const ViewSettings(continuous: false),
+              view: const ViewSettings(frames: FrameDemand.onRequest),
               plugins: PluginSettings(
                 plugins: <Flutter3dPlugin>[plugin],
                 registries: extra(renderer),

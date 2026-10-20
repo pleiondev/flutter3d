@@ -190,6 +190,7 @@ export 'src/view/view_settings.dart'
         DeviceLostEvent,
         DeviceSettings,
         Flutter3dViewFailure,
+        FrameDemand,
         LoopSettings,
         PluginSettings,
         SimulationPlacement,

@@ -39,7 +39,7 @@ Widget _scene(
   CpuDevice device,
   List<Widget> children, {
   void Function(Scene3DController)? onCreated,
-  bool continuous = false,
+  FrameDemand frames = FrameDemand.onRequest,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
@@ -50,7 +50,7 @@ Widget _scene(
         key: _sceneKey,
         device: DeviceSettings(device: device, presenter: _noPresenter),
         view: ViewSettings(
-          continuous: continuous,
+          frames: frames,
           settings: const RenderSettings(bloom: BloomSettings(enabled: false)),
         ),
         onCreated: onCreated,
@@ -66,7 +66,7 @@ Future<Scene3DController> _pump(
   WidgetTester tester,
   CpuDevice device,
   List<Widget> children, {
-  bool continuous = false,
+  FrameDemand frames = FrameDemand.onRequest,
 }) async {
   Scene3DController? controller;
   await tester.pumpWidget(
@@ -74,7 +74,7 @@ Future<Scene3DController> _pump(
       device,
       children,
       onCreated: (c) => controller = c,
-      continuous: continuous,
+      frames: frames,
     ),
   );
   for (var i = 0; i < 4; i++) {
@@ -268,7 +268,7 @@ void main() {
       // Mutation: drop the spin from `advance`, and the camera stops dead.
       final controller = await _pump(tester, _device(), const <Widget>[
         OrbitCamera3D(distance: 4.0, pitch: 0.0),
-      ], continuous: true);
+      ], frames: FrameDemand.continuous);
       await tester.flingFrom(_middle, const Offset(-150.0, 0.0), 1500.0);
       await tester.pump(const Duration(milliseconds: 16));
       Vector3 at() => controller.camera.sceneMatrix.getTranslation();
@@ -288,7 +288,7 @@ void main() {
     ) async {
       final controller = await _pump(tester, _device(), const <Widget>[
         OrbitCamera3D(distance: 4.0, pitch: 0.0, damping: null),
-      ], continuous: true);
+      ], frames: FrameDemand.continuous);
       await tester.flingFrom(_middle, const Offset(-150.0, 0.0), 1500.0);
       await tester.pump(const Duration(milliseconds: 16));
       final released = controller.camera.sceneMatrix.getTranslation();

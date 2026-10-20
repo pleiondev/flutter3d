@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
@@ -23,6 +24,14 @@ import '../view/frame_info.dart';
 /// added to `TextureDescriptor` when that presentation arrives, carried on the
 /// [TextureHandle] beside its `format`, sRGB by default. This shape stays as
 /// it is through 1.x.
+///
+/// **A frame whose alpha is below one shows what is behind it, premultiplied**
+/// on all four presenters (Impeller, WebGL2, WebGPU, the CPU's): the frame's
+/// colour is already multiplied by its alpha, which is what a multisampled
+/// edge over a transparent clear resolves to. The alpha mode travels on the
+/// frame's `TextureDescriptor` beside its colour space, premultiplied by
+/// default; a capture is opaque unless asked otherwise, and a minor adds the
+/// option.
 typedef FramePresenter =
     Widget Function(
       GraphicsDevice device,
@@ -30,6 +39,81 @@ typedef FramePresenter =
       BoxFit fit,
       FilterQuality quality,
     });
+
+/// How big the frames a view draws are, in device pixels — and with them the
+/// canvas a browser shows them in: the layout's size times the pixel ratio
+/// ([CanvasSize.layout], the default), or a size the application fixes
+/// ([CanvasSize.fixed]).
+///
+/// **An open set**: a minor may add a policy (a size per display, a budget
+/// the frame pacing moves) without breaking anybody's code, so there is no
+/// `switch` to write over it.
+final class CanvasSize {
+  /// The layout's size times the pixel ratio the view draws at, lowered
+  /// until the frame is no more than [maxPixels] device pixels in all where
+  /// that is given, and never more than 8192 on a side. The default: a
+  /// window resized is a frame of the new size, and a browser's canvas
+  /// follows it.
+  const CanvasSize.layout({this.maxPixels}) : width = null, height = null;
+
+  /// [width] by [height] whatever the layout, shown stretched to it by the
+  /// presenter's fit: a game that holds a browser to 960×540 for its fill
+  /// rate, or a still that must come out the same size on every screen.
+  const CanvasSize.fixed(int this.width, int this.height) : maxPixels = null;
+
+  /// The fixed width, or null where the frame follows the layout.
+  final int? width;
+
+  /// The fixed height, or null where the frame follows the layout.
+  final int? height;
+
+  /// The most device pixels a frame that follows the layout has in all, or
+  /// null for no cap beyond 8192 on a side.
+  final int? maxPixels;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CanvasSize &&
+      other.width == width &&
+      other.height == height &&
+      other.maxPixels == maxPixels;
+
+  @override
+  int get hashCode => Object.hash(width, height, maxPixels);
+
+  @override
+  String toString() => width != null
+      ? 'CanvasSize.fixed($width, $height)'
+      : 'CanvasSize.layout(maxPixels: $maxPixels)';
+}
+
+/// The frame [canvas] asks for under [constraints] at [pixelRatio]: width and
+/// height in device pixels, each at least one.
+(int, int) _framePixels(
+  CanvasSize canvas,
+  BoxConstraints constraints,
+  double pixelRatio,
+) {
+  if (canvas case CanvasSize(:final width?, :final height?)) {
+    return (width.clamp(1, 8192), height.clamp(1, 8192));
+  }
+  // Clamped because a zero-sized surface is a real state — a panel being
+  // animated open, a window dragged to nothing — and a render target of zero
+  // pixels is not. Clamped *before* rounding: an unbounded axis — a surface
+  // inside a `Column` or a scroll view — is infinite, and
+  // `double.infinity.round()` throws rather than reaching a clamp after it.
+  final logicalWidth = constraints.maxWidth.clamp(0.0, 8192.0);
+  final logicalHeight = constraints.maxHeight.clamp(0.0, 8192.0);
+  final cap = canvas.maxPixels;
+  final pixels = logicalWidth * logicalHeight * pixelRatio * pixelRatio;
+  final ratio = cap != null && pixels > cap
+      ? pixelRatio * math.sqrt(cap / pixels)
+      : pixelRatio;
+  return (
+    (logicalWidth * ratio).clamp(1.0, 8192.0).round(),
+    (logicalHeight * ratio).clamp(1.0, 8192.0).round(),
+  );
+}
 
 /// The widget that hands a rendered frame to Flutter.
 ///
@@ -81,7 +165,13 @@ final class SceneSurface extends StatefulWidget {
     this.onFrame,
     this.cadence,
     this.pixelRatio,
+    this.canvasSize = const CanvasSize.layout(),
   });
+
+  /// How big the frames are: the layout's size times [pixelRatio] by
+  /// default, or a size of their own ([CanvasSize.fixed]), shown stretched
+  /// to the layout by the presenter.
+  final CanvasSize canvasSize;
 
   /// Device pixels per logical pixel to draw at; null uses the screen's
   /// (`MediaQuery.devicePixelRatioOf`). A view that renders below native
@@ -221,18 +311,12 @@ class _SceneSurfaceState extends State<SceneSurface> {
       :onFrame,
       :cadence,
       :pixelRatio,
+      :canvasSize,
     ) = widget;
     final dpr = pixelRatio ?? MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        // Clamped because a zero-sized surface is a real state — a panel
-        // being animated open, a window dragged to nothing — and a render
-        // target of zero pixels is not. Clamped *before* rounding: an
-        // unbounded axis — a surface inside a `Column` or a scroll view — is
-        // infinite, and `double.infinity.round()` throws rather than
-        // reaching a clamp after it.
-        final width = (constraints.maxWidth * dpr).clamp(1.0, 8192.0).round();
-        final height = (constraints.maxHeight * dpr).clamp(1.0, 8192.0).round();
+        final (width, height) = _framePixels(canvasSize, constraints, dpr);
         final last = _last;
         if (cadence != null &&
             last != null &&

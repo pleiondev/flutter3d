@@ -105,7 +105,7 @@ void main() {
               devices: _impellerOff(FakeBackend()),
               presenter: _noPresenter,
             ),
-            view: const ViewSettings(continuous: false),
+            view: const ViewSettings(frames: FrameDemand.onRequest),
             log: log,
             onCreated: (e) => engine = e,
           ),
@@ -133,7 +133,7 @@ void main() {
               presenter: _noPresenter,
               fallbackBanner: false,
             ),
-            view: const ViewSettings(continuous: false),
+            view: const ViewSettings(frames: FrameDemand.onRequest),
           ),
         ),
       );
@@ -151,7 +151,7 @@ void main() {
         _sized(
           Flutter3dView(
             device: DeviceSettings(devices: registry, presenter: _noPresenter),
-            view: const ViewSettings(continuous: false),
+            view: const ViewSettings(frames: FrameDemand.onRequest),
             onCreated: (e) => engine = e,
           ),
         ),
@@ -207,7 +207,7 @@ void main() {
             device: FakeBackend(),
             presenter: _noPresenter,
           ),
-          view: const ViewSettings(continuous: false),
+          view: const ViewSettings(frames: FrameDemand.onRequest),
           onCreated: (e) => engine = e,
         ),
       ),

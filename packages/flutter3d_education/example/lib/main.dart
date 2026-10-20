@@ -180,7 +180,7 @@ class _BenchScreenState extends State<BenchScreen> {
                 onFrame: _step,
                 view: ViewSettings(
                   settings: bench?.settings ?? const RenderSettings(),
-                  continuous: _moving,
+                  frames: _moving ? FrameDemand.continuous : FrameDemand.onRequest,
                   placeholder: const Center(child: CircularProgressIndicator()),
                   errorBuilder: (_, Flutter3dViewFailure failure) => DidNotStart(
                     failure.error,

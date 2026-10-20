@@ -23,7 +23,7 @@ class ScenesInAList extends StatelessWidget {
         height: 160,
         child: Scene3D(
           // Nothing moves, so a frame only when the card is built.
-          view: const ViewSettings(continuous: false),
+          view: const ViewSettings(frames: FrameDemand.onRequest),
           children: <Widget>[
             const Light3D.sun(),
             Material3D(
