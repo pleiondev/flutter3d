@@ -326,8 +326,9 @@ Arsenal sampleArsenal({int startingSlot = 0}) => Arsenal(
 /// game to it, so that what is tested is what ships.
 void stageRoutes(ActorSystem actors, Level level) {
   actors
-    ..navMeshes = NavMesh.bakeLevelFor(level, <(double, double)>[
-      for (final def in Monsters.byName.values) (def.radius, def.height),
+    ..navMeshes = NavMesh.bakeLevelFor(level, <NavBody>[
+      for (final def in Monsters.byName.values)
+        NavBody(radius: def.radius, height: def.height),
     ], settings: routeConfig)
     ..avoidance = const Avoidance();
 }

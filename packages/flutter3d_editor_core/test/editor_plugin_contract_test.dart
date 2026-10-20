@@ -456,7 +456,7 @@ void main() {
 
       final marks = pieces.marksFor(
         editing.level,
-        selected: <Picked>[(kind: Piece.entity, index: 0)],
+        selected: <Picked>[Picked(kind: Piece.entity, index: 0)],
       );
       // Mutation: ignore `appliesTo`, so the torch is ringed too.
       expect(marks.map((m) => m.index), <int>[0, 0]);

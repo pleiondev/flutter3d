@@ -450,7 +450,17 @@ final class UnlitShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c)
   const UnlitShader()
 
-typedef UvFootprint = ({double du, double dv, double dudx, double dvdx, double dudy, double dvdy});
+final class UvFootprint
+  String toString()
+  bool operator ==(Object other)
+  const UvFootprint({required this.du, required this.dv, required this.dudx, required this.dvdx, required this.dudy, required this.dvdy})
+  final double du
+  final double dudx
+  final double dudy
+  final double dv
+  final double dvdx
+  final double dvdy
+  int get hashCode
 
 final class VelocityInstancedVertexShader extends CpuVertexShaderByIndex
   Vector4 run(Float32List a, ShaderBindings bindings, Float32List out)
@@ -704,7 +714,7 @@ final class CpuComputeBindings
 
 abstract base class CpuComputeShader
   abstract WorkgroupSize get workgroupSize
-  abstract void runWorkgroup((int, int, int) group, CpuComputeBindings bindings)
+  abstract void runWorkgroup(WorkgroupId group, CpuComputeBindings bindings)
   const CpuComputeShader()
 
 final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback

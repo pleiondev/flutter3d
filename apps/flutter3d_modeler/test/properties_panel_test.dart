@@ -359,7 +359,7 @@ void main() {
         name: 'crate',
         geometry: EditedGeometry(EditMesh.cuboid()),
         transform: vm.Matrix4.identity(),
-        source: (path: 'props/crate.obj', sha: 'abc'),
+        source: SourceLink(path: 'props/crate.obj', sha: 'abc'),
       ),
     );
 

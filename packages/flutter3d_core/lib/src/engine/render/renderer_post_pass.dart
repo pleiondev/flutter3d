@@ -1533,7 +1533,7 @@ extension _PostPasses on Renderer {
               _viewExposure[i].meter(
                 bytes,
                 settings,
-                within: (
+                within: MeterRect(
                   x: rect.x,
                   y: rect.y,
                   width: rect.width,

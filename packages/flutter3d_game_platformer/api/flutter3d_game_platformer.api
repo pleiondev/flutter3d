@@ -435,7 +435,13 @@ final class PlatformerSimulation
   void restore(Snapshot from)
   void step(double dt, {LoopContext? context})
 
-typedef PlatformerSnapshotPart = ({Object? Function() save, void Function(Object? saved) restore});
+final class PlatformerSnapshotPart
+  String toString()
+  bool operator ==(Object other)
+  const PlatformerSnapshotPart({required this.save, required this.restore})
+  final Object? Function() save
+  final void Function(Object? saved) restore
+  int get hashCode
 
 final class PlatformerStaged
   const PlatformerStaged({required this.registry, required this.dynamics, required this.actors, required this.mechanisms, required this.runner, required this.sim, required this.start})

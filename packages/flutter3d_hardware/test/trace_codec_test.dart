@@ -27,7 +27,7 @@ const PassViewport _depthViewport = PassViewport(
   minDepth: 0.25,
   maxDepth: 0.75,
 );
-const TraceGeometryRange _range = (buffer: 0, offset: 16, length: 48);
+const _range = TraceGeometryRange(buffer: 0, offset: 16, length: 48);
 
 /// One of every event, with every optional field filled, so nothing a
 /// decoder forgets can hide behind a default.

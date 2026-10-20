@@ -98,7 +98,7 @@ contract, or says in `edgesWithoutFakes` why a test needs none; the rule
 
 ## Architecture is checked by scans, not by review
 
-`dart run tool/structure.dart` holds 166 rules about how the repository is
+`dart run tool/structure.dart` holds 165 rules about how the repository is
 arranged — that a genre package names no other genre, that the hardware layer
 names no graphics API, that the engine names no backend, that a simulation step
 reaches for no clock and no loose dice. It runs first in CI and takes under a
@@ -242,10 +242,10 @@ The same snapshots hold the shapes a minor could not mend later:
   does (a Flame component), `sealed` or `interface` where that is the
   point. A plain `class` can be implemented, so it could never gain a
   member in a minor.
-- **A result is a class, not a record**, wherever a caller reads it: a
-  record typedef, or a field, getter or return type that is one. Only a
-  tuple with as many parts as its space (`(x, y, z)` of a dispatch) is
-  listed in `recordInResultAllowed`.
+- **No public signature names a record**: not a result, a parameter, a
+  field, a type argument or a typedef. A record never gains a field, so
+  each is a `final` class with named fields, `==` and `hashCode`, and no
+  list lets one stand, not even a workgroup's `(x, y, z)`.
 - **No optional positional parameters**, on constructors, methods or
   functions, except an output vector named `out` or `into`.
 - **A facade exports every type its API names** (`flutter3d`,
@@ -279,10 +279,14 @@ Three structure rules hold it:
 
 Before a release, `tool/publish_check.sh` also runs
 `tool/api_against_pub.sh`, which hands each package to `dart_apitool` against
-its latest version on pub.dev. It resolves types where the snapshot reads
-text, so the two catch different mistakes. It is not installed by anything
-here (`dart pub global activate dart_apitool`) and skips, saying so, without
-it or offline.
+the newest version pub.dev has, a candidate included. It resolves types
+where the snapshot reads text, so the two catch different mistakes. Against
+a release it holds the version to what changed; against a candidate it asks
+what the rules above ask, of pub.dev's copy: every break named in a
+`**Breaking:` entry and in the migration table from that version, where the
+name is declared (`tool/api_against_pub.dart`). It is not installed by
+anything here (`dart pub global activate dart_apitool`) and fails, saying
+so, without it or offline.
 
 ### A break comes with its migration
 

@@ -17,9 +17,34 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'texture_upload.dart';
 
 /// One lane of a packed map: which image, and which of its channels (0 red
-/// to 3 alpha) goes there. Null leaves the lane white, which multiplies its
-/// factor by one.
-typedef PackedLane = ({Rgba8Image image, int channel})?;
+/// to 3 alpha) goes there. A null lane in [packLanes] stays white, which
+/// multiplies its factor by one.
+///
+/// Two lanes are equal when they read the same channel of the same image
+/// object; the pixels are not compared.
+final class PackedLane {
+  /// The lane read from [channel] of [image].
+  const PackedLane({required this.image, required this.channel});
+
+  /// The decoded image the lane is read from.
+  final Rgba8Image image;
+
+  /// The channel of [image] the lane takes, 0 red to 3 alpha.
+  final int channel;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PackedLane &&
+      identical(other.image, image) &&
+      other.channel == channel;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(image), channel);
+
+  @override
+  String toString() =>
+      'PackedLane(image: ${image.width}x${image.height}, channel: $channel)';
+}
 
 /// [lanes] — red, green, blue, alpha — packed into one RGBA8 image, or null
 /// when every lane is empty.
@@ -27,10 +52,8 @@ typedef PackedLane = ({Rgba8Image image, int channel})?;
 /// The size is the largest of the sources, and each is read at the nearest
 /// texel to the same place: sources authored at different sizes line up in
 /// texture space, which is what their shared coordinates promise.
-Rgba8Image? packLanes(List<PackedLane> lanes) {
-  final present = <({Rgba8Image image, int channel})>[
-    for (final lane in lanes) ?lane,
-  ];
+Rgba8Image? packLanes(List<PackedLane?> lanes) {
+  final present = <PackedLane>[for (final lane in lanes) ?lane];
   if (present.isEmpty) return null;
   final width = present
       .map((lane) => lane.image.width)
@@ -57,7 +80,28 @@ Rgba8Image? packLanes(List<PackedLane> lanes) {
 
 /// A packed map on [device], as [uploadCoatMap] and [uploadSheenMap] share
 /// it.
-typedef PackedMap = ({TextureHandle texture, SamplerDescriptor sampler});
+final class PackedMap {
+  /// [texture], sampled with [sampler].
+  const PackedMap({required this.texture, required this.sampler});
+
+  /// The packed texture on the device.
+  final TextureHandle texture;
+
+  /// How it is sampled: the first source's sampling.
+  final SamplerDescriptor sampler;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PackedMap &&
+      other.texture == texture &&
+      other.sampler == sampler;
+
+  @override
+  int get hashCode => Object.hash(texture, sampler);
+
+  @override
+  String toString() => 'PackedMap(texture: $texture, sampler: $sampler)';
+}
 
 /// [layers]' coat map on [device]: red the clear coat, green its roughness,
 /// blue the transmission and alpha the thickness — `M3`. Null when no such
@@ -88,17 +132,20 @@ Future<PackedMap?> _uploadPacked(
   List<PackedMapSource?> sources,
   Future<Rgba8Image?> Function(TextureBinding binding) image,
 ) async {
-  final lanes = <PackedLane>[
+  final lanes = <PackedLane?>[
     for (final source in sources)
       switch (source == null ? null : await image(source.binding)) {
-        final Rgba8Image decoded => (image: decoded, channel: source!.channel),
+        final Rgba8Image decoded => PackedLane(
+          image: decoded,
+          channel: source!.channel,
+        ),
         null => null,
       },
   ];
   final packed = packLanes(lanes);
   if (packed == null) return null;
   final sampling = sources.nonNulls.first.binding.sampling;
-  return (
+  return PackedMap(
     texture: uploadRgba8(device, packed, sampling: sampling),
     sampler: samplerOptionsFor(sampling),
   );

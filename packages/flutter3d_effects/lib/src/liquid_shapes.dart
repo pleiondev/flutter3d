@@ -10,7 +10,26 @@ import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// One layer of a liquid, and the mesh that draws it, in its vessel's frame.
-typedef LiquidLayerMesh = ({LiquidLayer layer, MeshData mesh});
+final class LiquidLayerMesh {
+  /// The [mesh] that draws [layer].
+  const LiquidLayerMesh({required this.layer, required this.mesh});
+
+  /// The layer drawn.
+  final LiquidLayer layer;
+
+  /// The mesh that draws it, in the vessel's frame.
+  final MeshData mesh;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiquidLayerMesh && other.layer == layer && other.mesh == mesh;
+
+  @override
+  int get hashCode => Object.hash(layer, mesh);
+
+  @override
+  String toString() => 'LiquidLayerMesh(layer: $layer, mesh: $mesh)';
+}
 
 /// The meshes that draw a [LiquidBody], one per layer, bottom first, in the
 /// vessel's own frame — put them on a node that moves with the vessel.
@@ -54,7 +73,7 @@ List<LiquidLayerMesh> liquidMeshes(
       surface: top,
       rings: rings,
     );
-    out.add((layer: layers[i], mesh: mesh));
+    out.add(LiquidLayerMesh(layer: layers[i], mesh: mesh));
   }
   return out;
 }

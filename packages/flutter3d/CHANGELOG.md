@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: no public signature names a record.** `ModelInstance`'s
+  `drawn:` takes `DrawnPart`s (new), each a mesh node and the part it was
+  built from, where it took `(MeshNode, ModelPart)` pairs, and
+  `bindSurfaceMaterial`'s `layerImages:` takes a `LayerImages` (new) of
+  the device and the decoder, where it took a record of the two. A record
+  never gains a field; a class can. `DrawnView` is re-exported, what
+  `FrameHistory.endFrame` takes.
 - **Breaking: `bindMaterial` and `loadMaterial` tell `onIssue`.** They
   filled a `List<String>? warnings`; they take an `IssueSink? onIssue`, as
   the rest of the engine does. `warnings: list` is `onIssue: (issue) =>

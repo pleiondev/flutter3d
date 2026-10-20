@@ -32,6 +32,10 @@
   field names (a positional `$1` has a name of its own), `==` and
   `hashCode`. A field read compiles as before; a destructuring pattern names
   the class, and `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: `EffectPlace` and `SixWayChannel` are final classes**, where
+  they were record typedefs a minor could never add a field to. The fields
+  keep their names, with `==` and `hashCode`; an `EffectPlacer` returns an
+  `EffectPlace(at: …, direction: …)` where it returned a record.
 - **Breaking: what a component mixes in is a base mixin class.**
   `LightEmitter` changed: a type an outside author writes against is mixed
   in (`with`) rather than implemented, so a member a minor adds arrives with

@@ -144,6 +144,11 @@
   field names (a positional `$1` has a name of its own), `==` and
   `hashCode`. A field read compiles as before; a destructuring pattern names
   the class, and `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: `JetSample` is a class.** A point of a stream as `Jet.runs`
+  answers it is a final class with the record's `position`, `direction`,
+  `across`, `wide` and `thick`, `==` and `hashCode`, so it can gain a field
+  in a minor. A field read compiles as before; a destructuring pattern
+  names the class.
 - **Breaking: what a component mixes in is a base mixin class.**
   `CollisionListener` changed: a type an outside author writes against is
   mixed in (`with`) rather than implemented, so a member a minor adds

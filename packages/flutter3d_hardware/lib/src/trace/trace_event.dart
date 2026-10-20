@@ -33,7 +33,37 @@ import 'trace_values.dart';
 import 'trace_wire_names.dart';
 
 /// A slice of a geometry buffer: which buffer, and which bytes of it.
-typedef TraceGeometryRange = ({int buffer, int offset, int length});
+final class TraceGeometryRange {
+  /// [length] bytes from [offset] into the buffer the trace names [buffer].
+  const TraceGeometryRange({
+    required this.buffer,
+    required this.offset,
+    required this.length,
+  });
+
+  /// The id the trace gives the buffer.
+  final int buffer;
+
+  /// Where the slice starts, in bytes.
+  final int offset;
+
+  /// How long the slice is, in bytes.
+  final int length;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TraceGeometryRange &&
+      other.buffer == buffer &&
+      other.offset == offset &&
+      other.length == length;
+
+  @override
+  int get hashCode => Object.hash(buffer, offset, length);
+
+  @override
+  String toString() =>
+      'TraceGeometryRange(buffer: $buffer, offset: $offset, length: $length)';
+}
 
 /// One colour attachment, with its textures named by id: a `ColorTarget`
 /// as a trace writes it.
@@ -440,7 +470,7 @@ TraceDepthTarget _depthTarget(Map<String, Object?> d) => TraceDepthTarget(
 
 TraceGeometryRange _range(Object? json) {
   final m = asMap(json);
-  return (
+  return TraceGeometryRange(
     buffer: asInt(m['buffer']),
     offset: asInt(m['offset']),
     length: asInt(m['length']),

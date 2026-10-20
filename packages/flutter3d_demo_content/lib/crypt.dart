@@ -325,14 +325,18 @@ final class CryptVault {
   static const double bed = 0.02;
 
   /// The sill's box and the ledge's, as (middle, half size).
-  List<(Vector3, Vector3)> get blocks => <(Vector3, Vector3)>[
-    (
-      Vector3(plan.x0 - 0.5, sillTop / 2, (plan.doorZ0 + plan.doorZ1) / 2),
-      Vector3(0.5, sillTop / 2, (plan.doorZ1 - plan.doorZ0) / 2),
+  List<CryptBlock> get blocks => <CryptBlock>[
+    CryptBlock(
+      middle: Vector3(
+        plan.x0 - 0.5,
+        sillTop / 2,
+        (plan.doorZ0 + plan.doorZ1) / 2,
+      ),
+      halfSize: Vector3(0.5, sillTop / 2, (plan.doorZ1 - plan.doorZ0) / 2),
     ),
-    (
-      Vector3(plan.x1 - ledgeOut / 2, ledgeTop / 2, plan.culvertZ),
-      Vector3(ledgeOut / 2, ledgeTop / 2, ledgeHalfWide),
+    CryptBlock(
+      middle: Vector3(plan.x1 - ledgeOut / 2, ledgeTop / 2, plan.culvertZ),
+      halfSize: Vector3(ledgeOut / 2, ledgeTop / 2, ledgeHalfWide),
     ),
   ];
 
@@ -487,7 +491,7 @@ final class CryptWorld {
 
   /// Where rounds struck wood since the last [takeStruck], and which way
   /// the face looked: for the splinters.
-  final List<(Vector3, Vector3)> _struck = <(Vector3, Vector3)>[];
+  final List<WoodStrike> _struck = <WoodStrike>[];
 
   /// The run's player walker, for whoever draws the wading.
   NativeBody? get playerWalker => _player;
@@ -500,8 +504,8 @@ final class CryptWorld {
   }
 
   /// Where rounds struck wood since the last call.
-  List<(Vector3, Vector3)> takeStruck() {
-    final taken = List<(Vector3, Vector3)>.of(_struck);
+  List<WoodStrike> takeStruck() {
+    final taken = List<WoodStrike>.of(_struck);
     _struck.clear();
     return taken;
   }
@@ -655,7 +659,7 @@ final class CryptWorld {
         ),
       );
     final vault = CryptVault._(plan, liquid, ground, <NativeBody>[]);
-    for (final (at, half) in vault.blocks) {
+    for (final CryptBlock(middle: at, halfSize: half) in vault.blocks) {
       vault.stones.add(_fixedBox(at, half));
     }
     return vault;
@@ -1064,13 +1068,13 @@ final class CryptWorld {
   /// half the depth round it as measured walking through the vault, while
   /// the surface stands where the water round the shins does; and where it
   /// is dry the surface is the floor, so nothing is waded.
-  ({double depth, double flow}) wadingOf(Vector3 center, double halfHeight) {
+  Wading wadingOf(Vector3 center, double halfHeight) {
     final here = waterAt(center.x, center.z);
-    if (here == null) return (depth: 0.0, flow: 0.0);
+    if (here == null) return const Wading(depth: 0.0, flow: 0.0);
     final feet = center.y - halfHeight;
     final over = math.max(0.0, here.surface - feet);
     final flow = math.sqrt(here.flowX * here.flowX + here.flowZ * here.flowZ);
-    return (depth: over, flow: flow);
+    return Wading(depth: over, flow: flow);
   }
 
   /// The player's speed on the floor held back by the water they stand in.
@@ -1086,7 +1090,7 @@ final class CryptWorld {
   /// and the walker is down to the water's pace in a tenth of a second.
   void _wade(double dt) {
     final body = _sim.player.body;
-    final (:depth, :flow) = wadingOf(
+    final Wading(:depth, :flow) = wadingOf(
       body.position,
       body.shape.boundsHalfExtents.y,
     );
@@ -1231,7 +1235,7 @@ final class CryptWorld {
     world
       ..applyImpulse(hit.body, along * push, at: hit.point)
       ..wake(hit.body);
-    _struck.add((hit.point, hit.normal));
+    _struck.add(WoodStrike(point: hit.point, normal: hit.normal));
     if (_struck.length > _mostHeard) _struck.removeAt(0);
   }
 
@@ -1410,4 +1414,72 @@ final class CryptWorld {
     _heard.clear();
     _struck.clear();
   }
+}
+
+/// A box of stone in the vault, as its middle and its half size.
+final class CryptBlock {
+  /// The box around [middle], [halfSize] out along each axis.
+  const CryptBlock({required this.middle, required this.halfSize});
+
+  /// The box's middle.
+  final Vector3 middle;
+
+  /// Half the box's size along each axis, in metres.
+  final Vector3 halfSize;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CryptBlock &&
+      other.middle == middle &&
+      other.halfSize == halfSize;
+
+  @override
+  int get hashCode => Object.hash(middle, halfSize);
+
+  @override
+  String toString() => 'CryptBlock(middle: $middle, halfSize: $halfSize)';
+}
+
+/// Where a round struck wood: the point and the surface's normal there.
+final class WoodStrike {
+  /// A strike at [point] on a surface facing [normal].
+  const WoodStrike({required this.point, required this.normal});
+
+  /// Where the round struck.
+  final Vector3 point;
+
+  /// The struck surface's outward normal there.
+  final Vector3 normal;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WoodStrike && other.point == point && other.normal == normal;
+
+  @override
+  int get hashCode => Object.hash(point, normal);
+
+  @override
+  String toString() => 'WoodStrike(point: $point, normal: $normal)';
+}
+
+/// How deep the water stands over a walker's feet and how fast it runs.
+final class Wading {
+  /// Water [depth] metres over the feet, running at [flow].
+  const Wading({required this.depth, required this.flow});
+
+  /// How deep the water stands over the feet, in metres.
+  final double depth;
+
+  /// How fast it runs past them, in metres a second.
+  final double flow;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Wading && other.depth == depth && other.flow == flow;
+
+  @override
+  int get hashCode => Object.hash(depth, flow);
+
+  @override
+  String toString() => 'Wading(depth: $depth, flow: $flow)';
 }

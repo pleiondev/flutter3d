@@ -174,7 +174,10 @@ void main() {
       expect(await sim.ask('game.double', arguments: 21), 42);
       await sim.rewindTo(30);
       expect(sim.rewinds, <int>[30]);
-      expect(() => sim.answer('game.double', (SimulationQuestion q) => 0), throwsArgumentError);
+      expect(
+        () => sim.answer('game.double', (SimulationQuestion q) => 0),
+        throwsArgumentError,
+      );
     });
 
     test('asks and queries the world it was given', () async {
@@ -189,7 +192,10 @@ void main() {
       );
       expect(await sim.query<int>((SimWorld w) => w.length), 1);
       expect(await sim.ask('game.count'), 1);
-      expect(await ScriptedSimulation().query<int>((SimWorld w) => w.length), 0);
+      expect(
+        await ScriptedSimulation().query<int>((SimWorld w) => w.length),
+        0,
+      );
     });
   });
 
@@ -198,12 +204,12 @@ void main() {
     taking: () => HttpTelemetrySink(
       endpoint: Uri.parse('https://telemetry.example/api/telemetry/runs'),
       post: (Uri url, String json) async =>
-          (status: 201, body: '{"run":1,"eraseKey":"k","says":"ok"}'),
+          JsonAnswer(status: 201, body: '{"run":1,"eraseKey":"k","says":"ok"}'),
     ),
     refusing: () => HttpTelemetrySink(
       endpoint: Uri.parse('https://telemetry.example/api/telemetry/runs'),
       post: (Uri url, String json) async =>
-          (status: 422, body: '{"says":"no such game"}'),
+          JsonAnswer(status: 422, body: '{"says":"no such game"}'),
     ),
   );
 
@@ -334,7 +340,10 @@ void main() {
     test('a reply that is not JSON is a refusal saying so', () async {
       final wire = RecordingRunTransport()
         ..replyRaw(const RunResponse(502, '<html>bad gateway</html>'));
-      final answer = await RunService(base: base, transport: wire.call).open('K3');
+      final answer = await RunService(
+        base: base,
+        transport: wire.call,
+      ).open('K3');
       expect(
         answer,
         isA<ServiceRefused<ShareBundle>>().having(

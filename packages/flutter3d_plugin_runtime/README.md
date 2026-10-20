@@ -137,14 +137,15 @@ off with the reason. Off is not an error: the reason is in
 `RuntimeShaders.statuses`, and the rest of the plugin installs.
 
 **In an application, the run-time shaders are the application's to hand
-over in 1.0.0-rc.1.** `Flutter3dView` builds none of its own yet (a later
+over in 1.0.0-rc.2.** `Flutter3dView` builds none of its own yet (a later
 release will), and a data plugin's materials and render steps install only
 where the loop names a backend, which the view does from a `RuntimeShaders`
 in `PluginSettings.registries`. The registry needs the device and the
 renderer, so the application opens both and lends them to the view:
 
 ```dart
-final device = await openDevice();
+final plugin = await loader.load(text, mySource);
+final device = await openDevice(width: 1280, height: 720);
 final renderer = Renderer.create(device: device);
 Flutter3dView(
   device: DeviceSettings(device: device, renderer: renderer),

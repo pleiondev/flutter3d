@@ -204,6 +204,12 @@ List<Rule> get allRules => <Rule>[
     run: _packageListsComplete,
   ),
   (
+    name:
+        'the documents count the tools an agent is offered as the '
+        'snapshots list them',
+    run: _agentToolCounts,
+  ),
+  (
     name: 'SECURITY and ROADMAP are revised for the release the packages carry',
     run: _policiesRevised,
   ),
@@ -489,18 +495,14 @@ List<Rule> get allRules => <Rule>[
     },
   ),
   (
-    name: 'a type an outside author implements names no record',
-    run: () {
-      final typedefs = <String>{
-        for (final snapshot in _publishedSnapshots.values)
-          ...recordTypedefsIn(snapshot),
-      };
-      return _namingRule(
-        (String snapshot, String package) =>
-            recordsInContractsIn(snapshot, typedefs),
-        recordInContractAllowed,
-      );
-    },
+    // Results, parameters, fields, type arguments and typedefs alike, with
+    // no list: decision 63. Mutation: give `JointLimits` back its record
+    // shape as a typedef, regenerate the snapshot, and this names it.
+    name: 'no public signature names a record',
+    run: () => _namingRule(
+      (String snapshot, String package) => recordsInSignaturesIn(snapshot),
+      const <String, String>{},
+    ),
   ),
   (name: 'a facade exports every type its API names', run: _facadesAreClosed),
   (
@@ -514,34 +516,6 @@ List<Rule> get allRules => <Rule>[
   (
     name: 'a type the code throws is one a caller can name',
     run: _thrownTypesArePublic,
-  ),
-  (
-    name: 'a result a caller reads names no record',
-    run: () => <Finding>[
-      ..._namingRule(
-        (String snapshot, String package) => recordsInResultsIn(snapshot),
-        recordInResultAllowed,
-      ),
-      // A member's inline record is never let through: what a caller reads
-      // is a final class with `==`, and only a named record typedef with
-      // its reason stays. Mutation: list `Portable.sinCos` in
-      // `recordInResultAllowed`, and this names it.
-      for (final name in recordInResultAllowed.keys)
-        if (name.contains('.') || name.startsWith(RegExp('[a-z]')))
-          Finding(
-            'tool/structure/repository.dart',
-            '`recordInResultAllowed` lets `$name` return an inline record; '
-                'a member or a function answers a final class with named '
-                'fields and `==`, and only a record typedef is listed',
-          ),
-    ],
-  ),
-  (
-    name: 'a parameter names no record but a listed pair',
-    run: () => _namingRule(
-      (String snapshot, String package) => recordsInParametersIn(snapshot),
-      recordInParameterAllowed,
-    ),
   ),
   (
     name: 'every public class says how it may be extended',
@@ -2395,6 +2369,13 @@ List<Finding> _packageCount() {
       'at $release',
     ),
     (_countPhrasing('The # packages of the shelf'), onTheLine, 'at $release'),
+    // The roadmap's own sentences, lower case in the middle of one.
+    (_countPhrasing('all # are at'), onTheLine, 'at $release'),
+    (
+      _countPhrasing('all # packages in one publication'),
+      published.length,
+      'published',
+    ),
   ];
   final applications = _countPhrasing('# packages and # applications');
 
@@ -2487,6 +2468,114 @@ List<Finding> _packageListsComplete() {
     for (final name in packages.keys.toList()..sort()) {
       if (!named.contains(name)) {
         found.add(Finding(path, '$name is a package and $where leaves it out'));
+      }
+    }
+  }
+  return found;
+}
+
+/// The tools and extensions the documents count are the ones the committed
+/// `api/<package>.mcp` and `api/<package>.vm` snapshots list.
+///
+/// **Counted once by hand and left.** ARCHITECTURE.md gave the level
+/// editor's server 58 tools when its snapshot listed 66, and named an
+/// extension's old alias a release after the alias was removed; the package
+/// index spelled the modeller's count out in words. An agent's host reads
+/// the snapshot and a person reads the sentence, so the two are held
+/// together.
+///
+/// Mutation: take one `tool` block out of the `flutter3d.model` server in
+/// `flutter3d_mcp.mcp`, and this names README.md, the package index and
+/// ARCHITECTURE.md.
+List<Finding> _agentToolCounts() {
+  final tools = <String, int>{};
+  for (final package in packages.entries) {
+    final mcp = File('${package.value.path}/api/${package.key}.mcp');
+    if (!mcp.existsSync()) continue;
+    String? server;
+    for (final line in mcp.readAsLinesSync()) {
+      if (line.startsWith('server ')) server = line.substring(7).trim();
+      if (line.startsWith('tool ') && server != null) {
+        tools[server] = (tools[server] ?? 0) + 1;
+      }
+    }
+  }
+  final extensions = <String>[
+    for (final package in packages.entries)
+      if (File('${package.value.path}/api/${package.key}.vm') case final vm
+          when vm.existsSync())
+        ...vm.readAsLinesSync().where((l) => l.startsWith('extension ')),
+  ].length;
+  int of(String server) => tools[server] ?? 0;
+  final total = tools.values.fold(0, (int sum, int n) => sum + n);
+
+  final claims = <(String, RegExp, List<(int, String)>)>[
+    (
+      'README.md',
+      _countPhrasing("the modeller's — # tools"),
+      <(int, String)>[(of('flutter3d.model'), "the modeller's tools")],
+    ),
+    (
+      'site/content/reference/packages.md',
+      _countPhrasing("# tools, each of the editor's commands"),
+      <(int, String)>[(of('flutter3d.model'), "the modeller's tools")],
+    ),
+    (
+      'ARCHITECTURE.md',
+      _countPhrasing('that is # tools over # servers'),
+      <(int, String)>[(total, 'tools'), (tools.length, 'servers')],
+    ),
+    (
+      'ARCHITECTURE.md',
+      _countPhrasing(r"\(# in the editor's, # in the modeller's"),
+      <(int, String)>[
+        (of('flutter3d.editor'), "the level editor's tools"),
+        (of('flutter3d.model'), "the modeller's tools"),
+      ],
+    ),
+    (
+      'ARCHITECTURE.md',
+      _countPhrasing(
+        "# and # in the simulation's and the diagnostics', # in the plugin "
+        "author's, # in the project server",
+      ),
+      <(int, String)>[
+        (of('flutter3d.sim'), "the simulation's tools"),
+        (of('flutter3d.diagnostics'), "the diagnostics' tools"),
+        (of('flutter3d.plugins'), "the plugin author's tools"),
+        (of('flutter3d.project'), "the project server's tools"),
+      ],
+    ),
+    (
+      'ARCHITECTURE.md',
+      _countPhrasing(r'what it answers\), # extensions'),
+      <(int, String)>[(extensions, 'VM service extensions')],
+    ),
+  ];
+  final found = <Finding>[];
+  for (final (path, pattern, counts) in claims) {
+    final file = File('${repositoryRoot.path}/$path');
+    if (!file.existsSync()) continue;
+    final match = pattern.firstMatch(file.readAsStringSync());
+    if (match == null) {
+      found.add(
+        Finding(
+          path,
+          'no longer counts ${counts.map((c) => c.$2).join(' and ')} in the '
+          'words this rule reads, so nothing here can tell whether the '
+          'number is the snapshot\'s',
+        ),
+      );
+      continue;
+    }
+    for (final (i, (actual, what)) in counts.indexed) {
+      final said = match.group(i + 1)!;
+      if (int.tryParse(said) == null) {
+        found.add(_spelledOut(path, match.group(0)!, said));
+      } else if (int.parse(said) != actual) {
+        found.add(
+          Finding(path, 'says $said for $what; the snapshots list $actual'),
+        );
       }
     }
   }

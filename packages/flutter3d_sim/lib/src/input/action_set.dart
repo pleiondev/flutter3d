@@ -4,7 +4,28 @@ import 'input_tape.dart';
 
 /// Two buttons an older tape recorded an axis as: the axis is the positive
 /// one's value less the negative one's.
-typedef ButtonPair = ({GameAction negative, GameAction positive});
+final class ButtonPair {
+  /// The axis that [positive] pushes up and [negative] pushes down.
+  const ButtonPair({required this.negative, required this.positive});
+
+  /// The button whose value the axis subtracts.
+  final GameAction negative;
+
+  /// The button whose value the axis adds.
+  final GameAction positive;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ButtonPair &&
+      other.negative == negative &&
+      other.positive == positive;
+
+  @override
+  int get hashCode => Object.hash(negative, positive);
+
+  @override
+  String toString() => 'ButtonPair(negative: $negative, positive: $positive)';
+}
 
 /// One action a game declares, with what a player is shown for it.
 final class ActionDeclaration {

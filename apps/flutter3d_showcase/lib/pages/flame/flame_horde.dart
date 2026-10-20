@@ -197,7 +197,7 @@ final class _Horde extends FlameGame with HasFlutter3d {
       system: system,
       foci: () => <FocusPoint>[
         for (final MeshNode hero in heroes)
-          (at: hero.readPosition()..y = 0.9, body: null),
+          FocusPoint(at: hero.readPosition()..y = 0.9, body: null),
       ],
     );
     // #endregion foci

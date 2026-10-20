@@ -375,7 +375,7 @@ final class ModelAsset {
           textureFor: textureFor,
           // `M1`–`M3`: the layer maps packed at load, for a variant's
           // material as for the default one.
-          layerImages: (
+          layerImages: LayerImages(
             device: device,
             image: (binding) => decodedImage(binding.imageIndex),
           ),

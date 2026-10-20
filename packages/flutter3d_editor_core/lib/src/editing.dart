@@ -16,7 +16,26 @@ final math.Random _ids = math.Random();
 ///
 /// What [Editing.kind] and [Editing.selected] hold for the primary, as one
 /// value, so a selection of several can be a list of them.
-typedef Picked = ({Piece kind, int index});
+final class Picked {
+  /// The [index]th of the level's [kind] list.
+  const Picked({required this.kind, required this.index});
+
+  /// Which of the level's three lists.
+  final Piece kind;
+
+  /// Which one in it, counting from nought.
+  final int index;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Picked && other.kind == kind && other.index == index;
+
+  @override
+  int get hashCode => Object.hash(kind, index);
+
+  @override
+  String toString() => 'Picked(kind: $kind, index: $index)';
+}
 
 /// A level document, open and being changed.
 ///
@@ -91,7 +110,7 @@ final class Editing {
     final primary = _kind;
     _selectedId = primary == null || value == null
         ? null
-        : idOf((kind: primary, index: value));
+        : idOf(Picked(kind: primary, index: value));
     _also.clear();
   }
 
@@ -145,11 +164,11 @@ final class Editing {
       return const <Picked>[];
     }
     return <Picked>[
-      (kind: primary, index: at),
+      Picked(kind: primary, index: at),
       for (final it in _also)
         if (_indexOf(it.kind, it.id) case final int index
             when !(it.kind == primary && index == at))
-          (kind: it.kind, index: index),
+          Picked(kind: it.kind, index: index),
     ];
   }
 
@@ -164,7 +183,7 @@ final class Editing {
   /// shows is always something still selected. Adding to an empty selection
   /// makes it the primary.
   void toggle(Piece kind, int index) {
-    final picked = (kind: kind, index: index);
+    final picked = Picked(kind: kind, index: index);
     if (!_exists(picked)) return;
     final now = selection;
     if (now.isEmpty) {

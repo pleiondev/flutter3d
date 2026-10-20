@@ -413,6 +413,31 @@ Future<RenderMaterial> loadMaterial(
   );
 }
 
+/// What [bindSurfaceMaterial] decodes a material's layer textures with: the
+/// [device] they are uploaded to, and how an [image] is read for a binding.
+final class LayerImages {
+  /// Layer textures read through [image] and uploaded to [device].
+  const LayerImages({required this.device, required this.image});
+
+  /// The device the packed coat and sheen maps are made on.
+  final GraphicsDevice device;
+
+  /// The decoded image a binding samples, or null when it has none.
+  final Future<Rgba8Image?> Function(TextureBinding binding) image;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LayerImages &&
+      identical(other.device, device) &&
+      other.image == image;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(device), image);
+
+  @override
+  String toString() => 'LayerImages(device: $device)';
+}
+
 /// [source] as a material the renderer can draw with, uploading what it samples.
 ///
 /// **The one conversion from a decoded material to a drawable one.** Every
@@ -441,11 +466,7 @@ Future<RenderMaterial> bindSurfaceMaterial(
   LightingModel lighting = LightingModel.pbr,
   bool transformsAtSampler = false,
   required Future<TextureHandle?> Function(int, TextureSampling) textureFor,
-  ({
-    GraphicsDevice device,
-    Future<Rgba8Image?> Function(TextureBinding binding) image,
-  })?
-  layerImages,
+  LayerImages? layerImages,
 }) async {
   /// Resolves one texture slot, returning both the image and its sampler.
   ///
@@ -468,7 +489,7 @@ Future<RenderMaterial> bindSurfaceMaterial(
   final (occlusion, occlusionSampler) = await resolve(source.occlusionTexture);
   final (emissive, emissiveSampler) = await resolve(source.emissiveTexture);
   final (coat, sheen) = switch ((source.extensions, layerImages)) {
-    (final layers?, (:final device, :final image)) => (
+    (final layers?, LayerImages(:final device, :final image)) => (
       await uploadCoatMap(device, layers, image: image),
       await uploadSheenMap(device, layers, image: image),
     ),

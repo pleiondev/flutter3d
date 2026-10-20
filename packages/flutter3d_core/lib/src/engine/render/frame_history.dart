@@ -184,10 +184,10 @@ final class FrameHistory {
   void endFrame({
     required int frame,
     required Iterable<MeshNode> meshes,
-    required Iterable<(CameraView, vm.Matrix4)> views,
+    required Iterable<DrawnView> views,
   }) {
     _NodeStore? store;
-    for (final (view, matrix) in views) {
+    for (final DrawnView(:view, viewProjection: matrix) in views) {
       final entry = _views[view];
       if (store == null) {
         // The call's first view fills a copy of its own; one it shared with
@@ -345,3 +345,33 @@ extension FrameHistoryInternals on FrameHistory {
 /// frames are recorded into: the package's own code makes one, and nothing
 /// outside it has a use for one it did not get from there.
 FrameHistory engineFrameHistory() => FrameHistory._();
+
+/// A view a frame drew, with the view-projection it drew through: what
+/// [FrameHistory.endFrame] records for each view.
+///
+/// Two are equal when they name the same view and the same matrix object;
+/// the matrix's entries are not compared.
+final class DrawnView {
+  /// [view], drawn through [viewProjection].
+  const DrawnView({required this.view, required this.viewProjection});
+
+  /// The view drawn.
+  final CameraView view;
+
+  /// The view-projection it drew with.
+  final vm.Matrix4 viewProjection;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DrawnView &&
+      identical(other.view, view) &&
+      identical(other.viewProjection, viewProjection);
+
+  @override
+  int get hashCode =>
+      Object.hash(identityHashCode(view), identityHashCode(viewProjection));
+
+  @override
+  String toString() =>
+      'DrawnView(view: $view, viewProjection: $viewProjection)';
+}

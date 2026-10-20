@@ -69,7 +69,26 @@ export 'actor_hurt.dart';
 
 /// One of the things [ActorSystem.step] is told everything pays attention to:
 /// where it is, and the body it belongs to, if any.
-typedef FocusPoint = ({Vector3 at, Collider? body});
+final class FocusPoint {
+  /// A focus at [at], belonging to [body] when there is one.
+  const FocusPoint({required this.at, required this.body});
+
+  /// Where it is.
+  final Vector3 at;
+
+  /// The body it belongs to, or null for a bare point.
+  final Collider? body;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FocusPoint && other.at == at && other.body == body;
+
+  @override
+  int get hashCode => Object.hash(at, body);
+
+  @override
+  String toString() => 'FocusPoint(at: $at, body: $body)';
+}
 
 /// Every actor in a level: spawning them, stepping their brains and bodies
 /// towards the foci, counting the hurt and the dead, and saving it all.
@@ -886,7 +905,7 @@ final class ActorSystem {
       near.add((
         d,
         other.ordinal,
-        (
+        AvoidanceNeighbor(
           x: them.position.x,
           z: them.position.z,
           vx: them.velocity.x,

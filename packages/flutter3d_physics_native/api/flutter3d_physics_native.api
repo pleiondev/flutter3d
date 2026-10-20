@@ -31,7 +31,13 @@ final class ClothColoring
   int get colorCount
   int get edgeCount
 
-typedef ClothEdge = (int, int);
+final class ClothEdge
+  String toString()
+  bool operator ==(Object other)
+  const ClothEdge({required this.a, required this.b})
+  final int a
+  final int b
+  int get hashCode
 
 final class ClothFrame
   String toString()
@@ -864,7 +870,15 @@ final class NativeShallowLiquid
   int get faces
   int get stateLength
 
-typedef NativeShallowSample = ({double surface, double depth, double flowX, double flowZ});
+final class NativeShallowSample
+  String toString()
+  bool operator ==(Object other)
+  const NativeShallowSample({required this.surface, required this.depth, required this.flowX, required this.flowZ})
+  final double depth
+  final double flowX
+  final double flowZ
+  final double surface
+  int get hashCode
 
 final class NativeShallowSurface
   String toString()

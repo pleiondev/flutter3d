@@ -62,7 +62,13 @@ typedef EditorTool = OfferedTool<EditorSession, Answer>;
 
 typedef GameAsk = Future<GameExtensionReply> Function(String vmService, String method, {Map<String, String> args});
 
-typedef LevelCamera = ({Vector3 from, Vector3 at});
+final class LevelCamera
+  String toString()
+  bool operator ==(Object other)
+  const LevelCamera({required this.from, required this.at})
+  final Vector3 at
+  final Vector3 from
+  int get hashCode
 
 final class LevelView
   Future<List<PieceReport>> report(LevelCamera camera)
@@ -225,7 +231,13 @@ typedef EditorTool = OfferedTool<EditorSession, Answer>;
 
 typedef GameAsk = Future<GameExtensionReply> Function(String vmService, String method, {Map<String, String> args});
 
-typedef LevelCamera = ({Vector3 from, Vector3 at});
+final class LevelCamera
+  String toString()
+  bool operator ==(Object other)
+  const LevelCamera({required this.from, required this.at})
+  final Vector3 at
+  final Vector3 from
+  int get hashCode
 
 final class LevelView
   Future<List<PieceReport>> report(LevelCamera camera)

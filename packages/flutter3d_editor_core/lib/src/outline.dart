@@ -30,7 +30,7 @@ final class OutlineEntry {
 
   /// [kind] and [index] as one selection, the shape [Editing.selection]
   /// lists.
-  Picked get picked => (kind: kind, index: index);
+  Picked get picked => Picked(kind: kind, index: index);
 }
 
 /// A heading in an outliner and the rows under it.

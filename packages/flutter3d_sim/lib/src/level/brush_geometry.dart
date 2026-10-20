@@ -16,18 +16,86 @@ export 'brush_surface.dart';
 /// the centre, the outward normal, the two axes across it and the half
 /// extents along them. What the geometry emits a quad from and what the
 /// lightmap plans a rectangle for, so the two agree about every face.
-typedef BrushFace = ({
-  int brush,
-  int face,
-  Vector3 normal,
-  Vector3 u,
-  Vector3 v,
-  double centerX,
-  double centerY,
-  double centerZ,
-  double halfU,
-  double halfV,
-});
+final class BrushFace {
+  /// Face [face] of brush [brush], centred on ([centerX], [centerY],
+  /// [centerZ]) and [halfU] by [halfV] across its axes [u] and [v].
+  const BrushFace({
+    required this.brush,
+    required this.face,
+    required this.normal,
+    required this.u,
+    required this.v,
+    required this.centerX,
+    required this.centerY,
+    required this.centerZ,
+    required this.halfU,
+    required this.halfV,
+  });
+
+  /// The index of the brush in `Level.brushes`.
+  final int brush;
+
+  /// Which of the six faces, as an index into [BrushGeometry.faceAxes].
+  final int face;
+
+  /// The outward normal.
+  final Vector3 normal;
+
+  /// The first axis across the face.
+  final Vector3 u;
+
+  /// The second axis across the face; `cross(u, v) == normal`.
+  final Vector3 v;
+
+  /// The x of the face's centre.
+  final double centerX;
+
+  /// The y of the face's centre.
+  final double centerY;
+
+  /// The z of the face's centre.
+  final double centerZ;
+
+  /// Half the face's extent along [u], in metres.
+  final double halfU;
+
+  /// Half the face's extent along [v], in metres.
+  final double halfV;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BrushFace &&
+      other.brush == brush &&
+      other.face == face &&
+      other.normal == normal &&
+      other.u == u &&
+      other.v == v &&
+      other.centerX == centerX &&
+      other.centerY == centerY &&
+      other.centerZ == centerZ &&
+      other.halfU == halfU &&
+      other.halfV == halfV;
+
+  @override
+  int get hashCode => Object.hash(
+    brush,
+    face,
+    normal,
+    u,
+    v,
+    centerX,
+    centerY,
+    centerZ,
+    halfU,
+    halfV,
+  );
+
+  @override
+  String toString() =>
+      'BrushFace(brush: $brush, face: $face, normal: $normal, u: $u, v: $v, '
+      'centerX: $centerX, centerY: $centerY, centerZ: $centerZ, '
+      'halfU: $halfU, halfV: $halfV)';
+}
 
 /// Turns a level's brushes into drawable triangles.
 ///
@@ -246,7 +314,7 @@ final class BrushGeometry {
             index.containsPoint(centerX, centerY, centerZ, brush)) {
           continue;
         }
-        yield (
+        yield BrushFace(
           brush: b,
           face: f,
           normal: normal,

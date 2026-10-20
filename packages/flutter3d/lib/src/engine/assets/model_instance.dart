@@ -11,6 +11,29 @@
 /// `ModelAsset`.
 part of 'model_asset.dart';
 
+/// A mesh node an instance draws, with the part of the asset it was built
+/// from.
+final class DrawnPart {
+  /// [mesh], built from [part].
+  const DrawnPart({required this.mesh, required this.part});
+
+  /// The node in the instance's scene.
+  final MeshNode mesh;
+
+  /// The asset's part it draws.
+  final ModelPart part;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DrawnPart && identical(other.mesh, mesh) && other.part == part;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(mesh), part);
+
+  @override
+  String toString() => 'DrawnPart(mesh: $mesh, part: $part)';
+}
+
 /// One placement of a [ModelAsset] in a scene.
 ///
 /// More than the root node, because animation needs the node map: a track says
@@ -31,11 +54,13 @@ final class ModelInstance {
     required this.skeletons,
     required this.player,
     this.variants = const <String>[],
-    List<(MeshNode, ModelPart)> drawn = const <(MeshNode, ModelPart)>[],
+    List<DrawnPart> drawn = const <DrawnPart>[],
     this._slots = const <String, int>{},
     RenderMaterial Function(RenderMaterial)? materialFor,
     PointerTargets? pointerTargets,
-  }) : _drawn = List<(MeshNode, ModelPart)>.of(drawn),
+  }) : _drawn = <(MeshNode, ModelPart)>[
+         for (final DrawnPart(:mesh, :part) in drawn) (mesh, part),
+       ],
        _materialFor = materialFor ?? _same,
        pointerTargets = pointerTargets ?? PointerTargets();
 
@@ -269,7 +294,7 @@ extension ModelAssetInstantiate on ModelAsset {
 
     final created = List<SceneNode?>.filled(nodes.length, null);
     final meshNodes = <MeshNode>[];
-    final drawn = <(MeshNode, ModelPart)>[];
+    final drawn = <DrawnPart>[];
     final slots = <String, int>{};
     final materials = <RenderMaterial, RenderMaterial>{};
     // Skeletons are attached after the walk: a joint may be created later than
@@ -322,7 +347,7 @@ extension ModelAssetInstantiate on ModelAsset {
         if (_slotKey(model.name, slot) case final String key) {
           slots.putIfAbsent(key, () => drawn.length);
         }
-        drawn.add((mesh, part));
+        drawn.add(DrawnPart(mesh: mesh, part: part));
         if (part.skinIndex != null) pendingSkins.add((mesh, part.skinIndex!));
 
         final deltas = part.morphTexture;

@@ -4,6 +4,14 @@
 
 library package:flutter3d_testing/flutter3d_testing.dart
 
+final class DeviceQualityRows
+  String toString()
+  bool operator ==(Object other)
+  const DeviceQualityRows({required this.rows, required this.measured})
+  final List<QualityMeasurement> rows
+  final bool measured
+  int get hashCode
+
 final class FakeHubServer extends HubServer
   FakeHubServer({Iterable<HubModel> models = const <HubModel>[], this.server = 'fake-hub', this.protocol = HubProtocol.version, Iterable<HubReference> withdrawn = const <HubReference>[]})
   Future<HubHello> hello(HubHelloRequest request)
@@ -67,7 +75,16 @@ final class QualityMeasurement
   final double cost
   final double flip
 
-typedef QualityScene = ({Scene scene, CameraView view, RenderSettings settings}) Function(GraphicsDevice device);
+typedef QualityScene = QualityShot Function(GraphicsDevice device);
+
+final class QualityShot
+  String toString()
+  bool operator ==(Object other)
+  const QualityShot({required this.scene, required this.view, required this.settings})
+  final CameraView view
+  final RenderSettings settings
+  final Scene scene
+  int get hashCode
 
 final class RecordingRunTransport
   Exception? unreachable
@@ -153,7 +170,7 @@ Future<void> gpuSettled(GraphicsDevice device)
 
 Future<List<QualityMeasurement>> measureQualityTable({required GraphicsDevice device, required int width, required int height, required List<QualityScene> scenes, int settle = 4, int samples = 7})
 
-String qualityTablesSource(Map<DeviceClass, ({List<QualityMeasurement> rows, bool measured})> tables, {String note = ''})
+String qualityTablesSource(Map<DeviceClass, DeviceQualityRows> tables, {String note = ''})
 
 Demo readTape(String path)
 

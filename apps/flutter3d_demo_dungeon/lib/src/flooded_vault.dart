@@ -13,7 +13,8 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
-import 'package:flutter3d_demo_content/crypt.dart' show CryptVault, FloodPlan;
+import 'package:flutter3d_demo_content/crypt.dart'
+    show CryptBlock, CryptVault, FloodPlan;
 import 'package:flutter3d_effects/flutter3d_effects.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 
@@ -126,7 +127,7 @@ final class FloodedVault {
   final List<MeshNode> _drawn = <MeshNode>[];
 
   void _build(RenderMaterial stone) {
-    for (final (at, half) in vault.blocks) {
+    for (final CryptBlock(middle: at, halfSize: half) in vault.blocks) {
       final node = MeshNode(
         DeviceMesh.upload(_device, blockMesh(at, half, every: 1.2)),
         stone,

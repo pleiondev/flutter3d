@@ -391,7 +391,7 @@ a caller for that cannot supply a Flutter SDK.
 
 ### 3.4 Rules that are scanned, not remembered
 
-`tool/structure.dart` walks `packages/` and `apps/` and enforces 166 rules
+`tool/structure.dart` walks `packages/` and `apps/` and enforces 165 rules
 as the first step of CI. All but two read source text in under a second; the
 two snapshot rules run `tool/api` over every published package (its API, and
 the tools it offers agents — see §16), and CI asks for both again by name once
@@ -3043,7 +3043,7 @@ action read back from a file has to be the same action.
 released must not stop the player.
 
 **Magnitude belongs to the action rather than to a second input type.**
-`InputState.value` gives 0.42 from a trigger and 1.0 from a key, and the simulation
+`InputState.magnitude` gives 0.42 from a trigger and 1.0 from a key, and the simulation
 never learns which it was. `clearMagnitude` exists because a device that fell
 silent holding zero would otherwise shadow the keyboard until a restart.
 
@@ -3703,8 +3703,8 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **15432 tests** across 62 packages and 18 applications |
-| Structure rules | 166, `dart run tool/structure.dart`, the first CI step |
+| Unit tests | **15438 tests** across 62 packages and 18 applications |
+| Structure rules | 165, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
 ### 13.1 The published-enum boundary
@@ -4121,7 +4121,7 @@ vertex stage can sample one, measured on all four backends by
 Additive blending **of a pose** — a delta over a reference pose, which is what
 recoil and lean want — needs a reference frame per clip, and glTF has no
 standard place to say which frame that is. So the clip carries it:
-`AnimationClip.referenceTime` names a moment rather than holding a pose,
+`AnimationClip.referenceSeconds` names a moment rather than holding a pose,
 because the reference is a frame of the clip in almost every case and sampling
 it there needs no second structure. `AnimationLayer.blend` then picks how the
 layer meets the base, and the delta is taken in whatever way undoes itself at
@@ -4568,7 +4568,7 @@ not share memory, so moving the step to a thread is a message protocol and a cop
 of the frame's state rather than a flag. That protocol exists:
 `Flutter3dView(loop: LoopSettings(simulation: SimulationPlacement.isolate(factory)))`
 builds the loop in an isolate of its own from a top-level factory, steps it once a
-frame by the frame's time (`IsolateSimulation.advance`), so it pauses with the
+frame by the frame's time (`IsolateSimulation.update`), so it pauses with the
 view, and draws what it publishes; the game reads the same
 `Flutter3dEngine.simulation` handle inline or not. On the web there is no isolate
 a package can spawn, so the same factory's loop runs in this isolate. Within one
@@ -4675,13 +4675,11 @@ plain Dart servers (the three of `flutter3d_mcp` and the plugin author's of
 `flutter3d_sim_mcp`'s two by reading their tool lists out of source, since a
 package that needs Flutter cannot be built under `dart run`, and the
 extensions by parsing `flutter3d_plugin_api`, `flutter3d_game` and
-`flutter3d_app`. At 1.0.0 that is 234 tools over six servers (58 in the
+`flutter3d_app`. At 1.0.0 that is 242 tools over 6 servers (66 in the
 editor's, 154 in the modeller's, 11 and 6 in the simulation's and the
 diagnostics', 4 in the plugin author's, 1 in the project server; every
 editor and modeller tool says whether it only reads or destroys, and the
-shape of what it answers), 33 extensions
-(one, `ext.flutter3d.assets.swap`, still answering to its old name
-`hotSwap`) and one event. Every server's schema version starts at 1.0.0 with
+shape of what it answers), 34 extensions and one event. Every server's schema version starts at 1.0.0 with
 the first stable release. Two structure rules hold it as the
 API's two hold theirs (CONTRIBUTING.md, "Tools for agents are a contract
 too"), with `tool/structure/schema.dart` as the classifier: a tool gone or

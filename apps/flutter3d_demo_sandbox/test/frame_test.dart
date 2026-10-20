@@ -107,9 +107,9 @@ void main() {
     final run = SandboxRun.fresh(backend: const DartPhysics());
     final scene = Scene();
     final meshes = ChunkMeshes(it.device, scene, run.blocks);
-    final chunk = (x: 1, y: 0, z: 1);
+    const chunk = ChunkKey(x: 1, y: 0, z: 1);
     final before = meshes.nodesOf(chunk);
-    final elsewhere = meshes.nodesOf((x: 3, y: 0, z: 3));
+    final elsewhere = meshes.nodesOf(ChunkKey(x: 3, y: 0, z: 3));
     var top = run.blocks.sizeY - 1;
     while (!run.blocks.isSolid(20, top, 20)) {
       top--;
@@ -121,7 +121,7 @@ void main() {
     // leaves them drawn under the new ones.
     expect(meshes.nodesOf(chunk), isNot(before));
     expect(meshes.nodesOf(chunk).length, before.length + 1, reason: 'gold');
-    expect(meshes.nodesOf((x: 3, y: 0, z: 3)), elsewhere);
+    expect(meshes.nodesOf(ChunkKey(x: 3, y: 0, z: 3)), elsewhere);
     for (final node in before) {
       expect(node.parent, isNull);
     }

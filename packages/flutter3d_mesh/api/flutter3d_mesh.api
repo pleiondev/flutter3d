@@ -13,7 +13,17 @@ final class ArrayModifier extends Modifier
   final int count
   static ArrayModifier fromJson(Map<String, Object?> json)
 
-typedef BakeSample = ({int x, int y, Vector3 position, Vector3 normal, Vector3 tangent, Vector3 bitangent});
+final class BakeSample
+  String toString()
+  bool operator ==(Object other)
+  const BakeSample({required this.x, required this.y, required this.position, required this.normal, required this.tangent, required this.bitangent})
+  final Vector3 bitangent
+  final Vector3 normal
+  final Vector3 position
+  final Vector3 tangent
+  final int x
+  final int y
+  int get hashCode
 
 final class BakedMap
   BakedMap(this.size, this.channels)
@@ -128,7 +138,15 @@ final class CsgTolerance
   final double eps
   int coplanarCount
 
-typedef DisplacementMap = ({int size, Float32List heights, double lowest, double highest});
+final class DisplacementMap
+  String toString()
+  bool operator ==(Object other)
+  const DisplacementMap({required this.size, required this.heights, required this.lowest, required this.highest})
+  final Float32List heights
+  final double highest
+  final double lowest
+  final int size
+  int get hashCode
 
 abstract final class EdgeFlags
   static const int seam = 1 << 1
@@ -812,7 +830,15 @@ final class UvProjection
   static const UvProjection box = UvProjection._('box')
   static const UvProjection planar = UvProjection._('planar')
 
-typedef UvSpan = ({int y, int x0, int x1, Float32List weights});
+final class UvSpan
+  String toString()
+  bool operator ==(Object other)
+  const UvSpan({required this.y, required this.x0, required this.x1, required this.weights})
+  final Float32List weights
+  final int x0
+  final int x1
+  final int y
+  int get hashCode
 
 final class VertexAttributes
   String toString()

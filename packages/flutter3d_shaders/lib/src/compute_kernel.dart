@@ -120,6 +120,32 @@ final class WorkgroupSize {
   String toString() => 'WorkgroupSize($x, $y, $z)';
 }
 
+/// Which workgroup of a dispatch runs: its place along each of the
+/// dispatch's three axes, each from zero.
+final class WorkgroupId {
+  /// The workgroup at [x], [y], [z] in the dispatch's grid.
+  const WorkgroupId({required this.x, required this.y, required this.z});
+
+  /// Along x, from zero.
+  final int x;
+
+  /// Along y, from zero.
+  final int y;
+
+  /// Along z, from zero.
+  final int z;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WorkgroupId && other.x == x && other.y == y && other.z == z;
+
+  @override
+  int get hashCode => Object.hash(x, y, z);
+
+  @override
+  String toString() => 'WorkgroupId(x: $x, y: $y, z: $z)';
+}
+
 /// What a [KernelBinding] is.
 ///
 /// **An open set** (S0): a later version may add a kind (a uniform block,
@@ -248,9 +274,8 @@ final class DartKernel {
   /// A binding the kernel reads and [inputs] does not hold is a
   /// [StateError] naming it, as a GPU refuses a dispatch with a binding
   /// missing; one it holds and the kernel does not declare is ignored.
-  void runWorkgroup((int, int, int) group, KernelInputs inputs) {
-    final (gx, gy, gz) = group;
-    _compiled.runWorkgroup(gx, gy, gz, _resources(inputs));
+  void runWorkgroup(WorkgroupId group, KernelInputs inputs) {
+    _compiled.runWorkgroup(group.x, group.y, group.z, _resources(inputs));
   }
 
   /// Runs a dispatch of [x] × [y] × [z] workgroups over [inputs].

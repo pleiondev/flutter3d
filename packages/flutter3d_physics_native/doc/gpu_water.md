@@ -202,8 +202,8 @@ device standing in for a GPU and on the wgpu sidecar, against the core:
   `RendererSteps.addWorkload` and `workloadStep`,
   `FrameResourceIds.computedVertices`; compute steps, hooks and fields are
   placed by the hardware layer and handed no executors.
-- `flutter3d_cpu` (1.0.0-rc.1): `CpuDevice.isSoftware` and
-  `standInForGpu`.
+- `flutter3d_cpu` (1.0.0-rc.1): `CpuDevice.isSoftware`, and
+  `cpuComputeDeviceStandingInForGpu()` in `testing.dart` since rc.2.
 - `flutter3d_webgpu` (1.0.0-rc.1): no API; a compute pass keeps its bind
   groups.
 - `flutter3d_shaders` (1.0.0-rc.1): kernel language 2, its atomic

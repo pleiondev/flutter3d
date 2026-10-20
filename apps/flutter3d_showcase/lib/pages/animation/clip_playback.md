@@ -15,7 +15,7 @@ cube, so they compete for the same joint rather than moving different parts.
 ## Step 2: Play one, then fade to the other
 
 `AnimationPlayer` needs the clips and the list of targets they can address,
-index-aligned. `play(0)` starts the `spin`. `crossFadeTo(1, duration: 0.4)`
+index-aligned. `play(0)` starts the `spin`. `crossFadeTo(1, fade: const Duration(milliseconds: 400))`
 does not cut to the `nod`: it keeps the `spin` playing while the `nod`'s own
 pose is mixed in over four tenths of a second, so the cube's rotation moves
 smoothly from one performance to the other instead of jumping.

@@ -28,7 +28,13 @@ final class InputStatus
   static const InputStatus predicted = InputStatus._('predicted')
   static const List<InputStatus> values = <InputStatus>[confirmed, predicted, disconnected]
 
-typedef LoopState = ({int step, Snapshot state});
+final class LoopState
+  String toString()
+  bool operator ==(Object other)
+  const LoopState({required this.step, required this.state})
+  final Snapshot state
+  final int step
+  int get hashCode
 
 final class LoopbackPair
   final LoopbackWire first

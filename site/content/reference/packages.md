@@ -4,7 +4,7 @@ description: Every package in the workspace, what it owns, what it depends on, a
 
 # Package index
 
-62 packages and 18 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 61 of them on pub.dev. All 61 carry the release candidate 1.0.0-rc.1, and any `^1.0.0-rc.1` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
+62 packages and 18 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 61 of them on pub.dev. All 61 packages go out together as the release candidate 1.0.0-rc.2, and any `^1.0.0-rc.2` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
 
 ## Engine
 
@@ -85,7 +85,7 @@ Two calls: `renderFrame` builds a frame from a scene and a camera, `expectMatche
 ## Simulation
 
 ### `flutter3d_sim`
-The simulation: `FixedStep`, `GameLoop`, `InputState` and `InputTape`, the `Level` format and its validator, `Breaches` for the holes a blast leaves in it, `LevelVisibility` and the `bake_visibility` tool that writes one, `Lightmap` and its layout (the baker, `flutter3d lightmap`, is `flutter3d_build`'s), `EntityKind` and the registry, mechanisms and movers, `Actor` / `Brain` / `ActorSystem`, the navigation grid, its flow fields and jump links and the `Automap` drawn from them, `EcsWorld`, `Snapshot`, `Demo`, `RewindBuffer`, `GameRandom`, `StateDigest`.
+The simulation: `EngineLoop` and the `TimeSource` it steps by, `Probe`, `InputState` and `InputTape`, the `Level` format and its validator, `Breaches` for the holes a blast leaves in it, `LevelVisibility` and the `bake_visibility` tool that writes one, `Lightmap` and its layout (the baker, `flutter3d lightmap`, is `flutter3d_build`'s), `EntityKind` and the registry, mechanisms and movers, `Actor` / `Brain` / `ActorSystem`, the navigation grid, its flow fields and jump links and the `Automap` drawn from them, `EcsWorld`, `Snapshot`, `Demo`, `RewindBuffer`, `GameRandom`, `StateDigest`.
 
 **Plain Dart. No Flutter anywhere, and a scan says so:** `the simulation names no Flutter` reads its `lib/`, `test/` and `bin/`. The whole suite runs under `dart test`, and `dart run flutter3d_sim:headless_run` walks a body through the shipped crypt level with no Flutter SDK installed.
 
@@ -145,9 +145,9 @@ There is no package for this. The rules about how the repository is arranged (wh
 dart run tool/structure.dart
 ```
 
-166 rules, no device, and all but two read source text in under a second with no `pub get`. The two that do not are the snapshots of the API and of the tools for agents, which parse every published package with the analyzer and so wait for a resolved workspace. They were a `boundaries_test.dart` in each package until thirteen packages of twenty-one turned out to have none, all thirteen clean and not one of them checked. A runner that walks `packages/` covers a package the day it exists.
+165 rules, no device, and all but two read source text in under a second with no `pub get`. The two that do not are the snapshots of the API and of the tools for agents, which parse every published package with the analyzer and so wait for a resolved workspace. They were a `boundaries_test.dart` in each package until thirteen packages of twenty-one turned out to have none, all thirteen clean and not one of them checked. A runner that walks `packages/` covers a package the day it exists.
 
-The detectors prove they fire before a single file is scanned, and a broken detector stops the run rather than letting 166 green scans be reported behind it. See [Testing](/reference/testing/).
+The detectors prove they fire before a single file is scanned, and a broken detector stops the run rather than letting 165 green scans be reported behind it. See [Testing](/reference/testing/).
 
 ## Assembling an application
 
@@ -332,7 +332,7 @@ Plain Dart, held by the same scan the simulation and the editor's core are: no F
 #### `model.dart`
 The modeller offered to an agent, over MCP on stdio, one project per process: the shape `editor.dart` has for levels.
 
-A hundred and fifty-four tools, each of the editor's commands under its own `area.verb` name, among them `view.render` and `view.renderSheet`, which draw the project through the software backend and hand the agent a picture of what it just did. A path that does not exist yet starts a fresh project there, so the first call can be `object.addPrimitive`. It also proves the property everything under it is arranged for: a machine with the Dart SDK and no Flutter can resolve this package and start it, which CI asks in a container of exactly that kind.
+The modeller's server offers 154 tools, each of the editor's commands under its own `area.verb` name, among them `view.render` and `view.renderSheet`, which draw the project through the software backend and hand the agent a picture of what it just did. A path that does not exist yet starts a fresh project there, so the first call can be `object.addPrimitive`. It also proves the property everything under it is arranged for: a machine with the Dart SDK and no Flutter can resolve this package and start it, which CI asks in a container of exactly that kind.
 
 #### `kit.dart`
 What the four MCP servers share, written once: `OfferedTool`, a tool and the code that runs it as one value; `ToolTableServer`, a server that is a list of those over one session; `Answer`, what a call did and the sentence about it, with a drawing tool's picture beside it, and the functions that turn a refusal into an error result an agent reads rather than a server that failed; and `LoopbackMcpServer`, any of those servers over `127.0.0.1` HTTP with a token per server, for an application handing an agent the session a person already has open. The token travels in the `Authorization: Bearer` header and in no URL, and every tool that reads or writes a file resolves it through one `ProjectRoot`, refusing a path that leaves the project. Plain Dart.
@@ -385,6 +385,21 @@ A map, two sides and a match played to a finish: a camera over the ground, a box
 
 ### `apps/flutter3d_demo_river`
 *River Sortie*: a jet up a river that never ends, after River Raid. A Flame game from end to end, with Flame's own hitboxes and collision callbacks deciding every hit and Flame painting the instrument panel, and flutter3d drawing the valley, the water and the craft underneath through `Object3dComponent`. Five levels with a task each, whose last bridge stays shielded until the task is done, and targets that go down the way their kind would: a tanker sinks, a helicopter spins into the river, a depot takes its neighbours with it.
+
+### `apps/flutter3d_demo_sandbox`
+A first-person sandbox on `flutter3d_voxel`: walk the hills, dig a block out, put one back from a hotbar of four, and find the world as you left it on the next launch, because what is saved is the edits against the seed.
+
+### `apps/flutter3d_demo_water`
+A valley on the physics core's water: a spring, a stream down a plateau, a waterfall that falls as a sheet and drags air into the pond below, stones and a log to throw in, and a bonfire on the bank that burns and spreads by the core's heat. macOS.
+
+### `apps/flutter3d_demo_hollow`
+*Cobble Hollow*, a stone-age valley: a car on stone rollers, a long-necked crane at the quarry, a river over a waterfall into a lagoon with rafts on it, and a volcano whose red-hot bombs lodge in the thatch and set the village alight.
+
+### `apps/flutter3d_demo_reef`
+*Wreck Reef*, a dive: a reef and a sunken ship under a sea lit through its own surface, a current, air that runs out faster the deeper the breath, and finds brought up by bags of air that swell as they rise.
+
+### `apps/flutter3d_playground`
+A level or a prefab document as JSON in an editor, and the scene it describes beside it, redrawn a quarter of a second after the last key. What stops a document being drawn (JSON that does not parse, another format, an instance of a prefab nobody wrote) is said under the text, and the last document that read stays on screen. Its web build is [the playground](/playground/).
 
 ### `apps/flutter3d_showcase`
 Every capability of the engine on a page of its own, with the version it appeared in, a step-by-step guide that builds it, and the source that runs. The site's [guides by capability](/showcase/learn/) are generated from the same files, and its web build is what [the live showcase](/showcase/) runs.

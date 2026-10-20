@@ -68,7 +68,7 @@ String _what(MigrationEntry e, MigrationTable table) => switch (e.kind) {
     '`${e.topName}` is a class: a `switch` over it that names every value '
         'gains `_ => throw UnimplementedError()`.',
   'recordToClass' =>
-    '`${e.topName}` is a class: '
+    '`${e.to ?? e.topName}` is a class: '
         '${e.fieldMap.entries.map((MapEntry<String, String> f) => '`.${f.key}` is `.${f.value}`').join(', ')}; '
         'a destructuring pattern is yours to rewrite.',
   'nullToThrow' =>

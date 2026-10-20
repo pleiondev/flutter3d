@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_hardware/backend.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_shaders/kernel.dart' show WorkgroupId;
 
 import 'cpu_resources.dart';
 import 'cpu_shader.dart';
@@ -176,7 +177,7 @@ final class CpuComputeEncoder extends ComputeEncoder {
     for (var gz = 0; gz < z; gz++) {
       for (var gy = 0; gy < y; gy++) {
         for (var gx = 0; gx < x; gx++) {
-          shader.runWorkgroup((gx, gy, gz), bindings);
+          shader.runWorkgroup(WorkgroupId(x: gx, y: gy, z: gz), bindings);
         }
       }
     }

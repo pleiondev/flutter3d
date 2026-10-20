@@ -455,6 +455,15 @@
   positional `$1` has a name of its own), `==` and `hashCode`. A field read
   compiles as before; a destructuring pattern names the class, and
   `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: no public signature names a record.** `ChangedBounds`,
+  `HdrImage`, `MeterRect`, `PackedLane`, `PackedMap` and `ScreenBounds`
+  were record typedefs and are final classes of the same names, with the
+  same fields, `==`, `hashCode` and `toString`: a field read compiles as
+  before, and a record literal is the constructor (`ScreenBounds(left: …,
+  top: …, right: …, bottom: …)`). `PackedLane` is no longer nullable
+  itself, so `packLanes` takes a `List<PackedLane?>`. `FrameHistory.endFrame`
+  takes its `views` as `DrawnView`s (new), where it took `(view, matrix)`
+  pairs. A record never gains a field; a class can.
 - **Breaking: the engine's own frame resources and steps are named
   `f3d.<name>`.** `EnvironmentDepthNode`, `FrameResourceIds`, `RenderStep`
   and `pipelineVersion` changed: `FrameResourceIds.sceneColor` is

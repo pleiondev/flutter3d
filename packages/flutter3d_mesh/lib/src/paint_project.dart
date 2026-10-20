@@ -36,7 +36,43 @@ import 'sculpt_brush.dart' show BrushFalloff, shapeFalloff;
 /// at each of them.
 ///
 /// [x0] and [x1] are inclusive, and [weights] is `x1 - x0 + 1` long.
-typedef UvSpan = ({int y, int x0, int x1, Float32List weights});
+/// [weights] compares by identity: it is a mutable buffer.
+final class UvSpan {
+  /// The texels [x0] to [x1] of row [y], weighted by [weights].
+  const UvSpan({
+    required this.y,
+    required this.x0,
+    required this.x1,
+    required this.weights,
+  });
+
+  /// The row.
+  final int y;
+
+  /// The first column covered, inclusive.
+  final int x0;
+
+  /// The last column covered, inclusive.
+  final int x1;
+
+  /// The brush's weight at each covered texel, from [x0] on.
+  final Float32List weights;
+
+  @override
+  bool operator ==(Object other) =>
+      other is UvSpan &&
+      other.y == y &&
+      other.x0 == x0 &&
+      other.x1 == x1 &&
+      identical(other.weights, weights);
+
+  @override
+  int get hashCode => Object.hash(y, x0, x1, weights);
+
+  @override
+  String toString() =>
+      'UvSpan(y: $y, x0: $x0, x1: $x1, weights: ${weights.length} values)';
+}
 
 /// Which texels of a [size]×[size] texture the brush reaches, and how hard.
 ///
@@ -102,7 +138,9 @@ List<UvSpan> projectBrush({
       for (var i = 0; i < weights.length; i++) {
         weights[i] = row.value[xs[start] + i]!;
       }
-      spans.add((y: row.key, x0: xs[start], x1: xs[end], weights: weights));
+      spans.add(
+        UvSpan(y: row.key, x0: xs[start], x1: xs[end], weights: weights),
+      );
       start = end + 1;
     }
   }

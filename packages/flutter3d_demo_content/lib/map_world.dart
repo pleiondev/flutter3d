@@ -80,7 +80,43 @@ import 'src/map_channel.dart';
 
 /// A stone in the river: where, how far down it, m, how big, and the level
 /// of the bed it stands on.
-typedef RiverStone = ({Vector3 at, double down, double size, double level});
+final class RiverStone {
+  /// A stone at [at], [down] metres into the bed, [size] across, standing on
+  /// a bed at [level].
+  const RiverStone({
+    required this.at,
+    required this.down,
+    required this.size,
+    required this.level,
+  });
+
+  /// Where the stone stands.
+  final Vector3 at;
+
+  /// How far down into the bed it sits, in metres.
+  final double down;
+
+  /// How big it is across, in metres.
+  final double size;
+
+  /// The level of the bed it stands on, in metres.
+  final double level;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RiverStone &&
+      other.at == at &&
+      other.down == down &&
+      other.size == size &&
+      other.level == level;
+
+  @override
+  int get hashCode => Object.hash(at, down, size, level);
+
+  @override
+  String toString() =>
+      'RiverStone(at: $at, down: $down, size: $size, level: $level)';
+}
 
 /// What a thrown or loosened body is, for drawing it.
 ///

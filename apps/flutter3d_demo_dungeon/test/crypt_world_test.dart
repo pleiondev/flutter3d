@@ -152,7 +152,7 @@ void main() {
     }
     // What the next step's walk is held to, from the water where the
     // player stands now.
-    final (:depth, :flow) = crypt.wadingOf(
+    final Wading(:depth, :flow) = crypt.wadingOf(
       player.body.position,
       player.body.halfExtents.y,
     );

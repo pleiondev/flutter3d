@@ -66,5 +66,13 @@ Dmitrii's answers.
 | `31-tooling-surfaces.md` | The command line, MCP tool surfaces, build configuration, lints, conformance and goldens for third parties, templates |
 | `32-domain-api-coherence.md` | Whether the domain packages speak one vocabulary and keep the units contract |
 
+The one below models 32 non-game applications against the tree at
+`6b3c7a2ec` (4.3Z) on 2026-10-20, before 1.0.0-rc.2; it is in English and
+its seam list waits for Dmitrii's answers.
+
+| File | What it covers |
+|---|---|
+| `45-applications.md` | 32 applications in commerce, science, data and education, and media and devices: needs walked through the API, the seams before rc.2, recommendations by surface, bugs, extension packages, changes to the rc.3 plan |
+
 The notes before 25 are in Russian, as the agents wrote them. Where a note names a
 scratchpad path, that scratchpad belonged to the session and is gone.

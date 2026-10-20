@@ -558,7 +558,7 @@ final class Elements {
   /// [solid] at [at], turned [orientation], moving at [velocity] and spinning at
   /// [angularVelocity], drawn by [look]: dynamic, or [type]. [friction] and
   /// [restitution] as the core takes them, and what it collides with by
-  /// [layer] and [mask]. [chars] — the look itself when it is a mesh — is
+  /// [collides]. [chars] — the look itself when it is a mesh — is
   /// blackened and glows as the body burns.
   TrackedBody addBody(
     Solid solid, {
@@ -571,7 +571,7 @@ final class Elements {
     NativeBodyType type = NativeBodyType.dynamic,
     double? friction,
     double? restitution,
-    ({int layer, int mask})? collides,
+    CollisionFilter? collides,
   }) {
     final native = simulation.addBody(
       solid,
@@ -622,7 +622,7 @@ final class Elements {
   Follower follow(
     RigidPose Function() pose, {
     required NativeShape shape,
-    ({int layer, int mask})? collides,
+    CollisionFilter? collides,
   }) => simulation.follow(pose, shape: shape, collides: collides);
 
   /// [thing] — a [TrackedBody], a [Follower] or a [WaterBody] — taken out.

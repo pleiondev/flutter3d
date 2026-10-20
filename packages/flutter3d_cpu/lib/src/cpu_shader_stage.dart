@@ -4,7 +4,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter3d_shaders/kernel.dart' show WorkgroupSize;
+import 'package:flutter3d_shaders/kernel.dart' show WorkgroupId, WorkgroupSize;
 import 'package:vector_math/vector_math.dart';
 
 import 'cpu_shader_bindings.dart';
@@ -280,5 +280,5 @@ abstract base class CpuComputeShader {
   WorkgroupSize get workgroupSize;
 
   /// Runs every invocation of the workgroup at [group].
-  void runWorkgroup((int, int, int) group, CpuComputeBindings bindings);
+  void runWorkgroup(WorkgroupId group, CpuComputeBindings bindings);
 }

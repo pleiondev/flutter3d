@@ -105,12 +105,43 @@ final class BehaviorView {
 }
 
 /// One node on the running path, for whoever draws or prints it.
-typedef BehaviorPathStep = ({
-  int node,
-  String kind,
-  String label,
-  BehaviorStatus status,
-});
+final class BehaviorPathStep {
+  /// Node [node] of the tree, a [kind] named [label], as it last went.
+  const BehaviorPathStep({
+    required this.node,
+    required this.kind,
+    required this.label,
+    required this.status,
+  });
+
+  /// The node's index in its tree.
+  final int node;
+
+  /// What kind of node it is: the name it was registered under.
+  final String kind;
+
+  /// The name the document gave it.
+  final String label;
+
+  /// How its last tick went.
+  final BehaviorStatus status;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BehaviorPathStep &&
+      other.node == node &&
+      other.kind == kind &&
+      other.label == label &&
+      other.status == status;
+
+  @override
+  int get hashCode => Object.hash(node, kind, label, status);
+
+  @override
+  String toString() =>
+      'BehaviorPathStep(node: $node, kind: $kind, label: $label, '
+      'status: $status)';
+}
 
 /// What [BehaviorTree.read] made of a document: a tree, or why not.
 final class BehaviorTreeRead {
@@ -283,7 +314,7 @@ final class BehaviorTree {
       : <BehaviorPathStep>[
           for (var i = 0; i < board.path.length; i++)
             if (board.path[i] case final int node when node < _nodes.length)
-              (
+              BehaviorPathStep(
                 node: node,
                 kind: _nodes[node].kind,
                 label: _nodes[node].label,

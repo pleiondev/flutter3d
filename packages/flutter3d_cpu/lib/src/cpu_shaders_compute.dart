@@ -3,7 +3,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter3d_shaders/kernel.dart' show WorkgroupSize;
+import 'package:flutter3d_shaders/kernel.dart' show WorkgroupId, WorkgroupSize;
 
 import 'cpu_shader_stage.dart';
 
@@ -20,7 +20,7 @@ final class PrefixSumShader extends CpuComputeShader {
   WorkgroupSize get workgroupSize => const WorkgroupSize(_invocations, 1, 1);
 
   @override
-  void runWorkgroup((int, int, int) group, CpuComputeBindings bindings) {
+  void runWorkgroup(WorkgroupId group, CpuComputeBindings bindings) {
     final values = bindings.storage['Values'];
     if (values == null) return;
     int read(int i) => values.getUint32(i * 4, Endian.little);

@@ -516,7 +516,13 @@ final class LightShading
   static double displayOf(double linear, {double exposure = 1.0})
   static double linearOf(double encoded)
 
-typedef LightView = ({Vector3 from, Vector3 at});
+final class LightView
+  String toString()
+  bool operator ==(Object other)
+  const LightView({required this.from, required this.at})
+  final Vector3 at
+  final Vector3 from
+  int get hashCode
 
 final class LightingState
   const LightingState(this.name, {this.lights = const <LevelLight>[]})
@@ -606,7 +612,13 @@ final class Part
   final double pitch
   final double radius
 
-typedef Picked = ({Piece kind, int index});
+final class Picked
+  String toString()
+  bool operator ==(Object other)
+  const Picked({required this.kind, required this.index})
+  final Piece kind
+  final int index
+  int get hashCode
 
 abstract final class Picking
   static Handle? at(List<Handle> handles, Vector3 from, Vector3 along, {double prefer = 1.2})

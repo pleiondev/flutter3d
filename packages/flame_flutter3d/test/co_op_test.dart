@@ -83,8 +83,8 @@ void main() {
     final component = ActorSystemComponent(
       system: system,
       foci: () => <FocusPoint>[
-        (at: Vector3(-8.0, 0.9, 0.0), body: null),
-        (at: Vector3(8.0, 0.9, 0.0), body: null),
+        FocusPoint(at: Vector3(-8.0, 0.9, 0.0), body: null),
+        FocusPoint(at: Vector3(8.0, 0.9, 0.0), body: null),
       ],
     );
 

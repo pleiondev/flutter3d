@@ -37,10 +37,10 @@ A material's own version is not the language's. `material Hatch version 3 { ... 
 f3dmat 3
 material Hatch version 3 {
   uniform vec3 inkColor = vec3(0.1);
-  uniform float roughness = 0.5;
+  uniform float spacing = 0.5;
   updates {
     2: rename ink -> inkColor;
-    3: scale roughness 0.5;
+    3: scale spacing 0.5;
   }
   light { return albedo * nDotL; }
   fragment { return vec4(lit, alpha); }
@@ -170,7 +170,8 @@ material Shallows {
   fragment {
     let thickness = sceneDepth - viewDepth;
     let shore = clamp(thickness * 3.0, 0.0, 1.0);
-    let fog = 1.0 - exp(-0.4 * thickness);
+    // e to the power: the language has `pow` and no `exp`.
+    let fog = 1.0 - pow(2.7182817, -0.4 * thickness);
     return vec4(mix(albedo, deep, fog), shore * alpha);
   }
 }
@@ -187,7 +188,7 @@ fullscreen DepthFog {
   uniform float density = 0.02;
   fragment {
     let c = sample(scene, uv);
-    let t = 1.0 - exp(-density * sceneDepth);
+    let t = 1.0 - pow(2.7182817, -density * sceneDepth);
     return vec4(mix(c.rgb, colour, t), c.a);
   }
 }

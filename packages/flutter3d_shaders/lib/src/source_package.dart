@@ -23,11 +23,62 @@ import 'dart:io';
 /// directory both were read from — which `impellerc` needs as an include
 /// root, and which has to be this one rather than one found again, or two
 /// sections of one bundle could be built against two trees.
-typedef ShaderSet = ({
-  String root,
-  Map<String, String> sources,
-  Map<String, ({String file, bool fragment})> stages,
-});
+final class ShaderSet {
+  /// The files [sources] and the entry points [stages], read from [root].
+  const ShaderSet({
+    required this.root,
+    required this.sources,
+    required this.stages,
+  });
+
+  /// The `shaders/` directory both were read from.
+  final String root;
+
+  /// Every shader file, keyed as an `#include <…>` spells it.
+  final Map<String, String> sources;
+
+  /// The manifest's entry points, by name, in the order it lists them.
+  final Map<String, ManifestStage> stages;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShaderSet &&
+      other.root == root &&
+      other.sources == sources &&
+      other.stages == stages;
+
+  @override
+  int get hashCode => Object.hash(root, sources, stages);
+
+  @override
+  String toString() =>
+      'ShaderSet(root: $root, sources: $sources, stages: $stages)';
+}
+
+/// One entry point of the shader manifest: the file it is in, and which
+/// kind of stage it is.
+final class ManifestStage {
+  /// The stage in [file], a fragment stage when [fragment].
+  const ManifestStage({required this.file, required this.fragment});
+
+  /// The file, keyed as [ShaderSet.sources] keys it.
+  final String file;
+
+  /// Whether it is a fragment stage rather than a vertex one.
+  final bool fragment;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ManifestStage &&
+      other.file == file &&
+      other.fragment == fragment;
+
+  @override
+  int get hashCode => Object.hash(file, fragment);
+
+  @override
+  String toString() => 'ManifestStage(file: $file, fragment: $fragment)';
+}
 
 /// Reads `flutter3d_shaders` out of the nearest package config.
 ///
@@ -60,17 +111,20 @@ ShaderSet loadShaders({String? from}) {
   final manifest =
       jsonDecode(manifestFile.readAsStringSync()) as Map<String, dynamic>;
 
-  final stages = <String, ({String file, bool fragment})>{};
+  final stages = <String, ManifestStage>{};
   manifest.forEach((name, spec) {
     final entry = spec as Map<String, dynamic>;
     final file = (entry['file'] as String).replaceFirst('shaders/', '');
     if (!sources.containsKey(file)) {
       throw StateError('$name names $file, which is not in shaders/');
     }
-    stages[name] = (file: file, fragment: entry['type'] == 'fragment');
+    stages[name] = ManifestStage(
+      file: file,
+      fragment: entry['type'] == 'fragment',
+    );
   });
 
-  return (root: shaders.path, sources: sources, stages: stages);
+  return ShaderSet(root: shaders.path, sources: sources, stages: stages);
 }
 
 /// The root directory of [name], through `.dart_tool/package_config.json` at or

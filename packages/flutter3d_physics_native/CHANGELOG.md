@@ -97,7 +97,13 @@
   `customShapeDirections`, answer final classes with the record's field
   names (`x`, `y`, `z` for a direction), `==` and `hashCode`, so a result
   can gain a field in a minor.
-
+- **Breaking: a shallow water's sample and a cloth's edge are classes.**
+  `NativeShallowSample`, which `sampleShallow` answers, is a final class
+  with the record's `surface`, `depth`, `flowX` and `flowZ`, and a
+  `CoreClothMesh`'s `edges` are `ClothEdge`s with `a` and `b`, where each
+  was a `(int, int)`; both have `==` and `hashCode`. A record never gains a
+  field, wherever it stands in a signature. A field read compiles as
+  before; `(i, j)` is `ClothEdge(a: i, b: j)`.
 - **The browser's physics core gives back what a step borrowed.** The
   allocator in the WebAssembly build split freed blocks and never joined
   them, so a world that borrows scratch every step (the shallow water, the

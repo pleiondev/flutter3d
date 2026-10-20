@@ -145,7 +145,9 @@ void main(List<String> args) {
       '/// Public, and promised with the rest: `WebGpuDevice.open` takes the',
     )
     ..writeln('/// stages it compiles, and uses these when it is given none.')
-    ..writeln('final WebGpuSectionStages webGpuEngineShaders = (')
+    ..writeln(
+      'final WebGpuSectionStages webGpuEngineShaders = WebGpuSectionStages(',
+    )
     ..writeln('  vertex: <String, WebGpuStage>{');
   vertex.forEach((name, stage) => _writeStage(out, name, stage));
   out

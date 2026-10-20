@@ -462,7 +462,8 @@ void main() {
       effects.addDocument(
         _fixture(),
         events: bus,
-        place: (event) => (at: Vector3(1.0, 2.0, 3.0), direction: null),
+        place: (event) =>
+            EffectPlace(at: Vector3(1.0, 2.0, 3.0), direction: null),
       );
       bus.show(const _Named('elements.exploded'));
       expect(effects.triggerCounts.unplaced, 0);

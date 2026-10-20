@@ -709,7 +709,26 @@ final class PlatformerSimulation {
 /// One named share of a run's snapshot that is not the simulation's own:
 /// how to write it, and how to put a written one back. See
 /// [PlatformerSimulation.parts].
-typedef PlatformerSnapshotPart = ({
-  Object? Function() save,
-  void Function(Object? saved) restore,
-});
+final class PlatformerSnapshotPart {
+  /// A share written by [save] and put back by [restore].
+  const PlatformerSnapshotPart({required this.save, required this.restore});
+
+  /// Writes the share as a value the snapshot can hold.
+  final Object? Function() save;
+
+  /// Puts back what [save] wrote, or null when the snapshot has no share
+  /// under this part's name.
+  final void Function(Object? saved) restore;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlatformerSnapshotPart &&
+      other.save == save &&
+      other.restore == restore;
+
+  @override
+  int get hashCode => Object.hash(save, restore);
+
+  @override
+  String toString() => 'PlatformerSnapshotPart(save: $save, restore: $restore)';
+}

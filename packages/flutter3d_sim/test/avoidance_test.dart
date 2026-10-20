@@ -60,7 +60,13 @@ AvoidanceVelocity _pick(
   prefX: want.$1,
   prefZ: want.$2,
   neighbors: <AvoidanceNeighbor>[
-    (x: other.$1, z: other.$2, vx: ov.$1, vz: ov.$2, radius: _radius),
+    AvoidanceNeighbor(
+      x: other.$1,
+      z: other.$2,
+      vx: ov.$1,
+      vz: ov.$2,
+      radius: _radius,
+    ),
   ],
   dt: 1 / 60,
 );

@@ -160,8 +160,7 @@ final class MapEffects {
   /// The stones laid in the river drawn: rounded boulders, a little sunk
   /// into the bed, standing out of the water.
   void _drawBoulders() {
-    for (final (n, (:at, down: _, :size, level: _))
-        in _world.boulders.indexed) {
+    for (final (n, RiverStone(:at, :size)) in _world.boulders.indexed) {
       final node =
           MeshNode(
               _stoneMesh,

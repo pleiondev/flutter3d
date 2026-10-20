@@ -1625,7 +1625,7 @@ class _EditorScreenState extends State<EditorScreen>
             final Piece kind,
             final int index,
           )) {
-            _flyTo((kind: kind, index: index));
+            _flyTo(Picked(kind: kind, index: index));
           }
         },
       ),
@@ -1908,7 +1908,7 @@ class _EditorScreenState extends State<EditorScreen>
         ? spawned
         : <LightView>[
             for (var turn = 0; turn < 4; turn++)
-              (
+              LightView(
                 from: _fly.position.clone(),
                 at:
                     _fly.position +

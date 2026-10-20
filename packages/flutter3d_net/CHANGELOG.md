@@ -36,6 +36,10 @@
   positional `$1` has a name of its own), `==` and `hashCode`. A field read
   compiles as before; a destructuring pattern names the class, and
   `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: `LoopState` is a final class**, where it was a record
+  typedef, with the same `step` and `state`, `==` and `hashCode`: a field
+  read compiles as before, and a record literal is
+  `LoopState(step: …, state: …)`.
 - **Breaking: protocol 3.1, and the relay speaks under the reserved key.**
   `WireHello.currentProtocolMinor` is 1. The relay's welcome, `full` and
   `left` are `{"f3d": "relay", "event": …}` (`RelayMessages`, new) where

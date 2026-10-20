@@ -41,7 +41,7 @@ final class CpuKernelStage extends CpuComputeShader with CpuStorageReader {
   };
 
   @override
-  void runWorkgroup((int, int, int) group, CpuComputeBindings bindings) {
+  void runWorkgroup(WorkgroupId group, CpuComputeBindings bindings) {
     kernel.runWorkgroup(
       group,
       KernelInputs(

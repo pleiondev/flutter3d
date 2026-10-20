@@ -176,11 +176,46 @@ final class AutoExposureSettings {
 
 /// A rectangle of the frame, in fractions — what a view occupies.
 ///
-/// A record rather than `ViewportRect`, deliberately: this library knows
+/// Its own type rather than `ViewportRect`, deliberately: this library knows
 /// nothing about cameras, views or scenes, and that is what lets a test hand
 /// it bytes and read an exposure with no device and no scene graph in the
 /// room. The renderer converts at the one call site.
-typedef MeterRect = ({double x, double y, double width, double height});
+final class MeterRect {
+  /// The rectangle at ([x], [y]), [width] by [height], all fractions.
+  const MeterRect({
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+  });
+
+  /// The left edge, as a fraction of the frame's width.
+  final double x;
+
+  /// The top edge, as a fraction of the frame's height.
+  final double y;
+
+  /// The width, as a fraction of the frame's.
+  final double width;
+
+  /// The height, as a fraction of the frame's.
+  final double height;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MeterRect &&
+      other.x == x &&
+      other.y == y &&
+      other.width == width &&
+      other.height == height;
+
+  @override
+  int get hashCode => Object.hash(x, y, width, height);
+
+  @override
+  String toString() =>
+      'MeterRect(x: $x, y: $y, width: $width, height: $height)';
+}
 
 /// The other end of `luminance.frag`'s encoding, and the arithmetic that
 /// turns a texture of stops into one exposure.

@@ -110,7 +110,7 @@ Widget build(BuildContext context) => Flutter3dView(
     );
     unawaited(_loadLevel(engine));
   },
-  onBeforeFrame: (EngineFrame frame) => _pad.tick(frame.seconds),
+  onBeforeFrame: (EngineFrame frame) => _pad.update(frame.seconds),
   onListenerMoved: (ListenerPose ears) => _ears.placeAt(
     ears.position,
     ears.forward,
@@ -305,8 +305,10 @@ void _onTick(Duration now) {
 
   // Paused whenever the mouse is not ours: a game that keeps running behind a
   // menu is a game that kills the player while they are reading it.
-  _loop.paused = !_devices.isCaptured || _sim == null;
-  _loop.advance(dt.clamp(0.0, 0.25));
+  _loop.isPaused = !_devices.isCaptured || _sim == null;
+  // As many fixed steps as the frame holds, a quarter of a second at most
+  // (`longestFrameSeconds`), then the frame's own phases.
+  _loop.frame(dt);
 
   _particles.update(dt);
   _animateRunner(dt);
@@ -553,7 +555,7 @@ test('the ascent can be run to its exit', () {
   for (var i = 0; i < 3600; i++) {
     game.input.press(GameAction.moveForward);
     if (i % 90 == 0) game.input.press(GameAction.jump);
-    game.loop.advance(1 / 60);
+    game.loop.runSteps(1);
     game.input.endStep();
   }
 

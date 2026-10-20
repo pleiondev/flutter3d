@@ -14,7 +14,7 @@ import 'src/webgpu_bundle_section.dart';
 ///
 /// Public, and promised with the rest: `WebGpuDevice.open` takes the
 /// stages it compiles, and uses these when it is given none.
-final WebGpuSectionStages webGpuEngineShaders = (
+final WebGpuSectionStages webGpuEngineShaders = WebGpuSectionStages(
   vertex: <String, WebGpuStage>{
     'MeshVertex': WebGpuStage(
       wgsl: r'''

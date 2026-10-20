@@ -49,7 +49,7 @@ void main() {
       final whole = ExposureMeter.meanStops(bytes);
       final asView = ExposureMeter.meanStops(
         bytes,
-        within: (x: 0.0, y: 0.0, width: 1.0, height: 1.0),
+        within: MeterRect(x: 0.0, y: 0.0, width: 1.0, height: 1.0),
       );
 
       expect(asView, whole);
@@ -61,11 +61,11 @@ void main() {
       final bytes = _splitLuminance(side: 64, dark: 40, bright: 200);
       final left = ExposureMeter.meanStops(
         bytes,
-        within: (x: 0.0, y: 0.0, width: 0.5, height: 1.0),
+        within: MeterRect(x: 0.0, y: 0.0, width: 0.5, height: 1.0),
       );
       final right = ExposureMeter.meanStops(
         bytes,
-        within: (x: 0.5, y: 0.0, width: 0.5, height: 1.0),
+        within: MeterRect(x: 0.5, y: 0.0, width: 0.5, height: 1.0),
       );
 
       expect(left, lessThan(right));
@@ -88,7 +88,7 @@ void main() {
       final bytes = _splitLuminance(side: 64, dark: 40, bright: 200);
       final sliver = ExposureMeter.meanStops(
         bytes,
-        within: (x: 0.0, y: 0.0, width: 0.001, height: 0.001),
+        within: MeterRect(x: 0.0, y: 0.0, width: 0.001, height: 0.001),
       );
 
       expect(sliver, ExposureMeter.stopsOf(40));
@@ -106,7 +106,7 @@ void main() {
       expect(
         ExposureMeter.meanStops(
           bytes,
-          within: (x: 0.5, y: 0.5, width: 0.5, height: 0.5),
+          within: MeterRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5),
         ),
         ExposureMeter.stopsOf(100),
       );

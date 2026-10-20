@@ -73,10 +73,10 @@ void main() {
       chunksZ: 1,
       terrain: const VoxelTerrain.flat(16),
     );
-    expect(boxesOf(world, (x: 0, y: 0, z: 0)), <VoxelBox>[
-      (minX: 0, minY: 0, minZ: 0, maxX: 16, maxY: 16, maxZ: 16),
+    expect(boxesOf(world, ChunkKey(x: 0, y: 0, z: 0)), <VoxelBox>[
+      VoxelBox(minX: 0, minY: 0, minZ: 0, maxX: 16, maxY: 16, maxZ: 16),
     ]);
-    expect(boxesOf(world, (x: 0, y: 1, z: 0)), isEmpty);
+    expect(boxesOf(world, ChunkKey(x: 0, y: 1, z: 0)), isEmpty);
   });
 
   test('an edit replaces its chunk\'s boxes and leaves the others', () {
@@ -84,7 +84,7 @@ void main() {
     final physics = CollisionWorld();
     final collision = VoxelCollision(world, physics);
     expect(physics.staticCount, collision.boxCount);
-    final untouched = collision.collidersOf((x: 1, y: 0, z: 1));
+    final untouched = collision.collidersOf(ChunkKey(x: 1, y: 0, z: 1));
     final revision = physics.revision;
     var top = world.sizeY - 1;
     while (!world.isSolid(3, top, 3)) {
@@ -98,7 +98,7 @@ void main() {
     // voxel solid, and the count grows.
     expect(physics.staticCount, collision.boxCount);
     expect(physics.revision, greaterThan(revision));
-    expect(collision.collidersOf((x: 1, y: 0, z: 1)), untouched);
+    expect(collision.collidersOf(ChunkKey(x: 1, y: 0, z: 1)), untouched);
     final hit = RayHit();
     expect(
       physics.rayCast(Vector3(3.5, 40, 3.5), Vector3(0, -1, 0), 80, hit),
