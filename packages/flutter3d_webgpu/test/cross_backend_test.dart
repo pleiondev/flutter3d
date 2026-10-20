@@ -249,10 +249,8 @@ const Map<String, double> _budgets = <String, double>{
   // because both are built by dart2js and both baked the stage's paving
   // through a hash that overflowed thirty-two bits.
   'high-contrast': 0.01,
-  // Fifteen spheres' silhouettes. Not yet measured: the Impeller reference
-  // waits for a run on a GPU, and this is the floor the other sphere rows
-  // sit near, to be replaced by what that run measures.
-  'occlusion-affects': 0.8,
+  // 0 of 172800 measured against Impeller on 2026-10-20.
+  'occlusion-affects': 0.01,
 };
 
 /// Scenes this set holds no picture of, and why the picture was refused.
