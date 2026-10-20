@@ -130,7 +130,57 @@ void main() {
 
       expect(find.text('Загрузка…'), findsOneWidget);
     });
+
+    group('in a language the app adds', () {
+      // Mutation: answer `forLocale` in `delegateFor`'s load — the German
+      // app reads English; or drop the fallback — the Russian one fails to
+      // load its words.
+      Widget app(Locale locale) => MaterialApp(
+        locale: locale,
+        supportedLocales: const <Locale>[
+          Locale('en'),
+          Locale('ru'),
+          Locale('de'),
+        ],
+        localizationsDelegates: <LocalizationsDelegate<Object>>[
+          Flutter3dAppLocalizations.delegateFor(
+            const <String, Flutter3dAppLocalizations>{'de': _German()},
+          ),
+          const _MaterialInAnyLanguage(),
+          const _CupertinoInAnyLanguage(),
+        ],
+        home: const LoadingScreen(),
+      );
+
+      testWidgets('speaks the app\'s table', (WidgetTester tester) async {
+        await tester.pumpWidget(app(const Locale('de')));
+
+        final context = tester.element(find.byType(LoadingScreen));
+        expect(Flutter3dAppLocalizations.of(context), isA<_German>());
+        expect(find.text('Wird geladen…'), findsOneWidget);
+      });
+
+      testWidgets('and the engine\'s own for the rest', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(app(const Locale('ru')));
+
+        final context = tester.element(find.byType(LoadingScreen));
+        expect(Flutter3dAppLocalizations.of(context).languageCode, 'ru');
+        expect(find.text('Загрузка…'), findsOneWidget);
+      });
+    });
   });
+}
+
+/// A language the engine does not ship, as an app adds one.
+final class _German extends Flutter3dAppLocalizations {
+  const _German();
+
+  @override
+  String get languageCode => 'de';
+  @override
+  String get loading => 'Wird geladen…';
 }
 
 /// Material's English words under any locale, so a test can pump a Russian
