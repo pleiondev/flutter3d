@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Resolves outside the workspace again.** A dev dependency on the
+  null backend, an example that is not published, made `dart pub get`
+  in the package fail anywhere but this repository; the shader build's
+  test stands its compiler in with one of its own, and still runs the
+  example's real compiler where the workspace has it.
 - **Breaking: a viewer project is written in `Scene3D`, `OrbitCamera3D`
   and `Model3D`.** `create project --kind viewer` wrote a `Flutter3dView` with
   an `OrbitController` and gesture handlers of its own; it now writes the

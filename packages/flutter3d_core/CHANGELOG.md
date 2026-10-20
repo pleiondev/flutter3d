@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Resolves outside the workspace again.** A dev dependency on the
+  null backend, an example that is not published, made `dart pub get`
+  in the package fail anywhere but this repository; the corpus test
+  that needed it runs in the example now.
 - **Breaking: the scene graph's own counters are the package's.**
   `noteSceneChange`, `sceneChangeEpoch` and `sceneAncestorWalks` were
   public through `scene_graph.dart`'s re-export of the scene node, though

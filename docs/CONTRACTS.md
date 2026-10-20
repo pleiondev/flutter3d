@@ -1177,7 +1177,7 @@ construct its device cannot draw into something else. The engine counts
 the budget before it asks: a material past it is refused naming the stage
 and the count, and no compiler is handed it. The corpus the language holds
 a compiler to runs on the null backend
-(`flutter3d_core/test/data_plugin/material_compiler_corpus_test.dart`):
+(`examples/flutter3d_backend_null/test/material_compiler_corpus_test.dart`):
 the version 1 to 3 fixtures, a light row read by type, blocks and textures
 of a material's own, a full-screen stage, every texture of its own a lit
 model may have, and the budget refusal; each reaches the compiler with

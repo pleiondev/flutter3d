@@ -130,10 +130,12 @@ while read -r name; do
     if ! (cd "$WORK/packages/$name" && dart run flutter3d_mcp:model_mcp --help); then
       FAILED+=("$name: model_mcp --help")
     fi
-    # The level editor takes a level and prints usage to stderr with exit 64
-    # when given none, which is a server that started far enough to refuse.
+    # The level editor takes a level and prints usage to stderr when given
+    # none, which is a server that started far enough to refuse. It exits 2,
+    # the usage code every flutter3d tool shares (`CliExit.usage`, "2 usage"
+    # in docs/CONTRACTS.md), not sysexits' 64.
     (cd "$WORK/packages/$name" && dart run flutter3d_mcp:editor_mcp)
-    if [ $? -ne 64 ]; then
+    if [ $? -ne 2 ]; then
       FAILED+=("$name: editor_mcp usage")
     fi
   fi
