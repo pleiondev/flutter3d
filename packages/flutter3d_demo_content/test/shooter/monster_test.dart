@@ -690,28 +690,34 @@ void main() {
       expect(_mind(monster).state, isNot(MonsterState.idle));
     });
 
-    test('thirty monsters step without complaint', () {
-      final world = _room();
-      final h = _harness(world);
-      for (var i = 0; i < 30; i++) {
-        h.bestiary.spawn(
-          Monsters.runner,
-          Vector3((i % 6) * 2.0 - 6.0, 0.9, -10.0 - (i ~/ 6) * 2.0),
-        );
-      }
+    test(
+      'thirty monsters step without complaint',
+      () {
+        final world = _room();
+        final h = _harness(world);
+        for (var i = 0; i < 30; i++) {
+          h.bestiary.spawn(
+            Monsters.runner,
+            Vector3((i % 6) * 2.0 - 6.0, 0.9, -10.0 - (i ~/ 6) * 2.0),
+          );
+        }
 
-      final watch = Stopwatch()..start();
-      for (var i = 0; i < 300; i++) {
-        h.system.beginStep();
-        h.system.step(_dt, focus: h.eye, focusBody: h.player);
-      }
-      watch.stop();
+        final watch = Stopwatch()..start();
+        for (var i = 0; i < 300; i++) {
+          h.system.beginStep();
+          h.system.step(_dt, focus: h.eye, focusBody: h.player);
+        }
+        watch.stop();
 
-      expect(h.system.aliveCount, 30);
-      // Five seconds of simulation for thirty monsters. Generous, and the point
-      // is the order of magnitude rather than the figure.
-      expect(watch.elapsedMilliseconds, lessThan(2000));
-    });
+        expect(h.system.aliveCount, 30);
+        // Five seconds of simulation for thirty monsters. Generous, and the point
+        // is the order of magnitude rather than the figure.
+        expect(watch.elapsedMilliseconds, lessThan(2000));
+      },
+      // A wall-clock threshold, so a `benchmark`: the package's
+      // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+      tags: 'benchmark',
+    );
   });
 }
 

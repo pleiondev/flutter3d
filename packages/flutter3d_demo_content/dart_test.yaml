@@ -8,3 +8,11 @@
 # would win over this one; test/flutter_test_config.dart turns that into
 # a factor of one, so a widget test gets this minute too.
 timeout: 1m
+
+tags:
+  # A wall-clock threshold: a number measured on a quiet machine, which a
+  # busy one fails. Skipped here so that an ordinary run, beside other
+  # suites, reports the code and not the load; tool/benchmarks.sh runs them
+  # with `--tags benchmark --run-skipped`.
+  benchmark:
+    skip: "a benchmark: tool/benchmarks.sh runs it"

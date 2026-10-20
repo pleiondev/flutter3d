@@ -177,58 +177,64 @@ void main() {
     expect(contributor.isActive, isFalse);
   });
 
-  test('what a cloud costs to rebuild', () async {
-    // **The number the row asked to be written down when the work started.**
-    // The quads are rebuilt on the CPU every time the camera moves, so this is
-    // the cost that decides how large a cloud is usable — not the draw, which
-    // is one call whatever the count.
-    final cloud = _cloud(<(Vector3, Vector4)>[
-      for (var i = 0; i < 20000; i++)
-        (
-          Vector3(
-            (i % 40) * 0.1 - 2.0,
-            ((i ~/ 40) % 40) * 0.1 - 2.0,
-            (i ~/ 1600) * 0.1 - 0.6,
+  test(
+    'what a cloud costs to rebuild',
+    () async {
+      // **The number the row asked to be written down when the work started.**
+      // The quads are rebuilt on the CPU every time the camera moves, so this is
+      // the cost that decides how large a cloud is usable — not the draw, which
+      // is one call whatever the count.
+      final cloud = _cloud(<(Vector3, Vector4)>[
+        for (var i = 0; i < 20000; i++)
+          (
+            Vector3(
+              (i % 40) * 0.1 - 2.0,
+              ((i ~/ 40) % 40) * 0.1 - 2.0,
+              (i ~/ 1600) * 0.1 - 0.6,
+            ),
+            Vector4(1.0, 1.0, 1.0, 0.8),
           ),
-          Vector4(1.0, 1.0, 1.0, 0.8),
-        ),
-    ], sigma: 0.05);
+      ], sigma: 0.05);
 
-    final quads = SplatQuads(cloud);
-    // Sorted every time, which is the worst case: a camera that stood still
-    // or only turned would skip the sort and cost less than this.
-    void once() => quads
-      ..invalidateSort()
-      ..build(
-        eye: Vector3(0.0, 0.0, 6.0),
-        right: Vector3(1.0, 0.0, 0.0),
-        up: Vector3(0.0, 1.0, 0.0),
+      final quads = SplatQuads(cloud);
+      // Sorted every time, which is the worst case: a camera that stood still
+      // or only turned would skip the sort and cost less than this.
+      void once() => quads
+        ..invalidateSort()
+        ..build(
+          eye: Vector3(0.0, 0.0, 6.0),
+          right: Vector3(1.0, 0.0, 0.0),
+          up: Vector3(0.0, 1.0, 0.0),
+        );
+
+      once();
+      final clock = Stopwatch()..start();
+      const runs = 5;
+      for (var i = 0; i < runs; i++) {
+        once();
+      }
+      clock.stop();
+      final micros = clock.elapsedMicroseconds / runs;
+      // ignore: avoid_print
+      print(
+        'SplatQuads.build, ${cloud.count} splats: '
+        '${(micros / 1000).toStringAsFixed(2)} ms per camera move '
+        '(${(micros / cloud.count * 1000).toStringAsFixed(0)} ns per splat)',
       );
 
-    once();
-    final clock = Stopwatch()..start();
-    const runs = 5;
-    for (var i = 0; i < runs; i++) {
-      once();
-    }
-    clock.stop();
-    final micros = clock.elapsedMicroseconds / runs;
-    // ignore: avoid_print
-    print(
-      'SplatQuads.build, ${cloud.count} splats: '
-      '${(micros / 1000).toStringAsFixed(2)} ms per camera move '
-      '(${(micros / cloud.count * 1000).toStringAsFixed(0)} ns per splat)',
-    );
-
-    // A bound rather than a budget: what this asserts is that the cost is
-    // linear and small per splat, so the printed number above is the fact and
-    // this is the guard against it becoming quadratic. The sort inside is a
-    // two-pass counting sort and everything else is per splat.
-    expect(
-      micros,
-      lessThan(2000000),
-      reason: 'rebuilding 20k splats took $micros microseconds',
-    );
-    expect(quads.vertexCount, cloud.count * splatVerticesPerSplat);
-  });
+      // A bound rather than a budget: what this asserts is that the cost is
+      // linear and small per splat, so the printed number above is the fact and
+      // this is the guard against it becoming quadratic. The sort inside is a
+      // two-pass counting sort and everything else is per splat.
+      expect(
+        micros,
+        lessThan(2000000),
+        reason: 'rebuilding 20k splats took $micros microseconds',
+      );
+      expect(quads.vertexCount, cloud.count * splatVerticesPerSplat);
+    },
+    // A wall-clock threshold, so a `benchmark`: the package's
+    // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+    tags: 'benchmark',
+  );
 }

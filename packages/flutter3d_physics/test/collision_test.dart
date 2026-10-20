@@ -865,33 +865,39 @@ void main() {
   });
 
   group('the broadphase', () {
-    test('a query costs the local density, not the level size', () {
-      // Ten thousand brushes in a long line. If anything here were linear in
-      // the total, this test would take a visible amount of time; the point is
-      // that it does not.
-      final world = CollisionWorld();
-      for (var i = 0; i < 10000; i++) {
-        world.addBox(Vector3(i * 4.0, 0.0, 0.0), Vector3.all(1.0));
-      }
+    test(
+      'a query costs the local density, not the level size',
+      () {
+        // Ten thousand brushes in a long line. If anything here were linear in
+        // the total, this test would take a visible amount of time; the point is
+        // that it does not.
+        final world = CollisionWorld();
+        for (var i = 0; i < 10000; i++) {
+          world.addBox(Vector3(i * 4.0, 0.0, 0.0), Vector3.all(1.0));
+        }
 
-      final hit = SweepHit();
-      final shape = CollisionBox(Vector3.all(0.4));
-      final watch = Stopwatch()..start();
-      for (var i = 0; i < 2000; i++) {
-        world.sweep(
-          shape,
-          Vector3(20000.0, 0.0, 3.0),
-          Vector3(0.0, 0.0, -6.0),
-          hit,
-        );
-      }
-      watch.stop();
+        final hit = SweepHit();
+        final shape = CollisionBox(Vector3.all(0.4));
+        final watch = Stopwatch()..start();
+        for (var i = 0; i < 2000; i++) {
+          world.sweep(
+            shape,
+            Vector3(20000.0, 0.0, 3.0),
+            Vector3(0.0, 0.0, -6.0),
+            hit,
+          );
+        }
+        watch.stop();
 
-      expect(world.staticCount, 10000);
-      // Generous: the assertion is about the order of growth, and a linear scan
-      // would be a thousand times over this.
-      expect(watch.elapsedMilliseconds, lessThan(500));
-    });
+        expect(world.staticCount, 10000);
+        // Generous: the assertion is about the order of growth, and a linear scan
+        // would be a thousand times over this.
+        expect(watch.elapsedMilliseconds, lessThan(500));
+      },
+      // A wall-clock threshold, so a `benchmark`: the package's
+      // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+      tags: 'benchmark',
+    );
 
     test('a collider spanning several cells is found once, not many times', () {
       final world = CollisionWorld();

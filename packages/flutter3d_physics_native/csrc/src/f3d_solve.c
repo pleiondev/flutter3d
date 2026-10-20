@@ -435,6 +435,18 @@ static void restitute(F3dWorld *world, SolverContact *contacts,
  * operations a lane at a time, to the same bits. */
 #define F3D_LANES 4
 
+/* Four doubles are 32 bytes, an AVX register, and on x86-64 without AVX
+ * the psABI passes such a vector in memory rather than in registers, so
+ * the compiler warns that a caller built with AVX would disagree. Every
+ * function that takes or returns one is static, in this file, built with
+ * its callers' flags: there is no boundary for two builds to disagree
+ * across. Silenced here rather than avoided by passing pointers, which
+ * would change the code the parity tapes and digests hold to. */
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpsabi"
+#endif
+
 #if (defined(__clang__) || defined(__GNUC__)) && !defined(F3D_NO_SIMD)
 #ifdef F3D_REAL_DOUBLE
 typedef int64_t WLaneInt;
@@ -812,6 +824,10 @@ static void wide_restitute(WideBatch *w, Motion *motion) {
   }
   wide_save(w, &m, motion);
 }
+
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 
 /* ------------------------------------------------------------ fast mode */
 

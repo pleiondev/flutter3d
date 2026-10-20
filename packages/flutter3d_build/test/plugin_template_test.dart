@@ -277,6 +277,14 @@ void main() {
     // The reference the template is written from, outside `packages/`.
     final example = Directory('../../examples/flutter3d_backend_null');
 
+    // The example's files the template does not carry: the material
+    // language's corpus, run through the null compiler, reads the engine's
+    // own fixtures from `flutter3d_core`, which a backend made outside this
+    // repository does not have. It lives in the example because the example
+    // is not published, and a published package's dev dependency on it
+    // would not resolve anywhere else.
+    const exampleOnly = <String>{'test/material_compiler_corpus_test.dart'};
+
     test('is the null backend example, file for file, under its own name', () {
       // Mutation: edit a line of `examples/flutter3d_backend_null` and not
       // the template, or the other way round. A backend made from the
@@ -288,7 +296,9 @@ void main() {
       final copied = <String>[
         for (final file in example.listSync(recursive: true).whereType<File>())
           if (file.path.endsWith('.dart'))
-            file.path.substring(example.path.length + 1),
+            if (file.path.substring(example.path.length + 1) case final path
+                when !exampleOnly.contains(path))
+              path,
       ]..sort();
       expect(
         files.keys.where((path) => path.endsWith('.dart')).toList()..sort(),

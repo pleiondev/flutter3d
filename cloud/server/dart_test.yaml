@@ -10,3 +10,10 @@ tags:
   # database named by MODELS_TEST_DATABASE_URL. Run alone with `dart test -t db`,
   # or everything else with `dart test -x db`.
   db:
+
+  # A wall-clock threshold: a number measured on a quiet machine, which a
+  # busy one fails. Skipped here so that an ordinary run, beside other
+  # suites, reports the code and not the load; tool/benchmarks.sh runs them
+  # with `--tags benchmark --run-skipped`.
+  benchmark:
+    skip: "a benchmark: tool/benchmarks.sh runs it"

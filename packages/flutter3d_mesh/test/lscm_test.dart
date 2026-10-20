@@ -149,6 +149,17 @@ void main() {
         expect(mesh.faceCount, lessThan(50000));
         expect(mesh.faceCount, greaterThan(49000));
 
+        // **Not on CI**, for the reason `render_benchmark_test.dart` gives
+        // in `flutter3d`: a threshold measured on a laptop, checked on a
+        // shared runner, reports the runner. It came in at 2085 ms there on
+        // 2026-09-22. In the body, because `tool/benchmarks.sh` lifts a
+        // `skip:` on the test with the tag's.
+        if (Platform.environment['CI'] == 'true') {
+          markTestSkipped(
+            'a timing threshold for a laptop, not for a shared CI runner',
+          );
+          return;
+        }
         mesh.beginStep();
         final stopwatch = Stopwatch()..start();
         unwrapMesh(mesh);
@@ -157,14 +168,11 @@ void main() {
 
         expect(stopwatch.elapsedMilliseconds, lessThan(2000));
       },
-      // **Not on CI**, for the reason `render_benchmark_test.dart` gives in
-      // `flutter3d`: a wall-clock threshold measured on a laptop, checked on a
-      // shared runner, reports the runner. It came in at 2085 ms there on
-      // 2026-09-22, which is the machine being busy rather than the unwrap
-      // getting slower.
-      skip: Platform.environment['CI'] == 'true'
-          ? 'a timing threshold for a laptop, not for a shared CI runner'
-          : false,
+      // A wall-clock threshold, so a `benchmark`: the package's
+      // dart_test.yaml skips it and tool/benchmarks.sh runs it. It came in
+      // at 3.3 to 4.2 s in an ordinary run beside other suites, which is the
+      // machine being busy rather than the unwrap getting slower.
+      tags: 'benchmark',
     );
   });
 

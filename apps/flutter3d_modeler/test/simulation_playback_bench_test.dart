@@ -12,6 +12,10 @@
 /// [Stopwatch], and the measured number printed rather than only asserted —
 /// this file's row is a real millisecond promise about real hardware, not
 /// just a pass/fail.
+///
+/// Tagged `benchmark`, which this package's `dart_test.yaml` skips:
+/// `tool/benchmarks.sh` runs it.
+@Tags(<String>['benchmark'])
 library;
 
 import 'dart:typed_data';

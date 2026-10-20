@@ -288,22 +288,32 @@ void main() {
   });
 
   group('what it costs', () {
-    test('a thousand-triangle high mesh at 256² in a few seconds', () {
-      final stopwatch = Stopwatch()..start();
-      final BakedMap map = bakeNormalMap(
-        low: sheet(),
-        high: sphere(radius: 2, center: Vector3(0.5, 0.5, -1.6)),
-        size: 256,
-        shell: 0.6,
-      );
-      stopwatch.stop();
-      // ignore: avoid_print
-      print(
-        'bake: 256² over ${256 * 256} texels in '
-        '${stopwatch.elapsedMilliseconds} ms',
-      );
-      expect(map.covered.where((int it) => it != 0).length, greaterThan(1000));
-      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 30)));
-    }, timeout: const Timeout(Duration(minutes: 2)));
+    test(
+      'a thousand-triangle high mesh at 256² in a few seconds',
+      () {
+        final stopwatch = Stopwatch()..start();
+        final BakedMap map = bakeNormalMap(
+          low: sheet(),
+          high: sphere(radius: 2, center: Vector3(0.5, 0.5, -1.6)),
+          size: 256,
+          shell: 0.6,
+        );
+        stopwatch.stop();
+        // ignore: avoid_print
+        print(
+          'bake: 256² over ${256 * 256} texels in '
+          '${stopwatch.elapsedMilliseconds} ms',
+        );
+        expect(
+          map.covered.where((int it) => it != 0).length,
+          greaterThan(1000),
+        );
+        expect(stopwatch.elapsed, lessThan(const Duration(seconds: 30)));
+      },
+      // A wall-clock threshold, so a `benchmark`: the package's
+      // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+      tags: 'benchmark',
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
   });
 }

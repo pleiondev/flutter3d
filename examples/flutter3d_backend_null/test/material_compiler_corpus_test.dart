@@ -4,7 +4,11 @@
 /// section naming every stage, and a material past the budget is refused
 /// before any compiler is asked.
 ///
-///     dart test test/data_plugin/material_compiler_corpus_test.dart
+///     dart test test/material_compiler_corpus_test.dart
+///
+/// Here rather than in `flutter3d_core`, whose fixtures it reads: this
+/// package is not published, and a published package's dev dependency on
+/// it is one nobody outside the workspace can resolve.
 ///
 /// What CONTRACTS asks of a GPU backend's compiler ("A backend's material
 /// compiler"): it accepts every construct of the versions it claims, or
@@ -84,12 +88,14 @@ void main() {
   final engine = loadShaders().sources;
   final corpus = <String, String>{
     for (final path in <String>[
-      'test/fixtures/v1/rim_glow.f3dmat',
-      'test/fixtures/v2/rim_glow.f3dmat',
-      'test/fixtures/v3/rim_glow.f3dmat',
-      'test/fixtures/v3/tube_light.f3dmat',
+      'v1/rim_glow.f3dmat',
+      'v2/rim_glow.f3dmat',
+      'v3/rim_glow.f3dmat',
+      'v3/tube_light.f3dmat',
     ])
-      path: File(path).readAsStringSync(),
+      path: File(
+        '../../packages/flutter3d_core/test/fixtures/$path',
+      ).readAsStringSync(),
     'own blocks and textures': _ownBlocksAndTextures,
     'a full-screen stage': _fullscreen,
     'every texture of its own a lit model has': _fur(

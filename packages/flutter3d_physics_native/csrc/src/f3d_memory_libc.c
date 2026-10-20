@@ -15,10 +15,15 @@ void *f3d_realloc(void *block, size_t bytes) { return realloc(block, bytes); }
 
 void f3d_free(void *block) { free(block); }
 
-void f3d_zero(void *block, size_t bytes) { memset(block, 0, bytes); }
+/* Nought bytes return before the C library: its memset and memcpy want
+ * real pointers even then (glibc declares them nonnull), and an empty
+ * array's pointer is often null. */
+void f3d_zero(void *block, size_t bytes) {
+  if (bytes != 0) memset(block, 0, bytes);
+}
 
 void f3d_copy(void *to, const void *from, size_t bytes) {
-  memcpy(to, from, bytes);
+  if (bytes != 0) memcpy(to, from, bytes);
 }
 
 #else

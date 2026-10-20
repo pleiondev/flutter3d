@@ -17,7 +17,6 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:flutter3d_backend_null/flutter3d_backend_null.dart';
 import 'package:flutter3d_build/flutter3d_build.dart';
 import 'package:flutter3d_build_hooks/flutter3d_build_hooks.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart' show BackendId;
@@ -310,7 +309,7 @@ done
     // JSON, under its own section: what a build asked it for is readable.
     List<Object?> namesIn(ShaderBundle bundle) =>
         jsonDecode(
-              utf8.decode(bundle.section(nullSection)!.buffer.asUint8List()),
+              utf8.decode(bundle.section(_nullSection)!.buffer.asUint8List()),
             )
             as List<Object?>;
 
@@ -324,7 +323,7 @@ done
           dependencies: <String>{'flutter3d_backend_null'},
         ),
         registry: MaterialCompilerRegistry(<MaterialCompiler>[
-          const NullMaterialCompiler(),
+          const _NamingCompiler(),
         ]),
       );
       expect(report.ran, isTrue);
@@ -350,7 +349,7 @@ done
           ],
         ),
         registry: MaterialCompilerRegistry(<MaterialCompiler>[
-          const NullMaterialCompiler(),
+          const _NamingCompiler(),
         ]),
       );
       final written = bundle();
@@ -639,6 +638,38 @@ String? _noWgslCompilers() {
     }
   }
   return null;
+}
+
+/// The section [_NamingCompiler] answers under, the null backend's.
+const String _nullSection = 'null';
+
+/// What the null backend's compiler does in process, written here because
+/// that backend is an example nobody publishes: it names the stages it was
+/// handed, as JSON, under [_nullSection]. Its real compiler, run as its
+/// package says, is the third test of the group that uses this.
+final class _NamingCompiler extends MaterialCompiler {
+  const _NamingCompiler();
+
+  @override
+  BackendId get backend => const BackendId('null');
+
+  @override
+  String get bundleSection => _nullSection;
+
+  @override
+  bool get compilesAtRunTime => true;
+
+  @override
+  MaterialCompileResult compile(MaterialCompileRequest request) =>
+      MaterialCompileResult(
+        section: ByteData.sublistView(
+          utf8.encode(
+            jsonEncode(<String>[
+              for (final stage in request.stages) stage.name,
+            ]),
+          ),
+        ),
+      );
 }
 
 /// A compiler from outside that names the engine's stamp section.

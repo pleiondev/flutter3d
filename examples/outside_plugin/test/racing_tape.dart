@@ -102,8 +102,8 @@ EngineLoop racingLoop({
   racing.simulation = sim;
   loop.addSystem('tape.driver', LoopPhase.input, (LoopContext context) {
     sim.inputs[0]
-      ..throttle = loop.input.value(_throttle)
-      ..steer = loop.input.value(_steer);
+      ..throttle = loop.input.magnitude(_throttle)
+      ..steer = loop.input.magnitude(_steer);
   });
   loop.playback = InputTapePlayback.tape(racingTape(steps: steps));
   also?.call(loop);

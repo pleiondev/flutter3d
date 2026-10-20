@@ -671,7 +671,9 @@ step "benchmarks compile" bash -c '
 # **The benchmarks that are tests, run where they are asked for by name.**
 # Every suite above holds a test to a minute, and a benchmark is minutes by
 # nature, so each package's dart_test.yaml skips the `benchmark` tag and the
-# loops above report those tests as skipped. This runs them, so what they
+# loops above report those tests as skipped. A test that holds a wall-clock
+# threshold carries the tag too: run in a loop beside other suites, on a
+# loaded or an emulated runner, it reports the machine rather than the code. This runs them, so what they
 # assert — a redraw costs more than a skip, a repeated stroke costs what the
 # first did — is still checked on every commit. The 4K frame's own threshold
 # is for one named machine and skips itself where CI is set.

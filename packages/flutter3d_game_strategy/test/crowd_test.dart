@@ -65,33 +65,44 @@ void main() {
       expect(sent.position.x, greaterThan(20.0), reason: 'the other one went');
     });
 
-    test('builds one field for a hundred units sent to one place', () {
-      // Two hundred units, two goals inside one grid cell: the step must build
-      // one field, not two hundred. Mutation: key the fields by the goal's
-      // coordinates — the same walk then costs a field a unit, which is the
-      // difference between half a millisecond and a hundred of them.
-      final sim = StrategySimulation(random: GameRandom(1), ground: _ground());
-      for (var i = 0; i < 200; i++) {
-        sim
-            .add(StrategyUnit(position: Vector3(2.0 + i % 20 * 0.9, 0.0, 2.0)))
-            .order = UnitOrder.moveTo(
-          Vector3(50.0 + (i.isEven ? 0.1 : -0.1), 0.0, 50.0),
+    test(
+      'builds one field for a hundred units sent to one place',
+      () {
+        // Two hundred units, two goals inside one grid cell: the step must build
+        // one field, not two hundred. Mutation: key the fields by the goal's
+        // coordinates — the same walk then costs a field a unit, which is the
+        // difference between half a millisecond and a hundred of them.
+        final sim = StrategySimulation(
+          random: GameRandom(1),
+          ground: _ground(),
         );
-      }
+        for (var i = 0; i < 200; i++) {
+          sim
+              .add(
+                StrategyUnit(position: Vector3(2.0 + i % 20 * 0.9, 0.0, 2.0)),
+              )
+              .order = UnitOrder.moveTo(
+            Vector3(50.0 + (i.isEven ? 0.1 : -0.1), 0.0, 50.0),
+          );
+        }
 
-      // Nothing exposes the count, so this asks the only question a caller can:
-      // that a step of two hundred is not two hundred times the work. A field
-      // per unit takes seconds; one field takes milliseconds.
-      final watch = Stopwatch()..start();
-      sim.step(1.0 / 60.0);
-      watch.stop();
+        // Nothing exposes the count, so this asks the only question a caller can:
+        // that a step of two hundred is not two hundred times the work. A field
+        // per unit takes seconds; one field takes milliseconds.
+        final watch = Stopwatch()..start();
+        sim.step(1.0 / 60.0);
+        watch.stop();
 
-      expect(
-        watch.elapsedMilliseconds,
-        lessThan(200),
-        reason: 'one field for one destination cell',
-      );
-    });
+        expect(
+          watch.elapsedMilliseconds,
+          lessThan(200),
+          reason: 'one field for one destination cell',
+        );
+      },
+      // A wall-clock threshold, so a `benchmark`: the package's
+      // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+      tags: 'benchmark',
+    );
   });
 
   group('a crowd', () {

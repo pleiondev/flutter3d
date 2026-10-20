@@ -220,30 +220,37 @@ void main() {
   });
 
   group('what it costs', () {
-    test('a stack past a million vertices builds in a few seconds', () {
-      // 4096 quads at the cage, four levels: 4096 × 4^4 quads, so a little
-      // over a million vertices at the finest. The row asks for 1.2M under
-      // five seconds, and this build takes about 4.1 s for 1.05M on the
-      // machine it was written on — met, with little to spare.
-      //
-      // **The assertion has headroom the row does not, deliberately.** A
-      // five-second bound on a number measured at 4.1 s is a test that goes
-      // red the first time the suite runs eight files at once on a busy
-      // machine — `lscm_test.dart`'s own timing check already does exactly
-      // that. So the number is printed, where a person reading the run can
-      // see the distance to the threshold, and the assertion catches the
-      // thing worth catching: an order of magnitude, not a busy afternoon.
-      final stopwatch = Stopwatch()..start();
-      final Multires it = Multires(uvGrid(64), levels: 4);
-      final int vertices = it.finest.vertexCount;
-      stopwatch.stop();
-      // ignore: avoid_print
-      print(
-        'multires: $vertices vertices over ${it.levels} levels in '
-        '${stopwatch.elapsedMilliseconds} ms',
-      );
-      expect(vertices, greaterThan(1000000));
-      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 20)));
-    }, timeout: const Timeout(Duration(minutes: 2)));
+    test(
+      'a stack past a million vertices builds in a few seconds',
+      () {
+        // 4096 quads at the cage, four levels: 4096 × 4^4 quads, so a little
+        // over a million vertices at the finest. The row asks for 1.2M under
+        // five seconds, and this build takes about 4.1 s for 1.05M on the
+        // machine it was written on — met, with little to spare.
+        //
+        // **The assertion has headroom the row does not, deliberately.** A
+        // five-second bound on a number measured at 4.1 s is a test that goes
+        // red the first time the suite runs eight files at once on a busy
+        // machine — `lscm_test.dart`'s own timing check already does exactly
+        // that. So the number is printed, where a person reading the run can
+        // see the distance to the threshold, and the assertion catches the
+        // thing worth catching: an order of magnitude, not a busy afternoon.
+        final stopwatch = Stopwatch()..start();
+        final Multires it = Multires(uvGrid(64), levels: 4);
+        final int vertices = it.finest.vertexCount;
+        stopwatch.stop();
+        // ignore: avoid_print
+        print(
+          'multires: $vertices vertices over ${it.levels} levels in '
+          '${stopwatch.elapsedMilliseconds} ms',
+        );
+        expect(vertices, greaterThan(1000000));
+        expect(stopwatch.elapsed, lessThan(const Duration(seconds: 20)));
+      },
+      // A wall-clock threshold, so a `benchmark`: the package's
+      // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+      tags: 'benchmark',
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
   });
 }

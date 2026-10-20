@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **The core builds warning-free for x86-64 in doubles.** clang on
+  x86-64 without AVX warned that the wide solve's four-double vectors
+  change the ABI, an error under `-Werror`; every function that takes
+  one is static, so the warning is silenced there and the generated
+  code, and every result, is the same.
+- **Copying or zeroing nothing no longer reaches the C library.** A
+  null pointer with nought bytes went to `memcpy` and `memset`, which
+  glibc declares nonnull: undefined behaviour the sanitizer reports on
+  Linux. Nought bytes return first.
 - **Breaking: a joint's limits, softness, motor and spring are classes.**
   `NativeWorld.setJointLimits`, `setJointLimitSoftness`, `setJointMotor`
   and `setJointSpring` took records, so a motor that later wants a target

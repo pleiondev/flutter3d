@@ -395,7 +395,7 @@ case "$KIND" in
     # machine while these measure. tool/ci.sh's own steps, with the ones
     # that build what they read.
     shader_tools
-    exec tool/ci.sh --only '^(pub get|shaders|example shaders|plugin example shaders|effects materials|benchmark frame allocations \(cpu\)|benchmarks)$'
+    exec tool/ci.sh --only '^(pub get|pub get cloud/server|shaders|example shaders|plugin example shaders|effects materials|benchmark frame allocations \(cpu\)|benchmarks)$'
     ;;
   flat-dart)
     # The plain packages resolved and run by Dart alone. The Dart is the one
