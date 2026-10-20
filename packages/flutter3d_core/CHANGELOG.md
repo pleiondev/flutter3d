@@ -5,6 +5,10 @@
   optional: omitted, each draw widens the line against the pixel size of
   the view it is drawn into, so a resize keeps the width with nothing
   written. Given, they win as before.
+- **`RenderSettings.dataColors()`: exact colors with smoothed edges.**
+  Exposure one, no tone curve, the meter, bloom and the look off, as
+  `forMeasurement()` does, but edge smoothing kept: a color scale reads
+  true inside a surface and its edges stay blended.
 - **Breaking: the scene graph's own counters are the package's.**
   `noteSceneChange`, `sceneChangeEpoch` and `sceneAncestorWalks` were
   public through `scene_graph.dart`'s re-export of the scene node, though
