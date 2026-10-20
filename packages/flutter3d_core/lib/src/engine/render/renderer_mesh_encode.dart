@@ -139,7 +139,46 @@ double _shadowKernelSlot(ShadowKernel kernel, {required bool hasMoments}) =>
       _ => 0.0,
     };
 
+/// The pixel size of the view each renderer is drawing now, as the
+/// `viewport` a `RenderMaterial.polyline` made without a size is bound with.
+///
+/// Kept beside the renderer rather than on it because the passes that open a
+/// view are parts of its library and the field would be the only thing they
+/// added to the class. Set by every pass that opens a view of the scene —
+/// [_MeshEncode._drawingView] — before its draws.
+final Expando<Float32List> _drawViewSizes = Expando<Float32List>(
+  'draw view size',
+);
+
 extension _MeshEncode on Renderer {
+  /// Says the draws that follow go into a view of [rect]'s pixels — what a
+  /// polyline that follows its target is widened against.
+  void _drawingView(ScreenRect rect) {
+    (_drawViewSizes[this] ??= Float32List(4))
+      ..[0] = rect.width.toDouble()
+      ..[1] = rect.height.toDouble();
+  }
+
+  /// [given] with the view's size as its `viewport` when [material] is a
+  /// polyline that follows its target: one made without a size, whose
+  /// `viewport` is zeros. Anything else is bound as given, a size the
+  /// application wrote among it.
+  Map<String, Float32List> _withViewSize(
+    RenderMaterial material,
+    Map<String, Float32List> given,
+  ) {
+    if (material.lighting != LightingModel.polyline) return given;
+    final viewport = given['viewport'];
+    final size = _drawViewSizes[this];
+    if (viewport == null ||
+        viewport[0] != 0 ||
+        viewport[1] != 0 ||
+        size == null) {
+      return given;
+    }
+    return <String, Float32List>{...given, 'viewport': size};
+  }
+
   /// Binds the morph state for a draw through one of the mesh vertex stages.
   ///
   /// **Every path that binds `FrameInfo` has to call this**, and that is the
@@ -620,6 +659,9 @@ extension _MeshEncode on Renderer {
     // stage the material brought: the engine's own read `FrameInfo` and
     // nothing else, and a material naming no vertex stage draws exactly as it
     // did, which is why no golden could move.
+    //
+    // A polyline made without a size is bound the size of the view it is
+    // drawn into, here and nowhere else: the viewport is the vertex stage's.
     if ((node.parametersFor(material).isNotEmpty ||
             material.lighting.slots.blocks.isNotEmpty) &&
         ownStage) {
@@ -627,7 +669,7 @@ extension _MeshEncode on Renderer {
         encoder,
         activeVertexShader,
         material,
-        node.parametersFor(material),
+        _withViewSize(material, node.parametersFor(material)),
       );
     }
 

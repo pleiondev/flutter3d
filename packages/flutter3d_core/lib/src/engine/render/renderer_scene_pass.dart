@@ -239,6 +239,7 @@ extension _ScenePasses on Renderer {
           : targetRect;
       final croppedProjection = view.camera.projection;
       if (exactWindow) view.camera.projection = window.whole;
+      _drawingView(viewRect);
       pass.setState(
         Renderer._kSceneViewState.copyWith(
           viewport: PassViewport.ofRect(viewRect),

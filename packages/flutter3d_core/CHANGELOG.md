@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A polyline made without a size follows its target.**
+  `RenderMaterial.polyline()`'s `viewportWidth` and `viewportHeight` are
+  optional: omitted, each draw widens the line against the pixel size of
+  the view it is drawn into, so a resize keeps the width with nothing
+  written. Given, they win as before.
 - **Breaking: the scene graph's own counters are the package's.**
   `noteSceneChange`, `sceneChangeEpoch` and `sceneAncestorWalks` were
   public through `scene_graph.dart`'s re-export of the scene node, though

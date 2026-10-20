@@ -155,6 +155,7 @@ extension _TransparencyPasses on Renderer {
     _DeferredTransparency deferred,
     FramePassState state,
   ) {
+    _drawingView(deferred.rect);
     pass.setState(
       Renderer._kSceneViewState.copyWith(
         viewport: PassViewport.ofRect(deferred.rect),

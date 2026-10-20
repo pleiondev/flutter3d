@@ -286,6 +286,7 @@ extension _ProbePasses on Renderer {
     _suppressDebugViews();
 
     final rect = ScreenRect(width: size, height: size);
+    _drawingView(rect);
     pass.setState(
       Renderer._kSceneViewState.copyWith(
         viewport: PassViewport.ofRect(rect),
