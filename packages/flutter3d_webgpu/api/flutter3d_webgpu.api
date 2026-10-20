@@ -15,7 +15,13 @@ final class WebGpuSectionCompiler extends MaterialCompiler
   bool get compilesAtRunTime
   const WebGpuSectionCompiler()
 
-typedef WebGpuSectionStages = ({Map<String, WebGpuStage> vertex, Map<String, WebGpuStage> fragment});
+final class WebGpuSectionStages
+  String toString()
+  bool operator ==(Object other)
+  const WebGpuSectionStages({required this.vertex, required this.fragment})
+  final Map<String, WebGpuStage> fragment
+  final Map<String, WebGpuStage> vertex
+  int get hashCode
 
 WebGpuSectionStages decodeWebGpuSection(ByteData bytes)
 

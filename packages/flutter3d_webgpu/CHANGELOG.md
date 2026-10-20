@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `WebGpuSectionStages` is a final class.** It was a record
+  typedef, which can never gain a field; it keeps `vertex` and `fragment`
+  and gains `==` and `hashCode`. A field read compiles as before; a record
+  literal becomes `WebGpuSectionStages(vertex: …, fragment: …)`.
 - **Breaking: GPU timings are a stream.** `WebGpuDevice.gpuTimings`
   replaces `onGpuTimings(listener)`: every listener hears each frame's
   timed passes, and the timestamp writes are asked for while one listens.

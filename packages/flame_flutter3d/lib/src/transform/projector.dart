@@ -91,7 +91,7 @@ final class BridgeProjector {
       height: area.height,
     );
     if (bounds == null) return null;
-    return (
+    return ScreenBounds(
       left: bounds.left + area.x,
       top: bounds.top + area.y,
       right: bounds.right + area.x,

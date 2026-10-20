@@ -11,7 +11,26 @@ import 'native_world.dart';
 
 /// The two point indices a cloth's constraint holds at the distance they
 /// start at, by their place in [CoreClothMesh.points].
-typedef ClothEdge = (int, int);
+final class ClothEdge {
+  /// The constraint between points [a] and [b].
+  const ClothEdge({required this.a, required this.b});
+
+  /// One end's point index.
+  final int a;
+
+  /// The other end's point index.
+  final int b;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ClothEdge && other.a == a && other.b == b;
+
+  @override
+  int get hashCode => Object.hash(a, b);
+
+  @override
+  String toString() => 'ClothEdge(a: $a, b: $b)';
+}
 
 /// The points of a cloth and the constraints between them, each held at
 /// the distance it starts at, as the core steps them.
@@ -80,7 +99,7 @@ final class CoreClothMesh {
           final ii = i + di;
           final jj = j + dj;
           if (ii < 0 || ii >= columns || jj < 0 || jj >= rows) continue;
-          edges.add((j * columns + i, jj * columns + ii));
+          edges.add(ClothEdge(a: j * columns + i, b: jj * columns + ii));
           compliances.add(structural ? stretch : bend);
         }
       }
@@ -317,8 +336,8 @@ final class ClothPacked {
       points[i * 4 + 3] = mesh.inverseMasses[i];
     }
     for (var e = 0; e < mesh.edges.length; e++) {
-      edges[e * 2] = mesh.edges[e].$1;
-      edges[e * 2 + 1] = mesh.edges[e].$2;
+      edges[e * 2] = mesh.edges[e].a;
+      edges[e * 2 + 1] = mesh.edges[e].b;
       compliance[e] = mesh.compliances[e];
     }
   }

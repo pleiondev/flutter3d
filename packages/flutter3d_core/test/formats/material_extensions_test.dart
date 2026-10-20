@@ -383,9 +383,9 @@ void main() {
     );
 
     test('copies one channel of each source into its lane', () {
-      final packed = packLanes(<PackedLane>[
-        (image: solid(2, 2, <int>[10, 20, 30, 40]), channel: 0),
-        (image: solid(4, 1, <int>[50, 60, 70, 80]), channel: 1),
+      final packed = packLanes(<PackedLane?>[
+        PackedLane(image: solid(2, 2, <int>[10, 20, 30, 40]), channel: 0),
+        PackedLane(image: solid(4, 1, <int>[50, 60, 70, 80]), channel: 1),
         null,
         null,
       ])!;
@@ -398,7 +398,7 @@ void main() {
     });
 
     test('nothing to pack is no map', () {
-      expect(packLanes(const <PackedLane>[null, null]), isNull);
+      expect(packLanes(const <PackedLane?>[null, null]), isNull);
     });
   });
 }

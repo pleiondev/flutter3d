@@ -98,7 +98,7 @@ void main() {
     blocks: <WebGpuBlock>[_block('FragInfo', 1, 0, 32)],
     samplers: <WebGpuSampler>[_sampler('base_color_texture', 1, 1)],
   );
-  final sidecar = (
+  final sidecar = WebGpuSectionStages(
     vertex: <String, WebGpuStage>{'MeshVertex': vertexStage},
     fragment: <String, WebGpuStage>{'Pbr': fragmentStage},
   );
@@ -149,12 +149,15 @@ void main() {
       // library layered over another cannot be handed the other's code.
       final compiler = _Compiler();
       final engine = WebGpuShaderLibrary(compiler, sidecar);
-      final application = WebGpuShaderLibrary(compiler, (
-        vertex: <String, WebGpuStage>{
-          'MeshVertex': _stage('the application\'s own vertex wgsl'),
-        },
-        fragment: <String, WebGpuStage>{},
-      ));
+      final application = WebGpuShaderLibrary(
+        compiler,
+        WebGpuSectionStages(
+          vertex: <String, WebGpuStage>{
+            'MeshVertex': _stage('the application\'s own vertex wgsl'),
+          },
+          fragment: <String, WebGpuStage>{},
+        ),
+      );
       final layered = LayeredShaderLibrary(application, engine);
       final chosen = layered['MeshVertex']!.backend as WebGpuShader;
       expect(chosen.stage.wgsl, 'the application\'s own vertex wgsl');
@@ -194,26 +197,29 @@ void main() {
     });
 
     test('orders by location and not by the order the table was written', () {
-      final library = WebGpuShaderLibrary(_Compiler(), (
-        vertex: <String, WebGpuStage>{
-          'Shuffled': _stage(
-            'wgsl',
-            attributes: const <WebGpuAttribute>[
-              WebGpuAttribute(
-                name: 'second',
-                location: 1,
-                format: VertexFormat.float32x2,
-              ),
-              WebGpuAttribute(
-                name: 'first',
-                location: 0,
-                format: VertexFormat.float32x3,
-              ),
-            ],
-          ),
-        },
-        fragment: <String, WebGpuStage>{'Pbr': fragmentStage},
-      ));
+      final library = WebGpuShaderLibrary(
+        _Compiler(),
+        WebGpuSectionStages(
+          vertex: <String, WebGpuStage>{
+            'Shuffled': _stage(
+              'wgsl',
+              attributes: const <WebGpuAttribute>[
+                WebGpuAttribute(
+                  name: 'second',
+                  location: 1,
+                  format: VertexFormat.float32x2,
+                ),
+                WebGpuAttribute(
+                  name: 'first',
+                  location: 0,
+                  format: VertexFormat.float32x3,
+                ),
+              ],
+            ),
+          },
+          fragment: <String, WebGpuStage>{'Pbr': fragmentStage},
+        ),
+      );
       final pipeline =
           createWebGpuPipeline(library['Shuffled']!, library['Pbr']!).backend
               as WebGpuPipeline;
@@ -310,21 +316,24 @@ void main() {
     });
 
     test('skips a name the stage does not declare', () {
-      final library = WebGpuShaderLibrary(_Compiler(), (
-        vertex: <String, WebGpuStage>{
-          'Sparse': _stage(
-            'wgsl',
-            attributes: const <WebGpuAttribute>[
-              WebGpuAttribute(
-                name: 'position',
-                location: 0,
-                format: VertexFormat.float32x3,
-              ),
-            ],
-          ),
-        },
-        fragment: <String, WebGpuStage>{'Pbr': fragmentStage},
-      ));
+      final library = WebGpuShaderLibrary(
+        _Compiler(),
+        WebGpuSectionStages(
+          vertex: <String, WebGpuStage>{
+            'Sparse': _stage(
+              'wgsl',
+              attributes: const <WebGpuAttribute>[
+                WebGpuAttribute(
+                  name: 'position',
+                  location: 0,
+                  format: VertexFormat.float32x3,
+                ),
+              ],
+            ),
+          },
+          fragment: <String, WebGpuStage>{'Pbr': fragmentStage},
+        ),
+      );
       final pipeline =
           createWebGpuPipeline(
                 library['Sparse']!,
@@ -462,14 +471,23 @@ void main() {
     });
 
     test('a sampler one name puts in two places is refused', () {
-      final library = WebGpuShaderLibrary(_Compiler(), (
-        vertex: <String, WebGpuStage>{
-          'V': _stage('v', samplers: <WebGpuSampler>[_sampler('shared', 0, 1)]),
-        },
-        fragment: <String, WebGpuStage>{
-          'F': _stage('f', samplers: <WebGpuSampler>[_sampler('shared', 1, 5)]),
-        },
-      ));
+      final library = WebGpuShaderLibrary(
+        _Compiler(),
+        WebGpuSectionStages(
+          vertex: <String, WebGpuStage>{
+            'V': _stage(
+              'v',
+              samplers: <WebGpuSampler>[_sampler('shared', 0, 1)],
+            ),
+          },
+          fragment: <String, WebGpuStage>{
+            'F': _stage(
+              'f',
+              samplers: <WebGpuSampler>[_sampler('shared', 1, 5)],
+            ),
+          },
+        ),
+      );
       expect(
         () => createWebGpuPipeline(library['V']!, library['F']!),
         throwsA(
@@ -483,14 +501,23 @@ void main() {
     });
 
     test('a block both stages agree about merges to itself', () {
-      final library = WebGpuShaderLibrary(_Compiler(), (
-        vertex: <String, WebGpuStage>{
-          'V': _stage('v', blocks: <WebGpuBlock>[_block('FogInfo', 1, 0, 48)]),
-        },
-        fragment: <String, WebGpuStage>{
-          'F': _stage('f', blocks: <WebGpuBlock>[_block('FogInfo', 1, 0, 48)]),
-        },
-      ));
+      final library = WebGpuShaderLibrary(
+        _Compiler(),
+        WebGpuSectionStages(
+          vertex: <String, WebGpuStage>{
+            'V': _stage(
+              'v',
+              blocks: <WebGpuBlock>[_block('FogInfo', 1, 0, 48)],
+            ),
+          },
+          fragment: <String, WebGpuStage>{
+            'F': _stage(
+              'f',
+              blocks: <WebGpuBlock>[_block('FogInfo', 1, 0, 48)],
+            ),
+          },
+        ),
+      );
       final pipeline =
           createWebGpuPipeline(library['V']!, library['F']!).backend
               as WebGpuPipeline;

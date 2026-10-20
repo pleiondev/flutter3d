@@ -22,10 +22,29 @@ import 'bundle_section_exception.dart';
 import 'stage_interface.dart';
 
 /// What the section decodes to.
-typedef WebGlSectionSources = ({
-  Map<String, String> vertex,
-  Map<String, String> fragment,
-});
+final class WebGlSectionSources {
+  /// The [vertex] and [fragment] sources, by stage name.
+  const WebGlSectionSources({required this.vertex, required this.fragment});
+
+  /// Each vertex stage's GLSL, by stage name.
+  final Map<String, String> vertex;
+
+  /// Each fragment stage's GLSL, by stage name.
+  final Map<String, String> fragment;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WebGlSectionSources &&
+      other.vertex == vertex &&
+      other.fragment == fragment;
+
+  @override
+  int get hashCode => Object.hash(vertex, fragment);
+
+  @override
+  String toString() =>
+      'WebGlSectionSources(vertex: $vertex, fragment: $fragment)';
+}
 
 /// The section bytes for [vertex] and [fragment] sources.
 ///
@@ -72,5 +91,8 @@ WebGlSectionSources decodeWebGlSection(ByteData bytes) {
     };
   }
 
-  return (vertex: stages('vertex'), fragment: stages('fragment'));
+  return WebGlSectionSources(
+    vertex: stages('vertex'),
+    fragment: stages('fragment'),
+  );
 }

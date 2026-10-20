@@ -29,7 +29,7 @@ import 'dart:math' as math;
 import 'package:flutter3d_effects/flutter3d_effects.dart'
     show Liquid, LiquidOptics;
 import 'package:flutter3d_elements/flutter3d_elements.dart'
-    show Bed, Igniter, Solid;
+    show Bed, CollisionFilter, Igniter, Solid;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LinearColor, Portable, SinCos;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
@@ -438,7 +438,7 @@ final class RunElements {
     required Vector3 at,
     Quaternion? turn,
     NativeBodyType type = NativeBodyType.dynamic,
-    ({int layer, int mask})? collides,
+    CollisionFilter? collides,
   }) {
     final native = world.addBody(position: at, type: type, mass: solid.mass);
     final parts = solid.parts;
@@ -480,7 +480,7 @@ final class RunElements {
         Solid.box(h, material: NativeMaterial.stone(), density: 2700.0),
         at: b.center,
         type: NativeBodyType.fixed,
-        collides: (layer: _stone, mask: _wood),
+        collides: CollisionFilter(layer: _stone, mask: _wood),
       );
     }
   }
@@ -527,7 +527,10 @@ final class RunElements {
           solid,
           at: Vector3(a.x, pool.surface + 0.3, a.z),
           turn: turn,
-          collides: (layer: _wood, mask: _stone | _following | _wood),
+          collides: CollisionFilter(
+            layer: _wood,
+            mask: _stone | _following | _wood,
+          ),
         ),
         raft: a.raft,
       ));

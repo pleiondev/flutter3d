@@ -16,7 +16,42 @@ library;
 import 'dart:typed_data';
 
 /// Where a difference lives in the frame, in pixels.
-typedef ChangedBounds = ({int left, int top, int right, int bottom});
+final class ChangedBounds {
+  /// The pixels from ([left], [top]) to ([right], [bottom]).
+  const ChangedBounds({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+  });
+
+  /// The leftmost column that changed.
+  final int left;
+
+  /// The topmost row that changed.
+  final int top;
+
+  /// The rightmost column that changed.
+  final int right;
+
+  /// The bottom row that changed.
+  final int bottom;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChangedBounds &&
+      other.left == left &&
+      other.top == top &&
+      other.right == right &&
+      other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(left, top, right, bottom);
+
+  @override
+  String toString() =>
+      'ChangedBounds(left: $left, top: $top, right: $right, bottom: $bottom)';
+}
 
 /// The difference between two frames of the same size.
 final class PassContribution {
@@ -130,6 +165,6 @@ PassContribution contributionBetween(
     meanChannelDelta: changed == 0 ? 0.0 : sum / changed,
     bounds: changed == 0
         ? null
-        : (left: left, top: top, right: right, bottom: bottom),
+        : ChangedBounds(left: left, top: top, right: right, bottom: bottom),
   );
 }

@@ -172,13 +172,49 @@ final class JetDrop {
 /// One point of a stream as a renderer draws it: where, which way it moves,
 /// and its section — an ellipse [wide] across [across] and [thick] the other
 /// way.
-typedef JetSample = ({
-  Vector3 position,
-  Vector3 direction,
-  Vector3 across,
-  double wide,
-  double thick,
-});
+final class JetSample {
+  /// A section at [position] moving along [direction], [wide] along
+  /// [across] and [thick] square to it.
+  const JetSample({
+    required this.position,
+    required this.direction,
+    required this.across,
+    required this.wide,
+    required this.thick,
+  });
+
+  /// Where the point is, in world space.
+  final Vector3 position;
+
+  /// Which way the liquid there moves, a unit vector.
+  final Vector3 direction;
+
+  /// The direction the section is [wide] along, a unit vector.
+  final Vector3 across;
+
+  /// The section's width along [across], in metres.
+  final double wide;
+
+  /// The section's thickness the other way, in metres.
+  final double thick;
+
+  @override
+  bool operator ==(Object other) =>
+      other is JetSample &&
+      other.position == position &&
+      other.direction == direction &&
+      other.across == across &&
+      other.wide == wide &&
+      other.thick == thick;
+
+  @override
+  int get hashCode => Object.hash(position, direction, across, wide, thick);
+
+  @override
+  String toString() =>
+      'JetSample(position: $position, direction: $direction, '
+      'across: $across, wide: $wide, thick: $thick)';
+}
 
 /// A stream of liquid, as the parcels of it that are in the air.
 ///
@@ -578,13 +614,15 @@ final class Jet {
       final wide = p.onWall
           ? math.sqrt(2.0) * round
           : math.max(0.5 * p.width - retract * p.age, round);
-      run.add((
-        position: p.position.clone(),
-        direction: p.velocity.normalized(),
-        across: p.across.clone(),
-        wide: wide,
-        thick: section / (math.pi * wide),
-      ));
+      run.add(
+        JetSample(
+          position: p.position.clone(),
+          direction: p.velocity.normalized(),
+          across: p.across.clone(),
+          wide: wide,
+          thick: section / (math.pi * wide),
+        ),
+      );
     }
     if (run.length > 1) out.add(run);
     return out;

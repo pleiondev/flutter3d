@@ -7,7 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
-import 'package:flutter3d_shaders/kernel.dart' show WorkgroupSize;
+import 'package:flutter3d_shaders/kernel.dart' show WorkgroupId, WorkgroupSize;
 import 'package:test/test.dart';
 
 /// Adds one to the first word of `Count` per workgroup.
@@ -18,7 +18,7 @@ final class _CountGroups extends CpuComputeShader {
   WorkgroupSize get workgroupSize => const WorkgroupSize(1, 1, 1);
 
   @override
-  void runWorkgroup((int, int, int) group, CpuComputeBindings bindings) {
+  void runWorkgroup(WorkgroupId group, CpuComputeBindings bindings) {
     final count = bindings.storage['Count']!;
     count.setUint32(0, count.getUint32(0, Endian.little) + 1, Endian.little);
   }

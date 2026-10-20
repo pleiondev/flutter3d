@@ -290,8 +290,29 @@ abstract base class TelemetrySink {
 /// **Handed in rather than imported.** This package runs in a browser and on
 /// a server and imports neither `dart:io` nor a client library; whoever has a
 /// network wraps theirs in this.
-typedef JsonPost =
-    Future<({int status, String body})> Function(Uri url, String json);
+typedef JsonPost = Future<JsonAnswer> Function(Uri url, String json);
+
+/// What a server answered a [JsonPost]: its status and its body as text.
+final class JsonAnswer {
+  /// An answer of [status] carrying [body].
+  const JsonAnswer({required this.status, required this.body});
+
+  /// The HTTP status code.
+  final int status;
+
+  /// The body, as the text the server sent.
+  final String body;
+
+  @override
+  bool operator ==(Object other) =>
+      other is JsonAnswer && other.status == status && other.body == body;
+
+  @override
+  int get hashCode => Object.hash(status, body);
+
+  @override
+  String toString() => 'JsonAnswer(status: $status, body: $body)';
+}
 
 /// Sends uploads to a server's `POST /api/telemetry/runs`, which the
 /// reference server in `cloud/` answers.
@@ -311,7 +332,7 @@ final class HttpTelemetrySink extends TelemetrySink {
 
   @override
   Future<TelemetrySent> deliver(TelemetryUpload upload) async {
-    final ({int status, String body}) answer;
+    final JsonAnswer answer;
     try {
       answer = await post(endpoint, jsonEncode(upload.toJson()));
     } catch (error) {

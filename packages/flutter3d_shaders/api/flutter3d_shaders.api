@@ -178,6 +178,14 @@ final class GlslTranslateException extends Flutter3dFormatException
   const GlslTranslateException(this.message)
   final String message
 
+final class ManifestStage
+  String toString()
+  bool operator ==(Object other)
+  const ManifestStage({required this.file, required this.fragment})
+  final String file
+  final bool fragment
+  int get hashCode
+
 abstract final class MaterialStageBudget
   static String? problem(String stage, {required int textures, required int samplers, required int uniformBlocks})
   static String? problemOfGlsl(String stage, String glsl)
@@ -241,7 +249,14 @@ final class PreparedStage
   final List<PreparedSampler> samplers
   final String glsl
 
-typedef ShaderSet = ({String root, Map<String, String> sources, Map<String, ({String file, bool fragment})> stages});
+final class ShaderSet
+  String toString()
+  bool operator ==(Object other)
+  const ShaderSet({required this.root, required this.sources, required this.stages})
+  final Map<String, ManifestStage> stages
+  final Map<String, String> sources
+  final String root
+  int get hashCode
 
 final class ShaderTarget
   String toString()
@@ -277,7 +292,13 @@ final class StageMismatchKind
   static const StageMismatchKind block = StageMismatchKind._('block')
   static const StageMismatchKind varying = StageMismatchKind._('varying')
 
-typedef WebGlSectionSources = ({Map<String, String> vertex, Map<String, String> fragment});
+final class WebGlSectionSources
+  String toString()
+  bool operator ==(Object other)
+  const WebGlSectionSources({required this.vertex, required this.fragment})
+  final Map<String, String> fragment
+  final Map<String, String> vertex
+  int get hashCode
 
 final class WgslCompileException extends Flutter3dFormatException
   String toString()
@@ -959,7 +980,7 @@ final class ComputeKernelException extends Flutter3dFormatException
 final class DartKernel
   final ComputeKernel kernel
   void dispatch(KernelInputs inputs, int x, [int y = 1, int z = 1])
-  void runWorkgroup((int, int, int) group, KernelInputs inputs)
+  void runWorkgroup(WorkgroupId group, KernelInputs inputs)
 
 final class KernelBinding
   String toString()
@@ -1010,6 +1031,15 @@ final class WgslKernel
   final List<KernelBinding> bindings
   final String code
   final WorkgroupSize workgroupSize
+
+final class WorkgroupId
+  String toString()
+  bool operator ==(Object other)
+  const WorkgroupId({required this.x, required this.y, required this.z})
+  final int x
+  final int y
+  final int z
+  int get hashCode
 
 final class WorkgroupSize
   String toString()
@@ -1144,7 +1174,13 @@ final class StageMismatchKind
   static const StageMismatchKind block = StageMismatchKind._('block')
   static const StageMismatchKind varying = StageMismatchKind._('varying')
 
-typedef WebGlSectionSources = ({Map<String, String> vertex, Map<String, String> fragment});
+final class WebGlSectionSources
+  String toString()
+  bool operator ==(Object other)
+  const WebGlSectionSources({required this.vertex, required this.fragment})
+  final Map<String, String> fragment
+  final Map<String, String> vertex
+  int get hashCode
 
 final class WgslPrepareException extends Flutter3dFormatException
   String toString()

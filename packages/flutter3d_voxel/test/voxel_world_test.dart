@@ -97,21 +97,17 @@ void main() {
         ..edit(16, 0, 3, Voxels.empty)
         ..edit(20, 7, 9, 9);
       final changes = world.drainChanges();
-      expect(changes.chunks, <ChunkKey>{(x: 1, y: 0, z: 0)});
+      expect(changes.chunks, <ChunkKey>{ChunkKey(x: 1, y: 0, z: 0)});
       // x = 16 is the first column of chunk 1, so chunk 0 draws the face
       // the dug voxel opened.
       expect(changes.surfaces, <ChunkKey>{
-        (x: 1, y: 0, z: 0),
-        (x: 0, y: 0, z: 0),
+        ChunkKey(x: 1, y: 0, z: 0),
+        ChunkKey(x: 0, y: 0, z: 0),
       });
-      expect(changes.bounds, (
-        minX: 16,
-        minY: 0,
-        minZ: 3,
-        maxX: 21,
-        maxY: 8,
-        maxZ: 10,
-      ));
+      expect(
+        changes.bounds,
+        const VoxelBox(minX: 16, minY: 0, minZ: 3, maxX: 21, maxY: 8, maxZ: 10),
+      );
       expect(world.drainChanges().isEmpty, isTrue, reason: 'taken once');
     });
   });
@@ -166,8 +162,8 @@ void main() {
       expect(world.digest, edited().digest);
       expect(world.editCount, 5);
       expect(world.drainChanges().chunks, <ChunkKey>{
-        (x: 0, y: 0, z: 0),
-        (x: 0, y: 1, z: 0),
+        ChunkKey(x: 0, y: 0, z: 0),
+        ChunkKey(x: 0, y: 1, z: 0),
       });
     });
 

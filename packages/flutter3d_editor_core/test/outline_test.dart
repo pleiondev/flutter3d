@@ -67,6 +67,9 @@ void main() {
 
     expect(groups, hasLength(1));
     expect(groups.single.title, 'torch');
-    expect(groups.single.entries.single.picked, (kind: Piece.entity, index: 2));
+    expect(
+      groups.single.entries.single.picked,
+      const Picked(kind: Piece.entity, index: 2),
+    );
   });
 }

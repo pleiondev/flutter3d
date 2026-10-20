@@ -138,7 +138,7 @@ final class RecordingDevice extends GraphicsDevice
   /// back the same bytes at a different offset into a buffer of its own.
   final Map<Object, int> _baseOffsets = <Object, int>{};
 
-  TraceGeometryRange _range(GeometryBuffer buffer) => (
+  TraceGeometryRange _range(GeometryBuffer buffer) => TraceGeometryRange(
     buffer: _name(_geometryIds, buffer.backend),
     offset: buffer.offsetInBytes - (_baseOffsets[buffer.backend] ?? 0),
     length: buffer.lengthInBytes,

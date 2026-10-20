@@ -57,14 +57,16 @@ List<VoxelBox> boxesOf(VoxelWorld world, ChunkKey chunk) {
             taken.fillRange(cell(x, by, bz), cell(x1, by, bz), 1);
           }
         }
-        boxes.add((
-          minX: ox + x,
-          minY: oy + y,
-          minZ: oz + z,
-          maxX: ox + x1,
-          maxY: oy + y1,
-          maxZ: oz + z1,
-        ));
+        boxes.add(
+          VoxelBox(
+            minX: ox + x,
+            minY: oy + y,
+            minZ: oz + z,
+            maxX: ox + x1,
+            maxY: oy + y1,
+            maxZ: oz + z1,
+          ),
+        );
       }
     }
   }

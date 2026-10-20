@@ -6471,11 +6471,16 @@ final class Renderer with RenderServices {
       frameHistory.endFrame(
         frame: _frameIndex,
         meshes: scene.meshes,
-        views: <(CameraView, vm.Matrix4)>[
+        views: <DrawnView>[
           for (final view in views)
             if (_viewportPixels(view.viewportFraction, width, height)
                 case final rect)
-              (view, view.camera.viewProjection(rect.width / rect.height)),
+              DrawnView(
+                view: view,
+                viewProjection: view.camera.viewProjection(
+                  rect.width / rect.height,
+                ),
+              ),
         ],
       );
     }

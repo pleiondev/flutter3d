@@ -20,12 +20,43 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 import 'flip.dart';
 
+/// What a [QualityScene] builds: the scene, the view it is seen through,
+/// and the settings it considers full quality.
+final class QualityShot {
+  /// The [scene] seen through [view] at [settings].
+  const QualityShot({
+    required this.scene,
+    required this.view,
+    required this.settings,
+  });
+
+  /// The scene drawn.
+  final Scene scene;
+
+  /// The view it is drawn through.
+  final CameraView view;
+
+  /// The settings that are full quality for it.
+  final RenderSettings settings;
+
+  @override
+  bool operator ==(Object other) =>
+      other is QualityShot &&
+      other.scene == scene &&
+      other.view == view &&
+      other.settings == settings;
+
+  @override
+  int get hashCode => Object.hash(scene, view, settings);
+
+  @override
+  String toString() =>
+      'QualityShot(scene: $scene, view: $view, settings: $settings)';
+}
+
 /// One scene to measure: built on the device it will be drawn on, with the
 /// settings it considers full quality.
-typedef QualityScene =
-    ({Scene scene, CameraView view, RenderSettings settings}) Function(
-      GraphicsDevice device,
-    );
+typedef QualityScene = QualityShot Function(GraphicsDevice device);
 
 /// A row of [QualitySetting.grid], measured.
 ///
@@ -117,13 +148,40 @@ Future<List<QualityMeasurement>> measureQualityTable({
   ];
 }
 
+/// One [DeviceClass]'s measurements for [qualityTablesSource], and whether
+/// they were taken on a device of that class.
+///
+/// [rows] is compared by identity.
+final class DeviceQualityRows {
+  /// The [rows], [measured] on the class itself or not.
+  const DeviceQualityRows({required this.rows, required this.measured});
+
+  /// A measurement per [QualitySetting.grid] row, in grid order.
+  final List<QualityMeasurement> rows;
+
+  /// Whether [rows] were measured on a device of the class.
+  final bool measured;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DeviceQualityRows &&
+      identical(other.rows, rows) &&
+      other.measured == measured;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(rows), measured);
+
+  @override
+  String toString() => 'DeviceQualityRows(rows: $rows, measured: $measured)';
+}
+
 /// The Dart source of `flutter3d_core`'s `tables/quality_tables.dart`: one
 /// list of costs and one of FLIPs per [DeviceClass], in grid order.
 ///
 /// [tables] maps each class to its measurements and whether they were taken
 /// on a device of that class.
 String qualityTablesSource(
-  Map<DeviceClass, ({List<QualityMeasurement> rows, bool measured})> tables, {
+  Map<DeviceClass, DeviceQualityRows> tables, {
   String note = '',
 }) {
   String row(List<double> values) =>

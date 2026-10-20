@@ -28,7 +28,7 @@ import 'dart:io';
 /// class what it holds. The source is the only place that knows. The
 /// platformer shipped for months with six of its fourteen sounds declared and
 /// not banked, and the game was half mute.
-({Set<String> declared, Set<String> inTheBank}) soundTableIn(String path) {
+SoundTable soundTableIn(String path) {
   final source = File(path).readAsStringSync();
 
   final declared = RegExp(
@@ -54,7 +54,7 @@ import 'dart:io';
     r'([A-Za-z]+),',
   ).allMatches(literal.group(1)!).map((RegExpMatch m) => m.group(1)!).toSet();
 
-  return (declared: declared, inTheBank: inTheBank);
+  return SoundTable(declared: declared, inTheBank: inTheBank);
 }
 
 /// The names of the files directly in [directory], or null when it is not
@@ -91,8 +91,7 @@ List<String>? fileNamesIn(String directory) {
 /// It lived in `flutter3d_game`'s `testing.dart` until 1.0, a published
 /// library held to semver for five applications' tests; it takes file names
 /// rather than credits so this package needs no game layer.
-({Set<String> uncredited, Set<String> unshipped, Set<String> shipped})
-creditGaps(
+CreditGaps creditGaps(
   Iterable<String> creditedFiles, {
   required String shippedFrom,
   String extension = '.glb',
@@ -114,9 +113,72 @@ creditGaps(
       .toSet();
 
   final named = creditedFiles.toSet();
-  return (
+  return CreditGaps(
     uncredited: shipped.difference(named),
     unshipped: named.difference(shipped),
     shipped: shipped,
   );
+}
+
+/// What a source file declares as sounds, and what its bank holds.
+///
+/// The sets compare by identity, as each call builds fresh ones.
+final class SoundTable {
+  /// The sounds [declared] in the file and those [inTheBank].
+  const SoundTable({required this.declared, required this.inTheBank});
+
+  /// Every `static const SoundDef` the file declares, by name.
+  final Set<String> declared;
+
+  /// Every name the file's `SoundBank` holds.
+  final Set<String> inTheBank;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SoundTable &&
+      identical(other.declared, declared) &&
+      identical(other.inTheBank, inTheBank);
+
+  @override
+  int get hashCode => Object.hash(declared, inTheBank);
+
+  @override
+  String toString() => 'SoundTable(declared: $declared, inTheBank: $inTheBank)';
+}
+
+/// What is shipped and uncredited, what is credited and not shipped, and
+/// what is shipped, as `<folder>/<name>`.
+///
+/// The sets compare by identity, as each call builds fresh ones.
+final class CreditGaps {
+  /// The [uncredited], [unshipped] and [shipped] files.
+  const CreditGaps({
+    required this.uncredited,
+    required this.unshipped,
+    required this.shipped,
+  });
+
+  /// Files shipped with no credit.
+  final Set<String> uncredited;
+
+  /// Files credited and not shipped.
+  final Set<String> unshipped;
+
+  /// Every file shipped.
+  final Set<String> shipped;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CreditGaps &&
+      identical(other.uncredited, uncredited) &&
+      identical(other.unshipped, unshipped) &&
+      identical(other.shipped, shipped);
+
+  @override
+  int get hashCode => Object.hash(uncredited, unshipped, shipped);
+
+  @override
+  String toString() =>
+      'CreditGaps(uncredited: $uncredited, unshipped: $unshipped, '
+      'shipped: $shipped)';
 }

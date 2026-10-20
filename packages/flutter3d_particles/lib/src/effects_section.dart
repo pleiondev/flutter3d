@@ -125,7 +125,7 @@ final class _EffectsSection extends DataSection {
       );
     }
     EffectPlace? place(BusEvent event) => switch (context.numbersOf(event)) {
-      final List<double> n when n.length >= 3 => (
+      final List<double> n when n.length >= 3 => EffectPlace(
         at: Vector3(n[0], n[1], n[2]),
         direction: n.length >= 6 ? Vector3(n[3], n[4], n[5]) : null,
       ),

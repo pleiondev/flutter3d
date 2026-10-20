@@ -3606,7 +3606,7 @@ VertexLayout? _layoutFrom(Object? json, Map<String, String> pool) {
         source: switch (entry['source']) {
           {'path': final String path, 'sha': final String sha}
               when path.isNotEmpty =>
-            (path: path, sha: sha),
+            SourceLink(path: path, sha: sha),
           _ => null,
         },
         // `gal-05`. A credit missing its author is no credit: the export

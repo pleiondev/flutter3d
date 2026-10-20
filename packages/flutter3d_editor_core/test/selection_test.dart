@@ -52,8 +52,8 @@ void main() {
       ..toggle(Piece.light, 0);
 
     expect(editing.selection, <Picked>[
-      (kind: Piece.brush, index: 0),
-      (kind: Piece.light, index: 0),
+      Picked(kind: Piece.brush, index: 0),
+      Picked(kind: Piece.light, index: 0),
     ]);
     expect(editing.kind, Piece.brush);
     expect(editing.selected, 0);
@@ -65,7 +65,7 @@ void main() {
       ..toggle(Piece.brush, 2)
       ..toggle(Piece.brush, 2);
 
-    expect(editing.selection, <Picked>[(kind: Piece.brush, index: 0)]);
+    expect(editing.selection, <Picked>[Picked(kind: Piece.brush, index: 0)]);
   });
 
   test('taking out the primary promotes the next one', () {
@@ -79,7 +79,7 @@ void main() {
       ..toggle(Piece.brush, 1)
       ..toggle(Piece.brush, 0);
 
-    expect(editing.selection, <Picked>[(kind: Piece.brush, index: 1)]);
+    expect(editing.selection, <Picked>[Picked(kind: Piece.brush, index: 1)]);
     expect(editing.brush, same(editing.level.brushes[1]));
   });
 
@@ -93,12 +93,12 @@ void main() {
       ..select(Piece.brush, 0)
       ..toggle(Piece.brush, 2)
       ..select(Piece.brush, 1);
-    expect(editing.selection, <Picked>[(kind: Piece.brush, index: 1)]);
+    expect(editing.selection, <Picked>[Picked(kind: Piece.brush, index: 1)]);
 
     editing
       ..toggle(Piece.brush, 2)
       ..add(Vector3(10.0, 0.0, 0.0));
-    expect(editing.selection, <Picked>[(kind: Piece.brush, index: 4)]);
+    expect(editing.selection, <Picked>[Picked(kind: Piece.brush, index: 4)]);
   });
 
   test('a move moves everything selected, as one step of undo', () {
@@ -146,7 +146,7 @@ void main() {
 
     editing.history.undo();
 
-    expect(editing.selection, <Picked>[(kind: Piece.brush, index: 0)]);
+    expect(editing.selection, <Picked>[Picked(kind: Piece.brush, index: 0)]);
   });
 
   test('the selection follows its row by id when a row before it goes', () {

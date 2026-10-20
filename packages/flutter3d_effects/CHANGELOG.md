@@ -50,6 +50,12 @@
   names (a positional `$1` has a name of its own), `==` and `hashCode`. A
   field read compiles as before; a destructuring pattern names the class,
   and `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: `LiquidLayerMesh` is a class, and `collides:` a
+  `CollisionFilter`.** The layer-and-mesh pair `liquidMeshes` answers is a
+  final class with the record's `layer` and `mesh`, `==` and `hashCode`;
+  `Elements.addBody` and `follow` take `collides:` as
+  `flutter3d_elements`' `CollisionFilter`, where it was a record. A field
+  read compiles as before; a record literal names the class.
 - **A shallow water can be stepped on a GPU.** `ShallowWaterWorkload` (new)
   is the physics core's shallow water substep as a `ComputeWorkload`: on
   WebGPU's compute or the wgpu sidecar its columns are stepped there, the

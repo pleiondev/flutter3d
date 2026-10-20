@@ -9,7 +9,26 @@ import 'rollback_session.dart';
 
 /// A state an [EngineRollback] keeps of its loop: the step count and every
 /// part of the state the loop's snapshots hold.
-typedef LoopState = ({int step, Snapshot state});
+final class LoopState {
+  /// The loop at [step], holding [state].
+  const LoopState({required this.step, required this.state});
+
+  /// The loop's step count.
+  final int step;
+
+  /// Every part of the state the loop's snapshots hold.
+  final Snapshot state;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LoopState && other.step == step && other.state == state;
+
+  @override
+  int get hashCode => Object.hash(step, state);
+
+  @override
+  String toString() => 'LoopState(step: $step, state: $state)';
+}
 
 /// An [EngineLoop] kept in step on two machines or a party of them over a
 /// [PeerWire]: [RollbackSession] with the loop's snapshots as its state and
@@ -62,7 +81,7 @@ final class EngineRollback {
       players: players,
       captureLocalFrame: captureLocalFrame,
       applyAndStep: _step,
-      save: () => (step: loop.step, state: loop.capture()),
+      save: () => LoopState(step: loop.step, state: loop.capture()),
       restore: (saved) => loop.rewindTo(saved.step, state: saved.state),
       inputDelay: inputDelay,
       maxRollbackFrames: maxRollbackFrames,

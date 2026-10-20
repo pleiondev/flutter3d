@@ -44,9 +44,7 @@ MeshNode _box(GraphicsDevice device, Vector3 size, Vector3 color) => MeshNode(
 
 /// A room in daylight: a floor, a wall, crates, the sun casting and a lamp,
 /// with ambient occlusion, reflections and contact shadows on.
-({Scene scene, CameraView view, RenderSettings settings}) _room(
-  GraphicsDevice device,
-) {
+QualityShot _room(GraphicsDevice device) {
   final camera = CameraNode()
     ..setPosition(0.0, 2.2, 5.5)
     ..lookAt(Vector3(0.0, 0.6, 0.0));
@@ -86,7 +84,7 @@ MeshNode _box(GraphicsDevice device, Vector3 size, Vector3 color) => MeshNode(
         color: LinearColor(1.0, 0.7, 0.4),
       )..setPosition(1.0, 1.5, 1.0),
     );
-  return (
+  return QualityShot(
     scene: scene,
     view: CameraView(camera: camera),
     settings: const RenderSettings(
@@ -100,9 +98,7 @@ MeshNode _box(GraphicsDevice device, Vector3 size, Vector3 color) => MeshNode(
 
 /// A colonnade in haze: pillars on a floor, the sun low through them, with
 /// volumetric fog and light shafts on.
-({Scene scene, CameraView view, RenderSettings settings}) _colonnade(
-  GraphicsDevice device,
-) {
+QualityShot _colonnade(GraphicsDevice device) {
   final camera = CameraNode()
     ..setPosition(0.0, 1.6, 7.0)
     ..lookAt(Vector3(0.0, 1.2, 0.0));
@@ -126,7 +122,7 @@ MeshNode _box(GraphicsDevice device, Vector3 size, Vector3 color) => MeshNode(
       ..setPosition(-6.0, 3.0, -2.0)
       ..lookAt(Vector3(0.0, 0.0, 1.0)),
   );
-  return (
+  return QualityShot(
     scene: scene,
     view: CameraView(camera: camera),
     settings: RenderSettings(
@@ -172,10 +168,10 @@ Future<void> main() async {
         flip: r.flip,
       ),
   ];
-  final stand = (rows: rounded, measured: false);
+  final stand = DeviceQualityRows(rows: rounded, measured: false);
   File(_out).writeAsStringSync(
     qualityTablesSource(
-      <DeviceClass, ({List<QualityMeasurement> rows, bool measured})>{
+      <DeviceClass, DeviceQualityRows>{
         for (final c in DeviceClass.values) c: stand,
       },
       note:

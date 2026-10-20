@@ -33,6 +33,9 @@
   names (a positional `$1` has a name of its own), `==` and `hashCode`. A
   field read compiles as before; a destructuring pattern names the class,
   and `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: `LevelCamera` is a final class**, where it was a record
+  typedef a minor could never add a field to. It keeps `from` and `at`,
+  with `==` and `hashCode`; a record literal names the class.
 - **`tools/list` offers each tool once, under its current name.** The old
   names of renamed tools (209 here: `render`, `addBrush`, `capture_draw`
   and the rest) still answer when called, until 2.0, through the same brake,

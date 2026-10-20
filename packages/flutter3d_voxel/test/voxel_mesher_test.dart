@@ -17,7 +17,7 @@ VoxelWorld _air({int chunks = 1}) => VoxelWorld(
   terrain: const VoxelTerrain.flat(0),
 );
 
-const ChunkKey _first = (x: 0, y: 0, z: 0);
+const ChunkKey _first = ChunkKey(x: 0, y: 0, z: 0);
 
 int _quads(Map<int, MeshData> meshes) => meshes.values.fold(
   0,
@@ -151,7 +151,7 @@ void main() {
       world.edit(x, 0, 0, 9);
     }
     final left = meshChunk(world, _first, merge: false);
-    final right = meshChunk(world, (x: 1, y: 0, z: 0), merge: false);
+    final right = meshChunk(world, ChunkKey(x: 1, y: 0, z: 0), merge: false);
     // Mutation: treating everything past the chunk as air draws a face on
     // each side of the border.
     expect(_quads(left) + _quads(right), 4 * 4 + 2);

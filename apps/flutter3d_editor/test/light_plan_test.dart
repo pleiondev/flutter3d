@@ -92,7 +92,7 @@ void main() {
       () async => const LightOptimizer(width: 40, height: 25).optimize(
         editing.level,
         views: <LightView>[
-          (from: Vector3(1.5, 1.6, 1.5), at: Vector3(-1.0, 0.5, -1.0)),
+          LightView(from: Vector3(1.5, 1.6, 1.5), at: Vector3(-1.0, 0.5, -1.0)),
         ],
       ),
     );

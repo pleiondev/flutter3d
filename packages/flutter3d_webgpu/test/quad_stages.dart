@@ -126,7 +126,7 @@ const WebGpuBlockMember _oneVector = WebGpuBlockMember(
 );
 
 /// The three stages, as a bundle's WebGPU section would have decoded.
-final WebGpuSectionStages quadStages = (
+final WebGpuSectionStages quadStages = WebGpuSectionStages(
   vertex: <String, WebGpuStage>{
     'QuadVertex': const WebGpuStage(
       wgsl: _quadVertex,

@@ -351,7 +351,7 @@ final List<(CoreClothMesh, CoreClothSettings, List<ClothBall>)> _clothScenes =
         CoreClothMesh(
           points: <Vector3>[Vector3.zero(), Vector3(1.0, 0.0, 0.0)],
           inverseMasses: <double>[0.0, 1.0],
-          edges: <(int, int)>[(0, 1)],
+          edges: const <ClothEdge>[ClothEdge(a: 0, b: 1)],
           compliances: <double>[0.0],
         ),
         CoreClothSettings(gravity: standardGravityVector, damping: 0.0),
@@ -361,7 +361,7 @@ final List<(CoreClothMesh, CoreClothSettings, List<ClothBall>)> _clothScenes =
         CoreClothMesh(
           points: <Vector3>[Vector3.zero(), Vector3(0.0, -1.0, 0.0)],
           inverseMasses: <double>[0.0, 1.0],
-          edges: <(int, int)>[(0, 1)],
+          edges: const <ClothEdge>[ClothEdge(a: 0, b: 1)],
           compliances: <double>[1e-3],
         ),
         CoreClothSettings(
@@ -376,7 +376,7 @@ final List<(CoreClothMesh, CoreClothSettings, List<ClothBall>)> _clothScenes =
         CoreClothMesh(
           points: <Vector3>[Vector3(0.1, 1.0, 0.0), Vector3(0.3, 1.0, 0.05)],
           inverseMasses: <double>[2.0, 2.0],
-          edges: <(int, int)>[(0, 1)],
+          edges: const <ClothEdge>[ClothEdge(a: 0, b: 1)],
           compliances: <double>[1e-6],
         ),
         CoreClothSettings(
@@ -390,7 +390,7 @@ final List<(CoreClothMesh, CoreClothSettings, List<ClothBall>)> _clothScenes =
         CoreClothMesh(
           points: <Vector3>[Vector3(0.0, 0.5, 0.0), Vector3(0.3, 0.2, 0.0)],
           inverseMasses: <double>[1.0, 1.0],
-          edges: <(int, int)>[],
+          edges: const <ClothEdge>[],
           compliances: <double>[],
         ),
         CoreClothSettings(

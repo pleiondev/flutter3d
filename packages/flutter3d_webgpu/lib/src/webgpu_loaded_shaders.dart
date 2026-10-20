@@ -79,7 +79,7 @@ final class WebGpuLoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary {
     // 1.0: a bundle of kernels alone has nothing in WGSL yet; each kernel is
     // translated as it is asked for.
     if (section == null && bundle.section(ShaderBundle.kernelSection) != null) {
-      return (
+      return WebGpuSectionStages(
         vertex: const <String, WebGpuStage>{},
         fragment: const <String, WebGpuStage>{},
       );

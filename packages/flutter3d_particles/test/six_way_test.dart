@@ -26,13 +26,13 @@ void main() {
       final a = Uint8List.fromList(<int>[10, 20, 30, 40]);
       final b = Uint8List.fromList(<int>[50, 60, 70, 80]);
       const layout = SixWayLayout(
-        right: (image: 0, channel: 0),
-        left: (image: 0, channel: 1),
-        top: (image: 0, channel: 2),
-        bottom: (image: 0, channel: 3),
-        back: (image: 1, channel: 0),
-        front: (image: 1, channel: 1),
-        coverage: (image: 1, channel: 2),
+        right: SixWayChannel(image: 0, channel: 0),
+        left: SixWayChannel(image: 0, channel: 1),
+        top: SixWayChannel(image: 0, channel: 2),
+        bottom: SixWayChannel(image: 0, channel: 3),
+        back: SixWayChannel(image: 1, channel: 0),
+        front: SixWayChannel(image: 1, channel: 1),
+        coverage: SixWayChannel(image: 1, channel: 2),
       );
       final sheet = importSixWay(
         images: <Uint8List>[a, b],

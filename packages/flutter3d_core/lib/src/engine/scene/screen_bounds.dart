@@ -18,7 +18,42 @@ import 'dart:math' as math;
 import 'package:vector_math/vector_math.dart';
 
 /// A rectangle on the glass, in logical pixels, with the origin top left.
-typedef ScreenBounds = ({double left, double top, double right, double bottom});
+final class ScreenBounds {
+  /// The rectangle from ([left], [top]) to ([right], [bottom]).
+  const ScreenBounds({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+  });
+
+  /// The left edge, in logical pixels from the left of the viewport.
+  final double left;
+
+  /// The top edge, in logical pixels from the top of the viewport.
+  final double top;
+
+  /// The right edge, in pixels.
+  final double right;
+
+  /// The bottom edge, in pixels.
+  final double bottom;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScreenBounds &&
+      other.left == left &&
+      other.top == top &&
+      other.right == right &&
+      other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(left, top, right, bottom);
+
+  @override
+  String toString() =>
+      'ScreenBounds(left: $left, top: $top, right: $right, bottom: $bottom)';
+}
 
 /// A point on the glass, in logical pixels, with the origin top left: where
 /// [projectPoint] says a point in the scene lands.
@@ -125,7 +160,7 @@ ScreenBounds? screenBoundsOfBox(
 
   if (behind == 8) return null;
   if (behind > 0) {
-    return (left: 0.0, top: 0.0, right: width, bottom: height);
+    return ScreenBounds(left: 0.0, top: 0.0, right: width, bottom: height);
   }
-  return (left: left, top: top, right: right, bottom: bottom);
+  return ScreenBounds(left: left, top: top, right: right, bottom: bottom);
 }

@@ -41,6 +41,11 @@
   positional `$1` has a name of its own), `==` and `hashCode`. A field read
   compiles as before; a destructuring pattern names the class, and
   `flutter3d_build:migrate` rewrites the `$1` reads.
+- **Breaking: what a body collides with is a `CollisionFilter`.**
+  `ElementsSimulation.addBody` and `follow` take `collides:` as a
+  `CollisionFilter` (new) with the same `layer` and `mask`, where it was a
+  record, which can never gain a field: write `CollisionFilter(layer: …,
+  mask: …)` where `(layer: …, mask: …)` was.
 - **`radiantFluxOn` stands a flame by `FireExposure.standingMiddleOf`**,
   the core package's one rule for a flame under a ceiling, which the
   platformer's runner now burns by too.

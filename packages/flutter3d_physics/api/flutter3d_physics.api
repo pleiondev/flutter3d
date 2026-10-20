@@ -625,7 +625,16 @@ abstract base mixin class JetReceiver
   abstract bool catches(Vector3 point, double radius)
   abstract void receive(JetLanding landing)
 
-typedef JetSample = ({Vector3 position, Vector3 direction, Vector3 across, double wide, double thick});
+final class JetSample
+  String toString()
+  bool operator ==(Object other)
+  const JetSample({required this.position, required this.direction, required this.across, required this.wide, required this.thick})
+  final Vector3 across
+  final Vector3 direction
+  final Vector3 position
+  final double thick
+  final double wide
+  int get hashCode
 
 final class JointHandle
   bool operator ==(Object other)

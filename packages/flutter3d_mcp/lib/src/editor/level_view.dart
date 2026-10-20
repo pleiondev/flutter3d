@@ -11,7 +11,26 @@ import 'package:vector_math/vector_math.dart';
 
 /// Where a picture of the level is taken from: the eye, and the point it
 /// looks at.
-typedef LevelCamera = ({Vector3 from, Vector3 at});
+final class LevelCamera {
+  /// An eye at [from] looking at [at].
+  const LevelCamera({required this.from, required this.at});
+
+  /// Where the eye is, in world space.
+  final Vector3 from;
+
+  /// The point it looks at, in world space.
+  final Vector3 at;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LevelCamera && other.from == from && other.at == at;
+
+  @override
+  int get hashCode => Object.hash(from, at);
+
+  @override
+  String toString() => 'LevelCamera(from: $from, at: $at)';
+}
 
 /// The level as the software rasteriser draws it, and what an agent can learn
 /// from the drawing — `screenshot` and `report`.
@@ -129,7 +148,7 @@ final class LevelView {
     }
     final center = box.center;
     final half = (box.max - box.min) * 0.5;
-    return (
+    return LevelCamera(
       from: center + Vector3(half.x * 0.8, half.y * 0.3, half.z * 0.8),
       at: center,
     );

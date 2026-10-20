@@ -11,7 +11,7 @@ import 'dart:typed_data';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_cpu/src/cpu_texel_codec.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
-import 'package:flutter3d_shaders/kernel.dart' show WorkgroupSize;
+import 'package:flutter3d_shaders/kernel.dart' show WorkgroupId, WorkgroupSize;
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -30,7 +30,7 @@ final class _StoreOnce extends CpuComputeShader {
   WorkgroupSize get workgroupSize => const WorkgroupSize(1, 1, 1);
 
   @override
-  void runWorkgroup((int, int, int) group, CpuComputeBindings bindings) =>
+  void runWorkgroup(WorkgroupId group, CpuComputeBindings bindings) =>
       bindings.storageTextures['Image']!.store(0, 0, Vector4(0.3, 0, 0, 1));
 }
 

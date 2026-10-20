@@ -14,9 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 const int _width = 48;
 const int _height = 32;
 
-({Scene scene, CameraView view, RenderSettings settings}) _crates(
-  GraphicsDevice device,
-) {
+QualityShot _crates(GraphicsDevice device) {
   final camera = CameraNode()
     ..setPosition(0.0, 1.5, 3.0)
     ..lookAt(Vector3(0.0, 0.3, 0.0));
@@ -44,7 +42,7 @@ const int _height = 32;
         ..lookAt(Vector3.zero()),
     )
     ..add(camera);
-  return (
+  return QualityShot(
     scene: scene,
     view: CameraView(camera: camera),
     settings: const RenderSettings(
@@ -85,11 +83,10 @@ void main() {
     expect(fewerSamples.flip, greaterThan(0.0));
     expect(fewerSamples.flip, lessThan(half.flip));
 
-    final source = qualityTablesSource(
-      <DeviceClass, ({List<QualityMeasurement> rows, bool measured})>{
-        for (final c in DeviceClass.values) c: (rows: rows, measured: false),
-      },
-    );
+    final source = qualityTablesSource(<DeviceClass, DeviceQualityRows>{
+      for (final c in DeviceClass.values)
+        c: DeviceQualityRows(rows: rows, measured: false),
+    });
     expect(
       source,
       contains(
