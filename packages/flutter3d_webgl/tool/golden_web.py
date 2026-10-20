@@ -52,8 +52,18 @@ BUILD = os.path.join(EXAMPLE, "build", "web")
 SCENES_DART = os.path.join(
     EXAMPLE, "lib", "src", "spike", "golden_scenes.dart")
 
-CHROME = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+# `CHROME_EXECUTABLE` first, the variable `flutter test --platform chrome`
+# reads: a CI runner brings a pinned Chrome of its own rather than whatever
+# the machine has installed (tool/refchain_ci.sh).
+CHROME = (os.environ.get("CHROME_EXECUTABLE", ""),
+          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
           "/usr/bin/google-chrome", "/usr/bin/chromium")
+
+# Flags a machine adds to its backend's own, space-separated. The table below
+# is what a Mac with a GPU needs; a Linux runner without one has to point
+# WebGPU at SwiftShader's Vulkan explicitly, and that is a fact about the
+# runner rather than about the backend, so it does not belong in the table.
+EXTRA_FLAGS = tuple(os.environ.get("FLUTTER3D_WEB_CHROME_FLAGS", "").split())
 
 # How long one scene may take in the browser before it is treated as stalled.
 # A scene renders ninety frames; a cold page load is most of this.
@@ -161,7 +171,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def chrome_binary():
     for path in CHROME:
-        if os.path.exists(path):
+        if path and os.path.exists(path):
             return path
     sys.exit("no Chrome found; the golden run needs one to draw with")
 
@@ -188,6 +198,7 @@ def run_scene(port, scene, backend, update, profile):
          "--headless=new",
          "--disable-gpu-sandbox",
          *BACKENDS[backend].flags,
+         *EXTRA_FLAGS,
          f"--user-data-dir={profile}",
          "--no-first-run",
          "--window-size=1280,900",
