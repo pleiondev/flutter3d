@@ -47,14 +47,20 @@ void main() {
       expect(needsRehash(weak, cost: _cheap), isFalse);
     });
 
-    test('the standard cost hashes in well under a second', () {
-      final watch = Stopwatch()..start();
-      final hash = hashPassword('correct horse battery staple');
-      expect(verifyPassword('correct horse battery staple', hash), isTrue);
-      // Two derivations. The bound is loose on purpose: it catches a cost that
-      // was raised by an order of magnitude, not a slow CI machine.
-      expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
-    });
+    test(
+      'the standard cost hashes in well under a second',
+      () {
+        final watch = Stopwatch()..start();
+        final hash = hashPassword('correct horse battery staple');
+        expect(verifyPassword('correct horse battery staple', hash), isTrue);
+        // Two derivations. The bound is loose on purpose: it catches a cost that
+        // was raised by an order of magnitude, not a slow CI machine.
+        expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+      },
+      // A wall-clock threshold, so a `benchmark`: dart_test.yaml skips it
+      // and tool/benchmarks.sh runs it.
+      tags: 'benchmark',
+    );
   });
 
   group('tokens', () {

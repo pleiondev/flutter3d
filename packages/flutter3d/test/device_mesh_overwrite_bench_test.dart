@@ -14,6 +14,10 @@
 /// part a naive mistake there (rescanning the whole mesh instead of the
 /// touched range, say) would show up in first. A real backend's own write on
 /// top of this is real work still to measure on real hardware.
+///
+/// Tagged `benchmark`, which this package's `dart_test.yaml` skips:
+/// `tool/benchmarks.sh` runs it.
+@Tags(<String>['benchmark'])
 library;
 
 import 'dart:typed_data';

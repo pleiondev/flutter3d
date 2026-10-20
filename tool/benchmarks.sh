@@ -70,7 +70,11 @@ if [ "$what" != tagged ]; then
 fi
 
 if [ "$what" != allocations ]; then
-  for config in packages/*/dart_test.yaml apps/*/dart_test.yaml; do
+  # The services under `cloud/` as well, whose `pub get` tool/ci.sh runs
+  # before this.
+  for config in packages/*/dart_test.yaml apps/*/dart_test.yaml \
+    cloud/server/dart_test.yaml cloud/*/server/dart_test.yaml; do
+    [ -f "$config" ] || continue
     grep -q '^  benchmark:' "$config" || continue
     dir="$(dirname "$config")"
     echo ""
@@ -82,14 +86,16 @@ if [ "$what" != allocations ]; then
     fi
     # The tagged files by name as well as by tag: given only the tag, the
     # runner would load and compile every file in the suite to find out which
-    # ones carry it. The allocation benchmark is left to its own run above.
+    # ones carry it. A file tags itself (`@Tags`) or one test of its own
+    # (`tags: 'benchmark'`), and `--tags` runs only that test of it. The
+    # allocation benchmark is left to its own run above.
     files=()
     while IFS= read -r file; do
       [ "$dir/${file#"$dir"/}" = "$allocations_package/$allocations_file" ] &&
         continue
       files+=("${file#"$dir"/}")
     done < <(
-      grep -rlE "@Tags\(.*'benchmark'" "$dir/test" --include='*_test.dart' | sort
+      grep -rlE "@Tags\(.*'benchmark'|tags: 'benchmark'" "$dir/test" --include='*_test.dart' | sort
     )
     [ ${#files[@]} -ne 0 ] || continue
     if ! (cd "$dir" && "${runner[@]}" --tags benchmark --run-skipped "${files[@]}"); then

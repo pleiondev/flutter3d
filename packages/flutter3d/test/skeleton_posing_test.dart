@@ -62,37 +62,43 @@ void main() {
     );
   });
 
-  test('posing 64 joints a thousand times', () {
-    final it = chain(Skeleton.maxJoints);
-    final meshWorld = Matrix4.identity();
+  test(
+    'posing 64 joints a thousand times',
+    () {
+      final it = chain(Skeleton.maxJoints);
+      final meshWorld = Matrix4.identity();
 
-    // Warm, because the first call through a JIT measures the compiler.
-    for (var i = 0; i < 100; i++) {
-      it.skeleton.update(meshWorld);
-    }
+      // Warm, because the first call through a JIT measures the compiler.
+      for (var i = 0; i < 100; i++) {
+        it.skeleton.update(meshWorld);
+      }
 
-    final stopwatch = Stopwatch()..start();
-    var angle = 0.0;
-    for (var i = 0; i < 1000; i++) {
-      angle += 0.001;
-      it.root.setRotation(Quaternion.axisAngle(Vector3(0, 1, 0), angle));
-      it.skeleton.update(meshWorld);
-    }
-    stopwatch.stop();
+      final stopwatch = Stopwatch()..start();
+      var angle = 0.0;
+      for (var i = 0; i < 1000; i++) {
+        angle += 0.001;
+        it.root.setRotation(Quaternion.axisAngle(Vector3(0, 1, 0), angle));
+        it.skeleton.update(meshWorld);
+      }
+      stopwatch.stop();
 
-    final perPose = stopwatch.elapsedMicroseconds / 1000;
-    // ignore: avoid_print — the number is the point of this file.
-    print(
-      'Skeleton.update, 64 joints, a new pose each time: '
-      '${perPose.toStringAsFixed(1)} us per pose '
-      '(${(perPose / Skeleton.maxJoints * 1000).toStringAsFixed(0)} ns per joint)',
-    );
+      final perPose = stopwatch.elapsedMicroseconds / 1000;
+      // ignore: avoid_print — the number is the point of this file.
+      print(
+        'Skeleton.update, 64 joints, a new pose each time: '
+        '${perPose.toStringAsFixed(1)} us per pose '
+        '(${(perPose / Skeleton.maxJoints * 1000).toStringAsFixed(0)} ns per joint)',
+      );
 
-    // A budget rather than a benchmark assertion: a hundred characters posed in
-    // one frame at 60 Hz leaves 166 us apiece, and this must fit inside that
-    // with room for everything else. It is two orders of magnitude under today,
-    // and the check is here so that a change which loses those two orders is
-    // reported by a test rather than by somebody's frame rate.
-    expect(perPose, lessThan(166));
-  });
+      // A budget rather than a benchmark assertion: a hundred characters posed in
+      // one frame at 60 Hz leaves 166 us apiece, and this must fit inside that
+      // with room for everything else. It is two orders of magnitude under today,
+      // and the check is here so that a change which loses those two orders is
+      // reported by a test rather than by somebody's frame rate.
+      expect(perPose, lessThan(166));
+    },
+    // A wall-clock threshold, so a `benchmark`: the package's
+    // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+    tags: 'benchmark',
+  );
 }

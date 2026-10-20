@@ -43,3 +43,10 @@ tags:
     # of the concatenated entry point its optimizer builds. Needed by any
     # `@TestOn('browser')` file, because that optimizer ignores `@TestOn` and
     # would compile a `dart:js_interop` import on the VM.
+
+  benchmark:
+    # A wall-clock threshold: a number measured on a quiet machine, which a
+    # busy one fails. Skipped here so that an ordinary run, beside other
+    # suites, reports the code and not the load; tool/benchmarks.sh runs them
+    # with `--tags benchmark --run-skipped`.
+    skip: "a benchmark: tool/benchmarks.sh runs it"

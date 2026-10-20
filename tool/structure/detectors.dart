@@ -2834,6 +2834,56 @@ List<String> toleranceKeysIn(String source) {
   ];
 }
 
+// ------------------------------------------------------- wall-clock thresholds
+
+/// The lines of [source], a test file, that hold a time a [Stopwatch]
+/// measured to a bound, in a test that is not tagged `benchmark`.
+///
+/// What counts as measured: a stopwatch's `elapsed…` read in the `expect`,
+/// or a `final` computed from one. What counts as tagged: `@Tags` naming
+/// `benchmark` on the file, or `tags: 'benchmark'` after the `expect` and
+/// before the next `test(`, `testWidgets(` or `group(`, which is where a
+/// test's named arguments are. A comparison between two timings taken in
+/// the same run is not a bound and is not matched: only `lessThan`,
+/// `greaterThan` and their `OrEqualTo`s right after the measured value.
+List<int> untaggedClockThresholdsIn(String source) {
+  if (RegExp(r"@Tags\([^)]*'benchmark'").hasMatch(source)) return const [];
+  final watches = <String>{
+    for (final m in RegExp(r'\b(\w+)\s*=\s*Stopwatch\(\)').allMatches(source))
+      m.group(1)!,
+  };
+  if (watches.isEmpty) return const [];
+  final read = RegExp('\\b(?:${watches.join('|')})\\.elapsed');
+  final derived = <String>{
+    for (final m in RegExp(
+      r'\bfinal\s+(?:\w+\s+)?(\w+)\s*=([^;]*);',
+    ).allMatches(source))
+      if (read.hasMatch(m.group(2)!)) m.group(1)!,
+  };
+  final measured = <String>[
+    '(?:${watches.join('|')})\\.elapsed\\w*',
+    ...derived,
+  ].join('|');
+  final bound = RegExp(
+    'expect\\(\\s*(?:$measured)\\s*,\\s*'
+    '(?:lessThan|greaterThan)(?:OrEqualTo)?\\(',
+  );
+  final nextTest = RegExp(r'\b(?:test|testWidgets|group)\(');
+  bool tagged(int from) {
+    final rest = source.substring(from);
+    final next = nextTest.firstMatch(rest);
+    return rest
+        .substring(0, next?.start ?? rest.length)
+        .contains("tags: 'benchmark'");
+  }
+
+  return <int>[
+    for (final m in bound.allMatches(source))
+      if (!tagged(m.end))
+        '\n'.allMatches(source.substring(0, m.start)).length + 1,
+  ];
+}
+
 // --------------------------------------------------------------- self-checks
 
 /// Proves every detector above fires, and stays quiet on what only looks alike.
@@ -2850,6 +2900,54 @@ List<Finding> proveDetectorsWork() {
   void quiet(String what, bool condition, String source, String why) {
     if (!condition) broken.add(Finding(what, 'fired on $source — $why'));
   }
+
+  // A time a stopwatch measured, held to a bound outside the tag.
+  fires(
+    'untagged clock thresholds',
+    untaggedClockThresholdsIn(
+      "test('x', () {\n  final watch = Stopwatch()..start();\n  run();\n"
+      '  expect(watch.elapsedMilliseconds, lessThan(500));\n});',
+    ).isNotEmpty,
+    'expect(watch.elapsedMilliseconds, lessThan(500))',
+  );
+  fires(
+    'untagged clock thresholds',
+    untaggedClockThresholdsIn(
+      'final clock = Stopwatch()..start();\n'
+      'final perCall = clock.elapsedMicroseconds / runs;\n'
+      'expect(\n  perCall,\n  lessThan(100),\n);',
+    ).isNotEmpty,
+    'a per-call figure computed from the stopwatch, over three lines',
+  );
+  quiet(
+    'untagged clock thresholds',
+    untaggedClockThresholdsIn(
+      "test('x', () {\n  final watch = Stopwatch()..start();\n"
+      "  expect(watch.elapsedMilliseconds, lessThan(500));\n}, tags: 'benchmark');",
+    ).isEmpty,
+    "tags: 'benchmark' on the test",
+    'the test carries the tag',
+  );
+  quiet(
+    'untagged clock thresholds',
+    untaggedClockThresholdsIn(
+      "@Tags(<String>['benchmark'])\nlibrary;\n"
+      'final watch = Stopwatch()..start();\n'
+      'expect(watch.elapsed, lessThan(const Duration(seconds: 3)));',
+    ).isEmpty,
+    "@Tags(<String>['benchmark'])",
+    'the file carries the tag',
+  );
+  quiet(
+    'untagged clock thresholds',
+    untaggedClockThresholdsIn(
+      'final watch = Stopwatch()..start();\n'
+      'results[k] = watch.elapsedMicroseconds / trials;\n'
+      'expect(results[10]!, greaterThanOrEqualTo(results[1]!));',
+    ).isEmpty,
+    'two timings of one run compared',
+    'a comparison within a run is no bound on the machine',
+  );
 
   // A recorded run's tape played without asking which simulation it was
   // recorded on, and a snapshot built again without what it requires.

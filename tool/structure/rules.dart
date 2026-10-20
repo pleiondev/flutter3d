@@ -127,6 +127,10 @@ List<Rule> get allRules => <Rule>[
     run: _testsRunInAMinute,
   ),
   (
+    name: 'a wall-clock threshold is a benchmark',
+    run: _clockThresholdsAreBenchmarks,
+  ),
+  (
     name: 'an application that draws asks its platform for the GPU',
     run: _gpuIsEnabled,
   ),
@@ -10950,5 +10954,44 @@ List<Finding> _applicationsCopyNoPackageType() {
           'applicationCopiesPending → $key',
           'is no longer a copy of a package\'s type: take it off',
         ),
+  ];
+}
+
+/// **A test that holds a wall-clock threshold is a `benchmark`.**
+///
+/// A bound on a time measured on a laptop reports the machine it runs on as
+/// much as the code: `lscm_test.dart`'s 50 000-face unwrap, held to two
+/// seconds, came in at 3.3 to 4.2 s in an ordinary run beside other suites
+/// and on an emulated runner, with nothing in the unwrap changed. So such a
+/// test carries the tag, its package's `dart_test.yaml` skips it, and
+/// `tool/benchmarks.sh` runs it on its own (see [untaggedClockThresholdsIn]
+/// for what counts). Every tracked test file is read, so a new one is
+/// covered the day it is committed.
+List<Finding> _clockThresholdsAreBenchmarks() {
+  final root = repositoryRoot;
+  final ProcessResult listed;
+  try {
+    listed = Process.runSync('git', <String>[
+      'ls-files',
+      '*_test.dart',
+    ], workingDirectory: root.path);
+  } on ProcessException {
+    return <Finding>[
+      Finding('git', 'is not on PATH, so no test could be found'),
+    ];
+  }
+  if (listed.exitCode != 0) {
+    return <Finding>[Finding('git ls-files', '${listed.stderr}')];
+  }
+  return <Finding>[
+    for (final path in LineSplitter.split('${listed.stdout}'))
+      if (File('${root.path}/$path') case final file when file.existsSync())
+        for (final line in untaggedClockThresholdsIn(file.readAsStringSync()))
+          Finding(
+            '$path:$line',
+            'holds a time a Stopwatch measured to a bound: tag the test '
+                "`tags: 'benchmark'` and skip the tag in the package's "
+                'dart_test.yaml, so tool/benchmarks.sh runs it on its own',
+          ),
   ];
 }

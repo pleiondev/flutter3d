@@ -137,6 +137,9 @@ void main() {
         expect(simplified.triangleCount, lessThanOrEqualTo(20000));
         expect(stopwatch.elapsed, lessThan(const Duration(seconds: 3)));
       },
+      // A wall-clock threshold, so a `benchmark`: the package's
+      // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+      tags: 'benchmark',
     );
   });
 

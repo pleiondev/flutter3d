@@ -753,93 +753,158 @@ void main() {
       },
     );
 
-    test('changing the selection costs a selection, not a mesh', () {
+    // What the two timed tests below rebuild, without the clock, so the
+    // ordinary run still holds it while they run as benchmarks.
+    test('changing the selection rebuilds no lines', () {
       final overlay = _overlay();
-      final builder = MeshOverlayBuilder();
       final view = _view(eye: Vector3(0, 3, 0), up: Vector3(0, 0, -1));
-
-      final clock = Stopwatch()..start();
-      builder.build(
-        overlay,
-        mesh: large,
-        selection: Selection.of(ElementLevel.face, <int>[0]),
-        meshVersion: 1,
-        selectionVersion: 1,
-        view: view,
+      final builder = MeshOverlayBuilder()
+        ..build(
+          overlay,
+          mesh: large,
+          selection: Selection.of(ElementLevel.face, <int>[0]),
+          meshVersion: 1,
+          selectionVersion: 1,
+          view: view,
+        );
+      expect(
+        builder.build(
+          overlay,
+          mesh: large,
+          selection: Selection.of(ElementLevel.face, <int>[1, 2, 3]),
+          meshVersion: 1,
+          selectionVersion: 2,
+          view: view,
+        ),
+        (lines: false, handles: true, fill: true),
       );
-      final whole = clock.elapsedMicroseconds;
-
-      clock.reset();
-      final rebuilt = builder.build(
-        overlay,
-        mesh: large,
-        selection: Selection.of(ElementLevel.face, <int>[1, 2, 3]),
-        meshVersion: 1,
-        selectionVersion: 2,
-        view: view,
-      );
-      final change = clock.elapsedMicroseconds;
-
-      expect(rebuilt, (lines: false, handles: true, fill: true));
-      // The acceptance number: a click on a two-hundred-thousand-edge mesh
-      // inside a frame, which is what a person dragging a selection box feels,
-      // because they change the selection once per frame. This is three faces
-      // of work and lands in tens of microseconds, so the twenty milliseconds
-      // is loose enough for a loaded machine.
-      expect(change, lessThan(20000));
-      // A bound in microseconds is only ever as strict as the machine is slow,
-      // so here is one that is not: a quarter of what the first build of the
-      // same frame cost, measured on the same machine in the same run. What it
-      // is for is the case no flag can state — a builder that reports
-      // `lines: false` and rebuilds them anyway, which the record above would
-      // wave through. Run that way, `selectionChanged` folded into
-      // `rebuildLines` with the returned flag masked back to false, the second
-      // build took 78.9, 123.0 and 28.7 ms over three runs against this bound
-      // at 29.4, 18.8 and 26.6. The twenty above caught it as well on that run,
-      // which is the accident rather than the rule — those are the numbers of a
-      // machine with five other things on it, and a figure in microseconds
-      // holds or fails according to what else is running, while a ratio against
-      // the first build of the same frame is taken in the same conditions and
-      // means the same thing on any machine.
-      expect(change, lessThan(whole ~/ 4));
     });
 
-    test('turning the camera costs nothing on a large mesh', () {
+    test('turning the camera rebuilds no lines', () {
       final overlay = _overlay();
-      final builder = MeshOverlayBuilder();
       final selection = Selection.of(ElementLevel.face, <int>[0]);
       final eye = Vector3(0, 3, 0);
-
-      final clock = Stopwatch()..start();
-      builder.build(
-        overlay,
-        mesh: large,
-        selection: selection,
-        meshVersion: 1,
-        selectionVersion: 1,
-        view: _view(eye: eye, up: Vector3(0, 0, -1)),
+      final builder = MeshOverlayBuilder()
+        ..build(
+          overlay,
+          mesh: large,
+          selection: selection,
+          meshVersion: 1,
+          selectionVersion: 1,
+          view: _view(eye: eye, up: Vector3(0, 0, -1)),
+        );
+      expect(
+        builder.build(
+          overlay,
+          mesh: large,
+          selection: selection,
+          meshVersion: 1,
+          selectionVersion: 1,
+          view: _view(eye: eye, right: Vector3(0, 0, 1), up: Vector3(1, 0, 0)),
+        ),
+        (lines: false, handles: true, fill: false),
       );
-      final whole = clock.elapsedMicroseconds;
-
-      clock.reset();
-      final rebuilt = builder.build(
-        overlay,
-        mesh: large,
-        selection: selection,
-        meshVersion: 1,
-        selectionVersion: 1,
-        view: _view(eye: eye, right: Vector3(0, 0, 1), up: Vector3(1, 0, 0)),
-      );
-      final turn = clock.elapsedMicroseconds;
-
-      // Mutation: rebuild the lines on a turn as well and this is the first
-      // build again — a hundred thousand lines re-emitted for a camera the
-      // lines do not read, once per frame for as long as somebody holds the
-      // mouse down.
-      expect(rebuilt, (lines: false, handles: true, fill: false));
-      expect(turn, lessThan(20000));
-      expect(turn, lessThan(whole ~/ 4));
     });
+
+    test(
+      'changing the selection costs a selection, not a mesh',
+      () {
+        final overlay = _overlay();
+        final builder = MeshOverlayBuilder();
+        final view = _view(eye: Vector3(0, 3, 0), up: Vector3(0, 0, -1));
+
+        final clock = Stopwatch()..start();
+        builder.build(
+          overlay,
+          mesh: large,
+          selection: Selection.of(ElementLevel.face, <int>[0]),
+          meshVersion: 1,
+          selectionVersion: 1,
+          view: view,
+        );
+        final whole = clock.elapsedMicroseconds;
+
+        clock.reset();
+        final rebuilt = builder.build(
+          overlay,
+          mesh: large,
+          selection: Selection.of(ElementLevel.face, <int>[1, 2, 3]),
+          meshVersion: 1,
+          selectionVersion: 2,
+          view: view,
+        );
+        final change = clock.elapsedMicroseconds;
+
+        expect(rebuilt, (lines: false, handles: true, fill: true));
+        // The acceptance number: a click on a two-hundred-thousand-edge mesh
+        // inside a frame, which is what a person dragging a selection box feels,
+        // because they change the selection once per frame. This is three faces
+        // of work and lands in tens of microseconds, so the twenty milliseconds
+        // is loose enough for a loaded machine.
+        expect(change, lessThan(20000));
+        // A bound in microseconds is only ever as strict as the machine is slow,
+        // so here is one that is not: a quarter of what the first build of the
+        // same frame cost, measured on the same machine in the same run. What it
+        // is for is the case no flag can state — a builder that reports
+        // `lines: false` and rebuilds them anyway, which the record above would
+        // wave through. Run that way, `selectionChanged` folded into
+        // `rebuildLines` with the returned flag masked back to false, the second
+        // build took 78.9, 123.0 and 28.7 ms over three runs against this bound
+        // at 29.4, 18.8 and 26.6. The twenty above caught it as well on that run,
+        // which is the accident rather than the rule — those are the numbers of a
+        // machine with five other things on it, and a figure in microseconds
+        // holds or fails according to what else is running, while a ratio against
+        // the first build of the same frame is taken in the same conditions and
+        // means the same thing on any machine.
+        expect(change, lessThan(whole ~/ 4));
+      },
+      // A wall-clock threshold, so a `benchmark`: the package's
+      // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+      tags: 'benchmark',
+    );
+
+    test(
+      'turning the camera costs nothing on a large mesh',
+      () {
+        final overlay = _overlay();
+        final builder = MeshOverlayBuilder();
+        final selection = Selection.of(ElementLevel.face, <int>[0]);
+        final eye = Vector3(0, 3, 0);
+
+        final clock = Stopwatch()..start();
+        builder.build(
+          overlay,
+          mesh: large,
+          selection: selection,
+          meshVersion: 1,
+          selectionVersion: 1,
+          view: _view(eye: eye, up: Vector3(0, 0, -1)),
+        );
+        final whole = clock.elapsedMicroseconds;
+
+        clock.reset();
+        final rebuilt = builder.build(
+          overlay,
+          mesh: large,
+          selection: selection,
+          meshVersion: 1,
+          selectionVersion: 1,
+          view: _view(eye: eye, right: Vector3(0, 0, 1), up: Vector3(1, 0, 0)),
+        );
+        final turn = clock.elapsedMicroseconds;
+
+        // Mutation: rebuild the lines on a turn as well and this is the first
+        // build again — a hundred thousand lines re-emitted for a camera the
+        // lines do not read, once per frame for as long as somebody holds the
+        // mouse down.
+        expect(rebuilt, (lines: false, handles: true, fill: false));
+        expect(turn, lessThan(20000));
+        expect(turn, lessThan(whole ~/ 4));
+      },
+      // A wall-clock threshold, so a `benchmark`: the package's
+      // dart_test.yaml skips it and tool/benchmarks.sh runs it.
+      tags: 'benchmark',
+    );
   });
 
   group('ux-28: what the pointer is resting on', () {
