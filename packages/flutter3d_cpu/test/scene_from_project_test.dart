@@ -48,7 +48,7 @@ void main() {
     // Mutation: attach every object to the scene root. The child then stands
     // at (0, 1, 0), three metres from where the viewport draws it.
     expect(child.parent?.name, 'parent');
-    final at = child.worldMatrix.getTranslation();
+    final at = child.sceneMatrix.getTranslation();
     expect(at.x, closeTo(3, 1e-6));
     expect(at.y, closeTo(1, 1e-6));
   });

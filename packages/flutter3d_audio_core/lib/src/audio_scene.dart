@@ -74,7 +74,7 @@ final class AudioEmitter {
   /// The node this emitter follows, or null when it is placed by hand.
   PoseSource? get following => _pose;
 
-  /// Follows [pose] from the next mix on — usually `() => node.worldMatrix`
+  /// Follows [pose] from the next mix on — usually `() => node.sceneMatrix`
   /// — or stops following with null, leaving the emitter where it was.
   void follow(PoseSource? pose) {
     _pose = pose;

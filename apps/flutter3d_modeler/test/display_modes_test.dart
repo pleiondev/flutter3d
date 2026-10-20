@@ -22,7 +22,7 @@ import 'support/fake_graphics_backend.dart';
 /// finished, relative to the point it is orbiting.
 Vector3 _standing(OrbitController orbit, StandardView view) {
   lookFrom(orbit, view, seconds: 0.0);
-  return orbit.node.readWorldPosition() - orbit.target;
+  return orbit.node.readScenePosition() - orbit.target;
 }
 
 void main() {

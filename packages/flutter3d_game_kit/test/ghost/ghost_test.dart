@@ -45,7 +45,7 @@ GhostTape _straight() => GhostTape(
   seconds: 1.0,
 );
 
-Vector3 _at(Ghost ghost) => ghost.node.worldMatrix.getTranslation();
+Vector3 _at(Ghost ghost) => ghost.node.sceneMatrix.getTranslation();
 
 /// [seconds] of a body moving along x, sampled by a [BestRun].
 void _play(BestRun run, {double seconds = 4.0, double speed = 1.0}) {
@@ -122,7 +122,7 @@ void main() {
       // Mutation: drop `facing` from the rotation — this fails.
       final ghost = Ghost(SceneNode(name: 'ghost'), facing: 1.0)
         ..showAt(0.5, _straight());
-      final forward = ghost.node.worldMatrix.transformed3(Vector3(0, 0, 1))
+      final forward = ghost.node.sceneMatrix.transformed3(Vector3(0, 0, 1))
         ..sub(_at(ghost));
       // A turn of one radian about +Y carries +Z to (sin 1, 0, cos 1). Not
       // `Quaternion.rotated`: vector_math's applies the inverse rotation

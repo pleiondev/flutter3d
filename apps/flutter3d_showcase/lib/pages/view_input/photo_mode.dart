@@ -317,7 +317,7 @@ final class PhotoModeDemo extends ShowcaseDemo {
     _flying =
         PhotoCamera(world: _level.world, bounds: _level.bounds, reach: 5.0)
           ..begin(
-            eye: context.camera.readWorldPosition(),
+            eye: context.camera.readScenePosition(),
             target: context.orbit.target,
             anchor: Vector3(0.0, 1.2, 0.0),
           );

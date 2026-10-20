@@ -10,6 +10,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';

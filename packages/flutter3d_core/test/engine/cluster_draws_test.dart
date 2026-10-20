@@ -210,7 +210,7 @@ void main() {
         mesh: mesh,
         view: view,
         frustum: Frustum.matrix(viewProjection),
-        eye: clusterEye(viewProjection, node.worldMatrix),
+        eye: clusterEye(viewProjection, node.sceneMatrix),
       );
     }
 

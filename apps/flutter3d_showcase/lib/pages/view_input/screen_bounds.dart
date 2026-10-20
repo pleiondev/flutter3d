@@ -77,7 +77,7 @@ final class ScreenBoundsDemo extends ShowcaseDemo {
 
     _scene = Scene()
       ..ambientColor = LinearColor(0.5, 0.55, 0.65)
-      ..ambientIntensity = 0.25 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.25 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(
@@ -92,7 +92,7 @@ final class ScreenBoundsDemo extends ShowcaseDemo {
       ..add(_sphere)
       ..add(_pillar)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -1.0, -0.3)),
       );
     _place();

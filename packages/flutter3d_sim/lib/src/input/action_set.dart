@@ -157,7 +157,7 @@ final class ActionSet {
       final axes = <String, double>{
         ...frame.axes,
         for (final (axis, pair) in legacy)
-          if (scratch.value(pair.positive) - scratch.value(pair.negative)
+          if (scratch.magnitude(pair.positive) - scratch.magnitude(pair.negative)
               case final value when value != 0.0)
             axis.name: value,
       };

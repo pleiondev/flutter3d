@@ -116,7 +116,7 @@ Scene _floorBoxAndLamp(GraphicsDevice device) => Scene()
   ..add(
     LightNode(
       type: LightType.point,
-      intensity: 20.0 * LightNode.defaultIntensity,
+      intensity: 20.0 * LightNode.legacyUnit,
       range: 8.0,
       castsShadow: true,
     )..setPosition(0.0, 2.5, 0.0),

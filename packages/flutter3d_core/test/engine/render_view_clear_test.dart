@@ -21,4 +21,14 @@ void main() {
     view.clearColor = LinearColor.black;
     expect(view.clearColor, LinearColor.black);
   });
+
+  test('a view, a texture view and a reflection see the 32 layers', () {
+    // Mutation: default a mask to `~0` again, and on the VM it is all 64
+    // bits, -1, where the web has 32: a node on bit 40 drawn on one only.
+    expect(CameraView(camera: CameraNode()).layerMask, 0xFFFFFFFF);
+    expect(PlanarReflectorNode().reflectedLayers, 0xFFFFFFFF);
+    expect(RenderLayers.all, LightChannels.all);
+    expect(RenderLayers.only(31), 0x80000000);
+    expect(RenderLayers.all & RenderLayers.only(31), isNot(0));
+  });
 }

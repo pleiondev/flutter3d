@@ -57,6 +57,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter3d_matter/flutter3d_matter.dart';
+import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 

@@ -104,7 +104,7 @@ Future<ModelerStage> pumpViewport(
 }
 
 /// Where the camera stands, read off the node the controller drove.
-Vector3 eyeOf(ModelerStage stage) => stage.camera.readWorldPosition();
+Vector3 eyeOf(ModelerStage stage) => stage.camera.readScenePosition();
 
 void main() {
   // Under `flutter test` there is no Impeller, so a device opened here would

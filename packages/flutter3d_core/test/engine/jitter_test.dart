@@ -61,8 +61,8 @@ void main() {
         return clip.xyz / clip.w;
       }
 
-      final a = ndc(base.toMatrix(2.0));
-      final b = ndc(jittered.toMatrix(2.0));
+      final a = ndc(base.toMatrix(ProjectionRequest(aspect: 2.0)));
+      final b = ndc(jittered.toMatrix(ProjectionRequest(aspect: 2.0)));
       expect(b.x - a.x, closeTo(2 * x / 200, 1e-6));
       expect(b.y - a.y, closeTo(2 * y / 100, 1e-6));
       expect(b.z, closeTo(a.z, 1e-6));

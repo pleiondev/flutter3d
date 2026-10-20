@@ -39,7 +39,7 @@ final class FrameGraphDemo extends ShowcaseDemo {
     );
     _scene = Scene()
       ..ambientColor = LinearColor(0.38, 0.46, 0.64)
-      ..ambientIntensity = 0.12 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.12 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(
@@ -51,7 +51,7 @@ final class FrameGraphDemo extends ShowcaseDemo {
         ),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.45, -0.82, -0.35)),
       );
     // #endregion scene

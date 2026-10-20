@@ -57,7 +57,7 @@ Float32List _render(
     );
   }
   scene.add(
-    LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+    LightNode(intensity: 3.0 * LightNode.legacyUnit)
       ..lookAt(Vector3(0.0, -0.3, -1.0).normalized()),
   );
   final camera = CameraNode(projection: projection);
@@ -112,13 +112,20 @@ void main() {
     for (final range in DepthRange.values) {
       expect(
         isOrthographic(
-          toDepthRange(_ortho.toMatrix(1.5), range) * view as Matrix4,
+          toDepthRange(_ortho.toMatrix(ProjectionRequest(aspect: 1.5)), range) *
+                  view
+              as Matrix4,
         ),
         isTrue,
       );
       expect(
         isOrthographic(
-          toDepthRange(_perspective.toMatrix(1.5), range) * view as Matrix4,
+          toDepthRange(
+                    _perspective.toMatrix(ProjectionRequest(aspect: 1.5)),
+                    range,
+                  ) *
+                  view
+              as Matrix4,
         ),
         isFalse,
       );

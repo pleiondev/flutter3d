@@ -186,7 +186,7 @@ base class AudioSceneComponent extends Component with UpdatesAtRoot {
       // The camera's turn in the world, not against its parent: a camera
       // riding a craft looked the craft's way plus its own, and was heard
       // looking only its own.
-      final world = camera.worldMatrix;
+      final world = camera.sceneMatrix;
       listener.position.setFrom(world.getTranslation());
       final forward = world.transformed3(Vector3(0.0, 0.0, -1.0))
         ..sub(listener.position);

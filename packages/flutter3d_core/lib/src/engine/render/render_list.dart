@@ -225,7 +225,7 @@ final class RenderList {
 
       // The centre is still wanted for the depth sort below, and reading it
       // is what refreshes the bounds the cull then tests.
-      center.setFrom(node.worldBoundsCenter);
+      center.setFrom(node.sceneBoundsCenter);
 
       if (node.frustumCulled) {
         // **The box, not the sphere around it — `gfx-61n`.**
@@ -239,9 +239,9 @@ final class RenderList {
         //
         // The sphere is still what the BVH is built over, which is `gfx-62n`'s
         // row rather than this one.
-        if (!frustum.intersectsWithAabb3(node.worldBounds)) return;
+        if (!frustum.intersectsWithAabb3(node.sceneBounds)) return;
         if (occlusion != null &&
-            !occlusion.mayBeVisible(query.about(node.worldBounds))) {
+            !occlusion.mayBeVisible(query.about(node.sceneBounds))) {
           occluded++;
           return;
         }

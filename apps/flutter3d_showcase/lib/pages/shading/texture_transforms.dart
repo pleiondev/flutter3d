@@ -108,7 +108,7 @@ final class TextureTransformsDemo extends ShowcaseDemo {
       math.pi / 2,
     );
     return Scene()
-      ..ambientIntensity = 0.25 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.25 * LightNode.legacyUnit
       ..add(
         MeshNode(plate, asIs, name: 'as is')
           ..setRotation(upright)
@@ -120,7 +120,7 @@ final class TextureTransformsDemo extends ShowcaseDemo {
           ..setPosition(0.95, 0.0, 0.0),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.2, -0.3, -1.0).normalized()),
       );
   }

@@ -13,6 +13,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_core/formats.dart';
 import 'package:flutter3d_core/src/engine/assets/texture_upload.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Issue;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_samples/flutter3d_samples.dart';
@@ -43,13 +44,13 @@ void main() {
         vkFormat: VkFormat.bc7UNormBlock,
         levels: [_block(1)],
       );
-      final reports = <String>[];
+      final reports = <Issue>[];
 
       await uploadEncodedImage(
         device,
         bytes,
         decodeImage: _neverDecodes,
-        report: reports.add,
+        onIssue: reports.add,
       );
 
       expect(reports, isEmpty);
@@ -252,13 +253,13 @@ void main() {
       // for included — and hands over every level rather than the first.
       const fixtures = '../flutter3d_core/test/formats/fixtures/ktx2';
       final device = FakeBackend();
-      final reports = <String>[];
+      final reports = <Issue>[];
 
       await uploadEncodedImage(
         device,
         File('$fixtures/uastc_alpha_mips.ktx2').readAsBytesSync(),
         decodeImage: _neverDecodes,
-        report: reports.add,
+        onIssue: reports.add,
       );
 
       expect(reports, isEmpty);
@@ -333,13 +334,13 @@ void main() {
           ]) {
         test('$name uploads ${expected.name}', () async {
           final device = FakeBackend(unsupportedFormats: unsupported);
-          final reports = <String>[];
+          final reports = <Issue>[];
 
           await uploadEncodedImage(
             device,
             cooked,
             decodeImage: _neverDecodes,
-            report: reports.add,
+            onIssue: reports.add,
           );
 
           expect(reports, isEmpty);

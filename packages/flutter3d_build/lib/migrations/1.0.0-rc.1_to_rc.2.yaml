@@ -8088,6 +8088,676 @@ entries:
       implements `String` and holds the same text, so every read compiles
       and compares as it did.
 
+  - id: core-SceneNode-readWorldPosition-scene
+    package: flutter3d_core
+    symbol: SceneNode.readWorldPosition
+    kind: rename
+    to: SceneNode.readScenePosition
+    guidance: >-
+      It answers scene space, float32 and relative to `Scene.origin`;
+      `worldPosition` is the same point in the world, in doubles.
+
+  - id: core-SceneNode-worldMatrix-scene
+    package: flutter3d_core
+    symbol: SceneNode.worldMatrix
+    kind: rename
+    to: SceneNode.sceneMatrix
+    guidance: >-
+      The matrix is node-to-scene, relative to `Scene.origin`: the
+      name says the space it is in, and `world` is kept for
+      `WorldPosition`.
+
+  - id: core-SceneNode-inverseWorldMatrix-scene
+    package: flutter3d_core
+    symbol: SceneNode.inverseWorldMatrix
+    kind: rename
+    to: SceneNode.inverseSceneMatrix
+
+  - id: core-SceneNode-worldVersion-scene
+    package: flutter3d_core
+    symbol: SceneNode.worldVersion
+    kind: rename
+    to: SceneNode.matrixVersion
+
+  - id: core-MeshNode-worldBounds-scene
+    package: flutter3d_core
+    symbol: MeshNode.worldBounds
+    kind: rename
+    to: MeshNode.sceneBounds
+
+  - id: core-MeshNode-worldBoundsCenter-scene
+    package: flutter3d_core
+    symbol: MeshNode.worldBoundsCenter
+    kind: rename
+    to: MeshNode.sceneBoundsCenter
+
+  - id: core-MeshNode-worldBoundsRadius-scene
+    package: flutter3d_core
+    symbol: MeshNode.worldBoundsRadius
+    kind: rename
+    to: MeshNode.sceneBoundsRadius
+
+  - id: core-MeshNode-worldNormalMatrix-scene
+    package: flutter3d_core
+    symbol: MeshNode.worldNormalMatrix
+    kind: rename
+    to: MeshNode.sceneNormalMatrix
+
+  - id: core-MeshNode-isWorldMirrored-scene
+    package: flutter3d_core
+    symbol: MeshNode.isWorldMirrored
+    kind: rename
+    to: MeshNode.isSceneMirrored
+
+  - id: core-AnimationPose-worldMatrices-scene
+    package: flutter3d_core
+    symbol: AnimationPose.worldMatrices
+    kind: rename
+    to: AnimationPose.modelMatrices
+    guidance: >-
+      The joints' matrices are in the model's own space, under the
+      skinned mesh's node.
+
+  - id: core-AnimationPose-worldMatrixOf-scene
+    package: flutter3d_core
+    symbol: AnimationPose.worldMatrixOf
+    kind: rename
+    to: AnimationPose.modelMatrixOf
+
+  - id: core-MeshOverlay-worldSize-scene
+    package: flutter3d_core
+    symbol: MeshOverlay.worldSize
+    kind: rename
+    to: MeshOverlay.sceneSize
+
+  - id: core-LightNode-defaultIntensity-legacyUnit
+    package: flutter3d_core
+    symbol: LightNode.defaultIntensity
+    kind: rename
+    to: LightNode.legacyUnit
+    guidance: >-
+      It is what one pre-1.0 unit of intensity is worth, and no light's
+      default any more: a `LightNode` made with no intensity is 15 000 lux
+      for a directional light and an 800-lumen bulb for a point, spot or
+      area light, as a `Light3D` is (`LightNode.defaultIntensityFor`). A
+      light that relied on the old default and should keep its brightness
+      says `intensity: LightNode.legacyUnit`.
+
+  - id: core-LightNode-default-by-type
+    package: flutter3d_core
+    symbol: LightNode.LightNode
+    kind: manual
+    guidance: >-
+      A `LightNode` made with no `intensity` is 15 000 lux for a directional
+      light and an 800-lumen bulb for a point, spot or area light, as a
+      `Light3D` is; it was 5 790.6 lux or candela whatever its type, a
+      stadium floodlight for a lamp. Where the light should keep its old
+      brightness, pass `intensity: LightNode.legacyUnit`; where it set
+      `intensity` afterwards, nothing changes.
+
+  - id: core-PhysicalSky-default-legacyUnit
+    package: flutter3d_core
+    symbol: PhysicalSky.PhysicalSky
+    kind: none
+    reason: >-
+      The default `sunIlluminance` is the same number, written with the
+      constant's new name, `LightNode.legacyUnit`.
+
+  - id: core-DebugDrawGizmos-addNormals-sceneMatrix
+    package: flutter3d_core
+    symbol: DebugDrawGizmos.addNormals
+    kind: none
+    reason: >-
+      A positional parameter is renamed `sceneMatrix`, for the space it is
+      in; no call names it.
+
+  - id: core-CameraViewSettings-exposure-inherits
+    package: flutter3d_core
+    symbol: CameraViewSettings.exposure
+    kind: none
+    reason: >-
+      The field is a `double?`, null by default: a texture view is exposed
+      as a frame drawn with its settings, or the frame's, would be, where it
+      was exposed at 1.0. Every argument passed compiles as it did; a read
+      that needs the number a view draws at is `exposureIn(frameSettings)`.
+      A view that should keep the old look passes `exposure: 1.0`.
+
+  - id: core-RenderSettings-camera-replaces
+    package: flutter3d_core
+    symbol: RenderSettings.camera
+    kind: none
+    reason: >-
+      The field is a `PhysicalCamera?`, null by default. Given, it replaces
+      `exposure` instead of multiplying it, so a frame that set both is
+      exposed at the camera's factor alone; every argument passed compiles
+      as it did. `copyWith(clearCamera: true)` takes the camera away.
+
+  - id: game-GamePadButton-Gamepad
+    package: flutter3d_game
+    symbol: GamePadButton
+    kind: rename
+    to: GamepadButton
+    guidance: >-
+      One word, as `Gamepad` in `pad_input` and the W3C Gamepad API write
+      it; the wire names in an `ActionMap` are unchanged.
+
+  - id: game-GamePadAxis-Gamepad
+    package: flutter3d_game
+    symbol: GamePadAxis
+    kind: rename
+    to: GamepadAxis
+
+  - id: core-AnimationPlayer-update-advance
+    package: flutter3d_core
+    symbol: AnimationPlayer.update
+    kind: rename
+    to: AnimationPlayer.advance
+    guidance: >-
+      Playback's verb is `advance`, as `AnimationLayer.advance` and
+      `SequencePlayer.advance` say; `update(dt)` is the frame's.
+
+  - id: core-AnimationLayer-fadeTo-Duration
+    package: flutter3d_core
+    symbol: AnimationLayer.fadeTo
+    kind: argument
+    arguments: [seconds]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      A fade's length is a `Duration` named `fade` on every animation call:
+      `fadeTo(1.0, seconds: 0.2)` is `fadeTo(1.0, fade: Duration(milliseconds:
+      200))`. The default is `AnimationLayer.defaultFade`, 0.15 s as before.
+
+  - id: core-AnimationPlayer-playLayer-fade
+    package: flutter3d_core
+    symbol: AnimationPlayer.playLayer
+    kind: argument
+    arguments: [fadeIn]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      A fade's length is a `Duration` named `fade` on every animation call:
+      `fadeIn: 0.0` is `fade: Duration.zero`.
+
+  - id: core-AnimationPlayer-crossFadeTo-fade
+    package: flutter3d_core
+    symbol: AnimationPlayer.crossFadeTo
+    kind: argument
+    arguments: [durationSeconds]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      A fade's length is a `Duration` named `fade` on every animation call:
+      `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
+
+  - id: core-AnimationPlayer-crossFadeToNamed-fade
+    package: flutter3d_core
+    symbol: AnimationPlayer.crossFadeToNamed
+    kind: argument
+    arguments: [durationSeconds]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+    guidance: >-
+      A fade's length is a `Duration` named `fade` on every animation call:
+      `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
+
+  - id: core-AnimationGoal-fadeTo-Duration
+    package: flutter3d_core
+    symbol: AnimationGoal.fadeTo
+    kind: rewrite
+    template: '{target}.fadeTo({0}, Duration(microseconds: (({1}) * 1e6).round()))'
+    guidance: >-
+      A fade's length is a `Duration` on every animation call; the goal
+      still fades over the graph's steps.
+
+  - id: core-AnimationGraphLayer-fadeTo-Duration
+    package: flutter3d_core
+    symbol: AnimationGraphLayer.fadeTo
+    kind: rewrite
+    template: '{target}.fadeTo({0}, Duration(microseconds: (({1}) * 1e6).round()))'
+    guidance: >-
+      A fade's length is a `Duration` on every animation call; the layer
+      still fades over the graph's steps.
+
+  - id: core-AnimationLayer-advance-clipSeconds
+    package: flutter3d_core
+    symbol: AnimationLayer.advance
+    kind: none
+    reason: >-
+      A positional parameter is renamed `clipSeconds`, for the unit it is
+      in; no call names it.
+
+  - id: core-Projection-toMatrix-request
+    package: flutter3d_core
+    symbol: Projection.toMatrix
+    kind: rewrite
+    template: '{target}.toMatrix(ProjectionRequest(aspect: {0}))'
+    imports: ['package:flutter3d_core/flutter3d_core.dart']
+    guidance: >-
+      A projection is asked for its matrix with a `ProjectionRequest`, the
+      target's aspect and, where the caller knows it, its size in pixels
+      (`ProjectionRequest.size(width, height)`), where it was handed a bare
+      aspect. A projection of your own overrides
+      `toMatrix(ProjectionRequest request)` and reads `request.aspect`; one
+      object can gain members in a minor release, where a second parameter
+      would break every subclass.
+
+  - id: hook-core-Projection-toMatrix
+    package: flutter3d_core
+    symbol: Projection.toMatrix
+    kind: hookContext
+    context: ProjectionRequest
+    fields:
+      '0': aspect
+    guidance: >-
+      `Projection.toMatrix` takes one `ProjectionRequest` where it took the
+      aspect; an override reads `request.aspect`, and `request.width` and
+      `request.height` where the caller knew the target's size.
+
+  - id: app-ViewSettings-failure-errorBuilder
+    package: flutter3d_app
+    symbol: ViewSettings.failure
+    kind: argument
+    arguments: [failure]
+    to: errorBuilder
+    template: '(_, failure) => ({value})(failure.error)'
+    guidance: >-
+      `ViewSettings.failure` is `errorBuilder`, the shape of
+      `Model3D.errorBuilder` and Flutter's `Image.errorBuilder`: it is
+      handed the `BuildContext` and a `Flutter3dViewFailure` with the
+      `error`, its `stackTrace` and the backends' `refusals`, where it was
+      handed the error alone. `failure: (e) => Text('$e')` is `errorBuilder:
+      (context, failure) => Text('${failure.error}')`.
+
+  - id: app-ViewSettings-copyWith-clearFailure
+    package: flutter3d_app
+    symbol: ViewSettings.copyWith
+    kind: parameters
+    changes:
+      - rename: clearFailure
+        to: clearErrorBuilder
+
+  - id: physics-CollisionWorld-reindex-backend
+    package: flutter3d_physics
+    symbol: CollisionWorld.reindex
+    kind: rewrite
+    template: '{target}.reindex()'
+    imports: ['package:flutter3d_physics/backend.dart']
+    guidance: >-
+      `CollisionWorld.reindex` is the step's bookkeeping, not a game's, and is in
+      `package:flutter3d_physics/backend.dart` now
+      (`CollisionWorldStepping`): the call is the same once that
+      library is imported. `CollisionWorld.update` stays where it was.
+
+  - id: physics-CollisionWorld-clearKinematicDeltas-backend
+    package: flutter3d_physics
+    symbol: CollisionWorld.clearKinematicDeltas
+    kind: rewrite
+    template: '{target}.clearKinematicDeltas()'
+    imports: ['package:flutter3d_physics/backend.dart']
+    guidance: >-
+      `CollisionWorld.clearKinematicDeltas` is the step's bookkeeping, not a game's, and is in
+      `package:flutter3d_physics/backend.dart` now
+      (`CollisionWorldStepping`): the call is the same once that
+      library is imported. `CollisionWorld.update` stays where it was.
+
+  - id: physics-Collider-clearDelta-backend
+    package: flutter3d_physics
+    symbol: Collider.clearDelta
+    kind: rewrite
+    template: '{target}.clearDelta()'
+    imports: ['package:flutter3d_physics/backend.dart']
+    guidance: >-
+      `Collider.clearDelta` is the step's bookkeeping, not a game's, and is in
+      `package:flutter3d_physics/backend.dart` now
+      (`ColliderStepping`): the call is the same once that
+      library is imported. `CollisionWorld.update` stays where it was.
+
+  - id: physics-RigidBody-drainForces-engine
+    package: flutter3d_physics
+    symbol: RigidBody.drainForces
+    kind: none
+    reason: >-
+      It was the integrator's own step, called by the dynamics at the start of a step, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: physics-RigidBody-integrateOrientation-engine
+    package: flutter3d_physics
+    symbol: RigidBody.integrateOrientation
+    kind: none
+    reason: >-
+      It was the integrator's own step, called by the dynamics, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: physics-RigidBody-updateSleep-engine
+    package: flutter3d_physics
+    symbol: RigidBody.updateSleep
+    kind: none
+    reason: >-
+      It was the sleep clock the world advances, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: physics-CollisionWorld-refreshReporter-engine
+    package: flutter3d_physics
+    symbol: CollisionWorld.refreshReporter
+    kind: none
+    reason: >-
+      It was what a collider tells its world when its listener changes, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: physics-SweptContact-set-engine
+    package: flutter3d_physics
+    symbol: SweptContact.set
+    kind: none
+    reason: >-
+      It was how the world points a contact at what it touched before a filter reads it, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: core-CameraView-markDrawn-engine
+    package: flutter3d_core
+    symbol: CameraView.markDrawn
+    kind: none
+    reason: >-
+      It was the renderer's note that a texture view's picture is in its texture, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: core-DrawJournal-beginPass-engine
+    package: flutter3d_core
+    symbol: DrawJournal.beginPass
+    kind: none
+    reason: >-
+      It was how the renderer marks a pass in the journal, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: core-DrawJournal-endPass-engine
+    package: flutter3d_core
+    symbol: DrawJournal.endPass
+    kind: none
+    reason: >-
+      It was how the renderer marks a pass in the journal, documented as the engine's and never a game's to
+      call, and it is the package's own now: a call to it had nothing to
+      do that the engine does not do itself.
+
+  - id: facade-bindMaterial-onIssue
+    package: flutter3d
+    symbol: bindMaterial
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: facade-loadMaterial-onIssue
+    package: flutter3d
+    symbol: loadMaterial
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-SettingsExtensions-fromJson-onIssue
+    package: flutter3d_core
+    symbol: SettingsExtensions.fromJson
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-materialExtensionsFromJson-onIssue
+    package: flutter3d_core
+    symbol: materialExtensionsFromJson
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-parseMtl-onIssue
+    package: flutter3d_core
+    symbol: parseMtl
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-surfaceMaterialFromJson-onIssue
+    package: flutter3d_core
+    symbol: surfaceMaterialFromJson
+    kind: argument
+    arguments: [warnings]
+    to: onIssue
+    template: '(issue) => ({value}).add(issue.message)'
+    guidance: >-
+      A non-fatal warning reaches a caller through `onIssue`, an `IssueSink`,
+      where a list of strings was filled in: `warnings: list` is
+      `onIssue: (issue) => list.add(issue.message)`, and an `Issue` carries
+      its severity besides.
+
+  - id: core-uploadEncodedImage-onIssue
+    package: flutter3d_core
+    symbol: uploadEncodedImage
+    kind: argument
+    arguments: [report]
+    to: onIssue
+    template: '(issue) => ({value})(issue.message)'
+    guidance: >-
+      What a plugin's codec says while it decodes reaches the caller as an
+      `Issue` through `onIssue`, where it was a string handed to `report`.
+
+  - id: core-TextureDecodeContext-onIssue
+    package: flutter3d_core
+    symbol: TextureDecodeContext.report
+    kind: argument
+    arguments: [report]
+    to: onIssue
+    template: '(issue) => ({value})(issue.message)'
+    guidance: >-
+      A codec says why it left an image out through `context.onIssue`, an
+      `IssueSink`: `context.report?.call(message)` is
+      `context.onIssue?.call(Issue(message))`.
+
+  - id: core-CropProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: CropProjection
+    kind: none
+    reason: >-
+      `CropProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-JitteredProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: JitteredProjection
+    kind: none
+    reason: >-
+      `JitteredProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-OffAxisProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: OffAxisProjection
+    kind: none
+    reason: >-
+      `OffAxisProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-OrthographicProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: OrthographicProjection
+    kind: none
+    reason: >-
+      `OrthographicProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-PerspectiveProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: PerspectiveProjection
+    kind: none
+    reason: >-
+      `PerspectiveProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-TiledProjection-toMatrix-request
+    package: flutter3d_core
+    symbol: TiledProjection
+    kind: none
+    reason: >-
+      `TiledProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite
+      the call to pass a `ProjectionRequest`; a call through this class is
+      rewritten the same way.
+
+  - id: core-PlanarReflectorNode-mask-32
+    package: flutter3d_core
+    symbol: PlanarReflectorNode
+    kind: none
+    reason: >-
+      `reflectedLayers` defaults to `RenderLayers.all`, `0xFFFFFFFF`, where it was
+      `~0`: the same layers on the web, and on the VM every layer there is,
+      since a mask is 32 bits. A call compiles as it did.
+
+  - id: core-Raycaster-mask-32
+    package: flutter3d_core
+    symbol: Raycaster
+    kind: none
+    reason: >-
+      `intersectScene`'s `layerMask` defaults to `RenderLayers.all`, `0xFFFFFFFF`, where it was
+      `~0`: the same layers on the web, and on the VM every layer there is,
+      since a mask is 32 bits. A call compiles as it did.
+
+  - id: core-capturePhoto-mask-32
+    package: flutter3d_core
+    symbol: capturePhoto
+    kind: none
+    reason: >-
+      `layerMask` defaults to `RenderLayers.all`, `0xFFFFFFFF`, where it was
+      `~0`: the same layers on the web, and on the VM every layer there is,
+      since a mask is 32 bits. A call compiles as it did.
+
+  - id: core-RenderSettings-camera-default
+    package: flutter3d_core
+    symbol: RenderSettings
+    kind: none
+    reason: >-
+      `camera` defaults to null, the frame exposed at `exposure`, where it
+      defaulted to the reference camera, whose factor is `exposure`'s own
+      default; `RenderSettings.camera`'s entry says what a given camera does
+      now.
+
+  - id: core-SettingsExtensions-onIssue-class
+    package: flutter3d_core
+    symbol: SettingsExtensions
+    kind: none
+    reason: >-
+      `SettingsExtensions.fromJson` takes `onIssue` where it took `warnings`;
+      its own entry rewrites the argument.
+
+  - id: core-TextureDecodeContext-onIssue-class
+    package: flutter3d_core
+    symbol: TextureDecodeContext
+    kind: none
+    reason: >-
+      The constructor's `report` and the field are `onIssue`, an `IssueSink`;
+      `TextureDecodeContext.report`'s entry rewrites the argument and names
+      the read.
+
+  - id: game-PadInput-Gamepad
+    package: flutter3d_game
+    symbol: PadInput
+    kind: none
+    reason: >-
+      Only the pad types it names were renamed, `GamepadButton` and
+      `GamepadAxis`; their own entries carry the fix, and a call needs none.
+
+  - id: game-PadPresses-Gamepad
+    package: flutter3d_game
+    symbol: PadPresses
+    kind: none
+    reason: >-
+      Only the pad types it names were renamed, `GamepadButton` and
+      `GamepadAxis`; their own entries carry the fix, and a call needs none.
+
+  - id: game-PadReading-Gamepad
+    package: flutter3d_game
+    symbol: PadReading
+    kind: none
+    reason: >-
+      Only the pad types it names were renamed, `GamepadButton` and
+      `GamepadAxis`; their own entries carry the fix, and a call needs none.
+
+  - id: sim-InputState-value-magnitude
+    package: flutter3d_sim
+    symbol: InputState.value
+    kind: rename
+    to: InputState.magnitude
+    guidance: >-
+      How far an action is pulled, nought to one, is its `magnitude`;
+      `valueOf` stays the typed read every kind of action answers, and
+      `held` the bool of a button.
+
+  - id: sim-InputState-analogValues-magnitudes
+    package: flutter3d_sim
+    symbol: InputState.analogValues
+    kind: rename
+    to: InputState.magnitudes
+
+  - id: sim-InputState-setActionValue-setMagnitude
+    package: flutter3d_sim
+    symbol: InputState.setActionValue
+    kind: rename
+    to: InputState.setMagnitude
+
+  - id: sim-InputState-clearActionValue-clearMagnitude
+    package: flutter3d_sim
+    symbol: InputState.clearActionValue
+    kind: rename
+    to: InputState.clearMagnitude
+
+  - id: core-SceneNode-bindToScene-engine
+    package: flutter3d_core
+    symbol: SceneNode.bindToScene
+    kind: none
+    reason: >-
+      It was how a `Scene` binds its own root, documented as never user
+      code's (a node joins a scene through `add`), and it is the package's
+      own now.
   - id: build-ProjectKind-viewer-about
     package: flutter3d_build
     symbol: ProjectKind
@@ -8427,3 +9097,27 @@ entries:
     guidance: >-
       As `GraphicsDevice.onGpuTimings`: `device.onGpuTimings(f)` is
       `device.gpuTimings.listen(f)`, which every listener hears.
+
+  - id: core-noteSceneChange-internal
+    package: flutter3d_core
+    symbol: noteSceneChange
+    kind: internal
+    instead: >-
+      Nothing: it tells the scene graph a node changed, which the nodes do themselves. It was public only through the scene graph's
+      re-export, which now hides it as `flutter3d_core.dart` always did.
+
+  - id: core-sceneAncestorWalks-internal
+    package: flutter3d_core
+    symbol: sceneAncestorWalks
+    kind: internal
+    instead: >-
+      Nothing: it counts the ancestor walks the transform cache saves, a measurement for the engine's own tests. It was public only through the scene graph's
+      re-export, which now hides it as `flutter3d_core.dart` always did.
+
+  - id: core-sceneChangeEpoch-internal
+    package: flutter3d_core
+    symbol: sceneChangeEpoch
+    kind: internal
+    instead: >-
+      Nothing: it is the scene graph's change counter, read by its own caches. It was public only through the scene graph's
+      re-export, which now hides it as `flutter3d_core.dart` always did.

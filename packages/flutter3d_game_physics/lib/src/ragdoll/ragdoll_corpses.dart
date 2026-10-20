@@ -105,7 +105,7 @@ final class RagdollCorpses with ActorCorpses {
     try {
       _ragdolls[actor] = SkeletonRagdoll(
         skeleton: skeleton,
-        meshWorld: mesh.worldMatrix,
+        meshWorld: mesh.sceneMatrix,
         world: _dynamics.native,
         dynamics: _dynamics,
         mass: mass,

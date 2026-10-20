@@ -142,7 +142,7 @@ void main() {
     // half-metre one the mesh was built with.
     final it = _scene(weight: 1.0, told: true);
     expect(it.node.morph!.growth.max.x, closeTo(_slide, 1e-6));
-    expect(it.node.worldBounds.max.x, greaterThan(_slide));
+    expect(it.node.sceneBounds.max.x, greaterThan(_slide));
     expect(
       it.node.morph!.growth.min.x,
       0.0,
@@ -159,12 +159,12 @@ void main() {
 
   test('and shrink again when the expression relaxes', () {
     final it = _scene(weight: 1.0, told: true);
-    expect(it.node.worldBounds.max.x, greaterThan(_slide));
+    expect(it.node.sceneBounds.max.x, greaterThan(_slide));
 
     it.node.morph!.setWeights(const <double>[0.0]);
     expect(it.node.morph!.growth.max.x, 0.0);
     expect(
-      it.node.worldBounds.max.x,
+      it.node.sceneBounds.max.x,
       lessThan(1.0),
       reason: 'a box that only ever grows culls nothing and is not a box',
     );

@@ -172,13 +172,13 @@ void main() {
       final node = InstancedMeshNode(_unitCube(), RenderMaterial(), capacity: 1)
         ..addInstance(Matrix4.identity());
       scene.root.add(node);
-      final before = node.worldBoundsRadius;
+      final before = node.sceneBoundsRadius;
 
       node.setTransform(0, Matrix4.translationValues(100.0, 0.0, 0.0));
 
-      expect(node.worldBounds.max.x, closeTo(100.5, 1e-6));
-      expect(node.worldBoundsRadius, before, reason: 'one cube, moved');
-      expect(node.worldBoundsCenter.x, closeTo(100.0, 1e-6));
+      expect(node.sceneBounds.max.x, closeTo(100.5, 1e-6));
+      expect(node.sceneBoundsRadius, before, reason: 'one cube, moved');
+      expect(node.sceneBoundsCenter.x, closeTo(100.0, 1e-6));
     });
 
     test('an empty batch keeps the mesh\'s own bounds', () {

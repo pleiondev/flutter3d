@@ -52,11 +52,11 @@ double _render(
       ),
     )
     ..add(camera)
-    ..ambientIntensity = sky ? LightNode.defaultIntensity : 0.0;
+    ..ambientIntensity = sky ? LightNode.legacyUnit : 0.0;
   // A scene with no light is given the renderer's default one, which is
   // direct light the sky-only frame would not expect.
   scene.defaultLightWhenUnlit = false;
-  if (sun) scene.add(LightNode(intensity: 3.0 * LightNode.defaultIntensity));
+  if (sun) scene.add(LightNode(intensity: 3.0 * LightNode.legacyUnit));
   final result = Renderer.create(device: device).render(
     width: _size,
     height: _size,

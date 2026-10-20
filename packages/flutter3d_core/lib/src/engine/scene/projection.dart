@@ -43,8 +43,9 @@ abstract base class Projection {
   /// Lets a subclass be const.
   const Projection();
 
-  /// Builds the projection matrix for a given viewport aspect ratio.
-  Matrix4 toMatrix(double aspect);
+  /// Builds the projection matrix for the target [request] describes: its
+  /// aspect ratio and, where the caller knows them, its size in pixels.
+  Matrix4 toMatrix(ProjectionRequest request);
 
   /// Distance from the eye to the near clip plane, in metres.
   double get near;
@@ -76,13 +77,56 @@ abstract base class Projection {
   /// it lives on the abstraction rather than in test-only code.
   Vector3 projectToNdc(Vector3 eyePosition, {double aspect = 1.0}) {
     final clip = toMatrix(
-      aspect,
+      ProjectionRequest(aspect: aspect),
     ).transform(Vector4(eyePosition.x, eyePosition.y, eyePosition.z, 1.0));
     if (clip.w == 0.0) {
       throw ArgumentError('Point projects onto the camera plane (w == 0).');
     }
     return Vector3(clip.x / clip.w, clip.y / clip.w, clip.z / clip.w);
   }
+}
+
+/// What a [Projection] is asked to build its matrix for: the shape of the
+/// target it will be drawn into.
+///
+/// **One object rather than a number, so the question can grow.** The hook
+/// took a bare aspect, and the projections that wanted more — a tile's
+/// place in a larger frame, a crop's margin, a jitter in pixels — had to
+/// carry it in fields of their own. A pixel-exact orthographic view wants
+/// the target's size, and a stereo off-axis one may want the eye; each is a
+/// member added here, which a projection written today inherits rather than
+/// breaks on.
+final class ProjectionRequest {
+  /// A target [aspect] wide over tall, [width] × [height] pixels where the
+  /// caller knows them.
+  const ProjectionRequest({required this.aspect, this.width, this.height});
+
+  /// A target [width] × [height] pixels, its aspect their ratio.
+  ProjectionRequest.size(int width, int height)
+    : this(aspect: width / height, width: width, height: height);
+
+  /// Width over height of the target, a unitless ratio.
+  final double aspect;
+
+  /// The target's width in pixels, or null where the caller has only a
+  /// shape: a matrix built for picking, a probe's face, a test.
+  final int? width;
+
+  /// The target's height in pixels, or null as [width] is.
+  final int? height;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProjectionRequest &&
+      other.aspect == aspect &&
+      other.width == width &&
+      other.height == height;
+
+  @override
+  int get hashCode => Object.hash(aspect, width, height);
+
+  @override
+  String toString() => 'ProjectionRequest($aspect, $width × $height)';
 }
 
 /// A pinhole camera's frustum: a vertical angle, a near plane and a far one.
@@ -154,7 +198,8 @@ final class PerspectiveProjection extends Projection {
   final double far;
 
   @override
-  Matrix4 toMatrix(double aspect) {
+  Matrix4 toMatrix(ProjectionRequest request) {
+    final aspect = request.aspect;
     if (aspect <= 0.0) {
       throw ArgumentError('aspect must be > 0, got $aspect.');
     }
@@ -212,7 +257,8 @@ final class OrthographicProjection extends Projection {
   final double far;
 
   @override
-  Matrix4 toMatrix(double aspect) {
+  Matrix4 toMatrix(ProjectionRequest request) {
+    final aspect = request.aspect;
     if (aspect <= 0.0) {
       throw ArgumentError('aspect must be > 0, got $aspect.');
     }
@@ -265,7 +311,7 @@ final class OrthographicProjection extends Projection {
 /// what `XrFovf` gives after `tan` and what the matrix needs anyway. [tanLeft]
 /// and [tanDown] are negative for a frustum that contains its own axis.
 ///
-/// **[toMatrix] ignores its aspect argument, and that is deliberate.** The
+/// **[toMatrix] ignores the request's aspect, and that is deliberate.** The
 /// shape of this frustum is already stated by the four tangents, and the
 /// viewport it will be drawn into was chosen to match them; there is nothing
 /// left for an aspect ratio to decide. Dividing by one here — which is what the
@@ -355,7 +401,7 @@ final class OffAxisProjection extends Projection {
   double? get verticalFieldOfView => 2.0 * math.atan((tanUp - tanDown) / 2.0);
 
   @override
-  Matrix4 toMatrix(double aspect) {
+  Matrix4 toMatrix(ProjectionRequest request) {
     final width = tanRight - tanLeft;
     final height = tanUp - tanDown;
     if (width <= 0.0 || height <= 0.0) {
@@ -422,8 +468,8 @@ final class OffAxisProjection extends Projection {
 /// narrower field of view would have to special-case each subclass's own
 /// parameters instead, and would still land on the same matrix.
 ///
-/// [aspect] passed to [toMatrix] is the *stitched frame's* own aspect ratio,
-/// not one tile's — a tile is not rendered as though it were the whole
+/// The aspect in the request handed to [toMatrix] is the *stitched frame's*
+/// own, not one tile's — a tile is not rendered as though it were the whole
 /// picture, it is rendered as the piece of the whole picture it is, and
 /// [base] has to be handed the whole picture's shape to place that piece
 /// correctly. A caller rendering `tilesX × tilesY` tiles at `width ×
@@ -470,7 +516,7 @@ final class TiledProjection extends Projection {
   double? get verticalFieldOfView => base.verticalFieldOfView;
 
   @override
-  Matrix4 toMatrix(double aspect) {
+  Matrix4 toMatrix(ProjectionRequest request) {
     // [tileX] runs the way NDC x already does — left to right — so its own
     // low corner is `-1 + 2 * tileX / tilesX` and [offsetX] solves
     // `scale * low + offset == -1` directly. [tileY] runs the other way:
@@ -496,7 +542,7 @@ final class TiledProjection extends Projection {
       ..setEntry(0, 3, offsetX)
       ..setEntry(1, 1, scaleY)
       ..setEntry(1, 3, offsetY);
-    return crop * base.toMatrix(aspect);
+    return crop * base.toMatrix(request);
   }
 }
 
@@ -512,7 +558,7 @@ final class TiledProjection extends Projection {
 /// and the margin is cropped away afterwards.
 ///
 /// **The whole frame's aspect is held here, and the one [toMatrix] is handed
-/// is ignored.** The renderer passes the viewport's own, which for a tile is
+/// in its request is ignored.** The renderer passes the viewport's own, which for a tile is
 /// the tile's — and a tile with a margin round it is never the shape of the
 /// frame. [TiledProjection] asks its caller to pass the frame's aspect
 /// instead, which the renderer has no way to do.
@@ -563,7 +609,7 @@ final class CropProjection extends Projection {
   double? get verticalFieldOfView => base.verticalFieldOfView;
 
   @override
-  Matrix4 toMatrix(double aspect) {
+  Matrix4 toMatrix(ProjectionRequest request) {
     if (right <= left || bottom <= top) {
       throw ArgumentError(
         'Degenerate crop: left/right are $left/$right and top/bottom are '
@@ -580,7 +626,7 @@ final class CropProjection extends Projection {
       ..setEntry(0, 3, -(x1 + x0) / (x1 - x0))
       ..setEntry(1, 1, 2.0 / (y1 - y0))
       ..setEntry(1, 3, -(y1 + y0) / (y1 - y0));
-    return crop * base.toMatrix(frameAspect);
+    return crop * base.toMatrix(ProjectionRequest(aspect: frameAspect));
   }
 }
 
@@ -630,11 +676,11 @@ final class JitteredProjection extends Projection {
   double? get verticalFieldOfView => base.verticalFieldOfView;
 
   @override
-  Matrix4 toMatrix(double aspect) {
+  Matrix4 toMatrix(ProjectionRequest request) {
     final shift = Matrix4.identity()
       ..setEntry(0, 3, dx)
       ..setEntry(1, 3, dy);
-    return shift * base.toMatrix(aspect);
+    return shift * base.toMatrix(request);
   }
 }
 

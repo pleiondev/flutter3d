@@ -164,6 +164,13 @@ final class Flutter3dView extends StatefulWidget
   final void Function(Object? saved)? restoreState
   final void Function(bool paused)? onPausedChanged
 
+final class Flutter3dViewFailure
+  String toString()
+  const Flutter3dViewFailure({required this.error, this.stackTrace, this.refusals = const <String>[]})
+  final List<String> refusals
+  final Object error
+  final StackTrace? stackTrace
+
 final class FrameClock
   FrameClock({Clock? wallClock})
   double get elapsedSeconds
@@ -721,14 +728,14 @@ final class ViewResolution
   static const ViewResolution native = ViewResolution._(1.0, null)
 
 final class ViewSettings
-  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? render, ViewResolution? resolution, List<CameraView>? views, bool? continuous, double? frameRateCap, Widget? placeholder, Widget Function(Object error)? failure, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearFailure = false, bool clearOnWarmUpProgress = false})
+  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? render, ViewResolution? resolution, List<CameraView>? views, bool? continuous, double? frameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
   bool operator ==(Object other)
-  const ViewSettings({this.settings = const RenderSettings(), this.render = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.continuous = true, this.frameRateCap, this.placeholder = const SizedBox.expand(), this.failure, this.warmUp = true, this.onWarmUpProgress})
+  const ViewSettings({this.settings = const RenderSettings(), this.render = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.continuous = true, this.frameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
   final CameraViewSettings render
   final List<CameraView>? views
   final RenderSettings settings
   final ViewResolution resolution
-  final Widget Function(Object error)? failure
+  final Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder
   final Widget placeholder
   final bool continuous
   final bool warmUp

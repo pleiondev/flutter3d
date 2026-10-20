@@ -136,9 +136,9 @@ final class PhysicsCoreDemo extends ShowcaseDemo {
 
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.5, 0.55, 0.65)
-      ..ambientIntensity = 0.25 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.25 * LightNode.legacyUnit
       ..add(
-        LightNode(name: 'sun', intensity: 2.5 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.5 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.6, -0.4)),
       );
     for (final (double x, String side, Vector4 color)

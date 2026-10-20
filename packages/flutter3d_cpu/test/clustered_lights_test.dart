@@ -48,7 +48,7 @@ const int _height = 64;
       scene.add(
         LightNode(
           type: LightType.point,
-          intensity: 2.0 * LightNode.defaultIntensity,
+          intensity: 2.0 * LightNode.legacyUnit,
           range: 0.8,
         )..setPosition(x, 0.3, z),
       );

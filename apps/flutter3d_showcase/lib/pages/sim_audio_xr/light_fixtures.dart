@@ -38,7 +38,7 @@ final class LightFixturesDemo extends ShowcaseDemo {
     );
     _torchLight = LightNode(
       name: 'torch',
-      intensity: 4.0 * LightNode.defaultIntensity,
+      intensity: 4.0 * LightNode.legacyUnit,
     )..setLocalForward(Vector3(-0.2, -1.0, -0.1));
     return Scene()
       ..add(ball)
@@ -50,7 +50,7 @@ final class LightFixturesDemo extends ShowcaseDemo {
   void update(DemoContext context, double dt) {
     _fixture.step(dt);
     _torchLight.intensity =
-        4.0 * _fixture.brightness * LightNode.defaultIntensity;
+        4.0 * _fixture.brightness * LightNode.legacyUnit;
     _torchMaterial.emissive = LinearColor(
       _fixture.brightness,
       _fixture.brightness * 0.6,

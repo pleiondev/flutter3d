@@ -217,7 +217,7 @@ void main() {
         OrbitCamera3D(distance: 4.0, pitch: 0.0),
       ]);
       expect(
-        controller.camera.worldMatrix.getTranslation(),
+        controller.camera.sceneMatrix.getTranslation(),
         _closeTo(Vector3(0.0, 0.0, 4.0)),
       );
     });
@@ -233,7 +233,7 @@ void main() {
       ]);
       await tester.dragFrom(_middle, const Offset(-120.0, 0.0));
       await tester.pump();
-      final at = controller.camera.worldMatrix.getTranslation();
+      final at = controller.camera.sceneMatrix.getTranslation();
       expect(at.x.abs(), greaterThan(0.5));
       expect(at.length, closeTo(4.0, 1e-6));
 
@@ -244,7 +244,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final closer = controller.camera.worldMatrix.getTranslation().length;
+      final closer = controller.camera.sceneMatrix.getTranslation().length;
       expect(closer, lessThan(4.0));
 
       for (var i = 0; i < 20; i++) {
@@ -257,7 +257,7 @@ void main() {
       }
       await tester.pump();
       expect(
-        controller.camera.worldMatrix.getTranslation().length,
+        controller.camera.sceneMatrix.getTranslation().length,
         closeTo(2.0, 1e-6),
       );
     });
@@ -271,7 +271,7 @@ void main() {
       ], continuous: true);
       await tester.flingFrom(_middle, const Offset(-150.0, 0.0), 1500.0);
       await tester.pump(const Duration(milliseconds: 16));
-      Vector3 at() => controller.camera.worldMatrix.getTranslation();
+      Vector3 at() => controller.camera.sceneMatrix.getTranslation();
       final released = at();
       await tester.pump(const Duration(milliseconds: 100));
       final later = at();
@@ -291,10 +291,10 @@ void main() {
       ], continuous: true);
       await tester.flingFrom(_middle, const Offset(-150.0, 0.0), 1500.0);
       await tester.pump(const Duration(milliseconds: 16));
-      final released = controller.camera.worldMatrix.getTranslation();
+      final released = controller.camera.sceneMatrix.getTranslation();
       await tester.pump(const Duration(milliseconds: 200));
       expect(
-        controller.camera.worldMatrix.getTranslation().distanceTo(released),
+        controller.camera.sceneMatrix.getTranslation().distanceTo(released),
         lessThan(1e-9),
       );
       await tester.pumpWidget(const SizedBox());

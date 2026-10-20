@@ -80,21 +80,21 @@ final class SceneGraphDemo extends ShowcaseDemo {
     )..setUniformScale(1.15);
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.2, 0.26, 0.42)
-      ..ambientIntensity = 0.12 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.12 * LightNode.legacyUnit
       ..add(star)
       ..add(_systemPivot)
       ..add(
         LightNode(
           type: LightType.point,
-          intensity: 24.0 * LightNode.defaultIntensity,
+          intensity: 24.0 * LightNode.legacyUnit,
           range: 12.0,
           name: 'starlight',
         ),
       );
     // #endregion root
 
-    _initialMoonPosition = _moon.readWorldPosition();
-    _initialMoonVersion = _moon.worldVersion;
+    _initialMoonPosition = _moon.readScenePosition();
+    _initialMoonVersion = _moon.matrixVersion;
     return scene;
   }
 
@@ -122,14 +122,14 @@ final class SceneGraphDemo extends ShowcaseDemo {
   @override
   void verify(Scene scene, FrameResult frame) {
     // #region check
-    final Vector3 current = _moon.readWorldPosition();
+    final Vector3 current = _moon.readScenePosition();
     final bool hierarchyIsIntact =
         _moon.parent == _moonPivot &&
         _moonPivot.parent == _planetPivot &&
         _planetPivot.parent == _systemPivot;
     if (!hierarchyIsIntact ||
         (current - _initialMoonPosition).length < 0.001 ||
-        _moon.worldVersion == _initialMoonVersion ||
+        _moon.matrixVersion == _initialMoonVersion ||
         frame.drawCalls < 3) {
       throw StateError('the child transforms did not follow their parents');
     }

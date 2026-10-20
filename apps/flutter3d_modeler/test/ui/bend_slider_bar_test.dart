@@ -101,7 +101,7 @@ void main() {
       versionAfter,
       isNot(versionBefore),
       reason:
-          'Skeleton.poseVersion sums SceneNode.worldVersion, which a '
+          'Skeleton.poseVersion sums SceneNode.matrixVersion, which a '
           'rotated joint must bump',
     );
     expect(

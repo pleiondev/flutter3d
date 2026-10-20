@@ -174,7 +174,7 @@ void main() {
     // precision back.
     final eye = engine!.camera.worldPosition;
     expect(eye.distanceTo(const WorldPosition(5000.0, 1.0, 5.0)), 0.0);
-    final local = crate.worldMatrix.getTranslation();
+    final local = crate.sceneMatrix.getTranslation();
     expect(local.x, 0.25);
     expect(local.y, -1.0);
     expect(local.z, -5.0);

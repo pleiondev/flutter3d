@@ -124,7 +124,7 @@ void main() {
         restPositions: visuals.restPositions,
       );
 
-      final moved = visuals.nodes['engine-body']!.readWorldPosition();
+      final moved = visuals.nodes['engine-body']!.readScenePosition();
       expect(moved.y, closeTo(0.35, 1e-6));
     },
   );

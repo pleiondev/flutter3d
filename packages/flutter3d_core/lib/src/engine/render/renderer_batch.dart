@@ -37,7 +37,7 @@ extension _BatchedDraws on Renderer {
       // The probe a member reflects is chosen by where it is, so two nodes that
       // agree on everything else and sit either side of a probe boundary are
       // two different draws and must stay two.
-      final probe = probes.nearest(first.worldBoundsCenter);
+      final probe = probes.nearest(first.sceneBoundsCenter);
 
       var end = i + 1;
       while (end < indices.length) {
@@ -48,8 +48,8 @@ extension _BatchedDraws on Renderer {
             // Adjacent across a boundary of two orders, and the merge would
             // draw the later one at the earlier one's place — `P7`.
             next.drawOrder != first.drawOrder ||
-            next.isWorldMirrored != first.isWorldMirrored ||
-            !identical(probes.nearest(next.worldBoundsCenter), probe)) {
+            next.isSceneMirrored != first.isSceneMirrored ||
+            !identical(probes.nearest(next.sceneBoundsCenter), probe)) {
           break;
         }
         end++;
@@ -69,7 +69,7 @@ extension _BatchedDraws on Renderer {
         ..ensureCapacity(run);
       for (var k = i; k < end; k++) {
         batch.addInstance(
-          _renderList.itemAt(indices[k]).requireNode.worldMatrix,
+          _renderList.itemAt(indices[k]).requireNode.sceneMatrix,
         );
       }
 
@@ -77,7 +77,7 @@ extension _BatchedDraws on Renderer {
       // it can land on the other side of a probe boundary from the members that
       // agreed with each other. Rather than reason about when that can happen,
       // ask — and draw the run one at a time when the answer differs.
-      if (!identical(probes.nearest(batch.worldBoundsCenter), probe)) {
+      if (!identical(probes.nearest(batch.sceneBoundsCenter), probe)) {
         for (var k = i; k < end; k++) {
           encode(_renderList.itemAt(indices[k]).requireNode);
         }

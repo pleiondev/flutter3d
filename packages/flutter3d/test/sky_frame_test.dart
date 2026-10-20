@@ -303,7 +303,7 @@ void main() {
   scene.add(
     LightNode(
       type: LightType.directional,
-      intensity: 1.1 * LightNode.defaultIntensity,
+      intensity: 1.1 * LightNode.legacyUnit,
       castsShadow: true,
       name: 'sun',
     )..setLocalForward(Vector3(-0.2, -0.95, 0.25)),

@@ -93,7 +93,7 @@ const RenderSettings _everything = RenderSettings(
   );
   scene.add(
     LightNode(name: 'lamp', type: LightType.point)
-      ..intensity = 12.0 * LightNode.defaultIntensity
+      ..intensity = 12.0 * LightNode.legacyUnit
       ..range = 14.0
       ..castsShadow = true
       ..setPosition(0.0, 2.0, 0.0),

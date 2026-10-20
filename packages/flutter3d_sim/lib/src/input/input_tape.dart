@@ -533,7 +533,7 @@ final class InputTapeRecorder {
         lookX: input.dualAxis(DualAxisAction.look).x,
         lookY: input.dualAxis(DualAxisAction.look).y,
         values: <String, double>{
-          for (final entry in input.analogValues.entries)
+          for (final entry in input.magnitudes.entries)
             entry.key.name: entry.value,
         },
         slot: input.slotRequest,
@@ -648,7 +648,7 @@ final class InputTapePlayback {
     // delta is a delta: the recording holds what the mouse moved that step.
     input.addLook(frame.lookX, frame.lookY);
     for (final entry in frame.values.entries) {
-      input.setActionValue(GameAction(entry.key), entry.value);
+      input.setMagnitude(GameAction(entry.key), entry.value);
     }
     // Every axis is written every step, nought where the frame is silent:
     // the recorder leaves nought out, and an axis the tape let go of must

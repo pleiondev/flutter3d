@@ -160,7 +160,7 @@ void main() {
           ),
           blend: AnimationBlend.additive,
           weight: 0.0,
-        )..fadeTo(1.0, 2.0),
+        )..fadeTo(1.0, const Duration(milliseconds: 2000)),
       );
       graph.goals.add(
         LookGoal(
@@ -168,7 +168,7 @@ void main() {
           forward: Vector3(0, 0, 1),
           target: Vector3(3, 0, 1),
           weight: 0.0,
-        )..fadeTo(1.0, 0.5),
+        )..fadeTo(1.0, const Duration(milliseconds: 500)),
       );
       return graph;
     }
@@ -347,7 +347,7 @@ void main() {
           restScales: Float32List.fromList(<double>[0.01, 0.01, 0.01, 1, 1, 1]),
         ),
       )..rootNode = 1;
-      final restAt = graph.pose.restCopy().worldMatrices()[1].getTranslation();
+      final restAt = graph.pose.restCopy().modelMatrices()[1].getTranslation();
       var travelled = Vector3.zero();
       for (var i = 0; i < 30; i++) {
         graph.evaluate(1.0 / 60.0);
@@ -356,7 +356,7 @@ void main() {
       expect(travelled.z, closeTo(0.75, 1e-4), reason: 'half a second');
       expect(travelled.x.abs(), lessThan(1e-5));
       expect(travelled.y, 0.0);
-      final at = graph.pose.worldMatrices()[1].getTranslation();
+      final at = graph.pose.modelMatrices()[1].getTranslation();
       expect(at.x, closeTo(restAt.x, 1e-5), reason: 'held over rest');
       expect(at.z, closeTo(restAt.z, 1e-5), reason: 'held over rest');
       expect(
@@ -556,7 +556,7 @@ void main() {
     /// Which way node [joint] faces, as what faced +Z at rest.
     Vector3 facing(AnimationPose pose, int joint) {
       final q = Quaternion.identity();
-      pose.worldMatrices()[joint].decompose(Vector3.zero(), q, Vector3.zero());
+      pose.modelMatrices()[joint].decompose(Vector3.zero(), q, Vector3.zero());
       return q.asRotationMatrix().transform(Vector3(0, 0, 1));
     }
 
@@ -625,7 +625,7 @@ void main() {
               );
         graph.evaluate(_dt);
         final face = Quaternion.identity();
-        graph.pose.worldMatrices()[1].decompose(
+        graph.pose.modelMatrices()[1].decompose(
           Vector3.zero(),
           face,
           Vector3.zero(),
@@ -665,7 +665,7 @@ void main() {
         ),
       );
       final pose = graph.evaluate(_dt);
-      final tip = pose.worldMatrices()[2].getTranslation();
+      final tip = pose.modelMatrices()[2].getTranslation();
       expect(tip.distanceTo(Vector3(0.8, 1.2, 0.0)), lessThan(1e-4));
     });
 
@@ -677,7 +677,7 @@ void main() {
         limit: 2.0,
         target: Vector3(5, 1, 0),
         weight: 0.0,
-      )..fadeTo(1.0, 0.25);
+      )..fadeTo(1.0, const Duration(milliseconds: 250));
       graph.goals.add(look);
       for (var i = 0; i < 8; i++) {
         graph.evaluate(_dt);
@@ -907,7 +907,7 @@ void main() {
       final layer = AnimationGraphLayer(
         graph: playing(holding('wave', 1, 8.0)),
         weight: 0.0,
-      )..fadeTo(1.0, 0.25);
+      )..fadeTo(1.0, const Duration(milliseconds: 250));
       base.layers.add(layer);
       for (var i = 0; i < 8; i++) {
         base.evaluate(_dt);
@@ -1309,11 +1309,11 @@ void main() {
       )..play(index: 0);
 
       graph.evaluate(_dt);
-      player.crossFadeTo(1, durationSeconds: 0.25);
+      player.crossFadeTo(1, fade: const Duration(milliseconds: 250));
       for (var i = 0; i < 6; i++) {
         graph.evaluate(_dt);
         player
-          ..update(_dt)
+          ..advance(_dt)
           ..apply();
       }
       // Close rather than equal only because a pose holds 32-bit floats and

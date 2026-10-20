@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `GamePadButton` and `GamePadAxis` are `GamepadButton` and
+  `GamepadAxis`.** The game wrote two words where `pad_input`, the game
+  UI's `GamepadSection` and the W3C Gamepad API write one. The wire names
+  in an `ActionMap` are values and do not change. `dart fix` renames every
+  use.
 - **Breaking: `CloudSaveStore.fetch` takes a `CloudFetchRequest`.** As
   `put` takes a `CloudPutRequest`: a store reads `request.slot`, and a call
   is `store.fetch(CloudFetchRequest(slot: name))`, on `HttpCloudSaves` and

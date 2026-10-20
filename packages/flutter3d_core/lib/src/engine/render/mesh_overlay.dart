@@ -11,6 +11,7 @@ import 'package:flutter3d_shaders/internal.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../scene/camera_node.dart';
+import '../scene/projection.dart' show ProjectionRequest;
 import 'identity_indices.dart';
 import 'pass_contributor.dart';
 import 'render_node.dart' show FrameContextInternals;
@@ -286,10 +287,12 @@ final class MeshOverlay extends PassContributor {
   /// perspective one and `2 / H` through an orthographic one, so `2 / (scale ×
   /// height)` is the pixel either way, and its bottom row says which.
   void lookThrough(CameraNode camera, double width, double height) {
-    final world = camera.worldMatrix.storage;
-    final projection = camera.projection.toMatrix(width / height).storage;
+    final world = camera.sceneMatrix.storage;
+    final projection = camera.projection
+        .toMatrix(ProjectionRequest(aspect: width / height))
+        .storage;
     lookFrom(
-      eye: camera.readWorldPosition(),
+      eye: camera.readScenePosition(),
       right: Vector3(world[0], world[1], world[2]),
       up: Vector3(world[4], world[5], world[6]),
       pixel: 2.0 / (projection[5].abs() * height),
@@ -301,7 +304,7 @@ final class MeshOverlay extends PassContributor {
   double _depth(Vector3 at) => _perspective ? (at - _eye).length : 1.0;
 
   /// The world size of [pixels] logical pixels at [at].
-  double worldSize(double pixels, Vector3 at) => pixels * _pixel * _depth(at);
+  double sceneSize(double pixels, Vector3 at) => pixels * _pixel * _depth(at);
 
   /// Empties all five batches, keeping the buffers they grew.
   void clear() {
@@ -346,7 +349,7 @@ final class MeshOverlay extends PassContributor {
   /// What a vertex is, and the reason a vertex is not a line: a point of one
   /// pixel is unhittable on a phone and invisible on a display that scales.
   void point(Vector3 at, LinearColor color, {double size = 7}) {
-    final half = worldSize(size, at) * 0.5;
+    final half = sceneSize(size, at) * 0.5;
     final x = _right * half;
     final y = _up * half;
     final middle = _towardsEye(at);
@@ -373,7 +376,7 @@ final class MeshOverlay extends PassContributor {
     var side = along.cross(middle - _eye);
     if (side.length2 == 0) side = _right.clone();
     side.normalize();
-    final half = worldSize(width, middle) * 0.5;
+    final half = sceneSize(width, middle) * 0.5;
     final offset = side * half;
     _quad(
       _handleBatch,
@@ -398,7 +401,7 @@ final class MeshOverlay extends PassContributor {
     final away = _eye - at;
     final distance = away.length;
     if (distance == 0) return Vector3.copy(at);
-    return at + away * (worldSize(biasPixels, at) / distance);
+    return at + away * (sceneSize(biasPixels, at) / distance);
   }
 
   void _quad(

@@ -62,7 +62,7 @@ void main() {
       closeTo(800.0, 1e-9),
     );
     expect(lamp.color.b, lessThan(lamp.color.g));
-    expect(lamp.worldMatrix.getTranslation(), Vector3(0.0, 2.0, 0.0));
+    expect(lamp.sceneMatrix.getTranslation(), Vector3(0.0, 2.0, 0.0));
   });
 
   test('the plain constructors default to the same photometric numbers', () {

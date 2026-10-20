@@ -102,9 +102,9 @@ Float32List _render(
   final scene = Scene()
     ..add(place(device))
     ..add(camera)
-    ..ambientIntensity = 0.25 * LightNode.defaultIntensity
+    ..ambientIntensity = 0.25 * LightNode.legacyUnit
     ..add(
-      LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 3.0 * LightNode.legacyUnit)
         ..setRotationYawPitchRoll(0.4, fromBelow ? 0.7 : -0.7, 0.0),
     );
   final result = Renderer.create(device: device).render(

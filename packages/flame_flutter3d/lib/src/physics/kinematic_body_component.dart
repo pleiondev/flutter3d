@@ -1,5 +1,6 @@
 import 'dart:async' show scheduleMicrotask;
 
+import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 
 import '../host/bridge_priority.dart';

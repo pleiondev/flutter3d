@@ -32,13 +32,13 @@ Float32List _render({required bool local}) {
     ..add(MeshNode(cube, RenderMaterial())..setPosition(-1.6, 0.0, 0.0))
     ..add(MeshNode(cube, RenderMaterial())..setPosition(1.6, 0.0, 0.0))
     ..add(
-      LightNode(intensity: 0.08 * LightNode.defaultIntensity)
+      LightNode(intensity: 0.08 * LightNode.legacyUnit)
         ..setRotationYawPitchRoll(0.3, -0.5, 0.0),
     )
     ..add(
       LightNode(
         type: LightType.point,
-        intensity: 60.0 * LightNode.defaultIntensity,
+        intensity: 60.0 * LightNode.legacyUnit,
         range: 3.0,
       )..setPosition(1.6, 0.8, 1.4),
     )

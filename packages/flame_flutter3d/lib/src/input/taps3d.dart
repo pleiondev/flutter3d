@@ -157,7 +157,7 @@ base class Taps3dComponent extends PositionComponent
   /// The nearest [Tap3dCallbacks] component drawn under [screen], or null.
   Tap3dCallbacks? nearestAt(Vector2 screen) {
     final ray = game.projector.rayThrough(screen);
-    final eye = ray?.near ?? game.camera3d.readWorldPosition();
+    final eye = ray?.near ?? game.camera3d.readScenePosition();
     Tap3dCallbacks? nearest;
     var nearestDistance = double.infinity;
     final probe = Tap3dProbe(screen: screen, projector: game.projector);

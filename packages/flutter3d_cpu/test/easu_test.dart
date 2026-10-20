@@ -39,7 +39,7 @@ const int _height = 64;
       )..setRotationYawPitchRoll(0.5, 0.2, 0.1),
     )
     ..add(
-      LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 3.0 * LightNode.legacyUnit)
         ..setRotationYawPitchRoll(0.4, -0.7, 0.0),
     )
     ..add(camera);

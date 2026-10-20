@@ -63,7 +63,7 @@ Future<(int, int)> _wreck(
         ..sun(
           along: sunAlong,
           color: sunLight.toLinearColor(),
-          illuminance: LightNode.defaultIntensity,
+          illuminance: LightNode.legacyUnit,
         )
         ..optics = LiquidOptics.pureWater;
   final floor =
@@ -75,15 +75,15 @@ Future<(int, int)> _wreck(
         ..sun(
           along: sunAlong,
           color: sunLight.toLinearColor(),
-          illuminance: LightNode.defaultIntensity,
+          illuminance: LightNode.legacyUnit,
         )
         ..optics = LiquidOptics.pureWater;
   final camera = CameraNode(name: 'reel');
   final scene = Scene()
-    ..ambientIntensity = 0.5 * LightNode.defaultIntensity
+    ..ambientIntensity = 0.5 * LightNode.legacyUnit
     ..ambientColor = LinearColor(0.75, 0.85, 1.0)
     ..add(
-      LightNode(name: 'sun', intensity: 2.0 * LightNode.defaultIntensity)
+      LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
         ..setLocalForward(sunAlong),
     )
     ..add(camera);
@@ -99,7 +99,7 @@ Future<(int, int)> _wreck(
         ..sun(
           along: sunAlong,
           color: sunLight.toLinearColor(),
-          illuminance: LightNode.defaultIntensity,
+          illuminance: LightNode.legacyUnit,
         );
   final run = ReefRun(
     device: device,

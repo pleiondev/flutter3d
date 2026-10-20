@@ -19,71 +19,71 @@ import 'package:pad_input/pad_input.dart';
 /// device's own button type gives: a pad that reports a button this list does
 /// not name still has a button, and a binding to it still round-trips. Two
 /// buttons are equal by [id].
-final class GamePadButton {
+final class GamepadButton {
   /// The button called [id], the word an `InputSource.pad` source carries.
-  const GamePadButton(this.id);
+  const GamepadButton(this.id);
 
   /// Stable, self-describing, and written to disk in a player's bindings.
   final String id;
 
   /// The bottom face button: A on an Xbox pad, Cross on a PlayStation one.
-  static const GamePadButton faceSouth = GamePadButton('face.south');
+  static const GamepadButton faceSouth = GamepadButton('face.south');
 
   /// The right face button: B on an Xbox pad, Circle on a PlayStation one.
-  static const GamePadButton faceEast = GamePadButton('face.east');
+  static const GamepadButton faceEast = GamepadButton('face.east');
 
   /// The left face button: X on an Xbox pad, Square on a PlayStation one.
-  static const GamePadButton faceWest = GamePadButton('face.west');
+  static const GamepadButton faceWest = GamepadButton('face.west');
 
   /// The top face button: Y on an Xbox pad, Triangle on a PlayStation one.
-  static const GamePadButton faceNorth = GamePadButton('face.north');
+  static const GamepadButton faceNorth = GamepadButton('face.north');
 
   /// The directional pad pushed up, as a button.
-  static const GamePadButton dpadUp = GamePadButton('dpad.up');
+  static const GamepadButton dpadUp = GamepadButton('dpad.up');
 
   /// The directional pad pushed down, as a button.
-  static const GamePadButton dpadDown = GamePadButton('dpad.down');
+  static const GamepadButton dpadDown = GamepadButton('dpad.down');
 
   /// The directional pad pushed left, as a button.
-  static const GamePadButton dpadLeft = GamePadButton('dpad.left');
+  static const GamepadButton dpadLeft = GamepadButton('dpad.left');
 
   /// The directional pad pushed right, as a button.
-  static const GamePadButton dpadRight = GamePadButton('dpad.right');
+  static const GamepadButton dpadRight = GamepadButton('dpad.right');
 
   /// The left bumper above the left trigger: LB, or L1.
-  static const GamePadButton shoulderLeft = GamePadButton('shoulder.left');
+  static const GamepadButton shoulderLeft = GamepadButton('shoulder.left');
 
   /// The right bumper above the right trigger: RB, or R1.
-  static const GamePadButton shoulderRight = GamePadButton('shoulder.right');
+  static const GamepadButton shoulderRight = GamepadButton('shoulder.right');
 
-  /// The triggers as buttons. Their travel is [GamePadAxis.triggerLeft] and
-  /// [GamePadAxis.triggerRight]; whether that counts as pressed is a
+  /// The triggers as buttons. Their travel is [GamepadAxis.triggerLeft] and
+  /// [GamepadAxis.triggerRight]; whether that counts as pressed is a
   /// threshold, and `PadInput` keeps its own.
-  static const GamePadButton triggerLeft = GamePadButton('trigger.left');
+  static const GamepadButton triggerLeft = GamepadButton('trigger.left');
 
   /// The right trigger as a button; see [triggerLeft].
-  static const GamePadButton triggerRight = GamePadButton('trigger.right');
+  static const GamepadButton triggerRight = GamepadButton('trigger.right');
 
   /// The left stick pressed in: L3.
-  static const GamePadButton stickLeftClick = GamePadButton('stick.left.click');
+  static const GamepadButton stickLeftClick = GamepadButton('stick.left.click');
 
   /// The right stick pressed in: R3.
-  static const GamePadButton stickRightClick = GamePadButton(
+  static const GamepadButton stickRightClick = GamepadButton(
     'stick.right.click',
   );
 
   /// The right one of the two middle buttons: Start, Menu or Options.
-  static const GamePadButton start = GamePadButton('start');
+  static const GamepadButton start = GamepadButton('start');
 
   /// The left one of the two middle buttons: Back, View, Select or Share.
-  static const GamePadButton back = GamePadButton('back');
+  static const GamepadButton back = GamepadButton('back');
 
   /// The pad's own logo button, which the platform often keeps for itself.
-  static const GamePadButton guide = GamePadButton('guide');
+  static const GamepadButton guide = GamepadButton('guide');
 
   /// Every value this version names, in declaration order. A later
   /// version appends; nothing is removed or renamed within a major.
-  static const List<GamePadButton> values = <GamePadButton>[
+  static const List<GamepadButton> values = <GamepadButton>[
     faceSouth,
     faceEast,
     faceWest,
@@ -106,7 +106,7 @@ final class GamePadButton {
   /// The value whose [id] is [name], or null for a name this
   /// version does not know, which is what a file written by a later
   /// version can carry.
-  static GamePadButton? byName(String name) {
+  static GamepadButton? byName(String name) {
     for (final value in values) {
       if (value.id == name) return value;
     }
@@ -116,7 +116,7 @@ final class GamePadButton {
   /// Every button this version names, for a rebinding screen that lists
   /// them. A later version appends; a pad may still hold one it does not
   /// name.
-  static const List<GamePadButton> known = <GamePadButton>[
+  static const List<GamepadButton> known = <GamepadButton>[
     faceSouth,
     faceEast,
     faceWest,
@@ -137,13 +137,13 @@ final class GamePadButton {
   ];
 
   @override
-  bool operator ==(Object other) => other is GamePadButton && other.id == id;
+  bool operator ==(Object other) => other is GamepadButton && other.id == id;
 
   @override
   int get hashCode => id.hashCode;
 
   @override
-  String toString() => 'GamePadButton($id)';
+  String toString() => 'GamepadButton($id)';
 }
 
 /// Something on a pad that has a magnitude: a stick's two axes in `[-1, 1]`,
@@ -152,30 +152,30 @@ final class GamePadButton {
 /// A class with constants rather than an enum, so an axis a later minor adds
 /// (a gyro, a touchpad) does not break a `switch` written against it: [name]
 /// is what an `InputSource.padAxis` source writes, and [byName] reads it back.
-final class GamePadAxis {
-  const GamePadAxis._(this.name);
+final class GamepadAxis {
+  const GamepadAxis._(this.name);
 
   /// The left stick's horizontal travel, -1 at full left to 1 at full right.
-  static const GamePadAxis leftStickX = GamePadAxis._('leftStickX');
+  static const GamepadAxis leftStickX = GamepadAxis._('leftStickX');
 
   /// The left stick's vertical travel, -1 at full up to 1 at full down.
-  static const GamePadAxis leftStickY = GamePadAxis._('leftStickY');
+  static const GamepadAxis leftStickY = GamepadAxis._('leftStickY');
 
   /// The right stick's horizontal travel, -1 at full left to 1 at full right.
-  static const GamePadAxis rightStickX = GamePadAxis._('rightStickX');
+  static const GamepadAxis rightStickX = GamepadAxis._('rightStickX');
 
   /// The right stick's vertical travel, -1 at full up to 1 at full down.
-  static const GamePadAxis rightStickY = GamePadAxis._('rightStickY');
+  static const GamepadAxis rightStickY = GamepadAxis._('rightStickY');
 
   /// The left trigger's travel, a fraction from nought at rest to one.
-  static const GamePadAxis triggerLeft = GamePadAxis._('triggerLeft');
+  static const GamepadAxis triggerLeft = GamepadAxis._('triggerLeft');
 
   /// The right trigger's travel, a fraction from nought at rest to one.
-  static const GamePadAxis triggerRight = GamePadAxis._('triggerRight');
+  static const GamepadAxis triggerRight = GamepadAxis._('triggerRight');
 
   /// Every axis this version names, in declaration order. A later version
   /// appends; nothing is removed or renamed within a major.
-  static const List<GamePadAxis> values = <GamePadAxis>[
+  static const List<GamepadAxis> values = <GamepadAxis>[
     leftStickX,
     leftStickY,
     rightStickX,
@@ -185,7 +185,7 @@ final class GamePadAxis {
   ];
 
   /// The axis called [name], or null for a name this version does not know.
-  static GamePadAxis? byName(String name) {
+  static GamepadAxis? byName(String name) {
     for (final value in values) {
       if (value.name == name) return value;
     }
@@ -197,7 +197,7 @@ final class GamePadAxis {
   final String name;
 
   @override
-  String toString() => 'GamePadAxis.$name';
+  String toString() => 'GamepadAxis.$name';
 }
 
 /// What a pad is doing at one moment.
@@ -210,24 +210,24 @@ final class PadReading {
   /// Whether a pad answered. When it did not, nothing else here is said.
   bool isConnected = false;
 
-  final Set<GamePadButton> _down = <GamePadButton>{};
-  final Map<GamePadAxis, double> _axes = <GamePadAxis, double>{};
+  final Set<GamepadButton> _down = <GamepadButton>{};
+  final Map<GamepadAxis, double> _axes = <GamepadAxis, double>{};
 
   /// How far [axis] is from rest: `[-1, 1]` for a stick, `[0, 1]` for a
   /// trigger, and 0 for an axis the pad did not report.
-  double axis(GamePadAxis axis) => _axes[axis] ?? 0.0;
+  double axis(GamepadAxis axis) => _axes[axis] ?? 0.0;
 
   /// Whether [button] is held.
-  bool down(GamePadButton button) => _down.contains(button);
+  bool down(GamepadButton button) => _down.contains(button);
 
-  /// Every button held, including ones [GamePadButton.known] does not name.
-  Iterable<GamePadButton> get held => _down;
+  /// Every button held, including ones [GamepadButton.known] does not name.
+  Iterable<GamepadButton> get held => _down;
 
   /// Says [axis] reads [value].
-  void setAxis(GamePadAxis axis, double value) => _axes[axis] = value;
+  void setAxis(GamepadAxis axis, double value) => _axes[axis] = value;
 
   /// Says [button] is held, or is not.
-  void setDown(GamePadButton button, {required bool down}) =>
+  void setDown(GamepadButton button, {required bool down}) =>
       down ? _down.add(button) : _down.remove(button);
 
   /// Makes this reading say what [other] says.
@@ -310,13 +310,13 @@ final class _PlatformPad extends PadDevice {
   final Gamepad _pad;
   final PadSnapshot _snapshot = PadSnapshot();
 
-  static const List<(GamePadAxis, PadAxis)> _axes = <(GamePadAxis, PadAxis)>[
-    (GamePadAxis.leftStickX, PadAxis.leftStickX),
-    (GamePadAxis.leftStickY, PadAxis.leftStickY),
-    (GamePadAxis.rightStickX, PadAxis.rightStickX),
-    (GamePadAxis.rightStickY, PadAxis.rightStickY),
-    (GamePadAxis.triggerLeft, PadAxis.triggerLeft),
-    (GamePadAxis.triggerRight, PadAxis.triggerRight),
+  static const List<(GamepadAxis, PadAxis)> _axes = <(GamepadAxis, PadAxis)>[
+    (GamepadAxis.leftStickX, PadAxis.leftStickX),
+    (GamepadAxis.leftStickY, PadAxis.leftStickY),
+    (GamepadAxis.rightStickX, PadAxis.rightStickX),
+    (GamepadAxis.rightStickY, PadAxis.rightStickY),
+    (GamepadAxis.triggerLeft, PadAxis.triggerLeft),
+    (GamepadAxis.triggerRight, PadAxis.triggerRight),
   ];
 
   @override
@@ -348,7 +348,7 @@ final class _PlatformPad extends PadDevice {
       out.setAxis(ours, _snapshot.axis(theirs));
     }
     for (final button in _snapshot.held) {
-      out.setDown(GamePadButton(button.id), down: true);
+      out.setDown(GamepadButton(button.id), down: true);
     }
   }
 }

@@ -103,7 +103,8 @@ final class FrameView {
   vm.Matrix4 get viewMatrix => vm.Matrix4.copy(_view);
 
   /// [projection] as a matrix, at [aspect], without the jitter.
-  vm.Matrix4 get projectionMatrix => projection.toMatrix(aspect);
+  vm.Matrix4 get projectionMatrix =>
+      projection.toMatrix(ProjectionRequest(aspect: aspect));
 
   /// [projectionMatrix] times [viewMatrix]: the unjittered view-projection.
   vm.Matrix4 get viewProjection => projectionMatrix * _view;

@@ -161,7 +161,7 @@ extension _VelocityPass on Renderer {
     );
     pass
       ..setWindingOrder(
-        node.isWorldMirrored
+        node.isSceneMirrored
             ? WindingOrder.clockwise
             : WindingOrder.counterClockwise,
       )
@@ -190,11 +190,11 @@ extension _VelocityPass on Renderer {
         );
     }
 
-    final model = node.worldMatrix;
+    final model = node.sceneMatrix;
     final mvp = vm.Matrix4.copy(jittered)..multiply(model);
     _frameInfo.mvp.setAll(0, mvp.storage);
     _frameInfo.model.setAll(0, model.storage);
-    _frameInfo.normalMatrix.setAll(0, node.worldNormalMatrix.storage);
+    _frameInfo.normalMatrix.setAll(0, node.sceneNormalMatrix.storage);
     pass.bindBlock(stage, _frameInfo);
 
     mvp

@@ -62,7 +62,7 @@ class MinimalPage extends StatelessWidget {
             LightNode(
               type: LightType.point,
               color: LinearColor(0.9, 0.95, 1.0),
-              intensity: 16.0 * LightNode.defaultIntensity,
+              intensity: 16.0 * LightNode.legacyUnit,
               range: 20.0,
               name: 'point light',
             )..setPosition(2.0, 2.5, 2.0),

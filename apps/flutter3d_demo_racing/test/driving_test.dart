@@ -36,14 +36,14 @@ const GameAction _right = GameAction('steerRight');
 
 /// This game's pad table, in the shape `main.dart` builds it.
 Bindings _padTable() => Bindings(<InputSource, GameAction>{})
-  ..bind(InputSource.pad(GamePadButton.triggerRight.id), _throttle)
-  ..bind(InputSource.pad(GamePadButton.triggerLeft.id), _brake);
+  ..bind(InputSource.pad(GamepadButton.triggerRight.id), _throttle)
+  ..bind(InputSource.pad(GamepadButton.triggerLeft.id), _brake);
 
 /// What `_readDriver` does with whatever the devices said.
 ({double throttle, double brake, double steer}) _asDriven(InputState input) => (
-  throttle: input.value(_throttle),
-  brake: input.value(_brake),
-  steer: input.value(_right) - input.value(_left),
+  throttle: input.magnitude(_throttle),
+  brake: input.magnitude(_brake),
+  steer: input.magnitude(_right) - input.magnitude(_left),
 );
 
 /// The pad's table with the stick's two halves bound to the steering, as the
@@ -58,7 +58,7 @@ void main() {
   test('a trigger a third down is a third of the throttle', () {
     // The bug this replaces: `held ? 1.0 : 0.0`, which is a car with an on/off
     // pedal being driven by a control that measures its own travel.
-    final fake = _FakePad()..state.setAxis(GamePadAxis.triggerRight, 0.33);
+    final fake = _FakePad()..state.setAxis(GamepadAxis.triggerRight, 0.33);
     final input = InputState();
 
     PadInput(state: input, pad: fake, actions: _driving()).update(1 / 60);
@@ -67,7 +67,7 @@ void main() {
   });
 
   test('and the stick half over asks for half the lock', () {
-    final fake = _FakePad()..state.setAxis(GamePadAxis.leftStickX, -0.5);
+    final fake = _FakePad()..state.setAxis(GamepadAxis.leftStickX, -0.5);
     final input = InputState();
 
     PadInput(state: input, pad: fake, actions: _driving()).update(1 / 60);
@@ -88,7 +88,7 @@ void main() {
     // A pad that goes away has to withdraw what it said. What this catches is
     // a car left steering into a wall by a controller that is no longer in the
     // room — and, worse, a keyboard that cannot take the wheel back.
-    final fake = _FakePad()..state.setAxis(GamePadAxis.leftStickX, 1.0);
+    final fake = _FakePad()..state.setAxis(GamepadAxis.leftStickX, 1.0);
     final input = InputState();
     final pad = PadInput(state: input, pad: fake, actions: _driving())
       ..update(1 / 60);
@@ -96,7 +96,7 @@ void main() {
 
     fake.state
       ..isConnected = false
-      ..setAxis(GamePadAxis.leftStickX, 0.0);
+      ..setAxis(GamepadAxis.leftStickX, 0.0);
     pad.update(1 / 60);
 
     expect(_asDriven(input).steer, 0.0);
@@ -108,10 +108,10 @@ void main() {
     // digital for as long as the game existed.
     final game = File('lib/main.dart').readAsStringSync();
 
-    expect(game, contains(r'_input.value(Drive.throttle)'));
+    expect(game, contains(r'_input.magnitude(Drive.throttle)'));
     expect(
       game,
-      contains(r'_input.value(Drive.right) - _input.value(Drive.left)'),
+      contains(r'_input.magnitude(Drive.right) - _input.magnitude(Drive.left)'),
     );
     expect(
       game,

@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show Flutter3dException, MaterialParameters;
+    show Flutter3dException, Issue, IssueSink, MaterialParameters;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 import 'default_image_decoder.dart';
@@ -125,7 +125,7 @@ Future<MaterialDocument> loadMaterialDocument(
 /// undecodable image gets.
 ///
 /// **An extra texture slot keeps its image and loses its sampler**, and says
-/// so in [warnings] when the file asked for one. [RenderMaterial.extraTextures] is
+/// so to [onIssue] when the file asked for one. [RenderMaterial.extraTextures] is
 /// names to handles: a slot invented for an application's own shader has no
 /// field here to hang a sampler off, so the encoder binds it with the
 /// device's default. Only whether it carries a mip chain survives, because
@@ -144,7 +144,7 @@ Future<MaterialDocument> loadMaterialDocument(
 /// `updates` (`MaterialProgram.lift`), so a value renamed in a later version
 /// reaches the member it is now called. A value for a parameter the program
 /// no longer has is left out, and a file from a newer version of the
-/// material keeps its values as written; each says so in [warnings].
+/// material keeps its values as written; each says so to [onIssue].
 ///
 /// [codecs] is the image formats the engine's plugins brought
 /// (`ModelDecoders.textureCodecs`): an image the material names in one of
@@ -155,7 +155,7 @@ Future<RenderMaterial> bindMaterial(
   required AssetUriResolver resolveUri,
   String? name,
   LightingModel lighting = LightingModel.pbr,
-  List<String>? warnings,
+  IssueSink? onIssue,
   ImageDecoder decodeImage = defaultImageDecoder,
   Map<String, MaterialProgram> programs = const <String, MaterialProgram>{},
   TextureCodecs? codecs,
@@ -190,18 +190,24 @@ Future<RenderMaterial> bindMaterial(
             decodeImage: decodeImage,
             codecs: codecs,
             sampling: binding.sampling,
-            report: (message) =>
-                warnings?.add('${document.images[index]}: $message'),
+            onIssue: (issue) => onIssue?.call(
+              Issue(
+                '${document.images[index]}: ${issue.message}',
+                severity: issue.severity,
+              ),
+            ),
           );
         } on Flutter3dException catch (refused) {
           // One texture costs a texture, not the material.
-          warnings?.add('${document.images[index]}: ${refused.message}');
+          onIssue?.call(Issue('${document.images[index]}: ${refused.message}'));
         }
       }
       if (uploaded == null) {
-        warnings?.add(
-          '${document.images[index]} could not be read; the '
-          'material falls back to its factors.',
+        onIssue?.call(
+          Issue(
+            '${document.images[index]} could not be read; the '
+            'material falls back to its factors.',
+          ),
         );
       }
       cache[key] = uploaded;
@@ -222,9 +228,11 @@ Future<RenderMaterial> bindMaterial(
         final bytes = await resolveUri(AssetRequest(document.images[index]));
         return await decodeImage(bytes);
       } catch (_) {
-        warnings?.add(
-          '${document.images[index]} could not be read; the layer it packs '
-          'into falls back to its factors.',
+        onIssue?.call(
+          Issue(
+            '${document.images[index]} could not be read; the layer it packs '
+            'into falls back to its factors.',
+          ),
         );
         return null;
       }
@@ -262,10 +270,12 @@ Future<RenderMaterial> bindMaterial(
         sampling.wrapT != plain.wrapT ||
         sampling.magLinear != plain.magLinear ||
         sampling.minLinear != plain.minLinear) {
-      warnings?.add(
-        'the "${entry.key}" texture asks for a sampler of its own, and an '
-        'extra slot is bound with the device default; only the built-in '
-        'slots keep one.',
+      onIssue?.call(
+        Issue(
+          'the "${entry.key}" texture asks for a sampler of its own, and an '
+          'extra slot is bound with the device default; only the built-in '
+          'slots keep one.',
+        ),
       );
     }
   }
@@ -317,7 +327,7 @@ Future<RenderMaterial> bindMaterial(
     parameterBlock: document.parameterBlock,
     // A map of the material's own: the document's may be a constant.
     parameters: MaterialParameters.over(<String, Float32List>{
-      ..._liftedParameters(document, programs[model.shaderName], warnings),
+      ..._liftedParameters(document, programs[model.shaderName], onIssue),
     }),
     extraTextures: extra,
     physicalMaterial: surface.physicalMaterial,
@@ -330,7 +340,7 @@ Future<RenderMaterial> bindMaterial(
 Map<String, Float32List> _liftedParameters(
   MaterialDocument document,
   MaterialProgram? program,
-  List<String>? warnings,
+  IssueSink? onIssue,
 ) {
   final written = document.parameters;
   if (program == null || written.isEmpty) return written;
@@ -341,9 +351,11 @@ Map<String, Float32List> _liftedParameters(
       for (final MapEntry(:key, :value) in written.entries) key: value,
     }, from: from);
   } on MaterialVersionException catch (error) {
-    warnings?.add(
-      'its parameter values cannot be carried to this build\'s '
-      '${error.material}, so the material keeps its own: ${error.message}',
+    onIssue?.call(
+      Issue(
+        'its parameter values cannot be carried to this build\'s '
+        '${error.material}, so the material keeps its own: ${error.message}',
+      ),
     );
     return written;
   }
@@ -352,9 +364,11 @@ Map<String, Float32List> _liftedParameters(
   };
   for (final key in lifted.keys) {
     if (!declared.contains(key)) {
-      warnings?.add(
-        'it gives "$key", which ${program.name} at version '
-        '${program.version} does not have, so it is left out',
+      onIssue?.call(
+        Issue(
+          'it gives "$key", which ${program.name} at version '
+          '${program.version} does not have, so it is left out',
+        ),
       );
     }
   }
@@ -373,7 +387,7 @@ Future<RenderMaterial> loadMaterial(
   required GraphicsDevice device,
   List<MaterialDecoder> decoders = const <MaterialDecoder>[],
   LightingModel lighting = LightingModel.pbr,
-  List<String>? warnings,
+  IssueSink? onIssue,
   ImageDecoder decodeImage = defaultImageDecoder,
   Map<String, MaterialProgram> programs = const <String, MaterialProgram>{},
   LightingModels? lightingModels,
@@ -384,13 +398,15 @@ Future<RenderMaterial> loadMaterial(
     decoders: decoders,
     lightingModels: lightingModels,
   );
-  warnings?.addAll(document.warnings);
+  for (final warning in document.warnings) {
+    onIssue?.call(Issue(warning));
+  }
   return bindMaterial(
     document,
     device: device,
     resolveUri: source.resolveUri,
     lighting: lighting,
-    warnings: warnings,
+    onIssue: onIssue,
     decodeImage: decodeImage,
     programs: programs,
     codecs: codecs,

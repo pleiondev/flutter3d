@@ -27,7 +27,7 @@ import 'package:vector_math/vector_math.dart';
 /// collapsed, and every command that names one takes the index it is at
 /// right now.
 final class ProjectLight {
-  /// A light: directional, white, at `LightNode.defaultIntensity`, with
+  /// A light: directional, white, at `LightNode.legacyUnit`, with
   /// unbounded range, no shadow, a quarter-pi outer cone and an identity
   /// transform unless given.
   ProjectLight({
@@ -50,7 +50,7 @@ final class ProjectLight {
 
   /// Lux for a directional light and candela for a point or spot light, as
   /// `LightNode.intensity` is (since version 2 of the file). The default is
-  /// `LightNode.defaultIntensity`, about 5 790.6.
+  /// `LightNode.legacyUnit`, about 5 790.6.
   final double intensity;
 
   /// Distance at which a point or spot light stops contributing. Zero means

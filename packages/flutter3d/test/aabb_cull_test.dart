@@ -4,7 +4,7 @@
 ///
 /// **The work was already being done and thrown away.**
 /// `MeshNode._refreshBounds` fills the world AABB and the bounding sphere in
-/// one call, and the cull path reads `worldBoundsCenter`, which triggers that
+/// one call, and the cull path reads `sceneBoundsCenter`, which triggers that
 /// same call. So the exact box was computed on the culling path and then
 /// discarded in favour of the sphere derived from it.
 ///

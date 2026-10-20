@@ -335,20 +335,6 @@ final class RigidBody {
   final Vector3 _torque = Vector3.zero();
   bool _pending = false;
 
-  /// Takes the pushes [applyForce] and [applyTorque] gathered since the last
-  /// step into the velocities, over a step of [dt] seconds, and forgets them.
-  /// Whether there were any. Called by the dynamics at the start of a step,
-  /// not by a game.
-  bool drainForces(double dt) {
-    if (!_pending) return false;
-    _pending = false;
-    velocity.addScaled(_force, inverseMass * dt);
-    if (rotates) _spin(_torque.x * dt, _torque.y * dt, _torque.z * dt);
-    _force.setZero();
-    _torque.setZero();
-    return true;
-  }
-
   /// Changes the spin by an angular impulse, in newton-metre-seconds about
   /// world axes. Nothing, for a body that does not [rotates].
   void applyTorqueImpulse(Vector3 impulse) {
@@ -364,56 +350,6 @@ final class RigidBody {
       angularVelocity.y + wy,
       angularVelocity.z + wz,
     );
-  }
-
-  /// Turns the body through one step of its spin. Called by `Dynamics`, not
-  /// by a game.
-  ///
-  /// ## Angular momentum is what is kept, not angular velocity
-  ///
-  /// A free body's momentum `L = I·ω` is constant in the world; its velocity
-  /// is not, because `I` turns with the body. A rod spun about a tilted axis
-  /// wobbles, and that wobble is `ω` changing while `L` does not. So the step
-  /// is: take `L` with the old orientation, turn the body by `ω`, and read `ω`
-  /// back out of `L` with the new one. That *is* the gyroscopic term of
-  /// Euler's equations, taken implicitly — written out explicitly as
-  /// `ω × Iω` it is the part of a rigid body integrator that blows up first,
-  /// and here there is nothing to blow up: `L` is carried through unchanged.
-  ///
-  /// The turn itself is `q += ½·dt·(ω ⊗ q)` and a normalisation — first
-  /// order, and correct to that order for any `ω` because the
-  /// normalisation is what keeps `q` a rotation. The cost of first order is
-  /// a slow drift in rotational energy for a body spun off its principal
-  /// axes; `rotation_test.dart` measures it, and a body spun about one of
-  /// them keeps both exactly.
-  void integrateOrientation(double dt) {
-    if (!rotates) return;
-    final wx = angularVelocity.x;
-    final wy = angularVelocity.y;
-    final wz = angularVelocity.z;
-    if (wx == 0.0 && wy == 0.0 && wz == 0.0) return;
-
-    final (lx, ly, lz) = _Symmetric.turned(
-      _orientation,
-      inertiaLocal,
-    ).times(wx, wy, wz);
-
-    final x = _orientation.x;
-    final y = _orientation.y;
-    final z = _orientation.z;
-    final s = _orientation.w;
-    final h = 0.5 * dt;
-    final nx = x + h * (s * wx + wy * z - wz * y);
-    final ny = y + h * (s * wy + wz * x - wx * z);
-    final nz = z + h * (s * wz + wx * y - wy * x);
-    final ns = s - h * (wx * x + wy * y + wz * z);
-    final length = math.sqrt(nx * nx + ny * ny + nz * nz + ns * ns);
-    _orientation.setValues(nx / length, ny / length, nz / length, ns / length);
-    refreshInertia();
-
-    final keep = 1.0 / (1.0 + dt * angularDamping);
-    final (ox, oy, oz) = _inverseWorld.times(lx, ly, lz);
-    angularVelocity.setValues(ox * keep, oy * keep, oz * keep);
   }
 
   /// Everything a snapshot has to carry.
@@ -473,22 +409,6 @@ final class RigidBody {
     }
     refreshInertia();
   }
-
-  /// Advances the sleep clock. Called by the world, not by a game.
-  ///
-  /// Spin counts as moving, in radians per second against the same number:
-  /// a body turning on the spot is not at rest, and putting it to sleep would
-  /// stop it dead.
-  void updateSleep(double dt, double speedThreshold, double after) {
-    if (_asleep) return;
-    final threshold = speedThreshold * speedThreshold;
-    if (velocity.length2 > threshold || angularVelocity.length2 > threshold) {
-      _still = 0.0;
-      return;
-    }
-    _still += dt;
-    if (_still >= after) sleep();
-  }
 }
 
 /// A symmetric 3×3 matrix, in doubles: the six numbers that are not mirrors.
@@ -532,4 +452,90 @@ final class _Symmetric {
     xy * x + yy * y + yz * z,
     xz * x + yz * y + zz * z,
   );
+}
+
+/// The integrator's own steps on a [RigidBody], which the dynamics call
+/// once a step and a game never does: the package's own, left out of
+/// `flutter3d_physics.dart`. A frozen integrator step would freeze the
+/// integrator, which CONTRACTS says is first order and may improve.
+extension RigidBodyIntegration on RigidBody {
+  /// Takes the pushes [applyForce] and [applyTorque] gathered since the last
+  /// step into the velocities, over a step of [dt] seconds, and forgets them.
+  /// Whether there were any. Called by the dynamics at the start of a step,
+  /// not by a game.
+  bool drainForces(double dt) {
+    if (!_pending) return false;
+    _pending = false;
+    velocity.addScaled(_force, inverseMass * dt);
+    if (rotates) _spin(_torque.x * dt, _torque.y * dt, _torque.z * dt);
+    _force.setZero();
+    _torque.setZero();
+    return true;
+  }
+
+  /// Turns the body through one step of its spin. Called by `Dynamics`, not
+  /// by a game.
+  ///
+  /// ## Angular momentum is what is kept, not angular velocity
+  ///
+  /// A free body's momentum `L = I·ω` is constant in the world; its velocity
+  /// is not, because `I` turns with the body. A rod spun about a tilted axis
+  /// wobbles, and that wobble is `ω` changing while `L` does not. So the step
+  /// is: take `L` with the old orientation, turn the body by `ω`, and read `ω`
+  /// back out of `L` with the new one. That *is* the gyroscopic term of
+  /// Euler's equations, taken implicitly — written out explicitly as
+  /// `ω × Iω` it is the part of a rigid body integrator that blows up first,
+  /// and here there is nothing to blow up: `L` is carried through unchanged.
+  ///
+  /// The turn itself is `q += ½·dt·(ω ⊗ q)` and a normalisation — first
+  /// order, and correct to that order for any `ω` because the
+  /// normalisation is what keeps `q` a rotation. The cost of first order is
+  /// a slow drift in rotational energy for a body spun off its principal
+  /// axes; `rotation_test.dart` measures it, and a body spun about one of
+  /// them keeps both exactly.
+  void integrateOrientation(double dt) {
+    if (!rotates) return;
+    final wx = angularVelocity.x;
+    final wy = angularVelocity.y;
+    final wz = angularVelocity.z;
+    if (wx == 0.0 && wy == 0.0 && wz == 0.0) return;
+
+    final (lx, ly, lz) = _Symmetric.turned(
+      _orientation,
+      inertiaLocal,
+    ).times(wx, wy, wz);
+
+    final x = _orientation.x;
+    final y = _orientation.y;
+    final z = _orientation.z;
+    final s = _orientation.w;
+    final h = 0.5 * dt;
+    final nx = x + h * (s * wx + wy * z - wz * y);
+    final ny = y + h * (s * wy + wz * x - wx * z);
+    final nz = z + h * (s * wz + wx * y - wy * x);
+    final ns = s - h * (wx * x + wy * y + wz * z);
+    final length = math.sqrt(nx * nx + ny * ny + nz * nz + ns * ns);
+    _orientation.setValues(nx / length, ny / length, nz / length, ns / length);
+    refreshInertia();
+
+    final keep = 1.0 / (1.0 + dt * angularDamping);
+    final (ox, oy, oz) = _inverseWorld.times(lx, ly, lz);
+    angularVelocity.setValues(ox * keep, oy * keep, oz * keep);
+  }
+
+  /// Advances the sleep clock. Called by the world, not by a game.
+  ///
+  /// Spin counts as moving, in radians per second against the same number:
+  /// a body turning on the spot is not at rest, and putting it to sleep would
+  /// stop it dead.
+  void updateSleep(double dt, double speedThreshold, double after) {
+    if (_asleep) return;
+    final threshold = speedThreshold * speedThreshold;
+    if (velocity.length2 > threshold || angularVelocity.length2 > threshold) {
+      _still = 0.0;
+      return;
+    }
+    _still += dt;
+    if (_still >= after) sleep();
+  }
 }

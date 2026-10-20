@@ -95,7 +95,7 @@ Future<Uint8List> _render(
     scene
       ..add(
         LightNode(
-          intensity: 2.0 * LightNode.defaultIntensity,
+          intensity: 2.0 * LightNode.legacyUnit,
           castsShadow: true,
         )..setLocalForward(Vector3(0.5, -1.0, 0.6).normalized()),
       )

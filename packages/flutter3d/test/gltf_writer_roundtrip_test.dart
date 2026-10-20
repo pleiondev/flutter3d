@@ -33,7 +33,7 @@ Future<({Vector3 position, Quaternion rotation})> poseAt(
   );
   final instance = asset.instantiate(Scene());
   instance.player!.play();
-  instance.player!.update(time);
+  instance.player!.advance(time);
   final node = instance.nodes[nodeIndex];
   return (position: node.readPosition(), rotation: node.readRotation());
 }

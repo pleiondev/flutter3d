@@ -54,7 +54,7 @@ Scene buildScene(GraphicsDevice device) => Scene()
     ),
   )
   ..add(
-    LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+    LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
       ..setLocalForward(Vector3(-0.4, -1.0, -0.3)),
   );
 
@@ -97,8 +97,8 @@ class _CubeScreenState extends State<_CubeScreen> {
           color: Color(0xFF14161A),
           child: Center(child: CircularProgressIndicator()),
         ),
-        failure: (Object error) => DidNotStart(
-          error,
+        errorBuilder: (_, Flutter3dViewFailure failure) => DidNotStart(
+          failure.error,
           background: const Color(0xFF14161A),
           foreground: const Color(0xFFFF8A80),
         ),

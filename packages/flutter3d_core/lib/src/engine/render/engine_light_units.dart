@@ -7,7 +7,7 @@
 /// which the reference camera (`PhysicalCamera`, f/4, 1/60 s, ISO 100, at the
 /// default exposure of 1.6) draws at 1.6, its white being 1152 nits, and one
 /// unit of illuminance is π times that. An application never sees it; the
-/// defaults it meets (`LightNode.defaultIntensity`,
+/// defaults it meets (`LightNode.legacyUnit`,
 /// `RenderMaterial.defaultEmissiveStrength`) are one unit each, so a
 /// default-made scene draws as it always did.
 library;

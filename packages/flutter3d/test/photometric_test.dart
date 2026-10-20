@@ -148,10 +148,41 @@ void main() {
       // What `migrate` multiplies a pre-1.0 literal by, and what the renderer
       // divides by on the way to the shaders, so the picture does not move.
       expect(
-        LightNode.defaultIntensity,
+        LightNode.legacyUnit,
         closeTo(math.pi * RenderMaterial.defaultEmissiveStrength, 1e-3),
       );
-      expect(LightNode().intensity, LightNode.defaultIntensity);
+    });
+
+    test('a light made with no intensity is the sun or a bulb, by type', () {
+      // Mutation: default `intensity` to `legacyUnit` again, and a point lamp
+      // is some 73 000 lumens, a stadium floodlight beside `Light3D`'s bulb.
+      expect(LightNode().intensity, 15000.0);
+      expect(
+        LightNode(type: LightType.point).intensity,
+        closeTo(800.0 / (4.0 * math.pi), 1e-9),
+      );
+      expect(
+        Photometric.toLumens(
+          LightNode(type: LightType.spot, outerConeAngle: 0.3).intensity,
+          type: LightType.spot,
+          outerConeAngle: 0.3,
+        ),
+        closeTo(800.0, 1e-6),
+      );
+      expect(
+        Photometric.toLumens(
+          LightNode(type: LightType.area).intensity,
+          type: LightType.area,
+        ),
+        closeTo(800.0, 1e-6),
+      );
+      // A plugin's own type takes its base's.
+      expect(
+        LightNode(
+          type: LightType.custom('acme.lamp', base: LightType.point),
+        ).intensity,
+        LightNode(type: LightType.point).intensity,
+      );
     });
 
     test('every conversion comes back', () {
@@ -175,11 +206,10 @@ void main() {
         // two lamps below are the same lamp said two ways.
         final tuned = LightNode(
           type: LightType.point,
-          intensity: 1.0 * LightNode.defaultIntensity,
+          intensity: 1.0 * LightNode.legacyUnit,
         )..setPosition(0.0, 0.0, 5.1);
-        final rated = LightNode.lumens(
-          4.0 * LightNode.defaultIntensity * math.pi,
-        )..setPosition(0.0, 0.0, 5.1);
+        final rated = LightNode.lumens(4.0 * LightNode.legacyUnit * math.pi)
+          ..setPosition(0.0, 0.0, 5.1);
 
         expect(_middle(await _draw(rated)), _middle(await _draw(tuned)));
       },
@@ -204,7 +234,7 @@ void main() {
       // 200 to 1600 lm is candela since 1.0, and five metres from a wall at
       // an exposure of one it lies below the first step of an 8-bit pixel,
       // so the three walls were the ambient alone and the same.
-      const tuned = 4.0 * LightNode.defaultIntensity * math.pi;
+      const tuned = 4.0 * LightNode.legacyUnit * math.pi;
       expect(await litBy(tuned * 0.4), greaterThan(await litBy(tuned * 0.2)));
       expect(await litBy(tuned * 0.2), greaterThan(await litBy(tuned * 0.05)));
     });

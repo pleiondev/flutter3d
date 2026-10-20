@@ -51,23 +51,23 @@ TrackDocument _shipped([String circuit = 'ring']) =>
 void _readDriver(RacingSimulation sim, InputState input) {
   final driven = sim.inputs[0];
   driven
-    ..throttle = input.value(_throttle)
-    ..brake = input.value(_brake)
+    ..throttle = input.magnitude(_throttle)
+    ..brake = input.magnitude(_brake)
     ..handbrake = input.held(_handbrake)
-    ..steer = input.value(_right) - input.value(_left);
+    ..steer = input.magnitude(_right) - input.magnitude(_left);
 }
 
 /// The same drive `demo_test.dart` plays — every kind of input the tape
 /// carries, not a lap anybody would post.
 void _play(InputState input, int step) {
-  input.setActionValue(_throttle, step % 40 < 30 ? 1.0 : 0.0);
-  input.setActionValue(
+  input.setMagnitude(_throttle, step % 40 < 30 ? 1.0 : 0.0);
+  input.setMagnitude(
     _brake,
     (step % 200 >= 150 && step % 200 < 170) ? 0.6 : 0.0,
   );
   final steeringRight = step % 80 < 40;
-  input.setActionValue(_right, steeringRight ? 0.4 : 0.0);
-  input.setActionValue(_left, steeringRight ? 0.0 : 0.4);
+  input.setMagnitude(_right, steeringRight ? 0.4 : 0.0);
+  input.setMagnitude(_left, steeringRight ? 0.0 : 0.4);
   if (step == 300) input.press(_handbrake);
   if (step == 305) input.release(_handbrake);
 }

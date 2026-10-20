@@ -231,7 +231,7 @@ final class _Stage {
       ..add(camera);
     if (sun) {
       scene.add(
-        LightNode(name: 'sun', intensity: 0.5 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 0.5 * LightNode.legacyUnit)
           ..lookAt(Vector3(-0.4, -1.0, -0.3)),
       );
     }
@@ -668,7 +668,7 @@ Future<List<PluginCheckOutcome>> checkPluginRender(
           ..add(
             LightNode(
               type: LightType.point,
-              intensity: 10.0 * LightNode.defaultIntensity,
+              intensity: 10.0 * LightNode.legacyUnit,
               range: 6.0,
               castsShadow: true,
             )..setPosition(-1.0, 2.0, 0.5),

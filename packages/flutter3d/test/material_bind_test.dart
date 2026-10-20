@@ -21,6 +21,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d/src/engine/assets/material_loader.dart';
 import 'package:flutter3d_core/formats.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Issue;
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -98,7 +99,7 @@ void main() {
       resolveUri: (request) async => request.uri == 'ramp.ktx2'
           ? throw StateError('not there')
           : buildKtx2(),
-      warnings: warnings,
+      onIssue: (Issue issue) => warnings.add(issue.message),
     );
 
     expect(material.extraTextures.keys, <String>['flow_texture']);

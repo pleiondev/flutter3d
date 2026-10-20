@@ -409,7 +409,7 @@ Future<Uint8List> renderProject(
 /// view, seen from [view].
 ///
 /// The world bounding box comes from each node's own [MeshGeometry.bounds]
-/// (local space) carried through its [SceneNode.worldMatrix] — not from the
+/// (local space) carried through its [SceneNode.sceneMatrix] — not from the
 /// project's untransformed geometry, so a scaled or offset object is framed
 /// where it actually stands, the same way `OrbitController`'s own framing
 /// (`packages/flutter3d_core/lib/src/engine/scene/orbit_controller.dart`)
@@ -421,7 +421,7 @@ void _frame(
 ) {
   Aabb3? box;
   for (final node in nodes) {
-    final worldBox = Aabb3.copy(node.mesh.bounds)..transform(node.worldMatrix);
+    final worldBox = Aabb3.copy(node.mesh.bounds)..transform(node.sceneMatrix);
     box = box == null ? worldBox : (box..hull(worldBox));
   }
   final center = box?.center ?? Vector3.zero();

@@ -85,7 +85,7 @@ final class AnimationLayersDemo extends ShowcaseDemo {
       1,
       mask: AnimationMask(<int>[1]),
       wrap: AnimationWrap.loop,
-      fadeIn: 0.0,
+      fade: Duration.zero,
     );
     // #endregion layer
 
@@ -93,7 +93,7 @@ final class AnimationLayersDemo extends ShowcaseDemo {
       ..add(bodyMesh)
       ..add(armMesh)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -0.7, -0.5)),
       );
   }
@@ -126,7 +126,7 @@ final class AnimationLayersDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     // #region live
-    _player.update(dt);
+    _player.advance(dt);
     // #endregion live
   }
 
@@ -136,7 +136,7 @@ final class AnimationLayersDemo extends ShowcaseDemo {
       throw StateError('the mask should cover the arm and nothing else');
     }
     final Quaternion bodyRotation = Quaternion.fromRotation(
-      _body.worldMatrix.getRotation(),
+      _body.sceneMatrix.getRotation(),
     );
     if ((bodyRotation.w - 1.0).abs() < 1e-6) {
       throw StateError('the base clip did not move the body');
@@ -145,7 +145,7 @@ final class AnimationLayersDemo extends ShowcaseDemo {
     final Float32List sample = Float32List(4);
     _waveTrack.sample(_wave.timeSeconds, sample);
     final Quaternion armRotation = Quaternion.fromRotation(
-      _arm.worldMatrix.getRotation(),
+      _arm.sceneMatrix.getRotation(),
     );
     final double dot =
         (armRotation.x * sample[0] +

@@ -248,7 +248,7 @@ class _SandboxScreenState extends State<SandboxScreen>
       // typed for either.
       _run.day.light(sun: _sun, moon: _moon);
       final scene = Scene()
-        ..ambientIntensity = 0.35 * LightNode.defaultIntensity
+        ..ambientIntensity = 0.35 * LightNode.legacyUnit
         ..add(_sun)
         ..add(_moon)
         ..add(_camera);

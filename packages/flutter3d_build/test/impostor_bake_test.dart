@@ -101,7 +101,7 @@ Future<Uint8List> forest(
   final scene = Scene()
     ..add(
       LightNode(type: LightType.directional, castsShadow: false)
-        ..intensity = 2.5 * LightNode.defaultIntensity
+        ..intensity = 2.5 * LightNode.legacyUnit
         ..setLocalForward(Vector3(-0.4, -1.0, -0.5)),
     );
   for (final (x, z, yaw) in kForest) {

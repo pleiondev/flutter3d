@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+- **Breaking: a view's failure is built as Flutter builds one.**
+  `ViewSettings.failure` was a `Widget Function(Object)`, with no context
+  for a theme and no stack, beside `Model3D.errorBuilder`'s
+  `(BuildContext, Model3DFailure)`. It is `ViewSettings.errorBuilder`, a
+  `Widget Function(BuildContext, Flutter3dViewFailure)`: the error, where
+  it was thrown, and why each backend tried first refused.
+  `copyWith(clearFailure:)` is `clearErrorBuilder`. The migration wraps an
+  old builder.
 - **A panel is sent only as a layer the runtime composes.** `XrDriver`
   sends a quad panel when the session reports `quadLayers` and a cylinder
   when it reports `cylinderLayers`, and draws neither otherwise; it sent

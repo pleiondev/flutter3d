@@ -51,7 +51,7 @@ void main() {
     final presses = PadPresses();
     final settings = _settings();
 
-    it.fake.state.setDown(GamePadButton.start, down: true);
+    it.fake.state.setDown(GamepadButton.start, down: true);
     it.pad.update(1 / 60);
     expect(presses.offer(it.pad, settings), isTrue);
 
@@ -71,15 +71,15 @@ void main() {
     final presses = PadPresses();
     final settings = _settings();
 
-    it.fake.state.setDown(GamePadButton.start, down: true);
+    it.fake.state.setDown(GamepadButton.start, down: true);
     it.pad.update(1 / 60);
     presses.offer(it.pad, settings);
 
-    it.fake.state.setDown(GamePadButton.start, down: false);
+    it.fake.state.setDown(GamepadButton.start, down: false);
     it.pad.update(1 / 60);
     presses.offer(it.pad, settings);
 
-    it.fake.state.setDown(GamePadButton.start, down: true);
+    it.fake.state.setDown(GamepadButton.start, down: true);
     it.pad.update(1 / 60);
     expect(presses.offer(it.pad, settings), isTrue);
   });
@@ -97,13 +97,13 @@ void main() {
     final it = _pad();
     final settings = _settings()..rebind(GameAction.jump);
 
-    it.fake.state.setDown(GamePadButton.faceSouth, down: true);
+    it.fake.state.setDown(GamepadButton.faceSouth, down: true);
     it.pad.update(1 / 60);
     final left = PadPresses().offer(it.pad, settings);
 
     expect(left, isFalse, reason: 'the screen acted on a rebinding press');
     expect(
-      settings.actions.buttons[InputSource.pad(GamePadButton.faceSouth.id)],
+      settings.actions.buttons[InputSource.pad(GamepadButton.faceSouth.id)],
       GameAction.jump,
     );
     expect(settings.value.waitingFor, isNull);
@@ -117,7 +117,7 @@ void main() {
     final it = _pad();
     final settings = _settings();
 
-    it.fake.state.setDown(GamePadButton.faceSouth, down: true);
+    it.fake.state.setDown(GamepadButton.faceSouth, down: true);
     it.pad.update(1 / 60);
     PadPresses().offer(it.pad, settings);
 
@@ -148,23 +148,23 @@ void main() {
     final settings = _settings();
     final presses = PadPresses();
 
-    it.fake.state.setDown(GamePadButton.start, down: true);
+    it.fake.state.setDown(GamepadButton.start, down: true);
     it.pad.update(1 / 60);
     expect(
-      presses.offer(it.pad, settings, menuButton: GamePadButton.start),
+      presses.offer(it.pad, settings, menuButton: GamepadButton.start),
       isFalse,
     );
     expect(settings.value.isOpen, isTrue);
 
     // Offered on the release frame too: that is the call that notices the
     // button went up, exactly as it was when this was a single bool.
-    it.fake.state.setDown(GamePadButton.start, down: false);
+    it.fake.state.setDown(GamepadButton.start, down: false);
     it.pad.update(1 / 60);
-    presses.offer(it.pad, settings, menuButton: GamePadButton.start);
+    presses.offer(it.pad, settings, menuButton: GamepadButton.start);
 
-    it.fake.state.setDown(GamePadButton.start, down: true);
+    it.fake.state.setDown(GamepadButton.start, down: true);
     it.pad.update(1 / 60);
-    presses.offer(it.pad, settings, menuButton: GamePadButton.start);
+    presses.offer(it.pad, settings, menuButton: GamepadButton.start);
 
     expect(settings.value.isOpen, isFalse);
   });
@@ -180,14 +180,14 @@ void main() {
     final settings = _settings();
     final presses = PadPresses();
 
-    it.fake.state.setDown(GamePadButton.triggerRight, down: true);
+    it.fake.state.setDown(GamepadButton.triggerRight, down: true);
     it.pad.update(1 / 60);
-    presses.offer(it.pad, settings, menuButton: GamePadButton.start);
+    presses.offer(it.pad, settings, menuButton: GamepadButton.start);
 
     // Start, without letting go of the trigger.
-    it.fake.state.setDown(GamePadButton.start, down: true);
+    it.fake.state.setDown(GamepadButton.start, down: true);
     it.pad.update(1 / 60);
-    presses.offer(it.pad, settings, menuButton: GamePadButton.start);
+    presses.offer(it.pad, settings, menuButton: GamepadButton.start);
 
     expect(settings.value.isOpen, isTrue);
   });

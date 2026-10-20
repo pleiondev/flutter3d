@@ -21,7 +21,7 @@ import 'mix_snapshot.dart';
 /// seconds the nodes were seen to move in.
 ///
 /// ```dart
-/// final listener = AudioListener()..follow(() => camera.worldMatrix);
+/// final listener = AudioListener()..follow(() => camera.sceneMatrix);
 /// final loop = EngineLoop(
 ///   input: input,
 ///   plugins: [genre, AudioPlugin(scene: () => speakers.scene, listener: listener)],

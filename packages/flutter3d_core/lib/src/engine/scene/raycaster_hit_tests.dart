@@ -17,7 +17,7 @@ extension _RaycasterHitTests on Raycaster {
     // Into the mesh's own space: one matrix applied to the ray instead of a
     // matrix applied to every vertex. Scale makes the local direction
     // non-unit, which is exactly right — it keeps t measured in world units.
-    ray.transformInto(node.inverseWorldMatrix, _localRay);
+    ray.transformInto(node.inverseSceneMatrix, _localRay);
 
     final source = node.mesh.source;
     if (source == null || node is InstancedMeshNode) {
@@ -49,7 +49,7 @@ extension _RaycasterHitTests on Raycaster {
     // frame, which poses every vertex onto the origin. The call is a no-op when
     // the pose and the transform are the ones already computed.
     final skeleton = node.skeleton;
-    if (posed && skeleton != null) skeleton.update(node.worldMatrix);
+    if (posed && skeleton != null) skeleton.update(node.sceneMatrix);
     final Float32List? skinned = posed && skeleton != null
         ? _posed.positionsOf(source, skeleton)
         : null;
@@ -176,7 +176,7 @@ extension _RaycasterHitTests on Raycaster {
 
     // The inverse transpose, not the world matrix: under non-uniform scale the
     // two differ, and using the wrong one tilts every normal the pick reports.
-    node.worldNormalMatrix.rotate3(_hit.normal);
+    node.sceneNormalMatrix.rotate3(_hit.normal);
     if (_hit.normal.length2 > 0.0) {
       _hit.normal.normalize();
     } else {

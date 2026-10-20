@@ -27,10 +27,10 @@ TrackDocument _ring() => TrackDocument.fromJson(
 
 void _drive(InputState input, int step, int car) {
   final s = step + car * 17;
-  input.setActionValue(_throttle, s % 40 < 30 ? 1.0 : 0.2);
+  input.setMagnitude(_throttle, s % 40 < 30 ? 1.0 : 0.2);
   final right = s % 80 < 40;
-  input.setActionValue(_right, right ? 0.3 + car * 0.1 : 0.0);
-  input.setActionValue(_left, right ? 0.0 : 0.3);
+  input.setMagnitude(_right, right ? 0.3 + car * 0.1 : 0.0);
+  input.setMagnitude(_left, right ? 0.0 : 0.3);
 }
 
 void main() {

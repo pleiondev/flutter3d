@@ -79,7 +79,7 @@ base class InstancedObject3dComponent extends PositionComponent
   Aabb3? get drawnBounds3d {
     if (_slot == null || _writtenHidden) return null;
     return batch.mesh.bounds.transformed(
-      batch.worldMatrix * _transform,
+      batch.sceneMatrix * _transform,
       _bounds,
     );
   }

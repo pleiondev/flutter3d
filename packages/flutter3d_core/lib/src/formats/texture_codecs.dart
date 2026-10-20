@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show
+        Issue,
+        IssueSink,
         NameTakenException,
         PluginException,
         PluginRegistry,
@@ -17,11 +19,11 @@ import 'ktx2/encode/rgba8_image.dart';
 /// can gain members, rather than a list of parameters that grows.
 final class TextureDecodeContext {
   /// The [bytes] of one image, with no size cap and nowhere to report
-  /// unless [maxDimension] and [report] are given.
+  /// unless [maxDimension] and [onIssue] are given.
   const TextureDecodeContext({
     required this.bytes,
     this.maxDimension,
-    this.report,
+    this.onIssue,
   });
 
   /// The encoded image, whole.
@@ -32,9 +34,9 @@ final class TextureDecodeContext {
   /// scaled down afterwards.
   final int? maxDimension;
 
-  /// Where a codec says why it left an image out, in a sentence naming the
-  /// format; null loses the sentence.
-  final void Function(String message)? report;
+  /// Where a codec says why it left an image out, an [Issue] whose message
+  /// names the format; null loses it.
+  final IssueSink? onIssue;
 }
 
 /// An image format of a plugin's own — DDS, TGA, a game's packed format —
@@ -58,7 +60,7 @@ abstract base class TextureCodec {
   bool sniff(Uint8List head);
 
   /// The image [context] holds, as RGBA8 pixels, or null for one this codec
-  /// claimed and cannot read (said through [TextureDecodeContext.report]).
+  /// claimed and cannot read (said through [TextureDecodeContext.onIssue]).
   Future<Rgba8Image?> decode(TextureDecodeContext context);
 
   @override

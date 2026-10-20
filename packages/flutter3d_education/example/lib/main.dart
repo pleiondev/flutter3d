@@ -118,7 +118,7 @@ class _BenchScreenState extends State<BenchScreen> {
   /// The way the camera looks, which a vessel leans about so that it leans
   /// in the picture rather than towards the eye.
   Vector3 _lookingAlong() {
-    final m = _camera.worldMatrix;
+    final m = _camera.sceneMatrix;
     return Vector3(-m.entry(0, 2), 0, -m.entry(2, 2));
   }
 
@@ -182,8 +182,8 @@ class _BenchScreenState extends State<BenchScreen> {
                   settings: bench?.settings ?? const RenderSettings(),
                   continuous: _moving,
                   placeholder: const Center(child: CircularProgressIndicator()),
-                  failure: (Object error) => DidNotStart(
-                    error,
+                  errorBuilder: (_, Flutter3dViewFailure failure) => DidNotStart(
+                    failure.error,
                     background: const Color(0xFF14161A),
                     foreground: const Color(0xFFFF8A80),
                   ),

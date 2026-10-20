@@ -97,7 +97,7 @@ import 'package:flutter_test/flutter_test.dart';
   final skeleton = ProjectSkeleton(
     joints: <int>[1, 2],
     inverseBindMatrices: <Matrix4>[
-      for (final world in bindPose.worldMatrices())
+      for (final world in bindPose.modelMatrices())
         Matrix4.copy(world)..invert(),
     ],
   );

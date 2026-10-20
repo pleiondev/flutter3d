@@ -97,7 +97,7 @@ final class InterpolationDemo extends ShowcaseDemo {
       ..add(_linearCube)
       ..add(_cubicCube)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.8, -0.4)),
       );
   }
@@ -140,7 +140,7 @@ final class InterpolationDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     // #region live
-    _player.update(dt);
+    _player.advance(dt);
     // #endregion live
   }
 
@@ -157,9 +157,9 @@ final class InterpolationDemo extends ShowcaseDemo {
 
   @override
   void verify(Scene scene, FrameResult frame) {
-    final Vector3 step = _stepCube.worldMatrix.getTranslation();
-    final Vector3 linear = _linearCube.worldMatrix.getTranslation();
-    final Vector3 cubic = _cubicCube.worldMatrix.getTranslation();
+    final Vector3 step = _stepCube.sceneMatrix.getTranslation();
+    final Vector3 linear = _linearCube.sceneMatrix.getTranslation();
+    final Vector3 cubic = _cubicCube.sceneMatrix.getTranslation();
 
     // Each track's baked x must survive the player writing translation
     // through — a track that forgot it would snap every cube to x = 0 and

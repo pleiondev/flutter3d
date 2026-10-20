@@ -92,7 +92,7 @@ void main() {
     // gizmo is a holder with three arrows under it.
     final gizmo = SceneNode(name: 'gizmo');
     markService(gizmo);
-    final eye = it.stage.camera.readWorldPosition();
+    final eye = it.stage.camera.readScenePosition();
     final center = it.stage.subjectBounds()!.center;
     gizmo.add(
       MeshNode(

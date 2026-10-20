@@ -207,7 +207,7 @@ void _directLight(Scene scene, HitResult hit, Vector3 out) {
       light.readDirectionToLight(toLight);
       attenuation = 1.0;
     } else {
-      light.readWorldPosition(toLight);
+      light.readScenePosition(toLight);
       toLight.sub(hit.point);
       final distance = toLight.length;
       if (distance < 1e-6) continue;

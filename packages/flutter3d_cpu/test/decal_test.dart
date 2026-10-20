@@ -72,7 +72,7 @@ _Stage _stage({RenderMaterial? floor, Vector3? from, Vector3? up}) {
   final camera = CameraNode()
     ..setPositionFrom(from ?? Vector3(0.0, 6.0, 0.0))
     ..lookAt(Vector3.zero(), up: up ?? Vector3(0.0, 0.0, -1.0));
-  final sun = LightNode(intensity: 2.0 * LightNode.defaultIntensity)
+  final sun = LightNode(intensity: 2.0 * LightNode.legacyUnit)
     ..setPosition(0.4, 5.0, 0.3)
     ..lookAt(Vector3.zero());
   final scene = Scene()
@@ -92,7 +92,7 @@ _Stage _stage({RenderMaterial? floor, Vector3? from, Vector3? up}) {
     )
     ..add(sun)
     ..add(camera);
-  scene.ambientIntensity = 0.3 * LightNode.defaultIntensity;
+  scene.ambientIntensity = 0.3 * LightNode.legacyUnit;
   final probe = _SceneProbe(device);
   final renderer = Renderer.create(device: device)..renderSteps.addNode(probe);
   return (
@@ -302,7 +302,7 @@ void main() {
 
     final project = it.camera.viewProjection(1.0);
     for (var i = 0; i < decals.length; i++) {
-      final at = decals[i].readWorldPosition();
+      final at = decals[i].readScenePosition();
       final clip = project.transform(Vector4(at.x, at.y, at.z, 1.0));
       final x = ((clip.x / clip.w * 0.5 + 0.5) * _size).floor();
       final y = ((0.5 - clip.y / clip.w * 0.5) * _size).floor();

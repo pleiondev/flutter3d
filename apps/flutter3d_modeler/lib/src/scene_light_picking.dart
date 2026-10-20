@@ -7,7 +7,7 @@
 /// (`scene_lighting.dart`) has no position of its own yet — its fields stop
 /// at colour, intensity, range and the two cone angles, because nothing
 /// before this row has asked to move a light — so a caller that knows where
-/// a light's own runtime node stands (`LightNode.readWorldPosition`, once a
+/// a light's own runtime node stands (`LightNode.readScenePosition`, once a
 /// project's lights are given a place to live) hands it in here rather than
 /// this file inventing a document field that does not exist. Kept this way
 /// on purpose: a picking function that reached into `ProjectLight` for a
@@ -33,7 +33,7 @@ const double kLightMarkerPixels = 14.0;
 /// [along] meets first, or null when it meets none.
 ///
 /// Each marker is a sphere [markerPixels] wide on screen, sized by [view]
-/// the way [GizmoView.worldSize] already sizes a gizmo arrow. Ties go to the
+/// the way [GizmoView.sceneSize] already sizes a gizmo arrow. Ties go to the
 /// nearer marker, which is the only tie a person can mean: two markers one
 /// behind the other are picked by whichever one is in front.
 int? pickLightMarker({
@@ -47,7 +47,7 @@ int? pickLightMarker({
   var nearest = double.infinity;
   for (var i = 0; i < positions.length; i++) {
     final Vector3 position = positions[i];
-    final double radius = view.worldSize(markerPixels, position);
+    final double radius = view.sceneSize(markerPixels, position);
     final double? distance = _sphereHit(position, radius, eye, along);
     if (distance == null || distance >= nearest) continue;
     nearest = distance;

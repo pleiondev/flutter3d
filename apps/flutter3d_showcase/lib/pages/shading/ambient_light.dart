@@ -12,7 +12,7 @@ import 'package:flutter3d_showcase/src/demo/demo.dart';
 /// slider and that there is exactly one direct light.
 final class AmbientLightDemo extends ShowcaseDemo {
   /// The scene's ambient intensity as a multiple of
-  /// `LightNode.defaultIntensity`, 0 to 1.
+  /// `LightNode.legacyUnit`, 0 to 1.
   double ambientIntensity = 0.35;
 
   late final Scene _scene;
@@ -51,12 +51,12 @@ final class AmbientLightDemo extends ShowcaseDemo {
     _scene = Scene()
       ..add(ball)
       ..add(
-        LightNode(name: 'key', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.8, -0.2, -0.2)),
       )
       ..ambientColor = LinearColor(0.55, 0.65, 1.0)
       // Lux; the slider is a share of the engine's old unit of light.
-      ..ambientIntensity = ambientIntensity * LightNode.defaultIntensity;
+      ..ambientIntensity = ambientIntensity * LightNode.legacyUnit;
     // #endregion ambient
 
     return _scene;
@@ -65,7 +65,7 @@ final class AmbientLightDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     // #region live
-    _scene.ambientIntensity = ambientIntensity * LightNode.defaultIntensity;
+    _scene.ambientIntensity = ambientIntensity * LightNode.legacyUnit;
     // #endregion live
   }
 
@@ -84,7 +84,7 @@ final class AmbientLightDemo extends ShowcaseDemo {
   void verify(Scene scene, FrameResult frame) {
     // #region check
     if (scene.ambientIntensity !=
-        ambientIntensity * LightNode.defaultIntensity) {
+        ambientIntensity * LightNode.legacyUnit) {
       throw StateError('the scene ambient did not track the slider');
     }
     if (scene.lights.length != 1) {

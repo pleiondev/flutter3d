@@ -192,8 +192,8 @@ base class SpriteBillboardComponent extends Object3dComponent {
   void _face() {
     final eye = faces ?? _gameCamera();
     if (eye == null) return;
-    final from = node.readWorldPosition();
-    final to = eye.readWorldPosition()..sub(from);
+    final from = node.readScenePosition();
+    final to = eye.readScenePosition()..sub(from);
     if (upright) {
       final up = plane.normal;
       to.sub(up * to.dot(up));

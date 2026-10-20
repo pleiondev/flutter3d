@@ -45,7 +45,7 @@ final class LatheShapeDemo extends ShowcaseDemo {
     ];
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.48, 0.56, 0.72)
-      ..ambientIntensity = 0.14 * LightNode.defaultIntensity;
+      ..ambientIntensity = 0.14 * LightNode.legacyUnit;
     for (var i = 0; i < variants.length; i++) {
       final (String name, double sweep, int segments) = variants[i];
       final MeshData data = LatheShape(
@@ -78,13 +78,13 @@ final class LatheShapeDemo extends ShowcaseDemo {
     // #region light
     scene
       ..add(
-        LightNode(name: 'key', intensity: 3.2 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 3.2 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.45, -0.82, -0.34)),
       )
       ..add(
         LightNode(
           type: LightType.point,
-          intensity: 8.0 * LightNode.defaultIntensity,
+          intensity: 8.0 * LightNode.legacyUnit,
           range: 10.0,
           name: 'rim',
         )..setPosition(2.5, 3.8, -2.5),

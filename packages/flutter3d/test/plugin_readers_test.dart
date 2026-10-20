@@ -108,7 +108,7 @@ void main() {
       device: FakeBackend(),
       resolveUri: source.resolveUri,
       decodeImage: (_) async => null,
-      warnings: warnings,
+      onIssue: (Issue issue) => warnings.add(issue.message),
     );
     expect(without.albedo, isNull);
     expect(warnings, isNotEmpty);

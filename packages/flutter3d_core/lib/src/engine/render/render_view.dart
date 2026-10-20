@@ -59,6 +59,31 @@ final class SortMode {
   String toString() => 'SortMode.$name';
 }
 
+/// The render layers a node is on and a view draws: a 32-bit mask, bit 0
+/// the default layer a node is on.
+///
+/// **Thirty-two bits on every platform.** A default of `~0` was all 64 bits
+/// on the VM and all 32 under dart2js, so a node on bit 40 was drawn by a
+/// default view on one and by none on the other. Bits 32 and up are not a
+/// layer anywhere; light channels (`LightChannels`) and collision layers
+/// (`Layers`) have the same width.
+abstract final class RenderLayers {
+  /// Every layer: what a view, a ray and a reflection see by default.
+  static const int all = 0xFFFFFFFF;
+
+  /// No layer: a node on none is drawn by no view.
+  static const int none = 0;
+
+  /// The layer a node is on unless it says otherwise, bit 0.
+  static const int standard = 1;
+
+  /// Layer [index] alone, from 0 to 31.
+  static int only(int index) {
+    assert(index >= 0 && index < 32, 'a layer is a bit from 0 to 31');
+    return 1 << index;
+  }
+}
+
 /// One camera drawing into one target, as an object that lives across frames
 /// — item 26 of the 1.0 scope.
 ///
@@ -97,7 +122,7 @@ final class CameraView {
   CameraView({
     required this.camera,
     this.viewportFraction = const ViewportRect(0.0, 0.0, 1.0, 1.0),
-    this.layerMask = ~0,
+    this.layerMask = RenderLayers.all,
     this.priority = 0,
     LinearColor? clearColor,
     this.opaqueSort = SortMode.stateThenDepth,
@@ -113,7 +138,8 @@ final class CameraView {
   ///
   /// [texture] holds sRGB bytes, the way a picture loaded from a file does,
   /// so it goes into a material's albedo or emissive slot as one. The light
-  /// is multiplied by [CameraViewSettings.exposure] and clipped at one; tone
+  /// is multiplied by the view's exposure ([CameraViewSettings.exposure],
+  /// by default the one its settings expose a frame at) and clipped at one; tone
   /// mapping is left to the frame that shows it. Its first row is the top of
   /// the picture on every backend, as an uploaded image's is.
   ///
@@ -125,7 +151,7 @@ final class CameraView {
     required CameraNode camera,
     required int width,
     required int height,
-    int layerMask = ~0,
+    int layerMask = RenderLayers.all,
     LinearColor? clearColor,
     CameraViewSettings settings = const CameraViewSettings(),
   }) {
@@ -179,7 +205,8 @@ final class CameraView {
   /// covers its whole texture.
   ViewportRect viewportFraction;
 
-  /// Nodes are drawn only where `node.layerMask & view.layerMask != 0`.
+  /// Nodes are drawn only where `node.layerMask & view.layerMask != 0`; a
+  /// 32-bit mask, every layer ([RenderLayers.all]) by default.
   int layerMask;
 
   /// Views are rendered in ascending priority: a lower number draws first.
@@ -246,9 +273,6 @@ final class CameraView {
   bool get isDue =>
       settings.refreshEveryFrame || _drawnGeneration != _generation;
 
-  /// Called by the renderer once the picture is in [texture].
-  void markDrawn() => _drawnGeneration = _generation;
-
   /// Whether [dispose] has run.
   bool get isDisposed => _disposed;
   bool _disposed = false;
@@ -276,6 +300,9 @@ extension CameraViewInternals on CameraView {
   /// Runs [release] when the view is disposed — how a renderer gives back
   /// the history textures it kept for this view.
   void whenDisposed(void Function() release) => _onDispose.add(release);
+
+  /// Called by the renderer once the picture is in [CameraView.texture].
+  void markDrawn() => _drawnGeneration = _generation;
 }
 
 /// The settings of one [CameraView] that are not its camera, target or
@@ -284,13 +311,13 @@ extension CameraViewInternals on CameraView {
 ///
 /// Immutable; [copyWith] makes the next one.
 final class CameraViewSettings {
-  /// Options with every default: the frame's own settings, always visible,
-  /// redrawn every frame, at an exposure of one.
+  /// Options with every default: the frame's own settings and exposure,
+  /// always visible, redrawn every frame.
   const CameraViewSettings({
     this.settings,
     this.visible,
     this.refreshEveryFrame = true,
-    this.exposure = 1.0,
+    this.exposure,
     this.label,
     this.depthNear,
     this.window,
@@ -314,9 +341,21 @@ final class CameraViewSettings {
   final bool refreshEveryFrame;
 
   /// For a texture view: what the light is multiplied by before it is
-  /// clipped and encoded.
+  /// clipped and encoded, in place of the exposure its settings give.
   /// A linear multiplier.
-  final double exposure;
+  ///
+  /// Null, the default, exposes the view as a frame drawn with its
+  /// [settings] would be, or with the frame's where it has none
+  /// (`RenderSettings.cameraExposure`): a monitor or a mirror of the scene
+  /// shows it as bright as the screen does. A texture view does not meter,
+  /// so the frame's auto exposure does not reach it.
+  final double? exposure;
+
+  /// The exposure a texture view with these settings draws at, inside a
+  /// frame drawn with [frame]: [exposure], or else [settings]' camera
+  /// exposure, or else [frame]'s.
+  double exposureIn(RenderSettings frame) =>
+      exposure ?? (settings ?? frame).cameraExposure;
 
   /// A name for a GPU debugger, a capture and the frame's report.
   final String? label;
@@ -353,9 +392,9 @@ final class CameraViewSettings {
   final FrameWindow? window;
 
   /// These options with the given fields replaced. [settings], [visible],
-  /// [label], [depthNear] and [window] are reset to null by passing
-  /// [clearSettings], [clearVisible], [clearLabel], [clearDepthNear] or
-  /// [clearWindow].
+  /// [exposure], [label], [depthNear] and [window] are reset to null by
+  /// passing [clearSettings], [clearVisible], [clearExposure], [clearLabel],
+  /// [clearDepthNear] or [clearWindow].
   CameraViewSettings copyWith({
     RenderSettings? settings,
     bool Function()? visible,
@@ -366,6 +405,7 @@ final class CameraViewSettings {
     FrameWindow? window,
     bool clearSettings = false,
     bool clearVisible = false,
+    bool clearExposure = false,
     bool clearLabel = false,
     bool clearDepthNear = false,
     bool clearWindow = false,
@@ -373,7 +413,7 @@ final class CameraViewSettings {
     settings: clearSettings ? null : settings ?? this.settings,
     visible: clearVisible ? null : visible ?? this.visible,
     refreshEveryFrame: refreshEveryFrame ?? this.refreshEveryFrame,
-    exposure: exposure ?? this.exposure,
+    exposure: clearExposure ? null : exposure ?? this.exposure,
     label: clearLabel ? null : label ?? this.label,
     depthNear: clearDepthNear ? null : depthNear ?? this.depthNear,
     window: clearWindow ? null : window ?? this.window,

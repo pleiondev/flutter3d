@@ -78,10 +78,10 @@ Future<void> _film() async {
   );
   final camera = CameraNode(name: 'eye');
   final scene = Scene()
-    ..ambientIntensity = 0.45 * LightNode.defaultIntensity
+    ..ambientIntensity = 0.45 * LightNode.legacyUnit
     ..ambientColor = LinearColor(0.70, 0.80, 1.0)
     ..add(
-      LightNode(name: 'sun', intensity: 2.0 * LightNode.defaultIntensity)
+      LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
         ..setLocalForward(_sunAlong),
     )
     ..add(camera);

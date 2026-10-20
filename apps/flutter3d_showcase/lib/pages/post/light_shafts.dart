@@ -62,7 +62,7 @@ final class LightShaftsDemo extends ShowcaseDemo {
     // #region sun
     final LightNode sun = LightNode(
       name: 'sun',
-      intensity: 6.0 * LightNode.defaultIntensity,
+      intensity: 6.0 * LightNode.legacyUnit,
       castsShadow: true,
     )..setLocalForward(Vector3(-0.3, -0.6, 0.7));
     // #endregion sun

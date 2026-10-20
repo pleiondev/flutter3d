@@ -519,7 +519,7 @@ class _Particles3DState extends _SpatialState<Particles3D, SceneNode>
       ..emit(
         this,
         widget.effect,
-        node.readWorldPosition(),
+        node.readScenePosition(),
         perSecond: widget.visible ? widget.perSecond : 0.0,
       )
       ..update(seconds);

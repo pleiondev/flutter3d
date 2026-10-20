@@ -125,12 +125,12 @@ class _WaterScreenState extends State<_WaterScreen>
       final device = await openDevice(width: 1280, height: 800);
       final renderer = Renderer.create(device: device);
       final scene = Scene()
-        ..ambientIntensity = 0.45 * LightNode.defaultIntensity
+        ..ambientIntensity = 0.45 * LightNode.legacyUnit
         ..ambientColor = LinearColor(0.70, 0.80, 1.0)
         ..add(
           // From over the pond's side, so the falls and the cliff behind them
           // are in the sun.
-          LightNode(name: 'sun', intensity: 2.0 * LightNode.defaultIntensity)
+          LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
             ..setLocalForward(_sunAlong),
         )
         ..add(_camera);

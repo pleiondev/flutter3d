@@ -1436,7 +1436,7 @@ final class InputState
   List<ExternalStateInput> get externalThisStep
   Map<AxisAction, double> get axisValues
   Map<DualAxisAction, Vector2> get dualAxisValues
-  Map<GameAction, double> get analogValues
+  Map<GameAction, double> get magnitudes
   Map<String, double> get tunesThisStep
   T valueOf<T extends Object>(InputAction<T> action)
   Vector2 dualAxis(DualAxisAction action)
@@ -1448,23 +1448,23 @@ final class InputState
   bool pressed(GameAction action)
   bool released(GameAction action)
   double axis(AxisAction action)
-  double value(GameAction action)
+  double magnitude(GameAction action)
   int? get slotRequest
   void addLook(double dx, double dy)
   void beginStep()
   void clear()
-  void clearActionValue(GameAction action)
   void clearAxis(AxisAction action)
   void clearDualAxis(DualAxisAction action)
+  void clearMagnitude(GameAction action)
   void endStep()
   void feedExternal(ExternalStateInput input)
   void press(GameAction action)
   void release(GameAction action)
   void replayMoveAxis(double x, double y)
   void requestSlot(int slot)
-  void setActionValue(GameAction action, double magnitude)
   void setAxis(AxisAction action, double value)
   void setDualAxis(DualAxisAction action, double x, double y)
+  void setMagnitude(GameAction action, double magnitude)
   void setStickAxis(double x, double y)
   void setToggled(GameAction action, {required bool toggled})
   void toggle(GameAction action)

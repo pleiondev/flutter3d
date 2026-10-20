@@ -127,7 +127,7 @@ extension _PlanarPasses on Renderer {
         if ((node.layerMask & layerMask) == 0) continue;
         if (excluded.contains(node)) continue;
         if (node.frustumCulled &&
-            !frustum.intersectsWithAabb3(node.worldBounds)) {
+            !frustum.intersectsWithAabb3(node.sceneBounds)) {
           continue;
         }
         final mesh = node.mesh;
@@ -207,7 +207,7 @@ extension _PlanarPasses on Renderer {
       );
     }
     _renderTextureInfo.params
-      ..[0] = texture.settings.exposure
+      ..[0] = texture.settings.exposureIn(settings)
       ..[1] = device.framebufferOrigin == FramebufferOrigin.bottomLeft
           ? 1.0
           : 0.0;
@@ -247,7 +247,7 @@ extension _PlanarPasses on Renderer {
     required FramePassState passState,
   }) {
     final normal = reflector.readPlaneNormal();
-    final point = reflector.readWorldPosition();
+    final point = reflector.readScenePosition();
     final mirror = mirrorAcrossPlane(normal, point);
     final excluded = <SceneNode>{...reflector.surfaces, ...reflector.excluded};
     while (state.textures.length < views.length) {
@@ -301,13 +301,13 @@ extension _PlanarPasses on Renderer {
       final lens = camera.projection;
       final aspect = rect.width / rect.height;
       final projection = lens.far.isFinite
-          ? lens.toMatrix(aspect)
+          ? lens.toMatrix(ProjectionRequest(aspect: aspect))
           : (withDepthPlanes(
-                  lens.toMatrix(aspect),
+                  lens.toMatrix(ProjectionRequest(aspect: aspect)),
                   near: lens.near,
                   far: _DepthConvention._finiteFar(lens),
                 ) ??
-                lens.toMatrix(aspect));
+                lens.toMatrix(ProjectionRequest(aspect: aspect)));
       final clipped =
           obliqueNearPlane(
             projection,
@@ -393,7 +393,7 @@ extension _PlanarPasses on Renderer {
           continue;
         }
         if (surface.frustumCulled &&
-            !frustum.intersectsWithAabb3(surface.worldBounds)) {
+            !frustum.intersectsWithAabb3(surface.sceneBounds)) {
           continue;
         }
         final mesh = surface.mesh;

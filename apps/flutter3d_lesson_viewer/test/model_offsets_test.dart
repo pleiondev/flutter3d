@@ -93,7 +93,7 @@ void main() {
 
       final crate = models.nodes['crate']!;
       expect(
-        crate.readWorldPosition().y,
+        crate.readScenePosition().y,
         closeTo(0.6, 1e-6),
         reason: 'step-1 names no offset for it: rest position',
       );
@@ -102,7 +102,7 @@ void main() {
       await tester.pump();
 
       expect(
-        crate.readWorldPosition().y,
+        crate.readScenePosition().y,
         closeTo(1.2, 1e-6),
         reason: 'step-2: rest 0.6 + offset 0.6',
       );
@@ -111,7 +111,7 @@ void main() {
       await tester.pump();
 
       expect(
-        crate.readWorldPosition().y,
+        crate.readScenePosition().y,
         closeTo(0.6, 1e-6),
         reason:
             'back at step-1, so back at rest — offsets is full state, '

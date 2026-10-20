@@ -327,7 +327,7 @@ extension _DecalPass on Renderer {
     vm.Matrix4 viewProjection,
     ScreenRect view,
   ) {
-    final toClip = vm.Matrix4.copy(viewProjection)..multiply(decal.worldMatrix);
+    final toClip = vm.Matrix4.copy(viewProjection)..multiply(decal.sceneMatrix);
     final corners = <vm.Vector4>[
       for (var corner = 0; corner < 8; corner++)
         toClip.transform(
@@ -384,7 +384,7 @@ extension _DecalPass on Renderer {
     for (var i = 0; i < batch.decals.length; i++) {
       final decal = batch.decals[i];
       // The rows of the world-to-box matrix, out of column-major storage.
-      final m = decal.inverseWorldMatrix.storage;
+      final m = decal.inverseSceneMatrix.storage;
       for (final (row, into) in <(int, Float32List)>[
         (0, info.axisX),
         (1, info.axisY),

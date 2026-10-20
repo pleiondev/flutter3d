@@ -101,7 +101,7 @@ final class FabrikIkDemo extends ShowcaseDemo {
       ..add(_joints.first)
       ..add(_targetMarker)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -0.7, -0.5)),
       );
   }
@@ -122,7 +122,7 @@ final class FabrikIkDemo extends ShowcaseDemo {
     _pose.writeTo(_joints);
     _targetMarker.setPositionFrom(target);
 
-    final Vector3 tip = _pose.worldMatrices()[_jointCount - 1].getTranslation();
+    final Vector3 tip = _pose.modelMatrices()[_jointCount - 1].getTranslation();
     _lastError = (tip - target).length;
     // #endregion solve
   }

@@ -144,7 +144,7 @@ List<Vector3> _cornersFrom(
   scene.add(
     LightNode(
         type: LightType.area,
-        intensity: 12.0 * LightNode.defaultIntensity,
+        intensity: 12.0 * LightNode.legacyUnit,
         name: 'window',
       )
       ..width = panelWidth

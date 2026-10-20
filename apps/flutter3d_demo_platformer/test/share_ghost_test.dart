@@ -314,8 +314,8 @@ void main() {
     ghost.showAt(0.5, track);
     expect(ghost.node.isVisible, isTrue);
     // Halfway in time is halfway along; lifted by the model's own floor.
-    expect(ghost.node.worldMatrix.getTranslation().x, closeTo(2.0, 1e-6));
-    expect(ghost.node.worldMatrix.getTranslation().y, closeTo(0.5, 1e-6));
+    expect(ghost.node.sceneMatrix.getTranslation().x, closeTo(2.0, 1e-6));
+    expect(ghost.node.sceneMatrix.getTranslation().y, closeTo(0.5, 1e-6));
     // Mutation: leaving it where it was once the run is over, which reads as
     // a runner standing at the finish.
     ghost.showAt(1.5, track);

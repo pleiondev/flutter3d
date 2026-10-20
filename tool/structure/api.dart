@@ -3396,10 +3396,7 @@ bool holdsCallback(String member) {
   List<({String type, String member, String parameter, bool callback})> value,
   List<({String type, String member})> bare,
 })
-wideHooksIn(
-  String snapshot, {
-  Set<String>? contexts,
-}) {
+wideHooksIn(String snapshot, {Set<String>? contexts}) {
   final handed = <String>{};
   bool handedValue(String type) {
     handed.add(RegExp(r'[\w$]+').stringMatch(type.trim()) ?? type);

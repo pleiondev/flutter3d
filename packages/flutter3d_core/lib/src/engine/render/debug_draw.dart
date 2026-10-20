@@ -154,7 +154,7 @@ abstract final class DebugColors {
 /// **In scene space**: float32 offsets from the drawn scene's [origin]
 /// (`Scene.origin`), the space every node's transform is in and the GPU
 /// draws in — see "Space" in `docs/CONTRACTS.md`. A point read off a node
-/// (`worldMatrix`, `localBounds` through it) is already there. A place in the
+/// (`sceneMatrix`, `localBounds` through it) is already there. A place in the
 /// world, a `WorldPosition` in doubles, goes in through [addWorldLine], which
 /// subtracts [origin] in doubles first, as `Scene.toScene` does.
 ///

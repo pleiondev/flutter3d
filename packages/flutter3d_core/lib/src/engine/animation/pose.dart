@@ -21,8 +21,8 @@ import 'animation_target.dart';
 /// one just to throw it away is real allocation for a question that is
 /// really just arithmetic on three typed arrays.
 ///
-/// **The formula is not reinvented.** [worldMatrices] composes parent then
-/// child in exactly the order `SceneNode.worldMatrix` does
+/// **The formula is not reinvented.** [modelMatrices] composes parent then
+/// child in exactly the order `SceneNode.sceneMatrix` does
 /// (`parentWorld * localMatrix`), and [jointMatrices] applies the same
 /// `inverse(meshWorld) * jointWorld * inverseBind` [Skeleton.update]
 /// documents — read that doc comment for why each term is there. The two
@@ -104,7 +104,7 @@ final class AnimationPose {
   /// One node's parent index into this same pose, or -1 for a root.
   ///
   /// Not required to precede its child in array order — glTF's own `nodes`
-  /// array makes no such promise, and [worldMatrices] does not rely on one.
+  /// array makes no such promise, and [modelMatrices] does not rely on one.
   final List<int> parents;
 
   /// The bind/rest pose every [sampleClip] call starts back from, so a track
@@ -247,7 +247,7 @@ final class AnimationPose {
   }
 
   /// Node [index]'s local transform, composed the same way
-  /// `SceneNode.worldMatrix` composes its own — see `Matrix4.compose`, which
+  /// `SceneNode.sceneMatrix` composes its own — see `Matrix4.compose`, which
   /// is `setFromTranslationRotationScale` under another name.
   Matrix4 localMatrix(int index) => Matrix4.compose(
     Vector3(
@@ -294,13 +294,13 @@ final class AnimationPose {
   /// [index]'s world matrix alone, into [into] when given: its ancestors'
   /// local matrices composed down to it, and nothing else of the pose — what
   /// a goal or a solver asking about three joints of sixty wants, rather
-  /// than [worldMatrices]' every node, allocated afresh each time.
+  /// than [modelMatrices]' every node, allocated afresh each time.
   ///
   /// A cyclic hierarchy — a malformed rig — is cut where this walk comes
   /// back round, which keeps it from hanging; not always where
-  /// [worldMatrices] cuts it, whose cut depends on which node it reached
+  /// [modelMatrices] cuts it, whose cut depends on which node it reached
   /// first.
-  Matrix4 worldMatrixOf(int index, [Matrix4? into]) {
+  Matrix4 modelMatrixOf(int index, [Matrix4? into]) {
     final out = into ?? Matrix4.identity();
     _chain.clear();
     for (
@@ -324,7 +324,7 @@ final class AnimationPose {
   /// name a later index as easily as an earlier one, so this walks each
   /// node's ancestry on demand and memoizes it, rather than assuming a
   /// single forward pass ever sees a parent before its child.
-  List<Matrix4> worldMatrices() {
+  List<Matrix4> modelMatrices() {
     final result = List<Matrix4>.generate(
       nodeCount,
       (_) => Matrix4.identity(),
@@ -393,7 +393,7 @@ final class AnimationPose {
       );
     }
 
-    final world = worldMatrices();
+    final world = modelMatrices();
     final inverseMeshWorld = Matrix4.copy(meshWorld)..invert();
     final out = Float32List(slots * 16);
 

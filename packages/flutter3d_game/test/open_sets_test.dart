@@ -27,8 +27,8 @@ void main() {
       (v) => (v as ConflictPolicy).name,
       ConflictPolicy.byName,
     ),
-    'GamePadAxis': (
-      GamePadAxis.values,
+    'GamepadAxis': (
+      GamepadAxis.values,
       <String>[
         'leftStickX',
         'leftStickY',
@@ -37,8 +37,8 @@ void main() {
         'triggerLeft',
         'triggerRight',
       ],
-      (v) => (v as GamePadAxis).name,
-      GamePadAxis.byName,
+      (v) => (v as GamepadAxis).name,
+      GamepadAxis.byName,
     ),
   };
 

@@ -48,7 +48,7 @@ final class _Toy {
     // Read unconditionally: an analogue reading is not a hold, and a toy that
     // guarded this with `held` would leave the recorded values free to be
     // dropped without any of this failing.
-    x += input.value(_throttle) * 0.5;
+    x += input.magnitude(_throttle) * 0.5;
     input.endStep();
   }
 
@@ -64,7 +64,7 @@ void _play(InputState input, int i) {
   if (i == 11) input.press(_jump);
   input.setStickAxis(i.isEven ? 0.5 : -0.25, 0.0);
   input.addLook(i * 0.01, 0.0);
-  if (i % 5 == 0) input.setActionValue(_throttle, 0.3);
+  if (i % 5 == 0) input.setMagnitude(_throttle, 0.3);
 }
 
 void main() {

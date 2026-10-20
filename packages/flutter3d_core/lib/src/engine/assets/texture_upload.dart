@@ -5,7 +5,7 @@ import 'dart:typed_data';
 // `TextureFormat` — see that file's doc comment for why the two exist.
 import 'package:flutter3d_core/formats.dart' hide Ktx2Texture;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show Flutter3dException;
+    show Flutter3dException, IssueSink;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 import '../platform/background.dart';
@@ -128,7 +128,7 @@ Rgba8Image fitRgba8Image(Rgba8Image image, {required int maxDimension}) {
 /// and reports the message. It answered null before, which a caller could
 /// not tell from a texture it never asked for.
 ///
-/// [report] hears what a plugin's codec says while it decodes.
+/// [onIssue] hears what a plugin's codec says while it decodes.
 ///
 /// **The chain is not a memory saving.** It is an aliasing fix: without it a
 /// minified surface samples one texel out of every several and crawls as the
@@ -159,7 +159,7 @@ Future<TextureHandle> uploadEncodedImage(
   Uint8List encoded, {
   required ImageDecoder decodeImage,
   TextureSampling sampling = const TextureSampling(),
-  void Function(String message)? report,
+  IssueSink? onIssue,
   int? maxDimension,
   bool platformDecode = true,
   TextureCodecs? codecs,
@@ -177,7 +177,11 @@ Future<TextureHandle> uploadEncodedImage(
     final Rgba8Image? decoded;
     try {
       decoded = await codec.decode(
-        TextureDecodeContext(bytes: encoded, maxDimension: cap, report: report),
+        TextureDecodeContext(
+          bytes: encoded,
+          maxDimension: cap,
+          onIssue: onIssue,
+        ),
       );
     } on Flutter3dException {
       rethrow;

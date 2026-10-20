@@ -37,9 +37,9 @@ extension RiverGameStaging on RiverGame {
       looks: Craft.looks,
     );
     scene
-      ..ambientIntensity = 0.7 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.7 * LightNode.legacyUnit
       ..add(
-        LightNode(name: 'sun', intensity: 2.4 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.4 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.35, -1.0, -0.45)),
       );
 

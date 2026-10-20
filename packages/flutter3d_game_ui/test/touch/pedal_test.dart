@@ -36,11 +36,11 @@ void main() {
 
     final gesture = await tester.press(find.byType(TouchButton));
     await tester.pump();
-    expect(input.value(_throttle), 1.0);
+    expect(input.magnitude(_throttle), 1.0);
 
     await gesture.up();
     await tester.pump();
-    expect(input.value(_throttle), 0.0);
+    expect(input.magnitude(_throttle), 0.0);
   });
 
   testWidgets('and a finger the system takes away lets go', (
@@ -69,12 +69,12 @@ void main() {
     final where = tester.getCenter(find.byType(TouchButton));
     final gesture = await tester.startGesture(where);
     await tester.pump();
-    expect(input.value(_throttle), 1.0);
+    expect(input.magnitude(_throttle), 1.0);
 
     await gesture.cancel();
     await tester.pump();
 
-    expect(input.value(_throttle), 0.0);
+    expect(input.magnitude(_throttle), 0.0);
   });
 
   testWidgets('and a pedal taken off the screen mid-press lets go', (
@@ -100,10 +100,10 @@ void main() {
     );
     await tester.startGesture(tester.getCenter(find.byType(TouchButton)));
     await tester.pump();
-    expect(input.value(_throttle), 1.0);
+    expect(input.magnitude(_throttle), 1.0);
 
     await tester.pumpWidget(const SizedBox());
-    expect(input.value(_throttle), 0.0, reason: 'the throttle stayed down');
+    expect(input.magnitude(_throttle), 0.0, reason: 'the throttle stayed down');
   });
 
   testWidgets('and says what it is to a screen reader', (

@@ -554,11 +554,11 @@ class _GameScreenState extends State<_GameScreen>
     } else {
       controls.buttons
         ..bind(
-          InputSource.pad(GamePadButton.triggerRight.id),
+          InputSource.pad(GamepadButton.triggerRight.id),
           ShooterActions.fire,
         )
         ..bind(
-          InputSource.pad(GamePadButton.shoulderRight.id),
+          InputSource.pad(GamepadButton.shoulderRight.id),
           ShooterActions.fire,
         );
     }
@@ -1340,11 +1340,11 @@ class _GameScreenState extends State<_GameScreen>
     if (_presses.offer(
           _pad,
           _settings,
-          menuButton: GamePadButton.start,
+          menuButton: GamepadButton.start,
           opening: _openSettings,
         ) &&
         _runIsOver &&
-        _pad.heldButtons.contains(GamePadButton.start)) {
+        _pad.heldButtons.contains(GamepadButton.start)) {
       unawaited(_run.restart());
     }
     // The shared gate, which this game used to write out by hand. Two things

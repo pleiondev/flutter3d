@@ -282,7 +282,7 @@ final class AnimationGraph {
 
   (Matrix4, Matrix4) _restParent(int root) {
     final parent = pose.parents[root];
-    final at = parent < 0 ? Matrix4.identity() : _rest.worldMatrices()[parent];
+    final at = parent < 0 ? Matrix4.identity() : _rest.modelMatrices()[parent];
     return (at, Matrix4.inverted(at));
   }
 
@@ -735,9 +735,10 @@ final class AnimationGraphLayer {
     _rate = 0.0;
   }
 
-  /// Moves [weight] to [target] over [seconds] of steps; at once for none.
-  void fadeTo(double target, double seconds) {
+  /// Moves [weight] to [target] over [fade] of steps; at once for none.
+  void fadeTo(double target, Duration fade) {
     _target = target.clamp(0.0, 1.0);
+    final seconds = fade.inMicroseconds / Duration.microsecondsPerSecond;
     if (seconds <= 0.0) {
       weight = _target;
       return;

@@ -45,8 +45,8 @@ Float32List _render({
   final scene = Scene()
     ..add(sphere)
     ..add(camera)
-    ..ambientIntensity = lit ? 0.0 : LightNode.defaultIntensity;
-  if (lit) scene.add(LightNode(intensity: 3.0 * LightNode.defaultIntensity));
+    ..ambientIntensity = lit ? 0.0 : LightNode.legacyUnit;
+  if (lit) scene.add(LightNode(intensity: 3.0 * LightNode.legacyUnit));
   final result = Renderer.create(device: device).render(
     width: _size,
     height: _size,

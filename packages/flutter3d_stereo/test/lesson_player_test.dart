@@ -50,7 +50,7 @@ void main() {
 
       applyLessonStep(rig, steps[1]);
 
-      final world = rig.stage.readWorldPosition();
+      final world = rig.stage.readScenePosition();
       expect(world.x, closeTo(1.0, 1e-9));
       expect(world.z, closeTo(2.0, 1e-9));
     });
@@ -112,7 +112,7 @@ void main() {
             restPositions: restPositions,
           );
 
-          final world = valveCover.readWorldPosition();
+          final world = valveCover.readScenePosition();
           expect(world.x, closeTo(0.2, 1e-6));
           expect(
             world.y,
@@ -159,7 +159,7 @@ void main() {
           restPositions: restPositions,
         );
         expect(
-          valveCover.readWorldPosition().y,
+          valveCover.readScenePosition().y,
           closeTo(0.85, 1e-6),
           reason: 'disassembled',
         );
@@ -171,7 +171,7 @@ void main() {
           restPositions: restPositions,
         );
         expect(
-          valveCover.readWorldPosition(),
+          valveCover.readScenePosition(),
           equals(Vector3(0.2, 0.5, -0.1)),
           reason: 'step-3 names no offset for it, so it is back at rest',
         );
@@ -234,11 +234,11 @@ void main() {
       final player = LessonPlayer(steps);
 
       player.applyCurrent(rig);
-      final firstLeftX = rig.camera(Eye.left).readWorldPosition().x;
+      final firstLeftX = rig.camera(Eye.left).readScenePosition().x;
 
       player.next();
       player.applyCurrent(rig);
-      final secondLeftX = rig.camera(Eye.left).readWorldPosition().x;
+      final secondLeftX = rig.camera(Eye.left).readScenePosition().x;
 
       // The stage moved from x=0 to x=1; the inter-eye offset (±0.032) rides
       // along with it unchanged, so both eyes' world positions shift by
@@ -254,11 +254,11 @@ void main() {
       final player = LessonPlayer(_teardownSteps());
 
       player.applyCurrent(rig);
-      final firstLeftX = rig.camera(Eye.left).readWorldPosition().x;
+      final firstLeftX = rig.camera(Eye.left).readScenePosition().x;
 
       player.next(); // step-2 also turns yaw from 0.0 to 1.2
       player.applyCurrent(rig);
-      final secondLeftX = rig.camera(Eye.left).readWorldPosition().x;
+      final secondLeftX = rig.camera(Eye.left).readScenePosition().x;
 
       // Not exactly the 1.0 metre the stage itself moved — the turned head
       // also swings the eye offset, so the two effects add up to something

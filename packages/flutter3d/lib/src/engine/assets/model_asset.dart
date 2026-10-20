@@ -274,7 +274,8 @@ final class ModelAsset {
           decodeImage: decodeImage,
           codecs: codecs,
           sampling: sampling,
-          report: (message) => warnings.add('images[$imageIndex]: $message'),
+          onIssue: (issue) =>
+              warnings.add('images[$imageIndex]: ${issue.message}'),
         );
       } on Flutter3dException catch (refused) {
         // One texture costs a texture, not the model.

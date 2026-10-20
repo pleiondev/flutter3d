@@ -42,9 +42,9 @@ final class TiledRenderDemo extends ShowcaseDemo {
   Scene build(DemoContext context) {
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.5, 0.55, 0.65)
-      ..ambientIntensity = 0.25 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.25 * LightNode.legacyUnit
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -1.0, -0.3)),
       );
 
@@ -170,14 +170,14 @@ final class TiledRenderDemo extends ShowcaseDemo {
     // the crop this projection applies must be the identity in that case,
     // whatever grid is currently on screen.
     const double aspect = 320 / 180;
-    final Matrix4 whole = _base.toMatrix(aspect);
+    final Matrix4 whole = _base.toMatrix(ProjectionRequest(aspect: aspect));
     final Matrix4 singleTile = TiledProjection(
       _base,
       tileX: 0,
       tileY: 0,
       tilesX: 1,
       tilesY: 1,
-    ).toMatrix(aspect);
+    ).toMatrix(ProjectionRequest(aspect: aspect));
     for (var i = 0; i < 16; i++) {
       if ((whole.storage[i] - singleTile.storage[i]).abs() > 1e-9) {
         throw StateError('a single tile did not reproduce the whole frustum');

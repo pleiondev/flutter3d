@@ -30,7 +30,7 @@ String? _modelOf(Actor actor) => const DungeonMonsters().modelFor(actor);
 /// Where joint [name] of [ragdoll]'s skeleton is.
 Vector3 _joint(SkeletonRagdoll ragdoll, String name) => ragdoll.skeleton.joints
     .firstWhere((j) => j.name == name)
-    .worldMatrix
+    .sceneMatrix
     .getTranslation();
 
 /// How far apart [a] and [b] are along the floor.
@@ -139,7 +139,7 @@ void main() {
     expect(look.weight, 1.0);
     final eye = Vector3.zero();
     level.staged.player.eye(eye);
-    final root = visuals.modelOf(watcher)!.root.worldMatrix;
+    final root = visuals.modelOf(watcher)!.root.sceneMatrix;
     expect(
       root.transform3(look.target.clone()).distanceTo(eye),
       lessThan(1e-3),
@@ -181,7 +181,7 @@ void main() {
       standing[actor] = _joint(ragdoll, 'Head').y;
       floors[actor] = ragdoll.skeleton.joints
           .firstWhere((j) => j.name == 'Foot.L')
-          .worldMatrix
+          .sceneMatrix
           .getTranslation()
           .y;
     }
@@ -221,7 +221,7 @@ void main() {
       for (final j in ragdoll.skeleton.joints) {
         if (ragdoll.bodyNamed(j.name!) == null) continue;
         expect(
-          j.worldMatrix.getTranslation().y,
+          j.sceneMatrix.getTranslation().y,
           greaterThan(floors[actor]! - 0.05),
           reason: j.name,
         );

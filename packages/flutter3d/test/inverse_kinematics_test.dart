@@ -77,7 +77,7 @@ void main() {
       // catches the drift.
       expect(remaining, lessThan(1e-4));
 
-      final tip = pose.worldMatrices()[2].getTranslation();
+      final tip = pose.modelMatrices()[2].getTranslation();
       expect(tip.x, closeTo(target.x, 1e-4));
       expect(tip.y, closeTo(target.y, 1e-4));
       expect(tip.z, closeTo(target.z, 1e-4));
@@ -109,8 +109,8 @@ void main() {
       final targetDir = (target - rootPos).normalized();
       Vector3 perp(Vector3 v) => v - targetDir * v.dot(targetDir);
 
-      final midPositive = bentPositive.worldMatrices()[1].getTranslation();
-      final midNegative = bentNegative.worldMatrices()[1].getTranslation();
+      final midPositive = bentPositive.modelMatrices()[1].getTranslation();
+      final midNegative = bentNegative.modelMatrices()[1].getTranslation();
       final sidePositive = perp(midPositive - rootPos);
       final sideNegative = perp(midNegative - rootPos);
 
@@ -124,8 +124,8 @@ void main() {
       // Both tips still reach the target regardless of which side bent —
       // the pole changes the shape of the solution, not whether there is
       // one.
-      final tipPositive = bentPositive.worldMatrices()[2].getTranslation();
-      final tipNegative = bentNegative.worldMatrices()[2].getTranslation();
+      final tipPositive = bentPositive.modelMatrices()[2].getTranslation();
+      final tipNegative = bentNegative.modelMatrices()[2].getTranslation();
       expect((tipPositive - target).length, lessThan(1e-4));
       expect((tipNegative - target).length, lessThan(1e-4));
     });
@@ -141,7 +141,7 @@ void main() {
         target: Vector3(0.0, 20.0, 0.0),
         pole: Vector3(1.0, 0.0, 0.0),
       );
-      final tip = pose.worldMatrices()[2].getTranslation();
+      final tip = pose.modelMatrices()[2].getTranslation();
       // The chain fully extends toward the target; it cannot close the
       // remaining 18 units, and this checks it does not produce NaN trying.
       expect(tip.x.isFinite, isTrue);
@@ -201,7 +201,7 @@ void main() {
       // pose, which only the correct sign reaches.
       expect(remaining, lessThan(1e-4));
 
-      final tip = pose.worldMatrices()[2].getTranslation();
+      final tip = pose.modelMatrices()[2].getTranslation();
       expect(tip.x, closeTo(target.x, 1e-4));
       expect(tip.y, closeTo(target.y, 1e-4));
       expect(tip.z, closeTo(target.z, 1e-4));
@@ -238,7 +238,7 @@ void main() {
           target: Vector3(0.1, 0.0, 0.0),
           pole: Vector3(0.0, 0.0, 1.0),
         );
-        final tip = pose.worldMatrices()[2].getTranslation();
+        final tip = pose.modelMatrices()[2].getTranslation();
         expect(tip.x.isFinite, isTrue);
         expect(tip.y.isFinite, isTrue);
         expect(tip.z.isFinite, isTrue);
@@ -264,7 +264,7 @@ void main() {
       // here rather than needing a separate, weaker check.
       expect(iterations, lessThan(10));
 
-      final tip = pose.worldMatrices()[3].getTranslation();
+      final tip = pose.modelMatrices()[3].getTranslation();
       expect((tip - target).length, lessThanOrEqualTo(1e-4));
     });
 
@@ -274,7 +274,7 @@ void main() {
       final target = Vector3(0.0, 30.0, 0.0);
       FabrikIk.solve(pose, joints: <int>[0, 1, 2, 3], target: target);
 
-      final tip = pose.worldMatrices()[3].getTranslation();
+      final tip = pose.modelMatrices()[3].getTranslation();
       // Mutation: leave the chain at rest instead of stretching it — the
       // tip would read (0, 3, 0) instead of (0, 3, 0)... which is the same
       // number by coincidence for this rest pose, so the direction check
@@ -282,7 +282,7 @@ void main() {
       // "untouched": every joint should now lie exactly on the ray toward
       // the target.
       expect(tip.y, closeTo(3.0, 1e-6));
-      final mid = pose.worldMatrices()[2].getTranslation();
+      final mid = pose.modelMatrices()[2].getTranslation();
       expect(mid.x, closeTo(0.0, 1e-6));
       expect(mid.y, closeTo(2.0, 1e-6));
     });

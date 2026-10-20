@@ -77,7 +77,7 @@ final class _Producing extends ShadowTechnique {
 Scene _floorAndBox(GraphicsDevice device) {
   final sun = LightNode(
     name: 'sun',
-    intensity: 3.0 * LightNode.defaultIntensity,
+    intensity: 3.0 * LightNode.legacyUnit,
   )..castsShadow = true;
   sun.lookAt(Vector3(-0.85, -1.0, -0.2));
   return Scene()

@@ -99,7 +99,7 @@ Renderer _renderer(WebGpuDevice device) {
   MeshNode ball,
 })
 _room(WebGpuDevice device) {
-  final scene = Scene()..ambientIntensity = 1.0 * LightNode.defaultIntensity;
+  final scene = Scene()..ambientIntensity = 1.0 * LightNode.legacyUnit;
 
   final ball = MeshNode(
     DeviceMesh.upload(
@@ -134,7 +134,7 @@ _room(WebGpuDevice device) {
     ..add(
       LightNode(
         type: LightType.directional,
-        intensity: 3.0 * LightNode.defaultIntensity,
+        intensity: 3.0 * LightNode.legacyUnit,
       )..setLocalForward(Vector3(0.0, -1.0, -0.3)),
     )
     ..add(ReflectionProbeNode(faceSize: 32, levels: 2)..excluded.add(ball));

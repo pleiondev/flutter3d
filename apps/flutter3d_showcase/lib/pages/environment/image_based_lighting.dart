@@ -22,7 +22,7 @@ final class ImageBasedLightingDemo extends ShowcaseDemo {
   int source = 0;
 
   /// The scene's ambient intensity as a multiple of
-  /// `LightNode.defaultIntensity`, 0 to 2 on the "Strength" slider.
+  /// `LightNode.legacyUnit`, 0 to 2 on the "Strength" slider.
   double strength = 1.0;
 
   /// How metallic every sphere is, 0 to 1; a metal shows the environment in
@@ -99,7 +99,7 @@ final class ImageBasedLightingDemo extends ShowcaseDemo {
     _scene
       ..environment = lit ? chosen?.texture : null
       ..environmentLevels = chosen?.levels ?? 0
-      ..ambientIntensity = strength * LightNode.defaultIntensity;
+      ..ambientIntensity = strength * LightNode.legacyUnit;
     // #endregion use
     for (final RenderMaterial ball in _balls) {
       ball.metallic = metallic;

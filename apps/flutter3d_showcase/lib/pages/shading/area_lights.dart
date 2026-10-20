@@ -51,7 +51,7 @@ final class AreaLightsDemo extends ShowcaseDemo {
         LightNode(
             name: 'window',
             type: LightType.area,
-            intensity: 8.0 * LightNode.defaultIntensity,
+            intensity: 8.0 * LightNode.legacyUnit,
           )
           ..width = width
           ..height = height

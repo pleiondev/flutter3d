@@ -100,7 +100,7 @@ void main() {
       which: ParityScene.torchesRunningOut,
     );
 
-    final eye = built.camera.readWorldPosition(Vector3.zero());
+    final eye = built.camera.readScenePosition(Vector3.zero());
     final casters = built.scene.lights
         .where((light) => light.castsShadow)
         .toList(growable: false);
@@ -109,7 +109,7 @@ void main() {
     // the camera. Every torch here carries the same range, so this is nearest
     // first — see `Renderer._collectShadowCandidates`.
     double priority(LightNode light) {
-      final at = light.readWorldPosition(Vector3.zero());
+      final at = light.readScenePosition(Vector3.zero());
       return light.range / (at - eye).length;
     }
 

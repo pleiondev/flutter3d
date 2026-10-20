@@ -110,7 +110,7 @@ final class PoseSamplingDemo extends ShowcaseDemo {
       ..add(_rootMarker)
       ..add(_tipMarker)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.7, -0.5)),
       );
   }
@@ -120,7 +120,7 @@ final class PoseSamplingDemo extends ShowcaseDemo {
     // #region sample
     _time = (_time + dt) % _swing.durationSeconds;
     _pose.sampleClip(_swing, _time);
-    final List<Matrix4> world = _pose.worldMatrices();
+    final List<Matrix4> world = _pose.modelMatrices();
     _rootMarker.setPositionFrom(world[0].getTranslation());
     _tipMarker.setPositionFrom(world[1].getTranslation());
     // #endregion sample
@@ -129,7 +129,7 @@ final class PoseSamplingDemo extends ShowcaseDemo {
   @override
   void verify(Scene scene, FrameResult frame) {
     final Matrix4 restTip = _pose.restOf(1);
-    final Vector3 sampledTip = _pose.worldMatrices()[1].getTranslation();
+    final Vector3 sampledTip = _pose.modelMatrices()[1].getTranslation();
     final double moved = (sampledTip - restTip.getTranslation()).length;
     if (moved < 1e-3) {
       throw StateError(

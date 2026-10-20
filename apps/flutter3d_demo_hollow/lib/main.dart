@@ -192,10 +192,10 @@ class _HollowScreenState extends State<_HollowScreen>
       final scene = Scene()
         // The sky's light in the shade, and what the warm ground throws
         // back into it: not the blue of the sky alone.
-        ..ambientIntensity = 0.6 * LightNode.defaultIntensity
+        ..ambientIntensity = 0.6 * LightNode.legacyUnit
         ..ambientColor = LinearColor(0.86, 0.88, 0.94)
         ..add(
-          LightNode(name: 'sun', intensity: 2.0 * LightNode.defaultIntensity)
+          LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
             ..setLocalForward(_sunAlong),
         )
         ..add(_camera);
@@ -234,7 +234,7 @@ class _HollowScreenState extends State<_HollowScreen>
             ..sun(
               along: _sunAlong,
               color: LinearColor(2.0, 1.9, 1.75),
-              illuminance: LightNode.defaultIntensity,
+              illuminance: LightNode.legacyUnit,
             );
       final run = HollowRun(
         device: device,

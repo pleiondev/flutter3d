@@ -28,7 +28,7 @@ through the same `AnimationTrack.sample`.
 ## Step 3: Sample it, then look at the result
 
 `sampleClip` resets the pose to rest and writes every track's value onto it.
-`worldMatrices` composes the whole hierarchy from those local transforms.
+`modelMatrices` composes the whole hierarchy from those local transforms.
 Only after both of those does this page read a translation out to place a
 marker — the pose itself never heard of the markers.
 

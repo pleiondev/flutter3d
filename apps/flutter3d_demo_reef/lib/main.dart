@@ -201,7 +201,7 @@ class _ReefScreenState extends State<_ReefScreen>
             ..sun(
               along: _sunAlong,
               color: _sunLight.toLinearColor(),
-              illuminance: LightNode.defaultIntensity,
+              illuminance: LightNode.legacyUnit,
             )
             // Open sea over sand: clear and blue-green.
             ..optics = LiquidOptics.pureWater;
@@ -214,14 +214,14 @@ class _ReefScreenState extends State<_ReefScreen>
             ..sun(
               along: _sunAlong,
               color: _sunLight.toLinearColor(),
-              illuminance: LightNode.defaultIntensity,
+              illuminance: LightNode.legacyUnit,
             )
             ..optics = LiquidOptics.pureWater;
       final scene = Scene()
-        ..ambientIntensity = 0.5 * LightNode.defaultIntensity
+        ..ambientIntensity = 0.5 * LightNode.legacyUnit
         ..ambientColor = LinearColor(0.75, 0.85, 1.0)
         ..add(
-          LightNode(name: 'sun', intensity: 2.0 * LightNode.defaultIntensity)
+          LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
             ..setLocalForward(_sunAlong),
         )
         ..add(_camera);
@@ -261,7 +261,7 @@ class _ReefScreenState extends State<_ReefScreen>
             ..sun(
               along: _sunAlong,
               color: _sunLight.toLinearColor(),
-              illuminance: LightNode.defaultIntensity,
+              illuminance: LightNode.legacyUnit,
             );
       final run = ReefRun(
         device: device,

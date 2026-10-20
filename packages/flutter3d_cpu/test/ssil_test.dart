@@ -84,7 +84,7 @@ final class _AoProbe extends RenderNode {
     )
     ..add(slab(Vector3(0.0, 1.0, -1.0), Vector3(8.0, 2.0, 0.2), wall))
     ..add(
-      LightNode(intensity: 3.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 3.0 * LightNode.legacyUnit)
         ..setRotationYawPitchRoll(0.0, -0.6, 0.0),
     )
     ..add(camera);

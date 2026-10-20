@@ -61,13 +61,13 @@ final class ClipPlaybackDemo extends ShowcaseDemo {
       targets: <AnimationTarget?>[cube],
     );
     _player.play(index: 0);
-    _player.crossFadeTo(1, durationSeconds: 0.4);
+    _player.crossFadeTo(1, fade: const Duration(milliseconds: 400));
     // #endregion player
 
     return Scene()
       ..add(cube)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -0.7, -0.5)),
       );
   }
@@ -134,7 +134,7 @@ final class ClipPlaybackDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     // #region live
-    _player.update(dt);
+    _player.advance(dt);
     // #endregion live
   }
 

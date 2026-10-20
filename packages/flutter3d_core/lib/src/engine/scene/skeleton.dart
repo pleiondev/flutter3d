@@ -125,7 +125,7 @@ final class Skeleton {
   double get skinScale {
     if (joints.isEmpty) return 1.0;
     _measure
-      ..setFrom(joints.first.worldMatrix)
+      ..setFrom(joints.first.sceneMatrix)
       ..multiply(_inverseBind.first);
     final storage = _measure.storage;
     return math.sqrt(
@@ -173,7 +173,7 @@ final class Skeleton {
     for (var i = 0; i < joints.length; i++) {
       _joint
         ..setFrom(_scratch)
-        ..multiply(joints[i].worldMatrix)
+        ..multiply(joints[i].sceneMatrix)
         ..multiply(_inverseBind[i]);
 
       final storage = _joint.storage;
@@ -211,7 +211,7 @@ final class Skeleton {
 
     final position = Vector3.zero();
     for (final joint in joints) {
-      joint.readWorldPosition(position);
+      joint.readScenePosition(position);
       if (position.x < minX) minX = position.x;
       if (position.y < minY) minY = position.y;
       if (position.z < minZ) minZ = position.z;
@@ -235,7 +235,7 @@ final class Skeleton {
   int get poseVersion {
     var total = joints.length;
     for (final joint in joints) {
-      total += joint.worldVersion;
+      total += joint.matrixVersion;
     }
     return total;
   }

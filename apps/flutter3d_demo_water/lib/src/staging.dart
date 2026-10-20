@@ -140,7 +140,7 @@ final class WaterRun {
     elements.sun(
       along: sun.along,
       color: sun.light.toLinearColor(),
-      illuminance: LightNode.defaultIntensity,
+      illuminance: LightNode.legacyUnit,
     );
     _build();
     bonfire = Bonfire(elements, _device);

@@ -35,7 +35,7 @@ import 'hero_skin_sharing_test.dart' show loadHero, sourcesOf;
 /// line for line.
 List<Vector3> _drawnVertices(MeshNode node, MeshData data) {
   final skin = node.skeleton!;
-  skin.update(node.worldMatrix);
+  skin.update(node.sceneMatrix);
 
   final layout = data.layout;
   final stride = layout.floatsPerVertex;
@@ -70,7 +70,7 @@ List<Vector3> _drawnVertices(MeshNode node, MeshData data) {
       data.vertices[base + at + 1],
       data.vertices[base + at + 2],
     );
-    out.add(node.worldMatrix.transformed3(blended.transformed3(place)));
+    out.add(node.sceneMatrix.transformed3(blended.transformed3(place)));
   }
   return out;
 }
@@ -92,9 +92,9 @@ void main() {
       for (final MapEntry(key: node, value: data) in sources.entries) {
         if (node.skeleton == null) continue;
 
-        final bounds = node.worldBounds;
-        final radius = node.worldBoundsRadius;
-        final center = node.worldBoundsCenter;
+        final bounds = node.sceneBounds;
+        final radius = node.sceneBoundsRadius;
+        final center = node.sceneBoundsCenter;
         for (final vertex in _drawnVertices(node, data)) {
           expect(
             bounds.containsVector3(vertex),

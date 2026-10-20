@@ -699,7 +699,7 @@ final class ActorVisuals {
       }
       entry.value
         ..wrap = wrapWhen(isAlive: alive)
-        ..update(dt)
+        ..advance(dt)
         ..apply();
       if (corpses != null && alive) _keepPose(actor);
     }
@@ -737,7 +737,7 @@ final class ActorVisuals {
       () => <Matrix4>[for (final _ in joints) Matrix4.zero()],
     );
     for (var i = 0; i < joints.length; i++) {
-      kept[i].setFrom(joints[i].worldMatrix);
+      kept[i].setFrom(joints[i].sceneMatrix);
     }
   }
 

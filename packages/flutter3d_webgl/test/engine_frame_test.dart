@@ -66,7 +66,7 @@ void main() {
     );
 
     final light = LightNode(name: 'key', type: LightType.directional)
-      ..intensity = 4.0 * LightNode.defaultIntensity
+      ..intensity = 4.0 * LightNode.legacyUnit
       ..setPosition(2.0, 3.0, 2.0)
       ..lookAt(Vector3.zero());
     scene.root.add(light);

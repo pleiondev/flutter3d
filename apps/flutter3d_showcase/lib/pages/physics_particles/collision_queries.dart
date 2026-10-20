@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 import 'package:flutter3d_showcase/src/demo/run_physics.dart';
@@ -90,7 +91,7 @@ final class CollisionQueriesDemo extends ShowcaseDemo {
         )..setPositionFrom(wall.position),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 2.5 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.5 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.6, -0.4)),
       );
   }

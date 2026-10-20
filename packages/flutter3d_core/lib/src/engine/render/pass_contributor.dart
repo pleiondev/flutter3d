@@ -679,7 +679,7 @@ final class LightBindRequest {
 /// **Everything here is in scene space**: [viewProjection] takes a point
 /// relative to `Scene.origin` to the clip space of [encoder]'s pass, and
 /// [cameraPosition] is the eye in that space (what the camera node's
-/// `worldMatrix` says), not a world position.
+/// `sceneMatrix` says), not a world position.
 final class SceneEncodeRequest {
   /// A request to encode [scene] into [encoder] for [frame], seen through
   /// [viewProjection] from [cameraPosition].

@@ -48,7 +48,7 @@ _stage({required int boxes, required int lamps}) {
     for (var i = 0; i < lamps; i++)
       LightNode(
         type: LightType.point,
-        intensity: LightNode.defaultIntensity,
+        intensity: LightNode.legacyUnit,
         range: 30.0,
       )..setPosition(i - lamps / 2.0, 2.0, 1.0),
   ];

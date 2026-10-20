@@ -30,7 +30,7 @@ void main() {
       final device = cpuDevice();
       final DemoRun run = await DemoRun.start(device, SoftShadowsDemo());
       try {
-        final Vector3 eye = run.context.camera.readWorldPosition();
+        final Vector3 eye = run.context.camera.readScenePosition();
         final double distance = eye.length; // the demo's target is the origin
         expect(
           distance,

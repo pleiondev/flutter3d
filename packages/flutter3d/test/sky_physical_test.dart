@@ -53,7 +53,7 @@ SkySettings _sky({
   directionToSun: _sunAt(sunDegrees),
   sunAngularRadius: 2.0 * math.pi / 180.0,
   sunSoftness: 0.5 * math.pi / 180.0,
-  sunIntensity: sunIntensity * LightNode.defaultIntensity,
+  sunIntensity: sunIntensity * LightNode.legacyUnit,
   physical: air,
 );
 

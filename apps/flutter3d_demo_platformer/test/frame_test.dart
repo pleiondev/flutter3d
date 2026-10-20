@@ -258,7 +258,7 @@ final class _Shown {
     MeshNode? best;
     var nearest = within;
     for (final MeshNode piece in scene.meshes) {
-      final away = (piece.readWorldPosition() - at).length;
+      final away = (piece.readScenePosition() - at).length;
       if (away < nearest) {
         nearest = away;
         best = piece;

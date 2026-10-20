@@ -150,7 +150,7 @@ final class LiquidLook {
     _params
       ..toSun = (-along).normalized()
       ..sunColor = color
-          .scaled(illuminance / LightNode.defaultIntensity)
+          .scaled(illuminance / LightNode.legacyUnit)
           .toVector3();
   }
 

@@ -68,7 +68,7 @@ final class MeshBuilderDemo extends ShowcaseDemo {
     // #region scene
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.42, 0.5, 0.66)
-      ..ambientIntensity = 0.16 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.16 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(context.device, _pyramid),
@@ -77,7 +77,7 @@ final class MeshBuilderDemo extends ShowcaseDemo {
         ),
       )
       ..add(
-        LightNode(name: 'key', intensity: 3.2 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 3.2 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.42, -0.78, -0.4)),
       );
     // #endregion scene

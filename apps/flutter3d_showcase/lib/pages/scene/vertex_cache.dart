@@ -79,7 +79,7 @@ final class VertexCacheDemo extends ShowcaseDemo {
 
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.44, 0.5, 0.66)
-      ..ambientIntensity = 0.16 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.16 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(context.device, reordered),
@@ -92,7 +92,7 @@ final class VertexCacheDemo extends ShowcaseDemo {
         ),
       )
       ..add(
-        LightNode(name: 'key', intensity: 3.2 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 3.2 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.42, -0.8, -0.36)),
       );
     return scene;

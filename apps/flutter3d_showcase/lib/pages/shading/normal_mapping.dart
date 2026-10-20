@@ -98,7 +98,7 @@ final class NormalMappingDemo extends ShowcaseDemo {
     );
     // #endregion tangents
 
-    _sun = LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity);
+    _sun = LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit);
     return Scene()
       ..add(ball)
       ..add(_sun);

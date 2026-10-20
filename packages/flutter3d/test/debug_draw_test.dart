@@ -125,7 +125,7 @@ void main() {
       const projection = PerspectiveProjection(near: near, far: far);
       // Identity view: the camera sits at the origin looking down -Z.
       final draw = DebugDraw();
-      draw.addFrustum(projection.toMatrix(1.0), red);
+      draw.addFrustum(projection.toMatrix(ProjectionRequest(aspect: 1.0)), red);
 
       expect(draw.lineCount, 12);
 
@@ -510,8 +510,8 @@ void main() {
       final skeleton = Skeleton(
         joints: <SceneNode>[root, mid],
         inverseBindMatrices: <Matrix4>[
-          Matrix4.copy(root.worldMatrix)..invert(),
-          Matrix4.copy(mid.worldMatrix)..invert(),
+          Matrix4.copy(root.sceneMatrix)..invert(),
+          Matrix4.copy(mid.sceneMatrix)..invert(),
         ],
       );
       scene.root.add(

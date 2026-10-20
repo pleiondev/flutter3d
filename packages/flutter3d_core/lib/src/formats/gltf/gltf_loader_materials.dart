@@ -149,7 +149,7 @@ extension _GltfMaterials on GltfLoader {
             extensions: materialExtensionsFromJson(
               extensionsMap,
               texture: textureRef,
-              warnings: warnings,
+              onIssue: (Issue issue) => warnings.add(issue.message),
               where: 'materials[$index]',
             ),
             extras: _extrasOf(material),

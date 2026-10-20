@@ -87,11 +87,11 @@ void main() {
     final shown = decal.color.toSrgb();
     expect(Vector3(shown.r, shown.g, shown.b), _color(0.1, 0.2, 0.2));
     final up =
-        decal.worldMatrix.transform3(Vector3(0.0, 1.0, 0.0)) -
-        decal.worldMatrix.getTranslation();
+        decal.sceneMatrix.transform3(Vector3(0.0, 1.0, 0.0)) -
+        decal.sceneMatrix.getTranslation();
     expect(up.y.abs(), lessThan(1e-6));
     expect(up.length, closeTo(0.5, 1e-6));
-    expect(decal.worldMatrix.getTranslation(), _near(Vector3(-3.0, 0.0, 2.0)));
+    expect(decal.sceneMatrix.getTranslation(), _near(Vector3(-3.0, 0.0, 2.0)));
 
     // The mirror: on the water's batch and only on it.
     final mirror = parts.reflectors.single;
@@ -99,7 +99,7 @@ void main() {
       'water',
     ]);
     expect(mirror.reflectance, 0.4);
-    expect(mirror.worldMatrix.getTranslation(), _near(Vector3(0.0, 0.1, 0.0)));
+    expect(mirror.sceneMatrix.getTranslation(), _near(Vector3(0.0, 0.1, 0.0)));
 
     // The screen: drawn into the glass, which gives it off as light and is
     // left out of its own picture.

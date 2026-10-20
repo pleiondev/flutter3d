@@ -190,9 +190,9 @@ final class CutscenesDemo extends ShowcaseDemo {
     );
     _show();
     return Scene()
-      ..ambientIntensity = 0.25 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.25 * LightNode.legacyUnit
       ..add(
-        LightNode(name: 'moon', intensity: 1.2 * LightNode.defaultIntensity)
+        LightNode(name: 'moon', intensity: 1.2 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.2, -0.8, -0.5)),
       )
       ..add(_lamp)
@@ -218,7 +218,7 @@ final class CutscenesDemo extends ShowcaseDemo {
 
   /// The game's state drawn: the lamp, the flame on the altar and the gate.
   void _show() {
-    _lamp.intensity = _stage.lampLit ? 30.0 * LightNode.defaultIntensity : 0.0;
+    _lamp.intensity = _stage.lampLit ? 30.0 * LightNode.legacyUnit : 0.0;
     _flame.material.baseColor = LinearColor.fromSrgb(
       _stage.lampLit ? 1.0 : 0.3,
       _stage.lampLit ? 0.7 : 0.3,

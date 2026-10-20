@@ -269,7 +269,7 @@ enum ParityScene {
       // Above and to the right, so the lit side of both spheres is up.
       scene.root.add(
         LightNode(name: 'key', type: LightType.directional)
-          ..intensity = 3.5 * LightNode.defaultIntensity
+          ..intensity = 3.5 * LightNode.legacyUnit
           ..setPosition(1.5, 3.0, 2.0)
           ..lookAt(Vector3.zero()),
       );
@@ -280,7 +280,7 @@ enum ParityScene {
       // and a comparison that cannot see it cannot disagree about it.
       scene.root.add(
         LightNode(name: 'sun', type: LightType.directional)
-          ..intensity = 4.0 * LightNode.defaultIntensity
+          ..intensity = 4.0 * LightNode.legacyUnit
           ..castsShadow = true
           ..setPosition(2.5, 3.0, 1.5)
           ..lookAt(Vector3.zero()),
@@ -291,7 +291,7 @@ enum ParityScene {
     case ParityScene.pointShadowStaticMap:
       scene.root.add(
         LightNode(name: 'lamp', type: LightType.point)
-          ..intensity = 12.0 * LightNode.defaultIntensity
+          ..intensity = 12.0 * LightNode.legacyUnit
           ..range = 12.0
           ..castsShadow = true
           ..setPosition(2.2, 2.6, 1.8),
@@ -306,7 +306,7 @@ enum ParityScene {
         scene.environment = environment.texture;
         scene.environmentLevels = environment.levels;
       }
-      scene.ambientIntensity = LightNode.defaultIntensity;
+      scene.ambientIntensity = LightNode.legacyUnit;
   }
 
   final camera = CameraNode(name: 'eye')
@@ -413,7 +413,7 @@ const List<(double, double, double)> _torchStandoffs =
         : _torchStandoffs[(i - 1) % _torchStandoffs.length];
     scene.root.add(
       LightNode(name: 'torch$i', type: LightType.point)
-        ..intensity = (i == 0 ? 8.0 : 4.0) * LightNode.defaultIntensity
+        ..intensity = (i == 0 ? 8.0 : 4.0) * LightNode.legacyUnit
         ..range = 13.0
         ..castsShadow = true
         ..setPosition(at.$1, at.$2, at.$3),
@@ -492,5 +492,5 @@ RenderSettings paritySettingsFor(ParityScene which) => switch (which) {
 const SkySettings _paritySky = SkySettings(
   enabled: true,
   glowStrength: 0.35,
-  sunIntensity: 2.0 * LightNode.defaultIntensity,
+  sunIntensity: 2.0 * LightNode.legacyUnit,
 );

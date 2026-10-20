@@ -10,6 +10,7 @@
 /// reason for writing them as numbers and durations rather than as "it settles".
 library;
 
+import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';

@@ -44,7 +44,7 @@ final class MapEffects {
       ..sun(
         along: sunAlong,
         color: sunLight.toLinearColor(),
-        illuminance: LightNode.defaultIntensity,
+        illuminance: LightNode.legacyUnit,
       );
     _river = LiquidView(
       world: _world.world,

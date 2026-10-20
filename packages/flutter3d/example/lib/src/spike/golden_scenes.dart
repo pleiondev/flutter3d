@@ -623,7 +623,7 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     bloom: false,
     sky: SkySettings(
       enabled: true,
-      sunIntensity: 6.0 * LightNode.defaultIntensity,
+      sunIntensity: 6.0 * LightNode.legacyUnit,
     ),
   ),
 

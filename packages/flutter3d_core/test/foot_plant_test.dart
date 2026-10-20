@@ -52,7 +52,7 @@ FootPlantGoal _plant({double l = 0.0, double r = 0.0, double weight = 1.0}) =>
     );
 
 Vector3 _at(AnimationPose pose, int joint) =>
-    pose.worldMatrices()[joint].getTranslation();
+    pose.modelMatrices()[joint].getTranslation();
 
 void main() {
   test('on flat ground nothing moves', () {

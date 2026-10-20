@@ -391,7 +391,7 @@ a caller for that cannot supply a Flutter SDK.
 
 ### 3.4 Rules that are scanned, not remembered
 
-`tool/structure.dart` walks `packages/` and `apps/` and enforces 161 rules
+`tool/structure.dart` walks `packages/` and `apps/` and enforces 166 rules
 as the first step of CI. All but two read source text in under a second; the
 two snapshot rules run `tool/api` over every published package (its API, and
 the tools it offers agents — see §16), and CI asks for both again by name once
@@ -462,7 +462,7 @@ one, because people believe it.
 ```
 for each CameraView in ascending priority:
   1. aspect from the viewport → projection matrix
-  2. view = camera.node.worldMatrix.inverted()   (cached by worldVersion)
+  2. view = camera.node.sceneMatrix.inverted()   (cached by matrixVersion)
   3. extract the frustum
   4. a linear pass over the scene's renderable registry:
        visible? layer mask matched? world sphere inside the frustum? → DrawItem
@@ -564,7 +564,7 @@ looking at.
 
 **A cascade is redrawn only where something in it changed.** Each tile of the
 directional atlas keys on its own matrix and on the casters its volume holds,
-each by its `worldVersion` (a skinned caster by its joints'), so a camera
+each by its `matrixVersion` (a skinned caster by its joints'), so a camera
 walking past still casters redraws nothing, and the last cascade, fitted to the
 casters rather than to the camera, stays drawn while the camera walks. Casters
 marked `shadowIsStatic` go further, the way the cube atlases already did: they
@@ -828,7 +828,7 @@ of recomputing it twice.
 ### 4.4 Culling and level of detail
 
 Frustum culling runs over a flat registry of renderables, with world bounds cached
-by `worldVersion`. A median-split BVH over world bounding spheres backs both
+by `matrixVersion`. A median-split BVH over world bounding spheres backs both
 culling and raycasting, and is rebuilt only when a transform version changes.
 
 The BVH is not unconditionally better, and the numbers say when: with 200,000
@@ -1359,7 +1359,7 @@ code. That keeps both a familiar API and the property Dart's GC requires.
 ### 5.2 Versions instead of dirty flags
 
 A node has `_localVersion` and a remembered `_seenParentVersion`. The
-`worldMatrix` getter compares the parent's version against the remembered one and
+`sceneMatrix` getter compares the parent's version against the remembered one and
 recomputes on a mismatch, recursing upwards.
 
 - No separate update pass exists, and none is needed: a stale transform is
@@ -1367,7 +1367,7 @@ recomputes on a mismatch, recursing upwards.
   latency cannot happen.
 - Changing a node does not require walking its subtree, unlike a push-down flag.
 - A query is O(depth) worst case and O(1) normally.
-- `worldVersion` gives free invalidation of everything derived: world bounds, the
+- `matrixVersion` gives free invalidation of everything derived: world bounds, the
   view matrix, the inverse matrix for normals.
 
 The version counter is global on purpose. A per-node counter would let reparenting
@@ -1376,7 +1376,7 @@ between nodes with matching numbers go unnoticed.
 ### 5.3 The camera
 
 `Projection` is sealed — `PerspectiveProjection`, `OrthographicProjection` — and
-the view matrix is the node's inverted world matrix, cached by `worldVersion`.
+the view matrix is the node's inverted world matrix, cached by `matrixVersion`.
 Because the camera is a node it parents like anything else: a camera in a cockpit
 is a child node, and controllers drive **a node** rather than a camera, which is
 why one orbit controller can also swing a light around a model.
@@ -3044,7 +3044,7 @@ released must not stop the player.
 
 **Magnitude belongs to the action rather than to a second input type.**
 `InputState.value` gives 0.42 from a trigger and 1.0 from a key, and the simulation
-never learns which it was. `clearActionValue` exists because a device that fell
+never learns which it was. `clearMagnitude` exists because a device that fell
 silent holding zero would otherwise shadow the keyboard until a restart.
 
 **Everything is bound, and a half-axis keeps its magnitude.** A stick is a
@@ -3703,8 +3703,8 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **15426 tests** across 62 packages and 18 applications |
-| Structure rules | 161, `dart run tool/structure.dart`, the first CI step |
+| Unit tests | **15432 tests** across 62 packages and 18 applications |
+| Structure rules | 166, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
 ### 13.1 The published-enum boundary

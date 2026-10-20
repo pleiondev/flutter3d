@@ -10,7 +10,7 @@ import '../pose.dart';
 /// layers have posed it — the IK nodes of N1.
 ///
 /// A goal is laid on what the graph made of the frame, in the pose's own
-/// space — the model's, the one [Pose.worldMatrices] is in — so a game
+/// space — the model's, the one [Pose.modelMatrices] is in — so a game
 /// puts its targets there: the world point it cares about, times the
 /// inverse of the model's world matrix. [weight] moves when [fadeTo] says,
 /// on the graph's steps, so a monster turns its head to you and away again
@@ -38,9 +38,10 @@ abstract final class AnimationGoal {
   /// the goal, which a snapshot keeps, and not off a flag of its own.
   double get fadingTo => _target;
 
-  /// Moves [weight] to [target] over [seconds] of steps; at once for none.
-  void fadeTo(double target, double seconds) {
+  /// Moves [weight] to [target] over [fade] of steps; at once for none.
+  void fadeTo(double target, Duration fade) {
     _target = target.clamp(0.0, 1.0);
+    final seconds = fade.inMicroseconds / Duration.microsecondsPerSecond;
     if (seconds <= 0.0) {
       weight = _target;
       return;
@@ -196,10 +197,10 @@ final class LookGoal extends AnimationGoal {
   void apply(AnimationPose pose) {
     if (weight <= 0.0) return;
     _facing ??= _turn(
-      _rotationOf(pose.restCopy().worldMatrices()[joint]).conjugated(),
+      _rotationOf(pose.restCopy().modelMatrices()[joint]).conjugated(),
       forward,
     );
-    final world = pose.worldMatrixOf(joint, _world);
+    final world = pose.modelMatrixOf(joint, _world);
     final at = world.getTranslation();
     final turn = _rotationOf(world);
     final facing = _turn(turn, _facing!);
@@ -218,7 +219,7 @@ final class LookGoal extends AnimationGoal {
     final parent = pose.parents[joint];
     final local = parent < 0
         ? newWorld
-        : (_rotationOf(pose.worldMatrixOf(parent, _world)).conjugated() *
+        : (_rotationOf(pose.modelMatrixOf(parent, _world)).conjugated() *
                 newWorld
             ..normalize());
     _setRotation(pose, joint, local);
@@ -307,7 +308,7 @@ final class FootPlantGoal extends AnimationGoal {
         legs.fold<double>(0.0, (d, l) => math.min(d, l.ground)) * weight;
     // Only the joints asked about, each down its own chain: not every node
     // of the pose, as many times as the legs are bent.
-    Vector3 at(int joint) => pose.worldMatrixOf(joint, _world).getTranslation();
+    Vector3 at(int joint) => pose.modelMatrixOf(joint, _world).getTranslation();
     // Where the clip had each ankle, before the hips move them.
     final ankles = <Vector3>[for (final leg in legs) at(leg.tip)];
     if (drop < 0.0) _moveWorld(pose, hips, Vector3(0.0, drop, 0.0), _world);
@@ -341,7 +342,7 @@ void _moveWorld(AnimationPose pose, int joint, Vector3 by, Matrix4 scratch) {
   final local = parent < 0
       ? by
       : (Matrix4.inverted(
-          pose.worldMatrixOf(parent, scratch),
+          pose.modelMatrixOf(parent, scratch),
         )..setTranslationRaw(0.0, 0.0, 0.0)).transform3(by.clone());
   pose.translations[joint * 3] += local.x;
   pose.translations[joint * 3 + 1] += local.y;

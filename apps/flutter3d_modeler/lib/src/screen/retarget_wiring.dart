@@ -254,7 +254,7 @@ extension _RetargetWiring on _ModelerScreenState {
       state.project,
       state.stage.sync,
       clipIndex,
-      duration: _retargetBlend.inMicroseconds / Duration.microsecondsPerSecond,
+      fade: _retargetBlend,
     );
   }
 

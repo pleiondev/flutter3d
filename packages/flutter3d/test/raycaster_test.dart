@@ -241,7 +241,7 @@ void main() {
 
       // Aim at the triangle's centroid, wherever the transform put it, so the
       // test is about the normal rather than about hitting a corner.
-      final centroid = node.worldMatrix.transformed3(
+      final centroid = node.sceneMatrix.transformed3(
         Vector3(1.0 / 3.0, 1.0 / 3.0, 0.0),
       );
       final caster = Raycaster()
@@ -260,9 +260,9 @@ void main() {
       final localNormal = Matrix4.rotationX(
         0.9,
       ).rotated3(Vector3(0.0, 0.0, 1.0))..normalize();
-      final byNormalMatrix = node.worldNormalMatrix.rotated3(localNormal)
+      final byNormalMatrix = node.sceneNormalMatrix.rotated3(localNormal)
         ..normalize();
-      final byWorldMatrix = node.worldMatrix.rotated3(localNormal)..normalize();
+      final byWorldMatrix = node.sceneMatrix.rotated3(localNormal)..normalize();
 
       expect(hit.normal.dot(byNormalMatrix).abs(), closeTo(1.0, 1e-4));
       expect(byNormalMatrix.dot(byWorldMatrix).abs(), lessThan(0.999));

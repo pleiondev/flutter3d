@@ -44,7 +44,7 @@ final class ProceduralShapesDemo extends ShowcaseDemo {
     // #region build
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.55, 0.62, 0.78)
-      ..ambientIntensity = 0.16 * LightNode.defaultIntensity;
+      ..ambientIntensity = 0.16 * LightNode.legacyUnit;
     for (var i = 0; i < descriptions.length; i++) {
       final (String name, Shape shape) = descriptions[i];
       final MeshData data = shape.build();
@@ -73,13 +73,13 @@ final class ProceduralShapesDemo extends ShowcaseDemo {
     // #region lighting
     scene
       ..add(
-        LightNode(name: 'key', intensity: 3.4 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 3.4 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.45, -0.8, -0.38)),
       )
       ..add(
         LightNode(
           type: LightType.point,
-          intensity: 10.0 * LightNode.defaultIntensity,
+          intensity: 10.0 * LightNode.legacyUnit,
           range: 12.0,
           name: 'fill',
         )..setPosition(-3.0, 3.5, 3.0),

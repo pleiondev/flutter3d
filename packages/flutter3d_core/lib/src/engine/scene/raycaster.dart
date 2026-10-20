@@ -5,6 +5,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show WorldPosition;
 import 'package:vector_math/vector_math.dart';
 
+import '../render/render_view.dart' show RenderLayers;
 import 'bvh.dart';
 import 'camera_node.dart';
 import 'instanced_mesh_node.dart';
@@ -289,7 +290,7 @@ final class Raycaster {
   /// out.
   HitResult? intersectScene(
     Scene scene, {
-    int layerMask = ~0,
+    int layerMask = RenderLayers.all,
     bool visibleOnly = true,
   }) {
     _hit._reset();
@@ -310,8 +311,8 @@ final class Raycaster {
       // The same cheap rejection culling uses, against the same cached sphere.
       final sphereDistance = raySphere(
         ray,
-        node.worldBoundsCenter,
-        node.worldBoundsRadius,
+        node.sceneBoundsCenter,
+        node.sceneBoundsRadius,
       );
       if (sphereDistance == noHit || sphereDistance > best) return;
 

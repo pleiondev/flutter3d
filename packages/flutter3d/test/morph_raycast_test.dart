@@ -96,7 +96,7 @@ void main() {
     // The half that was fixed. Without it the node would be culled out of the
     // frustum as well, and the model would be neither hit nor drawn.
     final it = _scene();
-    expect(it.node.worldBounds.max.x, greaterThan(_slide));
+    expect(it.node.sceneBounds.max.x, greaterThan(_slide));
     expect(it.node.morph!.growth.max.x, closeTo(_slide, 1e-6));
   });
 

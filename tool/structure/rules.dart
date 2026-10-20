@@ -400,6 +400,48 @@ List<Rule> get allRules => <Rule>[
     run: _exceptionsHaveTheRoot,
   ),
   (
+    name: 'a warning reaches a caller through an IssueSink',
+    run: () => _namingRule(
+      (String snapshot, String package) => stringWarningsIn(snapshot),
+      stringWarningsAllowed,
+    ),
+  ),
+  (
+    name: 'a member the engine calls is not on a user\'s type',
+    run: () => <Finding>[
+      for (final MapEntry(key: package, value: dir)
+          in _publishedPackages.entries)
+        if (_publishedSnapshots[package] case final String snapshot)
+          if (Directory('${dir.path}/lib') case final lib when lib.existsSync())
+            for (final file in dartFilesIn(lib))
+              for (final subject in engineOnlyDocsIn(file.readAsStringSync()))
+                if (_printedMembers(snapshot).contains(subject))
+                  Finding(
+                    '$package/${relative(file, dir)}',
+                    '`$subject` is documented as the engine\'s own and is on '
+                        'the public type: move it into an extension the '
+                        'library hides, or a `backend.dart`',
+                  ),
+    ],
+  ),
+  (
+    name: 'a gain is linear, and a level in decibels says Decibels',
+    run: () => <Finding>[
+      ..._namingRule(
+        (String snapshot, String package) => decibelSpellingsIn(snapshot),
+        const <String, String>{},
+      ),
+      ..._decibelDocs(),
+    ],
+  ),
+  (
+    name: 'a mask is 32 bits, and no public default is ~0',
+    run: () => _namingRule(
+      (String snapshot, String package) => fullWidthMasksIn(snapshot),
+      const <String, String>{},
+    ),
+  ),
+  (
     name: 'public identifiers spell in American',
     run: () => _namingRule(
       (String snapshot, String package) => britishIdentifiersIn(snapshot),
@@ -626,6 +668,15 @@ List<Rule> get allRules => <Rule>[
     run: () => _namingRule(
       (String snapshot, String package) => refusedSpellingsIn(snapshot),
       spellingAllowed,
+    ),
+  ),
+  (
+    // Mutation: rename `SceneNode.sceneMatrix` back to `worldMatrix` in
+    // `flutter3d_core.api`, and this names it.
+    name: 'a member named world answers a WorldPosition',
+    run: () => _namingRule(
+      (String snapshot, String package) => worldNamesIn(snapshot),
+      worldNameAllowed,
     ),
   ),
   (
@@ -6191,7 +6242,7 @@ List<Finding> _vectorsHaveOneOwner() {
 /// No light is lit with a number in the renderer's pre-1.0 unit.
 ///
 /// **Lights became lux and candela in 1.0, and a literal does not move with
-/// them.** `migrate` carried code that wrote `x * LightNode.defaultIntensity`,
+/// them.** `migrate` carried code that wrote `x * LightNode.legacyUnit`,
 /// but a plain `intensity: 16.0` stayed 16 — and 16 candela where 92 650 was
 /// meant is a starter project that opens on a black screen, a default sun of
 /// 2.6 lux in `Daylight`, and a showcase page lit by a candle. Each was
@@ -9642,6 +9693,28 @@ List<Finding> _typedefsNameExportedTypes() {
 ///
 /// Mutation: rename `Pace.windowSeconds` back to `window`, and this names
 /// it.
+List<Finding> _decibelDocs() => <Finding>[
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries)
+    if (_publishedSnapshots[package] case final String snapshot)
+      if (Directory('${dir.path}/lib') case final lib when lib.existsSync())
+        for (final file in dartFilesIn(lib))
+          for (final subject in decibelDocsIn(file.readAsStringSync()))
+            if (_printedMembers(snapshot).contains(subject))
+              Finding(
+                '$package/${relative(file, dir)}',
+                '`$subject` is documented in decibels and its name does not '
+                    'say so: `…Decibels`; every other gain is linear',
+              ),
+];
+
+/// Every `Type.member` [snapshot] prints.
+Set<String> _printedMembers(String snapshot) => <String>{
+  for (final library in parseApi(snapshot).values)
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries)
+      for (final m in block.members) '$type.${memberName(m)}',
+};
+
 List<Finding> _timeDocs() {
   final found = <Finding>[];
   final seen = <String>{};

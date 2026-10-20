@@ -11,6 +11,7 @@
 /// two pictures can be compared pixel for pixel.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_core/flutter3d_core.dart';
@@ -316,6 +317,7 @@ void main() {
         width: _size,
         height: _size,
         clearColor: LinearColor.fromSrgb(0.2, 0.4, 0.6, 1.0),
+        settings: const CameraViewSettings(exposure: 1.0),
       );
       it.scene.addTextureView(texture);
       _render(it);
@@ -331,6 +333,59 @@ void main() {
       expect(picture[0], closeTo(0.2, 1e-3));
       expect(picture[1], closeTo(0.4, 1e-3));
       expect(picture[2], closeTo(0.6, 1e-3));
+    });
+
+    test('is exposed as the frame is, unless it says otherwise', () {
+      // sRGB 0.3 through a linear exposure of `by`, encoded again.
+      double through(double by) {
+        double decode(double c) => c <= 0.04045
+            ? c / 12.92
+            : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+        double encode(double c) => c <= 0.0031308
+            ? c * 12.92
+            : 1.055 * math.pow(c, 1.0 / 2.4) - 0.055;
+        return encode(decode(0.3) * by);
+      }
+
+      double green(CameraViewSettings settings, RenderSettings frame) {
+        final it = _stage(from: Vector3(0.0, 0.0, 3.0));
+        _cube(it, _unlit(0.9, 0.3, 0.1), Vector3.zero(), size: 1.0);
+        final texture = CameraView.texture(
+          it.device,
+          camera: it.camera,
+          width: _size,
+          height: _size,
+          settings: settings,
+        );
+        it.scene.addTextureView(texture);
+        _render(it, frame);
+        final center = (_size ~/ 2 * _size + _size ~/ 2) * 4;
+        return it.device.readHdrPixels(texture.texture!)[center + 1];
+      }
+
+      // Mutation: default the view's exposure to one again, and a monitor
+      // shows the scene at 1/1.6 of the screen's light.
+      expect(
+        green(const CameraViewSettings(), _on),
+        closeTo(through(RenderSettings.defaultExposure), 2e-3),
+      );
+      // Mutation: read only the view's own exposure, and the settings it was
+      // handed change nothing.
+      expect(
+        green(
+          const CameraViewSettings(settings: RenderSettings(exposure: 0.5)),
+          _on,
+        ),
+        closeTo(through(0.5), 2e-3),
+      );
+      expect(
+        green(const CameraViewSettings(), _on.copyWith(exposure: 0.25)),
+        closeTo(through(0.25), 2e-3),
+      );
+      expect(
+        green(const CameraViewSettings(exposure: 2.0), _on),
+        closeTo(through(2.0), 2e-3),
+      );
     });
 
     test('a material shows the picture in the frame it was taken', () {

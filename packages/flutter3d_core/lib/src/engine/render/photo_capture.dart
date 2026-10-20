@@ -450,7 +450,7 @@ Future<PhotoCaptureReport> capturePhoto({
   RenderSettings settings = const RenderSettings(),
   PhotoFilter filter = PhotoFilter.none,
   LinearColor? clearColor,
-  int layerMask = ~0,
+  int layerMask = RenderLayers.all,
   int tileWidth = 1024,
   int tileHeight = 1024,
   int margin = 32,

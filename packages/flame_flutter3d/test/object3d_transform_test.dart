@@ -119,7 +119,7 @@ void main() {
       for (final local in <Vector2>[Vector2(1.0, 0.0), Vector2(0.0, 1.0)]) {
         final flame = ship.absolutePositionOf(local);
         final drawn = plane.to2d(
-          ship.node.worldMatrix.transformed3(Vector3(local.x, 0.0, local.y)),
+          ship.node.sceneMatrix.transformed3(Vector3(local.x, 0.0, local.y)),
         );
         expect(drawn.x, closeTo(flame.x, 1e-5), reason: 'at $local');
         expect(drawn.y, closeTo(flame.y, 1e-5), reason: 'at $local');

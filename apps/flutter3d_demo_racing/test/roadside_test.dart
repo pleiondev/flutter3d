@@ -81,16 +81,16 @@ void main() {
     scene.add(
       LightNode(
         color: LinearColor(1.0, 1.0, 1.0),
-        intensity: 3.0 * LightNode.defaultIntensity,
+        intensity: 3.0 * LightNode.legacyUnit,
         name: 'sun',
       )..lookAt(Vector3(0.2, -1.0, 0.3)),
     );
-    scene.ambientIntensity = 0.6 * LightNode.defaultIntensity;
+    scene.ambientIntensity = 0.6 * LightNode.legacyUnit;
 
     // Where the board is looking. A plane's face is its +Y before anything is
     // rotated, so the world normal is that vector through the node's rotation.
-    final zero = board.worldMatrix.transformed3(Vector3.zero());
-    final facing = board.worldMatrix.transformed3(Vector3(0.0, 1.0, 0.0))
+    final zero = board.sceneMatrix.transformed3(Vector3.zero());
+    final facing = board.sceneMatrix.transformed3(Vector3(0.0, 1.0, 0.0))
       ..sub(zero)
       ..normalize();
 

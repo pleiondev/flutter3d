@@ -79,7 +79,7 @@ void main() {
         ..setLocalForward(Vector3(0.0, -1.0, 0.0));
 
       final before = DebugDraw()..addLightGizmo(light, size: 1.0);
-      final origin = light.readWorldPosition();
+      final origin = light.readScenePosition();
       final tipBefore = _firstLineFrom(before, origin);
 
       // A quarter turn: -Y becomes +X. If the gizmo were a stale snapshot
@@ -107,7 +107,7 @@ void main() {
 
       const size = 0.4;
       final draw = DebugDraw()..addLightGizmo(light, size: size);
-      final origin = light.readWorldPosition();
+      final origin = light.readScenePosition();
       final ribs = _linesFrom(draw, origin);
 
       // The direction line plus four cone ribs, all starting at the light.

@@ -66,13 +66,13 @@ void main() {
     await tester.pump();
 
     expect(part.isVisible, isTrue, reason: 'step-1 shows it');
-    final beforeX = rig.stage.readWorldPosition().x;
+    final beforeX = rig.stage.readScenePosition().x;
 
     await tester.tap(find.byTooltip('Next step'));
     await tester.pump();
 
     expect(part.isVisible, isFalse, reason: 'step-2 hides it');
-    final afterX = rig.stage.readWorldPosition().x;
+    final afterX = rig.stage.readScenePosition().x;
     expect(afterX - beforeX, closeTo(1.0, 1e-6));
   });
 

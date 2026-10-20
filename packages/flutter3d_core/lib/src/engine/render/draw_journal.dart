@@ -201,19 +201,6 @@ final class DrawJournal {
   /// described every draw are absent.
   Map<String, int> get undetailed => Map<String, int>.unmodifiable(_undetailed);
 
-  /// Called by the renderer before a graph node runs.
-  void beginPass(int index, String name) {
-    _passIndex = index;
-    _pass = name;
-    _passStart = _records.length;
-  }
-
-  /// Called by the renderer after the node, with the draws it counted.
-  void endPass(int drawCalls) {
-    final missing = drawCalls - (_records.length - _passStart);
-    if (missing > 0) _undetailed[_pass] = missing;
-  }
-
   /// Writes one draw down. Call as `journal?.add(...)`, so nothing below is
   /// evaluated in a frame that is not being journaled.
   void add({
@@ -257,3 +244,20 @@ final class DrawJournal {
 /// the package's own code makes one, and nothing outside it has a use for one
 /// it did not get from there.
 DrawJournal engineDrawJournal() => DrawJournal._();
+
+/// How the renderer marks the passes in a [DrawJournal]: the package's
+/// own, left out of `flutter3d_core.dart`.
+extension DrawJournalInternals on DrawJournal {
+  /// Called by the renderer before a graph node runs.
+  void beginPass(int index, String name) {
+    _passIndex = index;
+    _pass = name;
+    _passStart = _records.length;
+  }
+
+  /// Called by the renderer after the node, with the draws it counted.
+  void endPass(int drawCalls) {
+    final missing = drawCalls - (_records.length - _passStart);
+    if (missing > 0) _undetailed[_pass] = missing;
+  }
+}

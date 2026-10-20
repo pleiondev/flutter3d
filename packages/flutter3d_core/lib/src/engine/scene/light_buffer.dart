@@ -364,7 +364,7 @@ final class LightBuffer {
 
     for (var i = 0; i < candidates.length; i++) {
       final light = candidates[i];
-      light.readWorldPosition(_position);
+      light.readScenePosition(_position);
       final at = i * _kCandidateStride;
       _candidateData[at] = _position.x;
       _candidateData[at + 1] = _position.y;
@@ -724,7 +724,7 @@ final class LightBuffer {
   void writeCandidateRow(int index, Float32List out, int at) {
     final light = candidates[index];
     light.readDirection(_direction);
-    light.readWorldPosition(_position);
+    light.readScenePosition(_position);
 
     out[at] = _position.x;
     out[at + 1] = _position.y;
@@ -787,7 +787,7 @@ final class LightBuffer {
     packed.add(light);
     final slot = _count * 4;
     light.readDirection(_direction);
-    light.readWorldPosition(_position);
+    light.readScenePosition(_position);
 
     positions[slot] = _position.x;
     positions[slot + 1] = _position.y;

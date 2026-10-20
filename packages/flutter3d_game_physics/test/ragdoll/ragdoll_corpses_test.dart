@@ -51,7 +51,7 @@ Future<ModelInstance> _hero() async {
   ].first;
   final heights = <double>[
     for (var i = 0; i < skeleton.jointCount; i++)
-      (nodes[skinned].worldMatrix * skeleton.bindPoseOf(i) as Matrix4)
+      (nodes[skinned].sceneMatrix * skeleton.bindPoseOf(i) as Matrix4)
           .getTranslation()
           .y,
   ];

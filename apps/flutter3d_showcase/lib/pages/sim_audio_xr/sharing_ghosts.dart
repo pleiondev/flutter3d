@@ -307,7 +307,7 @@ final class SharingGhostsDemo extends ShowcaseDemo {
     final Brush strip = _level.brushes.first;
     return Scene()
       ..ambientColor = LinearColor(0.5, 0.55, 0.65)
-      ..ambientIntensity = 0.35 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.35 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(
@@ -337,7 +337,7 @@ final class SharingGhostsDemo extends ShowcaseDemo {
       ..add(_you)
       ..add(_ghostNode)
       ..add(
-        LightNode(name: 'sun', intensity: 2.6 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.6 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.35, -1.0, -0.45)),
       );
   }

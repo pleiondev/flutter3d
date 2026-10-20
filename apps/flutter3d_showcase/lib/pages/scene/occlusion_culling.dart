@@ -56,7 +56,7 @@ final class OcclusionCullingDemo extends ShowcaseDemo {
   Scene build(DemoContext context) {
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.42, 0.48, 0.6)
-      ..ambientIntensity = 0.18 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.18 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(
@@ -72,7 +72,7 @@ final class OcclusionCullingDemo extends ShowcaseDemo {
         )..setPosition(0.0, 0.0, -0.5),
       )
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.4, -0.8, -0.45)),
       );
 
@@ -159,13 +159,13 @@ final class OcclusionCullingDemo extends ShowcaseDemo {
       meshes: <MeshNode>[_wall, ..._crates],
       viewProjection: viewProjection,
       frustum: Frustum.matrix(viewProjection),
-      eye: _lookout.readWorldPosition(),
-      layerMask: ~0,
+      eye: _lookout.readScenePosition(),
+      layerMask: RenderLayers.all,
     );
     var hidden = 0;
     for (final MeshNode crate in _crates) {
       final bool visible = test.mayBeVisible(
-        OcclusionQueryContext(bounds: crate.worldBounds),
+        OcclusionQueryContext(bounds: crate.sceneBounds),
       );
       crate.material = visible ? _seen : _hidden;
       if (!visible) hidden++;

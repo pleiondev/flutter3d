@@ -89,7 +89,7 @@ void main() {
 
     for (var step = 0; step < 240; step++) {
       for (final (index, it) in all.indexed) {
-        inputs[index].setActionValue(_throttle, 1.0);
+        inputs[index].setMagnitude(_throttle, 1.0);
         it.advance();
         inputs[index].endStep();
       }

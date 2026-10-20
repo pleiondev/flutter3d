@@ -395,12 +395,12 @@ final class SettingsExtensions {
   ///
   /// An id none of [slots] has is kept as its JSON, for [valueOf] to decode
   /// later and [toJson] to write back. An id whose slot cannot read it is
-  /// kept the same way, with a sentence added to [warnings] when it is
-  /// given — a document is not refused for one addon's settings.
+  /// kept the same way, with an issue told to [onIssue] when it is given —
+  /// a document is not refused for one addon's settings.
   factory SettingsExtensions.fromJson(
     Map<String, Object?> json, {
     Iterable<SettingsSlot<Object>> slots = const <SettingsSlot<Object>>[],
-    List<String>? warnings,
+    IssueSink? onIssue,
   }) {
     final byId = <String, SettingsSlot<Object>>{
       for (final slot in slots)
@@ -417,9 +417,11 @@ final class SettingsExtensions {
       try {
         held[key] = _Held(slot, slot.decode(value));
       } on Object catch (error) {
-        warnings?.add(
-          'render settings "$key" could not be read ($error); kept as '
-          'written',
+        onIssue?.call(
+          Issue(
+            'render settings "$key" could not be read ($error); kept as '
+            'written',
+          ),
         );
         raw[key] = value;
       }

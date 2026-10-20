@@ -52,7 +52,7 @@ _Staged _staged() {
   final scene = Scene()
     ..add(spoke)
     ..add(
-      LightNode(intensity: 6.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 6.0 * LightNode.legacyUnit)
         ..setPosition(2.0, 3.0, 4.0)
         ..lookAt(Vector3.zero()),
     )

@@ -265,10 +265,10 @@ final class Scene {
   /// scales the environment when there is one, so the same knob dials indirect
   /// light either way and the two are alternatives rather than a sum.
   ///
-  /// About 347 lux by default — `0.06 × LightNode.defaultIntensity`, the 0.06 it
+  /// About 347 lux by default — `0.06 × LightNode.legacyUnit`, the 0.06 it
   /// was in the engine's own unit before 1.0, so a scene that never set it
   /// looks as it did. Multiply a pre-1.0 number by
-  /// `LightNode.defaultIntensity`.
+  /// `LightNode.legacyUnit`.
   double ambientIntensity = 347.43501468;
 
   /// Tint of the ambient light, in linear light, multiplied with
@@ -453,7 +453,7 @@ final class Scene {
       final node = _meshes[i];
       if (visibleOnly && !node.isVisibleInHierarchy) continue;
       if (castersOnly && !node.castsShadow) continue;
-      final bounds = node.worldBounds;
+      final bounds = node.sceneBounds;
       any = true;
       if (bounds.min.x < minX) minX = bounds.min.x;
       if (bounds.min.y < minY) minY = bounds.min.y;

@@ -266,7 +266,7 @@ final class LodGroup extends SceneNode {
                 verticalFieldOfView: verticalFieldOfView,
                 orthographicHeight: orthographicHeight,
               ) *
-              worldMatrix.getMaxScaleOnAxis();
+              sceneMatrix.getMaxScaleOnAxis();
 
     // Levels run finest first, with thresholds descending. Every level whose
     // threshold the object still fits under is a candidate, and the right one
@@ -378,7 +378,7 @@ final class LodGroup extends SceneNode {
     double? orthographicHeight,
   }) {
     final node = _levels.first.node;
-    final radius = node.worldBoundsRadius;
+    final radius = node.sceneBoundsRadius;
     if (radius <= 0.0) return 0.0;
 
     final projection = camera.projection;
@@ -400,8 +400,8 @@ final class LodGroup extends SceneNode {
     final fieldOfView =
         verticalFieldOfView ?? projection.verticalFieldOfView ?? math.pi / 4;
 
-    final eye = camera.readWorldPosition();
-    final distance = (node.worldBoundsCenter - eye).length;
+    final eye = camera.readScenePosition();
+    final distance = (node.sceneBoundsCenter - eye).length;
     // Inside the sphere the object fills the frame, and the formula below would
     // divide by a distance smaller than the radius and blow up.
     if (distance <= radius) return 1.0;
@@ -438,8 +438,8 @@ final class LodGroup extends SceneNode {
         verticalFieldOfView ?? projection.verticalFieldOfView ?? math.pi / 4;
     final node = _levels.first.node;
     final distance =
-        (node.worldBoundsCenter - camera.readWorldPosition()).length -
-        node.worldBoundsRadius;
+        (node.sceneBoundsCenter - camera.readScenePosition()).length -
+        node.sceneBoundsRadius;
     final viewHeight = 2.0 * math.tan(fieldOfView * 0.5) * distance;
     return viewHeight <= 0.0 ? double.infinity : viewportHeight / viewHeight;
   }

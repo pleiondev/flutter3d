@@ -27,8 +27,8 @@ pretending otherwise.
   `geometry_test.dart`).
 - **A transform with a negative determinant flips the winding.** A mirror
   turns every triangle over on screen, so the renderer sets the clockwise
-  front face for a node whose world matrix mirrors
-  (`MeshNode.isWorldMirrored`), and a mirrored copy shows the faces its
+  front face for a node whose scene matrix mirrors
+  (`MeshNode.isSceneMirrored`), and a mirrored copy shows the faces its
   original shows. `mirrored_tangent_test.dart` in `flutter3d_cpu` draws a
   node scaled by -1 in X against the same data mirrored on the CPU, and
   `occlusion_test.dart` in `flutter3d_core` holds the occlusion buffer to
@@ -74,7 +74,7 @@ pretending otherwise.
   over five seconds.
   Without the shift the same scene at 5 km is out by up to 41 mm.
 - **A matrix is `vector_math`'s float32 `Matrix4`.** It is what a node's
-  local and world matrices, a camera's view and projection and every GPU
+  local and scene matrices, a camera's view and projection and every GPU
   upload take, and it stays: a double-precision matrix would change every
   signature that names one. `package:flutter/widgets.dart` exports
   another class of the same name, `vector_math_64`'s. The `flutter3d`
@@ -115,7 +115,7 @@ is not kept` holds the first three, and holds this section to naming all
 four. A vector the object keeps current itself is a field
 (`CollisionBox.boundsHalfExtents`, `AudioListener.right`, `Runner.shove`,
 `PosedMesh.bounds`). A cache refreshed when it is read cannot be one,
-because reading a field runs no code: `SceneNode.worldMatrix`, the other
+because reading a field runs no code: `SceneNode.sceneMatrix`, the other
 scene-graph matrices and bounds, and `MorphState.growth` stay getters whose
 docs say "live: the object's own cache, read-only by contract", and the
 rule's exemption table names each with what the read refreshes. The table
@@ -134,7 +134,7 @@ one says which, in its parameter's name or its doc.
   does not move when the camera does, and it is what a save, a level file, a
   network message and a gameplay rule hold a place in.
 - **Scene space** is float32, relative to `Scene.origin`: the space every
-  node's `worldMatrix` is in, the camera's view is built in, and the GPU
+  node's `sceneMatrix` is in, the camera's view is built in, and the GPU
   draws in. `Scene.toScene(position)` takes a world position there,
   subtracting in doubles first, and `Scene.toWorld` brings a point back;
   `Scene.shiftOrigin` moves the origin and everything in scene space with
@@ -148,6 +148,17 @@ one says which, in its parameter's name or its doc.
   transform: a node's position, a mesh's vertices, an `InstancedMeshNode`'s
   instance transforms. A node at the root with no transform of its own has
   local space equal to scene space.
+
+**A name says its space.** A member named `world…` takes or answers a
+`WorldPosition` or a `WorldRay` (`SceneNode.worldPosition`,
+`setWorldPosition`, `DebugDraw.addWorldLine`, `Raycaster.worldRayIn`). A
+scene node's matrices and bounds are in scene space and named so:
+`sceneMatrix`, `inverseSceneMatrix`, `readScenePosition`, `matrixVersion`,
+and on a mesh `sceneBounds`, `sceneBoundsCenter`, `sceneBoundsRadius`,
+`sceneNormalMatrix` and `isSceneMirrored`. A pose's joint matrices are in
+the model's space, `AnimationPose.modelMatrices`. The structure rule `a
+member named world answers a WorldPosition` holds every published snapshot
+to it.
 
 **Where a person places something in the world, there is a world entry
 point** beside the scene-space one, and it converts through
@@ -362,6 +373,13 @@ renderer looks the same here.
   camera, hand its factor over:
   `settings.copyWith(exposure: PhysicalCamera.atEv100(12).exposure)`, or
   `PhysicalCamera.ev100ForExposure(x)` for the EV100 a factor stands for.
+  **One exposure per picture.** A frame is exposed at `RenderSettings.camera`'s
+  factor when it has a camera (and `physicalCamera` is on), and at
+  `RenderSettings.exposure` when it has none, never at the product of both
+  (`RenderSettings.cameraExposure`). A texture view is exposed at its own
+  `CameraViewSettings.exposure` when it sets one, and otherwise as a frame
+  drawn with its settings, or the frame's, would be, so a monitor or a
+  mirror shows the scene as bright as the screen does.
   `FrameResult.ev100` reports in EV100. The renderer's own scale, in which
   shaders work, is not an API value anywhere but one: a stage that adds
   light to `hdr_color` reads it as `FrameContext.nitsPerHdrUnit` ("Frame
@@ -370,14 +388,49 @@ renderer looks the same here.
 Before 1.0, light intensity was in an engine unit where 1.0 was
 1843.2 cd/m² of luminance and π times that in lux. (The reference camera
 draws 1843.2 cd/m² at 1.6, past white; its white is 1152 cd/m².) A pre-1.0 light, ambient or
-sun-disc number times `LightNode.defaultIntensity` (about 5 790.6), and a pre-1.0
+sun-disc number times `LightNode.legacyUnit` (about 5 790.6), and a pre-1.0
 emissive strength times `RenderMaterial.defaultEmissiveStrength` (1 843.2), is the same light
 now, so a picture does not change when a project moves. A level of format 5
 writes its lights in candela, and its sun in lux; the lift from format 4
 multiplies by that unit, and a light that never named its strength keeps
-meaning the same one. `Light3D`'s defaults are photometric too: the
-directional default and `Light3D.sun()` are 15 000 lux, and a point light
-and `Light3D.lamp()` an 800-lumen bulb, about 63.7 cd.
+meaning the same one. **A light given no intensity is the sun or a bulb**,
+the same on `LightNode` and `Light3D` (`LightNode.defaultIntensityFor`): a
+directional light, `Light3D.sun()` among them, is 15 000 lux
+(`LightNode.sunIlluminance`), and a point, spot or area light, as
+`Light3D.lamp()`, an 800-lumen bulb (`LightNode.lampLumens`) over the solid
+angle it covers, about 63.7 cd for a point. `LightNode.legacyUnit` is a
+conversion factor and nobody's default.
+
+## Sound
+
+- **A gain is a linear amplitude factor.** `gain` (`SoundDef.gain`,
+  `VoiceStart.gain`, `BusMix.gain`, `AudioEmitter.audibleGain`) and a
+  bus's `volume` (`Mixer.setVolume`, `BlendedLoop.update(volume:)`)
+  multiply the samples: 1 leaves a sound as recorded, 0 is silence, and
+  0.5 is half the amplitude, about −6 dB, not half the power. A volume is
+  the player's slider, clamped to `[0, 1]`; a gain may exceed one. A
+  slider that should feel even to the ear maps its position through
+  `decibelsToGain` itself.
+- **A level in decibels says so in its name**: `…Decibels`
+  (`DuckRule.depthDecibels`, `thresholdDecibels`, `silenceDecibels`), and
+  `decibelsToGain` and `gainToDecibels` convert, 20·log10 of the
+  amplitude. No name spells it `Db`. The rule `a gain is linear, and a
+  level in decibels says Decibels` reads every snapshot for the spelling
+  and every doc that says decibels for the name.
+- **`rate` is a playback-speed ratio**, 1 the file's own speed, 2 an
+  octave up and twice as fast; it is not a pitch shift that keeps the
+  length. A doppler shift is a factor on it.
+- **`pan` is −1 (hard left) through 0 to 1 (hard right)**, played by an
+  equal-power law (`EqualPowerPanner.gains`).
+- **`muffle` is a fraction from 0 (clear) to 1 (heard through a wall)**,
+  which a backend that filters turns into a low-pass cutoff in hertz
+  (`…Hz`) and one that cannot ignores.
+- **Distances are metres**, as everywhere (`Attenuation.reference` and
+  `maximum`), and an attenuation curve answers a linear gain.
+- **`priority` is an `int` ordering**, larger first, that only breaks ties
+  when there are more sounds than voices.
+- **Time is seconds or a `Duration`** under the rules of "Time" above: a
+  mixer's `update(dt)` takes the seconds that passed.
 
 ## Files
 
@@ -1274,6 +1327,14 @@ rules hold them over every published API snapshot (`tool/structure/naming.dart`)
 - **Every public number says its unit in its doc**, or that it has none (a
   fraction, a ratio, a count). The rule counts the numbers that do not yet,
   per package, and the count only comes down.
+- **A mask is 32 bits.** Render layers (`SceneNode.layerMask`,
+  `CameraView.layerMask`), light channels (`lightChannels`,
+  `LightNode.channels`) and collision layers (`Collider.layer` and `mask`)
+  are 32-bit masks on every platform, bit 0 the default layer. Every layer
+  is `RenderLayers.all`, `LightChannels.all` or `Layers.all`,
+  `0xFFFFFFFF`; a bit above 31 is no layer. No public default is `~0`,
+  which is 64 bits on the VM and 32 on the web: the rule `a mask is 32
+  bits, and no public default is ~0` reads every snapshot for it.
 
 ## Plugins
 

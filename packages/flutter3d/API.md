@@ -227,8 +227,8 @@ The scene graph is in `flutter3d_core` and exported by `flutter3d`.
 | Type | Key members |
 |---|---|
 | `Scene` | `root`, `add`, `remove`, `clear`; `meshes`, `lights`, `cameras`, `decals`, `probes`, `reflectors`, `lodGroups`; `ambientColor`, `ambientIntensity` (lux), `environment`; `origin`, `toScene(WorldPosition)`, `toWorld(Vector3)`, `shiftOrigin`, `onOriginShift`, `rebaseAround`; `computeBounds` |
-| `SceneNode` (`base`) | `name`, `parent`, `children`, `add`, `remove`, `removeFromParent`; `setPosition`, `setRotation`, `setRotationYawPitchRoll`, `setScale`, `setLocalMatrix`, `lookAt`, `setLocalForward`; `localMatrix`, `worldMatrix`, `worldPosition`; `isVisible`, `layerMask`, `lightChannels`; `onAttachedToScene`, `onDetachedFromScene` |
-| `MeshNode` (`base`) | `mesh` (`MeshGeometry`), `material` (`RenderMaterial`), `parameters`, `skeleton`, `morph`, `tint`, `outlineColor`, `frustumCulled`, `castsShadow`, `worldBounds` |
+| `SceneNode` (`base`) | `name`, `parent`, `children`, `add`, `remove`, `removeFromParent`; `setPosition`, `setRotation`, `setRotationYawPitchRoll`, `setScale`, `setLocalMatrix`, `lookAt`, `setLocalForward`; `localMatrix`, `sceneMatrix`, `worldPosition`; `isVisible`, `layerMask`, `lightChannels`; `onAttachedToScene`, `onDetachedFromScene` |
+| `MeshNode` (`base`) | `mesh` (`MeshGeometry`), `material` (`RenderMaterial`), `parameters`, `skeleton`, `morph`, `tint`, `outlineColor`, `frustumCulled`, `castsShadow`, `sceneBounds` |
 | `InstancedMeshNode`, `LodGroup`, `ImpostorNode`, `LineStripNode` | Many copies in one draw, switching by screen coverage, a camera-facing card, a polyline |
 | `CameraNode` | `projection` (`PerspectiveProjection`, `OrthographicProjection`, `OffAxisProjection`, `TiledProjection`), `viewMatrix`, `viewProjection(aspect)` |
 | `LightNode` | See [lights and cameras](#lights-and-cameras) |
@@ -689,7 +689,7 @@ outside; their new members arrive with bodies.
 | `GameAction`, `AxisAction`, `DualAxisAction`, `ActionSet` | `flutter3d_sim` | Named actions, open sets a game extends |
 | `ActionMap`, `ActionBinding`, `InputSource`, `Bindings` | `flutter3d_game` | Which source drives which action (`f3d.actions` file), rebinding with conflicts |
 | `DesktopInput`, `PadInput`, `ActionInput` | `flutter3d_game` | Keyboard and mouse, gamepads, and any source routed through a map |
-| `PadDevice`, `PadReading`, `GamePadButton`, `GamePadAxis`, `MouseCapture` | `flutter3d_game` | Devices behind the game's own types; `.platform()` opens the real one |
+| `PadDevice`, `PadReading`, `GamepadButton`, `GamepadAxis`, `MouseCapture` | `flutter3d_game` | Devices behind the game's own types; `.platform()` opens the real one |
 | `XrControl`, `XrHand` | `flutter3d_sim` | XR controllers as input sources |
 
 Buttons are named by physical position (`face.south`), so a saved binding
@@ -701,7 +701,7 @@ ActionMap controls() => DesktopInput.defaultActionMap();
 ```
 
 **What grows in 1.x.** New sources, actions and devices; `ActionKind`,
-`GamePadButton` and `InputSource` are open.
+`GamepadButton` and `InputSource` are open.
 
 ## Audio
 

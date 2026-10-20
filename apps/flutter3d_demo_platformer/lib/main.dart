@@ -798,9 +798,9 @@ class _GameScreenState extends State<_GameScreen> {
       ActionMap(actions: PlatformerActions.set, buttons: bindings),
     );
     return bindings
-      ..bind(InputSource.pad(GamePadButton.faceEast.id), PlatformerActions.dash)
+      ..bind(InputSource.pad(GamepadButton.faceEast.id), PlatformerActions.dash)
       ..bind(
-        InputSource.pad(GamePadButton.shoulderLeft.id),
+        InputSource.pad(GamepadButton.shoulderLeft.id),
         PlatformerActions.dropThrough,
       );
   }
@@ -903,15 +903,16 @@ class _GameScreenState extends State<_GameScreen> {
   }
 
   /// What shows when no device would open.
-  Widget _failed(Object error) => DidNotStart(
-    // The sentence is this game's; the screen is `flutter3d_app`'s, and it
-    // was the same four widgets in five applications.
-    'The renderer did not start.\n\n$error',
-    explaining:
-        'The shader bundle is built by '
-        'packages/flutter3d_impeller/tool/build_shaders.sh and is not '
-        'in the repository.',
-  );
+  Widget _failed(BuildContext context, Flutter3dViewFailure failure) =>
+      DidNotStart(
+        // The sentence is this game's; the screen is `flutter3d_app`'s, and it
+        // was the same four widgets in five applications.
+        'The renderer did not start.\n\n${failure.error}',
+        explaining:
+            'The shader bundle is built by '
+            'packages/flutter3d_impeller/tool/build_shaders.sh and is not '
+            'in the repository.',
+      );
 
   /// Reads the water's material and builds [_elements], then dresses the
   /// level already up, if one is.
@@ -1133,7 +1134,7 @@ class _GameScreenState extends State<_GameScreen> {
     if (!_presses.offer(
       _pad,
       _settings,
-      menuButton: GamePadButton.start,
+      menuButton: GamepadButton.start,
       opening: _openSettings,
     )) {
       return;
@@ -1145,7 +1146,7 @@ class _GameScreenState extends State<_GameScreen> {
       _begin();
       return;
     }
-    if (_runIsOver && _pad.heldButtons.contains(GamePadButton.start)) {
+    if (_runIsOver && _pad.heldButtons.contains(GamepadButton.start)) {
       _restart();
     }
   }
@@ -1797,7 +1798,7 @@ class _GameScreenState extends State<_GameScreen> {
                 view: ViewSettings(
                   settings: _renderSettings(),
                   placeholder: const Center(child: CircularProgressIndicator()),
-                  failure: _failed,
+                  errorBuilder: _failed,
                 ),
                 focusNode: _keyboard,
                 autofocus: true,

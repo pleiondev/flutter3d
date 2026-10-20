@@ -58,7 +58,7 @@ final class DecalsDemo extends ShowcaseDemo {
     // #region room
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.55, 0.6, 0.7)
-      ..ambientIntensity = 0.35 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.35 * LightNode.legacyUnit
       ..add(
         _slab(
           context,
@@ -91,7 +91,7 @@ final class DecalsDemo extends ShowcaseDemo {
       ..add(
         LightNode(
           name: 'sun',
-          intensity: 2.0 * LightNode.defaultIntensity,
+          intensity: 2.0 * LightNode.legacyUnit,
           castsShadow: true,
         )..setLocalForward(Vector3(-0.4, -0.8, -0.35)),
       );

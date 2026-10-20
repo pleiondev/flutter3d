@@ -4,7 +4,7 @@
 ///     dart test test/pose_world_of_test.dart
 ///
 /// On the hero's rig, every joint turned off its rest: each node's matrix
-/// from [Pose.worldMatrixOf] is [Pose.worldMatrices]' to float precision, and
+/// from [Pose.modelMatrixOf] is [Pose.modelMatrices]' to float precision, and
 /// a hierarchy that loops — a malformed rig — is walked to an end.
 library;
 
@@ -33,11 +33,11 @@ void main() {
         ..[i * 4 + 2] = q.z
         ..[i * 4 + 3] = q.w;
     }
-    final all = pose.worldMatrices();
+    final all = pose.modelMatrices();
     final scratch = Matrix4.identity();
     expect(pose.nodeCount, greaterThan(40));
     for (var i = 0; i < pose.nodeCount; i++) {
-      final one = pose.worldMatrixOf(i, scratch);
+      final one = pose.modelMatrixOf(i, scratch);
       for (var k = 0; k < 16; k++) {
         expect(one.storage[k], closeTo(all[i].storage[k], 1e-4), reason: '$i');
       }
@@ -64,7 +64,7 @@ void main() {
       restScales: Float32List.fromList(<double>[for (var i = 0; i < 9; i++) 1]),
     );
     for (var i = 0; i < 3; i++) {
-      final m = pose.worldMatrixOf(i);
+      final m = pose.modelMatrixOf(i);
       expect(m.storage.every((v) => v.isFinite), isTrue, reason: '$i');
     }
   });

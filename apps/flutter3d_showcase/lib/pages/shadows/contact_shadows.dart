@@ -88,7 +88,7 @@ final class ContactShadowsDemo extends ShowcaseDemo {
     // #endregion props
 
     // #region sun
-    _sun = LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+    _sun = LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
       ..setLocalForward(Vector3(-0.6, -0.55, -0.4));
     // #endregion sun
     return scene..add(_sun);

@@ -347,7 +347,7 @@ final class MonsterGraphs with ActorGraphs {
     final actor = context.actor;
     final graph = context.graph;
     final model = context.model;
-    _aim(actor, graph, model.root.worldMatrix);
+    _aim(actor, graph, model.root.sceneMatrix);
   }
 
   /// The graph [actor] is animated by in the simulation's step, over
@@ -404,7 +404,7 @@ final class MonsterGraphs with ActorGraphs {
     final target = lookAt?.call();
     final watch = target != null && shouldWatch(actor);
     if (look.fadingTo != (watch ? 1.0 : 0.0)) {
-      look.fadeTo(watch ? 1.0 : 0.0, lookSeconds);
+      look.fadeTo(watch ? 1.0 : 0.0, Duration(microseconds: (lookSeconds * 1e6).round()));
     }
     if (target != null) look.target.setFrom(toPose.transform3(target.clone()));
   }
@@ -423,13 +423,13 @@ final class MonsterGraphs with ActorGraphs {
     if (plant == null || ground == null) return;
     final on = actor.isAlive && (actor.body?.isGrounded ?? false);
     if (plant.fadingTo != (on ? 1.0 : 0.0)) {
-      plant.fadeTo(on ? 1.0 : 0.0, plantSeconds);
+      plant.fadeTo(on ? 1.0 : 0.0, Duration(microseconds: (plantSeconds * 1e6).round()));
     }
     // Let go and fading no more: nothing to aim, so no rays.
     if (!on && plant.weight == 0.0) return;
     for (final leg in plant.legs) {
       final at = toWorld.transform3(
-        graph.pose.worldMatrixOf(leg.tip, _ankle).getTranslation(),
+        graph.pose.modelMatrixOf(leg.tip, _ankle).getTranslation(),
       );
       final floor = ground(at);
       final under = floor == null

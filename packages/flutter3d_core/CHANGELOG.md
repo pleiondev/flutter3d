@@ -1,5 +1,79 @@
 ## 1.0.0-rc.1
 
+- **Breaking: the scene graph's own counters are the package's.**
+  `noteSceneChange`, `sceneChangeEpoch` and `sceneAncestorWalks` were
+  public through `scene_graph.dart`'s re-export of the scene node, though
+  `flutter3d_core.dart` hid them; the re-export hides them too.
+- **Breaking: a warning reaches a caller through an `IssueSink`.**
+  `parseMtl`, `surfaceMaterialFromJson`, `materialExtensionsFromJson` and
+  `SettingsExtensions.fromJson` filled a `List<String>? warnings`,
+  `uploadEncodedImage` called `report` with a string, and a codec's
+  `TextureDecodeContext.report` did the same, beside the `IssueSink` the
+  app and game layers use. Each takes `IssueSink? onIssue` now, whose
+  `Issue` can carry a severity; a structure rule refuses a third channel.
+- **Breaking: the renderer's notes leave the types a game holds.**
+  `CameraView.markDrawn` and `DrawJournal.beginPass` and `endPass` were
+  documented as the renderer's own and were public; they are the
+  package's now, and a structure rule refuses a member documented as the
+  engine's on a public type.
+- **`SceneNode.childrenView` is read-only, and `bindToScene` is the
+  scene's.** The view was the node's own list, so an `add` to it skipped
+  the parent, the scene's lists and the cycle guard; it is an unmodifiable
+  view made once, still with no copy per read. `SceneNode.bindToScene`,
+  which only a `Scene` calls for its root, is the package's own.
+- **Breaking: a mask is 32 bits.** A view, a texture view, a planar
+  reflection, a scene ray and a photo defaulted their layer mask to `~0`,
+  all 64 bits on the VM and 32 on the web, so a node on bit 40 was drawn on
+  one platform and not the other. They default to `RenderLayers.all`,
+  `0xFFFFFFFF`, as light channels and collision layers already did, and
+  CONTRACTS says every mask is 32 bits. `RenderLayers.only(i)` and
+  `LightChannels.only(i)` assert a bit from 0 to 31.
+- **Breaking: a projection is asked with a `ProjectionRequest`.**
+  `Projection.toMatrix` took a bare aspect, a hook outsiders extend whose
+  question could not grow, so the tiles, crops and jitter carried what
+  they needed in fields of their own. It takes a `ProjectionRequest`: the
+  aspect and, where the caller knows them, the target's width and height
+  in pixels (`ProjectionRequest.size`); `PerspectiveProjection`,
+  `OrthographicProjection`, `OffAxisProjection`, `TiledProjection`,
+  `CropProjection` and `JitteredProjection` override it so. `projectToNdc(…,
+  aspect:)` stays as it was. The migration rewrites calls and overrides.
+- **Breaking: a fade's length is a `Duration`, and playback advances.**
+  One fade was spelled three ways: `AnimationLayer.fadeTo(seconds:)`,
+  `AnimationPlayer.playLayer(fadeIn:)` and `crossFadeTo(durationSeconds:)`,
+  and `AnimationGoal.fadeTo` and `AnimationGraphLayer.fadeTo` took bare
+  seconds. Every one takes `fade`, a `Duration`, defaulting to
+  `AnimationLayer.defaultFade` (0.15 s, as before). `AnimationPlayer.update`
+  is `advance`, the verb `AnimationLayer` already used for playback.
+  `dart fix` rewrites the calls.
+- **Breaking: a picture is exposed once, and a texture view as the screen
+  is.** `CameraViewSettings.exposure` defaulted to 1.0 where a frame's is
+  1.6, so a monitor or a mirror showed the scene at 1/1.6 of the screen's
+  light, and the `settings` handed to the view did not reach it. It is a
+  `double?` now: null exposes the view as a frame drawn with its settings,
+  or the frame's, would be (`CameraViewSettings.exposureIn`). And
+  `RenderSettings.camera` is a `PhysicalCamera?`, null by default: given,
+  it replaces `exposure` rather than multiplying it, so a camera set beside
+  an exposure no longer counts twice; `copyWith(clearCamera: true)` takes
+  it away. A view that should keep its old look says `exposure: 1.0`.
+- **Breaking: a `LightNode` made with no intensity is the sun or a bulb.**
+  It was 5 790.6 lux or candela whatever its type, so a default point
+  light was some 73 000 lumens beside `Light3D`'s 800-lumen lamp. Now both
+  take `LightNode.defaultIntensityFor` the type: 15 000 lux
+  (`sunIlluminance`) for a directional light, 800 lumens (`lampLumens`)
+  over the cone for a point, spot or area light. The old number is
+  `LightNode.legacyUnit`, a conversion factor (`defaultIntensity` was its
+  name, which read as a default); pass `intensity: LightNode.legacyUnit`
+  to keep a light as it was. `dart fix` renames the constant.
+- **Breaking: a scene node's scene-space members say `scene`.**
+  `SceneNode.worldMatrix` answered scene space, float32 and relative to
+  `Scene.origin`, beside `worldPosition`, which answers the world in
+  doubles; one word named two spaces. They are `sceneMatrix`,
+  `inverseSceneMatrix`, `readScenePosition` and `matrixVersion`, and on a
+  mesh `sceneBounds`, `sceneBoundsCenter`, `sceneBoundsRadius`,
+  `sceneNormalMatrix` and `isSceneMirrored`; a pose's joint matrices are
+  the model's, `AnimationPose.modelMatrices` and `modelMatrixOf`, and
+  `MeshOverlay.worldSize` is `sceneSize`. `world` is left to what takes or
+  answers a `WorldPosition`. `dart fix` renames every use.
 - **An occlusion map can darken the lights or the sky alone.**
   `RenderMaterial.occlusionAffects` and `SurfaceMaterial.occlusionAffects`
   take an `OcclusionAffects`: `both`, the default and the look every

@@ -155,7 +155,7 @@ void main() {
     expect(found, isNotNull, reason: 'nothing is drawn at the way out');
     // Where the entity says, unshifted: an exit is authored at the middle of
     // its opening rather than at the threshold, unlike a monster's feet.
-    final where = found!.worldMatrix.getTranslation();
+    final where = found!.sceneMatrix.getTranslation();
     expect(where.z, closeTo(exits.single.position.z, 1e-6));
     expect(where.y, closeTo(exits.single.position.y, 1e-6));
   });

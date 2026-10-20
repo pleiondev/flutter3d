@@ -436,7 +436,7 @@ void main() {
 
       expect(near, closeTo(drawing.turnPixels * _pixel * 10, 1e-3));
       expect(far, closeTo(near * 40, 1e-2));
-      // Mutation: `overlay.worldSize(turnPixels, pivot)` to `turnPixels`. The
+      // Mutation: `overlay.sceneSize(turnPixels, pivot)` to `turnPixels`. The
       // near ring comes back at 82.0 where the camera makes it 8.2, and both
       // rings are 82 units across whatever the camera does: ten units out that
       // is a ring several times the width of the viewport, and at four hundred

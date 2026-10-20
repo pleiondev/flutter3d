@@ -241,8 +241,8 @@ final class TimelinePlayback {
   /// split every other transition on this class uses — a transport's own
   /// "switch action" is a play, not a seek, so both hooks fire the way
   /// [play] itself makes them.
-  void crossFadeTo(int index, {double duration = 0.15}) {
-    player.crossFadeTo(index, durationSeconds: duration);
+  void crossFadeTo(int index, {Duration fade = AnimationLayer.defaultFade}) {
+    player.crossFadeTo(index, fade: fade);
     _setPlayback(
       _playback.copyWith(
         status: PlaybackStatus.playing,
@@ -258,7 +258,7 @@ final class TimelinePlayback {
   void tick(double deltaSeconds) {
     if (!_playback.isPlaying) return;
     final before = frame;
-    player.update(deltaSeconds);
+    player.advance(deltaSeconds);
     if (!player.isPlaying) {
       _setPlayback(_playback.copyWith(status: PlaybackStatus.stopped));
     }

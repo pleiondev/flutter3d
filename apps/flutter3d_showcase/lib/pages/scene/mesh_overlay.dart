@@ -50,10 +50,10 @@ final class MeshOverlayDemo extends ShowcaseDemo {
     );
     final Scene scene = Scene()
       ..ambientColor = LinearColor(0.45, 0.52, 0.68)
-      ..ambientIntensity = 0.16 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.16 * LightNode.legacyUnit
       ..add(cube)
       ..add(
-        LightNode(name: 'key', intensity: 3.6 * LightNode.defaultIntensity)
+        LightNode(name: 'key', intensity: 3.6 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.45, -0.8, -0.35)),
       );
     // #endregion surface
@@ -63,7 +63,7 @@ final class MeshOverlayDemo extends ShowcaseDemo {
 
   // #region camera
   void _rebuild(DemoContext context) {
-    final Matrix4 cameraWorld = context.camera.worldMatrix;
+    final Matrix4 cameraWorld = context.camera.sceneMatrix;
     final values = cameraWorld.storage;
     final Vector3 right = Vector3(values[0], values[1], values[2]);
     final Vector3 up = Vector3(values[4], values[5], values[6]);
@@ -72,7 +72,7 @@ final class MeshOverlayDemo extends ShowcaseDemo {
     _overlay
       ..clear()
       ..lookFrom(
-        eye: context.camera.readWorldPosition(),
+        eye: context.camera.readScenePosition(),
         right: right,
         up: up,
         pixel: 2.0 * math.tan(fieldOfView * 0.5) / _viewportHeight,

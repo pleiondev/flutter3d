@@ -666,22 +666,22 @@ SceneNode _only(Scene scene, String name) {
 
 /// A node's world position, read off the matrix.
 ///
-/// `SceneNode` keeps its transform private and exposes `worldMatrix`, which is
+/// `SceneNode` keeps its transform private and exposes `sceneMatrix`, which is
 /// the honest thing to read: it is what the renderer uses.
 Vector3 _positionOf(SceneNode node) {
-  final m = node.worldMatrix;
+  final m = node.sceneMatrix;
   return Vector3(m.storage[12], m.storage[13], m.storage[14]);
 }
 
 /// A node's uniform scale, as the length of its first basis vector.
 double _scaleOf(SceneNode node) {
-  final m = node.worldMatrix.storage;
+  final m = node.sceneMatrix.storage;
   return Vector3(m[0], m[1], m[2]).length;
 }
 
 /// Where a node's local −Z points, which is what turning on the spot changes.
 Vector3 _forwardOf(SceneNode node) {
-  final m = node.worldMatrix.storage;
+  final m = node.sceneMatrix.storage;
   return Vector3(-m[8], -m[9], -m[10]).normalized();
 }
 

@@ -31,7 +31,7 @@ const int _height = 360;
   final scene = Scene()
     ..add(
       LightNode(type: LightType.directional, name: 'key')
-        ..intensity = 3.0 * LightNode.defaultIntensity
+        ..intensity = 3.0 * LightNode.legacyUnit
         ..setLocalForward(Vector3(-0.4, -1.0, -0.3)),
     )
     ..add(
@@ -310,7 +310,7 @@ void main() {
     );
     final scene = Scene()
       ..ambientColor = const LinearColor(0.5, 0.55, 0.65)
-      ..ambientIntensity = 0.3 * LightNode.defaultIntensity
+      ..ambientIntensity = 0.3 * LightNode.legacyUnit
       ..add(
         block(
           'floor',
@@ -354,7 +354,7 @@ void main() {
     scene
       ..add(lens)
       ..add(
-        LightNode(name: 'sun', intensity: 2.8 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 2.8 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.35, -1.0, -0.45)),
       );
     lens

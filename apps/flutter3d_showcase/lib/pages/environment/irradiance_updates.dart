@@ -56,7 +56,7 @@ final class IrradianceUpdatesDemo extends ShowcaseDemo {
       doubleSided: true,
     );
     final Scene scene = Scene()
-      ..ambientIntensity = 1.0 * LightNode.defaultIntensity
+      ..ambientIntensity = 1.0 * LightNode.legacyUnit
       ..add(
         MeshNode(
           DeviceMesh.upload(
@@ -83,7 +83,7 @@ final class IrradianceUpdatesDemo extends ShowcaseDemo {
         LightNode(
           name: 'lamp',
           type: LightType.point,
-          intensity: 30.0 * LightNode.defaultIntensity,
+          intensity: 30.0 * LightNode.legacyUnit,
           range: 12.0,
         )..setPosition(-0.8, 2.5, 0.0),
       );

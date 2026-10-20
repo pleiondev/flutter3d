@@ -56,7 +56,7 @@ abstract base class PassContributor {
 
   /// Where [encode] will draw in [ContributorBoundsContext.view] this frame,
   /// in scene space (float32, relative to `Scene.origin`, the space the
-  /// view's camera and every node's `worldMatrix` are in), or null when this
+  /// view's camera and every node's `sceneMatrix` are in), or null when this
   /// contributor cannot say.
   ///
   /// Asked while `RenderSettings.reversedDepth` fits the view's near plane

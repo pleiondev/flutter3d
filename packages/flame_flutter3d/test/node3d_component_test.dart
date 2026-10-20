@@ -114,9 +114,9 @@ void main() {
 
     tank.position3.x = 9.0;
     game.update(0.0);
-    expect(turret.node.readWorldPosition().x, closeTo(9.0, 1e-5));
-    expect(turret.node.readWorldPosition().y, closeTo(1.0, 1e-5));
-    expect(game.camera3d.readWorldPosition().x, closeTo(9.0, 1e-5));
+    expect(turret.node.readScenePosition().x, closeTo(9.0, 1e-5));
+    expect(turret.node.readScenePosition().y, closeTo(1.0, 1e-5));
+    expect(game.camera3d.readScenePosition().x, closeTo(9.0, 1e-5));
   });
 
   test('a tap on it is heard, as on anything bridged', () async {

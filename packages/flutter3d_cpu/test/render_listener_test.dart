@@ -37,7 +37,7 @@ _Stage _stage() {
       ),
     )
     ..add(
-      LightNode(intensity: 2.0 * LightNode.defaultIntensity)
+      LightNode(intensity: 2.0 * LightNode.legacyUnit)
         ..setPosition(1.0, 2.0, 2.0),
     )
     ..add(camera);

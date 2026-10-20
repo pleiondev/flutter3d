@@ -35,7 +35,7 @@ _stage() {
         RenderMaterial(lighting: LightingModel.lambert),
       )..setPosition(0.0, 0.0, -4.0),
     )
-    ..add(LightNode(intensity: 2.0 * LightNode.defaultIntensity));
+    ..add(LightNode(intensity: 2.0 * LightNode.legacyUnit));
   final camera = scene.add(CameraNode());
   return (renderer: renderer, device: device, scene: scene, camera: camera);
 }
@@ -161,6 +161,19 @@ void main() {
     expect(
       const RenderSettings(camera: slow, physicalCamera: false).cameraExposure,
       RenderSettings.defaultExposure,
+    );
+    // Mutation: multiply the camera into the exposure again, and a camera
+    // given beside an exposure counts twice.
+    expect(
+      const RenderSettings(exposure: 2.5, camera: slow).cameraExposure,
+      closeTo(2.0 * RenderSettings.defaultExposure, 1e-9),
+    );
+    expect(
+      const RenderSettings(
+        exposure: 2.5,
+        camera: slow,
+      ).copyWith(clearCamera: true).cameraExposure,
+      2.5,
     );
   });
 

@@ -955,7 +955,7 @@ final RegExp _namesLightUnit = RegExp(
 /// an `.intensity = <number>;` assignment, which in this repository is a light's
 /// (a bloom's or a probe's intensity is a settings field, set through a
 /// constructor). Nought is a light switched off, and a literal times
-/// something (`2.5 * LightNode.defaultIntensity`) is a conversion, not a number
+/// something (`2.5 * LightNode.legacyUnit`) is a conversion, not a number
 /// in the wrong unit; neither counts.
 ///
 /// **A literal whose line, or the line above, has a comment naming lux,
@@ -1888,9 +1888,7 @@ bool readsCiAsDefine(String source) =>
           case final set?)
         for (final key in RegExp(r"'([^']*)'").allMatches(set[1]!))
           '$prefix${key[1]}',
-    if (RegExp(
-          r"const String _ruleKeyPattern\s*=\s*'([^']*)'",
-        ).firstMatch(code)
+    if (RegExp(r"const String _ruleKeyPattern\s*=\s*'([^']*)'").firstMatch(code)
         case final pattern?)
       'rules.${pattern[1]}',
   };
@@ -3483,7 +3481,7 @@ List<Finding> proveDetectorsWork() {
   quiet(
     'light intensities',
     smallLightIntensitiesIn(
-      'LightNode(intensity: 2.5 * LightNode.defaultIntensity)\n'
+      'LightNode(intensity: 2.5 * LightNode.legacyUnit)\n'
       'LightNode(intensity: 17000.0)\nLightNode(intensity: 0.0)',
     ).isEmpty,
     'a conversion, a light in lux and a light off',
@@ -5257,7 +5255,7 @@ dev_dependencies:
     'the rule holds the stable side only, and only to this repository',
   );
   // ... and what is refused is a 0.x type in the 1.x API. Mutation: match
-  // without word boundaries and `GamePadButton` names `PadButton`; drop the
+  // without word boundaries and `GamepadButton` names `PadButton`; drop the
   // capital and a member `read` names a 0.x function.
   const unstable = <String>{'PadButton', 'PointerLock', 'read'};
   fires(
@@ -5272,7 +5270,7 @@ dev_dependencies:
   quiet(
     'a 1.x API names no 0.x type',
     unstableNamesIn(
-      'final class PadInput\n  Iterable<GamePadButton> get held\n'
+      'final class PadInput\n  Iterable<GamepadButton> get held\n'
       '  void read(PadReading out)\n',
       unstable,
     ).isEmpty,

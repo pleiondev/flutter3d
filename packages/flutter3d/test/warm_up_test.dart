@@ -52,7 +52,7 @@ _stage({int probes = 0}) {
     );
   }
   scene.add(
-    LightNode(intensity: 2.0 * LightNode.defaultIntensity)
+    LightNode(intensity: 2.0 * LightNode.legacyUnit)
       ..setRotationYawPitchRoll(0.3, -0.6, 0.0),
   );
   // One per room of a level, which is how many a first frame used to leave

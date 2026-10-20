@@ -86,7 +86,7 @@ Future<({int pixels, int width, int height, double tall})> _shoot(
   scene.add(
     LightNode(
       type: LightType.directional,
-      intensity: 2.0 * LightNode.defaultIntensity,
+      intensity: 2.0 * LightNode.legacyUnit,
     )..setLocalForward(Vector3(-0.3, -0.9, 0.2)),
   );
   final camera = CameraNode()
@@ -123,7 +123,7 @@ Future<({int pixels, int width, int height, double tall})> _shoot(
   var low = 1e30;
   var high = -1e30;
   void reach(SceneNode node) {
-    final at = node.worldMatrix.getTranslation();
+    final at = node.sceneMatrix.getTranslation();
     if (at.y < low) low = at.y;
     if (at.y > high) high = at.y;
     for (final child in node.children) {

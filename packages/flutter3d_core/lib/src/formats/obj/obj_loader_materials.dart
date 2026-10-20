@@ -82,7 +82,7 @@ extension _ObjMaterials on ObjLoader {
         result.addAll(
           parseMtl(
             utf8.decode(bytes, allowMalformed: true),
-            warnings: warnings,
+            onIssue: (Issue issue) => warnings.add(issue.message),
           ),
         );
       } catch (error) {
@@ -98,13 +98,13 @@ extension _ObjMaterials on ObjLoader {
 /// Exposed separately because it is a self-contained text format, which makes it
 /// testable without constructing an OBJ file around it.
 ///
-/// [warnings] hears the directives this reader does not know, once each,
+/// [onIssue] hears the directives this reader does not know, once each,
 /// exactly as `ObjLoader.load` does for the `.obj` half. Without it the two
 /// halves disagreed about the same promise: a file missing its texture *file*
 /// got a sentence, and a file whose `.mtl` carried a `map_Bump` — a normal
 /// map, the commonest thing in a `.mtl` this does not read — loaded flat and
 /// said nothing.
-Map<String, MtlMaterial> parseMtl(String text, {List<String>? warnings}) {
+Map<String, MtlMaterial> parseMtl(String text, {IssueSink? onIssue}) {
   final result = <String, MtlMaterial>{};
   final unknownDirectives = <String>{};
 
@@ -177,9 +177,11 @@ Map<String, MtlMaterial> parseMtl(String text, {List<String>? warnings}) {
   flush();
 
   if (unknownDirectives.isNotEmpty) {
-    warnings?.add(
-      'Ignored unsupported material directives: '
-      '${unknownDirectives.join(', ')}.',
+    onIssue?.call(
+      Issue(
+        'Ignored unsupported material directives: '
+        '${unknownDirectives.join(', ')}.',
+      ),
     );
   }
 

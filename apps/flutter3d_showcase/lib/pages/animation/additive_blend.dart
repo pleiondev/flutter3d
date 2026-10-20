@@ -114,7 +114,7 @@ final class AdditiveBlendDemo extends ShowcaseDemo {
       _additive,
       _override,
     ]) {
-      player.update(0.2);
+      player.advance(0.2);
     }
     _sinceNod = 0.2;
 
@@ -123,7 +123,7 @@ final class AdditiveBlendDemo extends ShowcaseDemo {
       ..add(_additiveHead)
       ..add(_overrideHead)
       ..add(
-        LightNode(name: 'sun', intensity: 3.0 * LightNode.defaultIntensity)
+        LightNode(name: 'sun', intensity: 3.0 * LightNode.legacyUnit)
           ..setLocalForward(Vector3(-0.3, -0.7, -0.5)),
       );
   }
@@ -180,7 +180,7 @@ final class AdditiveBlendDemo extends ShowcaseDemo {
     _additiveNod = _additive.playLayer(
       1,
       wrap: AnimationWrap.once,
-      fadeIn: 0.0,
+      fade: Duration.zero,
       blend: AnimationBlend.additive,
     );
     // #endregion additive
@@ -188,7 +188,7 @@ final class AdditiveBlendDemo extends ShowcaseDemo {
     _overrideNod = _override.playLayer(
       1,
       wrap: AnimationWrap.once,
-      fadeIn: 0.0,
+      fade: Duration.zero,
       blend: AnimationBlend.override,
     );
   }
@@ -208,9 +208,9 @@ final class AdditiveBlendDemo extends ShowcaseDemo {
     ]) {
       player.speed = turnSpeed;
     }
-    _plain.update(dt);
-    _additive.update(dt);
-    _override.update(dt);
+    _plain.advance(dt);
+    _additive.advance(dt);
+    _override.advance(dt);
     // A finished override layer would go on holding its last pose, which is
     // the head facing dead ahead: taking it off is what lets the turn resume.
     final AnimationLayer? finished = _overrideNod;
@@ -257,7 +257,7 @@ final class AdditiveBlendDemo extends ShowcaseDemo {
     }
 
     Quaternion rotationOf(MeshNode head) =>
-        Quaternion.fromRotation(head.worldMatrix.getRotation());
+        Quaternion.fromRotation(head.sceneMatrix.getRotation());
     final Quaternion added = rotationOf(_additiveHead);
     if (_dot(added, (turn * delta)..normalize()) < 0.999) {
       throw StateError('the middle head is not the turn with the nod on top');

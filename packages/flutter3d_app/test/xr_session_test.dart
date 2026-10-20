@@ -63,7 +63,8 @@ Widget _view({
   required XrSettings xr,
   required GraphicsDevice device,
   void Function(Flutter3dEngine engine)? onCreated,
-  Widget Function(Object error)? failure,
+  Widget Function(BuildContext context, Flutter3dViewFailure failure)?
+  errorBuilder,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: SizedBox(
@@ -72,7 +73,7 @@ Widget _view({
     child: Flutter3dView(
       xr: xr,
       device: DeviceSettings(device: device, presenter: _noPresenter),
-      view: ViewSettings(warmUp: false, failure: failure),
+      view: ViewSettings(warmUp: false, errorBuilder: errorBuilder),
       onCreated: onCreated,
     ),
   ),
@@ -196,8 +197,8 @@ void main() {
           ),
         ),
         device: _device(),
-        failure: (error) {
-          failed = error;
+        errorBuilder: (context, failure) {
+          failed = failure.error;
           return const SizedBox();
         },
       ),
@@ -220,12 +221,19 @@ void main() {
   ) async {
     final session = FakeXrSession();
     Object? failed;
+    StackTrace? trace;
+    TextDirection? directionality;
     await tester.pumpWidget(
       _view(
         xr: XrSettings(session: session),
         device: _device(copies: false),
-        failure: (error) {
-          failed = error;
+        errorBuilder: (context, failure) {
+          failed = failure.error;
+          // Mutation: hand the builder the error alone, and the stack that
+          // says where the view gave up is lost, as is the context a themed
+          // failure screen reads.
+          trace = failure.stackTrace;
+          directionality = Directionality.maybeOf(context);
           return const SizedBox();
         },
       ),
@@ -240,6 +248,8 @@ void main() {
         DeviceFeature.textureCopy,
       ),
     );
+    expect(trace, isNotNull);
+    expect(directionality, TextDirection.ltr);
     expect(session.state, XrSessionState.ended);
   });
 
@@ -345,7 +355,7 @@ void main() {
         expect(scene.ambientIntensity, 120.0);
         expect(scene.ambientColor, const LinearColor(1.0, 0.8, 0.6));
         expect(sun.intensity, 20000.0);
-        final shines = sun.worldMatrix.storage;
+        final shines = sun.sceneMatrix.storage;
         expect(-shines[9], closeTo(-1.0, 1e-6), reason: 'down, along -y');
         panel.invalidate();
         driver.beginFrame(input);

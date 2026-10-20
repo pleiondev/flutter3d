@@ -28,7 +28,7 @@ import 'world_transform.dart';
 /// **[Pose.parents] indexes locally, into [skeleton.joints] itself, never
 /// by object id.** A joint parented under another joint of this same
 /// skeleton is recorded as that joint's own position in the list, and
-/// [Pose.worldMatrices] then composes the two exactly as
+/// [Pose.modelMatrices] then composes the two exactly as
 /// [ModelObject.transform] would compose through a real scene, since the two
 /// hierarchies agree wherever they overlap.
 ///
@@ -39,8 +39,8 @@ import 'world_transform.dart';
 /// whatever that ancestor contributes, so [worldTransformOf] — the same
 /// walk every other joint-adjacent command in this package already
 /// trusts — supplies that joint's rest transform instead of its own bare
-/// [ModelObject.transform]. [Pose.worldMatrices] then comes out identical to
-/// what a real [SceneNode.worldMatrix] would read off the hierarchy
+/// [ModelObject.transform]. [Pose.modelMatrices] then comes out identical to
+/// what a real [SceneNode.sceneMatrix] would read off the hierarchy
 /// `scene_sync.dart` builds.
 ///
 /// A joint id [ModelProject] does not hold reads as the identity transform,

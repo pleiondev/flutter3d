@@ -579,9 +579,52 @@ const Map<String, String> refusedVerbs = <String, String>{
       'playback, an animation or a time source moved along its own timeline',
 };
 
+/// Every public default in [snapshot] that is `~0`, as `Type.member` or
+/// `Type.member(parameter)`.
+///
+/// **A mask is 32 bits, and `~0` is not a width.** Render layers, light
+/// channels and collision layers are 32-bit masks (docs/CONTRACTS.md,
+/// "Names"). On the VM `~0` is all 64 bits and under dart2js all 32, so a
+/// node on bit 40 was drawn by a default view on one platform and by none on
+/// the other. A default that means "every layer" says `RenderLayers.all`,
+/// `LightChannels.all` or `Layers.all`.
+List<NamingProblem> fullWidthMasksIn(String snapshot) {
+  final out = <NamingProblem>[];
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in <String>[block.header, ...block.members]) {
+        if (!RegExp(r'=\s*~0\b').hasMatch(line)) continue;
+        final name = memberName(line);
+        final subject = identical(line, block.header)
+            ? name
+            : '$type.${name.contains('.') ? name.split('.').last : name}';
+        out.add((
+          subject: subject,
+          what:
+              'defaults a mask to `~0`, 64 bits on the VM and 32 on the web: '
+              'a mask is 32 bits, and every layer is `RenderLayers.all`',
+        ));
+      }
+    }
+  }
+  return out;
+}
+
+/// Words refused inside a type's name, as [refusedSpellings] refuses whole
+/// names: each part and the spelling used instead.
+///
+/// **`GamePadButton` stood beside `Gamepad`.** The game's pad types wrote
+/// two words where `pad_input`, its section in the game UI and the W3C
+/// Gamepad API write one.
+const Map<String, String> refusedTypeParts = <String, String>{
+  'GamePad': 'Gamepad',
+};
+
 /// Every declared name and parameter in [snapshot] spelled as
 /// [refusedSpellings] refuses, as `Type`, `Type.member` or
-/// `Type.member(parameter)`; and a named `RenderStep` parameter called
+/// `Type.member(parameter)`; every type whose name holds a part
+/// [refusedTypeParts] refuses; and a named `RenderStep` parameter called
 /// anything but `step`, which `addComputeStep` and `addFieldUpload` once
 /// called `owner` beside `addNode`'s `step`. Mutation: name one `owner`
 /// again, regenerate the snapshot, and this names it.
@@ -600,6 +643,15 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries) {
       check(type, type);
+      for (final MapEntry(key: part, value: use) in refusedTypeParts.entries) {
+        if (type.contains(part)) {
+          out.add((
+            subject: type,
+            what:
+                'spells as `$part` in its name a word the engine spells `$use`',
+          ));
+        }
+      }
       // A type that steps itself through time is simulated, and its turn is
       // `orientation`: `rotation` stays a scene node's word.
       final simulated = block.members.any(
@@ -689,6 +741,61 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
                   '`${p.name}`: it is `step` on every registration',
             ));
           }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// ------------------------------------------------------------- world names
+
+/// A member or a named parameter whose name says world: `world…`, or a
+/// verb or a word before it (`readWorld…`, `inverseWorld…`, `isWorld…`).
+final RegExp _worldName = RegExp(r'^(?:[a-z]+World|world)[A-Z0-9]');
+
+/// Every member and named parameter in [snapshot] named for the world
+/// ([_worldName]) that neither takes nor answers one of the world's types
+/// (`WorldPosition`, `WorldRay`, `WorldProperties` …) or a world object
+/// (`EcsWorld`, `CollisionWorld`), as `Type.member` or
+/// `Type.member(parameter)`.
+///
+/// **One word named two spaces on a scene node.** `worldPosition` answered
+/// the world in doubles and `readWorldPosition` the scene's float32 space
+/// relative to its origin, under one word; a reader who asked a node 5 km
+/// out after an origin shift got a small number and believed the node had
+/// moved. Scene space is `scene…`, a model's own `model…`, and `world` is
+/// held to the doubles.
+List<NamingProblem> worldNamesIn(String snapshot) {
+  final out = <NamingProblem>[];
+  final worldType = RegExp(r'\b(?:World[A-Z]\w*|[A-Z]\w*World)\b');
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in block.members) {
+        final bare = splitAnnotations(line).rest;
+        // A re-export line names a type, not a member.
+        if (RegExp(r'\sfrom\s+[\w$]+$').hasMatch(bare)) continue;
+        final name = memberName(line);
+        final short = name.contains('.') ? name.split('.').last : name;
+        if (_worldName.hasMatch(short) && !worldType.hasMatch(bare)) {
+          out.add((
+            subject: '$type.$short',
+            what:
+                'is named for the world and neither takes nor answers a '
+                '`WorldPosition`: a scene node\'s space is `scene…`, a '
+                'model\'s `model…`',
+          ));
+        }
+        for (final p in parametersOf(line)) {
+          if (!p.named || !_worldName.hasMatch(p.name)) continue;
+          if (worldType.hasMatch(p.type)) continue;
+          out.add((
+            subject: '$type.$short(${p.name})',
+            what:
+                'takes a value named for the world that is no '
+                '`WorldPosition`: a scene node\'s space is `scene…`',
+          ));
         }
       }
     }
@@ -2468,9 +2575,11 @@ List<String> publicLateFinalsIn(String source) {
 // ---------------------------------------------------------------- time
 
 /// The words that name a span or a moment of time, as the last word of a
-/// name: `duration`, `coyoteTime`, `attackCooldown`.
+/// name: `duration`, `coyoteTime`, `attackCooldown`, and a fade's length,
+/// `fadeIn` (a `fade` alone may be how dark a screen is).
 final RegExp _timeWord = RegExp(
   r'^(?:duration|time|delay|interval|timeout|period|elapsed|cooldown|'
+  r'fadeIn|fadeOut|'
   r'lifetime|age|[a-z][\w$]*(?:Duration|Time|Delay|Interval|Timeout|Period|'
   r'Elapsed|Cooldown|Lifetime|Age))$',
 );
@@ -2619,6 +2728,185 @@ List<String> timeDocsIn(String source) {
       }
     }
     if (!t.startsWith('@')) doc.clear();
+  }
+  return out;
+}
+
+// ------------------------------------------------------------- issues
+
+/// Every named parameter in [snapshot] that hands a caller's non-fatal
+/// warnings back as bare strings — a `List<String>? warnings` the callee
+/// fills, or a `void Function(String)` called `report`, `log` or `warn` —
+/// as `Type.member(parameter)` or `function(parameter)`.
+///
+/// **One channel for a warning, and it can grow.** A user loading a model
+/// and its materials met three: a list filled in, an `IssueSink`, and a
+/// function of a string. A list of strings cannot gain a severity, a code
+/// or a source; an `Issue` can, so `onIssue` is the one channel.
+List<NamingProblem> stringWarningsIn(String snapshot) {
+  final out = <NamingProblem>[];
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in <String>[block.header, ...block.members]) {
+        final isHeader = identical(line, block.header);
+        final name = memberName(line);
+        final short = name.contains('.') ? name.split('.').last : name;
+        final subject = isHeader ? short : '$type.$short';
+        for (final p in parametersOf(line)) {
+          if (!p.named) continue;
+          final list =
+              p.name == 'warnings' &&
+              RegExp(r'^List<String>\??$').hasMatch(p.type);
+          final callback =
+              const <String>{'report', 'log', 'warn'}.contains(p.name) &&
+              RegExp(r'^void Function\(String(?: \w+)?\)\??$').hasMatch(p.type);
+          if (!list && !callback) continue;
+          out.add((
+            subject: '$subject(${p.name})',
+            what:
+                'hands warnings back as bare strings: a non-fatal warning '
+                'reaches a caller through `IssueSink? onIssue`',
+          ));
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// -------------------------------------------------------- engine-only
+
+/// The public members of [source]'s public classes whose doc says the
+/// engine calls them and a game does not ("Called by the renderer", "not by
+/// a game"), as `Type.member`.
+///
+/// **A step of the engine on the type a game holds freezes the step.**
+/// `RigidBody.integrateOrientation` was the integrator's own step, public,
+/// and a frozen integrator step is a frozen integrator; `CameraView.markDrawn`
+/// let a game tell the renderer a picture was drawn that was not. Such a
+/// member lives in an extension the package's library hides
+/// (`CameraViewInternals`), or in a `backend.dart` beside it for the author
+/// of a step.
+List<String> engineOnlyDocsIn(String source) {
+  final out = <String>[];
+  String? type;
+  final doc = StringBuffer();
+  for (final line in source.split('\n')) {
+    final header = RegExp(
+      r'^(?:(?:abstract|base|final|sealed|interface|mixin)\s+)*'
+      r'(?:class|mixin)\s+([\w$]+)',
+    ).firstMatch(line);
+    if (header != null) {
+      type = header.group(1)!.startsWith('_') ? null : header.group(1);
+      doc.clear();
+      continue;
+    }
+    if (line.startsWith('}')) type = null;
+    final t = line.trimLeft();
+    if (t.startsWith('///')) {
+      doc.write(' ${t.substring(3)}');
+      continue;
+    }
+    if (type != null && !t.startsWith('@')) {
+      final member = RegExp(
+        r'^  (?!static\b)[\w$<>?, ]*?\b([a-z][\w$]*)\s*\(',
+      ).firstMatch(line);
+      final name = member?.group(1);
+      if (name != null &&
+          RegExp(
+            r'\bcalled by the (?:renderer|dynamics|world|engine)\b|'
+            r'\bnot by a game\b',
+            caseSensitive: false,
+          ).hasMatch(doc.toString())) {
+        out.add('$type.$name');
+      }
+    }
+    if (!t.startsWith('@')) doc.clear();
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- sound
+
+/// The public `double` fields and getters of [source]'s public classes whose
+/// doc says they hold decibels ("in decibels") and whose name does not
+/// end in `Decibels`,
+/// as `Type.member`.
+///
+/// **A gain is linear, and a level in decibels says so.** `gain: 0.5` is
+/// half the amplitude, about -6 dB, everywhere in the engine
+/// (docs/CONTRACTS.md, "Sound"); a reader cannot tell that from the
+/// number, so the one exception is spelled in the name, as
+/// `DuckRule.depthDecibels` is.
+List<String> decibelDocsIn(String source) {
+  final out = <String>[];
+  String? type;
+  final doc = StringBuffer();
+  for (final line in source.split('\n')) {
+    final header = RegExp(
+      r'^(?:(?:abstract|base|final|sealed|interface|mixin)\s+)*'
+      r'(?:class|mixin)\s+([\w$]+)',
+    ).firstMatch(line);
+    if (header != null) {
+      type = header.group(1)!.startsWith('_') ? null : header.group(1);
+      doc.clear();
+      continue;
+    }
+    if (line.startsWith('}')) type = null;
+    final t = line.trimLeft();
+    if (t.startsWith('///')) {
+      doc.write(' ${t.substring(3)}');
+      continue;
+    }
+    if (type != null && !t.startsWith('@')) {
+      final field = RegExp(
+        r'^  (?:final\s+|late\s+final\s+)?double\??\s+(?:get\s+)?'
+        r'([a-z][\w$]*)\s*(?:[;=]|=>)',
+      ).firstMatch(line);
+      final name = field?.group(1);
+      if (name != null &&
+          !name.endsWith('Decibels') &&
+          name != 'decibels' &&
+          RegExp(r'\b(?:in|of) decibels\b').hasMatch(doc.toString())) {
+        out.add('$type.$name');
+      }
+    }
+    if (!t.startsWith('@')) doc.clear();
+  }
+  return out;
+}
+
+/// Every name in [snapshot] that spells decibels `Db`, as `Type.member` or
+/// `Type.member(parameter)`: the engine writes `Decibels`.
+List<NamingProblem> decibelSpellingsIn(String snapshot) {
+  final out = <NamingProblem>[];
+  // `Db` or `DB` at the end: `gainDb`. Not `dB`, which ends `idB`, the
+  // id of body B.
+  final db = RegExp(r'^(?:db|[\w$]*(?:Db|DB))$');
+  for (final library in parseApi(snapshot).values) {
+    for (final MapEntry(key: type, value: block)
+        in library.declarations.entries) {
+      for (final line in <String>[block.header, ...block.members]) {
+        final isHeader = identical(line, block.header);
+        final name = memberName(line);
+        final short = name.contains('.') ? name.split('.').last : name;
+        final subject = isHeader ? short : '$type.$short';
+        if (!isHeader && db.hasMatch(short)) {
+          out.add((
+            subject: subject,
+            what: 'spells decibels `Db`: a level in decibels is `…Decibels`',
+          ));
+        }
+        for (final p in parametersOf(line)) {
+          if (!p.named || !db.hasMatch(p.name)) continue;
+          out.add((
+            subject: '$subject(${p.name})',
+            what: 'spells decibels `Db`: a level in decibels is `…Decibels`',
+          ));
+        }
+      }
+    }
   }
   return out;
 }
@@ -3355,6 +3643,111 @@ List<(String, String)> proveNamingDetectorsWork() {
     'a ghost tool under the generic name, two named parameters and a field '
         'under the refused words, and a refused verb',
   );
+  // Mutation: drop the check, and `parseMtl(warnings:)` beside an
+  // `IssueSink` is a third channel again.
+  final channels = stringWarningsIn(
+    '${lib}Map<String, Mtl> parseMtl(String text, {List<String>? warnings})\n'
+    'Future<Texture> upload(Uint8List bytes, {void Function(String message)? report})\n'
+    'Future<Model> load(String path, {IssueSink? onIssue})\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'a warning reaches a caller through an IssueSink',
+    channels.length == 2 &&
+        channels.contains('parseMtl(warnings)') &&
+        channels.contains('upload(report)'),
+    'a list filled in and a function of a string',
+  );
+  // Mutation: drop the check, and the integrator's step stays on the body
+  // a game holds.
+  final engineOnly = engineOnlyDocsIn(
+    'final class Body {\n'
+    '  /// Called by the dynamics at the start of a step, not by a game.\n'
+    '  bool drainForces(double dt) => true;\n'
+    '  /// Pushes the body; a game calls it.\n'
+    '  void applyForce(Vector3 force) {}\n'
+    '}\n'
+    'extension BodyInternals on Body {\n'
+    '  /// Called by the world, not by a game.\n'
+    '  void updateSleep(double dt) {}\n'
+    '}\n',
+  );
+  fires(
+    'a member the engine calls is not on a user\'s type',
+    engineOnly.length == 1 && engineOnly.single == 'Body.drainForces',
+    'a method documented as the dynamics\' own',
+  );
+  // Mutation: drop the doc check, and a duck depth documented in decibels
+  // reads as a linear gain by its name.
+  final levels = decibelDocsIn(
+    'final class Duck {\n'
+    '  /// How far the bus is taken down, in decibels.\n'
+    '  final double depth;\n'
+    '  /// The same, named for it, in decibels.\n'
+    '  final double depthDecibels;\n'
+    '  /// A linear gain, one unchanged.\n'
+    '  final double gain;\n'
+    '}\n',
+  );
+  fires(
+    'a level in decibels says Decibels',
+    levels.length == 1 && levels.single == 'Duck.depth',
+    'a field documented in decibels and named as a gain',
+  );
+  quiet(
+    'a level in decibels says Decibels',
+    decibelSpellingsIn(
+      '${lib}final class Bus\n  final double gainDecibels\n'
+      '  void fade({double toDecibels = 0.0})\n',
+    ).isEmpty,
+    'a field and a parameter spelled `Decibels`',
+    'the one spelling of a level',
+  );
+  fires(
+    'a level in decibels says Decibels',
+    decibelSpellingsIn(
+          '${lib}final class Bus\n  final double gainDb\n'
+          '  void fade({double toDb = 0.0})\n',
+        ).length ==
+        2,
+    'a field and a parameter spelled `Db`',
+  );
+  // Mutation: drop the check, and a view defaulting to `~0` draws bit 40 on
+  // the VM and not on the web.
+  final masks = fullWidthMasksIn(
+    '${lib}final class View\n'
+    '  View({this.layerMask = ~0, this.channels = 0xFFFFFFFF})\n'
+    '  Hit? cast({int mask = ~0})\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'a mask is 32 bits',
+    masks.length == 2,
+    'a constructor and a method defaulting a mask to ~0',
+  );
+  quiet(
+    'a mask is 32 bits',
+    fullWidthMasksIn(
+      '${lib}final class View\n  View({int mask = 0xFFFFFFFF})\n',
+    ).isEmpty,
+    'a mask defaulting to its 32 bits',
+    'the width is written',
+  );
+  // Mutation: check only whole names, and `GamePadButton` passes beside
+  // `Gamepad`.
+  final pads = refusedSpellingsIn(
+    '${lib}enum GamePadButton\n  faceSouth\n\n'
+    'final class Gamepad\n  bool pressed(GamepadButton button)\n',
+  ).map((NamingProblem p) => p.subject).toList();
+  fires(
+    'one spelling',
+    pads.contains('GamePadButton'),
+    'a type named with the refused part',
+  );
+  quiet(
+    'one spelling',
+    pads.length == 1,
+    'a type named with the one-word spelling',
+    'only the refused part fails',
+  );
   final stepped = refusedSpellingsIn(
     '${lib}final class Vessel\n'
     '  final Matrix3 rotation\n'
@@ -3431,6 +3824,35 @@ List<(String, String)> proveNamingDetectorsWork() {
     spellings.length == 5,
     'a method named turn, the decided spelling, and a positional turn',
     'a method is a verb, and a positional name is not API',
+  );
+
+  // World names. Mutation: drop the type test, and `worldPosition` and
+  // `setWorldPosition` fire; drop the parameter loop, and `place(worldAt)`
+  // does not.
+  final world = worldNamesIn(
+    '${lib}base class SceneNode\n'
+    '  Matrix4 get worldMatrix\n'
+    '  Vector3 readWorldPosition([Vector3? out])\n'
+    '  WorldPosition get worldPosition\n'
+    '  void setWorldPosition(WorldPosition position)\n'
+    '  Matrix4 get sceneMatrix\n'
+    '  void place({Vector3? worldAt, WorldPosition? worldTo})\n',
+  ).map((NamingProblem p) => p.subject).toSet();
+  fires(
+    'world names',
+    world.containsAll(<String>{
+      'SceneNode.worldMatrix',
+      'SceneNode.readWorldPosition',
+      'SceneNode.place(worldAt)',
+    }),
+    'a scene matrix, a scene position and a float32 parameter named world',
+  );
+  quiet(
+    'world names',
+    world.length == 3,
+    'worldPosition, setWorldPosition, sceneMatrix and a WorldPosition '
+        'parameter',
+    'world names the doubles, and scene space is said',
   );
 
   // Exemptions that promise a change.
@@ -3967,6 +4389,7 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  final double lapTime\n'
     '  double get elapsed\n'
     '  void hold({double delay = 0.0, double dt = 0.0})\n'
+    '  void blend({double fadeIn = 0.15})\n'
     '  void step(double dt)\n'
     '  final double lapSeconds\n'
     '  final Duration fade\n'
@@ -3980,12 +4403,14 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Racer.lapTime',
       'Racer.elapsed',
       'Racer.hold(delay)',
+      // Mutation: drop the fade words, and `playLayer(fadeIn: 0.15)` passes.
+      'Racer.blend(fadeIn)',
     }),
-    'a tick, a double time field, a getter and a named parameter',
+    'a tick, a double time field, a getter and named parameters',
   );
   quiet(
     'time vocabulary',
-    times.length == 4,
+    times.length == 5,
     '`step(dt)`, a field in seconds, a Duration, a threshold and a '
         'positional time',
     'the first three say their clock or unit, a threshold is no time, and '

@@ -59,7 +59,9 @@ base class ModelAnimationComponent extends Component {
         ? player.playNamed(name)
         : player.crossFadeToNamed(
             name,
-            durationSeconds: fade ?? crossFadeSeconds,
+            fade: Duration(
+              microseconds: ((fade ?? crossFadeSeconds) * 1e6).round(),
+            ),
           );
     if (found) _current = name;
     return found;
@@ -68,7 +70,7 @@ base class ModelAnimationComponent extends Component {
   @override
   void update(double dt) {
     super.update(dt);
-    player.update(dt);
+    player.advance(dt);
   }
 }
 
