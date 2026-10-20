@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **A morphed mesh past 8192 vertices morphs.** `MorphTexture.pack` made
+  the delta texture one column a vertex, wider than a device's widest
+  texture past 8192 vertices, so the upload was refused and a head of ten
+  thousand loaded expressionless. It wraps the vertices into further rows
+  at `maxWidth` (the device's `maxTextureDimension2D`, which the model
+  loader passes) and says how many in `bands`; the vertex stages, the
+  software one with them, address a vertex by `v % width` and `v ~/ width`.
+  A mesh that fits one row is packed as it always was. Eight targets a draw
+  stays the stated limit, in `InstancedMeshNode.maxMorphTargets`.
 - **A reshaped mesh is picked as drawn.** `DeviceMesh.overwriteVertices`
   wrote the device buffer and left `source`, the copy a raycast reads, as
   uploaded, so a tap after a reshape hit the old surface. It writes the

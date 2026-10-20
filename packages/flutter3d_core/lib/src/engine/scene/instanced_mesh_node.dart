@@ -381,6 +381,12 @@ final class InstancedMeshNode extends MeshNode {
   /// The most targets an instance can be given weights for. `kMorphMax` in
   /// `lib/morph.glsl`, and the two have to move together.
   ///
+  /// **A stated limit of every draw, not only of a batch:** one draw blends
+  /// at most eight targets, the first eight a mesh carries, and a model with
+  /// more loads with a warning naming how many were left out. How many
+  /// vertices a morphed mesh has is not limited: deltas past the device's
+  /// widest texture wrap into further rows (`MorphTexture.bands`).
+  ///
   /// A getter, not a constant, so the shader may hold more in a later release
   /// without breaking code that reads it.
   static int get maxMorphTargets => _maxMorphTargets;

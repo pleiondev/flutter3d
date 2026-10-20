@@ -33,6 +33,25 @@ const double _lift = 0.6;
 
 MeshData _cube() => CuboidShape(size: Vector3(1.0, 1.0, 1.0)).build();
 
+/// [mesh] with [before] copies of its first vertex ahead of it and [after]
+/// behind, none of them drawn: the same picture from a mesh whose drawn
+/// vertices sit past the widest texture a device makes.
+MeshData _padded(MeshData mesh, {required int before, required int after}) {
+  final stride = mesh.layout.floatsPerVertex;
+  final first = mesh.vertices.sublist(0, stride);
+  return MeshData(
+    layout: mesh.layout,
+    vertices: Float32List.fromList(<double>[
+      for (var i = 0; i < before; i++) ...first,
+      ...mesh.vertices,
+      for (var i = 0; i < after; i++) ...first,
+    ]),
+    indices: Uint32List.fromList(<int>[
+      for (final index in mesh.indices) index + before,
+    ]),
+  );
+}
+
 /// One target that raises every vertex above the middle and leaves the rest.
 ///
 /// Asymmetric, so the morphed cube is a shape and not a translation: a stage
@@ -48,6 +67,11 @@ MorphTarget _riseTarget(MeshData mesh) {
     final y = mesh.vertices[v * stride + positionAt + 1];
     deltas[v * 3 + 1] = y > 0.0 ? _lift : 0.0;
   }
+  // A padding vertex is a copy of the first, and is not drawn: a delta of
+  // its own would only make a misread look right.
+  for (var v = 0; v < mesh.vertexCount; v++) {
+    if (!mesh.indices.contains(v)) deltas[v * 3 + 1] = 0.0;
+  }
   return MorphTarget(
     vertexCount: mesh.vertexCount,
     name: 'rise',
@@ -62,13 +86,14 @@ MorphTarget _riseTarget(MeshData mesh) {
 ({CpuDevice device, Renderer renderer, Scene scene, CameraNode camera}) _one({
   double weight = 0.0,
   bool preBlended = false,
+  bool wide = false,
 }) {
   final device = CpuDevice(
     width: _width,
     height: _height,
     shaders: CpuShaderLibrary(builtinCpuShaders()),
   );
-  final base = _cube();
+  final base = wide ? _padded(_cube(), before: 9000, after: 976) : _cube();
   final target = _riseTarget(base);
   final source = MeshData(
     layout: base.layout,
@@ -100,7 +125,10 @@ MorphTarget _riseTarget(MeshData mesh) {
       name: 'cube',
     );
   } else {
-    final packed = MorphTexture.pack(source)!;
+    final packed = MorphTexture.pack(
+      source,
+      maxWidth: device.limits.maxTextureDimension2D,
+    )!;
     final texture = device.createTextureFromPixels(
       width: packed.width,
       height: packed.height,
@@ -207,6 +235,24 @@ void main() {
       lessThan(_differing(rest, full)),
       reason: 'half a weight should be nearer either end than they are apart',
     );
+  });
+
+  test('a mesh wider than the widest texture still morphs', () async {
+    // Ten thousand vertices on a device whose textures stop at 8192 texels
+    // across: the deltas used to be packed one column a vertex, the upload
+    // was refused, and the face drew expressionless. Wrapped into rows, the
+    // cube drawn from vertices 9000 to 9023 moves as the plain one does.
+    // Mutation: address a vertex by its index alone in `lib/morph.glsl`'s
+    // transcription — the clamped read lands on a padding vertex's zero and
+    // the cube does not move.
+    final device = _one(wide: true).device;
+    expect(device.limits.maxTextureDimension2D, 8192);
+    final rest = await _draw(_one(wide: true));
+    final morphed = await _draw(_one(wide: true, weight: 1.0));
+    final blended = await _draw(_one(wide: true, weight: 1.0, preBlended: true));
+
+    expect(_differing(rest, morphed) / total * 100.0, greaterThan(2.0));
+    expect(_differing(morphed, blended) / total * 100.0, lessThan(0.5));
   });
 
   test('a weight of nought costs nothing at all', () async {
