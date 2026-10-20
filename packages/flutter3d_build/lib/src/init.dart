@@ -211,6 +211,22 @@ List<InitStep> planInit(Directory projectRoot, {bool force = false}) {
   return steps;
 }
 
+/// The directories under `flutter3d_generated/` that [layout]'s converted
+/// sources land in and `pubspec.yaml`'s `flutter: assets:` does not name,
+/// as `flutter3d_generated/models/`: what `doctor` reports and `init`
+/// adds. Empty when nothing under `assets_src/` converts.
+List<String> unlistedGeneratedAssets(AssetLayout layout) {
+  if (layout.plan().isEmpty) return const <String>[];
+  final pubspec = File('${layout.projectRoot.path}/pubspec.yaml');
+  final lines = pubspec.existsSync()
+      ? pubspec.readAsLinesSync()
+      : const <String>[];
+  return <String>[
+    for (final entry in _generatedAssetEntries(layout))
+      if (!_hasTopLevelAssetEntry(lines, entry)) entry.substring(2),
+  ]..sort();
+}
+
 /// Every `flutter: assets:` entry [layout]'s generated output actually
 /// needs — the directory itself (for [buildAssets]'s own cache file) plus
 /// one entry per subdirectory that holds at least one converted file.

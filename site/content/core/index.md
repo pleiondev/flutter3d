@@ -44,7 +44,7 @@ flowchart LR
 
   subgraph headless["headless: plain Dart"]
     direction TB
-    step["FixedStep · GameLoop"]
+    step["EngineLoop · TimeSource"]
     input["InputState"]
     world["CollisionWorld · CharacterController"]
     level["Level · Mechanism · ActorSystem"]

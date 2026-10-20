@@ -80,8 +80,10 @@ cd packages/flutter3d_build && dart tool/cli_surface.dart > api/flutter3d_build.
 
 - **An addition** needs a line in the package's CHANGELOG.
 - **A break** needs a `**Breaking:` CHANGELOG entry naming each broken name,
-  and an entry appended to the end of
-  `packages/flutter3d_build/lib/migrations/0.8_to_1.0.yaml`. Prefer a kind a
+  and an entry appended to the end of the open migration table, now
+  `packages/flutter3d_build/lib/migrations/1.0.0-rc.1_to_rc.2.yaml`.
+  `0.8_to_1.0.yaml` is closed: a project already past 1.0.0-rc.1 never runs
+  it again, so an entry added there reaches nobody. Prefer a kind a
   tool carries out (`rename`, `moved`, `parameters`, `rewrite`) over
   `manual`; the table has a ceiling on manual entries.
   `dart run api_snapshot:migration_seed --append` in `tool/api` drafts them,

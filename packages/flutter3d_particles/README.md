@@ -16,7 +16,7 @@ per particle would spend a frame's budget in the garbage collector at exactly
 the moment something exploded.
 
 The system is advanced with the frame the simulation accepted,
-`GameLoop.lastFrame`, and not with the raw delta. Otherwise the smoke drifts
+`EngineLoop.lastFrame`, and not with the raw delta. Otherwise the smoke drifts
 away from the world it is attached to on any machine that drops a frame.
 
 There is no Flutter in it. The contributors draw through `flutter3d_core`'s
