@@ -89,7 +89,7 @@ By default the built-in models multiply the lights and the ambient alike by the 
 
 The material language lets you add up the light yourself:
 
-```text
+```f3dmat
 f3dmat 2
 material SunVisibility {
   light { return albedo; }

@@ -6,7 +6,7 @@ description: The .f3dmat material language, version 4. Surfaces, the light, ambi
 
 A `.f3dmat` file is one stage written once. The build compiles it for Impeller, WebGL2 and WebGPU, and the software backend runs the same tree in Dart, so no backend has a transcription of its own that could drift. The vocabulary is GLSL's (`mix`, `clamp`, swizzles, `vec3 * float`). What it leaves out is anything a material must not do: sample a texture nobody binds, loop, or write a global. A material's own blocks and textures are declared in the language (version 2), so the engine binds them as it binds its own.
 
-```text
+```f3dmat
 f3dmat 2
 material Kelp {
   uniform float time = 0.0;
@@ -33,7 +33,7 @@ Each construct below is read only in a file whose version has it. A version 1 fi
 
 A material's own version is not the language's. `material Hatch version 3 { ... }` counts the changes to one material's parameters, and its `updates` block says how a value an instance set for an older version carries forward:
 
-```text
+```f3dmat
 f3dmat 3
 material Hatch version 3 {
   uniform vec3 inkColor = vec3(0.1);
@@ -67,7 +67,7 @@ Every kind takes declarations:
 
 ## Surfaces
 
-The `fragment` body returns a `vec4`: the light the surface gives off in rgb, and its opacity in a. It reads the surface as `ReadSurface` left it: `albedo`, `alpha`, `normal`, `view`, `nDotV`, `metallic`, `roughness`, `occlusion`, `emissive`, `ambient`, `uv`, `world` and `instance`.
+The `fragment` body returns a `vec4`: the light the surface gives off in rgb, and its opacity in a. It reads the surface as `ReadSurface` left it: `albedo`, `alpha`, `normal`, `view`, `nDotV`, `metallic`, `roughness`, `occlusion`, `emissive`, `ambient`, `uv`, `world` and `instance`. `normal` and `view` are unit vectors in scene space, whose axes are the world's (it is offset from the world by `Scene.origin` and never turned): `normal` points out of the side being drawn, so a back face reads it turned round, and `view` points from the surface to the camera. `world` is the fragment's position in the same space, so `normal.y` is how much a surface faces up whatever the camera does.
 
 ### The light hooks
 
@@ -80,7 +80,7 @@ Without hooks, `lit` is `(direct + indirect) * occlusion + emissive`, where `dir
 
 Version 3 lets the light block know which light it shades. `lightKind` is the light's type code: 0 directional, 1 point, 2 spot, 3 area, and a plugin's own light type from 16. `lightParams` is the last `vec4` of the light's row, which a plugin's `LightTypeHook` packs. `lighttype tube = acme.tube;` declares a name the block reads as one while it shades a light of the plugin type `acme.tube` and as nought otherwise, so a block need not know the code the renderer gave the type. A block that reads any of the three gathers its lights through the material's own loop, which hands it a plugin's light rather than skipping it.
 
-```text
+```f3dmat
 f3dmat 2
 material Hatch {
   state { environment off; }
@@ -100,7 +100,7 @@ A material need not light itself. From version 4, `lighting standard;` makes it 
 - `light { return ...; }` answers each light, as a material's own light block does, and reads the model's own answer as `standard`. Returning `standard` is the model unchanged; `standard + sheen * rim` adds a term to it.
 - `lighttype tube = acme.tube;` lets a plugin's light type into the model's light loop, which skips every plugin light otherwise. The model lights it as a point at its row's position, and the light block reads `tube`, `lightKind` and `lightParams` to treat it as its own.
 
-```text
+```f3dmat
 f3dmat 4
 material Velvet {
   lighting standard;
@@ -162,7 +162,7 @@ A translucent surface (`blend alpha`, `additive` or `premultiplied`) reads the o
 - `viewDepth`: this fragment's own depth along the same axis, so `sceneDepth - viewDepth` is the thickness of what lies between. Any surface can read this one.
 - `scenePosition`: where in the world that opaque surface is.
 
-```text
+```f3dmat
 f3dmat 2
 material Shallows {
   uniform vec3 deep = vec3(0.02, 0.12, 0.15);
@@ -181,7 +181,7 @@ A frame with such a surface splits, as it does for soft particles. The opaque ha
 
 ## Full-screen stages
 
-```text
+```f3dmat
 f3dmat 2
 fullscreen DepthFog {
   uniform vec3 colour = vec3(0.6, 0.7, 0.8);
@@ -200,7 +200,7 @@ A plugin's render step can be one of these: in a `.f3dplugin`, `"shaders": {"mat
 
 ## Computed textures
 
-```text
+```f3dmat
 f3dmat 2
 compute Ripples {
   uniform float time = 0.0;

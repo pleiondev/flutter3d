@@ -986,7 +986,7 @@ how an older instance's values reach it: `rename a -> b`, `scale a
 <factor>` or `remove a`, under the version each leads to.
 `MaterialProgram.lift(values, from:)` applies them, as `MaterialUpdate`s.
 
-```text
+```f3dmat
 f3dmat 3
 material Hatch version 3 {
   uniform vec3 inkColor = vec3(0.1);
