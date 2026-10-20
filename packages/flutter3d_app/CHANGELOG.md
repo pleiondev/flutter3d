@@ -5,6 +5,10 @@
   rest) into its material on every build, as the other fields are written;
   a lacquered panel under `LightingModel.pbrLayered` no longer needs
   `onCreated` to reach them.
+- **A still comes back as a `ui.Image` on every device.**
+  `capturePhotoImage` draws through `capturePhoto`, gathers its rows and
+  decodes them once: a thumbnail grid or a sticker picker on the CPU or
+  WebGPU device too, where a device's own frame image is Impeller's alone.
 - **A language the engine does not ship is one table and one call.**
   `Flutter3dAppLocalizations.delegateFor({'de': GermanTable()})` speaks
   the app's subclasses for their languages and the engine's English or

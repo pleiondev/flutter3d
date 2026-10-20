@@ -172,6 +172,7 @@ export 'src/level/prop_visuals.dart';
 export 'src/level/shared_meshes.dart';
 export 'src/level/terrain_tiles.dart';
 export 'src/level/visibility_culler.dart';
+export 'src/photo/photo_image.dart';
 export 'src/photo/photo_shelf.dart';
 export 'src/storage/storage.dart';
 export 'src/surface/did_not_start.dart';
