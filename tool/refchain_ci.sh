@@ -220,6 +220,49 @@ chrome() {
   export CHROME_EXECUTABLE="$dir/chrome-ci" F3D_CHROME="$dir/chrome-ci"
 }
 
+# `xvfb-run`, ahead of Debian's on the PATH. That one starts Xvfb, then waits
+# for the SIGUSR1 that says the server is up; a signal that arrives before
+# the shell reaches its `wait` is handled and gone, and the job then waits for
+# Xvfb to exit, which it never does. Seen here: a golden run sat for an hour
+# and a half with Xvfb up and nothing drawn. This one asks Xvfb for its
+# display number on a pipe instead, which cannot be missed. It takes the two
+# options the scripts pass, `-a` (any display, which -displayfd always picks)
+# and `-s ARGS`.
+xvfb() {
+  local bin="$STATE/tools/bin"
+  mkdir -p "$bin"
+  cat >"$bin/xvfb-run" <<'XVFB'
+#!/usr/bin/env bash
+# Written by tool/refchain_ci.sh, which says why.
+set -uo pipefail
+server_args=(-screen 0 1280x1024x24)
+while [[ $# -gt 0 && "$1" == -* ]]; do
+  case "$1" in
+    -s | --server-args) read -ra server_args <<<"$2"; shift 2 ;;
+    --) shift; break ;;
+    *) shift ;;
+  esac
+done
+dir="$(mktemp -d /tmp/xvfb.XXXXXX)"
+mkfifo "$dir/display"
+Xvfb -displayfd 3 -nolisten tcp "${server_args[@]}" 3>"$dir/display" 2>"$dir/log" &
+server=$!
+if ! read -r display <"$dir/display"; then
+  cat "$dir/log" >&2
+  echo "xvfb-run: Xvfb did not start" >&2
+  exit 1
+fi
+DISPLAY=":$display" "$@"
+status=$?
+kill "$server" 2>/dev/null
+wait "$server" 2>/dev/null
+rm -rf "$dir"
+exit $status
+XVFB
+  chmod +x "$bin/xvfb-run"
+  export PATH="$bin:$PATH"
+}
+
 # The shader compilers and the validator tool/ci.sh fails without, rather
 # than skips: glslang and naga write the WebGPU tables, DXC lints the HLSL,
 # gltf_validator checks an export.
@@ -334,6 +377,7 @@ case "$KIND" in
   full)
     shader_tools
     chrome
+    xvfb
     exec tool/ci.sh
     ;;
   flat-dart)
@@ -345,6 +389,7 @@ case "$KIND" in
   goldens-cpu)
     workspace
     (cd packages/flutter3d/example && ./tool/build_shaders.sh)
+    xvfb
     exec xvfb-run -a packages/flutter3d/tool/golden.sh --cpu ${SCENES[@]+"${SCENES[@]}"}
     ;;
   goldens-app)
