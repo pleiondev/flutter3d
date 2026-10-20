@@ -2789,6 +2789,8 @@ const Map<String, String> hookValueParameters = <String, String>{
   'KeyEase': 'flutter3d_particles: an easing curve, $_ofItsInput',
   'Launchable.launch':
       'flutter3d_game_platformer: a launch at a speed, $_ofItsInput',
+  'LayerImages.image':
+      'flutter3d: a layer texture\'s image read for its binding, $_ioSeam',
   'LoadedShaderLibrary.refresh':
       'flutter3d_hardware: a shader bundle reloaded from its bytes, the hardware interface; $_codec',
   'LoopChange.at':
@@ -3289,16 +3291,6 @@ const Map<String, String> nullAsErrorAllowed = <String, String>{
   'PublishedActor.read': 'absent: an actor that published no body',
   'ShadowCasting.fromWireName':
       'a word that names no mode, as `byName` answers',
-};
-
-/// Members of implementable types that name a record, as `Type.member`,
-/// each with why the record never grows.
-///
-/// **Maths pairs and triples only.** A coordinate has as many components as
-/// its space, and a minor never adds a fourth axis to a 3D dispatch.
-const Map<String, String> recordInContractAllowed = <String, String>{
-  'CpuComputeShader.runWorkgroup':
-      'a workgroup\'s x, y and z: a dispatch has three dimensions',
 };
 
 /// The packages a user imports instead of the ones beneath them, each with
@@ -4034,6 +4026,7 @@ const List<String> _kernelLanguage = <String>[
   'KernelPixels',
   'KernelTexture',
   'WgslKernel',
+  'WorkgroupId',
 ];
 
 /// Third-party types a published package names in its API, as
@@ -4181,71 +4174,6 @@ const Map<String, String> thrownTypeAllowed = <String, String>{
   'flutter3d_build:BuildError':
       '`package:hooks`\' own failure, thrown from the build hook to the SDK\'s '
       'hook runner, which reports it; no code of a caller\'s catches it',
-};
-
-/// Record typedefs a public result carries, by `Name`, each with why it
-/// never grows.
-///
-/// **Typedefs only.** A member or a function whose result is an inline
-/// record is a final class with `==` now — the 139 that were listed as
-/// "pending" went in one change — and the rule refuses a `Type.member`
-/// entry here, so the way back to an inline result is closed.
-///
-/// **Maths tuples, and pairs that are their two halves.** A coordinate has
-/// as many components as its space; an interval has two ends.
-const Map<String, String> recordInResultAllowed = <String, String>{
-  'AtlasCell':
-      'a rectangle in an atlas: x, y, width, height, a fixed mathematical shape',
-  'AvoidanceNeighbor':
-      'the inputs of the velocity-obstacle formula, fixed by the formula',
-  'BakeSample':
-      'one texel of a bake: its pixel and the tangent frame there, a fixed tuple',
-  'BehaviorPathStep':
-      'one step of a debug path through a tree, the node, its kind, its '
-      'label and the status it returned: the whole of what a tick of a '
-      'tree says about a node; a richer trace is a member of its own',
-  'BrushFace': 'a brush face\'s plane frame and extent, fixed geometry',
-  'ButtonPair':
-      'two actions of an axis, negative and positive; an axis has two ends',
-  'ChangedBounds': 'a pixel rectangle: left, top, right, bottom',
-  'ChunkKey': 'integer chunk coordinates, x, y, z',
-  'ClothEdge':
-      'the two point indices a cloth constraint joins: an edge has two ends, '
-      'a fixed pair',
-  'DisplacementMap': 'a square height grid and its range',
-  'EffectPlace': 'a point and an optional direction',
-  'FocusPoint': 'a point and the body it is on',
-  'HdrImage':
-      'width, height and the RGB floats, the whole of a decoded HDR image',
-  'ImpostorView': 'an atlas cell\'s index, yaw and rectangle, fixed geometry',
-  'JetSample':
-      'a jet sampled at one point: position, direction, cross axis, width, thickness',
-  'LevelCamera': 'a camera as from and at, two points',
-  'LightView': 'a light seen as from and at, two points',
-  'LiquidLayerMesh': 'a layer and the mesh made of it, a pair',
-  'LoopState': 'a step number and the snapshot at it, a pair',
-  'MeterRect': 'a rectangle in metres: x, y, width, height',
-  'NativeShallowSample':
-      'the four fields the shallow-water solver keeps per cell; the core\'s cell layout',
-  'PackedLane': 'an image and the channel packed from it, a pair',
-  'PackedMap': 'a texture and its sampler, a pair',
-  'Picked': 'a piece kind and an index, a pair',
-  'PlatformerSnapshotPart': 'a save and a restore function, a pair',
-  'QualityScene':
-      'what a quality test renders, the scene, the view and the settings '
-      'one frame takes: the three arguments of a render, which grow as '
-      'the settings class does, never as a field here',
-  'ScreenBounds': 'a screen rectangle: left, top, right, bottom',
-  'ShaderSet':
-      'shader sources by file and the stage map, the bundle writer\'s input',
-  'SixWayChannel': 'an image index and a channel, a pair',
-  'SourceLink': 'a path and a commit hash, a pair',
-  'TraceGeometryRange': 'a buffer, an offset and a length',
-  'UvFootprint': 'UV and its screen derivatives, fixed by the sampling formula',
-  'UvSpan': 'one row span of a rasterized UV island with its weights',
-  'VoxelBox': 'integer box bounds, min and max of three axes',
-  'WebGlSectionSources': 'vertex and fragment sources by name, two stages',
-  'WebGpuSectionStages': 'vertex and fragment stages by name, two stages',
 };
 
 /// Public plain classes, each with why it says nothing about who extends
@@ -4449,31 +4377,6 @@ const Map<String, String> callbackShapeAllowed = <String, String>{
       'Flutter\'s own: a button\'s `onTap` is a `VoidCallback`, and a tap on '
       'a 3D object hands where it landed (`Tap3D`); both are "it was '
       'tapped", the second with the point a 2D tap has no need of',
-};
-
-/// Parameters the records-in-parameters rule lets take an inline record,
-/// each with why the record is the whole of what it will ever hold
-/// (decision 63, amended): a pair whose halves are its meaning, or a tuple
-/// with as many parts as its space.
-const Map<String, String> recordInParameterAllowed = <String, String>{
-  'ElementsSimulation.addBody(collides)':
-      'a collision layer and the mask of layers it meets, the two halves of '
-      'a filter: a third would be another filter, not a field',
-  'ElementsSimulation.follow(collides)':
-      'a collision layer and its mask, as ElementsSimulation.addBody',
-  'Elements.addBody(collides)':
-      'a collision layer and its mask, as ElementsSimulation.addBody',
-  'Elements.follow(collides)':
-      'a collision layer and its mask, as ElementsSimulation.addBody',
-  'CpuComputeShader.runWorkgroup(group)':
-      'a workgroup\'s index on its three axes: a compute grid has three',
-  'DartKernel.runWorkgroup(group)':
-      'a workgroup\'s index on its three axes, as '
-      'CpuComputeShader.runWorkgroup',
-  'bindSurfaceMaterial(layerImages)':
-      'the device a material\'s layer textures decode on and the decoder '
-      'that reads each binding: the two halves of decoding, and a loader '
-      'that wanted more would pass a loader of its own',
 };
 
 /// Listener-typed and function-typed fields and setters the event-style

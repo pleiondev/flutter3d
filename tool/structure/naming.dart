@@ -1353,26 +1353,15 @@ String? parameterListOf(String line) {
   return bare.substring(at + 1, end);
 }
 
-// ------------------------------------------------- records in contracts
+// ------------------------------------------------- records in signatures
 
-/// The names [snapshot] declares as a record typedef
-/// (`typedef Answer = ({bool did, String says});`).
-Set<String> recordTypedefsIn(String snapshot) => <String>{
-  for (final m in RegExp(
-    r'^typedef ([A-Za-z_$][\w$]*)(?:<[^=]*>)? = \(',
-    multiLine: true,
-  ).allMatches(snapshot))
-    m.group(1)!,
-};
-
-/// Whether [line], a member of a snapshot, names a record type: an inline
-/// one (`({Vector3 normal, double depth})?`, `List<(int, int)>`) or one of
-/// [typedefs].
+/// Whether [line], a member of a snapshot, names an inline record type
+/// (`({Vector3 normal, double depth})?`, `List<(int, int)>`).
 ///
 /// An inline record is a parenthesis that does not follow a name, so a
 /// parameter list (`touch(`) and a function type (`Function(`) are not
 /// read as one.
-bool namesRecord(String line, Set<String> typedefs) {
+bool namesRecord(String line) {
   final bare = splitAnnotations(
     line,
   ).rest.replaceAll(RegExp(r"'(?:[^'\\]|\\.)*'"), "''");
@@ -1395,13 +1384,6 @@ bool namesRecord(String line, Set<String> typedefs) {
     }
     return true;
   }
-  for (final name in typedefs) {
-    if (RegExp(
-      '(?<![\\w\$.])${RegExp.escape(name)}(?![\\w\$])',
-    ).hasMatch(code)) {
-      return true;
-    }
-  }
   return false;
 }
 
@@ -1418,126 +1400,22 @@ const Set<String> _recordKeywords = <String>{
   'factory',
 };
 
-/// The members of the types an outside author implements or extends in
-/// [snapshot] that name a record, as `Type.member` (A.1, A.5).
+/// Each record a public signature in [snapshot] names, as `Name` or
+/// `Type.member`: a record typedef, and anything of a public declaration
+/// whose type is or holds an inline record — a result, a parameter, a
+/// field, a type argument (`List<(int, int)>`), a function type's
+/// parameter or result (A.1, S11, decision 63).
 ///
-/// **A record cannot gain a field.** A result that grows — an answer that
-/// later wants a picture, a hit that later wants a material — has to be a
-/// class with named, defaulted fields; a record in an abstract member's
-/// signature freezes what every implementation returns or takes for the
-/// life of the major. The types read are the ones a minor's new member
-/// would reach: `abstract base`, `base mixin`, `interface` and plain
-/// `abstract` classes.
-List<NamingProblem> recordsInContractsIn(
-  String snapshot,
-  Set<String> typedefs,
-) {
-  final out = <NamingProblem>[];
-  final seen = <String>{};
-  for (final library in parseApi(snapshot).values) {
-    for (final MapEntry(key: type, value: block)
-        in library.declarations.entries) {
-      final header = splitAnnotations(block.header).rest;
-      if (!RegExp(
-        r'^(abstract base (mixin )?class|base mixin|abstract interface class|'
-        r'interface class|abstract class|abstract mixin class) ',
-      ).hasMatch(header)) {
-        continue;
-      }
-      for (final line in block.members) {
-        if (!namesRecord(line, typedefs)) continue;
-        final name = memberName(line);
-        final short = name.contains('.') ? name.split('.').last : name;
-        final subject = '$type.$short';
-        if (!seen.add(subject)) continue;
-        out.add((
-          subject: subject,
-          what:
-              'is a member of a type an outside author implements, and '
-              'names a record: a record never gains a field, so what it '
-              'carries is frozen for every implementation. Make it a final '
-              'class with named fields (a recordToClass migration), or say '
-              'in `recordInContractAllowed` why it never grows',
-        ));
-      }
-    }
-  }
-  return out;
-}
-
-/// Each parameter in [snapshot] whose type is an inline record, as
-/// `Type.member(name)` or `function(name)` (decision 63, amended).
-///
-/// **A record cannot gain a field, in a parameter too.** A motor that later
-/// wants a target or a mode was a break for every caller who wrote
-/// `(speed: …, maxForce: …)`, so a parameter takes a final class; only a
-/// pair whose halves are the whole of it (a layer and a mask, a workgroup's
-/// three axes) stays a record, listed in `recordInParameterAllowed` with why.
-List<NamingProblem> recordsInParametersIn(String snapshot) {
-  final out = <NamingProblem>[];
-  void scan(String line, String Function(String name) subject) {
-    final bare = splitAnnotations(line).rest;
-    final open = bare.indexOf('(');
-    if (open < 0 || !bare.endsWith(')')) return;
-    final params = bare.substring(open + 1, bare.length - 1);
-    // A type that is a record starts where a parameter does: after the
-    // list's opening, a comma, a brace or `required`. A call in a default
-    // value, or a function type, has a name before its parenthesis.
-    final starts = RegExp(r'(?:^|[,{\[]\s*|required\s+)\(');
-    for (final m in starts.allMatches(params)) {
-      final at = m.end - 1;
-      var depth = 0;
-      var end = -1;
-      for (var i = at; i < params.length; i++) {
-        if (params[i] == '(') depth++;
-        if (params[i] == ')' && --depth == 0) {
-          end = i;
-          break;
-        }
-      }
-      if (end < 0) continue;
-      final name = RegExp(
-        r'^\??\s+([\w$]+)',
-      ).firstMatch(params.substring(end + 1))?.group(1);
-      if (name == null) continue;
-      out.add((
-        subject: subject(name),
-        what:
-            'takes an inline record, which never gains a field: a caller '
-            'who wrote the literal breaks the day it grows. Take a final '
-            'class with `==` (a recordToClass migration turns the literals '
-            'into creations), or say in `recordInParameterAllowed` why the '
-            'record is the whole of what it ever holds',
-      ));
-    }
-  }
-
-  for (final library in parseApi(snapshot).values) {
-    for (final MapEntry(key: type, value: block)
-        in library.declarations.entries) {
-      if (block.members.isEmpty) {
-        scan(block.header, (String name) => '$type($name)');
-      }
-      for (final member in block.members) {
-        scan(member, (String name) => '$type.${memberName(member)}($name)');
-      }
-    }
-  }
-  return out;
-}
-
-/// Each record a public result carries in [snapshot]: a record typedef, and
-/// a field, getter, method or function of any public type whose type or
-/// return type is an inline record, as `Name` or `Type.member` (A.1, S11).
-///
-/// **A result grows too.** A hit that later wants a material, a seat that
-/// later wants a region, a start that later wants a warning: each is a
-/// record nobody can add a field to, wherever it is returned. The rule for
-/// implementable types ([recordsInContractsIn]) read only what an outside
-/// author writes; this reads what every caller reads. A parameter's record
-/// is the caller's to build and is not read here. The maths tuples that
-/// have as many parts as their space are listed in `recordInResultAllowed`.
-List<NamingProblem> recordsInResultsIn(String snapshot) {
+/// **A record never gains a field.** A hit that later wants a material, a
+/// seat that later wants a region, a motor that later wants a target, a
+/// workgroup size that later wants a fourth number: each is a shape nobody
+/// can add to, wherever it appears. Three rules once read part of this —
+/// the types an outside author implements, what a caller reads, and what a
+/// caller passes — and each kept a list, of maths tuples, of typedefs "that
+/// never grow" and of pairs "whose halves are the whole of it", whose own
+/// remedy was a major. Every one became a `final` class with named fields
+/// and `==`, so this reads every position and lets none stand.
+List<NamingProblem> recordsInSignaturesIn(String snapshot) {
   final out = <NamingProblem>[];
   final seen = <String>{};
   void add(String subject) {
@@ -1545,51 +1423,26 @@ List<NamingProblem> recordsInResultsIn(String snapshot) {
     out.add((
       subject: subject,
       what:
-          'is a record in what a caller reads: a record never gains a field, '
-          'so the result is frozen at the shape it has. Make it a final '
-          'class with named fields (a recordToClass migration), or say in '
-          '`recordInResultAllowed` why it never grows',
+          'names a record in a public signature: a record never gains a '
+          'field, so whatever it carries is frozen for the life of the '
+          'major. Make it a final class with named fields, `==` and '
+          '`hashCode` (a recordToClass migration)',
     ));
-  }
-
-  bool returnsRecord(String line) {
-    final bare = splitAnnotations(
-      line,
-    ).rest.replaceAll(RegExp(r"'(?:[^'\\]|\\.)*'"), "''");
-    final name = memberName(line);
-    final short = name.contains('.') ? name.split('.').last : name;
-    final at = RegExp(
-      '(?:^|[\\s>?)])(?:get\\s+|set\\s+)?${RegExp.escape(short)}'
-      r'(?:\s*<[^()]*>)?\s*(?:\(|=|$)',
-    ).firstMatch(bare);
-    if (at == null) return false;
-    final type = bare.substring(0, at.start + 1).trim();
-    return type.isNotEmpty && namesRecord(type, const <String>{});
   }
 
   for (final library in parseApi(snapshot).values) {
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries) {
       final header = splitAnnotations(block.header).rest;
-      if (RegExp(r'^typedef [\w$]+(?:<[^=]*>)? = \(').hasMatch(header)) {
-        add(type);
-        continue;
-      }
-      if (RegExp(
-        r'^(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*'
-        r'(class|enum|mixin|extension|extension type)\s',
-      ).hasMatch(header)) {
-        for (final line in block.members) {
-          if (RegExp(r'^\s*set\s').hasMatch(splitAnnotations(line).rest)) {
-            continue;
-          }
-          if (returnsRecord(line)) {
-            final name = memberName(line);
-            add('$type.${name.contains('.') ? name.split('.').last : name}');
-          }
-        }
-      } else if (!header.startsWith('typedef ') && returnsRecord(header)) {
-        add(type);
+      // A typedef's `=` is its definition, not a default value to skip.
+      final read = header.startsWith('typedef ')
+          ? header.substring(header.indexOf('=') + 1)
+          : header;
+      if (namesRecord(read)) add(type);
+      for (final line in block.members) {
+        if (!namesRecord(line)) continue;
+        final name = memberName(line).replaceFirst(RegExp(r'=$'), '');
+        add('$type.${name.contains('.') ? name.split('.').last : name}');
       }
     }
   }
@@ -3279,36 +3132,6 @@ List<(String, String)> proveNamingDetectorsWork() {
     'only a declared type is a name a caller imports',
   );
 
-  // Records in what an outside author implements.
-  const recordApi =
-      '${lib}typedef Answer = ({bool did, String says});\n\n'
-      'abstract base class Sink\n'
-      '  abstract Future<Answer> deliver(Upload upload)\n'
-      '  abstract ({Vector3 normal, double depth})? touch(Vector3 at)\n'
-      '  void take(List<(int, int)> pairs)\n'
-      '  abstract double operator [](int index)\n'
-      '  void Function(int) get onStep\n'
-      '  Answer2 other(int x)\n\n'
-      'final class Plain\n  Answer answer()\n';
-  final records = recordsInContractsIn(
-    recordApi,
-    recordTypedefsIn(recordApi),
-  ).map((NamingProblem p) => p.subject).toSet();
-  fires(
-    'records in contracts',
-    records.containsAll(<String>{'Sink.deliver', 'Sink.touch', 'Sink.take'}),
-    'a record typedef, an inline record after `abstract`, a record in a '
-        'type argument',
-  );
-  quiet(
-    'records in contracts',
-    records.length == 3,
-    'an operator, a function type, a name that only starts like a typedef, '
-        'a final class',
-    'a parameter list is not a record, and a final class is nobody\'s to '
-        'implement',
-  );
-
   // Null as an error.
   final nulls = nullAsErrorIn(
     '${lib}final class Blackboard\n'
@@ -4027,72 +3850,66 @@ List<(String, String)> proveNamingDetectorsWork() {
     'it is what the rule asks for',
   );
 
-  // Records in results.
-  final results = recordsInResultsIn(
+  // Records in signatures. Mutation: read only results and `Native.take`,
+  // `Native.pair`, `World.World` and `place` go quiet; drop the header test
+  // and `OnPair` and `cellOf` do; take every parenthesis for a record and
+  // the parameter lists, the operators, the default that calls and the
+  // function types fire.
+  final records = recordsInSignaturesIn(
     '${lib}typedef PartySeat = ({String host, int seat});\n\n'
     'typedef Hook = void Function(int at);\n\n'
+    'typedef OnPair = void Function((int, int) pair);\n\n'
     'final class Native\n'
     '  ({Vector3 point, double depth})? hit(Vector3 from)\n'
     '  (int, int) get cell\n'
     '  final List<(String, int)> pairs\n'
     '  void take(({int a, int b}) pair)\n'
     '  final void Function(int) onStep\n'
-    '  set pair((int, int) value)\n\n'
+    '  set pair((int, int) value)\n'
+    '  Native operator +(Native other)\n'
+    '  Map<String, int> counts<T>(T key)\n'
+    '  void hold(Joint joint, {JointDrive? drive, int depth = Hidden(), '
+    'void Function(int at)? onStep})\n\n'
+    'abstract base class Sink\n'
+    '  abstract ({Vector3 normal, double depth})? touch(Vector3 at)\n'
+    '  abstract double operator [](int index)\n'
+    '  abstract void deliver(List<(int, int)> pairs)\n\n'
+    'final class World\n'
+    '  World({({int layer, int mask})? collides})\n'
+    '  void run((int, int, int) group, {required (int, int) cell})\n\n'
     '(int, int) cellOf(Vector3 at)\n\n'
+    'void place(({double x, double y}) at)\n\n'
     'Native native()\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
-    'records in results',
-    results.containsAll(<String>{
+    'records in signatures',
+    records.containsAll(<String>{
       'PartySeat',
+      'OnPair',
       'Native.hit',
       'Native.cell',
       'Native.pairs',
+      'Native.take',
+      'Native.pair',
+      'Sink.touch',
+      'Sink.deliver',
+      'World.World',
+      'World.run',
       'cellOf',
+      'place',
     }),
-    'a record typedef, an inline record a method returns, a getter, a field '
-        'and a function',
+    'a record typedef, a function type taking one, an inline record a '
+        'method returns, a getter, a field, a parameter, a setter, an '
+        'abstract member, a type argument, a constructor\'s named record, a '
+        'positional and a required tuple, and functions',
   );
   quiet(
-    'records in results',
-    results.length == 5,
-    'a function typedef, a record parameter, a callback field, a setter, a '
-        'class result',
-    'what a caller builds is not what a caller reads',
-  );
-
-  // Records in parameters.
-  final parameters = recordsInParametersIn(
-    '${lib}final class World\n'
-    '  World({({int layer, int mask})? collides})\n'
-    '  void setMotor(Joint joint, ({double speed, double maxForce})? motor)\n'
-    '  void run((int, int, int) group, {required (int, int) cell})\n'
-    '  void hold(Joint joint, {JointDrive? drive, int depth = Hidden(), '
-    'void Function(int at)? onStep})\n'
-    '  (int, int) get cell\n\n'
-    'String tables(Map<int, ({int rows, bool measured})> all, '
-    '{String note = \'\'})\n'
-    '\nvoid place(({double x, double y}) at)\n',
-  ).map((NamingProblem p) => p.subject).toSet();
-  fires(
-    'records in parameters',
-    parameters.containsAll(<String>{
-      'World.World(collides)',
-      'World.setMotor(motor)',
-      'World.run(group)',
-      'World.run(cell)',
-      'place(at)',
-    }),
-    'a named record, a positional one, a positional tuple, a required named '
-        'tuple and a top-level function\'s',
-  );
-  quiet(
-    'records in parameters',
-    parameters.length == 5,
-    'a class, a default value that calls, a function type, a record result '
-        'and a record inside a type argument',
-    'none is a parameter whose type is a record; the map\'s value type is '
-        'a type argument',
+    'records in signatures',
+    records.length == 13,
+    'a function typedef, a callback field, operators, a generic method, a '
+        'default value that calls and a class result',
+    'a parameter list, a type parameter list, a call and a function type '
+        'are not records',
   );
 
   // What a facade's API names and the facade does not export.

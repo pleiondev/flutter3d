@@ -1267,14 +1267,14 @@ rules hold them over every published API snapshot (`tool/structure/naming.dart`)
   root), a credits table's section is `LicenseSection`. A collision kept
   with a reason is one with `dart:ui` or `dart:io` only (`Scene`, `Link`),
   which a game imports under a prefix to reach beneath Flutter.
-- **A result is a class, never a record.** What a caller reads (a return
-  type, a field, a getter) is a `final` class with named fields and `==`,
-  so it can gain a field in a minor; a record never can. Only a named
-  record typedef whose shape is fixed by its mathematics stays, each with
-  its reason. A parameter takes a class too (a joint's `JointMotor`, not
-  `(speed: …, maxForce: …)`); a record stays in a parameter only as a pair
-  whose halves are the whole of it, listed with its reason (a collision
-  layer and its mask, a workgroup's three axes). What an outside author
+- **No public signature names a record.** What a caller reads (a return
+  type, a field, a getter), what it passes (a parameter, a callback's
+  argument), a type argument and a typedef are `final` classes with named
+  fields, `==` and `hashCode`, so each can gain a field in a minor; a
+  record never can. A joint takes a `JointMotor`, not `(speed: …,
+  maxForce: …)`, a body's collision filter is a `CollisionFilter`, and a
+  workgroup's three axes are a `WorkgroupId`: no list lets a record stand,
+  however fixed its shape looks. What an outside author
   implements is a base class, or a
   base mixin class to mix in beside a superclass of its own, so a member a
   minor adds arrives with a body.
