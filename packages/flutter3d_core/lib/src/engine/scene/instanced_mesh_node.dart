@@ -82,6 +82,9 @@ final class InstancedMeshNode extends MeshNode {
 
   /// Floats one instance occupies: three rows of the transform, then RGBA,
   /// then four of the game's own — `P8`, see [setInstanceData].
+  ///
+  /// The record is 20 floats for all of 1.x; more per-instance data arrives
+  /// as a second buffer with its own stride, through a new member.
   static const int floatsPerInstance = 20;
 
   /// Where an instance's own four floats start within its record.

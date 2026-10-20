@@ -2834,6 +2834,49 @@ List<String> toleranceKeysIn(String source) {
   ];
 }
 
+/// Every fenced block of [markdown] that holds a material source: each one
+/// tagged ```` ```f3dmat ````, and each that opens as one (`f3dmat <N>`, or
+/// `material`, `fullscreen` or `compute` and a name) under another tag.
+/// `line` is where the source's first line sits, counted from one, and
+/// `tagged` whether the fence says `f3dmat`.
+List<({int line, String source, bool tagged})> materialFencesIn(
+  String markdown,
+) {
+  final opens = RegExp(r'^(\s*)```+\s*([^\s`]*)');
+  final closes = RegExp(r'^\s*```');
+  final source = RegExp(
+    r'^(f3dmat\s+\d+\s*$|(material|fullscreen|compute)\s+\w+[^;]*\{)',
+  );
+  final lines = markdown.split('\n');
+  final found = <({int line, String source, bool tagged})>[];
+  for (var i = 0; i < lines.length; i++) {
+    final open = opens.firstMatch(lines[i]);
+    if (open == null) continue;
+    final indent = open.group(1)!;
+    final start = i + 1;
+    var end = start;
+    while (end < lines.length && !closes.hasMatch(lines[end])) {
+      end++;
+    }
+    i = end;
+    final body = <String>[
+      for (final line in lines.sublist(start, end))
+        line.startsWith(indent) ? line.substring(indent.length) : line,
+    ];
+    final tagged = open.group(2) == 'f3dmat';
+    final first = body
+        .map((String l) => l.trim())
+        .firstWhere(
+          (String l) => l.isNotEmpty && !l.startsWith('//'),
+          orElse: () => '',
+        );
+    if (tagged || source.hasMatch(first)) {
+      found.add((line: start + 1, source: body.join('\n'), tagged: tagged));
+    }
+  }
+  return found;
+}
+
 // --------------------------------------------------------------- self-checks
 
 /// Proves every detector above fires, and stays quiet on what only looks alike.
@@ -6676,6 +6719,24 @@ abstract final class FrameResourceIds {
     ]).isEmpty,
     'a guide that names both',
     'every inexact operation documented is the rule kept',
+  );
+  fires(
+    'material fences',
+    materialFencesIn(
+          'Text.\n\n```text\nf3dmat 2\nmaterial Kelp {\n}\n```\n\n'
+          '  ```f3dmat\n  fullscreen Fog {\n  }\n  ```\n',
+        ).map((m) => (m.line, m.tagged, m.source.split('\n').first)).join() ==
+        '(4, false, f3dmat 2)(10, true, fullscreen Fog {)',
+    'a material in a text fence and an indented f3dmat fence',
+  );
+  quiet(
+    'material fences',
+    materialFencesIn(
+      '```dart\nfinal m = material;\n```\n\n'
+      '```text\nmaterial Kelp is drawn with lit\n```\n',
+    ).isEmpty,
+    'Dart, and prose that starts with the word material',
+    'only a source opening a block is a material',
   );
 
   // The HAL's contract with its backends: `hal.dart` keeps its own proofs.

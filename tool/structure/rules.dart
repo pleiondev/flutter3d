@@ -68,6 +68,10 @@ List<Rule> get allRules => <Rule>[
     run: _kernelGuideAndSample,
   ),
   (
+    name: 'every f3dmat example in the documentation compiles',
+    run: _documentedMaterialsCompile,
+  ),
+  (
     name: 'an engine wire message carries the reserved key',
     run: _wireMessagesUnderTheKey,
   ),
@@ -5504,6 +5508,95 @@ List<Finding> _testKnobsInTesting() => <Finding>[
                 'nothing a game is written against reaches it',
           ),
 ];
+
+/// **Every material source in the documentation compiles.** The site, the
+/// docs and the packages' Markdown show sources in ```` ```f3dmat ````
+/// fences, and each is handed to `flutter3d_core`'s
+/// `tool/check_material_sources.dart`, which parses it and lowers it as the
+/// build does, short of the native compilers.
+///
+/// **Why.** An example on a page is compiled by nobody's build. Two on the
+/// material language's page called `exp`, which the language does not
+/// have, and a versioned material on it and in the plugin API's named a
+/// uniform `roughness`, a surface input; each was copied from the page for
+/// as long as nobody tried it. A source opening a block under another tag
+/// (`f3dmat 2`, or `material`, `fullscreen` or `compute` and a name) is
+/// named here too, so an example cannot pass by not saying what it is.
+///
+/// The compile needs the resolved workspace, so before `pub get` that half
+/// says nothing, as the API rule does.
+///
+/// Mutation: write `exp(x)` in a block of `material-language.md`, or tag
+/// one of its sources ```` ```text ````, and this names the line.
+List<Finding> _documentedMaterialsCompile() {
+  final root = repositoryRoot;
+  final pages = <File>[
+    for (final dir in <String>['site/content', 'docs', 'packages'])
+      if (Directory('${root.path}/$dir') case final d when d.existsSync())
+        ...d
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where(
+              (File f) =>
+                  f.path.endsWith('.md') &&
+                  !RegExp(
+                    r'/(build|\.dart_tool|node_modules)/',
+                  ).hasMatch(f.path.replaceAll(Platform.pathSeparator, '/')),
+            ),
+  ]..sort((File a, File b) => a.path.compareTo(b.path));
+  final found = <Finding>[];
+  final sources = <Map<String, Object>>[];
+  for (final page in pages) {
+    final path = relative(page, root);
+    for (final fence in materialFencesIn(page.readAsStringSync())) {
+      if (fence.tagged) {
+        sources.add(<String, Object>{
+          'path': path,
+          'line': fence.line,
+          'source': fence.source,
+        });
+      } else {
+        found.add(
+          Finding(
+            '$path:${fence.line}',
+            'is a material source in a fence not tagged `f3dmat`: tag it, '
+                'so it is compiled with the others',
+          ),
+        );
+      }
+    }
+  }
+  final config = File('${root.path}/.dart_tool/package_config.json');
+  if (sources.isEmpty || !config.existsSync()) return found;
+  final scratch = Directory.systemTemp.createTempSync('f3dmat_docs');
+  try {
+    final list = File('${scratch.path}/sources.json')
+      ..writeAsStringSync(jsonEncode(sources));
+    final result = Process.runSync(Platform.resolvedExecutable, <String>[
+      'run',
+      'tool/check_material_sources.dart',
+      list.path,
+    ], workingDirectory: '${root.path}/packages/flutter3d_core');
+    if (result.exitCode == 0) return found;
+    final refused = <Finding>[
+      for (final line in '${result.stdout}'.split('\n'))
+        if (line.split('\t') case [final where, final why])
+          Finding(where, 'does not compile: $why'),
+    ];
+    return <Finding>[
+      ...found,
+      ...refused,
+      if (refused.isEmpty)
+        Finding(
+          'flutter3d_core/tool/check_material_sources.dart',
+          'failed (exit ${result.exitCode}): '
+              '${'${result.stderr}'.trim().split('\n').last}',
+        ),
+    ];
+  } finally {
+    scratch.deleteSync(recursive: true);
+  }
+}
 
 /// **The kernel guide names every tolerance, and the sample plugin
 /// computes.** `docs/kernels.md` names, in backticks, every operation the

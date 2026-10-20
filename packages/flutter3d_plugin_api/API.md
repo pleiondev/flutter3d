@@ -887,7 +887,7 @@ one hold.
 | Resource | What it holds |
 |---|---|
 | `hdr_color` | The scene's light, linear, unbounded and before exposure, in the renderer's light scale: one unit is `FrameContext.nitsPerHdrUnit` nits (1 843.2). Alpha is not read |
-| `surface_buffer` | `rg` the world normal of the nearest opaque surface, octahedral-encoded; `b` its perceptual roughness; `a` its depth along the view axis in meters. All zero where nothing was drawn. Read it nearest |
+| `surface_buffer` | `rg` the world normal of the nearest opaque surface, octahedral-encoded; `b` its perceptual roughness; `a` its depth along the view axis in meters. All zero where nothing was drawn. Read it nearest. How precise `a` is: the surface buffer's depth is half-float metres along the view axis: it caps at 65 504 m and steps about 8 m at 10 km; a plugin samples it as a float and assumes no precision, and a minor may store it more precisely |
 | `velocity` | `rg` the on-screen motion since the last frame, now minus then, in UV units; zero where nothing was drawn |
 | `frame` | The finished picture, display-referred sRGB after tone mapping |
 
@@ -986,7 +986,7 @@ how an older instance's values reach it: `rename a -> b`, `scale a
 <factor>` or `remove a`, under the version each leads to.
 `MaterialProgram.lift(values, from:)` applies them, as `MaterialUpdate`s.
 
-```text
+```f3dmat
 f3dmat 3
 material Hatch version 3 {
   uniform vec3 inkColor = vec3(0.1);

@@ -230,6 +230,10 @@ final class FieldTransform {
   final WorldPosition origin;
 
   /// The size of a cell along each axis, in metres.
+  ///
+  /// The spacing on all three axes; a minor may add per-axis spacing and an
+  /// orientation, and `cellSize` then throws for a transform that has them,
+  /// so a 1.0 reader fails loudly instead of mis-sampling.
   final double cellSize;
 
   /// Where the middle of [coordinate] is in the world.

@@ -45,6 +45,10 @@ import 'texture.dart';
 /// made and no caller ever tested. BGRA stays because it is the default colour
 /// format of a backend that has one, and because a swizzle is a layout rather
 /// than a conversion: the same four bytes in a different order.
+///
+/// These are the formats every device reads back, unchanged in 1.x; a device
+/// reads back more where it reports a feature for it (`floatReadback`,
+/// `depthReadback`).
 const Set<TextureFormat> readbackFormats = <TextureFormat>{
   TextureFormat.r8g8b8a8UNormInt,
   TextureFormat.b8g8r8a8UNormInt,
