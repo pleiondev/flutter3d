@@ -52,12 +52,12 @@ on 1.0.
 | **A7** Packaging designer | desktop; a live Flutter-canvas label on a box, cut-out stills, GLB/USDZ export | 6 | 3 | 3 | 0 | 1 | with workarounds: stills are always opaque |
 | **A8** Slicer preview | desktop and web; parts of up to 5 M triangles, toolpaths of 1–30 M segments | 6 | 3 | 5 | 0 | 2 | with workarounds; no for a full toolpath: no lines node with per-vertex colour and draw range |
 | **B1** CAD/BIM viewer | desktop, web, iPad; 2–20 M triangles in 5–200 k objects | 9 | 7 | 2 | 1 | 3 | with workarounds: no instance picking; 64-byte vertices plus host copy |
-| **B2** Molecular viewer | tablets, web; 1 k–500 k atoms as instances, surfaces, trajectories | 8 | 2 | 4 | 1 | 1 | with workarounds: instance picking, no isosurfaces |
-| **B3** Medical imaging | workstations, web PACS, iPad; CT of 512² × 300–1000 int16 | 7 | 3 | 5 | 1 | 0 | **no** for volume rendering: no loops or 3D sampling in the language, no 3D textures on Impeller |
+| **B2** Molecular viewer | tablets, web; 1 k–500 k atoms as instances, surfaces, trajectories | 8 | 3 | 3 | 1 | 1 | with workarounds: instance picking; surfaces extracted on the CPU by the app |
+| **B3** Medical imaging | workstations, web PACS, iPad; CT of 512² × 300–1000 int16 | 7 | 4 | 4 | 1 | 0 | **no** for volume rendering: no loops or 3D sampling in the language, no 3D textures on Impeller |
 | **B4** GIS / city | web first; 3D Tiles, DEM tiles, street to 500 km | 6 | 4 | 3 | 0 | 2 | **no** for a globe or 3D Tiles: no tile streaming, no globe frame |
 | **B5** Factory twin | wall PCs 24/7, tablets; 500–5000 machines, telemetry at 1–10 Hz | 8 | 5 | 0 | 1 | 1 | yes: rules and anchored alarms are rc.3 work |
 | **B6** Robotics | Ubuntu with ROS 2, macOS, web; URDF, lidar at 10–20 Hz | 7 | 2 | 3 | 1 | 2 | **no** on Linux: no GPU drawing there |
-| **B7** CFD/FEM results | Windows and Linux desktops; 1–20 M triangles, fields per node | 3 | 7 | 4 | 0 | 1 | with workarounds, surface results only: no scalar attribute or colormap path |
+| **B7** CFD/FEM results | Windows and Linux desktops; 1–20 M triangles, fields per node | 3 | 8 | 3 | 0 | 1 | with workarounds: no scalar attribute or colormap path; isosurfaces extracted on the CPU by the app, field slices out |
 | **B8** Planetarium | phones, web, a dome; 1 M stars, real scale, AR sky | 7 | 5 | 2 | 1 | 1 | with workarounds: points and labels arrive with 5B |
 | **C1** 3D data dashboard | browser first; 10–50 k bars, 200 k points, live data | 7 | 6 | 2 | 1 | 1 | with workarounds: several charts on one web page each open a device |
 | **C2** Anatomy atlas | tablets offline; 3–6 M triangles in 1500 named meshes | 8 | 4 | 1 | 0 | 3 | with workarounds: anchored labels only in a game package |
@@ -83,14 +83,26 @@ columns (3 of its 23 GAPs are rc.3 rows, 2 are decided 1.x items).
 | Group | Needs | OK | AWKWARD | GAP | SEAM | SCHED |
 |---|---|---|---|---|---|---|
 | A commerce and product | 126 | 53 | 28 | 26 | 1 | 18 |
-| B engineering and science | 130 | 55 | 35 | 23 | 6 | 11 |
+| B engineering and science | 130 | 55 | 38 | 20 | 6 | 11 |
 | C data, education, productivity | 123 | 59 | 27 | 14 | 1 | 22 |
 | D media, social, devices | 105 | 45 | 34 | 23 | 3 | (inside) |
-| **All 32** | **484** | **212** (44%) | **124** (26%) | **86** (18%) | **11** (2%) | **51** (11%) |
+| **All 32** | **484** | **212** (44%) | **127** (26%) | **83** (17%) | **11** (2%) | **51** (11%) |
 
 Verdicts: **5 yes** (B5, C3, C8, D3, D5), **22 with workarounds**, **5 no**
 (B3, B4, B6, C4, D7). The eleven SEAM rows are six shapes; three more were
 raised in the groups' cross-app sections. §1 takes all nine.
+
+Corrected 2026-10-20: group B rated isosurfaces a GAP in three apps (B2's
+molecular surface, B3's segmentation surface, B7's isosurfaces) and B7's
+verdict called them "out". The tree has no isosurface extractor (no
+marching cubes, marching tetrahedra or surface nets; the "marching" in the
+sources is the ray marching of SSAO and fog), but an application can
+extract one on the CPU from a `HostField` into a `MeshGeometry` and update
+it with `DeviceMesh.overwriteVertices` or `MeshNode.mesh =`. That is
+AWKWARD, app-side work, not a missing capability; only live isosurfaces
+from 3D fields on the GPU need compute and 3D textures (b5, 1.x). The
+three rows are AWKWARD now, which moves group B to 38 AWKWARD and 20 GAP
+and the whole to 127 and 83; no verdict changes class.
 
 ## Verdict
 
@@ -455,7 +467,7 @@ addition it needs.
 | `flutter3d_commerce` | variant chips bound to an instance, rules and price hooks, AR handoff of the configured instance | A1, A3, A4 | a16, 5A's launch |
 | `flutter3d_network` (or in `flutter3d_app`) | `NetworkAssetSource` with ETag cache, ranges, CDN signing hooks | A1, A5, C7, C8, D8 | S2, a9 |
 | `flutter3d_volume`, `flutter3d_dicom` | ray-march contributor with transfer functions and MPR; DICOM series into an anisotropic field | B3, B7, C2 | S7, b3, b5, d9, e4 |
-| `flutter3d_isosurface` | marching cubes or dual contouring over `HostField`, on the CPU and through `ComputeStep` | B2, B3, B7 | — |
+| `flutter3d_isosurface` | marching cubes or dual contouring over `HostField`, on the CPU into a `MeshGeometry`, later through `ComputeStep` | B2, B3, B7 | nothing for the CPU path (`MeshBuilder`, `overwriteVertices`, `mesh =`; bug 6's fix); the GPU path needs b5 |
 | `flutter3d_tiles`, `flutter3d_geo` | 3D Tiles 1.1, quantized mesh, WMTS, screen-space-error LOD; an ECEF globe and GeoJSON | B4, C7 | c1, b3; `GeoOrigin.frame` beyond `enu` (matter.api:122) |
 | `flutter3d_pointcloud_formats` | LAZ, E57, COPC into 5B's `PointCloudNode`; attribute colouring | C7, B6 | e1 |
 | `flutter3d_ifc`, `flutter3d_step` | web-ifc over FFI or Wasm, OCCT tessellation, property sets into `extras` | B1 | c1, a4 (`extrasOf`) |
@@ -518,6 +530,6 @@ e4–e9.
 **Left to 1.x on purpose:** volumes end to end (d9, b5 upstream, e4, the
 packages; ROADMAP 1.3 already places them), phone AR sessions (decided
 2026-10-10), 3D Tiles and the globe frame, the compact vertex layout
-(after S6), `out depth`, cube sampling and scene colour, panoramas, cloth
-on posed bodies, writable animation goals, video encoders, and every
-package in §4.
+(after S6), `out depth`, cube sampling and scene colour, panoramas, live
+isosurfaces from 3D fields on the GPU, cloth on posed bodies, writable
+animation goals, video encoders, and every package in §4.
