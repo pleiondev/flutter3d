@@ -914,7 +914,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
         format: gpuTextureFormat(TextureFormat.r8g8b8a8UNormInt)!,
         // `COPY_DST` and not `RENDER_ATTACHMENT`, for the same reason.
         usage: GpuTextureUsage.copyDst,
-        alphaMode: 'opaque',
+        alphaMode: _canvasAlphaMode,
       ),
     );
     return WebGpuDevice._(created, canvas, context, engineStages);
@@ -1291,6 +1291,22 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     dimension,
     depth: depth,
   )).sampledView;
+
+  /// How the canvas composites the frame's alpha.
+  ///
+  /// **Premultiplied, as the other three presenters show a frame.** A view
+  /// whose drawn alpha is below one shows what is behind it — a product on
+  /// a page, a model over a camera's picture — and the frame's colour is
+  /// already multiplied by its alpha, which is what a multisampled edge
+  /// over a transparent clear resolves to. The canvas was `opaque` before,
+  /// so a clear alpha of nought showed black here and the page everywhere
+  /// else.
+  static const String _canvasAlphaMode = 'premultiplied';
+
+  /// The alpha mode the browser says the canvas is configured with, or null
+  /// before it is. Diagnostic: what `present_alpha_test.dart` reads, since
+  /// a test cannot see what the page composites.
+  String? get debugCanvasAlphaMode => _context.getConfiguration()?.alphaMode;
 
   /// How many distinct sampler objects this device has made.
   ///
@@ -2056,7 +2072,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
           device: _gpuDevice,
           format: gpuTextureFormat(frame.format)!,
           usage: GpuTextureUsage.copyDst,
-          alphaMode: 'opaque',
+          alphaMode: _canvasAlphaMode,
           toneMapping: GPUCanvasToneMapping(
             mode: extended ? 'extended' : 'standard',
           ),

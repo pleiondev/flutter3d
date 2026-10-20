@@ -871,6 +871,10 @@ extension type GPUCanvasContext._(JSObject _) implements JSObject {
   /// while its canvas outlives it.
   external void unconfigure();
 
+  /// What the context was last configured with, as the browser holds it;
+  /// null before [configure] and after [unconfigure].
+  external GPUCanvasConfiguration? getConfiguration();
+
   /// The texture to draw this frame into.
   ///
   /// **Valid for the task it was asked in and no longer.** It cannot be held
@@ -1702,6 +1706,10 @@ extension type GPUCanvasConfiguration._(JSObject _) implements JSObject {
     String alphaMode,
     GPUCanvasToneMapping? toneMapping,
   });
+
+  /// How the browser composites the canvas's alpha: `"opaque"` ignores it,
+  /// `"premultiplied"` shows what is behind where it is below one.
+  external String get alphaMode;
 }
 
 /// How the browser maps a canvas's values to the display — `R9`: `standard`

@@ -478,9 +478,16 @@ final class WebGlDevice extends GraphicsDevice
     //
     // Losing nothing by it either. The engine resolves its own MSAA offscreen;
     // this surface only receives the finished picture.
+    //
+    // alpha and premultipliedAlpha, the browser's defaults, written out
+    // because they are the contract: a view whose drawn alpha is below one
+    // shows the page behind it, and the frame's colour is premultiplied, as
+    // the other three presenters show it.
     final attributes = web.WebGLContextAttributes(
       preserveDrawingBuffer: true,
       antialias: false,
+      alpha: true,
+      premultipliedAlpha: true,
     );
     final gl =
         canvas.getContext('webgl2', attributes) as web.WebGL2RenderingContext?;
@@ -1843,7 +1850,19 @@ final class WebGlDevice extends GraphicsDevice
   /// texture it owns and the browser composites the _canvas instead. That blit
   /// is the price of this route, and it is one GPU copy rather than the
   /// GPU→CPU→GPU round trip a `ui.Image` would have cost.
+  ///
+  /// **The canvas takes the frame's size**, as WebGPU's does: a frame is as
+  /// big as the view asked for (`CanvasSize` in `flutter3d_app`, the layout
+  /// times the pixel ratio by default), and a blit into the size the device
+  /// was opened at scaled a 2560×1440 window's frame down to 1280×720 for CSS
+  /// to stretch back up. Resizing clears the drawing buffer, which the blit
+  /// below fills at once.
   void blitToCanvas(TextureHandle frame) {
+    if (_canvas.width != frame.width || _canvas.height != frame.height) {
+      _canvas
+        ..width = frame.width
+        ..height = frame.height;
+    }
     final source = _gl.createFramebuffer();
     _gl.bindFramebuffer(web.WebGL2RenderingContext.READ_FRAMEBUFFER, source);
     attachToFramebuffer(
