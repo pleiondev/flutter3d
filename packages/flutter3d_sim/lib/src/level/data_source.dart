@@ -1,5 +1,32 @@
 import 'entity_def.dart';
 
+/// A feed of outside values into a running simulation — a machine's
+/// telemetry, a building's sensors, a market's ticks — sampled once per fixed
+/// step, so a replay reads back the value the step read.
+///
+/// **The general name for [EduDataSource]**, one class under two names: a
+/// digital twin or a dashboard extends this, a lesson's level names the same
+/// thing `edu_data_source`. Extend it and override [EduDataSource.sample]:
+///
+/// ```dart
+/// final class Telemetry extends DataSource {
+///   Telemetry(this.latest);
+///
+///   final Map<String, Object?> Function() latest;
+///
+///   @override
+///   Object? sample(int step) => latest();
+/// }
+///
+/// final sources = DataSourceRegistry(<String, DataSource>{
+///   'spindle': Telemetry(() => broker.last('lathe/spindle')),
+/// });
+/// ```
+///
+/// A source that reads a socket answers the latest value it has; what makes a
+/// run repeatable is the `DataSourceTrace` recording what each step read.
+typedef DataSource = EduDataSource;
+
 /// A named stream of values, sampled once per fixed step — `edu-00`'s
 /// `edu_data_source` (`doc/edu-00-interactive-format.md` §9), read from the
 /// side of a running simulation rather than from a controller.
