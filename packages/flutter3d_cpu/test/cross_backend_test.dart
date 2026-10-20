@@ -354,6 +354,10 @@ const Map<String, double> _budgets = <String, double>{
   // lines and rings without multisampling on both, so the silhouettes that
   // usually separate the two sets are the look's own, drawn alike.
   'high-contrast': 0.01,
+  // Fifteen spheres' silhouettes. Not yet measured: the Impeller reference
+  // waits for a run on a GPU, and this is the floor the other sphere rows
+  // sit near, to be replaced by what that run measures.
+  'occlusion-affects': 0.8,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.

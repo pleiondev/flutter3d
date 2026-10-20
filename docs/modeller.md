@@ -363,7 +363,8 @@ against the new base mesh).
 `SurfaceMaterial` (`packages/flutter3d_formats/lib/src/surface_material.dart:141`):
 `name`, `baseColor` (**Vector4, RGBA**, default opaque white),
 `metallic`/`roughness` (double, defaults 0.0/0.5), five texture bindings
-(below), `normalScale`/`occlusionStrength` (default 1.0), `emissive`
+(below), `normalScale`/`occlusionStrength` (default 1.0),
+`occlusionAffects` (`both`/`direct`/`indirect`, default `both`), `emissive`
 (Vector3, RGB — not RGBA), `emissiveStrength` (default 1.0), `alphaMode`
 (`opaque`/`mask`/`blend`), `alphaCutoff` (default 0.5), `doubleSided`,
 `unlit` (both default false), `lightingModel` (nullable — null lets the
@@ -372,7 +373,7 @@ passthrough).
 
 `setMaterialField`'s field vocabulary (`model_tools.dart:113-124`): `name`,
 `baseColor`, `metallic`, `roughness`, `normalScale`, `occlusionStrength`,
-`emissive`, `emissiveStrength`, `alphaMode`, `alphaCutoff`, `doubleSided`,
+`occlusionAffects`, `emissive`, `emissiveStrength`, `alphaMode`, `alphaCutoff`, `doubleSided`,
 `unlit`. Texture slots do **not** go through `setMaterialField` — only
 through `setTexture`.
 

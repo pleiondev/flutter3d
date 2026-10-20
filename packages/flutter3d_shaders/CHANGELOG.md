@@ -1,5 +1,16 @@
 ## 1.0.0-rc.1
 
+- **`material2.z` carries which light the occlusion darkens.** The
+  occlusion strength in [0, 1] plus twice the material's
+  `occlusionAffects` (0 both, 1 direct, 2 indirect), packed beside the
+  strength because `FragInfo` has no member to spare; the block's layout
+  does not move. `material_maps.glsl` takes them apart in
+  `OcclusionTarget`, and the lit models darken their lights by
+  `DirectOcclusion(s)` and their ambient, environment and lightmap by
+  `IndirectOcclusion(s)`. `s.occlusion` is the map's value as it was, so
+  a stage of your own that reads it, or the material language's
+  composite, is unchanged.
+
 - **Breaking: `ShaderStageNeed.stagesFor` is gone.** It was the build's
   own step, public by accident; the build collects the base's stages and
   each need's itself.

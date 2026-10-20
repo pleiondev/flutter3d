@@ -85,7 +85,7 @@ The WebGPU section is the one the build may leave out: without `glslangValidator
 
 ## The example: sun visibility in the occlusion map
 
-The built-in models multiply the lights and the ambient alike by the occlusion map. That is right for ambient occlusion and wrong for a map that holds how much of the sun reaches each texel: a wall in the baked shadow of a roof goes as dark under the open sky as it does in the sun's direction.
+By default the built-in models multiply the lights and the ambient alike by the occlusion map. That is right for ambient occlusion and wrong for a map that holds how much of the sun reaches each texel: a wall in the baked shadow of a roof goes as dark under the open sky as it does in the sun's direction. For the built-in lit models, `occlusionAffects: OcclusionAffects.direct` on the `RenderMaterial` does what the material below does, with no material of your own.
 
 The material language lets you add up the light yourself:
 
