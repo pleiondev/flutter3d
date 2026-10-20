@@ -356,6 +356,7 @@ extension ModelAssetInstantiate on ModelAsset {
             texture: deltas,
             targetCount: part.morphTargetCount,
             reaches: part.morphReaches,
+            targetNames: part.morphTargetNames,
           )..setWeights(part.morphWeights);
           mesh.morph = state;
           (morphSinks[index] ??= <MorphState>[]).add(state);

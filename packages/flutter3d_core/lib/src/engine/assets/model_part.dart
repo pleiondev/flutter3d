@@ -20,10 +20,12 @@ final class ModelPart {
     this.morphTargetCount = 0,
     List<double>? morphWeights,
     List<Aabb3>? morphReaches,
+    List<String?>? morphTargetNames,
     Map<int, RenderMaterial>? variantMaterials,
   }) : transform = transform ?? Matrix4.identity(),
        morphWeights = morphWeights ?? const <double>[],
        morphReaches = morphReaches ?? const <Aabb3>[],
+       morphTargetNames = morphTargetNames ?? const <String?>[],
        variantMaterials = variantMaterials ?? const <int, RenderMaterial>{};
 
   /// The geometry, uploaded once and shared by every instance.
@@ -67,4 +69,8 @@ final class ModelPart {
 
   /// How far each target reaches, for the bounds of the node that draws it.
   final List<Aabb3> morphReaches;
+
+  /// What the file called each of the [morphTargetCount] targets, null for
+  /// one it did not name; handed to every instance's `MorphState`.
+  final List<String?> morphTargetNames;
 }
