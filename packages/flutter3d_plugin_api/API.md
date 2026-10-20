@@ -990,10 +990,10 @@ how an older instance's values reach it: `rename a -> b`, `scale a
 f3dmat 3
 material Hatch version 3 {
   uniform vec3 inkColor = vec3(0.1);
-  uniform float roughness = 0.5;
+  uniform float spacing = 0.5;
   updates {
     2: rename ink -> inkColor;
-    3: scale roughness 0.5;
+    3: scale spacing 0.5;
   }
   light { return albedo * step(0.5, nDotL); }
   fragment { return vec4(lit, alpha); }
