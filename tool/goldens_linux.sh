@@ -57,16 +57,19 @@ git ls-files -z --cached --others --exclude-standard |
   COPYFILE_DISABLE=1 tar --null -T - -cf - |
   docker run -i --rm --platform linux/amd64 \
     -v flutter3d-linux-ci:/state \
-    -e CARGO_TARGET_DIR=/state \
+    -e CARGO_TARGET_DIR=/state -e LANG=C.UTF-8 \
     -v "$out":/out \
     "$IMAGE" bash -euo pipefail -c '
       export DEBIAN_FRONTEND=noninteractive
       apt-get update -qq >/dev/null
       apt-get install -y -qq --no-install-recommends \
-        ca-certificates git curl unzip xz-utils python3 >/dev/null
-      # Python rather than tar: the GNU tar of 26.04 opens each file with a
-      # system call Rosetta answers with ENOSYS, and extracts nothing.
-      mkdir /work && cd /work && python3 -c "import sys, tarfile; tarfile.open(fileobj=sys.stdin.buffer, mode=\"r|\").extractall(\".\", filter=\"data\")"
+        ca-certificates git curl unzip xz-utils python3 clang libarchive-tools >/dev/null
+      # bsdtar in place of tar, for this script and for Flutter, which
+      # unpacks its artifacts with `tar`: the GNU tar of 26.04 creates each
+      # file with a system call Rosetta answers with ENOSYS, and extracts
+      # nothing. The runner itself is x86-64 and has no such trouble.
+      ln -s /usr/bin/bsdtar /usr/local/bin/tar
+      mkdir /work && cd /work && tar -xf -
       app="$1"; shift
       status=0
       tool/refchain_ci.sh goldens-app "${app#apps/}" "$@" || status=$?

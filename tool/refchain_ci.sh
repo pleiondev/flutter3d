@@ -156,6 +156,12 @@ linux_packages() {
   needs unzip unzip
   needs xz xz-utils
   needs python3 python3
+  # Every kind that runs the workspace's tests or builds runs its native
+  # build hooks, which compile C with the host's compiler.
+  case "$KIND" in
+    flat-dart | godot) ;;
+    *) needs clang clang ;;
+  esac
   case "$KIND" in
     fast | floor | full | tapes)
       # The native physics suite builds its C tests with AddressSanitizer,
