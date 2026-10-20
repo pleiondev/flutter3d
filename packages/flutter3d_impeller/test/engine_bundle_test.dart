@@ -123,9 +123,8 @@ void main() {
         GpuRenderBackend.defaultBundleAsset,
         running: '3.12.0',
         engine: 'c0ffee0000000000000000000000000000000000',
-        load: (key) async => key == EngineBundleStamp.projectAsset
-            ? _stamped('3.12.0')
-            : null,
+        load: (key) async =>
+            key == EngineBundleStamp.projectAsset ? _stamped('3.12.0') : null,
       ),
       throwsA(
         isA<ShaderBundleException>()
@@ -134,6 +133,39 @@ void main() {
             .having((e) => e.message, 'message', contains('engine c0ffee'))
             .having((e) => e.advice, 'advice', contains('again')),
       ),
+    );
+  });
+
+  test('an engine named by its short revision is the same engine', () {
+    // FlutterVersion.engineRevision is the ten-character form; the build
+    // stamps the whole hash from bin/cache/engine.stamp.
+    for (final (stamped, running) in <(String, String)>[
+      (_engine, _engine.substring(0, 10)),
+      (_engine.substring(0, 10), _engine),
+    ]) {
+      expect(
+        _bytesOf(
+          engineSectionOf(
+            _stamped('3.12.0', engine: stamped),
+            asset: EngineBundleStamp.projectAsset,
+            running: '3.12.0',
+            engine: running,
+            fromProject: true,
+          ),
+        ),
+        _compiled,
+        reason: 'stamped "$stamped", running "$running"',
+      );
+    }
+    expect(
+      () => engineSectionOf(
+        _stamped('3.12.0'),
+        asset: EngineBundleStamp.projectAsset,
+        running: '3.12.0',
+        engine: 'c0ffee0000',
+        fromProject: true,
+      ),
+      throwsA(isA<ShaderBundleException>()),
     );
   });
 

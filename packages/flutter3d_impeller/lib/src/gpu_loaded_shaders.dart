@@ -177,11 +177,14 @@ ByteData engineSectionOf(
   try {
     final section = impellerSectionOf(bundle, running: running);
     // The Dart matches; a Flutter hotfix moves the engine and keeps it, so
-    // the revision is held too when both sides know theirs.
-    if ((stamp?.engine, engine) case (
-      final String built,
-      final String runs,
-    ) when built.isNotEmpty && runs.isNotEmpty && built != runs) {
+    // the revision is held too when both sides know theirs. The running
+    // side says it in short (`FlutterVersion.engineRevision` is ten
+    // characters), the stamp in full, so one is a prefix of the other.
+    if ((stamp?.engine, engine) case (final String built, final String runs)
+        when built.isNotEmpty &&
+            runs.isNotEmpty &&
+            !built.startsWith(runs) &&
+            !runs.startsWith(built)) {
       throw ShaderBundleException(
         name: bundle.name,
         reason:
