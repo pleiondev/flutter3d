@@ -31,6 +31,8 @@ final device = await openDevice(width: 1280, height: 720);
 
 What it does not decide is `fixedResolution`: whether the backend renders to a fixed internal target that Flutter then stretches. It's `false` on native (Impeller allocates its frame targets at whatever size the widget was laid out at) and `true` on the web (a WebGL canvas resets its drawing buffer on resize, so `WebGlDevice` owns a canvas at one size and `presentFrame` takes a `BoxFit` to stretch it). *What* size is left to the application: the crypt and the platformer draw at 720p, the racing game at 960×540, and each says why where the number is.
 
+**On the web a device shows in one widget.** The web presenters blit into the device's own canvas and hand Flutter one `HtmlElementView` of it, so a page with three views opens three devices, each with its GPU context, and the browser caps how many live contexts a page may hold (Chrome drops the oldest past sixteen). A page that wants several pictures of one scene draws them with one device for now, as `RenderTexture`s shown inside one view. A later minor may add a scope that shares a device, a renderer and assets across views; until then each `Flutter3dView` on the web is a context of its own.
+
 <div class="note">
 <p>The backend choice lives in <code>flutter3d_app</code>, which every application stands on, <code>apps/flutter3d_editor</code> included, even though the editor is desktop only and resolves the WebGL backend anyway; the conditional import is what keeps a native build from compiling it. It was its own package once, until most of its consumers turned out to already reach it through that same barrel and the few that didn't cost nothing to repoint.</p>
 </div>

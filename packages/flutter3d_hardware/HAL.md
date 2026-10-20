@@ -166,7 +166,7 @@ These members have no body. A backend does not compile until each is there.
 | `TextureHandle createCubeTextureFromPixels({required int size, required TextureFormat format, required List<ByteData> faces, List<List<ByteData>>? mipLevels})` | Six faces in the order +X, −X, +Y, −Y, +Z, −Z. |
 | `TextureHandle createCubeRenderTarget({required int size, required TextureFormat format, int mipLevels = 1})` | A cube a pass draws into, face by face and level by level. |
 | `Future<void> overwriteTexture(TextureHandle target, ByteData rgba, {ScreenRect? region, int mipLevel = 0})` | RGBA8 into the base level of a texture in `readbackFormats`. |
-| `Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})` | The pixels as the passes submitted before the call left them, RGBA8, rows from the top. |
+| `Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})` | The pixels as the passes submitted before the call left them, RGBA8, rows from the top. `readbackFormats` are the formats every device reads back, unchanged in 1.x; a device reads back more where it reports a feature for it (`floatReadback`, `depthReadback`). |
 | `void beginFrame()` | A new frame starts; rotate whatever has to rotate. Never throws what the device said about an earlier frame (that goes to `errors` or `lost`). |
 | `void onFrameComplete(void Function() whenDone)` | Runs `whenDone` once the GPU has finished the frame being encoded. |
 | `CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)` | Opens a pass. |
@@ -1210,6 +1210,11 @@ What each reports, at this commit. "if …" is decided when the device opens;
 | `uniformBytes` | no | yes | yes | yes | no |
 | `viewportBeyondTarget` | yes | yes | no | no | no |
 | `wireframe` | no | no | no | on Metal and Vulkan, not OpenGL ES | no |
+
+**A point is one pixel wide wherever `pointPrimitives` is listed.**
+WebGPU rasterises a point list at one pixel and has no point size, and
+the others are held to it, so a node that wants sized points (a point
+cloud, a sparkle) draws them as quads.
 
 The software rasteriser's constructor can withhold any feature
 (`withhold:`), which is how a refusal is exercised with real pixels behind

@@ -1069,7 +1069,9 @@ reads the standard vertex (`VertexLayout.standard`). Its skinned half,
 half, `<name>VertexInstanced`, the instance's rows, colour and four numbers
 in a second buffer stepped per instance (`MeshVertexLayouts.instanced`);
 its lightmapped half, `<name>VertexLightmapped`, the level's baked
-coordinate. A material lists the halves it ships
+coordinate. The instance's record (`InstancedMeshNode.floatsPerInstance`):
+the record is 20 floats for all of 1.x; more per-instance data arrives as
+a second buffer with its own stride, through a new member. A material lists the halves it ships
 (`LightingModel.vertexVariants`); the others are drawn through the
 engine's. A `vertex` block written in the material language ships all four
 from version 3, each with the engine's inputs in the engine's order, and
@@ -1083,6 +1085,11 @@ packed in declaration order. The `.abi` writes each attribute's format
 engine's layouts to those lines, so a colour packed into four bytes in a
 minor would fail there rather than under every `SkinningHook` written
 against 1.0.
+
+That promise is about these four: the four layouts above do not change in
+1.x; a minor may add a further layout (a compact vertex) as a new stage
+variant a material opts into, and a hook learns a mesh's layout through
+its context; a mesh with no stated layout is standard.
 
 ### Decal stages
 
@@ -1212,7 +1219,7 @@ holds* keeps this table to `FrameResourceIds`.
 | Resource | What it holds |
 |---|---|
 | `f3d.hdr_color` | The scene's light, linear, unbounded and **before exposure**, in the renderer's light scale: one unit is `FrameContext.nitsPerHdrUnit` nits (1 843.2), so a stage adding light of `L` nits adds `L / nitsPerHdrUnit`. Alpha is not read. |
-| `f3d.surface_buffer` | `rg` the world normal of the nearest opaque surface, octahedral-encoded (`EncodeOctahedral` in `lib/color.glsl`: the normal over its L1 norm, the lower hemisphere folded over the diagonals, then `* 0.5 + 0.5`), `b` its perceptual roughness, `a` its depth along the view axis in metres. All four are **zero where nothing was drawn**. A debug view (`RenderSettings.debugView`) may take `rgb` over; `a` stays the depth. Read it nearest: a filter averages two encoded normals into a third that is none of them. |
+| `f3d.surface_buffer` | `rg` the world normal of the nearest opaque surface, octahedral-encoded (`EncodeOctahedral` in `lib/color.glsl`: the normal over its L1 norm, the lower hemisphere folded over the diagonals, then `* 0.5 + 0.5`), `b` its perceptual roughness, `a` its depth along the view axis in metres. All four are **zero where nothing was drawn**. A debug view (`RenderSettings.debugView`) may take `rgb` over; `a` stays the depth. Read it nearest: a filter averages two encoded normals into a third that is none of them. How precise `a` is: the surface buffer's depth is half-float metres along the view axis: it caps at 65 504 m and steps about 8 m at 10 km; a plugin samples it as a float and assumes no precision, and a minor may store it more precisely. |
 | `f3d.velocity` | `rg` how far the pixel moved on screen since the last frame, **now minus then, in UV units** (nought to one from the top left); zero where nothing was drawn and on a view with no past. Produced while `RenderStep.velocity` is on and something reads it, a placed node's read included. |
 | `f3d.frame` | The finished picture, display-referred sRGB after tone mapping: what an effect at `afterTonemap` and after it reads and writes. |
 | `f3d.skinned_vertices` | A buffer for each mesh a `SkinningHook` claims: its vertices in `VertexLayout.standard` without joints and weights, as "Skinning hooks" says. Produced only while a hook is placed. |
@@ -1429,6 +1436,50 @@ moved. A plugin writes the number it was written against as a literal,
   memory and the exported mutable globals by name, with what only the
   interpreter reaches kept apart and out of the digest. A runtime that
   counts no fuel is refused a simulating module under a bit-exact profile.
+
+## Where the surface grows in 1.x
+
+A shape published in 1.0 that a later feature needs to widen says here
+how it widens, so the feature arrives as an addition. Each sentence is
+the member's doc as well; the vertex layouts, the instance record and
+the surface buffer's depth say theirs in the sections above.
+
+### Views and frames
+
+- **Picking.** `Renderer.pick(PickRequest)` answers a `PickResult`, and
+  `pickPixel` is its node. A minor adds what a pick reports (an instance,
+  a depth, a world position, a contributor) as fields of `PickResult` and
+  `PickRequest`, never as a second pick method.
+- **A photo's rows.** `capturePhoto` hands each block to `onRows` as a
+  `PhotoRows`. A minor adds what a block of rows carries (its format, its
+  alpha mode, a frame index) as fields of `PhotoRows`.
+- **A tap.** `Tap3D.onTap`: a minor adds what a tap carries here
+  (pressure, buttons, the device kind); hover and drag arrive through
+  callbacks of their own and never reach `onTap`.
+
+### Assets and data
+
+- **The network.** The engine never registers a source for `http` or
+  `https` in the shared `ModelDecoders` table; it ships a network source
+  the application registers under the scheme it chooses, and a widget of
+  the engine that reads the network uses its own instance and registers
+  nothing.
+- **Meshes.** `MeshData` is a triangle list for all of 1.x; lines and
+  points arrive as members of `ModelDocument` of their own, as `splats`
+  did, never as a topology field a 1.0 writer or hook would read as
+  triangles. Until then a glTF primitive of lines or points is dropped
+  with a load warning naming it.
+- **A field's grid.** `FieldTransform.cellSize` is the spacing on all
+  three axes; a minor may add per-axis spacing and an orientation, and
+  `cellSize` then throws for a transform that has them, so a 1.0 reader
+  fails loudly instead of mis-sampling.
+- **A place on the Earth.** `GeoOrigin.frame`: `frame` names
+  east-north-up for all of 1.x; a minor adds other frames (an Earth-fixed
+  globe) as an instance member and the document's `frame` key, which a
+  1.0 reader already refuses by name.
+- **Readback.** `readbackFormats` are the formats every device reads
+  back, unchanged in 1.x; a device reads back more where it reports a
+  feature for it (`floatReadback`, `depthReadback`).
 
 ## A bridge to a package at 0.x
 
