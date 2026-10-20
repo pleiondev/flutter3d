@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3032 places,
+only in a major version. To get there, and on to this release, the API changed in 3034 places,
 358 of them left to you; 386 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 937 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 50 by hand: 395 `dart fix`, 280 `migrate`, 50 by hand, 200 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 939 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 50 by hand: 395 `dart fix`, 282 `migrate`, 50 by hand, 200 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -289,7 +289,9 @@ carried out:
 - <a id="app-Scene3D-onSceneCreated-field"></a>**`Scene3D.onSceneCreated`** (`dart fix`). `Scene3D.onSceneCreated` is `Scene3D.onCreated`.
 - <a id="app-SceneSurface"></a>**`SceneSurface`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="app-ViewSettings"></a>**`ViewSettings`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
+- <a id="app-ViewSettings-continuous"></a>**`ViewSettings.continuous`** (`migrate`). `continuous: bool(x)` of `ViewSettings.continuous` is `frames: bool(x) ? FrameDemand.continuous : FrameDemand.onRequest`. When a view draws is a `FrameDemand`, an open class a minor may add policies to, where it was a bool: `continuous: true` is `frames: FrameDemand.continuous`, `continuous: false` is `frames: FrameDemand.onRequest`. A view that draws on request draws when it is built again, as before, and when `Flutter3dEngine.requestFrame` is called; a read of `settings.continuous` is `settings.frames == FrameDemand.continuous`.
 - <a id="app-ViewSettings-copyWith-clearFailure"></a>**`ViewSettings.copyWith`** (`dart fix`). 
+- <a id="app-ViewSettings-copyWith-continuous"></a>**`ViewSettings.copyWith`** (`migrate`). `continuous: bool(x)` of `ViewSettings.copyWith` is `frames: bool(x) ? FrameDemand.continuous : FrameDemand.onRequest`. `copyWith(continuous: x)` is `copyWith(frames: x ? FrameDemand.continuous : FrameDemand.onRequest)`; a literal is `FrameDemand.continuous` or `FrameDemand.onRequest` itself.
 - <a id="app-ViewSettings-failure-errorBuilder"></a>**`ViewSettings.failure`** (`migrate`). `failure: x` of `ViewSettings.failure` is `errorBuilder: (_, failure) => (x)(failure.error)`. `ViewSettings.failure` is `errorBuilder`, the shape of `Model3D.errorBuilder` and Flutter's `Image.errorBuilder`: it is handed the `BuildContext` and a `Flutter3dViewFailure` with the `error`, its `stackTrace` and the backends' `refusals`, where it was handed the error alone. `failure: (e) => Text('$e')` is `errorBuilder: (context, failure) => Text('${failure.error}')`.
 - <a id="app-WidgetSurface-tick"></a>**`WidgetSurface.tick`** (`dart fix`). `WidgetSurface.tick` is `WidgetSurface.update`. One verb per clock: `step` is the fixed simulation step, `update` the variable frame, `advance` playback, and `tick` is none of them. Same behaviour under the new name.
 - <a id="app-XrDriver"></a>**`XrDriver`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.

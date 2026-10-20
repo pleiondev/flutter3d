@@ -212,9 +212,9 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
 /// finger hit, and the pointer that tapped — what [Mesh3D.onTap] and
 /// [Model3D.onTap] are handed.
 ///
-/// **One object, so a minor can say more.** Hover, a drag, the pointer's
-/// pressure would each be a field here, not a parameter added to every
-/// handler written against 1.0.
+/// **One object, so a minor can say more.** A minor adds what a tap carries
+/// here (pressure, buttons, the device kind); hover and drag arrive through
+/// callbacks of their own and never reach `onTap`.
 ///
 /// **Yours to keep.** [hit] is a [HitResult] of its own, not a scratch the
 /// next tap rewrites, and nothing here changes after the handler returns.

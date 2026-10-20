@@ -27,6 +27,16 @@ final class Camera3D extends Spatial3D
   final Projection projection
   final Vector3? target
 
+final class CanvasSize
+  String toString()
+  bool operator ==(Object other)
+  const CanvasSize.fixed(int this.width, int this.height)
+  const CanvasSize.layout({this.maxPixels})
+  final int? height
+  final int? maxPixels
+  final int? width
+  int get hashCode
+
 final class Contributor3D extends StatefulWidget
   State<Contributor3D> createState()
   const Contributor3D({super.key, required this.contributor})
@@ -51,9 +61,10 @@ final class DeviceLostEvent
   final Flutter3dEngine engine
 
 final class DeviceSettings
-  DeviceSettings copyWith({GraphicsDevice? device, Renderer? renderer, DeviceRegistry? devices, FramePresenter? presenter, bool? fallbackBanner, void Function(DeviceLostEvent event)? onDeviceLost, void Function(Flutter3dEngine engine)? onDeviceRestored, bool clearDevice = false, bool clearRenderer = false, bool clearDevices = false, bool clearPresenter = false, bool clearOnDeviceLost = false, bool clearOnDeviceRestored = false})
+  DeviceSettings copyWith({GraphicsDevice? device, Renderer? renderer, DeviceRegistry? devices, FramePresenter? presenter, bool? fallbackBanner, void Function(DeviceLostEvent event)? onDeviceLost, void Function(Flutter3dEngine engine)? onDeviceRestored, CanvasSize? canvasSize, bool clearDevice = false, bool clearRenderer = false, bool clearDevices = false, bool clearPresenter = false, bool clearOnDeviceLost = false, bool clearOnDeviceRestored = false})
   bool operator ==(Object other)
-  const DeviceSettings({this.device, this.renderer, this.devices, this.presenter, this.fallbackBanner = true, this.onDeviceLost, this.onDeviceRestored})
+  const DeviceSettings({this.device, this.renderer, this.devices, this.presenter, this.fallbackBanner = true, this.onDeviceLost, this.onDeviceRestored, this.canvasSize = const CanvasSize.layout()})
+  final CanvasSize canvasSize
   final DeviceRegistry? devices
   final FramePresenter? presenter
   final GraphicsDevice? device
@@ -139,6 +150,7 @@ final class Flutter3dEngine
   final bool ownsDevice
   final bool ownsRenderer
   set scene(Scene value)
+  void requestFrame()
 
 final class Flutter3dView extends StatefulWidget
   State<Flutter3dView> createState()
@@ -178,6 +190,14 @@ final class FrameClock
   double nextFrameSeconds()
   double secondsSince(Duration now)
   void reset()
+
+final class FrameDemand
+  String toString()
+  final String name
+  static FrameDemand? byName(String name)
+  static const FrameDemand continuous = FrameDemand._('continuous')
+  static const FrameDemand onRequest = FrameDemand._('onRequest')
+  static const List<FrameDemand> values = <FrameDemand>[continuous, onRequest]
 
 final class FrameInfo
   const FrameInfo({required this.seconds, this.result})
@@ -419,13 +439,14 @@ final class Mirror3D extends Spatial3D
 
 final class Model3D extends Spatial3D
   State<Model3D> createState()
-  const Model3D({super.key, this.source, this.load, this.placeholder, this.animation, this.playing = true, this.speed = 1.0, this.onLoaded, this.onProgress, this.onError, this.errorBuilder, this.onTap, super.position, super.rotation, super.scale, super.visible, super.children})
+  const Model3D({super.key, this.source, this.load, this.placeholder, this.animation, this.playing = true, this.speed = 1.0, this.respectReduceMotion = true, this.onLoaded, this.onProgress, this.onError, this.errorBuilder, this.onTap, super.position, super.rotation, super.scale, super.visible, super.children})
   final Future<ModelAsset> Function(GraphicsDevice device)? load
   final String? animation
   final String? source
   final Widget Function(BuildContext context, Model3DFailure failure)? errorBuilder
   final Widget? placeholder
   final bool playing
+  final bool respectReduceMotion
   final double speed
   final void Function(AssetProgress progress)? onProgress
   final void Function(Model3DFailure failure)? onError
@@ -485,10 +506,11 @@ final class OrbitCamera3D extends Spatial3D
 
 final class Particles3D extends Spatial3D
   State<Particles3D> createState()
-  const Particles3D({super.key, super.position, super.visible, required this.effect, this.perSecond = 0.0, this.capacity = 512, this.seed = 0, this.texture, this.system, super.children})
+  const Particles3D({super.key, super.position, super.visible, required this.effect, this.perSecond = 0.0, this.capacity = 512, this.seed = 0, this.texture, this.system, this.respectReduceMotion = true, super.children})
   final ParticleEffect effect
   final ParticleSystem? system
   final TextureHandle? texture
+  final bool respectReduceMotion
   final double perSecond
   final int capacity
   final int seed
@@ -610,8 +632,9 @@ final class SceneSemantics extends StatelessWidget
 
 final class SceneSurface extends StatefulWidget
   State<SceneSurface> createState()
-  const SceneSurface({super.key, required this.renderer, required this.scene, required this.view, required this.settings, required this.onBeforeDraw, required this.presentFrame, this.moreViews = const <CameraView>[], this.onFrame, this.cadence, this.pixelRatio})
+  const SceneSurface({super.key, required this.renderer, required this.scene, required this.view, required this.settings, required this.onBeforeDraw, required this.presentFrame, this.moreViews = const <CameraView>[], this.onFrame, this.cadence, this.pixelRatio, this.canvasSize = const CanvasSize.layout()})
   final CameraView view
+  final CanvasSize canvasSize
   final FrameCadence? cadence
   final FramePresenter presentFrame
   final List<CameraView> moreViews
@@ -728,16 +751,16 @@ final class ViewResolution
   static const ViewResolution native = ViewResolution._(1.0, null)
 
 final class ViewSettings
-  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? render, ViewResolution? resolution, List<CameraView>? views, bool? continuous, double? frameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
+  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? render, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
   bool operator ==(Object other)
-  const ViewSettings({this.settings = const RenderSettings(), this.render = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.continuous = true, this.frameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
+  const ViewSettings({this.settings = const RenderSettings(), this.render = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
   final CameraViewSettings render
+  final FrameDemand frames
   final List<CameraView>? views
   final RenderSettings settings
   final ViewResolution resolution
   final Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder
   final Widget placeholder
-  final bool continuous
   final bool warmUp
   final double? frameRateCap
   final void Function(double done)? onWarmUpProgress

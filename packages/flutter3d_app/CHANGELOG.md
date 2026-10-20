@@ -1,5 +1,29 @@
 ## 1.0.0-rc.1
 
+- **Breaking: when a view draws is a `FrameDemand`.** `ViewSettings`'s
+  `continuous` bool is `frames`, an open class a minor may add policies to:
+  `FrameDemand.continuous`, the default, draws every refresh, and
+  `FrameDemand.onRequest` draws when the view is built again or when the
+  new `Flutter3dEngine.requestFrame()` is called, so an orbit or a loader
+  asks for a frame without rebuilding the widget. The migration writes
+  `continuous: x` as `frames: x ? FrameDemand.continuous :
+  FrameDemand.onRequest`.
+- **A web view's frame and canvas follow the layout.** `DeviceSettings`
+  takes a `canvasSize`: `CanvasSize.layout()`, the default, draws at the
+  layout's size times the pixel ratio (capped by `maxPixels` where given),
+  and `CanvasSize.fixed(width, height)` holds a size of the application's.
+  The WebGL2 canvas stayed at the 1280×720 the device was opened at, so a
+  large window showed a stretched 720p frame.
+- **Reduce motion is honoured.** `Model3D`'s clip and `Particles3D` hold
+  still while `MediaQuery.disableAnimations` is set;
+  `respectReduceMotion: false` plays motion that carries meaning.
+- **A model that loaded in part says so.** `Model3D` writes what its load
+  gave up (a glTF line primitive dropped, a texture that would not upload)
+  to the view's log as warnings, where it said nothing.
+- **A web device shows in one view.** A second live `Flutter3dView` on a
+  device another one shows is refused with a `DeviceUnavailableException`
+  on the web, where it took the canvas and left the first view blank.
+  Natively two views may share a device, a renderer and a scene.
 - **Breaking: a view's failure is built as Flutter builds one.**
   `ViewSettings.failure` was a `Widget Function(Object)`, with no context
   for a theme and no stack, beside `Model3D.errorBuilder`'s

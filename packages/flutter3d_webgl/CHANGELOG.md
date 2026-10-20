@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **The canvas takes the frame's size.** `blitToCanvas` resizes the canvas
+  to the frame, as WebGPU's does, where it scaled every frame into the size
+  the device was opened at. The context is opened with `alpha` and
+  `premultipliedAlpha` written out: a frame's alpha shows the page behind
+  it, premultiplied, as on the other three presenters.
 - **Breaking: GPU timings are a stream.** `WebGlDevice.gpuTimings`
   replaces `onGpuTimings(listener)`: every listener hears each frame's
   timed passes, and the elapsed-time queries run while one listens. The

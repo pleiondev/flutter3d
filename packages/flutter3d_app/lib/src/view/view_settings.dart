@@ -15,7 +15,7 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show InputState, SeatInput, SimulationFactory, WorldTiming;
 
-import '../surface/scene_surface.dart' show FramePresenter;
+import '../surface/scene_surface.dart' show CanvasSize, FramePresenter;
 import 'flutter3d_view.dart' show Flutter3dEngine, ViewResolution;
 
 /// Where a `Flutter3dView`'s simulation runs: in the view's own loop, on
@@ -89,6 +89,7 @@ final class DeviceSettings {
     this.fallbackBanner = true,
     this.onDeviceLost,
     this.onDeviceRestored,
+    this.canvasSize = const CanvasSize.layout(),
   });
 
   /// A device to borrow instead of opening one.
@@ -127,6 +128,15 @@ final class DeviceSettings {
   /// the view's failure instead.
   final void Function(Flutter3dEngine engine)? onDeviceRestored;
 
+  /// How big the frames are, and with them a browser's canvas: the layout's
+  /// size times the pixel ratio by default ([CanvasSize.layout], capped
+  /// where it says), so a window resized draws a frame of its new size; or
+  /// a size the application fixes ([CanvasSize.fixed]), stretched to the
+  /// layout — what `fixedResolution` leaves to the application on the web.
+  /// A device the view opens is opened at the fixed size, where there is
+  /// one.
+  final CanvasSize canvasSize;
+
   /// A copy with the fields given replaced; a `clear…` flag sets that field
   /// back to null.
   DeviceSettings copyWith({
@@ -137,6 +147,7 @@ final class DeviceSettings {
     bool? fallbackBanner,
     void Function(DeviceLostEvent event)? onDeviceLost,
     void Function(Flutter3dEngine engine)? onDeviceRestored,
+    CanvasSize? canvasSize,
     bool clearDevice = false,
     bool clearRenderer = false,
     bool clearDevices = false,
@@ -153,6 +164,7 @@ final class DeviceSettings {
     onDeviceRestored: clearOnDeviceRestored
         ? null
         : onDeviceRestored ?? this.onDeviceRestored,
+    canvasSize: canvasSize ?? this.canvasSize,
   );
 
   @override
@@ -163,11 +175,18 @@ final class DeviceSettings {
           other.renderer == renderer &&
           other.devices == devices &&
           other.presenter == presenter &&
-          other.fallbackBanner == fallbackBanner;
+          other.fallbackBanner == fallbackBanner &&
+          other.canvasSize == canvasSize;
 
   @override
-  int get hashCode =>
-      Object.hash(device, renderer, devices, presenter, fallbackBanner);
+  int get hashCode => Object.hash(
+    device,
+    renderer,
+    devices,
+    presenter,
+    fallbackBanner,
+    canvasSize,
+  );
 }
 
 /// Why a `Flutter3dView` shows its failure instead of a picture: what
@@ -196,6 +215,49 @@ final class Flutter3dViewFailure {
   String toString() => 'Flutter3dViewFailure($error)';
 }
 
+/// When a `Flutter3dView` draws a frame: on every display refresh
+/// ([FrameDemand.continuous]), or when one is asked for
+/// ([FrameDemand.onRequest]).
+///
+/// **An open set**: a minor may add reasons to draw (an orbit settling, an
+/// upload landing) as a policy here, without a new field beside this one and
+/// without breaking anybody's code, so there is no `switch` to write over it.
+final class FrameDemand {
+  const FrameDemand._(this.name);
+
+  /// A frame on every display refresh, the loop stepped before each: the
+  /// default, and what a game or a scene with an animation wants.
+  static const FrameDemand continuous = FrameDemand._('continuous');
+
+  /// A frame only when one is asked for: when the view is built again — a
+  /// still picture whose parent rebuilds it when something changed — or when
+  /// `Flutter3dEngine.requestFrame` is called, by an orbit that moved the
+  /// camera or a loader whose model landed.
+  ///
+  /// **A requested frame draws as a rebuilt one does**: the scene as it
+  /// stands, with nothing stepped and no frame callback called between.
+  static const FrameDemand onRequest = FrameDemand._('onRequest');
+
+  /// Every policy this version names, in declaration order. A later version
+  /// appends; nothing is removed or renamed within a major.
+  static const List<FrameDemand> values = <FrameDemand>[continuous, onRequest];
+
+  /// The policy called [name], or null for a name this version does not
+  /// know, which is what a setting written by a later version can carry.
+  static FrameDemand? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The policy's name, as its constant is called.
+  final String name;
+
+  @override
+  String toString() => 'FrameDemand.$name';
+}
+
 /// What a `Flutter3dView` draws and how: the frame's settings, the view's
 /// own, the resolution, when it draws, and what shows instead.
 final class ViewSettings {
@@ -206,7 +268,7 @@ final class ViewSettings {
     this.render = const CameraViewSettings(),
     this.resolution = ViewResolution.native,
     this.views,
-    this.continuous = true,
+    this.frames = FrameDemand.continuous,
     this.frameRateCap,
     this.placeholder = const SizedBox.expand(),
     this.errorBuilder,
@@ -234,11 +296,11 @@ final class ViewSettings {
   /// follows the camera.
   final List<CameraView>? views;
 
-  /// Whether the view draws a frame on every display refresh, stepping the
-  /// loop before each. True by default. False draws a frame only when the
-  /// view is built again — a still picture whose parent rebuilds it when
-  /// something changed — and steps nothing between.
-  final bool continuous;
+  /// When the view draws: [FrameDemand.continuous], on every display
+  /// refresh with the loop stepped before each, by default;
+  /// [FrameDemand.onRequest] only when the view is built again or a frame is
+  /// requested (`Flutter3dEngine.requestFrame`), stepping nothing between.
+  final FrameDemand frames;
 
   /// Frames a second this view is drawn at most, held to a whole number of
   /// the display's refreshes: sixty on a 120 Hz screen is every other
@@ -278,7 +340,7 @@ final class ViewSettings {
     CameraViewSettings? render,
     ViewResolution? resolution,
     List<CameraView>? views,
-    bool? continuous,
+    FrameDemand? frames,
     double? frameRateCap,
     Widget? placeholder,
     Widget Function(BuildContext context, Flutter3dViewFailure failure)?
@@ -294,7 +356,7 @@ final class ViewSettings {
     render: render ?? this.render,
     resolution: resolution ?? this.resolution,
     views: clearViews ? null : views ?? this.views,
-    continuous: continuous ?? this.continuous,
+    frames: frames ?? this.frames,
     frameRateCap: clearFrameRateCap ? null : frameRateCap ?? this.frameRateCap,
     placeholder: placeholder ?? this.placeholder,
     errorBuilder: clearErrorBuilder ? null : errorBuilder ?? this.errorBuilder,
@@ -312,7 +374,7 @@ final class ViewSettings {
           other.render == render &&
           other.resolution == resolution &&
           _sameList(other.views, views) &&
-          other.continuous == continuous &&
+          other.frames == frames &&
           other.frameRateCap == frameRateCap &&
           other.placeholder == placeholder &&
           other.warmUp == warmUp;
@@ -323,7 +385,7 @@ final class ViewSettings {
     render,
     resolution,
     views == null ? null : Object.hashAll(views!),
-    continuous,
+    frames,
     frameRateCap,
     placeholder,
     warmUp,

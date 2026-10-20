@@ -460,6 +460,7 @@ final class Particles3D extends Spatial3D {
     this.seed = 0,
     this.texture,
     this.system,
+    this.respectReduceMotion = true,
     super.children,
   });
 
@@ -481,6 +482,13 @@ final class Particles3D extends Spatial3D {
   /// A system the caller owns, simulated and drawn in place of one made
   /// here; [capacity] and [seed] are then not read.
   final ParticleSystem? system;
+
+  /// Whether the particles hold still while the platform asks for less
+  /// motion (`MediaQuery.disableAnimations`): nothing is emitted and the
+  /// live ones stop where they are. True by default, since a fire or a
+  /// fountain is decoration; false runs them anyway, for particles that
+  /// show something (a flow, a field) which stopped would mislead.
+  final bool respectReduceMotion;
 
   @override
   State<Particles3D> createState() => _Particles3DState();
@@ -515,6 +523,7 @@ class _Particles3DState extends _SpatialState<Particles3D, SceneNode>
   void advance(double seconds) {
     final node = _node;
     if (node == null) return;
+    if (widget.respectReduceMotion && _reduceMotion(context)) return;
     _system
       ..emit(
         this,

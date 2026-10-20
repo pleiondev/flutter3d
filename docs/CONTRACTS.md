@@ -1247,6 +1247,50 @@ holds* keeps this table to `FrameResourceIds`.
 The full-screen inputs of the material language read the same encodings
 (`sceneDepth` is the surface buffer's `a`, a million where it is zero).
 
+## Views
+
+What a `Flutter3dView` (and `Scene3D` over it) promises about when it draws,
+what it shows, and what two of them may share.
+
+- **When a view draws is a `FrameDemand`**, an open class:
+  `FrameDemand.continuous` (the default) draws on every display refresh,
+  stepping the loop before each; `FrameDemand.onRequest` draws a frame when
+  the view is built again or when `Flutter3dEngine.requestFrame()` is
+  called, and a requested frame draws as a rebuilt one does: the scene as
+  it stands, with nothing stepped and no frame callback called. A minor may
+  add reasons to draw (an orbit settling, an upload landing) as further
+  `FrameDemand`s, without a new field. `requestFrame` on a view that draws
+  continuously, or on one that has gone, does nothing and is not an error.
+- **A view whose drawn alpha is below 1 shows what is behind it,
+  premultiplied**, on all four presenters (Impeller, WebGL2, WebGPU, the
+  CPU's): the frame's colour is already multiplied by its alpha, which is
+  what a multisampled edge over a transparent clear resolves to. A clear
+  colour is written to the frame as given, so a transparent background is
+  `LinearColor(0, 0, 0, 0)` and a translucent one gives its colour
+  premultiplied. The alpha mode travels on the frame's `TextureDescriptor`
+  beside its colour space, premultiplied by default; a capture is opaque
+  unless asked otherwise, and a minor adds the option.
+- **Two live views may borrow one `Renderer`, and one `Scene` may be drawn
+  by two views**, each through its own camera and `CameraView`: the frame
+  the renderer answers is the view's own until that view's next frame.
+  Views of different sizes on one renderer make it resize its targets on
+  every frame, so they are better given a renderer each over one device.
+  **On the web a device is one canvas, shown in one place**, and a second
+  live view on a device another live view shows is refused with a
+  `DeviceUnavailableException` that says so (the browser also caps how many
+  live contexts a page holds). A minor may add a scope that shares a
+  device, a renderer and assets across views.
+- **Reduce motion is honoured by default.** While the platform asks for
+  less motion (`MediaQuery.disableAnimations`) a `Model3D`'s clip holds
+  where it is and a `Particles3D` emits nothing and holds what it has, as
+  decorative motion should; `respectReduceMotion: false` on either plays it
+  anyway, for motion that carries meaning.
+- **A frame is the layout's size times the pixel ratio by default**
+  (`DeviceSettings.canvasSize`, `CanvasSize.layout`, capped by its
+  `maxPixels`), and a browser's canvas takes the frame's size, so a resize
+  is a frame of the new size; `CanvasSize.fixed` holds a size of the
+  application's, stretched to the layout.
+
 ## Names
 
 The units above are half of what a name promises; the other half is how it

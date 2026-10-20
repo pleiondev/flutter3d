@@ -52,7 +52,7 @@ class _WidgetsPageState extends State<_WidgetsPage> {
     child: Scene3D(
       view: const ViewSettings(
         // Drawn when this page rebuilds; nothing here moves on its own.
-        continuous: false,
+        frames: FrameDemand.onRequest,
         placeholder: ColoredBox(key: Key('opening'), color: Colors.black),
       ),
       onCreated: widget.onCreated,

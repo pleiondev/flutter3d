@@ -19,10 +19,12 @@ import 'cpu_frame_presenter.dart';
 import 'materials/material_language_stage.dart';
 import 'surface/scene_surface.dart';
 
-/// Whether this build renders at a fixed internal resolution.
+/// Whether this build's frames are best drawn at a size the application
+/// fixes.
 ///
 /// False here: Impeller allocates its frame targets at whatever size the widget
-/// was laid out at, so the picture is native resolution on any window.
+/// was laid out at, so the picture is native resolution on any window, and a
+/// game has the fill rate to keep it so.
 ///
 /// A caller reads this rather than asking which backend it got, which is the
 /// difference between branching on a property and branching on a name. It is
@@ -33,6 +35,10 @@ import 'surface/scene_surface.dart';
 /// fixed size too, and that is a known limit of [fixedResolution] being a
 /// constant, not something this file resolves.
 const bool fixedResolution = false;
+
+/// Whether a device shows in one widget only: false here, where a frame is
+/// an image any number of widgets show.
+const bool presentsInOneWidget = false;
 
 /// A registry holding this platform's backends: Impeller, preferred, and the
 /// software rasteriser as the fallback, each with its presenter.

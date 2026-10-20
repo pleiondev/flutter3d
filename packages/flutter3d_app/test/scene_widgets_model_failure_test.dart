@@ -44,7 +44,7 @@ Future<Scene3DController> _pump(
       textDirection: TextDirection.ltr,
       child: Scene3D(
         device: DeviceSettings(device: _device(), presenter: _noPresenter),
-        view: const ViewSettings(continuous: false, warmUp: false),
+        view: const ViewSettings(frames: FrameDemand.onRequest, warmUp: false),
         log: log,
         onCreated: (c) => controller = c,
         children: children,
@@ -109,6 +109,31 @@ void main() {
     expect(errors, hasLength(1));
     expect(errors.single.error, isA<FormatException>());
     expect(_names(controller), isEmpty);
+  });
+
+  testWidgets('what a load gave up reaches the view\'s log as a warning', (
+    tester,
+  ) async {
+    // Mutation: drop `_warn` from `_place` — a glTF whose lines were left
+    // out loads and looks whole, and nobody hears why its edges are gone.
+    const dropped =
+        'meshes[0].primitives[0] uses lines; only triangle topologies are '
+        'drawn.';
+    final log = EngineLog();
+    final records = <LogRecord>[];
+    log.listen(records.add);
+    await _pump(tester, <Widget>[
+      Model3D(
+        load: (GraphicsDevice device) => ModelAsset.fromDocument(
+          const PlainModelDocument(warnings: <String>[dropped]),
+          device: device,
+        ),
+      ),
+    ], log: log);
+    await tester.pump();
+    await tester.pump();
+    final warnings = records.where((r) => r.level == LogLevel.warning);
+    expect(warnings.map((r) => r.message), <String>['Model3D: $dropped']);
   });
 
   testWidgets('a model gone while it loads says nothing when its load '

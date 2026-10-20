@@ -43,12 +43,13 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
 
 import '../backend_native.dart'
     if (dart.library.js_interop) '../backend_web.dart'
-    show platformDevices, presentFrame;
+    show platformDevices, presentFrame, presentsInOneWidget;
 import '../l10n/app_localizations.dart';
 import '../surface/scene_surface.dart';
 import '../widget_surface/widget_texture.dart';
 import '../xr/xr_driver.dart';
 import 'frame_info.dart';
+import 'shown_devices.dart';
 import 'simulation_placing.dart';
 import 'view_settings.dart';
 
@@ -238,7 +239,20 @@ final class Flutter3dEngine {
   /// The camera [view] looks through.
   CameraNode get camera => view.camera;
 
+  /// Draws a frame at the next display refresh, for a view that draws on
+  /// request (`FrameDemand.onRequest`): what an orbit that moved the camera
+  /// calls, or a loader whose model landed. The frame draws the scene as it
+  /// stands, as a rebuild of the view does: nothing is stepped for it.
+  ///
+  /// A view that draws on every refresh draws that frame anyway, and one
+  /// that has gone draws nothing; neither is an error.
+  void requestFrame() => _onRequest?.call();
+
+  /// What [requestFrame] tells the view, while it is shown.
+  VoidCallback? _onRequest;
+
   void _dispose() {
+    _onRequest = null;
     for (final id in loop.plugins.order.toList().reversed) {
       if (loop.plugins.isEnabled(id)) loop.plugins.disable(id);
     }
@@ -476,6 +490,13 @@ class _Flutter3dViewState extends State<Flutter3dView>
   /// What the view says it did, under this source in the engine's log.
   static const String _source = 'flutter3d_app.view';
 
+  /// The devices live views show; on the web, where a device is one canvas,
+  /// a second live view on one is refused with a
+  /// `DeviceUnavailableException` saying so.
+  static final ShownDevices _showing = ShownDevices(
+    oneWidgetPerDevice: presentsInOneWidget,
+  );
+
   Flutter3dEngine? _engine;
   PlacedSimulation? _placed;
 
@@ -565,8 +586,8 @@ class _Flutter3dViewState extends State<Flutter3dView>
       final device =
           borrowed ??
           await devices.open(
-            width: 1280,
-            height: 720,
+            width: options.canvasSize.width ?? 1280,
+            height: options.canvasSize.height ?? 720,
             onFallback: (String message) {
               refusals.add(message);
               log.warning(message, source: _source);
@@ -576,6 +597,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
         if (borrowed == null) device.dispose();
         return;
       }
+      _showing.claim(device, this);
       if (refusals.isNotEmpty) {
         log.warning(
           'drawing with ${device.runtimeType}, not the preferred backend',
@@ -665,6 +687,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
         _pendingRestore = null;
       }
       _watchDevice(engine);
+      engine._onRequest = _requested;
       if (widget.xr case final xr?) {
         final driver = XrDriver(
           settings: xr,
@@ -682,7 +705,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
         _xr = driver;
         log.info('started ${xr.session.runtimeName}', source: _source);
       }
-      if (widget.view.continuous) _startTicker();
+      if (_continuous) _startTicker();
     } on Object catch (error, stack) {
       log.error(
         'the view could not start',
@@ -914,11 +937,18 @@ class _Flutter3dViewState extends State<Flutter3dView>
       return;
     }
     try {
-      final device = await engine.devices.open(width: 1280, height: 720);
+      final canvas = widget.device.canvasSize;
+      final device = await engine.devices.open(
+        width: canvas.width ?? 1280,
+        height: canvas.height ?? 720,
+      );
       if (!mounted) {
         device.dispose();
         return;
       }
+      _showing
+        ..release(engine.device, this)
+        ..claim(device, this);
       engine._device = device;
       _watchDevice(engine);
       _recover(engine);
@@ -988,6 +1018,23 @@ class _Flutter3dViewState extends State<Flutter3dView>
     }
     setState(() => engine._loss = null);
     widget.device.onDeviceRestored?.call(engine);
+  }
+
+  /// Whether the view draws on every display refresh.
+  bool get _continuous => widget.view.frames == FrameDemand.continuous;
+
+  /// A frame [Flutter3dEngine.requestFrame] asked for: the view built
+  /// again, which draws it, unless the ticker draws one anyway.
+  void _requested() {
+    if (!mounted || _continuous) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      // Asked while a frame is laid out, where a rebuild cannot be marked:
+      // the next one draws it.
+      SchedulerBinding.instance.addPostFrameCallback((_) => _requested());
+      return;
+    }
+    setState(() {});
   }
 
   void _startTicker() {
@@ -1121,7 +1168,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
       _cadence.time = widget.time ?? const TimeSource.realTime();
     }
     if (_engine == null) return;
-    if (widget.view.continuous) {
+    if (_continuous) {
       _startTicker();
     } else {
       _ticker?.stop();
@@ -1139,6 +1186,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
     _ticker?.dispose();
     unawaited(_xr?.close());
     unawaited(_placed?.dispose());
+    if (_engine case final engine?) _showing.release(engine.device, this);
     _engine?._dispose();
     _ownFocus?.dispose();
     _saved.dispose();
@@ -1180,8 +1228,9 @@ class _Flutter3dViewState extends State<Flutter3dView>
               MediaQuery.devicePixelRatioOf(context),
               size,
             );
-            final width = (size.width * ratio).round();
-            final height = (size.height * ratio).round();
+            final canvas = widget.device.canvasSize;
+            final width = canvas.width ?? (size.width * ratio).round();
+            final height = canvas.height ?? (size.height * ratio).round();
             if (!_laidOut && width > 0 && height > 0) {
               _laidOut = true;
               // After this frame: the warm-up's first slice is not this
@@ -1225,6 +1274,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
                     registry: engine.devices,
                   ),
               pixelRatio: ratio,
+              canvasSize: canvas,
             );
           },
         ),

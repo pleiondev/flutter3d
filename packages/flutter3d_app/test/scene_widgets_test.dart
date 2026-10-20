@@ -42,7 +42,7 @@ Widget _scene(
   CpuDevice device,
   List<Widget> children, {
   void Function(Scene3DController)? onCreated,
-  bool continuous = false,
+  FrameDemand frames = FrameDemand.onRequest,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
@@ -52,7 +52,7 @@ Widget _scene(
       child: Scene3D(
         device: DeviceSettings(device: device, presenter: _noPresenter),
         view: ViewSettings(
-          continuous: continuous,
+          frames: frames,
           settings: const RenderSettings(
             bloom: BloomSettings(enabled: false),
             look: LookSettings(dither: 0.0),
@@ -353,7 +353,7 @@ void main() {
         playing: playing,
         onLoaded: (instance) => loaded = instance,
       ),
-    ], continuous: true);
+    ], frames: FrameDemand.continuous);
 
     await tester.pumpWidget(model(playing: true));
     await tester.pump();
@@ -375,6 +375,53 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     expect(pose(), held);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a model\'s clip holds while the platform asks for less '
+      'motion, unless its motion carries meaning', (tester) async {
+    // Mutation: advance the player whatever `disableAnimations` says, and
+    // a decorative clip goes on turning for a reader who asked for none.
+    final device = _device();
+    final bytes = File(
+      '../flutter3d_samples/assets/BoxAnimated.glb',
+    ).readAsBytesSync();
+    final document = (await tester.runAsync(() => GltfLoader().load(bytes)))!;
+    final asset = await tester.runAsync(
+      () => ModelAsset.fromDocument(document, device: device),
+    );
+    ModelInstance? loaded;
+    Widget model({required bool respect}) => MediaQuery(
+      data: const MediaQueryData(disableAnimations: true),
+      child: _scene(device, <Widget>[
+        Model3D(
+          key: const ValueKey<String>('box'),
+          load: (GraphicsDevice device) async => asset!,
+          animation: document.animations.first.name,
+          respectReduceMotion: respect,
+          onLoaded: (instance) => loaded = instance,
+        ),
+      ], frames: FrameDemand.continuous),
+    );
+
+    await tester.pumpWidget(model(respect: true));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(loaded, isNotNull);
+    List<double> pose() => <double>[
+      for (final mesh in loaded!.meshes) ...mesh.sceneMatrix.storage,
+    ];
+
+    final still = pose();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(pose(), still, reason: 'a decorative clip holds');
+
+    await tester.pumpWidget(model(respect: false));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(pose(), isNot(still), reason: 'a clip that means something plays');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -568,7 +615,7 @@ void main() {
           ),
         ],
         onCreated: (c) => controller = c,
-        continuous: true,
+        frames: FrameDemand.continuous,
       );
       await tester.pumpWidget(torch());
       await tester.pump();
@@ -590,6 +637,45 @@ void main() {
             .whereType<ParticleContributor>(),
         isEmpty,
       );
+    });
+
+    testWidgets('particles hold still while the platform asks for less '
+        'motion, unless they carry meaning', (tester) async {
+      // Mutation: advance the system whatever `disableAnimations` says, and
+      // the torch burns on for a reader who asked for no motion.
+      final device = _device();
+      final effect = ParticleEffect(
+        count: 1,
+        emitter: const SphereEmitter(speed: Range.exact(0.0)),
+        lifetime: const Range.exact(5.0),
+        size: const Range.exact(0.2),
+        color: LinearColor(1.0, 0.5, 0.2, 1.0),
+      );
+      final system = ParticleSystem(capacity: 64);
+      Widget torch({required bool respect}) => MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: _scene(device, <Widget>[
+          Particles3D(
+            key: const ValueKey<String>('torch'),
+            effect: effect,
+            perSecond: 40.0,
+            system: system,
+            respectReduceMotion: respect,
+          ),
+        ], frames: FrameDemand.continuous),
+      );
+      await tester.pumpWidget(torch(respect: true));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(system.aliveCount, 0, reason: 'decoration holds still');
+
+      await tester.pumpWidget(torch(respect: false));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(system.aliveCount, greaterThan(10));
+      await tester.pumpWidget(const SizedBox());
     });
   });
 

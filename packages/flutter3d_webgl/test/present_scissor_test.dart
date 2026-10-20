@@ -20,6 +20,10 @@
 /// And `debugCanvasState` reads the *middle* of the canvas, which is the last
 /// place a shrinking blit stops reaching. Every diagnostic said the frame was
 /// fine.
+///
+/// **The canvas takes the frame's size now** (it kept the size the device was
+/// opened at), so a frame smaller than its canvas is gone; a last pass
+/// smaller than the frame is not, and that is the case held here.
 @TestOn('browser')
 library;
 
@@ -28,50 +32,52 @@ import 'package:flutter3d_webgl/engine_shaders.dart';
 import 'package:flutter3d_webgl/flutter3d_webgl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The canvas is deliberately larger than the frame drawn into it, which is the
-/// whole of the case being tested: a browser window smaller than the size the
-/// application opened its device at.
-const int _canvas = 64;
+/// The frame, which the canvas takes the size of, and a smaller target a pass
+/// draws into after it: the pass leaves its scissor behind, which is the
+/// whole of the case being tested — a frame whose last pass was a corner of
+/// it, a viewport or a small target of its own.
 const int _frame = 16;
+const int _small = 4;
 
 void main() {
-  test('presenting covers the canvas even when the frame is smaller', () async {
+  test('presenting covers the canvas even when the last pass was smaller', () async {
     final device = await WebGlDevice.open(
-      width: _canvas,
-      height: _canvas,
+      width: 64,
+      height: 64,
       sources: webGlEngineShaders,
     );
     addTearDown(device.dispose);
 
-    final target = device.createTexture(
-      const RenderTargetDescriptor(
-        width: _frame,
-        height: _frame,
+    TextureHandle target(int size) => device.createTexture(
+      RenderTargetDescriptor(
+        width: size,
+        height: size,
         format: TextureFormat.r8g8b8a8UNormInt,
       ),
     );
-    // A pass over the small target, which is what leaves the scissor set to
-    // sixteen by sixteen. Clearing is enough — what is being tested is the
-    // state the pass leaves behind, not what it drew.
-    device
+    void clear(TextureHandle texture, ClearColor colour) => device
         .beginRenderPass(
           RenderPassDescriptor(
             colors: <ColorTarget>[
-              ColorTarget(
-                texture: target,
-                clearValue: ClearColor(0.0, 1.0, 0.0, 1.0),
-              ),
+              ColorTarget(texture: texture, clearValue: colour),
             ],
           ),
         )
         .submit();
 
-    device.blitToCanvas(target);
+    final frame = target(_frame);
+    clear(frame, ClearColor(0.0, 1.0, 0.0, 1.0));
+    // A pass over the small target, which is what leaves the scissor set to
+    // four by four. Clearing is enough — what is being tested is the state
+    // the pass leaves behind, not what it drew.
+    clear(target(_small), ClearColor(0.0, 0.0, 0.0, 1.0));
+
+    device.blitToCanvas(frame);
 
     // The far corner from GL's origin, and the one the clipped blit missed.
     final List<int> farCorner = device.debugCanvasPixelAt(
-      _canvas - 1,
-      _canvas - 1,
+      _frame - 1,
+      _frame - 1,
     );
     final List<int> nearCorner = device.debugCanvasPixelAt(0, 0);
 

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **A frame's alpha shows the page behind it.** The canvas is configured
+  `premultiplied` where it was `opaque`, so a view with a transparent clear
+  showed black here and the page on the other three presenters.
+  `debugCanvasAlphaMode` reads what the browser holds.
 - **Breaking: `WebGpuSectionStages` is a final class.** It was a record
   typedef, which can never gain a field; it keeps `vertex` and `fragment`
   and gains `==` and `hashCode`. A field read compiles as before; a record

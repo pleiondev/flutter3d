@@ -25,7 +25,7 @@ Widget _view({
   required TimeSource? time,
   required List<int> steps,
   required List<double> seconds,
-  bool continuous = true,
+  FrameDemand frames = FrameDemand.continuous,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: SizedBox(
@@ -34,7 +34,7 @@ Widget _view({
     child: Flutter3dView(
       time: time,
       device: DeviceSettings(device: FakeBackend(), presenter: _noPresenter),
-      view: ViewSettings(continuous: continuous, warmUp: false),
+      view: ViewSettings(frames: frames, warmUp: false),
       onCreated: (engine) => engine.loop.addSystem(
         'test.count',
         LoopPhase.rules,
@@ -109,7 +109,7 @@ void main() {
     final reached = log.position;
     expect(reached, greaterThan(5));
     await tester.pumpWidget(
-      _view(time: log, steps: steps, seconds: seconds, continuous: false),
+      _view(time: log, steps: steps, seconds: seconds, frames: FrameDemand.onRequest),
     );
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(_view(time: log, steps: steps, seconds: seconds));
