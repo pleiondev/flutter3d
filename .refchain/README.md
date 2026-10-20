@@ -42,47 +42,59 @@ fraction near 0.3 %, and the temporal scenes left to the Mac), not a set
 re-recorded on the runner: the references are the hardware's pictures and
 should stay so.
 
-## Linux runner (x86-64, Ubuntu 24.04)
+## Linux runner (x86-64, Ubuntu 26.04, 4 vCPU, 7 GB)
 
-Everything else the jobs download themselves into their cache, at pinned
-versions held to a SHA-256: Flutter, Chrome for Testing, glslang, naga
-(built once with the runner's cargo), DXC, the glTF validator, Godot, a JDK
-and the Android SDK.
+Already there: clang, cmake, ninja, pkg-config, git, curl, unzip, Xvfb, the
+GTK 3 headers, Mesa (llvmpipe, lavapipe) and Chrome's libraries. Everything
+else the jobs download themselves into their cache, at pinned versions held to
+a SHA-256: Flutter, Chrome for Testing, glslang, naga (built once with the
+runner's cargo), DXC, the glTF validator, Godot, a JDK and the Android SDK.
+What is left only root can install:
 
 ```sh
-sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
-  git curl ca-certificates unzip xz-utils python3 python3-pil ffmpeg \
-  clang libclang-rt-18-dev cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libasound2-dev \
-  xvfb libgl1-mesa-dri libegl1 libgles2 \
-  libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 \
-  libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 \
-  libpango-1.0-0 libcairo2 libxshmfence1 libvulkan1 fonts-liberation
+  xz-utils libclang-rt-dev liblzma-dev libasound2-dev ffmpeg python3-pil
 ```
 
-`cargo` has to be on the runner's PATH (it is, for the Rust jobs it already
-runs): naga publishes no binaries.
+`libclang-rt-dev` is AddressSanitizer's runtime, which the native physics
+suite links and `clang` only recommends; `ffmpeg` and Pillow are for the
+replay-video test and the icon check. A job that finds one missing names it
+before it builds anything.
 
-## Windows runner (x86-64, Windows Server)
+The machine runs one job at a time (`parallel = 1`), for this repository and
+for the others it serves: the `release` stage is hours of it. Seven
+gigabytes are why: Flutter tests two files at a time on four cores, dart2js
+wants two or three, and the Android job caps Gradle at 3 GB in its own Gradle
+home, since the applications ask for 8.
 
-The steps run in Git for Windows' bash as the runner's step user. As an
-administrator, in PowerShell:
+## Windows runner (x86-64, Windows Server 2025, 4 cores, 8 GB)
+
+The steps run as the user `refchain-step` in Git for Windows' bash
+(`C:\Program Files\Git\bin\bash.exe`, found there by the runner without
+being on the PATH), and write only the checkout, `C:\refchain\ci\target`,
+`cargo-home` and `step-home`. Already there: Git, Visual Studio Build Tools
+2022 with the C++ tools and the Windows SDK. As an administrator, in
+PowerShell:
 
 ```powershell
-winget install --id Microsoft.VisualStudio.2022.BuildTools --exact --override `
-  "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+# flutter build windows takes CMake from Visual Studio's own component,
+# not from C:\Program Files\CMake.
+& "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vs_installer.exe" modify `
+  --installPath "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools" `
+  --add Microsoft.VisualStudio.Component.VC.CMake.Project --quiet --norestart
 # Flutter's Windows builds need symlinks, which a non-administrator may
 # create only in developer mode.
 reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\FileSystem" /t REG_DWORD /f /v LongPathsEnabled /d 1
 # Checked out with CRLF, the tapes and the generated files differ from what
 # is committed; the job refuses to run on such a checkout.
 git config --system core.autocrlf false
 git config --system core.longpaths true
 ```
 
-The VCTools workload carries MSVC, the Windows SDK and CMake, which is
-everything `flutter build windows` and the native suites ask for. WARP, the
-software Direct3D 12 adapter, is part of Windows.
+WARP, the software Direct3D 12 adapter, is part of Windows. Nothing else is
+needed: no Flutter, PowerShell 7, ninja or clang; the jobs clone their own
+Flutter, and MSVC builds what the native hooks compile.
 
 The runner must be a real Windows machine. The cross runner the host also
 has (Linux with `cross = "windows"`) answers to `os: windows` and cannot build

@@ -54,7 +54,7 @@ trap 'rm -rf "$out"' EXIT
 
 set +e
 git ls-files -z --cached --others --exclude-standard |
-  tar --null -T - -cf - |
+  COPYFILE_DISABLE=1 tar --null -T - -cf - |
   docker run -i --rm --platform linux/amd64 \
     -v flutter3d-linux-ci:/state \
     -e CARGO_TARGET_DIR=/state \
@@ -64,7 +64,9 @@ git ls-files -z --cached --others --exclude-standard |
       apt-get update -qq >/dev/null
       apt-get install -y -qq --no-install-recommends \
         ca-certificates git curl unzip xz-utils python3 >/dev/null
-      mkdir /work && cd /work && tar -xf -
+      # Python rather than tar: the GNU tar of 26.04 opens each file with a
+      # system call Rosetta answers with ENOSYS, and extracts nothing.
+      mkdir /work && cd /work && python3 -c "import sys, tarfile; tarfile.open(fileobj=sys.stdin.buffer, mode=\"r|\").extractall(\".\", filter=\"data\")"
       app="$1"; shift
       status=0
       tool/refchain_ci.sh goldens-app "${app#apps/}" "$@" || status=$?

@@ -427,6 +427,14 @@ case "$KIND" in
     exec tool/build_apps.sh --all web
     ;;
   desktop-linux | desktop-windows)
+    if [[ "$KIND" == desktop-windows ]]; then
+      # `flutter build windows` takes CMake from Visual Studio's own
+      # component, not from a CMake installed beside it, and says so only
+      # after resolving the workspace.
+      vs="$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products '*' \
+        -requires Microsoft.VisualStudio.Component.VC.CMake.Project -property installationPath | tr -d '\r')"
+      [[ -n "$vs" ]] || die "Visual Studio lacks Microsoft.VisualStudio.Component.VC.CMake.Project; .refchain/README.md has the command"
+    fi
     workspace
     target="${KIND#desktop-}"
     builds=()
