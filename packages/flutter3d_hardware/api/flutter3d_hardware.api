@@ -36,7 +36,7 @@ RenderBundle wrapRenderBundle({required Object backend, required RenderBundleDes
 
 ShaderHandle wrapShader({required Object backend, required String name, StageBindings? kept, Map<String, Map<String, UniformMemberLayout>>? layouts, void Function(ShaderHandle handle)? release})
 
-StorageBuffer wrapStorageBuffer({required Object backend, required int lengthInBytes, @Deprecated('Use usage with BufferUsage.hostReadable. ' 'Deprecated in 1.0.0-rc.2, removed in 2.0.0.') bool? hostReadable, GeometryBuffer? asIndices, GeometryBuffer? asVertices, BufferUsage? usage, GraphicsDevice? owner})
+StorageBuffer wrapStorageBuffer({required Object backend, required int lengthInBytes, bool? hostReadable, GeometryBuffer? asIndices, GeometryBuffer? asVertices, BufferUsage? usage, GraphicsDevice? owner})
 
 TextureHandle wrapTexture({required Object backend, required int width, required int height, required TextureFormat format, int sampleCount = 1, StorageMode storageMode = StorageMode.devicePrivate, TextureType? type, TextureDimension? dimension, int? depthOrArrayLayers, int mipLevelCount = 1, TextureUsage usage = TextureUsage.standard, TextureAllocator? owner})
 
@@ -308,13 +308,13 @@ final class ComputePlacementException extends CapabilityException
   final String step
 
 @immutable final class ComputeRefusalReason
-  @Deprecated('Use noExecutor or kernelRefused; nothing gives this reason. ' 'Deprecated in 1.0.0-rc.2, removed in 2.0.0.') static const ComputeRefusalReason placementUnavailable = ComputeRefusalReason._('placementUnavailable')
   String toString()
   final String name
   static ComputeRefusalReason? byName(String name)
   static const ComputeRefusalReason kernelRefused = ComputeRefusalReason._('kernelRefused')
   static const ComputeRefusalReason noExecutor = ComputeRefusalReason._('noExecutor')
   static const ComputeRefusalReason notPlaced = ComputeRefusalReason._('notPlaced')
+  static const ComputeRefusalReason placementUnavailable = ComputeRefusalReason._('placementUnavailable')
   static const List<ComputeRefusalReason> values = <ComputeRefusalReason>[noExecutor, placementUnavailable, kernelRefused, notPlaced]
 
 @immutable final class ComputeRequirement
@@ -1392,12 +1392,12 @@ final class StencilState
   static void checkFaces(StencilState front, StencilState? back, DeviceFeatures features, {required String backend})
 
 final class StorageBuffer
-  bool get hostReadable
   bool get isDisposed
   final BufferUsage usage
   final GeometryBuffer? asIndices
   final GeometryBuffer? asVertices
   final Object backend
+  final bool hostReadable
   final int lengthInBytes
   void dispose()
 

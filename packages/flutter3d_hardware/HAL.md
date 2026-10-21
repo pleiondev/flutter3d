@@ -854,8 +854,7 @@ layer and the backends. `place(step:, accepts:)` goes to the first executor
 with compute that `accepts` the step, or refuses with
 `ComputePlacementException` (`ComputeRefusalReason`: `noExecutor`,
 `kernelRefused`, `notPlaced`; `placementUnavailable` is kept for old
-switches, no longer given, and deprecated since 1.0.0-rc.2 for removal at
-2.0.0). `DeviceRegistry.addComputeDevice(placement,
+switches through 1.x and no longer given). `DeviceRegistry.addComputeDevice(placement,
 name, open)` registers a sidecar or CPU device; `DeviceRegistry.open`
 attaches the registry's compute to every device it opens, and
 `DeviceRegistry.adopt(device)` to one opened another way, each opened the

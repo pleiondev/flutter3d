@@ -11,10 +11,9 @@ engine instance, and where it runs is this layer's decision. Openers of
 your own and `GraphicsDevice.backendId` are changed by hand; `dart fix`
 and `migrate` rewrite the rest.
 
-- **`ComputeRefusalReason.placementUnavailable` is deprecated.** Nothing
-  has given it since compute stopped being asked where to run; it stays,
-  still listed in `values` and read by `byName`, so a `switch` written
-  against 1.0.0-rc.1 compiles, and goes at 2.0.0.
+- **`ComputeRefusalReason.placementUnavailable` is kept for old switches,
+  and nothing gives it.** It stays in `values` and `byName` through 1.x, so
+  a `switch` written against 1.0.0-rc.1 compiles.
 - **A copy location, an indexed draw and a buffer layout can be asked
   for features.** `TextureCopyLocation`, `IndexedDraw` and `BufferLayout`
   gain `checkFeatures(features, backend:)`, empty at 1.0, which every
@@ -44,11 +43,10 @@ and `migrate` rewrite the rest.
   `block`, the spelling `PassEncoder` uses. They are positional, so callers
   and overriders compile unchanged; an override that keeps the old names
   meets only the `avoid_renaming_method_parameters` lint.
-- **`StorageBuffer.hostReadable` is read from `usage`, and
-  `wrapStorageBuffer(hostReadable:)` is deprecated.** The field is a getter
-  over `BufferUsage.hostReadable`, so the two cannot disagree; reads compile
-  unchanged. A backend says the bit with `usage:` alone, as every backend
-  here now does; the bool goes at 2.0.0.
+- **A backend says a storage buffer's host access with `usage:` alone.**
+  Every backend here stopped passing `wrapStorageBuffer(hostReadable:)`
+  beside the usage; the bool stays for 1.x, read only when `usage` is
+  absent, and `StorageBuffer.hostReadable` is still read from the usage.
 - **The layer no longer depends on `vector_math`.** No type of it has been
   in the contract since `ClearColor` became doubles, and the dependency
   outlived the last import. A package that reached `vector_math` only

@@ -97,8 +97,6 @@ void main() {
       final buffer = wrapStorageBuffer(
         backend: Object(),
         lengthInBytes: 16,
-        // The deprecated form, held until 2.0.0 removes it.
-        // ignore: deprecated_member_use
         hostReadable: true,
       );
       expect(buffer.usage.contains(BufferUsage.hostReadable), isTrue);
@@ -113,7 +111,6 @@ void main() {
         () => wrapStorageBuffer(
           backend: Object(),
           lengthInBytes: 16,
-          // ignore: deprecated_member_use
           hostReadable: true,
           usage: BufferUsage.standardStorage,
         ),

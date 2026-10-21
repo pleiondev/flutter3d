@@ -145,12 +145,8 @@ final class ComputeRefusalReason {
 
   /// A placement asked for is missing or has no compute. Nothing asks for
   /// one since 1.0.0-rc.1, so no refusal gives this reason; it is kept for
-  /// old switches, so a `switch` written against 1.0.0-rc.1 compiles, and
-  /// goes at 2.0.0.
-  @Deprecated(
-    'Use noExecutor or kernelRefused; nothing gives this reason. '
-    'Deprecated in 1.0.0-rc.2, removed in 2.0.0.',
-  )
+  /// old switches through 1.x, so a `switch` written against 1.0.0-rc.1
+  /// compiles. A 1.x release deprecates it; 2.0.0 removes it.
   static const ComputeRefusalReason placementUnavailable =
       ComputeRefusalReason._('placementUnavailable');
 
@@ -170,8 +166,6 @@ final class ComputeRefusalReason {
   /// Every reason this version names. A later version appends.
   static const List<ComputeRefusalReason> values = <ComputeRefusalReason>[
     noExecutor,
-    // Listed while it exists, so byName still reads an old report.
-    // ignore: deprecated_member_use_from_same_package
     placementUnavailable,
     kernelRefused,
     notPlaced,
@@ -231,7 +225,6 @@ final class ComputePlacementException extends CapabilityException {
     final why = switch (reason) {
       ComputeRefusalReason.noExecutor =>
         'no executor of this frame has compute',
-      // ignore: deprecated_member_use_from_same_package
       ComputeRefusalReason.placementUnavailable =>
         'that executor is missing or has no compute',
       ComputeRefusalReason.kernelRefused => 'its kernel did not load there',
