@@ -355,10 +355,7 @@ final class ComputeKernel {
   int get languageVersion => _tree.languageVersion;
 
   /// `workgroup x, y, z`, one where the source gave fewer.
-  WorkgroupSize get workgroupSize {
-    final (x, y, z) = _tree.workgroup;
-    return WorkgroupSize(x, y, z);
-  }
+  WorkgroupSize get workgroupSize => _tree.workgroup;
 
   /// What it binds, in order.
   late final List<KernelBinding> bindings =

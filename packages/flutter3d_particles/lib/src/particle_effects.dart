@@ -229,7 +229,8 @@ final class ParticleEffects extends PluginRegistry {
 
     final subscriptions = <Registration>[
       if (events != null)
-        for (final (index, trigger) in effect.triggers.indexed)
+        for (final MapEntry(key: index, value: trigger)
+            in effect.triggers.asMap().entries)
           events.onFrame<BusEvent>(
             'particles.$name#$index',
             _handler(

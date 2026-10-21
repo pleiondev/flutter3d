@@ -50,9 +50,9 @@ void main() {
     final literal = RegExp(r'(?<![\w.])0\.(04|96)(?!\d)');
     final found = <String>[
       for (final path in <String>['lib/pbr.glsl', 'post/reflections.frag'])
-        for (final (index, line) in _code(
+        for (final MapEntry(key: index, value: line) in _code(
           File('shaders/$path').readAsStringSync(),
-        ).split('\n').indexed)
+        ).split('\n').asMap().entries)
           if (literal.hasMatch(line)) '$path:${index + 1}: ${line.trim()}',
     ];
     expect(found, isEmpty);

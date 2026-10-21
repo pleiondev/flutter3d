@@ -29,7 +29,7 @@ enum _Stage { disc, sprite, sixWay, mesh }
 
 /// The brightest light in the eight columns on either side of each of the
 /// two particles' centres — on the axis, and four metres to the right of it.
-({double onAxis, double offAxis}) _pair(_Stage stage, {FogSettings? fog}) {
+_Brightest _pair(_Stage stage, {FogSettings? fog}) {
   final device = CpuDevice(
     width: _width,
     height: _height,
@@ -106,7 +106,10 @@ enum _Stage { disc, sprite, sixWay, mesh }
       for (var y = _height ~/ 2 - 2; y < _height ~/ 2 + 2; y++)
         frame[(y * _width + x) * 4],
   ].reduce(math.max);
-  return (onAxis: brightest(_width ~/ 2), offAxis: brightest(_width ~/ 2 + 8));
+  return _Brightest(
+    onAxis: brightest(_width ~/ 2),
+    offAxis: brightest(_width ~/ 2 + 8),
+  );
 }
 
 void main() {
@@ -131,4 +134,12 @@ void main() {
     expect(it.onAxis, greaterThan(0.02), reason: 'no particle on the axis');
     expect(it.offAxis, closeTo(it.onAxis, it.onAxis * 0.02));
   });
+}
+
+/// The brightest light around the particle on the axis and the one off it.
+final class _Brightest {
+  const _Brightest({required this.onAxis, required this.offAxis});
+
+  final double onAxis;
+  final double offAxis;
 }

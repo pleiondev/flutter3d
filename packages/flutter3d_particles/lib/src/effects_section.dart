@@ -79,7 +79,8 @@ final class _EffectsSection extends DataSection {
     return _Effects(
       written,
       List<EffectDocument>.unmodifiable(<EffectDocument>[
-        for (final (index, entry) in written.indexed)
+        for (final MapEntry(key: index, value: entry)
+            in written.asMap().entries)
           ?switch (entry) {
             {'source': final String source} => EffectDocument.parse(
               context.textOf(source),

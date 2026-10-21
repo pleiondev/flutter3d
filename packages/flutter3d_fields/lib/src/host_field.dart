@@ -129,9 +129,12 @@ final class HostField extends FieldStorage {
   double sample(WorldPosition position, {int component = 0}) {
     final at = declaration.transform.gridOf(position);
     final grid = declaration.grid;
-    final (x0, fx) = _split(at.x, grid.width);
-    final (y0, fy) = _split(at.y, grid.height);
-    final (z0, fz) = _split(at.z, grid.depth);
+    final x0 = _below(at.x, grid.width);
+    final y0 = _below(at.y, grid.height);
+    final z0 = _below(at.z, grid.depth);
+    final fx = _past(at.x, grid.width);
+    final fy = _past(at.y, grid.height);
+    final fz = _past(at.z, grid.depth);
     final x1 = x0 + 1 < grid.width ? x0 + 1 : x0;
     final y1 = y0 + 1 < grid.height ? y0 + 1 : y0;
     final z1 = z0 + 1 < grid.depth ? z0 + 1 : z0;
@@ -156,13 +159,18 @@ final class HostField extends FieldStorage {
   Quantity quantityAt(WorldPosition position, {int component = 0}) =>
       Quantity(sample(position, component: component), declaration.unit);
 
-  /// The cell below [at] along an axis of [cells] cells, and how far past
-  /// it [at] is, clamped into the grid.
-  static (int, double) _split(double at, int cells) {
-    if (!(at > 0)) return (0, 0.0);
-    if (at >= cells - 1) return (cells - 1, 0.0);
-    final below = at.floor();
-    return (below, at - below);
+  /// The cell below [at] along an axis of [cells] cells, clamped into the
+  /// grid.
+  static int _below(double at, int cells) {
+    if (!(at > 0)) return 0;
+    if (at >= cells - 1) return cells - 1;
+    return at.floor();
+  }
+
+  /// How far past [_below]'s cell [at] is: zero where it is clamped.
+  static double _past(double at, int cells) {
+    if (!(at > 0) || at >= cells - 1) return 0.0;
+    return at - at.floor();
   }
 
   /// A digest of the values' bits: equal values, equal digest, on every

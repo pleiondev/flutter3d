@@ -13,6 +13,8 @@ library;
 
 import 'dart:typed_data';
 
+import '../compute_kernel.dart' show WorkgroupSize;
+
 final Float32List _f32 = Float32List(1);
 
 /// [value] as the nearest f32: what every f32 the language computes is.
@@ -514,7 +516,7 @@ final class KKernel {
 
   /// The workgroup's size in invocations along x, y and z: one for an axis
   /// the source leaves out, (64, 1, 1) when it gives no `workgroup` line.
-  final (int, int, int) workgroup;
+  final WorkgroupSize workgroup;
 
   /// The declared bindings, in declaration order.
   final List<KBinding> bindings;

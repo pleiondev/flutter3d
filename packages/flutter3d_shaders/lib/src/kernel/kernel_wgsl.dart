@@ -76,9 +76,9 @@ final class _Emitter {
         ..writeln('// Zero, and not provably so: see f3d_exact.')
         ..writeln('var<private> f3d_zero: u32;');
       for (final n in _exact.toList()..sort()) {
-        final (name, f, u) = n == 1
-            ? ('f3d_exact', 'f32', 'u32')
-            : ('f3d_exact$n', 'vec$n<f32>', 'vec$n<u32>');
+        final name = n == 1 ? 'f3d_exact' : 'f3d_exact$n';
+        final f = n == 1 ? 'f32' : 'vec$n<f32>';
+        final u = n == 1 ? 'u32' : 'vec$n<u32>';
         final zero = n == 1 ? 'f3d_zero' : '$u(f3d_zero)';
         out.writeln(
           'fn $name(x: $f) -> $f { return bitcast<$f>(bitcast<$u>(x) | '
@@ -100,10 +100,10 @@ final class _Emitter {
         )
         ..writeln('}');
     }
-    final (x, y, z) = kernel.workgroup;
+    final group = kernel.workgroup;
     out
       ..writeln()
-      ..writeln('@compute @workgroup_size($x, $y, $z)')
+      ..writeln('@compute @workgroup_size(${group.x}, ${group.y}, ${group.z})')
       ..writeln(
         'fn $kernelEntryPoint(@builtin(global_invocation_id) f3d_id: '
         'vec3<u32>) {',

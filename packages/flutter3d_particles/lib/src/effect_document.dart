@@ -443,7 +443,8 @@ final class EffectDocument extends FormatDocument {
         _ => throw const EffectFormatException('"effects" is not a list'),
       };
       final read = <EffectDescription>[];
-      for (final (index, entry) in effects.indexed) {
+      for (final MapEntry(key: index, value: entry)
+          in effects.asMap().entries) {
         if (entry is! Map<String, Object?>) {
           throw EffectFormatException('effect ${index + 1} is not an object');
         }
@@ -562,12 +563,18 @@ final class _EffectReader {
 
     final unsupported = <String>[];
     final affectors = <ParticleAffector>[
-      for (final (i, raw) in _list(json['affectors'], 'affectors').indexed)
+      for (final MapEntry(key: i, value: raw) in _list(
+        json['affectors'],
+        'affectors',
+      ).asMap().entries)
         ?_affector(_object(raw, 'affector ${i + 1}'), unsupported),
     ];
     final render = _render(json['render']);
     final triggers = <EffectTrigger>[
-      for (final (i, raw) in _list(json['on'], 'on').indexed)
+      for (final MapEntry(key: i, value: raw) in _list(
+        json['on'],
+        'on',
+      ).asMap().entries)
         _trigger(_object(raw, 'trigger ${i + 1}'), rate),
     ];
     return EffectDescription._(
@@ -759,7 +766,10 @@ final class _EffectReader {
 
   List<Map<String, Object?>> _keys(Map<String, Object?> json) {
     final keys = <Map<String, Object?>>[
-      for (final (i, raw) in _list(_required(json, 'keys'), 'keys').indexed)
+      for (final MapEntry(key: i, value: raw) in _list(
+        _required(json, 'keys'),
+        'keys',
+      ).asMap().entries)
         _object(raw, 'key ${i + 1}'),
     ];
     if (keys.isEmpty) throw EffectFormatException('$_where: "keys" is empty');
