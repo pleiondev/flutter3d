@@ -9,6 +9,13 @@ taken is a `NameTakenException` in every registry. `addSystem` takes
 engine's anchors are named `f3d.<name>`. `dart fix` and `migrate` rewrite
 the renames.
 
+- **`PluginTestHost` answers `registry<SnapshotRegistry>()`.** A plugin
+  that keeps state outside the world adds a snapshot part in its install,
+  as the example in API.md does, and in the test host that call found no
+  registry, so the plugin was left off with nothing registered.
+  `TestSnapshots` holds the parts in memory, captures, restores and
+  digests them, and refuses what the engine's `Snapshots` refuses; the host
+  exposes it as `snapshots`. A registry the test hands in still wins.
 - **`PluginTestHost`, a host for a plugin's tests.** In
   `package:flutter3d_plugin_api/testing.dart`: a `PluginManager` over
   `TestLoop`, `TestEvents` and `TestComponents`, which write down what a

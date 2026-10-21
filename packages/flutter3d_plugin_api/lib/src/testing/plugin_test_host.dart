@@ -36,21 +36,31 @@ final class PluginTestHost {
     final loop = TestLoop();
     final events = TestEvents();
     final components = TestComponents();
+    final snapshots = TestSnapshots();
     return PluginTestHost._(
       loop,
       events,
       components,
+      snapshots,
       PluginManager(
         loop: loop,
         events: events,
-        registries: <PluginRegistry>[components, ...registries],
+        // The snapshot fake after the test's own: a test that hands the
+        // engine's `Snapshots` gets that one from `registry<…>()`.
+        registries: <PluginRegistry>[components, ...registries, snapshots],
         backend: backend,
         profile: profile,
       ),
     );
   }
 
-  PluginTestHost._(this.loop, this.events, this.components, this.manager);
+  PluginTestHost._(
+    this.loop,
+    this.events,
+    this.components,
+    this.snapshots,
+    this.manager,
+  );
 
   /// The phases and systems the plugins added.
   final TestLoop loop;
@@ -61,6 +71,11 @@ final class PluginTestHost {
   /// The component codecs the plugins added.
   final TestComponents components;
 
+  /// The snapshot parts the plugins added, which
+  /// `host.registry<SnapshotRegistry>()` finds unless the test handed a
+  /// registry of its own.
+  final TestSnapshots snapshots;
+
   /// The host itself: versions, order, switching.
   final PluginManager manager;
 
@@ -68,6 +83,121 @@ final class PluginTestHost {
   /// [manager] for what a test asks of it next.
   PluginManager install(Iterable<Flutter3dPlugin> plugins) =>
       manager..installAll(plugins);
+}
+
+/// The snapshot parts a world would capture, held in memory: what
+/// `host.registry<SnapshotRegistry>()` answers in a [PluginTestHost].
+///
+/// [capture] answers one map, part id to `{'version': n, 'data': …}`, which
+/// [restore] takes back, parts marked `restoresFirst` first. It refuses what
+/// the engine's `Snapshots` refuses: an id taken ([NameTakenException]), an
+/// id outside the plugin's namespace through its view ([PluginException]),
+/// a state written at a newer part version than the part reads, and a state
+/// holding none of the parts ([StateError]). It digests what [capture]
+/// writes, which is enough to tell two states apart in a test and is not
+/// the engine's digest.
+final class TestSnapshots extends SnapshotRegistry {
+  /// An empty registry.
+  TestSnapshots() : this._(null, <SnapshotPart>[]);
+
+  TestSnapshots._(this._scope, this._parts);
+
+  final PluginScope? _scope;
+  final List<SnapshotPart> _parts;
+
+  @override
+  Registration add(SnapshotPart part) {
+    if (_scope?.manifest case final manifest? when part.id != manifest.id) {
+      if (manifest.nameProblem(part.id, what: 'the snapshot part')
+          case final problem?) {
+        throw PluginException(problem);
+      }
+    }
+    if (_parts.any((existing) => existing.id == part.id)) {
+      throw NameTakenException(part.id, what: 'the snapshot part');
+    }
+    _parts.add(part);
+    final registration = Registration(() => _parts.remove(part));
+    _scope?.track(registration);
+    return registration;
+  }
+
+  @override
+  List<String> get parts => <String>[for (final part in _parts) part.id];
+
+  @override
+  Map<String, Object?> capture() => <String, Object?>{
+    for (final part in _parts)
+      part.id: <String, Object?>{
+        'version': part.version,
+        'data': part.capture(),
+      },
+  };
+
+  @override
+  void restore(Object state) {
+    final held = state is Map ? state : const <Object?, Object?>{};
+    final read = <(SnapshotPart, SnapshotRestoreContext)>[
+      for (final part in _parts)
+        if (held[part.id] case final Map<Object?, Object?> entry)
+          (part, _contextFor(part, entry)),
+    ];
+    if (read.isEmpty && _parts.isNotEmpty) {
+      throw StateError(
+        'the snapshot restores none of the parts: it holds '
+        '${held.keys.isEmpty ? 'nothing' : held.keys.join(', ')} and the '
+        'parts are ${parts.join(', ')}',
+      );
+    }
+    for (final first in <bool>[true, false]) {
+      for (final (part, context) in read) {
+        if (part.restoresFirst == first) part.restore(context);
+      }
+    }
+  }
+
+  static SnapshotRestoreContext _contextFor(
+    SnapshotPart part,
+    Map<Object?, Object?> entry,
+  ) {
+    final version = switch (entry['version']) {
+      final int n => n,
+      _ => 1,
+    };
+    if (version > part.version) {
+      throw StateError(
+        'the snapshot part "${part.id}" was written at version $version and '
+        'reads up to ${part.version}',
+      );
+    }
+    return SnapshotRestoreContext(entry['data'], version: version);
+  }
+
+  @override
+  int digest() => Object.hashAll(<Object?>[
+    for (final part in _parts) ...<Object?>[
+      part.id,
+      part.digest() ?? _digestOf(part.capture()),
+    ],
+  ]);
+
+  static int _digestOf(Object? value) => switch (value) {
+    final Map<Object?, Object?> map => Object.hashAll(<Object?>[
+      for (final MapEntry(:key, value: inner) in map.entries) ...<Object?>[
+        key,
+        _digestOf(inner),
+      ],
+    ]),
+    final List<Object?> list => Object.hashAll(list.map(_digestOf)),
+    // A double's hash keeps its high bits, which the combiner drops: 1.5
+    // and 0.25 would agree.
+    final double number => number.toString().hashCode,
+    _ => value.hashCode,
+  };
+
+  @override
+  SnapshotRegistry forPlugin(PluginScope scope) =>
+      TestSnapshots._(scope, _parts);
 }
 
 /// One phase a [TestLoop] was handed, with its constraints and who added
