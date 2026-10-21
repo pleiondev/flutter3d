@@ -6,22 +6,24 @@ import 'package:flutter3d_sim_mcp/flutter3d_sim_mcp.dart';
 import 'package:test/test.dart';
 
 /// The values, their names in order, the name of one, and `byName`.
-typedef _OpenSet = (
-  List<Object>,
-  List<String>,
-  String Function(Object),
-  Object? Function(String),
-);
+final class _OpenSet {
+  const _OpenSet(this.values, this.names, this.nameOf, this.byName);
+
+  final List<Object> values;
+  final List<String> names;
+  final String Function(Object) nameOf;
+  final Object? Function(String) byName;
+}
 
 void main() {
   final sets = <String, _OpenSet>{
-    'DiagnosticView': (
+    'DiagnosticView': _OpenSet(
       DiagnosticView.values,
       <String>['lit', 'normals', 'shadowMap', 'staticShadowMap'],
       (v) => (v as DiagnosticView).name,
       DiagnosticView.byName,
     ),
-    'PlaytestOutcome': (
+    'PlaytestOutcome': _OpenSet(
       PlaytestOutcome.values,
       <String>['died', 'exited', 'stuck', 'timedOut'],
       (v) => (v as PlaytestOutcome).name,
@@ -29,7 +31,10 @@ void main() {
     ),
   };
 
-  for (final MapEntry(key: type, value: (values, names, nameOf, byName))
+  for (final MapEntry(
+        key: type,
+        value: _OpenSet(:values, :names, :nameOf, :byName),
+      )
       in sets.entries) {
     test('$type is an open class that keeps its wire names', () {
       expect(values.map(nameOf), names);

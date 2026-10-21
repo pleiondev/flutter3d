@@ -73,22 +73,27 @@ Schema _predicateSchema(String description) => ObjectSchema(
 /// The [EntityLayout] a `run.bisect` call's `entities` names: null for none, and
 /// a refusal for one that names both shapes or neither, since guessing which
 /// was meant would answer about entities the save does not have.
-({EntityLayout? layout, String? refused}) _entityLayout(Object? spec) =>
-    switch (spec) {
-      null => (layout: null, refused: null),
-      {'ecs': final List<Object?> at} when !spec.containsKey('rows') => (
-        layout: EntityLayout.ecs(<String>[for (final key in at) '$key']),
-        refused: null,
-      ),
-      {'rows': final String key} when !spec.containsKey('ecs') => (
-        layout: EntityLayout.rows(key),
-        refused: null,
-      ),
-      _ => (
-        layout: null,
-        refused: 'entities is {"ecs": [keys]} or {"rows": key}, one of the two',
-      ),
-    };
+_EntitiesAsked _entityLayout(Object? spec) => switch (spec) {
+  null => const _EntitiesAsked(),
+  {'ecs': final List<Object?> at} when !spec.containsKey('rows') =>
+    _EntitiesAsked(
+      layout: EntityLayout.ecs(<String>[for (final key in at) '$key']),
+    ),
+  {'rows': final String key} when !spec.containsKey('ecs') => _EntitiesAsked(
+    layout: EntityLayout.rows(key),
+  ),
+  _ => const _EntitiesAsked(
+    refused: 'entities is {"ecs": [keys]} or {"rows": key}, one of the two',
+  ),
+};
+
+/// What `entities` named: a layout, nothing, or why it was refused.
+final class _EntitiesAsked {
+  const _EntitiesAsked({this.layout, this.refused});
+
+  final EntityLayout? layout;
+  final String? refused;
+}
 
 /// `game.order`, offered only to a game played by orders: one verb of [game]'s,
 /// its numbers, and how many steps to run after giving it.
@@ -274,12 +279,12 @@ List<SimTool> simToolsFor(HeadlessGame game) => <SimTool>[
       ),
     ),
     (session, args) => switch (_entityLayout(args['entities'])) {
-      (:final layout, refused: null) => session.bisect(
+      _EntitiesAsked(:final layout, refused: null) => session.bisect(
         args['a']! as String,
         args['b']! as String,
         layout: layout,
       ),
-      (layout: _, refused: final String why) => Answer(
+      _EntitiesAsked(refused: final String why) => Answer(
         did: false,
         says: why,
         png: null,

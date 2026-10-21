@@ -347,7 +347,8 @@ final class SimSession {
         );
       }
 
-      final (one, two) = (side(a), side(b));
+      final one = side(a);
+      final two = side(b);
       if (one == null || two == null) {
         return _refuse(
           'a ${game.name} run cannot be put back to a state it saved, which '

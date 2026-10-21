@@ -61,16 +61,27 @@ final class PlaytestOutcome {
 /// The arguments one playthrough needs, bundled so [Isolate.run] has one
 /// value to send rather than several — everything in it is data, which is
 /// the whole reason it can cross an isolate boundary at all.
-typedef _PlaytestArgs = ({
-  HeadlessGame game,
-  String physics,
-  String levelPath,
-  int seed,
-  int maxSteps,
-  int sampleEvery,
-  int stuckAfter,
-  double stuckStride,
-});
+final class _PlaytestArgs {
+  const _PlaytestArgs({
+    required this.game,
+    required this.physics,
+    required this.levelPath,
+    required this.seed,
+    required this.maxSteps,
+    required this.sampleEvery,
+    required this.stuckAfter,
+    required this.stuckStride,
+  });
+
+  final HeadlessGame game;
+  final String physics;
+  final String levelPath;
+  final int seed;
+  final int maxSteps;
+  final int sampleEvery;
+  final int stuckAfter;
+  final double stuckStride;
+}
 
 /// One playthrough, played to an ending rather than to a snapshot —
 /// [Playtest.run] asks for many of these at once.
@@ -156,18 +167,20 @@ final class Playtest {
       Future.wait(<Future<PlaytestRun>>[
         for (var seed = 0; seed < runs; seed++)
           Isolate.run(
-            () => _playOneForIsolate((
-              game: game,
-              // An isolate starts on the reference; this one plays on the
-              // session's physics.
-              physics: usePhysics().name,
-              levelPath: levelPath,
-              seed: seed,
-              maxSteps: maxSteps,
-              sampleEvery: sampleEvery,
-              stuckAfter: stuckAfter,
-              stuckStride: stuckStride,
-            )),
+            () => _playOneForIsolate(
+              _PlaytestArgs(
+                game: game,
+                // An isolate starts on the reference; this one plays on the
+                // session's physics.
+                physics: usePhysics().name,
+                levelPath: levelPath,
+                seed: seed,
+                maxSteps: maxSteps,
+                sampleEvery: sampleEvery,
+                stuckAfter: stuckAfter,
+                stuckStride: stuckStride,
+              ),
+            ),
           ),
       ]);
 
