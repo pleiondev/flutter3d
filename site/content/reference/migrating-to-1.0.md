@@ -5,8 +5,8 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3032 places,
-358 of them left to you; 386 are backend internals no application called.
+only in a major version. To get there, and on to this release, the API changed in 3033 places,
+359 of them left to you; 386 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
 `flutter3d_build/lib/migrations/`, so they agree about what

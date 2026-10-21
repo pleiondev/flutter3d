@@ -84,6 +84,10 @@ const int manualCeiling = 308;
 /// `manual` entries past [manualCeiling], each with why no kind carries it
 /// out. Entry id to reason. Empty: the ceiling holds the whole count.
 const Map<String, String> manualAllowlist = <String, String>{
+  'core-capturePhoto-onRows-PhotoRows':
+      'a callback\'s three positional parameters become one `PhotoRows`: '
+      'the closure the caller wrote is rewritten in its parameters and in '
+      'every read of them in its body, which no automatic kind follows',
   'core-LightNode-default-by-type':
       'a default that changed for a light made without the argument: the '
       'call compiles and runs as written, so no tool sees it, and whether '
