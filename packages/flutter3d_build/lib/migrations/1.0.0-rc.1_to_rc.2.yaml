@@ -10641,3 +10641,65 @@ entries:
     options: SystemOptions
     arguments: [after, before]
     imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
+
+  # W4: HAL and contract mechanics (W4c: the HAL library and conformance)
+
+  - id: hardware-ComputeEncoder-bindStorageBuffer-names
+    package: flutter3d_hardware
+    symbol: ComputeEncoder.bindStorageBuffer
+    kind: none
+    reason: >-
+      Its positional parameters take the names a render pass gives them
+      (`shader`, `slot` for a texture, `blockName` for a block) where they
+      were `stage`, `name` and `block`. A positional argument is passed by
+      place, so every call compiles unchanged, and an override that keeps
+      the old names meets only the `avoid_renaming_method_parameters`
+      lint.
+
+  - id: hardware-ComputeEncoder-bindStorageTexture-names
+    package: flutter3d_hardware
+    symbol: ComputeEncoder.bindStorageTexture
+    kind: none
+    reason: >-
+      Its positional parameters take the names a render pass gives them
+      (`shader`, `slot` for a texture, `blockName` for a block) where they
+      were `stage`, `name` and `block`. A positional argument is passed by
+      place, so every call compiles unchanged, and an override that keeps
+      the old names meets only the `avoid_renaming_method_parameters`
+      lint.
+
+  - id: hardware-ComputeEncoder-bindTexture-names
+    package: flutter3d_hardware
+    symbol: ComputeEncoder.bindTexture
+    kind: none
+    reason: >-
+      Its positional parameters take the names a render pass gives them
+      (`shader`, `slot` for a texture, `blockName` for a block) where they
+      were `stage`, `name` and `block`. A positional argument is passed by
+      place, so every call compiles unchanged, and an override that keeps
+      the old names meets only the `avoid_renaming_method_parameters`
+      lint.
+
+  - id: hardware-ComputeEncoder-bindUniformBlock-names
+    package: flutter3d_hardware
+    symbol: ComputeEncoder.bindUniformBlock
+    kind: none
+    reason: >-
+      Its positional parameters take the names a render pass gives them
+      (`shader`, `slot` for a texture, `blockName` for a block) where they
+      were `stage`, `name` and `block`. A positional argument is passed by
+      place, so every call compiles unchanged, and an override that keeps
+      the old names meets only the `avoid_renaming_method_parameters`
+      lint.
+
+  - id: hardware-ComputeEncoder-bindUniformBytes-names
+    package: flutter3d_hardware
+    symbol: ComputeEncoder.bindUniformBytes
+    kind: none
+    reason: >-
+      Its positional parameters take the names a render pass gives them
+      (`shader`, `slot` for a texture, `blockName` for a block) where they
+      were `stage`, `name` and `block`. A positional argument is passed by
+      place, so every call compiles unchanged, and an override that keeps
+      the old names meets only the `avoid_renaming_method_parameters`
+      lint.
