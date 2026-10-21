@@ -1,26 +1,17 @@
-# Recorded from the working tree (no release tagged yet) by `dart run api_snapshot:abi_base`.
+# Recorded from v1.0.0-rc.1 (3b63c000efbd), which has no vocabulary file:
+# written from the tag's kernel parser (`_reserved`, and the material words it skips) in a checkout of it.
 # A language's vocabulary, one fact a line, each ending in the version
 # it arrived in; "<language> version <N>" is the newest this build
 # reads. Generated; a line new since the base recorded at the tag
 # carries a version above the base's newest (the rule `a language's
 # vocabulary grows only with its version`).
-kernel early atomic 2
-kernel early atomicAdd 2
-kernel early atomicExchange 2
-kernel early atomicLoad 2
-kernel early atomicStore 2
 kernel other f3dmat 1
 kernel other fullscreen 1
 kernel other material 1
 kernel other param 1
 kernel other uniform 1
-kernel version 2
+kernel version 1
 kernel word abs 1
-kernel word atomic 2
-kernel word atomicAdd 2
-kernel word atomicExchange 2
-kernel word atomicLoad 2
-kernel word atomicStore 2
 kernel word bool 1
 kernel word break 1
 kernel word buffer 1

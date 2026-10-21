@@ -11,8 +11,9 @@
 ///
 /// `tool/structure` holds the parser to this file: every word it dispatches
 /// on is here or in [kernelOtherLanguageWords], every version is one this
-/// build reads, and [kernelWordsReservedEarly] holds version 2's words and
-/// nothing else.
+/// build reads, and no word is taken before its version: version 2's
+/// `atomic…` words are names in a version 1 source, as 1.0.0-rc.1 read
+/// them.
 library;
 
 /// The version each word of the kernel language arrived in, by name.
@@ -79,23 +80,6 @@ const Map<String, int> kernelWordVersions = <String, int>{
   'atomicAdd': 2,
 };
 
-/// Words taken from a source older than the version they arrived in:
-/// version 2's, and only those.
-///
-/// **Kept as they were, on purpose.** Version 1 was read with a single
-/// list of words, which already held these, so no version 1 source ever
-/// named a binding or a local after them. Freeing them would let nothing
-/// parse that parsed before, and would make a name legal in version 1 that
-/// is refused in version 2. A word of version 3 or later never joins this
-/// set: it is taken only in a source of its own version.
-const Set<String> kernelWordsReservedEarly = <String>{
-  'atomic',
-  'atomicLoad',
-  'atomicStore',
-  'atomicExchange',
-  'atomicAdd',
-};
-
 /// Words the kernel parser recognises only to name the other language: a
 /// `.f3dmat` file's version line and blocks, and the material language's
 /// `compute` form. None of them is taken from a kernel's names.
@@ -108,7 +92,8 @@ const Set<String> kernelOtherLanguageWords = <String>{
 };
 
 /// Whether [name] is a word in a source of kernel language [version]: one
-/// it calls and dispatches on.
+/// it calls and dispatches on, and so one a binding or a local of that
+/// source cannot take. A word of a later version is a name there.
 bool isKernelWord(
   String name,
   int version, {
@@ -117,14 +102,3 @@ bool isKernelWord(
   final since? => since <= version,
   null => false,
 };
-
-/// Whether [name] is taken from a binding or a local in a source of kernel
-/// language [version]: a word of that version, or one of
-/// [kernelWordsReservedEarly].
-bool isKernelReservedName(
-  String name,
-  int version, {
-  Map<String, int> words = kernelWordVersions,
-}) =>
-    isKernelWord(name, version, words: words) ||
-    kernelWordsReservedEarly.contains(name);

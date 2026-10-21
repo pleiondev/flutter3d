@@ -23,6 +23,12 @@
 /// instead, which is only right before the tag exists: a change of the
 /// release candidate's own that drops or changes a line re-records the
 /// base, and its commit says so.
+///
+/// **A file the tag never had** — the three vocabularies arrived after
+/// rc.1 — has its base written from the tag's own parser in a checkout of
+/// the tag, with `# Recorded from <tag> (<commit>)` on its first line; a
+/// run from that tag keeps it, and refuses a file the tag lacks with no
+/// such base.
 library;
 
 import 'dart:io';
@@ -79,12 +85,25 @@ void main(List<String> args) {
     final text = fromTree
         ? File('${root.path}/$path').readAsStringSync()
         : git(<String>['show', '${args.single}:$path']);
+    final base = File('${root.path}/tool/api/abi_base/$name');
+    if (text == null &&
+        base.existsSync() &&
+        base.readAsStringSync().startsWith('# Recorded from $source')) {
+      // A file the tag never had: its base was written from the tag's own
+      // parser in a checkout of it, and says so; it stays as it is.
+      stdout.writeln('kept tool/api/abi_base/$name: $source has no $path');
+      continue;
+    }
     if (text == null) {
-      stderr.writeln('${args.single} has no $path');
+      stderr.writeln(
+        '${args.single} has no $path: write its base from the tag\'s '
+        'sources in a checkout of it, its first line '
+        '"# Recorded from $source"',
+      );
       exitCode = 1;
       return;
     }
-    File('${root.path}/tool/api/abi_base/$name').writeAsStringSync(
+    base.writeAsStringSync(
       '# Recorded from $source by `dart run api_snapshot:abi_base`.\n'
       '$text',
     );

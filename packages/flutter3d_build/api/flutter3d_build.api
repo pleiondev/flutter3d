@@ -757,7 +757,7 @@ List<double> parseLodRatios(String text)
 
 List<InitStep> planInit(Directory projectRoot, {bool force = false})
 
-const String pluginAuthorMcpSchemaVersion = '1.0.0'
+const String pluginAuthorMcpSchemaVersion = '1.1.0'
 
 const String pluginAuthorMcpVersion = '1.0.0-rc.1'
 

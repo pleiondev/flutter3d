@@ -3,11 +3,6 @@
 # reads. Generated; a line new since the base recorded at the tag
 # carries a version above the base's newest (the rule `a language's
 # vocabulary grows only with its version`).
-kernel early atomic 2
-kernel early atomicAdd 2
-kernel early atomicExchange 2
-kernel early atomicLoad 2
-kernel early atomicStore 2
 kernel other f3dmat 1
 kernel other fullscreen 1
 kernel other material 1

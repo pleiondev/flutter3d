@@ -2103,9 +2103,11 @@ Set<String> _kernelDispatchWords(String code) {
 /// it. Four ways back to that are closed: a word the parser dispatches on
 /// that the table does not version (`kernelWordVersions`) or name as the
 /// other language's (`kernelOtherLanguageWords`); a version that is not a
-/// number this build reads; a word in `kernelWordsReservedEarly` that is
-/// not version 2's (the one exception, frozen); and a `const Set` of words
-/// in the parser itself, the one list for every version it used to keep.
+/// number this build reads; any other word set in the table, which would
+/// take its words before their version (version 2's atomics were, and a
+/// version 1 kernel that 1.0.0-rc.1 read with a local `atomicAdd` was
+/// refused); and a `const Set` of words in the parser itself, the one list
+/// for every version it used to keep.
 List<String> kernelWordProblems({
   required String words,
   required String parser,
@@ -2114,15 +2116,13 @@ List<String> kernelWordProblems({
   final problems = <String>[];
   final table = codeOf(words);
   final versions = _constLiterals(table, 'kernelWordVersions');
-  final early = _constLiterals(table, 'kernelWordsReservedEarly');
   final other = _constLiterals(table, 'kernelOtherLanguageWords');
-  if (versions == null || early == null || other == null) {
+  if (versions == null || other == null) {
     const missing =
-        'the word table declares no kernelWordVersions, '
-        'kernelWordsReservedEarly or kernelOtherLanguageWords';
+        'the word table declares no kernelWordVersions or '
+        'kernelOtherLanguageWords';
     return <String>[missing];
   }
-  final since = <String, int>{};
   for (final MapEntry(key: word, value: written) in versions.entries) {
     final version = written == null ? null : int.tryParse(written);
     if (version == null || version < 1 || version > newest) {
@@ -2130,18 +2130,16 @@ List<String> kernelWordProblems({
         '"$word" arrives in "$written", which is not a version from 1 to '
         '$newest',
       );
-    } else {
-      since[word] = version;
     }
     if (other.containsKey(word)) {
       problems.add('"$word" is a kernel word and the other language\'s');
     }
   }
-  for (final word in early.keys) {
-    if (since[word] != 2) {
+  for (final m in RegExp(r'const\s+Set<String>\s+(\w+)').allMatches(table)) {
+    if (m.group(1) != 'kernelOtherLanguageWords') {
       problems.add(
-        '"$word" is taken before its version arrives, and only version 2\'s '
-        'words are: a later word is taken only in a source of its version',
+        'the word table keeps ${m.group(1)}, a set of words beside their '
+        'versions: a word is taken only in a source of its own version',
       );
     }
   }
@@ -2273,6 +2271,30 @@ List<String> shaderAbiShapeProblems(String abi) {
   return problems;
 }
 
+/// The lines of the shader ABI [base] that [current] no longer holds.
+///
+/// **A sampler line from before the file wrote a sampler's kind**
+/// (`stage Pbr sampler shadow_texture`, as rc.1's file has it) is held by
+/// the same line with its kind after it: the base never said the kind, so
+/// any kind keeps what it said. Every other line is held only by itself.
+List<String> shaderAbiLost({required String base, required String current}) {
+  final now = factLines(current);
+  final have = now.toSet();
+  final kindless = RegExp(r'^stage \w+ sampler \w+$');
+  final samplersWithKind = <String>{
+    for (final line in now)
+      if (RegExp(r'^(stage \w+ sampler \w+) \w+$').firstMatch(line)
+          case final m?)
+        m[1]!,
+  };
+  return <String>[
+    for (final line in factLines(base))
+      if (!have.contains(line) &&
+          !(kindless.hasMatch(line) && samplersWithKind.contains(line)))
+        line,
+  ];
+}
+
 /// `<language> version <N>`: the newest version of a language a build
 /// reads, the one line of a vocabulary that is not a word.
 final RegExp _vocabularyVersion = RegExp(r'^\w+ version (\d+)$');
@@ -2287,9 +2309,14 @@ final RegExp _vocabularyVersion = RegExp(r'^\w+ version (\d+)$');
 /// carries a version above the base's newest, and at most this build's
 /// newest; every line of the base is still here; and the newest version
 /// never goes down.
+///
+/// [breaks] are lines a release changed on purpose since the base (one of
+/// the base's gone, or one new under a version the base read), each named
+/// with its reason in `abiBaseBreaks`; they say nothing here.
 List<String> vocabularyProblems({
   required String base,
   required String current,
+  Set<String> breaks = const <String>{},
 }) {
   int? newest(List<String> lines) {
     for (final line in lines) {
@@ -2317,10 +2344,14 @@ List<String> vocabularyProblems({
     if (currentNewest < baseNewest)
       'reads up to version $currentNewest, and the base read $baseNewest',
     for (final line in was)
-      if (!_vocabularyVersion.hasMatch(line) && !have.contains(line))
+      if (!_vocabularyVersion.hasMatch(line) &&
+          !have.contains(line) &&
+          !breaks.contains(line))
         gone(line),
     for (final line in now)
-      if (!_vocabularyVersion.hasMatch(line) && !had.contains(line))
+      if (!_vocabularyVersion.hasMatch(line) &&
+          !had.contains(line) &&
+          !breaks.contains(line))
         switch (int.tryParse(line.split(' ').last)) {
           null => '`$line` does not end in the version it arrived in',
           final since when since <= baseNewest =>
@@ -6116,7 +6147,6 @@ const Map<String, int> kernelWordVersions = <String, int>{
   'let': 1,
   'atomicAdd': 2,
 };
-const Set<String> kernelWordsReservedEarly = <String>{'atomicAdd'};
 const Set<String> kernelOtherLanguageWords = <String>{'material'};
 ''';
   const kernelParser = '''
@@ -6136,8 +6166,7 @@ final c = switch (s) { 'x' || 'r' => 0, _ => 1 };
     'kernel words',
     kernelWords().isEmpty,
     'a versioned table and the parser it covers',
-    'every word has a version, the early one is version 2\'s, and the '
-        'swizzle letters are not words',
+    'every word has a version, and the swizzle letters are not words',
   );
   fires(
     'kernel words',
@@ -6169,13 +6198,11 @@ final c = switch (s) { 'x' || 'r' => 0, _ => 1 };
   fires(
     'kernel words',
     kernelWords(
-      table: kernelThree.replaceFirst(
-        "{'atomicAdd'}",
-        "{'atomicAdd', 'barrier'}",
-      ),
-      newest: 3,
+      table:
+          '${kernelTable}const Set<String> kernelWordsReservedEarly = '
+          "<String>{'atomicAdd'};\n",
     ).isNotEmpty,
-    'a version 3 word taken before its version',
+    'a version 2 word taken before its version',
   );
   fires(
     'kernel words',
@@ -6416,6 +6443,23 @@ fragment Pbr out 0 vec4 frag_color
     ).contains('stage Pbr block FragInfo member light_color 128 128 8 Vector4'),
     'eight lights grown to sixteen',
   );
+  // A base from before sampler kinds were written: its kindless line is
+  // held by the line with a kind, and lost with the sampler.
+  const kindlessBase = 'stage Pbr sampler environment_texture\n';
+  quiet(
+    'shader ABI only grows',
+    shaderAbiLost(base: kindlessBase, current: abi).isEmpty,
+    'a kindless sampler of an older base, written now with its kind',
+    'the base never said the kind',
+  );
+  fires(
+    'shader ABI only grows',
+    shaderAbiLost(
+      base: kindlessBase,
+      current: abi.replaceFirst('environment_texture', 'sky_texture'),
+    ).isNotEmpty,
+    'a kindless sampler of an older base, renamed',
+  );
 
   // The vocabularies. The base reads up to version 2; the current file adds
   // a word, and each break is a way back to a word 1.0 would not know.
@@ -6461,6 +6505,16 @@ kernel word atomicAdd 2
     'vocabulary',
     vocabulary('${vocabularyBase}kernel word barrier\n').isNotEmpty,
     'a word with no version',
+  );
+  quiet(
+    'vocabulary',
+    vocabularyProblems(
+      base: vocabularyBase,
+      current: '${vocabularyBase}kernel word barrier 2\n',
+      breaks: const <String>{'kernel word barrier 2'},
+    ).isEmpty,
+    'a word new under a version the base read, named as a break',
+    'a break with its reason is the release\'s, on purpose',
   );
   fires(
     'vocabulary',

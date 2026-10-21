@@ -246,9 +246,9 @@ final class _Parser {
       ? token.text
       : null;
 
-  /// Whether [name] is taken from a binding or a local in this source.
-  bool _taken(String name) =>
-      isKernelReservedName(name, _version, words: _words);
+  /// Whether [name] is taken from a binding or a local in this source: a
+  /// word of its version, and no other.
+  bool _taken(String name) => isKernelWord(name, _version, words: _words);
 
   /// Nothing in scope is called [token]'s text; a later version's word is
   /// named as one, so a source that meant it learns which line to add.

@@ -41,7 +41,11 @@ const String pluginAuthorMcpVersion = '1.0.0-rc.1';
 /// the architecture review): the minors it counted before were moves within
 /// a surface nobody had been promised yet, and a host meeting 1.2.0 at a
 /// first release would look for a 1.0 and 1.1 that never shipped.
-const String pluginAuthorMcpSchemaVersion = '1.0.0';
+///
+/// 1.1.0 with the five plugin kinds `plugin.create` takes beside the five
+/// 1.0.0-rc.1 published under 1.0.0: `material`, `compute`, `codec`,
+/// `editor` and `data`.
+const String pluginAuthorMcpSchemaVersion = '1.1.0';
 
 /// What each of [pluginAuthorTools] does to the disk: `plugin.create`
 /// writes a package, the other two only run and read (the suite

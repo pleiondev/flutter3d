@@ -42,6 +42,15 @@ compute Binding {
 ''',
 ];
 
+/// Version 2's words: atomic buffers and the calls on them.
+const Set<String> _atomicWords = <String>{
+  'atomic',
+  'atomicLoad',
+  'atomicStore',
+  'atomicExchange',
+  'atomicAdd',
+};
+
 Matcher _refused(String reason) => throwsA(
   isA<ComputeKernelException>().having(
     (e) => e.reason,
@@ -67,21 +76,36 @@ void main() {
           .where((MapEntry<String, int> e) => e.value == 2)
           .map((MapEntry<String, int> e) => e.key)
           .toSet(),
-      kernelWordsReservedEarly,
+      _atomicWords,
       reason: 'version 2 is the atomics',
     );
   });
 
-  test("version 2's words stay taken in a version 1 source, as they were", () {
-    // Version 1 read one list of words that already held them, so no
-    // version 1 source names anything after them; freeing them would buy
-    // nothing and make a name legal in 1 that 2 refuses.
-    // Mutation: empty `kernelWordsReservedEarly`.
-    for (final word in kernelWordsReservedEarly) {
+  test("version 2's words are names in a version 1 source, as rc.1 read "
+      'them', () {
+    // 1.0.0-rc.1 had no atomics, and its one list of words did not hold
+    // them: a version 1 kernel with a local `atomicAdd` parsed, and parses.
+    // Mutation: take a word in every version from `kernelWordVersions`'s
+    // version 2 on, and these kernels are refused.
+    for (final word in _atomicWords) {
       for (final source in _naming(1, word)) {
+        expect(parseKernels(source), hasLength(1), reason: word);
+      }
+    }
+  });
+
+  test("version 2's words are taken from a version 2 source", () {
+    // Mutation: version the atomics 3, and a version 2 kernel names a
+    // local after one.
+    for (final word in _atomicWords) {
+      for (final source in _naming(2, word)) {
         expect(() => parseKernels(source), _refused('"$word"'), reason: word);
       }
     }
+  });
+
+  test('a version 2 word called in a version 1 source names its '
+      'version', () {
     // Called in a version 1 source, the word names the version it needs.
     expect(
       () => parseKernels('''
@@ -135,7 +159,7 @@ compute A {
   test('a word a later version adds stays free in an older source', () {
     // Version 3 written into the table: `barrier` is its word in a
     // `kernel 3` source and a name in every older one.
-    // Mutation: drop the version check from `isKernelReservedName`.
+    // Mutation: drop the version check from `isKernelWord`.
     final words = <String, int>{...kernelWordVersions, 'barrier': 3};
     for (final version in <int>[1, 2]) {
       for (final source in _naming(version, 'barrier')) {

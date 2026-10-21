@@ -73,6 +73,11 @@
   against the tree. A material injects into the standard model from
   `assets_src/`, a compute step comes with the reader that keeps it in the
   frame, and a data plugin carries its document and its module's text.
+- **Breaking: `pluginAuthorMcpSchemaVersion` is `'1.1.0'`.** `plugin.create`
+  taking the five new kinds is an addition to the plugin author server's
+  tools, so the schema it announces moves a minor past the 1.0.0 that
+  1.0.0-rc.1 published; code that compared the constant with `'1.0.0'`
+  reads the new one.
 - **A backend from outside is compiled for by being a dependency.** A
   package that names its material compiler under `flutter3d_backend:` in
   its pubspec (`backend`, `section`, `compiler`; `backendMarkerKey`) is

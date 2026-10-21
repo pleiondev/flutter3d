@@ -31,7 +31,10 @@ const String modelMcpVersion = '1.0.0-rc.1';
 /// `object.setOrigin` takes `boundsCenter`. The British words are still
 /// read, so no caller breaks. `light.add` takes an `area` light, the
 /// scene's fourth kind.
-const String modelMcpSchemaVersion = '1.1.0';
+///
+/// 1.2.0 with `material.setField` taking `occlusionAffects`, which light a
+/// material's occlusion darkens, after 1.0.0-rc.1 published 1.1.0.
+const String modelMcpSchemaVersion = '1.2.0';
 
 /// What each of the modeller's tools is published as, `area.verb`, and what
 /// it does to the project. The written name — the model command's own word,
