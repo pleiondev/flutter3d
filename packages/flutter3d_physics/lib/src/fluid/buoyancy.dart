@@ -42,10 +42,12 @@ double submergedVolume(
 
 /// A box about the origin as a closed mesh.
 MeshVessel _box(Vector3 e) {
+  // The four corners of a face, round it: x and z of each.
+  final xs = <double>[-e.x, e.x, e.x, -e.x];
+  final zs = <double>[-e.z, -e.z, e.z, e.z];
   final p = <Vector3>[
     for (final y in [-e.y, e.y])
-      for (final (x, z) in [(-e.x, -e.z), (e.x, -e.z), (e.x, e.z), (-e.x, e.z)])
-        Vector3(x, y, z),
+      for (var k = 0; k < 4; k++) Vector3(xs[k], y, zs[k]),
   ];
   const quads = <List<int>>[
     [0, 1, 2, 3],
@@ -185,7 +187,7 @@ final class FloatingBody {
     body.wake();
     final v = body.velocity;
     final bodies = Float64List.fromList([v.x, v.y, v.z, body.inverseMass]);
-    final (kind, a, b, c) = _sizes(body.collider.shape);
+    final _ShapeSizes(:kind, :a, :b, :c) = _sizes(body.collider.shape);
     _resistTurning(
       kind == FloatPush.other ? 0.0 : _wholeVolume(kind, a, b, c),
       under,
@@ -247,23 +249,27 @@ final class FloatingBody {
   }
 
   /// The kind and the sizes of [shape], as `FloatPush` writes them.
-  static (int, double, double, double) _sizes(CollisionShape shape) =>
-      switch (shape) {
-        CollisionSphere(:final radius) => (FloatPush.sphere, radius, 0.0, 0.0),
-        CollisionBox(:final halfExtents) => (
-          FloatPush.box,
-          halfExtents.x,
-          halfExtents.y,
-          halfExtents.z,
-        ),
-        CollisionCapsule(:final radius, :final halfHeight) => (
-          FloatPush.capsule,
-          radius,
-          halfHeight,
-          0.0,
-        ),
-        _ => (FloatPush.other, 0.0, 0.0, 0.0),
-      };
+  static _ShapeSizes _sizes(CollisionShape shape) => switch (shape) {
+    CollisionSphere(:final radius) => _ShapeSizes(
+      FloatPush.sphere,
+      radius,
+      0.0,
+      0.0,
+    ),
+    CollisionBox(:final halfExtents) => _ShapeSizes(
+      FloatPush.box,
+      halfExtents.x,
+      halfExtents.y,
+      halfExtents.z,
+    ),
+    CollisionCapsule(:final radius, :final halfHeight) => _ShapeSizes(
+      FloatPush.capsule,
+      radius,
+      halfHeight,
+      0.0,
+    ),
+    _ => const _ShapeSizes(FloatPush.other, 0.0, 0.0, 0.0),
+  };
 
   /// The velocity in [state] (`x, y, z, 1/m`) carried through [dt] by its
   /// own equation: lift and gravity, less the drag at the speed it has, the
@@ -315,6 +321,16 @@ final class FloatingBody {
   }
 }
 
+/// A shape's kind as `FloatPush` writes it, and its three sizes in metres:
+/// a sphere's radius, a box's half extents, a capsule's radius and half
+/// height; the unused ones nought.
+final class _ShapeSizes {
+  const _ShapeSizes(this.kind, this.a, this.b, this.c);
+
+  final int kind;
+  final double a, b, c;
+}
+
 /// [push] pushed in Dart: what [DartFluid.pushBodies] does.
 void pushBodiesInDart(FloatPush push) {
   final gravity = push.gravity;
@@ -333,7 +349,7 @@ void pushBodiesInDart(FloatPush push) {
     );
     final inverseMass = push.bodies[at + 3];
     final kind = r[1].toInt();
-    final (a, b, c) = (r[2], r[3], r[4]);
+    final a = r[2], b = r[3], c = r[4];
     final under = r[5];
     final density = r[6];
     final viscosity = r[7];

@@ -803,15 +803,12 @@ final class ParticleFluid {
   }
 
   /// The wall [d] touches, its way out and what it is made of, if any.
-  ({_V normal, SolidSurface solid})? _touching(
-    _Drop d,
-    List<JetObstacle> walls,
-  ) {
+  _WallTouch? _touching(_Drop d, List<JetObstacle> walls) {
     final at = d.x.toVector3();
     for (final o in walls) {
       final hit = o.touch(at, d.radius * 1.05);
       if (hit != null) {
-        return (
+        return _WallTouch(
           normal: _V(hit.normal.x, hit.normal.y, hit.normal.z),
           solid: o.surface ?? SolidSurface.glass,
         );
@@ -1301,6 +1298,15 @@ final class _Grid {
     }
     return out;
   }
+}
+
+/// A wall a drop touches: its way out, and what it is made of.
+final class _WallTouch {
+  const _WallTouch({required this.normal, required this.solid});
+
+  /// The wall's normal at the touch, out of the wall, unit length.
+  final _V normal;
+  final SolidSurface solid;
 }
 
 /// A vector in double precision, for the solver's own arithmetic.

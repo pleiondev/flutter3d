@@ -92,10 +92,10 @@ final class SolidSurface {
 
   /// The angles [medium]'s edge advances and recedes at, radians, about
   /// its angle at rest.
-  ({double advancing, double receding}) _anglesFor(FluidMedium medium) {
+  _EdgeAngles _anglesFor(FluidMedium medium) {
     final rest = angleFor(medium);
     final spread = 0.5 * hysteresisFor(medium);
-    return (
+    return _EdgeAngles(
       advancing: math.min(rest + spread, math.pi),
       receding: math.max(rest - spread, 0.0),
     );
@@ -118,6 +118,14 @@ final class SolidSurface {
 
   @override
   String toString() => 'SolidSurface(${material.id})';
+}
+
+/// The angles a liquid's edge advances and recedes at on a solid, radians.
+final class _EdgeAngles {
+  const _EdgeAngles({required this.advancing, required this.receding});
+
+  final double advancing;
+  final double receding;
 }
 
 /// The radius of the base of a spherical cap holding [volume] that meets

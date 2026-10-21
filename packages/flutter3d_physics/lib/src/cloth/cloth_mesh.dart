@@ -104,10 +104,10 @@ final class ClothMesh {
     for (var row = 0; row + 1 < rows; row++) {
       for (var col = 0; col + 1 < cols; col++) {
         final tl = row * cols + col;
-        for (final (a, b) in <(int, int)>[
-          (tl, tl + cols + 1),
-          (tl + 1, tl + cols),
-        ]) {
+        // The quad's two diagonals, as corner pairs.
+        final corners = <int>[tl, tl + cols + 1, tl + 1, tl + cols];
+        for (var k = 0; k < corners.length; k += 2) {
+          final a = corners[k], b = corners[k + 1];
           shearPairs
             ..add(a)
             ..add(b);

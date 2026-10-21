@@ -30,7 +30,7 @@ final class _LinearDrag extends BodyForce {
 
 /// A ball thrown from the origin at 20 m/s and 45 degrees, under
 /// [profile], with [forces]; stepped [steps] times.
-(Dynamics, RigidBody) _throw(
+_Throw _throw(
   SimulationProfile profile, {
   List<BodyForce> forces = const <BodyForce>[],
   int steps = 120,
@@ -51,7 +51,15 @@ final class _LinearDrag extends BodyForce {
     dynamics.step(_dt);
     dynamics.world.update();
   }
-  return (dynamics, ball);
+  return _Throw(dynamics, ball);
+}
+
+/// A thrown ball and the dynamics that stepped it.
+final class _Throw {
+  const _Throw(this.dynamics, this.ball);
+
+  final Dynamics dynamics;
+  final RigidBody ball;
 }
 
 void main() {
@@ -63,7 +71,7 @@ void main() {
   const t = 120 * _dt;
 
   test('under the accurate profile a thrown ball flies the parabola', () {
-    final (dynamics, ball) = _throw(SimulationProfile.accurate);
+    final _Throw(:dynamics, :ball) = _throw(SimulationProfile.accurate);
     final s = dynamics.exactStateOf(ball);
     expect(s[0], closeTo(v0 * t, 1e-9));
     expect(s[1], closeTo(v0 * t + 0.5 * g * t * t, 1e-9));
@@ -75,7 +83,7 @@ void main() {
   test('under the deterministic profile it does not, by centimetres', () {
     // Mutation: step the accurate profile as the deterministic one does and
     // the test above fails by these centimetres.
-    final (dynamics, ball) = _throw(SimulationProfile.deterministic);
+    final _Throw(:dynamics, :ball) = _throw(SimulationProfile.deterministic);
     final miss = ball.position.y - (v0 * t + 0.5 * g * t * t);
     // g·Δt·t / 8 below the parabola, from the core's four substeps.
     expect(miss.abs(), greaterThan(0.01));
@@ -83,7 +91,7 @@ void main() {
 
   test('with a linear drag, the drag law gives the curve', () {
     const c = 0.5, m = 2.0, k = c / m;
-    final (dynamics, ball) = _throw(
+    final _Throw(:dynamics, :ball) = _throw(
       SimulationProfile.accurate,
       forces: const <BodyForce>[_LinearDrag(c)],
     );
@@ -97,7 +105,10 @@ void main() {
   });
 
   test('a ball given an impulse goes on from what it was given', () {
-    final (dynamics, ball) = _throw(SimulationProfile.accurate, steps: 10);
+    final _Throw(:dynamics, :ball) = _throw(
+      SimulationProfile.accurate,
+      steps: 10,
+    );
     ball.velocity.setValues(0.0, 0.0, 0.0);
     final y = dynamics.exactStateOf(ball)[1];
     dynamics.step(_dt);
@@ -110,7 +121,10 @@ void main() {
   test(
     'a save carries the doubles, and the restored run goes on from them',
     () {
-      final (dynamics, ball) = _throw(SimulationProfile.accurate, steps: 30);
+      final _Throw(:dynamics, :ball) = _throw(
+        SimulationProfile.accurate,
+        steps: 30,
+      );
       final saved = dynamics.saveState();
       final body = ball.save();
       final before = dynamics.exactStateOf(ball);
@@ -129,7 +143,7 @@ void main() {
   );
 
   test("the deterministic profile's save is what it was", () {
-    final (dynamics, _) = _throw(SimulationProfile.deterministic, steps: 5);
+    final _Throw(:dynamics) = _throw(SimulationProfile.deterministic, steps: 5);
     expect((dynamics.saveState()! as Map).keys, <String>['world', 'contacts']);
   });
 }

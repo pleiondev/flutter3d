@@ -221,7 +221,7 @@ void main() {
   });
 
   test('a hard stream splashes, a gentle one goes in quietly (Mundo)', () {
-    ({double dropped, double landed, double emitted}) pour(double d, double v) {
+    _Pour pour(double d, double v) {
       final body = LiquidBody(
         shape: RevolvedVessel([
           Vector2(0, 0),
@@ -245,7 +245,11 @@ void main() {
         );
         jet.step(1e-4, gravity: Vector3(0, -9.81, 0), receivers: [body]);
       }
-      return (dropped: jet.dropped, landed: jet.landed, emitted: jet.emitted);
+      return _Pour(
+        dropped: jet.dropped,
+        landed: jet.landed,
+        emitted: jet.emitted,
+      );
     }
 
     final gentle = pour(0.003, 1.0);
@@ -264,4 +268,16 @@ void main() {
     expect(up, closeTo((1 + math.sqrt(1 + 2 * 9.81 * 0.2)) / 9.81, 1e-12));
     expect(fallTime(Vector3.zero(), 0.2, 0.0, g: 1.62), greaterThan(0.49));
   });
+}
+
+/// What became of a pour's liquid, cubic metres: [dropped] beside the
+/// vessel, [landed] in it, and [emitted] in all.
+final class _Pour {
+  const _Pour({
+    required this.dropped,
+    required this.landed,
+    required this.emitted,
+  });
+
+  final double dropped, landed, emitted;
 }

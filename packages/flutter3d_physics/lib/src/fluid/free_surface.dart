@@ -461,7 +461,7 @@ final class FreeSurface {
       for (var c = 0; c < columns; c++) {
         if (index[r * columns + c] < 0) continue;
         neighbors.add([
-          for (final (dc, dr) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+          for (final _Step(:dc, :dr) in _neighbourSteps)
             if (c + dc >= 0 &&
                 c + dc < columns &&
                 r + dr >= 0 &&
@@ -582,7 +582,7 @@ final class FreeSurface {
       }
     }
     final size = alpha.length;
-    final (values, vectors) = _tridiagonalEigen(alpha, beta, size);
+    final _Eigen(:values, :vectors) = _tridiagonalEigen(alpha, beta, size);
     // Highest of L⁻¹ first, which is lowest of L.
     final order = List<int>.generate(size, (i) => i)
       ..sort((x, y) => values[y].compareTo(values[x]));
@@ -641,7 +641,7 @@ final class FreeSurface {
   /// The eigenvalues and eigenvectors (column r of the row-major matrix) of
   /// the symmetric tridiagonal matrix with [diagonal] and [off] — the
   /// implicit QL method with Wilkinson shifts.
-  static (Float64List, Float64List) _tridiagonalEigen(
+  static _Eigen _tridiagonalEigen(
     List<double> diagonal,
     List<double> off,
     int n,
@@ -701,11 +701,35 @@ final class FreeSurface {
         e[m] = 0.0;
       }
     }
-    return (d, z);
+    return _Eigen(d, z);
   }
 
   static double _hypot(double a, double b) => math.sqrt(a * a + b * b);
 }
+
+/// What `_tridiagonalEigen` finds: the eigen[values], and the eigen[vectors]
+/// as the columns of a row-major matrix.
+final class _Eigen {
+  const _Eigen(this.values, this.vectors);
+
+  final Float64List values;
+  final Float64List vectors;
+}
+
+/// One step from a grid cell to a neighbour: [dc] columns and [dr] rows.
+final class _Step {
+  const _Step(this.dc, this.dr);
+
+  final int dc, dr;
+}
+
+/// The four neighbours of a grid cell that share an edge with it.
+const List<_Step> _neighbourSteps = <_Step>[
+  _Step(1, 0),
+  _Step(-1, 0),
+  _Step(0, 1),
+  _Step(0, -1),
+];
 
 /// [ringing] rung in Dart: what [DartFluid.ringModes] does.
 void ringModesInDart(ModeRinging ringing) {
@@ -818,7 +842,7 @@ final class _Grid {
       for (var c = 0; c < columns; c++) {
         if (index[r * columns + c] < 0) continue;
         neighbors.add([
-          for (final (dc, dr) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+          for (final _Step(:dc, :dr) in _neighbourSteps)
             if (c + dc >= 0 &&
                 c + dc < columns &&
                 r + dr >= 0 &&
@@ -913,12 +937,10 @@ final class _Grid {
     final fv = v - r0;
     var sum = 0.0;
     var weight = 0.0;
-    for (final (dc, dr, w) in [
-      (0, 0, (1 - fu) * (1 - fv)),
-      (1, 0, fu * (1 - fv)),
-      (0, 1, (1 - fu) * fv),
-      (1, 1, fu * fv),
-    ]) {
+    // The four cells round the point, bilinearly weighted.
+    for (var k = 0; k < 4; k++) {
+      final dc = k & 1, dr = k >> 1;
+      final w = (dc == 1 ? fu : 1 - fu) * (dr == 1 ? fv : 1 - fv);
       final c = c0 + dc;
       final r = r0 + dr;
       if (c < 0 || c >= columns || r < 0 || r >= rows) continue;

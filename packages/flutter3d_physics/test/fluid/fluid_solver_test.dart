@@ -66,7 +66,7 @@ RevolvedVessel _tube(double r, double h) =>
 /// A narrow tube tipped over a wide one, pouring: streams, splashes and
 /// waves, on [world]; and beside them a vat with a ball floating in it and
 /// a pipe from its floor into the wide tube's.
-({LiquidBody source, LiquidBody target}) _pour(FluidWorld world) {
+void _pour(FluidWorld world) {
   final source = LiquidBody(
     shape: _tube(0.008, 0.1),
     medium: FluidMedium.water,
@@ -112,7 +112,6 @@ RevolvedVessel _tube(double r, double h) =>
     vat.place(Matrix3.identity(), Vector3(0.3, 0, 0));
     world.update(world.dt);
   }
-  return (source: source, target: target);
 }
 
 void main() {

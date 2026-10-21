@@ -45,7 +45,7 @@ double _seriesPeriod(double theta) {
 /// The swing measured under [settings]: its period from the first to the
 /// 201st crossing of the vertical, and the largest change of its energy
 /// over the swing's own.
-({double period, double drift}) _swing(ClothSettings settings) {
+_Swing _swing(ClothSettings settings) {
   final mesh = ClothMesh.grid(cols: 1, rows: 2, spacing: _length);
   final p = mesh.positions, v = mesh.velocities;
   p[3] = _length * math.sin(_theta);
@@ -72,7 +72,15 @@ double _seriesPeriod(double theta) {
     before = x;
     drift = math.max(drift, (energy() - start).abs() / swing);
   }
-  return (period: (last - first) / 100.0, drift: drift);
+  return _Swing(period: (last - first) / 100.0, drift: drift);
+}
+
+/// A swing's [period], seconds, and its [drift]: the largest change of its
+/// energy over the swing's own, a fraction.
+final class _Swing {
+  const _Swing({required this.period, required this.drift});
+
+  final double period, drift;
 }
 
 void main() {

@@ -58,10 +58,10 @@ void main() {
     // broadphase sorting it by its old size.
     final box = CollisionBox.size(Vector3(2.0, 4.0, 6.0));
     final wedge = CollisionWedge(Vector3(1.0, 0.5, 1.0));
-    for (final (half, bounds) in <(Vector3, Vector3)>[
-      (box.halfExtents, box.boundsHalfExtents),
-      (wedge.halfExtents, wedge.boundsHalfExtents),
-    ]) {
+    final halves = <Vector3>[box.halfExtents, wedge.halfExtents];
+    final allBounds = <Vector3>[box.boundsHalfExtents, wedge.boundsHalfExtents];
+    for (var k = 0; k < halves.length; k++) {
+      final half = halves[k], bounds = allBounds[k];
       expect(identical(half, bounds), isTrue);
       half.x = 3.0;
       expect(bounds.x, 3.0);
