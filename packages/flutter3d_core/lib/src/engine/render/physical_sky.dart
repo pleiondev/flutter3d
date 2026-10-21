@@ -526,12 +526,12 @@ final class PhysicalSkyKilometres {
 final class _SunwardAir {
   const _SunwardAir(this.molecules, this.haze, this.ozone);
 
-  /// Molecules, as a length in kilometres at ground density.
+  /// Molecules, as a length at ground density, in kilometre units.
   final double molecules;
 
-  /// Haze, as a length in kilometres at ground density.
+  /// Haze, as a length at ground density, in kilometre units.
   final double haze;
 
-  /// Ozone, as a length in kilometres at peak density.
+  /// Ozone, as a length at peak density, in kilometre units.
   final double ozone;
 }
