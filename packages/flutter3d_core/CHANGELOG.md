@@ -28,10 +28,11 @@
   `forMeasurement()` does, but edge smoothing kept: a color scale reads
   true inside a surface and its edges stay blended.
 - **A decoder can read its file in ranges.** A `ModelDecoder` whose
-  `ranged` is true is chosen by the file's name and handed its context
+  `readsRanges` is true is chosen by the file's name and handed its context
   before anything is read; `ModelDecodeContext.read(range)` is a ranged
   read of the source, and `progress(fraction)` reaches the load's
-  progress listener. Any other decoder is handed the whole file as
+  progress listener, both through the load's own `AssetRead`, which the
+  context carries as `sourceRead`. Any other decoder is handed the whole file as
   before, and may call `read` too, which cuts the bytes it already has.
 - **A morphed mesh past 8192 vertices morphs.** `MorphTexture.pack` made
   the delta texture one column a vertex, wider than a device's widest

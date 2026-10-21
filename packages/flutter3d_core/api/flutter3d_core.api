@@ -3406,7 +3406,8 @@ abstract final class ModelCameraProjection
 
 final class ModelDecodeContext
   Future<Uint8List> read(AssetByteRange range)
-  const ModelDecodeContext({required this.bytes, required this.request, required this.resolveUri, Future<Uint8List> Function(AssetByteRange range)? readRange, void Function(double fraction)? onProgress})
+  const ModelDecodeContext({required this.bytes, required this.request, required this.resolveUri, this.sourceRead})
+  final AssetRead? sourceRead
   final AssetUriResolver resolveUri
   final ModelLoadRequest request
   final Uint8List bytes
@@ -3415,7 +3416,7 @@ final class ModelDecodeContext
 abstract base class ModelDecoder
   abstract Future<ModelDocument> decode(ModelDecodeContext context)
   abstract bool handles(ModelProbe probe)
-  bool get ranged
+  bool get readsRanges
   const ModelDecoder()
 
 base class ModelDecoders extends DecoderRegistry
@@ -7824,7 +7825,8 @@ abstract final class ModelCameraProjection
 
 final class ModelDecodeContext
   Future<Uint8List> read(AssetByteRange range)
-  const ModelDecodeContext({required this.bytes, required this.request, required this.resolveUri, Future<Uint8List> Function(AssetByteRange range)? readRange, void Function(double fraction)? onProgress})
+  const ModelDecodeContext({required this.bytes, required this.request, required this.resolveUri, this.sourceRead})
+  final AssetRead? sourceRead
   final AssetUriResolver resolveUri
   final ModelLoadRequest request
   final Uint8List bytes
@@ -7833,7 +7835,7 @@ final class ModelDecodeContext
 abstract base class ModelDecoder
   abstract Future<ModelDocument> decode(ModelDecodeContext context)
   abstract bool handles(ModelProbe probe)
-  bool get ranged
+  bool get readsRanges
   const ModelDecoder()
 
 base class ModelDecoders extends DecoderRegistry

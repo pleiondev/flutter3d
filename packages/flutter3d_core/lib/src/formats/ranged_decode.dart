@@ -7,7 +7,7 @@ import 'dart:typed_data';
 
 import 'model_loader.dart';
 
-/// The first of [request]'s decoders that is `ModelDecoder.ranged` and
+/// The first of [request]'s decoders that is `ModelDecoder.readsRanges` and
 /// claims the file by its name, or null when none does.
 ///
 /// Only a request's own decoders: no built-in reader reads in ranges.
@@ -17,7 +17,7 @@ ModelDecoder? rangedDecoderFor(ModelLoadRequest request) {
     bytes: Uint8List(0),
   );
   for (final decoder in request.decoders) {
-    if (decoder.ranged && decoder.handles(probe)) return decoder;
+    if (decoder.readsRanges && decoder.handles(probe)) return decoder;
   }
   return null;
 }

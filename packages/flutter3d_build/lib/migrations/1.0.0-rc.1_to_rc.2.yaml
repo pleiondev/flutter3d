@@ -9947,3 +9947,12 @@ entries:
       `overwriteVertices` now replaces it with the mesh's own copy holding
       the overwritten vertices. `DeviceMesh` is a final class, so nothing
       overrides it, and a read compiles and answers as before.
+
+  - id: core-RenderMaterial-polyline-optional-viewport
+    package: flutter3d_core
+    symbol: RenderMaterial.RenderMaterial.polyline
+    kind: none
+    reason: >-
+      `viewportWidth` and `viewportHeight` are optional now; every call
+      that gave them compiles and draws unchanged. Omitted, the line
+      follows the size of the view it is drawn into.
