@@ -19,6 +19,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'open_field.dart';
+import 'span_field.dart';
 
 /// One region's outline: corners as lattice `(x, y, z)`, flattened.
 final class Contour {
@@ -42,7 +43,30 @@ final class Contour {
 
 /// A raw outline corner: where it is, and which region lies beyond the edge
 /// that leaves it.
-typedef _Corner = ({int x, int y, int z, int beyond, bool areaBorder});
+final class _Corner {
+  const _Corner({
+    required this.x,
+    required this.y,
+    required this.z,
+    required this.beyond,
+    required this.areaBorder,
+  });
+
+  /// Cells across, in the field's numbering.
+  final int x;
+
+  /// Voxels up.
+  final int y;
+
+  /// Cells along, in the field's numbering.
+  final int z;
+
+  /// The region beyond the edge that leaves this corner; nought for none.
+  final int beyond;
+
+  /// Whether the span beyond that edge is another walking surface.
+  final bool areaBorder;
+}
 
 /// Traces the outline of every region whose first span lies in one of
 /// [rects] — columns `[x0, x1)` by `[z0, z1)` of [field] — and simplifies it
@@ -57,7 +81,7 @@ List<List<Contour>> buildContours(
   OpenField field,
   Int32List region, {
   required double maxError,
-  required List<({int x0, int z0, int x1, int z1})> rects,
+  required List<NavWindow> rects,
 }) {
   final count = field.spanCount;
 
@@ -143,7 +167,7 @@ List<_Corner> _walk(
       final px = x + (dir == 1 || dir == 2 ? 1 : 0);
       final pz = z + (dir == 0 || dir == 1 ? 1 : 0);
       final n = field.neighbour(s, dir);
-      corners.add((
+      corners.add(_Corner(
         x: px,
         y: _cornerHeight(field, s, dir),
         z: pz,
@@ -197,14 +221,16 @@ List<_Corner> _simplify(List<_Corner> raw, double maxError) {
   if (kept.isEmpty) {
     // An island: start from its lower-left and upper-right corners, which
     // every trace of the same outline finds whatever corner it began at.
-    final (lowest, highest) = Iterable<int>.generate(n).fold((0, 0), (pair, i) {
+    final indices = Iterable<int>.generate(n);
+    final lowest = indices.fold(0, (lowest, i) {
       final c = raw[i];
-      final lo = raw[pair.$1];
-      final hi = raw[pair.$2];
-      return (
-        c.x < lo.x || (c.x == lo.x && c.z < lo.z) ? i : pair.$1,
-        c.x > hi.x || (c.x == hi.x && c.z > hi.z) ? i : pair.$2,
-      );
+      final lo = raw[lowest];
+      return c.x < lo.x || (c.x == lo.x && c.z < lo.z) ? i : lowest;
+    });
+    final highest = indices.fold(0, (highest, i) {
+      final c = raw[i];
+      final hi = raw[highest];
+      return c.x > hi.x || (c.x == hi.x && c.z > hi.z) ? i : highest;
     });
     kept.addAll(<int>[lowest, highest]);
   }

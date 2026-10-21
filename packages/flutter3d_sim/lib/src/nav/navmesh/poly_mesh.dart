@@ -13,15 +13,68 @@ import 'dart:typed_data';
 
 import 'contours.dart';
 
-/// Vertices as lattice `(x, y, z)`; polygons as [maxCorners] vertex indices
-/// apiece padded with −1; the neighbour across each edge, or −1; an area per
-/// polygon.
-typedef PolyMeshParts = ({
-  Int32List vertices,
-  Int32List polygons,
-  Int32List neighbors,
-  Uint8List areas,
-});
+/// The arrays of a polygon mesh, as [buildPolyMesh] cuts them.
+final class PolyMeshParts {
+  /// The mesh of [vertices], [polygons], [neighbors] and [areas].
+  const PolyMeshParts({
+    required this.vertices,
+    required this.polygons,
+    required this.neighbors,
+    required this.areas,
+  });
+
+  /// Vertices as lattice `(x, y, z)`, three whole numbers apiece.
+  final Int32List vertices;
+
+  /// Polygons as `maxCorners` vertex indices apiece, padded with −1.
+  final Int32List polygons;
+
+  /// The neighbour across each polygon edge, or −1.
+  final Int32List neighbors;
+
+  /// A walking surface per polygon.
+  final Uint8List areas;
+}
+
+/// A lattice column, `(x, z)` in cells: a map key.
+final class _Column {
+  const _Column(this.x, this.z);
+
+  final int x;
+  final int z;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Column && other.x == x && other.z == z;
+
+  @override
+  int get hashCode => Object.hash(x, z);
+}
+
+/// A polygon edge from vertex [from] to vertex [to]: a map key.
+final class _Edge {
+  const _Edge(this.from, this.to);
+
+  final int from;
+  final int to;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Edge && other.from == from && other.to == to;
+
+  @override
+  int get hashCode => Object.hash(from, to);
+}
+
+/// Where two polygons [_merge] may join meet: the shared edge's squared
+/// length in cells², and where it sits in each.
+final class _Seam {
+  const _Seam(this.lengthSquared, this.edgeA, this.edgeB);
+
+  final int lengthSquared;
+  final int edgeA;
+  final int edgeB;
+}
 
 /// Builds the polygon mesh of [contours].
 ///
@@ -31,14 +84,14 @@ PolyMeshParts buildPolyMesh(List<Contour> contours, {required int maxCorners}) {
   final vertices = <int>[];
   // Lattice column to the vertices already standing in it. Only ever looked
   // up, never walked, so its order is nobody's business.
-  final byColumn = <(int, int), List<int>>{};
+  final byColumn = <_Column, List<int>>{};
 
   // **Corners that differ by a voxel or two are one corner.** Two outlines
   // meeting at a corner each take the highest floor they can see from their
   // own side of it, and at the edge of a step the two can see different
   // floors; welding them is what lets the polygons on each side share it.
   int weld(int x, int y, int z) {
-    final column = byColumn.putIfAbsent((x, z), () => <int>[]);
+    final column = byColumn.putIfAbsent(_Column(x, z), () => <int>[]);
     for (final v in column) {
       if ((vertices[v * 3 + 1] - y).abs() <= 2) return v;
     }
@@ -95,7 +148,7 @@ PolyMeshParts buildPolyMesh(List<Contour> contours, {required int maxCorners}) {
     );
   }
 
-  return (
+  return PolyMeshParts(
     vertices: Int32List.fromList(vertices),
     polygons: polyArray,
     neighbors: _adjacency(polygons, maxCorners),
@@ -258,9 +311,8 @@ List<List<int>> _merge(
   if (maxCorners <= 3) return polygons;
   final polys = List<List<int>>.of(polygons);
 
-  // The shared edge's squared length, with where it sits in each, or null
-  // when the two cannot be merged.
-  (int, int, int)? value(List<int> a, List<int> b) {
+  // The seam the two share, or null when they cannot be merged.
+  _Seam? value(List<int> a, List<int> b) {
     if (a.length + b.length - 2 > maxCorners) return null;
     for (var i = 0; i < a.length; i++) {
       final a0 = a[i];
@@ -294,7 +346,7 @@ List<List<int>> _merge(
         }
         final dx = px(a1) - px(a0);
         final dz = pz(a1) - pz(a0);
-        return (dx * dx + dz * dz, i, j);
+        return _Seam(dx * dx + dz * dz, i, j);
       }
     }
     return null;
@@ -309,8 +361,12 @@ List<List<int>> _merge(
     for (var p = 0; p < polys.length; p++) {
       for (var q = p + 1; q < polys.length; q++) {
         final v = value(polys[p], polys[q]);
-        if (v == null || v.$1 <= best) continue;
-        (best, bestA, bestB, edgeA, edgeB) = (v.$1, p, q, v.$2, v.$3);
+        if (v == null || v.lengthSquared <= best) continue;
+        best = v.lengthSquared;
+        bestA = p;
+        bestB = q;
+        edgeA = v.edgeA;
+        edgeB = v.edgeB;
       }
     }
     if (bestA < 0) return polys;
@@ -334,19 +390,19 @@ List<List<int>> _merge(
 Int32List _adjacency(List<List<int>> polygons, int maxCorners) {
   final out = Int32List(polygons.length * maxCorners)
     ..fillRange(0, polygons.length * maxCorners, -1);
-  final open = <(int, int), int>{};
+  final open = <_Edge, int>{};
   for (var p = 0; p < polygons.length; p++) {
     final poly = polygons[p];
     for (var k = 0; k < poly.length; k++) {
       final a = poly[k];
       final b = poly[(k + 1) % poly.length];
       final slot = p * maxCorners + k;
-      final other = open.remove((b, a));
+      final other = open.remove(_Edge(b, a));
       if (other != null) {
         out[slot] = other ~/ maxCorners;
         out[other] = p;
       } else {
-        open[(a, b)] = slot;
+        open[_Edge(a, b)] = slot;
       }
     }
   }

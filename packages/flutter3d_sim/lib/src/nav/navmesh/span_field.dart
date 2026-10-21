@@ -70,37 +70,37 @@ final class NavLattice {
     final groundLow = samples == null || samples.isEmpty
         ? null
         : samples.reduce(math.min).toDouble();
-    final (minX, minY, minZ, maxX, maxZ) = solid.fold(
+    final box = solid.fold(
       ground == null
-          ? (
-              double.infinity,
-              double.infinity,
-              double.infinity,
-              double.negativeInfinity,
-              double.negativeInfinity,
+          ? const _PlanBox(
+              minX: double.infinity,
+              minY: double.infinity,
+              minZ: double.infinity,
+              maxX: double.negativeInfinity,
+              maxZ: double.negativeInfinity,
             )
-          : (
-              ground.origin.x,
-              groundLow!,
-              ground.origin.z,
-              ground.origin.x + ground.width,
-              ground.origin.z + ground.depth,
+          : _PlanBox(
+              minX: ground.origin.x,
+              minY: groundLow!,
+              minZ: ground.origin.z,
+              maxX: ground.origin.x + ground.width,
+              maxZ: ground.origin.z + ground.depth,
             ),
-      (box, brush) => (
-        math.min(box.$1, brush.min.x),
-        math.min(box.$2, brush.min.y),
-        math.min(box.$3, brush.min.z),
-        math.max(box.$4, brush.max.x),
-        math.max(box.$5, brush.max.z),
+      (box, brush) => _PlanBox(
+        minX: math.min(box.minX, brush.min.x),
+        minY: math.min(box.minY, brush.min.y),
+        minZ: math.min(box.minZ, brush.min.z),
+        maxX: math.max(box.maxX, brush.max.x),
+        maxZ: math.max(box.maxZ, brush.max.z),
       ),
     );
     final cs = settings.cellSize;
     return NavLattice(
-      originX: minX,
-      originY: minY,
-      originZ: minZ,
-      columns: math.max(1, ((maxX - minX) / cs).ceil()),
-      rows: math.max(1, ((maxZ - minZ) / cs).ceil()),
+      originX: box.minX,
+      originY: box.minY,
+      originZ: box.minZ,
+      columns: math.max(1, ((box.maxX - box.minX) / cs).ceil()),
+      rows: math.max(1, ((box.maxZ - box.minZ) / cs).ceil()),
     );
   }
 
@@ -145,8 +145,48 @@ final class NavLattice {
   int get hashCode => Object.hash(originX, originY, originZ, columns, rows);
 }
 
-/// A rectangle of a lattice's columns, `[x0, x1)` by `[z0, z1)`.
-typedef NavWindow = ({int x0, int z0, int x1, int z1});
+/// The bounds [NavLattice.of] gathers over the brushes and the ground: the
+/// lowest corner and the far side in plan, in metres.
+final class _PlanBox {
+  const _PlanBox({
+    required this.minX,
+    required this.minY,
+    required this.minZ,
+    required this.maxX,
+    required this.maxZ,
+  });
+
+  final double minX;
+  final double minY;
+  final double minZ;
+  final double maxX;
+  final double maxZ;
+}
+
+/// A rectangle of a lattice's columns, `[x0, x1)` by `[z0, z1)` — or of its
+/// tiles, where the caller says so.
+final class NavWindow {
+  /// The rectangle from column [x0], row [z0] up to, not including, column
+  /// [x1], row [z1].
+  const NavWindow({
+    required this.x0,
+    required this.z0,
+    required this.x1,
+    required this.z1,
+  });
+
+  /// The first column, counted from the lattice's column nought.
+  final int x0;
+
+  /// The first row, counted from the lattice's row nought.
+  final int z0;
+
+  /// The column past the last.
+  final int x1;
+
+  /// The row past the last.
+  final int z1;
+}
 
 /// Solid voxels, column by column, lowest span first.
 final class SpanField {
@@ -231,7 +271,8 @@ final class SpanField {
         ? null
         : samples.reduce(math.min).toDouble();
 
-    final w = window ?? (x0: 0, z0: 0, x1: grid.columns, z1: grid.rows);
+    final w =
+        window ?? NavWindow(x0: 0, z0: 0, x1: grid.columns, z1: grid.rows);
     final columns = math.max(0, w.x1 - w.x0);
     final rows = math.max(0, w.z1 - w.z0);
     if (grid.isEmpty || columns == 0 || rows == 0) {
