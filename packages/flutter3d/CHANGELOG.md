@@ -9,6 +9,16 @@ and `loadMaterial` report through `onIssue`, `FrameGraphError` is
 types are no longer re-exported. `dart fix` and `migrate` rewrite every
 one.
 
+- **Breaking: the facade is the application's surface.** It re-exported
+  the renderer-extension and backend side too: shared and indirect
+  buffers, mip chains, readback tables, view passes, the material
+  language's parser, specializer, lowering and evaluator with its
+  exceptions, and the offline encoders (block compression, KTX2 and PNG
+  writing, vertex-cache ordering, splat packing). Those 54 names are
+  imported from `flutter3d_hardware` or `flutter3d_core`, where they are
+  declared; every type a kept signature names stays, `GraphicsDevice`'s
+  whole vocabulary among them. `migrate` adds the import and the
+  dependency.
 - **Breaking: `SceneRegistry` is no longer re-exported.** It is the
   core's own bookkeeping, through which a node joins its scene on attach;
   add a node with `Scene.add` or `SceneNode.add`.

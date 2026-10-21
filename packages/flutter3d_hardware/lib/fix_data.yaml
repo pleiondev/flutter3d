@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 938707c7570ef63a
+# table-stamp: b39bb47e303c75ee
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -761,3 +761,163 @@ transforms:
         newElement:
           uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
           class: 'ComputePlacement'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-decodeMaterialSection-moved (decodeMaterialSection)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'decodeMaterialSection'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          function: 'decodeMaterialSection'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-dispatchIndirectArguments-moved (dispatchIndirectArguments)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'dispatchIndirectArguments'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          function: 'dispatchIndirectArguments'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-drawIndexedIndirectArguments-moved (drawIndexedIndirectArguments)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'drawIndexedIndirectArguments'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          function: 'drawIndexedIndirectArguments'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeMaterialSection-moved (encodeMaterialSection)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'encodeMaterialSection'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          function: 'encodeMaterialSection'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-hardwareFormats-moved (hardwareFormats)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      variable: 'hardwareFormats'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          variable: 'hardwareFormats'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-indexWindow-moved (indexWindow)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'indexWindow'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          function: 'indexWindow'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-MipChain-moved (MipChain)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'MipChain'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          class: 'MipChain'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-PipelineStatistic-moved (PipelineStatistic)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'PipelineStatistic'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          class: 'PipelineStatistic'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-readbackFormats-moved (readbackFormats)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      variable: 'readbackFormats'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          variable: 'readbackFormats'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-readbackRegionOf-moved (readbackRegionOf)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'readbackRegionOf'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          function: 'readbackRegionOf'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-SharedBuffer-moved (SharedBuffer)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'SharedBuffer'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          class: 'SharedBuffer'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-SharedTexture-moved (SharedTexture)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'SharedTexture'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          class: 'SharedTexture'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-SharingException-moved (SharingException)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'SharingException'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          class: 'SharingException'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-SharingMode-moved (SharingMode)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'SharingMode'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          class: 'SharingMode'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-ViewPass-moved (ViewPass)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'ViewPass'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          class: 'ViewPass'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-ViewPasses-moved (ViewPasses)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'ViewPasses'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_hardware/flutter3d_hardware.dart']
+          class: 'ViewPasses'

@@ -1,0 +1,165 @@
+✗ a facade exports every type its API names
+
+a facade exports every type its API names
+  flutter3d/api/flutter3d.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d` exports, and `package:flutter3d` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d/api/flutter3d.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d` exports, and `package:flutter3d` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d/api/flutter3d.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d` exports, and `package:flutter3d` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d/api/flutter3d.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d` exports, declared in its package, and `package:flutter3d` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d/api/flutter3d.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d` exports, declared in its package, and `package:flutter3d` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d/api/flutter3d.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d` exports, declared in its package, and `package:flutter3d` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d/api/flutter3d.api
+    `BindUniformBlockObject` extends `PassEncoder`, which `package:flutter3d` exports, and `package:flutter3d` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d/api/flutter3d.api
+    `BlendFactorInfo` extends `BlendFactor`, which `package:flutter3d` exports, and `package:flutter3d` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d/api/flutter3d.api
+    `IndexTypeFeatures` extends `IndexType`, which `package:flutter3d` exports, and `package:flutter3d` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d/api/flutter3d.api
+    `PassStateApply` extends `PassEncoder`, which `package:flutter3d` exports, and `package:flutter3d` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d/api/flutter3d.api
+    `PrimitiveTypeFeatures` extends `PrimitiveType`, which `package:flutter3d` exports, and `package:flutter3d` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d_game/api/flutter3d_game.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d_game` exports, and `package:flutter3d_game` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game/api/flutter3d_game.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d_game` exports, and `package:flutter3d_game` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game/api/flutter3d_game.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d_game` exports, and `package:flutter3d_game` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game/api/flutter3d_game.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game` exports, declared in its package, and `package:flutter3d_game` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game/api/flutter3d_game.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game` exports, declared in its package, and `package:flutter3d_game` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game/api/flutter3d_game.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game` exports, declared in its package, and `package:flutter3d_game` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_app/api/flutter3d_app.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d_app` exports, and `package:flutter3d_app` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_app/api/flutter3d_app.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d_app` exports, and `package:flutter3d_app` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_app/api/flutter3d_app.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d_app` exports, and `package:flutter3d_app` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_app/api/flutter3d_app.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_app` exports, declared in its package, and `package:flutter3d_app` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_app/api/flutter3d_app.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_app` exports, declared in its package, and `package:flutter3d_app` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_app/api/flutter3d_app.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_app` exports, declared in its package, and `package:flutter3d_app` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_app/api/flutter3d_app.api
+    `BindUniformBlockObject` extends `PassEncoder`, which `package:flutter3d_app` exports, and `package:flutter3d_app` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d_app/api/flutter3d_app.api
+    `BlendFactorInfo` extends `BlendFactor`, which `package:flutter3d_app` exports, and `package:flutter3d_app` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d_app/api/flutter3d_app.api
+    `IndexTypeFeatures` extends `IndexType`, which `package:flutter3d_app` exports, and `package:flutter3d_app` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d_app/api/flutter3d_app.api
+    `PassStateApply` extends `PassEncoder`, which `package:flutter3d_app` exports, and `package:flutter3d_app` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d_app/api/flutter3d_app.api
+    `PrimitiveTypeFeatures` extends `PrimitiveType`, which `package:flutter3d_app` exports, and `package:flutter3d_app` does not export it, so its members are missing from the type there: export it, or say in `facadeGapAllowed` why a caller never calls them
+  flutter3d_game_kit/api/flutter3d_game_kit.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d_game_kit` exports, and `package:flutter3d_game_kit` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_kit/api/flutter3d_game_kit.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d_game_kit` exports, and `package:flutter3d_game_kit` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_kit/api/flutter3d_game_kit.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d_game_kit` exports, and `package:flutter3d_game_kit` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_kit/api/flutter3d_game_kit.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_kit` exports, declared in its package, and `package:flutter3d_game_kit` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_kit/api/flutter3d_game_kit.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_kit` exports, declared in its package, and `package:flutter3d_game_kit` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_kit/api/flutter3d_game_kit.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_kit` exports, declared in its package, and `package:flutter3d_game_kit` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_physics/api/flutter3d_game_physics.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d_game_physics` exports, and `package:flutter3d_game_physics` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_physics/api/flutter3d_game_physics.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d_game_physics` exports, and `package:flutter3d_game_physics` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_physics/api/flutter3d_game_physics.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d_game_physics` exports, and `package:flutter3d_game_physics` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_physics/api/flutter3d_game_physics.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_physics` exports, declared in its package, and `package:flutter3d_game_physics` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_physics/api/flutter3d_game_physics.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_physics` exports, declared in its package, and `package:flutter3d_game_physics` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_physics/api/flutter3d_game_physics.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_physics` exports, declared in its package, and `package:flutter3d_game_physics` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_platformer/api/flutter3d_game_platformer.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d_game_platformer` exports, and `package:flutter3d_game_platformer` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_platformer/api/flutter3d_game_platformer.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d_game_platformer` exports, and `package:flutter3d_game_platformer` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_platformer/api/flutter3d_game_platformer.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d_game_platformer` exports, and `package:flutter3d_game_platformer` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_platformer/api/flutter3d_game_platformer.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_platformer` exports, declared in its package, and `package:flutter3d_game_platformer` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_platformer/api/flutter3d_game_platformer.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_platformer` exports, declared in its package, and `package:flutter3d_game_platformer` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_platformer/api/flutter3d_game_platformer.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_platformer` exports, declared in its package, and `package:flutter3d_game_platformer` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_racing/api/flutter3d_game_racing.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d_game_racing` exports, and `package:flutter3d_game_racing` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_racing/api/flutter3d_game_racing.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d_game_racing` exports, and `package:flutter3d_game_racing` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_racing/api/flutter3d_game_racing.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d_game_racing` exports, and `package:flutter3d_game_racing` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_racing/api/flutter3d_game_racing.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_racing` exports, declared in its package, and `package:flutter3d_game_racing` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_racing/api/flutter3d_game_racing.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_racing` exports, declared in its package, and `package:flutter3d_game_racing` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_racing/api/flutter3d_game_racing.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_racing` exports, declared in its package, and `package:flutter3d_game_racing` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_shooter/api/flutter3d_game_shooter.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d_game_shooter` exports, and `package:flutter3d_game_shooter` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_shooter/api/flutter3d_game_shooter.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d_game_shooter` exports, and `package:flutter3d_game_shooter` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_shooter/api/flutter3d_game_shooter.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d_game_shooter` exports, and `package:flutter3d_game_shooter` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_shooter/api/flutter3d_game_shooter.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_shooter` exports, declared in its package, and `package:flutter3d_game_shooter` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_shooter/api/flutter3d_game_shooter.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_shooter` exports, declared in its package, and `package:flutter3d_game_shooter` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_shooter/api/flutter3d_game_shooter.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_shooter` exports, declared in its package, and `package:flutter3d_game_shooter` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_strategy/api/flutter3d_game_strategy.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d_game_strategy` exports, and `package:flutter3d_game_strategy` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_strategy/api/flutter3d_game_strategy.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d_game_strategy` exports, and `package:flutter3d_game_strategy` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_strategy/api/flutter3d_game_strategy.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d_game_strategy` exports, and `package:flutter3d_game_strategy` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_strategy/api/flutter3d_game_strategy.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_strategy` exports, declared in its package, and `package:flutter3d_game_strategy` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_strategy/api/flutter3d_game_strategy.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_strategy` exports, declared in its package, and `package:flutter3d_game_strategy` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_strategy/api/flutter3d_game_strategy.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_strategy` exports, declared in its package, and `package:flutter3d_game_strategy` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_ui/api/flutter3d_game_ui.api
+    `TextureSampleKind` is named by `TextureFormatInfo.sampleKind`, which `package:flutter3d_game_ui` exports, and `package:flutter3d_game_ui` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_ui/api/flutter3d_game_ui.api
+    `TextureBlockLayout` is named by `TextureFormatCompression.blockLayout`, which `package:flutter3d_game_ui` exports, and `package:flutter3d_game_ui` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_ui/api/flutter3d_game_ui.api
+    `IndexedDraw` is named by `PassEncoder.drawIndexed`, which `package:flutter3d_game_ui` exports, and `package:flutter3d_game_ui` does not export it: export it, or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_ui/api/flutter3d_game_ui.api
+    `MaterialRemoveUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_ui` exports, declared in its package, and `package:flutter3d_game_ui` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_ui/api/flutter3d_game_ui.api
+    `MaterialRenameUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_ui` exports, declared in its package, and `package:flutter3d_game_ui` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  flutter3d_game_ui/api/flutter3d_game_ui.api
+    `MaterialScaleUpdate` is a subtype of `MaterialUpdate`, which `package:flutter3d_game_ui` exports, declared in its package, and `package:flutter3d_game_ui` does not export it: export it (or give `MaterialUpdate` a factory for it), or say in `facadeGapAllowed` why a caller never writes it
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d_game:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d_app:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d_game_kit:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d_game_physics:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d_game_platformer:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d_game_racing:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d_game_shooter:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d_game_strategy:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+  tool/structure/repository.dart
+    `facadeGapAllowed` or `facadeGapFromAllowed` names `flutter3d_game_ui:KernelPixels`, which its facade exports or no longer reaches: take the entry out
+
+1 of 1 rules broken

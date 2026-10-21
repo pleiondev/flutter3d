@@ -17,6 +17,7 @@
 library;
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show MipChain;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A device that says it cannot sample a hand-built chain.

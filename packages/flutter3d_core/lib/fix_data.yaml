@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 938707c7570ef63a
+# table-stamp: b39bb47e303c75ee
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -186,6 +186,26 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/formats.dart']
           class: 'MaterialSample'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (MaterialSurfaceValues)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      class: 'MaterialSurfaceValues'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          class: 'MaterialSurfaceValues'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (MaterialVariant)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      class: 'MaterialVariant'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          class: 'MaterialVariant'
   - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (UsdzZip)'
     date: 2026-10-08
     element:
@@ -196,6 +216,16 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/formats.dart']
           class: 'UsdzZip'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (VkFormat)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      class: 'VkFormat'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          class: 'VkFormat'
   - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (applyBinary)'
     date: 2026-10-08
     element:
@@ -256,6 +286,36 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/formats.dart']
           function: 'decodeUniversalBlock'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (describeMaterial)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'describeMaterial'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'describeMaterial'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (emitMaterialFragment)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'emitMaterialFragment'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'emitMaterialFragment'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (encodeAstc4x4)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'encodeAstc4x4'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'encodeAstc4x4'
   - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (encodeAstc4x4Block)'
     date: 2026-10-08
     element:
@@ -266,6 +326,46 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/formats.dart']
           function: 'encodeAstc4x4Block'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (encodeBc1)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'encodeBc1'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'encodeBc1'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (encodeBc3)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'encodeBc3'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'encodeBc3'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (encodeCompressedPng)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'encodeCompressedPng'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'encodeCompressedPng'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (encodeEtc2Rgb8)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'encodeEtc2Rgb8'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'encodeEtc2Rgb8'
   - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (encodeEtc2Rgb8Block)'
     date: 2026-10-08
     element:
@@ -306,6 +406,16 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/formats.dart']
           function: 'encodeUniversalBlocks'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (evaluateMaterial)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'evaluateMaterial'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'evaluateMaterial'
   - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (hasConflictingTextureTransforms)'
     date: 2026-10-08
     element:
@@ -326,6 +436,16 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/formats.dart']
           function: 'hdrSizeOf'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (inflate)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'inflate'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'inflate'
   - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (isBasisUniversalKtx2)'
     date: 2026-10-08
     element:
@@ -426,6 +546,16 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/formats.dart']
           function: 'mergeSplats'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (parseMaterial)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'parseMaterial'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'parseMaterial'
   - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (parseMtl)'
     date: 2026-10-08
     element:
@@ -576,6 +706,26 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/formats.dart']
           function: 'universalBlockFormat'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (writeKtx2)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'writeKtx2'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'writeKtx2'
+  - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (writeKtx2WithMips)'
+    date: 2026-10-08
+    element:
+      uris: ['package:flutter3d/flutter3d.dart']
+      function: 'writeKtx2WithMips'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/formats.dart']
+          function: 'writeKtx2WithMips'
   - title: 'flutter3d 1.0.0-rc.1: flutter3d-package-flutter3d_core-formats-dart (zlibCompress)'
     date: 2026-10-08
     element:
@@ -2824,3 +2974,333 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'world'
         newName: 'sceneMatrix'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-averageCacheMissRatio-moved (averageCacheMissRatio)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'averageCacheMissRatio'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'averageCacheMissRatio'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-buildIdentityLut-moved (buildIdentityLut)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'buildIdentityLut'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'buildIdentityLut'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-defaultVertexCacheSize-moved (defaultVertexCacheSize)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      variable: 'defaultVertexCacheSize'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          variable: 'defaultVertexCacheSize'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-describeMaterial-moved (describeMaterial)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'describeMaterial'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'describeMaterial'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-emitMaterialFragment-moved (emitMaterialFragment)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'emitMaterialFragment'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'emitMaterialFragment'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeAstc4x4-moved (encodeAstc4x4)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'encodeAstc4x4'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'encodeAstc4x4'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeBc1-moved (encodeBc1)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'encodeBc1'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'encodeBc1'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeBc3-moved (encodeBc3)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'encodeBc3'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'encodeBc3'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeCompressedPng-moved (encodeCompressedPng)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'encodeCompressedPng'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'encodeCompressedPng'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeEtc2Rgb8-moved (encodeEtc2Rgb8)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'encodeEtc2Rgb8'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'encodeEtc2Rgb8'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-evaluateMaterial-moved (evaluateMaterial)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'evaluateMaterial'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'evaluateMaterial'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-inflate-moved (inflate)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'inflate'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'inflate'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-lowerMaterialCompute-moved (lowerMaterialCompute)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'lowerMaterialCompute'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'lowerMaterialCompute'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialComputeKernel-moved (MaterialComputeKernel)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'MaterialComputeKernel'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          class: 'MaterialComputeKernel'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialSortIds-moved (MaterialSortIds)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'MaterialSortIds'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          class: 'MaterialSortIds'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialSurfaceValues-moved (MaterialSurfaceValues)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'MaterialSurfaceValues'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          class: 'MaterialSurfaceValues'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialSyntaxException-moved (MaterialSyntaxException)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'MaterialSyntaxException'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          class: 'MaterialSyntaxException'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialVariant-moved (MaterialVariant)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'MaterialVariant'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          class: 'MaterialVariant'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialVersionException-moved (MaterialVersionException)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'MaterialVersionException'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          class: 'MaterialVersionException'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-optimizeTriangleOrder-moved (optimizeTriangleOrder)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'optimizeTriangleOrder'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'optimizeTriangleOrder'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-optimizeVertexCache-moved (optimizeVertexCache)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'optimizeVertexCache'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'optimizeVertexCache'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-optimizeVertexFetch-moved (optimizeVertexFetch)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'optimizeVertexFetch'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'optimizeVertexFetch'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-parseMaterial-moved (parseMaterial)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'parseMaterial'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'parseMaterial'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-payloadBits-moved (payloadBits)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      variable: 'payloadBits'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          variable: 'payloadBits'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-sortPackedKeys-moved (sortPackedKeys)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'sortPackedKeys'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'sortPackedKeys'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-specializeMaterial-moved (specializeMaterial)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'specializeMaterial'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'specializeMaterial'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-splatGpuSortLimit-moved (splatGpuSortLimit)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      variable: 'splatGpuSortLimit'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          variable: 'splatGpuSortLimit'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-splatShC0-moved (splatShC0)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      variable: 'splatShC0'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          variable: 'splatShC0'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-splatVerticesPerSplat-moved (splatVerticesPerSplat)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      variable: 'splatVerticesPerSplat'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          variable: 'splatVerticesPerSplat'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-textureBytes-moved (textureBytes)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'textureBytes'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'textureBytes'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-VkFormat-moved (VkFormat)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'VkFormat'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          class: 'VkFormat'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-writeKtx2-moved (writeKtx2)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'writeKtx2'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'writeKtx2'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-writeKtx2WithMips-moved (writeKtx2WithMips)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'writeKtx2WithMips'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_core/flutter3d_core.dart']
+          function: 'writeKtx2WithMips'

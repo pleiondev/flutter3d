@@ -11108,3 +11108,477 @@ entries:
       where it answered nothing. A call compiles as before; a clock of your
       own that overrides `follow` returns `Registration(() =>
       unfollow(follower))` after it adds the follower.
+
+  # The facades are the application's surface: what a renderer extension, a
+  # backend or a build tool writes is imported from the package that
+  # declares it. `migrate` adds the import and the dependency.
+
+  - id: facade-averageCacheMissRatio-moved
+    package: flutter3d_core
+    symbol: averageCacheMissRatio
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-buildIdentityLut-moved
+    package: flutter3d_core
+    symbol: buildIdentityLut
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-decodeMaterialSection-moved
+    package: flutter3d_hardware
+    symbol: decodeMaterialSection
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-defaultVertexCacheSize-moved
+    package: flutter3d_core
+    symbol: defaultVertexCacheSize
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-describeMaterial-moved
+    package: flutter3d_core
+    symbol: describeMaterial
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-dispatchIndirectArguments-moved
+    package: flutter3d_hardware
+    symbol: dispatchIndirectArguments
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-drawIndexedIndirectArguments-moved
+    package: flutter3d_hardware
+    symbol: drawIndexedIndirectArguments
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-emitMaterialFragment-moved
+    package: flutter3d_core
+    symbol: emitMaterialFragment
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeAstc4x4-moved
+    package: flutter3d_core
+    symbol: encodeAstc4x4
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeBc1-moved
+    package: flutter3d_core
+    symbol: encodeBc1
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeBc3-moved
+    package: flutter3d_core
+    symbol: encodeBc3
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeCompressedPng-moved
+    package: flutter3d_core
+    symbol: encodeCompressedPng
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeEtc2Rgb8-moved
+    package: flutter3d_core
+    symbol: encodeEtc2Rgb8
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeMaterialSection-moved
+    package: flutter3d_hardware
+    symbol: encodeMaterialSection
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-evaluateMaterial-moved
+    package: flutter3d_core
+    symbol: evaluateMaterial
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-ExpressionCodec-moved
+    package: flutter3d_foundation
+    symbol: ExpressionCodec
+    kind: moved
+    to: package:flutter3d_foundation/flutter3d_foundation.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_foundation/flutter3d_foundation.dart`.
+
+  - id: facade-ExpressionSyntax-moved
+    package: flutter3d_foundation
+    symbol: ExpressionSyntax
+    kind: moved
+    to: package:flutter3d_foundation/flutter3d_foundation.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_foundation/flutter3d_foundation.dart`.
+
+  - id: facade-hardwareFormats-moved
+    package: flutter3d_hardware
+    symbol: hardwareFormats
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-indexWindow-moved
+    package: flutter3d_hardware
+    symbol: indexWindow
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+
+  - id: facade-inflate-moved
+    package: flutter3d_core
+    symbol: inflate
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-lowerMaterialCompute-moved
+    package: flutter3d_core
+    symbol: lowerMaterialCompute
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialComputeKernel-moved
+    package: flutter3d_core
+    symbol: MaterialComputeKernel
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+
+  - id: facade-MaterialSortIds-moved
+    package: flutter3d_core
+    symbol: MaterialSortIds
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialSurfaceValues-moved
+    package: flutter3d_core
+    symbol: MaterialSurfaceValues
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialSyntaxException-moved
+    package: flutter3d_core
+    symbol: MaterialSyntaxException
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialVariant-moved
+    package: flutter3d_core
+    symbol: MaterialVariant
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialVersionException-moved
+    package: flutter3d_core
+    symbol: MaterialVersionException
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MipChain-moved
+    package: flutter3d_hardware
+    symbol: MipChain
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-optimizeTriangleOrder-moved
+    package: flutter3d_core
+    symbol: optimizeTriangleOrder
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-optimizeVertexCache-moved
+    package: flutter3d_core
+    symbol: optimizeVertexCache
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-optimizeVertexFetch-moved
+    package: flutter3d_core
+    symbol: optimizeVertexFetch
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-parseExpression-moved
+    package: flutter3d_foundation
+    symbol: parseExpression
+    kind: moved
+    to: package:flutter3d_foundation/flutter3d_foundation.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_foundation/flutter3d_foundation.dart`.
+
+  - id: facade-parseMaterial-moved
+    package: flutter3d_core
+    symbol: parseMaterial
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-payloadBits-moved
+    package: flutter3d_core
+    symbol: payloadBits
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-PipelineStatistic-moved
+    package: flutter3d_hardware
+    symbol: PipelineStatistic
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-readbackFormats-moved
+    package: flutter3d_hardware
+    symbol: readbackFormats
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-readbackRegionOf-moved
+    package: flutter3d_hardware
+    symbol: readbackRegionOf
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-SharedBuffer-moved
+    package: flutter3d_hardware
+    symbol: SharedBuffer
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-SharedTexture-moved
+    package: flutter3d_hardware
+    symbol: SharedTexture
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-SharingException-moved
+    package: flutter3d_hardware
+    symbol: SharingException
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-SharingMode-moved
+    package: flutter3d_hardware
+    symbol: SharingMode
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-sortPackedKeys-moved
+    package: flutter3d_core
+    symbol: sortPackedKeys
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-specializeMaterial-moved
+    package: flutter3d_core
+    symbol: specializeMaterial
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-splatGpuSortLimit-moved
+    package: flutter3d_core
+    symbol: splatGpuSortLimit
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-splatShC0-moved
+    package: flutter3d_core
+    symbol: splatShC0
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-splatVerticesPerSplat-moved
+    package: flutter3d_core
+    symbol: splatVerticesPerSplat
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-textureBytes-moved
+    package: flutter3d_core
+    symbol: textureBytes
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-ViewPass-moved
+    package: flutter3d_hardware
+    symbol: ViewPass
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-ViewPasses-moved
+    package: flutter3d_hardware
+    symbol: ViewPasses
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-VkFormat-moved
+    package: flutter3d_core
+    symbol: VkFormat
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-writeKtx2-moved
+    package: flutter3d_core
+    symbol: writeKtx2
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-writeKtx2WithMips-moved
+    package: flutter3d_core
+    symbol: writeKtx2WithMips
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.

@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/flutter3d_core.dart' show splatShC0;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 typedef _SplatRow = ({

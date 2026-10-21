@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/flutter3d_core.dart' show MaterialSurfaceValues, MaterialVariant, emitMaterialFragment, evaluateMaterial, parseMaterial, specializeMaterial;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `material-language` page: a ball drawn by a material written in the

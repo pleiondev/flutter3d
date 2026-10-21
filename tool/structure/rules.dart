@@ -9647,7 +9647,7 @@ List<Finding> _facadesAreClosed() {
 /// shipped; the facade exported none of them, and no rule saw it, because
 /// no exported signature names them.
 ///
-/// Mutation: take `lowerMaterialCompute` off `flutter3d`'s show list,
+/// Mutation: take `RenderStepAddon` off `flutter3d`'s show list,
 /// regenerate the snapshot, and this names it.
 List<Finding> _facadeShowListsAreDecided() {
   final snapshots = _publishedSnapshots;

@@ -13,6 +13,7 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart'
     show CpuDevice, CpuLoadedShaderLibrary;
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show decodeMaterialSection;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `user-materials` page: three toon spheres of one instanced batch

@@ -7,7 +7,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter3d/flutter3d.dart' hide VkFormat;
+import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_core/formats.dart'
     show
         Rgba8Image,

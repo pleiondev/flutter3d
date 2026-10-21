@@ -7,6 +7,8 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/flutter3d_core.dart' show parseMaterial;
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show decodeMaterialSection;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
 /// Reads the current bytes of a shader bundle an application loaded itself,

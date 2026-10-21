@@ -7,6 +7,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show MipChain;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `texture-filtering` page: a checkerboard floor running to the

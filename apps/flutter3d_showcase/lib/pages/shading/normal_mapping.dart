@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show MipChain;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `normal-mapping` page: a ball wearing a cobblestone normal map. Its

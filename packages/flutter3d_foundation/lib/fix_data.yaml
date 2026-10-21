@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 938707c7570ef63a
+# table-stamp: b39bb47e303c75ee
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -115,3 +115,33 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'read'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-ExpressionCodec-moved (ExpressionCodec)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'ExpressionCodec'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_foundation/flutter3d_foundation.dart']
+          class: 'ExpressionCodec'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-ExpressionSyntax-moved (ExpressionSyntax)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      class: 'ExpressionSyntax'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_foundation/flutter3d_foundation.dart']
+          class: 'ExpressionSyntax'
+  - title: 'flutter3d after 1.0.0-rc.1: facade-parseExpression-moved (parseExpression)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      function: 'parseExpression'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_foundation/flutter3d_foundation.dart']
+          function: 'parseExpression'

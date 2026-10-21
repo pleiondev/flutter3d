@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show MipChain;
 import 'package:flutter3d_particles/flutter3d_particles.dart';
 
 /// The particles and the view model a golden draws, built to be repeatable.

@@ -3652,7 +3652,7 @@ final Map<String, String> facadeLeavesOut = <String, String>{
         'a file format\'s internals (record layouts, magic numbers, versions, block codecs and sniffers) that the readers and writers this facade exports apply (`F3dDecoder`, `GltfLoader`, `writeKtx2`, `readFmat`, `parseSplatPly`); a tool that reads the bytes itself imports `flutter3d_core`',
   for (final name in _coreMaterialLanguage)
     'flutter3d:$name':
-        'the material language\'s tables, expression tree, emitters and evaluators, which a compiler of the language reads (the build hook, a backend, `flutter3d_app/software.dart`); a material author writes source, and the facade gives `parseMaterial`, `specializeMaterial`, `describeMaterial` and `lowerMaterialCompute` over it',
+        'the material language\'s tables, expression tree, emitters and evaluators, which a compiler of the language reads (the build hook, a backend, `flutter3d_app/software.dart`); a material author writes source, and an application loads it through `loadMaterial` and `bindMaterial`; a tool that parses or lowers it imports `flutter3d_core`',
   for (final name in _coreRendererInternals)
     'flutter3d:$name':
         'the renderer\'s own bookkeeping (cluster and shadow slots, sort keys, splat and probe constants, packed maps, field uploads, the scene\'s change epoch), public so the engine\'s other packages and tests reach it; an application drives the frame through `Renderer` and never writes these',
@@ -3677,7 +3677,83 @@ final Map<String, String> facadeLeavesOut = <String, String>{
   for (final name in _hubProtocol)
     'flutter3d:$name':
         'the model hub\'s wire protocol, for a server and the client\'s own reader: an application loads a model through `HubAssetSource` with a `HubReference`, and meets the protocol only as a `HubRefusal`',
+  // W3: the facade is the application's surface. What a renderer extension,
+  // a backend or a tool writes is imported from the package that declares
+  // it; what a kept signature names stays (the rule `a facade exports every
+  // type its API names` put those back).
+  for (final name in _hardwareExtensionSide)
+    'flutter3d:$name':
+        'the hardware layer\'s for a renderer extension or a backend (shared and indirect buffers, mip chains, readback tables, a material section\'s codec, view passes, pipeline statistics) that no kept signature names: an application never writes them, and an extension imports `flutter3d_hardware`',
+  for (final name in _materialLanguageTools)
+    'flutter3d:$name':
+        'the material language\'s parser, specializer, lowering, evaluator and its exceptions, which the build hook, a backend and an editor call; an application loads a material through `loadMaterial` and `bindMaterial`, and a tool that parses source imports `flutter3d_core`',
+  for (final name in _offlineEncoders)
+    'flutter3d:$name':
+        'an offline encoder or optimiser the build tools run (block compression, KTX2 and PNG writing, vertex-cache ordering, splat packing): an application loads what they wrote, and a tool imports `flutter3d_core`',
 };
+
+const List<String> _hardwareExtensionSide = <String>[
+  'IndexWindow',
+  'MipChain',
+  'PipelineStatistic',
+  'SharedBuffer',
+  'SharedTexture',
+  'SharingException',
+  'SharingMode',
+  'ViewPass',
+  'ViewPasses',
+  'decodeMaterialSection',
+  'dispatchIndirectArguments',
+  'drawIndexedIndirectArguments',
+  'encodeMaterialSection',
+  'hardwareFormats',
+  'indexWindow',
+  'readbackFormats',
+  'readbackRegionOf',
+];
+
+const List<String> _materialLanguageTools = <String>[
+  'ExpressionCodec',
+  'ExpressionSyntax',
+  'MaterialComputeKernel',
+  'MaterialComputePlacement',
+  'MaterialSortIds',
+  'MaterialSurfaceValues',
+  'MaterialSyntaxException',
+  'MaterialVariant',
+  'MaterialVersionException',
+  'describeMaterial',
+  'emitMaterialFragment',
+  'evaluateMaterial',
+  'lowerMaterialCompute',
+  'parseExpression',
+  'parseMaterial',
+  'specializeMaterial',
+];
+
+const List<String> _offlineEncoders = <String>[
+  'VkFormat',
+  'averageCacheMissRatio',
+  'buildIdentityLut',
+  'defaultVertexCacheSize',
+  'encodeAstc4x4',
+  'encodeBc1',
+  'encodeBc3',
+  'encodeCompressedPng',
+  'encodeEtc2Rgb8',
+  'inflate',
+  'optimizeTriangleOrder',
+  'optimizeVertexCache',
+  'optimizeVertexFetch',
+  'payloadBits',
+  'sortPackedKeys',
+  'splatGpuSortLimit',
+  'splatShC0',
+  'splatVerticesPerSplat',
+  'textureBytes',
+  'writeKtx2',
+  'writeKtx2WithMips',
+];
 
 const List<String> _coreFormatInternals = <String>[
   'F3dAttributeFlags',
@@ -4323,7 +4399,6 @@ const List<String> _kernelLanguage = <String>[
   'KernelBindingKind',
   'KernelImage',
   'KernelInputs',
-  'KernelPixels',
   'KernelTexture',
   'WgslKernel',
   'WorkgroupId',

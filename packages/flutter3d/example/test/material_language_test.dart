@@ -12,7 +12,6 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_core/formats.dart';
 import 'package:flutter3d_example/src/spike/golden_extras.dart';
 import 'package:flutter_test/flutter_test.dart';

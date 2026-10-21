@@ -24,6 +24,23 @@
 /// `packages/flutter3d_impeller/tool/build_shaders.sh` builds it — beside the
 /// backend that needs it, not beside this package — and it has to be rebuilt
 /// after every Flutter SDK change.
+///
+/// **The application's surface, not the renderer's.** This library exports
+/// what an application writes: scenes, nodes, materials, assets, animation,
+/// settings, the world's types, the errors it catches, the plugin entry
+/// types it installs, and the hardware types those name. A renderer
+/// extension, a backend or a build tool imports the rest from the package
+/// that declares it: the hardware layer's encoders, shared buffers and
+/// readback tables from `flutter3d_hardware`, and the material language's
+/// parser and the offline encoders from `flutter3d_core`.
+///
+/// **`Matrix4` is two classes in a Flutter file.** This library exports
+/// `vector_math`'s, in single precision, which the engine's signatures name;
+/// `package:flutter/widgets.dart` exports `vector_math_64`'s under the same
+/// name. A file importing both hides Flutter's (`import
+/// 'package:flutter/widgets.dart' hide Matrix4;`, which `flutter3d_lints`'s
+/// `hide_flutter_matrix4` asks for), and `matrix4_flutter.dart` crosses
+/// between the two.
 library;
 
 // The rendering core: animation, assets, the render graph and the scene
@@ -295,8 +312,6 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         MaterialBlockMember,
         MaterialBlockSlot,
         MaterialBundleException,
-        MaterialComputeKernel,
-        MaterialComputePlacement,
         MaterialDocument,
         MaterialExtensions,
         MaterialFileState,
@@ -313,17 +328,12 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         MaterialReturn,
         MaterialScaleUpdate,
         MaterialSlotTable,
-        MaterialSortIds,
         MaterialStageKind,
         MaterialStatement,
         MaterialStatementVisitor,
-        MaterialSurfaceValues,
-        MaterialSyntaxException,
         MaterialTextureSlot,
         MaterialTextureSlotEntry,
         MaterialUpdate,
-        MaterialVariant,
-        MaterialVersionException,
         MemoryBudget,
         MemoryBudgetCrossing,
         MemoryCategory,
@@ -576,16 +586,13 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         ViewportRect,
         ViewportShading,
         ViewportShadingSettings,
-        VkFormat,
         VolumetricFogSettings,
         WebDecodeWorker,
         WorldRay,
         WrittenFile,
         XraySettings,
         advanceTime,
-        averageCacheMissRatio,
         bloomLevelsFor,
-        buildIdentityLut,
         buildMipChain,
         buildPolyline,
         buildSplatOctree,
@@ -606,19 +613,10 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         decodeModelBytes,
         decodeModelInIsolate,
         decodePng,
-        defaultVertexCacheSize,
         describeEmptyFrame,
-        describeMaterial,
         deviceClassPath,
-        emitMaterialFragment,
-        encodeAstc4x4,
-        encodeBc1,
-        encodeBc3,
-        encodeCompressedPng,
-        encodeEtc2Rgb8,
         encodeModel,
         encodeModelInIsolate,
-        evaluateMaterial,
         exportChecked,
         exportToF3d,
         exportToGlb,
@@ -633,22 +631,15 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         impostorGrid,
         impostorRight,
         impostorViewDirection,
-        inflate,
         isF3dFile,
         isFmat,
         isMissingFile,
-        lowerMaterialCompute,
         measureFrameMicros,
         modelFormats,
         modelWriterNamed,
-        optimizeTriangleOrder,
-        optimizeVertexCache,
-        optimizeVertexFetch,
         paintSky,
-        parseMaterial,
         parseSplatPly,
         parseSplatSpz,
-        payloadBits,
         photoSettings,
         projectPoint,
         rayAabb,
@@ -665,13 +656,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         screenMotion,
         skyNode,
         sniffModelFormat,
-        sortPackedKeys,
-        specializeMaterial,
         splatBytesReader,
-        splatGpuSortLimit,
-        splatShC0,
-        splatVerticesPerSplat,
-        textureBytes,
         toDepthRange,
         toFramebufferOrigin,
         toReversedDepth,
@@ -681,9 +666,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         viewAxisOf,
         withDepthPlanes,
         withTextureTransform,
-        writeFmat,
-        writeKtx2,
-        writeKtx2WithMips;
+        writeFmat;
 export 'package:flutter3d_fields/flutter3d_fields.dart'
     show
         FieldAccess,
@@ -721,7 +704,6 @@ export 'package:flutter3d_foundation/flutter3d_foundation.dart'
         ExpressionBinary,
         ExpressionBuiltin,
         ExpressionCall,
-        ExpressionCodec,
         ExpressionConditional,
         ExpressionConstant,
         ExpressionConstruct,
@@ -729,7 +711,6 @@ export 'package:flutter3d_foundation/flutter3d_foundation.dart'
         ExpressionNot,
         ExpressionScope,
         ExpressionSwizzle,
-        ExpressionSyntax,
         ExpressionSyntaxException,
         ExpressionType,
         ExpressionVariable,
@@ -771,8 +752,7 @@ export 'package:flutter3d_foundation/flutter3d_foundation.dart'
         Vector4Foundation,
         WorldOffset,
         WorldPosition,
-        WorldPositionVector,
-        parseExpression;
+        WorldPositionVector;
 // The graphics vocabulary, re-exported from `flutter3d_hardware`.
 //
 // Re-exported rather than left for a consumer to depend on separately, because
@@ -841,7 +821,6 @@ export 'package:flutter3d_hardware/flutter3d_hardware.dart'
         GraphicsDevice,
         IndexType,
         IndexTypeFeatures,
-        IndexWindow,
         IndexedDraw,
         InputAttribute,
         LoadAction,
@@ -849,7 +828,6 @@ export 'package:flutter3d_hardware/flutter3d_hardware.dart'
         MapMode,
         MappedBuffer,
         MinMagFilter,
-        MipChain,
         MipFilter,
         NativeHandle,
         NativeHandleKind,
@@ -863,7 +841,6 @@ export 'package:flutter3d_hardware/flutter3d_hardware.dart'
         PipelineRefusalReason,
         PipelineRefusals,
         PipelineRefusedException,
-        PipelineStatistic,
         PolygonMode,
         PowerPreference,
         PrimitiveType,
@@ -886,10 +863,6 @@ export 'package:flutter3d_hardware/flutter3d_hardware.dart'
         ShaderHandle,
         ShaderLibrary,
         ShaderStageKind,
-        SharedBuffer,
-        SharedTexture,
-        SharingException,
-        SharingMode,
         StageBindings,
         StencilOperation,
         StencilState,
@@ -918,17 +891,7 @@ export 'package:flutter3d_hardware/flutter3d_hardware.dart'
         VertexFormat,
         VertexLayoutDescriptor,
         VertexStepMode,
-        ViewPass,
-        ViewPasses,
-        WindingOrder,
-        decodeMaterialSection,
-        dispatchIndirectArguments,
-        drawIndexedIndirectArguments,
-        encodeMaterialSection,
-        hardwareFormats,
-        indexWindow,
-        readbackFormats,
-        readbackRegionOf;
+        WindingOrder;
 // The model hub's client contract: a model named by its reference rather than
 // a path, the refusals a load may meet, and how it may be cached. Named, so a
 // type the hub package adds for a server or a tool is not this package's API

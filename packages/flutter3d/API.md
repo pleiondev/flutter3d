@@ -374,7 +374,8 @@ language is described in
 and what a lit model of a plugin's own may declare is in
 [the plugin API](../flutter3d_plugin_api/API.md#custom-materials-and-lit-models).
 A `compute` stage of the language is a texture computed texel by texel:
-`lowerMaterialCompute(program)` writes it in the kernel language
+`lowerMaterialCompute(program)`, imported with `parseMaterial` from
+`package:flutter3d_core/flutter3d_core.dart`, writes it in the kernel language
 (`MaterialComputeKernel`: `kernel`, `load(device)`, `bake(width, height)`,
 `parameterBytes`), which runs wherever a device computes. Impeller and
 WebGL2 refuse it naming `DeviceFeature.compute`; there `bake` computes the
