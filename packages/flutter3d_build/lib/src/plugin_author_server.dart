@@ -49,11 +49,15 @@ const String pluginAuthorMcpVersion = '1.0.0-rc.1';
 const String pluginAuthorMcpSchemaVersion = '1.1.0';
 
 /// What each of [pluginAuthorTools] does to the disk: `plugin.create`
-/// writes a package, the other two only run and read (the suite
-/// `plugin.conformance` runs writes its own report).
+/// writes a package; `plugin.conformance` runs the plugin's own tests, which
+/// write `<package>.conformance.json` and run whatever the plugin's code
+/// does, so it is neither read-only nor closed; `plugin.report` only reads.
 const Map<String, ToolName> pluginAuthorToolNames = <String, ToolName>{
   'plugin.create': ToolName('plugin.create'),
-  'plugin.conformance': ToolName('plugin.conformance', hints: ToolHints.reads),
+  'plugin.conformance': ToolName(
+    'plugin.conformance',
+    hints: ToolHints(openWorld: true),
+  ),
   'plugin.report': ToolName('plugin.report', hints: ToolHints.reads),
 };
 
