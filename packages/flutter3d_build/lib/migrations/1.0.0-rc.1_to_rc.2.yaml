@@ -10858,3 +10858,135 @@ entries:
     reason: >-
       Its default strength is `LevelLight.lampIntensity`, as
       `AddLevelLight`'s; a call that passed `intensity:` is unchanged.
+
+  # One callback name, one shape: what a callback is handed is the same
+  # wherever its name is written.
+
+  - id: app-SceneSurface-onFrame-onFrameDrawn
+    package: flutter3d_app
+    symbol: SceneSurface.onFrame
+    kind: rename
+    to: SceneSurface.onFrameDrawn
+    guidance: >-
+      A surface's callback after each frame it draws is `onFrameDrawn`,
+      handed the same `FrameInfo`: `onFrame` is a view's, handed the
+      engine's `EngineFrame`.
+
+  - id: app-SceneSurface-new-onFrameDrawn
+    package: flutter3d_app
+    symbol: SceneSurface.SceneSurface
+    kind: parameters
+    changes:
+      - rename: onFrame
+        to: onFrameDrawn
+    guidance: >-
+      `SceneSurface(onFrame: …)` is `SceneSurface(onFrameDrawn: …)`, the
+      same callback.
+
+  - id: flame_multiplayer-BatonStream-onFrame-onBatonFrame
+    package: flame_multiplayer
+    symbol: BatonStream.onFrame
+    kind: rename
+    to: BatonStream.onBatonFrame
+    guidance: >-
+      The other machine's frame of a turn reaches `onBatonFrame`, the same
+      map: `onFrame` is a view's, handed the engine's frame.
+
+  - id: flame_multiplayer-BatonStream-new-onBatonFrame
+    package: flame_multiplayer
+    symbol: BatonStream.BatonStream
+    kind: parameters
+    changes:
+      - rename: onFrame
+        to: onBatonFrame
+    guidance: >-
+      `BatonStream(onFrame: …)` is `BatonStream(onBatonFrame: …)`, the same
+      callback.
+
+  - id: mesh-simplifyMesh-onProgress-MeshWorkProgress
+    package: flutter3d_mesh
+    symbol: simplifyMesh
+    kind: argument
+    arguments: [onProgress]
+    template: '(progress) => ({value})(progress.done, progress.total)'
+    guidance: >-
+      `onProgress` is handed one `MeshWorkProgress`, with `done` and
+      `total`, where it was handed the two numbers: `(done, total) => …` is
+      `(progress) => …` reading `progress.done` and `progress.total`.
+
+  - id: mesh-simplifyMesh-isCanceled-cancel
+    package: flutter3d_mesh
+    symbol: simplifyMesh
+    kind: manual
+    guidance: >-
+      A long mesh operation is called off through an `AssetCancel`, the
+      engine's cancellation signal, passed as `cancel:`, where it polled an
+      `isCanceled` function: keep an `AssetCancel`, call its `cancel()`
+      where your function would have answered true, and pass it. A call
+      that passed no `isCanceled` needs nothing.
+
+  - id: mesh-simplifyMeshWithAttributes-onProgress-MeshWorkProgress
+    package: flutter3d_mesh
+    symbol: simplifyMeshWithAttributes
+    kind: argument
+    arguments: [onProgress]
+    template: '(progress) => ({value})(progress.done, progress.total)'
+    guidance: >-
+      `onProgress` is handed one `MeshWorkProgress`, with `done` and
+      `total`, where it was handed the two numbers: `(done, total) => …` is
+      `(progress) => …` reading `progress.done` and `progress.total`.
+
+  - id: mesh-simplifyMeshWithAttributes-isCanceled-cancel
+    package: flutter3d_mesh
+    symbol: simplifyMeshWithAttributes
+    kind: manual
+    guidance: >-
+      A long mesh operation is called off through an `AssetCancel`, the
+      engine's cancellation signal, passed as `cancel:`, where it polled an
+      `isCanceled` function: keep an `AssetCancel`, call its `cancel()`
+      where your function would have answered true, and pass it. A call
+      that passed no `isCanceled` needs nothing.
+
+  - id: mesh-simplifyMeshWithAttributesMeasured-onProgress-MeshWorkProgress
+    package: flutter3d_mesh
+    symbol: simplifyMeshWithAttributesMeasured
+    kind: argument
+    arguments: [onProgress]
+    template: '(progress) => ({value})(progress.done, progress.total)'
+    guidance: >-
+      `onProgress` is handed one `MeshWorkProgress`, with `done` and
+      `total`, where it was handed the two numbers: `(done, total) => …` is
+      `(progress) => …` reading `progress.done` and `progress.total`.
+
+  - id: mesh-simplifyMeshWithAttributesMeasured-isCanceled-cancel
+    package: flutter3d_mesh
+    symbol: simplifyMeshWithAttributesMeasured
+    kind: manual
+    guidance: >-
+      A long mesh operation is called off through an `AssetCancel`, the
+      engine's cancellation signal, passed as `cancel:`, where it polled an
+      `isCanceled` function: keep an `AssetCancel`, call its `cancel()`
+      where your function would have answered true, and pass it. A call
+      that passed no `isCanceled` needs nothing.
+
+  - id: mesh-unwrapMesh-onProgress-MeshWorkProgress
+    package: flutter3d_mesh
+    symbol: unwrapMesh
+    kind: argument
+    arguments: [onProgress]
+    template: '(progress) => ({value})(progress.done, progress.total)'
+    guidance: >-
+      `onProgress` is handed one `MeshWorkProgress`, with `done` and
+      `total`, where it was handed the two numbers: `(done, total) => …` is
+      `(progress) => …` reading `progress.done` and `progress.total`.
+
+  - id: mesh-unwrapMesh-isCanceled-cancel
+    package: flutter3d_mesh
+    symbol: unwrapMesh
+    kind: manual
+    guidance: >-
+      A long mesh operation is called off through an `AssetCancel`, the
+      engine's cancellation signal, passed as `cancel:`, where it polled an
+      `isCanceled` function: keep an `AssetCancel`, call its `cancel()`
+      where your function would have answered true, and pass it. A call
+      that passed no `isCanceled` needs nothing.

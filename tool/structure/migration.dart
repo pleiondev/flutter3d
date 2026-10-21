@@ -286,6 +286,22 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a default that changed for a light made without the argument, as '
       'core-LightNode-default-by-type\'s: the call compiles and runs as '
       'written, and whether the old brightness was meant is the caller\'s',
+  'mesh-simplifyMesh-isCanceled-cancel':
+      'a polled function becomes a signal object the caller keeps and '
+      'cancels where the function would have answered true, somewhere in '
+      'the caller\'s code no kind can find',
+  'mesh-simplifyMeshWithAttributes-isCanceled-cancel':
+      'a polled function becomes a signal object the caller keeps and '
+      'cancels where the function would have answered true, somewhere in '
+      'the caller\'s code no kind can find',
+  'mesh-simplifyMeshWithAttributesMeasured-isCanceled-cancel':
+      'a polled function becomes a signal object the caller keeps and '
+      'cancels where the function would have answered true, somewhere in '
+      'the caller\'s code no kind can find',
+  'mesh-unwrapMesh-isCanceled-cancel':
+      'a polled function becomes a signal object the caller keeps and '
+      'cancels where the function would have answered true, somewhere in '
+      'the caller\'s code no kind can find',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

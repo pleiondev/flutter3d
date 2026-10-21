@@ -15,7 +15,7 @@
 /// an application-layer type `flutter3d_mesh` cannot import — this package
 /// sits *under* the app, not above it. [simplifyMesh] instead takes
 /// [onProgress] (called every 1000 collapses, the row's own batch size) and
-/// [isCanceled] (polled at the same cadence), a dependency-free surface the
+/// [cancel] (polled at the same cadence), a dependency-free surface the
 /// app's own `Job` can wrap without this package ever knowing `Job` exists —
 /// the same boundary call `anim-15`, `anim-20` and `anim-10` already made for
 /// the engine's `Pose`/`MorphSink`/`SkinBlend`.
@@ -31,10 +31,12 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_core/formats.dart' show AssetCancel;
 import 'package:flutter3d_core/geometry.dart';
 import 'package:vector_math/vector_math.dart';
 
 import 'attributes.dart';
+import 'mesh_work_progress.dart';
 
 /// [mesh] reduced to at most [targetTriangleCount] triangles by repeated
 /// least-error edge collapse.
@@ -53,7 +55,7 @@ import 'attributes.dart';
 /// itself, which overstates the true figure by roughly two (each collapse
 /// ordinarily removes two triangles, not one), close enough for a progress
 /// bar without pretending to know the exact count before the run finishes.
-/// [isCanceled], polled at the same cadence, stops the pass early and
+/// [cancel], polled at the same cadence, stops the pass early and
 /// returns whatever has been simplified so far — still a valid mesh, just
 /// not yet at [targetTriangleCount].
 MeshData simplifyMesh(
@@ -62,8 +64,8 @@ MeshData simplifyMesh(
 
   /// The cosine of the largest turn allowed, a unitless ratio.
   double flipThreshold = 0.0,
-  void Function(int collapsesDone, int collapsesTotal)? onProgress,
-  bool Function()? isCanceled,
+  void Function(MeshWorkProgress progress)? onProgress,
+  AssetCancel? cancel,
 }) {
   if (mesh.triangleCount <= targetTriangleCount) return mesh;
 
@@ -72,7 +74,7 @@ MeshData simplifyMesh(
     targetTriangleCount: targetTriangleCount,
     flipThreshold: flipThreshold,
     onProgress: onProgress,
-    isCanceled: isCanceled,
+    cancel: cancel,
   );
   return simplifier.toMeshData();
 }
@@ -462,8 +464,8 @@ class _Simplifier {
   void run({
     required int targetTriangleCount,
     required double flipThreshold,
-    void Function(int collapsesDone, int collapsesTotal)? onProgress,
-    bool Function()? isCanceled,
+    void Function(MeshWorkProgress progress)? onProgress,
+    AssetCancel? cancel,
   }) {
     var liveTriangleCount = _triangleAlive.fold<int>(
       0,
@@ -558,11 +560,15 @@ class _Simplifier {
 
       collapsesDone++;
       if (collapsesDone % 1000 == 0) {
-        onProgress?.call(collapsesDone, collapsesNeeded);
-        if (isCanceled?.call() ?? false) return;
+        onProgress?.call(
+          MeshWorkProgress(done: collapsesDone, total: collapsesNeeded),
+        );
+        if (cancel?.isCanceled ?? false) return;
       }
     }
-    onProgress?.call(collapsesDone, collapsesNeeded);
+    onProgress?.call(
+      MeshWorkProgress(done: collapsesDone, total: collapsesNeeded),
+    );
   }
 
   void _pushEdge(_EdgeHeap heap, int a, int b) {
@@ -816,8 +822,8 @@ MeshData simplifyMeshWithAttributes(
 
   /// A unitless multiplier on the boundary quadric.
   double boundaryWeight = 1000.0,
-  void Function(int collapsesDone, int collapsesTotal)? onProgress,
-  bool Function()? isCanceled,
+  void Function(MeshWorkProgress progress)? onProgress,
+  AssetCancel? cancel,
 }) => simplifyMeshWithAttributesMeasured(
   mesh,
   targetTriangleCount: targetTriangleCount,
@@ -825,7 +831,7 @@ MeshData simplifyMeshWithAttributes(
   flipThreshold: flipThreshold,
   boundaryWeight: boundaryWeight,
   onProgress: onProgress,
-  isCanceled: isCanceled,
+  cancel: cancel,
 ).mesh;
 
 /// What [simplifyMeshWithAttributesMeasured] made, and how far it had to bend
@@ -872,8 +878,8 @@ SimplifiedMesh simplifyMeshWithAttributesMeasured(
 
   /// A unitless multiplier on the boundary quadric.
   double boundaryWeight = 1000.0,
-  void Function(int collapsesDone, int collapsesTotal)? onProgress,
-  bool Function()? isCanceled,
+  void Function(MeshWorkProgress progress)? onProgress,
+  AssetCancel? cancel,
 }) {
   if (mesh.triangleCount <= targetTriangleCount) {
     return SimplifiedMesh(mesh: mesh, error: 0.0);
@@ -888,7 +894,7 @@ SimplifiedMesh simplifyMeshWithAttributesMeasured(
     targetError: targetError,
     flipThreshold: flipThreshold,
     onProgress: onProgress,
-    isCanceled: isCanceled,
+    cancel: cancel,
   );
   return SimplifiedMesh(
     mesh: simplifier.toMeshData(),
@@ -1399,8 +1405,8 @@ class _AttributedSimplifier {
     required int targetTriangleCount,
     required double flipThreshold,
     double? targetError,
-    void Function(int collapsesDone, int collapsesTotal)? onProgress,
-    bool Function()? isCanceled,
+    void Function(MeshWorkProgress progress)? onProgress,
+    AssetCancel? cancel,
   }) {
     var liveTriangleCount = _triangleAlive.fold<int>(
       0,
@@ -1538,11 +1544,15 @@ class _AttributedSimplifier {
 
       collapsesDone++;
       if (collapsesDone % 1000 == 0) {
-        onProgress?.call(collapsesDone, collapsesNeeded);
-        if (isCanceled?.call() ?? false) return worstCost;
+        onProgress?.call(
+          MeshWorkProgress(done: collapsesDone, total: collapsesNeeded),
+        );
+        if (cancel?.isCanceled ?? false) return worstCost;
       }
     }
-    onProgress?.call(collapsesDone, collapsesNeeded);
+    onProgress?.call(
+      MeshWorkProgress(done: collapsesDone, total: collapsesNeeded),
+    );
     return worstCost;
   }
 

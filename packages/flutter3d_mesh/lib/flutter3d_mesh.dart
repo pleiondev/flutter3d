@@ -38,6 +38,7 @@ export 'src/lscm.dart';
 export 'src/merge.dart';
 export 'src/mesh_bvh.dart';
 export 'src/mesh_repair.dart';
+export 'src/mesh_work_progress.dart';
 export 'src/mirror.dart';
 export 'src/modifier.dart';
 export 'src/multires.dart';

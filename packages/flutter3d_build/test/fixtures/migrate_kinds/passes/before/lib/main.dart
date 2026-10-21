@@ -12,6 +12,12 @@ void heard(String what, int times) {}
 
 Bell bell() => Bell(onRing: heard);
 
+// A top-level function's callback handed one object where it was handed
+// two numbers.
+void heardStep(int done, int total) {}
+
+void count() => tally(3, onStep: heardStep);
+
 // The board's `Unit`, which `flutter3d_kinds`'s unit of measurement shadows.
 bool ours(Unit unit) => unit.side == 0;
 

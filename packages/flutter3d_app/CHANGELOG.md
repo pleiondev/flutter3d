@@ -12,6 +12,12 @@ and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
 `onSceneCreated` is `onCreated`, and `tick` goes. `migrate` and
 `dart fix` rewrite all of it.
 
+- **Breaking: `SceneSurface.onFrame` is `onFrameDrawn`.** `onFrame` was
+  handed the engine's `EngineFrame` on a view and a surface's `FrameInfo`
+  on the surface: one name, two callbacks. The surface's keeps its
+  `FrameInfo` under its own name, and the one-shape rule now compares the
+  types a callback is handed, in fields and named parameters alike.
+  `dart fix` renames every use.
 - **Breaking: `ViewSettings.render` is `ViewSettings.camera`.** The field
   named `render` held the view's `CameraViewSettings`, and the one named
   `settings` the frame's `RenderSettings`, so each read as the other. The

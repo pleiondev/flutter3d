@@ -162,7 +162,7 @@ final class SceneSurface extends StatefulWidget {
     required this.onBeforeDraw,
     required this.presentFrame,
     this.moreViews = const <CameraView>[],
-    this.onFrame,
+    this.onFrameDrawn,
     this.cadence,
     this.pixelRatio,
     this.canvasSize = const CanvasSize.layout(),
@@ -233,7 +233,7 @@ final class SceneSurface extends StatefulWidget {
   /// Called during layout, so a caller keeps the result rather than
   /// rebuilding on it; the [FrameResult.frame] inside is the renderer's own
   /// target and is good only until the next frame.
-  final void Function(FrameInfo frame)? onFrame;
+  final void Function(FrameInfo frame)? onFrameDrawn;
 
   @override
   State<SceneSurface> createState() => _SceneSurfaceState();
@@ -308,7 +308,7 @@ class _SceneSurfaceState extends State<SceneSurface> {
       :onBeforeDraw,
       :presentFrame,
       :moreViews,
-      :onFrame,
+      :onFrameDrawn,
       :cadence,
       :pixelRatio,
       :canvasSize,
@@ -354,7 +354,7 @@ class _SceneSurfaceState extends State<SceneSurface> {
           return true;
         }());
         final seconds = _secondsSinceDrawn();
-        onFrame?.call(FrameInfo(seconds: seconds, result: frame));
+        onFrameDrawn?.call(FrameInfo(seconds: seconds, result: frame));
         // From the device rather than painted from an image: a backend whose
         // frame is composited elsewhere has no image to paint, and
         // presentFrame is the one answer every backend can give.

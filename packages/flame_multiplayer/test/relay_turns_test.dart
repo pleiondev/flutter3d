@@ -66,14 +66,14 @@ void main() {
     final host = BatonStream(
       roomA.channel('turns'),
       holding: true,
-      onFrame: (_) {},
+      onBatonFrame: (_) {},
       onEvent: (_) {},
       onBaton: (_) {},
     );
     final guest = BatonStream(
       roomB.channel('turns'),
       holding: false,
-      onFrame: (f) => frames.add(f['n']),
+      onBatonFrame: (f) => frames.add(f['n']),
       onEvent: (_) {},
       onBaton: (s) => handed = s,
     );

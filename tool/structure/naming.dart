@@ -1004,63 +1004,112 @@ List<NamingProblem> hiddenTypedefTargetsIn(
 
 // --------------------------------------------------------------- callbacks
 
-/// The number of parameters a callback field's [type] hands its caller:
-/// `VoidCallback` none, `ValueChanged<T>` one, `R Function(A, B)` two;
-/// null for a type that is not a function.
-int? callbackArity(String type) {
+/// What a callback's [type] hands its caller, as the types of its
+/// parameters by name, without their type arguments, library prefixes or
+/// nullability: `VoidCallback` is `()`, `ValueChanged<T>` and `void
+/// Function(T value)` are both `(T)`, and `void Function(engine.Frame?
+/// f)` is `(Frame)`; null for a type that is not a function.
+String? callbackShape(String type) {
   final t = type.trim().replaceFirst(RegExp(r'\?$'), '');
-  if (t == 'VoidCallback') return 0;
-  if (RegExp(r'^ValueChanged<').hasMatch(t)) return 1;
+  if (t == 'VoidCallback') return '()';
+  String bare(String parameter) {
+    var text = parameter.trim().replaceAll(RegExp(r'^[\[{]|[\]}]$'), '');
+    text = text.trim().replaceFirst(RegExp(r'^(?:required|covariant)\s+'), '');
+    // `Type name`, or a bare `Type`.
+    final typed = RegExp(r'^(.*\S)\s+[A-Za-z_$][\w$]*$').firstMatch(text);
+    final of = (typed?.group(1) ?? text).trim();
+    // A function-typed parameter is one shape whatever it is handed.
+    if (of.contains('Function(')) return 'Function';
+    return of
+        .replaceAll(RegExp(r'<.*>'), '')
+        .replaceAll('?', '')
+        .split('.')
+        .last
+        .trim();
+  }
+
+  final value = RegExp(r'^ValueChanged<(.*)>$').firstMatch(t);
+  if (value != null) return '(${bare(value.group(1)!)})';
   final m = RegExp(r'Function\((.*)\)$').firstMatch(t);
   if (m == null) return null;
   final inner = m.group(1)!.trim();
-  if (inner.isEmpty) return 0;
+  if (inner.isEmpty) return '()';
+  final parts = <String>[];
   var depth = 0;
-  var count = 1;
+  var current = StringBuffer();
   for (final c in inner.split('')) {
-    if ('(<{['.contains(c)) depth++;
-    if (')>}]'.contains(c)) depth--;
-    if (c == ',' && depth == 0) count++;
+    if ('(<'.contains(c)) depth++;
+    if (')>'.contains(c)) depth--;
+    if (c == ',' && depth == 0) {
+      parts.add(current.toString());
+      current = StringBuffer();
+    } else {
+      current.write(c);
+    }
   }
-  return count;
+  parts.add(current.toString());
+  return '(${parts.where((String p) => p.trim().isNotEmpty).map(bare).join(', ')})';
 }
 
-/// Each `on…` callback name the [snapshots] (package to text) declare as a
-/// field with more than one shape — handed nothing in one place and a value
-/// in another — as the name, with its shapes and where each is declared.
+/// Each `on…` callback name the [snapshots] (package to text) declare, as a
+/// field or as a named parameter of a member or a function, with more than
+/// one shape ([callbackShape]) — handed nothing in one place and a value in
+/// another, or two different values — as the name, with its shapes and
+/// where each is declared.
 ///
 /// **One name, one meaning.** `onBeforeFrame` was handed the engine's frame
 /// on the views and nothing on the surfaces, `onTick` the step's seconds on
-/// Flame and nothing on the stereo view: a reader who learnt one guessed
-/// the other wrong, and a closure written for one did not compile for the
-/// other. A value type may differ by what the widget holds (`onCreated`
-/// hands what was created); the shape may not.
+/// Flame and nothing on the stereo view, and `onFrame` an `EngineFrame` on
+/// the view, a surface's `FrameInfo` on the surface and a JSON map on a
+/// relay: a reader who learnt one guessed the other wrong, and a closure
+/// written for one did not compile for the other. A name whose value is
+/// what the widget holds (`onChanged`, `onCreated`) is excused by name,
+/// with its reason, in the allowlist the rule reads.
 List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
-  final shapes = <String, Map<int, Set<String>>>{};
+  final shapes = <String, Map<String, Set<String>>>{};
+  void add(String name, String type, String where) {
+    final shape = callbackShape(type);
+    if (shape == null) return;
+    ((shapes[name] ??= <String, Set<String>>{})[shape] ??= <String>{}).add(
+      where,
+    );
+  }
+
   for (final MapEntry(key: package, value: snapshot) in snapshots.entries) {
     for (final library in parseApi(snapshot).values) {
       for (final MapEntry(key: type, value: block)
           in library.declarations.entries) {
-        for (final member in block.members) {
+        // A top-level function is a declaration whose header is the
+        // signature.
+        for (final line in <String>[
+          if (block.members.isEmpty) block.header,
+          ...block.members,
+        ]) {
+          final bare = splitAnnotations(line).rest;
           final m = RegExp(
             r'^final\s+(.+)\s+(on[A-Z][\w$]*)$',
-          ).firstMatch(splitAnnotations(member).rest);
-          if (m == null) continue;
-          final arity = callbackArity(m.group(1)!);
-          if (arity == null) continue;
-          ((shapes[m.group(2)!] ??= <int, Set<String>>{})[arity] ??= <String>{})
-              .add('$package:$type');
+          ).firstMatch(bare);
+          if (m != null) {
+            add(m.group(2)!, m.group(1)!, '$package:$type');
+            continue;
+          }
+          for (final p in parametersOf(line)) {
+            // A `this.onX` parameter is the field, already counted.
+            if (!p.named || p.type.isEmpty) continue;
+            if (!RegExp(r'^on[A-Z]').hasMatch(p.name)) continue;
+            add(p.name, p.type, '$package:$type');
+          }
         }
       }
     }
   }
   return <NamingProblem>[
-    for (final MapEntry(key: name, value: byArity) in shapes.entries)
-      if (byArity.length > 1)
+    for (final MapEntry(key: name, value: byShape) in shapes.entries)
+      if (byShape.length > 1)
         (
           subject: name,
           what:
-              'has ${byArity.length} shapes: ${[for (final MapEntry(key: n, value: where) in byArity.entries) '$n parameter${n == 1 ? '' : 's'} on ${(where.toList()..sort()).join(', ')}'].join('; ')}. One name is one callback: rename the one that '
+              'has ${byShape.length} shapes: ${[for (final MapEntry(key: shape, value: where) in byShape.entries) '$shape on ${(where.toList()..sort()).join(', ')}'].join('; ')}. One name is one callback: rename the one that '
               'means something else',
         ),
   ];
@@ -3396,24 +3445,31 @@ List<(String, String)> proveNamingDetectorsWork() {
         '  final void Function(Flutter3dEngine engine)? onCreated\n\n'
         'final class SceneSurface extends StatefulWidget\n'
         '  final VoidCallback onBeforeFrame\n'
-        '  final void Function(engine.RenderMaterial material)? onCreated\n'
-        '  final ValueChanged<double>? onSlide\n',
+        '  final void Function(engine.FrameInfo? frame)? onFrame\n'
+        '  final ValueChanged<double>? onSlide\n'
+        '  final void Function(Settled<int> step)? onSettled\n',
     'flutter3d_stereo':
         '${lib}final class Slider extends StatelessWidget\n'
         '  final void Function(double value) onSlide\n'
-        '  final int onCount\n',
+        '  final int onCount\n'
+        '  Slider({void Function(EngineFrame frame)? onFrame, '
+        'void Function(Settled<S> step)? onSettled})\n\n'
+        'void simplify(Mesh mesh, {void Function(int done, int total)? '
+        'onSlide})\n',
   }).map((NamingProblem p) => p.subject).toSet();
   fires(
     'callback shapes',
-    shapes.contains('onBeforeFrame'),
-    'one name handed a frame on a view and nothing on a surface',
+    shapes.containsAll(<String>{'onBeforeFrame', 'onFrame', 'onSlide'}),
+    'one name handed a frame on a view and nothing on a surface, one '
+        'handed two kinds of frame (a field and a named parameter), and a '
+        'top-level function\'s two numbers against one',
   );
   quiet(
     'callback shapes',
-    shapes.length == 1,
-    'a creation callback handed two kinds of created thing, a value '
-        'callback written two ways, and a field that is no function',
-    'the shape is one parameter in each, whatever its type',
+    shapes.length == 3,
+    'a value callback written two ways, a field that is no function, and '
+        'one generic type with two arguments',
+    'the shape is the types handed, by name, whatever the spelling',
   );
 
   // Listener slots and callbacks without on.

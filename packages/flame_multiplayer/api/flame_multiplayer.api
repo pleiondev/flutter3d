@@ -19,12 +19,12 @@ final class AuthorityServer<S>
   void stepOnce()
 
 final class BatonStream
-  BatonStream(this.transport, {required bool holding, required this.onFrame, required this.onEvent, required this.onBaton, this.catchUpAfter = 4})
+  BatonStream(this.transport, {required bool holding, required this.onBatonFrame, required this.onEvent, required this.onBaton, this.catchUpAfter = 4})
   bool get isHolding
   final PeerWire transport
   final int catchUpAfter
   final void Function(Map<String, Object?> event) onEvent
-  final void Function(Map<String, Object?> frame) onFrame
+  final void Function(Map<String, Object?> frame) onBatonFrame
   final void Function(Map<String, Object?> state) onBaton
   int get behind
   void claim()

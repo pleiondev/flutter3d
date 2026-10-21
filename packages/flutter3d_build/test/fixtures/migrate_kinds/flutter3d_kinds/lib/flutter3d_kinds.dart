@@ -299,6 +299,17 @@ final class Bell {
   final void Function(Ring ring)? onRing;
 }
 
+// 0.8: `void tally(int target, {void Function(int done, int total)?
+// onStep})`, a top-level function whose callback is handed one object since.
+
+final class Step {
+  const Step(this.done, this.total);
+  final int done;
+  final int total;
+}
+
+void tally(int target, {void Function(Step step)? onStep}) {}
+
 // 0.8: `abstract base class Judge` whose `judge(Match match, int score)`
 // an outside class overrides, `Match` renamed since.
 

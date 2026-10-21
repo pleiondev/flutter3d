@@ -10,6 +10,12 @@ entries:
     kind: argument
     arguments: [onRing]
     template: '(ring) => ({value})(ring.what, ring.times)'
+  - id: kinds-tally-onStep
+    package: flutter3d_kinds
+    symbol: tally
+    kind: argument
+    arguments: [onStep]
+    template: '(step) => ({value})(step.done, step.total)'
   - id: kinds-Judge-judge
     package: flutter3d_kinds
     symbol: Judge.judge

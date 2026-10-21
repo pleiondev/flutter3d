@@ -5,6 +5,14 @@ one spelling.** `BakeSample`, `DisplacementMap`, `UvSpan` and the other
 results that were records are final classes, and `PlacedMesh.turn` is
 `rotation`. `dart fix` and `migrate` rewrite every use.
 
+- **Breaking: a long mesh operation reports a `MeshWorkProgress` and is
+  called off with an `AssetCancel`.** `simplifyMesh`,
+  `simplifyMeshWithAttributes`, `simplifyMeshWithAttributesMeasured` and
+  `unwrapMesh` handed `onProgress` two integers named differently by each,
+  and polled an `isCanceled` function. `onProgress` takes one
+  `MeshWorkProgress` (`done`, `total`), which a minor can grow, and
+  `cancel:` takes the engine's one cancellation signal. `migrate` wraps an
+  `onProgress` closure; a polled `isCanceled` is by hand, with a TODO.
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

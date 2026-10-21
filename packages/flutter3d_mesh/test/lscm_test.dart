@@ -7,6 +7,7 @@ library;
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
+import 'package:flutter3d_core/formats.dart' show AssetCancel;
 import 'package:flutter3d_mesh/flutter3d_mesh.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -213,39 +214,36 @@ void main() {
   });
 
   group('boundary behavior', () {
-    test(
-      'onProgress and isCancelled see every island in a multi-island mesh',
-      () {
-        final mesh = _buildGrid(
-          columns: 3,
-          rows: 2,
-          positionAt: (col, row) => Vector3(col.toDouble(), row.toDouble(), 0),
-        );
-        var shared = -1;
-        mesh.forEachHalfEdge(0, (half) {
-          if (mesh.hasLiveTwin(half) && mesh.faceOf(mesh.twinOf(half)) == 1) {
-            shared = half;
-          }
-        });
-        mesh.beginStep();
-        mesh.setEdgeFlag(shared, EdgeFlags.seam, on: true);
-        mesh.endStep();
+    test('onProgress sees every island in a multi-island mesh', () {
+      final mesh = _buildGrid(
+        columns: 3,
+        rows: 2,
+        positionAt: (col, row) => Vector3(col.toDouble(), row.toDouble(), 0),
+      );
+      var shared = -1;
+      mesh.forEachHalfEdge(0, (half) {
+        if (mesh.hasLiveTwin(half) && mesh.faceOf(mesh.twinOf(half)) == 1) {
+          shared = half;
+        }
+      });
+      mesh.beginStep();
+      mesh.setEdgeFlag(shared, EdgeFlags.seam, on: true);
+      mesh.endStep();
 
-        final progressCalls = <_Progress>[];
-        mesh.beginStep();
-        unwrapMesh(
-          mesh,
-          onProgress: (done, total) =>
-              progressCalls.add(_Progress(done, total)),
-        );
-        mesh.endStep();
-        expect(progressCalls, hasLength(2));
-        expect(progressCalls[0], const _Progress(1, 2));
-        expect(progressCalls[1], const _Progress(2, 2));
-      },
-    );
+      final progressCalls = <_Progress>[];
+      mesh.beginStep();
+      unwrapMesh(
+        mesh,
+        onProgress: (progress) =>
+            progressCalls.add(_Progress(progress.done, progress.total)),
+      );
+      mesh.endStep();
+      expect(progressCalls, hasLength(2));
+      expect(progressCalls[0], const _Progress(1, 2));
+      expect(progressCalls[1], const _Progress(2, 2));
+    });
 
-    test('isCancelled stops before the next island, not mid-island', () {
+    test('a cancel stops before the next island, not mid-island', () {
       final mesh = _buildGrid(
         columns: 3,
         rows: 2,
@@ -262,10 +260,20 @@ void main() {
       mesh.endStep();
 
       var calls = 0;
+      final cancel = AssetCancel();
       mesh.beginStep();
-      unwrapMesh(mesh, isCanceled: () => calls++ >= 1);
+      unwrapMesh(
+        mesh,
+        onProgress: (_) {
+          calls++;
+          cancel.cancel();
+        },
+        cancel: cancel,
+      );
       mesh.endStep();
-      expect(calls, greaterThanOrEqualTo(1));
+      // Mutation: poll the cancel inside an island, or not at all, and the
+      // second island is unwrapped too.
+      expect(calls, 1);
     });
 
     test('a single-triangle island still gets a UV, no system to solve', () {

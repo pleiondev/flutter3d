@@ -9,6 +9,10 @@ whether each hand is fresh, reused or gone, and one fixed step is `step`
 (`stepOnce` on `AuthorityServer`). `migrate` wraps an old step function so
 it runs as it did, and `dart fix` renames the rest.
 
+- **Breaking: `BatonStream.onFrame` is `onBatonFrame`.** The other
+  machine's frame of a turn, a JSON map, was handed to a callback named as
+  a view's, which is handed the engine's frame. `dart fix` renames every
+  use.
 - **Breaking: a party's `applyAndStep` is handed a `PartyStep`, and
   `predict` a `PredictedStep`.** `AuthorityServer` reused a quiet player's
   last hand without saying so, and a game could not tell it from a fresh

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 3d880ec338630006
+# table-stamp: bed0f4bbcf4733fb
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -60,3 +60,22 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
+  - title: 'flutter3d after 1.0.0-rc.1: flame_multiplayer-BatonStream-onFrame-onBatonFrame'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_multiplayer/flame_multiplayer.dart']
+      field: 'onFrame'
+      inClass: 'BatonStream'
+    changes:
+      - kind: 'rename'
+        newName: 'onBatonFrame'
+  - title: 'flutter3d after 1.0.0-rc.1: flame_multiplayer-BatonStream-new-onBatonFrame'
+    date: 2026-10-14
+    element:
+      uris: ['package:flame_multiplayer/flame_multiplayer.dart']
+      constructor: ''
+      inClass: 'BatonStream'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'onFrame'
+        newName: 'onBatonFrame'

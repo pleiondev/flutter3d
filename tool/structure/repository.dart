@@ -4647,6 +4647,30 @@ const Map<String, String> callbackShapeAllowed = <String, String>{
       'Flutter\'s own: a button\'s `onTap` is a `VoidCallback`, and a tap on '
       'a 3D object hands where it landed (`Tap3D`); both are "it was '
       'tapped", the second with the point a 2D tap has no need of',
+  // W3: the rule compares the types handed, by name, and reads named
+  // parameters as well as fields. The names below hand the value of what
+  // the widget or the call holds, which is one meaning whatever its type.
+  'onChanged':
+      'Flutter\'s own: a field hands the value it edits (a number, a '
+      'colour\'s channels, a layout), as a `TextField`\'s hands its text',
+  'onCreated':
+      'hands what was created, which is what the widget makes: an engine, '
+      'a material, a scene\'s controller, a Flame game\'s renderer',
+  'onWrite': 'an editor field hands the value it writes, of the type it edits',
+  'onPreview':
+      'an editor field hands the value it previews, of the type it edits',
+  'onProgress':
+      'hands how far the work is in the unit it counts: bytes as an '
+      '`AssetProgress` for a read, steps as a `MeshWorkProgress` for a mesh '
+      'operation, a share from nought to one for a photo\'s tiles or a '
+      'warm-up; each is one value',
+  'onError':
+      'hands what failed: a model widget\'s one `Model3DFailure`, and a '
+      'wardrobe that loads many models the key that failed beside the error',
+  'onRefused':
+      'hands what was refused: a renderer\'s pipeline as a '
+      '`PipelineRefusedException`, a device registry\'s compute device as '
+      'its message',
 };
 
 /// Listener-typed and function-typed fields and setters the event-style

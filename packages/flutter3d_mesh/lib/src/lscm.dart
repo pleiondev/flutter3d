@@ -29,17 +29,19 @@
 /// own `Job<T>` (`pro-job-01`) lives at
 /// `apps/flutter3d_modeler/lib/src/job_runner.dart`, an application-layer
 /// type this package sits under and cannot import. [unwrapMesh] instead
-/// takes [onProgress] (called once per island) and [isCanceled] (polled the
+/// takes [onProgress] (called once per island) and [cancel] (polled the
 /// same way), a dependency-free surface the app's own `Job` can wrap.
 library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_core/formats.dart' show AssetCancel;
 import 'package:vector_math/vector_math.dart';
 
 import 'attributes.dart';
 import 'edit_mesh.dart';
+import 'mesh_work_progress.dart';
 
 /// [mesh] split into UV islands: connected groups of live faces, cut apart
 /// wherever an edge carries [EdgeFlags.seam] or has no live twin (an
@@ -218,7 +220,7 @@ void lscm(
 
 /// [splitIslands] then [lscm] on each island in turn, [onProgress] called
 /// once an island finishes (with how many of [splitIslands]'s own islands
-/// are done and how many there are in total) and [isCanceled] polled the
+/// are done and how many there are in total) and [cancel] polled the
 /// same way — the row's own "`Job` по островам", without a `Job`.
 ///
 /// A cancelled pass leaves every island unwrapped up to (not including) the
@@ -226,14 +228,14 @@ void lscm(
 /// nothing already written is undone.
 void unwrapMesh(
   EditMesh mesh, {
-  void Function(int islandsDone, int islandsTotal)? onProgress,
-  bool Function()? isCanceled,
+  void Function(MeshWorkProgress progress)? onProgress,
+  AssetCancel? cancel,
 }) {
   final islands = splitIslands(mesh);
   for (var i = 0; i < islands.length; i++) {
-    if (isCanceled?.call() ?? false) return;
+    if (cancel?.isCanceled ?? false) return;
     lscm(mesh, islands[i]);
-    onProgress?.call(i + 1, islands.length);
+    onProgress?.call(MeshWorkProgress(done: i + 1, total: islands.length));
   }
 }
 
