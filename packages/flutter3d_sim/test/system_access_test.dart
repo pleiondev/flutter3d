@@ -121,13 +121,13 @@ void main() {
           'game.damage',
           LoopPhase.rules,
           _nothing,
-          options: const SystemOptions(writes: <String>['game.health']),
+          settings: const SystemSettings(writes: <String>['game.health']),
         )
         ..addSystem(
           'game.heal',
           LoopPhase.rules,
           _nothing,
-          options: const SystemOptions(writes: <String>['game.health']),
+          settings: const SystemSettings(writes: <String>['game.health']),
         );
       expect(loop.unorderedAccess(), <UnorderedAccess>[
         const UnorderedAccess(
@@ -159,13 +159,13 @@ void main() {
           'game.damage',
           LoopPhase.rules,
           _nothing,
-          options: const SystemOptions(writes: <String>['game.health']),
+          settings: const SystemSettings(writes: <String>['game.health']),
         )
         ..addSystem(
           'game.heal',
           LoopPhase.rules,
           _nothing,
-          options: const SystemOptions(reads: <String>['game.health']),
+          settings: const SystemSettings(reads: <String>['game.health']),
         );
       var asserts = false;
       assert(asserts = true, 'only a debug build asserts');
@@ -186,13 +186,13 @@ void main() {
           'game.damage',
           LoopPhase.rules,
           (_) => ran.add('damage'),
-          options: const SystemOptions(writes: <String>['game.health']),
+          settings: const SystemSettings(writes: <String>['game.health']),
         )
         ..addSystem(
           'game.heal',
           LoopPhase.rules,
           (_) => ran.add('heal'),
-          options: const SystemOptions(
+          settings: const SystemSettings(
             writes: <String>['game.health'],
             after: <String>['game.damage'],
           ),
@@ -212,25 +212,25 @@ void main() {
           'game.move',
           LoopPhase.physics,
           _nothing,
-          options: const SystemOptions(writes: <String>['game.position']),
+          settings: const SystemSettings(writes: <String>['game.position']),
         )
         ..addSystem(
           'game.score',
           LoopPhase.rules,
           _nothing,
-          options: const SystemOptions(reads: <String>['game.position']),
+          settings: const SystemSettings(reads: <String>['game.position']),
         )
         ..addSystem(
           'view.a',
           LoopPhase.animate,
           _nothing,
-          options: const SystemOptions(writes: <String>['view.pose']),
+          settings: const SystemSettings(writes: <String>['view.pose']),
         )
         ..addSystem(
           'view.b',
           LoopPhase.animate,
           _nothing,
-          options: const SystemOptions(writes: <String>['view.pose']),
+          settings: const SystemSettings(writes: <String>['view.pose']),
         );
       expect(loop.unorderedAccess(), isEmpty);
       loop.frame(_frame);
@@ -242,13 +242,13 @@ void main() {
           'game.a',
           LoopPhase.rules,
           _nothing,
-          options: const SystemOptions(writes: <String>['s']),
+          settings: const SystemSettings(writes: <String>['s']),
         );
       final second = loop.addSystem(
         'game.b',
         LoopPhase.rules,
         _nothing,
-        options: const SystemOptions(writes: <String>['s']),
+        settings: const SystemSettings(writes: <String>['s']),
       );
       expect(loop.unorderedAccess(), hasLength(1));
       second.cancel();

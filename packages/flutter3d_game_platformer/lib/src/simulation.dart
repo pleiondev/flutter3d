@@ -285,13 +285,13 @@ final class PlatformerSimulation {
   /// round it. Run only while the world moves: a finished, lost or fallen
   /// run's step runs none of them.
   ///
-  /// Systems run in the order they were added, moved only by [options]' `after`
+  /// Systems run in the order they were added, moved only by [settings]' `after`
   /// and `before`, which name other systems of the same phase (a name nothing
   /// registered is ignored) — the rule the engine's loop orders its own systems
   /// by. The system is handed the loop's `LoopContext` when a loop steps the
   /// run, with [LoopContext.phase] the genre's phase; stepped by hand, a
   /// context of the run's own, which publishes onto the bus of [publishTo] and
-  /// has no `world`. The options' `reads` and `writes` are the engine loop's to
+  /// has no `world`. The settings' `reads` and `writes` are the engine loop's to
   /// check; a genre's own step keeps no record of them.
   ///
   /// Throws an [ArgumentError] for a [name] already added or a [phase] that
@@ -300,13 +300,13 @@ final class PlatformerSimulation {
     String name,
     LoopPhase phase,
     LoopSystem system, {
-    SystemOptions options = const SystemOptions(),
+    SystemSettings settings = const SystemSettings(),
   }) => _systems.add(
     name,
     phase,
     system,
-    after: options.after,
-    before: options.before,
+    after: settings.after,
+    before: settings.before,
   );
 
   /// The names of [phase]'s systems, in the order they run.

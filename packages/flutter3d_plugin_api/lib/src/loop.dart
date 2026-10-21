@@ -274,11 +274,11 @@ typedef LoopSystem = void Function(LoopContext context);
 /// engine implements the registry, and a registry an application or a test
 /// extends breaks on every new parameter of an abstract method, while a new
 /// field here, with its default, breaks nobody. `final`, made with a `const`
-/// constructor: `SystemOptions(after: ['physics'])`.
-final class SystemOptions {
-  /// Options naming [after], [before], [reads] and [writes], each empty by
+/// constructor: `SystemSettings(after: ['physics'])`.
+final class SystemSettings {
+  /// Settings naming [after], [before], [reads] and [writes], each empty by
   /// default.
-  const SystemOptions({
+  const SystemSettings({
     this.after = const <String>[],
     this.before = const <String>[],
     this.reads = const <String>[],
@@ -303,9 +303,42 @@ final class SystemOptions {
   /// The state the system writes, named as [reads] are.
   final List<String> writes;
 
+  /// These settings with the given fields replaced.
+  SystemSettings copyWith({
+    List<String>? after,
+    List<String>? before,
+    List<String>? reads,
+    List<String>? writes,
+  }) => SystemSettings(
+    after: after ?? this.after,
+    before: before ?? this.before,
+    reads: reads ?? this.reads,
+    writes: writes ?? this.writes,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SystemSettings &&
+      _sameNames(other.after, after) &&
+      _sameNames(other.before, before) &&
+      _sameNames(other.reads, reads) &&
+      _sameNames(other.writes, writes);
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(after),
+    Object.hashAll(before),
+    Object.hashAll(reads),
+    Object.hashAll(writes),
+  );
+
+  static bool _sameNames(List<String> a, List<String> b) =>
+      a.length == b.length &&
+      Iterable<int>.generate(a.length).every((int i) => a[i] == b[i]);
+
   @override
   String toString() =>
-      'SystemOptions(after: $after, before: $before, reads: $reads, '
+      'SystemSettings(after: $after, before: $before, reads: $reads, '
       'writes: $writes)';
 }
 
@@ -343,11 +376,11 @@ abstract base class LoopRegistry extends PluginRegistry {
   });
 
   /// Adds [system] to [phase] under [name], unique in the loop, ordered
-  /// against the phase's other systems by [options]' `after`/`before`.
+  /// against the phase's other systems by [settings]' `after`/`before`.
   ///
-  /// [options]' `reads` and `writes` name the state the system touches; both
+  /// [settings]' `reads` and `writes` name the state the system touches; both
   /// default to empty, which declares nothing and is never checked. What a
-  /// later minor lets a system say arrives as a field of [SystemOptions],
+  /// later minor lets a system say arrives as a field of [SystemSettings],
   /// never as a parameter here.
   ///
   /// **Declared so an unordered pair can be named.** A replay is bit for bit
@@ -365,7 +398,7 @@ abstract base class LoopRegistry extends PluginRegistry {
     String name,
     LoopPhase phase,
     LoopSystem system, {
-    SystemOptions options = const SystemOptions(),
+    SystemSettings settings = const SystemSettings(),
   });
 
   /// Adds [assimilation] to the step under [name], unique in the loop: it

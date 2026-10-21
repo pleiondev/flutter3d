@@ -7,8 +7,8 @@ and a preset written in code is converted by hand, with a TODO. `rpm` is
 `engineSpeed`, `tuning` is `settings`, times in a `double` end in
 `Seconds`, and `tick` goes. `dart fix` renames the rest.
 
-- **Breaking: `RacingSimulation.addSystem` takes a `SystemOptions`.** A rule
-  a game adds to the step is ordered by `options: SystemOptions(after: …,
+- **Breaking: `RacingSimulation.addSystem` takes a `SystemSettings`.** A rule
+  a game adds to the step is ordered by `settings: SystemSettings(after: …,
   before: …)`, the shape of `LoopRegistry.addSystem`, so both grow by a
   field rather than a parameter. `migrate` moves the arguments.
 - **Breaking: `SkyPreset.sunIntensity` and `ambientIntensity` are

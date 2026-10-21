@@ -75,13 +75,13 @@ void main() {
         'first',
         StrategyPhases.afterMoves,
         (_) => order.add('first'),
-        options: const SystemOptions(before: <String>['b']),
+        settings: const SystemSettings(before: <String>['b']),
       )
       ..addSystem(
         'last',
         StrategyPhases.afterMoves,
         (_) => order.add('last'),
-        options: const SystemOptions(after: <String>['a', 'not registered']),
+        settings: const SystemSettings(after: <String>['a', 'not registered']),
       );
     sim.step(_dt);
     expect(order, <String>['first', 'b', 'a', 'last']);

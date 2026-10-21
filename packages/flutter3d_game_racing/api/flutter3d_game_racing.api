@@ -313,7 +313,7 @@ final class RacingPlugin extends GenrePlugin<RacingSimulation>
 final class RacingSimulation
   List<String> systemsIn(LoopPhase phase)
   RacingSimulation({required this.collision, required this.vehicles, required this.race, this.mechanisms, this.dynamics, this.killPlane = -50.0, this.offRoadPatienceSeconds = 4.0, this.contactRestitution = 0.35, this.difficulty = Difficulty.normal, this.assisted = const <int>{0}})
-  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemOptions options = const SystemOptions()})
+  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemSettings settings = const SystemSettings()})
   Registration publishTo(EventRegistry bus)
   Snapshot save()
   final CollisionWorld collision

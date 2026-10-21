@@ -1184,16 +1184,16 @@ final class EngineLoop extends LoopRegistry {
     String name,
     LoopPhase phase,
     LoopSystem system, {
-    SystemOptions options = const SystemOptions(),
+    SystemSettings settings = const SystemSettings(),
   }) => _addSystem(
     name,
     phase,
     system,
-    options.after,
-    options.before,
+    settings.after,
+    settings.before,
     null,
-    reads: options.reads,
-    writes: options.writes,
+    reads: settings.reads,
+    writes: settings.writes,
   );
 
   /// Runs [assimilation] as a system of [LoopPhase.input] under [name], each
@@ -1471,7 +1471,7 @@ final class _ScopedLoop extends LoopRegistry {
     String name,
     LoopPhase phase,
     LoopSystem system, {
-    SystemOptions options = const SystemOptions(),
+    SystemSettings settings = const SystemSettings(),
   }) {
     if (_viewOnly && phase.kind == PhaseKind.step) {
       throw PluginException(
@@ -1485,11 +1485,11 @@ final class _ScopedLoop extends LoopRegistry {
       name,
       phase,
       system,
-      options.after,
-      options.before,
+      settings.after,
+      settings.before,
       _scope,
-      reads: options.reads,
-      writes: options.writes,
+      reads: settings.reads,
+      writes: settings.writes,
     );
   }
 

@@ -38,7 +38,7 @@ final class _Wind extends Flutter3dPlugin {
         system,
         phase,
         (LoopContext context) => context.publish(const _Gust(2.0)),
-        options: const SystemOptions(
+        settings: const SystemSettings(
           reads: <String>['acme_wind.sail'],
           writes: <String>['acme_wind.sail'],
         ),

@@ -5,8 +5,8 @@
 spellings has one, and no public field is a `late final` a caller could
 set once. `dart fix` renames every use.
 
-- **Breaking: `GameSimulation.addSystem` takes a `SystemOptions`.** A rule
-  a game adds to the step is ordered by `options: SystemOptions(after: …,
+- **Breaking: `GameSimulation.addSystem` takes a `SystemSettings`.** A rule
+  a game adds to the step is ordered by `settings: SystemSettings(after: …,
   before: …)`, the shape of `LoopRegistry.addSystem`, so both grow by a
   field rather than a parameter. `migrate` moves the arguments.
 - **Breaking: `Arsenal.reloading`, `PatrolBrain.waited` and `Wave.after`

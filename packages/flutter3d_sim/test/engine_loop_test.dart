@@ -192,7 +192,7 @@ void main() {
         name,
         LoopPhase.fields,
         (_) {},
-        options: SystemOptions(after: after, before: before),
+        settings: SystemSettings(after: after, before: before),
       );
       add('wind');
       add('weather');
@@ -214,13 +214,13 @@ void main() {
           'a',
           LoopPhase.rules,
           (_) {},
-          options: const SystemOptions(after: <String>['b']),
+          settings: const SystemSettings(after: <String>['b']),
         )
         ..addSystem(
           'b',
           LoopPhase.rules,
           (_) {},
-          options: const SystemOptions(after: <String>['a']),
+          settings: const SystemSettings(after: <String>['a']),
         )
         ..addSystem('c', LoopPhase.rules, (_) {});
       expect(

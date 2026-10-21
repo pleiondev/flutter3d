@@ -10577,68 +10577,68 @@ entries:
       prebuilt plugin stage that reads the copy is rebuilt against this
       bundle; Dart code names none of them.
 
-  # W4: SystemOptions. A system's ordering and the state it declares travel
-  # in one options object, so `addSystem` grows by a field, not a parameter.
-  - id: plugin_api-LoopRegistry-addSystem-options
+  # W4: SystemSettings. A system's ordering and the state it declares travel
+  # in one settings object, so `addSystem` grows by a field, not a parameter.
+  - id: plugin_api-LoopRegistry-addSystem-settings
     package: flutter3d_plugin_api
     symbol: LoopRegistry.addSystem
     kind: regroup
-    into: options
-    options: SystemOptions
+    into: settings
+    options: SystemSettings
     arguments: [after, before]
     imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
-  - id: sim-EngineLoop-addSystem-options
+  - id: sim-EngineLoop-addSystem-settings
     package: flutter3d_sim
     symbol: EngineLoop.addSystem
     kind: none
     reason: >-
       `EngineLoop` extends `LoopRegistry`, and a call on one is moved by
-      `plugin_api-LoopRegistry-addSystem-options`, which matches the
+      `plugin_api-LoopRegistry-addSystem-settings`, which matches the
       registry's subclasses: its `after:` and `before:` go into
-      `options: SystemOptions(…)` like any other call's.
-  - id: plugin_api-LoopRegistry-subclass-SystemOptions
+      `settings: SystemSettings(…)` like any other call's.
+  - id: plugin_api-LoopRegistry-subclass-SystemSettings
     package: flutter3d_plugin_api
     symbol: LoopRegistry
     kind: manual
     match: subtypes
     guidance: >-
       A class of your own that extends `LoopRegistry` overrides `addSystem`
-      with `{SystemOptions options = const SystemOptions()}` in place of
-      `after:` and `before:`, and reads them as `options.after` and
-      `options.before`; the options also carry `reads` and `writes`, new in
+      with `{SystemSettings settings = const SystemSettings()}` in place of
+      `after:` and `before:`, and reads them as `settings.after` and
+      `settings.before`; the settings also carry `reads` and `writes`, new in
       this release, the state the system declares. A test uses `TestLoop`
       from `package:flutter3d_plugin_api/testing.dart` instead, which follows
       the registry in the same release.
-  - id: game_shooter-GameSimulation-addSystem-options
+  - id: game_shooter-GameSimulation-addSystem-settings
     package: flutter3d_game_shooter
     symbol: GameSimulation.addSystem
     kind: regroup
-    into: options
-    options: SystemOptions
+    into: settings
+    options: SystemSettings
     arguments: [after, before]
     imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
-  - id: game_platformer-PlatformerSimulation-addSystem-options
+  - id: game_platformer-PlatformerSimulation-addSystem-settings
     package: flutter3d_game_platformer
     symbol: PlatformerSimulation.addSystem
     kind: regroup
-    into: options
-    options: SystemOptions
+    into: settings
+    options: SystemSettings
     arguments: [after, before]
     imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
-  - id: game_racing-RacingSimulation-addSystem-options
+  - id: game_racing-RacingSimulation-addSystem-settings
     package: flutter3d_game_racing
     symbol: RacingSimulation.addSystem
     kind: regroup
-    into: options
-    options: SystemOptions
+    into: settings
+    options: SystemSettings
     arguments: [after, before]
     imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
-  - id: game_strategy-StrategySimulation-addSystem-options
+  - id: game_strategy-StrategySimulation-addSystem-settings
     package: flutter3d_game_strategy
     symbol: StrategySimulation.addSystem
     kind: regroup
-    into: options
-    options: SystemOptions
+    into: settings
+    options: SystemSettings
     arguments: [after, before]
     imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
 

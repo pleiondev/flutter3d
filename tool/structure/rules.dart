@@ -8956,7 +8956,7 @@ List<Finding> _edgesHaveFakes() {
 /// optional named parameters in a minor, which every caller leaves out and
 /// every override must add. A double written in a test breaks at that minor,
 /// as sixteen did when `LoopRegistry.addSystem` gained `reads:` and
-/// `writes:` (it grows by a field of `SystemOptions` since, which breaks
+/// `writes:` (it grows by a field of `SystemSettings` since, which breaks
 /// nobody); the fake in `package:flutter3d_plugin_api/testing.dart` takes
 /// the parameter in the same release.
 ///

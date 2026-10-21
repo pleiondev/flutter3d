@@ -621,7 +621,7 @@ WasmSystem installWasmSystem(
     system.name,
     LoopPhase.step(spec.phase),
     system._run,
-    options: SystemOptions(
+    settings: SystemSettings(
       after: spec.after,
       before: spec.before,
       reads: <String>[

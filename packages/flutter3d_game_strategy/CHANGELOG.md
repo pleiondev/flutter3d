@@ -8,8 +8,8 @@ entry shows it. `openStrategyLevel` is `createStrategyLevel`,
 `MapCamera.tuning` is `settings` and `Producer.progress` is
 `progressSeconds`, which `dart fix` renames.
 
-- **Breaking: `StrategySimulation.addSystem` takes a `SystemOptions`.** A rule
-  a game adds to the step is ordered by `options: SystemOptions(after: …,
+- **Breaking: `StrategySimulation.addSystem` takes a `SystemSettings`.** A rule
+  a game adds to the step is ordered by `settings: SystemSettings(after: …,
   before: …)`, the shape of `LoopRegistry.addSystem`, so both grow by a
   field rather than a parameter. `migrate` moves the arguments.
 - **Breaking: `Producer.progress` is `progressSeconds`.** A time in a

@@ -326,7 +326,7 @@ const Set<String> pluginContractRoots = <String>{
 /// what a render program sets a parameter with, where the frame took a
 /// parameter's index, a component and a value one by one; a write can gain
 /// members, three scalars cannot.
-/// One more with `SystemOptions`, what `LoopRegistry.addSystem` is told
+/// One more with `SystemSettings`, what `LoopRegistry.addSystem` is told
 /// about a system's order and state: the registry is the engine's to
 /// implement, so its call grows by a field of this, never by a parameter
 /// that breaks every subclass.

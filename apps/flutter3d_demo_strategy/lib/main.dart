@@ -334,7 +334,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
         'strategy_demo.prune',
         LoopPhase.publish,
         (_) => _command?.prune(),
-        options: const SystemOptions(
+        settings: const SystemSettings(
           after: <String>['strategy_demo.record'],
         ),
       )
@@ -353,7 +353,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
         'strategy_demo.visuals',
         LoopPhase.animate,
         (_) => _staged?.visuals.sync(),
-        options: const SystemOptions(
+        settings: const SystemSettings(
           after: <String>['strategy_demo.session'],
         ),
       )

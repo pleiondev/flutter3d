@@ -181,7 +181,7 @@ final class GameSimulation
   GameState get state
   List<GameEvent> get shotEvents
   List<String> systemsIn(LoopPhase phase)
-  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemOptions options = const SystemOptions()})
+  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemSettings settings = const SystemSettings()})
   Registration publishTo(EventRegistry bus)
   Snapshot save()
   String? get nextLevel

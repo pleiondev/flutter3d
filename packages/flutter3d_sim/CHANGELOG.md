@@ -10,9 +10,9 @@ its codec did not read. `InputState.value` is `magnitude`,
 and an outside feed is a `DataSource`. `dart fix` and `migrate` rewrite
 the rest.
 
-- **Breaking: `EngineLoop.addSystem` takes a `SystemOptions`.** It
+- **Breaking: `EngineLoop.addSystem` takes a `SystemSettings`.** It
   follows `LoopRegistry.addSystem`: `after:` and `before:`, and the new
-  `reads:` and `writes:`, are fields of `options: SystemOptions(…)`.
+  `reads:` and `writes:`, are fields of `settings: SystemSettings(…)`.
   `migrate` moves the arguments.
 - **An outside feed has a general name, `DataSource`.** A twin's
   telemetry or a dashboard's sensors extended `EduDataSource`, a lesson's

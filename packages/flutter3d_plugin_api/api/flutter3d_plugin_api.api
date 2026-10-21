@@ -380,7 +380,7 @@ abstract base class LoopRegistry extends PluginRegistry
   Registration addAssimilation(String name, Assimilation assimilation, {List<String> after = const <String>[], List<String> before = const <String>[]})
   abstract LoopRegistry forPlugin(PluginScope scope)
   abstract Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
-  abstract Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemOptions options = const SystemOptions()})
+  abstract Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemSettings settings = const SystemSettings()})
   const LoopRegistry()
 
 typedef LoopSystem = void Function(LoopContext context);
@@ -912,13 +912,16 @@ final class SnapshotRestoreContext
   final Object? data
   final int version
 
-final class SystemOptions
+final class SystemSettings
   String toString()
-  const SystemOptions({this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[]})
+  SystemSettings copyWith({List<String>? after, List<String>? before, List<String>? reads, List<String>? writes})
+  bool operator ==(Object other)
+  const SystemSettings({this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[]})
   final List<String> after
   final List<String> before
   final List<String> reads
   final List<String> writes
+  int get hashCode
 
 final class VersionRange
   String toString()
@@ -1022,7 +1025,7 @@ final class TestLoop extends LoopRegistry
   Map<String, TestSystem> get systems
   Registration addAssimilation(String name, Assimilation assimilation, {List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
-  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemOptions options = const SystemOptions()})
+  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemSettings settings = const SystemSettings()})
   TestLoop()
 
 final class TestPhase

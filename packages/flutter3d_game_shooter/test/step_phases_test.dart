@@ -193,13 +193,13 @@ void main() {
         'first',
         ShooterPhases.afterWorld,
         (_) => order.add('first'),
-        options: const SystemOptions(before: <String>['b']),
+        settings: const SystemSettings(before: <String>['b']),
       )
       ..addSystem(
         'last',
         ShooterPhases.afterWorld,
         (_) => order.add('last'),
-        options: const SystemOptions(after: <String>['a', 'not registered']),
+        settings: const SystemSettings(after: <String>['a', 'not registered']),
       );
     harness.sim.step(_dt);
     expect(order, <String>['first', 'b', 'a', 'last']);
