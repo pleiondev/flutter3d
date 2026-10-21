@@ -1231,6 +1231,15 @@ final class _SteppedNode extends RenderNode {
 /// one ([placer] changes with every answer that arrives), so the graph,
 /// which compiles again only when something it was asked changed, compiles
 /// the node in.
+///
+/// **Kept per registration, not per name.** A placement belongs to the
+/// registration of the node that asked (its `_AnchoredNode`): a node
+/// cancelled and added again, under the same name or not, is placed again,
+/// and the placement of a cancelled registration is dropped at the next
+/// compile. A node of the engine's own, which no registration holds, is
+/// kept by name, and a placement of one that threw is not kept, so the
+/// next compile asks again. [forget] drops them all, for a renderer that
+/// recovered from a lost device: what was loaded went with it.
 final class _FramePlacements {
   _FramePlacements(this._renderer);
 
@@ -1238,18 +1247,50 @@ final class _FramePlacements {
   final Map<String, _Placing> _byNode = <String, _Placing>{};
   int _answered = 0;
 
-  /// The placer this frame's compile is handed.
-  FramePlacer get placer => _ComputePlacer(this, _answered);
+  /// The placer this frame's compile is handed. Drops the placements of
+  /// registrations that were cancelled since the last compile, and is a new
+  /// placer when it did, so a graph that looks the same by its nodes' names
+  /// is compiled again and the registration in its place is asked for.
+  FramePlacer get placer {
+    final live = _renderer.renderSteps._store.nodes;
+    final before = _byNode.length;
+    _byNode.removeWhere(
+      (String _, _Placing placing) =>
+          placing.owner != null && !live.contains(placing.owner),
+    );
+    if (_byNode.length != before) _answered++;
+    return _ComputePlacer(this, _answered);
+  }
+
+  /// Forgets every placement, and moves [placer] on so the next compile
+  /// asks again: what a renderer recovering from a lost device calls.
+  void forget() {
+    _byNode.clear();
+    _answered++;
+  }
+
+  /// The registration holding [node], unwrapped from the frame's
+  /// `_SteppedNode`, or null for a node no registration holds.
+  _AnchoredNode? _ownerOf(FrameGraphNode node) {
+    final inner = node is _SteppedNode ? node._node : node;
+    for (final entry in _renderer.renderSteps._store.nodes) {
+      if (identical(entry.node, inner)) return entry;
+    }
+    return null;
+  }
 
   Object? _answer(FramePlacementContext context) {
     final request = context.request;
     if (request is! ComputePlacementRequest) return null;
     final name = context.node.name;
+    final owner = _ownerOf(context.node);
     final known = _byNode[name];
-    if (known != null && known.request == request) {
+    if (known != null &&
+        known.request == request &&
+        identical(known.owner, owner)) {
       return known.done ? known.answer : FramePlacer.pending;
     }
-    final placing = _byNode[name] = _Placing(request);
+    final placing = _byNode[name] = _Placing(request, owner);
     final store = _renderer.renderSteps._store;
     late final Future<void> settled;
     settled = placeComputeRequest(name, request, _renderer.device)
@@ -1257,10 +1298,14 @@ final class _FramePlacements {
           (ComputeNodePlacement? placed) => placing.answer = placed,
           onError: (Object error, StackTrace stack) {
             // Not a refusal — the hardware layer turns those into null —
-            // but a placement that broke: the node is quarantined as one
-            // that threw is, naming whose it was.
-            for (final entry in store.nodes) {
-              if (entry.node.name == name) entry.fail(error, stack);
+            // but a placement that broke: the registration that asked is
+            // quarantined as one whose node threw is, naming whose it was.
+            // A node no registration holds has nothing to quarantine, and
+            // its throw is not kept, so the next compile asks again.
+            if (owner != null) {
+              owner.fail(error, stack);
+            } else if (identical(_byNode[name], placing)) {
+              _byNode.remove(name);
             }
           },
         )
@@ -1276,9 +1321,12 @@ final class _FramePlacements {
 
 /// One node's placement as [_FramePlacements] keeps it.
 final class _Placing {
-  _Placing(this.request);
+  _Placing(this.request, this.owner);
 
   final ComputePlacementRequest request;
+
+  /// The registration whose node asked, or null for the engine's own node.
+  final _AnchoredNode? owner;
   bool done = false;
   ComputeNodePlacement? answer;
 }
