@@ -82,16 +82,24 @@ Vector3 _at(Float32List frame, int x, int y) {
   return Vector3(frame[i], frame[i + 1], frame[i + 2]);
 }
 
+/// A pixel of the frame, by column and row.
+final class _Pixel {
+  const _Pixel(this.x, this.y);
+
+  final int x;
+  final int y;
+}
+
 /// How far apart the brightest and darkest of five points across the frame
 /// are, in the red channel.
 double _spread(Float32List frame) {
   final reds = <double>[
-    for (final (x, y) in <(int, int)>[
-      (_width ~/ 2, _height ~/ 2),
-      (4, 4),
-      (_width - 5, 4),
-      (4, _height - 5),
-      (_width - 5, _height - 5),
+    for (final _Pixel(:x, :y) in const <_Pixel>[
+      _Pixel(_width ~/ 2, _height ~/ 2),
+      _Pixel(4, 4),
+      _Pixel(_width - 5, 4),
+      _Pixel(4, _height - 5),
+      _Pixel(_width - 5, _height - 5),
     ])
       _at(frame, x, y).x,
   ];
@@ -147,7 +155,10 @@ void main() {
     // the eye, and a highlight with it.
     final near = _render(_ortho, distance: 3.0);
     final far = _render(_ortho, distance: 12.0);
-    for (final (x, y) in <(int, int)>[(8, 8), (_width - 9, _height - 9)]) {
+    for (final _Pixel(:x, :y) in const <_Pixel>[
+      _Pixel(8, 8),
+      _Pixel(_width - 9, _height - 9),
+    ]) {
       final a = _at(near, x, y);
       final b = _at(far, x, y);
       expect((a - b).length, lessThan(0.01), reason: 'at ($x, $y)');
@@ -212,7 +223,10 @@ void main() {
       settings: settings,
       material: material,
     );
-    for (final (x, y) in <(int, int)>[(_width ~/ 2, _height ~/ 2), (8, 8)]) {
+    for (final _Pixel(:x, :y) in const <_Pixel>[
+      _Pixel(_width ~/ 2, _height ~/ 2),
+      _Pixel(8, 8),
+    ]) {
       final a = _at(behind, x, y);
       expect(a.x, lessThan(0.9), reason: 'the wall is not fogged');
       expect((a - _at(onThePlane, x, y)).length, lessThan(0.005));

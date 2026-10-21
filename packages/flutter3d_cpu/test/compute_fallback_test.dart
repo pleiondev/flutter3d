@@ -121,7 +121,7 @@ final class _Counter extends ComputeWorkload {
   _Counter();
 
   int _recorded = 0;
-  final List<(int, int)> seen = <(int, int)>[];
+  final List<_Read> seen = <_Read>[];
 
   @override
   String get name => 'counter';
@@ -142,9 +142,27 @@ final class _Counter extends ComputeWorkload {
       ..readback(
         'values',
         (ByteData bytes) =>
-            seen.add((frame, bytes.getUint32(0, Endian.little))),
+            seen.add(_Read(frame, bytes.getUint32(0, Endian.little))),
       );
   }
+}
+
+/// The frame that asked for a read-back, and the count it read.
+final class _Read {
+  const _Read(this.frame, this.count);
+
+  final int frame;
+  final int count;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Read && other.frame == frame && other.count == count;
+
+  @override
+  int get hashCode => Object.hash(frame, count);
+
+  @override
+  String toString() => '($frame, $count)';
 }
 
 Future<void> _settle() async {
@@ -224,7 +242,8 @@ void main() {
       hasHost: true,
       lanes: const NativeLanes(tolerance: 1e-4),
     );
-    expect((placed.site, placed.onLanes), (null, true));
+    expect(placed.site, isNull);
+    expect(placed.onLanes, isTrue);
     expect(placed.passedOver.single.backend, drawing.backendName);
     await _settle();
     expect(events.single.landedOn, contains('native lanes'));
@@ -394,12 +413,18 @@ void main() {
           views: <CameraView>[CameraView(camera: camera)],
         );
       }
-      expect(workload.seen, <(int, int)>[(1, 1), (2, 2), (3, 3), (4, 4)]);
+      expect(workload.seen, const <_Read>[
+        _Read(1, 1),
+        _Read(2, 2),
+        _Read(3, 3),
+        _Read(4, 4),
+      ]);
       await _settle();
-      expect(workload.seen.last, (
-        5,
-        5,
-      ), reason: 'the last frame\'s read lands on a later turn');
+      expect(
+        workload.seen.last,
+        const _Read(5, 5),
+        reason: 'the last frame\'s read lands on a later turn',
+      );
       renderer.dispose();
     }
   });
