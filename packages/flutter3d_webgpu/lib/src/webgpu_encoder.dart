@@ -81,6 +81,35 @@ import 'webgpu_types.dart';
 
 const String _backend = 'WebGPU';
 
+/// The bytes `bindUniformBuffer` binds: [size] defaulting to the rest of
+/// [buffer] from [offset], or an [ArgumentError] for a buffer not made with
+/// `BufferUsage.uniform` or an offset off [alignment], and a [RangeError]
+/// for a range outside the buffer.
+int _uniformRange(StorageBuffer buffer, int offset, int? size, int alignment) {
+  if (!buffer.usage.contains(BufferUsage.uniform)) {
+    throw ArgumentError.value(
+      buffer.usage,
+      'buffer',
+      'was not made with BufferUsage.uniform',
+    );
+  }
+  final length = size ?? buffer.lengthInBytes - offset;
+  if (offset < 0 || length < 0 || offset + length > buffer.lengthInBytes) {
+    throw RangeError(
+      '$length bytes from $offset do not lie inside a '
+      '${buffer.lengthInBytes}-byte buffer',
+    );
+  }
+  if (offset % alignment != 0) {
+    throw ArgumentError.value(
+      offset,
+      'offsetInBytes',
+      'is not a multiple of minUniformBufferOffsetAlignment ($alignment)',
+    );
+  }
+  return length;
+}
+
 /// What a pass and a bundle both record: the accumulated state, the
 /// bindings, and the draws resolved against them.
 abstract base class WebGpuRecorder extends PassEncoder {
@@ -439,6 +468,64 @@ abstract base class WebGpuRecorder extends PassEncoder {
       bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
     );
     _landBlock(block, ByteData.sublistView(padded));
+    return true;
+  }
+
+  /// The block called [blockName] read from [buffer]'s range: the buffer and
+  /// the offset go into the block's slot as an arena slice would, so the
+  /// bind group names [buffer] and the offset rides on `setBindGroup` as a
+  /// dynamic offset — which is why [offsetInBytes] has to be a multiple of
+  /// `minUniformBufferOffsetAlignment`. The binding is the block's own size
+  /// (`minBindingSize`), so the range must cover it and [buffer] must hold
+  /// it from [offsetInBytes].
+  ///
+  /// A material's own blocks packed into one binding (`packMaterialBlocks`)
+  /// share that binding with their neighbours, and a buffer's range cannot
+  /// stand for part of it: those are refused with an [ArgumentError] that
+  /// names `bindUniformBytes`, which fills a packed block.
+  @override
+  bool bindUniformBuffer(
+    ShaderHandle shader,
+    String blockName,
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) {
+    _device.features.require(DeviceFeature.uniformBuffers, backend: _backend);
+    debugCheckLive(buffer, 'bindUniformBuffer');
+    final size = _uniformRange(
+      buffer,
+      offsetInBytes,
+      sizeInBytes,
+      _device.limits.minUniformBufferOffsetAlignment,
+    );
+    if (!shader.mayBindBlock(blockName)) return false;
+    final block = (shader.backend as WebGpuShader).blockNamed(blockName);
+    if (block == null) return false;
+    if (block.isPacked) {
+      throw ArgumentError.value(
+        blockName,
+        'blockName',
+        "shares one binding with the material's other blocks on WebGPU; "
+            'fill it with bindUniformBytes',
+      );
+    }
+    if (size < block.sizeInBytes ||
+        offsetInBytes + block.bindingSizeInBytes > buffer.lengthInBytes) {
+      throw ArgumentError.value(
+        size,
+        'sizeInBytes',
+        'does not cover the ${block.sizeInBytes}-byte block "$blockName"',
+      );
+    }
+    _blocks.putIfAbsent(
+      block.group,
+      () => <int, WebGpuSlice>{},
+    )[block.binding] = WebGpuSlice(
+      buffer: (buffer.backend as WebGpuStorage).buffer,
+      offset: offsetInBytes,
+      length: block.bindingSizeInBytes,
+    );
     return true;
   }
 

@@ -305,6 +305,9 @@ DeviceFeatures webgpuDeviceFeatures({
   if (granted('subgroups')) DeviceFeature.subgroups,
   if (granted('clip-distances')) DeviceFeature.clipDistances,
   DeviceFeature.uniformBytes,
+  // A buffer's range as a block: the bind group names the buffer, and the
+  // offset rides on `setBindGroup` as the block's dynamic offset.
+  DeviceFeature.uniformBuffers,
   DeviceFeature.mappedBuffers,
   DeviceFeature.renderBundles,
   // Looped: one `drawIndexed` per entry, which costs calls and not

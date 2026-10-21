@@ -735,6 +735,9 @@ final class WebGlDevice extends GraphicsDevice
       // Uniform blocks are UBOs here with layouts read back from the linked
       // program, so laid-out bytes go straight into one.
       DeviceFeature.uniformBytes,
+      // And a buffer made for uniforms is a UBO already: `bindBufferRange`
+      // puts its range on the block's binding point.
+      DeviceFeature.uniformBuffers,
       // A mapping is a copy here (WebGL2 maps nothing into host memory), and
       // `getBufferSubData` is the synchronous read WebGPU does not have.
       DeviceFeature.mappedBuffers,
@@ -788,7 +791,11 @@ final class WebGlDevice extends GraphicsDevice
         256,
       ),
       maxColorAttachments: _maxColorAttachments,
-      maxMultiviewViews: _multiview == null ? 1 : _maxViews(),
+      // Zero wherever `multiview` is not reported — the contract's spelling
+      // of "no multiview" (`DeviceLimits`' default), not one view.
+      maxMultiviewViews: _multiview != null && _maxViews() >= 2
+          ? _maxViews()
+          : 0,
       // GL budgets attachments by count, not bytes; the widest texel any
       // colour format here has is sixteen bytes.
       maxColorAttachmentBytesPerSample: _maxColorAttachments * 16,

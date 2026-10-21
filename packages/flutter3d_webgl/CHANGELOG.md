@@ -7,6 +7,16 @@ an integer target clears to every bit of its value, multiview runs
 through `OVR_multiview2`, and GPU timings come per labelled pass, as a
 stream. A backend is named by a `BackendId`, which `dart fix` carries.
 
+- **A uniform buffer binds as a block.** A buffer made for uniforms is a
+  UBO already, and `bindUniformBuffer` puts its range on the block's
+  binding point with `bindBufferRange`, in a pass and in a bundle's
+  replay. The device reports `uniformBuffers`, and the conformance check
+  for it runs.
+
+- **No multiview is zero views.** `limits.maxMultiviewViews` was 1 on a
+  context without `OVR_multiview2`; it is 0 wherever `multiview` is not
+  reported, as every other backend says it.
+
 - **The lit stages leave the debug views out.** The table is regenerated
   with the thirteen debug twins, and the stages every frame draws define no
   `F3D_DEBUG_VIEWS`, so the browser compiles them without the views.
