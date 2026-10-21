@@ -1361,7 +1361,7 @@ final class DisplayTransform
   final int size
 
 final class DocumentAsset
-  DocumentAsset copyWith({String? generator, Map<String, Object?>? extras, String? copyright, String? author, String? license, Map<String, Object?>? xmp})
+  DocumentAsset copyWith({String? generator, bool clearGenerator = false, Map<String, Object?>? extras, bool clearExtras = false, String? copyright, bool clearCopyright = false, String? author, bool clearAuthor = false, String? license, bool clearLicense = false, Map<String, Object?>? xmp, bool clearXmp = false})
   String toString()
   bool operator ==(Object other)
   const DocumentAsset({this.generator, this.extras, this.copyright, this.author, this.license, this.xmp})
@@ -4116,7 +4116,7 @@ final class PhysicalCamera
   static double shutterFor(double ev100, {double aperture = referenceAperture, double iso = referenceIso})
 
 final class PhysicalSky
-  PhysicalSky copyWith({Vector3? rayleigh, double? rayleighScaleHeight, double? mie, double? mieAbsorption, double? mieScaleHeight, double? mieAnisotropy, double? ozone, double? planetRadius, double? atmosphereHeight, double? altitude, double? sunIlluminance, double? groundAlbedo, double? starBrightness, double? starDensity, int? starCells})
+  PhysicalSky copyWith({Vector3? rayleigh, bool clearRayleigh = false, double? rayleighScaleHeight, double? mie, double? mieAbsorption, double? mieScaleHeight, double? mieAnisotropy, double? ozone, double? planetRadius, double? atmosphereHeight, double? altitude, double? sunIlluminance, double? groundAlbedo, double? starBrightness, double? starDensity, int? starCells})
   PhysicalSkyRay look(Vector3 direction, Vector3 toSun)
   Vector3 get resolvedRayleigh
   Vector3 radiance(Vector3 direction, Vector3 toSun)
@@ -6951,7 +6951,7 @@ abstract base class DecoderRegistry extends PluginRegistry
   const DecoderRegistry()
 
 final class DocumentAsset
-  DocumentAsset copyWith({String? generator, Map<String, Object?>? extras, String? copyright, String? author, String? license, Map<String, Object?>? xmp})
+  DocumentAsset copyWith({String? generator, bool clearGenerator = false, Map<String, Object?>? extras, bool clearExtras = false, String? copyright, bool clearCopyright = false, String? author, bool clearAuthor = false, String? license, bool clearLicense = false, Map<String, Object?>? xmp, bool clearXmp = false})
   String toString()
   bool operator ==(Object other)
   const DocumentAsset({this.generator, this.extras, this.copyright, this.author, this.license, this.xmp})

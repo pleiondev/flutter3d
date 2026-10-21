@@ -2359,7 +2359,21 @@ List<NamingProblem> settingsProblemsIn(String snapshot, String package) {
           ));
         }
       }
-      if (!type.endsWith('Settings')) continue;
+      if (!type.endsWith('Settings')) {
+        // Any other class with a `copyWith` is held to the half that is
+        // about values: a nullable field it copies takes a `clear…` flag.
+        final unclearable = _unclearableIn(type, block);
+        if (unclearable.isNotEmpty) {
+          out.add((
+            subject: '$type.copyWith',
+            what:
+                'cannot reset ${unclearable.map((String f) => '`$f`').join(', ')} '
+                'to null: a nullable field takes a `clear…` flag '
+                '(docs/CONTRACTS.md, "Names")',
+          ));
+        }
+        continue;
+      }
       final modifiers = bare.substring(0, bare.indexOf('class ')).trim();
       if (!RegExp(r'\b(final|base|sealed)\b').hasMatch(modifiers)) {
         out.add((
@@ -2424,6 +2438,47 @@ List<NamingProblem> settingsProblemsIn(String snapshot, String package) {
     }
   }
   return out;
+}
+
+/// The nullable fields [type]'s constructor sets by name and its
+/// `copyWith` takes, but with no `clear…` flag to set back to null; empty
+/// for a class without a `copyWith` or a constructor.
+List<String> _unclearableIn(String type, ApiBlock block) {
+  final constructor = block.members.where(
+    (String m) =>
+        RegExp('^(const\\s+)?$type\\(').hasMatch(splitAnnotations(m).rest),
+  );
+  final copy = block.members.where((String m) => memberName(m) == 'copyWith');
+  if (constructor.isEmpty || copy.isEmpty) return const <String>[];
+  final fieldTypes = <String, String>{
+    for (final m in block.members)
+      if (RegExp(
+            r'^(?:late\s+)?final\s+(.+)\s+([\w$]+)$',
+          ).firstMatch(splitAnnotations(m).rest)
+          case final f?)
+        f.group(2)!: f.group(1)!,
+  };
+  // A parameter typed `Object?` with a sentinel default (`PassState.blend`)
+  // already tells null from absent, so it needs no flag.
+  final takes = <String>{
+    for (final p in parametersOf(copy.first))
+      if (p.type != 'Object?') p.name,
+  };
+  final sentinels = <String>{
+    for (final p in parametersOf(copy.first))
+      if (p.type == 'Object?') p.name,
+  };
+  return <String>[
+    for (final p in parametersOf(constructor.first))
+      if (p.named &&
+          (fieldTypes[p.name]?.endsWith('?') ?? false) &&
+          takes.contains(p.name) &&
+          !sentinels.contains(p.name) &&
+          !takes.contains(
+            'clear${p.name[0].toUpperCase()}${p.name.substring(1)}',
+          ))
+        p.name,
+  ];
 }
 
 // ----------------------------------------------------------- units in docs
@@ -3924,7 +3979,12 @@ List<(String, String)> proveNamingDetectorsWork() {
         'final class ViewportRect\n'
         '  const ViewportRect(this.x, this.y)\n  final double x\n'
         '  final double y\n\n'
-        'final class AiTuning\n\nfinal class BufferDescriptor\n',
+        'final class AiTuning\n\nfinal class BufferDescriptor\n\n'
+        'final class Credit\n'
+        '  Credit copyWith({String? author, String? title, Object? mark = _unset, '
+        'bool clearTitle = false})\n'
+        '  const Credit({this.author, this.title, this.mark})\n'
+        '  final Object? mark\n  final String? author\n  final String? title\n',
     'p',
   ).map((NamingProblem p) => '${p.subject}: ${p.what}').toList();
   bool says(String subject, String words) => settings.any(
@@ -3939,14 +3999,18 @@ List<(String, String)> proveNamingDetectorsWork() {
         says('AiTuning', 'suffix') &&
         says('BufferDescriptor', 'outside the HAL') &&
         says('FogSettings', '`==` and `hashCode`') &&
-        says('ViewportRect', '`==` and `hashCode`'),
+        says('ViewportRect', '`==` and `hashCode`') &&
+        says('Credit.copyWith', '`author` to null'),
     'a copyWith missing fields, a loose class, a Tuning, a Descriptor outside '
         'the HAL, a settings class and a rectangle without equality',
   );
   quiet(
     'settings',
-    !settings.any((String s) => s.startsWith('GoodSettings')),
-    'a final const class whose copyWith clears its nullable field',
+    !settings.any((String s) => s.startsWith('GoodSettings')) &&
+        !settings.any((String s) => s.contains('`title`')) &&
+        !settings.any((String s) => s.contains('`mark`')),
+    'a final const class whose copyWith clears its nullable field, and a '
+        'copyWith that clears one field by flag and one by a sentinel',
     'it is what the rule asks for',
   );
 

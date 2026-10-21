@@ -60,11 +60,12 @@ final class HubCachePolicy {
     bool? useNetwork,
     bool? writeCache,
     int? maxBytes,
+    bool clearMaxBytes = false,
   }) => HubCachePolicy(
     readCache: readCache ?? this.readCache,
     useNetwork: useNetwork ?? this.useNetwork,
     writeCache: writeCache ?? this.writeCache,
-    maxBytes: maxBytes ?? this.maxBytes,
+    maxBytes: clearMaxBytes ? null : maxBytes ?? this.maxBytes,
   );
 
   /// This policy with no size limit.

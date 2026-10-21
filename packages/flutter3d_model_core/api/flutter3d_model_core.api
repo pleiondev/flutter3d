@@ -1669,7 +1669,7 @@ final class ProjectSelection
   static const ProjectSelection none = ProjectSelection()
 
 final class ProjectSkeleton
-  ProjectSkeleton copyWith({List<int>? joints, List<Matrix4>? inverseBindMatrices, int? skeletonRoot, bool clearSkeletonRoot = false, String? name, List<IkConstraint>? constraints})
+  ProjectSkeleton copyWith({List<int>? joints, List<Matrix4>? inverseBindMatrices, int? skeletonRoot, bool clearSkeletonRoot = false, String? name, bool clearName = false, List<IkConstraint>? constraints})
   ProjectSkeleton({required List<int> joints, required this.inverseBindMatrices, this.skeletonRoot, this.name, List<IkConstraint> constraints = const <IkConstraint>[]})
   String toString()
   final List<IkConstraint> constraints

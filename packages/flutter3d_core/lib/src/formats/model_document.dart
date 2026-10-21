@@ -75,18 +75,24 @@ final class DocumentAsset {
   /// This asset with the fields given changed.
   DocumentAsset copyWith({
     String? generator,
+    bool clearGenerator = false,
     Map<String, Object?>? extras,
+    bool clearExtras = false,
     String? copyright,
+    bool clearCopyright = false,
     String? author,
+    bool clearAuthor = false,
     String? license,
+    bool clearLicense = false,
     Map<String, Object?>? xmp,
+    bool clearXmp = false,
   }) => DocumentAsset(
-    generator: generator ?? this.generator,
-    extras: extras ?? this.extras,
-    copyright: copyright ?? this.copyright,
-    author: author ?? this.author,
-    license: license ?? this.license,
-    xmp: xmp ?? this.xmp,
+    generator: clearGenerator ? null : generator ?? this.generator,
+    extras: clearExtras ? null : extras ?? this.extras,
+    copyright: clearCopyright ? null : copyright ?? this.copyright,
+    author: clearAuthor ? null : author ?? this.author,
+    license: clearLicense ? null : license ?? this.license,
+    xmp: clearXmp ? null : xmp ?? this.xmp,
   );
 
   /// The root glTF document's own `extras` — `fmt-19`'s own row, and the

@@ -363,6 +363,7 @@ final class PhysicalSky {
   /// it is.
   PhysicalSky copyWith({
     Vector3? rayleigh,
+    bool clearRayleigh = false,
     double? rayleighScaleHeight,
     double? mie,
     double? mieAbsorption,
@@ -378,7 +379,7 @@ final class PhysicalSky {
     double? starDensity,
     int? starCells,
   }) => PhysicalSky(
-    rayleigh: rayleigh ?? this.rayleigh,
+    rayleigh: clearRayleigh ? null : rayleigh ?? this.rayleigh,
     rayleighScaleHeight: rayleighScaleHeight ?? this.rayleighScaleHeight,
     mie: mie ?? this.mie,
     mieAbsorption: mieAbsorption ?? this.mieAbsorption,

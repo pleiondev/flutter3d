@@ -70,6 +70,7 @@ final class ProjectSkeleton {
     int? skeletonRoot,
     bool clearSkeletonRoot = false,
     String? name,
+    bool clearName = false,
     List<IkConstraint>? constraints,
   }) => ProjectSkeleton(
     joints: joints ?? this.joints,
@@ -77,7 +78,7 @@ final class ProjectSkeleton {
     skeletonRoot: clearSkeletonRoot
         ? null
         : (skeletonRoot ?? this.skeletonRoot),
-    name: name ?? this.name,
+    name: clearName ? null : name ?? this.name,
     constraints: constraints ?? this.constraints,
   );
 

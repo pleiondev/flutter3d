@@ -979,7 +979,7 @@ final class SettingsFile
   final String appName
 
 final class SettingsState
-  SettingsState copyWith({bool? isOpen, InputAction<Object>? waitingFor, CompositePart? waitingPart, bool clearWaiting = false, int? revision, bool? lastWriteFailed, List<BindingConflict>? conflicts})
+  SettingsState copyWith({bool? isOpen, InputAction<Object>? waitingFor, bool clearWaitingFor = false, CompositePart? waitingPart, bool clearWaitingPart = false, bool clearWaiting = false, int? revision, bool? lastWriteFailed, List<BindingConflict>? conflicts})
   const SettingsState({this.isOpen = false, this.waitingFor, this.waitingPart, this.revision = 0, this.lastWriteFailed = false, this.conflicts = const <BindingConflict>[]})
   final CompositePart? waitingPart
   final InputAction<Object>? waitingFor
