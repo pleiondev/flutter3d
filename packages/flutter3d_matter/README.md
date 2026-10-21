@@ -1,7 +1,8 @@
 # flutter3d_matter
 
 What a flutter3d world and the things in it are made of, with nothing that
-moves them.
+moves them: a catalogue of physical materials and world properties. It has
+nothing to do with Matter, the smart-home connectivity protocol.
 
 **Reference values for simulation, not for design or safety calculations.**
 

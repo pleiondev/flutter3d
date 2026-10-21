@@ -1,5 +1,5 @@
 name: flutter3d_cookbook
-description: "Twenty tasks, one file each and under forty lines: what an application on flutter3d writes for a model, a scene, a twin or a laboratory."
+description: "Twenty-four tasks, one file each and under forty lines: what an application on flutter3d writes for a model, a scene, a twin or a laboratory."
 publish_to: 'none'
 version: 1.0.0
 resolution: workspace
@@ -38,6 +38,11 @@ dependencies:
   # in it.
   flutter3d_game:
     path: ../../packages/flutter3d_game
+
+  # The software rasteriser on its own, for the picture drawn in an
+  # isolate where no GPU and no view reach.
+  flutter3d_cpu:
+    path: ../../packages/flutter3d_cpu
 
   # Particles, for the campfire.
   flutter3d_particles:

@@ -1,6 +1,6 @@
 # The cookbook
 
-Twenty tasks an application on flutter3d writes, one file each, forty lines
+Twenty-four tasks an application on flutter3d writes, one file each, forty lines
 of code or fewer. Each file is a whole program: its `main` runs it, and the
 widget it runs is what you copy.
 
@@ -31,6 +31,10 @@ flutter run -d macos -t lib/load_and_orbit.dart
 | Read a probe | [`read_a_probe.dart`](lib/read_a_probe.dart) |
 | A twin fed by REST | [`twin_over_rest.dart`](lib/twin_over_rest.dart) |
 | Run the whole scene ten times faster | [`ten_times_faster.dart`](lib/ten_times_faster.dart) |
+| Colour a surface by data, through a colour table | [`colour_by_data.dart`](lib/colour_by_data.dart) |
+| Sixty lamps with eight lights | [`many_lamps.dart`](lib/many_lamps.dart) |
+| A thousand particles without compute | [`instanced_particles.dart`](lib/instanced_particles.dart) |
+| Render a PNG in an isolate, with no view | [`render_in_an_isolate.dart`](lib/render_in_an_isolate.dart) |
 
 ## How it is held
 
@@ -43,6 +47,13 @@ file opens with anything but the paragraph that says what it does, and fails
 when a file is added to `lib/` without a line in its table and in the one
 above. `tool/ci.sh` runs it with the other examples, and the root `analyze`
 step reads every recipe.
+
+Four recipes have checks of their own beside it: the data colours read
+back as the table's two ends, the lamps never have a light past the eight a
+draw is lit by, the sparks sit where their formula puts them, and the
+isolate's PNG is the size asked for with something drawn in it. The isolate
+recipe shows a picture it made rather than a view, so the frame check skips
+the view for it.
 
 A test answers every HTTP request with status 400, so the twin's test sees
 its source fail and keep the colour it started with, which is the case the

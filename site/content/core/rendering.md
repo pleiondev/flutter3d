@@ -138,6 +138,34 @@ What a batch is not, each stated by the class and each a thing to add when a sce
 <p>The picture is held twice. A software test draws sixteen cubes under a sun that casts, once as a batch and once as sixteen nodes, and holds the two within a silhouette's worth of pixels; and <code>instanced-field</code> is a golden scene in all three reference sets. Recording it found both view-model goldens stale on every backend: CI compares each set against the others, and all three had gone stale together.</p>
 </div>
 
+## Large meshes and memory
+
+A scan, a point-cloud surface or a CAD assembly runs to millions of vertices, and what it costs is arithmetic worth doing before the model is loaded.
+
+**A vertex is 64 bytes.** `VertexLayout.standard` is position, normal, texture coordinate, tangent and colour, sixteen 32-bit floats, and every lit stage reads that layout, so a mesh without a tangent or a colour still carries their floats. A skinned vertex is 96. Indices are 16-bit up to 65 536 vertices and 32-bit past it.
+
+**And by default it is held twice.** `DeviceMesh.upload` gives the device its buffers and keeps the `MeshData` it was given as `source`, because the device cannot be read back and the CPU still has questions to answer about the mesh: a `Raycaster` tests its triangles, debug views draw its normals, a collision shape is built from it. A model loaded through `loadModelAsset` keeps it the same way.
+
+`keepSourceData: false` drops the host copy for a mesh the application builds itself:
+
+```dart
+final mesh = DeviceMesh.upload(engine.device, scan, keepSourceData: false);
+```
+
+What it costs is exact picking on the CPU. A raycast against that node falls back to its bounds, so a click anywhere inside the scan's box answers with the scan; `Renderer.pickPixel` still answers from the screen ([picking by pixel](#picking-by-pixel)), since it reads the GPU's own drawing. `overwriteVertices` keeps working, with bounds that only grow.
+
+**A worked budget, ten million vertices** in one closed surface, about twenty million triangles:
+
+| | Device | Host copy |
+|---|---|---|
+| Vertices, 10 M × 64 bytes | 640 MB | 640 MB |
+| Indices, 60 M × 4 bytes | 240 MB | 240 MB |
+| Total | 880 MB | 880 MB |
+
+So about 1.76 GB kept, half of it on the CPU side, before a texture; with `keepSourceData: false` it is 880 MB. On the software rasteriser and on a phone's unified memory both columns come out of the same RAM. Splitting the scan into tiles of a few hundred thousand vertices helps culling, not memory: the total is the same.
+
+A smaller vertex is not in 1.0. The four layouts are fixed for all of 1.x, and a minor may add a compact one as a new stage variant a material opts into, as CONTRACTS says beside the vertex layouts; a mesh that states no layout stays standard.
+
 ## Precomputed visibility
 
 A brush level is the one kind of level occlusion culling is cheap for. `LevelVisibility` divides the empty space between the walls into cells three metres on a side and keeps a bit per pair saying whether they see each other. A frame asks which cell the eye is in and turns off every batch of brush geometry that touches no cell that one can see. The frustum still runs afterwards; the two answer different questions, and a room behind a wall in front of the camera is caught by this one alone.
@@ -892,6 +920,32 @@ The next `render` draws every visible mesh once more with a stage that writes th
 <div class="why">
 <p>A control wired to a settings panel but not to <code>RenderSettings</code> looks convincing. To find out, capture the same frame with the feature on and off and diff the two; a zero difference answers the question. The same check found five of six lighting goldens recording identical images, described under <a href="/reference/testing/">testing</a>.</p>
 </div>
+
+## Exporting beside a live preview
+
+`capturePhoto` draws a still at any size, in tiles, on a renderer it is given, and **nothing else may draw on that renderer until it returns**: a hardware readback resolves a frame or two after it is asked, and a frame drawn in between takes its targets from the same pool as the tile waiting to be read. A game pauses its world and stops redrawing for the photo. An editor or a configurator whose preview has to keep moving while a 4K still is written gives the export a renderer of its own, on the device the view already has:
+
+```dart
+Future<void> exportStill(Flutter3dEngine engine, CameraNode shot, IOSink sink) async {
+  // A second renderer on the same device: its own targets and its own pool,
+  // so the view keeps drawing through engine.renderer meanwhile.
+  final exporter = Renderer.create(device: engine.device);
+  try {
+    await capturePhoto(
+      renderer: exporter,
+      scene: engine.scene,
+      camera: shot,
+      width: 3840,
+      height: 2160,
+      onRows: (rows) => sink.add(rows.bytes),
+    );
+  } finally {
+    exporter.dispose();
+  }
+}
+```
+
+The two renderers draw one `Scene` through two cameras, which is the arrangement the view-sharing test holds (`flutter3d_app/test/view_sharing_test.dart`: one scene under two views, each drawn through its own camera on one device). Give the export its own `CameraNode` rather than the view's, so the preview's orbit moving in the middle of a capture does not move the still. What the second renderer costs is its own targets at the tile size and its own pipelines, not a second device. Two captures on one renderer at once, or a capture sharing the view's renderer while the view draws, are not supported in 1.0.
 
 ## Frame capture
 

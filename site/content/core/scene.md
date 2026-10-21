@@ -134,6 +134,32 @@ if (hit != null) {
 
 Three intersection routines back it, all allocation-free: ray/AABB, ray/sphere and Möller–Trumbore ray/triangle. A node whose mesh kept its source `MeshData` is tested against triangles; one that did not falls back to its bounds.
 
+**What a pick names is a node.** `HitResult.node` is the `MeshNode` the ray met, and `Renderer.pickPixel` answers the same kind of thing from the screen ([picking by pixel](/core/rendering/#picking-by-pixel)). For an `InstancedMeshNode` that is the whole batch: the ray is tested against the union of its instances' bounds, and the pixel pass writes one number for the draw. Which of five hundred chairs was clicked is not in either answer yet. Until it is, the application asks the batch itself, which costs a box test per instance and no triangles:
+
+```dart
+// After intersectScene answered with the batch, or to test it on its own.
+int? instanceUnder(Raycaster raycaster, InstancedMeshNode batch) {
+  final transform = Matrix4.identity();
+  final local = LocalRay.zero();
+  var nearest = double.infinity;
+  int? hit;
+  for (var i = 0; i < batch.count; i++) {
+    // An instance is placed relative to its node: compose the two, invert,
+    // and carry the ray into the instance's own space.
+    batch.readTransform(i, transform);
+    final toInstance = batch.sceneMatrix.multiplied(transform)..invert();
+    final t = rayAabb(raycaster.ray.transformInto(toInstance, local),
+        batch.mesh.bounds);
+    if (t >= 0 && t < nearest) (nearest, hit) = (t, i); // a miss is -1
+  }
+  return hit;
+}
+```
+
+The distance comes back in lengths of the transformed direction, so compare it between instances of one batch and not against `HitResult.distance`. A box answer is good enough for chairs and atoms; a hole in an instance is still a hit.
+
+**A pick sees the geometry the engine's vertex stages place, not what a material moved.** Both the ray and the pixel pass work from where the engine put the vertices: the ray from the mesh's kept triangles, posed for a skeleton and the morph weights, and the pixel pass with the engine's own vertex stages (plain, skinned, instanced) and a stage of its own for the fragment. A material whose vertex block moves its geometry (a flag in the wind, glyphs turned to face the camera, particles carried by a `time` uniform) is drawn in one place and picked where its vertices were before the block ran. Pick such a thing by its own arithmetic: the application knows where it sent it.
+
 ### LOD groups
 
 ```dart

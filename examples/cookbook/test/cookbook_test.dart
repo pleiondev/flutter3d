@@ -4,22 +4,29 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Matrix4;
+import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cookbook/buy_button.dart';
 import 'package:flutter3d_cookbook/campfire.dart';
+import 'package:flutter3d_cookbook/colour_by_data.dart';
 import 'package:flutter3d_cookbook/day_and_night.dart';
 import 'package:flutter3d_cookbook/decal_on_a_wall.dart';
 import 'package:flutter3d_cookbook/falling_crates.dart';
 import 'package:flutter3d_cookbook/follow_a_ball.dart';
+import 'package:flutter3d_cookbook/instanced_particles.dart';
 import 'package:flutter3d_cookbook/level_from_a_file.dart';
 import 'package:flutter3d_cookbook/load_and_orbit.dart';
+import 'package:flutter3d_cookbook/many_lamps.dart';
 import 'package:flutter3d_cookbook/material_ladder.dart';
 import 'package:flutter3d_cookbook/pendulum_slider.dart';
 import 'package:flutter3d_cookbook/placeholder_while_loading.dart';
 import 'package:flutter3d_cookbook/play_a_clip.dart';
 import 'package:flutter3d_cookbook/read_a_probe.dart';
+import 'package:flutter3d_cookbook/render_in_an_isolate.dart';
 import 'package:flutter3d_cookbook/runner_at_60.dart';
 import 'package:flutter3d_cookbook/scene_without_widgets.dart';
 import 'package:flutter3d_cookbook/scenes_in_a_list.dart';
@@ -27,23 +34,28 @@ import 'package:flutter3d_cookbook/sun_and_shadow.dart';
 import 'package:flutter3d_cookbook/tap_to_pick.dart';
 import 'package:flutter3d_cookbook/ten_times_faster.dart';
 import 'package:flutter3d_cookbook/twin_over_rest.dart';
+import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Each recipe by its file's name, as the widget its `main` runs.
 final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'buy_button': BuyButton.new,
   'campfire': Campfire.new,
+  'colour_by_data': ColourByData.new,
   'day_and_night': DayAndNight.new,
   'decal_on_a_wall': DecalOnAWall.new,
   'falling_crates': FallingCrates.new,
   'follow_a_ball': FollowABall.new,
+  'instanced_particles': InstancedParticles.new,
   'level_from_a_file': LevelFromAFile.new,
   'load_and_orbit': LoadAndOrbit.new,
+  'many_lamps': ManyLamps.new,
   'material_ladder': MaterialLadder.new,
   'pendulum_slider': PendulumSlider.new,
   'placeholder_while_loading': PlaceholderWhileLoading.new,
   'play_a_clip': PlayAClip.new,
   'read_a_probe': ReadAProbe.new,
+  'render_in_an_isolate': RenderInAnIsolate.new,
   'runner_at_60': RunnerAt60.new,
   'scene_without_widgets': SceneWithoutWidgets.new,
   'scenes_in_a_list': ScenesInAList.new,
@@ -53,21 +65,72 @@ final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'twin_over_rest': TwinOverRest.new,
 };
 
+/// The recipes that show a picture they made rather than a view: drawn in an
+/// isolate, where no view reaches. Their own tests below check the picture.
+const Set<String> withoutAView = <String>{'render_in_an_isolate'};
+
 /// The lines of [source] that are code: not blank, not a comment.
 int linesOfCode(String source) => source
     .split('\n')
     .where((line) => line.trim().isNotEmpty && !line.trim().startsWith('//'))
     .length;
 
+/// Builds [recipe] in a small frame and lets it draw a few frames.
+Future<void> show(WidgetTester tester, Widget recipe) async {
+  // A small frame: the software rasteriser pays for every pixel.
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Center(child: SizedBox(width: 200, height: 120, child: recipe)),
+    ),
+  );
+  // The device opens, the models decode on an isolate, and a frame's
+  // pixels are turned into an image: each of them real time, not the
+  // test's clock.
+  for (var i = 0; i < 3; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
+/// Takes the recipe away, and runs out every timer it started: a source
+/// polled once a minute is asked one last time and stops.
+Future<void> leave(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(minutes: 2));
+}
+
+/// The last frame on the screen, as straight RGBA bytes from the top left,
+/// with its width.
+Future<(ByteData, int)> lastFrame(WidgetTester tester) async {
+  final image = tester
+      .widgetList<RawImage>(find.byType(RawImage))
+      .map((frame) => frame.image)
+      .nonNulls
+      .last;
+  final bytes = await tester.runAsync(
+    () => image.toByteData(format: ui.ImageByteFormat.rawStraightRgba),
+  );
+  return (bytes!, image.width);
+}
+
+/// The RGB of the pixel at ([x], [y]) of [frame].
+List<int> rgbAt((ByteData, int) frame, int x, int y) {
+  final (bytes, width) = frame;
+  final at = (y * width + x) * 4;
+  return <int>[for (var c = 0; c < 3; c++) bytes.getUint8(at + c)];
+}
+
 void main() {
-  test('the cookbook is twenty recipes, each one listed here', () {
+  test('the cookbook is twenty-four recipes, each one listed here', () {
     final files = Directory('lib')
         .listSync()
         .whereType<File>()
         .map((file) => file.uri.pathSegments.last.replaceAll('.dart', ''))
         .toSet();
     expect(files, recipes.keys.toSet());
-    expect(files, hasLength(20));
+    expect(files, hasLength(24));
   });
 
   test('the README lists every recipe and no other', () {
@@ -94,35 +157,104 @@ void main() {
     });
 
     testWidgets('$name builds its scene and draws it', (tester) async {
-      // A small frame: the software rasteriser pays for every pixel.
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Center(
-            child: SizedBox(width: 200, height: 120, child: recipe()),
-          ),
-        ),
-      );
-      // The device opens, the models decode on an isolate, and a frame's
-      // pixels are turned into an image: each of them real time, not the
-      // test's clock.
-      for (var i = 0; i < 3; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump(const Duration(milliseconds: 16));
-      }
+      await show(tester, recipe());
       expect(tester.takeException(), isNull);
-      expect(find.byType(Flutter3dView), findsWidgets);
-      final frames = tester.widgetList<RawImage>(find.byType(RawImage));
-      expect(
-        frames.where((frame) => frame.image != null),
-        isNotEmpty,
-        reason: 'no frame reached the screen',
-      );
-      // Gone, and every timer it started run out: a source polled once a
-      // minute is asked one last time and stops.
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(minutes: 2));
+      if (!withoutAView.contains(name)) {
+        expect(find.byType(Flutter3dView), findsWidgets);
+        final frames = tester.widgetList<RawImage>(find.byType(RawImage));
+        expect(
+          frames.where((frame) => frame.image != null),
+          isNotEmpty,
+          reason: 'no frame reached the screen',
+        );
+      }
+      await leave(tester);
     });
   }
+
+  testWidgets('colour_by_data draws the ends of its table', (tester) async {
+    await show(tester, const ColourByData());
+    final frame = await lastFrame(tester);
+    final (_, width) = frame;
+    // The plate is colder than lo at the left edge and warmer than hi at
+    // the right; the frame's middle row crosses it.
+    final middle = frame.$1.lengthInBytes ~/ 4 ~/ width ~/ 2;
+    expect(rgbAt(frame, 2, middle), _near(blue.take(3)));
+    expect(rgbAt(frame, width - 3, middle), _near(red.take(3)));
+    await leave(tester);
+  });
+
+  test('many_lamps never has a light past the budget', () {
+    final scene = Scene();
+    for (var i = 0; i < LightNode.maxLights; i++) {
+      scene.add(LightNode(type: LightType.point));
+    }
+    final camera = CameraNode();
+    // A step at a time for once round the circle and a little more.
+    for (var turn = 0.0; turn < 7.0; turn += 0.05) {
+      follow(scene, camera, turn);
+      expect(scene.overflowingLights, 0);
+      // And every light sits on a lamp, one of the eight nearest the camera.
+      final eye = camera.sceneMatrix.getTranslation();
+      final nearest = <Vector3>[...lamps]
+        ..sort((a, b) => a.distanceTo(eye).compareTo(b.distanceTo(eye)));
+      for (final light in scene.lights) {
+        final at = light.sceneMatrix.getTranslation();
+        expect(
+          nearest.take(LightNode.maxLights).any((l) => l.distanceTo(at) < 1e-6),
+          isTrue,
+        );
+      }
+    }
+  });
+
+  testWidgets('render_in_an_isolate makes a PNG of the model', (tester) async {
+    final png = (await tester.runAsync(
+      () => renderPng('assets_src/models/RobotExpressive.glb'),
+    ))!;
+    // The PNG signature, and an image of the size asked for.
+    expect(png.take(4), <int>[0x89, 0x50, 0x4e, 0x47]);
+    final image = (await tester.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(png);
+      return (await codec.getNextFrame()).image;
+    }))!;
+    expect((image.width, image.height), (96, 96));
+    // Something was drawn: the frame is not one colour from corner to centre.
+    final rgba = (await tester.runAsync(
+      () => image.toByteData(format: ui.ImageByteFormat.rawStraightRgba),
+    ))!;
+    final frame = (rgba, image.width);
+    expect(rgbAt(frame, 48, 48), isNot(rgbAt(frame, 1, 1)));
+  });
+
+  test('instanced_particles puts each spark where it is at that time', () {
+    final device = CpuDevice(
+      width: 1,
+      height: 1,
+      shaders: CpuShaderLibrary(builtinCpuShaders()),
+    );
+    final batch = InstancedMeshNode(
+      DeviceMesh.upload(device, CuboidShape().build()),
+      RenderMaterial(),
+      capacity: sparks,
+    )..count = sparks;
+    fly(batch, 1.0);
+    final placed = Matrix4.zero();
+    for (final i in <int>[0, 7, sparks - 1]) {
+      batch.readTransform(i, placed);
+      expect(
+        placed.getTranslation().distanceTo(sparkAt(i, 1.0)),
+        lessThan(1e-5),
+      );
+    }
+    // A thrown spark comes back: the same place one life later.
+    expect(sparkAt(7, 1.0).distanceTo(sparkAt(7, 1.0 + life)), lessThan(1e-9));
+  });
 }
+
+/// Within two levels of [rgb] in every channel: an eight-bit round trip.
+Matcher _near(Iterable<int> rgb) => pairwiseCompare(
+  rgb,
+  (int want, int got) => (want - got).abs() <= 2,
+  'within two levels of',
+);
