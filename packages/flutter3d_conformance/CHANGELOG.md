@@ -8,6 +8,18 @@ earns its badge with the render checks, `runPluginConformance` writes its
 report, and `PluginBudget.stepLimit` is a `Duration`. `dart fix` and
 `migrate` carry the renames.
 
+- **Three capability checks walk what a report says against what the
+  device does (for outside backends).** "every format answer is honest"
+  makes a texture of each format with every usage `textureFormatSupport`
+  claims, and requires a format answered `none` to be refused rather than
+  made. "the limits agree with the features" requires `multiview` exactly
+  when `maxMultiviewViews` is two or more (and 0 without it),
+  `offscreenMultisample` exactly when `maxSampleCount` is above one, and
+  `preferredSampleCount` within `maxSampleCount`. "an index buffer that is
+  also other data is made or refused" accepts the buffer or a
+  `DeviceResourceException`, nothing else. All three are in
+  `capabilityChecks`, so an outside backend that was answering loosely
+  fails them until its report is true.
 - **Breaking: a fuzz draw's vertex is a `FuzzVertex`.** `FuzzDraw.triangles`
   holds exported `FuzzVertex` objects where it held records; a draw built
   by hand writes `FuzzVertex(x: …, y: …, z: …, rgba: …)`, and the fields

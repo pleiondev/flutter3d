@@ -1073,11 +1073,221 @@ Future<void> checkCapabilitiesAreHonest(GraphicsDevice device) async {
   }
 }
 
+/// Whether [call] is refused the way a device refuses a texture of a format
+/// it answered none for: a [DeviceResourceException], an
+/// [UnsupportedCapabilityException] for a feature the format needed, or an
+/// [ArgumentError], since the caller could have asked
+/// `textureFormatSupport` first. Anything else goes on up.
+bool _refusedFormat(Object? Function() call) {
+  try {
+    call();
+  } on DeviceResourceException {
+    return true;
+  } on UnsupportedCapabilityException {
+    return true;
+  } on ArgumentError {
+    return true;
+  }
+  return false;
+}
+
+/// An index buffer that is also vertex or uniform data is made, or refused
+/// as a resource, and nothing else (since 1.0.0-rc.2).
+///
+/// WebGL2 binds a buffer to the element array target for its life, so it
+/// cannot make one buffer both; WebGPU and the software rasteriser can.
+/// The contract lets a backend refuse the pair, and says how: a
+/// [DeviceResourceException] from `createBuffer`, which a caller catches to
+/// make two buffers. An `ArgumentError`, a `StateError` or a buffer that
+/// fails later would leave that caller with nothing to catch.
+Future<void> checkIndexBufferAliasing(GraphicsDevice device) async {
+  if (!device.features.has(DeviceFeature.buffers)) {
+    decline(device, 'makes no general buffers (no buffers feature)');
+  }
+  for (final (other, name) in <(BufferUsage, String)>[
+    (BufferUsage.vertex, 'vertex'),
+    (BufferUsage.uniform, 'uniform'),
+  ]) {
+    final usage = BufferUsage.index | other | BufferUsage.copyDestination;
+    final StorageBuffer made;
+    try {
+      made = device.createBuffer(
+        BufferDescriptor(lengthInBytes: 16, usage: usage),
+      );
+    } on DeviceResourceException {
+      continue;
+    } on Object catch (error, stack) {
+      Error.throwWithStackTrace(
+        ConformanceFailureException(
+          'createBuffer($usage) threw $error; a device that cannot make one '
+          'buffer both index and $name data refuses with '
+          'DeviceResourceException',
+        ),
+        stack,
+      );
+    }
+    require(
+      made.usage.contains(BufferUsage.index) && made.usage.contains(other),
+      'createBuffer($usage) answered a buffer for ${made.usage}',
+    );
+    device.releaseStorageBuffer(made);
+  }
+}
+
+/// What [device] says about each `TextureFormat` is what it does: a format
+/// it answers anything for can be made with that usage, and one it answers
+/// [TextureFormatSupport.none] for is refused (since 1.0.0-rc.2).
+///
+/// The honesty check above crosses the format table with the features tied
+/// to it; this walks every format. A backend that answers `renderable` for
+/// a format its API will not attach sends the renderer down a path that
+/// fails at the first frame, and one that makes a texture of a format it
+/// answered `none` for has a table nobody can branch on.
+///
+/// **Allocation, not pixels.** Each claimed usage is asked through
+/// `createTexture` at 4 by 4 (one block of every compressed family):
+/// `renderable` and `depthStencil` as a render target, `multisample` as a
+/// render target of several samples where the device has
+/// `offscreenMultisample`, `sampled` and `storage` as a general texture
+/// where it has `textureWrites` (and `storageTextures`). What the texels
+/// then hold is the dedicated checks'.
+Future<void> checkFormatAnswersAreHonest(GraphicsDevice device) async {
+  final features = device.features;
+  final general = features.has(DeviceFeature.textureWrites);
+  final wrong = <String>[];
+  void made(TextureFormat format, String what, TextureDescriptor descriptor) {
+    try {
+      device.releaseTexture(device.createTexture(descriptor));
+    } on Object catch (error) {
+      wrong.add('${format.name} answers $what, and createTexture threw $error');
+    }
+  }
+
+  for (final format in TextureFormat.values) {
+    final support = device.textureFormatSupport(format);
+    final target = RenderTargetDescriptor(width: 4, height: 4, format: format);
+    final sampled = TextureDescriptor(
+      width: 4,
+      height: 4,
+      format: format,
+      usage: TextureUsage.sampled | TextureUsage.copyDestination,
+    );
+    if (support == TextureFormatSupport.none) {
+      if (!_refusedFormat(
+        () => device.releaseTexture(device.createTexture(target)),
+      )) {
+        wrong.add(
+          '${format.name} answers none, and a render target of it was made',
+        );
+      }
+      if (general &&
+          !_refusedFormat(
+            () => device.releaseTexture(device.createTexture(sampled)),
+          )) {
+        wrong.add(
+          '${format.name} answers none, and a sampled texture of it was made',
+        );
+      }
+      continue;
+    }
+    final attachable = support.renderable || support.depthStencil;
+    if (attachable) {
+      made(
+        format,
+        support.depthStencil ? 'depthStencil' : 'renderable',
+        target,
+      );
+    }
+    if (support.multisample &&
+        attachable &&
+        features.has(DeviceFeature.offscreenMultisample)) {
+      made(
+        format,
+        'multisample',
+        RenderTargetDescriptor(
+          width: 4,
+          height: 4,
+          format: format,
+          sampleCount: device.limits.maxSampleCount < 4
+              ? device.limits.maxSampleCount
+              : 4,
+        ),
+      );
+    }
+    if (support.sampled && general) made(format, 'sampled', sampled);
+    if (support.storage &&
+        general &&
+        features.has(DeviceFeature.storageTextures)) {
+      made(
+        format,
+        'storage',
+        TextureDescriptor(
+          width: 4,
+          height: 4,
+          format: format,
+          usage: TextureUsage.storage | TextureUsage.sampled,
+        ),
+      );
+    }
+  }
+  require(
+    wrong.isEmpty,
+    'the format table is not honest:\n  ${wrong.join('\n  ')}',
+  );
+}
+
+/// The limits agree with the features they belong to (since 1.0.0-rc.2):
+/// `multiview` exactly when `maxMultiviewViews` is two or more, and no
+/// views without it; `offscreenMultisample` exactly when `maxSampleCount`
+/// is above one; and `preferredSampleCount` no more than `maxSampleCount`.
+///
+/// One answer spelled two ways is two answers: a caller sizing a stereo
+/// pass from `maxMultiviewViews` and a caller asking `multiview` must reach
+/// the same decision, on every backend.
+Future<void> checkLimitsAgreeWithFeatures(GraphicsDevice device) async {
+  final features = device.features;
+  final limits = device.limits;
+  final multiview = features.has(DeviceFeature.multiview);
+  final multisample = features.has(DeviceFeature.offscreenMultisample);
+  final views = limits.maxMultiviewViews;
+  final samples = limits.maxSampleCount;
+  final preferred = device.preferredSampleCount;
+  final wrong = <String>[
+    if (multiview && views < 2)
+      'multiview is reported with maxMultiviewViews $views',
+    if (!multiview && views != 0)
+      'maxMultiviewViews is $views without multiview, not 0',
+    if (multisample && samples <= 1)
+      'offscreen-multisample is reported with maxSampleCount $samples',
+    if (!multisample && samples > 1)
+      'offscreen-multisample is not reported with maxSampleCount $samples',
+    if (preferred > samples)
+      'preferredSampleCount $preferred is above maxSampleCount $samples',
+  ];
+  require(
+    wrong.isEmpty,
+    'the limits disagree with the features:\n  ${wrong.join('\n  ')}',
+  );
+}
+
 /// Every backend runs these. The honesty check declines only on a device
-/// with no stages yet, for the probes that need one.
+/// with no stages yet, for the probes that need one; the index-buffer check
+/// on one without general buffers.
 List<ConformanceCheck> get capabilityChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'every capability a device reports is honest',
     run: checkCapabilitiesAreHonest,
+  ),
+  ConformanceCheck(
+    name: 'every format answer is honest',
+    run: checkFormatAnswersAreHonest,
+  ),
+  ConformanceCheck(
+    name: 'the limits agree with the features',
+    run: checkLimitsAgreeWithFeatures,
+  ),
+  ConformanceCheck(
+    name: 'an index buffer that is also other data is made or refused',
+    run: checkIndexBufferAliasing,
   ),
 ];

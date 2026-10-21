@@ -372,8 +372,12 @@ final class BufferUsage {
   static const BufferUsage vertex = BufferUsage._(1);
 
   /// Holds indices. A backend may refuse [index] combined with [vertex] or
-  /// [uniform] with an [ArgumentError]: WebGL2 binds a buffer to the element
-  /// array target for its life and cannot bind it anywhere else.
+  /// [uniform] with a `DeviceResourceException` from `createBuffer`: WebGL2
+  /// binds a buffer to the element array target for its life and cannot
+  /// bind it anywhere else (nor copy pixels into or out of it). A caller
+  /// that catches it makes two buffers; the conformance check "an index
+  /// buffer that is also other data is made or refused" holds every backend
+  /// to one answer or the other.
   static const BufferUsage index = BufferUsage._(2);
 
   /// Bound as a stage's uniform block by `PassEncoder.bindUniformBuffer` —

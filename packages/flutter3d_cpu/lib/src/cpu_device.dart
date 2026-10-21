@@ -613,15 +613,27 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     );
   }
 
-  TextureHandle _createTarget(RenderTargetDescriptor spec) => wrapTexture(
-    owner: this,
-    backend: CpuTexture(spec.width, spec.height, spec.format),
-    width: spec.width,
-    height: spec.height,
-    format: spec.format,
-    sampleCount: 1,
-    storageMode: spec.storageMode,
-  );
+  /// The pool's 2D target. A format [textureFormatSupport] answers
+  /// [TextureFormatSupport.none] for (a compressed family, the 32-bit
+  /// integer formats) is refused here as on the general path, rather than
+  /// made as a texture this device then cannot draw into or sample.
+  TextureHandle _createTarget(RenderTargetDescriptor spec) {
+    if (textureFormatSupport(spec.format) == TextureFormatSupport.none) {
+      throw refuseResource(
+        'createTexture',
+        'the software rasteriser cannot hold ${spec.format.name}',
+      );
+    }
+    return wrapTexture(
+      owner: this,
+      backend: CpuTexture(spec.width, spec.height, spec.format),
+      width: spec.width,
+      height: spec.height,
+      format: spec.format,
+      sampleCount: 1,
+      storageMode: spec.storageMode,
+    );
+  }
 
   @override
   TextureHandle createTextureFromPixels({

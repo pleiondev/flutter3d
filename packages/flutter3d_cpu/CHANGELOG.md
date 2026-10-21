@@ -8,6 +8,11 @@ and the device says it is software. A backend is named by a `BackendId`, GPU tim
 and standing in for a GPU moved to `testing.dart`
 (`cpuComputeDeviceStandingInForGpu()`), which is the one change by hand.
 
+- **A render target of a format the device cannot hold is refused.**
+  `createTexture(RenderTargetDescriptor(...))` of a compressed format or a
+  32-bit integer one, which `textureFormatSupport` answers `none` for,
+  throws a `DeviceResourceException` instead of making a texture nothing
+  here can draw into or sample.
 - **The debug twins are answered.** `PbrDebug`, `PbrOpaqueDebug` and the
   rest of the lit stages' twins run the same transcriptions, the views
   still a branch in `writeDebugView`, which costs a rasteriser in Dart

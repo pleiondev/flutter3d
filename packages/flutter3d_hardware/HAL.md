@@ -432,7 +432,7 @@ its target permanently), sliceable with `slice`. `StorageBuffer` is what
 
 | `BufferUsage` bit | Needs |
 |---|---|
-| `vertex`, `index` | `buffers`; reachable as `StorageBuffer.asVertices` / `asIndices` |
+| `vertex`, `index` | `buffers`; reachable as `StorageBuffer.asVertices` / `asIndices`. `index` with `vertex` or `uniform` in one buffer may be refused with a `DeviceResourceException` (WebGL2 types a buffer as index data for life, and will not copy pixels through one), never with anything else; conformance accepts the buffer or that refusal |
 | `uniform` | `buffers`; bound as a block by `PassEncoder.bindUniformBuffer` (`uniformBuffers`) |
 | `storage` | `compute` or `renderStageStorage` |
 | `indirect` | `indirectDraw` or `indirectDispatch` |
