@@ -335,6 +335,11 @@ final class Tool {
   int runOn(int from, int to) => run(Shift(from, to));
 }
 
+// 0.8: `zero()` was its own; `MeterStepping` in `tools.dart` holds it since.
+final class Meter {
+  const Meter();
+}
+
 // 0.8: `void Function()? onTrip`, a slot; a method answering a
 // subscription since. A project's own breaker extends it.
 abstract base class Breaker {

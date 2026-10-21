@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: dec8aa18bc5efe8f
+# table-stamp: 52139cc6b5611a3e
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -26,6 +26,12 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'lengthMeters'
         newName: 'length'
+      - kind: 'addParameter'
+        index: 0
+        name: 'gravity'
+        style: required_named
+        argumentValue:
+          expression: '9.81'
   - title: 'flutter3d after 1.0.0-rc.1: education-PendulumSimulation-lengthMeters'
     date: 2026-10-14
     element:

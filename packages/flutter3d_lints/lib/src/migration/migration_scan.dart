@@ -935,7 +935,10 @@ final class _Scan extends RecursiveAstVisitor<void> {
     if (rule.imports.isEmpty) return const <MigrationEdit>[];
     final scope = unit.declaredFragment?.scope;
     // An import may carry a `show` list (`dart:math show pi`): what it
-    // shows is named too, lower case or not.
+    // shows is named too, lower case or not, and whether the template
+    // spells it or not: an extension the rewritten call resolves through
+    // (`backend.dart show CollisionWorldStepping` for `world.reindex()`)
+    // is never written out.
     final shown = <String>{
       for (final i in rule.imports)
         if (i.indexOf(' show ') case final at when at > 0)
@@ -947,7 +950,7 @@ final class _Scan extends RecursiveAstVisitor<void> {
           ...RegExp(r'\b([A-Z][\w$]*)\b')
               .allMatches(rule.template!.replaceAll(RegExp(r'\{[^}]*\}'), ''))
               .map((Match m) => m.group(1)!),
-          ...shown.where((String n) => rule.template!.contains(n)),
+          ...shown,
         };
     final missing =
         scope != null &&
@@ -2968,6 +2971,14 @@ final class _Scan extends RecursiveAstVisitor<void> {
         return _text(target);
       }
     }
+    // Seconds written as a number, made a `Duration`: the microseconds
+    // worked out here, so the `Duration` is still a constant where the
+    // seconds were one (`const MovementSettings(coyoteTime: 0.15)`).
+    if (template == _secondsToDuration) {
+      if (_literalNumber(value) case final seconds?) {
+        return 'Duration(microseconds: ${(seconds * 1e6).round()})';
+      }
+    }
     final parts = template.contains('{components}') ? _components(value) : '';
     if (parts == null) return null;
     final text = template.replaceAll('{components}', parts);
@@ -2987,6 +2998,26 @@ final class _Scan extends RecursiveAstVisitor<void> {
       return handedOn ? _text(value) : _operand(value);
     });
   }
+
+  /// The template the tables write seconds in a `double` into a `Duration`
+  /// with.
+  static const String _secondsToDuration =
+      'Duration(microseconds: ({value} * 1e6).round())';
+
+  /// The number [value] is written as, a literal or a negated one; null for
+  /// anything else.
+  static double? _literalNumber(Expression value) => switch (value) {
+    DoubleLiteral(:final value) => value,
+    IntegerLiteral(:final value?) => value.toDouble(),
+    ParenthesizedExpression(:final expression) => _literalNumber(expression),
+    PrefixExpression(:final operator, :final operand)
+        when operator.type == TokenType.MINUS =>
+      switch (_literalNumber(operand)) {
+        final double n => -n,
+        null => null,
+      },
+    _ => null,
+  };
 
   /// [value]'s components, comma-separated: a vector made right there
   /// gives its own arguments as written, a name of a vector its fields.
