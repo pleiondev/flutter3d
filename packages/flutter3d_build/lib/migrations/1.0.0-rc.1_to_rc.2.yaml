@@ -9934,3 +9934,12 @@ entries:
       `copyWith(continuous: x)` is `copyWith(frames: x ?
       FrameDemand.continuous : FrameDemand.onRequest)`; a literal is
       `FrameDemand.continuous` or `FrameDemand.onRequest` itself.
+
+  - id: core-RenderMaterial-polyline-optional-viewport
+    package: flutter3d_core
+    symbol: RenderMaterial.RenderMaterial.polyline
+    kind: none
+    reason: >-
+      `viewportWidth` and `viewportHeight` are optional now; every call
+      that gave them compiles and draws unchanged. Omitted, the line
+      follows the size of the view it is drawn into.

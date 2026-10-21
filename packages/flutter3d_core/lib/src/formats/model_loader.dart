@@ -94,8 +94,8 @@ abstract base class ModelDecoder {
   /// Whether this decoder wants the file [ModelProbe] names.
   bool handles(ModelProbe probe);
 
-  /// Reads [ModelDecodeContext.bytes] into a document — or, for a [ranged]
-  /// decoder, what it asks [ModelDecodeContext.read] for.
+  /// Reads [ModelDecodeContext.bytes] into a document — or, for a
+  /// [readsRanges] decoder, what it asks [ModelDecodeContext.read] for.
   Future<ModelDocument> decode(ModelDecodeContext context);
 
   /// Whether this decoder reads its file in ranges rather than being handed
@@ -117,7 +117,7 @@ abstract base class ModelDecoder {
   /// A member rather than a flag on the registry, so it travels with the
   /// decoder wherever the decoder goes: a request's own decoders, and those
   /// `ModelDecoders.withDecoders` adds.
-  bool get ranged => false;
+  bool get readsRanges => false;
 }
 
 /// What [ModelDecoder.handles] is asked about: a file, by name and bytes.
@@ -143,35 +143,54 @@ final class ModelDecodeContext {
   /// The [bytes] to decode, the [request] they were read for, and the way
   /// to [resolveUri] their siblings.
   ///
-  /// [readRange] answers [read] and [onProgress] hears [progress]; without
-  /// them [read] cuts [bytes] and [progress] tells nobody.
+  /// [sourceRead], made by the loader for a
+  /// `ModelDecoder.readsRanges` decoder, is the load's own read of
+  /// `request.source`: [read] reads ranges of the source under its cancel
+  /// signal, and [progress] tells its listener. Without it [read] cuts
+  /// [bytes] and [progress] tells nobody.
   const ModelDecodeContext({
     required this.bytes,
     required this.request,
     required this.resolveUri,
-    Future<Uint8List> Function(AssetByteRange range)? readRange,
-    void Function(double fraction)? onProgress,
-  }) : _readRange = readRange, // ignore: prefer_initializing_formals
-       _onProgress = onProgress; // ignore: prefer_initializing_formals
+    this.sourceRead,
+  });
 
-  /// The file; empty for a `ModelDecoder.ranged` decoder, which reads it
-  /// through [read].
+  /// The file; empty for a `ModelDecoder.readsRanges` decoder, which reads
+  /// it through [read].
   final Uint8List bytes;
 
-  final Future<Uint8List> Function(AssetByteRange range)? _readRange;
-  final void Function(double fraction)? _onProgress;
+  /// The load's read of `request.source`, which [read] and [progress] go
+  /// through; null when the file was read whole before the decode.
+  final AssetRead? sourceRead;
+
+  /// How finely [progress] is told to an [AssetProgress], which counts in
+  /// whole units: parts of a million, so its `fraction` is the decoder's to
+  /// six places.
+  static const int _progressUnits = 1000000;
 
   /// [range] of the file: a ranged read of the source for a
-  /// `ModelDecoder.ranged` decoder, [range] cut from [bytes] for any other,
-  /// so a decoder written to read in ranges reads the same either way.
-  Future<Uint8List> read(AssetByteRange range) =>
-      _readRange?.call(range) ?? Future<Uint8List>.value(range.of(bytes));
+  /// `ModelDecoder.readsRanges` decoder, [range] cut from [bytes] for any
+  /// other, so a decoder written to read in ranges reads the same either
+  /// way.
+  Future<Uint8List> read(AssetByteRange range) async {
+    final load = sourceRead;
+    if (load == null) return range.of(bytes);
+    final source = request.source;
+    load.throwIfCanceled(source.key);
+    final read = await source.read(
+      AssetRead(cancel: load.cancel, range: range),
+    );
+    load.throwIfCanceled(source.key);
+    return read;
+  }
 
   /// Says the decode is [fraction] of the way through, nought to one: what
-  /// the load's progress listener hears from a ranged decoder, whose file
-  /// never arrives whole to be counted.
-  void progress(double fraction) =>
-      _onProgress?.call(fraction.clamp(0.0, 1.0).toDouble());
+  /// the load's progress listener hears from a `ModelDecoder.readsRanges`
+  /// decoder, whose file never arrives whole to be counted.
+  void progress(double fraction) => sourceRead?.progress(
+    (fraction.clamp(0.0, 1.0) * _progressUnits).round(),
+    total: _progressUnits,
+  );
 
   /// How it is to be read.
   final ModelLoadRequest request;
@@ -249,7 +268,7 @@ final class ModelLoadRequest {
 /// [read] is what the file is read with ([AssetRead]): a progress listener,
 /// a cancel signal.
 ///
-/// A `ModelDecoder.ranged` decoder that claims the file by name is handed
+/// A `ModelDecoder.readsRanges` decoder that claims the file by name is handed
 /// the context before anything is read; its ranged reads go to the source
 /// under [read]'s cancel signal, and its `progress` to [read]'s listener.
 Future<ModelDocument> decodeModel(
@@ -263,11 +282,6 @@ Future<ModelDocument> decodeModel(
   return decodeModelBytes(request, bytes, request.source.resolveUri);
 }
 
-/// How finely a ranged decoder's fraction is told to an [AssetProgress],
-/// which counts in whole units: parts of a million, so its `fraction` is the
-/// decoder's to six places.
-const int _kProgressUnits = 1000000;
-
 Future<ModelDocument> _decodeRanged(
   ModelDecoder decoder,
   ModelLoadRequest request,
@@ -279,30 +293,17 @@ Future<ModelDocument> _decodeRanged(
       'decode ${decoder.runtimeType}',
       arguments: <String, Object?>{'ranged': true},
     );
-  void tell(double fraction) => read.progress(
-    (fraction * _kProgressUnits).round(),
-    total: _kProgressUnits,
-  );
   try {
     read.throwIfCanceled(source.key);
-    final document = await decoder.decode(
-      ModelDecodeContext(
-        bytes: Uint8List(0),
-        request: request,
-        resolveUri: source.resolveUri,
-        readRange: (range) async {
-          read.throwIfCanceled(source.key);
-          final bytes = await source.read(
-            AssetRead(cancel: read.cancel, range: range),
-          );
-          read.throwIfCanceled(source.key);
-          return bytes;
-        },
-        onProgress: tell,
-      ),
+    final context = ModelDecodeContext(
+      bytes: Uint8List(0),
+      request: request,
+      resolveUri: source.resolveUri,
+      sourceRead: read,
     );
+    final document = await decoder.decode(context);
     // Ends at one, as a whole read does, whatever the decoder said last.
-    tell(1);
+    context.progress(1);
     return document;
   } finally {
     task.finish();

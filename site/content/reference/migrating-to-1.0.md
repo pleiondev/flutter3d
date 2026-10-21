@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3034 places,
+only in a major version. To get there, and on to this release, the API changed in 3035 places,
 358 of them left to you; 386 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 939 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 50 by hand: 395 `dart fix`, 282 `migrate`, 50 by hand, 200 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 940 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 50 by hand: 395 `dart fix`, 282 `migrate`, 50 by hand, 201 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -382,8 +382,8 @@ carried out:
 - <a id="core-AnimationLayer-advance-clipSeconds"></a>**`AnimationLayer.advance`** (nothing to do). A positional parameter is renamed `clipSeconds`, for the unit it is in; no call names it.
 - <a id="core-AnimationLayer-fadeTo-Duration"></a>**`AnimationLayer.fadeTo`** (`migrate`). `seconds: double(x)` of `AnimationLayer.fadeTo` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `fadeTo(1.0, seconds: 0.2)` is `fadeTo(1.0, fade: Duration(milliseconds: 200))`. The default is `AnimationLayer.defaultFade`, 0.15 s as before.
 - <a id="core-AnimationLayer-time"></a>**`AnimationLayer.time`** (`dart fix`). `AnimationLayer.time` is `AnimationLayer.timeSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
-- <a id="core-AnimationPlayer-crossFadeTo-fade"></a>**`AnimationPlayer.crossFadeTo`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeTo` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
 - <a id="core-AnimationPlayer-crossFadeTo"></a>**`AnimationPlayer.crossFadeTo`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
+- <a id="core-AnimationPlayer-crossFadeTo-fade"></a>**`AnimationPlayer.crossFadeTo`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeTo` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
 - <a id="core-AnimationPlayer-crossFadeToNamed"></a>**`AnimationPlayer.crossFadeToNamed`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-AnimationPlayer-crossFadeToNamed-fade"></a>**`AnimationPlayer.crossFadeToNamed`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeToNamed` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
 - <a id="core-AnimationPlayer-duration"></a>**`AnimationPlayer.duration`** (`dart fix`). `AnimationPlayer.duration` is `AnimationPlayer.durationSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
@@ -506,6 +506,7 @@ carried out:
 - <a id="core-RenderListener-refused"></a>**`RenderListener.refused`** (`dart fix`). `RenderListener.refused` is `RenderListener.onRefused`. An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
 - <a id="core-RenderListener-skipped"></a>**`RenderListener.skipped`** (`dart fix`). `RenderListener.skipped` is `RenderListener.onSkipped`. An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
 - <a id="core-RenderListener-stalled"></a>**`RenderListener.stalled`** (`dart fix`). `RenderListener.stalled` is `RenderListener.onStalled`. An event callback is spelled `on…`, as every widget's is: the same callback under the new name.
+- <a id="core-RenderMaterial-polyline-optional-viewport"></a>**`RenderMaterial.RenderMaterial.polyline`** (nothing to do). `viewportWidth` and `viewportHeight` are optional now; every call that gave them compiles and draws unchanged. Omitted, the line follows the size of the view it is drawn into.
 - <a id="core-RenderSettings-camera-default"></a>**`RenderSettings`** (nothing to do). `camera` defaults to null, the frame exposed at `exposure`, where it defaulted to the reference camera, whose factor is `exposure`'s own default; `RenderSettings.camera`'s entry says what a given camera does now.
 - <a id="core-RenderSettings-camera-replaces"></a>**`RenderSettings.camera`** (nothing to do). The field is a `PhysicalCamera?`, null by default. Given, it replaces `exposure` instead of multiplying it, so a frame that set both is exposed at the camera's factor alone; every argument passed compiles as it did. `copyWith(clearCamera: true)` takes the camera away.
 - <a id="core-RenderStep-f3d"></a>**`RenderStep`** (nothing to do). Each built-in step is named `f3d.<name>` (`f3d.bloom`, `f3d.color_grade`). `RendererSteps.named` still finds one by its old word, and a pass keeps its name; code that compared a step's name with a string uses the new word.
@@ -516,10 +517,10 @@ carried out:
 - <a id="core-RendererSteps-addComputeStep"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The renderer's own device and the registry that opened it say where the step may run; nothing is handed in.
 - <a id="core-RendererSteps-addComputeStep-step"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-addContributor-registration"></a>**`RendererSteps.addContributor`** (by hand). It answers the `Registration` that takes the contributor out, as every other registration does, where it answered the contributor. Keep your own reference to the contributor where you used what it answered (`final c = MyContributor(); final added = steps.addContributor(c);`), and keep `added` to take it out.
-- <a id="core-RendererSteps-addFieldUpload-step"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-addFieldUpload"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). Nothing is handed in, and the result is a `Future<Registration>`, as `addComputeStep`'s is: `await` it where the registration is kept.
-- <a id="core-RendererSteps-placeSkinningHook-addSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (by hand). A skinning hook has one entrance, `RenderHooks.addSkinningHook`, which places it as `placeSkinningHook` did and answers the same `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had `renderer.renderSteps.placeSkinningHook(hook)`, and `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.
+- <a id="core-RendererSteps-addFieldUpload-step"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-placeSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (`dart fix`). 
+- <a id="core-RendererSteps-placeSkinningHook-addSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (by hand). A skinning hook has one entrance, `RenderHooks.addSkinningHook`, which places it as `placeSkinningHook` did and answers the same `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had `renderer.renderSteps.placeSkinningHook(hook)`, and `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.
 - <a id="core-RendererSteps-removeContributor"></a>**`RendererSteps.removeContributor`** (by hand). Cancel the `Registration` that `addContributor` answered. Only the one who added a contributor holds it, so nobody else can take it out.
 - <a id="core-RendererSteps-skinningPlacement"></a>**`RendererSteps.skinningPlacement`** (by hand). Nothing above the hardware layer reports where a hook runs. A hook that writes its output was placed; one nothing could place is reported by the frame as `PassSkip.unsupported`, as any compute step is.
 - <a id="core-RendererSteps-skinningRefusal"></a>**`RendererSteps.skinningRefusal`** (by hand). A hook no longer demands a placement, so there is no refused demand to read. One nothing could place is reported by the frame as `PassSkip.unsupported`, with the refusal in the frame's report.

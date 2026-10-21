@@ -43,7 +43,7 @@ final class _Pager extends ModelDecoder {
   final bool pages;
 
   @override
-  bool get ranged => pages;
+  bool get readsRanges => pages;
 
   @override
   bool handles(ModelProbe probe) => probe.fileName.endsWith('.pages');

@@ -53,7 +53,7 @@ export 'asset_source.dart';
 /// its listener may close over anything; a load canceled before the file
 /// arrives fails with `ResourceLoadCanceledException` and decodes nothing.
 ///
-/// **A `ModelDecoder.ranged` decoder is the exception**: it reads as it
+/// **A `ModelDecoder.readsRanges` decoder is the exception**: it reads as it
 /// decodes, and its reads and [read]'s listener are here, so it decodes
 /// here, through [decodeModel].
 Future<ModelDocument> decodeModelInIsolate(
