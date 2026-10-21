@@ -92,7 +92,13 @@ it through a caret range** (`flutter3d_hardware: ^1.0.0`), the engine's own
 five as well as one from outside, and a structure rule holds the in-repo
 pubspecs to it: this package has no `internal.dart`, everything it exports is
 promised, so nothing a backend reads changes within a major and a 1.x minor
-never needs a backend republished. (A sibling with internal libraries is
+never needs a backend republished for this package's sake. Its shaders are
+another matter: a minor may add an engine stage, and a backend whose
+compiler the build hands the engine's GLSL, or that compiles at run time,
+carries it without a release; a backend that ships a prebuilt bundle draws
+without the feature that stage brings until it is rebuilt, because
+`Renderer.create` requires the 1.0 stages only, and a later one the
+library lacks is off rather than refused. (A sibling with internal libraries is
 asked for within its minor instead; the HAL is the one exception, because
 outside backends are written against it.)
 

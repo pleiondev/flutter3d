@@ -12,6 +12,14 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **The renderer requires the 1.0 stages, and only those.** The engine
+  stages `Renderer.create` refuses a library without are a frozen set,
+  the one a 1.0 bundle carries, and a test holds every stage the renderer
+  requires to it. A stage the engine adds in a 1.x minor is resolved as
+  optional: a library built against an earlier 1.x answers null for it,
+  its feature is off and a warning names it, so a backend with a prebuilt
+  bundle keeps opening, as the debug twins already do.
+
 - **A debug view draws through a debug twin, and only then.** The renderer
   picks the twin of the stage a draw would use, `<stage>Debug` — the plain
   stage's or the opaque variant's — while a view is on for it, the frame's
