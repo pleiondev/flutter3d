@@ -286,7 +286,15 @@ final class MigrationTable {
       guide: last.guide,
       date: last.date,
       constraint: last.constraint,
-      versions: last.versions,
+      // A package an older table named off the engine's number and the
+      // newest does not is back on it: still one of ours, whatever
+      // constraint a project wrote for it (`pad_input: ^0.8.0`, which no
+      // release had), and moved to the engine's.
+      versions: <String, String>{
+        for (final table in chain)
+          for (final package in table.versions.keys) package: last.constraint,
+        ...last.versions,
+      },
       renamedPackages: composed,
       removedPackages: removed,
       entries: <MigrationEntry>[for (final table in chain) ...table.entries],
