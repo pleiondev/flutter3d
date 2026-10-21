@@ -3346,15 +3346,6 @@ entries:
       record had and `==`, where `LightSample` was a record; field reads
       keep compiling, and a record literal of one becomes
       `LightSample(...)`, whose `ltc` and `corners` may be left out.
-  - id: plugin_api-LoopRegistry-addSystem-access
-    package: flutter3d_plugin_api
-    symbol: LoopRegistry.addSystem
-    kind: none
-    reason: >-
-      `addSystem` takes optional `reads:` and `writes:`, empty by default,
-      so every call compiles as it did. A class of your own that extends
-      `LoopRegistry` adds the two named parameters to its `addSystem`.
-
   - id: flame_flutter3d-FlameChaseCamera-virtualCamera
     package: flame_flutter3d
     symbol: FlameChaseCamera.virtualCamera
@@ -10585,3 +10576,68 @@ entries:
       GLSL or `.f3dmat` that names one of them takes the new name, and a
       prebuilt plugin stage that reads the copy is rebuilt against this
       bundle; Dart code names none of them.
+
+  # W4: SystemOptions. A system's ordering and the state it declares travel
+  # in one options object, so `addSystem` grows by a field, not a parameter.
+  - id: plugin_api-LoopRegistry-addSystem-options
+    package: flutter3d_plugin_api
+    symbol: LoopRegistry.addSystem
+    kind: regroup
+    into: options
+    options: SystemOptions
+    arguments: [after, before]
+    imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
+  - id: sim-EngineLoop-addSystem-options
+    package: flutter3d_sim
+    symbol: EngineLoop.addSystem
+    kind: none
+    reason: >-
+      `EngineLoop` extends `LoopRegistry`, and a call on one is moved by
+      `plugin_api-LoopRegistry-addSystem-options`, which matches the
+      registry's subclasses: its `after:` and `before:` go into
+      `options: SystemOptions(…)` like any other call's.
+  - id: plugin_api-LoopRegistry-subclass-SystemOptions
+    package: flutter3d_plugin_api
+    symbol: LoopRegistry
+    kind: manual
+    match: subtypes
+    guidance: >-
+      A class of your own that extends `LoopRegistry` overrides `addSystem`
+      with `{SystemOptions options = const SystemOptions()}` in place of
+      `after:` and `before:`, and reads them as `options.after` and
+      `options.before`; the options also carry `reads` and `writes`, new in
+      this release, the state the system declares. A test uses `TestLoop`
+      from `package:flutter3d_plugin_api/testing.dart` instead, which follows
+      the registry in the same release.
+  - id: game_shooter-GameSimulation-addSystem-options
+    package: flutter3d_game_shooter
+    symbol: GameSimulation.addSystem
+    kind: regroup
+    into: options
+    options: SystemOptions
+    arguments: [after, before]
+    imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
+  - id: game_platformer-PlatformerSimulation-addSystem-options
+    package: flutter3d_game_platformer
+    symbol: PlatformerSimulation.addSystem
+    kind: regroup
+    into: options
+    options: SystemOptions
+    arguments: [after, before]
+    imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
+  - id: game_racing-RacingSimulation-addSystem-options
+    package: flutter3d_game_racing
+    symbol: RacingSimulation.addSystem
+    kind: regroup
+    into: options
+    options: SystemOptions
+    arguments: [after, before]
+    imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]
+  - id: game_strategy-StrategySimulation-addSystem-options
+    package: flutter3d_game_strategy
+    symbol: StrategySimulation.addSystem
+    kind: regroup
+    into: options
+    options: SystemOptions
+    arguments: [after, before]
+    imports: [package:flutter3d_plugin_api/flutter3d_plugin_api.dart]

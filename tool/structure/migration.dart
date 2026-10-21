@@ -277,6 +277,10 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a cast answers another type whose `fraction` is the `at` a ray\'s '
       'hit calls `distance` now: no rename tells a cast\'s `at` from a '
       'ray\'s',
+  'plugin_api-LoopRegistry-subclass-SystemOptions':
+      'an override\'s parameter list changes, and its body reads '
+      '`options.after` where it read `after`: no kind rewrites a '
+      'declaration\'s parameters and every read of them in its body',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

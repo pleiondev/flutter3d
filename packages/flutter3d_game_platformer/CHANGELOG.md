@@ -7,6 +7,10 @@ read in a `double` ends in `Seconds`, and every `tuning` is `settings`.
 `late final` a caller could set once. `dart fix` and `migrate` rewrite
 every one.
 
+- **Breaking: `PlatformerSimulation.addSystem` takes a `SystemOptions`.** A rule
+  a game adds to the step is ordered by `options: SystemOptions(after: …,
+  before: …)`, the shape of `LoopRegistry.addSystem`, so both grow by a
+  field rather than a parameter. `migrate` moves the arguments.
 - **Breaking: `PlatformerSnapshotPart` is a final class**, where it was a
   record typedef a minor could never add a field to. It keeps `save` and
   `restore`; a part is written `PlatformerSnapshotPart(save: …, restore: …)`.

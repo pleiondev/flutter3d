@@ -11,3 +11,10 @@ entries:
     into: view
     options: ViewOptions
     arguments: [fov, near]
+  - id: kinds-Steps-add-options
+    package: flutter3d_kinds
+    symbol: Steps.add
+    kind: regroup
+    into: options
+    options: StepOptions
+    arguments: [after]

@@ -1,5 +1,7 @@
 // The `regroup` kind: named arguments that moved into an options object,
-// `View3d(fov: 1)` to `View3d(view: ViewOptions(fov: 1))`.
+// `View3d(fov: 1)` to `View3d(view: ViewOptions(fov: 1))`, and a method's,
+// `steps.add('a', after: […])` to `steps.add('a', options: StepOptions(…))`,
+// on the registry and on a subclass the engine implements it with.
 import 'package:flutter3d_build/src/migrate/guide.dart';
 import 'package:flutter3d_build/src/migrate/lints_table.dart';
 import 'package:test/test.dart';
@@ -29,6 +31,8 @@ void main() {
     expect(appliedOf(report), <String>[
       'kinds-View3d-view',
       'kinds-View3d-view',
+      'kinds-Steps-add-options',
+      'kinds-Steps-add-options',
     ]);
     expect(manualOf(report), <String>['kinds-View3d-view:15']);
   }, timeout: const Timeout(Duration(minutes: 3)));

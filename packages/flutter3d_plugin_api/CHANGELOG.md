@@ -5,10 +5,20 @@ tested on its own.** `RenderProgram`, `EditorCommandValue`,
 `PluginPermission.replace`, `Flutter3dPlugin.ready` and `PluginTestHost`
 are new. A plugin that throws no longer stops the others, and a name
 taken is a `NameTakenException` in every registry. `addSystem` takes
-`reads:` and `writes:`, every registry's `register` is `add`, and the
+a `SystemOptions`, every registry's `register` is `add`, and the
 engine's anchors are named `f3d.<name>`. `dart fix` and `migrate` rewrite
 the renames.
 
+- **Breaking: `addSystem` takes its order and its state in one
+  `SystemOptions`.** `LoopRegistry.addSystem(name, phase, system,
+  options: SystemOptions(after: …, before: …, reads: …, writes: …))`,
+  where `after:` and `before:` were named parameters of the call. The
+  registry is the engine's to implement, and a parameter added to its
+  abstract method broke every class that extended it; a field added to
+  the final `SystemOptions` breaks nobody, so what a later minor lets a
+  system say arrives there. `migrate` moves the arguments into the
+  options; a class of your own that extends `LoopRegistry` changes its
+  override by hand, with a TODO. `TestLoop` takes the options too.
 - **`PluginTestHost`, a host for a plugin's tests.** In
   `package:flutter3d_plugin_api/testing.dart`: a `PluginManager` over
   `TestLoop`, `TestEvents` and `TestComponents`, which write down what a
