@@ -665,7 +665,7 @@ final class _Parser extends ExpressionParser {
       );
     }
     expectToken('{', '"{" after the material\'s name');
-    final updates = <(ExpressionToken, MaterialUpdate)>[];
+    final updates = <_WrittenUpdate>[];
     ExpressionToken? updatesAt;
     // The picture a full-screen stage draws over, bound as every post stage
     // of the engine's binds it.
@@ -871,17 +871,17 @@ final class _Parser extends ExpressionParser {
           where: fragmentAt,
         );
       }
-      for (final (hook, at) in <(String, ExpressionToken?)>[
-        ('ambient', ambientAt),
-        ('composite', compositeAt),
-      ]) {
-        if (at == null) continue;
+      void refuseHook(String hook, ExpressionToken? at) {
+        if (at == null) return;
         fail(
           'the standard model takes its own environment and adds its own '
           'light up, so a material lit by it has no $hook block.',
           where: at,
         );
       }
+
+      refuseHook('ambient', ambientAt);
+      refuseHook('composite', compositeAt);
       if (!state.environment || !state.directional) {
         fail(
           '"environment" and "directional" switch light out of what a '
@@ -917,10 +917,7 @@ final class _Parser extends ExpressionParser {
     }
     // The two hooks shape the light a `light` block gathers; without one
     // there is no `lit` for them to shape.
-    for (final (hook, where) in <(String, ExpressionToken?)>[
-      ('ambient', ambientAt),
-      ('composite', compositeAt),
-    ]) {
+    void needLight(String hook, ExpressionToken? where) {
       if (where != null && light == null) {
         fail(
           'the $hook block shapes the light a "light" block gathers, and this '
@@ -929,6 +926,9 @@ final class _Parser extends ExpressionParser {
         );
       }
     }
+
+    needLight('ambient', ambientAt);
+    needLight('composite', compositeAt);
     if ((!state.environment || !state.directional) && light == null) {
       fail(
         '"environment" and "directional" switch light out of what a "light" '
@@ -972,7 +972,7 @@ final class _Parser extends ExpressionParser {
     return MaterialProgram(
       name: name,
       version: materialVersion,
-      updates: <MaterialUpdate>[for (final (_, update) in updates) update],
+      updates: <MaterialUpdate>[for (final written in updates) written.update],
       parameters: parameters,
       textures: textures,
       body: body ?? const <MaterialStatement>[],
@@ -1218,9 +1218,9 @@ final class _Parser extends ExpressionParser {
   /// An `updates` block — version 3: `<version>: rename a -> b;`,
   /// `<version>: scale a <factor>;` and `<version>: remove a;`, each with
   /// the token it starts at.
-  List<(ExpressionToken, MaterialUpdate)> parseUpdates() {
+  List<_WrittenUpdate> parseUpdates() {
     expectToken('{', '"{" after "updates"');
-    final updates = <(ExpressionToken, MaterialUpdate)>[];
+    final updates = <_WrittenUpdate>[];
     while (!skipIf('}')) {
       if (current.kind == 'end') fail('the updates block is never closed.');
       final at = current;
@@ -1262,7 +1262,7 @@ final class _Parser extends ExpressionParser {
         ),
       };
       expectToken(';', '";" after the update');
-      updates.add((at, update));
+      updates.add(_WrittenUpdate(at, update));
     }
     return updates;
   }
@@ -1274,18 +1274,19 @@ final class _Parser extends ExpressionParser {
   void checkUpdates(
     String material,
     int materialVersion,
-    List<(ExpressionToken, MaterialUpdate)> updates,
+    List<_WrittenUpdate> updates,
   ) {
-    final ordered =
-        <(int, ExpressionToken, MaterialUpdate)>[
-          for (final (index, (at, update)) in updates.indexed)
-            (index, at, update),
-        ]..sort(
-          (a, b) => a.$3.version != b.$3.version
-              ? a.$3.version.compareTo(b.$3.version)
-              : a.$1.compareTo(b.$1),
-        );
-    for (final (k, (_, at, update)) in ordered.indexed) {
+    // By version, and within a version in the order written: indices sorted,
+    // so the order written is part of the key.
+    final order = <int>[for (var i = 0; i < updates.length; i++) i]
+      ..sort(
+        (a, b) => updates[a].update.version != updates[b].update.version
+            ? updates[a].update.version.compareTo(updates[b].update.version)
+            : a.compareTo(b),
+      );
+    final ordered = <_WrittenUpdate>[for (final i in order) updates[i]];
+    for (var k = 0; k < ordered.length; k++) {
+      final _WrittenUpdate(:at, :update) = ordered[k];
       if (update.version > materialVersion) {
         fail(
           'an update leads to a version from 2 to the material\'s own, '
@@ -1301,7 +1302,7 @@ final class _Parser extends ExpressionParser {
         _ => null,
       };
       final written = name;
-      for (final (_, _, later) in ordered.skip(k + 1)) {
+      for (final _WrittenUpdate(update: later) in ordered.skip(k + 1)) {
         if (name == null) break;
         name = switch (later) {
           MaterialRenameUpdate(:final from, :final to) when from == name => to,
@@ -1830,14 +1831,8 @@ final class _Parser extends ExpressionParser {
     // An input of another body: where it is read, rather than "not bound",
     // which would send an author looking for a declaration.
     if (surface) {
-      for (final (other, inputs) in <(String, List<MaterialInput>)>[
-        ('fragment body', materialSceneInputs),
-        ('vertex block', materialVertexInputs),
-        ('ambient block', materialAmbientInputs),
-        ('composite block', materialCompositeInputs),
-        ('fragment body', materialInputs),
-      ]) {
-        if (!inputs.any((input) => input.name == name)) continue;
+      void readIn(String other, List<MaterialInput> inputs) {
+        if (!inputs.any((input) => input.name == name)) return;
         if (version < materialLanguageStagesVersion) {
           fail(
             '"$name" is read from material language version 2: open the '
@@ -1850,6 +1845,12 @@ final class _Parser extends ExpressionParser {
           where: token,
         );
       }
+
+      readIn('fragment body', materialSceneInputs);
+      readIn('vertex block', materialVertexInputs);
+      readIn('ambient block', materialAmbientInputs);
+      readIn('composite block', materialCompositeInputs);
+      readIn('fragment body', materialInputs);
     }
     fail('"$name" is not bound here.', where: token);
   }
@@ -1899,4 +1900,13 @@ final class _Parser extends ExpressionParser {
     expectToken(')', '")" after sample');
     return MaterialSample(slot, uv);
   }
+}
+
+/// An update as written: the token it starts at, for an error to point to,
+/// and the update.
+final class _WrittenUpdate {
+  const _WrittenUpdate(this.at, this.update);
+
+  final ExpressionToken at;
+  final MaterialUpdate update;
 }

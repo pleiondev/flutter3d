@@ -131,8 +131,8 @@ final class MaterialComputeKernel {
         },
     ];
     final bytes = ByteData(all.isEmpty ? 4 : all.length * 4);
-    for (final (i, v) in all.indexed) {
-      bytes.setFloat32(i * 4, v, Endian.little);
+    for (var i = 0; i < all.length; i++) {
+      bytes.setFloat32(i * 4, all[i], Endian.little);
     }
     return bytes;
   }
@@ -162,11 +162,11 @@ final class MaterialComputeKernel {
       hasHost: true,
       needs: kernelNeeds(<ComputeKernel>[kernel], requirements),
     );
-    return switch ((placed.site, placed.loaded)) {
-      (final ComputeSite site, final ShaderHandle stage) =>
-        MaterialComputePlacement._(site, stage),
-      _ => null,
-    };
+    final site = placed.site;
+    final stage = placed.loaded;
+    return site != null && stage != null
+        ? MaterialComputePlacement._(site, stage)
+        : null;
   }
 
   /// The kernel loaded on [device]: the stage a compute pass binds
@@ -432,7 +432,8 @@ final class _Lowering extends MaterialExpressionVisitor<String> {
     // Every argument at the call's width, so the kernel language's rule
     // that a builtin's arguments share one type holds.
     List<String> wide() => <String>[
-      for (final (i, a) in arguments.indexed) _widen(a, texts[i], width),
+      for (var i = 0; i < arguments.length; i++)
+        _widen(arguments[i], texts[i], width),
     ];
     String one(String t, int c) => width == 1 ? t : '$t.${'xyzw'[c]}';
     String each(String Function(int c) component) => width == 1

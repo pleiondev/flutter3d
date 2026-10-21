@@ -1128,18 +1128,19 @@ final class MaterialProgram {
       throw MaterialVersionException(name, from, version);
     }
     // By version, and within a version in the order written.
+    // Indices into [updates], so the order written is part of the key.
     final ordered =
-        <(int, MaterialUpdate)>[
-          for (final (index, update) in updates.indexed)
-            if (update.version > from) (index, update),
+        <int>[
+          for (var i = 0; i < updates.length; i++)
+            if (updates[i].version > from) i,
         ]..sort(
-          (a, b) => a.$2.version != b.$2.version
-              ? a.$2.version.compareTo(b.$2.version)
-              : a.$1.compareTo(b.$1),
+          (a, b) => updates[a].version != updates[b].version
+              ? updates[a].version.compareTo(updates[b].version)
+              : a.compareTo(b),
         );
     return ordered.fold(
       Map<String, List<double>>.of(values),
-      (lifted, step) => step.$2.apply(lifted),
+      (lifted, step) => updates[step].apply(lifted),
     );
   }
 

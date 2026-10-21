@@ -238,17 +238,18 @@ final class MaterialExtensions {
   /// its own image the lane takes: red the clear coat (its red), green its
   /// roughness (its green), blue the transmission (its red), alpha the
   /// thickness (its green). Null where a lane keeps its neutral white.
-  List<PackedMapSource?> get coatMapSources => <PackedMapSource?>[
-    for (final (binding, channel) in <(TextureBinding?, int)>[
-      (clearcoatTexture, 0),
-      (clearcoatRoughnessTexture, 1),
-      (transmissionTexture, 0),
-      (thicknessTexture, 1),
-    ])
-      binding == null
-          ? null
-          : PackedMapSource(binding: binding, channel: channel),
-  ];
+  List<PackedMapSource?> get coatMapSources {
+    PackedMapSource? lane(TextureBinding? binding, int channel) =>
+        binding == null
+        ? null
+        : PackedMapSource(binding: binding, channel: channel);
+    return <PackedMapSource?>[
+      lane(clearcoatTexture, 0),
+      lane(clearcoatRoughnessTexture, 1),
+      lane(transmissionTexture, 0),
+      lane(thicknessTexture, 1),
+    ];
+  }
 
   /// The textures a sheen map packs: the colour's red, green and blue, and
   /// the roughness in alpha. Null where a lane keeps its neutral white.
