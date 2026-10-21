@@ -876,9 +876,16 @@ _WetBox? _wetBounds(Heightfield field, double level) {
 final class _WetBox {
   const _WetBox(this.x0, this.z0, this.x1, this.z1);
 
+  /// The near corner's x, in metres.
   final double x0;
+
+  /// The near corner's z, in metres.
   final double z0;
+
+  /// The far corner's x, in metres.
   final double x1;
+
+  /// The far corner's z, in metres.
   final double z1;
 }
 

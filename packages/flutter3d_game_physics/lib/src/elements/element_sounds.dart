@@ -324,5 +324,7 @@ final class _WaderHeard {
   const _WaderHeard({required this.wet, required this.hush});
 
   final bool wet;
+
+  /// The time until going in is heard again, in seconds.
   final double hush;
 }

@@ -244,8 +244,13 @@ final class _Compliances {
     required this.shear,
   });
 
+  /// The structural edges' compliance, in metres per newton.
   final double structural;
+
+  /// The bending edges' compliance, in metres per newton.
   final double bending;
+
+  /// The shear edges' compliance, in metres per newton.
   final double shear;
 
   @override

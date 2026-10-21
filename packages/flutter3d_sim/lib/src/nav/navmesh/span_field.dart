@@ -156,10 +156,19 @@ final class _PlanBox {
     required this.maxZ,
   });
 
+  /// The lowest corner's x, in metres.
   final double minX;
+
+  /// The lowest corner's y, in metres.
   final double minY;
+
+  /// The lowest corner's z, in metres.
   final double minZ;
+
+  /// The far side's x, in metres.
   final double maxX;
+
+  /// The far side's z, in metres.
   final double maxZ;
 }
 

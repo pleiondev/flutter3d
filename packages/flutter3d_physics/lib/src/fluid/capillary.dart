@@ -251,6 +251,7 @@ final class TubeMeniscus {
 final class _Shot {
   const _Shot({required this.angle, required this.r, required this.z});
 
+  /// The angle the surface reaches the wall at, in radians.
   final double angle;
   final List<double> r;
   final List<double> z;

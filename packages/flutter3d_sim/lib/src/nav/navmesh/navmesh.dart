@@ -720,10 +720,7 @@ final class NavMesh {
 
   /// How many tiles across and down [lattice] is cut into: one by one when
   /// it is not tiled.
-  static _TileCounts _tileCounts(
-    NavMeshSettings settings,
-    NavLattice lattice,
-  ) {
+  static _TileCounts _tileCounts(NavMeshSettings settings, NavLattice lattice) {
     final size = settings.tileSize;
     if (size == 0) return const _TileCounts(1, 1);
     return _TileCounts(
@@ -842,9 +839,7 @@ final class NavMesh {
   }
 
   /// The floors of [open] a body may stand on, column by column.
-  static _PerColumn _standingFloors(
-    OpenField open,
-  ) => _packed(<List<int>>[
+  static _PerColumn _standingFloors(OpenField open) => _packed(<List<int>>[
     for (var c = 0; c < open.columns * open.rows; c++)
       <int>[
         for (var s = open.cellStart[c]; s < open.cellStart[c + 1]; s++)
@@ -867,7 +862,10 @@ final class _PerColumn {
 final class _BodyClass {
   const _BodyClass(this.radius, this.height);
 
+  /// The widest radius, in metres.
   final double radius;
+
+  /// The tallest height, in metres.
   final double height;
 }
 

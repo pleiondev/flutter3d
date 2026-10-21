@@ -719,6 +719,7 @@ final class LiquidBody with JetReceiver {
 final class _Placed {
   const _Placed({required this.time, required this.at});
 
+  /// When, in seconds on the liquid's clock.
   final double time;
   final Vector3 at;
 }

@@ -1169,6 +1169,7 @@ abstract base mixin class ActorDirector {
 final class _Near {
   const _Near(this.distance2, this.ordinal, this.neighbor);
 
+  /// The squared distance to it, in square metres.
   final double distance2;
   final int ordinal;
   final AvoidanceNeighbor neighbor;

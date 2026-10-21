@@ -124,7 +124,10 @@ final class SolidSurface {
 final class _EdgeAngles {
   const _EdgeAngles({required this.advancing, required this.receding});
 
+  /// The angle the edge advances at, in radians.
   final double advancing;
+
+  /// The angle the edge recedes at, in radians.
   final double receding;
 }
 

@@ -227,6 +227,9 @@ final class ActionInput {
 final class _StickReading {
   const _StickReading(this.x, this.y);
 
+  /// The stick across, −1 to 1; no unit.
   final double x;
+
+  /// The stick up and down, −1 to 1; no unit.
   final double y;
 }

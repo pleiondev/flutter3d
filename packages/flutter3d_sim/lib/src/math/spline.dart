@@ -473,5 +473,7 @@ final class _SegmentPoint {
   const _SegmentPoint(this.index, this.t);
 
   final int index;
+
+  /// The fraction of the way through the segment, nought to one.
   final double t;
 }

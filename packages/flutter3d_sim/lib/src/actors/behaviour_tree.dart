@@ -486,6 +486,7 @@ final class _Option {
     required this.child,
   });
 
+  /// The option's weight, a factor on its score; no unit.
   final double weight;
   final List<Consideration> considerations;
   final _Node child;

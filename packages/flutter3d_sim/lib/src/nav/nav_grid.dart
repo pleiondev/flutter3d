@@ -855,9 +855,16 @@ final class _PlanBounds {
     required this.highZ,
   });
 
+  /// The least x, in metres.
   final double lowX;
+
+  /// The least z, in metres.
   final double lowZ;
+
+  /// The greatest x, in metres.
   final double highX;
+
+  /// The greatest z, in metres.
   final double highZ;
 }
 
@@ -870,7 +877,10 @@ final class _StandingPlace {
     required this.enclosed,
   });
 
+  /// The height of the floor, in metres.
   final double floor;
+
+  /// The room above the floor, in metres.
   final double room;
   final int enclosed;
 }

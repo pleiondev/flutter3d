@@ -556,6 +556,8 @@ final class _Spoken {
   const _Spoken({required this.action, required this.magnitude});
 
   final GameAction action;
+
+  /// How far it is pressed, nought to one.
   final double magnitude;
 }
 

@@ -80,6 +80,8 @@ final class _PlaytestArgs {
   final int maxSteps;
   final int sampleEvery;
   final int stuckAfter;
+
+  /// The distance that counts as moving, in metres.
   final double stuckStride;
 }
 

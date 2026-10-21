@@ -968,8 +968,12 @@ final class _ActorRead {
   });
 
   final Vector3 at;
+
+  /// Its yaw, in radians.
   final double yaw;
   final bool isAlive;
+
+  /// How far it stepped up this step, in metres.
   final double steppedUp;
 }
 
