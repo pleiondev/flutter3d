@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3086 places,
+only in a major version. To get there, and on to this release, the API changed in 3089 places,
 366 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 991 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 422 `dart fix`, 283 `migrate`, 58 by hand, 209 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 994 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 425 `dart fix`, 283 `migrate`, 58 by hand, 209 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -388,8 +388,8 @@ carried out:
 - <a id="core-AnimationLayer-time"></a>**`AnimationLayer.time`** (`dart fix`). `AnimationLayer.time` is `AnimationLayer.timeSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="core-AnimationPlayer-crossFadeTo-fade"></a>**`AnimationPlayer.crossFadeTo`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeTo` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
 - <a id="core-AnimationPlayer-crossFadeTo"></a>**`AnimationPlayer.crossFadeTo`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
-- <a id="core-AnimationPlayer-crossFadeToNamed-fade"></a>**`AnimationPlayer.crossFadeToNamed`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeToNamed` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
 - <a id="core-AnimationPlayer-crossFadeToNamed"></a>**`AnimationPlayer.crossFadeToNamed`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
+- <a id="core-AnimationPlayer-crossFadeToNamed-fade"></a>**`AnimationPlayer.crossFadeToNamed`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeToNamed` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
 - <a id="core-AnimationPlayer-duration"></a>**`AnimationPlayer.duration`** (`dart fix`). `AnimationPlayer.duration` is `AnimationPlayer.durationSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="core-AnimationPlayer-playLayer-fade"></a>**`AnimationPlayer.playLayer`** (`migrate`). `fadeIn: double(x)` of `AnimationPlayer.playLayer` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `fadeIn: 0.0` is `fade: Duration.zero`.
 - <a id="core-AnimationPlayer-rootMotionDelta"></a>**`AnimationPlayer.rootMotionDelta`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
@@ -518,15 +518,18 @@ carried out:
 - <a id="core-RenderSettings-camera-replaces"></a>**`RenderSettings.camera`** (nothing to do). The field is a `PhysicalCamera?`, null by default. Given, it replaces `exposure` instead of multiplying it, so a frame that set both is exposed at the camera's factor alone; every argument passed compiles as it did. `copyWith(clearCamera: true)` takes the camera away.
 - <a id="core-RenderStep-f3d"></a>**`RenderStep`** (nothing to do). Each built-in step is named `f3d.<name>` (`f3d.bloom`, `f3d.color_grade`). `RendererSteps.named` still finds one by its old word, and a pass keeps its name; code that compared a step's name with a string uses the new word.
 - <a id="core-RenderView-CameraView"></a>**`RenderView`** (`dart fix`). `RenderView` is `CameraView`. `package:flutter/rendering.dart` exports a `RenderView` too; the engine's camera onto a viewport or a texture is `CameraView`.
+- <a id="core-RenderView-RenderView-settings"></a>**`RenderView.RenderView`** (`dart fix`). A camera view's settings are its `settings`, a `CameraViewSettings`, as a view's are: the same object under the one name.
+- <a id="core-RenderView-texture-settings"></a>**`RenderView.RenderView.texture`** (`dart fix`). A camera view's settings are its `settings`, a `CameraViewSettings`, as a view's are: the same object under the one name.
+- <a id="core-RenderView-options-settings"></a>**`RenderView.options`** (`dart fix`). `RenderView.options` is `RenderView.settings`. A camera view's settings are its `settings`, a `CameraViewSettings`, as a view's are: the same object under the one name.
 - <a id="core-RenderViewSettings-CameraViewSettings"></a>**`RenderViewSettings`** (`dart fix`). `RenderViewSettings` is `CameraViewSettings`.
 - <a id="core-Renderer"></a>**`Renderer`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="x3-core-Renderer-debugLines"></a>**`Renderer.debugLines`** (`migrate`, with a TODO where it was cleared). `x.debugLines = handler` becomes `x.addDebugLines(handler)`, which answers a `Registration`; where the slot was set to `null`, cancel that instead. `addDebugLines` takes the function and answers a `Registration`, so a game's hitboxes and a tool's paths both draw: `renderer.debugLines = f` is `renderer.addDebugLines(f)`, and setting it to `null` is cancelling the `Registration`.
 - <a id="core-Renderer-listener"></a>**`Renderer.listener`** (`migrate`, with a TODO where it was cleared). `x.listener = handler` becomes `x.listen(handler)`, which answers a `Registration`; where the slot was set to `null`, cancel that instead. `listen` takes the listener and answers a `Registration`, so more than one can hear the renderer: `renderer.listener = l` is `renderer.listen(l)`, and setting it to `null` is cancelling the `Registration`.
-- <a id="core-RendererSteps-addComputeStep-step"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-addComputeStep"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The renderer's own device and the registry that opened it say where the step may run; nothing is handed in.
+- <a id="core-RendererSteps-addComputeStep-step"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-addContributor-registration"></a>**`RendererSteps.addContributor`** (by hand). It answers the `Registration` that takes the contributor out, as every other registration does, where it answered the contributor. Keep your own reference to the contributor where you used what it answered (`final c = MyContributor(); final added = steps.addContributor(c);`), and keep `added` to take it out.
-- <a id="core-RendererSteps-addFieldUpload-step"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-addFieldUpload"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). Nothing is handed in, and the result is a `Future<Registration>`, as `addComputeStep`'s is: `await` it where the registration is kept.
+- <a id="core-RendererSteps-addFieldUpload-step"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-placeSkinningHook-addSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (by hand). A skinning hook has one entrance, `RenderHooks.addSkinningHook`, which places it as `placeSkinningHook` did and answers the same `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had `renderer.renderSteps.placeSkinningHook(hook)`, and `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.
 - <a id="core-RendererSteps-placeSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (`dart fix`). 
 - <a id="core-RendererSteps-removeContributor"></a>**`RendererSteps.removeContributor`** (by hand). Cancel the `Registration` that `addContributor` answered. Only the one who added a contributor holds it, so nobody else can take it out.

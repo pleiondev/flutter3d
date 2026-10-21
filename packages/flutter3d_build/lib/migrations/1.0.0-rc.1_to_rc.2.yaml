@@ -10475,3 +10475,34 @@ entries:
       A time held in a `double` is seconds and its name says so:
       `tape.lapTime` is `tape.lapSeconds`, the same value. The tape is the
       engine's `GhostTape` now, so the read is found by the tape it is on.
+
+  - id: core-RenderView-options-settings
+    package: flutter3d_core
+    symbol: RenderView.options
+    kind: rename
+    to: RenderView.settings
+    guidance: >-
+      A camera view's settings are its `settings`, a `CameraViewSettings`,
+      as a view's are: the same object under the one name.
+
+  - id: core-RenderView-RenderView-settings
+    package: flutter3d_core
+    symbol: RenderView.RenderView
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A camera view's settings are its `settings`, a `CameraViewSettings`,
+      as a view's are: the same object under the one name.
+
+  - id: core-RenderView-texture-settings
+    package: flutter3d_core
+    symbol: RenderView.RenderView.texture
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A camera view's settings are its `settings`, a `CameraViewSettings`,
+      as a view's are: the same object under the one name.

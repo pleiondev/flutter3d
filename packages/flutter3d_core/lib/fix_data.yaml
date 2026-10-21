@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 91d0accdd5cedcce
+# table-stamp: 74251fd22ec489d8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -2738,3 +2738,32 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderView-options-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'options'
+      inClass: 'RenderView'
+    changes:
+      - kind: 'rename'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderView-RenderView-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: ''
+      inClass: 'RenderView'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'options'
+        newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: core-RenderView-texture-settings'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: 'texture'
+      inClass: 'RenderView'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'options'
+        newName: 'settings'

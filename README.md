@@ -208,7 +208,7 @@ too.
 
 ## Coming from 0.8
 
-From 0.8 to this release the API changed in 3086 places, 366 of them left
+From 0.8 to this release the API changed in 3089 places, 366 of them left
 to you; 392 are backend internals no application called. One command does the rest:
 
 ```bash
