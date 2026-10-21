@@ -26,3 +26,10 @@ entries:
     fields:
       $1: width
       $2: height
+  - id: kinds-Spot-class
+    package: flutter3d_kinds
+    symbol: Spot
+    kind: recordToClass
+    fields:
+      $1: x
+      $2: y

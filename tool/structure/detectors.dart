@@ -2271,13 +2271,19 @@ List<String> shaderAbiShapeProblems(String abi) {
   return problems;
 }
 
-/// The lines of the shader ABI [base] that [current] no longer holds.
+/// The facts of the shader ABI [base] that [current] no longer holds, less
+/// the ones [accepted] lets a release candidate drop.
 ///
-/// **A sampler line from before the file wrote a sampler's kind**
-/// (`stage Pbr sampler shadow_texture`, as rc.1's file has it) is held by
-/// the same line with its kind after it: the base never said the kind, so
-/// any kind keeps what it said. Every other line is held only by itself.
-List<String> shaderAbiLost({required String base, required String current}) {
+/// **A sampler line from before kinds is held by the same line with one.**
+/// The file began writing each sampler's kind (`sampler2D`) after the rc.1
+/// tag, so a base from that tag says `stage X sampler y` where the file now
+/// says `stage X sampler y sampler2D`: the same binding, one fact more, not
+/// a fact lost. Any other difference is a line gone.
+List<String> abiLinesLost({
+  required String base,
+  required String current,
+  Iterable<String> accepted = const <String>[],
+}) {
   final now = factLines(current);
   final have = now.toSet();
   final kindless = RegExp(r'^stage \w+ sampler \w+$');
@@ -2287,9 +2293,11 @@ List<String> shaderAbiLost({required String base, required String current}) {
           case final m?)
         m[1]!,
   };
+  final allowed = accepted.toSet();
   return <String>[
     for (final line in factLines(base))
       if (!have.contains(line) &&
+          !allowed.contains(line) &&
           !(kindless.hasMatch(line) && samplersWithKind.contains(line)))
         line,
   ];
@@ -6445,20 +6453,58 @@ fragment Pbr out 0 vec4 frag_color
   );
   // A base from before sampler kinds were written: its kindless line is
   // held by the line with a kind, and lost with the sampler.
-  const kindlessBase = 'stage Pbr sampler environment_texture\n';
+  const oneLineBase = 'stage Pbr sampler environment_texture\n';
   quiet(
     'shader ABI only grows',
-    shaderAbiLost(base: kindlessBase, current: abi).isEmpty,
+    abiLinesLost(base: oneLineBase, current: abi).isEmpty,
     'a kindless sampler of an older base, written now with its kind',
     'the base never said the kind',
   );
   fires(
     'shader ABI only grows',
-    shaderAbiLost(
-      base: kindlessBase,
+    abiLinesLost(
+      base: oneLineBase,
       current: abi.replaceFirst('environment_texture', 'sky_texture'),
     ).isNotEmpty,
     'a kindless sampler of an older base, renamed',
+  );
+  // A base from before sampler kinds: its kind-less line is held by the
+  // line with a kind, and by nothing else; an accepted line is let go.
+  final kindlessBase = abi.replaceFirst(
+    ' environment_texture samplerCube',
+    ' environment_texture',
+  );
+  quiet(
+    'shader ABI only grows',
+    abiLinesLost(base: kindlessBase, current: abi).isEmpty,
+    'a base sampler line without its kind',
+    'the same line with a kind holds it',
+  );
+  fires(
+    'shader ABI only grows',
+    abiLinesLost(
+      base: kindlessBase,
+      current: abi.replaceFirst(' environment_texture ', ' sky_texture '),
+    ).isNotEmpty,
+    'a kind-less sampler line whose sampler was renamed',
+  );
+  fires(
+    'shader ABI only grows',
+    abiLinesLost(
+      base: abi,
+      current: abi.replaceFirst('entry MeshVertex vertex\n', ''),
+    ).isNotEmpty,
+    'an entry point gone',
+  );
+  quiet(
+    'shader ABI only grows',
+    abiLinesLost(
+      base: abi,
+      current: abi.replaceFirst('entry MeshVertex vertex\n', ''),
+      accepted: <String>['entry MeshVertex vertex'],
+    ).isEmpty,
+    'an entry point gone that a candidate may drop',
+    'the accepted line is let go',
   );
 
   // The vocabularies. The base reads up to version 2; the current file adds

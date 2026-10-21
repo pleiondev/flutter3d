@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter3d_build/src/migrate/fix_data.dart';
 import 'package:flutter3d_build/src/migrate/guide.dart';
+import 'package:flutter3d_build/src/migrate/project.dart' show migratePubspec;
 import 'package:flutter3d_build/src/migrate/table.dart';
 import 'package:test/test.dart';
 
@@ -162,13 +163,27 @@ sdks:
     // `pad_input` was at 0.5 at 0.8 and is on the engine's number since;
     // the newer table names no version for it. Mutation: merge the
     // versions of every table, and a project from 0.8 is moved to the
-    // `^0.5.0` the closed table said.
+    // `^0.5.0` the closed table said; or keep the newest table's alone,
+    // and `pad_input`, whose name is not the engine's, is not ours at all.
     final onNumber = MigrationTable.parse(
       _second.replaceFirst('  versions:\n    pad_input: ^0.6.0\n', ''),
     );
     final merged = MigrationTable.merge(<MigrationTable>[_a, onNumber]);
-    expect(merged.versions, isEmpty);
+    expect(merged.owns('pad_input'), isTrue);
     expect(merged.constraintFor('pad_input'), '^1.0.0-rc.2');
+    // Whatever the project wrote for it: the closed table's version, or
+    // one no release had.
+    for (final written in <String>['^0.5.0', '^0.8.0']) {
+      final notes = <String>[];
+      expect(
+        migratePubspec(
+          'name: app\ndependencies:\n  pad_input: $written\n',
+          merged,
+          notes: notes,
+        ),
+        'name: app\ndependencies:\n  pad_input: ^1.0.0-rc.2\n',
+      );
+    }
   });
 
   test('the guide lists the tables newest first', () {

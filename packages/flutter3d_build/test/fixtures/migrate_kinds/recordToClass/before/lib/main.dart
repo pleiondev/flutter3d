@@ -55,3 +55,16 @@ int measured(String text) {
   final size = const Ruler().measure(text);
   return size.$1 * size.$2;
 }
+
+// A positional record where the class goes is a creation by name; the
+// project's own record types meeting the class are a person's to change.
+const Pin pin = Pin(at: (1.0, 2.0));
+
+Pin pinAt((double, double) at) => Pin(at: at);
+
+int counted() => pinned(<int, (double, double)>{1: (0.0, 0.0)});
+
+(double, double) placed(Map<int, (double, double)> mine, int id) =>
+    mine[id] ??
+    spotNear(id) ??
+    (0.0, 0.0);

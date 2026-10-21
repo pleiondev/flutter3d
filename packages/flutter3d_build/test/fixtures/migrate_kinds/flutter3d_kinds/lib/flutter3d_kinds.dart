@@ -335,23 +335,6 @@ final class Tool {
   int runOn(int from, int to) => run(Shift(from, to));
 }
 
-// 0.8: `zero()` was its own; `MeterStepping` in `tools.dart` holds it since.
-final class Meter {
-  const Meter();
-}
-
-// 0.8: `void Function()? onTrip`, a slot; a method answering a
-// subscription since. A project's own breaker extends it.
-abstract base class Breaker {
-  Subscription listen(void Function() tripped) => Subscription(() {});
-}
-
-// 0.8: `void fadeTo(double target, double seconds)`; the length is a
-// `Duration` since, and still the second positional argument.
-final class Fader {
-  void fadeTo(double target, Duration fade) {}
-}
-
 // 0.8: `Fuse.onBlow`, a field holding one handler, which the next one set
 // replaced; a method answering a subscription since.
 
@@ -368,3 +351,77 @@ final class Fuse {
     return Subscription(() => _heard.remove(heard));
   }
 }
+
+// 0.8: `Breaker.onTrip`, a field a subclass inherited; `listen`, a method
+// answering a subscription, since. A project's own breaker extends it.
+
+abstract base class Breaker {
+  final List<void Function(int amps)> _heard = <void Function(int amps)>[];
+
+  Subscription listen(void Function(int amps) heard) {
+    _heard.add(heard);
+    return Subscription(() => _heard.remove(heard));
+  }
+}
+
+// 0.8: `extension TankReading on Tank` with `level`; `litres` since, which
+// `dart fix` cannot follow once the old getter resolves to nothing.
+
+final class Tank {
+  const Tank(this.contents);
+  final double contents;
+}
+
+extension TankReading on Tank {
+  double get litres => contents;
+}
+
+// 0.8: `Lens.toMatrix(double aspect)`; one `LensRequest` since, which the
+// rewrite passes, so the call it writes is a call of the same member.
+
+final class LensRequest {
+  const LensRequest({required this.aspect});
+  final double aspect;
+}
+
+final class Lens {
+  const Lens();
+  double toMatrix(LensRequest request) => request.aspect;
+}
+
+// 0.8: `Fader({double fadeSeconds = 0})`; `fade`, a `Duration`, since.
+// And `void fadeTo(double target, double seconds)`; the length is a
+// `Duration` since, and still the second positional argument.
+
+final class Fader {
+  const Fader({this.fade = Duration.zero});
+  final Duration fade;
+  void fadeTo(double target, Duration fade) {}
+}
+
+// 0.8: `Meter.settle()`, a method of the class; an extension in
+// `stepping.dart` since, which the call reaches once that is imported.
+// And `zero()` was its own; `MeterStepping` in `tools.dart` holds it since.
+
+final class Meter {
+  Meter();
+  int reading = 0;
+}
+
+// 0.8: `typedef Spot = (double, double)`; a class with `x` and `y` since,
+// made by name.
+
+final class Spot {
+  const Spot({required this.x, required this.y});
+  final double x;
+  final double y;
+}
+
+final class Pin {
+  const Pin({this.at = const Spot(x: 0, y: 0)});
+  final Spot at;
+}
+
+int pinned(Map<int, Spot> spots) => spots.length;
+
+Spot? spotNear(int id) => null;

@@ -267,7 +267,11 @@ Map<String, Object?> _rule(
     if (e.kind == 'parameters')
       'fields': <String, String>{...toNamedOf(e), ...renamedParametersOf(e)},
     if (e.kind == 'argument' && e.reads.isNotEmpty) 'fields': e.reads,
-    if (e.kind == 'rewrite' || e.kind == 'manual')
+    // An extension's member: matched on the type it extends, since once
+    // its old name resolves to nothing only the receiver says whose it was.
+    if (e.kind == 'rewrite' ||
+        e.kind == 'manual' ||
+        (e.kind == 'rename' && e.member != null))
       'receiver': ?(e.fields['on'] as String?),
     if (e.kind == 'rewrite' && e.fields['static'] == true) 'throughClass': true,
     if (e.kind == 'manual' && e.fields['async'] == true) 'awaits': true,

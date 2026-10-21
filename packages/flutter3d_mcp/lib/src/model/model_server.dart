@@ -32,8 +32,9 @@ const String modelMcpVersion = '1.0.0-rc.1';
 /// read, so no caller breaks. `light.add` takes an `area` light, the
 /// scene's fourth kind.
 ///
-/// 1.2.0 with `material.setField` taking `occlusionAffects`, which light a
-/// material's occlusion darkens, after 1.0.0-rc.1 published 1.1.0.
+/// 1.2.0 with `occlusionAffects` among the fields `material.setField`
+/// takes: which light a material's occlusion map darkens, after 1.0.0-rc.1
+/// published 1.1.0.
 const String modelMcpSchemaVersion = '1.2.0';
 
 /// What each of the modeller's tools is published as, `area.verb`, and what

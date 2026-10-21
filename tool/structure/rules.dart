@@ -7029,6 +7029,10 @@ List<Finding> _schemaSnapshotsCurrent() => _snapshotsCurrent(
 /// sampler's kind were outside the file before rc.1, and a writer that
 /// stopped writing them would empty the comparison without a word.
 ///
+/// **A candidate may drop what `abiCandidateBreaks` names for the base's
+/// tag**, each a break labelled and migrated, and a base sampler line from
+/// before kinds is held by the same line with its kind (`abiLinesLost`).
+///
 /// Mutation: delete a member line from the package's `.abi`, or change an
 /// offset, and this names the line; write a sampler line without its kind,
 /// and the shape is named.
@@ -7050,20 +7054,34 @@ List<Finding> _shaderAbiOnlyGrows() {
   ];
   if (missing.isNotEmpty) return missing;
   final text = files[current]!.readAsStringSync();
+  final baseText = files[base]!.readAsStringSync();
+  final baseFacts = factLines(baseText).toSet();
+  final accepted =
+      abiCandidateBreaks[abiBaseTag(baseText)]?.lines ?? const <String>[];
   final breaks = abiBaseBreaks['flutter3d_shaders.abi'] ?? const {};
   return <Finding>[
     for (final problem in shaderAbiShapeProblems(text))
       Finding(current, problem),
-    for (final line in shaderAbiLost(
-      base: files[base]!.readAsStringSync(),
+    for (final line in abiLinesLost(
+      base: baseText,
       current: text,
+      accepted: <String>[...accepted, ...breaks.keys],
     ))
-      if (!breaks.containsKey(line))
+      Finding(
+        current,
+        'no longer has `$line`, which the base recorded: a minor may add '
+        'to the shader ABI, never drop or change it. Put it back, or, in a '
+        'major, record a new base',
+      ),
+    // An accepted line the base never had, or the file still has, accepts
+    // nothing: a typo there would let a real loss through unnoticed later.
+    for (final line in accepted)
+      if (!baseFacts.contains(line) || factLines(text).contains(line))
         Finding(
-          current,
-          'no longer has `$line`, which the base recorded: a minor may add '
-          'to the shader ABI, never drop or change it. Put it back, or, in a '
-          'major, record a new base',
+          'tool/structure/repository.dart',
+          '`abiCandidateBreaks` lets go of `$line`, which '
+              '${baseFacts.contains(line) ? 'the ABI still has' : 'the base never recorded'}: '
+              'take it out',
         ),
   ];
 }
@@ -7200,7 +7218,7 @@ Iterable<String> _staleBreaks(
 }) {
   final (had, have) = (factLines(base).toSet(), factLines(current).toSet());
   final lost = shaderAbi
-      ? shaderAbiLost(base: base, current: current).toSet()
+      ? abiLinesLost(base: base, current: current).toSet()
       : had.difference(have);
   final differences = lost.union(have.difference(had));
   return breaks.where((String line) => !differences.contains(line));

@@ -25,6 +25,18 @@ final class Panel {
 // The project's own subclass, which lost the slot with the engine's type.
 final class HouseBreaker extends Breaker {}
 
-void trip(HouseBreaker breaker, void Function() log) {
+void trip(HouseBreaker breaker, void Function(int amps) log) {
   breaker.listen(log);
+}
+
+final class MainBreaker extends Breaker {}
+
+final class Board {
+  Board(this.breaker);
+
+  final MainBreaker breaker;
+
+  void wire(void Function(int amps) log) {
+    breaker.listen(log);
+  }
 }

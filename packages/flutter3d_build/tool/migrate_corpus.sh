@@ -9,7 +9,8 @@
 # 2. Each app under apps/ and each package's example/ becomes a project of its
 #    own: out of the workspace, with a `pubspec_overrides.yaml` pointing every
 #    flutter3d package at this tree, and its path dependencies on flutter3d
-#    packages turned into `^0.8.0`, the way a project on pub.dev declares them.
+#    packages turned into the minor each had at the tag (`^0.8.0`, and
+#    `^0.5.0` for `pad_input`), the way a project on pub.dev declares them.
 #    The Dart blocks of the site's guide pages at the tag (the quickstart,
 #    the first-project page, each tutorial and any cookbook page) become a
 #    project each too, `site_<page>`, built by `site_pages.py`: the code a
@@ -20,7 +21,8 @@
 #    left, an unused import) are not counted, and neither is an error the
 #    migration answered with a TODO: one under a `// TODO(flutter3d-1.0)`
 #    it wrote, at most three lines above the use past a doc comment or an
-#    annotation (`corpus_errors.py`, the rule `migrate_fixture_test` holds
+#    annotation, or above the declaration of the local whose member the
+#    use reads (`corpus_errors.dart`, the rule `migrate_fixture_test` holds
 #    the fixture to). Such a use is the migration's report to its reader,
 #    who has something to write there; the count beside it says how many.
 #
@@ -97,7 +99,28 @@ errors_of() {
 
 # The errors of project $2's report $1 the migration left no TODO at.
 unanswered_of() {
-  python3 -I "$repo/packages/flutter3d_build/tool/corpus_errors.py" "$1" "$2"
+  dart "$repo/packages/flutter3d_build/tool/corpus_errors.dart" "$1" "$2"
+}
+
+# Each dependency on an engine package that the migration left on the
+# constraint it had: the pubspec before ($1) against the one after ($2), one
+# error line each. A project on `pad_input` 0.5 ends on the engine's pin.
+unmoved_of() {
+  python3 -I - "$1" "$2" <<'PY'
+import re, sys, pathlib
+owned = re.compile(r'^(flutter3d.*|flame_flutter3d.*|flame_multiplayer.*|pad_input|pointer_lock)$')
+def constraints(path):
+    return {
+        m.group(1): m.group(2)
+        for m in re.finditer(r'^\s+([a-z0-9_]+):[ \t]*(\S[^\n]*)$',
+                             pathlib.Path(path).read_text(), flags=re.M)
+        if owned.match(m.group(1))
+    }
+before, after = constraints(sys.argv[1]), constraints(sys.argv[2])
+for name, constraint in sorted(before.items()):
+    if after.get(name) == constraint:
+        print(f"  error • `{name}: {constraint}` was not moved • pubspec.yaml:1:1 • unmoved_dependency")
+PY
 }
 
 overrides="$scratch/pubspec_overrides.yaml"
@@ -112,14 +135,26 @@ overrides="$scratch/pubspec_overrides.yaml"
 
 for project in "$corpus"/$only/; do
   cp "$overrides" "$project/pubspec_overrides.yaml"
-  python3 -I - "$project/pubspec.yaml" <<'PY'
+  python3 -I - "$project/pubspec.yaml" "$archive/packages" <<'PY'
 import re, sys, pathlib
 path = pathlib.Path(sys.argv[1])
+# Each package's version at the tag: a project on pub.dev asks for the
+# minor it was built against, `^0.5.0` for `pad_input` beside the engine's
+# `^0.8.0`.
+versions = {}
+for pubspec in pathlib.Path(sys.argv[2]).glob('*/pubspec.yaml'):
+    spec = pubspec.read_text()
+    name = re.search(r'^name:\s*(\S+)', spec, flags=re.M)
+    version = re.search(r'^version:\s*(\d+)\.(\d+)\.', spec, flags=re.M)
+    if name and version:
+        versions[name.group(1)] = f"^{version.group(1)}.{version.group(2)}.0"
 text = path.read_text()
 text = re.sub(r'^resolution: workspace\n', '', text, flags=re.M)
 owned = re.compile(r'^(flutter3d.*|flame_flutter3d.*|flame_multiplayer.*|pad_input|pointer_lock)$')
 def plain(m):
-    return f"{m.group(1)}{m.group(2)}: ^0.8.0\n" if owned.match(m.group(2)) else m.group(0)
+    if not owned.match(m.group(2)):
+        return m.group(0)
+    return f"{m.group(1)}{m.group(2)}: {versions.get(m.group(2), '^0.8.0')}\n"
 text = re.sub(r'^(\s+)([a-z0-9_]+):\s*\n\s+path:[^\n]*\n', plain, text, flags=re.M)
 path.write_text(text)
 PY
@@ -128,6 +163,7 @@ done
 total=0
 for project in "$corpus"/$only/; do
   name="$(basename "$project")"
+  cp "$project/pubspec.yaml" "$reports/$name.pubspec.before.yaml"
   (cd "$repo/packages/flutter3d_build" &&
     dart run flutter3d_build:migrate --lints-from "$repo" "$project") \
     > "$reports/$name.migrate.txt" 2>&1 || true
@@ -137,18 +173,21 @@ for project in "$corpus"/$only/; do
   if [ -f "$reports/$name.baseline.txt" ]; then
     # Only what the migration added: an error the page had at the tag is
     # the page's own, and stays in <name>.baseline.txt.
-    unanswered_of "$reports/$name.analyze.txt" "$project" \
-      > "$reports/$name.unanswered.txt"
+    { unanswered_of "$reports/$name.analyze.txt" "$project"
+      unmoved_of "$reports/$name.pubspec.before.yaml" "$project/pubspec.yaml"
+    } > "$reports/$name.unanswered.txt"
     comm -13 <(errors_of "$reports/$name.baseline.txt") \
       <(errors_of "$reports/$name.unanswered.txt") > "$reports/$name.new-errors.txt"
     errors="$(wc -l < "$reports/$name.new-errors.txt" | tr -d ' ')"
     before="$(errors_of "$reports/$name.baseline.txt" | wc -l | tr -d ' ')"
     echo "$name: $errors errors the migration added ($before at $tag); $changed"
   else
-    unanswered_of "$reports/$name.analyze.txt" "$project" \
-      > "$reports/$name.unanswered.txt"
+    { unanswered_of "$reports/$name.analyze.txt" "$project"
+      unmoved_of "$reports/$name.pubspec.before.yaml" "$project/pubspec.yaml"
+    } > "$reports/$name.unanswered.txt"
     errors="$(wc -l < "$reports/$name.unanswered.txt" | tr -d ' ')"
-    todo="$(( $(grep -c '^ *error ' "$reports/$name.analyze.txt" || true) - errors ))"
+    unmoved="$(grep -c 'unmoved_dependency$' "$reports/$name.unanswered.txt" || true)"
+    todo="$(( $(grep -c '^ *error ' "$reports/$name.analyze.txt" || true) - errors + unmoved ))"
     echo "$name: $errors errors ($todo more under a TODO the migration wrote); $changed"
   fi
   total=$((total + errors))

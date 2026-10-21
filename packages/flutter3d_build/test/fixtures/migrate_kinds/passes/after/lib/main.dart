@@ -30,3 +30,5 @@ void fade(Fader f) => f.fadeTo(1, Duration(microseconds: 300000));
 // A member that moved into an extension of another library: the same call,
 // once the extension is imported.
 void reset(Meter meter) => meter.zero();
+
+double framed(Lens lens) => lens.toMatrix(LensRequest(aspect: 16 / 9));

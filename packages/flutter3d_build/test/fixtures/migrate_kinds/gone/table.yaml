@@ -118,3 +118,15 @@ entries:
     symbol: Credit.licence
     kind: rename
     to: license
+  - id: kinds-TankReading-level
+    package: flutter3d_kinds
+    symbol: TankReading.level
+    kind: rename
+    to: litres
+    on: Tank
+  - id: kinds-Meter-settle
+    package: flutter3d_kinds
+    symbol: Meter.settle
+    kind: rewrite
+    template: '{target}.settle()'
+    imports: [package:flutter3d_kinds/stepping.dart]

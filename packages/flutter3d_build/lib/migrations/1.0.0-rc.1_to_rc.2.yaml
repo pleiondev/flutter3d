@@ -24,8 +24,10 @@
 #
 #   rename            `to: NewName` (or `to: Type.newMember`)      dart fix
 #                     (and flutter3d_lints, for a class named in a
-#                     `const` creation, which `dart fix` misses)
-#   moved             `to: <library uri>`, optional `name:`        dart fix
+#                     `const` creation, which `dart fix` misses;
+#                     `on:` the type an extension's renamed member
+#                     is on, which the lints match it by)
+#   moved            `to: <library uri>`, optional `name:`        dart fix
 #                     (and `migrate` adds the dependency it needs)
 #   parameters        `changes:` — a list of `rename:`/`to:`,       dart fix
 #                     `remove:`, `add:` with `named`, `required`,
@@ -405,7 +407,9 @@ entries:
     reason: >-
       The plugin author server's tools are schema 1.1.0, a minor past
       rc.1's 1.0.0, for the five plugin kinds `plugin.create` takes; a
-      host that reads 1.0.0 calls every tool as before.
+      host that reads 1.0.0 calls every tool as before. Code that compared
+      the constant with `'1.0.0'` reads the newer number; a host compares
+      it as a version.
 
   - id: build-flutter3dBuildVersionConstraint
     package: flutter3d_build
@@ -428,7 +432,8 @@ entries:
     reason: >-
       The editor server's tools are schema 1.3.0, a minor past rc.1's
       1.2.0, for `render.graph`; a host that reads 1.2.0 calls every tool
-      as before.
+      as before. Code that compared the constant with `'1.2.0'` reads the
+      newer number; a host compares it as a version.
 
   - id: simMcp-simMcpVersion
     package: flutter3d_sim_mcp
@@ -458,7 +463,9 @@ entries:
     reason: >-
       The modelling server's tools are schema 1.2.0, a minor past rc.1's
       1.1.0, for `material.setField` taking `occlusionAffects`; a host that
-      reads 1.1.0 calls every tool as before.
+      reads 1.1.0 calls every tool as before. Code that compared the
+      constant with `'1.1.0'` reads the newer number; a host compares it as
+      a version.
 
   - id: mcp-projectMcpVersion
     package: flutter3d_mcp
@@ -2540,7 +2547,26 @@ entries:
     reason: >-
       Its views are typed `CameraView`, which `RenderView` is now; `dart
       fix` renames the type where code names it, and code that only
-      passes the views on is unchanged.
+      passes the views on is unchanged. Its hook before a draw is renamed
+      by the two entries after this one.
+
+  - id: app-SceneSurface-SceneSurface-onBeforeDraw
+    package: flutter3d_app
+    symbol: SceneSurface.SceneSurface
+    kind: parameters
+    changes:
+      - rename: onBeforeFrame
+        to: onBeforeDraw
+    guidance: >-
+      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+
+  - id: app-SceneSurface-onBeforeFrame
+    package: flutter3d_app
+    symbol: SceneSurface.onBeforeFrame
+    kind: rename
+    to: SceneSurface.onBeforeDraw
+    guidance: >-
+      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
 
   # 4 break(s), seen in flutter3d_app:
   #   ViewSettings.ViewSettings changed: const ViewSettings({this.settings = const RenderSettings(), this.render = const RenderViewSettings(), this.resolution = ViewR…
@@ -3780,6 +3806,17 @@ entries:
       A time in a `double` is seconds and its name says so: the named
       arguments are renamed, with the same value and unit.
 
+  - id: game_platformer-Crumbling-Crumbling-goneSeconds
+    package: flutter3d_game_platformer
+    symbol: Crumbling.Crumbling
+    kind: parameters
+    changes:
+      - rename: gone
+        to: goneSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      argument is renamed, with the same value and unit.
+
   - id: game_platformer-Crumbling-delay
     package: flutter3d_game_platformer
     symbol: Crumbling.delay
@@ -4016,6 +4053,7 @@ entries:
     symbol: GhostDocument.lapTime
     kind: rename
     to: GhostDocument.lapSeconds
+    on: GhostTape
     guidance: >-
       A time held in a `double` is seconds and its name says so. Same value,
       same unit, under the new name.
@@ -4705,6 +4743,16 @@ entries:
     guidance: >-
       A time in a `double` is seconds and its name says so: the named
       arguments are renamed, with the same value and unit.
+
+  - id: stereo-HolderXrSession-HolderXrSession-fieldOfView
+    package: flutter3d_stereo
+    symbol: HolderXrSession.HolderXrSession
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 
   - id: stereo-HolderXrSession-period
     package: flutter3d_stereo
@@ -5412,6 +5460,16 @@ entries:
     guidance: >-
       A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
 
+  - id: stereo-StereoSurface-StereoSurface-fieldOfView
+    package: flutter3d_stereo
+    symbol: StereoSurface.StereoSurface
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
   - id: stereo-StereoSurface-onBeforeFrame
     package: flutter3d_stereo
     symbol: StereoSurface.onBeforeFrame
@@ -5610,14 +5668,10 @@ entries:
     changes:
       - rename: lengthMeters
         to: length
-      - add: gravity
-        named: true
-        required: true
-        value: 9.81
     guidance: >-
       A length is in metres, as the contract says, and its name says what
-      it is: `length`. The same value. Its `gravity` is required: the value
-      old calls that named none get is the Earth's, as the default was.
+      it is: `length`. The same value. Its `gravity` is required, added by
+      `education-PendulumSimulation-gravity-required`.
 
   - id: education-PendulumSimulation-lengthMeters
     package: flutter3d_education
@@ -5693,13 +5747,19 @@ entries:
 
   - id: education-PendulumSimulation-gravity-required
     package: flutter3d_education
-    symbol: PendulumSimulation
-    kind: none
-    reason: >-
+    symbol: PendulumSimulation.PendulumSimulation
+    kind: parameters
+    changes:
+      - add: gravity
+        named: true
+        required: true
+        value: 9.80665
+    guidance: >-
       Its `gravity:` became required in the same change as `lengthMeters`
       became `length` (`education-PendulumSimulation-PendulumSimulation-length`):
-      a call that named no gravity names `gravity: standardGravity` for the
-      Earth, as the default was.
+      a call that named no gravity is given the Earth's, 9.80665, the
+      `standardGravity` the default was; name your world's where it has
+      another.
 
   - id: physics-ClothSettings-ClothSettings-world
     package: flutter3d_physics
@@ -6703,6 +6763,17 @@ entries:
     guidance: >-
       A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 
+  - id: camera-OrbitFraming-OrbitFraming-lookAheadSeconds
+    package: flutter3d_camera
+    symbol: OrbitFraming.OrbitFraming
+    kind: parameters
+    changes:
+      - rename: lookAhead
+        to: lookAheadSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      argument is renamed, with the same value and unit.
+
   - id: camera-OrbitFraming-fovY-spelling
     package: flutter3d_camera
     symbol: OrbitFraming.fovY
@@ -7130,6 +7201,7 @@ entries:
     symbol: VoxelRays.raycast
     kind: rename
     to: VoxelRays.rayCast
+    on: VoxelWorld
     guidance: >-
       A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
 
@@ -10000,24 +10072,6 @@ entries:
       that gave them compiles and draws unchanged. Omitted, the line
       follows the size of the view it is drawn into.
 
-  - id: app-SceneSurface-SceneSurface-onBeforeDraw
-    package: flutter3d_app
-    symbol: SceneSurface.SceneSurface
-    kind: parameters
-    changes:
-      - rename: onBeforeFrame
-        to: onBeforeDraw
-    guidance: >-
-      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
-
-  - id: app-SceneSurface-onBeforeFrame
-    package: flutter3d_app
-    symbol: SceneSurface.onBeforeFrame
-    kind: rename
-    to: SceneSurface.onBeforeDraw
-    guidance: >-
-      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
-
   - id: game-DemoRecording-detach
     package: flutter3d_game
     symbol: DemoRecording.detach
@@ -10450,48 +10504,6 @@ entries:
     guidance: >-
       A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 
-  - id: stereo-StereoSurface-StereoSurface-spelling
-    package: flutter3d_stereo
-    symbol: StereoSurface.StereoSurface
-    kind: parameters
-    changes:
-      - rename: fovY
-        to: fieldOfView
-    guidance: >-
-      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
-
-  - id: stereo-HolderXrSession-HolderXrSession-spelling
-    package: flutter3d_stereo
-    symbol: HolderXrSession.HolderXrSession
-    kind: parameters
-    changes:
-      - rename: fovY
-        to: fieldOfView
-    guidance: >-
-      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
-
-  - id: game_platformer-Crumbling-Crumbling-goneSeconds
-    package: flutter3d_game_platformer
-    symbol: Crumbling.Crumbling
-    kind: parameters
-    changes:
-      - rename: gone
-        to: goneSeconds
-    guidance: >-
-      A time in a `double` is seconds and its name says so: the named
-      arguments are renamed, with the same value and unit.
-
-  - id: camera-OrbitFraming-OrbitFraming-lookAheadSeconds
-    package: flutter3d_camera
-    symbol: OrbitFraming.OrbitFraming
-    kind: parameters
-    changes:
-      - rename: lookAhead
-        to: lookAheadSeconds
-    guidance: >-
-      A time in a `double` is seconds and its name says so: the named
-      arguments are renamed, with the same value and unit.
-
   - id: game_racing-GhostDocument-lapTime-on-tape
     package: flutter3d_game_racing
     symbol: GhostDocument.lapTime
@@ -10560,3 +10572,16 @@ entries:
       `buildParityScene` answers a `ParityFixture` with `scene` and `camera`,
       where it answered a `({Scene scene, CameraNode camera})`; field reads
       are unchanged, and a type written out names the class.
+
+  - id: shaders-SceneColourCopy
+    package: flutter3d_shaders
+    symbol: SceneColourCopy
+    kind: manual
+    guidance: >-
+      The shader ABI spells the scene's colour copy in American: the entry
+      point `SceneColourCopy` is `SceneColorCopy`, the `LayerInfo` member
+      `scene_colour` is `scene_color` and the sampler `scene_colour_texture`
+      is `scene_color_texture`, at the same offsets and bindings. A plugin's
+      GLSL or `.f3dmat` that names one of them takes the new name, and a
+      prebuilt plugin stage that reads the copy is rebuilt against this
+      bundle; Dart code names none of them.

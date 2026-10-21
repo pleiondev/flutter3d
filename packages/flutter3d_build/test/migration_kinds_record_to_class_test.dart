@@ -1,8 +1,10 @@
 // The `recordToClass` kind: `.$1` and `.$2` of a record that became a class
 // are the class's getters; a record built where the class is expected (a
 // return, a closure's return, a variable, an argument, a list's element),
-// with its fields, is a creation of it; a destructuring pattern is left to a
-// person.
+// with its fields, is a creation of it (a positional one by the names its
+// `$1`, `$2` map to); a destructuring pattern, and the project's own record
+// type meeting the class (a parameter, a return type, a map's type
+// argument), are left to a person with a TODO.
 import 'package:flutter3d_build/src/migrate/guide.dart';
 import 'package:flutter3d_build/src/migrate/lints_table.dart';
 import 'package:test/test.dart';
@@ -42,7 +44,16 @@ void main() {
       // A method's record: the class it became, not the class it is on.
       'kinds-Ruler-measure-class',
       'kinds-Ruler-measure-class',
+      // A positional record, made the class by name.
+      'kinds-Spot-class',
     ]);
-    expect(manualOf(report), <String>['kinds-Span-class:11']);
+    // Mutation: leave the project's own `(double, double)` meeting a `Spot`
+    // unmarked, and three errors carry no word of what to write.
+    expect(manualOf(report), <String>[
+      'kinds-Span-class:11',
+      'kinds-Spot-class:63',
+      'kinds-Spot-class:65',
+      'kinds-Spot-class:68',
+    ]);
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

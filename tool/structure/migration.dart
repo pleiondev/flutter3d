@@ -84,6 +84,10 @@ const int manualCeiling = 308;
 /// `manual` entries past [manualCeiling], each with why no kind carries it
 /// out. Entry id to reason. Empty: the ceiling holds the whole count.
 const Map<String, String> manualAllowlist = <String, String>{
+  'shaders-SceneColourCopy':
+      'names in the shader ABI, written in a plugin\'s GLSL or `.f3dmat` or '
+      'baked into a prebuilt stage: the tools rewrite Dart, and a prebuilt '
+      'stage is rebuilt by its author',
   'core-capturePhoto-onRows-PhotoRows':
       'a callback\'s three positional parameters become one `PhotoRows`: '
       'the closure the caller wrote is rewritten in its parameters and in '

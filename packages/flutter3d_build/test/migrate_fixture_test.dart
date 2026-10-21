@@ -14,6 +14,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../tool/corpus_errors.dart' show answeredByTodo;
+
 void main() {
   final package = Directory.current.absolute;
   final repo = package.parent.parent;
@@ -83,22 +85,18 @@ void main() {
 }
 
 /// Whether the analyzer's [line] points at a use the migration marked with
-/// a `TODO(flutter3d-1.0)`: the TODO sits at most three lines above, not
-/// counting a doc comment or an annotation between them. The corpus counts
-/// by the same rule (`tool/corpus_errors.py`).
+/// a `TODO(flutter3d-1.0)`, by the rule the corpus counts by
+/// ([answeredByTodo], `tool/corpus_errors.dart`).
 bool _underManualTodo(String line, Directory project) {
-  final at = RegExp(r'• (\S+):(\d+):\d+ •').firstMatch(line);
+  final at = RegExp(r'• (\S+):(\d+):(\d+) •').firstMatch(line);
   if (at == null) return false;
   final file = File('${project.path}/${at.group(1)}');
   if (!file.existsSync()) return false;
-  final lines = file.readAsLinesSync();
-  var seen = 0;
-  for (var i = int.parse(at.group(2)!) - 2; i >= 0 && seen < 3; i--) {
-    final text = lines[i].trim();
-    if (text.contains('TODO(flutter3d-1.0)')) return true;
-    if (!text.startsWith('///') && !text.startsWith('@')) seen++;
-  }
-  return false;
+  return answeredByTodo(
+    file.readAsLinesSync(),
+    int.parse(at.group(2)!),
+    int.parse(at.group(3)!),
+  );
 }
 
 void _copy(Directory from, Directory to) {

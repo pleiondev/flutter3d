@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `editorMcpSchemaVersion` is `'1.3.0'` and
+  `modelMcpSchemaVersion` `'1.2.0'`.** The level editor's server grew a
+  tool since rc.1 (`render.graph`) and the modeller's a field
+  (`occlusionAffects`, which `material.setField` takes), so the schema
+  each announces moves by a minor, and a host that cached a tool list
+  against the old number knows to read it again. Code that compared
+  either constant with its old value reads the newer number.
 - **`material.setField` names `occlusionAffects`** among its fields:
   `both`, `direct` or `indirect`, which light the material's occlusion
   map darkens.

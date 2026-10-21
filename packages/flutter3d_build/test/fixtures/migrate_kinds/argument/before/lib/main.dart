@@ -28,3 +28,9 @@ Vector3 seen(Lamp lamp) {
   final Vector3 c = lamp.glow;
   return c;
 }
+
+// A number written as such stays a constant; a value is converted where it
+// is passed.
+const Fader quick = Fader(fadeSeconds: 0.15);
+
+Fader slow(double seconds) => Fader(fadeSeconds: seconds);

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b3047643a5041c83
+# table-stamp: 2433ed6b139fbc26
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -143,6 +143,16 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'delay'
         newName: 'delaySeconds'
+  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Crumbling-Crumbling-goneSeconds'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
+      constructor: ''
+      inClass: 'Crumbling'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'gone'
+        newName: 'goneSeconds'
   - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Crumbling-delay'
     date: 2026-10-14
     element:
@@ -321,13 +331,3 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'pause'
         newName: 'pauseSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Crumbling-Crumbling-goneSeconds'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
-      constructor: ''
-      inClass: 'Crumbling'
-    changes:
-      - kind: 'renameParameter'
-        oldName: 'gone'
-        newName: 'goneSeconds'

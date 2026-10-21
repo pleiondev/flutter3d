@@ -20,7 +20,9 @@ void main() {
     // one; let an argument rule rewrite a positional value already of the
     // new type, and the second pass wraps `fadeTo`'s `Duration` in another;
     // import only the names a rewrite's template spells, and `zero()`,
-    // which an extension of another library holds now, never resolves.
+    // which an extension of another library holds now, never resolves;
+    // rewrite a call the template writes again whatever its arguments, and
+    // `lens.toMatrix(16 / 9)` is wrapped in a `LensRequest` once a pass.
     final report = await migrateKindFixture('passes', passes: 2);
     expect(manualOf(report), isEmpty);
     // Two passes of the migrator, each analysing the fixture in a process of

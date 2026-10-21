@@ -44,7 +44,8 @@ const String pluginAuthorMcpVersion = '1.0.0-rc.1';
 ///
 /// 1.1.0 with the five plugin kinds `plugin.create` takes beside the five
 /// 1.0.0-rc.1 published under 1.0.0: `material`, `compute`, `codec`,
-/// `editor` and `data`.
+/// `editor` and `data`. Every kind before keeps its name, so a call written
+/// against 1.0.0 still works.
 const String pluginAuthorMcpSchemaVersion = '1.1.0';
 
 /// What each of [pluginAuthorTools] does to the disk: `plugin.create`

@@ -1,5 +1,16 @@
 ## 1.0.0-rc.1
 
+- **`migrate` moves every package of the engine's family to its pin.** A
+  package an older table named off the engine's number and the newest
+  does not (`pad_input`, at 0.5 at 0.8) is moved to the engine's
+  constraint whatever the project wrote for it, where a constraint that
+  matched no table was left alone. A member rename of an extension takes
+  `on:`, the type it extends, which the lints match it by.
+- **Breaking: `pluginAuthorMcpSchemaVersion` is `'1.1.0'`.** The plugin
+  author server's tools grew since rc.1 (`plugin.create` takes five more
+  kinds), so the schema it announces moves by a minor and a host that
+  cached the tool list against 1.0.0 knows to read it again. Code that
+  compared the constant with `'1.0.0'` reads the newer number.
 - **Resolves outside the workspace again.** A dev dependency on the
   null backend, an example that is not published, made `dart pub get`
   in the package fail anywhere but this repository; the shader build's
