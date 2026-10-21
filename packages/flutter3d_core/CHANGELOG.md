@@ -6,8 +6,9 @@
   that needed it runs in the example now.
 - **A garment's skeleton is moved onto the body by name.**
   `Skeleton.rebound(root, nameOf:)` keeps the inverse binds and takes the
-  nodes under `root` that carry the joints' names, and throws an
-  `ArgumentError` naming every joint it does not find.
+  nodes under `root` that carry the joints' names, a joint of a skinned
+  mesh there before a part named after it, and throws an `ArgumentError`
+  naming every joint it does not find.
 - **Morph targets are known by name.** `MorphState` takes
   `targetNames:` and answers `targetNames`, `indexOfTarget`,
   `setWeight(name, weight)` (false for a target the mesh lacks) and

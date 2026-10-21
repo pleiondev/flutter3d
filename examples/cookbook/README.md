@@ -1,6 +1,6 @@
 # The cookbook
 
-Twenty-four tasks an application on flutter3d writes, one file each, forty lines
+Twenty-six tasks an application on flutter3d writes, one file each, forty lines
 of code or fewer. Each file is a whole program: its `main` runs it, and the
 widget it runs is what you copy.
 
@@ -35,6 +35,8 @@ flutter run -d macos -t lib/load_and_orbit.dart
 | Sixty lamps with eight lights | [`many_lamps.dart`](lib/many_lamps.dart) |
 | A thousand particles without compute | [`instanced_particles.dart`](lib/instanced_particles.dart) |
 | Render a PNG in an isolate, with no view | [`render_in_an_isolate.dart`](lib/render_in_an_isolate.dart) |
+| A model over a camera preview, the view transparent | [`see_through_view.dart`](lib/see_through_view.dart) |
+| Clothing that moves with the body it is worn on | [`clothing_on_a_body.dart`](lib/clothing_on_a_body.dart) |
 
 ## How it is held
 
@@ -48,12 +50,15 @@ when a file is added to `lib/` without a line in its table and in the one
 above. `tool/ci.sh` runs it with the other examples, and the root `analyze`
 step reads every recipe.
 
-Four recipes have checks of their own beside it: the data colours read
+Six recipes have checks of their own beside it: the data colours read
 back as the table's two ends, the lamps never have a light past the eight a
-draw is lit by, the sparks sit where their formula puts them, and the
-isolate's PNG is the size asked for with something drawn in it. The isolate
-recipe shows a picture it made rather than a view, so the frame check skips
-the view for it.
+draw is lit by, the sparks sit where their formula puts them, the isolate's
+PNG is the size asked for with something drawn in it, the see-through view
+shows exactly what is behind it where the scene draws nothing and the scene
+where it does, and the gloves hang from the body's own joints, node for
+node, with the body's hands hidden under them. The isolate recipe shows a
+picture it made rather than a view, so the frame check skips the view for
+it.
 
 A test answers every HTTP request with status 400, so the twin's test sees
 its source fail and keep the colour it started with, which is the case the

@@ -8,11 +8,16 @@
 /// clothes built that skeleton by hand.
 ///
 /// Mutation: make `rebound` keep the skeleton's own joints and the elbow's
-/// matrix stays the garment's rest pose while the body's turns.
+/// matrix stays the garment's rest pose while the body's turns; make it take
+/// the first node of a name whether or not it is a joint, and the elbow is
+/// the body's elbow-shaped part instead.
 library;
 
 import 'dart:math' as math;
 
+import 'package:flutter3d_core/geometry.dart';
+import 'package:flutter3d_core/src/engine/render/material.dart';
+import 'package:flutter3d_core/src/engine/scene/mesh_node.dart';
 import 'package:flutter3d_core/src/engine/scene/scene_node.dart';
 import 'package:flutter3d_core/src/engine/scene/skeleton.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,5 +123,30 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('a joint wins over a part of the body named after it', () {
+    // The body as Blender exports one: a part parented to the shoulder,
+    // named after the elbow joint and before it in the tree, and a skin over
+    // the joints themselves.
+    final elbow = SceneNode(name: 'elbow')..setPosition(1.0, 0.0, 0.0);
+    final shoulder = SceneNode(name: 'shoulder')
+      ..add(SceneNode(name: 'elbow'))
+      ..add(elbow..add(SceneNode(name: 'wrist')..setPosition(1, 0, 0)));
+    final body = SceneNode(name: 'armature')
+      ..add(shoulder)
+      ..add(
+        MeshNode(CpuMesh(CuboidShape().build()), RenderMaterial())
+          ..skeleton = Skeleton(
+            joints: <SceneNode>[shoulder, elbow, elbow.children.single],
+            inverseBindMatrices: _inverseBinds(),
+          ),
+      );
+    final garment = _arm();
+    final rebound = Skeleton(
+      joints: garment.joints,
+      inverseBindMatrices: _inverseBinds(),
+    ).rebound(body);
+    expect(rebound.joints[1], same(elbow));
   });
 }

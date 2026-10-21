@@ -76,7 +76,7 @@ more than writing a third `tool/record_sample.dart`.
 
 ## Smaller than a game
 
-The [cookbook](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook) is twenty tasks, one file each and no longer than forty lines: a GLB with a buy button, a runner at 60 fps on a phone, a decal where you tap a wall, a level loaded from a file, a pendulum with a length slider, a probe read off the simulation. Each recipe is a whole program you start with `flutter run -t`, and CI draws a frame of every one on the software rasteriser.
+The [cookbook](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook) is twenty-six tasks, one file each and no longer than forty lines: a GLB with a buy button, a runner at 60 fps on a phone, a decal where you tap a wall, a level loaded from a file, a pendulum with a length slider, a probe read off the simulation. Each recipe is a whole program you start with `flutter run -t`, and CI draws a frame of every one on the software rasteriser.
 
 ## Next
 
