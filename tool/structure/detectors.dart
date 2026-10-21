@@ -2307,6 +2307,10 @@ List<String> abiLinesLost({
 /// reads, the one line of a vocabulary that is not a word.
 final RegExp _vocabularyVersion = RegExp(r'^\w+ version (\d+)$');
 
+/// A word's signature on a vocabulary line, ` (i32,f32)->i32` before the
+/// version: what a Wasm module links an import or an export by.
+final RegExp _vocabularySignature = RegExp(r' \([a-z0-9,]*\)->\S+(?= \d+$)');
+
 /// What breaks "a language's vocabulary grows only with its version",
 /// given the [base] recorded at the tag and the package's [current] file.
 ///
@@ -2343,22 +2347,40 @@ List<String> vocabularyProblems({
       'says no "<language> version <N>", the newest version it reads',
     ];
   }
+  // A line may carry a word's signature before its version (the Wasm ABI's
+  // `(i32,i32)->i32`). A base recorded before signatures were written holds
+  // only the word, and a line with the signature is the same word to it;
+  // a base that holds a signature holds that signature.
+  String unsigned(String line) => line.replaceFirst(_vocabularySignature, '');
   final have = now.toSet();
+  final haveUnsigned = <String, String>{
+    for (final line in now) unsigned(line): line,
+  };
   final had = was.toSet();
-  String gone(String line) =>
+  bool kept(String line) =>
+      have.contains(line) ||
+      (unsigned(line) == line && haveUnsigned.containsKey(line));
+  String gone(String line) => switch (haveUnsigned[unsigned(line)]) {
+    final now? when unsigned(line) != line =>
+      '`$line`, which the base recorded, is now `$now`: a changed signature '
+          'is a dropped word, since a module built against the old one no '
+          'longer links',
+    _ =>
       '`$line`, which the base recorded, is gone: a word a 1.0 source may '
-      'use is one every 1.x reads as it did';
+          'use is one every 1.x reads as it did',
+  };
   return <String?>[
     if (currentNewest < baseNewest)
       'reads up to version $currentNewest, and the base read $baseNewest',
     for (final line in was)
       if (!_vocabularyVersion.hasMatch(line) &&
-          !have.contains(line) &&
+          !kept(line) &&
           !breaks.contains(line))
         gone(line),
     for (final line in now)
       if (!_vocabularyVersion.hasMatch(line) &&
           !had.contains(line) &&
+          !had.contains(unsigned(line)) &&
           !breaks.contains(line))
         switch (int.tryParse(line.split(' ').last)) {
           null => '`$line` does not end in the version it arrived in',
@@ -6568,6 +6590,43 @@ kernel word atomicAdd 2
       vocabularyBase.replaceFirst('version 2', 'version 1'),
     ).isNotEmpty,
     'the newest version going down',
+  );
+  // Signatures: a base without them holds the word only; one with them
+  // holds the signature, and a changed one is a word dropped.
+  const signedBase = '''
+wasm version 1
+wasm import f3d field_get (i32,i32)->i32 1
+''';
+  quiet(
+    'vocabulary',
+    vocabularyProblems(
+      base: 'wasm version 1\nwasm import f3d field_get 1\n',
+      current: signedBase,
+    ).isEmpty,
+    'a signature on a line a base before signatures recorded',
+    'the base holds the word, and the word is there',
+  );
+  quiet(
+    'vocabulary',
+    vocabularyProblems(base: signedBase, current: signedBase).isEmpty,
+    'a signed vocabulary as its base recorded it',
+    'nothing changed',
+  );
+  fires(
+    'vocabulary',
+    vocabularyProblems(
+      base: signedBase,
+      current: signedBase.replaceFirst('(i32,i32)', '(i32,i32,i32)'),
+    ).isNotEmpty,
+    'an import whose arity changed under the same name',
+  );
+  fires(
+    'vocabulary',
+    vocabularyProblems(
+      base: signedBase,
+      current: signedBase.replaceFirst('->i32', '->f32'),
+    ).isNotEmpty,
+    'an import whose result type changed under the same name',
   );
 
   // Where a base came from.

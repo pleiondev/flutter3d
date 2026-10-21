@@ -20,6 +20,8 @@ import 'package:flutter3d_plugin_runtime/flutter3d_plugin_runtime.dart'
         wasmPluginAbiMin,
         wasmRenderAbi,
         wasmRenderImports;
+import 'package:flutter3d_plugin_runtime/src/wasm/module.dart'
+    show wasmSignatures;
 
 /// Where the file lives, from the package's directory.
 const String wasmVocabularyPath = 'api/wasm_abi.vocabulary';
@@ -47,17 +49,23 @@ String wasmVocabularySnapshot() {
     'wasm minimum $wasmPluginAbiMin',
     for (final MapEntry(key: name, value: since) in wasmImportSince.entries)
       if (wasmRenderImports.contains(name))
-        'wasm render import f3d $name $since'
+        'wasm render import f3d $name ${_signature(name)} $since'
       else
-        'wasm import f3d $name $since',
+        'wasm import f3d $name ${_signature(name)} $since',
     for (final MapEntry(key: name, value: since) in wasmExportSince.entries)
-      'wasm export $name $since',
+      'wasm export $name ${_signature(name)} $since',
     'wasm render type f32 $wasmRenderAbi',
     'wasm render limit $frameLimit $wasmRenderAbi',
     'wasm render section wasmRender $wasmRenderAbi',
   ]..sort();
   return '$vocabularyHeader\n${lines.join('\n')}\n';
 }
+
+/// [name]'s signature as the host links it, `(i32,i32)->i32`: a changed
+/// arity or type is a changed line, which the rule reads as one dropped.
+String _signature(String name) =>
+    wasmSignatures[name] ??
+    (throw StateError('$name has no signature in module.dart'));
 
 void main(List<String> args) {
   final file = File(wasmVocabularyPath);
