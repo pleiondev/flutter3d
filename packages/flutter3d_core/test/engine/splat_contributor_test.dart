@@ -75,7 +75,13 @@ void main() {
       vertices.count,
       reason: 'the identity sequence names exactly one index per vertex',
     );
-    expect(indices.type, IndexType.int32);
+    expect(
+      indices.type,
+      IndexType.int16,
+      reason:
+          'a small cloud fits 16-bit indices, which a device without '
+          'indexUint32 draws',
+    );
   });
 
   group('N5: splats without sorting', () {
