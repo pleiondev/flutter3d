@@ -144,6 +144,13 @@
   `"occlusionAffects"`, at version 1, written only when it is not `both`;
   glTF has no word for it. A material-language stage decides in its own
   `composite` and does not read it.
+- **A `.f3d` keeps a material's `occlusionAffects`.** Section 39,
+  `F3dSection.materialOcclusion`, holds one 8-byte record per material
+  that darkens only the direct or only the indirect light, and is written
+  only when one does, so every other file is the bytes it was. It is not
+  must-understand and the file stays at version 1: a 0.8 or rc.1 reader
+  skips it and darkens both, and a file without it reads every material as
+  `both`.
 
 - **Assigning what a mesh node draws moves its bounds.** `MeshNode.mesh`,
   `skeleton`, `morph` and `skinReach` were plain fields: the node's own box

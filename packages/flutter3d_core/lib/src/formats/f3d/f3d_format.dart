@@ -101,10 +101,14 @@
 ///   `F3dDocument.physicalMaterials`;
 /// * **who made it and on what terms** ([F3dSection.assetRights]): the
 ///   copyright, the author and the licence of the model it was converted
-///   from, read back as `DocumentAsset.copyright`, `author` and `license`.
+///   from, read back as `DocumentAsset.copyright`, `author` and `license`;
+/// * **which light each material's occlusion darkens**
+///   ([F3dSection.materialOcclusion]), for a material that darkens only the
+///   direct or only the indirect light, read back as
+///   `SurfaceMaterial.occlusionAffects`.
 ///
-/// `F3dWriter` writes the lights, cameras, lighting models and references
-/// from the document, and the rest from its `programs`, `prefabs`, `files`
+/// `F3dWriter` writes the lights, cameras, lighting models, references and
+/// occlusion targets from the document, and the rest from its `programs`, `prefabs`, `files`
 /// and `physicalMaterials`. Every one is optional and none is
 /// must-understand: a reader that skips one opens a poorer asset (no
 /// lights, base parameters instead of a program, no prefab, no physical
@@ -443,6 +447,17 @@ abstract final class F3dSection {
   /// reader that skips it opens the same model and cannot say whose it is.
   static const int assetRights = 38;
 
+  // ----------------------------------------- how it is lit (1.0.0-rc.2)
+
+  /// Which light each material's occlusion map darkens —
+  /// `SurfaceMaterial.occlusionAffects`. Sparse, one record per material
+  /// whose value is not `both`, and written only when one is, so a file
+  /// whose materials all darken both is the bytes it was. A section of its
+  /// own rather than a field on the 132-byte material record every existing
+  /// file is written to. Not must-understand: a reader that skips it darkens
+  /// both, the look every material had before the field existed.
+  static const int materialOcclusion = 39;
+
   /// Every kind above, the ones this build reads. A must-understand section
   /// of any other kind is refused unless the caller understands it.
   static const Set<int> known = <int>{
@@ -484,6 +499,7 @@ abstract final class F3dSection {
     physicalMaterials,
     materialReferences,
     assetRights,
+    materialOcclusion,
   };
 }
 
@@ -663,6 +679,10 @@ abstract final class F3dRecord {
   /// authorLength, u32 licenseOffset, u32 licenseLength into the strings
   /// section (a length of 0: not said)
   static const int assetRights = 24;
+
+  /// u32 materialIndex, u32 occlusionAffects (a code of `f3d_wire.dart`: 1
+  /// direct, 2 indirect; 0, both, is never written)
+  static const int materialOcclusion = 8;
 }
 
 /// Bit positions inside a `surfaceAttributes` record — one per name

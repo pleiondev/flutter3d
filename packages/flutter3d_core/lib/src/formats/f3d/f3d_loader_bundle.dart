@@ -192,6 +192,28 @@ extension _F3dBundle on F3dDocument {
           },
       };
 
+  /// Section 39, by material index: which light the occlusion darkens. A
+  /// material without a record, every material of a file without the
+  /// section, and a code this build lacks all read as `both`.
+  Map<int, OcclusionAffects> _readMaterialOcclusion() {
+    final table = _table(
+      F3dSection.materialOcclusion,
+      F3dRecord.materialOcclusion,
+    );
+    return <int, OcclusionAffects>{
+      for (var i = 0; i < table.count; i++)
+        if (_recordOffset(
+              F3dSection.materialOcclusion,
+              i,
+              F3dRecord.materialOcclusion,
+            )
+            case final o)
+          _view.getUint32(o, Endian.little): ?occlusionAffectsOf(
+            _view.getUint32(o + 4, Endian.little),
+          ),
+    };
+  }
+
   /// Section 37, by material index: the physical material's id and the
   /// program version, each null when the record says nothing of it.
   Map<int, (String?, int?)> _readMaterialReferences() {

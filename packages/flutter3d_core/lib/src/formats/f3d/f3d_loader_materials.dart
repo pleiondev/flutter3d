@@ -115,6 +115,7 @@ extension _F3dMaterials on F3dDocument {
       normalScale: normalScale,
       occlusionTexture: bindings[3],
       occlusionStrength: occlusionStrength,
+      occlusionAffects: _occlusionTargets[index] ?? OcclusionAffects.both,
       emissiveTexture: bindings[4],
       emissive: emissive,
       emissiveStrength: emissiveStrength,

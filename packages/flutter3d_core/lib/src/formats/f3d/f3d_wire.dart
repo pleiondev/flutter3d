@@ -36,6 +36,24 @@ SurfaceAlphaMode? alphaModeOf(int code) => switch (code) {
   _ => null,
 };
 
+/// `material.occlusionAffects`, in an `F3dSection.materialOcclusion` record.
+/// `both` has a code for completeness; the writer leaves such a material out
+/// of the section, which is how a file without the section reads.
+int occlusionAffectsCode(OcclusionAffects affects) => switch (affects) {
+  OcclusionAffects.both => 0,
+  OcclusionAffects.direct => 1,
+  OcclusionAffects.indirect => 2,
+  _ => throw UnsupportedError('.f3d has no code for $affects'),
+};
+
+/// The [OcclusionAffects] for [code], or null for a code this build lacks.
+OcclusionAffects? occlusionAffectsOf(int code) => switch (code) {
+  0 => OcclusionAffects.both,
+  1 => OcclusionAffects.direct,
+  2 => OcclusionAffects.indirect,
+  _ => null,
+};
+
 /// A sampler's `wrapS`/`wrapT`, two bits each in `F3dSamplingFlags`.
 int textureWrapCode(SamplerAddressMode wrap) => switch (wrap) {
   SamplerAddressMode.repeat => 0,
