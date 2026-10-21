@@ -2432,21 +2432,23 @@ List<String> abiBaseProblems({
   final tag = abiBaseTag(base);
   if (tag == null) {
     final newest = (tags.toList()..sort()).lastOrNull;
-    return <String>[
-      if (newest != null)
+    if (newest == null) return const <String>[];
+    final untagged =
         'was recorded from the working tree, and $newest is tagged: a base '
-            'is a published tag\'s, so record it with `dart run '
-            'api_snapshot:abi_base <tag>` from the newest one',
-    ];
+        'is a published tag\'s, so record it with `dart run '
+        'api_snapshot:abi_base <tag>` from the newest one';
+    return <String>[untagged];
   }
   final tagged = atTag(tag);
   if (tagged == null) {
-    return <String>[
-      if (tags.contains(tag) && !base.contains('which has no vocabulary file'))
+    if (!tags.contains(tag) || base.contains('which has no vocabulary file')) {
+      return const <String>[];
+    }
+    final unsaid =
         'names $tag, whose file at the tag is missing, and does not say the '
-            'tag had none: say so in its header ("which has no vocabulary '
-            'file") with what it was written from, or record it again',
-    ];
+        'tag had none: say so in its header ("which has no vocabulary '
+        'file") with what it was written from, or record it again';
+    return <String>[unsaid];
   }
   final (was, now) = (factLines(tagged), factLines(base));
   if (was.length == now.length &&
@@ -2461,6 +2463,39 @@ List<String> abiBaseProblems({
       'is not what $tag holds (${now.length} facts against ${was.length}'
       '$from): record it again with `dart run api_snapshot:abi_base $tag`';
   return <String>[differs];
+}
+
+/// Each public `on…` parameter or field of [snapshot] typed
+/// `void Function(String …)`, by `Declaration.name` (a top-level
+/// function's declaration is the function): a problem reported as a bare
+/// sentence.
+///
+/// **A non-fatal problem is an `Issue`, handed to an `IssueSink`.** A
+/// string loses the severity, the code a tool filters by and the subject
+/// it is about, and a closure written for one cannot be handed the
+/// project's one sink. A callback whose string is a value, not a message
+/// (a name, the text typed), is listed in `messageCallbackAllowed` with
+/// why.
+List<({String subject, String what})> messageCallbacksIn(String snapshot) {
+  final callback = RegExp(
+    r'void Function\(String(?: [\w$]+)?\)\??\s+(on[A-Z][\w$]*)\b',
+  );
+  final seen = <String>{};
+  return <({String subject, String what})>[
+    for (final library in parseApi(snapshot).values)
+      for (final MapEntry(key: type, value: block)
+          in library.declarations.entries)
+        for (final line in <String>[block.header, ...block.members])
+          for (final m in callback.allMatches(line))
+            if (seen.add('$type.${m[1]}'))
+              (
+                subject: '$type.${m[1]}',
+                what:
+                    'hands its caller a bare `String`: a problem that does '
+                    'not stop the call is an `Issue` handed to an '
+                    '`IssueSink? onIssue`, with its severity and code',
+              ),
+  ];
 }
 
 /// What breaks "every frame resource says what it holds": a resource
@@ -6711,6 +6746,39 @@ wasm import f3d field_get (i32,i32)->i32 1
     ).isEmpty,
     'a base naming a tag this clone lacks',
     'a shallow clone has no witness',
+  );
+
+  // A problem handed over as a bare string.
+  const callbackLib = 'library package:p/p.dart\n\n';
+  final messages = messageCallbacksIn(
+    '${callbackLib}final class Registry\n'
+    '  Future<int> open({required int width, void Function(String message)? '
+    'onFallback})\n'
+    '  void adopt(int d, {void Function(String)? onRefused})\n'
+    '  final void Function(String text) onWrite\n'
+    '  void listen({void Function(Issue issue)? onIssue, '
+    'void Function(String message, int code)? onPair, '
+    'void Function(String message)? report})\n',
+  ).map((p) => p.subject).toSet();
+  fires(
+    'message callbacks',
+    messages.containsAll(<String>{
+      'Registry.onFallback',
+      'Registry.onRefused',
+      'Registry.onWrite',
+    }),
+    'void Function(String message)? onFallback',
+  );
+  quiet(
+    'message callbacks',
+    !messages.any(
+      (String s) =>
+          s.endsWith('.onIssue') ||
+          s.endsWith('.onPair') ||
+          s.endsWith('.report'),
+    ),
+    'an IssueSink, a string with more beside it, a name not on…',
+    'only an on… callback handed one string is a bare message',
   );
   fires(
     'abi base',

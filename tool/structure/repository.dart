@@ -5063,3 +5063,27 @@ const Map<String, String> slowTestsPending = <String, String>{
   'packages/flutter3d_testing/test/flip_test.dart':
       'runs only with FLIP_IMAGES set: FLIP over full reference images',
 };
+
+// ------------------------------------------------- 1.0: problems are Issues
+
+/// The `on…` callbacks handed one `String` that the rule "a problem is
+/// handed over as an `Issue`, not a string" lets stand, by `Type.name`,
+/// each with why.
+const Map<String, String> messageCallbackAllowed = <String, String>{
+  'DeviceRegistry.onFallback': _movingToIssueSink,
+  'DeviceRegistry.onRefused': _movingToIssueSink,
+  'HintTextBox.onWrite':
+      'the text the person typed, which is the value the box exists to '
+      'hand back, not a message about a problem',
+  'ModelHttpServer.onInitialize': _clientName,
+  'ModelMcpServer.onInitialize': _clientName,
+  'ToolTableServer.onInitialize': _clientName,
+};
+
+const String _movingToIssueSink =
+    'a fallback or refusal while opening a device, moving to an '
+    '`IssueSink? onIssue` in this release candidate: the entry goes with it';
+
+const String _clientName =
+    'the name the MCP client gave in its `initialize` request, a value '
+    'the caller shows or logs, not a message about a problem';

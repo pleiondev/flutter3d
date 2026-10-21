@@ -621,6 +621,10 @@ List<Rule> get allRules => <Rule>[
   ),
   (name: 'a callback name has one shape', run: _callbackShapes),
   (
+    name: 'a problem is handed over as an Issue, not a string',
+    run: _messageCallbacks,
+  ),
+  (
     name: 'an amount of light names its photometric unit',
     run: () => _namingRule(
       (String snapshot, String package) => package == 'flutter3d_core'
@@ -9489,6 +9493,51 @@ List<Finding> _callbackShapes() {
           'tool/structure/repository.dart',
           '`callbackShapeAllowed` names `$name`, which has one shape now: '
               'take the entry out',
+        ),
+      );
+    }
+  }
+  return found;
+}
+
+/// No published `on…` parameter or field is a `void Function(String …)`,
+/// less what [messageCallbackAllowed] excuses with its reason
+/// ([messageCallbacksIn]); an excuse nothing needs is a finding too.
+///
+/// **One way to hand over a problem that does not stop the call.** The
+/// decision for 1.0 is that a non-fatal warning goes through `IssueSink`
+/// alone; the device registry's openers still handed a fallback over as a
+/// string, so a host's one sink could not take it, and a string frozen in
+/// a signature at 1.0 stays one for 1.x.
+///
+/// Mutation: give `DeviceRegistry.open` an `onWarning` typed
+/// `void Function(String message)?`, regenerate the snapshot, and the rule
+/// names it.
+List<Finding> _messageCallbacks() {
+  final found = <Finding>[];
+  final used = <String>{};
+  for (final MapEntry(key: package, value: snapshot)
+      in _publishedSnapshots.entries) {
+    for (final problem in messageCallbacksIn(snapshot)) {
+      if (messageCallbackAllowed.containsKey(problem.subject)) {
+        used.add(problem.subject);
+        continue;
+      }
+      found.add(
+        Finding(
+          'packages/$package/api/$package.api',
+          '`${problem.subject}` ${problem.what}',
+        ),
+      );
+    }
+  }
+  for (final name in messageCallbackAllowed.keys) {
+    if (!used.contains(name)) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          '`messageCallbackAllowed` names `$name`, which no published '
+              'callback hands a string any more: take the entry out',
         ),
       );
     }
