@@ -1184,7 +1184,7 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindStorageBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     StorageBuffer buffer, {
     int offsetInBytes = 0,
@@ -1198,13 +1198,13 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
     _device.events.add(
       TraceComputeBindStorageBuffer(
         pass: _pass,
-        shader: stage.name,
+        shader: shader.name,
         name: name,
         buffer: _device._name(_device._storageIds, buffer),
       ),
     );
     return _inner.bindStorageBuffer(
-      stage,
+      shader,
       name,
       buffer,
       offsetInBytes: offsetInBytes,
@@ -1214,19 +1214,19 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindUniformBlock(
-    ShaderHandle stage,
-    String block,
+    ShaderHandle shader,
+    String blockName,
     Map<String, Float32List> members,
   ) {
     _device.events.add(
       TraceComputeBindUniformBlock(
         pass: _pass,
-        shader: stage.name,
-        block: block,
+        shader: shader.name,
+        block: blockName,
         members: RecordingDevice._copyMembers(members),
       ),
     );
-    return _inner.bindUniformBlock(stage, block, members);
+    return _inner.bindUniformBlock(shader, blockName, members);
   }
 
   @override
@@ -1245,18 +1245,18 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindTexture(
-    ShaderHandle stage,
-    String name,
+    ShaderHandle shader,
+    String slot,
     TextureHandle texture, {
     SamplerDescriptor? sampler,
   }) {
     _device._unrecorded('ComputeEncoder.bindTexture');
-    return _inner.bindTexture(stage, name, texture, sampler: sampler);
+    return _inner.bindTexture(shader, slot, texture, sampler: sampler);
   }
 
   @override
   bool bindStorageTexture(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     TextureHandle texture, {
     int mipLevel = 0,
@@ -1264,7 +1264,7 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
   }) {
     _device._unrecorded('ComputeEncoder.bindStorageTexture');
     return _inner.bindStorageTexture(
-      stage,
+      shader,
       name,
       texture,
       mipLevel: mipLevel,
@@ -1273,9 +1273,9 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
   }
 
   @override
-  bool bindUniformBytes(ShaderHandle stage, String block, ByteData bytes) {
+  bool bindUniformBytes(ShaderHandle shader, String blockName, ByteData bytes) {
     _device._unrecorded('ComputeEncoder.bindUniformBytes');
-    return _inner.bindUniformBytes(stage, block, bytes);
+    return _inner.bindUniformBytes(shader, blockName, bytes);
   }
 
   @override

@@ -15,6 +15,12 @@ and `migrate` rewrite the rest.
   has given it since compute stopped being asked where to run; it stays,
   still listed in `values` and read by `byName`, so a `switch` written
   against 1.0.0-rc.1 compiles, and goes at 2.0.0.
+- **A compute pass names its parameters as a render pass does.**
+  `ComputeEncoder`'s binding methods take `shader`, `slot` (for
+  `bindTexture`) and `blockName` where they took `stage`, `name` and
+  `block`, the spelling `PassEncoder` uses. They are positional, so callers
+  and overriders compile unchanged; an override that keeps the old names
+  meets only the `avoid_renaming_method_parameters` lint.
 - **`StorageBuffer.hostReadable` is read from `usage`, and
   `wrapStorageBuffer(hostReadable:)` is deprecated.** The field is a getter
   over `BufferUsage.hostReadable`, so the two cannot disagree; reads compile

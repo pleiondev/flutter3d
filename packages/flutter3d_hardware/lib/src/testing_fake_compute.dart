@@ -49,7 +49,7 @@ final class FakeComputePass extends ComputeEncoder {
 
   @override
   bool bindStorageBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     StorageBuffer buffer, {
     int offsetInBytes = 0,
@@ -77,27 +77,27 @@ final class FakeComputePass extends ComputeEncoder {
 
   @override
   bool bindTexture(
-    ShaderHandle stage,
-    String name,
+    ShaderHandle shader,
+    String slot,
     TextureHandle texture, {
     SamplerDescriptor? sampler,
   }) {
     commands.add(
-      RecordedCall('bindTexture', arguments: (name: name, texture: texture)),
+      RecordedCall('bindTexture', arguments: (name: slot, texture: texture)),
     );
     return true;
   }
 
   @override
   bool bindUniformBlock(
-    ShaderHandle stage,
-    String block,
+    ShaderHandle shader,
+    String blockName,
     Map<String, Float32List> members,
   ) {
     commands.add(
       RecordedCall(
         'bindUniformBlock',
-        arguments: (block: block, members: members),
+        arguments: (block: blockName, members: members),
       ),
     );
     return true;

@@ -1072,7 +1072,7 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindStorageBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     StorageBuffer buffer, {
     int offsetInBytes = 0,
@@ -1097,8 +1097,8 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindTexture(
-    ShaderHandle stage,
-    String name,
+    ShaderHandle shader,
+    String slot,
     TextureHandle texture, {
     SamplerDescriptor? sampler,
   }) {
@@ -1106,7 +1106,7 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
     // A kernel loads texels and samples nothing, but a sampler naming state
     // this device has no feature for is refused by it, as on every backend.
     sampler?.checkFeatures(_device.features, backend: _device.backendName);
-    final binding = _binding(name, KernelBindingKind.texture);
+    final binding = _binding(slot, KernelBindingKind.texture);
     if (binding == null) return false;
     _bound[binding.index] = _Bound(texture.backend);
     return true;
@@ -1114,7 +1114,7 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindStorageTexture(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     TextureHandle texture, {
     int mipLevel = 0,
@@ -1137,8 +1137,8 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
   /// False: a kernel declares no uniform block in this version.
   @override
   bool bindUniformBlock(
-    ShaderHandle stage,
-    String block,
+    ShaderHandle shader,
+    String blockName,
     Map<String, Float32List> members,
   ) => false;
 
