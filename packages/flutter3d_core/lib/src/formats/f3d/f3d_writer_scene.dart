@@ -113,12 +113,12 @@ extension _F3dWriteScene on F3dWriter {
     final table = Uint8List(blocks.length * F3dRecord.extras);
     final view = ByteData.view(table.buffer);
     for (var i = 0; i < blocks.length; i++) {
-      final _ExtrasBlock(:owner, :index, :extras) = blocks[i];
+      final _ExtrasBlock(:owner, :ownerIndex, :extras) = blocks[i];
       final _StringRef(:offset, :length) = _string(jsonEncode(extras));
       final o = i * F3dRecord.extras;
       view
         ..setUint32(o, owner, Endian.little)
-        ..setUint32(o + 4, index, Endian.little)
+        ..setUint32(o + 4, ownerIndex, Endian.little)
         ..setUint32(o + 8, offset, Endian.little)
         ..setUint32(o + 12, length, Endian.little);
     }
@@ -307,9 +307,9 @@ final class _AttributeBit {
 /// One `extras` block and what carries it: an [F3dExtrasOwner] code and the
 /// owner's index in its list.
 final class _ExtrasBlock {
-  const _ExtrasBlock(this.owner, this.index, this.extras);
+  const _ExtrasBlock(this.owner, this.ownerIndex, this.extras);
 
   final int owner;
-  final int index;
+  final int ownerIndex;
   final Map<String, Object?> extras;
 }

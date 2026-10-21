@@ -731,17 +731,19 @@ final class _MaterialReference {
 /// Who an `extras` block belongs to: an [F3dExtrasOwner] code and the
 /// owner's index in its list. A map key, so compared by value.
 final class _ExtrasKey {
-  const _ExtrasKey(this.owner, this.index);
+  const _ExtrasKey(this.owner, this.ownerIndex);
 
   final int owner;
-  final int index;
+  final int ownerIndex;
 
   @override
   bool operator ==(Object other) =>
-      other is _ExtrasKey && other.owner == owner && other.index == index;
+      other is _ExtrasKey &&
+      other.owner == owner &&
+      other.ownerIndex == ownerIndex;
 
   @override
-  int get hashCode => Object.hash(owner, index);
+  int get hashCode => Object.hash(owner, ownerIndex);
 }
 
 /// A pointer track and the position in its clip it was written from.

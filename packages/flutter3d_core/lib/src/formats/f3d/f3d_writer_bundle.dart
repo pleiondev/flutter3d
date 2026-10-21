@@ -270,9 +270,18 @@ final class _CameraFields {
   );
 
   final int kind;
+
+  /// The vertical field of view in radians, or the horizontal half extent
+  /// in world units.
   final double a;
+
+  /// The aspect ratio, or the vertical half extent in world units.
   final double b;
+
+  /// The near clip plane, in world units.
   final double near;
+
+  /// The far clip plane, in world units.
   final double far;
   final int flags;
 }
