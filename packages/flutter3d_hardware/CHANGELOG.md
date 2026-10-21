@@ -11,6 +11,10 @@ engine instance, and where it runs is this layer's decision. Openers of
 your own and `GraphicsDevice.backendId` are changed by hand; `dart fix`
 and `migrate` rewrite the rest.
 
+- **The layer no longer depends on `vector_math`.** No type of it has been
+  in the contract since `ClearColor` became doubles, and the dependency
+  outlived the last import. A package that reached `vector_math` only
+  through this one declares its own.
 - **Breaking: GPU timings are a stream.** `GraphicsDevice.gpuTimings`
   (new) carries each frame's `GpuFrameTimings` to every listener, empty by
   default; `onGpuTimings(listener)` is gone, on `RecordingDevice` and
