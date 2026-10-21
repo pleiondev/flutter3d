@@ -40,9 +40,12 @@ GameSettingsController _settings() => GameSettingsController(
   apply: (GameSettings _) {},
 );
 
-({_FakePad fake, PadInput pad}) _pad() {
+_Pad _pad() {
   final fake = _FakePad();
-  return (fake: fake, pad: PadInput(state: InputState(), pad: fake));
+  return _Pad(
+    fake: fake,
+    pad: PadInput(state: InputState(), pad: fake),
+  );
 }
 
 void main() {
@@ -191,4 +194,12 @@ void main() {
 
     expect(settings.value.isOpen, isTrue);
   });
+}
+
+/// A fake pad and the input reading it.
+final class _Pad {
+  const _Pad({required this.fake, required this.pad});
+
+  final _FakePad fake;
+  final PadInput pad;
 }

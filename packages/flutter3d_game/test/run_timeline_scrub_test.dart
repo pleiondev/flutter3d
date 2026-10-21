@@ -70,8 +70,7 @@ void _play(InputState input, int step) {
 
 /// A run of [steps] steps under a game loop's own order, with the state
 /// before every step written down to compare a scrub against.
-({_Toy toy, RewindBuffer rewind, RunTimeline timeline, Map<int, String> seen})
-_run(int steps) {
+_Scrubbed _run(int steps) {
   final toy = _Toy(3);
   final input = InputState();
   final rewind = RewindBuffer(stepsPerSecond: 60, history: 10.0);
@@ -86,7 +85,7 @@ _run(int steps) {
     timeline.loop.runSteps(1);
   }
   seen[steps] = toy.state;
-  return (toy: toy, rewind: rewind, timeline: timeline, seen: seen);
+  return _Scrubbed(toy: toy, rewind: rewind, timeline: timeline, seen: seen);
 }
 
 void main() {
@@ -231,4 +230,19 @@ void main() {
       double.parse(run.seen[140]!.split('/').first),
     );
   });
+}
+
+/// The toy, its rewind buffer, the timeline and what each step showed.
+final class _Scrubbed {
+  const _Scrubbed({
+    required this.toy,
+    required this.rewind,
+    required this.timeline,
+    required this.seen,
+  });
+
+  final _Toy toy;
+  final RewindBuffer rewind;
+  final RunTimeline timeline;
+  final Map<int, String> seen;
 }

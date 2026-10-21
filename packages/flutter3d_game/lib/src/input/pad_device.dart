@@ -310,13 +310,13 @@ final class _PlatformPad extends PadDevice {
   final Gamepad _pad;
   final PadSnapshot _snapshot = PadSnapshot();
 
-  static const List<(GamepadAxis, PadAxis)> _axes = <(GamepadAxis, PadAxis)>[
-    (GamepadAxis.leftStickX, PadAxis.leftStickX),
-    (GamepadAxis.leftStickY, PadAxis.leftStickY),
-    (GamepadAxis.rightStickX, PadAxis.rightStickX),
-    (GamepadAxis.rightStickY, PadAxis.rightStickY),
-    (GamepadAxis.triggerLeft, PadAxis.triggerLeft),
-    (GamepadAxis.triggerRight, PadAxis.triggerRight),
+  static const List<_AxisMatch> _axes = <_AxisMatch>[
+    _AxisMatch(GamepadAxis.leftStickX, PadAxis.leftStickX),
+    _AxisMatch(GamepadAxis.leftStickY, PadAxis.leftStickY),
+    _AxisMatch(GamepadAxis.rightStickX, PadAxis.rightStickX),
+    _AxisMatch(GamepadAxis.rightStickY, PadAxis.rightStickY),
+    _AxisMatch(GamepadAxis.triggerLeft, PadAxis.triggerLeft),
+    _AxisMatch(GamepadAxis.triggerRight, PadAxis.triggerRight),
   ];
 
   @override
@@ -344,11 +344,19 @@ final class _PlatformPad extends PadDevice {
       ..clear()
       ..isConnected = _snapshot.isConnected;
     if (!_snapshot.isConnected) return;
-    for (final (ours, theirs) in _axes) {
+    for (final _AxisMatch(:ours, :theirs) in _axes) {
       out.setAxis(ours, _snapshot.axis(theirs));
     }
     for (final button in _snapshot.held) {
       out.setDown(GamepadButton(button.id), down: true);
     }
   }
+}
+
+/// One of the game's pad axes and the plugin's axis it is read from.
+final class _AxisMatch {
+  const _AxisMatch(this.ours, this.theirs);
+
+  final GamepadAxis ours;
+  final PadAxis theirs;
 }

@@ -267,7 +267,7 @@ final class SaveSlots {
   /// written. The default slot is among them when its document is there,
   /// even if it was written before there were slots.
   Future<List<String>> ids() async {
-    final (:listed, unknown: _, writable: _) = await _index();
+    final _SlotIndex(:listed) = await _index();
     if (!listed.contains(SaveFile.defaultSlot) &&
         await storage.read(SaveFile.name) != null) {
       return <String>[SaveFile.defaultSlot, ...listed];
@@ -280,9 +280,8 @@ final class SaveSlots {
 
   /// The index's ids, the keys this build did not read, and whether it may
   /// be written over: not when a newer build wrote it.
-  Future<({List<String> listed, Map<String, Object?> unknown, bool writable})>
-  _index() async {
-    const empty = (
+  Future<_SlotIndex> _index() async {
+    const empty = _SlotIndex(
       listed: <String>[],
       unknown: <String, Object?>{},
       writable: true,
@@ -307,13 +306,13 @@ final class SaveSlots {
       // A newer build's index: its ids are still the slots on this device,
       // so they are listed, and it is left as it is for that build.
       onIssue(Issue('saves: ${error.message}; the index is left as it is'));
-      return (
+      return _SlotIndex(
         listed: _slotsIn(json),
         unknown: const <String, Object?>{},
         writable: false,
       );
     }
-    return (
+    return _SlotIndex(
       listed: _slotsIn(opened),
       unknown: FormatDocument.unknownIn(
         opened,
@@ -347,10 +346,7 @@ final class SaveSlots {
     ], index);
   }
 
-  Future<void> _keep(
-    List<String> ids,
-    ({List<String> listed, Map<String, Object?> unknown, bool writable}) read,
-  ) async {
+  Future<void> _keep(List<String> ids, _SlotIndex read) async {
     if (!read.writable) return;
     try {
       await storage.write(
@@ -367,4 +363,18 @@ final class SaveSlots {
       );
     }
   }
+}
+
+/// The slot index as read: its ids, the keys this build did not read, and
+/// whether it may be written over.
+final class _SlotIndex {
+  const _SlotIndex({
+    required this.listed,
+    required this.unknown,
+    required this.writable,
+  });
+
+  final List<String> listed;
+  final Map<String, Object?> unknown;
+  final bool writable;
 }

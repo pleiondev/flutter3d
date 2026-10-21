@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter3d_matter/flutter3d_matter.dart'
-    show MatterState, PropertyLaw;
+import 'package:flutter3d_matter/flutter3d_matter.dart' show MatterState;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
@@ -156,13 +155,13 @@ final class SoundOcclusion {
       return math.sqrt(speech);
     }
     final state = stateOf?.call(obstacle!) ?? material.referenceState;
+    final density = material.mechanical?.density;
+    final speed = acoustic.speedOfSound;
     final impedance =
         acoustic.impedance?.at(state) ??
-        switch ((material.mechanical?.density, acoustic.speedOfSound)) {
-          (final PropertyLaw density, final PropertyLaw speed) =>
-            density.at(state) * speed.at(state),
-          _ => null,
-        };
+        (density != null && speed != null
+            ? density.at(state) * speed.at(state)
+            : null);
     if (impedance == null) return perObstacle;
     final air = world.properties;
     final z0 = air.airDensity * air.speedOfSound;

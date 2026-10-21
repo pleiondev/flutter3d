@@ -54,7 +54,7 @@ void _play(InputState input, int step) =>
 
 /// A run of [steps] steps on a live timeline with [edits] made at the steps
 /// they are keyed by, recorded the way a game records it.
-({DemoRecording demo, _Toy toy, List<int> swappedAt}) _live({
+_Recorded _live({
   required int steps,
   Map<int, double> edits = const <int, double>{},
 }) {
@@ -85,11 +85,11 @@ void _play(InputState input, int step) =>
     loop.runSteps(1);
     demo.observe(toy.save);
   }
-  return (demo: demo, toy: toy, swappedAt: swappedAt);
+  return _Recorded(demo: demo, toy: toy, swappedAt: swappedAt);
 }
 
 /// Plays [demo] on a fresh toy, [swaps] or not.
-({DemoReplay replay, _Toy toy}) _replay(Demo demo, {bool swaps = true}) {
+_Replayed _replay(Demo demo, {bool swaps = true}) {
   final toy = _Toy();
   final input = InputState();
   final replay = replayDemoOnLoop(
@@ -98,7 +98,7 @@ void _play(InputState input, int step) =>
     part: 'toy',
     swapLevel: swaps ? (level) => toy.speed = level.fogDensity : (level) {},
   );
-  return (replay: replay, toy: toy);
+  return _Replayed(replay: replay, toy: toy);
 }
 
 Demo _sent(DemoRecording demo) => Demo.fromJson(
@@ -399,8 +399,8 @@ void main() {
     expect(file.probes.last.value.single, toy.x);
     expect(
       <int>[
-        for (final (step, frame) in file.tape.frames.indexed)
-          if (frame.external.isNotEmpty) step,
+        for (var step = 0; step < file.tape.frames.length; step++)
+          if (file.tape.frames[step].external.isNotEmpty) step,
       ],
       <int>[0, 2, 4],
     );
@@ -417,4 +417,25 @@ final class _Named extends PhysicsBackend {
   const _Named(this.name);
   @override
   final String name;
+}
+
+/// A recording of the toy, and the steps its levels swapped at.
+final class _Recorded {
+  const _Recorded({
+    required this.demo,
+    required this.toy,
+    required this.swappedAt,
+  });
+
+  final DemoRecording demo;
+  final _Toy toy;
+  final List<int> swappedAt;
+}
+
+/// A replay and the toy it plays into.
+final class _Replayed {
+  const _Replayed({required this.replay, required this.toy});
+
+  final DemoReplay replay;
+  final _Toy toy;
 }

@@ -375,11 +375,8 @@ Map<String, Object?> _liftFrom1(Map<String, Object?> document) {
                 case final id)
               id: _switchesIn2.contains(id) ? value >= 0.5 : value,
       },
-    if ((actions, bindings) case (
-      final Map<String, Object?> rest,
-      final Map<String, Object?> buttons,
-    ))
-      'actions': <String, Object?>{...rest, 'buttons': buttons}
+    if (actions is Map<String, Object?> && bindings is Map<String, Object?>)
+      'actions': <String, Object?>{...actions, 'buttons': bindings}
     else if (bindings case final Map<String, Object?> table
         when table.isNotEmpty)
       'actions': table,

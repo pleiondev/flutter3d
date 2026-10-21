@@ -37,8 +37,7 @@ final class ActionInput {
   final Map<InputSource, double> _analogue = <InputSource, double>{};
 
   /// The last reading of each two-number analogue source.
-  final Map<InputSource, (double, double)> _pairs =
-      <InputSource, (double, double)>{};
+  final Map<InputSource, _StickReading> _pairs = <InputSource, _StickReading>{};
 
   /// The actions this has written, so [letGo] clears exactly those.
   final Set<InputAction<Object>> _written = <InputAction<Object>>{};
@@ -66,8 +65,9 @@ final class ActionInput {
 
   /// [source] reads ([x], [y]) — a whole stick.
   void sourcePair(InputSource source, double x, double y) {
-    if (_pairs[source] == (x, y)) return;
-    _pairs[source] = (x, y);
+    final last = _pairs[source];
+    if (last != null && last.x == x && last.y == y) return;
+    _pairs[source] = _StickReading(x, y);
     _resolveFor(source);
   }
 
@@ -196,7 +196,7 @@ final class ActionInput {
               _unit(_held(right) - _held(left), _held(up) - _held(down)),
             DualAxisBinding(:final source, :final settings) =>
               switch (_pairs[source]) {
-                (final x, final y) => settings.shapePair(x, y),
+                _StickReading(:final x, :final y) => settings.shapePair(x, y),
                 null => ShapedPair.zero,
               },
             _ => ShapedPair.zero,
@@ -221,4 +221,12 @@ final class ActionInput {
         ? ShapedPair(x: x / length, y: y / length)
         : ShapedPair(x: x, y: y);
   }
+}
+
+/// The last reading of a two-number source, a stick's x and y.
+final class _StickReading {
+  const _StickReading(this.x, this.y);
+
+  final double x;
+  final double y;
 }

@@ -32,13 +32,13 @@ Level _level({double wallAt = 5.0, double fog = 0.0}) =>
     Level.fromJson(_document(wallAt: wallAt, fog: fog));
 
 /// What a game did with each call, in order.
-({LiveLevel live, List<String> calls}) _game({
+_Live _game({
   RunTimeline? timeline,
   bool prepares = false,
   String? prepareFails,
 }) {
   final calls = <String>[];
-  return (
+  return _Live(
     live: LiveLevel(
       level: _level(),
       present: (change) => calls.add('present fog=${change.diff.fog}'),
@@ -270,4 +270,12 @@ void main() {
       );
     });
   });
+}
+
+/// A live level and the calls its hooks heard.
+final class _Live {
+  const _Live({required this.live, required this.calls});
+
+  final LiveLevel live;
+  final List<String> calls;
 }

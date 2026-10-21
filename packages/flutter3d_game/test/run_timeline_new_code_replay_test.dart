@@ -56,12 +56,11 @@ EngineLoop _loopOf(_Walker walker, InputState input, RewindBuffer rewind) {
   return loop;
 }
 
-({_Walker walker, InputState input, RewindBuffer rewind, RunTimeline timeline})
-_run() {
+_Walked _run() {
   final walker = _Walker();
   final input = InputState();
   final rewind = RewindBuffer(stepsPerSecond: 60, history: 10.0);
-  return (
+  return _Walked(
     walker: walker,
     input: input,
     rewind: rewind,
@@ -69,17 +68,7 @@ _run() {
   );
 }
 
-void _steps(
-  ({
-    _Walker walker,
-    InputState input,
-    RewindBuffer rewind,
-    RunTimeline timeline,
-  })
-  it,
-  int from,
-  int to,
-) {
+void _steps(_Walked it, int from, int to) {
   for (var step = from; step < to; step++) {
     it.input.setStickAxis(step % 5 == 0 ? 0.0 : 1.0, 0.0);
     it.timeline.loop.runSteps(1);
@@ -170,10 +159,11 @@ void main() {
       // Mutation: drop the `postToolEvent` call and an editor's Play panel,
       // or an agent polling `play_events`, never hears that the new code
       // parted from the old.
-      final posted = <(String, Map<String, Object?>)>[];
+      final posted = <_Posted>[];
       addTearDown(
         captureToolEvents(
-          (String kind, Map<String, Object?> data) => posted.add((kind, data)),
+          (String kind, Map<String, Object?> data) =>
+              posted.add(_Posted(kind, data)),
         ).cancel,
       );
       final live = _run();
@@ -184,8 +174,8 @@ void main() {
       live.walker.rule = _new;
       await hotSwap.swap();
 
-      expect(posted.single.$1, 'timeline.replayedUnderNewCode');
-      expect(posted.single.$2['toStep'], 300);
+      expect(posted.single.kind, 'timeline.replayedUnderNewCode');
+      expect(posted.single.data['toStep'], 300);
     });
 
     test('stopped, a swap replays nothing', () async {
@@ -207,4 +197,27 @@ void main() {
       expect(replays, hasLength(1));
     });
   });
+}
+
+/// A walker, its input, the rewind buffer and the timeline over it.
+final class _Walked {
+  const _Walked({
+    required this.walker,
+    required this.input,
+    required this.rewind,
+    required this.timeline,
+  });
+
+  final _Walker walker;
+  final InputState input;
+  final RewindBuffer rewind;
+  final RunTimeline timeline;
+}
+
+/// A tool event the game posted: its kind and its data.
+final class _Posted {
+  const _Posted(this.kind, this.data);
+
+  final String kind;
+  final Map<String, Object?> data;
 }

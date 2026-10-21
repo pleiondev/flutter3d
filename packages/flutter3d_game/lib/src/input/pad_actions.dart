@@ -151,12 +151,10 @@ final class PadInput {
     required GameAction steerRight,
   }) {
     final axis = GamepadAxis.leftStickX.name;
-    for (final (source, action) in <(InputSource, GameAction)>[
-      (InputSource.padHalfAxis(axis, positive: false), steerLeft),
-      (InputSource.padHalfAxis(axis, positive: true), steerRight),
-    ]) {
-      if (map.buttons[source] == null) map.buttons.bind(source, action);
-    }
+    final left = InputSource.padHalfAxis(axis, positive: false);
+    final right = InputSource.padHalfAxis(axis, positive: true);
+    if (map.buttons[left] == null) map.buttons.bind(left, steerLeft);
+    if (map.buttons[right] == null) map.buttons.bind(right, steerRight);
     return map;
   }
 
@@ -167,13 +165,17 @@ final class PadInput {
   /// one a player can guess. Offered rather than default because a game that
   /// walks with the d-pad cannot also select with it.
   static ActionMap addSlotDefaultsTo(ActionMap map) {
-    for (final (index, button) in <GamepadButton>[
+    const clockwise = <GamepadButton>[
       GamepadButton.dpadUp,
       GamepadButton.dpadRight,
       GamepadButton.dpadDown,
       GamepadButton.dpadLeft,
-    ].indexed) {
-      map.buttons.bind(InputSource.pad(button.id), SlotActions.of(index));
+    ];
+    for (var index = 0; index < clockwise.length; index++) {
+      map.buttons.bind(
+        InputSource.pad(clockwise[index].id),
+        SlotActions.of(index),
+      );
     }
     return map;
   }
@@ -251,8 +253,7 @@ final class PadInput {
   /// Actions carrying a magnitude the pad supplied, by the control that
   /// supplied it and with how far it is pressed, so it can withdraw them and
   /// so two controls on one action are answered by the harder press.
-  final Map<String, ({GameAction action, double magnitude})> _speaking =
-      <String, ({GameAction action, double magnitude})>{};
+  final Map<String, _Spoken> _speaking = <String, _Spoken>{};
 
   /// The analogue controls [update] read this time round. One that spoke and
   /// was not read (its binding removed, or [routes] swapped while it was
@@ -372,7 +373,7 @@ final class PadInput {
   /// and the look is a displacement. Not negated — the mouse also reports
   /// positive downwards, and the camera subtracts.
   void _integrateLook(double dt) {
-    for (final (side, x, y) in _sticks) {
+    for (final _Stick(:side, :x, :y) in _sticks) {
       final source = InputSource.padStick(side);
       final looks = actions.axisBindings.any(
         (ActionBinding b) =>
@@ -412,11 +413,10 @@ final class PadInput {
     for (final axis in GamepadAxis.values) axis.name: axis,
   };
 
-  static const List<(String, GamepadAxis, GamepadAxis)> _sticks =
-      <(String, GamepadAxis, GamepadAxis)>[
-        ('left', GamepadAxis.leftStickX, GamepadAxis.leftStickY),
-        ('right', GamepadAxis.rightStickX, GamepadAxis.rightStickY),
-      ];
+  static const List<_Stick> _sticks = <_Stick>[
+    _Stick('left', GamepadAxis.leftStickX, GamepadAxis.leftStickY),
+    _Stick('right', GamepadAxis.rightStickX, GamepadAxis.rightStickY),
+  ];
 
   /// Hands the pad's state to the action map's non-button bindings: each
   /// button a composite uses, each axis and each stick an analogue binding
@@ -434,7 +434,7 @@ final class PadInput {
       final source = InputSource.padAxis(axis.name);
       if (input.routes(source)) input.sourceValue(source, _snapshot.axis(axis));
     }
-    for (final (side, x, y) in _sticks) {
+    for (final _Stick(:side, :x, :y) in _sticks) {
       final source = InputSource.padStick(side);
       if (input.routes(source)) {
         input.sourcePair(source, _snapshot.axis(x), _snapshot.axis(y));
@@ -471,7 +471,7 @@ final class PadInput {
 
     final before = _speaking[key];
     if (magnitude > 0.0) {
-      _speaking[key] = (action: action, magnitude: magnitude);
+      _speaking[key] = _Spoken(action: action, magnitude: magnitude);
     } else {
       _speaking.remove(key);
     }
@@ -549,4 +549,21 @@ final class PadInput {
   /// Stands in for "this button is down and selects a slot", which holds no
   /// action and must never be released as one.
   static const GameAction _slotSentinel = GameAction('');
+}
+
+/// An action a control is pressing, and how far, from nought to one.
+final class _Spoken {
+  const _Spoken({required this.action, required this.magnitude});
+
+  final GameAction action;
+  final double magnitude;
+}
+
+/// A stick's side, as [InputSource.padStick] names it, and its two axes.
+final class _Stick {
+  const _Stick(this.side, this.x, this.y);
+
+  final String side;
+  final GamepadAxis x;
+  final GamepadAxis y;
 }

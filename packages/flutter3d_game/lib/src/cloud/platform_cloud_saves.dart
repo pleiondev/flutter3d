@@ -76,14 +76,16 @@ final class PlatformCloudSaves extends CloudSaveStore {
   @override
   Future<CloudFetch> fetch(CloudFetchRequest request) async =>
       switch (await _ask('fetch', <String, Object?>{'slot': request.slot})) {
-        (_, final CloudUnavailable failed) => failed,
-        (null, _) => const CloudEmpty(),
-        (
-          {'document': final String document, 'version': final String version},
-          _,
+        _Answer(:final CloudUnavailable failed) => failed,
+        _Answer(answer: null) => const CloudEmpty(),
+        _Answer(
+          answer: {
+            'document': final String document,
+            'version': final String version,
+          },
         ) =>
           CloudDocument(document, version: version),
-        (final answer, _) => CloudUnavailable(
+        _Answer(:final answer) => CloudUnavailable(
           '$name answered a fetch with $answer',
         ),
       };
@@ -98,33 +100,43 @@ final class PlatformCloudSaves extends CloudSaveStore {
       'document': document,
       'replacing': replacing,
     })) {
-      (_, final CloudUnavailable failed) => failed,
-      ({'moved': true}, _) => const CloudMoved(),
-      ({'version': final String version}, _) => CloudStored(version: version),
-      (final answer, _) => CloudUnavailable(
+      _Answer(:final CloudUnavailable failed) => failed,
+      _Answer(answer: {'moved': true}) => const CloudMoved(),
+      _Answer(answer: {'version': final String version}) => CloudStored(
+        version: version,
+      ),
+      _Answer(:final answer) => CloudUnavailable(
         '$name answered a write with $answer',
       ),
     };
   }
 
   /// The platform's answer, or why there was none.
-  Future<(Object?, CloudUnavailable?)> _ask(
-    String method,
-    Map<String, Object?> arguments,
-  ) async {
+  Future<_Answer> _ask(String method, Map<String, Object?> arguments) async {
     try {
       final answer = await _channel.invokeMethod<Object?>(
         method,
         <String, Object?>{'provider': provider.name, ...arguments},
       );
-      return (answer, null);
+      return _Answer(answer);
     } on MissingPluginException {
-      return (null, CloudUnavailable('$name is not available in this build'));
+      return _Answer(
+        null,
+        CloudUnavailable('$name is not available in this build'),
+      );
     } on PlatformException catch (error) {
-      return (
+      return _Answer(
         null,
         CloudUnavailable('$name refused: ${error.message ?? error.code}'),
       );
     }
   }
+}
+
+/// What the platform answered, or why it could not answer.
+final class _Answer {
+  const _Answer(this.answer, [this.failed]);
+
+  final Object? answer;
+  final CloudUnavailable? failed;
 }

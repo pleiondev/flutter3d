@@ -54,14 +54,14 @@ Demo _demo() => Demo(
 );
 
 void main() {
-  ({Consents consents, _Counted store, List<String> posted}) fresh() {
+  _Fresh fresh() {
     final storage = _Storage();
     final store = _Counted();
     final sync = SaveSync(
       saves: SaveFile(appName: 'test', storage: storage),
       store: store,
     );
-    return (
+    return _Fresh(
       consents: Consents(
         storage: storage,
         policy: '2026-10',
@@ -264,4 +264,17 @@ void main() {
       );
     }
   });
+}
+
+/// Consents over a counting store, and what was posted.
+final class _Fresh {
+  const _Fresh({
+    required this.consents,
+    required this.store,
+    required this.posted,
+  });
+
+  final Consents consents;
+  final _Counted store;
+  final List<String> posted;
 }

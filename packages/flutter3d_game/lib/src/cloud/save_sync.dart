@@ -246,11 +246,13 @@ final class SaveSync {
       case CloudUnavailable(:final reason):
         return SyncReport(SyncOutcome.unavailable, reason);
       case CloudEmpty():
-        (remote, version) = (null, null);
+        remote = null;
+        version = null;
       case CloudDocument(:final document, version: final stored):
         switch (_read(document)) {
           case SaveFound(:final record):
-            (remote, version) = (record, stored);
+            remote = record;
+            version = stored;
           case SaveNotRead(:final reason, :final newer):
             return SyncReport(
               SyncOutcome.refused,

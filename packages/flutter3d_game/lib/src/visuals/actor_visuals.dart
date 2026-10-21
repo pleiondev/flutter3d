@@ -193,15 +193,12 @@ final class ActorVisuals {
   /// What the view knows of [actor] from [state] when there is published
   /// state, from the actor when there is not; null for an actor with no
   /// body to place.
-  ({Vector3 at, double yaw, bool isAlive, double steppedUp})? _read(
-    Actor actor,
-    PublishedState? state,
-  ) {
+  _ActorRead? _read(Actor actor, PublishedState? state) {
     if (state == null) {
       final at = actor.body?.position;
       return at == null
           ? null
-          : (
+          : _ActorRead(
               at: at,
               yaw: actor.yaw,
               isAlive: actor.isAlive,
@@ -211,7 +208,7 @@ final class ActorVisuals {
     final row = PublishedActor.read(state, actor.entity);
     return row == null
         ? null
-        : (
+        : _ActorRead(
             at: row.at,
             yaw: row.yaw,
             isAlive: row.isAlive,
@@ -779,7 +776,7 @@ final class ActorVisuals {
     for (final actor in _nodes.keys) {
       final graph = simulated?.call(actor);
       if (graph == null) continue;
-      final kept = _stepPoses[actor] ??= (
+      final kept = _stepPoses[actor] ??= _StepPoses(
         before: graph.pose.restCopy()..setFrom(graph.pose),
         after: graph.pose.restCopy()..setFrom(graph.pose),
         drawn: graph.pose.restCopy(),
@@ -792,15 +789,7 @@ final class ActorVisuals {
 
   /// Each simulated actor's pose after the last two steps, and the pose
   /// drawn between them.
-  final Map<
-    Actor,
-    ({AnimationPose before, AnimationPose after, AnimationPose drawn})
-  >
-  _stepPoses =
-      <
-        Actor,
-        ({AnimationPose before, AnimationPose after, AnimationPose drawn})
-      >{};
+  final Map<Actor, _StepPoses> _stepPoses = <Actor, _StepPoses>{};
 
   /// How far through the step the last [sync] drew: the poses are drawn as
   /// far, so a planted foot stays under a body drawn between two steps.
@@ -884,12 +873,7 @@ final class ActorVisuals {
 
   /// [node] placed for [actor] at [position], as [read] has it: upright
   /// and turned by its yaw, or laid down as a corpse.
-  void _place(
-    Actor actor,
-    SceneNode node,
-    ({Vector3 at, double yaw, bool isAlive, double steppedUp}) read,
-    Vector3 position,
-  ) {
+  void _place(Actor actor, SceneNode node, _ActorRead read, Vector3 position) {
     if (!read.isAlive && !_players.containsKey(actor)) {
       // Laid on its side and sunk, which reads as a corpse without needing a
       // death animation. It stays: an emptied corridor should show what
@@ -971,4 +955,33 @@ final class ActorMarkerPassed {
 
   @override
   String toString() => 'ActorMarkerPassed($state.$name)';
+}
+
+/// What the view knows of an actor: where it stands, its yaw in radians,
+/// whether it lives, and how far it stepped up this step, in metres.
+final class _ActorRead {
+  const _ActorRead({
+    required this.at,
+    required this.yaw,
+    required this.isAlive,
+    required this.steppedUp,
+  });
+
+  final Vector3 at;
+  final double yaw;
+  final bool isAlive;
+  final double steppedUp;
+}
+
+/// An actor's pose after the last two steps, and the pose drawn between them.
+final class _StepPoses {
+  const _StepPoses({
+    required this.before,
+    required this.after,
+    required this.drawn,
+  });
+
+  final AnimationPose before;
+  final AnimationPose after;
+  final AnimationPose drawn;
 }
