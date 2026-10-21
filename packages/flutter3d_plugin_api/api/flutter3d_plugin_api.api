@@ -469,8 +469,10 @@ base class PluginGroup
   PluginGroup without<T extends Flutter3dPlugin>()
   PluginGroup withoutId(String id)
   PluginGroup(Iterable<Flutter3dPlugin> plugins)
+  PluginGroup.declared(Iterable<(String, Flutter3dPlugin)> declared)
   String toString()
   final List<Flutter3dPlugin> plugins
+  static String? packageOf(Flutter3dPlugin plugin)
 
 abstract base class PluginHost
   SimulationProfile get profile
@@ -531,6 +533,7 @@ final class PluginManifest
   final int simulationVersion
   static const Set<String> engineNamespaces = …
   static const Set<String> reservedAreas = …
+  static const Set<String> reservedKeys = <String>{'optionalDependsOn', 'conflicts', 'requires', 'permissionReasons'}
   static const String reservedNamespace = 'f3d'
 
 final class PluginPermission
@@ -943,8 +946,6 @@ final class WorldPositionCodec extends ComponentCodec<WorldPosition>
 
 List<T> orderByConstraints<T>(List<T> items, {required String Function(T item) nameOf, Iterable<String> Function(T item)? after, Iterable<String> Function(T item)? before, required String what, void Function(T item, String missing)? onUnknown})
 
-Registration registerFlutter3dExtension(String name, VmExtensionHandler handler, {Set<String> answers = const <String>{}, List<String> aliases = const <String>[]})
-
 const String vmSchemaVersion = '1.0.0'
 
 const String vmVersionExtension = 'ext.flutter3d.version'
@@ -971,6 +972,10 @@ export package:flutter3d_foundation/flutter3d_foundation.dart show CapabilityExc
   Unit
   WorldOffset
   WorldPosition
+
+library package:flutter3d_plugin_api/internal.dart
+
+Registration registerFlutter3dExtension(String name, VmExtensionHandler handler, {Set<String> answers = const <String>{}, List<String> aliases = const <String>[]})
 
 library package:flutter3d_plugin_api/testing.dart
 
