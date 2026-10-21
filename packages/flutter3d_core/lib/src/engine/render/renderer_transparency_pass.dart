@@ -350,7 +350,7 @@ extension _TransparencyPasses on Renderer {
         ),
       )
       ..bindVertexBuffer(_fullscreenTriangle, 3)
-      ..bindIndexBuffer(_identityIndices(3), IndexType.int32, 3)
+      ..bindIndexBuffer(_identityIndices(3), IndexType.int16, 3)
       ..bindTexture(
         _wboitResolveShader,
         'accumulation_texture',

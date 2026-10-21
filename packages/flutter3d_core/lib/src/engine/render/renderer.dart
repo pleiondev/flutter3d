@@ -4968,7 +4968,7 @@ final class Renderer with RenderServices {
       ),
     );
     pass.bindVertexBuffer(_fullscreenTriangle, 3);
-    pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+    pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
 
     draw.textures.forEach((slot, texture) {
       pass.bindTexture(
@@ -7054,7 +7054,7 @@ final class Renderer with RenderServices {
         ),
       );
       pass.bindVertexBuffer(_fullscreenTriangle, 3);
-      pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+      pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
       pass.draw();
       pass.submit();
 
@@ -7309,7 +7309,7 @@ final class Renderer with RenderServices {
     encoder.bindVertexData(debugDraw.vertexBytes, vertexCount);
     encoder.bindIndexBuffer(
       _identityIndices(vertexCount),
-      IndexType.int32,
+      IdentityIndices.typeFor(vertexCount),
       vertexCount,
     );
     _lineInfo.viewProjection.setAll(0, viewProjection.storage);

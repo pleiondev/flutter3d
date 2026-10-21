@@ -461,7 +461,7 @@ final class MeshOverlay extends PassContributor {
       ..bindVertexData(batch.vertexBytes, batch.vertexCount)
       ..bindIndexBuffer(
         _identityIndices.view(frame.device, batch.vertexCount),
-        IndexType.int32,
+        IdentityIndices.typeFor(batch.vertexCount),
         batch.vertexCount,
       )
       ..bindBlock(vertexShader, _lineInfo)

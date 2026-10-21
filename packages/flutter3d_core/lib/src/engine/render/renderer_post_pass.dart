@@ -175,7 +175,7 @@ extension _PostPasses on Renderer {
       ),
     );
     pass.bindVertexBuffer(_fullscreenTriangle, 3);
-    pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+    pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
     pass.bindTexture(
       _bloomUpsampleShader,
       _kPostSourceSlot,
@@ -1739,7 +1739,7 @@ extension _PostPasses on Renderer {
       ),
     );
     pass.bindVertexBuffer(_fullscreenTriangle, 3);
-    pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+    pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
     pass.bindTexture(_compositeShader, _kSceneTextureSlot, switch (mix.view) {
       // Non-null by construction: [CompositeMix] only picks these when it was
       // told the texture exists.

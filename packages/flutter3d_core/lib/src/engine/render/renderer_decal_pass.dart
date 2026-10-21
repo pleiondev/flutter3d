@@ -146,7 +146,7 @@ extension _DecalPass on Renderer {
           ),
         )
         ..bindVertexBuffer(_fullscreenTriangle, 3)
-        ..bindIndexBuffer(_identityIndices(3), IndexType.int32, 3)
+        ..bindIndexBuffer(_identityIndices(3), IndexType.int16, 3)
         ..bindTexture(
           stage,
           'surface_texture',

@@ -12,6 +12,14 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **A frame draws on a device without 32-bit indices.** The fullscreen,
+  sky, shadow, post and decal passes, the debug overlay, `MeshOverlay`
+  and the CPU-sorted splats bound their identity index lists as 32-bit
+  whatever their length, so a device without `indexUint32` refused the
+  first fullscreen triangle. The lists are 16-bit while they fit; only
+  the GPU-sorted splat order, which a compute kernel writes, stays
+  32-bit.
+
 - **The renderer requires the 1.0 stages, and only those.** The engine
   stages `Renderer.create` refuses a library without are a frozen set,
   the one a 1.0 bundle carries, and a test holds every stage the renderer

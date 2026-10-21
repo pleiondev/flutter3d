@@ -411,7 +411,7 @@ extension _ProbePasses on Renderer {
         );
         pass.bindPipeline(pipeline);
         pass.bindVertexBuffer(_fullscreenTriangle, 3);
-        pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+        pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
         pass.bindTexture(
           shader,
           'capture_texture',
