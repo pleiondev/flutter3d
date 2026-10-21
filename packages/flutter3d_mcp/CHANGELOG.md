@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **`material.setField` names `occlusionAffects`** among its fields:
+  `both`, `direct` or `indirect`, which light the material's occlusion
+  map darkens.
 - **Breaking: `CommandTarget` is a class.** It was a record typedef whose
   optional fields showed it had grown once already; it is a `final class`
   with the same fields, each optional, and `==`.

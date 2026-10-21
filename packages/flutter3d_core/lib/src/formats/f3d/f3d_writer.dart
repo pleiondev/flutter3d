@@ -245,6 +245,7 @@ final class F3dWriter {
     final (fileTable, fileCount) = _writeFiles();
     final (physicalTable, physicalCount) = _writePhysicalMaterials();
     final (referenceTable, referenceCount) = _writeMaterialReferences();
+    final (occlusionTable, occlusionCount) = _writeMaterialOcclusion();
 
     final sections = <(int kind, Uint8List data, int count)>[
       (F3dSection.layouts, layoutTable, _layouts.length),
@@ -305,6 +306,8 @@ final class F3dWriter {
       if (referenceCount > 0)
         (F3dSection.materialReferences, referenceTable, referenceCount),
       if (rightsCount > 0) (F3dSection.assetRights, rightsTable, rightsCount),
+      if (occlusionCount > 0)
+        (F3dSection.materialOcclusion, occlusionTable, occlusionCount),
       (F3dSection.strings, _strings.toBytes(), 0),
       (F3dSection.blob, _blob.toBytes(), 0),
       for (final extra in extraSections) (extra.kind, extra.bytes, extra.count),

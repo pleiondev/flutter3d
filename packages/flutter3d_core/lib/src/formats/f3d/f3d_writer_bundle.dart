@@ -196,6 +196,29 @@ extension _F3dWriteBundle on F3dWriter {
     return (table, referring.length);
   }
 
+  /// Section 39: one record per material whose occlusion darkens only the
+  /// direct or only the indirect light, in material order.
+  (Uint8List, int) _writeMaterialOcclusion() {
+    final materials = document.materials;
+    final targeted = <int>[
+      for (var i = 0; i < materials.length; i++)
+        if (materials[i].occlusionAffects != OcclusionAffects.both) i,
+    ];
+    final table = Uint8List(targeted.length * F3dRecord.materialOcclusion);
+    final view = ByteData.view(table.buffer);
+    for (final (r, index) in targeted.indexed) {
+      final o = r * F3dRecord.materialOcclusion;
+      view
+        ..setUint32(o, index, Endian.little)
+        ..setUint32(
+          o + 4,
+          occlusionAffectsCode(materials[index].occlusionAffects),
+          Endian.little,
+        );
+    }
+    return (table, targeted.length);
+  }
+
   (Uint8List, int) _writeFiles() {
     final table = Uint8List(files.length * F3dRecord.file);
     final view = ByteData.view(table.buffer);

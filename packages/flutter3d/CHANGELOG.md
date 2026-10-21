@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **`OcclusionAffects` is exported**, for `RenderMaterial.occlusionAffects`:
+  an occlusion map baked as the sun's visibility takes `direct` and
+  leaves the ambient, the environment and the lightmap alone. A material
+  loaded from `.fmat` keeps the value.
 - **A pick leads back to the file.** `ModelInstance.indexOf(node)` gives
   the asset node a node or a mesh under it stands for, and `extrasOf(node)`
   that node's glTF `extras`; `materialNamed(name)` finds the material the

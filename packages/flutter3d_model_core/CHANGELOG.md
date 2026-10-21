@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **A material's `occlusionAffects` survives the editor.** The project
+  file writes it as a word when it is not `both`, the material key tells
+  two materials apart by it, an import and a linked `.fmat` keep it, and
+  `material.setField` takes `occlusionAffects` with `both`, `direct` or
+  `indirect`.
 - **A morphed mesh is flagged only when its texture cannot be built.**
   Readiness warned for any morphed mesh wider than the profile's texture
   limit; the deltas wrap into rows now, so it warns when the rows they

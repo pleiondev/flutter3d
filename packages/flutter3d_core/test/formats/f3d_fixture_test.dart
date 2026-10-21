@@ -268,8 +268,14 @@ void main() {
           view.getUint32(f3dHeaderBytes + i * entryBytes, Endian.little),
       };
       // Minted on 2026-10-15 by `tool/make_everything_fixture.dart`.
-      // A kind added to `F3dSection.known` after it has its own fixture.
-      expect(kinds, containsAll(F3dSection.known));
+      // A kind added to `F3dSection.known` after it has its own fixture,
+      // and is named here: `materialOcclusion` in `v1/sunlit.f3d`.
+      expect(
+        kinds,
+        containsAll(
+          F3dSection.known.difference(<int>{F3dSection.materialOcclusion}),
+        ),
+      );
     });
 
     test('reads back what each section carried', () {

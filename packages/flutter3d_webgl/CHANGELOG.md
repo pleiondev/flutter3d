@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **The lit stages honour `occlusionAffects`.** The engine's shaders are
+  regenerated from the shared GLSL, so an occlusion map darkens the
+  lights, the sky or both under every lit model, as on the other
+  backends.
 - **The canvas takes the frame's size.** `blitToCanvas` resizes the canvas
   to the frame, as WebGPU's does, where it scaled every frame into the size
   the device was opened at. The context is opened with `alpha` and

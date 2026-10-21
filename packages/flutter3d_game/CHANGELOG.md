@@ -1,5 +1,7 @@
 ## 1.0.0-rc.1
 
+- **`OcclusionAffects` is exported**, so a game sets
+  `RenderMaterial.occlusionAffects` without importing the core package.
 - **Breaking: `GamePadButton` and `GamePadAxis` are `GamepadButton` and
   `GamepadAxis`.** The game wrote two words where `pad_input`, the game
   UI's `GamepadSection` and the W3C Gamepad API write one. The wire names

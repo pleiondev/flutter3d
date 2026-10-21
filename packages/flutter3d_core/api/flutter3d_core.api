@@ -1634,6 +1634,7 @@ abstract final class F3dRecord
   static const int material = 132
   static const int materialExtensions = 12
   static const int materialLighting = 12
+  static const int materialOcclusion = 8
   static const int materialReference = 16
   static const int mesh = 24
   static const int meshName = 8
@@ -1680,6 +1681,7 @@ abstract final class F3dSection
   static const int lods = 21
   static const int materialExtensions = 22
   static const int materialLighting = 32
+  static const int materialOcclusion = 39
   static const int materialReferences = 37
   static const int materials = 5
   static const int meshNames = 18
@@ -7110,6 +7112,7 @@ abstract final class F3dRecord
   static const int material = 132
   static const int materialExtensions = 12
   static const int materialLighting = 12
+  static const int materialOcclusion = 8
   static const int materialReference = 16
   static const int mesh = 24
   static const int meshName = 8
@@ -7156,6 +7159,7 @@ abstract final class F3dSection
   static const int lods = 21
   static const int materialExtensions = 22
   static const int materialLighting = 32
+  static const int materialOcclusion = 39
   static const int materialReferences = 37
   static const int materials = 5
   static const int meshNames = 18

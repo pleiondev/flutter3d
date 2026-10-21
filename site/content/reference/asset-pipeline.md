@@ -85,6 +85,7 @@ size comes from its section, so records can grow at the end. Kinds from
 | 33 | Material language programs (`.f3dmat` source) by name | `F3dDocument.programs` |
 | 34 | Level and prefab documents (`"format": "f3d.level"`) by name | `F3dDocument.prefabs` |
 | 35 | Files carried whole (models, `.fmat`, textures) by path | `F3dDocument.files` |
+| 39 | Which light each material's occlusion map darkens, for a material that darkens only the direct or only the indirect light; a reader without it darkens both | `SurfaceMaterial.occlusionAffects` |
 
 Sections 29–35 make a `.f3d` a whole asset, which is what `flutter3d convert`
 writes by default (see [Bringing assets in](/reference/bringing-assets-in/#bundle)).

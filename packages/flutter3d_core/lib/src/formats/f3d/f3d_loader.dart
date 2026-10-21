@@ -342,6 +342,9 @@ final class F3dDocument extends ModelDocument {
 
   late final Map<int, (String?, int?)> _references = _readMaterialReferences();
 
+  late final Map<int, OcclusionAffects> _occlusionTargets =
+      _readMaterialOcclusion();
+
   /// Every [F3dSection.extras] block, by owner and index.
   late final Map<(int, int), Map<String, Object?>> _extras = _readExtras();
 
