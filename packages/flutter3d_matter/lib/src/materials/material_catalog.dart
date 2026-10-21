@@ -377,30 +377,32 @@ base class MaterialCatalog extends PluginRegistry {
     final pair = pairOf(a.id, b.id);
     final ma = a.mechanical, mb = b.mechanical;
     final measured = pair?.friction;
-    final (Confidence?, String) said;
+    final _FrictionSaid said;
     if (measured != null) {
-      said = (pair!.confidence, pair.source);
+      said = _FrictionSaid(pair!.confidence, pair.source);
     } else {
-      (Confidence?, String) own(PhysicalMaterial m) =>
-          switch (m.mechanical?.friction) {
-            final law? => (law.confidence, law.source ?? m.mechanical!.source),
-            null => (
-              Confidence.estimate,
-              'none of its own, so MaterialCatalog.defaultFriction',
-            ),
-          };
+      _FrictionSaid own(PhysicalMaterial m) => switch (m.mechanical?.friction) {
+        final law? => _FrictionSaid(
+          law.confidence,
+          law.source ?? m.mechanical!.source,
+        ),
+        null => const _FrictionSaid(
+          Confidence.estimate,
+          'none of its own, so MaterialCatalog.defaultFriction',
+        ),
+      };
       final ofA = own(a), ofB = own(b);
       said = a.id == b.id
-          ? (ofA.$1, "${a.id}'s own: ${ofA.$2}")
-          : (
-              _leastTrusted(ofA.$1, ofB.$1),
-              "the geometric mean of ${a.id}'s (${ofA.$2}) and ${b.id}'s "
-                  '(${ofB.$2})',
+          ? _FrictionSaid(ofA.confidence, "${a.id}'s own: ${ofA.source}")
+          : _FrictionSaid(
+              _leastTrusted(ofA.confidence, ofB.confidence),
+              "the geometric mean of ${a.id}'s (${ofA.source}) and ${b.id}'s "
+              '(${ofB.source})',
             );
     }
     return ContactProperties(
-      confidence: said.$1,
-      source: said.$2,
+      confidence: said.confidence,
+      source: said.source,
       friction:
           measured ??
           math.sqrt(
@@ -604,4 +606,12 @@ final class _PluginMaterials extends MaterialCatalog {
     _scope.track(registration);
     return registration;
   }
+}
+
+/// How far a friction value is to be trusted, and where it came from.
+final class _FrictionSaid {
+  const _FrictionSaid(this.confidence, this.source);
+
+  final Confidence? confidence;
+  final String source;
 }
