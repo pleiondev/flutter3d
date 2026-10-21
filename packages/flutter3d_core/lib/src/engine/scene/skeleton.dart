@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:vector_math/vector_math.dart';
 
+import 'mesh_node.dart';
 import 'scene_node.dart';
 
 /// A posed skeleton: joint nodes plus the matrices that undo their bind pose.
@@ -92,8 +93,12 @@ final class Skeleton {
   /// which name to look for under [root] for one of this skeleton's joints,
   /// its own name when null, for a garment whose joints carry a prefix the
   /// body's do not. The first node of [root]'s subtree with the name wins,
-  /// [root] included. [skeletonRoot] is matched the same way, and is null
-  /// when [root] has no node of its name.
+  /// [root] included, and a joint of a skinned mesh under [root] wins over a
+  /// node that is not one: a body exported from Blender names a part
+  /// parented to a bone after the bone, so its `Torso` mesh node sits under
+  /// `Body` and comes before the `Torso` joint deeper down. [skeletonRoot]
+  /// is matched the same way, and is null when [root] has no node of its
+  /// name.
   ///
   /// Throws an [ArgumentError] naming every joint [root] has no node for;
   /// a skeleton with a hole would fold part of the garment to the origin.
@@ -101,12 +106,22 @@ final class Skeleton {
     SceneNode root, {
     String? Function(SceneNode joint)? nameOf,
   }) {
-    final byName = <String, SceneNode>{};
+    final bodyJoints = <SceneNode>{};
     root.traverse((node) {
-      if (node.name case final String name) {
-        byName.putIfAbsent(name, () => node);
+      if (node case MeshNode(skeleton: final skin?)) {
+        bodyJoints.addAll(skin.joints);
       }
     });
+    final byName = <String, SceneNode>{};
+    // The body's joints first, then any node for a name still missing.
+    for (final jointsOnly in <bool>[true, false]) {
+      root.traverse((node) {
+        if (node.name case final String name
+            when !jointsOnly || bodyJoints.contains(node)) {
+          byName.putIfAbsent(name, () => node);
+        }
+      });
+    }
     String? wanted(SceneNode joint) =>
         nameOf == null ? joint.name : nameOf(joint);
     final missing = <String>[

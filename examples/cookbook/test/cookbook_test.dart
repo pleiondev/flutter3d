@@ -8,10 +8,12 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide Matrix4;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cookbook/buy_button.dart';
 import 'package:flutter3d_cookbook/campfire.dart';
+import 'package:flutter3d_cookbook/clothing_on_a_body.dart';
 import 'package:flutter3d_cookbook/colour_by_data.dart';
 import 'package:flutter3d_cookbook/day_and_night.dart';
 import 'package:flutter3d_cookbook/decal_on_a_wall.dart';
@@ -30,6 +32,7 @@ import 'package:flutter3d_cookbook/render_in_an_isolate.dart';
 import 'package:flutter3d_cookbook/runner_at_60.dart';
 import 'package:flutter3d_cookbook/scene_without_widgets.dart';
 import 'package:flutter3d_cookbook/scenes_in_a_list.dart';
+import 'package:flutter3d_cookbook/see_through_view.dart';
 import 'package:flutter3d_cookbook/sun_and_shadow.dart';
 import 'package:flutter3d_cookbook/tap_to_pick.dart';
 import 'package:flutter3d_cookbook/ten_times_faster.dart';
@@ -41,6 +44,7 @@ import 'package:flutter_test/flutter_test.dart';
 final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'buy_button': BuyButton.new,
   'campfire': Campfire.new,
+  'clothing_on_a_body': ClothingOnABody.new,
   'colour_by_data': ColourByData.new,
   'day_and_night': DayAndNight.new,
   'decal_on_a_wall': DecalOnAWall.new,
@@ -59,6 +63,7 @@ final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'runner_at_60': RunnerAt60.new,
   'scene_without_widgets': SceneWithoutWidgets.new,
   'scenes_in_a_list': ScenesInAList.new,
+  'see_through_view': SeeThroughView.new,
   'sun_and_shadow': SunAndShadow.new,
   'tap_to_pick': TapToPick.new,
   'ten_times_faster': TenTimesFaster.new,
@@ -83,6 +88,11 @@ Future<void> show(WidgetTester tester, Widget recipe) async {
       home: Center(child: SizedBox(width: 200, height: 120, child: recipe)),
     ),
   );
+  await settle(tester);
+}
+
+/// Lets the view draw a few frames.
+Future<void> settle(WidgetTester tester) async {
   // The device opens, the models decode on an isolate, and a frame's
   // pixels are turned into an image: each of them real time, not the
   // test's clock.
@@ -123,14 +133,14 @@ List<int> rgbAt((ByteData, int) frame, int x, int y) {
 }
 
 void main() {
-  test('the cookbook is twenty-four recipes, each one listed here', () {
+  test('the cookbook is twenty-six recipes, each one listed here', () {
     final files = Directory('lib')
         .listSync()
         .whereType<File>()
         .map((file) => file.uri.pathSegments.last.replaceAll('.dart', ''))
         .toSet();
     expect(files, recipes.keys.toSet());
-    expect(files, hasLength(24));
+    expect(files, hasLength(26));
   });
 
   test('the README lists every recipe and no other', () {
@@ -249,6 +259,79 @@ void main() {
     }
     // A thrown spark comes back: the same place one life later.
     expect(sparkAt(7, 1.0).distanceTo(sparkAt(7, 1.0 + life)), lessThan(1e-9));
+  });
+
+  testWidgets('clothing_on_a_body wears the gloves on the body\'s joints', (
+    tester,
+  ) async {
+    await show(tester, const ClothingOnABody());
+    // Two copies of the robot decode; give them the time they take.
+    for (var i = 0; i < 20 && (body == null || garment == null); i++) {
+      await settle(tester);
+    }
+    final (wearer, clothes) = (body!, garment!);
+    final skins = wearer.skeletons.map((skin) => skin.joints).toList();
+    final gloves = clothes.meshes.where((mesh) => mesh.isVisible).toList();
+    expect(gloves, isNotEmpty);
+    for (final glove in gloves) {
+      expect(glove.isVisibleInHierarchy, isTrue);
+      expect(glove.material, same(cloth));
+      // The glove's joints are one of the body's skins, node for node: the
+      // nodes the walk moves, not the garment's copy, which stands at rest.
+      expect(
+        skins,
+        contains(
+          pairwiseCompare(glove.skeleton!.joints, identical, 'the same node'),
+        ),
+      );
+    }
+    // And the body's own hands, which the gloves cover, are not drawn.
+    for (final mesh in wearer.meshes) {
+      expect(mesh.isVisible, mesh.skeleton == null);
+    }
+    await leave(tester);
+  });
+
+  testWidgets('see_through_view shows what is behind where nothing is drawn', (
+    tester,
+  ) async {
+    final boundary = GlobalKey();
+    await show(
+      tester,
+      RepaintBoundary(key: boundary, child: const SeeThroughView()),
+    );
+    // The software rasteriser says so in a banner over the view, wrapped
+    // taller than this small frame and its cross below the edge, so the
+    // cross is pressed by its handler; closed, the composite is the view's
+    // and what stands behind it.
+    tester
+        .widget<GestureDetector>(
+          find
+              .ancestor(
+                of: find.text('✕'),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        )
+        .onTap!();
+    await settle(tester);
+    final render =
+        boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final picture = (await tester.runAsync(() async {
+      final image = await render.toImage();
+      return (
+        (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!,
+        image.width,
+      );
+    }))!;
+    final behindRgb = <int>[
+      for (final c in <double>[behind.r, behind.g, behind.b]) (c * 255).round(),
+    ];
+    // A corner, where the box is not: what stands behind the view, exactly.
+    expect(rgbAt(picture, 1, 1), behindRgb);
+    // The middle, where the box is: the scene, drawn over it.
+    expect(rgbAt(picture, 100, 60), isNot(_near(behindRgb)));
+    await leave(tester);
   });
 }
 
