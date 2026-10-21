@@ -36,7 +36,7 @@ RenderBundle wrapRenderBundle({required Object backend, required RenderBundleDes
 
 ShaderHandle wrapShader({required Object backend, required String name, StageBindings? kept, Map<String, Map<String, UniformMemberLayout>>? layouts, void Function(ShaderHandle handle)? release})
 
-StorageBuffer wrapStorageBuffer({required Object backend, required int lengthInBytes, bool? hostReadable, GeometryBuffer? asIndices, GeometryBuffer? asVertices, BufferUsage? usage, GraphicsDevice? owner})
+StorageBuffer wrapStorageBuffer({required Object backend, required int lengthInBytes, @Deprecated('Use usage with BufferUsage.hostReadable. ' 'Deprecated in 1.0.0-rc.2, removed in 2.0.0.') bool? hostReadable, GeometryBuffer? asIndices, GeometryBuffer? asVertices, BufferUsage? usage, GraphicsDevice? owner})
 
 TextureHandle wrapTexture({required Object backend, required int width, required int height, required TextureFormat format, int sampleCount = 1, StorageMode storageMode = StorageMode.devicePrivate, TextureType? type, TextureDimension? dimension, int? depthOrArrayLayers, int mipLevelCount = 1, TextureUsage usage = TextureUsage.standard, TextureAllocator? owner})
 
@@ -125,6 +125,7 @@ final class BufferLayout
   final List<InputAttribute> attributes
   final VertexStepMode stepMode
   final int strideInBytes
+  void checkFeatures(DeviceFeatures features, {required String backend})
 
 @immutable final class BufferTextureLayout
   const BufferTextureLayout({this.offsetInBytes = 0, required this.bytesPerRow, this.rowsPerImage})
@@ -211,14 +212,14 @@ enum CompareFunction
 
 abstract base class ComputeEncoder
   ComputeEncoder()
-  abstract bool bindStorageBuffer(ShaderHandle stage, String name, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})
-  abstract bool bindTexture(ShaderHandle stage, String name, TextureHandle texture, {SamplerDescriptor? sampler})
-  abstract bool bindUniformBlock(ShaderHandle stage, String block, Map<String, Float32List> members)
+  abstract bool bindStorageBuffer(ShaderHandle shader, String name, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})
+  abstract bool bindTexture(ShaderHandle shader, String slot, TextureHandle texture, {SamplerDescriptor? sampler})
+  abstract bool bindUniformBlock(ShaderHandle shader, String blockName, Map<String, Float32List> members)
   abstract void bindPipeline(ComputePipelineHandle pipeline)
   abstract void dispatch(int x, [int y = 1, int z = 1])
   abstract void submit()
-  bool bindStorageTexture(ShaderHandle stage, String name, TextureHandle texture, {int mipLevel = 0, StorageTextureAccess access = StorageTextureAccess.writeOnly})
-  bool bindUniformBytes(ShaderHandle stage, String block, ByteData bytes)
+  bool bindStorageTexture(ShaderHandle shader, String name, TextureHandle texture, {int mipLevel = 0, StorageTextureAccess access = StorageTextureAccess.writeOnly})
+  bool bindUniformBytes(ShaderHandle shader, String blockName, ByteData bytes)
   void beginPipelineStatisticsQuery(QuerySet querySet, int queryIndex)
   void dispatchIndirect(StorageBuffer arguments, {int offsetInBytes = 0})
   void endPipelineStatisticsQuery()
@@ -307,13 +308,13 @@ final class ComputePlacementException extends CapabilityException
   final String step
 
 @immutable final class ComputeRefusalReason
+  @Deprecated('Use noExecutor or kernelRefused; nothing gives this reason. ' 'Deprecated in 1.0.0-rc.2, removed in 2.0.0.') static const ComputeRefusalReason placementUnavailable = ComputeRefusalReason._('placementUnavailable')
   String toString()
   final String name
   static ComputeRefusalReason? byName(String name)
   static const ComputeRefusalReason kernelRefused = ComputeRefusalReason._('kernelRefused')
   static const ComputeRefusalReason noExecutor = ComputeRefusalReason._('noExecutor')
   static const ComputeRefusalReason notPlaced = ComputeRefusalReason._('notPlaced')
-  static const ComputeRefusalReason placementUnavailable = ComputeRefusalReason._('placementUnavailable')
   static const List<ComputeRefusalReason> values = <ComputeRefusalReason>[noExecutor, placementUnavailable, kernelRefused, notPlaced]
 
 @immutable final class ComputeRequirement
@@ -431,12 +432,14 @@ final class DepthTarget
   static const depthBiasClamp = DeviceFeature._('depth-bias-clamp', FeatureStability.stable)
   static const depthBounds = DeviceFeature._('depth-bounds', FeatureStability.reserved)
   static const depthClamp = DeviceFeature._('depth-clip-control', FeatureStability.stable)
+  static const depthReadback = DeviceFeature._('depth-readback', FeatureStability.reserved)
   static const depthResolve = DeviceFeature._('depth-resolve', FeatureStability.reserved)
   static const dualSourceBlending = DeviceFeature._('dual-source-blending', FeatureStability.stable)
   static const exactIntegerClear = DeviceFeature._('exact-integer-clear', FeatureStability.stable)
   static const float32Blendable = DeviceFeature._('float32-blendable', FeatureStability.stable)
   static const float32Filterable = DeviceFeature._('float32-filterable', FeatureStability.stable)
   static const float32Renderable = DeviceFeature._('float32-renderable', FeatureStability.stable)
+  static const floatReadback = DeviceFeature._('float-readback', FeatureStability.reserved)
   static const fractionalViewport = DeviceFeature._('fractional-viewport', FeatureStability.stable)
   static const gpuTimestamps = DeviceFeature._('gpu-timestamps', FeatureStability.stable)
   static const immediateData = DeviceFeature._('immediate-data', FeatureStability.reserved)
@@ -795,6 +798,7 @@ final class IndexWindow
   final int instanceCount
   final int? indexCount
   int get hashCode
+  void checkFeatures(DeviceFeatures features, {required String backend})
 
 final class InputAttribute
   const InputAttribute({required this.name, required this.format, this.offsetInBytes = 0})
@@ -1388,12 +1392,12 @@ final class StencilState
   static void checkFaces(StencilState front, StencilState? back, DeviceFeatures features, {required String backend})
 
 final class StorageBuffer
+  bool get hostReadable
   bool get isDisposed
   final BufferUsage usage
   final GeometryBuffer? asIndices
   final GeometryBuffer? asVertices
   final Object backend
-  final bool hostReadable
   final int lengthInBytes
   void dispose()
 
@@ -1437,6 +1441,7 @@ final class TextureCopyLocation
   final int x
   final int y
   final int z
+  void checkFeatures(DeviceFeatures features, {required String backend})
 
 @immutable base class TextureDescriptor
   String toString()
@@ -1911,9 +1916,9 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback
 
 final class FakeComputePass extends ComputeEncoder
   FakeComputePass({required this.limits, this.label})
-  bool bindStorageBuffer(ShaderHandle stage, String name, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})
-  bool bindTexture(ShaderHandle stage, String name, TextureHandle texture, {SamplerDescriptor? sampler})
-  bool bindUniformBlock(ShaderHandle stage, String block, Map<String, Float32List> members)
+  bool bindStorageBuffer(ShaderHandle shader, String name, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})
+  bool bindTexture(ShaderHandle shader, String slot, TextureHandle texture, {SamplerDescriptor? sampler})
+  bool bindUniformBlock(ShaderHandle shader, String blockName, Map<String, Float32List> members)
   bool get wasSubmitted
   final DeviceLimits limits
   final List<RecordedCall> commands
@@ -2263,15 +2268,22 @@ final class RecordingDevice extends GraphicsDevice with SynchronousBufferReadbac
   Future<PipelineHandle> createPipelineFromAsync(PipelineDescriptor descriptor)
   Future<void> overwriteTexture(TextureHandle target, ByteData rgba, {ScreenRect? region, int mipLevel = 0})
   GeometryBuffer uploadGeometry(ByteData bytes, GeometryUsage usage)
+  GpuFence createFence()
+  GpuFence importFence(NativeHandle handle)
   List<TextureFormat> get hdrOutputFormats
+  NativeHandle exportBuffer(StorageBuffer buffer, {NativeHandleKind? kind})
+  NativeHandle exportFence(GpuFence fence, {NativeHandleKind? kind})
+  NativeHandle exportTexture(TextureHandle texture, {NativeHandleKind? kind})
   PipelineHandle createPipeline(ShaderHandle vertex, ShaderHandle fragment, {VertexLayoutDescriptor? layout})
   PipelineHandle createPipelineFrom(PipelineDescriptor descriptor)
   PipelineRefusals get pipelineRefusals
   QuerySet createQuerySet(QueryType type, int count)
   RecordingDevice(this.inner)
   RenderBundleEncoder createRenderBundleEncoder(RenderBundleDescriptor descriptor)
+  Set<NativeHandleKind> get shareableKinds
   ShaderLibrary get shaders
   StorageBuffer createBuffer(BufferDescriptor descriptor, {ByteData? contents})
+  StorageBuffer importBuffer(NativeHandle handle, BufferDescriptor descriptor)
   Stream<DeviceError> get errors
   Stream<DeviceLoss> get lost
   Stream<GpuFrameTimings> get gpuTimings
@@ -2285,8 +2297,10 @@ final class RecordingDevice extends GraphicsDevice with SynchronousBufferReadbac
   TextureHandle createCubeTextureFromPixels({required int size, required TextureFormat format, required List<ByteData> faces, List<List<ByteData>>? mipLevels})
   TextureHandle createTexture(TextureDescriptor descriptor)
   TextureHandle createTextureFromPixels({required int width, required int height, required TextureFormat format, required ByteData pixels, List<ByteData>? mipLevels})
+  TextureHandle importTexture(NativeHandle handle, TextureDescriptor descriptor)
   TransferEncoder beginTransferPass({String? label})
   bool get isLost
+  bool get isSoftware
   final GraphicsDevice inner
   final List<String> unrecorded
   final List<TraceEvent> events
@@ -2295,13 +2309,18 @@ final class RecordingDevice extends GraphicsDevice with SynchronousBufferReadbac
   void dispose()
   void onFrameComplete(void Function() whenDone)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
+  void releaseComputePipeline(ComputePipelineHandle pipeline)
+  void releaseFence(GpuFence fence)
   void releaseGeometry(GeometryBuffer geometry)
   void releasePipeline(PipelineHandle pipeline)
   void releaseQuerySet(QuerySet querySet)
+  void releaseRenderBundle(RenderBundle bundle)
   void releaseSampler(SamplerDescriptor sampler)
   void releaseStorageBuffer(StorageBuffer buffer)
   void releaseTexture(TextureHandle texture)
   void setLabel(Object resource, String label)
+  void signalFence(GpuFence fence, int value)
+  void waitFence(GpuFence fence, int value)
   void writeBuffer(StorageBuffer target, int offsetInBytes, ByteData bytes)
   void writeTexture(TextureHandle target, ByteData data, {TextureRegion? region, int mipLevel = 0, int? bytesPerRow})
 
