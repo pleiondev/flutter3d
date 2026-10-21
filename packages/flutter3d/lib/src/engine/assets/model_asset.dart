@@ -317,7 +317,10 @@ final class ModelAsset {
       MeshData mesh,
       String where,
     ) => morphCache.putIfAbsent(mesh, () {
-      final packed = MorphTexture.pack(mesh);
+      final packed = MorphTexture.pack(
+        mesh,
+        maxWidth: device.limits.maxTextureDimension2D,
+      );
       if (packed == null) {
         return (texture: null, count: 0, reaches: const <Aabb3>[]);
       }

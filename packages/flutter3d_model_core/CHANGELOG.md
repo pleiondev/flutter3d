@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **A morphed mesh is flagged only when its texture cannot be built.**
+  Readiness warned for any morphed mesh wider than the profile's texture
+  limit; the deltas wrap into rows now, so it warns when the rows they
+  need exceed the limit, and says how many.
 - **Breaking: `DescribedElement` is a class.** It was a record typedef;
   it is a `final class` with the same fields and `==`, and `normal`,
   `area` and `length` may be left out.

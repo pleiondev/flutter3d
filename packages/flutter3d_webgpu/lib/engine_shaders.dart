@@ -70,36 +70,9 @@ var<private> v_lightmap_uv: vec2<f32>;
 var<private> v_instance: vec4<f32>;
 var<private> unnamed: gl_PerVertex = gl_PerVertex(vec4<f32>(0f, 0f, 0f, 1f), 1f, array<f32, 1>(), array<f32, 1>());
 
-fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal_1: ptr<function, vec3<f32>>, tangent_1: ptr<function, vec4<f32>>) {
-    var row: f32;
-
-    let _e42 = (*t);
-    let _e46 = (*rowStep);
-    row = ((f32((_e42 * 3i)) + 0.5f) * _e46);
-    let _e48 = (*column);
-    let _e49 = row;
-    let _e51 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e48, _e49), 0f);
-    let _e53 = (*weight);
-    let _e55 = (*position_1);
-    (*position_1) = (_e55 + (_e51.xyz * _e53));
-    let _e57 = (*column);
-    let _e58 = row;
-    let _e59 = (*rowStep);
-    let _e62 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e57, (_e58 + _e59)), 0f);
-    let _e64 = (*weight);
-    let _e66 = (*normal_1);
-    (*normal_1) = (_e66 + (_e62.xyz * _e64));
-    let _e68 = (*column);
-    let _e69 = row;
-    let _e70 = (*rowStep);
-    let _e74 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e68, (_e69 + (_e70 * 2f))), 0f);
-    let _e76 = (*weight);
-    let _e78 = (*tangent_1);
-    let _e80 = (_e78.xyz + (_e74.xyz * _e76));
-    (*tangent_1)[0u] = _e80.x;
-    (*tangent_1)[1u] = _e80.y;
-    (*tangent_1)[2u] = _e80.z;
-    return;
+fn MorphWidth_u0028_() -> i32 {
+    let _e36 = morph_info.morph_params[1u];
+    return i32(((1f / _e36) + 0.5f));
 }
 
 fn F3dVertexIndex_u0028_() -> i32 {
@@ -107,10 +80,58 @@ fn F3dVertexIndex_u0028_() -> i32 {
     return _e34;
 }
 
+fn MorphBand_u0028_() -> f32 {
+    let _e34 = F3dVertexIndex_u0028_();
+    let _e35 = MorphWidth_u0028_();
+    return f32((_e34 / _e35));
+}
+
+fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal_1: ptr<function, vec3<f32>>, tangent_1: ptr<function, vec4<f32>>) {
+    var bands: f32;
+    var row: f32;
+    var streamStep: f32;
+
+    let _e46 = morph_info.morph_params[3u];
+    bands = max(_e46, 1f);
+    let _e48 = (*t);
+    let _e51 = bands;
+    let _e53 = MorphBand_u0028_();
+    let _e56 = (*rowStep);
+    row = ((((f32((_e48 * 3i)) * _e51) + _e53) + 0.5f) * _e56);
+    let _e58 = (*rowStep);
+    let _e59 = bands;
+    streamStep = (_e58 * _e59);
+    let _e61 = (*column);
+    let _e62 = row;
+    let _e64 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e61, _e62), 0f);
+    let _e66 = (*weight);
+    let _e68 = (*position_1);
+    (*position_1) = (_e68 + (_e64.xyz * _e66));
+    let _e70 = (*column);
+    let _e71 = row;
+    let _e72 = streamStep;
+    let _e75 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e70, (_e71 + _e72)), 0f);
+    let _e77 = (*weight);
+    let _e79 = (*normal_1);
+    (*normal_1) = (_e79 + (_e75.xyz * _e77));
+    let _e81 = (*column);
+    let _e82 = row;
+    let _e83 = streamStep;
+    let _e87 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e81, (_e82 + (_e83 * 2f))), 0f);
+    let _e89 = (*weight);
+    let _e91 = (*tangent_1);
+    let _e93 = (_e91.xyz + (_e87.xyz * _e89));
+    (*tangent_1)[0u] = _e93.x;
+    (*tangent_1)[1u] = _e93.y;
+    (*tangent_1)[2u] = _e93.z;
+    return;
+}
+
 fn MorphColumn_u0028_() -> f32 {
     let _e34 = F3dVertexIndex_u0028_();
-    let _e39 = morph_info.morph_params[1u];
-    return ((f32(_e34) + 0.5f) * _e39);
+    let _e35 = MorphWidth_u0028_();
+    let _e47 = morph_info.morph_params[1u];
+    return ((f32((_e34 - (i32(floor((f32(_e34) / f32(_e35)))) * _e35))) + 0.5f) * _e47);
 }
 
 fn MorphCount_u0028_() -> i32 {
@@ -540,36 +561,9 @@ var<private> v_lightmap_uv: vec2<f32>;
 var<private> v_instance: vec4<f32>;
 var<private> unnamed: gl_PerVertex = gl_PerVertex(vec4<f32>(0f, 0f, 0f, 1f), 1f, array<f32, 1>(), array<f32, 1>());
 
-fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal_1: ptr<function, vec3<f32>>, tangent_1: ptr<function, vec4<f32>>) {
-    var row: f32;
-
-    let _e49 = (*t);
-    let _e53 = (*rowStep);
-    row = ((f32((_e49 * 3i)) + 0.5f) * _e53);
-    let _e55 = (*column);
-    let _e56 = row;
-    let _e58 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e55, _e56), 0f);
-    let _e60 = (*weight);
-    let _e62 = (*position_1);
-    (*position_1) = (_e62 + (_e58.xyz * _e60));
-    let _e64 = (*column);
-    let _e65 = row;
-    let _e66 = (*rowStep);
-    let _e69 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e64, (_e65 + _e66)), 0f);
-    let _e71 = (*weight);
-    let _e73 = (*normal_1);
-    (*normal_1) = (_e73 + (_e69.xyz * _e71));
-    let _e75 = (*column);
-    let _e76 = row;
-    let _e77 = (*rowStep);
-    let _e81 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e75, (_e76 + (_e77 * 2f))), 0f);
-    let _e83 = (*weight);
-    let _e85 = (*tangent_1);
-    let _e87 = (_e85.xyz + (_e81.xyz * _e83));
-    (*tangent_1)[0u] = _e87.x;
-    (*tangent_1)[1u] = _e87.y;
-    (*tangent_1)[2u] = _e87.z;
-    return;
+fn MorphWidth_u0028_() -> i32 {
+    let _e43 = morph_info.morph_params[1u];
+    return i32(((1f / _e43) + 0.5f));
 }
 
 fn F3dVertexIndex_u0028_() -> i32 {
@@ -577,10 +571,58 @@ fn F3dVertexIndex_u0028_() -> i32 {
     return _e41;
 }
 
+fn MorphBand_u0028_() -> f32 {
+    let _e41 = F3dVertexIndex_u0028_();
+    let _e42 = MorphWidth_u0028_();
+    return f32((_e41 / _e42));
+}
+
+fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal_1: ptr<function, vec3<f32>>, tangent_1: ptr<function, vec4<f32>>) {
+    var bands: f32;
+    var row: f32;
+    var streamStep: f32;
+
+    let _e53 = morph_info.morph_params[3u];
+    bands = max(_e53, 1f);
+    let _e55 = (*t);
+    let _e58 = bands;
+    let _e60 = MorphBand_u0028_();
+    let _e63 = (*rowStep);
+    row = ((((f32((_e55 * 3i)) * _e58) + _e60) + 0.5f) * _e63);
+    let _e65 = (*rowStep);
+    let _e66 = bands;
+    streamStep = (_e65 * _e66);
+    let _e68 = (*column);
+    let _e69 = row;
+    let _e71 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e68, _e69), 0f);
+    let _e73 = (*weight);
+    let _e75 = (*position_1);
+    (*position_1) = (_e75 + (_e71.xyz * _e73));
+    let _e77 = (*column);
+    let _e78 = row;
+    let _e79 = streamStep;
+    let _e82 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e77, (_e78 + _e79)), 0f);
+    let _e84 = (*weight);
+    let _e86 = (*normal_1);
+    (*normal_1) = (_e86 + (_e82.xyz * _e84));
+    let _e88 = (*column);
+    let _e89 = row;
+    let _e90 = streamStep;
+    let _e94 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e88, (_e89 + (_e90 * 2f))), 0f);
+    let _e96 = (*weight);
+    let _e98 = (*tangent_1);
+    let _e100 = (_e98.xyz + (_e94.xyz * _e96));
+    (*tangent_1)[0u] = _e100.x;
+    (*tangent_1)[1u] = _e100.y;
+    (*tangent_1)[2u] = _e100.z;
+    return;
+}
+
 fn MorphColumn_u0028_() -> f32 {
     let _e41 = F3dVertexIndex_u0028_();
-    let _e46 = morph_info.morph_params[1u];
-    return ((f32(_e41) + 0.5f) * _e46);
+    let _e42 = MorphWidth_u0028_();
+    let _e54 = morph_info.morph_params[1u];
+    return ((f32((_e41 - (i32(floor((f32(_e41) / f32(_e42)))) * _e42))) + 0.5f) * _e54);
 }
 
 fn MorphCount_u0028_() -> i32 {
@@ -990,36 +1032,9 @@ var<private> v_instance: vec4<f32>;
 var<private> i_data_1: vec4<f32>;
 var<private> unnamed: gl_PerVertex = gl_PerVertex(vec4<f32>(0f, 0f, 0f, 1f), 1f, array<f32, 1>(), array<f32, 1>());
 
-fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal_1: ptr<function, vec3<f32>>, tangent_1: ptr<function, vec4<f32>>) {
-    var row: f32;
-
-    let _e50 = (*t);
-    let _e54 = (*rowStep);
-    row = ((f32((_e50 * 3i)) + 0.5f) * _e54);
-    let _e56 = (*column);
-    let _e57 = row;
-    let _e59 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e56, _e57), 0f);
-    let _e61 = (*weight);
-    let _e63 = (*position_1);
-    (*position_1) = (_e63 + (_e59.xyz * _e61));
-    let _e65 = (*column);
-    let _e66 = row;
-    let _e67 = (*rowStep);
-    let _e70 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e65, (_e66 + _e67)), 0f);
-    let _e72 = (*weight);
-    let _e74 = (*normal_1);
-    (*normal_1) = (_e74 + (_e70.xyz * _e72));
-    let _e76 = (*column);
-    let _e77 = row;
-    let _e78 = (*rowStep);
-    let _e82 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e76, (_e77 + (_e78 * 2f))), 0f);
-    let _e84 = (*weight);
-    let _e86 = (*tangent_1);
-    let _e88 = (_e86.xyz + (_e82.xyz * _e84));
-    (*tangent_1)[0u] = _e88.x;
-    (*tangent_1)[1u] = _e88.y;
-    (*tangent_1)[2u] = _e88.z;
-    return;
+fn MorphWidth_u0028_() -> i32 {
+    let _e44 = morph_info.morph_params[1u];
+    return i32(((1f / _e44) + 0.5f));
 }
 
 fn F3dVertexIndex_u0028_() -> i32 {
@@ -1027,10 +1042,58 @@ fn F3dVertexIndex_u0028_() -> i32 {
     return _e42;
 }
 
+fn MorphBand_u0028_() -> f32 {
+    let _e42 = F3dVertexIndex_u0028_();
+    let _e43 = MorphWidth_u0028_();
+    return f32((_e42 / _e43));
+}
+
+fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal_1: ptr<function, vec3<f32>>, tangent_1: ptr<function, vec4<f32>>) {
+    var bands: f32;
+    var row: f32;
+    var streamStep: f32;
+
+    let _e54 = morph_info.morph_params[3u];
+    bands = max(_e54, 1f);
+    let _e56 = (*t);
+    let _e59 = bands;
+    let _e61 = MorphBand_u0028_();
+    let _e64 = (*rowStep);
+    row = ((((f32((_e56 * 3i)) * _e59) + _e61) + 0.5f) * _e64);
+    let _e66 = (*rowStep);
+    let _e67 = bands;
+    streamStep = (_e66 * _e67);
+    let _e69 = (*column);
+    let _e70 = row;
+    let _e72 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e69, _e70), 0f);
+    let _e74 = (*weight);
+    let _e76 = (*position_1);
+    (*position_1) = (_e76 + (_e72.xyz * _e74));
+    let _e78 = (*column);
+    let _e79 = row;
+    let _e80 = streamStep;
+    let _e83 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e78, (_e79 + _e80)), 0f);
+    let _e85 = (*weight);
+    let _e87 = (*normal_1);
+    (*normal_1) = (_e87 + (_e83.xyz * _e85));
+    let _e89 = (*column);
+    let _e90 = row;
+    let _e91 = streamStep;
+    let _e95 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e89, (_e90 + (_e91 * 2f))), 0f);
+    let _e97 = (*weight);
+    let _e99 = (*tangent_1);
+    let _e101 = (_e99.xyz + (_e95.xyz * _e97));
+    (*tangent_1)[0u] = _e101.x;
+    (*tangent_1)[1u] = _e101.y;
+    (*tangent_1)[2u] = _e101.z;
+    return;
+}
+
 fn MorphColumn_u0028_() -> f32 {
     let _e42 = F3dVertexIndex_u0028_();
-    let _e47 = morph_info.morph_params[1u];
-    return ((f32(_e42) + 0.5f) * _e47);
+    let _e43 = MorphWidth_u0028_();
+    let _e55 = morph_info.morph_params[1u];
+    return ((f32((_e42 - (i32(floor((f32(_e42) / f32(_e43)))) * _e43))) + 0.5f) * _e55);
 }
 
 fn MorphCount_u0028_() -> i32 {
@@ -1520,36 +1583,9 @@ var<private> color_1: vec4<f32>;
 var<private> v_instance: vec4<f32>;
 var<private> unnamed: gl_PerVertex = gl_PerVertex(vec4<f32>(0f, 0f, 0f, 1f), 1f, array<f32, 1>(), array<f32, 1>());
 
-fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal_1: ptr<function, vec3<f32>>, tangent_1: ptr<function, vec4<f32>>) {
-    var row: f32;
-
-    let _e42 = (*t);
-    let _e46 = (*rowStep);
-    row = ((f32((_e42 * 3i)) + 0.5f) * _e46);
-    let _e48 = (*column);
-    let _e49 = row;
-    let _e51 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e48, _e49), 0f);
-    let _e53 = (*weight);
-    let _e55 = (*position_1);
-    (*position_1) = (_e55 + (_e51.xyz * _e53));
-    let _e57 = (*column);
-    let _e58 = row;
-    let _e59 = (*rowStep);
-    let _e62 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e57, (_e58 + _e59)), 0f);
-    let _e64 = (*weight);
-    let _e66 = (*normal_1);
-    (*normal_1) = (_e66 + (_e62.xyz * _e64));
-    let _e68 = (*column);
-    let _e69 = row;
-    let _e70 = (*rowStep);
-    let _e74 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e68, (_e69 + (_e70 * 2f))), 0f);
-    let _e76 = (*weight);
-    let _e78 = (*tangent_1);
-    let _e80 = (_e78.xyz + (_e74.xyz * _e76));
-    (*tangent_1)[0u] = _e80.x;
-    (*tangent_1)[1u] = _e80.y;
-    (*tangent_1)[2u] = _e80.z;
-    return;
+fn MorphWidth_u0028_() -> i32 {
+    let _e36 = morph_info.morph_params[1u];
+    return i32(((1f / _e36) + 0.5f));
 }
 
 fn F3dVertexIndex_u0028_() -> i32 {
@@ -1557,10 +1593,58 @@ fn F3dVertexIndex_u0028_() -> i32 {
     return _e34;
 }
 
+fn MorphBand_u0028_() -> f32 {
+    let _e34 = F3dVertexIndex_u0028_();
+    let _e35 = MorphWidth_u0028_();
+    return f32((_e34 / _e35));
+}
+
+fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal_1: ptr<function, vec3<f32>>, tangent_1: ptr<function, vec4<f32>>) {
+    var bands: f32;
+    var row: f32;
+    var streamStep: f32;
+
+    let _e46 = morph_info.morph_params[3u];
+    bands = max(_e46, 1f);
+    let _e48 = (*t);
+    let _e51 = bands;
+    let _e53 = MorphBand_u0028_();
+    let _e56 = (*rowStep);
+    row = ((((f32((_e48 * 3i)) * _e51) + _e53) + 0.5f) * _e56);
+    let _e58 = (*rowStep);
+    let _e59 = bands;
+    streamStep = (_e58 * _e59);
+    let _e61 = (*column);
+    let _e62 = row;
+    let _e64 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e61, _e62), 0f);
+    let _e66 = (*weight);
+    let _e68 = (*position_1);
+    (*position_1) = (_e68 + (_e64.xyz * _e66));
+    let _e70 = (*column);
+    let _e71 = row;
+    let _e72 = streamStep;
+    let _e75 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e70, (_e71 + _e72)), 0f);
+    let _e77 = (*weight);
+    let _e79 = (*normal_1);
+    (*normal_1) = (_e79 + (_e75.xyz * _e77));
+    let _e81 = (*column);
+    let _e82 = row;
+    let _e83 = streamStep;
+    let _e87 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e81, (_e82 + (_e83 * 2f))), 0f);
+    let _e89 = (*weight);
+    let _e91 = (*tangent_1);
+    let _e93 = (_e91.xyz + (_e87.xyz * _e89));
+    (*tangent_1)[0u] = _e93.x;
+    (*tangent_1)[1u] = _e93.y;
+    (*tangent_1)[2u] = _e93.z;
+    return;
+}
+
 fn MorphColumn_u0028_() -> f32 {
     let _e34 = F3dVertexIndex_u0028_();
-    let _e39 = morph_info.morph_params[1u];
-    return ((f32(_e34) + 0.5f) * _e39);
+    let _e35 = MorphWidth_u0028_();
+    let _e47 = morph_info.morph_params[1u];
+    return ((f32((_e34 - (i32(floor((f32(_e34) / f32(_e35)))) * _e35))) + 0.5f) * _e47);
 }
 
 fn MorphCount_u0028_() -> i32 {
@@ -1856,58 +1940,79 @@ var<private> v_previous: vec4<f32>;
 var<private> unnamed: gl_PerVertex = gl_PerVertex(vec4<f32>(0f, 0f, 0f, 1f), 1f, array<f32, 1>(), array<f32, 1>());
 
 fn DepthAlongAxis_u0028_vf4_u003b(world: ptr<function, vec4<f32>>) -> f32 {
-    let _e27 = (*world);
-    let _e30 = prev_info.camera;
-    let _e34 = prev_info.forward;
-    return dot((_e27.xyz - _e30.xyz), _e34.xyz);
+    let _e28 = (*world);
+    let _e31 = prev_info.camera;
+    let _e35 = prev_info.forward;
+    return dot((_e28.xyz - _e31.xyz), _e35.xyz);
 }
 
-fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal: ptr<function, vec3<f32>>, tangent: ptr<function, vec4<f32>>) {
-    var row: f32;
-
-    let _e34 = (*t);
-    let _e38 = (*rowStep);
-    row = ((f32((_e34 * 3i)) + 0.5f) * _e38);
-    let _e40 = (*column);
-    let _e41 = row;
-    let _e43 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e40, _e41), 0f);
-    let _e45 = (*weight);
-    let _e47 = (*position_1);
-    (*position_1) = (_e47 + (_e43.xyz * _e45));
-    let _e49 = (*column);
-    let _e50 = row;
-    let _e51 = (*rowStep);
-    let _e54 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e49, (_e50 + _e51)), 0f);
-    let _e56 = (*weight);
-    let _e58 = (*normal);
-    (*normal) = (_e58 + (_e54.xyz * _e56));
-    let _e60 = (*column);
-    let _e61 = row;
-    let _e62 = (*rowStep);
-    let _e66 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e60, (_e61 + (_e62 * 2f))), 0f);
-    let _e68 = (*weight);
-    let _e70 = (*tangent);
-    let _e72 = (_e70.xyz + (_e66.xyz * _e68));
-    (*tangent)[0u] = _e72.x;
-    (*tangent)[1u] = _e72.y;
-    (*tangent)[2u] = _e72.z;
-    return;
+fn MorphWidth_u0028_() -> i32 {
+    let _e29 = morph_info.morph_params[1u];
+    return i32(((1f / _e29) + 0.5f));
 }
 
 fn F3dVertexIndex_u0028_() -> i32 {
-    let _e26 = gl_VertexIndex_1;
-    return _e26;
+    let _e27 = gl_VertexIndex_1;
+    return _e27;
+}
+
+fn MorphBand_u0028_() -> f32 {
+    let _e27 = F3dVertexIndex_u0028_();
+    let _e28 = MorphWidth_u0028_();
+    return f32((_e27 / _e28));
+}
+
+fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal: ptr<function, vec3<f32>>, tangent: ptr<function, vec4<f32>>) {
+    var bands: f32;
+    var row: f32;
+    var streamStep: f32;
+
+    let _e39 = morph_info.morph_params[3u];
+    bands = max(_e39, 1f);
+    let _e41 = (*t);
+    let _e44 = bands;
+    let _e46 = MorphBand_u0028_();
+    let _e49 = (*rowStep);
+    row = ((((f32((_e41 * 3i)) * _e44) + _e46) + 0.5f) * _e49);
+    let _e51 = (*rowStep);
+    let _e52 = bands;
+    streamStep = (_e51 * _e52);
+    let _e54 = (*column);
+    let _e55 = row;
+    let _e57 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e54, _e55), 0f);
+    let _e59 = (*weight);
+    let _e61 = (*position_1);
+    (*position_1) = (_e61 + (_e57.xyz * _e59));
+    let _e63 = (*column);
+    let _e64 = row;
+    let _e65 = streamStep;
+    let _e68 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e63, (_e64 + _e65)), 0f);
+    let _e70 = (*weight);
+    let _e72 = (*normal);
+    (*normal) = (_e72 + (_e68.xyz * _e70));
+    let _e74 = (*column);
+    let _e75 = row;
+    let _e76 = streamStep;
+    let _e80 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e74, (_e75 + (_e76 * 2f))), 0f);
+    let _e82 = (*weight);
+    let _e84 = (*tangent);
+    let _e86 = (_e84.xyz + (_e80.xyz * _e82));
+    (*tangent)[0u] = _e86.x;
+    (*tangent)[1u] = _e86.y;
+    (*tangent)[2u] = _e86.z;
+    return;
 }
 
 fn MorphColumn_u0028_() -> f32 {
-    let _e26 = F3dVertexIndex_u0028_();
-    let _e31 = morph_info.morph_params[1u];
-    return ((f32(_e26) + 0.5f) * _e31);
+    let _e27 = F3dVertexIndex_u0028_();
+    let _e28 = MorphWidth_u0028_();
+    let _e40 = morph_info.morph_params[1u];
+    return ((f32((_e27 - (i32(floor((f32(_e27) / f32(_e28)))) * _e28))) + 0.5f) * _e40);
 }
 
 fn MorphCount_u0028_() -> i32 {
-    let _e28 = morph_info.morph_params[0u];
-    return i32((_e28 + 0.5f));
+    let _e29 = morph_info.morph_params[0u];
+    return i32((_e29 + 0.5f));
 }
 
 fn MorphPositionWith_u0028_vf3_u003b_vf4_u003b_vf4_u003b(position_2: ptr<function, vec3<f32>>, w0_: ptr<function, vec4<f32>>, w1_: ptr<function, vec4<f32>>) -> vec3<f32> {
@@ -1927,76 +2032,76 @@ fn MorphPositionWith_u0028_vf3_u003b_vf4_u003b_vf4_u003b(position_2: ptr<functio
     var param_5: vec3<f32>;
     var param_6: vec4<f32>;
 
-    let _e44 = MorphCount_u0028_();
-    count = _e44;
-    let _e45 = count;
-    if (_e45 <= 0i) {
-        let _e47 = (*position_2);
-        return _e47;
+    let _e45 = MorphCount_u0028_();
+    count = _e45;
+    let _e46 = count;
+    if (_e46 <= 0i) {
+        let _e48 = (*position_2);
+        return _e48;
     }
-    let _e48 = MorphColumn_u0028_();
-    column_1 = _e48;
-    let _e51 = morph_info.morph_params[2u];
-    rowStep_1 = _e51;
+    let _e49 = MorphColumn_u0028_();
+    column_1 = _e49;
+    let _e52 = morph_info.morph_params[2u];
+    rowStep_1 = _e52;
     normal_1 = vec3<f32>(0f, 0f, 0f);
     tangent_1 = vec4<f32>(0f, 0f, 0f, 0f);
     i = 0i;
     loop {
-        let _e52 = i;
-        if (_e52 < 8i) {
-            let _e54 = i;
-            let _e55 = count;
-            if (_e54 >= _e55) {
+        let _e53 = i;
+        if (_e53 < 8i) {
+            let _e55 = i;
+            let _e56 = count;
+            if (_e55 >= _e56) {
                 break;
             }
-            let _e57 = i;
-            if (_e57 < 4i) {
-                let _e59 = i;
-                let _e61 = (*w0_)[_e59];
-                local = _e61;
+            let _e58 = i;
+            if (_e58 < 4i) {
+                let _e60 = i;
+                let _e62 = (*w0_)[_e60];
+                local = _e62;
             } else {
-                let _e62 = i;
-                let _e65 = (*w1_)[(_e62 - 4i)];
-                local = _e65;
+                let _e63 = i;
+                let _e66 = (*w1_)[(_e63 - 4i)];
+                local = _e66;
             }
-            let _e66 = local;
-            weight_1 = _e66;
-            let _e67 = weight_1;
-            if (_e67 == 0f) {
+            let _e67 = local;
+            weight_1 = _e67;
+            let _e68 = weight_1;
+            if (_e68 == 0f) {
                 continue;
             }
-            let _e69 = i;
-            param = _e69;
-            let _e70 = weight_1;
-            param_1 = _e70;
-            let _e71 = column_1;
-            param_2 = _e71;
-            let _e72 = rowStep_1;
-            param_3 = _e72;
-            let _e73 = (*position_2);
-            param_4 = _e73;
-            let _e74 = normal_1;
-            param_5 = _e74;
-            let _e75 = tangent_1;
-            param_6 = _e75;
+            let _e70 = i;
+            param = _e70;
+            let _e71 = weight_1;
+            param_1 = _e71;
+            let _e72 = column_1;
+            param_2 = _e72;
+            let _e73 = rowStep_1;
+            param_3 = _e73;
+            let _e74 = (*position_2);
+            param_4 = _e74;
+            let _e75 = normal_1;
+            param_5 = _e75;
+            let _e76 = tangent_1;
+            param_6 = _e76;
             AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b((&param), (&param_1), (&param_2), (&param_3), (&param_4), (&param_5), (&param_6));
-            let _e76 = param_4;
-            (*position_2) = _e76;
-            let _e77 = param_5;
-            normal_1 = _e77;
-            let _e78 = param_6;
-            tangent_1 = _e78;
+            let _e77 = param_4;
+            (*position_2) = _e77;
+            let _e78 = param_5;
+            normal_1 = _e78;
+            let _e79 = param_6;
+            tangent_1 = _e79;
             continue;
         } else {
             break;
         }
         continuing {
-            let _e79 = i;
-            i = (_e79 + 1i);
+            let _e80 = i;
+            i = (_e80 + 1i);
         }
     }
-    let _e81 = (*position_2);
-    return _e81;
+    let _e82 = (*position_2);
+    return _e82;
 }
 
 fn main_1() {
@@ -2010,36 +2115,36 @@ fn main_1() {
     var param_12: vec4<f32>;
     var param_13: vec4<f32>;
 
-    let _e35 = position_3;
-    param_7 = _e35;
-    let _e38 = morph_info.morph_weights[0i];
-    param_8 = _e38;
-    let _e41 = morph_info.morph_weights[1i];
-    param_9 = _e41;
-    let _e42 = MorphPositionWith_u0028_vf3_u003b_vf4_u003b_vf4_u003b((&param_7), (&param_8), (&param_9));
-    now = _e42;
-    let _e43 = position_3;
-    param_10 = _e43;
-    let _e46 = prev_info.previous_morph_weights[0i];
-    param_11 = _e46;
-    let _e49 = prev_info.previous_morph_weights[1i];
-    param_12 = _e49;
-    let _e50 = MorphPositionWith_u0028_vf3_u003b_vf4_u003b_vf4_u003b((&param_10), (&param_11), (&param_12));
-    then = _e50;
-    let _e52 = prev_info.current_mvp;
-    let _e53 = now;
-    v_current = (_e52 * vec4<f32>(_e53.x, _e53.y, _e53.z, 1f));
-    let _e60 = frame_info.model;
-    let _e61 = now;
-    param_13 = (_e60 * vec4<f32>(_e61.x, _e61.y, _e61.z, 1f));
-    let _e67 = DepthAlongAxis_u0028_vf4_u003b((&param_13));
-    v_depth = _e67;
-    let _e69 = prev_info.previous_mvp;
-    let _e70 = then;
-    v_previous = (_e69 * vec4<f32>(_e70.x, _e70.y, _e70.z, 1f));
-    let _e77 = frame_info.mvp;
-    let _e78 = now;
-    unnamed.gl_Position = (_e77 * vec4<f32>(_e78.x, _e78.y, _e78.z, 1f));
+    let _e36 = position_3;
+    param_7 = _e36;
+    let _e39 = morph_info.morph_weights[0i];
+    param_8 = _e39;
+    let _e42 = morph_info.morph_weights[1i];
+    param_9 = _e42;
+    let _e43 = MorphPositionWith_u0028_vf3_u003b_vf4_u003b_vf4_u003b((&param_7), (&param_8), (&param_9));
+    now = _e43;
+    let _e44 = position_3;
+    param_10 = _e44;
+    let _e47 = prev_info.previous_morph_weights[0i];
+    param_11 = _e47;
+    let _e50 = prev_info.previous_morph_weights[1i];
+    param_12 = _e50;
+    let _e51 = MorphPositionWith_u0028_vf3_u003b_vf4_u003b_vf4_u003b((&param_10), (&param_11), (&param_12));
+    then = _e51;
+    let _e53 = prev_info.current_mvp;
+    let _e54 = now;
+    v_current = (_e53 * vec4<f32>(_e54.x, _e54.y, _e54.z, 1f));
+    let _e61 = frame_info.model;
+    let _e62 = now;
+    param_13 = (_e61 * vec4<f32>(_e62.x, _e62.y, _e62.z, 1f));
+    let _e68 = DepthAlongAxis_u0028_vf4_u003b((&param_13));
+    v_depth = _e68;
+    let _e70 = prev_info.previous_mvp;
+    let _e71 = then;
+    v_previous = (_e70 * vec4<f32>(_e71.x, _e71.y, _e71.z, 1f));
+    let _e78 = frame_info.mvp;
+    let _e79 = now;
+    unnamed.gl_Position = (_e78 * vec4<f32>(_e79.x, _e79.y, _e79.z, 1f));
     return;
 }
 
@@ -2215,36 +2320,9 @@ fn DepthAlongAxis_u0028_vf4_u003b(world: ptr<function, vec4<f32>>) -> f32 {
     return dot((_e42.xyz - _e45.xyz), _e49.xyz);
 }
 
-fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal: ptr<function, vec3<f32>>, tangent: ptr<function, vec4<f32>>) {
-    var row: f32;
-
-    let _e49 = (*t);
-    let _e53 = (*rowStep);
-    row = ((f32((_e49 * 3i)) + 0.5f) * _e53);
-    let _e55 = (*column);
-    let _e56 = row;
-    let _e58 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e55, _e56), 0f);
-    let _e60 = (*weight);
-    let _e62 = (*position_1);
-    (*position_1) = (_e62 + (_e58.xyz * _e60));
-    let _e64 = (*column);
-    let _e65 = row;
-    let _e66 = (*rowStep);
-    let _e69 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e64, (_e65 + _e66)), 0f);
-    let _e71 = (*weight);
-    let _e73 = (*normal);
-    (*normal) = (_e73 + (_e69.xyz * _e71));
-    let _e75 = (*column);
-    let _e76 = row;
-    let _e77 = (*rowStep);
-    let _e81 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e75, (_e76 + (_e77 * 2f))), 0f);
-    let _e83 = (*weight);
-    let _e85 = (*tangent);
-    let _e87 = (_e85.xyz + (_e81.xyz * _e83));
-    (*tangent)[0u] = _e87.x;
-    (*tangent)[1u] = _e87.y;
-    (*tangent)[2u] = _e87.z;
-    return;
+fn MorphWidth_u0028_() -> i32 {
+    let _e43 = morph_info.morph_params[1u];
+    return i32(((1f / _e43) + 0.5f));
 }
 
 fn F3dVertexIndex_u0028_() -> i32 {
@@ -2252,10 +2330,58 @@ fn F3dVertexIndex_u0028_() -> i32 {
     return _e41;
 }
 
+fn MorphBand_u0028_() -> f32 {
+    let _e41 = F3dVertexIndex_u0028_();
+    let _e42 = MorphWidth_u0028_();
+    return f32((_e41 / _e42));
+}
+
+fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal: ptr<function, vec3<f32>>, tangent: ptr<function, vec4<f32>>) {
+    var bands: f32;
+    var row: f32;
+    var streamStep: f32;
+
+    let _e53 = morph_info.morph_params[3u];
+    bands = max(_e53, 1f);
+    let _e55 = (*t);
+    let _e58 = bands;
+    let _e60 = MorphBand_u0028_();
+    let _e63 = (*rowStep);
+    row = ((((f32((_e55 * 3i)) * _e58) + _e60) + 0.5f) * _e63);
+    let _e65 = (*rowStep);
+    let _e66 = bands;
+    streamStep = (_e65 * _e66);
+    let _e68 = (*column);
+    let _e69 = row;
+    let _e71 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e68, _e69), 0f);
+    let _e73 = (*weight);
+    let _e75 = (*position_1);
+    (*position_1) = (_e75 + (_e71.xyz * _e73));
+    let _e77 = (*column);
+    let _e78 = row;
+    let _e79 = streamStep;
+    let _e82 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e77, (_e78 + _e79)), 0f);
+    let _e84 = (*weight);
+    let _e86 = (*normal);
+    (*normal) = (_e86 + (_e82.xyz * _e84));
+    let _e88 = (*column);
+    let _e89 = row;
+    let _e90 = streamStep;
+    let _e94 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e88, (_e89 + (_e90 * 2f))), 0f);
+    let _e96 = (*weight);
+    let _e98 = (*tangent);
+    let _e100 = (_e98.xyz + (_e94.xyz * _e96));
+    (*tangent)[0u] = _e100.x;
+    (*tangent)[1u] = _e100.y;
+    (*tangent)[2u] = _e100.z;
+    return;
+}
+
 fn MorphColumn_u0028_() -> f32 {
     let _e41 = F3dVertexIndex_u0028_();
-    let _e46 = morph_info.morph_params[1u];
-    return ((f32(_e41) + 0.5f) * _e46);
+    let _e42 = MorphWidth_u0028_();
+    let _e54 = morph_info.morph_params[1u];
+    return ((f32((_e41 - (i32(floor((f32(_e41) / f32(_e42)))) * _e42))) + 0.5f) * _e54);
 }
 
 fn MorphCount_u0028_() -> i32 {
@@ -2730,36 +2856,9 @@ fn Affine_u0028_vf4_u003b_vf4_u003b_vf4_u003b(row0_: ptr<function, vec4<f32>>, r
     return mat4x4<f32>(vec4<f32>(_e42.x, _e42.y, _e42.z, _e42.w), vec4<f32>(_e49.x, _e49.y, _e49.z, _e49.w), vec4<f32>(_e56.x, _e56.y, _e56.z, _e56.w), vec4<f32>(_e63.x, _e63.y, _e63.z, _e63.w));
 }
 
-fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal: ptr<function, vec3<f32>>, tangent: ptr<function, vec4<f32>>) {
-    var row: f32;
-
-    let _e41 = (*t);
-    let _e45 = (*rowStep);
-    row = ((f32((_e41 * 3i)) + 0.5f) * _e45);
-    let _e47 = (*column);
-    let _e48 = row;
-    let _e50 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e47, _e48), 0f);
-    let _e52 = (*weight);
-    let _e54 = (*position_1);
-    (*position_1) = (_e54 + (_e50.xyz * _e52));
-    let _e56 = (*column);
-    let _e57 = row;
-    let _e58 = (*rowStep);
-    let _e61 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e56, (_e57 + _e58)), 0f);
-    let _e63 = (*weight);
-    let _e65 = (*normal);
-    (*normal) = (_e65 + (_e61.xyz * _e63));
-    let _e67 = (*column);
-    let _e68 = row;
-    let _e69 = (*rowStep);
-    let _e73 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e67, (_e68 + (_e69 * 2f))), 0f);
-    let _e75 = (*weight);
-    let _e77 = (*tangent);
-    let _e79 = (_e77.xyz + (_e73.xyz * _e75));
-    (*tangent)[0u] = _e79.x;
-    (*tangent)[1u] = _e79.y;
-    (*tangent)[2u] = _e79.z;
-    return;
+fn MorphWidth_u0028_() -> i32 {
+    let _e35 = morph_info.morph_params[1u];
+    return i32(((1f / _e35) + 0.5f));
 }
 
 fn F3dVertexIndex_u0028_() -> i32 {
@@ -2767,10 +2866,58 @@ fn F3dVertexIndex_u0028_() -> i32 {
     return _e33;
 }
 
+fn MorphBand_u0028_() -> f32 {
+    let _e33 = F3dVertexIndex_u0028_();
+    let _e34 = MorphWidth_u0028_();
+    return f32((_e33 / _e34));
+}
+
+fn AddMorphTargetAt_u0028_i1_u003b_f1_u003b_f1_u003b_f1_u003b_vf3_u003b_vf3_u003b_vf4_u003b(t: ptr<function, i32>, weight: ptr<function, f32>, column: ptr<function, f32>, rowStep: ptr<function, f32>, position_1: ptr<function, vec3<f32>>, normal: ptr<function, vec3<f32>>, tangent: ptr<function, vec4<f32>>) {
+    var bands: f32;
+    var row: f32;
+    var streamStep: f32;
+
+    let _e45 = morph_info.morph_params[3u];
+    bands = max(_e45, 1f);
+    let _e47 = (*t);
+    let _e50 = bands;
+    let _e52 = MorphBand_u0028_();
+    let _e55 = (*rowStep);
+    row = ((((f32((_e47 * 3i)) * _e50) + _e52) + 0.5f) * _e55);
+    let _e57 = (*rowStep);
+    let _e58 = bands;
+    streamStep = (_e57 * _e58);
+    let _e60 = (*column);
+    let _e61 = row;
+    let _e63 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e60, _e61), 0f);
+    let _e65 = (*weight);
+    let _e67 = (*position_1);
+    (*position_1) = (_e67 + (_e63.xyz * _e65));
+    let _e69 = (*column);
+    let _e70 = row;
+    let _e71 = streamStep;
+    let _e74 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e69, (_e70 + _e71)), 0f);
+    let _e76 = (*weight);
+    let _e78 = (*normal);
+    (*normal) = (_e78 + (_e74.xyz * _e76));
+    let _e80 = (*column);
+    let _e81 = row;
+    let _e82 = streamStep;
+    let _e86 = textureSampleLevel(morph_texture_tex, morph_texture_smp, vec2<f32>(_e80, (_e81 + (_e82 * 2f))), 0f);
+    let _e88 = (*weight);
+    let _e90 = (*tangent);
+    let _e92 = (_e90.xyz + (_e86.xyz * _e88));
+    (*tangent)[0u] = _e92.x;
+    (*tangent)[1u] = _e92.y;
+    (*tangent)[2u] = _e92.z;
+    return;
+}
+
 fn MorphColumn_u0028_() -> f32 {
     let _e33 = F3dVertexIndex_u0028_();
-    let _e38 = morph_info.morph_params[1u];
-    return ((f32(_e33) + 0.5f) * _e38);
+    let _e34 = MorphWidth_u0028_();
+    let _e46 = morph_info.morph_params[1u];
+    return ((f32((_e33 - (i32(floor((f32(_e33) / f32(_e34)))) * _e34))) + 0.5f) * _e46);
 }
 
 fn MorphCount_u0028_() -> i32 {

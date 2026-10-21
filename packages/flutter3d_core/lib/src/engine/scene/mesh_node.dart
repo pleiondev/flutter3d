@@ -451,6 +451,10 @@ base class MeshNode extends SceneNode {
   int _poseVersion = -1;
   MeshGeometry? _boundsMesh;
 
+  /// [MeshGeometry.version] the bounds were fitted to, so a mesh overwritten
+  /// in place refits them.
+  int _boundsMeshVersion = -1;
+
   /// What this node occupies in its own space, before the scene transform.
   ///
   /// The mesh's bounds, unless a subclass draws more than the mesh — an
@@ -461,9 +465,9 @@ base class MeshNode extends SceneNode {
 
   /// Says the cached bounds no longer describe the node.
   ///
-  /// For bounds that change with nothing assigned: a mesh overwritten in
-  /// place (`DeviceMesh.overwriteVertices`), or a subclass whose
-  /// [localBounds] moves on its own. Assigning [mesh],
+  /// For bounds that change with nothing assigned: a subclass whose
+  /// [localBounds] moves on its own. A mesh overwritten in place
+  /// (`DeviceMesh.overwriteVertices`) needs none: its version is compared. Assigning [mesh],
   /// [skeleton], [morph] or [skinReach], and writing a weight on [morph],
   /// invalidate the bounds on their own; nobody calls this for them.
   ///
@@ -612,12 +616,15 @@ base class MeshNode extends SceneNode {
 
     final version = matrixVersion;
     final expression = morph?.version ?? 0;
+    final meshVersion = mesh.version;
     if (version == _boundsVersion &&
         mesh == _boundsMesh &&
+        meshVersion == _boundsMeshVersion &&
         expression == _boundsShape) {
       return;
     }
     _boundsShape = expression;
+    _boundsMeshVersion = meshVersion;
 
     // Transforming the eight corners is necessary: rotating an AABB and taking
     // the extents of the result is only correct for axis-aligned rotations.

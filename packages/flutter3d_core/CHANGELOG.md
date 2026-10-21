@@ -33,6 +33,32 @@
   read of the source, and `progress(fraction)` reaches the load's
   progress listener. Any other decoder is handed the whole file as
   before, and may call `read` too, which cuts the bytes it already has.
+- **A morphed mesh past 8192 vertices morphs.** `MorphTexture.pack` made
+  the delta texture one column a vertex, wider than a device's widest
+  texture past 8192 vertices, so the upload was refused and a head of ten
+  thousand loaded expressionless. It wraps the vertices into further rows
+  at `maxWidth` (the device's `maxTextureDimension2D`, which the model
+  loader passes) and says how many in `bands`; the vertex stages, the
+  software one with them, address a vertex by `v % width` and `v ~/ width`.
+  A mesh that fits one row is packed as it always was. Eight targets a draw
+  stays the stated limit, in `InstancedMeshNode.maxMorphTargets`.
+- **Breaking: a reshaped mesh is picked as drawn.**
+  `DeviceMesh.overwriteVertices` wrote the device buffer and left
+  `source`, the copy a raycast reads, as uploaded, so a tap after a
+  reshape hit the old surface. It writes the same vertices into the mesh's
+  own copy of `source`, which is a getter now (a read compiles as before;
+  `DeviceMesh` is final), and `MeshNode` keys its bounds on the new
+  `MeshGeometry.version` as well as the mesh, so it refits after an
+  overwrite with no `markBoundsDirty`.
+- **Breaking: a photo's rows arrive as a `PhotoRows`.** `capturePhoto`'s
+  `onRows` took the bytes, the first row and the count as three positional
+  arguments, a shape that could not carry a format, an alpha mode or a
+  frame index later. It takes one `PhotoRows` with `bytes`, `top`, `count`
+  and the photo's `width`, which a minor grows by fields.
+- **A pick is asked with a `PickRequest` and answers a `PickResult`.**
+  `Renderer.pick` is the one pick method: what a later pick reports (an
+  instance, a depth, a world position) arrives as fields of the result,
+  never as a second method. `pickPixel` stays, as `pick`'s node.
 - **Breaking: the scene graph's own counters are the package's.**
   `noteSceneChange`, `sceneChangeEpoch` and `sceneAncestorWalks` were
   public through `scene_graph.dart`'s re-export of the scene node, though

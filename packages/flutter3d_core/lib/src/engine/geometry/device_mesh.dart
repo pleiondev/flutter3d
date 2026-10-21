@@ -121,13 +121,16 @@ final class DeviceMesh extends DrawableGeometry {
     required this.indexCount,
     required this.indexType,
     required this.bounds,
-    required this.source,
+    required MeshData? source,
     required this.clusters,
     GraphicsDevice? device,
     // A named parameter may not be private; the device is the mesh's own
     // business, kept only to give the buffers back.
     // ignore: prefer_initializing_formals
-  }) : _device = device;
+  }) : _device = device,
+       // The same for the source, private because an overwrite replaces it.
+       // ignore: prefer_initializing_formals
+       _source = source;
 
   /// Uploads [mesh] through [device].
   ///
@@ -191,8 +194,17 @@ final class DeviceMesh extends DrawableGeometry {
   /// being able to answer those questions at all. Callers that will never need
   /// it — a streamed scene where memory matters more than picking — can drop it
   /// with `keepSourceData: false`.
+  ///
+  /// **Follows [overwriteVertices]**: the overwritten vertices are written
+  /// here too, so a ray cast after a reshape hits the shape drawn. The first
+  /// overwrite makes this mesh's own copy, since the mesh it was uploaded
+  /// from is the caller's and may be another mesh's source as well.
   @override
-  final MeshData? source;
+  MeshData? get source => _source;
+  MeshData? _source;
+
+  /// Whether [_source] is this mesh's own copy, written in place from then on.
+  bool _ownsSource = false;
 
   /// Gives the two buffers back to the device that holds them — item 20:
   /// one release verb, on whatever holds GPU memory. A node still drawing
@@ -212,13 +224,11 @@ final class DeviceMesh extends DrawableGeometry {
 
   /// Bumped on every [overwriteVertices] call.
   ///
-  /// [bounds] is compared by a caller that caches it — `MeshNode.
-  /// markBoundsDirty` is the escape hatch for that cache today, since
-  /// `MeshNode`'s own invalidation compares this mesh by identity and an
-  /// in-place overwrite changes nothing an identity check can see. This
-  /// counter is for a future caller that would rather poll than remember to
-  /// call one, the same reason `MorphState.version` and `SceneNode.
-  /// matrixVersion` already exist.
+  /// `MeshNode` keys its bounds cache on it beside the mesh's identity, so a
+  /// node drawing this mesh refits its bounds after an overwrite with no
+  /// `markBoundsDirty`, the same way `MorphState.version` and `SceneNode.
+  /// matrixVersion` are polled.
+  @override
   int get version => _version;
 
   /// Half the bounds' diagonal, in metres.
@@ -243,10 +253,9 @@ final class DeviceMesh extends DrawableGeometry {
   /// which this call does not have and `keepSourceData: false` may mean
   /// nothing has.
   ///
-  /// [version] is bumped once regardless of how many vertices changed.
-  /// `MeshNode`'s own bounds cache compares this mesh by identity, which an
-  /// in-place overwrite does not change — a caller also holding a node this
-  /// mesh belongs to still has to call `MeshNode.markBoundsDirty` itself.
+  /// [version] is bumped once regardless of how many vertices changed, and a
+  /// `MeshNode` drawing this mesh refits its bounds from it. [source], when
+  /// kept, takes the same vertices, so a raycast sees the new surface.
   ///
   /// [vertexBytes]' own length must be an exact multiple of this mesh's vertex
   /// stride — `vertices.lengthInBytes ~/ vertexCount` — and
@@ -277,7 +286,33 @@ final class DeviceMesh extends DrawableGeometry {
 
     final floatsPerVertex = stride ~/ 4;
     bounds.hull(_boundsOf(vertexBytes, count, floatsPerVertex));
+    _writeSource(firstVertex * floatsPerVertex, vertexBytes);
     _version++;
+  }
+
+  /// Writes [vertexBytes] into [source]'s floats from [firstFloat], making
+  /// this mesh's own copy first. Nothing when no source is kept.
+  void _writeSource(int firstFloat, ByteData vertexBytes) {
+    final kept = _source;
+    if (kept == null) return;
+    final MeshData own;
+    if (_ownsSource) {
+      own = kept;
+    } else {
+      own = MeshData(
+        layout: kept.layout,
+        vertices: Float32List.fromList(kept.vertices),
+        indices: kept.indices,
+        morphTargets: kept.morphTargets,
+        clusters: kept.clusters,
+      );
+      _source = own;
+      _ownsSource = true;
+    }
+    final floats = vertexBytes.lengthInBytes ~/ 4;
+    for (var i = 0; i < floats; i++) {
+      own.vertices[firstFloat + i] = vertexBytes.getFloat32(i * 4, Endian.host);
+    }
   }
 
   /// The bounding box of the positions in [vertexBytes], read as [count]

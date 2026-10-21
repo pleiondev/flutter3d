@@ -367,13 +367,29 @@ void main() {
       expect(ready.issues, isEmpty);
     });
 
+    test('more vertices than one row holds wrap, and say nothing', () {
+      // 3000 vertices at a 2048 limit are two rows a stream: a texture of
+      // 2048 by 6. Mutation: compare the vertex count with the limit, as the
+      // rule did while the texture was one column a vertex — a mesh that
+      // morphs fine reads as one that will not.
+      final ready = ExportReadiness.check(
+        projectOf(<Geometry>[
+          morphing(3000),
+        ], profile: const ProjectProfile(maxTextureSize: 2048)),
+      );
+
+      expect(ready.issues, isEmpty);
+    });
+
     test(
-      'more vertices than the profile allows is a warning, not a refusal',
+      'more rows than the profile allows is a warning, not a refusal',
       () {
+        // 3000 vertices at a 64 limit are 47 rows a stream and 141 rows in
+        // all, past 64.
         final ready = ExportReadiness.check(
           projectOf(<Geometry>[
             morphing(3000),
-          ], profile: const ProjectProfile(maxTextureSize: 2048)),
+          ], profile: const ProjectProfile(maxTextureSize: 64)),
         );
 
         // A warning: the base shape still uploads and draws. Only its morphing
@@ -382,6 +398,7 @@ void main() {
         // shape whose triangles are perfectly fine geometry.
         expect(ready.issues, hasLength(1));
         expect(ready.issues.single.severity, Severity.warning);
+        expect(ready.issues.single.message, contains('141 rows'));
         expect(ready.issues.single.object?.name, 'a');
         expect(ready.canExport, isTrue);
       },
@@ -413,7 +430,7 @@ void main() {
       final cache = ReadinessCache();
       final project = projectOf(<Geometry>[
         morphing(3000),
-      ], profile: const ProjectProfile(maxTextureSize: 2048));
+      ], profile: const ProjectProfile(maxTextureSize: 64));
 
       final cached = cache.of(project);
       final fresh = ExportReadiness.check(project);

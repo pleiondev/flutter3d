@@ -290,6 +290,35 @@ final class PhotoFinish {
   }
 }
 
+/// One block of a photo's rows, as [capturePhoto] hands it to its sink.
+///
+/// **A value, not positional parameters**, so a minor adds what a block of
+/// rows carries (its format, its alpha mode, a frame index) as fields of
+/// this class, and a sink written against 1.0 reads the same fields it did.
+final class PhotoRows {
+  /// [count] rows of a [width]-pixel-wide photo, starting at row [top].
+  const PhotoRows({
+    required this.bytes,
+    required this.top,
+    required this.count,
+    required this.width,
+  });
+
+  /// The rows' pixels, RGBA with 8 bits a channel, finished and opaque:
+  /// `width × count × 4` bytes, the top row first. Owned by the sink once
+  /// handed over; the capture writes the next block into a buffer of its own.
+  final Uint8List bytes;
+
+  /// Which row of the photo [bytes] starts at, counted from the top.
+  final int top;
+
+  /// How many rows [bytes] holds.
+  final int count;
+
+  /// Width of the photo in pixels — and of each row in [bytes].
+  final int width;
+}
+
 /// What a capture did to the game's settings, and why.
 ///
 /// **Said rather than done quietly.** Each of these is a real difference
@@ -437,16 +466,17 @@ PhotoPlan photoSettings(
 /// waiting to be read — so a game stops redrawing its surface while a photo
 /// is taken, which it is free to do with the world paused.
 ///
-/// [onRows] gets `width × rows × 4` bytes for frame rows `top` to
-/// `top + rows`, and is awaited before the next row of tiles is drawn, so a
-/// sink writing to a disk holds this back rather than letting it run ahead.
+/// [onRows] gets a [PhotoRows] of `width × count × 4` bytes for frame rows
+/// `top` to `top + count`, and is awaited before the next row of tiles is
+/// drawn, so a sink writing to a disk holds this back rather than letting it
+/// run ahead.
 Future<PhotoCaptureReport> capturePhoto({
   required Renderer renderer,
   required Scene scene,
   required CameraNode camera,
   required int width,
   required int height,
-  required FutureOr<void> Function(Uint8List rgba, int top, int rows) onRows,
+  required FutureOr<void> Function(PhotoRows rows) onRows,
   RenderSettings settings = const RenderSettings(),
   PhotoFilter filter = PhotoFilter.none,
   LinearColor? clearColor,
@@ -543,7 +573,9 @@ Future<PhotoCaptureReport> capturePhoto({
       strip[i] = 255;
     }
     finish.apply(strip, top, rows);
-    await onRows(strip, top, rows);
+    await onRows(
+      PhotoRows(bytes: strip, top: top, count: rows, width: width),
+    );
   }
   return PhotoCaptureReport(
     width: width,

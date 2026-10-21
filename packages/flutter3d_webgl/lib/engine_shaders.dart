@@ -56,16 +56,23 @@ in vec4 color;
 //
 // ## The layout of the texture
 //
-// `r32g32b32a32Float`, width = the mesh's vertex count, height = one row per
-// delta stream per target. Target *t* occupies rows `t * MORPH_ROWS` upwards:
+// `r32g32b32a32Float`, one texel per vertex, three delta streams per target:
 //
-//     row + 0   position delta, xyz
-//     row + 1   normal delta, xyz     (zero when the file carried none)
-//     row + 2   tangent delta, xyz    (zero when the file carried none)
+//     stream 0   position delta, xyz
+//     stream 1   normal delta, xyz     (zero when the file carried none)
+//     stream 2   tangent delta, xyz    (zero when the file carried none)
 //
-// Three rows always, so the arithmetic is a multiply rather than a table: a
-// target that morphs only positions costs two rows of zeros, which is memory
-// and not branches. `MorphTargetTexture` on the Dart side packs exactly this.
+// Three streams always, so the arithmetic is a multiply rather than a table:
+// a target that morphs only positions costs two streams of zeros, which is
+// memory and not branches. `MorphTexture` on the Dart side packs exactly this.
+//
+// **A stream is `bands` rows, wrapped at the device's widest texture.** The
+// width is the vertex count up to `maxTextureDimension2D`, and a mesh with
+// more vertices continues on the stream's next row: vertex v of stream s of
+// target t is texel `(v % width, (t * kMorphRows + s) * bands + v / width)`.
+// A mesh no wider than the limit is one band, the layout this always had;
+// one column a vertex with no wrap was a texture the device refused past
+// 8192 vertices, and a face of ten thousand drew expressionless.
 //
 // **`texture` at a texel centre, and it should have been `texelFetch`.** There
 // is nothing to filter — a vertex has exactly one delta per target — so the
@@ -134,7 +141,8 @@ layout(std140) uniform MorphInfo {
 
   /// x: how many targets are active, as a float.
   /// y: one texel across, `1 / width`. z: one texel down, `1 / height`.
-  /// w unused.
+  /// w: rows one stream takes (`MorphTexture.bands`), one for a mesh no
+  ///    wider than the device's widest texture.
   ///
   /// A count rather than a convention that a zero weight means absent: a
   /// target held at exactly nought is a face that is not smiling, and reading
@@ -146,7 +154,11 @@ morph_info;
 /// How many targets this draw blends.
 int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 
-/// The vertex's own column in the delta texture.
+/// How many texels one row of the delta texture holds, from the reciprocal
+/// the block carries — exact at any width a device makes.
+int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
+
+/// The vertex's own column in the delta texture, wrapped at its width.
 ///
 /// **Through `lib/vertex_index.glsl`, not `gl_VertexID` itself.** The
 /// built-in is what every target but one reads — spelt the way SPIR-V spells
@@ -154,8 +166,13 @@ int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex()) + 0.5) * morph_info.morph_params.y;
+  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+         morph_info.morph_params.y;
 }
+
+/// Which of a stream's rows holds the vertex: zero unless the mesh is wider
+/// than the device's widest texture.
+float MorphBand() { return float(F3dVertexIndex() / MorphWidth()); }
 
 /// Adds target *t*'s deltas onto one vertex, scaled by [weight].
 ///
@@ -179,12 +196,16 @@ float MorphColumn() {
 void AddMorphTargetAt(int t, float weight, float column, float rowStep,
                       inout vec3 position, inout vec3 normal,
                       inout vec4 tangent) {
-  float row = (float(t * kMorphRows) + 0.5) * rowStep;
+  float bands = max(morph_info.morph_params.w, 1.0);
+  float row = (float(t * kMorphRows) * bands + MorphBand() + 0.5) * rowStep;
+  float streamStep = rowStep * bands;
 
   position += texture(morph_texture, vec2(column, row)).xyz * weight;
-  normal += texture(morph_texture, vec2(column, row + rowStep)).xyz * weight;
+  normal +=
+      texture(morph_texture, vec2(column, row + streamStep)).xyz * weight;
   tangent.xyz +=
-      texture(morph_texture, vec2(column, row + rowStep * 2.0)).xyz * weight;
+      texture(morph_texture, vec2(column, row + streamStep * 2.0)).xyz *
+      weight;
 }
 
 /// Adds the blended deltas onto one vertex.
@@ -382,16 +403,23 @@ in vec4 color;
 //
 // ## The layout of the texture
 //
-// `r32g32b32a32Float`, width = the mesh's vertex count, height = one row per
-// delta stream per target. Target *t* occupies rows `t * MORPH_ROWS` upwards:
+// `r32g32b32a32Float`, one texel per vertex, three delta streams per target:
 //
-//     row + 0   position delta, xyz
-//     row + 1   normal delta, xyz     (zero when the file carried none)
-//     row + 2   tangent delta, xyz    (zero when the file carried none)
+//     stream 0   position delta, xyz
+//     stream 1   normal delta, xyz     (zero when the file carried none)
+//     stream 2   tangent delta, xyz    (zero when the file carried none)
 //
-// Three rows always, so the arithmetic is a multiply rather than a table: a
-// target that morphs only positions costs two rows of zeros, which is memory
-// and not branches. `MorphTargetTexture` on the Dart side packs exactly this.
+// Three streams always, so the arithmetic is a multiply rather than a table:
+// a target that morphs only positions costs two streams of zeros, which is
+// memory and not branches. `MorphTexture` on the Dart side packs exactly this.
+//
+// **A stream is `bands` rows, wrapped at the device's widest texture.** The
+// width is the vertex count up to `maxTextureDimension2D`, and a mesh with
+// more vertices continues on the stream's next row: vertex v of stream s of
+// target t is texel `(v % width, (t * kMorphRows + s) * bands + v / width)`.
+// A mesh no wider than the limit is one band, the layout this always had;
+// one column a vertex with no wrap was a texture the device refused past
+// 8192 vertices, and a face of ten thousand drew expressionless.
 //
 // **`texture` at a texel centre, and it should have been `texelFetch`.** There
 // is nothing to filter — a vertex has exactly one delta per target — so the
@@ -460,7 +488,8 @@ layout(std140) uniform MorphInfo {
 
   /// x: how many targets are active, as a float.
   /// y: one texel across, `1 / width`. z: one texel down, `1 / height`.
-  /// w unused.
+  /// w: rows one stream takes (`MorphTexture.bands`), one for a mesh no
+  ///    wider than the device's widest texture.
   ///
   /// A count rather than a convention that a zero weight means absent: a
   /// target held at exactly nought is a face that is not smiling, and reading
@@ -472,7 +501,11 @@ morph_info;
 /// How many targets this draw blends.
 int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 
-/// The vertex's own column in the delta texture.
+/// How many texels one row of the delta texture holds, from the reciprocal
+/// the block carries — exact at any width a device makes.
+int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
+
+/// The vertex's own column in the delta texture, wrapped at its width.
 ///
 /// **Through `lib/vertex_index.glsl`, not `gl_VertexID` itself.** The
 /// built-in is what every target but one reads — spelt the way SPIR-V spells
@@ -480,8 +513,13 @@ int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex()) + 0.5) * morph_info.morph_params.y;
+  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+         morph_info.morph_params.y;
 }
+
+/// Which of a stream's rows holds the vertex: zero unless the mesh is wider
+/// than the device's widest texture.
+float MorphBand() { return float(F3dVertexIndex() / MorphWidth()); }
 
 /// Adds target *t*'s deltas onto one vertex, scaled by [weight].
 ///
@@ -505,12 +543,16 @@ float MorphColumn() {
 void AddMorphTargetAt(int t, float weight, float column, float rowStep,
                       inout vec3 position, inout vec3 normal,
                       inout vec4 tangent) {
-  float row = (float(t * kMorphRows) + 0.5) * rowStep;
+  float bands = max(morph_info.morph_params.w, 1.0);
+  float row = (float(t * kMorphRows) * bands + MorphBand() + 0.5) * rowStep;
+  float streamStep = rowStep * bands;
 
   position += texture(morph_texture, vec2(column, row)).xyz * weight;
-  normal += texture(morph_texture, vec2(column, row + rowStep)).xyz * weight;
+  normal +=
+      texture(morph_texture, vec2(column, row + streamStep)).xyz * weight;
   tangent.xyz +=
-      texture(morph_texture, vec2(column, row + rowStep * 2.0)).xyz * weight;
+      texture(morph_texture, vec2(column, row + streamStep * 2.0)).xyz *
+      weight;
 }
 
 /// Adds the blended deltas onto one vertex.
@@ -730,16 +772,23 @@ in vec4 color;
 //
 // ## The layout of the texture
 //
-// `r32g32b32a32Float`, width = the mesh's vertex count, height = one row per
-// delta stream per target. Target *t* occupies rows `t * MORPH_ROWS` upwards:
+// `r32g32b32a32Float`, one texel per vertex, three delta streams per target:
 //
-//     row + 0   position delta, xyz
-//     row + 1   normal delta, xyz     (zero when the file carried none)
-//     row + 2   tangent delta, xyz    (zero when the file carried none)
+//     stream 0   position delta, xyz
+//     stream 1   normal delta, xyz     (zero when the file carried none)
+//     stream 2   tangent delta, xyz    (zero when the file carried none)
 //
-// Three rows always, so the arithmetic is a multiply rather than a table: a
-// target that morphs only positions costs two rows of zeros, which is memory
-// and not branches. `MorphTargetTexture` on the Dart side packs exactly this.
+// Three streams always, so the arithmetic is a multiply rather than a table:
+// a target that morphs only positions costs two streams of zeros, which is
+// memory and not branches. `MorphTexture` on the Dart side packs exactly this.
+//
+// **A stream is `bands` rows, wrapped at the device's widest texture.** The
+// width is the vertex count up to `maxTextureDimension2D`, and a mesh with
+// more vertices continues on the stream's next row: vertex v of stream s of
+// target t is texel `(v % width, (t * kMorphRows + s) * bands + v / width)`.
+// A mesh no wider than the limit is one band, the layout this always had;
+// one column a vertex with no wrap was a texture the device refused past
+// 8192 vertices, and a face of ten thousand drew expressionless.
 //
 // **`texture` at a texel centre, and it should have been `texelFetch`.** There
 // is nothing to filter — a vertex has exactly one delta per target — so the
@@ -808,7 +857,8 @@ layout(std140) uniform MorphInfo {
 
   /// x: how many targets are active, as a float.
   /// y: one texel across, `1 / width`. z: one texel down, `1 / height`.
-  /// w unused.
+  /// w: rows one stream takes (`MorphTexture.bands`), one for a mesh no
+  ///    wider than the device's widest texture.
   ///
   /// A count rather than a convention that a zero weight means absent: a
   /// target held at exactly nought is a face that is not smiling, and reading
@@ -820,7 +870,11 @@ morph_info;
 /// How many targets this draw blends.
 int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 
-/// The vertex's own column in the delta texture.
+/// How many texels one row of the delta texture holds, from the reciprocal
+/// the block carries — exact at any width a device makes.
+int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
+
+/// The vertex's own column in the delta texture, wrapped at its width.
 ///
 /// **Through `lib/vertex_index.glsl`, not `gl_VertexID` itself.** The
 /// built-in is what every target but one reads — spelt the way SPIR-V spells
@@ -828,8 +882,13 @@ int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex()) + 0.5) * morph_info.morph_params.y;
+  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+         morph_info.morph_params.y;
 }
+
+/// Which of a stream's rows holds the vertex: zero unless the mesh is wider
+/// than the device's widest texture.
+float MorphBand() { return float(F3dVertexIndex() / MorphWidth()); }
 
 /// Adds target *t*'s deltas onto one vertex, scaled by [weight].
 ///
@@ -853,12 +912,16 @@ float MorphColumn() {
 void AddMorphTargetAt(int t, float weight, float column, float rowStep,
                       inout vec3 position, inout vec3 normal,
                       inout vec4 tangent) {
-  float row = (float(t * kMorphRows) + 0.5) * rowStep;
+  float bands = max(morph_info.morph_params.w, 1.0);
+  float row = (float(t * kMorphRows) * bands + MorphBand() + 0.5) * rowStep;
+  float streamStep = rowStep * bands;
 
   position += texture(morph_texture, vec2(column, row)).xyz * weight;
-  normal += texture(morph_texture, vec2(column, row + rowStep)).xyz * weight;
+  normal +=
+      texture(morph_texture, vec2(column, row + streamStep)).xyz * weight;
   tangent.xyz +=
-      texture(morph_texture, vec2(column, row + rowStep * 2.0)).xyz * weight;
+      texture(morph_texture, vec2(column, row + streamStep * 2.0)).xyz *
+      weight;
 }
 
 /// Adds the blended deltas onto one vertex.
@@ -1069,16 +1132,23 @@ in vec4 color;
 //
 // ## The layout of the texture
 //
-// `r32g32b32a32Float`, width = the mesh's vertex count, height = one row per
-// delta stream per target. Target *t* occupies rows `t * MORPH_ROWS` upwards:
+// `r32g32b32a32Float`, one texel per vertex, three delta streams per target:
 //
-//     row + 0   position delta, xyz
-//     row + 1   normal delta, xyz     (zero when the file carried none)
-//     row + 2   tangent delta, xyz    (zero when the file carried none)
+//     stream 0   position delta, xyz
+//     stream 1   normal delta, xyz     (zero when the file carried none)
+//     stream 2   tangent delta, xyz    (zero when the file carried none)
 //
-// Three rows always, so the arithmetic is a multiply rather than a table: a
-// target that morphs only positions costs two rows of zeros, which is memory
-// and not branches. `MorphTargetTexture` on the Dart side packs exactly this.
+// Three streams always, so the arithmetic is a multiply rather than a table:
+// a target that morphs only positions costs two streams of zeros, which is
+// memory and not branches. `MorphTexture` on the Dart side packs exactly this.
+//
+// **A stream is `bands` rows, wrapped at the device's widest texture.** The
+// width is the vertex count up to `maxTextureDimension2D`, and a mesh with
+// more vertices continues on the stream's next row: vertex v of stream s of
+// target t is texel `(v % width, (t * kMorphRows + s) * bands + v / width)`.
+// A mesh no wider than the limit is one band, the layout this always had;
+// one column a vertex with no wrap was a texture the device refused past
+// 8192 vertices, and a face of ten thousand drew expressionless.
 //
 // **`texture` at a texel centre, and it should have been `texelFetch`.** There
 // is nothing to filter — a vertex has exactly one delta per target — so the
@@ -1147,7 +1217,8 @@ layout(std140) uniform MorphInfo {
 
   /// x: how many targets are active, as a float.
   /// y: one texel across, `1 / width`. z: one texel down, `1 / height`.
-  /// w unused.
+  /// w: rows one stream takes (`MorphTexture.bands`), one for a mesh no
+  ///    wider than the device's widest texture.
   ///
   /// A count rather than a convention that a zero weight means absent: a
   /// target held at exactly nought is a face that is not smiling, and reading
@@ -1159,7 +1230,11 @@ morph_info;
 /// How many targets this draw blends.
 int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 
-/// The vertex's own column in the delta texture.
+/// How many texels one row of the delta texture holds, from the reciprocal
+/// the block carries — exact at any width a device makes.
+int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
+
+/// The vertex's own column in the delta texture, wrapped at its width.
 ///
 /// **Through `lib/vertex_index.glsl`, not `gl_VertexID` itself.** The
 /// built-in is what every target but one reads — spelt the way SPIR-V spells
@@ -1167,8 +1242,13 @@ int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex()) + 0.5) * morph_info.morph_params.y;
+  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+         morph_info.morph_params.y;
 }
+
+/// Which of a stream's rows holds the vertex: zero unless the mesh is wider
+/// than the device's widest texture.
+float MorphBand() { return float(F3dVertexIndex() / MorphWidth()); }
 
 /// Adds target *t*'s deltas onto one vertex, scaled by [weight].
 ///
@@ -1192,12 +1272,16 @@ float MorphColumn() {
 void AddMorphTargetAt(int t, float weight, float column, float rowStep,
                       inout vec3 position, inout vec3 normal,
                       inout vec4 tangent) {
-  float row = (float(t * kMorphRows) + 0.5) * rowStep;
+  float bands = max(morph_info.morph_params.w, 1.0);
+  float row = (float(t * kMorphRows) * bands + MorphBand() + 0.5) * rowStep;
+  float streamStep = rowStep * bands;
 
   position += texture(morph_texture, vec2(column, row)).xyz * weight;
-  normal += texture(morph_texture, vec2(column, row + rowStep)).xyz * weight;
+  normal +=
+      texture(morph_texture, vec2(column, row + streamStep)).xyz * weight;
   tangent.xyz +=
-      texture(morph_texture, vec2(column, row + rowStep * 2.0)).xyz * weight;
+      texture(morph_texture, vec2(column, row + streamStep * 2.0)).xyz *
+      weight;
 }
 
 /// Adds the blended deltas onto one vertex.
@@ -1298,16 +1382,23 @@ in vec3 position;
 //
 // ## The layout of the texture
 //
-// `r32g32b32a32Float`, width = the mesh's vertex count, height = one row per
-// delta stream per target. Target *t* occupies rows `t * MORPH_ROWS` upwards:
+// `r32g32b32a32Float`, one texel per vertex, three delta streams per target:
 //
-//     row + 0   position delta, xyz
-//     row + 1   normal delta, xyz     (zero when the file carried none)
-//     row + 2   tangent delta, xyz    (zero when the file carried none)
+//     stream 0   position delta, xyz
+//     stream 1   normal delta, xyz     (zero when the file carried none)
+//     stream 2   tangent delta, xyz    (zero when the file carried none)
 //
-// Three rows always, so the arithmetic is a multiply rather than a table: a
-// target that morphs only positions costs two rows of zeros, which is memory
-// and not branches. `MorphTargetTexture` on the Dart side packs exactly this.
+// Three streams always, so the arithmetic is a multiply rather than a table:
+// a target that morphs only positions costs two streams of zeros, which is
+// memory and not branches. `MorphTexture` on the Dart side packs exactly this.
+//
+// **A stream is `bands` rows, wrapped at the device's widest texture.** The
+// width is the vertex count up to `maxTextureDimension2D`, and a mesh with
+// more vertices continues on the stream's next row: vertex v of stream s of
+// target t is texel `(v % width, (t * kMorphRows + s) * bands + v / width)`.
+// A mesh no wider than the limit is one band, the layout this always had;
+// one column a vertex with no wrap was a texture the device refused past
+// 8192 vertices, and a face of ten thousand drew expressionless.
 //
 // **`texture` at a texel centre, and it should have been `texelFetch`.** There
 // is nothing to filter — a vertex has exactly one delta per target — so the
@@ -1376,7 +1467,8 @@ layout(std140) uniform MorphInfo {
 
   /// x: how many targets are active, as a float.
   /// y: one texel across, `1 / width`. z: one texel down, `1 / height`.
-  /// w unused.
+  /// w: rows one stream takes (`MorphTexture.bands`), one for a mesh no
+  ///    wider than the device's widest texture.
   ///
   /// A count rather than a convention that a zero weight means absent: a
   /// target held at exactly nought is a face that is not smiling, and reading
@@ -1388,7 +1480,11 @@ morph_info;
 /// How many targets this draw blends.
 int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 
-/// The vertex's own column in the delta texture.
+/// How many texels one row of the delta texture holds, from the reciprocal
+/// the block carries — exact at any width a device makes.
+int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
+
+/// The vertex's own column in the delta texture, wrapped at its width.
 ///
 /// **Through `lib/vertex_index.glsl`, not `gl_VertexID` itself.** The
 /// built-in is what every target but one reads — spelt the way SPIR-V spells
@@ -1396,8 +1492,13 @@ int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex()) + 0.5) * morph_info.morph_params.y;
+  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+         morph_info.morph_params.y;
 }
+
+/// Which of a stream's rows holds the vertex: zero unless the mesh is wider
+/// than the device's widest texture.
+float MorphBand() { return float(F3dVertexIndex() / MorphWidth()); }
 
 /// Adds target *t*'s deltas onto one vertex, scaled by [weight].
 ///
@@ -1421,12 +1522,16 @@ float MorphColumn() {
 void AddMorphTargetAt(int t, float weight, float column, float rowStep,
                       inout vec3 position, inout vec3 normal,
                       inout vec4 tangent) {
-  float row = (float(t * kMorphRows) + 0.5) * rowStep;
+  float bands = max(morph_info.morph_params.w, 1.0);
+  float row = (float(t * kMorphRows) * bands + MorphBand() + 0.5) * rowStep;
+  float streamStep = rowStep * bands;
 
   position += texture(morph_texture, vec2(column, row)).xyz * weight;
-  normal += texture(morph_texture, vec2(column, row + rowStep)).xyz * weight;
+  normal +=
+      texture(morph_texture, vec2(column, row + streamStep)).xyz * weight;
   tangent.xyz +=
-      texture(morph_texture, vec2(column, row + rowStep * 2.0)).xyz * weight;
+      texture(morph_texture, vec2(column, row + streamStep * 2.0)).xyz *
+      weight;
 }
 
 /// Adds the blended deltas onto one vertex.
@@ -1588,16 +1693,23 @@ in vec3 position;
 //
 // ## The layout of the texture
 //
-// `r32g32b32a32Float`, width = the mesh's vertex count, height = one row per
-// delta stream per target. Target *t* occupies rows `t * MORPH_ROWS` upwards:
+// `r32g32b32a32Float`, one texel per vertex, three delta streams per target:
 //
-//     row + 0   position delta, xyz
-//     row + 1   normal delta, xyz     (zero when the file carried none)
-//     row + 2   tangent delta, xyz    (zero when the file carried none)
+//     stream 0   position delta, xyz
+//     stream 1   normal delta, xyz     (zero when the file carried none)
+//     stream 2   tangent delta, xyz    (zero when the file carried none)
 //
-// Three rows always, so the arithmetic is a multiply rather than a table: a
-// target that morphs only positions costs two rows of zeros, which is memory
-// and not branches. `MorphTargetTexture` on the Dart side packs exactly this.
+// Three streams always, so the arithmetic is a multiply rather than a table:
+// a target that morphs only positions costs two streams of zeros, which is
+// memory and not branches. `MorphTexture` on the Dart side packs exactly this.
+//
+// **A stream is `bands` rows, wrapped at the device's widest texture.** The
+// width is the vertex count up to `maxTextureDimension2D`, and a mesh with
+// more vertices continues on the stream's next row: vertex v of stream s of
+// target t is texel `(v % width, (t * kMorphRows + s) * bands + v / width)`.
+// A mesh no wider than the limit is one band, the layout this always had;
+// one column a vertex with no wrap was a texture the device refused past
+// 8192 vertices, and a face of ten thousand drew expressionless.
 //
 // **`texture` at a texel centre, and it should have been `texelFetch`.** There
 // is nothing to filter — a vertex has exactly one delta per target — so the
@@ -1666,7 +1778,8 @@ layout(std140) uniform MorphInfo {
 
   /// x: how many targets are active, as a float.
   /// y: one texel across, `1 / width`. z: one texel down, `1 / height`.
-  /// w unused.
+  /// w: rows one stream takes (`MorphTexture.bands`), one for a mesh no
+  ///    wider than the device's widest texture.
   ///
   /// A count rather than a convention that a zero weight means absent: a
   /// target held at exactly nought is a face that is not smiling, and reading
@@ -1678,7 +1791,11 @@ morph_info;
 /// How many targets this draw blends.
 int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 
-/// The vertex's own column in the delta texture.
+/// How many texels one row of the delta texture holds, from the reciprocal
+/// the block carries — exact at any width a device makes.
+int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
+
+/// The vertex's own column in the delta texture, wrapped at its width.
 ///
 /// **Through `lib/vertex_index.glsl`, not `gl_VertexID` itself.** The
 /// built-in is what every target but one reads — spelt the way SPIR-V spells
@@ -1686,8 +1803,13 @@ int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex()) + 0.5) * morph_info.morph_params.y;
+  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+         morph_info.morph_params.y;
 }
+
+/// Which of a stream's rows holds the vertex: zero unless the mesh is wider
+/// than the device's widest texture.
+float MorphBand() { return float(F3dVertexIndex() / MorphWidth()); }
 
 /// Adds target *t*'s deltas onto one vertex, scaled by [weight].
 ///
@@ -1711,12 +1833,16 @@ float MorphColumn() {
 void AddMorphTargetAt(int t, float weight, float column, float rowStep,
                       inout vec3 position, inout vec3 normal,
                       inout vec4 tangent) {
-  float row = (float(t * kMorphRows) + 0.5) * rowStep;
+  float bands = max(morph_info.morph_params.w, 1.0);
+  float row = (float(t * kMorphRows) * bands + MorphBand() + 0.5) * rowStep;
+  float streamStep = rowStep * bands;
 
   position += texture(morph_texture, vec2(column, row)).xyz * weight;
-  normal += texture(morph_texture, vec2(column, row + rowStep)).xyz * weight;
+  normal +=
+      texture(morph_texture, vec2(column, row + streamStep)).xyz * weight;
   tangent.xyz +=
-      texture(morph_texture, vec2(column, row + rowStep * 2.0)).xyz * weight;
+      texture(morph_texture, vec2(column, row + streamStep * 2.0)).xyz *
+      weight;
 }
 
 /// Adds the blended deltas onto one vertex.
@@ -1915,16 +2041,23 @@ in vec3 position;
 //
 // ## The layout of the texture
 //
-// `r32g32b32a32Float`, width = the mesh's vertex count, height = one row per
-// delta stream per target. Target *t* occupies rows `t * MORPH_ROWS` upwards:
+// `r32g32b32a32Float`, one texel per vertex, three delta streams per target:
 //
-//     row + 0   position delta, xyz
-//     row + 1   normal delta, xyz     (zero when the file carried none)
-//     row + 2   tangent delta, xyz    (zero when the file carried none)
+//     stream 0   position delta, xyz
+//     stream 1   normal delta, xyz     (zero when the file carried none)
+//     stream 2   tangent delta, xyz    (zero when the file carried none)
 //
-// Three rows always, so the arithmetic is a multiply rather than a table: a
-// target that morphs only positions costs two rows of zeros, which is memory
-// and not branches. `MorphTargetTexture` on the Dart side packs exactly this.
+// Three streams always, so the arithmetic is a multiply rather than a table:
+// a target that morphs only positions costs two streams of zeros, which is
+// memory and not branches. `MorphTexture` on the Dart side packs exactly this.
+//
+// **A stream is `bands` rows, wrapped at the device's widest texture.** The
+// width is the vertex count up to `maxTextureDimension2D`, and a mesh with
+// more vertices continues on the stream's next row: vertex v of stream s of
+// target t is texel `(v % width, (t * kMorphRows + s) * bands + v / width)`.
+// A mesh no wider than the limit is one band, the layout this always had;
+// one column a vertex with no wrap was a texture the device refused past
+// 8192 vertices, and a face of ten thousand drew expressionless.
 //
 // **`texture` at a texel centre, and it should have been `texelFetch`.** There
 // is nothing to filter — a vertex has exactly one delta per target — so the
@@ -1993,7 +2126,8 @@ layout(std140) uniform MorphInfo {
 
   /// x: how many targets are active, as a float.
   /// y: one texel across, `1 / width`. z: one texel down, `1 / height`.
-  /// w unused.
+  /// w: rows one stream takes (`MorphTexture.bands`), one for a mesh no
+  ///    wider than the device's widest texture.
   ///
   /// A count rather than a convention that a zero weight means absent: a
   /// target held at exactly nought is a face that is not smiling, and reading
@@ -2005,7 +2139,11 @@ morph_info;
 /// How many targets this draw blends.
 int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 
-/// The vertex's own column in the delta texture.
+/// How many texels one row of the delta texture holds, from the reciprocal
+/// the block carries — exact at any width a device makes.
+int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
+
+/// The vertex's own column in the delta texture, wrapped at its width.
 ///
 /// **Through `lib/vertex_index.glsl`, not `gl_VertexID` itself.** The
 /// built-in is what every target but one reads — spelt the way SPIR-V spells
@@ -2013,8 +2151,13 @@ int MorphCount() { return int(morph_info.morph_params.x + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex()) + 0.5) * morph_info.morph_params.y;
+  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+         morph_info.morph_params.y;
 }
+
+/// Which of a stream's rows holds the vertex: zero unless the mesh is wider
+/// than the device's widest texture.
+float MorphBand() { return float(F3dVertexIndex() / MorphWidth()); }
 
 /// Adds target *t*'s deltas onto one vertex, scaled by [weight].
 ///
@@ -2038,12 +2181,16 @@ float MorphColumn() {
 void AddMorphTargetAt(int t, float weight, float column, float rowStep,
                       inout vec3 position, inout vec3 normal,
                       inout vec4 tangent) {
-  float row = (float(t * kMorphRows) + 0.5) * rowStep;
+  float bands = max(morph_info.morph_params.w, 1.0);
+  float row = (float(t * kMorphRows) * bands + MorphBand() + 0.5) * rowStep;
+  float streamStep = rowStep * bands;
 
   position += texture(morph_texture, vec2(column, row)).xyz * weight;
-  normal += texture(morph_texture, vec2(column, row + rowStep)).xyz * weight;
+  normal +=
+      texture(morph_texture, vec2(column, row + streamStep)).xyz * weight;
   tangent.xyz +=
-      texture(morph_texture, vec2(column, row + rowStep * 2.0)).xyz * weight;
+      texture(morph_texture, vec2(column, row + streamStep * 2.0)).xyz *
+      weight;
 }
 
 /// Adds the blended deltas onto one vertex.

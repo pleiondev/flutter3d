@@ -343,27 +343,35 @@ double _uvAreaOf(EditMesh mesh, int face) {
 /// Morph targets an imported mesh brought in, against the profile's texture
 /// limit.
 ///
-/// **`MorphTexture` puts one column on the texture per vertex the mesh has**
-/// — see its own doc comment in `flutter3d_geometry` — so a mesh morphing more
-/// vertices than [maxTextureSize] allows columns for is a texture the target
-/// device refuses to create. The base shape still uploads and draws; what is
-/// lost is only the morphing, which is why this is a warning and not an
-/// error — the object does not vanish, an animation of its face does nothing.
+/// **`MorphTexture` puts one texel a vertex in each of three streams a
+/// target**, wrapping the vertices into further rows at the device's widest
+/// texture — see its own doc comment in `flutter3d_core` — so what can fail
+/// is the height: the targets drawn, three streams each, times the rows a
+/// stream wraps into. A mesh needing more rows than [maxTextureSize] is a
+/// texture the target device refuses to create. The base shape still uploads
+/// and draws; what is lost is only the morphing, which is why this is a
+/// warning and not an error — the object does not vanish, an animation of
+/// its face does nothing.
 List<ExportIssue> _morphTargetIssues(
   ModelObject object,
   MeshData data,
   int maxTextureSize,
 ) {
-  if (data.morphTargets.isEmpty || data.vertexCount <= maxTextureSize) {
-    return const <ExportIssue>[];
-  }
+  if (data.morphTargets.isEmpty) return const <ExportIssue>[];
+  final width = min(data.vertexCount, maxTextureSize);
+  final bands = (data.vertexCount + width - 1) ~/ width;
+  // The most one draw blends, `MorphTexture.pack`'s default limit; the rest
+  // are not packed at all.
+  final targets = min(data.morphTargets.length, 8);
+  final rows = targets * MorphTexture.rowsPerTarget * bands;
+  if (rows <= maxTextureSize) return const <ExportIssue>[];
   return <ExportIssue>[
     ExportIssue(
       Severity.warning,
-      '"${object.name}" morphs ${data.vertexCount} vertices and the profile '
-      'allows a $maxTextureSize-pixel texture; the morph texture needs one '
-      'column a vertex, so it will not build on that target and the shape '
-      'will not morph there',
+      '"${object.name}" morphs ${data.vertexCount} vertices with $targets '
+      'targets and the profile allows a $maxTextureSize-pixel texture; the '
+      'morph texture needs $rows rows, so it will not build on that target '
+      'and the shape will not morph there',
       object: object,
     ),
   ];

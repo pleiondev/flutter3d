@@ -8794,15 +8794,6 @@ entries:
       `~0`: the same layers on the web, and on the VM every layer there is,
       since a mask is 32 bits. A call compiles as it did.
 
-  - id: core-capturePhoto-mask-32
-    package: flutter3d_core
-    symbol: capturePhoto
-    kind: none
-    reason: >-
-      `layerMask` defaults to `RenderLayers.all`, `0xFFFFFFFF`, where it was
-      `~0`: the same layers on the web, and on the VM every layer there is,
-      since a mask is 32 bits. A call compiles as it did.
-
   - id: core-RenderSettings-camera-default
     package: flutter3d_core
     symbol: RenderSettings
@@ -9934,3 +9925,25 @@ entries:
       `copyWith(continuous: x)` is `copyWith(frames: x ?
       FrameDemand.continuous : FrameDemand.onRequest)`; a literal is
       `FrameDemand.continuous` or `FrameDemand.onRequest` itself.
+  - id: core-capturePhoto-onRows-PhotoRows
+    package: flutter3d_core
+    symbol: capturePhoto
+    kind: manual
+    guidance: >-
+      `onRows` takes one `PhotoRows` where it took three positional
+      arguments: write `onRows: (rows) => …` where you had
+      `onRows: (rgba, top, count) => …`, and read `rows.bytes`, `rows.top`
+      and `rows.count` (and `rows.width`, the photo's) where you read the
+      three. `layerMask` defaults to `RenderLayers.all`, `0xFFFFFFFF`, where
+      it was `~0`: the same layers on the web, and on the VM every layer
+      there is, since a mask is 32 bits.
+
+  - id: core-DeviceMesh-source-getter
+    package: flutter3d_core
+    symbol: DeviceMesh.source
+    kind: none
+    reason: >-
+      `source` is a getter where it was a final field, because
+      `overwriteVertices` now replaces it with the mesh's own copy holding
+      the overwritten vertices. `DeviceMesh` is a final class, so nothing
+      overrides it, and a read compiles and answers as before.
