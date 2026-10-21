@@ -871,6 +871,10 @@ DiscoveredPlugin _parseMarker(String package, Object? entry) {
 /// (`installedPlugins.without<FogAddon>()`), and a getter, so each engine
 /// gets plugins of its own: two engines in one process — an editor and the
 /// game it plays — must not share a plugin's state.
+///
+/// Each plugin is written beside the package that marks it
+/// (`PluginGroup.declared`), so the `PluginManager` refuses a plugin that
+/// takes one of the engine's namespaces from a package that is not it.
 String renderPluginsFile(List<DiscoveredPlugin> plugins) {
   final imports = <String>[];
   for (final plugin in plugins) {
@@ -892,16 +896,19 @@ String renderPluginsFile(List<DiscoveredPlugin> plugins) {
     ..writeln()
     ..writeln('/// The plugins this package\'s dependencies declare, as the')
     ..writeln('/// project\'s pubspec adjusts them, made afresh on each read.')
-    ..writeln(
-      'PluginGroup get installedPlugins => PluginGroup(<Flutter3dPlugin>[',
-    );
+    ..writeln('PluginGroup get installedPlugins =>');
+  if (plugins.isEmpty) {
+    buffer.writeln('    PluginGroup.declared(<(String, Flutter3dPlugin)>[]);');
+    return buffer.toString();
+  }
+  buffer.writeln('    PluginGroup.declared(<(String, Flutter3dPlugin)>[');
   for (final plugin in plugins) {
     buffer.writeln(
-      '  p${imports.indexOf(plugin.import)}.${plugin.className}'
-      '(${plugin.arguments}),',
+      "      ('${plugin.package}', p${imports.indexOf(plugin.import)}."
+      '${plugin.className}(${plugin.arguments})),',
     );
   }
-  buffer.writeln(']);');
+  buffer.writeln('    ]);');
   return buffer.toString();
 }
 

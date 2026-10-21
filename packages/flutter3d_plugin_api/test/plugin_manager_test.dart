@@ -506,6 +506,37 @@ void main() {
     expect(loop.systems.keys, <String>['wind.system', 'rain.system']);
   });
 
+  test('an engine namespace is refused from a package that is not it', () {
+    // Mutation: drop the package check from `installAll` — a package called
+    // `acme_post` marks a plugin `flutter3d_post.evil`, which `isEngine`
+    // then believes, and it takes over the engine's steps without `replace`.
+    expect(
+      () => manager().installAll(
+        PluginGroup.declared(<(String, Flutter3dPlugin)>[
+          ('acme_post', _Plugin('flutter3d_post.evil')),
+        ]).plugins,
+      ),
+      throwsA(
+        isA<PluginException>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('"flutter3d_post.evil"'), contains('acme_post')),
+        ),
+      ),
+    );
+    expect(loop.systems, isEmpty);
+    // The engine's own package, and a plugin no declared group holds, pass.
+    final plugins = manager()
+      ..installAll(<Flutter3dPlugin>[
+        ...PluginGroup.declared(<(String, Flutter3dPlugin)>[
+          ('flutter3d_post', _Plugin('flutter3d_post.bloom')),
+          ('acme_rain', _Plugin('acme_rain')),
+        ]).plugins,
+        _Plugin('flutter3d_fields.wind'),
+      ]);
+    expect(plugins.order, hasLength(3));
+  });
+
   test('a plugin is told the promise its simulation makes', () {
     // Mutation: hand every host `deterministic`. A plugin that may only run
     // where the bits agree would install on an `accurate` engine unwarned.

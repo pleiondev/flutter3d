@@ -177,7 +177,9 @@ final class PluginManager {
   /// order. Once, before the first step.
   ///
   /// **One plugin that throws does not stop the rest.** The checks come
-  /// first and refuse the whole set — an id that is not one, two plugins
+  /// first and refuse the whole set — an id that is not one, an id in one of
+  /// the engine's namespaces from a plugin a [PluginGroup.declared] group
+  /// says another package marks ([PluginGroup.packageOf]), two plugins
   /// with one id (a [NameTakenException]), an API version or a dependency's
   /// version this engine cannot meet — since nothing is installed yet and
   /// the set itself is wrong. Then each plugin installs in turn; one whose
@@ -193,6 +195,16 @@ final class PluginManager {
       final manifest = plugin.manifest;
       final problem = manifest.idProblem;
       if (problem != null) throw PluginException(problem);
+      final package = PluginGroup.packageOf(plugin);
+      if (package != null &&
+          manifest.isEngine &&
+          manifest.namespace != package) {
+        throw PluginException(
+          'plugin "${manifest.id}" takes the namespace "${manifest.namespace}", '
+          'one of the engine\'s own packages, and is marked by the package '
+          '$package; a plugin names itself after the package that ships it',
+        );
+      }
       final earlier = _entries[manifest.id];
       if (earlier != null) {
         throw NameTakenException(

@@ -7,4 +7,5 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
 /// The plugins this package's dependencies declare, as the
 /// project's pubspec adjusts them, made afresh on each read.
-PluginGroup get installedPlugins => PluginGroup(<Flutter3dPlugin>[]);
+PluginGroup get installedPlugins =>
+    PluginGroup.declared(<(String, Flutter3dPlugin)>[]);

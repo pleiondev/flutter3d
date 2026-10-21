@@ -53,6 +53,34 @@ base class PluginGroup {
     }
   }
 
+  /// A group of [declared] plugins, each beside the package whose pubspec
+  /// marks it: what the project's generated `lib/plugins.g.dart` builds.
+  /// Throws an [ArgumentError] when two have one id.
+  ///
+  /// **The package goes with the plugin, not with the group.** It is kept
+  /// against the plugin object itself ([packageOf]), so it survives [set],
+  /// [without] and a host handing [plugins] on as a plain list, and the
+  /// `PluginManager` reads it when it installs: a plugin whose id is in one
+  /// of the engine's namespaces (`PluginManifest.isEngine`) is refused unless
+  /// the package that marks it is that namespace. Who ships a plugin is
+  /// otherwise only what its manifest says of itself.
+  PluginGroup.declared(Iterable<(String, Flutter3dPlugin)> declared)
+    : this(<Flutter3dPlugin>[
+        for (final (package, plugin) in declared) _declare(plugin, package),
+      ]);
+
+  static final Expando<String> _packages = Expando<String>('plugin package');
+
+  static Flutter3dPlugin _declare(Flutter3dPlugin plugin, String package) {
+    _packages[plugin] = package;
+    return plugin;
+  }
+
+  /// The package whose pubspec marks [plugin], as a [PluginGroup.declared]
+  /// group named it; null for a plugin no declared group holds — one an
+  /// application made itself and added.
+  static String? packageOf(Flutter3dPlugin plugin) => _packages[plugin];
+
   /// The members, in the order they install.
   final List<Flutter3dPlugin> plugins;
 

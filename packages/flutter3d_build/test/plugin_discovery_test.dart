@@ -186,9 +186,12 @@ flutter3d:
     expect(text, contains("import 'package:effects/bloom.dart' as p0;"));
     expect(text, contains("import 'package:trails/trails.dart' as p1;"));
     expect(text, contains('PluginGroup get installedPlugins'));
-    expect(text, contains('PluginGroup(<Flutter3dPlugin>['));
-    expect(text, contains('p0.GlowPlugin(),'));
-    expect(text, contains('p1.TrailsPlugin(),'));
+    // Each plugin beside the package that marks it, so the manager can
+    // refuse an engine namespace from another package. Mutation: write the
+    // plain list again — `PluginGroup.packageOf` answers null for all.
+    expect(text, contains('PluginGroup.declared(<(String, Flutter3dPlugin)>['));
+    expect(text, contains("('effects', p0.GlowPlugin()),"));
+    expect(text, contains("('trails', p1.TrailsPlugin()),"));
     expect(writeDiscoveredPlugins(app).written, isFalse);
   });
 
@@ -359,10 +362,10 @@ $selection
     ]);
     writeDiscoveredPlugins(app);
     final text = File('${app.path}/lib/plugins.g.dart').readAsStringSync();
-    expect(text, contains('p0.GlowPlugin(strength: 2.5),'));
-    expect(text, contains('p0.BloomPlugin(),'));
+    expect(text, contains("('effects', p0.GlowPlugin(strength: 2.5)),"));
+    expect(text, contains("('effects', p0.BloomPlugin()),"));
     expect(text, contains("import 'package:effects/smoke.dart' as p3;"));
-    expect(text, contains('p3.SmokePlugin(),'));
+    expect(text, contains('p3.SmokePlugin()),'));
   });
 
   test('set names one class', () {
