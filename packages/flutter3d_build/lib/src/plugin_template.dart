@@ -1,6 +1,6 @@
 /// `flutter3d create plugin`: a new plugin package, as files, for each of the
-/// five kinds decision 20 of `tasks/0.9-plugins.md` names, and a graphics
-/// backend written from `examples/flutter3d_backend_null`.
+/// ten plugin kinds in [PluginKind.values], and a graphics backend written
+/// from `examples/flutter3d_backend_null`.
 ///
 /// **Text, not a directory copied off disk.** The game templates live in the
 /// editor's asset bundle because a running editor reads them; a plugin
@@ -189,8 +189,9 @@ final class PluginKind {
   final String about;
 
   /// Whether the plugin's manifest says it touches the simulation. A view
-  /// plugin is refused anything in the step, so this decides which template
-  /// gets the `flutter3d_lints` analyzer plugin as well.
+  /// plugin is refused anything in the step, so this decides whether the
+  /// template's `flutter3d_lints` analyzer plugin keeps the step rules on;
+  /// every kind gets the import rules.
   final bool simulates;
 
   @override
@@ -247,9 +248,7 @@ Map<String, String> pluginTemplate({
   };
   return <String, String>{
     'pubspec.yaml': fill(_pubspec(kind)),
-    'analysis_options.yaml': fill(
-      kind.simulates ? _analysisOptionsSimulation : _analysisOptions,
-    ),
+    'analysis_options.yaml': fill(_analysisOptions(steps: kind.simulates)),
     'lib/$package.dart': fill(library),
     'test/${package}_test.dart': fill(unitTest),
     'test/conformance_test.dart': fill(conformanceTest),
@@ -297,7 +296,7 @@ Map<String, String> _backendTemplate(String package) {
   );
   return <String, String>{
     'pubspec.yaml': fill(_backendPubspec),
-    'analysis_options.yaml': _analysisOptions,
+    'analysis_options.yaml': _analysisOptions(steps: false),
     'lib/$package.dart': fill(_backendLibrary),
     'bin/material_compiler.dart': fill(_backendCompiler),
     'lib/src/${label}_device.dart': fill(_backendDevice),
@@ -395,26 +394,51 @@ flutter3d_plugins:
 ''';
 }
 
-const String _analysisOptions = '''
+/// The `analysis_options.yaml` of every template: strict types, and the
+/// `flutter3d_lints` analysis server plugin at the table's constraint.
+///
+/// **Every kind gets the import rules**: `avoid_engine_internal_imports`
+/// reports an import of an engine package's `internal.dart`, `builtin.dart`
+/// or `src/`, which are outside semver, and a render step or a codec reaches
+/// into `flutter3d_core` as readily as a genre does. The determinism rules
+/// are about code a fixed step runs, so only a package that [steps] keeps
+/// them on.
+String _analysisOptions({required bool steps}) {
+  const head = '''
 analyzer:
   language:
     strict-casts: true
     strict-raw-types: true
 ''';
-
-const String _analysisOptionsSimulation = '''
-analyzer:
-  language:
-    strict-casts: true
-    strict-raw-types: true
-
-# The determinism rules for code that runs inside a fixed step: no wall
+  final lints = templateConstraints['flutter3d_lints']!;
+  return steps
+      ? '''
+$head
+# The determinism rules for code that runs inside a fixed step (no wall
 # clock, no unseeded Random, Portable rather than dart:math's
-# transcendentals. An analysis server plugin, resolved by the analysis server
+# transcendentals), and the rules against importing what the engine keeps
+# outside semver. An analysis server plugin, resolved by the analysis server
 # on its own, so it is not a dependency of this package.
 plugins:
-  flutter3d_lints: ^1.0.0-rc.1
+  flutter3d_lints: $lints
+'''
+      : '''
+$head
+# The rules against importing what the engine keeps outside semver
+# (`internal.dart`, `builtin.dart`, `src/`) and against Flutter's Matrix4
+# beside the engine's. The determinism rules are off: nothing here runs
+# inside a fixed step. An analysis server plugin, resolved by the analysis
+# server on its own, so it is not a dependency of this package.
+plugins:
+  flutter3d_lints:
+    version: $lints
+    diagnostics:
+      step_reads_no_clock: false
+      step_takes_seeded_random: false
+      step_uses_portable_math: false
+      step_prefixes_dart_math: false
 ''';
+}
 
 const String _readme = '''
 # {{name}}

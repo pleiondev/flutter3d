@@ -71,8 +71,6 @@ void main() {
           multiLine: true,
         ).allMatches(pubspec)) {
           final package = match.group(1)!;
-          // The lints plugin is versioned on its own line, outside the table.
-          if (package == 'flutter3d_lints') continue;
           expect(
             match.group(2),
             templateConstraints[package],
@@ -82,4 +80,26 @@ void main() {
       }
     },
   );
+
+  test('every plugin template lists the lints plugin at the table\'s '
+      'constraint', () {
+    // Mutation: write `flutter3d_lints: ^1.0.0-rc.1` in a template's
+    // analysis_options.yaml as a literal again.
+    for (final kind in PluginKind.values) {
+      final options = pluginTemplate(
+        name: 'glow',
+        kind: kind,
+      )['analysis_options.yaml']!;
+      final written = RegExp(
+        r'^  flutter3d_lints:(?: (\S+)|\n    version: (\S+))$',
+        multiLine: true,
+      ).firstMatch(options);
+      expect(written, isNotNull, reason: '$kind lists no flutter3d_lints');
+      expect(
+        written!.group(1) ?? written.group(2),
+        templateConstraints['flutter3d_lints'],
+        reason: kind.name,
+      );
+    }
+  });
 }
