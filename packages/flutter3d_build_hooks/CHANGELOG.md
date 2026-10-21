@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a plugin's material compiles in its
+namespace.** `compileMaterial(namespace:)` names the stages
+`<namespace>__<Name>` so a plugin's lighting model finds them, and
+`materialMemberName` is the one naming scheme for generated material
+code. Nothing that went up on 2026-10-14 broke.
+
 - **New: `materialMemberName`, the one naming scheme for generated
   material code.** A uniform's accessor is named as the source declares
   it, with `Value` after a name Dart, the accessor or a typed uniform block

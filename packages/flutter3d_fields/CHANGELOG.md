@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, one rename.** `SubsystemRegistry.register`
+is `add`, as in every other registry, and `dart fix` renames the calls
+and the overrides.
+
 - **Breaking: `SubsystemRegistry.register` is `add`.** A registry's verb is
   `add`, as every other registry's is, with the same `Registration` in
   answer. `dart fix` renames the calls and the overrides.

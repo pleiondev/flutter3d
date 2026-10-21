@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the sidecar says which backend it chose.**
+A readback no longer holds the caller, staging buffers and bind groups are
+kept, the encoder checks ranges and dispatches as every backend's does,
+and what it cannot draw is refused in the hardware layer's words. Nothing
+that went up on 2026-10-14 broke.
+
 - **The sidecar decides its backend and says which.** It opened wgpu with
   every backend enabled, so a Windows machine computed on Direct3D 12 or
   on Vulkan depending on its drivers, and nothing recorded which. Now the

@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a plugin can drive a render step and be
+tested on its own.** `RenderProgram`, `EditorCommandValue`,
+`PluginPermission.replace`, `Flutter3dPlugin.ready` and `PluginTestHost`
+are new. A plugin that throws no longer stops the others, and a name
+taken is a `NameTakenException` in every registry. `addSystem` takes
+`reads:` and `writes:`, every registry's `register` is `add`, and the
+engine's anchors are named `f3d.<name>`. `dart fix` and `migrate` rewrite
+the renames.
+
 - **`PluginTestHost`, a host for a plugin's tests.** In
   `package:flutter3d_plugin_api/testing.dart`: a `PluginManager` over
   `TestLoop`, `TestEvents` and `TestComponents`, which write down what a

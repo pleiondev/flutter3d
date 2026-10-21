@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a recorded match checks it is played on
+the same simulation.** `OrderTapePlayback(match, simulation:)` refuses a
+match recorded on another one with a `ReplayException`, and a save carries
+what its simulation requires. That call is changed by hand; the guide's
+entry shows it. `openStrategyLevel` is `createStrategyLevel`,
+`MapCamera.tuning` is `settings` and `Producer.progress` is
+`progressSeconds`, which `dart fix` renames.
+
 - **Breaking: `Producer.progress` is `progressSeconds`.** A time in a
   `double` says seconds in its name; the same value. `dart fix` renames it.
 - **Breaking: `MapCamera.tuning` is `settings`.** A parameter or a field

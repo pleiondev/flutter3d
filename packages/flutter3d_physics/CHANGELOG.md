@@ -1,5 +1,15 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the liquids live in their world.**
+`1.0.0-rc.1+1` of the same day already let a caller retire spilt
+particles. Since then a liquid and a cloth take their world's gravity and
+air, puddles form, a drop flies as one body, and a liquid's shapes are
+solved once and shared between vessels. A collider is heard through a
+subscription, `applyImpulseAt` is `applyImpulse(impulse, at:)`, a
+setting's time is a `Duration`, and every `tuning` is `settings`.
+`FluidWorld`, the cloth settings and a collider's listener are changed by
+hand; `dart fix` and `migrate` rewrite the rest.
+
 - **Breaking: the step's bookkeeping leaves the types a game holds.**
   `RigidBody.drainForces`, `integrateOrientation` and `updateSleep`,
   `CollisionWorld.refreshReporter` and `SweptContact.set` were the

@@ -1,5 +1,15 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a recorded run checks the simulation it is
+played on.** `InputTapePlayback(demo, simulation:)` refuses a run recorded
+on another one with a `ReplayException`, and a tape the run made itself
+plays through `InputTapePlayback.tape`; that call is changed by hand. A
+save keeps the plugins it requires, and a component row keeps the keys
+its codec did not read. `InputState.value` is `magnitude`,
+`BodyPose.rotation` is `orientation`, `dispose` is `close`, `tick` goes,
+and an outside feed is a `DataSource`. `dart fix` and `migrate` rewrite
+the rest.
+
 - **An outside feed has a general name, `DataSource`.** A twin's
   telemetry or a dashboard's sensors extended `EduDataSource`, a lesson's
   word for it. `DataSource` is the same class under the name a feed is

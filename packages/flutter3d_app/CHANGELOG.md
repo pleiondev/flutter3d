@@ -1,5 +1,16 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a view says when it draws and what it
+shows.** `ViewSettings.continuous` is `frames`, a `FrameDemand` whose
+default still draws every refresh, and `Flutter3dEngine.requestFrame()`
+asks for one frame. On the web the canvas follows the layout
+(`DeviceSettings.canvasSize`) and one device shows in one view. Reduce
+motion holds `Model3D` and `Particles3D` still. `capturePhotoImage` gives
+a `ui.Image` on every device, `Material3D(extensions:)` reaches clear coat
+and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
+`onSceneCreated` is `onCreated`, and `tick` goes. `migrate` and
+`dart fix` rewrite all of it.
+
 - **Breaking: when a view draws is a `FrameDemand`.** `ViewSettings`'s
   `continuous` bool is `frames`, an open class a minor may add policies to:
   `FrameDemand.continuous`, the default, draws every refresh, and

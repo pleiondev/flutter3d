@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the records are classes and a concept has
+one spelling.** `BakeSample`, `DisplacementMap`, `UvSpan` and the other
+results that were records are final classes, and `PlacedMesh.turn` is
+`rotation`. `dart fix` and `migrate` rewrite every use.
+
 - **Breaking: one concept has one spelling.** A field of view is
   `fieldOfView` (where it was `fovY`, `yfov` or `fov`), a ray is cast with
   `rayCast` and half a size is `halfExtents`, as the rest of the engine

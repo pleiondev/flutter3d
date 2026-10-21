@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a feature is checked by what it draws.**
+Every feature the hardware layer gained in 1.0 is held by its output,
+with strips, points, primitive restart, the blend constant's alpha, ASTC
+HDR and each device's lifetime among the new checks. A plugin that draws
+earns its badge with the render checks, `runPluginConformance` writes its
+report, and `PluginBudget.stepLimit` is a `Duration`. `dart fix` and
+`migrate` carry the renames.
+
 - **Breaking: `PluginBudget.stepMicroseconds` is `PluginBudget.stepLimit`, a
   `Duration`.** A budget a caller sets is a `Duration`; the manifest still
   writes `"stepMicroseconds"` in whole microseconds.

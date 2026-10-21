@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, one rename.** `RenderView` is
+`CameraView`, and `dart fix` renames every use.
+
 - **Breaking: `RenderView` is `CameraView`.** `LevelScene` and
   `LevelSceneParts` changed with it. `package:flutter/rendering.dart`
   exports a `RenderView` too, the root of a render tree, so a file importing

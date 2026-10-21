@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a time says its unit.** `Arsenal.reloading`,
+`PatrolBrain.waited` and `Wave.after` end in `Seconds`, a concept with two
+spellings has one, and no public field is a `late final` a caller could
+set once. `dart fix` renames every use.
+
 - **Breaking: `Arsenal.reloading`, `PatrolBrain.waited` and `Wave.after`
   are `reloadingSeconds`, `waitedSeconds` and `afterSeconds`.** A time in
   a `double` says seconds in its name; the same values. `dart fix` renames

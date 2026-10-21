@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a frame's alpha shows the page behind it.**
+`1.0.0-rc.1+1` of the same day already asked for the adapter's limits on
+a pipeline layout and refused a pair over them once, by name. Since then
+the canvas composites alpha premultiplied, readback copies through a
+pool, the blend constant reaches the blend, and the browser's late
+refusals reach `errors`. GPU timings are a stream and a backend is a `BackendId`, which
+`dart fix` carries.
+
 - **A frame's alpha shows the page behind it.** The canvas is configured
   `premultiplied` where it was `opaque`, so a view with a transparent clear
   showed black here and the page on the other three presenters.

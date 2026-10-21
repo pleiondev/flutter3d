@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the records are classes and the verbs
+are the engine's.** `Held` and the other results that were records are
+final classes, `Mixer.advance` is `update`, a backend's `dispose` is
+`close`, and `AudioListener.right` is a `final` field. `dart fix` and
+`migrate` rewrite each of them.
+
 - **Breaking: `Held` is a class.** It was a record typedef, so a held
   sound could never carry more than its key, place, gain and rate; it is a
   `final class` with the same fields and `==`.

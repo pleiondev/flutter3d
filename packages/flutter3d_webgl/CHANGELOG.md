@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the canvas takes the frame's size.** It
+kept the size the device was opened at, so a large window showed a
+1280×720 frame stretched by CSS. Every float colour format reads back,
+an integer target clears to every bit of its value, multiview runs
+through `OVR_multiview2`, and GPU timings come per labelled pass, as a
+stream. A backend is named by a `BackendId`, which `dart fix` carries.
+
 - **The canvas takes the frame's size.** `blitToCanvas` resizes the canvas
   to the frame, as WebGPU's does, where it scaled every frame into the size
   the device was opened at. The context is opened with `alpha` and

@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, two import rules and one JSON
+document.** `avoid_engine_internal_imports` and `hide_flutter_matrix4`
+are new, the `subscription` migration kind rewrites a handler slot into a
+call that answers a `Registration`, and `migrate --json` prints one
+document in the `f3d.cli` envelope. That last one breaks a script that
+read a JSON object a line. The entry below says why this package stays
+outside the 1.0 promise.
+
 - **The `subscription` migration kind.** A slot that held one handler and
   became a method answering a `Registration`: `x.slot = handler` becomes
   `x.method(handler)`, and a `null` set or a read of the slot gets a TODO.

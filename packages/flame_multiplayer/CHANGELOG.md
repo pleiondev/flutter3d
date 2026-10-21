@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a party knows who it is playing.** A
+party's messages go under the reserved `f3d` key, each side says its
+hello before it plays, and a machine on another protocol major or
+simulation is refused with a reason. A machine on `1.0.0-rc.1` does not
+play with this one. `applyAndStep` is handed a `PartyStep` that says
+whether each hand is fresh, reused or gone, and one fixed step is `step`
+(`stepOnce` on `AuthorityServer`). `migrate` wraps an old step function so
+it runs as it did, and `dart fix` renames the rest.
+
 - **Breaking: a party's `applyAndStep` is handed a `PartyStep`, and
   `predict` a `PredictedStep`.** `AuthorityServer` reused a quiet player's
   last hand without saying so, and a game could not tell it from a fresh

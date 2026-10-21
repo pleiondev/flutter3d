@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the Play panel can be tested.**
+`ScriptedPlayedGame` is a run a test drives. A run's `dispose` is
+`close`, and the results that were records are final classes, which
+`dart fix` and `migrate` rewrite. The entry below says why this package
+stays outside the 1.0 promise.
+
 - **`ScriptedPlayedGame`, a run for testing the Play panel.** It starts
   through `PlayStarting` to `PlayRunning`, or stops at -1 saying why, answers
   a hot reload only while running, numbers its events across runs and caps

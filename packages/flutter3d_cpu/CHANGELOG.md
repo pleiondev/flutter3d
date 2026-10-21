@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the software device draws what the others
+draw.** It draws strips and points, honours the viewport's depth range,
+stores an sRGB texture decoded, runs the standard model's injection points
+and fogs particles and splats in a height fog. Every refusal is typed,
+and the device says it is software. A backend is named by a `BackendId`, GPU timings are a stream,
+and standing in for a GPU moved to `testing.dart`
+(`cpuComputeDeviceStandingInForGpu()`), which is the one change by hand.
+
 - **Breaking: `CpuDevice.onGpuTimings` is gone** with the member it
   overrode; the device inherits `gpuTimings`, which carries nothing, as it
   measures no GPU. Its registration adds it as `BackendId.cpu`.

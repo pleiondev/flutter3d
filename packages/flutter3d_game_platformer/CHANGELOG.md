@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the kit's times and settings have one
+shape.** A setting's time is a `Duration` (coyote time among them), a time
+read in a `double` ends in `Seconds`, and every `tuning` is `settings`.
+`PlatformerSnapshotPart` is a final class, and no public field is a
+`late final` a caller could set once. `dart fix` and `migrate` rewrite
+every one.
+
 - **Breaking: `PlatformerSnapshotPart` is a final class**, where it was a
   record typedef a minor could never add a field to. It keeps `save` and
   `restore`; a part is written `PlatformerSnapshotPart(save: …, restore: …)`.

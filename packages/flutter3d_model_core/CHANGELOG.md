@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a project keeps what it does not know.**
+The project format is version 3, `.f3d`'s flagged directory: a section
+this version cannot read is kept, and after an edit only the sections
+flagged safe-to-copy go on. A project names a plugin's lighting model by
+its word and needs the plugin. Every `options:` is `settings:`, a time in
+a `double` ends in `Seconds`, and the results that were records are final
+classes. `dart fix` and `migrate` rewrite every one.
+
 - **A morphed mesh is flagged only when its texture cannot be built.**
   Readiness warned for any morphed mesh wider than the profile's texture
   limit; the deltas wrap into rows now, so it warns when the rows they

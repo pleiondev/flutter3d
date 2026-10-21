@@ -1,5 +1,15 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a save and a replay say what they found.**
+`SaveFile.read` answers a `SaveRead` that tells a broken or newer save
+from none, `DemoFile.read` a `DemoRead`, and a replay checks the loop's
+whole simulation before it plays. `GamePadButton` is `GamepadButton`,
+`RenderView` is `CameraView`, every `tuning` is `settings`, a run's status
+is listened to, and `tick` goes. The cloud-saves channel is
+`dev.flutter3d/cloud_saves`, which a platform side of your own has to
+match. `dart fix` and `migrate` rewrite the Dart; reading a save's or a
+demo's answer is by hand, with a TODO.
+
 - **Breaking: `GamePadButton` and `GamePadAxis` are `GamepadButton` and
   `GamepadAxis`.** The game wrote two words where `pad_input`, the game
   UI's `GamepadSection` and the W3C Gamepad API write one. The wire names

@@ -1,5 +1,16 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the layer answers to Direct3D 12 as well,
+and says what each device lacks.** A back face's stencil masks, an exact
+integer clear, strips, points, 32-bit indices and the blend constant are
+features a device has or lacks. A refusal that arrives late is a
+`DeviceError`, GPU timings are a stream, and a backend is named by a
+`BackendId`. An opener takes one `DeviceRequest`, a clear colour is a
+`ClearColor` and the viewport a `PassViewport`. Compute belongs to the
+engine instance, and where it runs is this layer's decision. Openers of
+your own and `GraphicsDevice.backendId` are changed by hand; `dart fix`
+and `migrate` rewrite the rest.
+
 - **Breaking: GPU timings are a stream.** `GraphicsDevice.gpuTimings`
   (new) carries each frame's `GpuFrameTimings` to every listener, empty by
   default; `onGpuTimings(listener)` is gone, on `RecordingDevice` and

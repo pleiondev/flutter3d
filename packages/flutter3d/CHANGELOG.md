@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a pick leads back to the file.**
+`ModelInstance.indexOf`, `extrasOf` and `materialNamed` are new, and the
+`vector_math` types the engine's signatures name are exported. No public
+signature names a record (`drawn:` takes `DrawnPart`s), `bindMaterial`
+and `loadMaterial` report through `onIssue`, `FrameGraphError` is
+`FrameGraphException`, `RenderView` is `CameraView`, and the placement
+types are no longer re-exported. `dart fix` and `migrate` rewrite every
+one.
+
 - **A pick leads back to the file.** `ModelInstance.indexOf(node)` gives
   the asset node a node or a mesh under it stands for, and `extrasOf(node)`
   that node's glTF `extras`; `materialNamed(name)` finds the material the

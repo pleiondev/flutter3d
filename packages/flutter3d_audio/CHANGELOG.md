@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a backend closes.** `SoLoudBackend.dispose`
+and `Speakers.dispose` are `close`, which `dart fix` renames, and
+`PanGains` is exported with the panner that answers it.
+
 - **Breaking: `SoLoudBackend.dispose` and `Speakers.dispose` are `close`.**
   `dispose()` is synchronous, as Flutter's is, and an end that has to be
   waited for is `Future<void> close()`: a `Future` from `dispose` was left
