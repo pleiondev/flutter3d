@@ -20,7 +20,7 @@ const SimulationVersion _game = SimulationVersion(
   genreVersion: 3,
 );
 
-Future<({Process process, int port})> _startRelay() async {
+Future<_Server> _startRelay() async {
   final process = await Process.start('dart', <String>[
     'run',
     'bin/relay.dart',
@@ -36,7 +36,7 @@ Future<({Process process, int port})> _startRelay() async {
     },
   );
   unawaited(process.stderr.drain<void>());
-  return (
+  return _Server(
     process: process,
     port: await port.future.timeout(const Duration(minutes: 2)),
   );
@@ -60,7 +60,7 @@ Future<PartySession<int>> _open(
 );
 
 void main() {
-  late ({Process process, int port}) relay;
+  late _Server relay;
   late Uri base;
   setUpAll(() async {
     relay = await _startRelay();
@@ -123,4 +123,12 @@ void main() {
       throwsA(isA<StateError>()),
     );
   });
+}
+
+/// The server process and the port it listens on.
+final class _Server {
+  const _Server({required this.process, required this.port});
+
+  final Process process;
+  final int port;
 }

@@ -15,10 +15,7 @@ import 'package:vector_math/vector_math.dart';
 
 /// The hero, as scene nodes under a root that stands it 1.8 m tall at
 /// [at], its skeleton and the skinned mesh's node.
-Future<
-  ({SceneNode root, Skeleton skeleton, SceneNode mesh, List<SceneNode> nodes})
->
-hero({Vector3? at}) async {
+Future<LoadedHero> hero({Vector3? at}) async {
   final doc = await decodeModel(
     ModelLoadRequest(
       source: const FileAssetSource('../flutter3d/test/fixtures/hero.glb'),
@@ -62,7 +59,12 @@ hero({Vector3? at}) async {
   root
     ..setScale(1.8 / tall, 1.8 / tall, 1.8 / tall)
     ..setPositionFrom(at ?? Vector3.zero());
-  return (root: root, skeleton: skeleton, mesh: nodes[meshNode], nodes: nodes);
+  return LoadedHero(
+    root: root,
+    skeleton: skeleton,
+    mesh: nodes[meshNode],
+    nodes: nodes,
+  );
 }
 
 Vector3 worldOf(SceneNode n) => n.sceneMatrix.getTranslation();
@@ -181,11 +183,11 @@ void main() {
       dynamics: dynamics,
     );
     addTearDown(ragdoll.dispose);
-    for (final (limb, end) in <(String, String)>[
-      ('UpperArm.R', 'LowerArm.R'),
-      ('UpperArm.L', 'LowerArm.L'),
-      ('UpperLeg.R', 'LowerLeg.R'),
-      ('UpperLeg.L', 'LowerLeg.L'),
+    for (final _Limb(:limb, :end) in const <_Limb>[
+      _Limb('UpperArm.R', 'LowerArm.R'),
+      _Limb('UpperArm.L', 'LowerArm.L'),
+      _Limb('UpperLeg.R', 'LowerLeg.R'),
+      _Limb('UpperLeg.L', 'LowerLeg.L'),
     ]) {
       final bone = ragdoll.ragdoll.bones[ragdoll.bodyNamed(limb)!];
       final at = h.skeleton.joints.indexOf(named(h.skeleton, end));
@@ -292,7 +294,7 @@ void main() {
     /// the skeleton's own up — the pelvis to the head at bind, which a
     /// [RagdollSwing] is measured from, turned as the pelvis has turned
     /// since — in the plane the figure faces along (+z is ahead).
-    Future<({double most, double last})> bend(
+    Future<_Settle> bend(
       double blow,
       JointTissue tissue,
       MuscleTone? tone, {
@@ -330,7 +332,7 @@ void main() {
         most = last > most ? last : most;
       }
       ragdoll.dispose();
-      return (most: most, last: last);
+      return _Settle(most: most, last: last);
     }
 
     test('the spine bends forward three times as far as back', () async {
@@ -440,10 +442,7 @@ void main() {
     /// The hero standing on the floor, made a ragdoll, leant by [lean] about
     /// x and struck at the upper chest with [blow], N·s, then stepped until
     /// it lies still.
-    Future<({SkeletonRagdoll ragdoll, Skeleton skeleton})> fall({
-      double lean = 0.0,
-      Vector3? blow,
-    }) async {
+    Future<_Rigged> fall({double lean = 0.0, Vector3? blow}) async {
       final h = await hero(at: Vector3(0.0, 0.02, 0.0));
       h.root.setRotation(Quaternion.axisAngle(Vector3(1.0, 0.0, 0.0), lean));
       final ragdoll = SkeletonRagdoll(
@@ -478,7 +477,7 @@ void main() {
       }
       expect(ragdoll.ragdoll.isAsleep, isTrue, reason: 'awake after $steps');
       ragdoll.apply();
-      return (ragdoll: ragdoll, skeleton: h.skeleton);
+      return _Rigged(ragdoll: ragdoll, skeleton: h.skeleton);
     }
 
     /// How far up from the pelvis to the head the body points: one standing
@@ -579,21 +578,7 @@ void main() {
   group('getting up', () {
     /// The hero leant by [lean] about x and dropped until it lies still,
     /// with the local matrix each joint stood with.
-    Future<
-      ({
-        ({
-          SceneNode root,
-          Skeleton skeleton,
-          SceneNode mesh,
-          List<SceneNode> nodes,
-        })
-        h,
-        SkeletonRagdoll ragdoll,
-        List<Matrix4> standing,
-        double headHeight,
-      })
-    >
-    fallen(double lean, {double yaw = 0.0}) async {
+    Future<_Fallen> fallen(double lean, {double yaw = 0.0}) async {
       final h = await hero(at: Vector3(1.0, 0.5, -2.0));
       final standing = <Matrix4>[
         for (final j in h.skeleton.joints) j.localMatrix.clone(),
@@ -618,7 +603,7 @@ void main() {
         steps++;
       }
       expect(ragdoll.ragdoll.isAsleep, isTrue);
-      return (
+      return _Fallen(
         h: h,
         ragdoll: ragdoll,
         standing: standing,
@@ -679,8 +664,8 @@ void main() {
           ),
         );
       void animate() {
-        for (final (i, j) in joints.indexed) {
-          j.setLocalMatrix(f.standing[i]);
+        for (var i = 0; i < joints.length; i++) {
+          joints[i].setLocalMatrix(f.standing[i]);
         }
       }
 
@@ -726,4 +711,59 @@ void main() {
       );
     });
   });
+}
+
+/// The hero loaded: its root, skeleton, skinned mesh and every node.
+final class LoadedHero {
+  const LoadedHero({
+    required this.root,
+    required this.skeleton,
+    required this.mesh,
+    required this.nodes,
+  });
+
+  final SceneNode root;
+  final Skeleton skeleton;
+  final SceneNode mesh;
+  final List<SceneNode> nodes;
+}
+
+/// How far something moved at most, and at the last step.
+final class _Settle {
+  const _Settle({required this.most, required this.last});
+
+  final double most;
+  final double last;
+}
+
+/// A ragdoll and the skeleton it drives.
+final class _Rigged {
+  const _Rigged({required this.ragdoll, required this.skeleton});
+
+  final SkeletonRagdoll ragdoll;
+  final Skeleton skeleton;
+}
+
+/// The hero fallen: its ragdoll, each joint's standing local matrix and its
+/// head height at bind, in metres.
+final class _Fallen {
+  const _Fallen({
+    required this.h,
+    required this.ragdoll,
+    required this.standing,
+    required this.headHeight,
+  });
+
+  final LoadedHero h;
+  final SkeletonRagdoll ragdoll;
+  final List<Matrix4> standing;
+  final double headHeight;
+}
+
+/// A limb's upper bone and the bone at its end.
+final class _Limb {
+  const _Limb(this.limb, this.end);
+
+  final String limb;
+  final String end;
 }
