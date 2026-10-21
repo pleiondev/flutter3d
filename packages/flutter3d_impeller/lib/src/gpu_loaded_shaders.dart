@@ -180,11 +180,14 @@ ByteData engineSectionOf(
     // the revision is held too when both sides know theirs. The running
     // side says it in short (`FlutterVersion.engineRevision` is ten
     // characters), the stamp in full, so one is a prefix of the other.
-    if ((stamp?.engine, engine) case (final String built, final String runs)
-        when built.isNotEmpty &&
-            runs.isNotEmpty &&
-            !built.startsWith(runs) &&
-            !runs.startsWith(built)) {
+    final built = stamp?.engine;
+    final runs = engine;
+    if (built != null &&
+        runs != null &&
+        built.isNotEmpty &&
+        runs.isNotEmpty &&
+        !built.startsWith(runs) &&
+        !runs.startsWith(built)) {
       throw ShaderBundleException(
         name: bundle.name,
         reason:

@@ -77,10 +77,13 @@ void main() {
       // What the backend feeds is what the stage declares: an attribute
       // declared and not fed reads nought, one fed and not declared refuses
       // the pipeline.
-      expect((
-        vertex: glsl.contains(glesVertexIndexAttribute),
-        instance: glsl.contains(glesInstanceIndexAttribute),
-      ), indexUseOf(name));
+      expect(
+        IndexUse(
+          vertex: glsl.contains(glesVertexIndexAttribute),
+          instance: glsl.contains(glesInstanceIndexAttribute),
+        ),
+        indexUseOf(name),
+      );
     });
   }
 

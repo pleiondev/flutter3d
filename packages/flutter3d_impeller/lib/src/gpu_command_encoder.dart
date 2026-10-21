@@ -593,24 +593,29 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
   // and anisotropy only — comparison, LOD clamps and border colours are
   // unblocked by upstream fields for them (Impeller's own SamplerDescriptor
   // has the first two).
-  Never _refuseSampler(SamplerDescriptor sampler) {
-    final (feature, what) = switch (sampler) {
-      SamplerDescriptor(compare: CompareFunction _) => (
-        DeviceFeature.samplerCompare,
-        'a comparison sampler',
-      ),
-      SamplerDescriptor(clampsToBorder: true) => (
-        DeviceFeature.samplerBorderColor,
-        'clamp-to-border address mode',
-      ),
-      _ => (DeviceFeature.samplerLodClamp, 'a level-of-detail clamp'),
-    };
-    throw UnsupportedCapabilityException(
-      feature,
-      backend: impellerBackendName,
-      reason: "flutter_gpu's SamplerOptions has no $what",
-    );
-  }
+  Never _refuseSampler(SamplerDescriptor sampler) => switch (sampler) {
+    SamplerDescriptor(compare: CompareFunction _) => _refuseSamplerState(
+      DeviceFeature.samplerCompare,
+      'a comparison sampler',
+    ),
+    SamplerDescriptor(clampsToBorder: true) => _refuseSamplerState(
+      DeviceFeature.samplerBorderColor,
+      'clamp-to-border address mode',
+    ),
+    _ => _refuseSamplerState(
+      DeviceFeature.samplerLodClamp,
+      'a level-of-detail clamp',
+    ),
+  };
+
+  /// The refusal for sampler state [feature] covers, which flutter_gpu's
+  /// SamplerOptions has no field for: [what].
+  Never _refuseSamplerState(DeviceFeature feature, String what) =>
+      throw UnsupportedCapabilityException(
+        feature,
+        backend: impellerBackendName,
+        reason: "flutter_gpu's SamplerOptions has no $what",
+      );
 
   // ------------------------------------------------- the 1.0 surface
 

@@ -28,8 +28,7 @@ final class GpuFrame {
 
   /// Each labelled pass, in submission order, with how long the queue took
   /// over it — null until it completes.
-  final List<({String label, int? micros})> _passes =
-      <({String label, int? micros})>[];
+  final List<_TimedPass> _passes = <_TimedPass>[];
 
   /// **GPU timings through the engine's own timeline, since 1.0.** flutter_gpu
   /// has no timestamp query, so the one span this side can see of a pass is
@@ -42,13 +41,13 @@ final class GpuFrame {
   /// Call at submission; call what this returns at completion.
   void Function() timePass(String label) {
     final index = _passes.length;
-    _passes.add((label: label, micros: null));
+    _passes.add(_TimedPass(label));
     final began = _now();
     final task = TimelineTask()
       ..start('GPU $label', arguments: <String, Object>{'frame': number});
     return () {
       task.finish();
-      _passes[index] = (label: label, micros: _now() - began);
+      _passes[index] = _TimedPass(label, _now() - began);
     };
   }
 
@@ -103,10 +102,19 @@ final class GpuFrame {
       GpuFrameTimings(
         frame: number,
         passes: List<GpuPassTiming>.unmodifiable(<GpuPassTiming>[
-          for (final (:label, :micros) in _passes)
+          for (final _TimedPass(:label, :micros) in _passes)
             if (micros != null) GpuPassTiming(label: label, micros: micros),
         ]),
       ),
     );
   }
+}
+
+/// A labelled pass and the microseconds the queue took over it, null until it
+/// completes.
+final class _TimedPass {
+  const _TimedPass(this.label, [this.micros]);
+
+  final String label;
+  final int? micros;
 }

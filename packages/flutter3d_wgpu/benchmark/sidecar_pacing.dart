@@ -86,7 +86,7 @@ Future<void> main() async {
       ..setFloat32(0, 1 / 60, Endian.little)
       ..setFloat32(4, -9.8, Endian.little)
       ..setFloat32(12, 0.5, Endian.little);
-    Future<({double held, double frame})> frame() async {
+    Future<_FrameTimes> frame() async {
       final watch = Stopwatch()..start();
       device.writeBuffer(params, 0, values);
       device.beginComputePass(label: 'pacing')
@@ -101,7 +101,7 @@ Future<void> main() async {
       final read = device.readBuffer(state);
       final held = watch.elapsedMicroseconds / 1000;
       await read;
-      return (held: held, frame: watch.elapsedMicroseconds / 1000);
+      return _FrameTimes(held: held, frame: watch.elapsedMicroseconds / 1000);
     }
 
     for (var i = 0; i < 30; i++) {
@@ -124,4 +124,13 @@ Future<void> main() async {
     params.dispose();
   }
   device.dispose();
+}
+
+/// One frame's timings in milliseconds: how long its calls kept the caller,
+/// and how long until its read-back arrived.
+final class _FrameTimes {
+  const _FrameTimes({required this.held, required this.frame});
+
+  final double held;
+  final double frame;
 }

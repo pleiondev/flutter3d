@@ -82,15 +82,15 @@ void main() {
       // samples on a device that opens no pass at all.
       final limits = device.limits;
       expect(
-        (
+        <int>[
           limits.maxColorAttachments,
           limits.maxColorAttachmentBytesPerSample,
           limits.maxSampleCount,
           limits.maxVertexBuffers,
           limits.maxVertexAttributes,
           limits.maxInterStageShaderVariables,
-        ),
-        (0, 0, 1, 0, 0, 0),
+        ],
+        <int>[0, 0, 1, 0, 0, 0],
       );
       expect(
         limits.maxComputeInvocationsPerWorkgroup,

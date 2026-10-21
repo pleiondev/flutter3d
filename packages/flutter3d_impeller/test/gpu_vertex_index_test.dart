@@ -80,12 +80,15 @@ void main() {
       isNull,
     );
     // A material's own vertex stage morphs, so it reads the vertex index.
-    expect(indexUseOf('RimGlowVertex'), (vertex: true, instance: false));
+    expect(
+      indexUseOf('RimGlowVertex'),
+      const IndexUse(vertex: true, instance: false),
+    );
   });
 
   test('a device that refuses the index for an engine stage stops trying', () {
     final answer = IndexStreamsAnswer();
-    const use = (vertex: true, instance: false);
+    const use = IndexUse(vertex: true, instance: false);
     expect(answer.shouldTry(use), isTrue);
     // A material's stage refused proves nothing: it may read no index.
     answer.refused('RimGlowVertex');
