@@ -5,8 +5,8 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3095 places,
-367 of them left to you; 392 are backend internals no application called.
+only in a major version. To get there, and on to this release, the API changed in 3100 places,
+371 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
 `flutter3d_build/lib/migrations/`, so they agree about what
@@ -1194,7 +1194,7 @@ carried out:
 - <a id="plugin_api-LoopRegistry-addSystem-access"></a>**`LoopRegistry.addSystem`** (nothing to do). `addSystem` takes optional `reads:` and `writes:`, empty by default, so every call compiles as it did. A class of your own that extends `LoopRegistry` adds the two named parameters to its `addSystem`.
 - <a id="plugin_api-OriginShifted-offset-record"></a>**`OriginShifted.offset`** (`migrate`). `WorldOffset` is a class: `.x` is `.x`, `.y` is `.y`, `.z` is `.z`; a destructuring pattern is yours to rewrite. `offset` is a `WorldOffset` with `x`, `y` and `z`, in metres, where it was a record; field reads are unchanged.
 - <a id="plugin_api-PluginManifest-idProblem"></a>**`PluginManifest.idProblem`** (by hand). A plugin id may no longer take the engine's namespace `f3d` (`f3d`, `f3d.render`), nor carry a `-`: the part before the first dot is the package that ships the plugin. Rename such a plugin after its package (`acme-ink` becomes `acme_ink`), in its manifest and wherever a `dependsOn`, a recorded run or a project file names it.
-- <a id="plugin_api-PluginManifest-isEngine"></a>**`PluginManifest.isEngine`** (by hand). A plugin whose id is in one of the engine's package namespaces (`flutter3d_post.glow`) is refused at install when the generated `plugins.g.dart` says another package marks it. Name the plugin after the package that ships it, and run `flutter3d plugins` (or a build) so `plugins.g.dart` is written with `PluginGroup.declared`.
+- <a id="plugin_api-PluginManifest-isEngine"></a>**`PluginManifest.isEngine`** (by hand). A plugin whose id is in one of the engine's package namespaces (`flutter3d_post.glow`) is refused at install when the generated `plugins.g.dart` says another package marks it. Name the plugin after the package that ships it, and run `flutter3d plugins` (or a build) so `plugins.g.dart` is written with `PluginGroup.marked`.
 - <a id="plugin_api-RenderAnchor-f3d"></a>**`RenderAnchor`** (nothing to do). Each engine anchor is named `f3d.<name>` (`f3d.after_bloom` where it was `after bloom`); `RenderAnchor.named` still finds one by its old word. Code that compared an anchor's name with a string uses the new word.
 - <a id="plugin_api-VmExtensions-register-add"></a>**`VmExtensions.register`** (`dart fix`). `VmExtensions.register` is `VmExtensions.add`. A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
 - <a id="plugin_api-registerFlutter3dExtension"></a>**`registerFlutter3dExtension`** (`dart fix`). `registerFlutter3dExtension` is imported from `package:flutter3d_plugin_api/internal.dart`. The door to `ext.flutter3d.*` is the engine's alone and lives in `internal.dart`, outside semver. A plugin registers its extensions through the `VmExtensions` its host hands it, under its own id; an application through `VmExtensions()`, under an area of its own: the engine's areas, `f3d` and the engine's package names are refused there.
