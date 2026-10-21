@@ -96,6 +96,7 @@ extension _PlanarPasses on Renderer {
     // A reflection shows the light, whatever the frame's debug view: the
     // mirror is part of the picture being debugged, not a material in it.
     _suppressDebugViews();
+    _drawingView(rect);
     pass.setState(
       Renderer._kSceneViewState.copyWith(
         viewport: PassViewport.ofRect(rect),

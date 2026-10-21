@@ -2923,6 +2923,35 @@ final class RenderSettings {
     autoExposure: const AutoExposureSettings(),
   ).without(pixelAlteringSteps);
 
+  /// These settings, arranged so a colour a material wrote reaches the frame
+  /// as that colour — a scale a reader matches a surface against, a heat
+  /// map, a category's swatch — **with the edges still smoothed**.
+  ///
+  /// [forMeasurement] gives the exact colour too, and switches edge smoothing
+  /// off with everything else that moves a pixel, because a frame read back
+  /// as numbers wants no blend of two of them. A picture a person reads a
+  /// colour scale off wants the opposite trade: the colour inside a surface
+  /// exact, and its edge a blend rather than a staircase. So this is
+  /// [forMeasurement] with [RenderStep.edgeSmoothing] left as it was, and the
+  /// look — grade, lens distortion, vignette and grain — switched off as
+  /// well, since each of those moves a colour inside a surface.
+  ///
+  /// Exposure one, no tone curve, the meter off; bloom and the rest of
+  /// [pixelAlteringSteps] off. Edge smoothing is kept, not switched on: a
+  /// frame that had none still has none.
+  RenderSettings dataColors() =>
+      copyWith(
+        tonemap: false,
+        exposure: 1.0,
+        autoExposure: const AutoExposureSettings(),
+      ).without(<RenderStep>{
+        for (final step in pixelAlteringSteps)
+          if (step != RenderStep.edgeSmoothing) step,
+        RenderStep.colorGrade,
+        RenderStep.lensDistortion,
+        RenderStep.vignetteAndGrain,
+      });
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

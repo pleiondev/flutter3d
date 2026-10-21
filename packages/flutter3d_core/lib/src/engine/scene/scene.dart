@@ -208,6 +208,17 @@ final class Scene {
   /// How many of [lights] do not fit the lights one draw is lit by
   /// (`LightNode.maxLights`): zero for a scene that fits. What an editor
   /// warns about before a frame is drawn.
+  ///
+  /// **The budget.** One draw is lit by 8 lights (`LightNode.maxLights`);
+  /// the frame carries up to 24 more in the slots the clustered path reads
+  /// (`LightNode.maxExtraLights`), so 32 in all, and a light past those is
+  /// dropped. This counts every light past the first 8, the carried ones
+  /// among them: a scene that answers above 24 here is losing lights.
+  ///
+  /// **Sixty lamps in a street** do not need sixty lights. Give every lamp
+  /// an emissive material, which costs no light at all, and real lights to
+  /// the few nearest the camera, moved as it moves: the cookbook's
+  /// `many_lamps.dart` keeps this at zero after every step.
   int get overflowingLights => (LightBuffer()..gather(lights)).overflow;
   late final List<LightNode> _lightsView = UnmodifiableListView<LightNode>(
     _lights,

@@ -178,11 +178,15 @@ final class RenderMaterial {
 
   /// The material a `buildPolyline` mesh is drawn with — `gfx-86n`.
   ///
-  /// [viewportWidth] and [viewportHeight] are the render target in pixels, the
-  /// same pixels the line's width was given in. They are the one thing the
+  /// **Omit [viewportWidth] and [viewportHeight] and the line follows its
+  /// target**: each draw widens it against the pixel size of the view it is
+  /// drawn into, so a resize needs nothing from the application. Given, they
+  /// are the render target in pixels, the same pixels the line's width was
+  /// given in, and they win over the target's. They are the one thing the
   /// vertex stage needs that no engine block carries, so they travel as this
   /// material's own parameter; on a resize, write the new size into
-  /// [polylineViewport] rather than rebuilding anything.
+  /// [polylineViewport] rather than rebuilding anything. Give both or
+  /// neither.
   ///
   /// **Double-sided, and not as a preference.** Which way a band's triangles
   /// wind on screen depends on which way the line is heading relative to the
@@ -197,15 +201,28 @@ final class RenderMaterial {
   /// is to lift the points, not to bias the pass.
   factory RenderMaterial.polyline({
     String? name,
-    required double viewportWidth,
-    required double viewportHeight,
-  }) => RenderMaterial(
-    name: name,
-    lighting: LightingModel.polyline,
-    doubleSided: true,
-    parameters: MaterialParameters()
-      ..setNamed('viewport', <double>[viewportWidth, viewportHeight, 0, 0]),
-  );
+    double? viewportWidth,
+    double? viewportHeight,
+  }) {
+    if ((viewportWidth == null) != (viewportHeight == null)) {
+      throw ArgumentError(
+        'RenderMaterial.polyline takes both viewportWidth and viewportHeight '
+        'or neither; only one was given.',
+      );
+    }
+    return RenderMaterial(
+      name: name,
+      lighting: LightingModel.polyline,
+      doubleSided: true,
+      parameters: MaterialParameters()
+        ..setNamed('viewport', <double>[
+          viewportWidth ?? 0,
+          viewportHeight ?? 0,
+          0,
+          0,
+        ]),
+    );
+  }
 
   /// The material an `ImpostorNode` is drawn with — `C4`.
   ///
@@ -234,6 +251,10 @@ final class RenderMaterial {
   /// The render target size a [RenderMaterial.polyline] widens its line against, as
   /// the list the renderer binds — so writing to it takes effect on the next
   /// frame, with nothing rebuilt. Null for any other material.
+  ///
+  /// Zeros while the material follows its target — made without a size. The
+  /// renderer never writes into it: it binds the size of the view being
+  /// drawn in its place at each draw, so the material keeps following.
   Float32List? get polylineViewport =>
       lighting == LightingModel.polyline ? parameters['viewport'] : null;
 

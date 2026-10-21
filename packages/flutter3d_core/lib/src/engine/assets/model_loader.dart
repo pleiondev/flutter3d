@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter3d_core/formats.dart';
 
+import '../../formats/ranged_decode.dart';
 import 'model_isolate.dart';
 
 export 'package:flutter3d_core/formats.dart'
@@ -51,10 +52,17 @@ export 'asset_source.dart';
 /// cancel signal ([AssetRead]). It stays on this isolate with the read, so
 /// its listener may close over anything; a load canceled before the file
 /// arrives fails with `ResourceLoadCanceledException` and decodes nothing.
+///
+/// **A `ModelDecoder.ranged` decoder is the exception**: it reads as it
+/// decodes, and its reads and [read]'s listener are here, so it decodes
+/// here, through [decodeModel].
 Future<ModelDocument> decodeModelInIsolate(
   ModelLoadRequest request, {
   AssetRead read = AssetRead.whole,
 }) async {
+  if (rangedDecoderFor(request) != null) {
+    return decodeModel(request, read: read);
+  }
   // The web has no isolates: `decodeOnIsolate` there is the browser's decode
   // worker where one is running (`WebDecodeWorker`), and the page itself
   // where not — see `model_isolate_web.dart`.
