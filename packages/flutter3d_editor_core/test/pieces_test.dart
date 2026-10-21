@@ -206,7 +206,7 @@ void main() {
       // candela now.
       expect(
         editing.light!.intensity,
-        closeTo(5.0 * LevelLight.defaultIntensity, 1e-2),
+        closeTo(5.0 * LevelLight.absentIntensity, 1e-2),
       );
     });
 
@@ -221,7 +221,7 @@ void main() {
 
       expect(
         editing.light!.intensity,
-        greaterThanOrEqualTo(0.05 * LevelLight.defaultIntensity - 1e-3),
+        greaterThanOrEqualTo(0.05 * LevelLight.lampIntensity - 1e-3),
         reason:
             'forty presses put it at ${editing.light!.intensity}, which '
             'is a light nobody can find again except by reading the file',

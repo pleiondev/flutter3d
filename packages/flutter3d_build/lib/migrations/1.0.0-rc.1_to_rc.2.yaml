@@ -10786,3 +10786,47 @@ entries:
     reason: >-
       Only a positional parameter's name changed, from one that said world
       to one that says the space it is in; a call reads as before.
+
+  # A level light made with no intensity is as bright as its type, as a
+  # `LightNode` is; the file's constant keeps its meaning under its own name.
+
+  - id: sim-LevelLight-defaultIntensity-absentIntensity
+    package: flutter3d_sim
+    symbol: LevelLight.defaultIntensity
+    kind: rename
+    to: LevelLight.absentIntensity
+    guidance: >-
+      The 5 790.6 a level row without `intensity` means is
+      `absentIntensity`, the format's constant: it is not what a light made
+      in code defaults to any more. As a factor that lifts a pre-1.0
+      strength it is unchanged.
+
+  - id: sim-LevelLight-default-by-type
+    package: flutter3d_sim
+    symbol: LevelLight.LevelLight
+    kind: manual
+    guidance: >-
+      A `LevelLight` made with no `intensity` is 15 000 lux for a
+      directional light and an 800-lumen bulb for any other
+      (`LevelLight.defaultIntensityFor`), as a `LightNode` is; it was
+      5 790.6 whatever its type. Where the light should keep its old
+      brightness, pass `intensity: LevelLight.absentIntensity`; a light
+      read from a file is unchanged.
+
+  - id: editor_core-AddLevelLight-defaultIntensity-lamp
+    package: flutter3d_editor_core
+    symbol: AddLevelLight.defaultIntensity
+    kind: none
+    reason: >-
+      A light the editor puts down without a strength is a point lamp's
+      `LevelLight.lampIntensity`, about 63.7 cd, where it was four pre-1.0
+      units; a caller that named the constant gets the new value, and one
+      that passed its own strength is unchanged.
+
+  - id: editor_core-Editing-addLight-default
+    package: flutter3d_editor_core
+    symbol: Editing.addLight
+    kind: none
+    reason: >-
+      Its default strength is `LevelLight.lampIntensity`, as
+      `AddLevelLight`'s; a call that passed `intensity:` is unchanged.

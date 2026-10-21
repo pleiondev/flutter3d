@@ -25,7 +25,7 @@ final class LevelLoaderDemo extends ShowcaseDemo {
     lights: <LevelLight>[
       LevelLight(
         position: Vector3(0, 3, 0),
-        intensity: 5.0 * LevelLight.defaultIntensity,
+        intensity: 5.0 * LevelLight.absentIntensity,
         range: 10.0,
       ),
     ],

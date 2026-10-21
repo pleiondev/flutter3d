@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show LinearColor;
@@ -13,20 +15,22 @@ final Vector3 _origin = Vector3.zero();
 /// A light placed by the level rather than by the renderer.
 final class LevelLight {
   /// A light of [type] (point by default) at [position], pointing along
-  /// [direction] (down by default); both are copied. [castsShadow] null
-  /// casts for a directional light only, and a null [id] is derived.
+  /// [direction] (down by default); both are copied. [intensity] null is
+  /// [defaultIntensityFor] the type, [castsShadow] null casts for a
+  /// directional light only, and a null [id] is derived.
   LevelLight({
     String? id,
     this.type = LightType.point,
     Vector3? position,
     Vector3? direction,
     this.color = LinearColor.white,
-    this.intensity = defaultIntensity,
+    double? intensity,
     this.range = 0.0,
     bool? castsShadow,
     this.name,
     Map<String, Object?> source = const <String, Object?>{},
-  }) : castsShadow = castsShadow ?? type == LightType.directional,
+  }) : intensity = intensity ?? defaultIntensityFor(type),
+       castsShadow = castsShadow ?? type == LightType.directional,
        position = position?.clone() ?? Vector3.zero(),
        direction = direction?.clone() ?? Vector3(0.0, -1.0, 0.0),
        // ignore: prefer_initializing_formals
@@ -64,7 +68,7 @@ final class LevelLight {
       position: json.vector3('at', fallback: Vector3.zero()),
       direction: json.vector3('direction', fallback: Vector3(0.0, -1.0, 0.0)),
       color: json.linearColor('color', fallback: LinearColor.white),
-      intensity: json.numberOr('intensity', defaultIntensity),
+      intensity: json.numberOr('intensity', absentIntensity),
       range: json.numberOr('range', 0.0),
       castsShadow: json.flagOr(
         'castsShadow',
@@ -107,10 +111,41 @@ final class LevelLight {
   /// bright as it did.
   final double intensity;
 
-  /// The strength of a light that does not say one, in candela or lux: one
-  /// pre-1.0 unit, so a light a document left at its default keeps the
-  /// brightness it had across the lift.
-  static const double defaultIntensity = 5790.583578; // π × 1843.2
+  /// The strength a level document means by a light row with no
+  /// `intensity`, in candela or lux: one pre-1.0 unit, so a light a
+  /// document left at its default keeps the brightness it had across the
+  /// lift. The file's constant, read and written by [toJson]; a light made
+  /// in code takes [defaultIntensityFor] its type.
+  static const double absentIntensity = 5790.583578; // π × 1843.2
+
+  /// What a directional light made without an intensity shines with, in
+  /// lux: 15 000, the sun through a thin haze, as the renderer's
+  /// `LightNode.sunIlluminance`.
+  static const double sunIlluminance = 15000.0;
+
+  /// The flux any other light made without an intensity puts out, in
+  /// lumens: an ordinary household bulb's 800, as the renderer's
+  /// `LightNode.lampLumens`.
+  static const double lampLumens = 800.0;
+
+  /// A point light's [lampLumens] over the whole sphere, in candela: about
+  /// 63.7, the intensity a point light made without one shines with.
+  static const double lampIntensity = lampLumens / (4.0 * math.pi);
+
+  /// The intensity a light of [type] is made with when none is given, the
+  /// renderer's `LightNode.defaultIntensityFor` for the cone a level's spot
+  /// light is drawn with: [sunIlluminance] lux for a directional light, and
+  /// [lampLumens] in candela over the solid angle any other covers (about
+  /// 63.7 cd for a point lamp). A plugin's own type takes its base's.
+  static double defaultIntensityFor(LightType type) => switch (type.base) {
+    LightType.directional => sunIlluminance,
+    // The quarter-turn cone a level's spot light is drawn with.
+    LightType.spot =>
+      lampLumens / (2.0 * math.pi * (1.0 - math.cos(math.pi / 4.0))),
+    // One face, Lambertian: the flux is π times the axial candela.
+    LightType.area => lampLumens / math.pi,
+    _ => lampIntensity,
+  };
 
   /// How far a point or spot light reaches, in metres; zero is unbounded.
   final double range;
@@ -160,7 +195,7 @@ final class LevelLight {
     WriteThroughField(
       'intensity',
       intensity,
-      whenAbsent: intensity != defaultIntensity,
+      whenAbsent: intensity != absentIntensity,
     ),
     WriteThroughField('range', range, whenAbsent: range != 0.0),
     WriteThroughField(

@@ -282,6 +282,10 @@ const Map<String, String> manualAllowlist = <String, String>{
       'one name stood for two classes, told apart only by which library a '
       'file imported it from: a rename would rename the engine\'s '
       '`Ktx2Texture` too, and which one a use means is the import\'s',
+  'sim-LevelLight-default-by-type':
+      'a default that changed for a light made without the argument, as '
+      'core-LightNode-default-by-type\'s: the call compiles and runs as '
+      'written, and whether the old brightness was meant is the caller\'s',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

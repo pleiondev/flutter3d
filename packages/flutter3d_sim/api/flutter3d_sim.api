@@ -1729,7 +1729,7 @@ typedef LevelKit = void Function(LevelSketch sketch, LevelRecipe recipe);
 
 final class LevelLight
   LevelLight withId(String id)
-  LevelLight({String? id, this.type = LightType.point, Vector3? position, Vector3? direction, this.color = LinearColor.white, this.intensity = defaultIntensity, this.range = 0.0, bool? castsShadow, this.name, Map<String, Object?> source = const <String, Object?>{}})
+  LevelLight({String? id, this.type = LightType.point, Vector3? position, Vector3? direction, this.color = LinearColor.white, double? intensity, this.range = 0.0, bool? castsShadow, this.name, Map<String, Object?> source = const <String, Object?>{}})
   Map<String, Object?> toJson()
   factory LevelLight.fromJson(Map<String, Object?> json)
   final LightType type
@@ -1741,7 +1741,11 @@ final class LevelLight
   final bool castsShadow
   final double intensity
   final double range
-  static const double defaultIntensity = 5790.583578
+  static const double absentIntensity = 5790.583578
+  static const double lampIntensity = lampLumens / (4.0 * math.pi)
+  static const double lampLumens = 800.0
+  static const double sunIlluminance = 15000.0
+  static double defaultIntensityFor(LightType type)
 
 final class LevelMaterial
   LevelMaterial({LinearColor? baseColor, this.roughness = 0.85, this.metallic = 0.0, this.emissive, this.emissiveStrength = 0.0, this.texelsPerMeter = 1.0, this.albedo, this.normal, this.orm, this.fmat, this.depthLayer = 0, MaterialParameters? parameters, this.materialVersion, this.physicalMaterial, Map<String, Object?> source = const <String, Object?>{}})

@@ -337,7 +337,7 @@ final class Level extends FormatDocument {
   ///   draw every light thousands of times too bright, so the version marks
   ///   it; the lift multiplies by the old unit, and a light that never named
   ///   its strength keeps meaning the same one
-  ///   ([LevelLight.defaultIntensity]);
+  ///   ([LevelLight.absentIntensity]);
   /// * American spelling in the keys: `behaviours` is `behaviors`, an
   ///   entity's `behaviour` property is `behavior`, and a material's
   ///   `texelsPerMetre` is `texelsPerMeter`;

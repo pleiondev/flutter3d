@@ -59,7 +59,7 @@ Level _room({
     // each: the light itself is in candela.
     LevelLight(
       position: Vector3(0.0, 1.5, 0.0),
-      intensity: intensity * LevelLight.defaultIntensity,
+      intensity: intensity * LevelLight.absentIntensity,
     ),
   ],
 );

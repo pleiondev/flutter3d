@@ -412,8 +412,9 @@ final class AddLevelLight extends EditorCommand {
   }) : at = at.clone();
 
   /// The strength a light is put down with when nothing says one, in
-  /// candela: four of [LevelLight.defaultIntensity], about 23 000.
-  static const double defaultIntensity = 4.0 * LevelLight.defaultIntensity;
+  /// candela: a point light's default, [LevelLight.lampIntensity], about
+  /// 63.7.
+  static const double defaultIntensity = LevelLight.lampIntensity;
 
   /// Where the light goes, in metres.
   final Vector3 at;

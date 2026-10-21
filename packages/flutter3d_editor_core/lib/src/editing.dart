@@ -631,7 +631,7 @@ final class Editing {
   /// point light needs is.
   void addLight(
     Vector3 at, {
-    double intensity = 4.0 * LevelLight.defaultIntensity,
+    double intensity = LevelLight.lampIntensity,
     double range = 8.0,
   }) {
     _remember('add a light');
@@ -708,7 +708,7 @@ final class Editing {
     final it = light;
     if (it == null) return;
     _remember('brighten');
-    const unit = LevelLight.defaultIntensity;
+    const unit = LevelLight.lampIntensity;
     level.lights[selected!] = LevelLight.fromJson(<String, Object?>{
       ...it.toJson(),
       'intensity': double.parse(
@@ -863,7 +863,7 @@ final class Editing {
       },
       Piece.light => const <String, Object?>{
         'type': 'point',
-        'intensity': LevelLight.defaultIntensity,
+        'intensity': LevelLight.lampIntensity,
         'range': 0.0,
         'color': <double>[1.0, 1.0, 1.0],
         'direction': <double>[0.0, -1.0, 0.0],

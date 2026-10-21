@@ -53,7 +53,7 @@ Map<String, Object?> _point(List<double> at, {double intensity = 3.0}) =>
     };
 
 /// One pre-1.0 unit of strength, which the version-1 documents here write.
-const double _unit = LevelLight.defaultIntensity;
+const double _unit = LevelLight.absentIntensity;
 
 /// [row], a version-1 light, read as a level reads it: lifted to candela.
 LevelLight _lifted(Map<String, Object?> row) =>

@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 1020 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 60 by hand: 436 `dart fix`, 285 `migrate`, 60 by hand, 219 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 1024 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 61 by hand: 437 `dart fix`, 285 `migrate`, 61 by hand, 221 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -621,6 +621,8 @@ carried out:
 
 ### `flutter3d_editor_core`
 
+- <a id="editor_core-AddLevelLight-defaultIntensity-lamp"></a>**`AddLevelLight.defaultIntensity`** (nothing to do). A light the editor puts down without a strength is a point lamp's `LevelLight.lampIntensity`, about 63.7 cd, where it was four pre-1.0 units; a caller that named the constant gets the new value, and one that passed its own strength is unchanged.
+- <a id="editor_core-Editing-addLight-default"></a>**`Editing.addLight`** (nothing to do). Its default strength is `LevelLight.lampIntensity`, as `AddLevelLight`'s; a call that passed `intensity:` is unchanged.
 - <a id="editor_core-GizmoMark-bounds-record"></a>**`GizmoMark.bounds`** (`migrate`). `GizmoBounds` is a class: `.$1` is `.min`, `.$2` is `.max`; a destructuring pattern is yours to rewrite. `bounds` answers a `GizmoBounds` with `min` and `max` corners where it answered a pair; only a destructuring pattern names the class.
 - <a id="editor_core-LightPlan-pngs-record"></a>**`LightPlan.pngs`** (`migrate`). `LightPlanPngs` is a class: `.before` is `.before`, `.after` is `.after`; a destructuring pattern is yours to rewrite. `pngs` answers a `LightPlanPngs` with the same `before` and `after`; field reads keep compiling, a pattern names the class.
 - <a id="editor-LightView-class"></a>**`LightView`** (`migrate`). `LightView` is a class: `.from` is `.from`, `.at` is `.at`; a destructuring pattern is yours to rewrite. `LightView` is a class: a record literal `(from: …, at: …)` is `LightView(from: …, at: …)`; the fields read as before, and a destructuring pattern is `final LightView(:from, …) = …`.
@@ -1297,6 +1299,8 @@ carried out:
 - <a id="sim-JsonPost-answer"></a>**`JsonPost`** (`migrate`). `JsonAnswer` is a class: `.status` is `.status`, `.body` is `.body`; a destructuring pattern is yours to rewrite. A `JsonPost` answers a `JsonAnswer`: a post of your own returns `JsonAnswer(status: …, body: …)` where it returned `(status: …, body: …)`; `status` and `body` read as before.
 - <a id="sim-JumpReach-JumpReach-of-settings-positional"></a>**`JumpReach.JumpReach.of`** (nothing to do). Only a positional parameter it names was renamed, to `settings`; no call names a positional parameter, and the value is as before.
 - <a id="sim-KeyHolder-base"></a>**`KeyHolder`** (`migrate`). `KeyHolder` is a `base` class: a class below it is `base` itself, and `implements KeyHolder` becomes `extends KeyHolder`. `KeyHolder` is a base mixin class: a holder mixes it in and is `base` or `final`; nothing implements it.
+- <a id="sim-LevelLight-default-by-type"></a>**`LevelLight.LevelLight`** (by hand). A `LevelLight` made with no `intensity` is 15 000 lux for a directional light and an 800-lumen bulb for any other (`LevelLight.defaultIntensityFor`), as a `LightNode` is; it was 5 790.6 whatever its type. Where the light should keep its old brightness, pass `intensity: LevelLight.absentIntensity`; a light read from a file is unchanged.
+- <a id="sim-LevelLight-defaultIntensity-absentIntensity"></a>**`LevelLight.defaultIntensity`** (`dart fix`). `LevelLight.defaultIntensity` is `LevelLight.absentIntensity`. The 5 790.6 a level row without `intensity` means is `absentIntensity`, the format's constant: it is not what a light made in code defaults to any more. As a factor that lifts a pre-1.0 strength it is unchanged.
 - <a id="sim-LevelRules"></a>**`LevelRules`** (nothing to do). It takes or answers the final class that replaced a record (its own entry names the fields): a record literal passed to it is written as that class, with the same field names.
 - <a id="sim-LevelRules-perRoom-record"></a>**`LevelRules.perRoom`** (`migrate`). `RoomScatter` is a class: `.entity` is `.entity`, `.count` is `.count`; a destructuring pattern is yours to rewrite. `perRoom` is a list of `RoomScatter` with the same `entity` and `count`; write `RoomScatter(entity: …, count: …)` where a record literal stood.
 - <a id="sim-LightmapLayout-neutralUv-record"></a>**`LightmapLayout.neutralUv`** (`migrate`). `LightmapUv` is a class: `.$1` is `.u`, `.$2` is `.v`; a destructuring pattern is yours to rewrite. `neutralUv` answers a `LightmapUv` with `u` and `v`, where it answered a pair; only a destructuring pattern names the class.
@@ -1308,8 +1312,8 @@ carried out:
 - <a id="sim-NavLattice-NavLattice-of-settings"></a>**`NavLattice.NavLattice.of`** (`dart fix`). A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
 - <a id="sim-NavMesh-bake-settings"></a>**`NavMesh.bake`** (`dart fix`). A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
 - <a id="sim-NavMesh-bakeLevel-settings"></a>**`NavMesh.bakeLevel`** (`dart fix`). A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
-- <a id="sim-NavMesh-bakeLevelFor-settings"></a>**`NavMesh.bakeLevelFor`** (`dart fix`). A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
 - <a id="sim-NavMesh-bakeLevelFor-bodies"></a>**`NavMesh.bakeLevelFor`** (`migrate`). `NavBody` is a class: `.$1` is `.radius`, `.$2` is `.height`; a destructuring pattern is yours to rewrite. `NavMesh.bakeLevelFor` takes its bodies as `NavBody`s: write each `(radius, height)` pair as `NavBody(radius: radius, height: height)`.
+- <a id="sim-NavMesh-bakeLevelFor-settings"></a>**`NavMesh.bakeLevelFor`** (`dart fix`). A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
 - <a id="sim-NavMesh-config-settings"></a>**`NavMesh.config`** (`dart fix`). `NavMesh.config` is `NavMesh.settings`. A parameter that takes a `…Settings` is named `settings`, as every other one is: the same value under the new name.
 - <a id="x4-sim-Pace-Pace-names"></a>**`Pace.Pace`** (`dart fix`). The named arguments are renamed with the fields they set: a time in a `double` says seconds, a step's length is `dt`, and an increment has a name of its own. The same values.
 - <a id="x4-sim-Pace-lost-seconds"></a>**`Pace.lost`** (`dart fix`). `Pace.lost` is `Pace.lostSeconds`. A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
