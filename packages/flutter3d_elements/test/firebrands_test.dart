@@ -15,7 +15,7 @@ import 'package:vector_math/vector_math.dart';
 const double _dt = 1 / 60;
 
 /// A tree's crown of dry thatch alight, in a breeze along x.
-({ElementsSimulation elements, NativeBody crown}) _burningCrown() {
+_Crown _burningCrown() {
   final elements = ElementsSimulation();
   elements.world.wind = Vector3(4.0, 0.0, 0.0);
   final crown = elements.track(
@@ -35,7 +35,7 @@ const double _dt = 1 / 60;
     by: Igniter.propaneTorch,
     at: Vector3(0.0, 2.0, 0.0),
   );
-  return (elements: elements, crown: crown.native);
+  return _Crown(elements: elements, crown: crown.native);
 }
 
 /// A brand: a pine twig's end, a centimetre across, as dense as the
@@ -46,7 +46,7 @@ void main() {
   test('a fire lofts its share of what it burns, brand by brand', () {
     // Mutation: a die per step (the strategy map's way) — the count no
     // longer follows the fuel burnt.
-    final (:elements, :crown) = _burningCrown();
+    final _Crown(:elements, :crown) = _burningCrown();
     addTearDown(elements.dispose);
     final brands = Firebrands(
       elements.world,
@@ -76,7 +76,7 @@ void main() {
   test('a brand leaves as hot as the flame, up the plume and with the '
       'wind', () {
     // Mutation: lofted at the air's temperature — it lights nothing.
-    final (:elements, crown: _) = _burningCrown();
+    final _Crown(:elements) = _burningCrown();
     addTearDown(elements.dispose);
     final brands = Firebrands(elements.world, brand: _brand, share: 0.2);
     NativeBody? first;
@@ -100,7 +100,7 @@ void main() {
   test('no more than the game\'s budget is alight at once', () {
     // Mutation: loft past `most` — the second brand of a pair is lofted
     // while the first still burns.
-    final (:elements, crown: _) = _burningCrown();
+    final _Crown(:elements) = _burningCrown();
     addTearDown(elements.dispose);
     final brands = Firebrands(
       elements.world,
@@ -119,7 +119,7 @@ void main() {
   test('a save puts back the brands and the fuel owed towards the next', () {
     // Mutation: leave `owed` out of the save — the restored fire lofts its
     // next brand later than the run did.
-    final (:elements, crown: _) = _burningCrown();
+    final _Crown(:elements) = _burningCrown();
     addTearDown(elements.dispose);
     final world = elements.world;
     final brands = Firebrands(world, brand: _brand, share: 0.2);
@@ -148,4 +148,12 @@ void main() {
     brands.restore(saved);
     expect(onward(), first);
   });
+}
+
+/// The elements [_burningCrown] sets up and the crown alight in them.
+final class _Crown {
+  const _Crown({required this.elements, required this.crown});
+
+  final ElementsSimulation elements;
+  final NativeBody crown;
 }

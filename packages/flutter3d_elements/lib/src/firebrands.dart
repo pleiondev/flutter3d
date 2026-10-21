@@ -64,8 +64,7 @@ final class Firebrands {
 
   /// The brands in the world, oldest first, each with the seconds since it
   /// was lofted.
-  final List<({NativeBody body, double age})> _brands =
-      <({NativeBody body, double age})>[];
+  final List<_Brand> _brands = <_Brand>[];
 
   /// What each fire, by its body, has burnt towards its next brand, in
   /// brands.
@@ -92,7 +91,7 @@ final class Firebrands {
         _brands.removeAt(i);
         if (world.contains(body)) world.removeBody(body);
       } else {
-        _brands[i] = (body: body, age: b.age + dt);
+        _brands[i] = _Brand(body: body, age: b.age + dt);
       }
     }
     final burning = <NativeBody>{};
@@ -140,7 +139,7 @@ final class Firebrands {
       ..setVelocity(body, fire.axis * rising + world.windAt(tip))
       ..setTemperature(body, brand.temperature ?? hot);
     if (brand.rounding > 0) world.setRounding(body, brand.rounding);
-    _brands.add((body: body, age: 0.0));
+    _brands.add(_Brand(body: body, age: 0.0));
   }
 
   /// [body] taken out, if it is a brand: one a game has seen land where it
@@ -176,7 +175,7 @@ final class Firebrands {
     if (saved['brands'] case final List<Object?> brands) {
       for (final b in brands) {
         if (b case [final int raw, final num age]) {
-          _brands.add((body: NativeBody(raw), age: age.toDouble()));
+          _brands.add(_Brand(body: NativeBody(raw), age: age.toDouble()));
         }
       }
     }
@@ -189,4 +188,14 @@ final class Firebrands {
     }
     if (saved['skipped'] case final int skipped) _skipped = skipped;
   }
+}
+
+/// A brand in the world, and how long since it was lofted.
+final class _Brand {
+  const _Brand({required this.body, required this.age});
+
+  final NativeBody body;
+
+  /// In seconds.
+  final double age;
 }

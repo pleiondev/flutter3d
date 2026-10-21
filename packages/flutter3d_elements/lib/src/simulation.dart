@@ -492,7 +492,7 @@ final class Solid {
       return math.pi * (a + r) * (a + r) * (2.0 * b + 4.0 / 3.0 * (a + r));
     }
     if (shape.kind == NativeShape.box(Vector3(1, 1, 1)).kind) {
-      final (x, y, z) = (2 * a, 2 * b, 2 * c);
+      final x = 2 * a, y = 2 * b, z = 2 * c;
       return x * y * z +
           2.0 * (x * y + y * z + x * z) * r +
           math.pi * (x + y + z) * r * r +
@@ -662,8 +662,7 @@ final class WaterBody {
       .pourShallowLiquid(native, at.x, at.z, radius: radius, volume: volume);
 
   int _springs = 0, _outlets = 0;
-  final Map<int, ({Vector3 at, double radius})> _springsAt =
-      <int, ({Vector3 at, double radius})>{};
+  final Map<int, _Spring> _springsAt = <int, _Spring>{};
 
   /// Every cell between [from] and [to], seen from above, filled or drained
   /// to [level], a height in the world: a tank, a flooded hall.
@@ -698,7 +697,7 @@ final class WaterBody {
     double radius = 0.0,
   }) {
     final index = _springs++;
-    _springsAt[index] = (at: at, radius: radius);
+    _springsAt[index] = _Spring(at: at, radius: radius);
     _world.setShallowSource(
       native,
       index,
@@ -782,19 +781,20 @@ final class Fires {
   Fires._(this._elements);
 
   final ElementsSimulation _elements;
-  final List<({NativeBody body, Vector3 at, Igniter by, double left})> _held =
-      <({NativeBody body, Vector3 at, Igniter by, double left})>[];
+  final List<_HeldFlame> _held = <_HeldFlame>[];
 
   /// [by] held to [body] at [at] — its middle when not given — until it has
   /// been held its time: the body catches when the flux has brought its
   /// surface there, or not at all.
   void ignite(TrackedBody body, {required Igniter by, Vector3? at}) =>
-      _held.add((
-        body: body.native,
-        at: at ?? _elements.world.localPositionOf(body.native),
-        by: by,
-        left: by.seconds,
-      ));
+      _held.add(
+        _HeldFlame(
+          body: body.native,
+          at: at ?? _elements.world.localPositionOf(body.native),
+          by: by,
+          left: by.seconds,
+        ),
+      );
 
   /// [burner] burning on [body]; null puts it out.
   ///
@@ -809,7 +809,7 @@ final class Fires {
     if (burner == null || fuel == null) {
       _fed.remove(body.native);
     } else {
-      _fed[body.native] = (rate: burner.rate, left: fuel);
+      _fed[body.native] = _Fed(rate: burner.rate, left: fuel);
     }
   }
 
@@ -819,8 +819,7 @@ final class Fires {
 
   /// The burners fed a measure of fuel, by the kg/s each burns and the kg
   /// each has left, in the order they were lit.
-  final Map<NativeBody, ({double rate, double left})> _fed =
-      <NativeBody, ({double rate, double left})>{};
+  final Map<NativeBody, _Fed> _fed = <NativeBody, _Fed>{};
 
   /// The burners fed this step: one with nothing left goes out and says so,
   /// and each other burns its rate from what it has.
@@ -838,7 +837,7 @@ final class Fires {
           l.onBurnerOut?.call(out);
         }
       } else {
-        _fed[body] = (rate: fed.rate, left: fed.left - fed.rate * step.dt);
+        _fed[body] = _Fed(rate: fed.rate, left: fed.left - fed.rate * step.dt);
       }
     }
   }
@@ -876,7 +875,12 @@ final class Fires {
         area: h.by.area,
         temperature: h.by.temperature,
       );
-      _held[k] = (body: h.body, at: h.at, by: h.by, left: h.left - dt);
+      _held[k] = _HeldFlame(
+        body: h.body,
+        at: h.at,
+        by: h.by,
+        left: h.left - dt,
+      );
     }
   }
 
@@ -935,7 +939,10 @@ final class Fires {
         'rate': final num rate,
         'left': final num left,
       }) {
-        _fed[NativeBody(raw)] = (rate: rate.toDouble(), left: left.toDouble());
+        _fed[NativeBody(raw)] = _Fed(
+          rate: rate.toDouble(),
+          left: left.toDouble(),
+        );
       }
     }
   }
@@ -952,20 +959,60 @@ final class Fires {
         'seconds': final num seconds,
         'left': final num left,
       }) {
-        _held.add((
-          body: NativeBody(body),
-          at: Vector3(x.toDouble(), y.toDouble(), z.toDouble()),
-          by: Igniter(
-            flux: flux.toDouble(),
-            area: area.toDouble(),
-            temperature: temperature.toDouble(),
-            seconds: seconds.toDouble(),
+        _held.add(
+          _HeldFlame(
+            body: NativeBody(body),
+            at: Vector3(x.toDouble(), y.toDouble(), z.toDouble()),
+            by: Igniter(
+              flux: flux.toDouble(),
+              area: area.toDouble(),
+              temperature: temperature.toDouble(),
+              seconds: seconds.toDouble(),
+            ),
+            left: left.toDouble(),
           ),
-          left: left.toDouble(),
-        ));
+        );
       }
     }
   }
+}
+
+/// A spring's place and the disc it wells up over.
+final class _Spring {
+  const _Spring({required this.at, required this.radius});
+
+  final Vector3 at;
+
+  /// In metres.
+  final double radius;
+}
+
+/// A flame held to a body: where, by what, and for how long still.
+final class _HeldFlame {
+  const _HeldFlame({
+    required this.body,
+    required this.at,
+    required this.by,
+    required this.left,
+  });
+
+  final NativeBody body;
+  final Vector3 at;
+  final Igniter by;
+
+  /// How long it is still held, in seconds.
+  final double left;
+}
+
+/// A burner fed a measure of fuel.
+final class _Fed {
+  const _Fed({required this.rate, required this.left});
+
+  /// What it burns, in kg per second.
+  final double rate;
+
+  /// What it has left, in kilograms.
+  final double left;
 }
 
 /// Fire as an element's step: the flames held to bodies, run down a step at
