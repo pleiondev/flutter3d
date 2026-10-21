@@ -8,6 +8,14 @@ pool, the blend constant reaches the blend, and the browser's late
 refusals reach `errors`. GPU timings are a stream and a backend is a `BackendId`, which
 `dart fix` carries.
 
+- **The device request reaches the browser, and the default is the
+  browser's.** `WebGpuDevice.open` takes a `DeviceRequest`: its power
+  preference goes to `requestAdapter` and its label names the
+  `GPUDevice`. Without one, or with `PowerPreference.none`, no
+  preference is passed, where every device asked for
+  `high-performance` before: a laptop wakes its discrete GPU only when
+  asked to.
+
 - **A uniform buffer binds as a block.** `bindUniformBuffer` puts the
   buffer in the block's bind group entry and the offset on
   `setBindGroup` as its dynamic offset, so the device reports

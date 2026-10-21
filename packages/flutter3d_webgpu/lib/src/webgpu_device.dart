@@ -852,11 +852,20 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
   /// depth, indirect first instance, dual-source and float32 blending,
   /// `rg11b10ufloat` targets, `f16`, subgroups, clip distances and
   /// multi-draw-indirect.
+  ///
+  /// **[request] reaches the browser**: its `powerPreference` goes to
+  /// `requestAdapter` ([webgpuPowerPreference]; the browser's own default
+  /// for [PowerPreference.none] and for no request — before 1.0.0-rc.2 this
+  /// asked for `high-performance` whatever was wanted) and its `label`
+  /// names the `GPUDevice` ([webgpuDeviceLabel]). `validation` is ignored:
+  /// WebGPU always validates. Its `requiredFeatures` and `requiredLimits`
+  /// are held by `DeviceRequest.checkSatisfiedBy` once the device is open.
   static Future<WebGpuDevice> open({
     required int width,
     required int height,
     WebGpuSectionStages? stages,
     Future<ByteData?> Function(String key)? loadAsset,
+    DeviceRequest? request,
   }) async {
     final engineStages = stages ?? await _engineStages(loadAsset ?? _loadAsset);
     const unavailable = DeviceUnavailableException(
@@ -870,7 +879,12 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     if (gpu == null) throw unavailable;
     final adapter = await gpu
         .requestAdapter(
-          GPURequestAdapterOptions(powerPreference: 'high-performance'),
+          switch (webgpuPowerPreference(request)) {
+            null => GPURequestAdapterOptions(),
+            final String preference => GPURequestAdapterOptions(
+              powerPreference: preference,
+            ),
+          },
         )
         .toDart;
     if (adapter == null) throw unavailable;
@@ -881,7 +895,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     final created = await adapter
         .requestDevice(
           GPUDeviceDescriptor(
-            label: 'flutter3d',
+            label: webgpuDeviceLabel(request),
             requiredFeatures: gpuStrings(wanted),
             requiredLimits: gpuRequiredLimits(
               webgpuRequiredLimits(adapter.limits),
