@@ -24,11 +24,10 @@ Registration registerWebGlBackend(
   MaterialCompilerRegistry? compilers,
 }) {
   final opener = registry.addBackend(
-    'WebGL2',
+    BackendId.webgl,
     (DeviceRequest request) =>
         WebGlDevice.open(width: request.width, height: request.height),
     asFallback: true,
-    id: BackendId.webgl,
   );
   final presenter = registry.addPresenter<WebGlDevice>(
     (

@@ -34,7 +34,7 @@ Registration registerCpuBackend(
   MaterialCompilerRegistry? compilers,
 }) {
   final backend = registry.addBackend(
-    'the software rasteriser',
+    BackendId.cpu,
     (DeviceRequest request) async => CpuDevice(
       width: request.width,
       height: request.height,
@@ -42,7 +42,6 @@ Registration registerCpuBackend(
       materialCompiler: materialCompiler,
     ),
     asFallback: true,
-    id: BackendId.cpu,
   );
   final compute = registry.addComputeDevice(
     ComputePlacement.cpu,

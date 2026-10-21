@@ -84,10 +84,9 @@ Future<GraphicsDevice> createBackend({
 /// needs nothing, because `flutter3d_app` always registers it.
 DeviceRegistry _webGpuOnly() => DeviceRegistry()
   ..addBackend(
-    'WebGPU',
+    BackendId.webgpu,
     (DeviceRequest request) =>
         WebGpuDevice.open(width: request.width, height: request.height),
-    id: BackendId.webgpu,
   )
   ..addPresenter<WebGpuDevice>(
     (

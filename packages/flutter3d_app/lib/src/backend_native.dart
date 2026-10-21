@@ -110,7 +110,7 @@ Future<GraphicsDevice> openDevice({
   final device = await from.open(
     width: width,
     height: height,
-    onFallback: (message) => debugPrint('flutter3d_app: $message'),
+    onIssue: (issue) => debugPrint('flutter3d_app: $issue'),
   );
   _openedFrom[device] = from;
   return device;

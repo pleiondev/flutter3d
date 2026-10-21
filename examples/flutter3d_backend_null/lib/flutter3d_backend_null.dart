@@ -38,11 +38,10 @@ Registration registerNullBackend(
   bool asFallback = false,
 }) {
   final backend = registry.addBackend(
-    NullDevice.name,
+    const BackendId(NullDevice.name),
     (DeviceRequest request) =>
         NullDevice.open(width: request.width, height: request.height),
     asFallback: asFallback,
-    id: const BackendId(NullDevice.name),
   );
   final compiler = compilers?.add(const NullMaterialCompiler());
   return Registration(() {

@@ -1269,11 +1269,10 @@ Registration register{{stem}}Backend(
   bool asFallback = false,
 }) {
   final backend = registry.addBackend(
-    {{stem}}Device.name,
+    const BackendId({{stem}}Device.name),
     (DeviceRequest request) =>
         {{stem}}Device.open(width: request.width, height: request.height),
     asFallback: asFallback,
-    id: const BackendId({{stem}}Device.name),
   );
   final compiler = compilers?.add(const {{stem}}MaterialCompiler());
   return Registration(() {
@@ -2366,7 +2365,9 @@ void main() {
     final registry = DeviceRegistry<Object>();
     final compilers = MaterialCompilerRegistry();
     final registration = register{{stem}}Backend(registry, compilers: compilers);
-    expect(registry.backendNames, <String>[{{stem}}Device.name]);
+    expect(registry.backendIds, <BackendId>[
+      const BackendId({{stem}}Device.name),
+    ]);
     expect(compilers.forBackend({{stem}}Device.name), isA<{{stem}}MaterialCompiler>());
     final device = await registry.open(width: 8, height: 8);
     expect(device, isA<{{stem}}Device>());
@@ -2378,7 +2379,7 @@ void main() {
     );
 
     registration.cancel();
-    expect(registry.backendNames, isEmpty);
+    expect(registry.backendIds, isEmpty);
     expect(compilers.forBackend({{stem}}Device.name), isNull);
   });
 

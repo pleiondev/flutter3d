@@ -36,7 +36,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// process.
 void useFakeGraphicsBackend() {
   final backend = modelerDevices.addBackend(
-    'FakeBackend (test)',
+    const BackendId('FakeBackend (test)'),
     (DeviceRequest _) async => FakeBackend(),
   );
   _useFakePresenter();

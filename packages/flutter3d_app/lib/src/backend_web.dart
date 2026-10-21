@@ -96,10 +96,9 @@ DeviceRegistry<FramePresenter> platformDevices() {
   if (_tryWebGpu) {
     registry
       ..addBackend(
-        'WebGPU',
+        BackendId.webgpu,
         (DeviceRequest request) =>
             WebGpuDevice.open(width: request.width, height: request.height),
-        id: BackendId.webgpu,
       )
       ..addPresenter<WebGpuDevice>(
         (
@@ -153,7 +152,7 @@ Future<GraphicsDevice> openDevice({
   final device = await from.open(
     width: width,
     height: height,
-    onFallback: (message) => debugPrint('flutter3d_app: $message'),
+    onIssue: (issue) => debugPrint('flutter3d_app: $issue'),
   );
   _openedFrom[device] = from;
   return device;

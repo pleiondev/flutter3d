@@ -33,12 +33,12 @@ Widget _sized(Widget child) => Directionality(
 /// when it is off, with [fallback] behind it.
 DeviceRegistry _impellerOff(GraphicsDevice fallback) => DeviceRegistry()
   ..addBackend(
-    'fake software',
+    const BackendId('fake software'),
     (DeviceRequest _) async => fallback,
     asFallback: true,
   )
   ..addBackend(
-    'fake impeller',
+    const BackendId('fake impeller'),
     (DeviceRequest _) async => throw StateError('Impeller is not enabled'),
   );
 
@@ -89,7 +89,7 @@ void main() {
     testWidgets('the view says so over the picture, and the banner closes', (
       tester,
     ) async {
-      // Mutation: open the device without `onFallback`. The software
+      // Mutation: open the device without `onIssue`. The software
       // rasteriser then draws with nothing on screen to say why the game is
       // slow, and the engine has no refusals to show.
       final log = EngineLog();
@@ -146,7 +146,7 @@ void main() {
       // Mutation: show the banner whenever a registry has a fallback.
       Flutter3dEngine? engine;
       final registry = DeviceRegistry()
-        ..addBackend('fake', (DeviceRequest _) async => FakeBackend());
+        ..addBackend(const BackendId('fake'), (DeviceRequest _) async => FakeBackend());
       await tester.pumpWidget(
         _sized(
           Flutter3dView(

@@ -31,11 +31,17 @@ void main() {
       'is gone after undo, and what was there before answers again',
       () async {
         final first = opener();
-        final firstRegistration = registry.addBackend('first', first.open);
+        final firstRegistration = registry.addBackend(
+          const BackendId('first'),
+          first.open,
+        );
         addTearDown(firstRegistration.cancel);
 
         final second = opener();
-        final secondRegistration = registry.addBackend('second', second.open);
+        final secondRegistration = registry.addBackend(
+          const BackendId('second'),
+          second.open,
+        );
 
         // Last registered is tried first.
         expect(
@@ -57,10 +63,10 @@ void main() {
 
     test('undo twice removes one registration, not two', () async {
       final first = opener();
-      final a = registry.addBackend('same name', first.open);
+      final a = registry.addBackend(const BackendId('same name'), first.open);
       addTearDown(a.cancel);
       final second = opener();
-      final b = registry.addBackend('same name', second.open);
+      final b = registry.addBackend(const BackendId('same name'), second.open);
 
       b.cancel();
       b.cancel();
@@ -80,7 +86,7 @@ void main() {
       // leave the build without one.
       final original = opener();
       final originalRegistration = registry.addBackend(
-        'original fallback',
+        const BackendId('original fallback'),
         original.open,
         asFallback: true,
       );
@@ -88,7 +94,7 @@ void main() {
 
       final replacement = opener();
       final replacementRegistration = registry.addBackend(
-        'replacement fallback',
+        const BackendId('replacement fallback'),
         replacement.open,
         asFallback: true,
       );
