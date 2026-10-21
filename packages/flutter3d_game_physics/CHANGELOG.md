@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `SkeletonRagdoll(meshWorld:)` is `meshToScene:`.** The
+  matrix is the skinned mesh's node in scene space, not a world position.
+  `dart fix` renames the argument.
 - `Daylight.lightWater` hands the water its sky's luminance in nits, which
   `Elements.sky` now takes.
 - **Breaking: `WadingHearing.hush` is `hushSeconds`.** A time in a `double`

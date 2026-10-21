@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 2cfd6550ee65cf2b
+# table-stamp: d35dee0e14875c0e
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -25,3 +25,12 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'readback'
+  - title: 'flutter3d after 1.0.0-rc.1: cpu-Surface-world-scenePosition'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_cpu/builtin.dart']
+      field: 'world'
+      inClass: 'Surface'
+    changes:
+      - kind: 'rename'
+        newName: 'scenePosition'

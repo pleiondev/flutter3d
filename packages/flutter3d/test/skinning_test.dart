@@ -191,8 +191,8 @@ void main() {
       // The renderer applies the model matrix after skinning, so the joint
       // matrices must not contain it. Leaving it in places the model twice.
       final (:skeleton, :root, :tip, :scene) = chain();
-      final meshWorld = Matrix4.translation(Vector3(10.0, 0.0, 0.0));
-      skeleton.update(meshWorld);
+      final meshToScene = Matrix4.translation(Vector3(10.0, 0.0, 0.0));
+      skeleton.update(meshToScene);
 
       final moved = skinVertex(
         skeleton,

@@ -1163,7 +1163,7 @@ final class FlowField
   bool descend(Vector3 from, Vector3 out)
   bool fits(int index)
   bool takesLink(JumpLink link)
-  double? walkingDistanceTo(Vector3 world)
+  double? walkingDistanceTo(Vector3 point)
   final JumpReach? jump
   final NavGrid grid
   final double jumpMargin
@@ -2190,7 +2190,7 @@ final class NavGrid
   final double stepHeight
   final int columns
   final int rows
-  int cellAt(Vector3 world)
+  int cellAt(Vector3 point)
   int cellAtPoint(double x, double z)
   int cellIndex(int cx, int cz)
   int cellX(int index)

@@ -74,16 +74,16 @@ final class AudioListener {
     _hand.reset();
   }
 
-  /// Places the listener at [world]'s translation, facing its −Z with its
-  /// +Y up: a camera's world matrix, read the way the renderer reads it.
+  /// Places the listener at [sceneMatrix]'s translation, facing its −Z with its
+  /// +Y up: a camera's sceneMatrix matrix, read the way the renderer reads it.
   ///
   /// The whole orientation, pitch included, unlike [aimAt]: the pan reads
   /// only the listener's right, which a camera looking at the floor keeps
   /// level, and a binaural renderer wants to know which way is up.
-  void placeFrom(Matrix4 world) {
-    poseTranslation(world, position);
-    poseForward(world, forward);
-    poseUp(world, up);
+  void placeFrom(Matrix4 sceneMatrix) {
+    poseTranslation(sceneMatrix, position);
+    poseForward(sceneMatrix, forward);
+    poseUp(sceneMatrix, up);
     _refreshRight();
   }
 

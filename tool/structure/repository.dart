@@ -4738,6 +4738,35 @@ const Map<String, String> worldNameAllowed = <String, String>{
       'the model editor\'s journal command, in the model\'s frame, which the '
       'editor calls world; its name is the journal\'s wire key',
   'SetRestPose.SetRestPose(worldTransform)': 'as SetRestPose.worldTransform',
+  // W3: the names the widened rule (bare `world`, `…World` suffixes, a
+  // top-level function's parameters) found that do not name a position.
+  'ParticleGravity.world':
+      'a constructor that takes the world\'s gravity, the one the particle '
+      'system is handed; it names no space',
+  'ToolHints.openWorld':
+      'the Model Context Protocol\'s `openWorldHint` annotation: a tool that '
+      'reaches outside the server, not a space',
+  'ToolHints.ToolHints(openWorld)': 'as ToolHints.openWorld',
+  'CollisionLayers.world':
+      'the collision layer of the level\'s static geometry, a bit mask, not '
+      'a space',
+  'ShooterPhases.afterWorld':
+      'the loop phase after the level\'s triggers and doors have answered; '
+      'it names a phase, not a space',
+  'CausticInfoBlock.mapToWorld': 'as CausticInfoBlock.worldToClip',
+  'CpuMeshLayout.varyingWorld':
+      'a varying slot of the CPU backend, named for the shaders\' '
+      '`v_world_position` varying it mirrors by index',
+  'NativeDynamics.mirrorWorld':
+      'a verb: mirrors the native physics world object into Dart; it names '
+      'no space',
+  'buildSkeleton(meshWorld)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(rootWorldPosition)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(midWorldPosition)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(tipWorldPosition)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(rootParentWorldRotation)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(rootWorldRotation)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(midWorldRotation)': 'as SetRestPose.worldTransform',
 };
 
 /// Unit-suffixed names the units rule lets stand.

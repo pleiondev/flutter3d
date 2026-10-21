@@ -263,7 +263,7 @@ final class Surface {
     this.albedo,
     this.alpha,
     this.normal,
-    this.world,
+    this.scenePosition,
     this.ambient,
     this.metallic,
     this.roughness,
@@ -278,11 +278,12 @@ final class Surface {
   /// Opacity, nought to one.
   double alpha;
 
-  /// Unit normal in world space, which the normal map perturbs.
+  /// Unit normal in scene space, which the normal map perturbs.
   Vector3 normal;
 
-  /// The fragment's position in world space, in world units.
-  final Vector3 world;
+  /// The fragment's position in scene space (relative to the floating
+  /// origin), in metres.
+  final Vector3 scenePosition;
 
   /// Hemispheric and already scaled by the scene's strength: the sky above,
   /// the ground bounce below, blended by which way the surface faces.
@@ -654,7 +655,7 @@ void applyCommonMaps(
   if (irradianceEnabled(b)) {
     final strength = b.vec4('FragInfo', 'material', Vector4.zero()).z;
     s.ambient.setFrom(
-      sampleIrradiance(b, s.world, s.normal, s.view)..scale(strength),
+      sampleIrradiance(b, s.scenePosition, s.normal, s.view)..scale(strength),
     );
   }
   applyNormalMap(s, v, b, c, transformed: transformed);

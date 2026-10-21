@@ -17,15 +17,15 @@ import 'render_view.dart';
 /// view may see, and returns how many.
 ///
 /// Three tests, cheapest first, each only ever removing what the GPU would
-/// not have drawn: the cluster's box, carried to the world through [world],
+/// not have drawn: the cluster's box, carried to the sceneMatrix through [sceneMatrix],
 /// against [frustum]; its cone against [eye], the view's eye in the mesh's
 /// own space (null for a view with no single eye, such as an orthographic
-/// one, and for a draw that culls no back faces); and the world box against
+/// one, and for a draw that culls no back faces); and the sceneMatrix box against
 /// [occlusion], when there is one, asked for [view], the frame's view at
 /// [viewIndex].
 int selectVisibleClusters({
   required MeshClusters clusters,
-  required Matrix4 world,
+  required Matrix4 sceneMatrix,
   required Frustum frustum,
   required Uint8List visible,
   Vector3? eye,
@@ -45,7 +45,7 @@ int selectVisibleClusters({
   for (var i = 0; i < clusters.length; i++) {
     clusters.boundsInto(i, local);
     box.copyFrom(local);
-    box.transform(world);
+    box.transform(sceneMatrix);
     final keep =
         frustum.intersectsWithAabb3(box) &&
         (eye == null || !clusters.facesAwayFrom(i, eye.x, eye.y, eye.z)) &&
@@ -56,15 +56,15 @@ int selectVisibleClusters({
   return count;
 }
 
-/// Where the eye of [viewProjection] stands in the space [world] maps from,
+/// Where the eye of [viewProjection] stands in the space [sceneMatrix] maps from,
 /// or null when the projection is orthographic and there is no one point.
 ///
 /// Read from the matrix the draws use rather than from a camera node: the
 /// eye is the one point every clip-space `x`, `y` and `w` is zero at, which
 /// holds through an off-axis frustum, a tile of one and a jittered one alike.
 /// So it is the null vector of those three rows, a point at infinity for an
-/// orthographic view, and carried into the mesh by the inverse of [world].
-Vector3? clusterEye(Matrix4 viewProjection, Matrix4 world) {
+/// orthographic view, and carried into the mesh by the inverse of [sceneMatrix].
+Vector3? clusterEye(Matrix4 viewProjection, Matrix4 sceneMatrix) {
   final m = viewProjection.storage;
   // Rows 0, 1 and 3 of a column-major matrix.
   double at(int row, int column) => m[column * 4 + row];
@@ -80,7 +80,7 @@ Vector3? clusterEye(Matrix4 viewProjection, Matrix4 world) {
   }
 
   final homogeneous = Vector4(minor(0), -minor(1), minor(2), -minor(3));
-  final inverse = Matrix4.copy(world);
+  final inverse = Matrix4.copy(sceneMatrix);
   if (inverse.invert() == 0.0) return null;
   inverse.transform(homogeneous);
   final scale = homogeneous.xyz.length;
@@ -177,7 +177,7 @@ final class ClusterDraws {
         ..lastFrame = _frame
         ..visibleCount = selectVisibleClusters(
           clusters: table,
-          world: node.sceneMatrix,
+          sceneMatrix: node.sceneMatrix,
           frustum: frustum,
           visible: slot.visible,
           eye: eye,

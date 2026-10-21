@@ -117,7 +117,7 @@ void main() {
     final before = <Vector3>[for (final j in h.skeleton.joints) worldOf(j)];
     final ragdoll = SkeletonRagdoll(
       skeleton: h.skeleton,
-      meshWorld: h.mesh.sceneMatrix,
+      meshToScene: h.mesh.sceneMatrix,
       world: dynamics.native,
       dynamics: dynamics,
     );
@@ -154,7 +154,7 @@ void main() {
       h.root.setRotation(Quaternion.axisAngle(Vector3(1.0, 0.0, 0.0), turn));
       final ragdoll = SkeletonRagdoll(
         skeleton: h.skeleton,
-        meshWorld: h.mesh.sceneMatrix,
+        meshToScene: h.mesh.sceneMatrix,
         world: dynamics.native,
         dynamics: dynamics,
       );
@@ -178,7 +178,7 @@ void main() {
     final h = await hero(at: Vector3(0.0, 0.3, 0.0));
     final ragdoll = SkeletonRagdoll(
       skeleton: h.skeleton,
-      meshWorld: h.mesh.sceneMatrix,
+      meshToScene: h.mesh.sceneMatrix,
       world: dynamics.native,
       dynamics: dynamics,
     );
@@ -212,7 +212,7 @@ void main() {
     h.root.setRotation(Quaternion.axisAngle(Vector3(1.0, 0.0, 0.0), 0.6));
     final ragdoll = SkeletonRagdoll(
       skeleton: h.skeleton,
-      meshWorld: h.mesh.sceneMatrix,
+      meshToScene: h.mesh.sceneMatrix,
       world: dynamics.native,
       dynamics: dynamics,
     );
@@ -251,7 +251,7 @@ void main() {
       h.root.setRotation(Quaternion.axisAngle(Vector3(1.0, 0.0, 0.0), turn));
       final ragdoll = SkeletonRagdoll(
         skeleton: h.skeleton,
-        meshWorld: h.mesh.sceneMatrix,
+        meshToScene: h.mesh.sceneMatrix,
         world: dynamics.native,
         dynamics: dynamics,
         tissue: tissue,
@@ -447,7 +447,7 @@ void main() {
       h.root.setRotation(Quaternion.axisAngle(Vector3(1.0, 0.0, 0.0), lean));
       final ragdoll = SkeletonRagdoll(
         skeleton: h.skeleton,
-        meshWorld: h.mesh.sceneMatrix,
+        meshToScene: h.mesh.sceneMatrix,
         world: dynamics.native,
         dynamics: dynamics,
       );
@@ -541,7 +541,7 @@ void main() {
     ];
     final ragdoll = SkeletonRagdoll(
       skeleton: h.skeleton,
-      meshWorld: h.mesh.sceneMatrix,
+      meshToScene: h.mesh.sceneMatrix,
       world: dynamics.native,
       previous: previous,
     );
@@ -558,7 +558,7 @@ void main() {
     final h = await hero(at: Vector3(0.0, 1.0, 0.0));
     final ragdoll = SkeletonRagdoll(
       skeleton: h.skeleton,
-      meshWorld: h.mesh.sceneMatrix,
+      meshToScene: h.mesh.sceneMatrix,
       world: dynamics.native,
     );
     for (var i = 0; i < 30; i++) {
@@ -592,7 +592,7 @@ void main() {
       );
       final ragdoll = SkeletonRagdoll(
         skeleton: h.skeleton,
-        meshWorld: h.mesh.sceneMatrix,
+        meshToScene: h.mesh.sceneMatrix,
         world: dynamics.native,
         dynamics: dynamics,
       );

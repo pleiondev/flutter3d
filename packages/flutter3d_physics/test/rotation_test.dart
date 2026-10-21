@@ -200,7 +200,7 @@ void main() {
       final expected = _turned(body.orientation, body.inverseInertiaLocal);
       for (var i = 0; i < 9; i++) {
         expect(
-          body.inverseInertiaWorld.storage[i],
+          body.inverseInertiaOriented.storage[i],
           closeTo(expected.storage[i], 1e-4),
         );
       }

@@ -750,9 +750,10 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
 
 // ------------------------------------------------------------- world names
 
-/// A member or a named parameter whose name says world: `world…`, or a
-/// verb or a word before it (`readWorld…`, `inverseWorld…`, `isWorld…`).
-final RegExp _worldName = RegExp(r'^(?:[a-z]+World|world)[A-Z0-9]');
+/// A member or a named parameter whose name says world: bare `world`,
+/// `world…`, a word before it (`readWorld…`, `inverseWorld…`, `isWorld…`)
+/// or after it (`meshWorld`, `inverseInertiaWorld`, `poseToWorld`).
+final RegExp _worldName = RegExp(r'^(?:world|[a-z]\w*World)(?:[A-Z0-9]|$)');
 
 /// Every member and named parameter in [snapshot] named for the world
 /// ([_worldName]) that neither takes nor answers one of the world's types
@@ -772,6 +773,26 @@ List<NamingProblem> worldNamesIn(String snapshot) {
   for (final library in parseApi(snapshot).values) {
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries) {
+      // A `this.world` parameter has the type of the field it sets.
+      final fields = <String, String>{
+        for (final line in block.members)
+          if (RegExp(r'^(?:late\s+)?final\s').hasMatch(line))
+            memberName(line): line,
+      };
+      // A top-level function is a declaration whose header is the
+      // signature: its named parameters are API as a member's are.
+      if (block.members.isEmpty) {
+        for (final p in parametersOf(block.header)) {
+          if (!p.named || !_worldName.hasMatch(p.name)) continue;
+          if (worldType.hasMatch(p.type)) continue;
+          out.add((
+            subject: '$type(${p.name})',
+            what:
+                'takes a value named for the world that is no '
+                '`WorldPosition`: a scene node\'s space is `scene…`',
+          ));
+        }
+      }
       for (final line in block.members) {
         final bare = splitAnnotations(line).rest;
         // A re-export line names a type, not a member.
@@ -787,9 +808,13 @@ List<NamingProblem> worldNamesIn(String snapshot) {
                 'model\'s `model…`',
           ));
         }
+        // A positional parameter's name is not API: a caller never writes
+        // it, so renaming it breaks nobody, and it is held by review (the
+        // engine's own are `sceneMatrix`, `meshToScene`, `point`).
         for (final p in parametersOf(line)) {
           if (!p.named || !_worldName.hasMatch(p.name)) continue;
-          if (worldType.hasMatch(p.type)) continue;
+          final declared = p.type.isEmpty ? fields[p.name] ?? '' : p.type;
+          if (worldType.hasMatch(declared)) continue;
           out.add((
             subject: '$type.$short(${p.name})',
             what:
@@ -3659,7 +3684,12 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  WorldPosition get worldPosition\n'
     '  void setWorldPosition(WorldPosition position)\n'
     '  Matrix4 get sceneMatrix\n'
-    '  void place({Vector3? worldAt, WorldPosition? worldTo})\n',
+    '  void place({Vector3? worldAt, WorldPosition? worldTo})\n'
+    '  final Vector3 world\n'
+    '  final Matrix3 inverseInertiaWorld\n'
+    '  void pose({Matrix4? meshWorld})\n'
+    '  void walk(Vector3 world)\n\n'
+    'Rig buildRig(Bounds bounds, {Matrix4? meshWorld})\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
     'world names',
@@ -3667,12 +3697,18 @@ List<(String, String)> proveNamingDetectorsWork() {
       'SceneNode.worldMatrix',
       'SceneNode.readWorldPosition',
       'SceneNode.place(worldAt)',
+      'SceneNode.world',
+      'SceneNode.inverseInertiaWorld',
+      'SceneNode.pose(meshWorld)',
+      'buildRig(meshWorld)',
     }),
-    'a scene matrix, a scene position and a float32 parameter named world',
+    'a scene matrix, a scene position, a float32 parameter named world, a '
+        'bare world field, a …World suffix and a named meshWorld, on a '
+        'member and on a top-level function',
   );
   quiet(
     'world names',
-    world.length == 3,
+    world.length == 7,
     'worldPosition, setWorldPosition, sceneMatrix and a WorldPosition '
         'parameter',
     'world names the doubles, and scene space is said',

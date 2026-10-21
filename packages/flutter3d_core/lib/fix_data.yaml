@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 2cfd6550ee65cf2b
+# table-stamp: d35dee0e14875c0e
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -2767,3 +2767,41 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'options'
         newName: 'settings'
+  - title: 'flutter3d after 1.0.0-rc.1: core-NodeHistory-world-sceneMatrix'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'world'
+      inClass: 'NodeHistory'
+    changes:
+      - kind: 'rename'
+        newName: 'sceneMatrix'
+  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPose-jointMatrices-meshToScene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'jointMatrices'
+      inClass: 'AnimationPose'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'meshWorld'
+        newName: 'meshToScene'
+  - title: 'flutter3d after 1.0.0-rc.1: core-BakedPoses-of-meshToScene'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'of'
+      inClass: 'BakedPoses'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'meshWorld'
+        newName: 'meshToScene'
+  - title: 'flutter3d after 1.0.0-rc.1: core-selectVisibleClusters-sceneMatrix'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_core/flutter3d_core.dart']
+      function: 'selectVisibleClusters'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'world'
+        newName: 'sceneMatrix'

@@ -12,6 +12,15 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **Breaking: a scene-space value no longer says world.** World space is
+  the doubles a `WorldPosition` holds; `NodeHistory.world` is
+  `sceneMatrix`, `meshWorld:` on `AnimationPose.jointMatrices` and
+  `BakedPoses.of` is `meshToScene:`, and `selectVisibleClusters(world:)`
+  takes `sceneMatrix:`. The positional names that said world
+  (`Skeleton.update`, `OcclusionBuffer.draw`,
+  `AnimationGraph.rootDeltaIn`) say scene too. The naming rule now sees a
+  bare `world`, a `…World` suffix and a top-level function's parameters.
+  `dart fix` renames every use.
 - **Breaking: the KTX2 container reader is `Ktx2Container`.** Two classes
   were called `Ktx2Texture`: the engine's, with a `TextureFormat`, and the
   container `formats.dart` reads, with a raw `vkFormat`, kept apart by four

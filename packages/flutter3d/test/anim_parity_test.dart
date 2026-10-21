@@ -119,7 +119,7 @@ Map<String, Matrix4> _matricesAt({
   final poseJoints = pose.jointMatrices(
     joints: skin.joints,
     inverseBindMatrices: skin.inverseBindMatrices,
-    meshWorld: pose.modelMatrices()[meshNodeIndex],
+    meshToScene: pose.modelMatrices()[meshNodeIndex],
   );
   // `Float32List.fromList`, not `sublistView`: a view shares the backing
   // buffer, and `skeleton.matrices` below is a long-lived array `update()`
@@ -146,7 +146,7 @@ Map<String, Matrix4> _matricesAt({
   final baked = BakedPoses.of(
     player,
     skeleton: skeleton,
-    meshWorld: meshNode.sceneMatrix,
+    meshToScene: meshNode.sceneMatrix,
     framesPerClip: framesPerClip,
   );
   final bakedMatrix = baked.matrixAt(0, frame, 0);

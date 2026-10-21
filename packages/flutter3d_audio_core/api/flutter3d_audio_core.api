@@ -68,7 +68,7 @@ final class AudioListener
   void aimAt(Vector3 at, double yaw)
   void follow(PoseSource? pose)
   void placeAt(WorldPosition at, Vector3 forward, {required WorldPosition origin, Vector3? up, Vector3? velocity, bool teleport = false})
-  void placeFrom(Matrix4 world)
+  void placeFrom(Matrix4 sceneMatrix)
   void syncPose(double seconds)
 
 final class AudioPlugin extends Flutter3dPlugin

@@ -197,8 +197,8 @@ final class FlowField {
   /// Recorded because it is free: a walking-distance field is what "everything
   /// within twenty metres of the noise wakes up" needs, and the sweep has
   /// already computed it.
-  double? walkingDistanceTo(Vector3 world) {
-    final cell = grid.cellAt(world);
+  double? walkingDistanceTo(Vector3 point) {
+    final cell = grid.cellAt(point);
     if (cell < 0) return null;
     final cost = _cost[cell];
     if (cost >= unreachable) return null;

@@ -181,10 +181,10 @@ void main() {
         final poseJoints = pose.jointMatrices(
           joints: skin.joints,
           inverseBindMatrices: skin.inverseBindMatrices,
-          meshWorld: poseWorld[meshNodeIndex],
+          meshToScene: poseWorld[meshNodeIndex],
         );
 
-        // Mutation: drop the `inverse(meshWorld)` term in `jointMatrices` —
+        // Mutation: drop the `inverse(meshToScene)` term in `jointMatrices` —
         // this diverges the moment the mesh node itself is not at the
         // origin, which RiggedSimple's is not.
         for (var e = 0; e < poseJoints.length; e++) {
@@ -310,7 +310,7 @@ void main() {
       final joints = pose.jointMatrices(
         joints: <int>[0],
         inverseBindMatrices: <Matrix4>[Matrix4.identity()],
-        meshWorld: Matrix4.identity(),
+        meshToScene: Matrix4.identity(),
       );
       final identity = Matrix4.identity().storage;
       for (var e = 0; e < 16; e++) {
@@ -328,7 +328,7 @@ void main() {
         () => pose.jointMatrices(
           joints: <int>[0, 1],
           inverseBindMatrices: <Matrix4>[Matrix4.identity()],
-          meshWorld: Matrix4.identity(),
+          meshToScene: Matrix4.identity(),
         ),
         throwsArgumentError,
       );
@@ -344,7 +344,7 @@ void main() {
             Matrix4.identity(),
             Matrix4.identity(),
           ],
-          meshWorld: Matrix4.identity(),
+          meshToScene: Matrix4.identity(),
           maxJoints: 2,
         ),
         throwsArgumentError,

@@ -71,11 +71,12 @@ double shadowFactor(
     final eye = b.vec4('FogInfo', 'eye', Vector4.zero());
     final forward = b.vec4('FogInfo', 'forward', Vector4.zero());
     viewDistance =
-        (s.world.x - eye.x) * forward.x +
-        (s.world.y - eye.y) * forward.y +
-        (s.world.z - eye.z) * forward.z;
+        (s.scenePosition.x - eye.x) * forward.x +
+        (s.scenePosition.y - eye.y) * forward.y +
+        (s.scenePosition.z - eye.z) * forward.z;
   } else {
-    viewDistance = (s.world - Vector3(camera.x, camera.y, camera.z)).length;
+    viewDistance =
+        (s.scenePosition - Vector3(camera.x, camera.y, camera.z)).length;
   }
   var cascade = 0;
   if (count > 1 && viewDistance > cascades.x) cascade = 1;
@@ -127,7 +128,7 @@ double shadowFactor(
             s.normal.dot(axisY).abs() / (rowY * rowY));
     // The flat part held to a texel of this cascade, as the GLSL explains.
     final flatOffset = math.min(params.z, texelMetres);
-    final origin = s.world + s.normal * (flatOffset + reach);
+    final origin = s.scenePosition + s.normal * (flatOffset + reach);
     final Vector4 lightSpace =
         matrix * Vector4(origin.x, origin.y, origin.z, 1.0);
     if (lightSpace.w <= 0.0) continue;

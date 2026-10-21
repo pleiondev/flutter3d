@@ -24,7 +24,7 @@ import 'animation_target.dart';
 /// **The formula is not reinvented.** [modelMatrices] composes parent then
 /// child in exactly the order `SceneNode.sceneMatrix` does
 /// (`parentWorld * localMatrix`), and [jointMatrices] applies the same
-/// `inverse(meshWorld) * jointWorld * inverseBind` [Skeleton.update]
+/// `inverse(meshToScene) * jointWorld * inverseBind` [Skeleton.update]
 /// documents — read that doc comment for why each term is there. The two
 /// paths are meant to agree to floating-point rounding, and
 /// `test/pose_test.dart` holds them to it on `RiggedSimple.glb` and
@@ -369,14 +369,14 @@ final class AnimationPose {
   /// [maxJoints] ([Skeleton.maxJoints] when not given), so a caller comparing
   /// the two need not special-case the tail.
   ///
-  /// [meshWorld] means what it means in [Skeleton.update]: the world
+  /// [meshToScene] means what it means in [Skeleton.update]: the scene
   /// transform of the node the skinned mesh hangs from. The formula —
-  /// `inverse(meshWorld) * jointWorld * inverseBind` — is that method's own;
+  /// `inverse(meshToScene) * jointWorld * inverseBind` — is that method's own;
   /// see its doc comment for what each term undoes.
   Float32List jointMatrices({
     required List<int> joints,
     required List<Matrix4> inverseBindMatrices,
-    required Matrix4 meshWorld,
+    required Matrix4 meshToScene,
     int? maxJoints,
   }) {
     final slots = maxJoints ?? Skeleton.maxJoints;
@@ -394,12 +394,12 @@ final class AnimationPose {
     }
 
     final world = modelMatrices();
-    final inverseMeshWorld = Matrix4.copy(meshWorld)..invert();
+    final sceneToMesh = Matrix4.copy(meshToScene)..invert();
     final out = Float32List(slots * 16);
 
     for (var i = 0; i < joints.length; i++) {
       final nodeIndex = joints[i];
-      final joint = Matrix4.copy(inverseMeshWorld);
+      final joint = Matrix4.copy(sceneToMesh);
       if (nodeIndex >= 0 && nodeIndex < nodeCount) {
         joint.multiply(world[nodeIndex]);
       }

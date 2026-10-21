@@ -293,12 +293,12 @@ final class SkeletonRagdoll {
   /// muscles hold it as it goes limp, null for none; see [NativeRagdoll].
   /// The profile's [RagdollSwing]s are measured against the figure's own
   /// forward and up at bind, read off its skeleton as [lying] reads them.
-  /// [meshWorld] is the skinned mesh's world matrix, which the skeleton's
+  /// [meshToScene] is the skinned mesh's world matrix, which the skeleton's
   /// bind pose is in. With [previous] — every joint's world
   /// matrix [dt] seconds ago — the bodies keep the motion the animation had.
   SkeletonRagdoll({
     required this.skeleton,
-    required Matrix4 meshWorld,
+    required Matrix4 meshToScene,
     required NativeWorld world,
     this.profile = RagdollProfile.quaternius,
     double mass = referenceBodyMass,
@@ -316,7 +316,7 @@ final class SkeletonRagdoll {
     };
     final bind = <Matrix4>[
       for (var i = 0; i < joints.length; i++)
-        meshWorld * skeleton.bindPoseOf(i) as Matrix4,
+        meshToScene * skeleton.bindPoseOf(i) as Matrix4,
     ];
     final height = _extent(bind);
     final total = profile.parts.entries
@@ -396,7 +396,7 @@ final class SkeletonRagdoll {
       _upAtBind = up;
       _forwardAtBind = up.cross(across)..normalize();
     } else {
-      final facing = _turnOf(meshWorld);
+      final facing = _turnOf(meshToScene);
       _forwardAtBind = turnBy(facing, Vector3(0.0, 0.0, 1.0));
       _upAtBind = turnBy(facing, Vector3(0.0, 1.0, 0.0));
     }

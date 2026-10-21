@@ -247,7 +247,7 @@ void main() {
       // Measured at 0.95 of the bind radius today.
       //
       // Nothing softer would be worth writing. The failures this is for are
-      // not near misses — dropping the `inverse(meshWorld)` term multiplies
+      // not near misses — dropping the `inverse(meshToScene)` term multiplies
       // every position by this file's 48x armature scale, and a scrambled
       // joint order throws limbs clear of the body.
       final (:document, :asset) = await loadHero();

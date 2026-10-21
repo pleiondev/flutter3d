@@ -182,10 +182,10 @@ final class MaterialProgramStage extends CpuFragmentShader {
         final orthographic =
             bindings.vec4('FogInfo', 'projection', Vector4.zero()).x > 0.5;
         final at = orthographic
-            ? s.world +
+            ? s.scenePosition +
                   Vector3(forward.x, forward.y, forward.z) * (behind - depth)
             : Vector3(eye.x, eye.y, eye.z) +
-                  (s.world - Vector3(eye.x, eye.y, eye.z)) *
+                  (s.scenePosition - Vector3(eye.x, eye.y, eye.z)) *
                       (behind / (depth > 1e-6 ? depth : 1e-6));
         inputs['sceneDepth'] = <double>[behind];
         inputs['scenePosition'] = <double>[at.x, at.y, at.z];
@@ -241,7 +241,7 @@ Map<String, List<double>> _surfaceInputs(
   'emissive': <double>[s.emissive.r, s.emissive.g, s.emissive.b],
   'ambient': <double>[s.ambient.x, s.ambient.y, s.ambient.z],
   'uv': <double>[v[CpuMeshLayout.varyingUv], v[CpuMeshLayout.varyingUv + 1]],
-  'world': <double>[s.world.x, s.world.y, s.world.z],
+  'world': <double>[s.scenePosition.x, s.scenePosition.y, s.scenePosition.z],
   'instance': <double>[
     v[CpuMeshLayout.varyingInstance],
     v[CpuMeshLayout.varyingInstance + 1],
@@ -383,7 +383,7 @@ Vector3 _withoutDirectional(
   Vector3 Function(Surface s, LightSample light) shade,
 ) {
   var total = Vector3.zero();
-  final count = lightCount(b, s.world);
+  final count = lightCount(b, s.scenePosition);
   for (var i = 0; i < count; i++) {
     if (i < CpuMeshLayout.maxLights &&
         b.vec4('FragInfo', 'light_position', Vector4.zero(), at: i).w < 0.5) {
@@ -395,7 +395,7 @@ Vector3 _withoutDirectional(
     shadowTransmittance.setValues(1.0, 1.0, 1.0);
     if (i < CpuMeshLayout.maxLights) {
       visibility = shadowFactor(s, b, i, light.nDotL, c);
-      visibility *= pointShadowFactor(b, s.world, s.normal, i, c);
+      visibility *= pointShadowFactor(b, s.scenePosition, s.normal, i, c);
     }
     if (visibility <= 0.0) continue;
     final response = shade(s, light);
@@ -422,16 +422,17 @@ Vector3 _rowLights(
   required void Function(double kind, Vector4 params) onRow,
 }) {
   var total = Vector3.zero();
-  final count = lightCount(b, s.world);
+  final count = lightCount(b, s.scenePosition);
   for (var i = 0; i < count; i++) {
-    final (:position, :color, :cone) = _lightRow(b, i, s.world);
+    final (:position, :color, :cone) = _lightRow(b, i, s.scenePosition);
     if (!directional && i < CpuMeshLayout.maxLights && position.w < 0.5) {
       continue;
     }
     onRow(position.w, cone);
     if (position.w > 15.5) {
-      final toLight = (Vector3(position.x, position.y, position.z) - s.world)
-        ..normalize();
+      final toLight =
+          (Vector3(position.x, position.y, position.z) - s.scenePosition)
+            ..normalize();
       final nDotL = s.normal.dot(toLight);
       if (nDotL <= 0.0) continue;
       final half = (toLight + s.view)..normalize();
@@ -456,7 +457,7 @@ Vector3 _rowLights(
     shadowTransmittance.setValues(1.0, 1.0, 1.0);
     if (i < CpuMeshLayout.maxLights) {
       visibility = shadowFactor(s, b, i, light.nDotL, c);
-      visibility *= pointShadowFactor(b, s.world, s.normal, i, c);
+      visibility *= pointShadowFactor(b, s.scenePosition, s.normal, i, c);
     }
     if (visibility <= 0.0) continue;
     final response = shade(s, light);

@@ -122,7 +122,7 @@ void main() {
       final poses = BakedPoses.of(
         player,
         skeleton: skeleton,
-        meshWorld: Matrix4.identity(),
+        meshToScene: Matrix4.identity(),
         framesPerClip: 8,
       );
 
@@ -148,7 +148,7 @@ void main() {
       final poses = BakedPoses.of(
         player,
         skeleton: skeleton,
-        meshWorld: Matrix4.identity(),
+        meshToScene: Matrix4.identity(),
         framesPerClip: 4,
       );
 
@@ -172,7 +172,7 @@ void main() {
       final poses = BakedPoses.of(
         player,
         skeleton: skeleton,
-        meshWorld: Matrix4.identity(),
+        meshToScene: Matrix4.identity(),
         framesPerClip: 4,
       );
 
@@ -195,7 +195,7 @@ void main() {
       BakedPoses.of(
         player,
         skeleton: skeleton,
-        meshWorld: Matrix4.identity(),
+        meshToScene: Matrix4.identity(),
         framesPerClip: 4,
       );
 
@@ -213,7 +213,7 @@ void main() {
       final poses = BakedPoses.of(
         player,
         skeleton: skeleton,
-        meshWorld: Matrix4.identity(),
+        meshToScene: Matrix4.identity(),
         framesPerClip: 4,
       );
 
@@ -237,7 +237,7 @@ void main() {
       final poses = BakedPoses.of(
         player,
         skeleton: skeleton,
-        meshWorld: Matrix4.identity(),
+        meshToScene: Matrix4.identity(),
         framesPerClip: 4,
       );
 
@@ -252,7 +252,7 @@ void main() {
         () => BakedPoses.of(
           player,
           skeleton: skeleton,
-          meshWorld: Matrix4.identity(),
+          meshToScene: Matrix4.identity(),
           framesPerClip: 0,
         ),
         throwsArgumentError,
@@ -268,7 +268,7 @@ void main() {
             targets: const <AnimationTarget?>[],
           ),
           skeleton: skeleton,
-          meshWorld: Matrix4.identity(),
+          meshToScene: Matrix4.identity(),
         ),
         throwsArgumentError,
       );

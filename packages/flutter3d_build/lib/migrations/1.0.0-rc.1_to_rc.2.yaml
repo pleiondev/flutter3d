@@ -10642,3 +10642,147 @@ entries:
       `formats.dart` for it, write `Ktx2Container` and drop any `hide
       Ktx2Texture`. The engine's `Ktx2Texture` from `flutter3d_core.dart`
       and `flutter3d`, with a `TextureFormat`, keeps its name.
+
+  # A member named for the world answers a `WorldPosition`: a scene-space
+  # value says scene, a body's frame says what it is.
+
+  - id: core-NodeHistory-world-sceneMatrix
+    package: flutter3d_core
+    symbol: NodeHistory.world
+    kind: rename
+    to: NodeHistory.sceneMatrix
+    guidance: >-
+      The node's matrix last frame is `sceneMatrix`, the name a node's own
+      has: it is in the scene's float32 space relative to the floating
+      origin, not the world's doubles.
+
+  - id: core-AnimationPose-jointMatrices-meshToScene
+    package: flutter3d_core
+    symbol: AnimationPose.jointMatrices
+    kind: parameters
+    changes:
+      - rename: meshWorld
+        to: meshToScene
+    guidance: >-
+      `meshWorld:` is `meshToScene:`, the same matrix: the skinned mesh's
+      node in scene space.
+
+  - id: core-BakedPoses-of-meshToScene
+    package: flutter3d_core
+    symbol: BakedPoses.of
+    kind: parameters
+    changes:
+      - rename: meshWorld
+        to: meshToScene
+    guidance: >-
+      `meshWorld:` is `meshToScene:`, the same matrix: the skinned mesh's
+      node in scene space.
+
+  - id: core-selectVisibleClusters-sceneMatrix
+    package: flutter3d_core
+    symbol: selectVisibleClusters
+    kind: parameters
+    changes:
+      - rename: world
+        to: sceneMatrix
+    guidance: >-
+      `world:` is `sceneMatrix:`, the same matrix: the node's, in scene
+      space.
+
+  - id: game_physics-SkeletonRagdoll-meshToScene
+    package: flutter3d_game_physics
+    symbol: SkeletonRagdoll.SkeletonRagdoll
+    kind: parameters
+    changes:
+      - rename: meshWorld
+        to: meshToScene
+    guidance: >-
+      `meshWorld:` is `meshToScene:`, the same matrix: the skinned mesh's
+      node in scene space.
+
+  - id: physics-RigidBody-inverseInertiaWorld-Oriented
+    package: flutter3d_physics
+    symbol: RigidBody.inverseInertiaWorld
+    kind: rename
+    to: RigidBody.inverseInertiaOriented
+    guidance: >-
+      The inverse inertia turned by the body's orientation is
+      `inverseInertiaOriented`, the same matrix: it is in the physics frame
+      relative to the floating origin, not in world space.
+
+  - id: cpu-Surface-world-scenePosition
+    package: flutter3d_cpu
+    symbol: Surface.world
+    kind: rename
+    to: Surface.scenePosition
+    guidance: >-
+      A fragment's position is `scenePosition`, the same vector: it is in
+      scene space relative to the floating origin, not in the world's
+      doubles.
+
+  # Positional parameters that said world: a caller never writes the name,
+  # so nothing changes for one.
+
+  - id: audio_core-AudioListener-placeFrom-positional-name
+    package: flutter3d_audio_core
+    symbol: AudioListener.placeFrom
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: core-AnimationGraph-rootDeltaIn-positional-name
+    package: flutter3d_core
+    symbol: AnimationGraph.rootDeltaIn
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: core-OcclusionBuffer-draw-positional-name
+    package: flutter3d_core
+    symbol: OcclusionBuffer.draw
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: core-Skeleton-update-positional-name
+    package: flutter3d_core
+    symbol: Skeleton.update
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: core-clusterEye-positional-name
+    package: flutter3d_core
+    symbol: clusterEye
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: mesh-VertexFrames-into-positional-name
+    package: flutter3d_mesh
+    symbol: VertexFrames.into
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: sim-FlowField-walkingDistanceTo-positional-name
+    package: flutter3d_sim
+    symbol: FlowField.walkingDistanceTo
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: sim-NavGrid-cellAt-positional-name
+    package: flutter3d_sim
+    symbol: NavGrid.cellAt
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.

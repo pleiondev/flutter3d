@@ -168,10 +168,10 @@ void main() {
     final rig = _rig(device, materials: 1);
     rig.tip.setPosition(0.4, 1.2, 0.1);
 
-    final meshWorld = rig.scene.meshes.first.sceneMatrix;
-    rig.skeleton.update(meshWorld);
+    final meshToScene = rig.scene.meshes.first.sceneMatrix;
+    rig.skeleton.update(meshToScene);
 
-    final inverseMesh = Matrix4.copy(meshWorld)..invert();
+    final inverseMesh = Matrix4.copy(meshToScene)..invert();
     for (var j = 0; j < rig.skeleton.joints.length; j++) {
       final expected = Matrix4.copy(inverseMesh)
         ..multiply(rig.skeleton.joints[j].sceneMatrix)

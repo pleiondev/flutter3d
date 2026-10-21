@@ -198,7 +198,7 @@ final class SideRecording
 final class SkeletonRagdoll
   NativeRagdoll get ragdoll
   RagdollLying lying()
-  SkeletonRagdoll({required this.skeleton, required Matrix4 meshWorld, required NativeWorld world, this.profile = RagdollProfile.quaternius, double mass = referenceBodyMass, List<Matrix4>? previous, double dt = 1.0 / 60.0, JointTissue tissue = JointTissue.human, MuscleTone? tone = MuscleTone.human, NativeDynamics? dynamics, int layer = 1, int mask = 0xffffffff})
+  SkeletonRagdoll({required this.skeleton, required Matrix4 meshToScene, required NativeWorld world, this.profile = RagdollProfile.quaternius, double mass = referenceBodyMass, List<Matrix4>? previous, double dt = 1.0 / 60.0, JointTissue tissue = JointTissue.human, MuscleTone? tone = MuscleTone.human, NativeDynamics? dynamics, int layer = 1, int mask = 0xffffffff})
   final RagdollProfile profile
   final Skeleton skeleton
   int? bodyNamed(String name)
@@ -346,7 +346,7 @@ final class RagdollTailLength
 final class SkeletonRagdoll
   NativeRagdoll get ragdoll
   RagdollLying lying()
-  SkeletonRagdoll({required this.skeleton, required Matrix4 meshWorld, required NativeWorld world, this.profile = RagdollProfile.quaternius, double mass = referenceBodyMass, List<Matrix4>? previous, double dt = 1.0 / 60.0, JointTissue tissue = JointTissue.human, MuscleTone? tone = MuscleTone.human, NativeDynamics? dynamics, int layer = 1, int mask = 0xffffffff})
+  SkeletonRagdoll({required this.skeleton, required Matrix4 meshToScene, required NativeWorld world, this.profile = RagdollProfile.quaternius, double mass = referenceBodyMass, List<Matrix4>? previous, double dt = 1.0 / 60.0, JointTissue tissue = JointTissue.human, MuscleTone? tone = MuscleTone.human, NativeDynamics? dynamics, int layer = 1, int mask = 0xffffffff})
   final RagdollProfile profile
   final Skeleton skeleton
   int? bodyNamed(String name)

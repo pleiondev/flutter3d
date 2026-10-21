@@ -144,11 +144,11 @@ final class AnimationGraph {
   /// by a blend's weights, and through a crossfade by the fade's.
   final Vector3 rootDelta = Vector3.zero();
 
-  /// [rootDelta] in the world, for a model whose pose space [poseToWorld]
+  /// [rootDelta] in the world, for a model whose pose space [poseToScene]
   /// carries there — the model root's world matrix — turned and scaled by
   /// it and laid flat: what a character controller is handed to move by.
-  Vector3 rootDeltaIn(Matrix4 poseToWorld) {
-    final out = poseToWorld.rotate3(rootDelta.clone());
+  Vector3 rootDeltaIn(Matrix4 poseToScene) {
+    final out = poseToScene.rotate3(rootDelta.clone());
     return out..y = 0.0;
   }
 

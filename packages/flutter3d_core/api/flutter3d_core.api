@@ -233,7 +233,7 @@ final class AnimationGraph
   Map<String, Object?> save()
   String get state
   String? get fadingFrom
-  Vector3 rootDeltaIn(Matrix4 poseToWorld)
+  Vector3 rootDeltaIn(Matrix4 poseToScene)
   double get fadeWeight
   double get normalizedTime
   double get stateSeconds
@@ -450,7 +450,7 @@ final class AnimationPointerTarget
 final class AnimationPose
   AnimationPose restCopy()
   AnimationPose({required List<int> parents, required Float32List restTranslations, required Float32List restRotations, required Float32List restScales})
-  Float32List jointMatrices({required List<int> joints, required List<Matrix4> inverseBindMatrices, required Matrix4 meshWorld, int? maxJoints})
+  Float32List jointMatrices({required List<int> joints, required List<Matrix4> inverseBindMatrices, required Matrix4 meshToScene, int? maxJoints})
   List<Matrix4> modelMatrices()
   Matrix4 localMatrix(int index)
   Matrix4 modelMatrixOf(int index, [Matrix4? into])
@@ -654,7 +654,7 @@ final class BakedPoses
   int get height
   int get width
   int rowOf(int clip, int frame)
-  static BakedPoses of(AnimationPlayer player, {required Skeleton skeleton, required Matrix4 meshWorld, int framesPerClip = 32})
+  static BakedPoses of(AnimationPlayer player, {required Skeleton skeleton, required Matrix4 meshToScene, int framesPerClip = 32})
 
 final class BlendPoint
   const BlendPoint(this.at, this.clip, {this.y = 0.0})
@@ -3722,7 +3722,7 @@ final class NodeHistory
   Float32List? instances
   Float32List? joints
   Float32List? morphWeights
-  final vm.Matrix4 world
+  final vm.Matrix4 sceneMatrix
   int frame
   int instanceCount
 
@@ -3800,7 +3800,7 @@ final class OcclusionBuffer with OcclusionTest
   final Matrix4 viewProjection
   final int height
   final int width
-  int draw(MeshData mesh, Matrix4 world, {bool cullBackFaces = true})
+  int draw(MeshData mesh, Matrix4 sceneMatrix, {bool cullBackFaces = true})
   int get triangles
   static const double depthTolerance = 1e-6
   static const int defaultHeight = 128
@@ -5358,7 +5358,7 @@ final class Skeleton
   int get poseVersion
   int get updateCount
   static int get maxJoints
-  void update(Matrix4 meshWorld)
+  void update(Matrix4 meshToScene)
 
 final class SkinBlend
   Float32List get vertices
@@ -6193,7 +6193,7 @@ void checkMaterialSurface(Map<String, List<double>> inputs)
 
 formats.UniversalTarget? chooseUniversalTarget(GraphicsDevice device, {required bool hasAlpha})
 
-Vector3? clusterEye(Matrix4 viewProjection, Matrix4 world)
+Vector3? clusterEye(Matrix4 viewProjection, Matrix4 sceneMatrix)
 
 List<DocumentDifference> compareModelDocuments(ModelDocument source, ModelDocument readBack, {double tolerance = 0.0, bool allowVertexReorder = false})
 
@@ -6573,7 +6573,7 @@ ScreenBounds? screenBoundsOfBox(Matrix4 viewProjection, Aabb3 box, {required dou
 
 double screenMotion(vm.Matrix4 previous, vm.Matrix4 current)
 
-int selectVisibleClusters({required MeshClusters clusters, required Matrix4 world, required Frustum frustum, required Uint8List visible, Vector3? eye, OcclusionTest? occlusion, CameraView? view, int viewIndex = 0, Aabb3? scratch})
+int selectVisibleClusters({required MeshClusters clusters, required Matrix4 sceneMatrix, required Frustum frustum, required Uint8List visible, Vector3? eye, OcclusionTest? occlusion, CameraView? view, int viewIndex = 0, Aabb3? scratch})
 
 TextureTransform? sharedTextureTransform(SurfaceMaterial material)
 

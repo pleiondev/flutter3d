@@ -848,7 +848,7 @@ final class VertexAttributes
   static VertexAttributes lerp(VertexAttributes a, VertexAttributes b, double t)
 
 final class VertexFrames
-  Vector3 into(int vertex, Vector3 world, [Vector3? out])
+  Vector3 into(int vertex, Vector3 point, [Vector3? out])
   Vector3 normalOf(int vertex, [Vector3? out])
   Vector3 outOf(int vertex, Vector3 local, [Vector3? out])
   factory VertexFrames.of(EditMesh mesh)

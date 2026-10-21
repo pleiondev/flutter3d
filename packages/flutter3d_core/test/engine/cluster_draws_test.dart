@@ -171,13 +171,13 @@ void main() {
       final visible = Uint8List(table.length);
       final frustumOnly = selectVisibleClusters(
         clusters: table,
-        world: Matrix4.identity(),
+        sceneMatrix: Matrix4.identity(),
         frustum: Frustum.matrix(viewProjection),
         visible: visible,
       );
       final both = selectVisibleClusters(
         clusters: table,
-        world: Matrix4.identity(),
+        sceneMatrix: Matrix4.identity(),
         frustum: Frustum.matrix(viewProjection),
         visible: visible,
         eye: clusterEye(viewProjection, Matrix4.identity()),

@@ -8,6 +8,10 @@ and the device says it is software. A backend is named by a `BackendId`, GPU tim
 and standing in for a GPU moved to `testing.dart`
 (`cpuComputeDeviceStandingInForGpu()`), which is the one change by hand.
 
+- **Breaking: `Surface.world` is `Surface.scenePosition`.** A fragment's
+  position is in scene space relative to the floating origin, which a
+  member named world, the doubles' word, misstated. `dart fix` renames
+  every use.
 - **The debug twins are answered.** `PbrDebug`, `PbrOpaqueDebug` and the
   rest of the lit stages' twins run the same transcriptions, the views
   still a branch in `writeDebugView`, which costs a rasteriser in Dart
