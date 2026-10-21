@@ -10464,3 +10464,14 @@ entries:
     guidance: >-
       A time in a `double` is seconds and its name says so: the named
       arguments are renamed, with the same value and unit.
+
+  - id: game_racing-GhostDocument-lapTime-on-tape
+    package: flutter3d_game_racing
+    symbol: GhostDocument.lapTime
+    kind: rewrite
+    on: GhostTape
+    template: '{target}.lapSeconds'
+    guidance: >-
+      A time held in a `double` is seconds and its name says so:
+      `tape.lapTime` is `tape.lapSeconds`, the same value. The tape is the
+      engine's `GhostTape` now, so the read is found by the tape it is on.

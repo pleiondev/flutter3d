@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3085 places,
+only in a major version. To get there, and on to this release, the API changed in 3086 places,
 366 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 990 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 422 `dart fix`, 282 `migrate`, 58 by hand, 209 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 991 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 422 `dart fix`, 283 `migrate`, 58 by hand, 209 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -834,6 +834,7 @@ carried out:
 - <a id="game_racing-ChaseSettings-fovYPerSpeed-spelling"></a>**`ChaseSettings.fovYPerSpeed`** (`dart fix`). `ChaseSettings.fovYPerSpeed` is `ChaseSettings.fieldOfViewPerSpeed`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="game_racing-ChaseSettings-maxFov-spelling"></a>**`ChaseSettings.maxFov`** (`dart fix`). `ChaseSettings.maxFov` is `ChaseSettings.maxFieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="game_racing-GhostDocument-lapTime"></a>**`GhostDocument.lapTime`** (`dart fix`). `GhostDocument.lapTime` is `GhostDocument.lapSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
+- <a id="game_racing-GhostDocument-lapTime-on-tape"></a>**`GhostDocument.lapTime`** (`migrate`). `GhostDocument.lapTime` becomes `x.lapSeconds`. A time held in a `double` is seconds and its name says so: `tape.lapTime` is `tape.lapSeconds`, the same value. The tape is the engine's `GhostTape` now, so the read is found by the tape it is on.
 - <a id="game_racing-GhostPlayer"></a>**`GhostPlayer`** (`dart fix`). `GhostPlayer` is `GhostPlayback`. The racing kit's names for the engine's ghost tools were a second set: it re-exports `GhostRecorder`, `GhostTape` and `GhostPlayback` as the engine names them.
 - <a id="game_racing-GhostRecorder-frameCount"></a>**`GhostRecorder.frameCount`** (`migrate`). `GhostRecorder.frameCount` becomes `x.length`. The racing kit's recorder is the engine's `GhostRecorder`, whose count of samples kept is `length`.
 - <a id="game_racing-GhostRecorder-tick"></a>**`GhostRecorder.tick`** (`migrate`). `GhostRecorder.tick` becomes `x.recordVehicle({0}, {1})`. The racing kit's recorder is the engine's `GhostRecorder`, which the kit re-exports; `recordVehicle(time, car)` is the kit's extension on it that reads the car's place, heading and up, as `tick` did.
