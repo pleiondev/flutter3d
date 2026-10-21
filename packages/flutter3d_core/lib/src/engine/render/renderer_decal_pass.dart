@@ -385,12 +385,9 @@ extension _DecalPass on Renderer {
       final decal = batch.decals[i];
       // The rows of the world-to-box matrix, out of column-major storage.
       final m = decal.inverseSceneMatrix.storage;
-      for (final (row, into) in <(int, Float32List)>[
-        (0, info.axisX),
-        (1, info.axisY),
-        (2, info.axisZ),
-      ]) {
-        into
+      final axes = <Float32List>[info.axisX, info.axisY, info.axisZ];
+      for (var row = 0; row < axes.length; row++) {
+        axes[row]
           ..[i * 4] = m[row]
           ..[i * 4 + 1] = m[4 + row]
           ..[i * 4 + 2] = m[8 + row]

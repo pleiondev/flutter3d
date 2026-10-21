@@ -163,13 +163,11 @@ final class ContributorRegistry {
     // Stability is arranged rather than assumed: `List.sort` promises none,
     // and past a few dozen entries it is a quicksort that reorders ties. The
     // registration index is the tie-break, so the promise holds at any size.
-    final indexed =
-        <(int, PassContributor)>[
-          for (var i = 0; i < _plugins.length; i++) (i, _plugins[i]),
-        ]..sort(((int, PassContributor) a, (int, PassContributor) b) {
-          final byOrder = a.$2.order.compareTo(b.$2.order);
-          return byOrder != 0 ? byOrder : a.$1.compareTo(b.$1);
-        });
-    _ordered = <PassContributor>[for (final (_, plugin) in indexed) plugin];
+    final indices = <int>[for (var i = 0; i < _plugins.length; i++) i]
+      ..sort((int a, int b) {
+        final byOrder = _plugins[a].order.compareTo(_plugins[b].order);
+        return byOrder != 0 ? byOrder : a.compareTo(b);
+      });
+    _ordered = <PassContributor>[for (final i in indices) _plugins[i]];
   }
 }

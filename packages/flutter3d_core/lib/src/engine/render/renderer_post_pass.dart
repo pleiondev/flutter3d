@@ -120,18 +120,19 @@ extension _PostPasses on Renderer {
       // it reaches zero, the ratio divides by it and the pyramid fills with
       // NaN, and past that the sign alternates from level to level. A
       // negative scatter would alternate the same way.
-      (double, double) warmth(int k) {
+      // A level's red and blue weights: red rises by half the halation,
+      // blue falls by 0.35 of it.
+      double halation(int k) {
         final t = chain.length > 1 ? k / (chain.length - 1) : 0.0;
-        final h = settings.halation.clamp(0.0, 2.5) * t;
-        return (1.0 + h * 0.5, 1.0 - h * 0.35);
+        return settings.halation.clamp(0.0, 2.5) * t;
       }
 
       final scatter = math.max(settings.scatter, 0.0);
-      final here = warmth(level);
-      final above = warmth(level - 1);
-      _bloomTint[0] = here.$1 / above.$1 * scatter;
+      final here = halation(level);
+      final above = halation(level - 1);
+      _bloomTint[0] = (1.0 + here * 0.5) / (1.0 + above * 0.5) * scatter;
       _bloomTint[1] = scatter;
-      _bloomTint[2] = here.$2 / above.$2 * scatter;
+      _bloomTint[2] = (1.0 - here * 0.35) / (1.0 - above * 0.35) * scatter;
       _bloomTint[3] = 1.0;
 
       _drawFullscreenAdditive(target: into, source: from);
@@ -1652,7 +1653,7 @@ extension _PostPasses on Renderer {
   /// per-view exposure is on. Counted rather than assumed: the node used to
   /// add a hardcoded one, which was true for as long as there was one draw
   /// and silently wrong the moment there were two.
-  ({int lines, int draws}) _encodeComposite({
+  _CompositeCounts _encodeComposite({
     required TextureHandle target,
     required TextureHandle scene,
     required TextureHandle? bloom,
@@ -1939,7 +1940,7 @@ extension _PostPasses on Renderer {
         settings.highlighted.isEmpty &&
         _debugLines.isEmpty) {
       pass.submit();
-      return (lines: 0, draws: draws);
+      return _CompositeCounts(lines: 0, draws: draws);
     }
 
     // `A5.22`: the overlay follows the wipe — on one side of it when the
@@ -1972,6 +1973,15 @@ extension _PostPasses on Renderer {
       }
     }
     pass.submit();
-    return (lines: lines, draws: draws);
+    return _CompositeCounts(lines: lines, draws: draws);
   }
+}
+
+/// What [_encodeComposite] drew: overlay line segments and the composite's
+/// own draws.
+final class _CompositeCounts {
+  const _CompositeCounts({required this.lines, required this.draws});
+
+  final int lines;
+  final int draws;
 }

@@ -174,29 +174,33 @@ final class LightClusters {
   void _rankCrowded(LightBuffer table) {
     const reach = LightBuffer.maxExtraLights;
     Matrix4? inverse;
-    final scored = <(double, int)>[];
+    final scored = <_ScoredLight>[];
     for (var c = 0; c < count; c++) {
       final n = _counts[c];
       if (n <= reach) continue;
       inverse ??= Matrix4.inverted(viewProjection);
       final sphere = _sphereOf(c, inverse);
       if (sphere == null) continue;
-      final (centre, radius) = sphere;
+      final _CellSphere(:centre, :radius) = sphere;
       final offset = _offsets[c];
       scored.clear();
       for (var k = 0; k < n; k++) {
         final light = _entries[offset + k];
-        scored.add((
-          table.relevanceTo(light, centre.x, centre.y, centre.z, radius),
-          light,
-        ));
+        scored.add(
+          _ScoredLight(
+            table.relevanceTo(light, centre.x, centre.y, centre.z, radius),
+            light,
+          ),
+        );
       }
       // Stronger first; on a tie the earlier light, as scene order had it.
       scored.sort(
-        (a, b) => a.$1 != b.$1 ? b.$1.compareTo(a.$1) : a.$2.compareTo(b.$2),
+        (a, b) => a.score != b.score
+            ? b.score.compareTo(a.score)
+            : a.light.compareTo(b.light),
       );
       for (var k = 0; k < n; k++) {
-        _entries[offset + k] = scored[k].$2;
+        _entries[offset + k] = scored[k].light;
       }
     }
   }
@@ -204,7 +208,7 @@ final class LightClusters {
   /// The sphere round [cluster]'s cell in world space: its middle at the
   /// tile's centre and the slice's geometric middle, out to its furthest
   /// corner. Null when the matrix gives no finite point to work from.
-  (Vector3, double)? _sphereOf(int cluster, Matrix4 inverse) {
+  _CellSphere? _sphereOf(int cluster, Matrix4 inverse) {
     final tx = cluster % tilesX;
     final ty = (cluster ~/ tilesX) % tilesY;
     final s = cluster ~/ (tilesX * tilesY);
@@ -229,7 +233,7 @@ final class LightClusters {
         }
       }
     }
-    return (centre, radius);
+    return _CellSphere(centre, radius);
   }
 
   /// The world point at NDC `(x, y)` whose clip w is [w]: two points on the
@@ -359,4 +363,25 @@ final class LightClusters {
   int _slice(double w) => w <= near
       ? 0
       : (math.log(w / near) * sliceScale).floor().clamp(0, slices - 1);
+}
+
+/// A light in a crowded cell and how much it matters there.
+final class _ScoredLight {
+  const _ScoredLight(this.score, this.light);
+
+  /// The light's relevance to the cell, a unitless weight: larger first.
+  final double score;
+
+  /// The light's row in the table.
+  final int light;
+}
+
+/// The sphere round a cluster's cell in world space.
+final class _CellSphere {
+  const _CellSphere(this.centre, this.radius);
+
+  final Vector3 centre;
+
+  /// Out to the cell's furthest corner, in world units.
+  final double radius;
 }

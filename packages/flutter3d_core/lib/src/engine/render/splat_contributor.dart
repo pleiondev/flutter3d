@@ -346,7 +346,9 @@ final class SplatQuads {
       // Its size in pixels is `focal / w` per world unit in the quad's plane.
       final double leanR, leanU, pixel;
       if (lens == null) {
-        (leanR, leanU, pixel) = (0.0, 0.0, 0.0);
+        leanR = 0.0;
+        leanU = 0.0;
+        pixel = 0.0;
       } else {
         final tx = (cx - eye.x) * wrx + (cy - eye.y) * wry + (cz - eye.z) * wrz;
         final ty = (cx - eye.x) * wux + (cy - eye.y) * wuy + (cz - eye.z) * wuz;

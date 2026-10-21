@@ -71,12 +71,7 @@ extension _DebugViews on Renderer {
   /// through.
   double _debugCompositeSides(DebugViewSettings debug) {
     if (_debugSubtreeShown) return 3.0;
-    return switch ((debug.showsLeft, debug.showsRight)) {
-      (true, true) => 3.0,
-      (true, false) => 2.0,
-      (false, true) => 1.0,
-      (false, false) => 0.0,
-    };
+    return (debug.showsLeft ? 2.0 : 0.0) + (debug.showsRight ? 1.0 : 0.0);
   }
 
   /// The part of [rect] an overlay may draw in under [debug]'s wipe, in a
@@ -91,10 +86,11 @@ extension _DebugViews on Renderer {
   ) {
     if (debug.overlays == DebugWipeSide.both) return rect;
     final column = (debug.split.clamp(0.0, 1.0) * targetWidth).round();
-    final (from, to) = switch (debug.overlays) {
-      DebugWipeSide.left => (rect.x, math.min(rect.x + rect.width, column)),
-      _ => (math.max(rect.x, column), rect.x + rect.width),
-    };
+    final left = debug.overlays == DebugWipeSide.left;
+    final from = left ? rect.x : math.max(rect.x, column);
+    final to = left
+        ? math.min(rect.x + rect.width, column)
+        : rect.x + rect.width;
     final start = math.min(from, rect.x + rect.width - 1);
     return ScreenRect(
       x: start,

@@ -367,8 +367,7 @@ extension _SkyPass on Renderer {
   /// Read off the matrix at the frame's middle and edges rather than off the
   /// camera, so whatever the backend did to its y — the top edge is the one
   /// clip y of one points at on every backend — the sky turns with it.
-  static ({vm.Vector3 forward, vm.Vector3 right, vm.Vector3 up, double aspect})
-  _orthoSkyLens(vm.Matrix4 inverse) {
+  static _SkyOrthoLens _orthoSkyLens(vm.Matrix4 inverse) {
     vm.Vector3 at(double x, double y, double z) {
       final p = inverse.transform(vm.Vector4(x, y, z, 1.0));
       return vm.Vector3(p.x / p.w, p.y / p.w, p.z / p.w);
@@ -380,7 +379,7 @@ extension _SkyPass on Renderer {
     final up = at(0.0, 1.0, 0.5) - center;
     final halfHeight = up.length;
     final aspect = halfHeight > 0.0 ? right.length / halfHeight : 1.0;
-    return (
+    return _SkyOrthoLens(
       forward: forward,
       right: right..normalize(),
       up: up..normalize(),

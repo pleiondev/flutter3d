@@ -156,8 +156,8 @@ final class ViewModelNode extends RenderNode {
     // Buffers a resize replaced, given back once no frame in flight can still
     // be drawing with them — the renderer's own ring length, counted in this
     // node's executions since the node has no ring of its own to join.
-    while (_retired.isNotEmpty && _retired.first.$2 <= _executions) {
-      device.releaseTexture(_retired.removeAt(0).$1);
+    while (_retired.isNotEmpty && _retired.first.releaseAt <= _executions) {
+      device.releaseTexture(_retired.removeAt(0).texture);
     }
 
     final previous = _depth;
@@ -168,7 +168,7 @@ final class ViewModelNode extends RenderNode {
     // the collector, which is a free on one backend and a leaked driver object
     // per window drag on WebGL2.
     if (previous != null) {
-      _retired.add((previous, _executions + _kFramesInFlight));
+      _retired.add(_RetiredDepth(previous, _executions + _kFramesInFlight));
     }
     _depth = device.createTexture(
       RenderTargetDescriptor(
@@ -191,10 +191,18 @@ final class ViewModelNode extends RenderNode {
   int _executions = 0;
 
   /// Replaced depth buffers, each with the execution it may be released at.
-  final List<(TextureHandle, int)> _retired = <(TextureHandle, int)>[];
+  final List<_RetiredDepth> _retired = <_RetiredDepth>[];
 
   /// Frames a submitted pass may still be in flight for — the same three the
   /// renderer's deferred-release ring waits out.
   static const int _kFramesInFlight = 3;
   final vm.Vector3 _cameraPosition = vm.Vector3.zero();
+}
+
+/// A depth buffer a resize replaced, and the execution it may be released at.
+final class _RetiredDepth {
+  const _RetiredDepth(this.texture, this.releaseAt);
+
+  final TextureHandle texture;
+  final int releaseAt;
 }

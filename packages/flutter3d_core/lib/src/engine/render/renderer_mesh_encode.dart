@@ -70,18 +70,18 @@ final class _DrawOverride {
 /// a coordinate back unchanged. The rotation is counter-clockwise in a texture
 /// whose `v` runs down, as `withTextureTransform` turns it.
 void _writeUvTransform(Float32List out, int at, TextureTransform? transform) {
-  final (cosine, sine, scale, offset) = switch (transform) {
-    null => (1.0, 0.0, vm.Vector2(1.0, 1.0), vm.Vector2.zero()),
-    final t => (math.cos(t.rotation), math.sin(t.rotation), t.scale, t.offset),
-  };
+  final cosine = transform == null ? 1.0 : math.cos(transform.rotation);
+  final sine = transform == null ? 0.0 : math.sin(transform.rotation);
+  final scaleX = transform?.scale.x ?? 1.0;
+  final scaleY = transform?.scale.y ?? 1.0;
   out
-    ..[at] = cosine * scale.x
-    ..[at + 1] = sine * scale.y
-    ..[at + 2] = offset.x
+    ..[at] = cosine * scaleX
+    ..[at + 1] = sine * scaleY
+    ..[at + 2] = transform?.offset.x ?? 0.0
     ..[at + 3] = 0.0
-    ..[at + 4] = -sine * scale.x
-    ..[at + 5] = cosine * scale.y
-    ..[at + 6] = offset.y
+    ..[at + 4] = -sine * scaleX
+    ..[at + 5] = cosine * scaleY
+    ..[at + 6] = transform?.offset.y ?? 0.0
     ..[at + 7] = 0.0;
 }
 
@@ -231,7 +231,8 @@ extension _MeshEncode on Renderer {
     // texture's height is that times three streams a packed target.
     _morphParams[3] = morph == null || morph.targetCount == 0
         ? 0.0
-        : (morph.texture.height ~/ (morph.targetCount * MorphTexture.rowsPerTarget))
+        : (morph.texture.height ~/
+                  (morph.targetCount * MorphTexture.rowsPerTarget))
               .toDouble();
 
     pass
@@ -440,19 +441,16 @@ extension _MeshEncode on Renderer {
     // Whether that stage is the material's own: its plain one, or the
     // instanced or lightmapped variant its model lists. Its declarations are
     // then the material's to fill, whichever variant drew.
-    final ownStage = switch ((batched, lightmapped)) {
-      (true, _) =>
-        material.lighting.vertexVariants.contains(
-              VertexStageVariant.instanced,
-            ) &&
-            material.lighting.vertexShaderName != null,
-      (false, true) =>
-        material.lighting.vertexVariants.contains(
-              VertexStageVariant.lightmapped,
-            ) &&
-            material.lighting.vertexShaderName != null,
-      (false, false) => material.lighting.vertexShaderName != null,
-    };
+    final ownStage =
+        material.lighting.vertexShaderName != null &&
+        (batched
+            ? material.lighting.vertexVariants.contains(
+                VertexStageVariant.instanced,
+              )
+            : !lightmapped ||
+                  material.lighting.vertexVariants.contains(
+                    VertexStageVariant.lightmapped,
+                  ));
     if (predraw) {
       encoder.bindPipeline(
         _predrawPipelines[activeVertexShader] ??= device.createPipelineFrom(

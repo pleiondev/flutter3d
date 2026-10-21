@@ -261,8 +261,7 @@ extension DebugDrawGizmos on DebugDraw {
       for (var i = 0; i < 4; i++) {
         final a = i * math.pi / 2.0;
         final offset =
-            basis.$1 * (math.cos(a) * radius) +
-            basis.$2 * (math.sin(a) * radius);
+            basis.u * (math.cos(a) * radius) + basis.v * (math.sin(a) * radius);
         addLine(origin, tip + offset, DebugColors.light);
       }
     }
@@ -290,10 +289,10 @@ extension DebugDrawGizmos on DebugDraw {
     final basis = _perpendicularBasis(direction);
     final waist = from + axis * 0.1;
     final ring = <Vector3>[
-      waist + basis.$1 * width,
-      waist + basis.$2 * width,
-      waist - basis.$1 * width,
-      waist - basis.$2 * width,
+      waist + basis.u * width,
+      waist + basis.v * width,
+      waist - basis.u * width,
+      waist - basis.v * width,
     ];
     for (var i = 0; i < ring.length; i++) {
       addLine(from, ring[i], color);
@@ -384,14 +383,14 @@ extension DebugDrawGizmos on DebugDraw {
     }
   }
 
-  static (Vector3, Vector3) _perpendicularBasis(Vector3 direction) {
+  static _PerpendicularBasis _perpendicularBasis(Vector3 direction) {
     final n = direction.normalized();
     final helper = n.z.abs() < 0.9
         ? Vector3(0.0, 0.0, 1.0)
         : Vector3(1.0, 0.0, 0.0);
     final u = helper.cross(n)..normalize();
     final v = n.cross(u)..normalize();
-    return (u, v);
+    return _PerpendicularBasis(u, v);
   }
 
   /// The world bounds of everything drawable at or under [node], or null when
@@ -526,4 +525,12 @@ extension DebugDrawGizmos on DebugDraw {
       }
     }
   }
+}
+
+/// Two unit vectors at right angles to each other and to a direction.
+final class _PerpendicularBasis {
+  const _PerpendicularBasis(this.u, this.v);
+
+  final Vector3 u;
+  final Vector3 v;
 }

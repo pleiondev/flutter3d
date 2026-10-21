@@ -213,7 +213,10 @@ extension _TransmissionPasses on Renderer {
     final multiView = views.length > 1;
     _sceneColorRead = sceneColor == null
         ? null
-        : (texture: sceneColor, chain: SceneColorChain(hdr.width, hdr.height));
+        : _SceneColorRead(
+            texture: sceneColor,
+            chain: SceneColorChain(hdr.width, hdr.height),
+          );
     try {
       final surface = split.surfaceIsRead ? _surfaceColor : null;
       // The contributors that read the scene's depth, drawn in a pass of
@@ -327,7 +330,8 @@ extension _TransmissionPasses on Renderer {
           ),
           reversed: _depthReversed,
         );
-        for (final (index, deferred) in views.indexed) {
+        for (var index = 0; index < views.length; index++) {
+          final deferred = views[index];
           _restoreView(deferred, rebuildClusters: multiView);
           _beginView(soft, deferred, passState);
           _sceneDepthRead = surface;

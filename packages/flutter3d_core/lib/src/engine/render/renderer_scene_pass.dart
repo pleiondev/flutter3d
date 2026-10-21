@@ -384,7 +384,7 @@ extension _ScenePasses on Renderer {
 
       // `C9`: a split mesh's clusters are culled against what its node was,
       // at the draw, with the matrix the draw uses.
-      _clusterView = (
+      _clusterView = _ClusterView(
         view: viewNumber,
         frustum: frustum,
         viewProjection: viewProjection,

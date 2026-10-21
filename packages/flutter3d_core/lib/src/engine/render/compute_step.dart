@@ -459,10 +459,11 @@ final class WorkloadStep extends ComputeStep {
   Future<Map<String, ShaderHandle>> _load(
     FrameCompute frame,
     GraphicsDevice device,
-  ) => frame.cached(device, (
-    _kernelsKey,
-    workload.kernelSource,
-  ), () => _loadKernels(device, name, kernels));
+  ) => frame.cached(
+    device,
+    _CachedKey(_kernelsKey, workload.kernelSource),
+    () => _loadKernels(device, name, kernels),
+  );
 
   /// The pipeline of [stage] on [device], kept as [_load] keeps kernels and
   /// given back to the device when the instance goes.
@@ -472,7 +473,7 @@ final class WorkloadStep extends ComputeStep {
     ShaderHandle stage,
   ) => frame.cached(
     device,
-    (_pipelineKey, stage),
+    _CachedKey(_pipelineKey, stage),
     () => device.createComputePipelineAsync(stage),
     release: (ComputePipelineHandle p) => p.dispose(),
   );
@@ -595,20 +596,17 @@ final class _WorkloadResources {
     final buffers = <String, StorageBuffer>{};
     final copies = <String, StorageBuffer>{};
     for (final b in workload.buffers) {
-      final usage = switch ((
-        drawnHere: b.drawn && here,
-        read: b.readable || (b.drawn && !here),
-      )) {
-        (drawnHere: true, read: true) =>
-          BufferUsage.standardStorage |
-              BufferUsage.vertex |
-              BufferUsage.hostReadable,
-        (drawnHere: true, read: false) =>
-          BufferUsage.standardStorage | BufferUsage.vertex,
-        (drawnHere: false, read: true) =>
-          BufferUsage.standardStorage | BufferUsage.hostReadable,
-        (drawnHere: false, read: false) => BufferUsage.standardStorage,
-      };
+      final drawnHere = b.drawn && here;
+      final read = b.readable || (b.drawn && !here);
+      final usage = drawnHere
+          ? (read
+                ? BufferUsage.standardStorage |
+                      BufferUsage.vertex |
+                      BufferUsage.hostReadable
+                : BufferUsage.standardStorage | BufferUsage.vertex)
+          : (read
+                ? BufferUsage.standardStorage | BufferUsage.hostReadable
+                : BufferUsage.standardStorage);
       buffers[b.name] = device.createBuffer(
         BufferDescriptor(
           lengthInBytes: b.lengthInBytes,
@@ -800,12 +798,54 @@ final class _InFlight {
 }
 
 /// A read a frame asked for: which buffer, which range, and who is told.
-typedef _Read = ({
-  String buffer,
-  int offset,
-  int? size,
-  void Function(ByteData bytes) done,
-});
+final class _Read {
+  const _Read({
+    required this.buffer,
+    required this.offset,
+    required this.size,
+    required this.done,
+  });
+
+  final String buffer;
+  final int offset;
+  final int? size;
+  final void Function(ByteData bytes) done;
+}
+
+/// A write a frame recorded: [bytes] into [target] at [offset].
+final class _Write {
+  const _Write(this.target, this.offset, this.bytes);
+
+  final StorageBuffer target;
+  final int offset;
+  final ByteData bytes;
+}
+
+/// A dispatch a frame recorded: [kernel] over `x × y × z` workgroups.
+final class _Dispatch {
+  const _Dispatch(this.kernel, this.x, this.y, this.z);
+
+  final String kernel;
+  final int x;
+  final int y;
+  final int z;
+}
+
+/// What a step keeps in `FrameCompute.cached`: one kind of thing, for one
+/// source. A map key, so compared by value.
+final class _CachedKey {
+  const _CachedKey(this.kind, this.of);
+
+  final Object kind;
+  final Object of;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CachedKey && other.kind == kind && other.of == of;
+
+  @override
+  int get hashCode => Object.hash(kind, of);
+}
 
 /// The recorder a frame hands a workload: its names bound to the buffers
 /// and pipelines of the device it runs on.
@@ -821,11 +861,10 @@ final class _Recorder extends WorkloadRecorder {
   final _WorkloadResources _resources;
 
   /// The writes recorded this frame, made before any dispatch.
-  final List<(StorageBuffer, int, ByteData)> _writes =
-      <(StorageBuffer, int, ByteData)>[];
+  final List<_Write> _writes = <_Write>[];
 
   /// The dispatches recorded this frame, in order.
-  final List<(String, int, int, int)> _dispatches = <(String, int, int, int)>[];
+  final List<_Dispatch> _dispatches = <_Dispatch>[];
 
   /// The reads asked for this frame, started once its work is submitted.
   final List<_Read> reads = <_Read>[];
@@ -841,15 +880,17 @@ final class _Recorder extends WorkloadRecorder {
       );
     }
     // Copied: the workload may reuse its bytes before the frame flushes.
-    _writes.add((
-      target,
-      offsetInBytes,
-      ByteData.sublistView(
-        Uint8List.fromList(
-          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+    _writes.add(
+      _Write(
+        target,
+        offsetInBytes,
+        ByteData.sublistView(
+          Uint8List.fromList(
+            bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+          ),
         ),
       ),
-    ));
+    );
   }
 
   @override
@@ -862,7 +903,7 @@ final class _Recorder extends WorkloadRecorder {
             '(${_resources.pipelines.keys.join(', ')})',
       );
     }
-    _dispatches.add((kernel, x, y, z));
+    _dispatches.add(_Dispatch(kernel, x, y, z));
   }
 
   @override
@@ -887,12 +928,14 @@ final class _Recorder extends WorkloadRecorder {
       );
     }
     if (!_resources.startRead(buffer)) return false;
-    reads.add((
-      buffer: buffer,
-      offset: offsetInBytes,
-      size: sizeInBytes,
-      done: done,
-    ));
+    reads.add(
+      _Read(
+        buffer: buffer,
+        offset: offsetInBytes,
+        size: sizeInBytes,
+        done: done,
+      ),
+    );
     return true;
   }
 
@@ -900,10 +943,10 @@ final class _Recorder extends WorkloadRecorder {
   /// submits it.
   void flush(ComputeEncoder encoder) {
     final device = _resources.site.device;
-    for (final (target, offset, bytes) in _writes) {
+    for (final _Write(:target, :offset, :bytes) in _writes) {
       device.writeBuffer(target, offset, bytes);
     }
-    for (final (kernel, x, y, z) in _dispatches) {
+    for (final _Dispatch(:kernel, :x, :y, :z) in _dispatches) {
       final stage = _resources.stages[kernel]!;
       encoder.bindPipeline(_resources.pipelines[kernel]!);
       for (final b in _resources.kernels[kernel]!.bindings) {
