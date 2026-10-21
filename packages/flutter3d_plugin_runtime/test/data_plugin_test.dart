@@ -449,7 +449,12 @@ void main() {
       // A `.f3dplugin` from a mod folder says what it likes about itself.
       // Mutation: check only `idProblem` — a document that says
       // `flutter3d_post.glow` installs with the engine's rights.
-      for (final id in <String>['flutter3d_post.glow', 'flutter3d_core']) {
+      // Nor does it take `f3d`, where the engine's later areas go.
+      for (final id in <String>[
+        'flutter3d_post.glow',
+        'flutter3d_core',
+        'f3d.glow',
+      ]) {
         expect(
           () => DataPluginDocument.parse(
             _document(

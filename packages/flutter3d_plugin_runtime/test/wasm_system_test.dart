@@ -159,28 +159,32 @@ void main() {
 
   test('a Wasm plugin is never the engine\'s, whatever id it says', () {
     // Mutation: take the manifest as given — a module that says
-    // `flutter3d_post.glow` installs with the engine's rights.
-    expect(
-      () => WasmPlugin(
-        manifest: const PluginManifest(
-          id: 'flutter3d_post.glow',
-          apiVersion: PluginApiVersion.current,
+    // `flutter3d_post.glow` installs with the engine's rights; one that
+    // says `f3d.glow` takes the namespace the engine's later areas go in.
+    for (final id in <String>['flutter3d_post.glow', 'f3d.glow']) {
+      expect(
+        () => WasmPlugin(
+          manifest: PluginManifest(
+            id: id,
+            apiVersion: PluginApiVersion.current,
+          ),
+          spec: const WasmSystemSpec(
+            module: 'glow.wasm',
+            system: 'blow',
+            phase: 'elements',
+          ),
+          bytes: _breeze(),
         ),
-        spec: const WasmSystemSpec(
-          module: 'glow.wasm',
-          system: 'blow',
-          phase: 'elements',
+        throwsA(
+          isA<PluginException>().having(
+            (e) => e.message,
+            'message',
+            contains('"$id"'),
+          ),
         ),
-        bytes: _breeze(),
-      ),
-      throwsA(
-        isA<PluginException>().having(
-          (e) => e.message,
-          'message',
-          contains('"flutter3d_post.glow"'),
-        ),
-      ),
-    );
+        reason: id,
+      );
+    }
   });
 
   test('a write to a field declared read-only traps once and stays off', () {
