@@ -9,7 +9,28 @@ import 'glassware.dart';
 
 /// What a tube holds: its formula in TeX, a note for the label, the label's
 /// band colour, and the colour of the solution itself.
-typedef Solution = ({String tex, String note, Color band, Color color});
+final class Solution {
+  /// A solution with [tex] for its formula, [note] under it, a [band] on the
+  /// label and [color] in the glass.
+  const Solution({
+    required this.tex,
+    required this.note,
+    required this.band,
+    required this.color,
+  });
+
+  /// The formula, in TeX.
+  final String tex;
+
+  /// The line under the formula: its concentration.
+  final String note;
+
+  /// The colour of the label's band.
+  final Color band;
+
+  /// The colour of the solution itself.
+  final Color color;
+}
 
 const Color _paper = Color(0xFFF7F3E8);
 const Color _ink = Color(0xFF1B1B1F);
