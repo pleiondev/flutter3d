@@ -2768,12 +2768,14 @@ const Map<String, String> hookValueParameters = <String, String>{
   'ClothSystem': 'flutter3d_physics_native: $_engineImplements',
   'ColorSwatchField.onWrite': 'flutter3d_editor_widgets: $_valueChanged',
   'CommandReader': 'flutter3d_editor_core: $_codec',
-  'ComponentCodec': 'flutter3d_plugin_api: $_codec',
+  'ComponentCodec.encode': 'flutter3d_plugin_api: $_codec',
   'ConnectVmService':
       'flutter3d_editor_play: a VM service at its URI, $_ioSeam',
   'DataPluginLoader': 'flutter3d_plugin_runtime: $_ioSeam',
-  'DataSection':
-      'flutter3d_plugin_api: a section\'s own body, written back or asked for its resources; $_codec',
+  'DataSection.resources':
+      'flutter3d_plugin_api: a section\'s own body, asked for the files it names; $_codec',
+  'DataSection.write':
+      'flutter3d_plugin_api: a section\'s own body, written back; $_codec',
   'DataSectionContext':
       'flutter3d_plugin_api: the reads a section is handed, filled in by the engine that builds the context; $_engineImplements',
   'DebrisSystem': 'flutter3d_physics_native: $_engineImplements',
@@ -2793,7 +2795,8 @@ const Map<String, String> hookValueParameters = <String, String>{
   'EnumField.unknownLabel':
       'flutter3d_editor_widgets: a label for a name, $_ofItsInput',
   'EnvironmentBuild': 'flutter3d_app: an asset built from its bytes, $_codec',
-  'EventCodec': 'flutter3d_plugin_api: $_codec',
+  'EventCodec.encode': 'flutter3d_plugin_api: $_codec',
+  'EventCodec.encodeAny': 'flutter3d_plugin_api: $_codec',
   'EventDigestSink': 'flutter3d_plugin_api: $_engineImplements',
   'ExpressionBuiltin':
       'flutter3d_foundation: a builtin\'s value of its arguments, $_ofItsInput',
@@ -3016,6 +3019,12 @@ const Map<String, String> hookValueParameters = <String, String>{
   'XrSession.refusal': 'flutter3d_app: $_aRecord',
   'XrSwapchain.acquire': 'flutter3d_app: $_onTheDevice',
 };
+
+/// The reason that lets a hook type stand in [hookValueParameters] whole:
+/// the engine implements it and nobody outside does, so a member a minor
+/// adds to it is the engine's own. Every other hook type is keyed there
+/// member by member.
+const String hookValueEngineImplements = _engineImplements;
 
 // The reasons a type is the object a hook is handed, shared below.
 const String _madeEvent =
