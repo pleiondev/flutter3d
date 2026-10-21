@@ -175,14 +175,28 @@ old binary has not got, and the message names neither the shader nor the edit.
 
 Every published package is under strict semver from 1.0.0, with one
 exception: the libraries named `internal.dart` and `builtin.dart`
-(`flutter3d_foundation`, `flutter3d_shaders`, `flutter3d_cpu`) are what the
-engine's own packages build on, and a minor may change them. That is safe
+(`flutter3d_foundation`, `flutter3d_shaders`, `flutter3d_cpu`,
+`flutter3d_physics_native`) are what the engine's own packages build on,
+and a minor may change them. That is safe
 because the engine's packages ask for each other within one minor, `'>=1.0.0
 <1.1.0'` rather than `^1.0.0`, so a 1.1 of one never resolves under a 1.0 of
 another; the rule `every package agrees about versions with the workspace`
 holds every such constraint, and the classifier reads a change in those
 libraries as a minor's. An application asks for the engine with a caret as
-usual and does not import them. Its whole public
+usual and does not import them.
+
+**The interface packages are on the engine's number too.**
+`flutter3d_plugin_api` is released in lockstep with the engine and pinned
+within one minor like every other sibling. `flutter3d_hardware` shares the
+engine's major.minor as well, and every backend asks for it with a caret,
+since it has no internal library. An outside plugin or backend asks for
+them with a caret (`^1.3.0`), so it resolves on every later 1.x. What a plugin may rely on across those minors
+is `PluginApiVersion`'s business, not the package number's: a change that
+adds to `flutter3d_plugin_api` is a minor of the whole engine and moves
+`PluginApiVersion`'s minor in the same release. The packages off the
+engine's number are the ones SUPPORT.md names with their reasons.
+
+Each package's whole public
 surface is written down in `packages/<package>/api/<package>.api`: every
 library under `lib/` outside `lib/src/`, every name it exports, each
 declaration with its class modifiers and its members' signatures, the

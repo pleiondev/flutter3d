@@ -225,13 +225,23 @@ is made of (`flutter3d_matter`), the elements' simulation out of the effects
 the 0.8 shelf (`flutter3d_lti` is `flutter3d_education_lti` now, outside
 the promise, below). That constraint
 admits the final 1.0.0 too, so it stays when 1.0.0 follows. The candidate
-already keeps the promise above. The interface
-packages keep lines of their own that break more rarely than the engine:
-`flutter3d_plugin_api` (1.0.0-rc.1), `flutter3d_hardware` (on the shelf's number
-for now) and the file format schemas. The Wasm plugin ABI (`wasmPluginAbi`
-in `flutter3d_plugin_runtime`, now 2; a host runs a module of ABI 1 or 2) is
-numbered on its own as well: a module states the ABI it was written for,
-and only a change to what a module may import or export moves it. `flame_multiplayer` and `flame_multiplayer_dashwire`
+already keeps the promise above. **The interface packages are in lockstep
+with the engine:** `flutter3d_plugin_api` and `flutter3d_hardware` carry
+the engine's number and are released with it. Every engine package pins
+`flutter3d_plugin_api` within its own minor, like any other sibling;
+`flutter3d_hardware`, which has no internal library, is asked for with a
+caret by every backend (`HAL.md`). A plugin or an
+outside backend asks for them with a caret on the oldest minor whose API
+it uses (`flutter3d_plugin_api: ^1.3.0`) and resolves on every later 1.x.
+What a plugin may rely on across minors is held by `PluginApiVersion`,
+which an engine checks at install and which moves its minor in the release
+that adds to the plugin API (`flutter3d_plugin_api/API.md`, "The plugin
+API version"). The file format schemas keep numbers of their own, each in
+its file. The Wasm plugin ABI (`wasmPluginAbi` in
+`flutter3d_plugin_runtime`, now 3, with render modules from 3; a host runs
+a module of ABI 1 to 3) is numbered on its own as well: a module states
+the ABI it was written for, and only a change to what a module may import
+or export moves it. `flame_multiplayer` and `flame_multiplayer_dashwire`
 joined the shelf's number at `1.0.0-rc.1`, because they stand on
 `flutter3d_net` and break with it; `flame_multiplayer_dashwire` keeps it
 outside the promise, below. `pad_input` and `flutter3d_pointer_lock` name no
