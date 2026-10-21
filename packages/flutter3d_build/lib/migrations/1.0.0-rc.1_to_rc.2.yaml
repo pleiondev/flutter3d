@@ -10533,3 +10533,16 @@ entries:
     guidance: >-
       A camera view's settings are its `settings`, a `CameraViewSettings`,
       as a view's are: the same object under the one name.
+
+  - id: core-buildParityScene-record
+    package: flutter3d_core
+    symbol: buildParityScene
+    kind: recordToClass
+    to: ParityFixture
+    fields:
+      scene: scene
+      camera: camera
+    guidance: >-
+      `buildParityScene` answers a `ParityFixture` with `scene` and `camera`,
+      where it answered a `({Scene scene, CameraNode camera})`; field reads
+      are unchanged, and a type written out names the class.

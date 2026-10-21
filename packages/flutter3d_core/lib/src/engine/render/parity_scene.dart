@@ -146,11 +146,24 @@ enum ParityScene {
   look,
 }
 
+/// The comparison scene [buildParityScene] builds, and the camera to view it
+/// through.
+final class ParityFixture {
+  /// The [scene] and its [camera].
+  const ParityFixture({required this.scene, required this.camera});
+
+  /// The scene every backend renders.
+  final Scene scene;
+
+  /// The camera the comparison views [scene] through.
+  final CameraNode camera;
+}
+
 /// Builds the shared comparison scene on `device`.
 ///
 /// Returns the scene and the camera to view it through; the caller supplies the
 /// renderer, because that is the part that differs.
-({Scene scene, CameraNode camera}) buildParityScene(
+ParityFixture buildParityScene(
   GraphicsDevice device, {
   ParityScene which = ParityScene.plain,
 }) {
@@ -314,7 +327,7 @@ enum ParityScene {
     ..lookAt(Vector3(0.0, 0.2, 0.0));
   scene.root.add(camera);
 
-  return (scene: scene, camera: camera);
+  return ParityFixture(scene: scene, camera: camera);
 }
 
 /// Where the torches after the first hang, in the order a level would list
@@ -366,7 +379,7 @@ final class _Standoff {
 /// dungeon's walls do not move. The one thing deliberately unlike it is that
 /// [ParityScene.torchNearWall] has a single light — a fixture that also ran out
 /// of atlas rows would be asking two questions and reporting one number.
-({Scene scene, CameraNode camera}) _buildTorchNearWall(
+ParityFixture _buildTorchNearWall(
   GraphicsDevice device, {
   required int torches,
 }) {
@@ -441,7 +454,7 @@ final class _Standoff {
     ..lookAt(Vector3(0.0, 0.4, 0.0));
   scene.root.add(camera);
 
-  return (scene: scene, camera: camera);
+  return ParityFixture(scene: scene, camera: camera);
 }
 
 /// The settings each fixture is drawn with.

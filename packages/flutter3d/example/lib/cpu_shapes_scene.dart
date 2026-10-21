@@ -18,7 +18,7 @@ import 'package:flutter3d/flutter3d.dart';
 /// rounded corner. The cone has a cap the tube meets at a sharp crease, and its
 /// tip is where a perspective-correct interpolation and a naive one visibly
 /// disagree.
-({Scene scene, CameraNode camera}) buildShapesScene(GraphicsDevice device) {
+ShapesScene buildShapesScene(GraphicsDevice device) {
   final scene = Scene(name: 'shapes');
 
   scene.root.add(
@@ -78,5 +78,18 @@ import 'package:flutter3d/flutter3d.dart';
     ..lookAt(Vector3.zero());
   scene.root.add(camera);
 
-  return (scene: scene, camera: camera);
+  return ShapesScene(scene: scene, camera: camera);
+}
+
+/// What [buildShapesScene] builds: the scene and the camera to view it
+/// through.
+final class ShapesScene {
+  /// The [scene] and its [camera].
+  const ShapesScene({required this.scene, required this.camera});
+
+  /// The torus, cone and box, and their light.
+  final Scene scene;
+
+  /// The camera looking at them.
+  final CameraNode camera;
 }
