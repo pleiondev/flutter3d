@@ -25,13 +25,7 @@ CollisionWorld _ground() {
   return world;
 }
 
-({
-  GameSimulation sim,
-  Player player,
-  InputState input,
-  MechanismWorld mechanisms,
-})
-_harness(CollisionWorld world, {Vector3? at, Inventory? inventory}) {
+_Harness _harness(CollisionWorld world, {Vector3? at, Inventory? inventory}) {
   final input = InputState();
   final player = Player(
     body: CharacterController(
@@ -42,7 +36,7 @@ _harness(CollisionWorld world, {Vector3? at, Inventory? inventory}) {
   );
   final mechanisms = MechanismWorld(world);
   world.update();
-  return (
+  return _Harness(
     sim: GameSimulation(
       random: GameRandom(1),
       player: player,
@@ -400,4 +394,20 @@ void main() {
       expect(GameState.playing.outcome.isOver, isFalse);
     });
   });
+}
+
+/// A simulation, its player, the input steering the player and the
+/// mechanisms in the room.
+final class _Harness {
+  const _Harness({
+    required this.sim,
+    required this.player,
+    required this.input,
+    required this.mechanisms,
+  });
+
+  final GameSimulation sim;
+  final Player player;
+  final InputState input;
+  final MechanismWorld mechanisms;
 }

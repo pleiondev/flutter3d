@@ -93,13 +93,13 @@ void main() {
   group('a rewind across a shot', () {
     // The launcher stands in the rocket's path, as a player's own capsule
     // does at the muzzle; the wall is where the rocket should land.
-    (CollisionWorld, Collider) room() {
+    _Room room() {
       final world = CollisionWorld();
       final launcher = world.addBox(Vector3(0.0, 0.0, 0.0), Vector3.all(1.0));
       world
         ..addBox(Vector3(0.0, 0.0, 6.0), Vector3(4.0, 4.0, 0.5))
         ..update();
-      return (world, launcher);
+      return _Room(world: world, launcher: launcher);
     }
 
     Detonation flyFrom(ProjectileSystem system) {
@@ -114,7 +114,9 @@ void main() {
       // Mutation: `components.exclude<FiredBy>` again, as it was — restore
       // clears the store, the rocket meets its own launcher a step out and
       // the blast credits nobody, so a resimulated step is another step.
-      final (world, launcher) = room();
+      final built = room();
+      final world = built.world;
+      final launcher = built.launcher;
       final system = ProjectileSystem(world: world)
         ..nameOwner('player', launcher);
       system.spawn(
@@ -137,7 +139,7 @@ void main() {
       // Mutation: name every owner through `nameOwner` only — a monster's
       // rocket loses its owner on a rewind and the crowd stops turning on
       // itself in the replay.
-      final (world, _) = room();
+      final world = room().world;
       final entities = EcsWorld();
       registerActorComponents(entities);
       final body = CharacterController(
@@ -196,4 +198,12 @@ void main() {
       ),
     );
   });
+}
+
+/// A walled room and the launcher standing in the rocket's path.
+final class _Room {
+  const _Room({required this.world, required this.launcher});
+
+  final CollisionWorld world;
+  final Collider launcher;
 }

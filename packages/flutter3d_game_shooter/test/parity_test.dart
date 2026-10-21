@@ -93,11 +93,9 @@ CollisionWorld _room() {
 /// and a jump and a crouch each held on their own rhythm — so the controller's
 /// jump, the crouch capsule swap and the look-driven move axis all run inside
 /// the thousand steps.
-List<({bool forward, bool jump, bool crouch, double lookX, double lookY})>
-_tape({required int seed, required int steps}) {
+List<_Held> _tape({required int seed, required int steps}) {
   final dice = GameRandom(seed);
-  final tape =
-      <({bool forward, bool jump, bool crouch, double lookX, double lookY})>[];
+  final tape = <_Held>[];
   var forward = false;
   var jump = false;
   var crouch = false;
@@ -105,24 +103,22 @@ _tape({required int seed, required int steps}) {
     if (i % 17 == 0) forward = dice.nextDouble() < 0.8;
     if (i % 13 == 0) jump = dice.nextDouble() < 0.3;
     if (i % 29 == 0) crouch = dice.nextDouble() < 0.3;
-    tape.add((
-      forward: forward,
-      jump: jump,
-      crouch: crouch,
-      lookX: (dice.nextDouble() * 2.0 - 1.0) * 0.05,
-      lookY: (dice.nextDouble() * 2.0 - 1.0) * 0.02,
-    ));
+    tape.add(
+      _Held(
+        forward: forward,
+        jump: jump,
+        crouch: crouch,
+        lookX: (dice.nextDouble() * 2.0 - 1.0) * 0.05,
+        lookY: (dice.nextDouble() * 2.0 - 1.0) * 0.02,
+      ),
+    );
   }
   return tape;
 }
 
 /// Plays [tape] through `GameSimulation` and digests the world every
 /// twenty-five steps.
-DigestTrace _play(
-  List<({bool forward, bool jump, bool crouch, double lookX, double lookY})>
-  tape, {
-  int every = 25,
-}) {
+DigestTrace _play(List<_Held> tape, {int every = 25}) {
   final world = _room();
   final input = InputState();
   final player = Player(
@@ -219,3 +215,20 @@ const List<String> _recorded = <String>[
   '81fd62f6',
   '33e9a536',
 ];
+
+/// What one step of the tape holds down, and the look delta it adds.
+final class _Held {
+  const _Held({
+    required this.forward,
+    required this.jump,
+    required this.crouch,
+    required this.lookX,
+    required this.lookY,
+  });
+
+  final bool forward;
+  final bool jump;
+  final bool crouch;
+  final double lookX;
+  final double lookY;
+}
