@@ -119,8 +119,11 @@ final class DesktopInput {
   /// Binds each of [keys] to the slot of its place in the list — the first
   /// to slot nought — and returns [map]. See [SlotActions].
   static ActionMap addSlotsTo(ActionMap map, List<LogicalKeyboardKey> keys) {
-    for (final (index, key) in keys.indexed) {
-      map.buttons.bind(InputSource.key(key.keyId), SlotActions.of(index));
+    for (var index = 0; index < keys.length; index++) {
+      map.buttons.bind(
+        InputSource.key(keys[index].keyId),
+        SlotActions.of(index),
+      );
     }
     return map;
   }

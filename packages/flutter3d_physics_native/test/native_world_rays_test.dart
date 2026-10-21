@@ -46,7 +46,7 @@ void main() {
   });
 
   /// [world]'s answer, through the core and through its own walk.
-  (RayHit, RayHit) both(
+  _BothHits both(
     Vector3 origin,
     Vector3 direction, {
     int mask = Layers.all,
@@ -59,7 +59,7 @@ void main() {
     final own = RayHit();
     world.rayCast(origin, direction, 50.0, own, mask: mask, ignore: ignore);
     world.rays = rays;
-    return (core, own);
+    return _BothHits(core, own);
   }
 
   test('the world says who casts its rays', () {
@@ -70,7 +70,10 @@ void main() {
   });
 
   test('a shot meets the wall the walk meets, as far', () {
-    final (core, own) = both(Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0));
+    final _BothHits(:core, :own) = both(
+      Vector3(0.0, 1.0, 0.0),
+      Vector3(1.0, 0.0, 0.0),
+    );
     expect(core.collider, same(wall));
     expect(own.collider, same(wall));
     expect(core.distance, closeTo(own.distance, 1e-4));
@@ -79,10 +82,13 @@ void main() {
   });
 
   test('down to the floor, and the floor ignored sees nothing', () {
-    final (core, own) = both(Vector3(1.0, 3.0, 1.0), Vector3(0.0, -1.0, 0.0));
+    final _BothHits(:core, :own) = both(
+      Vector3(1.0, 3.0, 1.0),
+      Vector3(0.0, -1.0, 0.0),
+    );
     expect(core.collider, same(floor));
     expect(core.distance, closeTo(own.distance, 1e-4));
-    final (missed, _) = both(
+    final _BothHits(core: missed) = both(
       Vector3(1.0, 3.0, 1.0),
       Vector3(0.0, -1.0, 0.0),
       ignore: floor,
@@ -94,11 +100,14 @@ void main() {
     door.moveTo(Vector3(2.0, 1.0, 0.0));
     // Indexed for the walk; the core has not stepped since it moved.
     world.reindex();
-    final (core, own) = both(Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0));
+    final _BothHits(:core, :own) = both(
+      Vector3(0.0, 1.0, 0.0),
+      Vector3(1.0, 0.0, 0.0),
+    );
     expect(own.collider, same(door));
     expect(core.collider, same(door), reason: 'placed before the ray');
     expect(core.distance, closeTo(own.distance, 1e-4));
-    final (past, _) = both(
+    final _BothHits(core: past) = both(
       Vector3(0.0, 1.0, 0.0),
       Vector3(1.0, 0.0, 0.0),
       mask: Layers.all & ~(1 << 2),
@@ -297,9 +306,9 @@ void main() {
       }
       for (var step = 0; step < 240; step++) {
         world.step(1.0 / 60.0);
-        for (final (k, lift) in lifts.indexed) {
+        for (var k = 0; k < lifts.length; k++) {
           world.setPosition(
-            lift,
+            lifts[k],
             Vector3(-1.0 + k, 0.2 + 0.4 * ((step + 20 * k) % 60) / 60.0, 1.0),
           );
         }
@@ -346,7 +355,7 @@ void main() {
     // snapshot's level bodies for nobody's, took them out and stood the
     // level again in other slots — the same physics, other bytes, and a
     // replay that checks its saves parted from the run it recorded.
-    ({CollisionWorld w, NativeDynamics d, CharacterController body}) staged() {
+    _Staged staged() {
       final w = CollisionWorld()
         ..addBox(Vector3(0.0, -0.5, 0.0), Vector3(40.0, 1.0, 40.0))
         ..addBox(Vector3(5.5, 1.0, 0.0), Vector3(1.0, 2.0, 4.0))
@@ -363,12 +372,10 @@ void main() {
       );
       addTearDown(d.dispose);
       final body = CharacterController(world: w, position: Vector3(0, 0.9, 0));
-      return (w: w, d: d, body: body);
+      return _Staged(w: w, d: d, body: body);
     }
 
-    void step(
-      ({CollisionWorld w, NativeDynamics d, CharacterController body}) s,
-    ) {
+    void step(_Staged s) {
       s.body.step(1.0 / 60.0, wishDirection: Vector3(1.0, 0.0, 0.3));
       s.d.step(1.0 / 60.0);
       s.w.update();
@@ -401,4 +408,21 @@ void main() {
       );
     }
   });
+}
+
+/// A ray's hit through the core, and through the world's own walk.
+final class _BothHits {
+  const _BothHits(this.core, this.own);
+
+  final RayHit core;
+  final RayHit own;
+}
+
+/// A world staged with its dynamics and a character in it.
+final class _Staged {
+  const _Staged({required this.w, required this.d, required this.body});
+
+  final CollisionWorld w;
+  final NativeDynamics d;
+  final CharacterController body;
 }

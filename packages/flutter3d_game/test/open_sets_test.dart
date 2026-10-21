@@ -6,28 +6,30 @@ import 'package:flutter3d_game/flutter3d_game.dart';
 import 'package:test/test.dart';
 
 /// The values, their names in order, the name of one, and `byName`.
-typedef _OpenSet = (
-  List<Object>,
-  List<String>,
-  String Function(Object),
-  Object? Function(String),
-);
+final class _OpenSet {
+  const _OpenSet(this.values, this.names, this.nameOf, this.byName);
+
+  final List<Object> values;
+  final List<String> names;
+  final String Function(Object) nameOf;
+  final Object? Function(String) byName;
+}
 
 void main() {
   final sets = <String, _OpenSet>{
-    'CompositePart': (
+    'CompositePart': _OpenSet(
       CompositePart.values,
       <String>['negative', 'positive', 'up', 'down', 'left', 'right'],
       (v) => (v as CompositePart).name,
       CompositePart.byName,
     ),
-    'ConflictPolicy': (
+    'ConflictPolicy': _OpenSet(
       ConflictPolicy.values,
       <String>['steal', 'swap', 'refuse'],
       (v) => (v as ConflictPolicy).name,
       ConflictPolicy.byName,
     ),
-    'GamepadAxis': (
+    'GamepadAxis': _OpenSet(
       GamepadAxis.values,
       <String>[
         'leftStickX',
@@ -42,7 +44,10 @@ void main() {
     ),
   };
 
-  for (final MapEntry(key: type, value: (values, names, nameOf, byName))
+  for (final MapEntry(
+        key: type,
+        value: _OpenSet(:values, :names, :nameOf, :byName),
+      )
       in sets.entries) {
     test('$type is an open class that keeps its wire names', () {
       expect(values.map(nameOf), names);

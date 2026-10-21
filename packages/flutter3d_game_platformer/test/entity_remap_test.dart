@@ -34,7 +34,15 @@ List<EntityDef> _enemies(List<String> names) => <EntityDef>[
     ),
 ];
 
-({ActorSystem actors, CollisionWorld world}) _spawnAll(List<EntityDef> defs) {
+/// The actors a spawn pass made and the world they live in.
+final class _Spawned {
+  const _Spawned({required this.actors, required this.world});
+
+  final ActorSystem actors;
+  final CollisionWorld world;
+}
+
+_Spawned _spawnAll(List<EntityDef> defs) {
   final world = CollisionWorld();
   final actors = ActorSystem(world: world, random: GameRandom(1));
   final mechanisms = MechanismWorld(world);
@@ -47,7 +55,7 @@ List<EntityDef> _enemies(List<String> names) => <EntityDef>[
   for (final def in defs) {
     kind.spawn(EntitySpawn(entity: def, context: context));
   }
-  return (actors: actors, world: world);
+  return _Spawned(actors: actors, world: world);
 }
 
 void main() {

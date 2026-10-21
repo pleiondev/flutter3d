@@ -84,8 +84,7 @@ AnimationGraph _walking() => AnimationGraph(
 
 /// A floor, perhaps a wall across +x at [wallAt], and one walker facing
 /// +x — yaw a quarter turn clockwise, since yaw nought looks along -z.
-({ActorSystem system, Actor walker, ActorAnimations animations, _Heard events})
-_stage({double? wallAt, double scale = 1.0}) {
+_Animated _stage({double? wallAt, double scale = 1.0}) {
   final world = CollisionWorld()
     ..addBox(Vector3(0.0, -0.5, 0.0), Vector3(40.0, 1.0, 40.0));
   if (wallAt != null) {
@@ -102,7 +101,7 @@ _stage({double? wallAt, double scale = 1.0}) {
     write: (write) => write.graph.parameters.setFloat('speed', 1.0),
   )..attach(walker, _walking(), scale: scale);
   system.strides = animations;
-  return (
+  return _Animated(
     system: system,
     walker: walker,
     animations: animations,
@@ -210,16 +209,7 @@ void main() {
   });
 
   test('a run restored from a save steps on to the same place and steps', () {
-    List<String> run(
-      ({
-        ActorSystem system,
-        Actor walker,
-        ActorAnimations animations,
-        _Heard events,
-      })
-      s,
-      int steps,
-    ) => <String>[
+    List<String> run(_Animated s, int steps) => <String>[
       for (var i = 0; i < steps; i++)
         (() {
           _step(s.system, 1);
@@ -372,4 +362,19 @@ String _said(GameEvent event) => switch (event) {
 final class _Ahead extends Brain {
   @override
   void act(Mind it) => it.steer(Vector3(1.0, 0.0, 0.0));
+}
+
+/// An actor system, its walker, the animations driving it and the events heard.
+final class _Animated {
+  const _Animated({
+    required this.system,
+    required this.walker,
+    required this.animations,
+    required this.events,
+  });
+
+  final ActorSystem system;
+  final Actor walker;
+  final ActorAnimations animations;
+  final _Heard events;
 }

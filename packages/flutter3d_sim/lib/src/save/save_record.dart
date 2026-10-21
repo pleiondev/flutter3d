@@ -245,17 +245,15 @@ SaveResolution resolveSaves({
   required SaveRecord? local,
   required SaveRecord? remote,
   String? base,
-}) => switch ((local, remote)) {
-  (null, null) => SaveResolution.inSync,
-  (_?, null) => SaveResolution.keepLocal,
-  (null, _?) => SaveResolution.takeRemote,
-  (final here?, final there?) when here.digest == there.digest =>
-    SaveResolution.inSync,
-  (final here?, _) when here.digest == base => SaveResolution.takeRemote,
-  (_, final there?) when there.digest == base => SaveResolution.keepLocal,
-  (final here?, final there?) when here.step > there.step =>
-    SaveResolution.keepLocal,
-  (final here?, final there?) when here.step < there.step =>
-    SaveResolution.takeRemote,
-  _ => SaveResolution.ask,
-};
+}) {
+  if (local == null) {
+    return remote == null ? SaveResolution.inSync : SaveResolution.takeRemote;
+  }
+  if (remote == null) return SaveResolution.keepLocal;
+  if (local.digest == remote.digest) return SaveResolution.inSync;
+  if (local.digest == base) return SaveResolution.takeRemote;
+  if (remote.digest == base) return SaveResolution.keepLocal;
+  if (local.step > remote.step) return SaveResolution.keepLocal;
+  if (local.step < remote.step) return SaveResolution.takeRemote;
+  return SaveResolution.ask;
+}

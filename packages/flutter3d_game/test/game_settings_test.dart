@@ -38,12 +38,10 @@ const GameAction _fire = GameAction('fire');
 const GameAction _use = GameAction('use');
 
 /// A cubit over a fresh config, and a record of what was applied to the game.
-({GameSettingsController cubit, _Storage storage, List<int> applied}) _open({
-  Bindings? bindings,
-}) {
+_Settings _open({Bindings? bindings}) {
   final storage = _Storage();
   final applied = <int>[];
-  return (
+  return _Settings(
     cubit: GameSettingsController(
       settings: const GameSettings(),
       actions: ActionMap(actions: ActionSet.common, buttons: bindings),
@@ -210,4 +208,17 @@ void main() {
       expect(it.applied, isNotEmpty, reason: 'the game was never told');
     });
   });
+}
+
+/// A settings controller, its storage and what it applied.
+final class _Settings {
+  const _Settings({
+    required this.cubit,
+    required this.storage,
+    required this.applied,
+  });
+
+  final GameSettingsController cubit;
+  final _Storage storage;
+  final List<int> applied;
 }

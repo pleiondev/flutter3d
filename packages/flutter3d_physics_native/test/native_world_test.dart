@@ -123,12 +123,12 @@ void main() {
       world: CollisionWorld(),
       gravity: Vector3(0.0, -9.81, 0.0),
     );
-    final starts = <(Vector3, Vector3)>[
-      (Vector3(0.0, 20.0, 0.0), Vector3.zero()),
-      (Vector3(-3.0, 5.0, 2.0), Vector3(4.0, 6.0, -1.5)),
+    final starts = <_Launch>[
+      _Launch(Vector3(0.0, 20.0, 0.0), Vector3.zero()),
+      _Launch(Vector3(-3.0, 5.0, 2.0), Vector3(4.0, 6.0, -1.5)),
     ];
-    final bodies = <(RigidBody, NativeBody)>[];
-    for (final (position, velocity) in starts) {
+    final bodies = <_Twins>[];
+    for (final _Launch(:position, :velocity) in starts) {
       final dart = reference.add(
         RigidBody(
           world: reference.world,
@@ -138,13 +138,13 @@ void main() {
       );
       final native = world.addBody(position: position);
       world.setVelocity(native, velocity);
-      bodies.add((dart, native));
+      bodies.add(_Twins(dart, native));
     }
     for (var i = 0; i < 120; i++) {
       reference.step(dt);
       world.step(dt);
     }
-    for (final (dart, native) in bodies) {
+    for (final _Twins(:dart, :native) in bodies) {
       final a = dart.position;
       final b = world.localPositionOf(native);
       final scale = math.max(1.0, a.length);
@@ -403,4 +403,20 @@ void main() {
       throwsArgumentError,
     );
   });
+}
+
+/// Where a body starts, metres, and how fast, metres a second.
+final class _Launch {
+  const _Launch(this.position, this.velocity);
+
+  final Vector3 position;
+  final Vector3 velocity;
+}
+
+/// One body in the reference and the same body in the core.
+final class _Twins {
+  const _Twins(this.dart, this.native);
+
+  final RigidBody dart;
+  final NativeBody native;
 }

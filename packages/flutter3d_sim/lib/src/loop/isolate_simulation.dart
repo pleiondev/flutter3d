@@ -124,7 +124,7 @@ final class IsolateSimulation extends SimulationHandle {
       ownsClock: ownsClock,
       debugName: debugName,
     );
-    final (simulation, first) = link.first;
+    final LinkGreeting(:simulation, published: first) = link.first;
     final handle = IsolateSimulation._(
       link,
       simulation,
@@ -144,8 +144,7 @@ final class IsolateSimulation extends SimulationHandle {
 
   final List<void Function(PublishedState state)> _listeners =
       <void Function(PublishedState state)>[];
-  final Map<int, (Completer<Object?>, String)> _waiting =
-      <int, (Completer<Object?>, String)>{};
+  final Map<int, _Waiting> _waiting = <int, _Waiting>{};
   int _asked = 0;
   bool _disposed = false;
 
@@ -205,7 +204,7 @@ final class IsolateSimulation extends SimulationHandle {
     if (_disposed) return;
     _disposed = true;
     _listeners.clear();
-    for (final (waiting, what) in _waiting.values) {
+    for (final _Waiting(answer: waiting, :what) in _waiting.values) {
       waiting.completeError(
         SimulationCapabilityException(
           'the simulation was disposed before it answered $what',
@@ -227,7 +226,7 @@ final class IsolateSimulation extends SimulationHandle {
     }
     final id = _asked++;
     final waiting = Completer<Object?>();
-    _waiting[id] = (waiting, what);
+    _waiting[id] = _Waiting(waiting, what);
     _link.send(<Object?>[verb, id, ...body]);
     return waiting.future;
   }
@@ -241,17 +240,20 @@ final class IsolateSimulation extends SimulationHandle {
           listener(state);
         }
       case [LinkWords.answer, final int id, final Object? answer]:
-        _waiting.remove(id)?.$1.complete(answer);
+        _waiting.remove(id)?.answer.complete(answer);
       case [LinkWords.refused, final int id, final String why]:
         _waiting
             .remove(id)
-            ?.$1
+            ?.answer
             .completeError(
               SimulationCapabilityException(why),
               StackTrace.current,
             );
       case [LinkWords.failed, final int id, final String why]:
-        if (_waiting.remove(id) case (final waiting, final what)) {
+        if (_waiting.remove(id) case _Waiting(
+          answer: final waiting,
+          :final what,
+        )) {
           waiting.completeError(
             StateError('the simulation failed answering $what: $why'),
             StackTrace.current,
@@ -259,7 +261,7 @@ final class IsolateSimulation extends SimulationHandle {
         }
       case [LinkWords.exited, final String why]:
         _disposed = true;
-        for (final (waiting, what) in _waiting.values) {
+        for (final _Waiting(answer: waiting, :what) in _waiting.values) {
           waiting.completeError(
             SimulationCapabilityException(
               'the simulation stopped before it answered $what: $why',
@@ -270,4 +272,13 @@ final class IsolateSimulation extends SimulationHandle {
         _waiting.clear();
     }
   }
+}
+
+/// A call to the isolate not yet answered: the [answer] to complete, and
+/// [what] it asked, for the error when it never is.
+final class _Waiting {
+  const _Waiting(this.answer, this.what);
+
+  final Completer<Object?> answer;
+  final String what;
 }

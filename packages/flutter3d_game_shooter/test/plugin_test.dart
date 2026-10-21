@@ -123,7 +123,8 @@ void main() {
     loop.runSteps(1);
     // Mutation: leave the old run on the bus — the old run's event is heard.
     expect(heard, isEmpty, reason: 'the old run no longer speaks on the bus');
-    expect((stepped, nextStepped), (0, 1));
+    expect(stepped, 0);
+    expect(nextStepped, 1);
   });
 
   test('the kinds it was given are the engine’s while it is on', () {

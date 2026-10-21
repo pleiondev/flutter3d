@@ -6,34 +6,36 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 
 /// The values, their names in order, the name of one, and `byName`.
-typedef _OpenSet = (
-  List<Object>,
-  List<String>,
-  String Function(Object),
-  Object? Function(String),
-);
+final class _OpenSet {
+  const _OpenSet(this.values, this.names, this.nameOf, this.byName);
+
+  final List<Object> values;
+  final List<String> names;
+  final String Function(Object) nameOf;
+  final Object? Function(String) byName;
+}
 
 void main() {
   final sets = <String, _OpenSet>{
-    'ActionKind': (
+    'ActionKind': _OpenSet(
       ActionKind.values,
       <String>['button', 'axis', 'dualAxis'],
       (v) => (v as ActionKind).name,
       ActionKind.byName,
     ),
-    'BehaviorStatus': (
+    'BehaviorStatus': _OpenSet(
       BehaviorStatus.values,
       <String>['success', 'failure', 'running'],
       (v) => (v as BehaviorStatus).name,
       BehaviorStatus.byName,
     ),
-    'SaveResolution': (
+    'SaveResolution': _OpenSet(
       SaveResolution.values,
       <String>['inSync', 'keepLocal', 'takeRemote', 'ask'],
       (v) => (v as SaveResolution).name,
       SaveResolution.byName,
     ),
-    'ShadowCasting': (
+    'ShadowCasting': _OpenSet(
       ShadowCasting.values,
       <String>['on', 'off', 'doubleSided', 'shadowsOnly'],
       (v) => (v as ShadowCasting).name,
@@ -41,7 +43,10 @@ void main() {
     ),
   };
 
-  for (final MapEntry(key: type, value: (values, names, nameOf, byName))
+  for (final MapEntry(
+        key: type,
+        value: _OpenSet(:values, :names, :nameOf, :byName),
+      )
       in sets.entries) {
     test('$type is an open class that keeps its wire names', () {
       expect(values.map(nameOf), names);

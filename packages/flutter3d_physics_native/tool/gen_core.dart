@@ -140,9 +140,9 @@ final class _Docs {
     }
     final width = 80 - indent.length - 4;
     final out = StringBuffer();
-    for (final (i, paragraph) in paragraphs.indexed) {
+    for (var i = 0; i < paragraphs.length; i++) {
       if (i > 0) out.write('$indent///\n');
-      final text = paragraph
+      final text = paragraphs[i]
           .replaceAllMapped(
             RegExp(r'\[(\w+)\]'),
             (m) => params.contains(m.group(1))

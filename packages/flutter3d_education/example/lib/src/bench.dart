@@ -113,7 +113,7 @@ final class Vessel {
   late final SceneNode mirror;
 
   /// One node per layer of liquid, and its reflection.
-  final List<({MeshNode node, MeshNode reflection, Color color})> layers = [];
+  final List<DrawnLayer> layers = [];
 
   /// The label wrapped round the glass, under [body]; null until
   /// [Bench.dress] puts one on, and replaced each time it does.
@@ -133,6 +133,26 @@ final class Vessel {
   double _drawnVolume = -1.0;
   double _drawnTilt = double.nan;
   double _drawnLift = double.nan;
+}
+
+/// A layer of liquid as drawn: its node, the node's reflection in the
+/// tabletop, and the colour both were drawn in.
+final class DrawnLayer {
+  /// The layer drawn as [node], mirrored as [reflection], in [color].
+  const DrawnLayer({
+    required this.node,
+    required this.reflection,
+    required this.color,
+  });
+
+  /// The layer's node, under the vessel's body.
+  final MeshNode node;
+
+  /// Its reflection, under the vessel's mirror.
+  final MeshNode reflection;
+
+  /// The colour it was drawn in.
+  final Color color;
 }
 
 /// [c]'s sRGB channels as they are encoded, for a material's base colour.
@@ -160,31 +180,31 @@ const String cleanTube = 'Clean tube';
 /// drawn purple is, about 0.2 mmol/L, a hundredth of the bench reagent.
 List<Vessel> standardVessels() {
   final solutions = <Solution>[
-    (
+    Solution(
       tex: r'\mathrm{HCl}',
       note: '0.1 mol/L',
       band: const Color(0xFFD9483B),
       color: const Color(0xFFFFFFFF),
     ),
-    (
+    Solution(
       tex: r'\mathrm{CuSO_4}',
       note: '0.5 mol/L',
       band: const Color(0xFF2F6FD6),
       color: const Color(0xFF1A6BF2),
     ),
-    (
+    Solution(
       tex: r'\mathrm{KMnO_4}',
       note: '0.2 mmol/L',
       band: const Color(0xFF8E3FB5),
       color: const Color(0xFF800A6B),
     ),
-    (
+    Solution(
       tex: r'\mathrm{K_2Cr_2O_7}',
       note: '0.1 mol/L',
       band: const Color(0xFFE38A1C),
       color: const Color(0xFFFA730D),
     ),
-    (
+    Solution(
       tex: r'\mathrm{NiCl_2}',
       note: '0.2 mol/L',
       band: const Color(0xFF3C9A4B),
@@ -1131,7 +1151,9 @@ final class Bench {
         );
         vessel.body.add(node);
         vessel.mirror.add(reflection);
-        vessel.layers.add((node: node, reflection: reflection, color: color));
+        vessel.layers.add(
+          DrawnLayer(node: node, reflection: reflection, color: color),
+        );
         continue;
       }
       final layer = vessel.layers[i];
@@ -1143,7 +1165,7 @@ final class Bench {
           albedo: null,
           color: _rgb(color),
         );
-        vessel.layers[i] = (
+        vessel.layers[i] = DrawnLayer(
           node: layer.node,
           reflection: layer.reflection,
           color: color,
@@ -1341,12 +1363,10 @@ final class Bench {
     final tangent = Vector4(side.x, side.y, side.z, 1);
     for (var layer = 0; layer < 2; layer++) {
       final base = layer * 4;
-      for (final (u, v) in const [
-        (0.0, 0.0),
-        (1.0, 0.0),
-        (1.0, 1.0),
-        (0.0, 1.0),
-      ]) {
+      for (var corner = 0; corner < 4; corner++) {
+        // The corners round the card: (0, 0), (1, 0), (1, 1), (0, 1).
+        final u = corner == 1 || corner == 2 ? 1.0 : 0.0;
+        final v = corner >= 2 ? 1.0 : 0.0;
         final at = side * ((u * 2.0 - 1.0) * half) + _across * (v * length);
         builder.addVertex(
           position: Vector3(at.x, 0.00015, at.z),

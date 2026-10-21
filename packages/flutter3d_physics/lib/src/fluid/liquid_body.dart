@@ -166,7 +166,7 @@ final class LiquidBody with JetReceiver {
   /// Where the vessel's frame stands in the world, in metres, as last
   /// [place]d.
   final Vector3 position = Vector3.zero();
-  final List<({double time, Vector3 at})> _history = [];
+  final List<_Placed> _history = [];
 
   /// Which way is up in the vessel's frame — square to the gravity felt —
   /// and the height of the surface's plane along it.
@@ -194,7 +194,7 @@ final class LiquidBody with JetReceiver {
     if (_history.isNotEmpty && _history.last.time >= stamp) {
       _history.removeLast();
     }
-    _history.add((time: stamp, at: at.clone()));
+    _history.add(_Placed(time: stamp, at: at.clone()));
     if (_history.length > 3) _history.removeAt(0);
   }
 
@@ -488,9 +488,9 @@ final class LiquidBody with JetReceiver {
     if (_history.length == 3) {
       // The second difference over the times the places were stamped,
       // however many steps lay between them.
-      final (time: t0, at: p0) = _history[0];
-      final (time: t1, at: p1) = _history[1];
-      final (time: t2, at: p2) = _history[2];
+      final _Placed(time: t0, at: p0) = _history[0];
+      final _Placed(time: t1, at: p1) = _history[1];
+      final _Placed(time: t2, at: p2) = _history[2];
       if (t1 > t0 && t2 > t1) {
         final v0 = (p1 - p0) / (t1 - t0);
         final v1 = (p2 - p1) / (t2 - t1);
@@ -712,6 +712,16 @@ final class LiquidBody with JetReceiver {
       concentrations: concentrations,
     );
   }
+}
+
+/// Where a [LiquidBody]'s vessel was [place]d: [at], in metres, at [time]
+/// seconds on the liquid's clock.
+final class _Placed {
+  const _Placed({required this.time, required this.at});
+
+  /// When, in seconds on the liquid's clock.
+  final double time;
+  final Vector3 at;
 }
 
 /// The inside of a [LiquidBody]'s vessel as a wall a stream runs along: for

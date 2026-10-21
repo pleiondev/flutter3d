@@ -204,10 +204,12 @@ final class EntityTracks {
   int? _last;
 
   /// The first and last step observed, or null before the first.
-  StepSpan? get span => switch ((_first, _last)) {
-    (final int first, final int last) => StepSpan(first: first, last: last),
-    _ => null,
-  };
+  StepSpan? get span {
+    final first = _first, last = _last;
+    return first == null || last == null
+        ? null
+        : StepSpan(first: first, last: last);
+  }
 
   /// Reads [snapshot] as the state at [step]. Steps must arrive in order; a
   /// step at or before the last one observed is ignored, since a lane holds

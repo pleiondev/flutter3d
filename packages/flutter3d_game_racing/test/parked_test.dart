@@ -45,7 +45,7 @@ final class _Slope with GroundField {
   }
 }
 
-({SphereVehicle car, CollisionWorld world}) onSlope(double grade) {
+TestCar onSlope(double grade) {
   const tuning = VehicleSettings();
   final world = CollisionWorld(properties: racingWorld);
   final car = SphereVehicle(
@@ -55,7 +55,7 @@ final class _Slope with GroundField {
     settings: tuning,
     tireSet: TireSet.road,
   );
-  return (car: car, world: world);
+  return TestCar(car: car, world: world);
 }
 
 /// Drives [seconds] of simulated time with nothing pressed.
@@ -164,4 +164,12 @@ void main() {
     );
     expect(left, greaterThan(0.0), reason: 'it stopped dead or reversed');
   });
+}
+
+/// A car and the world it drives in.
+final class TestCar {
+  const TestCar({required this.car, required this.world});
+
+  final SphereVehicle car;
+  final CollisionWorld world;
 }

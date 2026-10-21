@@ -22,7 +22,7 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart' show encodePng;
 import 'package:flutter3d_sim_mcp/flutter3d_sim_mcp.dart';
 import 'package:test/test.dart';
 
-Future<({Process process, int port})> _startServer() async {
+Future<_Server> _startServer() async {
   final process = await Process.start('flutter', <String>[
     'test',
     '--reporter=silent',
@@ -48,7 +48,7 @@ Future<({Process process, int port})> _startServer() async {
     },
   );
   await subscription.cancel();
-  return (process: process, port: port);
+  return _Server(process: process, port: port);
 }
 
 /// A one-pixel PNG, [rgb] over full alpha.
@@ -164,7 +164,7 @@ void main() {
     workspace.deleteSync(recursive: true);
   });
 
-  Future<({bool did, String says, List<int>? png})> call(
+  Future<_Called> call(
     String name, [
     Map<String, Object?> arguments = const <String, Object?>{},
   ]) async {
@@ -177,7 +177,7 @@ void main() {
       if (content.isText) says = (content as TextContent).text;
       if (content.isImage) png = base64Decode((content as ImageContent).data);
     }
-    return (did: result.isError != true, says: says ?? '', png: png);
+    return _Called(did: result.isError != true, says: says ?? '', png: png);
   }
 
   test('the five tools an agent is offered are the ones it can call', () async {
@@ -298,7 +298,7 @@ void main() {
     // midline.
     const width = 320, height = 200;
     double bestLeft = -1, bestRight = -1;
-    var bestRightXY = (0, 0);
+    var bestRightX = 0, bestRightY = 0;
     for (var y = 20; y < height; y += 20) {
       for (var x = 10; x < width; x += 10) {
         final read = await call('pixel', <String, Object?>{'x': x, 'y': y});
@@ -311,7 +311,8 @@ void main() {
         }
         if (x >= width ~/ 2 && luma > bestRight) {
           bestRight = luma.toDouble();
-          bestRightXY = (x, y);
+          bestRightX = x;
+          bestRightY = y;
         }
       }
     }
@@ -348,10 +349,27 @@ void main() {
     // pass `passes` says ran — that is the naming this acceptance asks
     // for, stated as data rather than as a free-text guess.
     final darkPixel = await call('pixel', <String, Object?>{
-      'x': bestRightXY.$1,
-      'y': bestRightXY.$2,
+      'x': bestRightX,
+      'y': bestRightY,
     });
     expect(darkPixel.says, contains('"pass"'));
     expect(darkPixel.says, contains('scene'));
   }, timeout: const Timeout(Duration(seconds: 60)));
+}
+
+/// The server process and the port it listens on.
+final class _Server {
+  const _Server({required this.process, required this.port});
+
+  final Process process;
+  final int port;
+}
+
+/// What a tool call answered: whether it did, its text and any PNG.
+final class _Called {
+  const _Called({required this.did, required this.says, required this.png});
+
+  final bool did;
+  final String says;
+  final List<int>? png;
 }

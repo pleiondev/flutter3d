@@ -128,7 +128,10 @@ NavMeshRoute? findRoute(
     closed[p] = 1;
     if (p == goal) break;
     final h = guess(p);
-    if (h < nearestGuess) (nearest, nearestGuess) = (p, h);
+    if (h < nearestGuess) {
+      nearest = p;
+      nearestGuess = h;
+    }
 
     final perMetre = price(mesh.areaOf(p));
     final n = mesh.polygonVertexCount(p);
@@ -242,7 +245,7 @@ List<Vector3> _pullString(
 ) {
   // Facing out of a polygon across its edge `k`, corner `k + 1` is on the
   // left: the polygon turns left, so its inside is on the left of `k → k+1`.
-  final portals = <(Vector3, Vector3)>[(start, start)];
+  final portals = <_Portal>[_Portal(start, start)];
   for (var i = 0; i + 1 < corridor.length; i++) {
     final p = corridor[i];
     final n = mesh.polygonVertexCount(p);
@@ -253,9 +256,9 @@ List<Vector3> _pullString(
     final right = Vector3.zero();
     mesh.vertexAt(mesh.polygonVertex(p, (k + 1) % n), left);
     mesh.vertexAt(mesh.polygonVertex(p, k), right);
-    portals.add((left, right));
+    portals.add(_Portal(left, right));
   }
-  portals.add((end, end));
+  portals.add(_Portal(end, end));
 
   final points = <Vector3>[start];
   var apex = start;
@@ -265,15 +268,19 @@ List<Vector3> _pullString(
   var leftAt = 0;
   var rightAt = 0;
   for (var i = 1; i < portals.length; i++) {
-    final (l, r) = portals[i];
+    final l = portals[i].left;
+    final r = portals[i].right;
 
     if (_turn(apex, right, r) >= 0.0) {
       if (_samePlace(apex, right) || _turn(apex, left, r) < 0.0) {
-        (right, rightAt) = (r, i);
+        right = r;
+        rightAt = i;
       } else {
         points.add(left.clone());
-        (apex, apexAt) = (left, leftAt);
-        (left, leftAt, right, rightAt) = (apex, apexAt, apex, apexAt);
+        apex = left;
+        apexAt = leftAt;
+        right = apex;
+        rightAt = apexAt;
         i = apexAt;
         continue;
       }
@@ -281,11 +288,14 @@ List<Vector3> _pullString(
 
     if (_turn(apex, left, l) <= 0.0) {
       if (_samePlace(apex, left) || _turn(apex, right, l) > 0.0) {
-        (left, leftAt) = (l, i);
+        left = l;
+        leftAt = i;
       } else {
         points.add(right.clone());
-        (apex, apexAt) = (right, rightAt);
-        (left, leftAt, right, rightAt) = (apex, apexAt, apex, apexAt);
+        apex = right;
+        apexAt = rightAt;
+        left = apex;
+        leftAt = apexAt;
         i = apexAt;
         continue;
       }
@@ -293,4 +303,13 @@ List<Vector3> _pullString(
   }
   if (!_samePlace(points.last, end)) points.add(end);
   return points;
+}
+
+/// One portal of the corridor [_pullString] walks: its corners on the left
+/// and on the right, facing along the corridor.
+final class _Portal {
+  const _Portal(this.left, this.right);
+
+  final Vector3 left;
+  final Vector3 right;
 }

@@ -43,7 +43,13 @@ CollisionWorld _world(SimulationProfile profile, {Vector3? gravity}) =>
 
 /// What a scene measured: the speed out of its contact over the speed in,
 /// and the native core's snapshot at the end where it ran on the core.
-typedef _Measured = ({double ratio, List<int>? bytes});
+final class _Measured {
+  const _Measured({required this.ratio, required this.bytes});
+
+  /// The speed out over the speed in, no unit.
+  final double ratio;
+  final List<int>? bytes;
+}
 
 /// A scene: built on a world through `RigidDynamics`, stepped, measured.
 typedef _Scene =
@@ -91,7 +97,7 @@ _Measured _drop(
     down = math.max(down, -ball.velocity.y);
     up = math.max(up, ball.velocity.y);
   }
-  return (ratio: up / down, bytes: _bytesOf(dynamics));
+  return _Measured(ratio: up / down, bytes: _bytesOf(dynamics));
 }
 
 /// Two balls of a kilogram and restitution 0.9 head on with no gravity,
@@ -124,7 +130,7 @@ _Measured _headOn(
       ..clearKinematicDeltas();
   }
   // Momentum is kept on both, so the parting speed says the restitution.
-  return (
+  return _Measured(
     ratio: (b.velocity.x - a.velocity.x) / 4.0,
     bytes: _bytesOf(dynamics),
   );
@@ -141,9 +147,9 @@ void main() {
   }
 
   final damped = restitutionOfLossFactor(0.4);
-  for (final (name, scene) in <(String, _Scene)>[
-    ('a ball dropped on a lossy floor', _drop),
-    ('two balls head on, one lossy', _headOn),
+  for (final _NamedScene(:name, :scene) in const <_NamedScene>[
+    _NamedScene('a ball dropped on a lossy floor', _drop),
+    _NamedScene('two balls head on, one lossy', _headOn),
   ]) {
     group(name, () {
       test('in a world that is not bit-exact, both cores damp it to the '
@@ -186,4 +192,11 @@ void main() {
       });
     });
   }
+}
+
+final class _NamedScene {
+  const _NamedScene(this.name, this.scene);
+
+  final String name;
+  final _Scene scene;
 }

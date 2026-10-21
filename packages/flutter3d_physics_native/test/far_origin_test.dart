@@ -42,12 +42,19 @@ const double _bound = 2e-5;
 /// Where the scene's own (0, 0, 0) is in the world ([site]); where the
 /// world's origin is moved before the scene is built ([origin]), after it
 /// ([built]), and halfway through the run ([halfway]), each when given.
-typedef _Placement = ({
-  WorldPosition site,
-  WorldPosition? origin,
-  WorldPosition? built,
-  WorldPosition? halfway,
-});
+final class _Placement {
+  const _Placement({
+    required this.site,
+    required this.origin,
+    required this.built,
+    required this.halfway,
+  });
+
+  final WorldPosition site;
+  final WorldPosition? origin;
+  final WorldPosition? built;
+  final WorldPosition? halfway;
+}
 
 /// The scene's bodies' places in the world after each step: the crate's,
 /// then the bob's, per step.
@@ -138,12 +145,14 @@ void main() {
     'z': WorldPosition(0.0, 0.0, 5000.37),
     'all three': WorldPosition(5000.37, 5000.62, 4999.71),
   };
-  final near = _run((
-    site: WorldPosition.origin,
-    origin: null,
-    built: null,
-    halfway: null,
-  ));
+  final near = _run(
+    _Placement(
+      site: WorldPosition.origin,
+      origin: null,
+      built: null,
+      halfway: null,
+    ),
+  );
 
   test('at the origin the crate comes to rest and the bob still swings', () {
     final crate = near[near.length - 2], bob = near[near.length - 1];
@@ -155,22 +164,26 @@ void main() {
   for (final MapEntry(key: axis, value: site) in sites.entries) {
     group('5 km out along $axis', () {
       test('placed relative to the shifted origin, within 0.02 mm', () {
-        final far = _run((
-          site: site,
-          origin: _rounded(site),
-          built: null,
-          halfway: null,
-        ));
+        final far = _run(
+          _Placement(
+            site: site,
+            origin: _rounded(site),
+            built: null,
+            halfway: null,
+          ),
+        );
         expect(_error(near, far, site), lessThan(_bound));
       });
 
       test('placed in float32 out there first, it keeps that rounding', () {
-        final far = _run((
-          site: site,
-          origin: null,
-          built: _rounded(site),
-          halfway: null,
-        ));
+        final far = _run(
+          _Placement(
+            site: site,
+            origin: null,
+            built: _rounded(site),
+            halfway: null,
+          ),
+        );
         expect(_error(near, far, site), lessThan(4e-3));
       });
 
@@ -178,22 +191,21 @@ void main() {
         // Mutation: hand `f3d_world_shift_origin` the new origin rather
         // than the difference in `NativeWorld.shiftOrigin` — the second
         // move lands the scene 5 km off.
-        final far = _run((
-          site: site,
-          origin: _rounded(site),
-          built: null,
-          halfway: _rounded(site).translated(-700.0, 400.0, 500.0),
-        ));
+        final far = _run(
+          _Placement(
+            site: site,
+            origin: _rounded(site),
+            built: null,
+            halfway: _rounded(site).translated(-700.0, 400.0, 500.0),
+          ),
+        );
         expect(_error(near, far, site), lessThan(2e-3));
       });
 
       test('without the shift it is out by more than the bound', () {
-        final far = _run((
-          site: site,
-          origin: null,
-          built: null,
-          halfway: null,
-        ));
+        final far = _run(
+          _Placement(site: site, origin: null, built: null, halfway: null),
+        );
         expect(_error(near, far, site), greaterThan(_bound));
       });
     });

@@ -102,22 +102,25 @@ final class BehaviorBrain extends Brain implements HasBehaviorTree {
   /// **Reads the board and never makes one**, unlike [boardOf]: this is what
   /// an overlay calls between frames, and an overlay that put a component on
   /// an entity would change the next snapshot by being switched on.
-  static List<BehaviorPathStep> pathOf(Actor actor) =>
-      switch ((actor.brain, actor.entities.get<Blackboard>(actor.entity))) {
-        (final HasBehaviorTree brain, final Blackboard board) =>
-          brain.tree.pathOf(board),
-        _ => const <BehaviorPathStep>[],
-      };
+  static List<BehaviorPathStep> pathOf(Actor actor) {
+    final board = actor.entities.get<Blackboard>(actor.entity);
+    return switch (actor.brain) {
+      final HasBehaviorTree brain when board != null => brain.tree.pathOf(
+        board,
+      ),
+      _ => const <BehaviorPathStep>[],
+    };
+  }
 
   /// Where [actor]'s running leaf is taking it, or null. Reads, like
   /// [pathOf].
-  static Vector3? goalOf(Actor actor, ActorSystem system) => switch ((
-    actor.brain,
-    actor.entities.get<Blackboard>(actor.entity),
-  )) {
-    (final HasBehaviorTree brain, final Blackboard board) => brain.tree.goalOf(
-      BehaviorView(actor: actor, system: system, board: board),
-    ),
-    _ => null,
-  };
+  static Vector3? goalOf(Actor actor, ActorSystem system) {
+    final board = actor.entities.get<Blackboard>(actor.entity);
+    return switch (actor.brain) {
+      final HasBehaviorTree brain when board != null => brain.tree.goalOf(
+        BehaviorView(actor: actor, system: system, board: board),
+      ),
+      _ => null,
+    };
+  }
 }

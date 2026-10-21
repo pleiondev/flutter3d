@@ -610,7 +610,8 @@ final class Dynamics extends RigidDynamics {
     _held.clear();
     if (saved case {'held': final List<Object?> held}) {
       for (var i = 0; i + 1 < held.length; i += 2) {
-        if ((held[i], held[i + 1]) case (final num key, final num normal)) {
+        final key = held[i], normal = held[i + 1];
+        if (key is num && normal is num) {
           _held[key.toInt()] = _Held(normal.toDouble());
         }
       }

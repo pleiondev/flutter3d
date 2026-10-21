@@ -135,13 +135,13 @@ void main() {
     );
     final sim = _run();
     plugin.simulation = sim;
-    final seen = <(String, int)>[];
+    final seen = <_Seen>[];
     sim.addSystem('watch', PlatformerPhases.begin, (LoopContext c) {
-      seen.add((c.phase.name, c.step));
+      seen.add(_Seen(c.phase.name, c.step));
       expect(() => c.world, returnsNormally);
     });
     loop.frame(loop.stepSeconds * 2.5);
-    expect(seen.map(((String, int) s) => s.$1).toSet(), <String>{
+    expect(seen.map((_Seen s) => s.phase).toSet(), <String>{
       'platformer.begin',
     });
     expect(seen, isNotEmpty);
@@ -163,4 +163,12 @@ void main() {
     expect(ran, 1);
     expect(sim.systemsIn(PlatformerPhases.end), isEmpty);
   });
+}
+
+/// One system call the watcher saw: the phase it ran in and the step.
+final class _Seen {
+  const _Seen(this.phase, this.step);
+
+  final String phase;
+  final int step;
 }

@@ -680,8 +680,8 @@ void main() {
       final spine = human.stiffnessOf(JointGroup.spine)!;
       expect(human.limitGrowth, 8.6);
       expect(
-        (spine.flexion, spine.extension, spine.lateral, spine.twist),
-        (150.0, 60.0, 300.0, 80.0),
+        <double>[spine.flexion, spine.extension, spine.lateral, spine.twist],
+        <double>[150.0, 60.0, 300.0, 80.0],
       );
       expect(
         spine.flexion * Portable.exp(human.limitGrowth * 0.35),

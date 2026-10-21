@@ -92,10 +92,10 @@ bool convexOverlap(
   final pb = Vector3.zero();
   // The support of A − B along d: A's furthest along d less B's furthest
   // along −d, each placed.
-  (double, double, double) supportOf(double dx, double dy, double dz) {
+  _Vec3 supportOf(double dx, double dy, double dz) {
     a.supportPoint(dx, dy, dz, pa);
     b.supportPoint(-dx, -dy, -dz, pb);
-    return (
+    return _Vec3(
       (aPosition.x + pa.x) - (bPosition.x + pb.x),
       (aPosition.y + pa.y) - (bPosition.y + pb.y),
       (aPosition.z + pa.z) - (bPosition.z + pb.z),
@@ -109,11 +109,27 @@ bool convexOverlap(
   );
 }
 
+/// A point or direction in the GJK walk, x y z in metres.
+final class _Vec3 {
+  const _Vec3(this.x, this.y, this.z);
+
+  final double x, y, z;
+}
+
+/// A tetrahedron face through the newest point: the simplex [keep]s these
+/// points when the origin lies beyond its outward [normal].
+final class _Face {
+  const _Face(this.keep, this.normal);
+
+  final List<int> keep;
+  final _Vec3 normal;
+}
+
 /// The boolean GJK walk, in doubles.
 final class _Gjk {
   _Gjk(this._support);
 
-  final (double, double, double) Function(double, double, double) _support;
+  final _Vec3 Function(double, double, double) _support;
 
   /// Up to four points of the simplex, x y z each, newest last.
   final List<double> _s = List<double>.filled(12, 0.0);
@@ -126,15 +142,15 @@ final class _Gjk {
   bool intersects(double startX, double startY, double startZ) {
     var dx = startX, dy = startY, dz = startZ;
     if (dx * dx + dy * dy + dz * dz < _epsilon) dx = 1.0;
-    var (ax, ay, az) = _support(dx, dy, dz);
+    final first = _support(dx, dy, dz);
     _n = 0;
-    _push(ax, ay, az);
-    _dx = -ax;
-    _dy = -ay;
-    _dz = -az;
+    _push(first.x, first.y, first.z);
+    _dx = -first.x;
+    _dy = -first.y;
+    _dz = -first.z;
     for (var i = 0; i < _maxIterations; i++) {
       if (_dx * _dx + _dy * _dy + _dz * _dz < _epsilon) return true;
-      (ax, ay, az) = _support(_dx, _dy, _dz);
+      final _Vec3(x: ax, y: ay, z: az) = _support(_dx, _dy, _dz);
       if (ax * _dx + ay * _dy + az * _dz <= 0.0) return false;
       _push(ax, ay, az);
       if (_evolve()) return true;
@@ -144,10 +160,10 @@ final class _Gjk {
     return false;
   }
 
-  void _aim((double, double, double) d) {
-    _dx = d.$1;
-    _dy = d.$2;
-    _dz = d.$3;
+  void _aim(_Vec3 d) {
+    _dx = d.x;
+    _dy = d.y;
+    _dz = d.z;
   }
 
   void _push(double x, double y, double z) {
@@ -184,14 +200,14 @@ final class _Gjk {
     }
   }
 
-  static (double, double, double) _cross(
+  static _Vec3 _cross(
     double ax,
     double ay,
     double az,
     double bx,
     double by,
     double bz,
-  ) => (ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+  ) => _Vec3(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
 
   bool _line() {
     // A newest (index 1), B (index 0).
@@ -201,7 +217,7 @@ final class _Gjk {
     final aox = -ax, aoy = -ay, aoz = -az;
     if (abx * aox + aby * aoy + abz * aoz > 0.0) {
       // Towards the origin, perpendicular to AB: (AB × AO) × AB.
-      final (cx, cy, cz) = _cross(abx, aby, abz, aox, aoy, aoz);
+      final _Vec3(x: cx, y: cy, z: cz) = _cross(abx, aby, abz, aox, aoy, aoz);
       _aim(_cross(cx, cy, cz, abx, aby, abz));
       if (_dx * _dx + _dy * _dy + _dz * _dz < _epsilon) {
         // The origin is on the segment.
@@ -209,7 +225,7 @@ final class _Gjk {
       }
     } else {
       _set(const <int>[1]);
-      _aim((aox, aoy, aoz));
+      _aim(_Vec3(aox, aoy, aoz));
     }
     return false;
   }
@@ -222,21 +238,21 @@ final class _Gjk {
     final abx = bx - ax, aby = by - ay, abz = bz - az;
     final acx = cx - ax, acy = cy - ay, acz = cz - az;
     final aox = -ax, aoy = -ay, aoz = -az;
-    final (nx, ny, nz) = _cross(abx, aby, abz, acx, acy, acz);
+    final _Vec3(x: nx, y: ny, z: nz) = _cross(abx, aby, abz, acx, acy, acz);
 
     // Outside edge AC?
-    final (e1x, e1y, e1z) = _cross(nx, ny, nz, acx, acy, acz);
+    final _Vec3(x: e1x, y: e1y, z: e1z) = _cross(nx, ny, nz, acx, acy, acz);
     if (e1x * aox + e1y * aoy + e1z * aoz > 0.0) {
       if (acx * aox + acy * aoy + acz * aoz > 0.0) {
         _set(const <int>[0, 2]);
-        final (tx, ty, tz) = _cross(acx, acy, acz, aox, aoy, aoz);
+        final _Vec3(x: tx, y: ty, z: tz) = _cross(acx, acy, acz, aox, aoy, aoz);
         _aim(_cross(tx, ty, tz, acx, acy, acz));
         return false;
       }
       return _lineFromAB(abx, aby, abz, aox, aoy, aoz);
     }
     // Outside edge AB?
-    final (e2x, e2y, e2z) = _cross(abx, aby, abz, nx, ny, nz);
+    final _Vec3(x: e2x, y: e2y, z: e2z) = _cross(abx, aby, abz, nx, ny, nz);
     if (e2x * aox + e2y * aoy + e2z * aoz > 0.0) {
       return _lineFromAB(abx, aby, abz, aox, aoy, aoz);
     }
@@ -244,11 +260,11 @@ final class _Gjk {
     final side = nx * aox + ny * aoy + nz * aoz;
     if (side.abs() < _epsilon) return true;
     if (side > 0.0) {
-      _aim((nx, ny, nz));
+      _aim(_Vec3(nx, ny, nz));
     } else {
       // Wind the other way so the next point lands on the origin's side.
       _set(const <int>[1, 0, 2]);
-      _aim((-nx, -ny, -nz));
+      _aim(_Vec3(-nx, -ny, -nz));
     }
     return false;
   }
@@ -263,11 +279,11 @@ final class _Gjk {
   ) {
     if (abx * aox + aby * aoy + abz * aoz > 0.0) {
       _set(const <int>[1, 2]);
-      final (tx, ty, tz) = _cross(abx, aby, abz, aox, aoy, aoz);
+      final _Vec3(x: tx, y: ty, z: tz) = _cross(abx, aby, abz, aox, aoy, aoz);
       _aim(_cross(tx, ty, tz, abx, aby, abz));
     } else {
       _set(const <int>[2]);
-      _aim((aox, aoy, aoz));
+      _aim(_Vec3(aox, aoy, aoz));
     }
     return false;
   }
@@ -284,7 +300,7 @@ final class _Gjk {
     final adx = dx - ax, ady = dy - ay, adz = dz - az;
 
     // Each face through A, its normal turned away from the fourth point.
-    (double, double, double) outward(
+    _Vec3 outward(
       double ux,
       double uy,
       double uz,
@@ -295,30 +311,28 @@ final class _Gjk {
       double wy,
       double wz,
     ) {
-      var (nx, ny, nz) = _cross(ux, uy, uz, vx, vy, vz);
-      if (nx * wx + ny * wy + nz * wz > 0.0) {
-        nx = -nx;
-        ny = -ny;
-        nz = -nz;
-      }
-      return (nx, ny, nz);
+      final n = _cross(ux, uy, uz, vx, vy, vz);
+      return n.x * wx + n.y * wy + n.z * wz > 0.0 ? _Vec3(-n.x, -n.y, -n.z) : n;
     }
 
-    final faces = <(List<int>, (double, double, double))>[
-      (
-        const <int>[1, 2, 3],
-        outward(abx, aby, abz, acx, acy, acz, adx, ady, adz),
-      ),
-      (
-        const <int>[0, 1, 3],
-        outward(acx, acy, acz, adx, ady, adz, abx, aby, abz),
-      ),
-      (
-        const <int>[2, 0, 3],
-        outward(adx, ady, adz, abx, aby, abz, acx, acy, acz),
-      ),
+    final faces = <_Face>[
+      _Face(const <int>[
+        1,
+        2,
+        3,
+      ], outward(abx, aby, abz, acx, acy, acz, adx, ady, adz)),
+      _Face(const <int>[
+        0,
+        1,
+        3,
+      ], outward(acx, acy, acz, adx, ady, adz, abx, aby, abz)),
+      _Face(const <int>[
+        2,
+        0,
+        3,
+      ], outward(adx, ady, adz, abx, aby, abz, acx, acy, acz)),
     ];
-    for (final (keep, (nx, ny, nz)) in faces) {
+    for (final _Face(:keep, normal: _Vec3(x: nx, y: ny, z: nz)) in faces) {
       if (nx * aox + ny * aoy + nz * aoz > 0.0) {
         // The origin is beyond this face: carry on from the triangle.
         _set(keep);

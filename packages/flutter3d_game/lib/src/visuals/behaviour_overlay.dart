@@ -52,7 +52,8 @@ final class BehaviorOverlay {
       if (path.isEmpty) continue;
       final at = body.position;
       final top = at.y + body.shape.boundsHalfExtents.y + 0.2;
-      for (final (i, step) in path.indexed) {
+      for (var i = 0; i < path.length; i++) {
+        final step = path[i];
         final y = top + i * _pitch;
         lines.addLine(
           Vector3(at.x, y, at.z),

@@ -63,11 +63,10 @@ void main() {
         );
       });
 
-      for (final (name, make)
-          in <(String, RigidDynamics Function(CollisionWorld))>[
-            ('the reference', reference),
-            ('the core', core),
-          ]) {
+      for (final _Engine(:name, :make) in <_Engine>[
+        _Engine('the reference', reference),
+        _Engine('the core', core),
+      ]) {
         test('$name restored mid-scene tells the same contacts again', () {
           final straight = scene.run(make);
           final restored = scene.run(make, restoreAt: scene.steps ~/ 2);
@@ -179,4 +178,12 @@ final class ContactHistory {
   final List<String> pairs = <String>[];
   final Map<String, List<SeenContact>> changes = <String, List<SeenContact>>{};
   final Map<String, double> impulse = <String, double>{};
+}
+
+/// A dynamics by name, and what makes it on a world.
+final class _Engine {
+  const _Engine(this.name, this.make);
+
+  final String name;
+  final RigidDynamics Function(CollisionWorld) make;
 }

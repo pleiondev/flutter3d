@@ -935,9 +935,9 @@ void _soften(
     );
     return;
   }
-  final (toSide, fromSide) = held is RagdollSwing
+  final _LateralSides(:toSide, :fromSide) = held is RagdollSwing
       ? _sidesOf(bone, root, ahead, up, held.hangs)
-      : (true, true);
+      : const _LateralSides(toSide: true, fromSide: true);
   world.setJointLimitStiffness(joint, switch (held) {
     // The limit further from rest is where it stops bending.
     RagdollHinge(:final lower, :final upper) => JointLimitStiffness(
@@ -965,7 +965,7 @@ void _soften(
 /// Whether the core's side, neutral × [ahead], and the side away from it
 /// take a swing's lateral limit for [bone], rather than its medial one —
 /// both for a bone on the midline. See [_swingOf].
-(bool, bool) _sidesOf(
+_LateralSides _sidesOf(
   RagdollBone bone,
   RagdollBone root,
   Vector3 ahead,
@@ -977,7 +977,19 @@ void _soften(
   final across = (bone.head - root.head).dot(ahead.cross(up));
   final midline = across.abs() <= 0.1 * bone.head.distanceTo(bone.tail);
   final outward = side.dot(ahead.cross(up)) * across > 0.0;
-  return (midline || outward, midline || !outward);
+  return _LateralSides(
+    toSide: midline || outward,
+    fromSide: midline || !outward,
+  );
+}
+
+/// Which of a swing's sides take its lateral limit rather than its medial
+/// one: the core's side, neutral × ahead, and the side away from it.
+final class _LateralSides {
+  const _LateralSides({required this.toSide, required this.fromSide});
+
+  final bool toSide;
+  final bool fromSide;
 }
 
 /// [swing]'s limits for [bone] as the core takes them: measured from the
@@ -993,7 +1005,13 @@ JointSwing _swingOf(
   Vector3 ahead,
   Vector3 up,
 ) {
-  final (toSide, fromSide) = _sidesOf(bone, root, ahead, up, swing.hangs);
+  final _LateralSides(:toSide, :fromSide) = _sidesOf(
+    bone,
+    root,
+    ahead,
+    up,
+    swing.hangs,
+  );
   return JointSwing(
     neutral: swing.hangs ? -up : up.clone(),
     ahead: ahead,

@@ -74,17 +74,27 @@ final class NavMeshLink {
       'gap ${gap.toStringAsFixed(2)})';
 }
 
-/// The eight directions the scan goes, in the order it goes them.
-const List<(int, int)> _directions = <(int, int)>[
-  (1, 0),
-  (-1, 0),
-  (0, 1),
-  (0, -1),
-  (1, 1),
-  (1, -1),
-  (-1, 1),
-  (-1, -1),
-];
+/// The eight directions the scan goes, in the order it goes them: the
+/// step along X of each, in cells.
+const List<int> _directionX = <int>[1, -1, 0, 0, 1, 1, -1, -1];
+
+/// The step along Z of each of [_directionX]'s directions, in cells.
+const List<int> _directionZ = <int>[0, 0, 1, -1, 1, -1, 1, -1];
+
+/// The polygons a link joins, from one to the other: a map key.
+final class _Joined {
+  const _Joined(this.from, this.to);
+
+  final int from;
+  final int to;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Joined && other.from == from && other.to == to;
+
+  @override
+  int get hashCode => Object.hash(from, to);
+}
 
 /// Every jump [reach] makes between floors of [open], as links between the
 /// polygons [polygonAt] puts their ends on.
@@ -102,7 +112,7 @@ List<NavMeshLink> bakeMeshLinks(
   final links = <NavMeshLink>[];
   if (solid.isEmpty) return links;
   // Which pair each kept link joins. Only looked up, never walked.
-  final kept = <(int, int), int>{};
+  final kept = <_Joined, int>{};
 
   final columns = open.columns;
   final rows = open.rows;
@@ -143,9 +153,10 @@ List<NavMeshLink> bakeMeshLinks(
       rise: rise,
       gap: gap,
     );
-    final at = kept[(from, to)];
+    final joined = _Joined(from, to);
+    final at = kept[joined];
     if (at == null) {
-      kept[(from, to)] = links.length;
+      kept[joined] = links.length;
       links.add(made);
     } else if (gap < links[at].gap) {
       links[at] = made;
@@ -158,7 +169,9 @@ List<NavMeshLink> bakeMeshLinks(
       for (var s = open.cellStart[c]; s < open.cellStart[c + 1]; s++) {
         if (!walkable(s)) continue;
         final from = open.floor[s];
-        for (final (dx, dz) in _directions) {
+        for (var d = 0; d < _directionX.length; d++) {
+          final dx = _directionX[d];
+          final dz = _directionZ[d];
           final stride =
               settings.cellSize * math.sqrt((dx * dx + dz * dz) * 1.0);
           var crossed = false;

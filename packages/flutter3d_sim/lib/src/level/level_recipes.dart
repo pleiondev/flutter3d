@@ -101,7 +101,8 @@ Level expandRecipes(Level level) => expandPrefabs(_recipesExpanded(level));
 Level _recipesExpanded(Level level) {
   if (level.recipes.isEmpty) return level;
   final sketch = LevelSketch();
-  for (final (index, recipe) in level.recipes.indexed) {
+  for (var index = 0; index < level.recipes.length; index++) {
+    final recipe = level.recipes[index];
     final kit =
         levelKits[recipe.kind] ??
         (throw LevelFormatException(
@@ -194,8 +195,8 @@ abstract final class RoomKit {
       sketch,
       recipe,
       floor: at[1],
-      x: (at[0] - size[0] / 2.0, at[0] + size[0] / 2.0),
-      z: (at[2] - size[2] / 2.0, at[2] + size[2] / 2.0),
+      x: _Span(at[0] - size[0] / 2.0, at[0] + size[0] / 2.0),
+      z: _Span(at[2] - size[2] / 2.0, at[2] + size[2] / 2.0),
       lanes: <_Rect>[
         for (final door in doors) _lane(door, at[0], at[2], size[0], size[2]),
       ],
@@ -232,21 +233,22 @@ abstract final class CorridorKit {
       doors: _doors(p),
     );
     final alongX = (from[0] - to[0]).abs() > 1e-6;
-    final (lo, hi) = alongX
-        ? (math.min(from[0], to[0]), math.max(from[0], to[0]))
-        : (math.min(from[2], to[2]), math.max(from[2], to[2]));
+    final along = alongX
+        ? _Span(math.min(from[0], to[0]), math.max(from[0], to[0]))
+        : _Span(math.min(from[2], to[2]), math.max(from[2], to[2]));
     final across = alongX ? from[2] : from[0];
-    final open = (across - width / 6.0, across + width / 6.0);
+    final open = _Span(across - width / 6.0, across + width / 6.0);
+    final wide = _Span(across - width / 2.0, across + width / 2.0);
     _clutter(
       sketch,
       recipe,
       floor: base,
-      x: alongX ? (lo, hi) : (across - width / 2.0, across + width / 2.0),
-      z: alongX ? (across - width / 2.0, across + width / 2.0) : (lo, hi),
+      x: alongX ? along : wide,
+      z: alongX ? wide : along,
       lanes: <_Rect>[
         alongX
-            ? (x0: lo, x1: hi, z0: open.$1, z1: open.$2)
-            : (x0: open.$1, x1: open.$2, z0: lo, z1: hi),
+            ? _Rect(x0: along.lo, x1: along.hi, z0: open.lo, z1: open.hi)
+            : _Rect(x0: open.lo, x1: open.hi, z0: along.lo, z1: along.hi),
       ],
     );
   }
@@ -290,17 +292,18 @@ abstract final class ScatterKit {
       random,
       count: count,
       spacing: spacing,
-      x: (
+      x: _Span(
         at[0] - size[0] / 2.0 + footprint[0] / 2.0,
         at[0] + size[0] / 2.0 - footprint[0] / 2.0,
       ),
-      z: (
+      z: _Span(
         at[2] - size[2] / 2.0 + footprint[2] / 2.0,
         at[2] + size[2] / 2.0 - footprint[2] / 2.0,
       ),
-      footprint: (footprint[0], footprint[2]),
+      footprint: _Spot(footprint[0], footprint[2]),
     );
-    for (final (index, (x, z)) in points.indexed) {
+    for (var index = 0; index < points.length; index++) {
+      final _Spot(:x, :z) = points[index];
       if (entity != null) {
         final name = entity['name'];
         final turn = entity['turn'] == true;
@@ -325,7 +328,43 @@ abstract final class ScatterKit {
 
 // MARK: - What the kits share
 
-typedef _Rect = ({double x0, double x1, double z0, double z1});
+/// A rectangle on the floor, metres: from [x0] to [x1] along x and from
+/// [z0] to [z1] along z.
+final class _Rect {
+  const _Rect({
+    required this.x0,
+    required this.x1,
+    required this.z0,
+    required this.z1,
+  });
+
+  final double x0, x1, z0, z1;
+}
+
+/// A stretch of one floor axis, from [lo] to [hi], metres.
+final class _Span {
+  const _Span(this.lo, this.hi);
+
+  final double lo, hi;
+}
+
+/// A point on the floor, or a footprint's extents, [x] and [z] in metres.
+final class _Spot {
+  const _Spot(this.x, this.z);
+
+  final double x, z;
+}
+
+/// The material names a kit's floor, walls and ceiling use.
+final class _Materials {
+  const _Materials({
+    required this.floor,
+    required this.wall,
+    required this.ceiling,
+  });
+
+  final String floor, wall, ceiling;
+}
 
 bool _overlaps(_Rect a, _Rect b) =>
     a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;
@@ -336,25 +375,25 @@ _Rect _lane(RoomDoor door, double cx, double cz, double w, double d) {
   const reach = 2.0;
   final half = door.width / 2.0;
   return switch (door.side) {
-    'north' => (
+    'north' => _Rect(
       x0: cx + door.offset - half,
       x1: cx + door.offset + half,
       z0: cz - d / 2.0,
       z1: cz - d / 2.0 + reach,
     ),
-    'south' => (
+    'south' => _Rect(
       x0: cx + door.offset - half,
       x1: cx + door.offset + half,
       z0: cz + d / 2.0 - reach,
       z1: cz + d / 2.0,
     ),
-    'east' => (
+    'east' => _Rect(
       x0: cx + w / 2.0 - reach,
       x1: cx + w / 2.0,
       z0: cz + door.offset - half,
       z1: cz + door.offset + half,
     ),
-    _ => (
+    _ => _Rect(
       x0: cx - w / 2.0,
       x1: cx - w / 2.0 + reach,
       z0: cz + door.offset - half,
@@ -368,8 +407,8 @@ void _clutter(
   LevelSketch sketch,
   LevelRecipe recipe, {
   required double floor,
-  required (double, double) x,
-  required (double, double) z,
+  required _Span x,
+  required _Span z,
   required List<_Rect> lanes,
 }) {
   final clutter = recipe.params['clutter'];
@@ -381,12 +420,12 @@ void _clutter(
     GameRandom(recipe.seed),
     count: (spec['count'] as num? ?? 1).toInt(),
     spacing: math.max(size[0], size[2]) * 1.5,
-    x: (x.$1 + margin + size[0] / 2.0, x.$2 - margin - size[0] / 2.0),
-    z: (z.$1 + margin + size[2] / 2.0, z.$2 - margin - size[2] / 2.0),
-    footprint: (size[0], size[2]),
+    x: _Span(x.lo + margin + size[0] / 2.0, x.hi - margin - size[0] / 2.0),
+    z: _Span(z.lo + margin + size[2] / 2.0, z.hi - margin - size[2] / 2.0),
+    footprint: _Spot(size[0], size[2]),
     avoid: lanes,
   );
-  for (final (px, pz) in points) {
+  for (final _Spot(x: px, z: pz) in points) {
     sketch.box(
       <num>[px, floor + size[1] / 2.0, pz],
       size,
@@ -399,33 +438,32 @@ void _clutter(
 /// [footprint] touches nothing in [avoid] — drawn from [random] by rejection,
 /// with a bounded number of tries so a box too small for the count gives back
 /// fewer rather than hanging.
-List<(double, double)> _spread(
+List<_Spot> _spread(
   GameRandom random, {
   required int count,
   required double spacing,
-  required (double, double) x,
-  required (double, double) z,
-  required (double, double) footprint,
+  required _Span x,
+  required _Span z,
+  required _Spot footprint,
   List<_Rect> avoid = const <_Rect>[],
 }) {
-  final out = <(double, double)>[];
-  if (count <= 0 || x.$2 < x.$1 || z.$2 < z.$1) return out;
+  final out = <_Spot>[];
+  if (count <= 0 || x.hi < x.lo || z.hi < z.lo) return out;
   for (var tries = 0; tries < count * 32 && out.length < count; tries++) {
-    final px = x.$1 + random.nextDouble() * (x.$2 - x.$1);
-    final pz = z.$1 + random.nextDouble() * (z.$2 - z.$1);
-    final box = (
-      x0: px - footprint.$1 / 2.0,
-      x1: px + footprint.$1 / 2.0,
-      z0: pz - footprint.$2 / 2.0,
-      z1: pz + footprint.$2 / 2.0,
+    final px = x.lo + random.nextDouble() * (x.hi - x.lo);
+    final pz = z.lo + random.nextDouble() * (z.hi - z.lo);
+    final box = _Rect(
+      x0: px - footprint.x / 2.0,
+      x1: px + footprint.x / 2.0,
+      z0: pz - footprint.z / 2.0,
+      z1: pz + footprint.z / 2.0,
     );
     if (avoid.any((_Rect lane) => _overlaps(box, lane))) continue;
     final crowded = out.any(
-      ((double, double) q) =>
-          (q.$1 - px) * (q.$1 - px) + (q.$2 - pz) * (q.$2 - pz) <
-          spacing * spacing,
+      (_Spot q) =>
+          (q.x - px) * (q.x - px) + (q.z - pz) * (q.z - pz) < spacing * spacing,
     );
-    if (!crowded) out.add((px, pz));
+    if (!crowded) out.add(_Spot(px, pz));
   }
   return out;
 }
@@ -464,13 +502,11 @@ bool _flag(Map<String, Object?> params, String key, {required bool fallback}) =>
       ),
     };
 
-({String floor, String wall, String ceiling}) _materials(
-  Map<String, Object?> params,
-) {
+_Materials _materials(Map<String, Object?> params) {
   final named =
       (params['materials'] as Map<String, Object?>?) ??
       const <String, Object?>{};
-  return (
+  return _Materials(
     floor: named['floor'] as String? ?? 'floor',
     wall: named['wall'] as String? ?? 'wall',
     ceiling: named['ceiling'] as String? ?? 'ceiling',

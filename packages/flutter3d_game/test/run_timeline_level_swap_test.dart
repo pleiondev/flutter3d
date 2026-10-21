@@ -71,12 +71,11 @@ EngineLoop _loopOf(_Walker walker, InputState input, RewindBuffer rewind) {
   return loop;
 }
 
-({_Walker walker, InputState input, RewindBuffer rewind, RunTimeline timeline})
-_run() {
+_Walked _run() {
   final walker = _Walker(5.0);
   final input = InputState();
   final rewind = RewindBuffer(stepsPerSecond: 60, history: 10.0);
-  return (
+  return _Walked(
     walker: walker,
     input: input,
     rewind: rewind,
@@ -86,17 +85,7 @@ _run() {
 
 /// Steps [from] to [to] through the loop, which records each step into the
 /// attached buffer and keyframes its own capture.
-void _steps(
-  ({
-    _Walker walker,
-    InputState input,
-    RewindBuffer rewind,
-    RunTimeline timeline,
-  })
-  it,
-  int from,
-  int to,
-) {
+void _steps(_Walked it, int from, int to) {
   for (var step = from; step < to; step++) {
     _play(it.input, step);
     it.timeline.loop.runSteps(1);
@@ -161,4 +150,19 @@ void main() {
     expect(at, 0);
     expect(live.walker.wall, 9.0);
   });
+}
+
+/// A walker, its input, the rewind buffer and the timeline over it.
+final class _Walked {
+  const _Walked({
+    required this.walker,
+    required this.input,
+    required this.rewind,
+    required this.timeline,
+  });
+
+  final _Walker walker;
+  final InputState input;
+  final RewindBuffer rewind;
+  final RunTimeline timeline;
 }

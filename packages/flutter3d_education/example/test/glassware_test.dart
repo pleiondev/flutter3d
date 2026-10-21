@@ -6,13 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('profiles', () {
-    for (final (name, profile) in [
-      ('tube', tubeProfile()),
-      ('beaker', beakerProfile()),
-      ('flask', flaskProfile()),
-      ('cylinder', cylinderProfile()),
-      ('cylinder foot', cylinderFoot()),
-    ]) {
+    for (final MapEntry(key: name, value: profile) in {
+      'tube': tubeProfile(),
+      'beaker': beakerProfile(),
+      'flask': flaskProfile(),
+      'cylinder': cylinderProfile(),
+      'cylinder foot': cylinderFoot(),
+    }.entries) {
       test('a $name starts on the axis and never goes below its base', () {
         // Mutation: start the profile off the axis, and the base is a hole.
         expect(profile.first.x, 0);
@@ -23,12 +23,21 @@ void main() {
     test("an inside starts on the axis and stays within its glass", () {
       // Mutation: give the tube's inside the glass's own radius, and liquid
       // stands in the glass rather than in the tube.
-      for (final (inside, glass) in [
-        (tubeInside(), tubeProfile()),
-        (beakerInside(), beakerProfile()),
-        (flaskInside(), flaskProfile()),
-        (cylinderInside(), cylinderProfile()),
-      ]) {
+      final insides = [
+        tubeInside(),
+        beakerInside(),
+        flaskInside(),
+        cylinderInside(),
+      ];
+      final glasses = [
+        tubeProfile(),
+        beakerProfile(),
+        flaskProfile(),
+        cylinderProfile(),
+      ];
+      for (var k = 0; k < insides.length; k++) {
+        final inside = insides[k];
+        final glass = glasses[k];
         expect(inside.first.x, 0);
         double widest(List<Vector2> p) =>
             p.map((q) => q.x).reduce((a, b) => a > b ? a : b);
@@ -80,22 +89,23 @@ void main() {
     test('its texture runs edge to edge: u over the turn, v up the band', () {
       final mesh = labelBand().build();
       final layout = mesh.layout;
-      final uvs = <(double, double)>[];
       final data = mesh.vertexBytes;
       final stride = layout.strideInBytes;
       final uvOffset = layout.floatOffsetOf('texcoord') * 4;
-      for (var i = 0; i < mesh.vertexCount; i++) {
-        uvs.add((
+      final us = <double>[
+        for (var i = 0; i < mesh.vertexCount; i++)
           data.getFloat32(i * stride + uvOffset, Endian.little),
+      ];
+      final vs = <double>[
+        for (var i = 0; i < mesh.vertexCount; i++)
           data.getFloat32(i * stride + uvOffset + 4, Endian.little),
-        ));
-      }
+      ];
       double low(Iterable<double> v) => v.reduce((a, b) => a < b ? a : b);
       double high(Iterable<double> v) => v.reduce((a, b) => a > b ? a : b);
-      expect(low(uvs.map((e) => e.$1)), closeTo(0, 1e-6));
-      expect(high(uvs.map((e) => e.$1)), closeTo(1, 1e-6));
-      expect(low(uvs.map((e) => e.$2)), closeTo(0, 1e-6));
-      expect(high(uvs.map((e) => e.$2)), closeTo(1, 1e-6));
+      expect(low(us), closeTo(0, 1e-6));
+      expect(high(us), closeTo(1, 1e-6));
+      expect(low(vs), closeTo(0, 1e-6));
+      expect(high(vs), closeTo(1, 1e-6));
     });
   });
 

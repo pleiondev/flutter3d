@@ -175,16 +175,9 @@ List<JumpLink> bakeJumpLinks(NavGrid grid, JumpReach reach) {
   final maxCells = (longest / cell).ceil();
   if (maxCells < 1) return links;
 
-  const directions = <(int, int)>[
-    (1, 0),
-    (-1, 0),
-    (0, 1),
-    (0, -1),
-    (1, 1),
-    (1, -1),
-    (-1, 1),
-    (-1, -1),
-  ];
+  // The eight directions, as steps along X and along Z in cells.
+  const directionX = <int>[1, -1, 0, 0, 1, 1, -1, -1];
+  const directionZ = <int>[0, 0, 1, -1, 1, -1, 1, -1];
 
   for (var cz = 0; cz < rows; cz++) {
     for (var cx = 0; cx < columns; cx++) {
@@ -192,7 +185,9 @@ List<JumpLink> bakeJumpLinks(NavGrid grid, JumpReach reach) {
       if (!grid.isWalkable(from)) continue;
       final fromFloor = grid.floorAt(from);
 
-      for (final (dx, dz) in directions) {
+      for (var d = 0; d < directionX.length; d++) {
+        final dx = directionX[d];
+        final dz = directionZ[d];
         final stride = cell * math.sqrt((dx * dx + dz * dz).toDouble());
         // The first cell out decides whether this is an edge at all: a cell
         // the walk takes is not one, and a link past it would only be a

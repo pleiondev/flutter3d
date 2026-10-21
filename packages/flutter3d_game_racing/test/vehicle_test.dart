@@ -40,7 +40,7 @@ final class FlatGround with GroundField {
 }
 
 /// A car on a flat floor, at rest at the origin, pointing along +z.
-({SphereVehicle car, CollisionWorld world}) onFlat({
+TestCar onFlat({
   String? surface,
   GripTable? grips,
   TireSet? tireSet,
@@ -60,7 +60,7 @@ final class FlatGround with GroundField {
         tireSet ??
         (grips == null ? TireSet.road : TireSet(name: 'test', grips: grips)),
   );
-  return (car: car, world: world);
+  return TestCar(car: car, world: world);
 }
 
 const double _step = 1 / 60;
@@ -486,13 +486,7 @@ void main() {
 
   group('what the ground probe may stand on', () {
     /// A ring with a floor beside it, which is what a real circuit has.
-    ({
-      SphereVehicle car,
-      TrackSpline track,
-      RaceState race,
-      RacingSimulation sim,
-    })
-    onCircuit() {
+    _Circuit onCircuit() {
       const points = 20;
       final center = CatmullRom(<Vector3>[
         for (var i = 0; i < points; i++)
@@ -543,7 +537,7 @@ void main() {
         laps: 3,
       )..phase = RacePhase.running;
 
-      return (
+      return _Circuit(
         car: car,
         track: track,
         race: race,
@@ -739,4 +733,27 @@ void main() {
       expect(locked, greaterThan(0.9));
     },
   );
+}
+
+/// A car and the world it drives in.
+final class TestCar {
+  const TestCar({required this.car, required this.world});
+
+  final SphereVehicle car;
+  final CollisionWorld world;
+}
+
+/// A car racing alone on a ring, with the race and the simulation driving it.
+final class _Circuit {
+  const _Circuit({
+    required this.car,
+    required this.track,
+    required this.race,
+    required this.sim,
+  });
+
+  final SphereVehicle car;
+  final TrackSpline track;
+  final RaceState race;
+  final RacingSimulation sim;
 }

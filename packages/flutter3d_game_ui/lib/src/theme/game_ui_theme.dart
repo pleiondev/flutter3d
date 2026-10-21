@@ -206,36 +206,36 @@ final class GameUiTheme extends ThemeExtension<GameUiTheme> {
   /// does not own yet is left out, as WCAG leaves out a control that cannot
   /// be used.
   List<ContrastPair> get contrastPairs => <ContrastPair>[
-    for (final (name, color) in <(String, Color)>[
-      ('text', text),
-      ('label', label),
-      ('heading', heading),
-      ('faint', faint),
-      ('waiting', waiting),
-      ('warning', warning),
-      ('error', error),
+    for (final _Swatch(:name, :color) in <_Swatch>[
+      _Swatch('text', text),
+      _Swatch('label', label),
+      _Swatch('heading', heading),
+      _Swatch('faint', faint),
+      _Swatch('waiting', waiting),
+      _Swatch('warning', warning),
+      _Swatch('error', error),
     ])
       ContrastPair('$name on scrim', foreground: color, background: scrim),
-    for (final (name, color) in <(String, Color)>[
-      ('text', text),
-      ('label', label),
-      ('faint', faint),
-      ('notice', notice),
+    for (final _Swatch(:name, :color) in <_Swatch>[
+      _Swatch('text', text),
+      _Swatch('label', label),
+      _Swatch('faint', faint),
+      _Swatch('notice', notice),
     ])
       ContrastPair('$name on sheet', foreground: color, background: sheet),
-    for (final (name, color) in <(String, Color)>[
-      ('text', text),
-      ('label', label),
-      ('faint', faint),
-      ('hudLabel', hudLabel),
-      ('accent', accent),
+    for (final _Swatch(:name, :color) in <_Swatch>[
+      _Swatch('text', text),
+      _Swatch('label', label),
+      _Swatch('faint', faint),
+      _Swatch('hudLabel', hudLabel),
+      _Swatch('accent', accent),
     ])
       ContrastPair('$name on panel', foreground: color, background: panel),
-    for (final (name, face) in <(String, Color)>[
-      ('touchFill', touchFill),
-      ('touchTrack', touchTrack),
-      ('touchHeld', touchHeld),
-      ('touchPressed', touchPressed),
+    for (final _Swatch(:name, color: face) in <_Swatch>[
+      _Swatch('touchFill', touchFill),
+      _Swatch('touchTrack', touchTrack),
+      _Swatch('touchHeld', touchHeld),
+      _Swatch('touchPressed', touchPressed),
     ]) ...<ContrastPair>[
       ContrastPair(
         'touchGlyph on $name',
@@ -284,10 +284,10 @@ final class GameUiTheme extends ThemeExtension<GameUiTheme> {
       background: mapBackdrop,
       minimum: Wcag.nonTextContrast,
     ),
-    for (final (name, color) in <(String, Color)>[
-      ('miniMapTrack', miniMapTrack),
-      ('miniMapPlayer', miniMapPlayer),
-      ('miniMapOthers', miniMapOthers),
+    for (final _Swatch(:name, :color) in <_Swatch>[
+      _Swatch('miniMapTrack', miniMapTrack),
+      _Swatch('miniMapPlayer', miniMapPlayer),
+      _Swatch('miniMapOthers', miniMapOthers),
     ])
       ContrastPair(
         '$name on miniMapBackdrop',
@@ -408,4 +408,12 @@ final class GameUiTheme extends ThemeExtension<GameUiTheme> {
       touchOnGlyph: Color.lerp(touchOnGlyph, other.touchOnGlyph, t)!,
     );
   }
+}
+
+/// A theme colour and the name a contrast pair reports it under.
+final class _Swatch {
+  const _Swatch(this.name, this.color);
+
+  final String name;
+  final Color color;
 }

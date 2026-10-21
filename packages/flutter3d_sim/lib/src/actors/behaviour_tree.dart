@@ -477,11 +477,20 @@ final class _Custom extends _Node {
   late final BehaviorCompositeTick view;
 }
 
-typedef _Option = ({
-  double weight,
-  List<Consideration> considerations,
-  _Node child,
-});
+/// One option of a utility node: its [weight], the [considerations] that
+/// scale it, and the [child] it runs when it scores best.
+final class _Option {
+  const _Option({
+    required this.weight,
+    required this.considerations,
+    required this.child,
+  });
+
+  /// The option's weight, a factor on its score; no unit.
+  final double weight;
+  final List<Consideration> considerations;
+  final _Node child;
+}
 
 /// Scores every option and runs the best one.
 ///
@@ -670,7 +679,9 @@ final class _Reader {
           : body;
       final child = node(named, '$at.do');
       if (child == null) continue;
-      read.add((weight: weight, considerations: considerations, child: child));
+      read.add(
+        _Option(weight: weight, considerations: considerations, child: child),
+      );
     }
     return read;
   }

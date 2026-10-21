@@ -65,10 +65,13 @@ final class SettingsPanel extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        for (final (index, section)
-                            in sections.indexed) ...<Widget>[
+                        for (
+                          var index = 0;
+                          index < sections.length;
+                          index++
+                        ) ...<Widget>[
                           if (index > 0) const SizedBox(height: 12),
-                          section.build(
+                          sections[index].build(
                             SettingsSectionContext(
                               context: context,
                               settings: settings,

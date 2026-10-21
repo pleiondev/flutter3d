@@ -32,7 +32,7 @@ PhysicalMaterial _lossy(double eta) => PhysicalMaterial(
 /// metres onto a floor made of [floor], in a world of [profile]: the
 /// fastest it leaves the floor over the fastest it met it, and every
 /// position it passed through.
-({double ratio, List<double> heights}) _drop({
+_Fall _drop({
   required SimulationProfile profile,
   double restitution = 0.9,
   PhysicalMaterial? ball,
@@ -70,7 +70,24 @@ PhysicalMaterial _lossy(double eta) => PhysicalMaterial(
     up = math.max(up, body.velocity.y);
     heights.add(body.position.y);
   }
-  return (ratio: up / down, heights: heights);
+  return _Fall(ratio: up / down, heights: heights);
+}
+
+/// A dropped ball's fastest rebound over its fastest fall, and the heights
+/// it passed through, metres.
+final class _Fall {
+  const _Fall({required this.ratio, required this.heights});
+
+  final double ratio;
+  final List<double> heights;
+}
+
+/// The loss factors of a ball and of the floor it lands on; null for the
+/// material's own.
+final class _LossPair {
+  const _LossPair(this.ball, this.floor);
+
+  final double? ball, floor;
 }
 
 void main() {
@@ -99,10 +116,10 @@ void main() {
       restitution: restitutionOfLossFactor(0.4),
     );
     expect(damped.ratio, closeTo(0.5266, 0.03));
-    for (final (ball, floor) in <(double?, double?)>[
-      (0.4, null),
-      (null, 0.4),
-      (0.1, 0.4),
+    for (final _LossPair(:ball, :floor) in const <_LossPair>[
+      _LossPair(0.4, null),
+      _LossPair(null, 0.4),
+      _LossPair(0.1, 0.4),
     ]) {
       final fall = _drop(
         profile: accurate,

@@ -220,7 +220,9 @@ final class NavMesh {
     final cx = ((x - originX) / settings.cellSize).floor();
     final cz = ((z - originZ) / settings.cellSize).floor();
     if (cx < 0 || cz < 0 || cx >= _columns || cz >= _rows) return <int>[];
-    final (start, polygons) = _byColumn;
+    final byColumn = _byColumn;
+    final start = byColumn.start;
+    final polygons = byColumn.values;
     final c = cz * _columns + cx;
     return <int>[
       for (var i = start[c]; i < start[c + 1]; i++)
@@ -236,7 +238,7 @@ final class NavMesh {
   /// because a polygon's edges count as on it and a point on its far edge is
   /// in the next column over. Nothing outside the lattice is on the mesh: the bake
   /// puts every floor inside it.
-  late final (Int32List, Int32List) _byColumn = () {
+  late final _PerColumn _byColumn = () {
     final count = _columns * _rows;
     final lists = List<List<int>>.generate(count, (_) => <int>[]);
     for (var p = 0; p < polygonCount; p++) {
@@ -257,11 +259,7 @@ final class NavMesh {
         }
       }
     }
-    final start = Int32List(count + 1);
-    for (var c = 0; c < count; c++) {
-      start[c + 1] = start[c] + lists[c].length;
-    }
-    return (start, Int32List.fromList(<int>[for (final l in lists) ...l]));
+    return _packed(lists);
   }();
 
   /// The height of [polygon]'s surface over `(x, z)`.
@@ -286,7 +284,10 @@ final class NavMesh {
     var distance = settings.walkableHeight / 2;
     for (var i = _columnStart[c]; i < _columnStart[c + 1]; i++) {
       final d = (_floors[i] - voxels).abs();
-      if (d < distance) (best, distance) = (_floors[i], d);
+      if (d < distance) {
+        best = _floors[i];
+        distance = d;
+      }
     }
     return best < 0 ? guess : originY + best * settings.cellHeight;
   }
@@ -332,7 +333,10 @@ final class NavMesh {
     var distance = double.infinity;
     for (final p in polygonsAt(at.x, at.z)) {
       final d = (heightAt(p, at.x, at.z) - at.y).abs();
-      if (d < distance) (best, distance) = (p, d);
+      if (d < distance) {
+        best = p;
+        distance = d;
+      }
     }
     return best;
   }
@@ -358,7 +362,11 @@ final class NavMesh {
         final px = a.x + ex * t;
         final pz = a.z + ez * t;
         final d = (px - at.x) * (px - at.x) + (pz - at.z) * (pz - at.z);
-        if (d < best) (best, x, z) = (d, px, pz);
+        if (d < best) {
+          best = d;
+          x = px;
+          z = pz;
+        }
       }
     }
     out.setValues(x, heightAt(polygon, x, z), z);
@@ -380,7 +388,8 @@ final class NavMesh {
       final d = near.distanceToSquared(at);
       if (d <= distance) {
         if (best >= 0 && d == distance) continue;
-        (best, distance) = (p, d);
+        best = p;
+        distance = d;
         out.setFrom(near);
       }
     }
@@ -476,11 +485,16 @@ final class NavMesh {
   }) {
     // The widest radius and tallest height of each erosion, by erosion: a
     // map only looked up and then read in sorted order.
-    final classes = <int, (double, double)>{};
+    final classes = <int, _BodyClass>{};
     for (final NavBody(:radius, :height) in bodies) {
       final erosion = settings.withBody(radius: radius, height: height).erosion;
-      final (r, h) = classes[erosion] ?? (radius, height);
-      classes[erosion] = (math.max(r, radius), math.max(h, height));
+      final seen = classes[erosion];
+      classes[erosion] = seen == null
+          ? _BodyClass(radius, height)
+          : _BodyClass(
+              math.max(seen.radius, radius),
+              math.max(seen.height, height),
+            );
     }
     final order = classes.keys.toList()..sort();
     return <NavMesh>[
@@ -488,8 +502,8 @@ final class NavMesh {
         bakeLevel(
           level,
           settings: settings.withBody(
-            radius: classes[erosion]!.$1,
-            height: classes[erosion]!.$2,
+            radius: classes[erosion]!.radius,
+            height: classes[erosion]!.height,
           ),
           areaOf: areaOf,
           jumps: jumps,
@@ -525,8 +539,8 @@ final class NavMesh {
   }) {
     final grid =
         lattice ?? NavLattice.of(brushes, settings: settings, ground: ground);
-    final (across, down) = _tileCounts(settings, grid);
-    final all = (x0: 0, z0: 0, x1: across, z1: down);
+    final tiles = _tileCounts(settings, grid);
+    final all = NavWindow(x0: 0, z0: 0, x1: tiles.across, z1: tiles.down);
     final baked = _bakeWindow(
       brushes,
       ground: ground,
@@ -534,7 +548,7 @@ final class NavMesh {
       areaOf: areaOf ?? (_) => NavArea.ground,
       groundArea: groundArea,
       lattice: grid,
-      window: (x0: 0, z0: 0, x1: grid.columns, z1: grid.rows),
+      window: NavWindow(x0: 0, z0: 0, x1: grid.columns, z1: grid.rows),
       regionTiles: all,
       contourTiles: all,
     );
@@ -544,7 +558,7 @@ final class NavMesh {
       grid,
       baked.contours,
       floors.start,
-      floors.floors,
+      floors.values,
     );
     if (jumps == null) return walked;
     return _assemble(
@@ -552,7 +566,7 @@ final class NavMesh {
       grid,
       baked.contours,
       floors.start,
-      floors.floors,
+      floors.values,
       links: List<NavMeshLink>.unmodifiable(
         bakeMeshLinks(
           baked.open,
@@ -614,19 +628,21 @@ final class NavMesh {
 
     final cs = settings.cellSize;
     final margin = settings.erosion + 1;
-    final (across, down) = _tileCounts(settings, lattice);
+    final tiles = _tileCounts(settings, lattice);
+    final across = tiles.across;
+    final down = tiles.down;
     int column(double x) => ((x - originX) / cs).floor().clamp(0, _columns - 1);
     int row(double z) => ((z - originZ) / cs).floor().clamp(0, _rows - 1);
 
     // The tiles the change reaches: the rectangle, widened by the erosion,
     // which moves where a floor ends that far.
-    final changed = (
+    final changed = NavWindow(
       x0: (column(minX) - margin).clamp(0, _columns - 1) ~/ size,
       z0: (row(minZ) - margin).clamp(0, _rows - 1) ~/ size,
       x1: (column(maxX) + margin).clamp(0, _columns - 1) ~/ size + 1,
       z1: (row(maxZ) + margin).clamp(0, _rows - 1) ~/ size + 1,
     );
-    ({int x0, int z0, int x1, int z1}) widened(int by) => (
+    NavWindow widened(int by) => NavWindow(
       x0: math.max(0, changed.x0 - by),
       z0: math.max(0, changed.z0 - by),
       x1: math.min(across, changed.x1 + by),
@@ -644,7 +660,7 @@ final class NavMesh {
       areaOf: areaOf ?? (_) => NavArea.ground,
       groundArea: groundArea,
       lattice: lattice,
-      window: (
+      window: NavWindow(
         x0: math.max(0, regioned.x0 * size - margin),
         z0: math.max(0, regioned.z0 * size - margin),
         x1: math.min(_columns, regioned.x1 * size + margin),
@@ -693,16 +709,21 @@ final class NavMesh {
       }
     }
     start[_columns * _rows] = out.length;
-    final floors = (start: start, floors: Int32List.fromList(out));
-    return _assemble(settings, lattice, contours, floors.start, floors.floors);
+    return _assemble(
+      settings,
+      lattice,
+      contours,
+      start,
+      Int32List.fromList(out),
+    );
   }
 
   /// How many tiles across and down [lattice] is cut into: one by one when
   /// it is not tiled.
-  static (int, int) _tileCounts(NavMeshSettings settings, NavLattice lattice) {
+  static _TileCounts _tileCounts(NavMeshSettings settings, NavLattice lattice) {
     final size = settings.tileSize;
-    if (size == 0) return (1, 1);
-    return (
+    if (size == 0) return const _TileCounts(1, 1);
+    return _TileCounts(
       (lattice.columns + size - 1) ~/ size,
       (lattice.rows + size - 1) ~/ size,
     );
@@ -711,8 +732,7 @@ final class NavMesh {
   /// The stages of a bake over [window] of [lattice], up to the outlines:
   /// regions for the tiles [regionTiles], outlines for [contourTiles], one
   /// list per tile in row order.
-  static ({SpanField solid, OpenField open, List<List<Contour>> contours})
-  _bakeWindow(
+  static _BakedWindow _bakeWindow(
     Iterable<Brush> brushes, {
     required Heightfield? ground,
     required NavMeshSettings settings,
@@ -720,8 +740,8 @@ final class NavMesh {
     required int groundArea,
     required NavLattice lattice,
     required NavWindow window,
-    required ({int x0, int z0, int x1, int z1}) regionTiles,
-    required ({int x0, int z0, int x1, int z1}) contourTiles,
+    required NavWindow regionTiles,
+    required NavWindow contourTiles,
   }) {
     final solid =
         SpanField.rasterise(
@@ -745,31 +765,30 @@ final class NavMesh {
     dropIslands(open, settings.minIslandCells);
 
     final size = settings.tileSize;
-    final (across, _) = _tileCounts(settings, lattice);
     final region = monotoneRegions(
       open,
-      tiles: (
+      tiles: NavTiles(
         size: size,
-        across: across,
+        across: _tileCounts(settings, lattice).across,
         x0: regionTiles.x0,
         z0: regionTiles.z0,
         x1: regionTiles.x1,
         z1: regionTiles.z1,
       ),
     );
-    final rects = <({int x0, int z0, int x1, int z1})>[
+    final rects = <NavWindow>[
       for (var tz = contourTiles.z0; tz < contourTiles.z1; tz++)
         for (var tx = contourTiles.x0; tx < contourTiles.x1; tx++)
           size == 0
-              ? (x0: 0, z0: 0, x1: open.columns, z1: open.rows)
-              : (
+              ? NavWindow(x0: 0, z0: 0, x1: open.columns, z1: open.rows)
+              : NavWindow(
                   x0: math.max(0, tx * size - open.offsetX),
                   z0: math.max(0, tz * size - open.offsetZ),
                   x1: math.min(open.columns, (tx + 1) * size - open.offsetX),
                   z1: math.min(open.rows, (tz + 1) * size - open.offsetZ),
                 ),
     ];
-    return (
+    return _BakedWindow(
       solid: solid,
       open: open,
       contours: buildContours(
@@ -808,25 +827,67 @@ final class NavMesh {
   }
 
   /// Per-column lists packed into a start index and one array.
-  static ({Int32List start, Int32List floors}) _packed(List<List<int>> lists) {
+  static _PerColumn _packed(List<List<int>> lists) {
     final start = Int32List(lists.length + 1);
     for (var c = 0; c < lists.length; c++) {
       start[c + 1] = start[c] + lists[c].length;
     }
-    return (
-      start: start,
-      floors: Int32List.fromList(<int>[for (final l in lists) ...l]),
+    return _PerColumn(
+      start,
+      Int32List.fromList(<int>[for (final l in lists) ...l]),
     );
   }
 
   /// The floors of [open] a body may stand on, column by column.
-  static ({Int32List start, Int32List floors}) _standingFloors(
-    OpenField open,
-  ) => _packed(<List<int>>[
+  static _PerColumn _standingFloors(OpenField open) => _packed(<List<int>>[
     for (var c = 0; c < open.columns * open.rows; c++)
       <int>[
         for (var s = open.cellStart[c]; s < open.cellStart[c + 1]; s++)
           if (open.area[s] != nullArea) open.floor[s],
       ],
   ]);
+}
+
+/// Per-column lists packed into a start index and one array: column `c`'s
+/// are `values[start[c]]` up to `values[start[c + 1]]`.
+final class _PerColumn {
+  const _PerColumn(this.start, this.values);
+
+  final Int32List start;
+  final Int32List values;
+}
+
+/// The widest radius and tallest height, in metres, of the bodies
+/// [NavMesh.bakeLevelFor] gives one erosion.
+final class _BodyClass {
+  const _BodyClass(this.radius, this.height);
+
+  /// The widest radius, in metres.
+  final double radius;
+
+  /// The tallest height, in metres.
+  final double height;
+}
+
+/// How many tiles across and down a lattice is cut into.
+final class _TileCounts {
+  const _TileCounts(this.across, this.down);
+
+  final int across;
+  final int down;
+}
+
+/// The stages of a bake over a window, up to the outlines.
+final class _BakedWindow {
+  const _BakedWindow({
+    required this.solid,
+    required this.open,
+    required this.contours,
+  });
+
+  final SpanField solid;
+  final OpenField open;
+
+  /// One list per tile, in row order.
+  final List<List<Contour>> contours;
 }

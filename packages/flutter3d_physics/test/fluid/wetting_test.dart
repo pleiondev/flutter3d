@@ -2,10 +2,17 @@ import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
+/// Where a drop on a pane started and where it ended, heights in metres.
+final class _Slide {
+  const _Slide(this.start, this.end);
+
+  final double start, end;
+}
+
 void main() {
   /// Where a drop of [microlitres] against a vertical pane of [solid] is
   /// after a second, and where it started.
-  (double, double) onPane(double microlitres, {SolidSurface? solid}) {
+  _Slide onPane(double microlitres, {SolidSurface? solid}) {
     final fluid = ParticleFluid(medium: FluidMedium.water, spacing: 0.001);
     final pane = [
       PlaneObstacle(normal: Vector3(1, 0, 0), offset: 0.0, surface: solid),
@@ -19,16 +26,16 @@ void main() {
     for (var i = 0; i < 240; i++) {
       fluid.step(1 / 240, gravity: Vector3(0, -9.81, 0), obstacles: pane);
     }
-    return (start, fluid.drops.single.position.y);
+    return _Slide(start, fluid.drops.single.position.y);
   }
 
   test('a small drop hangs on a pane and a bigger one runs down it', () {
     // Furmidge: a microlitre weighs less than what clean glass's edge
     // holds it with; nine weigh more. Mutation: hold no drop by its edge,
     // and the small one slides down too.
-    final (smallStart, smallEnd) = onPane(1);
+    final _Slide(start: smallStart, end: smallEnd) = onPane(1);
     expect(smallEnd, closeTo(smallStart, 1e-6));
-    final (bigStart, bigEnd) = onPane(9);
+    final _Slide(start: bigStart, end: bigEnd) = onPane(9);
     expect(bigStart - bigEnd, greaterThan(0.01));
   });
 

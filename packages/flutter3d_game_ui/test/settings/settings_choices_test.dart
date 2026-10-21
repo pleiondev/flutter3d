@@ -53,14 +53,14 @@ final ColorRoles _marks = ColorRoles(const <ColorRole>[
 ]);
 
 void main() {
-  ({Consents consents, _Counted store}) fresh() {
+  _Fresh fresh() {
     final storage = _Storage();
     final store = _Counted();
     final sync = SaveSync(
       saves: SaveFile(appName: 'test', storage: storage),
       store: store,
     );
-    return (
+    return _Fresh(
       consents: Consents(
         storage: storage,
         policy: '2026-10',
@@ -212,4 +212,12 @@ void main() {
     await tester.tap(find.text('Deutan'));
     expect(settings.settings.valueOf(GameSettingKeys.colorVision), 2);
   });
+}
+
+/// Consents over a store that counts its writes.
+final class _Fresh {
+  const _Fresh({required this.consents, required this.store});
+
+  final Consents consents;
+  final _Counted store;
 }

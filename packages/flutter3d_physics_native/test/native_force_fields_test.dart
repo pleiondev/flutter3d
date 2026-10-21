@@ -39,12 +39,12 @@ final class _Push extends NativeForceField {
 }
 
 /// Two bodies two metres apart, at rest, with nothing pulling them down.
-(NativeWorld, NativeBody, NativeBody) _pair() {
+_TwoBodies _pair() {
   final world = NativeWorld()..gravity = Vector3.zero();
   addTearDown(world.dispose);
   final a = world.addBody(position: Vector3(-1.0, 0.0, 0.0));
   final b = world.addBody(position: Vector3(1.0, 0.0, 0.0));
-  return (world, a, b);
+  return _TwoBodies(world, a, b);
 }
 
 NativeSpring _spring(NativeBody a, NativeBody b, {double? breakingForce}) =>
@@ -60,7 +60,7 @@ NativeSpring _spring(NativeBody a, NativeBody b, {double? breakingForce}) =>
 
 void main() {
   test('a field\'s force moves the body on the step it is applied to', () {
-    final (world, a, _) = _pair();
+    final _TwoBodies(:world, :a) = _pair();
     final fields = NativeForceFields(world)..add(_Push(a));
     fields.step(_dt);
 
@@ -71,7 +71,7 @@ void main() {
   });
 
   test('a spring pulls a stretched pair together, equal and opposite', () {
-    final (world, a, b) = _pair();
+    final _TwoBodies(:world, :a, :b) = _pair();
     final fields = NativeForceFields(world)..add(_spring(a, b));
     for (var i = 0; i < 10; i++) {
       fields.step(_dt);
@@ -88,8 +88,8 @@ void main() {
   });
 
   test('with no field, the world steps and saves to the same bytes', () {
-    final (plain, a, _) = _pair();
-    final (hooked, b, _) = _pair();
+    final _TwoBodies(world: plain, :a) = _pair();
+    final _TwoBodies(world: hooked, a: b) = _pair();
     plain.addForce(a, Vector3(1.0, 2.0, 3.0));
     hooked.addForce(b, Vector3(1.0, 2.0, 3.0));
     final fields = NativeForceFields(hooked);
@@ -120,7 +120,7 @@ void main() {
   });
 
   test('a field\'s state comes back with the world', () {
-    final (world, a, b) = _pair();
+    final _TwoBodies(:world, :a, :b) = _pair();
     final spring = _spring(a, b, breakingForce: 30.0);
     final fields = NativeForceFields(world)..add(spring);
     final whole = fields.saveState();
@@ -142,7 +142,7 @@ void main() {
 
   test('two worlds given the same fields step to the same bits', () {
     List<int> run() {
-      final (world, a, b) = _pair();
+      final _TwoBodies(:world, :a, :b) = _pair();
       final fields = NativeForceFields(world)
         ..add(_spring(a, b))
         ..add(_Push(a));
@@ -159,11 +159,20 @@ void main() {
   });
 
   test('a second field of one name is refused', () {
-    final (world, a, _) = _pair();
+    final _TwoBodies(:world, :a) = _pair();
     final fields = NativeForceFields(world)..add(_Push(a));
 
     // Mutation: drop the check. Two fields would save under one key and
     // one of them would restore the other's state.
     expect(() => fields.add(_Push(a)), throwsArgumentError);
   });
+}
+
+/// A world and the two bodies in it.
+final class _TwoBodies {
+  const _TwoBodies(this.world, this.a, this.b);
+
+  final NativeWorld world;
+  final NativeBody a;
+  final NativeBody b;
 }

@@ -114,7 +114,7 @@ final class LevelPatch {
     final rows = <RowEdit>[];
     final fields = <String, Object?>{};
     for (final key in <String>{...old.keys, ...now.keys}) {
-      final (a, b) = (old[key], now[key]);
+      final a = old[key], b = now[key];
       if (_digest(a) == _digest(b)) continue;
       if (patchedLists.contains(key) && a is List && b is List) {
         rows.addAll(_rowEdits(key, a, b));
@@ -124,7 +124,7 @@ final class LevelPatch {
         fields[key] = b;
       }
     }
-    final (oldMaterials, newMaterials) = (old['materials'], now['materials']);
+    final oldMaterials = old['materials'], newMaterials = now['materials'];
     return LevelPatch(
       base: before.digestHex,
       hash: after.digestHex,
@@ -250,13 +250,13 @@ final class LevelPatch {
           );
         }
       }
-      switch ((edit.was, edit.row)) {
-        case (null, final Map<String, Object?> row):
-          target.insert(edit.at, row);
-        case (_, null):
-          target.removeAt(edit.at);
-        case (_, final Map<String, Object?> row):
-          target[edit.at] = row;
+      final row = edit.row;
+      if (row == null) {
+        target.removeAt(edit.at);
+      } else if (edit.was == null) {
+        target.insert(edit.at, row);
+      } else {
+        target[edit.at] = row;
       }
     }
     document.addAll(lists);
@@ -338,11 +338,11 @@ final class LevelPatch {
 
     final edits = <RowEdit>[];
     var at = head;
-    var (i, j) = (0, 0);
+    var i = 0, j = 0;
     // Each anchor is a row kept; the sentinel at the end flushes what is left.
-    for (final (ai, bj) in <(int, int)>[
+    for (final _Anchor(at: ai, to: bj) in <_Anchor>[
       ..._anchors(from, to),
-      (from.length, to.length),
+      _Anchor(from.length, to.length),
     ]) {
       final removed = ai - i;
       final inserted = bj - j;
@@ -370,16 +370,17 @@ final class LevelPatch {
         );
       }
       at++;
-      (i, j) = (ai + 1, bj + 1);
+      i = ai + 1;
+      j = bj + 1;
     }
     return edits;
   }
 
   /// The pairs of positions a longest common run of [a] and [b] keeps, in
   /// order. Empty when the two are too long to align (see [_alignLimit]).
-  static List<(int, int)> _anchors(List<String> a, List<String> b) {
+  static List<_Anchor> _anchors(List<String> a, List<String> b) {
     if (a.isEmpty || b.isEmpty || a.length * b.length > _alignLimit) {
-      return const <(int, int)>[];
+      return const <_Anchor>[];
     }
     final width = b.length + 1;
     // `runs[i * width + j]`: the longest common run of a[i..] and b[j..].
@@ -391,11 +392,11 @@ final class LevelPatch {
             : _max(runs[(i + 1) * width + j], runs[i * width + j + 1]);
       }
     }
-    final anchors = <(int, int)>[];
-    var (i, j) = (0, 0);
+    final anchors = <_Anchor>[];
+    var i = 0, j = 0;
     while (i < a.length && j < b.length) {
       if (a[i] == b[j]) {
-        anchors.add((i++, j++));
+        anchors.add(_Anchor(i++, j++));
       } else if (runs[(i + 1) * width + j] >= runs[i * width + j + 1]) {
         i++;
       } else {
@@ -406,6 +407,14 @@ final class LevelPatch {
   }
 
   static int _max(int a, int b) => a > b ? a : b;
+}
+
+/// A row a longest common run keeps: its index [at] in the old list and
+/// [to] in the new.
+final class _Anchor {
+  const _Anchor(this.at, this.to);
+
+  final int at, to;
 }
 
 /// What [LevelPatch.applyTo] made of a level.

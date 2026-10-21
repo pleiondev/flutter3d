@@ -16,9 +16,9 @@ void _run(MechanismWorld mechanisms, double seconds) {
   }
 }
 
-({MechanismWorld mechanisms, CollisionWorld world}) _world() {
+_Mechanisms _world() {
   final world = CollisionWorld();
-  return (mechanisms: MechanismWorld(world), world: world);
+  return _Mechanisms(mechanisms: MechanismWorld(world), world: world);
 }
 
 Collider _volume(CollisionWorld world, Vector3 at, [double size = 2.0]) =>
@@ -48,11 +48,7 @@ Collider _player(CollisionWorld world, Vector3 at, {Inventory? carrying}) {
   return player.body.collider;
 }
 
-Door _door(
-  ({MechanismWorld mechanisms, CollisionWorld world}) w,
-  String name, {
-  String? key,
-}) => w.mechanisms.add(
+Door _door(_Mechanisms w, String name, {String? key}) => w.mechanisms.add(
   Door(
     name: name,
     collider: w.world.add(
@@ -69,10 +65,7 @@ Door _door(
 );
 
 /// A blue key lying at [at].
-Pickup _key(
-  ({MechanismWorld mechanisms, CollisionWorld world}) w,
-  Vector3 at,
-) => Pickup(
+Pickup _key(_Mechanisms w, Vector3 at) => Pickup(
   gift: const KeyGift(),
   amount: 1.0,
   detail: 'blue',
@@ -515,4 +508,12 @@ void _eventTests() {
       expect(_Placeless().origin, isNull);
     });
   });
+}
+
+/// A collision world and the mechanisms wired into it.
+final class _Mechanisms {
+  const _Mechanisms({required this.mechanisms, required this.world});
+
+  final MechanismWorld mechanisms;
+  final CollisionWorld world;
 }

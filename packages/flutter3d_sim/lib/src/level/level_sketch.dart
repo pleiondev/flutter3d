@@ -108,7 +108,7 @@ final class LevelSketch {
     // Half way up this room's own walls, which is not half way up the level: a
     // sunken room's probe placed from zero would stand in its own ceiling.
     if (probe) {
-      for (final (px, pz) in _probeGrid(cx, cz, w, d)) {
+      for (final _FloorSpot(x: px, z: pz) in _probeGrid(cx, cz, w, d)) {
         entities.add(<String, Object?>{
           'type': 'reflection_probe',
           'at': roundedVector(<num>[px, base + height / 2.0, pz]),
@@ -140,18 +140,20 @@ final class LevelSketch {
           (door.side == 'north' || door.side == 'south' ? cx : cz) +
           door.offset;
       final low = door.sill ?? base;
-      side.add((
-        center: along,
-        width: door.width,
-        sill: low,
-        top: low + door.height,
-      ));
+      side.add(
+        _Hole(
+          center: along,
+          width: door.width,
+          sill: low,
+          top: low + door.height,
+        ),
+      );
     }
 
     _wallWithHoles(
       z0 - thickness / 2.0,
       _Axis.x,
-      (x0 - thickness, x1 + thickness),
+      _WallSpan(x0 - thickness, x1 + thickness),
       base,
       height,
       holes['north']!,
@@ -160,7 +162,7 @@ final class LevelSketch {
     _wallWithHoles(
       z1 + thickness / 2.0,
       _Axis.x,
-      (x0 - thickness, x1 + thickness),
+      _WallSpan(x0 - thickness, x1 + thickness),
       base,
       height,
       holes['south']!,
@@ -169,7 +171,7 @@ final class LevelSketch {
     _wallWithHoles(
       x1 + thickness / 2.0,
       _Axis.z,
-      (z0, z1),
+      _WallSpan(z0, z1),
       base,
       height,
       holes['east']!,
@@ -178,7 +180,7 @@ final class LevelSketch {
     _wallWithHoles(
       x0 - thickness / 2.0,
       _Axis.z,
-      (z0, z1),
+      _WallSpan(z0, z1),
       base,
       height,
       holes['west']!,
@@ -211,9 +213,12 @@ final class LevelSketch {
         'a corridor from $from to $to is not straight',
       );
     }
-    final (center, size) = alongX
-        ? (<num>[(x0 + x1) / 2.0, 0.0, z0], <num>[(x1 - x0).abs(), 0.0, width])
-        : (<num>[x0, 0.0, (z0 + z1) / 2.0], <num>[width, 0.0, (z1 - z0).abs()]);
+    final center = alongX
+        ? <num>[(x0 + x1) / 2.0, 0.0, z0]
+        : <num>[x0, 0.0, (z0 + z1) / 2.0];
+    final size = alongX
+        ? <num>[(x1 - x0).abs(), 0.0, width]
+        : <num>[width, 0.0, (z1 - z0).abs()];
     room(
       center,
       size,
@@ -271,7 +276,7 @@ final class LevelSketch {
   void _wallWithHoles(
     double fixed,
     _Axis axis,
-    (double, double) span,
+    _WallSpan span,
     double base,
     double height,
     List<_Hole> holes,
@@ -280,16 +285,16 @@ final class LevelSketch {
     // Stable, so two holes starting at the same place keep the order they
     // were asked for in — a document diffed against its last run should not
     // reorder its walls because a sort felt like it.
-    final ordered =
-        <(int, _Hole)>[for (var i = 0; i < holes.length; i++) (i, holes[i])]
-          ..sort(((int, _Hole) a, (int, _Hole) b) {
-            final byStart = (a.$2.center - a.$2.width / 2.0).compareTo(
-              b.$2.center - b.$2.width / 2.0,
-            );
-            return byStart != 0 ? byStart : a.$1.compareTo(b.$1);
-          });
-    var cursor = span.$1;
-    for (final (_, hole) in ordered) {
+    final ordered = List<int>.generate(holes.length, (i) => i)
+      ..sort((int a, int b) {
+        final byStart = (holes[a].center - holes[a].width / 2.0).compareTo(
+          holes[b].center - holes[b].width / 2.0,
+        );
+        return byStart != 0 ? byStart : a.compareTo(b);
+      });
+    var cursor = span.low;
+    for (final i in ordered) {
+      final hole = holes[i];
       final left = hole.center - hole.width / 2.0;
       final right = hole.center + hole.width / 2.0;
       if (left > cursor) {
@@ -303,8 +308,8 @@ final class LevelSketch {
       }
       cursor = right;
     }
-    if (cursor < span.$2) {
-      _piece(fixed, axis, cursor, span.$2, base, base + height, material);
+    if (cursor < span.high) {
+      _piece(fixed, axis, cursor, span.high, base, base + height, material);
     }
   }
 
@@ -344,12 +349,7 @@ final class LevelSketch {
     }
   }
 
-  static List<(double, double)> _probeGrid(
-    double cx,
-    double cz,
-    double w,
-    double d,
-  ) {
+  static List<_FloorSpot> _probeGrid(double cx, double cz, double w, double d) {
     List<double> positions(double center, double extent) {
       final count = math.max(1, (extent / (probeReach * 2.0)).ceil());
       final step = extent / count;
@@ -357,9 +357,9 @@ final class LevelSketch {
       return <double>[for (var i = 0; i < count; i++) start + i * step];
     }
 
-    return <(double, double)>[
+    return <_FloorSpot>[
       for (final x in positions(cx, w))
-        for (final z in positions(cz, d)) (x, z),
+        for (final z in positions(cz, d)) _FloorSpot(x, z),
     ];
   }
 }
@@ -403,7 +403,32 @@ final class RoomDoor {
 
 enum _Axis { x, z }
 
-typedef _Hole = ({double center, double width, double sill, double top});
+/// An opening cut out of one wall, metres: [center] and [width] along the
+/// wall, from [sill] up to [top].
+final class _Hole {
+  const _Hole({
+    required this.center,
+    required this.width,
+    required this.sill,
+    required this.top,
+  });
+
+  final double center, width, sill, top;
+}
+
+/// The stretch a wall runs along its axis, from [low] to [high], metres.
+final class _WallSpan {
+  const _WallSpan(this.low, this.high);
+
+  final double low, high;
+}
+
+/// A point on a room's floor, [x] and [z] in metres.
+final class _FloorSpot {
+  const _FloorSpot(this.x, this.z);
+
+  final double x, z;
+}
 
 /// The keys a brush row writes to ask for the shadow [mode], and nothing it
 /// need not.

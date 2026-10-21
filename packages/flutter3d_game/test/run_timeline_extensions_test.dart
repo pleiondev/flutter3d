@@ -29,8 +29,7 @@ import 'package:vm_service/vm_service_io.dart';
 
 /// Starts the fixture and returns a client already connected to its VM
 /// service, plus the process to kill when done.
-Future<({Process process, VmService service, String isolateId})>
-_startAndConnect() async {
+Future<_Served> _startAndConnect() async {
   final process = await Process.start('flutter', <String>[
     'test',
     '--enable-vmservice',
@@ -105,7 +104,7 @@ _startAndConnect() async {
     exited: () => exited,
   );
 
-  return (process: process, service: service, isolateId: isolateId);
+  return _Served(process: process, service: service, isolateId: isolateId);
 }
 
 /// The isolate that has registered [extension], once one has.
@@ -472,4 +471,17 @@ void main() {
       'branched:$scrub',
     ]);
   }, timeout: const Timeout(Duration(minutes: 3)));
+}
+
+/// The app process, the VM service talking to it and its isolate.
+final class _Served {
+  const _Served({
+    required this.process,
+    required this.service,
+    required this.isolateId,
+  });
+
+  final Process process;
+  final VmService service;
+  final String isolateId;
 }

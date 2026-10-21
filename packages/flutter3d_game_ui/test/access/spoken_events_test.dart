@@ -60,9 +60,7 @@ void main() {
     Spoken<_Found>((_) => 'You found a secret.'),
   ];
 
-  ({SpokenEvents plugin, TestEvents events, List<String> said}) installed({
-    int quietSteps = 60,
-  }) {
+  _Installed installed({int quietSteps = 60}) {
     final said = <String>[];
     final plugin = SpokenEvents(
       table,
@@ -71,7 +69,7 @@ void main() {
     );
     final host = _Host(plugin.manifest);
     plugin.install(host);
-    return (plugin: plugin, events: host.events, said: said);
+    return _Installed(plugin: plugin, events: host.events, said: said);
   }
 
   test('a view plugin on plugin API 1.0, on the frame channel only', () {
@@ -142,4 +140,17 @@ void main() {
     // plugin is silent for a minute.
     expect(it.said, <String>['You found a secret.', 'You found a secret.']);
   });
+}
+
+/// The plugin installed, the events it hears and what it said.
+final class _Installed {
+  const _Installed({
+    required this.plugin,
+    required this.events,
+    required this.said,
+  });
+
+  final SpokenEvents plugin;
+  final TestEvents events;
+  final List<String> said;
 }

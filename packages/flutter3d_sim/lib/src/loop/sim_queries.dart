@@ -15,14 +15,14 @@ import 'simulation_handle.dart';
 /// question.
 final class SimQueries extends SimulationQueryRegistry {
   /// An empty registry.
-  SimQueries() : _scope = null, _answers = <(String, SimulationAnswer)>[];
+  SimQueries() : _scope = null, _answers = <_Answer>[];
 
   SimQueries._scoped(SimQueries of, PluginScope scope)
     : _scope = scope,
       _answers = of._answers;
 
   final PluginScope? _scope;
-  final List<(String, SimulationAnswer)> _answers;
+  final List<_Answer> _answers;
 
   @override
   Registration add(String name, SimulationAnswer answer) {
@@ -38,7 +38,7 @@ final class SimQueries extends SimulationQueryRegistry {
             'a name is unique in one engine, so prefix it with the plugin id',
       );
     }
-    final entry = (name, answer);
+    final entry = _Answer(name, answer);
     _answers.add(entry);
     final registration = Registration(() => _answers.remove(entry));
     _scope?.track(registration);
@@ -47,16 +47,25 @@ final class SimQueries extends SimulationQueryRegistry {
 
   @override
   SimulationAnswer? answerFor(String name) {
-    for (final (registered, answer) in _answers) {
-      if (registered == name) return answer;
+    for (final entry in _answers) {
+      if (entry.name == name) return entry.answer;
     }
     return null;
   }
 
   @override
-  List<String> get names => <String>[for (final (name, _) in _answers) name];
+  List<String> get names => <String>[for (final entry in _answers) entry.name];
 
   @override
   SimulationQueryRegistry forPlugin(PluginScope scope) =>
       SimQueries._scoped(this, scope);
+}
+
+/// A question's [name] and its [answer], as registered. Removed by identity,
+/// so a registration takes away the entry it added and no other.
+final class _Answer {
+  _Answer(this.name, this.answer);
+
+  final String name;
+  final SimulationAnswer answer;
 }

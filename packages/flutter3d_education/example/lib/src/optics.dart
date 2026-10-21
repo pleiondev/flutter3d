@@ -27,12 +27,19 @@ import 'package:flutter3d/flutter3d.dart';
 /// One medium inside a circle of [radius], as far out as the next one: its
 /// Bravais [index] in the cut, which bends the ray's direction there, and its
 /// [real] index, which Fresnel's reflection is worked out from.
-typedef _Layer = ({
-  double radius,
-  double index,
-  double real,
-  Vector3 absorption,
-});
+final class _Layer {
+  const _Layer({
+    required this.radius,
+    required this.index,
+    required this.real,
+    required this.absorption,
+  });
+
+  final double radius;
+  final double index;
+  final double real;
+  final Vector3 absorption;
+}
 
 /// What fell on the bench across one cut: [bins] values of red, green and
 /// blue, in units of the light that would have fallen with nothing there, over
@@ -137,28 +144,34 @@ OpticsCut traceCut({
   final layers = <_Layer>[];
   final inner = outer == null ? null : math.max(outer - wall, 0.0);
   if (liquid != null && liquid > 0.0) {
-    layers.add((
-      radius: inner == null ? liquid : math.min(liquid, inner),
-      index: bravais(liquidIndex),
-      real: liquidIndex,
-      absorption: liquidAbsorption,
-    ));
+    layers.add(
+      _Layer(
+        radius: inner == null ? liquid : math.min(liquid, inner),
+        index: bravais(liquidIndex),
+        real: liquidIndex,
+        absorption: liquidAbsorption,
+      ),
+    );
   }
   if (outer != null && inner != null) {
     if (inner > 0.0) {
-      layers.add((
-        radius: inner,
-        index: 1.0,
-        real: 1.0,
-        absorption: Vector3.zero(),
-      ));
+      layers.add(
+        _Layer(
+          radius: inner,
+          index: 1.0,
+          real: 1.0,
+          absorption: Vector3.zero(),
+        ),
+      );
     }
-    layers.add((
-      radius: outer,
-      index: bravais(glassIndex),
-      real: glassIndex,
-      absorption: Vector3.zero(),
-    ));
+    layers.add(
+      _Layer(
+        radius: outer,
+        index: bravais(glassIndex),
+        real: glassIndex,
+        absorption: Vector3.zero(),
+      ),
+    );
   }
   final edge = layers.isEmpty ? 0.0 : layers.last.radius;
 

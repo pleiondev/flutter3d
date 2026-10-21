@@ -13,7 +13,7 @@ import 'package:http/testing.dart';
 
 /// A server keeping one document per path, versioned by ETag.
 MockClient _conditionalServer() {
-  final kept = <String, (String, String)>{};
+  final kept = <String, _Copy>{};
   var versions = 0;
   return MockClient((http.Request request) async {
     final path = request.url.path;
@@ -21,15 +21,15 @@ MockClient _conditionalServer() {
     if (request.method == 'GET') {
       return copy == null
           ? http.Response('', 404)
-          : http.Response(copy.$1, 200, headers: {'etag': copy.$2});
+          : http.Response(copy.body, 200, headers: {'etag': copy.etag});
     }
     final ifMatch = request.headers['If-Match'];
     final fresh = request.headers['If-None-Match'] == '*'
         ? copy == null
-        : copy != null && copy.$2 == ifMatch;
+        : copy != null && copy.etag == ifMatch;
     if (!fresh) return http.Response('', 412);
     final etag = '"${++versions}"';
-    kept[path] = (request.body, etag);
+    kept[path] = _Copy(request.body, etag);
     return http.Response('', 204, headers: {'etag': etag});
   });
 }
@@ -167,4 +167,12 @@ void main() {
       expect(heard, isEmpty);
     });
   });
+}
+
+/// A document the fake server keeps, and the ETag of its version.
+final class _Copy {
+  const _Copy(this.body, this.etag);
+
+  final String body;
+  final String etag;
 }

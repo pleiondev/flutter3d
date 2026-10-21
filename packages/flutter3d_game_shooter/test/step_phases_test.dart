@@ -29,7 +29,7 @@ CollisionWorld _ground() {
   return world;
 }
 
-({GameSimulation sim, Player player, InputState input}) _harness() {
+_Harness _harness() {
   final world = _ground();
   final input = InputState();
   final player = Player(
@@ -37,7 +37,7 @@ CollisionWorld _ground() {
   );
   final mechanisms = MechanismWorld(world);
   world.update();
-  return (
+  return _Harness(
     sim: GameSimulation(
       random: GameRandom(1),
       player: player,
@@ -260,4 +260,17 @@ void main() {
     expect(seen, <String>{'shooter.begin'});
     expect(steps, hasLength(3));
   });
+}
+
+/// A simulation, the player in it and the input that steers the player.
+final class _Harness {
+  const _Harness({
+    required this.sim,
+    required this.player,
+    required this.input,
+  });
+
+  final GameSimulation sim;
+  final Player player;
+  final InputState input;
 }

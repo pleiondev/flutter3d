@@ -224,8 +224,7 @@ final class ElementSounds {
 
   /// Each wader's last frame: whether it was in water, and how long until
   /// going in is heard again.
-  final Map<int, ({bool wet, double hush})> _waders =
-      <int, ({bool wet, double hush})>{};
+  final Map<int, _WaderHeard> _waders = <int, _WaderHeard>{};
 
   /// This frame's [waders] heard on [scene], [dt] seconds after the last:
   /// a splash as each goes into water at [WadingHearing.splashFrom] or
@@ -251,7 +250,7 @@ final class ElementSounds {
         scene.play(cues.splash, w.at, bus: bus).gain = (w.speed / hearing.loud)
             .clamp(0.3, 1.0);
       }
-      _waders[w.key] = (wet: w.wet, hush: hush);
+      _waders[w.key] = _WaderHeard(wet: w.wet, hush: hush);
       if (w.wet && w.speed > hearing.washFrom) {
         washing.add(
           Held(
@@ -317,4 +316,15 @@ final class ElementSounds {
     _washes.silence();
     _waders.clear();
   }
+}
+
+/// A wader's last frame: whether it was in water, and the seconds until going
+/// in is heard again.
+final class _WaderHeard {
+  const _WaderHeard({required this.wet, required this.hush});
+
+  final bool wet;
+
+  /// The time until going in is heard again, in seconds.
+  final double hush;
 }

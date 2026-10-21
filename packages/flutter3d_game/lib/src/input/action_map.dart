@@ -868,24 +868,29 @@ final class ActionMap extends FormatDocument {
           // Nothing of this device yet: a part asked for starts a composite
           // with only that part bound, and no part an analogue binding.
           const none = InputSource.none;
-          _axes.add(switch ((action, part)) {
-            (final AxisAction axis, null) => AxisBinding(axis, source),
-            (final DualAxisAction pair, null) => DualAxisBinding(pair, source),
-            (final AxisAction axis, final CompositePart part) => AxisComposite(
+          _axes.add(switch (action) {
+            final AxisAction axis when part == null => AxisBinding(
+              axis,
+              source,
+            ),
+            final DualAxisAction pair when part == null => DualAxisBinding(
+              pair,
+              source,
+            ),
+            final AxisAction axis => AxisComposite(
               axis,
               negative: none,
               positive: none,
             ).withSource(source, part),
-            (final DualAxisAction pair, final CompositePart part) =>
-              DualAxisComposite(
-                pair,
-                up: none,
-                down: none,
-                left: none,
-                right: none,
-              ).withSource(source, part),
-            (final GameAction button, _) => ButtonBinding(button, source),
-            _ => throw UnsupportedError('no binding for ${(action, part)}'),
+            final DualAxisAction pair => DualAxisComposite(
+              pair,
+              up: none,
+              down: none,
+              left: none,
+              right: none,
+            ).withSource(source, part),
+            final GameAction button => ButtonBinding(button, source),
+            _ => throw UnsupportedError('no binding for ($action, $part)'),
           });
         }
       default:

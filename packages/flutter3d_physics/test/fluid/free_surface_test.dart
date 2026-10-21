@@ -12,15 +12,12 @@ RevolvedVessel _cylinder(double radius, double height) => RevolvedVessel([
 
 /// An open box: [width] along x, [depth] along z, [height] tall.
 MeshVessel _box(double width, double depth, double height) {
+  // The four corners of a face, round it: x and z of each.
+  final xs = <double>[0.0, width, width, 0.0];
+  final zs = <double>[0.0, 0.0, depth, depth];
   final p = <Vector3>[
     for (final y in [0.0, height])
-      for (final (x, z) in [
-        (0.0, 0.0),
-        (width, 0.0),
-        (width, depth),
-        (0.0, depth),
-      ])
-        Vector3(x, y, z),
+      for (var k = 0; k < 4; k++) Vector3(xs[k], y, zs[k]),
   ];
   const quads = <List<int>>[
     [0, 1, 2, 3], [4, 7, 6, 5], // floor (down), lid (up)

@@ -24,7 +24,7 @@ final class _CampKind extends EntityKind {
 }
 
 /// The three genres in one loop, with the kinds they were handed.
-({EngineLoop loop, EntityKinds kinds}) _combined() {
+_Looped _combined() {
   final kinds = EntityKinds();
   final loop = EngineLoop(
     input: InputState(),
@@ -35,14 +35,14 @@ final class _CampKind extends EntityKind {
       StrategyPlugin(kinds: const <EntityKind>[_CampKind()]),
     ],
   );
-  return (loop: loop, kinds: kinds);
+  return _Looped(loop: loop, kinds: kinds);
 }
 
 void main() {
   test('three genres install side by side with no claim refused', () {
     // Mutation: name every genre's step system 'genre.step'. The second
     // genre's install then throws, naming the first.
-    final (:loop, :kinds) = _combined();
+    final _Looped(:loop, :kinds) = _combined();
     expect(loop.plugins.statuses.every((s) => s.enabled), isTrue);
     expect(loop.systemsIn(LoopPhase.physics), <String>[
       PlatformerPlugin.stepSystem,
@@ -75,7 +75,7 @@ void main() {
 
   test('the combined loop steps with nothing attached, and each genre '
       'switches off alone', () {
-    final (:loop, :kinds) = _combined();
+    final _Looped(:loop, :kinds) = _combined();
     // No level, no race and no match yet: every genre's step is a no-op,
     // which is what a loop built before its first level does.
     loop.runSteps(3);
@@ -95,4 +95,12 @@ void main() {
     );
     expect(kinds.ownerOf('camp'), StrategyPlugin.id);
   });
+}
+
+/// A loop with plugins in it, and the kinds it was handed.
+final class _Looped {
+  const _Looped({required this.loop, required this.kinds});
+
+  final EngineLoop loop;
+  final EntityKinds kinds;
 }

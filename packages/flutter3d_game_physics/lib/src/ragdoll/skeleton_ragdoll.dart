@@ -370,7 +370,7 @@ final class SkeletonRagdoll {
         in profile.followers.entries) {
       final f = byName[follower], c = byName[carrier];
       if (f == null || c == null || !bodyOfJoint.containsKey(c)) continue;
-      _followers[f] = (
+      _followers[f] = _Follower(
         body: bodyOfJoint[c]!,
         offset: Matrix4.inverted(_unscaled(bind[c])) * bind[f] as Matrix4,
       );
@@ -387,11 +387,9 @@ final class SkeletonRagdoll {
     // turned about it; a rig without those joints falls back on the node.
     _pelvisAtBind = rest.first.orientation.clone();
     final pelvis = rest.first.head;
-    final (head, right, left) = (
-      byName['Head'],
-      byName['UpperLeg.R'],
-      byName['UpperLeg.L'],
-    );
+    final head = byName['Head'];
+    final right = byName['UpperLeg.R'];
+    final left = byName['UpperLeg.L'];
     if (head != null && right != null && left != null) {
       final up = (bind[head].getTranslation() - pelvis)..normalize();
       final across = bind[right].getTranslation() - bind[left].getTranslation();
@@ -455,8 +453,7 @@ final class SkeletonRagdoll {
   /// For each body, its joint in the skeleton; and back.
   final List<int> _jointOfBody = <int>[];
   final Map<int, int> _bodyOfJoint = <int, int>{};
-  final Map<int, ({int body, Matrix4 offset})> _followers =
-      <int, ({int body, Matrix4 offset})>{};
+  final Map<int, _Follower> _followers = <int, _Follower>{};
 
   late final Quaternion _pelvisAtBind;
   late final Vector3 _forwardAtBind, _upAtBind;
@@ -711,4 +708,13 @@ final class RagdollGetUp {
       ragdoll.dispose();
     }
   }
+}
+
+/// The body a follower joint rides on, and where the joint sits in that body as
+/// it stood at bind.
+final class _Follower {
+  const _Follower({required this.body, required this.offset});
+
+  final int body;
+  final Matrix4 offset;
 }

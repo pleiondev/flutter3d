@@ -34,7 +34,7 @@ final class _Pull extends BodyForce {
 
 /// Kepler's answer for an orbit of semi-major axis [a] and eccentricity
 /// [e] started at periapsis on +x moving along +y: the position at [t].
-(double, double) _kepler(double a, double e, double t) {
+_Point _kepler(double a, double e, double t) {
   final n = math.sqrt(_mu / (a * a * a));
   final m = n * t;
   var big = m;
@@ -42,7 +42,14 @@ final class _Pull extends BodyForce {
     big -= (big - e * math.sin(big) - m) / (1.0 - e * math.cos(big));
   }
   final b = a * math.sqrt(1.0 - e * e);
-  return (a * (math.cos(big) - e), b * math.sin(big));
+  return _Point(a * (math.cos(big) - e), b * math.sin(big));
+}
+
+/// A point in the orbit's plane, metres.
+final class _Point {
+  const _Point(this.x, this.y);
+
+  final double x, y;
 }
 
 void main() {
@@ -81,7 +88,7 @@ void main() {
     final v = start[4];
     final aActual = 1.0 / (2.0 / rp - v * v / _mu);
     final eActual = 1.0 - rp / aActual;
-    final (x, y) = _kepler(aActual, eActual, steps * _dt);
+    final _Point(:x, :y) = _kepler(aActual, eActual, steps * _dt);
     // A micrometre a turn, on an orbit twenty metres across.
     expect(s[0], closeTo(x, 1e-5));
     expect(s[1], closeTo(y, 1e-5));
@@ -116,7 +123,7 @@ void main() {
     for (var i = 0; i < steps; i++) {
       dynamics.step(_dt);
     }
-    final (x, y) = _kepler(10.0, 0.5, steps * _dt);
+    final _Point(:x, :y) = _kepler(10.0, 0.5, steps * _dt);
     final miss = math.sqrt(
       math.pow(body.position.x - x, 2) + math.pow(body.position.y - y, 2),
     );

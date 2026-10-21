@@ -619,6 +619,24 @@ final class StepContact implements Comparable<StepContact> {
       'StepContact($idA–$idB#$feature ${phase.name}, impulse $impulse)';
 }
 
+/// What tells one contact from another across steps in a [ContactLedger]:
+/// the two colliders' ids and the feature they touch by.
+final class _ContactKey {
+  const _ContactKey(this.idA, this.idB, this.feature);
+
+  final int idA, idB, feature;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ContactKey &&
+      other.idA == idA &&
+      other.idB == idB &&
+      other.feature == feature;
+
+  @override
+  int get hashCode => Object.hash(idA, idB, feature);
+}
+
 /// The step before's contacts, kept so this step's can be told begun,
 /// persisting or ended: what the reference `Dynamics`, whose solver keeps
 /// no such thing of its own, hands its contacts to once a step. Not part of
@@ -631,11 +649,10 @@ final class StepContact implements Comparable<StepContact> {
 /// as the run it was saved from would.
 final class ContactLedger {
   List<StepContact> _now = const <StepContact>[];
-  final Map<(int, int, int), StepContact> _before =
-      <(int, int, int), StepContact>{};
+  final Map<_ContactKey, StepContact> _before = <_ContactKey, StepContact>{};
 
   /// This step's keys, kept to be cleared rather than made again.
-  final Set<(int, int, int)> _found = <(int, int, int)>{};
+  final Set<_ContactKey> _found = <_ContactKey>{};
 
   /// The last step's contacts, in order: the begun and persisting ones and
   /// the ones that ended.
@@ -655,7 +672,7 @@ final class ContactLedger {
     final now = <StepContact>[];
     _found.clear();
     for (final contact in inContact) {
-      final key = (contact.idA, contact.idB, contact.feature);
+      final key = _ContactKey(contact.idA, contact.idB, contact.feature);
       if (!_found.add(key)) continue;
       final phase = _before.containsKey(key)
           ? ContactPhase.persist
@@ -671,7 +688,7 @@ final class ContactLedger {
     _before.clear();
     for (final contact in now) {
       if (contact.phase == ContactPhase.end) continue;
-      _before[(contact.idA, contact.idB, contact.feature)] = contact;
+      _before[_ContactKey(contact.idA, contact.idB, contact.feature)] = contact;
     }
     _now = List<StepContact>.unmodifiable(now);
   }
@@ -727,7 +744,7 @@ final class ContactLedger {
       ]) {
         final a = byId[idA], b = byId[idB];
         if (a == null || b == null) continue;
-        _before[(idA, idB, feature)] = StepContact._(
+        _before[_ContactKey(idA, idB, feature)] = StepContact._(
           a,
           b,
           idA,

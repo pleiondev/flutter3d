@@ -246,11 +246,11 @@ final class StrategyVisuals {
 
     final Heightfield field = simulation.ground;
     if (waterLevel != null) {
-      if (_wetBounds(field, waterLevel) case (
-        final double x0,
-        final double z0,
-        final double x1,
-        final double z1,
+      if (_wetBounds(field, waterLevel) case _WetBox(
+        :final x0,
+        :final z0,
+        :final x1,
+        :final z1,
       )) {
         _water = MeshNode(
           DeviceMesh.upload(
@@ -844,14 +844,13 @@ RenderMaterial _stone() => RenderMaterial(
 );
 
 /// The box round every sample of [field] lower than [level], one cell wider
-/// on each side and kept inside the map, as `(x0, z0, x1, z1)` in world
-/// metres; null if nothing is that low.
+/// on each side and kept inside the map, in world metres; null if nothing is that low.
 ///
 /// **The sheet covers the ponds, not the map.** Laid over the whole map it
 /// is hidden under every hill, but not past the map's rim: the ground is a
 /// surface with no sides, and from the map camera a strip of water showed
 /// beneath the near edge wherever it stands above the water line.
-(double, double, double, double)? _wetBounds(Heightfield field, double level) {
+_WetBox? _wetBounds(Heightfield field, double level) {
   var c0 = field.columns;
   var r0 = field.rows;
   var c1 = -1;
@@ -870,7 +869,24 @@ RenderMaterial _stone() => RenderMaterial(
       field.origin.x + column.clamp(0, field.columns - 1) * field.cellSize;
   double z(int row) =>
       field.origin.z + row.clamp(0, field.rows - 1) * field.cellSize;
-  return (x(c0 - 1), z(r0 - 1), x(c1 + 1), z(r1 + 1));
+  return _WetBox(x(c0 - 1), z(r0 - 1), x(c1 + 1), z(r1 + 1));
+}
+
+/// A box on the ground plane, from (x0, z0) to (x1, z1) in world metres.
+final class _WetBox {
+  const _WetBox(this.x0, this.z0, this.x1, this.z1);
+
+  /// The near corner's x, in metres.
+  final double x0;
+
+  /// The near corner's z, in metres.
+  final double z0;
+
+  /// The far corner's x, in metres.
+  final double x1;
+
+  /// The far corner's z, in metres.
+  final double z1;
 }
 
 /// Still water: blended so the bed shows through near the shore, and smooth

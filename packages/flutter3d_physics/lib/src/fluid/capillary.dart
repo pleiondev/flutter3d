@@ -183,11 +183,7 @@ final class TubeMeniscus {
 
   /// The surface from the axis to the wall for an apex curvature [b]: the
   /// angle it reaches the wall at, and its points.
-  ({double angle, List<double> r, List<double> z}) _shoot(
-    double b,
-    double bond, {
-    bool keep = false,
-  }) {
+  _Shot _shoot(double b, double bond, {bool keep = false}) {
     // Near the axis sin φ / r → b/2, so start a hair off it on the cap.
     final s0 = radius * 1e-4;
     var r = s0;
@@ -228,7 +224,7 @@ final class TubeMeniscus {
       final np = phi + ds / 6 * (k1p + 2 * k2p + 2 * k3p + k4p);
       // A surface that turns back on itself before the wall has overshot.
       if (nr <= r || np.abs() > math.pi) {
-        return (angle: np.sign * math.pi, r: rs, z: zs);
+        return _Shot(angle: np.sign * math.pi, r: rs, z: zs);
       }
       if (nr >= radius) {
         final t = (radius - r) / (nr - r);
@@ -245,8 +241,20 @@ final class TubeMeniscus {
         zs.add(z);
       }
     }
-    return (angle: phi, r: rs, z: zs);
+    return _Shot(angle: phi, r: rs, z: zs);
   }
+}
+
+/// One surface `TubeMeniscus._shoot` traced from the axis to the wall: the
+/// [angle] it reaches the wall at, radians, and its points, [r] out from
+/// the axis and [z] up from the apex, metres.
+final class _Shot {
+  const _Shot({required this.angle, required this.r, required this.z});
+
+  /// The angle the surface reaches the wall at, in radians.
+  final double angle;
+  final List<double> r;
+  final List<double> z;
 }
 
 /// The height of the surface at distance [distance] from a flat wall in a

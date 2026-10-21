@@ -54,13 +54,21 @@ void _steps(StrategySimulation sim, int count) {
 /// Small on purpose. The whole-crowd claim is the match above; everything below
 /// it puts one field into a state worth reading and reads exactly that field,
 /// which is what makes a failure name the field rather than the genre.
-typedef Camp = ({
-  StrategySimulation sim,
-  Building hall,
-  ResourceNode seam,
-  Producer maker,
-  StrategyUnit worker,
-});
+final class Camp {
+  const Camp({
+    required this.sim,
+    required this.hall,
+    required this.seam,
+    required this.maker,
+    required this.worker,
+  });
+
+  final StrategySimulation sim;
+  final Building hall;
+  final ResourceNode seam;
+  final Producer maker;
+  final StrategyUnit worker;
+}
 
 Camp _camp({
   double amount = 100.0,
@@ -88,7 +96,7 @@ Camp _camp({
   );
   final worker = sim.add(StrategyUnit(position: Vector3(21.0, 0.0, 16.0)))
     ..job = HarvestJob(node: seam, dropOff: hall);
-  return (sim: sim, hall: hall, seam: seam, maker: maker, worker: worker);
+  return Camp(sim: sim, hall: hall, seam: seam, maker: maker, worker: worker);
 }
 
 /// One unit crossing an empty map, which is the cheapest thing that keeps the
@@ -99,7 +107,7 @@ Camp _camp({
 /// a fog cell. A slower unit would move a tenth of a cell in that time and two
 /// runs a beat apart would light the same cells anyway, which would make the
 /// test below pass whatever it was measuring.
-({StrategySimulation sim, StrategyUnit scout}) _walker() {
+_Walker _walker() {
   final sim = StrategySimulation(random: GameRandom(1), ground: flat());
   final scout = sim.add(
     StrategyUnit(
@@ -107,7 +115,7 @@ Camp _camp({
       type: UnitType.worker.copyWith(speed: 20.0),
     )..order = UnitOrder.moveTo(Vector3(76.0, 0.0, 76.0)),
   );
-  return (sim: sim, scout: scout);
+  return _Walker(sim: sim, scout: scout);
 }
 
 /// A soldier shooting a worker of the other side, which is the cheapest thing
@@ -116,8 +124,7 @@ Camp _camp({
 /// The quarry is given far more health than its kind has so that it is still
 /// standing at the moment every test below takes its save: a unit that has been
 /// buried is a unit whose health is not in the document to be compared.
-({StrategySimulation sim, StrategyUnit hunter, StrategyUnit quarry})
-_skirmish() {
+_Skirmish _skirmish() {
   final sim = StrategySimulation(random: GameRandom(1), ground: flat());
   final quarry = sim.add(
     StrategyUnit(
@@ -130,7 +137,7 @@ _skirmish() {
     StrategyUnit(position: Vector3(20.0, 0.0, 20.0), type: UnitType.soldier),
   );
   hunter.order = UnitOrder.attack(quarry);
-  return (sim: sim, hunter: hunter, quarry: quarry);
+  return _Skirmish(sim: sim, hunter: hunter, quarry: quarry);
 }
 
 StrategyUnit _sideOf(StrategySimulation sim, int side) =>
@@ -579,4 +586,25 @@ void main() {
       throwsA(isA<SnapshotFormatException>()),
     );
   });
+}
+
+/// One quick unit crossing an empty map.
+final class _Walker {
+  const _Walker({required this.sim, required this.scout});
+
+  final StrategySimulation sim;
+  final StrategyUnit scout;
+}
+
+/// A soldier shooting a worker of the other side.
+final class _Skirmish {
+  const _Skirmish({
+    required this.sim,
+    required this.hunter,
+    required this.quarry,
+  });
+
+  final StrategySimulation sim;
+  final StrategyUnit hunter;
+  final StrategyUnit quarry;
 }

@@ -59,8 +59,7 @@ final class Navigation {
     _fields.clear();
   }
 
-  final Map<(int, JumpReach?, int), FlowField> _fields =
-      <(int, JumpReach?, int), FlowField>{};
+  final Map<_FieldKey, FlowField> _fields = <_FieldKey, FlowField>{};
 
   /// The goals the fields flow to, copied so that a caller may reuse its own
   /// vectors, and kept so that a field built later catches up.
@@ -133,7 +132,7 @@ final class Navigation {
     // so two jumpers share a field only when they are the same width to
     // that; walkers share by clearance alone, as before.
     final width = reach == null ? 0 : (radius * 40.0).round();
-    final key = (clearance * 1024 + heightClass, reach, width);
+    final key = _FieldKey(clearance * 1024 + heightClass, reach, width);
     return _fields.putIfAbsent(key, () {
       final field = FlowField(
         grid,
@@ -173,4 +172,25 @@ final class Navigation {
     double height = 0.0,
     JumpReach? jump,
   }) => fieldFor(radius: radius, height: height, jump: jump).jumpAt(from);
+}
+
+/// What tells two bodies' flow fields apart: their clearance and height
+/// class packed in one number, the reach they jump with, and their width in
+/// steps of five centimetres. A map key.
+final class _FieldKey {
+  const _FieldKey(this.body, this.reach, this.width);
+
+  final int body;
+  final JumpReach? reach;
+  final int width;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _FieldKey &&
+      other.body == body &&
+      other.reach == reach &&
+      other.width == width;
+
+  @override
+  int get hashCode => Object.hash(body, reach, width);
 }

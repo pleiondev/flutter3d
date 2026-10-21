@@ -67,6 +67,15 @@ final class ActionDeclaration {
   String get displayName => label ?? action.name;
 }
 
+/// An axis declared with [ActionDeclaration.fromButtons], and the buttons
+/// it was read from before it existed.
+final class _LegacyAxis {
+  const _LegacyAxis(this.axis, this.pair);
+
+  final AxisAction axis;
+  final ButtonPair pair;
+}
+
 /// The actions a game or a genre declares: what a player can ask for, of
 /// which kind, in the order a rebinding screen lists them.
 ///
@@ -146,10 +155,12 @@ final class ActionSet {
   );
 
   /// The axes declared with [ActionDeclaration.fromButtons].
-  Iterable<(AxisAction, ButtonPair)> get _legacyAxes sync* {
+  Iterable<_LegacyAxis> get _legacyAxes sync* {
     for (final declaration in declarations) {
       final pair = declaration.fromButtons;
-      if (pair != null) yield (declaration.action as AxisAction, pair);
+      if (pair != null) {
+        yield _LegacyAxis(declaration.action as AxisAction, pair);
+      }
     }
   }
 
@@ -177,8 +188,9 @@ final class ActionSet {
       playback.applyTo(scratch);
       final axes = <String, double>{
         ...frame.axes,
-        for (final (axis, pair) in legacy)
-          if (scratch.magnitude(pair.positive) - scratch.magnitude(pair.negative)
+        for (final _LegacyAxis(:axis, :pair) in legacy)
+          if (scratch.magnitude(pair.positive) -
+                  scratch.magnitude(pair.negative)
               case final value when value != 0.0)
             axis.name: value,
       };

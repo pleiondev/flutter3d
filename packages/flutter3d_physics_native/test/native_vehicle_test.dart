@@ -27,11 +27,11 @@ void main() {
     );
     world.setShape(chassis, NativeShape.box(Vector3(0.9, 0.3, 2.0)));
     final car = world.createVehicle(chassis);
-    for (final (x, z) in const <(double, double)>[
-      (-0.8, 1.3),
-      (0.8, 1.3),
-      (-0.8, -1.3),
-      (0.8, -1.3),
+    for (final _Corner(:x, :z) in const <_Corner>[
+      _Corner(-0.8, 1.3),
+      _Corner(0.8, 1.3),
+      _Corner(-0.8, -1.3),
+      _Corner(0.8, -1.3),
     ]) {
       world.addWheel(
         car,
@@ -87,4 +87,12 @@ void main() {
     );
     expect(() => world.createVehicle(post), throwsArgumentError);
   });
+}
+
+/// Where a wheel is attached across and along the chassis, metres.
+final class _Corner {
+  const _Corner(this.x, this.z);
+
+  final double x;
+  final double z;
 }

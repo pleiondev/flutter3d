@@ -32,7 +32,10 @@ final class NativeClothSimulation extends ClothSimulation {
   /// more constraints at one particle than the core colours, a triangle
   /// out of range, or when the core has no memory.
   NativeClothSimulation(this.mesh)
-    : _held = (cloth: _make(mesh), state: c.F32s.alloc(_stateLength(mesh))) {
+    : _held = _Held(
+        cloth: _make(mesh),
+        state: c.F32s.alloc(_stateLength(mesh)),
+      ) {
     _finalizer.attach(this, _held, detach: this);
   }
 
@@ -51,7 +54,7 @@ final class NativeClothSimulation extends ClothSimulation {
 
   /// The compliances the core was last given, structural, bending and
   /// shear; null before the first step.
-  (double, double, double)? _compliance;
+  _Compliances? _compliance;
 
   _Held get _live => _disposed
       ? throw StateError('this cloth simulation was disposed')
@@ -62,17 +65,16 @@ final class NativeClothSimulation extends ClothSimulation {
 
   /// The constraints in the order the core is given them: structural,
   /// bending, shear.
-  static List<(Int32List, Float64List)> _groups(ClothMesh mesh) =>
-      <(Int32List, Float64List)>[
-        (mesh.structuralPairs, mesh.structuralRestLength),
-        (mesh.bendPairs, mesh.bendRestLength),
-        (mesh.shearPairs, mesh.shearRestLength),
-      ];
+  static List<_ConstraintGroup> _groups(ClothMesh mesh) => <_ConstraintGroup>[
+    _ConstraintGroup(mesh.structuralPairs, mesh.structuralRestLength),
+    _ConstraintGroup(mesh.bendPairs, mesh.bendRestLength),
+    _ConstraintGroup(mesh.shearPairs, mesh.shearRestLength),
+  ];
 
   static int _make(ClothMesh mesh) {
     final n = mesh.particleCount;
     final groups = _groups(mesh);
-    final edgeCount = groups.fold(0, (sum, g) => sum + g.$2.length);
+    final edgeCount = groups.fold(0, (sum, g) => sum + g.restLength.length);
     final points = c.F32s.alloc(math.max(1, n * c.clothFloats));
     final edges = c.U32s.alloc(math.max(2, edgeCount * 2));
     final lengths = c.F32s.alloc(math.max(1, edgeCount));
@@ -91,12 +93,12 @@ final class NativeClothSimulation extends ClothSimulation {
         ],
       ]);
       final pairs = <int>[
-        for (final g in groups) ...g.$1.take(2 * g.$2.length),
+        for (final g in groups) ...g.pairs.take(2 * g.restLength.length),
       ];
       for (var k = 0; k < pairs.length; k++) {
         edges[k] = pairs[k];
       }
-      lengths.setAll(<double>[for (final g in groups) ...g.$2]);
+      lengths.setAll(<double>[for (final g in groups) ...g.restLength]);
       for (var k = 0; k < mesh.triangles.length; k++) {
         corners[k] = mesh.triangles[k];
       }
@@ -186,20 +188,17 @@ final class NativeClothSimulation extends ClothSimulation {
   /// Gives the core [settings]' compliances, one per constraint in the
   /// order [_make] gave them, when they are not the ones it has.
   void _complianceFrom(int cloth, ClothSettings settings) {
-    final wanted = (
-      settings.distanceCompliance,
-      settings.bendCompliance,
-      settings.shearCompliance,
+    final wanted = _Compliances(
+      structural: settings.distanceCompliance,
+      bending: settings.bendCompliance,
+      shear: settings.shearCompliance,
     );
     if (_compliance == wanted) return;
     final groups = _groups(mesh);
+    final byGroup = <double>[wanted.structural, wanted.bending, wanted.shear];
     final each = <double>[
-      for (final (g, a) in <(int, double)>[
-        (0, wanted.$1),
-        (1, wanted.$2),
-        (2, wanted.$3),
-      ])
-        for (var k = 0; k < groups[g].$2.length; k++) a,
+      for (var g = 0; g < byGroup.length; g++)
+        for (var k = 0; k < groups[g].restLength.length; k++) byGroup[g],
     ];
     final block = c.F32s.alloc(math.max(1, each.length));
     try {
@@ -220,7 +219,50 @@ final class NativeClothSimulation extends ClothSimulation {
   }
 }
 
-typedef _Held = ({int cloth, c.F32s state});
+/// The core's cloth and the block its state is read back through.
+final class _Held {
+  const _Held({required this.cloth, required this.state});
+
+  final int cloth;
+  final c.F32s state;
+}
+
+/// One kind of constraint: its particle pairs, two to a constraint, and
+/// each one's rest length.
+final class _ConstraintGroup {
+  const _ConstraintGroup(this.pairs, this.restLength);
+
+  final Int32List pairs;
+  final Float64List restLength;
+}
+
+/// The compliances the core was given: structural, bending and shear.
+final class _Compliances {
+  const _Compliances({
+    required this.structural,
+    required this.bending,
+    required this.shear,
+  });
+
+  /// The structural edges' compliance, in metres per newton.
+  final double structural;
+
+  /// The bending edges' compliance, in metres per newton.
+  final double bending;
+
+  /// The shear edges' compliance, in metres per newton.
+  final double shear;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Compliances &&
+      other.structural == structural &&
+      other.bending == bending &&
+      other.shear == shear;
+
+  @override
+  int get hashCode => Object.hash(structural, bending, shear);
+}
 
 /// Gives [cloth] [obstacles] as the core's records, replacing the last.
 void _obstaclesFrom(int cloth, List<ClothObstacle> obstacles) {
@@ -303,22 +345,18 @@ int _writeSettings(ClothSettings settings, ClothMesh mesh) {
   final self = settings.selfCollision
       ? settings.selfCollisionThickness ?? mesh.meanRestEdge
       : 0.0;
-  final reals = <(int, double)>[
-    // The drag scaled by the air the cloth is in: exactly the drag in
-    // standard air.
-    (c.F3dClothSolveSettingsLayout.windDrag, wind.effectiveDrag),
-    (c.F3dClothSolveSettingsLayout.damping, settings.damping),
-    (c.F3dClothSolveSettingsLayout.thickness, settings.collisionThickness),
-    (c.F3dClothSolveSettingsLayout.friction, settings.friction),
-    (c.F3dClothSolveSettingsLayout.selfThickness, self > 0.0 ? self : 0.0),
-    (
-      c.F3dClothSolveSettingsLayout.selfFriction,
-      settings.selfCollisionFriction,
-    ),
-  ];
-  for (final (offset, value) in reals) {
-    c.writeF32(s + offset, value);
-  }
+  void real(int offset, double value) => c.writeF32(s + offset, value);
+  // The drag scaled by the air the cloth is in: exactly the drag in
+  // standard air.
+  real(c.F3dClothSolveSettingsLayout.windDrag, wind.effectiveDrag);
+  real(c.F3dClothSolveSettingsLayout.damping, settings.damping);
+  real(c.F3dClothSolveSettingsLayout.thickness, settings.collisionThickness);
+  real(c.F3dClothSolveSettingsLayout.friction, settings.friction);
+  real(c.F3dClothSolveSettingsLayout.selfThickness, self > 0.0 ? self : 0.0);
+  real(
+    c.F3dClothSolveSettingsLayout.selfFriction,
+    settings.selfCollisionFriction,
+  );
   c.writeU32(s + c.F3dClothSolveSettingsLayout.substeps, settings.substeps);
   c.writeU32(
     s + c.F3dClothSolveSettingsLayout.iterations,

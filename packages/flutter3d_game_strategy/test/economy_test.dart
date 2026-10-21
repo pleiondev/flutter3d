@@ -16,13 +16,7 @@ Heightfield _flat() => Heightfield(
 );
 
 /// A base, a seam twenty metres from it, and one worker between them.
-({
-  StrategySimulation sim,
-  StrategyUnit worker,
-  ResourceNode seam,
-  Building base,
-})
-_camp({double amount = 1000.0}) {
+_Camp _camp({double amount = 1000.0}) {
   final sim = StrategySimulation(random: GameRandom(1), ground: _flat());
   final base = sim.build(
     Building(center: Vector3(20.0, 0.0, 20.0), width: 6.0, depth: 6.0),
@@ -32,7 +26,7 @@ _camp({double amount = 1000.0}) {
   );
   final worker = sim.add(StrategyUnit(position: Vector3(26.0, 0.0, 20.0)));
   worker.job = HarvestJob(node: seam, dropOff: base);
-  return (sim: sim, worker: worker, seam: seam, base: base);
+  return _Camp(sim: sim, worker: worker, seam: seam, base: base);
 }
 
 void main() {
@@ -274,4 +268,19 @@ void main() {
       }
     });
   });
+}
+
+/// A base, a seam and the worker carrying between them.
+final class _Camp {
+  const _Camp({
+    required this.sim,
+    required this.worker,
+    required this.seam,
+    required this.base,
+  });
+
+  final StrategySimulation sim;
+  final StrategyUnit worker;
+  final ResourceNode seam;
+  final Building base;
 }

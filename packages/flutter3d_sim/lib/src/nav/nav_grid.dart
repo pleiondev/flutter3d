@@ -348,14 +348,14 @@ final class NavGrid {
 
   /// The cells [brush] may matter to, on a grid of [columns] by [rows] from
   /// ([minX], [minZ]): what [bake] stamps it into and what [rebake] asks.
-  static ({int x0, int x1, int z0, int z1}) _cellsUnder(
+  static _CellRange _cellsUnder(
     Brush brush,
     double minX,
     double minZ,
     double cellSize,
     int columns,
     int rows,
-  ) => (
+  ) => _CellRange(
     // A boundary hit exactly is a zero-width overlap, which is not one.
     x0: _clampInt(
       (((brush.min.x - minX) / cellSize) + GeometryTolerance.gridBias).floor(),
@@ -413,20 +413,24 @@ final class NavGrid {
         if (brush.solid) brush,
     ];
     if (solid.isEmpty || columns == 0) return whole();
-    final (lowX, lowZ, highX, highZ) = solid.fold(
-      (
-        double.infinity,
-        double.infinity,
-        double.negativeInfinity,
-        double.negativeInfinity,
+    final box = solid.fold(
+      const _PlanBounds(
+        lowX: double.infinity,
+        lowZ: double.infinity,
+        highX: double.negativeInfinity,
+        highZ: double.negativeInfinity,
       ),
-      (box, Brush b) => (
-        math.min(box.$1, b.min.x),
-        math.min(box.$2, b.min.z),
-        math.max(box.$3, b.max.x),
-        math.max(box.$4, b.max.z),
+      (box, Brush b) => _PlanBounds(
+        lowX: math.min(box.lowX, b.min.x),
+        lowZ: math.min(box.lowZ, b.min.z),
+        highX: math.max(box.highX, b.max.x),
+        highZ: math.max(box.highZ, b.max.z),
       ),
     );
+    final lowX = box.lowX;
+    final lowZ = box.lowZ;
+    final highX = box.highX;
+    final highZ = box.highZ;
     if (lowX != originX ||
         lowZ != originZ ||
         math.max(1, ((highX - lowX) / cellSize).ceil()) != columns ||
@@ -445,12 +449,12 @@ final class NavGrid {
 
     final floor = Float32List.fromList(_floor);
     final headroom = Float32List.fromList(_headroom);
-    final under = <({int b, int x0, int x1, int z0, int z1})>[
+    final under = <_BrushCells>[
       for (var b = 0; b < solid.length; b++)
         if (_cellsUnder(solid[b], originX, originZ, cellSize, columns, rows)
             case final c
             when c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1)
-          (b: b, x0: c.x0, x1: c.x1, z0: c.z0, z1: c.z1),
+          _BrushCells(b, c),
     ];
     final tops = <double>[];
     for (var cz = z0; cz <= z1; cz++) {
@@ -459,7 +463,11 @@ final class NavGrid {
         // In the order a whole bake stamps them: by brush.
         final bucket = <int>[
           for (final u in under)
-            if (cx >= u.x0 && cx <= u.x1 && cz >= u.z0 && cz <= u.z1) u.b,
+            if (cx >= u.cells.x0 &&
+                cx <= u.cells.x1 &&
+                cz >= u.cells.z0 &&
+                cz <= u.cells.z1)
+              u.brush,
         ];
         final column = bucket.isEmpty
             ? null
@@ -548,7 +556,7 @@ final class NavGrid {
     // than to the whole level.
     final buckets = List<List<int>>.generate(count, (_) => <int>[]);
     for (var b = 0; b < solid.length; b++) {
-      final (:x0, :x1, :z0, :z1) = _cellsUnder(
+      final _CellRange(:x0, :x1, :z0, :z1) = _cellsUnder(
         solid[b],
         minX,
         minZ,
@@ -632,7 +640,7 @@ final class NavGrid {
   /// there can be stood on. [bucket] is the brushes of [solid] that may
   /// matter to it, and [tops] scratch. One function for [bake] and
   /// [rebake], so a column rebaked is the column a whole bake makes.
-  static ({double floor, double room, int enclosed})? _column(
+  static _StandingPlace? _column(
     List<Brush> solid,
     List<int> bucket,
     double px,
@@ -697,7 +705,7 @@ final class NavGrid {
     }
 
     if (chosen == null) return null;
-    return (floor: chosen, room: chosenRoom, enclosed: enclosed);
+    return _StandingPlace(floor: chosen, room: chosenRoom, enclosed: enclosed);
   }
 
   /// How much room each cell has around it, as a Chebyshev radius in cells.
@@ -812,4 +820,67 @@ final class NavGrid {
 
   static int _clampInt(int value, int low, int high) =>
       value < low ? low : (value > high ? high : value);
+}
+
+/// The cells a brush may matter to, columns [x0] to [x1] and rows [z0] to
+/// [z1], both ends included.
+final class _CellRange {
+  const _CellRange({
+    required this.x0,
+    required this.x1,
+    required this.z0,
+    required this.z1,
+  });
+
+  final int x0;
+  final int x1;
+  final int z0;
+  final int z1;
+}
+
+/// A brush, by its index among the solid ones, and the cells under it.
+final class _BrushCells {
+  const _BrushCells(this.brush, this.cells);
+
+  final int brush;
+  final _CellRange cells;
+}
+
+/// The extent of a level's solid brushes in plan, in metres.
+final class _PlanBounds {
+  const _PlanBounds({
+    required this.lowX,
+    required this.lowZ,
+    required this.highX,
+    required this.highZ,
+  });
+
+  /// The least x, in metres.
+  final double lowX;
+
+  /// The least z, in metres.
+  final double lowZ;
+
+  /// The greatest x, in metres.
+  final double highX;
+
+  /// The greatest z, in metres.
+  final double highZ;
+}
+
+/// Where a column can be stood on: its floor, in metres, the room above it,
+/// in metres, and how many enclosed surfaces it has.
+final class _StandingPlace {
+  const _StandingPlace({
+    required this.floor,
+    required this.room,
+    required this.enclosed,
+  });
+
+  /// The height of the floor, in metres.
+  final double floor;
+
+  /// The room above the floor, in metres.
+  final double room;
+  final int enclosed;
 }

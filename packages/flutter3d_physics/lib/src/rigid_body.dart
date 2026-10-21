@@ -344,7 +344,7 @@ final class RigidBody {
   }
 
   void _spin(double x, double y, double z) {
-    final (wx, wy, wz) = _inverseWorld.times(x, y, z);
+    final _Triple(x: wx, y: wy, z: wz) = _inverseWorld.times(x, y, z);
     angularVelocity.setValues(
       angularVelocity.x + wx,
       angularVelocity.y + wy,
@@ -447,11 +447,19 @@ final class _Symmetric {
 
   final double xx, yy, zz, xy, xz, yz;
 
-  (double, double, double) times(double x, double y, double z) => (
+  _Triple times(double x, double y, double z) => _Triple(
     xx * x + xy * y + xz * z,
     xy * x + yy * y + yz * z,
     xz * x + yz * y + zz * z,
   );
+}
+
+/// What [_Symmetric.times] hands back: a vector in world axes, x y z in the
+/// units of the product (radians per second, or newton-metre-seconds).
+final class _Triple {
+  const _Triple(this.x, this.y, this.z);
+
+  final double x, y, z;
 }
 
 /// The integrator's own steps on a [RigidBody], which the dynamics call
@@ -500,7 +508,7 @@ extension RigidBodyIntegration on RigidBody {
     final wz = angularVelocity.z;
     if (wx == 0.0 && wy == 0.0 && wz == 0.0) return;
 
-    final (lx, ly, lz) = _Symmetric.turned(
+    final _Triple(x: lx, y: ly, z: lz) = _Symmetric.turned(
       _orientation,
       inertiaLocal,
     ).times(wx, wy, wz);
@@ -519,7 +527,7 @@ extension RigidBodyIntegration on RigidBody {
     refreshInertia();
 
     final keep = 1.0 / (1.0 + dt * angularDamping);
-    final (ox, oy, oz) = _inverseWorld.times(lx, ly, lz);
+    final _Triple(x: ox, y: oy, z: oz) = _inverseWorld.times(lx, ly, lz);
     angularVelocity.setValues(ox * keep, oy * keep, oz * keep);
   }
 

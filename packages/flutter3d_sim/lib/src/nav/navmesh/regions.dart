@@ -24,10 +24,36 @@ import 'open_field.dart';
 import 'span_field.dart';
 
 /// How the lattice is cut into tiles, and which of them to work on.
-///
-/// [size] is in cells; nought is one tile over the whole lattice. [across]
-/// is how many tiles a row of the lattice has.
-typedef NavTiles = ({int size, int across, int x0, int z0, int x1, int z1});
+final class NavTiles {
+  /// Tiles of [size] cells, [across] to a row, and of them the tiles
+  /// `[x0, x1)` by `[z0, z1)`.
+  const NavTiles({
+    required this.size,
+    required this.across,
+    required this.x0,
+    required this.z0,
+    required this.x1,
+    required this.z1,
+  });
+
+  /// A tile's side, in cells; nought is one tile over the whole lattice.
+  final int size;
+
+  /// How many tiles a row of the lattice has.
+  final int across;
+
+  /// The first tile column worked on.
+  final int x0;
+
+  /// The first tile row worked on.
+  final int z0;
+
+  /// The tile column past the last worked on.
+  final int x1;
+
+  /// The tile row past the last worked on.
+  final int z1;
+}
 
 /// The first region number of [tile]: the tile's own number in the upper
 /// bits, so a region is named by where it is and the same region gets the

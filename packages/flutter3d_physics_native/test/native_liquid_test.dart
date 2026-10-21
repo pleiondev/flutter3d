@@ -85,10 +85,7 @@ double _apart(List<Vector3> a, List<Vector3> b) {
 
 /// A narrow tube tipped over a wide one, pouring for [steps] steps of a
 /// world on [solver].
-({FluidWorld world, LiquidBody source, LiquidBody target, double total}) _pour(
-  FluidSolver solver, {
-  int steps = 480,
-}) {
+_Pour _pour(FluidSolver solver, {int steps = 480}) {
   final world = FluidWorld(
     world: WorldProperties(gravity: Vector3(0, -9.81, 0)),
     floor: [PlaneObstacle(normal: Vector3(0, 1, 0), offset: -0.01)],
@@ -115,7 +112,7 @@ double _apart(List<Vector3> a, List<Vector3> b) {
     target.place(Matrix3.identity(), Vector3.zero());
     world.update(world.dt);
   }
-  return (world: world, source: source, target: target, total: total);
+  return _Pour(world: world, source: source, target: target, total: total);
 }
 
 void main() {
@@ -297,7 +294,7 @@ void main() {
     test('a stream that meets the inside of a glass runs down it as the '
         'reference\'s does', () {
       const r = 0.02;
-      ({List<Vector3> path, double landed}) run(FluidSolver solver) {
+      _Stream run(FluidSolver solver) {
         final body = LiquidBody(
           shape: _tube(r, 0.2),
           medium: FluidMedium.water,
@@ -321,7 +318,7 @@ void main() {
             receivers: [body],
           );
         }
-        return (
+        return _Stream(
           path: [
             for (final run in jet.runs)
               for (final s in run) s.position,
@@ -593,4 +590,27 @@ final class _Floor with JetObstacle {
     final d = point.y - radius;
     return d < 0.0 ? ObstacleTouch(normal: Vector3(0, 1, 0), depth: -d) : null;
   }
+}
+
+/// A pour's world, its two tubes, and the volume it started with, m³.
+final class _Pour {
+  const _Pour({
+    required this.world,
+    required this.source,
+    required this.target,
+    required this.total,
+  });
+
+  final FluidWorld world;
+  final LiquidBody source;
+  final LiquidBody target;
+  final double total;
+}
+
+/// Where a stream's drops went, and the volume, m³, that landed.
+final class _Stream {
+  const _Stream({required this.path, required this.landed});
+
+  final List<Vector3> path;
+  final double landed;
 }

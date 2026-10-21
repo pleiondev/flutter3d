@@ -77,7 +77,7 @@ double _apart(ClothMesh a, ClothMesh b) {
 
 /// [mesh] stepped [steps] times on the core and, from a copy, on the
 /// reference; the core's sheet and how far it ended from the reference's.
-(ClothMesh, double) _both(
+_Stepped _both(
   ClothMesh mesh,
   int steps, {
   ClothSettings? settings,
@@ -91,7 +91,7 @@ double _apart(ClothMesh a, ClothMesh b) {
     core.step(ClothStep(settings: settings, dt: _dt, obstacles: obstacles));
     stepCloth(reference, settings, _dt, obstacles: obstacles);
   }
-  return (mesh, _apart(mesh, reference));
+  return _Stepped(mesh, _apart(mesh, reference));
 }
 
 double _lowest(ClothMesh m) => <double>[
@@ -116,7 +116,7 @@ void main() {
       'pinned row not moved by a bit', () {
     final mesh = _sheet(height: 1.5);
     final top = Float64List.fromList(mesh.positions.sublist(0, 3 * 12));
-    final (core, apart) = _both(mesh, 90);
+    final _Stepped(:core, :apart) = _both(mesh, 90);
     expect(apart, lessThan(5e-3));
     expect(core.positions.sublist(0, 3 * 12), top);
     expect(_lowest(core), lessThan(1.5 - 0.8));
@@ -128,7 +128,7 @@ void main() {
     for (var k = 0; k < mesh.positions.length; k++) {
       mesh.positions[k] *= 1.1;
     }
-    final (core, apart) = _both(
+    final _Stepped(:core, :apart) = _both(
       mesh,
       30,
       settings: ClothSettings.of(
@@ -162,7 +162,7 @@ void main() {
       CollisionBox(Vector3(2.0, 0.5, 2.0)),
       Vector3(0.0, -0.5, 0.0),
     );
-    final (core, apart) = _both(
+    final _Stepped(:core, :apart) = _both(
       mesh,
       30,
       settings: ClothSettings.of(
@@ -188,8 +188,8 @@ void main() {
         airDensity: WorldProperties.standard.airDensity,
       ),
     );
-    final (still, _) = _both(_sheet(pinCorners: true), 60);
-    final (blown, apart) = _both(
+    final _Stepped(core: still) = _both(_sheet(pinCorners: true), 60);
+    final _Stepped(core: blown, :apart) = _both(
       _sheet(pinCorners: true),
       60,
       settings: settings,
@@ -203,7 +203,7 @@ void main() {
   test('a sheet dropped on a ball lies on it as on the reference, and '
       'never inside it', () {
     final ball = ClothObstacle(CollisionSphere(0.3), Vector3(0.0, 0.3, 0.0));
-    final (core, apart) = _both(
+    final _Stepped(:core, :apart) = _both(
       _sheet(free: true),
       45,
       settings: ClothSettings.of(
@@ -233,7 +233,7 @@ void main() {
       CollisionWedge(Vector3(0.3, 0.25, 0.3)),
     ]) {
       final at = ClothObstacle(shape, Vector3(0.0, 0.25, 0.0));
-      final (core, apart) = _both(
+      final _Stepped(:core, :apart) = _both(
         _sheet(free: true),
         45,
         settings: ClothSettings.of(
@@ -261,7 +261,7 @@ void main() {
       heights: heights,
     );
     final ground = ClothObstacle(field, Vector3(0.0, 0.2, 0.0));
-    final (core, apart) = _both(
+    final _Stepped(:core, :apart) = _both(
       _sheet(free: true, height: 1.0),
       60,
       settings: ClothSettings.of(
@@ -311,4 +311,12 @@ void main() {
     );
     cloth.dispose();
   });
+}
+
+/// The core's sheet and how far, metres, it ended from the reference's.
+final class _Stepped {
+  const _Stepped(this.core, this.apart);
+
+  final ClothMesh core;
+  final double apart;
 }

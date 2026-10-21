@@ -513,7 +513,7 @@ void main() {
     // nothing to climb and gave nothing back coming down — which is most of
     // what a hill is for.
 
-    ({Runner runner, CollisionWorld world}) onRamp({double help = 0.34}) {
+    _Ramp onRamp({double help = 0.34}) {
       final world = CollisionWorld(properties: platformerWorld)
         ..add(
           Collider(
@@ -525,7 +525,7 @@ void main() {
           ),
         )
         ..update();
-      return (
+      return _Ramp(
         runner: Runner(
           body: CharacterController(
             world: world,
@@ -587,10 +587,7 @@ void main() {
     // releasing the button, so holding it on the way up means "the full jump"
     // and cannot also mean "glide" without the two fighting.
 
-    ({double fell, double lowest}) drop({
-      required bool holding,
-      double glide = 4.0,
-    }) {
+    _Drop drop({required bool holding, double glide = 4.0}) {
       final it = _Floor(from: 40.0, tuning: RunnerSettings(glideFall: glide));
       var fastest = 0.0;
       for (var i = 0; i < 180; i++) {
@@ -598,7 +595,7 @@ void main() {
         final falling = -it.runner.body.velocity.y;
         if (falling > fastest) fastest = falling;
       }
-      return (fell: 40.0 - it.runner.position.y, lowest: fastest);
+      return _Drop(fell: 40.0 - it.runner.position.y, lowest: fastest);
     }
 
     test('a held button turns a fall into a drift', () {
@@ -636,4 +633,20 @@ void main() {
       );
     });
   });
+}
+
+/// A runner put down on the test ramp, and the world holding the ramp.
+final class _Ramp {
+  const _Ramp({required this.runner, required this.world});
+
+  final Runner runner;
+  final CollisionWorld world;
+}
+
+/// How a fall went: metres dropped and the fastest fall speed in m/s.
+final class _Drop {
+  const _Drop({required this.fell, required this.lowest});
+
+  final double fell;
+  final double lowest;
 }

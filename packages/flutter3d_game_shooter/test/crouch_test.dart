@@ -19,11 +19,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// A floor, and a player standing on it.
-({CollisionWorld world, Player player}) _room() {
+_Room _room() {
   final world = CollisionWorld()
     ..addBox(Vector3(0.0, -0.5, 0.0), Vector3(40.0, 1.0, 40.0))
     ..update();
-  return (
+  return _Room(
     world: world,
     player: Player(
       body: CharacterController(world: world, position: Vector3(0.0, 0.9, 0.0)),
@@ -164,4 +164,12 @@ void main() {
       closeTo(it.player.body.halfExtents.y, 1e-6),
     );
   });
+}
+
+/// The floor and the player standing on it.
+final class _Room {
+  const _Room({required this.world, required this.player});
+
+  final CollisionWorld world;
+  final Player player;
 }

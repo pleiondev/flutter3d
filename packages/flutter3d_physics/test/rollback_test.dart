@@ -10,8 +10,16 @@ import 'package:vector_math/vector_math.dart';
 
 const double dt = 1.0 / 60.0;
 
+/// A dropped ball and the dynamics that step it.
+final class DroppedBall {
+  const DroppedBall({required this.dynamics, required this.ball});
+
+  final Dynamics dynamics;
+  final RigidBody ball;
+}
+
 /// An oak ball dropped on a granite floor, the scene that drifted.
-({Dynamics dynamics, RigidBody ball}) oakOnGranite() {
+DroppedBall oakOnGranite() {
   final world = CollisionWorld()
     ..add(
       Collider(
@@ -26,7 +34,10 @@ const double dt = 1.0 / 60.0;
     position: Vector3(0.25, 0.6, 0.0),
     material: Materials.oak,
   );
-  return (dynamics: Dynamics(world: world)..add(ball), ball: ball);
+  return DroppedBall(
+    dynamics: Dynamics(world: world)..add(ball),
+    ball: ball,
+  );
 }
 
 /// The ball's state as bits, so a difference in the last one shows. Read as

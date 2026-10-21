@@ -37,8 +37,7 @@ ActionMap _defaults() => ActionMap(
     ..bind(InputSource.key(0x20), _jump),
 );
 
-({Widget widget, GameSettingsController settings, List<String> opened})
-_overlay({
+_Overlay _overlay({
   bool canOpen = true,
   bool padConnected = true,
   List<AudioBus> buses = settableBuses,
@@ -51,7 +50,7 @@ _overlay({
     file: SettingsFile(appName: 'test', storage: _Storage()),
     apply: (GameSettings _) {},
   );
-  return (
+  return _Overlay(
     widget: MaterialApp(
       home: Scaffold(
         body: Stack(
@@ -254,4 +253,17 @@ void main() {
       );
     }
   });
+}
+
+/// The overlay in an app, its settings and the links it opened.
+final class _Overlay {
+  const _Overlay({
+    required this.widget,
+    required this.settings,
+    required this.opened,
+  });
+
+  final Widget widget;
+  final GameSettingsController settings;
+  final List<String> opened;
 }

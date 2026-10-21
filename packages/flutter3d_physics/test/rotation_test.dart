@@ -64,7 +64,8 @@ void main() {
       const r = 0.3, h = 0.6, mass = 4.0, n = 80;
       final shape = CollisionCapsule(radius: r, halfHeight: h);
       final step = 2.0 * (h + r) / n;
-      var (count, across, axial) = (0, 0.0, 0.0);
+      var count = 0;
+      var across = 0.0, axial = 0.0;
       for (var ix = 0; ix < n; ix++) {
         for (var iy = 0; iy < n; iy++) {
           for (var iz = 0; iz < n; iz++) {
@@ -100,7 +101,7 @@ void main() {
       // The promise every shipped level rests on. Mutation: `canRotate`
       // defaulting to true, or `inverseInertiaLocal` taken from the shape
       // regardless of it.
-      final (dynamics, body) = _floating(canRotate: false);
+      final _Scene(:dynamics, :body) = _floating(canRotate: false);
       body
         ..applyTorqueImpulse(Vector3(5.0, 5.0, 5.0))
         ..applyImpulse(
@@ -118,13 +119,13 @@ void main() {
     test('and its snapshot has the keys it always had', () {
       // Mutation: writing the orientation for every body changes the digest
       // of every saved level holding a crate.
-      final (_, body) = _floating(canRotate: false);
+      final _Scene(:body) = _floating(canRotate: false);
       expect(body.save().keys, <String>['at', 'velocity', 'asleep', 'still']);
     });
 
     test('and an off-centre impulse still moves it as a central one would', () {
-      final (_, a) = _floating(canRotate: false);
-      final (_, b) = _floating(canRotate: false);
+      final _Scene(body: a) = _floating(canRotate: false);
+      final _Scene(body: b) = _floating(canRotate: false);
       a.applyImpulse(Vector3(0.0, 0.0, 6.0));
       b.applyImpulse(
         Vector3(0.0, 0.0, 6.0),
@@ -140,7 +141,7 @@ void main() {
       // impulse itself: a push along +z one metre out along +x is a turn
       // about -y. Mutation: the cross product's operands swapped turns it
       // the other way.
-      final (_, body) = _floating();
+      final _Scene(:body) = _floating();
       body.applyImpulse(
         Vector3(0.0, 0.0, 2.0),
         at: body.position + Vector3(1.0, 0.0, 0.0),
@@ -161,7 +162,7 @@ void main() {
       // rather than the world's, which agrees here and nowhere else — so the
       // second half starts the body already turned. The sign of `ω` flipped in
       // the update fails the first half.
-      final (dynamics, body) = _floating();
+      final _Scene(:dynamics, :body) = _floating();
       body.applyTorqueImpulse(Vector3(0.0, Portable.atan(1.0) * 2.0, 0.0));
       for (var i = 0; i < 60; i++) {
         dynamics.step(_dt);
@@ -172,7 +173,7 @@ void main() {
       expect(x.x, closeTo(0.0, 1e-3));
       expect(x.z, closeTo(-1.0, 1e-3));
 
-      final (turnedDynamics, turned) = _floating(
+      final _Scene(dynamics: turnedDynamics, body: turned) = _floating(
         orientation: Quaternion(
           0.0,
           0.0,
@@ -192,7 +193,7 @@ void main() {
     });
 
     test('has a world tensor that is R · I⁻¹ · Rᵀ', () {
-      final (_, body) = _floating(
+      final _Scene(:body) = _floating(
         shape: CollisionBox(Vector3(0.2, 0.5, 1.0)),
         orientation: Quaternion(0.3, -0.2, 0.5, 0.8),
       );
@@ -214,7 +215,7 @@ void main() {
         // Mutation: `integrateOrientation` keeping ω and dropping the turn of
         // the tensor — no gyroscopic term — lets L wander by tens of percent
         // within the first second.
-        final (dynamics, body) = _floating(
+        final _Scene(:dynamics, :body) = _floating(
           shape: CollisionBox(Vector3(0.2, 0.5, 1.0)),
         );
         body.applyTorqueImpulse(Vector3(0.4, 0.3, 0.2));
@@ -240,7 +241,7 @@ void main() {
     test('is not put to sleep for standing still while it spins', () {
       // Mutation: `updateSleep` reading only the linear velocity stops this
       // dead half a second in.
-      final (dynamics, body) = _floating();
+      final _Scene(:dynamics, :body) = _floating();
       body.applyTorqueImpulse(Vector3(0.0, 3.0, 0.0));
       for (var i = 0; i < 120; i++) {
         dynamics.step(_dt);
@@ -252,7 +253,7 @@ void main() {
     test(
       'loses spin to damping as one over one plus dt times it, per step',
       () {
-        final (dynamics, body) = _floating(angularDamping: 2.0);
+        final _Scene(:dynamics, :body) = _floating(angularDamping: 2.0);
         body.applyTorqueImpulse(Vector3(0.0, 3.0, 0.0));
         for (var i = 0; i < 60; i++) {
           dynamics.step(_dt);
@@ -270,7 +271,7 @@ void main() {
     test('a force is force times the step, through the inverse mass', () {
       // Mutation: apply the force without the step's length, or keep it for
       // a second step, and the speed is sixty times or twice this.
-      final (dynamics, body) = _floating();
+      final _Scene(:dynamics, :body) = _floating();
       body
         ..applyForce(Vector3(0.0, 0.0, 30.0))
         ..applyForce(Vector3(0.0, 0.0, 6.0));
@@ -287,14 +288,14 @@ void main() {
     test('a torque spins through the inverse tensor for one step', () {
       // The unit cube of six kilograms has I = 1, so the spin is the
       // torque times the step. Mutation: spin by the torque itself.
-      final (dynamics, body) = _floating();
+      final _Scene(:dynamics, :body) = _floating();
       body.applyTorque(Vector3(0.0, 3.0, 0.0));
       dynamics.step(_dt);
       expect(body.angularVelocity.y, closeTo(3.0 * _dt, 1e-6));
     });
 
     test('and a body that cannot turn or move takes none of it', () {
-      final (dynamics, stiff) = _floating(canRotate: false);
+      final _Scene(:dynamics, body: stiff) = _floating(canRotate: false);
       stiff.applyTorque(Vector3(0.0, 3.0, 0.0));
       dynamics.step(_dt);
       expect(stiff.angularVelocity, Vector3.zero());
@@ -319,21 +320,21 @@ void main() {
       //
       // Mutation: `restore` renormalising the orientation it reads, or
       // forgetting to refresh the world tensor, changes the last bits.
-      final (straight, through) = (_tumbling(), _tumbling());
+      final straight = _tumbling(), through = _tumbling();
       for (var i = 0; i < 100; i++) {
-        straight.$1.step(_dt);
-        through.$1.step(_dt);
+        straight.dynamics.step(_dt);
+        through.dynamics.step(_dt);
       }
       final saved =
-          jsonDecode(jsonEncode(through.$2.save())) as Map<String, Object?>;
+          jsonDecode(jsonEncode(through.body.save())) as Map<String, Object?>;
 
       final resumed = _tumbling();
-      resumed.$2.restore(saved);
+      resumed.body.restore(saved);
       for (var i = 0; i < 100; i++) {
-        straight.$1.step(_dt);
-        resumed.$1.step(_dt);
+        straight.dynamics.step(_dt);
+        resumed.dynamics.step(_dt);
       }
-      final a = straight.$2, b = resumed.$2;
+      final a = straight.body, b = resumed.body;
       expect(b.position.storage, a.position.storage);
       expect(b.velocity.storage, a.velocity.storage);
       expect(b.orientation.storage, a.orientation.storage);
@@ -343,7 +344,7 @@ void main() {
     test('without the new keys is a body that is not turning', () {
       // A snapshot written for a body that could not turn says "the identity
       // and no spin" by leaving them out, and that is what it restores to.
-      final (_, body) = _floating();
+      final _Scene(:body) = _floating();
       body
         ..orientation = Quaternion(0.0, 0.0, 1.0, 1.0)
         ..applyTorqueImpulse(Vector3(1.0, 2.0, 3.0));
@@ -356,7 +357,7 @@ void main() {
     });
 
     test('with a key it cannot read leaves the body as it was', () {
-      final (_, body) = _floating();
+      final _Scene(:body) = _floating();
       body.orientation = Quaternion(0.0, 0.0, 1.0, 1.0);
       final before = body.orientation.clone();
       body.restore(<String, Object?>{
@@ -377,8 +378,16 @@ void main() {
   });
 }
 
+/// A body and the dynamics that step it.
+final class _Scene {
+  const _Scene(this.dynamics, this.body);
+
+  final Dynamics dynamics;
+  final RigidBody body;
+}
+
 /// A six-kilogram unit cube, or [shape], hanging in a world with no gravity.
-(Dynamics, RigidBody) _floating({
+_Scene _floating({
   bool canRotate = true,
   CollisionShape? shape,
   Quaternion? orientation,
@@ -396,11 +405,11 @@ void main() {
       angularDamping: angularDamping,
     ),
   );
-  return (dynamics, body);
+  return _Scene(dynamics, body);
 }
 
 /// A long box thrown upwards and tumbling under gravity, far from anything.
-(Dynamics, RigidBody) _tumbling() {
+_Scene _tumbling() {
   final dynamics = Dynamics(world: CollisionWorld());
   final body = dynamics.add(
     RigidBody(
@@ -416,7 +425,7 @@ void main() {
     Vector3(0.5, 30.0, 0.2),
     at: body.position + Vector3(0.3, 0.0, 0.8),
   );
-  return (dynamics, body);
+  return _Scene(dynamics, body);
 }
 
 /// `I_world · ω`, worked out the long way, independently of the body.

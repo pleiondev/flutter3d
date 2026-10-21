@@ -406,11 +406,10 @@ void main() {
     addTearDown(() => scratch.deleteSync(recursive: true));
     final file = File('${scratch.path}/corpus.bin')
       ..writeAsBytesSync(corpus.done());
-    for (final (name, defines, expected)
-        in <(String, List<String>, List<String>)>[
-          ('f32', const <String>[], corpus.f32),
-          ('f64', const <String>['-DF3D_REAL_DOUBLE'], corpus.f64),
-        ]) {
+    for (final _Precision(:name, :defines, :expected) in <_Precision>[
+      _Precision('f32', const <String>[], corpus.f32),
+      _Precision('f64', const <String>['-DF3D_REAL_DOUBLE'], corpus.f64),
+    ]) {
       final binary = '${scratch.path}/parity_$name';
       // The core compiled once per precision and kept (`c_build.dart`).
       final built = await buildAgainstCore(
@@ -440,4 +439,14 @@ void main() {
       }
     }
   });
+}
+
+/// A precision the core is compiled at: its name, the defines that make it,
+/// and the answers it must print.
+final class _Precision {
+  const _Precision(this.name, this.defines, this.expected);
+
+  final String name;
+  final List<String> defines;
+  final List<String> expected;
 }

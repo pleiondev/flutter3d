@@ -41,12 +41,8 @@ bool readQuaternion(Object? value, Quaternion out) {
   if (value is! List || value.length < 4) return false;
   final x = value[0], y = value[1], z = value[2], w = value[3];
   if (x is! num || y is! num || z is! num || w is! num) return false;
-  final (qx, qy, qz, qw) = (
-    x.toDouble(),
-    y.toDouble(),
-    z.toDouble(),
-    w.toDouble(),
-  );
+  final qx = x.toDouble(), qy = y.toDouble(), qz = z.toDouble();
+  final qw = w.toDouble();
   final length2 = qx * qx + qy * qy + qz * qz + qw * qw;
   if (!(length2 > 0.0) || !length2.isFinite) return false;
   // A single-precision unit quaternion is within a few millionths of length

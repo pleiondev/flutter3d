@@ -31,13 +31,12 @@ const MovementSettings _gameGravity = MovementSettings(gravity: 24.0);
 
 /// The yard twice: once moved by the core, once by the controller's own
 /// sweeps, each moving as [tuning] says.
-({CharacterController core, CharacterController dart, NativeDynamics dynamics})
-_pair({Vector3? at, MovementSettings tuning = const MovementSettings()}) {
+_Pair _pair({Vector3? at, MovementSettings tuning = const MovementSettings()}) {
   final world = _yard();
   final dynamics = NativeDynamics(world: world, movesCharacters: true);
   addTearDown(dynamics.dispose);
   final start = at ?? Vector3(0.0, 0.9, 0.0);
-  return (
+  return _Pair(
     core: CharacterController(world: world, position: start, settings: tuning),
     dart: CharacterController(
       world: _yard(),
@@ -50,12 +49,7 @@ _pair({Vector3? at, MovementSettings tuning = const MovementSettings()}) {
 
 /// Both stepped [steps] times towards [wish], [and] asked before each step.
 void _walk(
-  ({
-    CharacterController core,
-    CharacterController dart,
-    NativeDynamics dynamics,
-  })
-  pair,
+  _Pair pair,
   int steps,
   Vector3 wish, {
   void Function(int step, CharacterController body)? and,
@@ -108,14 +102,14 @@ void main() {
   test('it climbs the step, and says how far', () {
     final p = _pair();
     // Each step frame's rise, and what the body said it was lifted by.
-    final lifts = <(double, double)>[];
+    final lifts = <_Lift>[];
     for (var i = 0; i < 90; i++) {
       final before = p.core.position.y;
       for (final body in <CharacterController>[p.core, p.dart]) {
         body.step(_dt, wishDirection: Vector3(0.0, 0.0, 1.0));
       }
       if (p.core.steppedUp > 0.0) {
-        lifts.add((p.core.position.y - before, p.core.steppedUp));
+        lifts.add(_Lift(p.core.position.y - before, p.core.steppedUp));
       }
       p.dynamics.step(_dt);
     }
@@ -126,14 +120,14 @@ void main() {
     // the box lifted the whole riser at once, in one step, as the reference
     // lifts it, and said so.
     expect(lifts, hasLength(1), reason: 'one step, the riser');
-    expect(lifts.single.$1, closeTo(0.2, 0.01), reason: 'rose by the riser');
-    expect(lifts.single.$2, closeTo(lifts.single.$1, 1e-4));
+    expect(lifts.single.rise, closeTo(0.2, 0.01), reason: 'rose by the riser');
+    expect(lifts.single.said, closeTo(lifts.single.rise, 1e-4));
   });
 
   test('a jump leaves the floor and lands as the reference does', () {
     final p = _pair(tuning: _gameGravity);
     _walk(p, 20, Vector3.zero());
-    final heights = <(double, double)>[];
+    final heights = <_Heights>[];
     for (var i = 0; i < 90; i++) {
       if (i == 0) {
         p.core.requestJump();
@@ -142,11 +136,11 @@ void main() {
       p.core.step(_dt, wishDirection: Vector3.zero());
       p.dart.step(_dt, wishDirection: Vector3.zero());
       p.dynamics.step(_dt);
-      heights.add((p.core.position.y, p.dart.position.y));
+      heights.add(_Heights(p.core.position.y, p.dart.position.y));
       if (i == 5) expect(p.core.isGrounded, isFalse, reason: 'in the air');
     }
-    final apex = heights.map((h) => h.$1).reduce((a, b) => a > b ? a : b);
-    final apexRef = heights.map((h) => h.$2).reduce((a, b) => a > b ? a : b);
+    final apex = heights.map((h) => h.core).reduce((a, b) => a > b ? a : b);
+    final apexRef = heights.map((h) => h.dart).reduce((a, b) => a > b ? a : b);
     expect(apex, greaterThan(1.5));
     expect(apex, closeTo(apexRef, 0.02));
     expect(p.core.isGrounded, isTrue, reason: 'landed');
@@ -218,21 +212,20 @@ void main() {
     final core = CharacterController(world: world, position: start);
     final dart = CharacterController(world: steep()..update(), position: start);
     world.update();
-    var lowest = (double.infinity, double.infinity);
+    var lowestCore = double.infinity;
+    var lowestDart = double.infinity;
     for (var i = 0; i < 180; i++) {
       for (final body in <CharacterController>[core, dart]) {
         body.step(_dt, wishDirection: Vector3.zero());
       }
       dynamics.step(_dt);
-      lowest = (
-        math.min(lowest.$1, core.position.y),
-        math.min(lowest.$2, dart.position.y),
-      );
+      lowestCore = math.min(lowestCore, core.position.y);
+      lowestDart = math.min(lowestDart, dart.position.y);
     }
     expect(dart.position.y, closeTo(0.9, 0.05), reason: 'the reference');
     expect(core.position.y, closeTo(0.9, 0.05), reason: 'down on the floor');
     expect(core.position.z, closeTo(dart.position.z, 0.1));
-    expect(lowest.$1, greaterThan(0.85), reason: 'not through the floor');
+    expect(lowestCore, greaterThan(0.85), reason: 'not through the floor');
   });
 
   test('a platform closing on it does not push it through the floor, as on '
@@ -271,7 +264,8 @@ void main() {
       world: reference,
       position: Vector3(0.0, 0.9, 0.0),
     );
-    var lowest = (double.infinity, double.infinity);
+    var lowestCore = double.infinity;
+    var lowestDart = double.infinity;
     for (var i = 0; i < 200; i++) {
       for (final c in <Collider>[ceiling, ceilingRef]) {
         c.moveTo(c.position + Vector3(0.0, -0.03, 0.0));
@@ -287,13 +281,11 @@ void main() {
       reference
         ..update()
         ..clearKinematicDeltas();
-      lowest = (
-        math.min(lowest.$1, core.position.y),
-        math.min(lowest.$2, dart.position.y),
-      );
+      lowestCore = math.min(lowestCore, core.position.y);
+      lowestDart = math.min(lowestDart, dart.position.y);
     }
-    expect(lowest.$2, greaterThan(0.0), reason: 'the reference');
-    expect(lowest.$1, greaterThan(0.85), reason: 'never into the floor');
+    expect(lowestDart, greaterThan(0.0), reason: 'the reference');
+    expect(lowestCore, greaterThan(0.85), reason: 'never into the floor');
     // Once the slab's middle is below the body's, out of it is up, onto its
     // top, on both.
     expect(core.position.y, closeTo(dart.position.y, 0.05));
@@ -396,20 +388,19 @@ void main() {
       position: Vector3(0, 0.9, 0),
     )..fromAboveLayers = 1 << 3;
     world.update();
-    var top = (0.0, 0.0);
+    var topCore = 0.0;
+    var topDart = 0.0;
     for (var i = 0; i < 150; i++) {
       for (final body in <CharacterController>[core, dart]) {
         if (i == 10) body.requestJump();
         body.step(_dt, wishDirection: Vector3.zero());
       }
       dynamics.step(_dt);
-      top = (
-        core.position.y > top.$1 ? core.position.y : top.$1,
-        dart.position.y > top.$2 ? dart.position.y : top.$2,
-      );
+      if (core.position.y > topCore) topCore = core.position.y;
+      if (dart.position.y > topDart) topDart = dart.position.y;
     }
-    expect(top.$1, closeTo(top.$2, 0.02), reason: 'the jump not cut short');
-    expect(top.$1 - 0.9, greaterThan(1.3), reason: 'feet over the platform');
+    expect(topCore, closeTo(topDart, 0.02), reason: 'the jump not cut short');
+    expect(topCore - 0.9, greaterThan(1.3), reason: 'feet over the platform');
     expect(core.position.y, closeTo(1.3 + 0.9, 0.02), reason: 'landed on it');
     expect(dart.position.y, closeTo(1.3 + 0.9, 0.02));
   });
@@ -443,20 +434,19 @@ void main() {
       settings: _gameGravity,
     )..fromAboveLayers = 1 << 3;
     world.update();
-    var top = (0.0, 0.0);
+    var topCore = 0.0;
+    var topDart = 0.0;
     for (var i = 0; i < 150; i++) {
       for (final body in <CharacterController>[core, dart]) {
         if (i == 10) body.requestJump();
         body.step(_dt, wishDirection: Vector3.zero());
       }
       dynamics.step(_dt);
-      top = (
-        core.position.y > top.$1 ? core.position.y : top.$1,
-        dart.position.y > top.$2 ? dart.position.y : top.$2,
-      );
+      if (core.position.y > topCore) topCore = core.position.y;
+      if (dart.position.y > topDart) topDart = dart.position.y;
     }
-    expect(top.$1 - 0.9, lessThan(2.3), reason: 'the feet never cleared it');
-    expect(top.$1, closeTo(top.$2, 0.02));
+    expect(topCore - 0.9, lessThan(2.3), reason: 'the feet never cleared it');
+    expect(topCore, closeTo(topDart, 0.02));
     expect(core.position.y, closeTo(0.9, 0.02), reason: 'back on the floor');
     expect(dart.position.y, closeTo(0.9, 0.02), reason: 'back on the floor');
   });
@@ -485,4 +475,29 @@ void main() {
     expect(body.position.y, closeTo(0.9, 0.02), reason: 'not through it');
     expect(body.isGrounded, isTrue);
   });
+}
+
+/// The yard moved by the core and by the controller's own sweeps.
+final class _Pair {
+  const _Pair({required this.core, required this.dart, required this.dynamics});
+
+  final CharacterController core;
+  final CharacterController dart;
+  final NativeDynamics dynamics;
+}
+
+/// A step frame's rise, metres, and the lift the body said it had.
+final class _Lift {
+  const _Lift(this.rise, this.said);
+
+  final double rise;
+  final double said;
+}
+
+/// The body's height on the core and on the reference, metres.
+final class _Heights {
+  const _Heights(this.core, this.dart);
+
+  final double core;
+  final double dart;
 }
