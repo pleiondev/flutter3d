@@ -2410,9 +2410,18 @@ String? abiBaseTag(String base) =>
 /// a release that made it. Recorded by `api_snapshot:abi_base`, it says
 /// where it came from on its first line, and a base from a tag is that
 /// tag's file, fact for fact.
+///
+/// [tags] are the `v1.*` tags this clone has. **A base from the working
+/// tree is one only until the first of them**: after it, a base holds a
+/// published tag's facts, so one recorded from the working tree is
+/// refused. A base naming a tag this clone has, whose file at the tag is
+/// missing, says so in its header (`which has no vocabulary file`, as the
+/// vocabularies recorded from rc.1 do) or is refused; a tag this clone
+/// lacks (a shallow checkout) says nothing.
 List<String> abiBaseProblems({
   required String base,
   required String? Function(String tag) atTag,
+  Set<String> tags = const <String>{},
 }) {
   if (!base.startsWith('# Recorded from ')) {
     const unrecorded =
@@ -2421,8 +2430,24 @@ List<String> abiBaseProblems({
     return const <String>[unrecorded];
   }
   final tag = abiBaseTag(base);
-  final tagged = tag == null ? null : atTag(tag);
-  if (tag == null || tagged == null) return const <String>[];
+  if (tag == null) {
+    final newest = (tags.toList()..sort()).lastOrNull;
+    return <String>[
+      if (newest != null)
+        'was recorded from the working tree, and $newest is tagged: a base '
+            'is a published tag\'s, so record it with `dart run '
+            'api_snapshot:abi_base <tag>` from the newest one',
+    ];
+  }
+  final tagged = atTag(tag);
+  if (tagged == null) {
+    return <String>[
+      if (tags.contains(tag) && !base.contains('which has no vocabulary file'))
+        'names $tag, whose file at the tag is missing, and does not say the '
+            'tag had none: say so in its header ("which has no vocabulary '
+            'file") with what it was written from, or record it again',
+    ];
+  }
   final (was, now) = (factLines(tagged), factLines(base));
   if (was.length == now.length &&
       Iterable<int>.generate(was.length).every((int i) => was[i] == now[i])) {
@@ -6648,6 +6673,44 @@ wasm import f3d field_get (i32,i32)->i32 1
     ).isEmpty,
     'a base recorded before the tag',
     'before the tag there is nothing to hold it to',
+  );
+  fires(
+    'abi base',
+    abiBaseProblems(
+      base: '# Recorded from the working tree.\n$vocabularyBase',
+      atTag: (_) => throw StateError('no tag to read'),
+      tags: const <String>{'v1.0.0-rc.1'},
+    ).isNotEmpty,
+    'a base recorded from the working tree after a v1 tag',
+  );
+  const untagged = '# Recorded from v1.0.0-rc.1 (abcdef012345)';
+  quiet(
+    'abi base',
+    abiBaseProblems(
+      base: '$untagged, which has no vocabulary file:\n$vocabularyBase',
+      atTag: (_) => null,
+      tags: const <String>{'v1.0.0-rc.1'},
+    ).isEmpty,
+    'a base naming a tag that had no such file, and saying so',
+    'there is no tag file to hold it to',
+  );
+  fires(
+    'abi base',
+    abiBaseProblems(
+      base: '$untagged by the tool.\n$vocabularyBase',
+      atTag: (_) => null,
+      tags: const <String>{'v1.0.0-rc.1'},
+    ).isNotEmpty,
+    'a base naming a tag that lacks its file, and not saying so',
+  );
+  quiet(
+    'abi base',
+    abiBaseProblems(
+      base: '$untagged by the tool.\n$vocabularyBase',
+      atTag: (_) => null,
+    ).isEmpty,
+    'a base naming a tag this clone lacks',
+    'a shallow clone has no witness',
   );
   fires(
     'abi base',

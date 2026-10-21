@@ -7147,14 +7147,17 @@ List<Finding> _vocabulariesGrowWithVersion() {
 ///
 /// **Tagging a release records the base**
 /// (`dart run api_snapshot:abi_base v1.0.0-rc.1`), so the promise starts where the release
-/// does. A base recorded from the working tree is the release candidate's
-/// before its tag, and holds nothing here; once it names a tag, a base
-/// edited by hand afterwards is caught. A clone without the tag says
-/// nothing: the tag is the one witness.
+/// does. A base recorded from the working tree holds only before the
+/// first `v1.*` tag; once one exists it is refused, since a base is a
+/// published tag's. Once it names a tag, a base edited by hand afterwards
+/// is caught. A clone without the tag says nothing: the tag is the one
+/// witness.
 ///
 /// A file the tag never had (the vocabularies, which arrived after rc.1)
 /// is written from the tag's own parser in a checkout of it, and its base
-/// says so on its first line; there is no tag file to hold it to.
+/// says so on its first line ("which has no vocabulary file"); there is no
+/// tag file to hold it to, and a base naming a tag that lacks the file
+/// without saying so is refused.
 ///
 /// **A break named in `abiBaseBreaks` is still a difference.** An entry
 /// whose line the base and the package's file now agree on, or that
@@ -7178,6 +7181,23 @@ List<Finding> _abiBasesAreTheTags() {
     }
   }
 
+  final Set<String> tags;
+  try {
+    final listed = Process.runSync('git', <String>[
+      'tag',
+      '--list',
+      'v1.*',
+    ], workingDirectory: root);
+    tags = listed.exitCode == 0
+        ? (listed.stdout as String)
+              .split('\n')
+              .where((String t) => t.isNotEmpty)
+              .toSet()
+        : const <String>{};
+  } on ProcessException {
+    return const <Finding>[];
+  }
+
   return <Finding>[
     for (final MapEntry(key: path, value: name) in _abiBaseFiles.entries)
       if (File('$root/tool/api/abi_base/$name') case final base
@@ -7185,6 +7205,7 @@ List<Finding> _abiBasesAreTheTags() {
         for (final problem in abiBaseProblems(
           base: base.readAsStringSync(),
           atTag: (String tag) => atTag(tag, path),
+          tags: tags,
         ))
           Finding('tool/api/abi_base/$name', problem),
     for (final MapEntry(key: path, value: name) in _abiBaseFiles.entries)
