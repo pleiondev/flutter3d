@@ -81,4 +81,4 @@ export 'src/simulation.dart';
 export 'src/simulation_profile.dart';
 export 'src/simulation_version.dart';
 export 'src/version.dart';
-export 'src/vm_extensions.dart';
+export 'src/vm_extensions.dart' hide registerFlutter3dExtension;
