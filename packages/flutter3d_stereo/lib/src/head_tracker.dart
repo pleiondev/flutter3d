@@ -19,6 +19,28 @@ import 'head_pose.dart';
 /// [stop] do nothing by default, which is right for a tracker with no device
 /// behind it, and a member added in a minor release arrives with a body, so a
 /// tracker written against 1.0 keeps compiling.
+///
+/// **Not only for stereo.** [pose] is a plain [ValueListenable], so a mono
+/// view — a sky map held up to the stars, a room the phone is turned around
+/// in — drives its one `CameraNode` from it with a listener, no `StereoRig`
+/// involved:
+///
+/// ```dart
+/// final tracker = SensorHeadTracker();
+/// void follow() => camera.setRotation(tracker.pose.value.orientation);
+/// tracker.pose.addListener(follow);
+/// await tracker.start();
+/// // ... and when the view goes:
+/// tracker.pose.removeListener(follow);
+/// tracker.dispose();
+/// ```
+///
+/// The orientation is already in the engine's frame (Y up, a camera looking
+/// down its −Z; `decodeSensorEvent` does the turning), so it goes into the
+/// camera as it is; a view with its own north multiplies a fixed turn in
+/// front of it. [SensorHeadTracker] reads Android's rotation sensor only: on
+/// iOS, as on the desktop and the web, no plugin answers and the pose stays
+/// where it was.
 abstract base class HeadTracker {
   /// A tracker; a subclass starts nothing here, [start] does.
   HeadTracker();
@@ -95,6 +117,11 @@ final class ScriptedHeadTracker extends HeadTracker {
 /// pointing and nothing about where it is. Leaning forward moves nothing, which
 /// is honest — a neck model guessing a translation from a rotation is a
 /// guess that reads as the room sliding about.
+///
+/// **Android only.** The package carries an Android side and no iOS one: on
+/// an iPhone, as on the desktop and the web, [start] finds no plugin, says so
+/// once in the log, and the pose stays where it was. A game that needs a
+/// head there extends [HeadTracker] over a motion plugin of its own.
 final class SensorHeadTracker extends HeadTracker {
   /// A tracker at the identity pose that opens the
   /// `dev.flutter3d/stereo/head` channel only at [start].

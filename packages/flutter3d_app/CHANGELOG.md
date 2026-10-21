@@ -24,6 +24,20 @@
   device another one shows is refused with a `DeviceUnavailableException`
   on the web, where it took the canvas and left the first view blank.
   Natively two views may share a device, a renderer and a scene.
+- **`Material3D` takes the layers beyond metal-rough.** `extensions:`
+  writes a `MaterialExtensions` (clear coat, sheen, transmission and the
+  rest) into its material on every build, as the other fields are written;
+  a lacquered panel under `LightingModel.pbrLayered` no longer needs
+  `onCreated` to reach them.
+- **A still comes back as a `ui.Image` on every device.**
+  `capturePhotoImage` draws through `capturePhoto`, gathers its rows and
+  decodes them once: a thumbnail grid or a sticker picker on the CPU or
+  WebGPU device too, where a device's own frame image is Impeller's alone.
+- **A language the engine does not ship is one table and one call.**
+  `Flutter3dAppLocalizations.delegateFor({'de': GermanTable()})` speaks
+  the app's subclasses for their languages and the engine's English or
+  Russian for the rest; an app wrote its own delegate for that. The class
+  doc shows the subclass.
 - **Breaking: a view's failure is built as Flutter builds one.**
   `ViewSettings.failure` was a `Widget Function(Object)`, with no context
   for a theme and no stack, beside `Model3D.errorBuilder`'s

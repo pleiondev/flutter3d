@@ -23,9 +23,33 @@ import 'package:flutter/widgets.dart';
 /// parameter still takes it, and a caller that passes one says its own words.
 ///
 /// **English and Russian ship.** Another language is a subclass overriding
-/// what it translates, handed out by a delegate of the application's own;
-/// every member has an English body, so one added in a minor release does
-/// not break it.
+/// what it translates; every member has an English body, so one added in a
+/// minor release does not break it, and a member the subclass leaves alone
+/// reads in English. [delegateFor] hands out the app's tables beside the
+/// engine's own:
+///
+/// ```dart
+/// final class GermanFlutter3d extends Flutter3dAppLocalizations {
+///   const GermanFlutter3d();
+///
+///   @override
+///   String get languageCode => 'de';
+///   @override
+///   String get loading => 'Wird geladen…';
+///   @override
+///   String get close => 'Schließen';
+/// }
+///
+/// MaterialApp(
+///   localizationsDelegates: <LocalizationsDelegate<Object>>[
+///     Flutter3dAppLocalizations.delegateFor(
+///       const <String, Flutter3dAppLocalizations>{'de': GermanFlutter3d()},
+///     ),
+///     ...GlobalMaterialLocalizations.delegates,
+///   ],
+///   supportedLocales: const <Locale>[Locale('en'), Locale('ru'), Locale('de')],
+/// );
+/// ```
 base class Flutter3dAppLocalizations {
   /// English, which is also what every other language falls back to.
   const Flutter3dAppLocalizations();
@@ -43,6 +67,14 @@ base class Flutter3dAppLocalizations {
   /// The delegate an app lists in `localizationsDelegates`.
   static const LocalizationsDelegate<Flutter3dAppLocalizations> delegate =
       _Delegate();
+
+  /// A delegate speaking the app's own tables: [byLanguage] maps a locale's
+  /// language code (`de`, `pt`) to the words for it, and wins over the
+  /// engine's for a language both have. A language not in it gets the
+  /// engine's English or Russian, as [delegate] gives them.
+  static LocalizationsDelegate<Flutter3dAppLocalizations> delegateFor(
+    Map<String, Flutter3dAppLocalizations> byLanguage,
+  ) => _Delegate(byLanguage);
 
   /// The languages that ship.
   static const List<Locale> supportedLocales = <Locale>[
@@ -137,18 +169,27 @@ final class _Russian extends Flutter3dAppLocalizations {
 }
 
 final class _Delegate extends LocalizationsDelegate<Flutter3dAppLocalizations> {
-  const _Delegate();
+  const _Delegate([
+    this.byLanguage = const <String, Flutter3dAppLocalizations>{},
+  ]);
+
+  /// The app's own tables, by language code.
+  final Map<String, Flutter3dAppLocalizations> byLanguage;
 
   @override
-  bool isSupported(Locale locale) => Flutter3dAppLocalizations.supportedLocales
-      .any((Locale it) => it.languageCode == locale.languageCode);
+  bool isSupported(Locale locale) =>
+      byLanguage.containsKey(locale.languageCode) ||
+      Flutter3dAppLocalizations.supportedLocales.any(
+        (Locale it) => it.languageCode == locale.languageCode,
+      );
 
   @override
   Future<Flutter3dAppLocalizations> load(Locale locale) =>
       SynchronousFuture<Flutter3dAppLocalizations>(
-        Flutter3dAppLocalizations.forLocale(locale),
+        byLanguage[locale.languageCode] ??
+            Flutter3dAppLocalizations.forLocale(locale),
       );
 
   @override
-  bool shouldReload(_Delegate old) => false;
+  bool shouldReload(_Delegate old) => !identical(byLanguage, old.byLanguage);
 }

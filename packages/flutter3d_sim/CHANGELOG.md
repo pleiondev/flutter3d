@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **An outside feed has a general name, `DataSource`.** A twin's
+  telemetry or a dashboard's sensors extended `EduDataSource`, a lesson's
+  word for it. `DataSource` is the same class under the name a feed is
+  looked for by, with its doc written for one; `EduDataSource` stays.
 - **Breaking: how far an action is pulled is its `magnitude`.**
   `InputState.value(jump)` answered 1.0 while `valueOf(jump)` answered
   `true`, two readings of one action under one word. The analogue reading

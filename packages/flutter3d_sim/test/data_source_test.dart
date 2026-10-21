@@ -195,6 +195,26 @@ void main() {
       expect(read.dataSources, isNull);
     });
   });
+
+  group('DataSource', () {
+    test('is the feed a twin extends, registered and sampled by name', () {
+      // Mutation: remove the `DataSource` typedef — this file stops
+      // compiling.
+      final registry = DataSourceRegistry(<String, DataSource>{
+        'spindle': const _Telemetry(),
+      });
+      expect(registry['spindle'], isA<_Telemetry>());
+      expect(registry['spindle']!.sample(3), <String, Object?>{'rpm': 1003});
+    });
+  });
+}
+
+/// A machine's feed, as an app writes one against a broker.
+final class _Telemetry extends DataSource {
+  const _Telemetry();
+
+  @override
+  Object? sample(int step) => <String, Object?>{'rpm': 1000 + step};
 }
 
 Demo _demoWithDataSources(DataSourceTrace? trace) {
