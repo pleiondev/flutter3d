@@ -676,7 +676,7 @@ final class AnimationGraph {
       for (final t in declared.map((int i) => transitions[i]))
         _Transition(
           to: machine.indexOfState(t.to),
-          duration: t.durationSeconds,
+          duration: t.fade.inMicroseconds / Duration.microsecondsPerSecond,
           exitTime: t.exitTime,
           checks: <_Check>[
             for (final c in t.conditions)
@@ -741,7 +741,7 @@ final class AnimationGraphLayer {
   }
 
   /// Moves [weight] to [target] over [fade] of steps; at once for none.
-  void fadeTo(double target, Duration fade) {
+  void fadeTo(double target, {required Duration fade}) {
     _target = target.clamp(0.0, 1.0);
     final seconds = fade.inMicroseconds / Duration.microsecondsPerSecond;
     if (seconds <= 0.0) {

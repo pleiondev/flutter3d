@@ -27,6 +27,10 @@ int again(Tool tool) => tool.run(const Shift(1, 2));
 // passes run.
 void fade(Fader f) => f.fadeTo(1, Duration(microseconds: 300000));
 
+// A positional argument whose type changed and that became named: both,
+// once.
+void dim(Dimmer d) => d.fadeTo(1, fade: Duration(microseconds: 300000));
+
 // A member that moved into an extension of another library: the same call,
 // once the extension is imported.
 void reset(Meter meter) => meter.zero();

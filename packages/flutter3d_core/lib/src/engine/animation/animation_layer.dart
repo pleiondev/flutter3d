@@ -170,13 +170,14 @@ final class AnimationLayer {
   /// to answer a button and long enough not to pop.
   static const Duration defaultFade = Duration(milliseconds: 150);
 
-  /// Moves [weight] to [to] over [fade], or immediately when that is zero.
+  /// Moves [weight] to [target] over [fade], or immediately when that is
+  /// zero.
   ///
   /// The ramp that keeps a layer from popping in. Fading *out* is the same call
   /// with a target of nought, and a caller that wants the layer gone rather
   /// than silent removes it from `AnimationPlayer.layers` once it gets there.
-  void fadeTo(double to, {Duration fade = defaultFade}) {
-    final wanted = to.clamp(0.0, 1.0);
+  void fadeTo(double target, {Duration fade = defaultFade}) {
+    final wanted = target.clamp(0.0, 1.0);
     final seconds = fade.inMicroseconds / Duration.microsecondsPerSecond;
     if (seconds <= 0.0) {
       weight = wanted;

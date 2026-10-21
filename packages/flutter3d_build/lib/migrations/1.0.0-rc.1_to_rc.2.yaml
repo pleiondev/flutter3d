@@ -3629,22 +3629,26 @@ entries:
   - id: core-AnimationTransition-AnimationTransition
     package: flutter3d_core
     symbol: AnimationTransition.AnimationTransition
-    kind: parameters
-    changes:
-      - rename: duration
-        to: durationSeconds
-    guidance: >-
-      A time in a `double` is seconds and its name says so: the named
-      arguments are renamed, with the same value and unit.
+    kind: none
+    reason: >-
+      The constructor changed only in its crossfade, `fade:`, a `Duration`
+      now; the entry for `AnimationTransition.duration` rewrites the
+      argument.
 
   - id: core-AnimationTransition-duration
     package: flutter3d_core
     symbol: AnimationTransition.duration
-    kind: rename
-    to: AnimationTransition.durationSeconds
+    kind: argument
+    arguments: [duration]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      A transition's crossfade is `fade`, a `Duration`, as every animation
+      fade is: `duration: 0.2` is `fade: Duration(milliseconds: 200)`, and a
+      read that wants seconds is `.inMicroseconds /
+      Duration.microsecondsPerSecond`. A graph file keeps it in seconds, as
+      `duration`, and reads as before.
 
   - id: core-ContributorFrame-ContributorFrame
     package: flutter3d_core
@@ -8591,6 +8595,18 @@ entries:
       A fade's length is a `Duration` on every animation call; the goal
       still fades over the graph's steps.
 
+  - id: core-AnimationGoal-fadeTo-named
+    package: flutter3d_core
+    symbol: AnimationGoal.fadeTo
+    kind: parameters
+    changes:
+      - toNamed: fade
+        index: 1
+    guidance: >-
+      The fade is named on every animation call: `fadeTo(1.0, d)` is
+      `fadeTo(1.0, fade: d)`, as `AnimationLayer.fadeTo` and
+      `AnimationPlayer.crossFadeTo` write it.
+
   - id: core-AnimationGraphLayer-fadeTo-Duration
     package: flutter3d_core
     symbol: AnimationGraphLayer.fadeTo
@@ -8601,6 +8617,18 @@ entries:
     guidance: >-
       A fade's length is a `Duration` on every animation call; the layer
       still fades over the graph's steps.
+
+  - id: core-AnimationGraphLayer-fadeTo-named
+    package: flutter3d_core
+    symbol: AnimationGraphLayer.fadeTo
+    kind: parameters
+    changes:
+      - toNamed: fade
+        index: 1
+    guidance: >-
+      The fade is named on every animation call: `fadeTo(1.0, d)` is
+      `fadeTo(1.0, fade: d)`, as `AnimationLayer.fadeTo` and
+      `AnimationPlayer.crossFadeTo` write it.
 
   - id: core-AnimationLayer-advance-clipSeconds
     package: flutter3d_core

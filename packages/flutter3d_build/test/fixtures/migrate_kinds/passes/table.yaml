@@ -46,6 +46,20 @@ entries:
     arguments: [fade]
     types: [double, int, num]
     template: 'Duration(microseconds: ({value} * 1e6).round())'
+  - id: kinds-Dimmer-fadeTo
+    package: flutter3d_kinds
+    symbol: Dimmer.fadeTo
+    kind: argument
+    arguments: [fade]
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+  - id: kinds-Dimmer-fadeTo-named
+    package: flutter3d_kinds
+    symbol: Dimmer.fadeTo
+    kind: parameters
+    changes:
+      - toNamed: fade
+        index: 1
   - id: kinds-Lens-toMatrix
     package: flutter3d_kinds
     symbol: Lens.toMatrix

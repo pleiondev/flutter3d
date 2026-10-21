@@ -223,7 +223,7 @@ abstract final class AnimationGoal
   double get fadingTo
   double get weight
   set weight(double value)
-  void fadeTo(double target, Duration fade)
+  void fadeTo(double target, {required Duration fade})
   void restore(Map<String, Object?> from)
   void step(double dt)
 
@@ -266,7 +266,7 @@ final class AnimationGraphLayer
   double get weight
   final AnimationGraph graph
   set weight(double value)
-  void fadeTo(double target, Duration fade)
+  void fadeTo(double target, {required Duration fade})
 
 final class AnimationInterpolation
   String toGltf()
@@ -295,7 +295,7 @@ final class AnimationLayer
   int clip
   static const Duration defaultFade = Duration(milliseconds: 150)
   void advance(double deltaSeconds, double clipSeconds)
-  void fadeTo(double to, {Duration fade = defaultFade})
+  void fadeTo(double target, {Duration fade = defaultFade})
   void restart()
 
 final class AnimationMarker
@@ -508,11 +508,11 @@ final class AnimationTrack
   void sample(double time, Float32List out)
 
 final class AnimationTransition
-  AnimationTransition({required this.from, required this.to, List<AnimationCondition> conditions = const <AnimationCondition>[], this.durationSeconds = 0.0, this.priority = 0, this.exitTime})
+  AnimationTransition({required this.from, required this.to, List<AnimationCondition> conditions = const <AnimationCondition>[], this.fade = Duration.zero, this.priority = 0, this.exitTime})
+  final Duration fade
   final List<AnimationCondition> conditions
   final String from
   final String to
-  final double durationSeconds
   final double? exitTime
   final int priority
 

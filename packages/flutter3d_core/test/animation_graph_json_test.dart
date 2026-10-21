@@ -61,7 +61,7 @@ AnimationStateMachine _everything() => AnimationStateMachine(
       conditions: const <AnimationCondition>[
         CompareCondition('speed', AnimationComparison.less, 0.1),
       ],
-      durationSeconds: 0.2,
+      fade: const Duration(milliseconds: 200),
     ),
     AnimationTransition(
       from: 'idle',
@@ -70,7 +70,7 @@ AnimationStateMachine _everything() => AnimationStateMachine(
         CompareCondition('speed', AnimationComparison.greater, 0.1),
         BoolCondition('grounded'),
       ],
-      durationSeconds: 0.2,
+      fade: const Duration(milliseconds: 200),
     ),
     AnimationTransition(
       from: 'move',
@@ -88,7 +88,7 @@ AnimationStateMachine _everything() => AnimationStateMachine(
         BoolCondition('grounded', value: true),
       ],
       exitTime: 1.0,
-      durationSeconds: 0.1,
+      fade: const Duration(milliseconds: 100),
     ),
     AnimationTransition(from: 'idle', to: 'strafe', exitTime: 0.5),
     // Never fires: the script stays on the ground.
@@ -195,6 +195,29 @@ void main() {
       jsonEncode(json),
       '{"parameters":[],"entry":"a","states":'
       '[{"name":"a","clip":"a"}],"transitions":[{"from":"a","to":"a"}]}',
+    );
+  });
+
+  test('a transition fades for a Duration, and the file keeps seconds', () {
+    // Mutation: write `fade.inMilliseconds` as `duration`, or read the
+    // seconds as milliseconds, and the round trip is a thousand out.
+    final machine = AnimationStateMachine(
+      parameters: AnimationParameterSchema(const <AnimationParameter>[]),
+      states: const <AnimationState>[AnimationState(name: 'a', clip: 'a')],
+      transitions: <AnimationTransition>[
+        AnimationTransition(
+          from: 'a',
+          to: 'a',
+          fade: const Duration(microseconds: 62500),
+        ),
+      ],
+    );
+    final json = AnimationGraphJson.encode(machine);
+    final transitions = json['transitions']! as List<Object?>;
+    expect((transitions.single! as Map<String, Object?>)['duration'], 0.0625);
+    expect(
+      AnimationGraphJson.decode(json).transitions.single.fade,
+      const Duration(microseconds: 62500),
     );
   });
 

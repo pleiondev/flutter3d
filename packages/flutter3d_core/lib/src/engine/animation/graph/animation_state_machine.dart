@@ -225,7 +225,7 @@ final class AnimationTransition {
     required this.from,
     required this.to,
     List<AnimationCondition> conditions = const <AnimationCondition>[],
-    this.durationSeconds = 0.0,
+    this.fade = Duration.zero,
     this.priority = 0,
     this.exitTime,
   }) : conditions = List<AnimationCondition>.unmodifiable(conditions);
@@ -240,8 +240,9 @@ final class AnimationTransition {
   /// the exit time, if any, has passed.
   final List<AnimationCondition> conditions;
 
-  /// The crossfade, in seconds; zero cuts.
-  final double durationSeconds;
+  /// The crossfade; zero cuts. A graph file keeps it in seconds, as
+  /// `duration`.
+  final Duration fade;
 
   /// Which of several transitions that could fire on the same step does.
   ///
@@ -413,9 +414,9 @@ final class AnimationStateMachine {
       if (!stateNames.contains(t.to))
         'Transition $label enters `${t.to}`, which is not a state.',
       ?_if(
-        !t.durationSeconds.isFinite || t.durationSeconds < 0.0,
-        'Transition $label fades over ${t.durationSeconds} s; use zero to cut or a '
-        'positive number of seconds.',
+        t.fade.isNegative,
+        'Transition $label fades over ${t.fade}; use zero to cut or a '
+        'positive duration.',
       ),
       if (t.exitTime case final exit? when !exit.isFinite || exit < 0.0)
         'Transition $label has exit time $exit; it must be finite, from 0 up.',

@@ -12,6 +12,13 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **Breaking: every animation fade is a `Duration` named `fade`.**
+  `AnimationGoal.fadeTo` and `AnimationGraphLayer.fadeTo` took the length
+  positionally, `AnimationLayer.fadeTo` by name, and
+  `AnimationTransition` as a `double` of seconds: three shapes for one
+  idea. Each takes `fade:` now, and a transition's crossfade is
+  `AnimationTransition.fade`; a graph file keeps seconds, as `duration`,
+  and reads as before. `dart fix` and `migrate` rewrite the calls.
 - **Breaking: a scene-space value no longer says world.** World space is
   the doubles a `WorldPosition` holds; `NodeHistory.world` is
   `sceneMatrix`, `meshWorld:` on `AnimationPose.jointMatrices` and

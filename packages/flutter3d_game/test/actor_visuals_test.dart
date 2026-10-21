@@ -941,7 +941,7 @@ final class _Graphs with ActorGraphs {
             from: 'stand',
             to: 'run',
             conditions: const <AnimationCondition>[BoolCondition('running')],
-            durationSeconds: 0.1,
+            fade: const Duration(milliseconds: 100),
           ),
         ],
       );

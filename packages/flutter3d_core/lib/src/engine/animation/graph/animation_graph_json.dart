@@ -139,7 +139,8 @@ abstract final class AnimationGraphJson {
           'conditions': <Object?>[
             for (final c in t.conditions) _encodeCondition(c),
           ],
-        if (t.durationSeconds != 0.0) 'duration': t.durationSeconds,
+        if (t.fade != Duration.zero)
+          'duration': t.fade.inMicroseconds / Duration.microsecondsPerSecond,
         if (t.priority != 0) 'priority': t.priority,
         'exitTime': ?t.exitTime,
       };
@@ -265,7 +266,7 @@ abstract final class AnimationGraphJson {
         for (var i = 0; i < conditions.length; i++)
           _decodeCondition(at.key('conditions').index(i), conditions[i]),
       ],
-      durationSeconds: at.key('duration').numberOr(map['duration'], 0.0),
+      fade: at.key('duration').secondsOr(map['duration']),
       priority: at.key('priority').numberOr(map['priority'], 0.0).round(),
       exitTime: exitTime == null ? null : at.key('exitTime').number(exitTime),
     );
@@ -338,6 +339,16 @@ final class _At {
 
   double numberOr(Object? value, double otherwise) =>
       value == null ? otherwise : number(value);
+
+  /// A time the file keeps in seconds, to the microsecond; absent is none.
+  Duration secondsOr(Object? value) {
+    if (value == null) return Duration.zero;
+    final seconds = number(value);
+    if (!seconds.isFinite) _wrong(value, 'a number of seconds');
+    return Duration(
+      microseconds: (seconds * Duration.microsecondsPerSecond).round(),
+    );
+  }
 
   T oneOf<T>(Object? value, Map<String, T> choices) =>
       choices[value] ?? _wrong(value, 'one of ${choices.keys.join(', ')}');

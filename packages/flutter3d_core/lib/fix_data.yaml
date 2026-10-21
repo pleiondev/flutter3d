@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 4b84d5d41d7a7538
+# table-stamp: 3d880ec338630006
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -2258,25 +2258,6 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'startSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationTransition-AnimationTransition'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
-      constructor: ''
-      inClass: 'AnimationTransition'
-    changes:
-      - kind: 'renameParameter'
-        oldName: 'duration'
-        newName: 'durationSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationTransition-duration'
-    date: 2026-10-14
-    element:
-      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
-      field: 'duration'
-      inClass: 'AnimationTransition'
-    changes:
-      - kind: 'rename'
-        newName: 'durationSeconds'
   - title: 'flutter3d after 1.0.0-rc.1: core-ContributorFrame-ContributorFrame'
     date: 2026-10-14
     element:
@@ -2699,6 +2680,44 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'advance'
+  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationGoal-fadeTo-named'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'fadeTo'
+      inClass: 'AnimationGoal'
+    changes:
+      - kind: 'addParameter'
+        index: 1
+        name: 'fade'
+        style: optional_named
+        argumentValue:
+          expression: '{% fade %}'
+          variables:
+            fade:
+              kind: 'fragment'
+              value: 'arguments[1]'
+      - kind: 'removeParameter'
+        index: 1
+  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationGraphLayer-fadeTo-named'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'fadeTo'
+      inClass: 'AnimationGraphLayer'
+    changes:
+      - kind: 'addParameter'
+        index: 1
+        name: 'fade'
+        style: optional_named
+        argumentValue:
+          expression: '{% fade %}'
+          variables:
+            fade:
+              kind: 'fragment'
+              value: 'arguments[1]'
+      - kind: 'removeParameter'
+        index: 1
   - title: 'flutter3d after 1.0.0-rc.1: core-RendererSteps-addComputeStep-step'
     date: 2026-10-14
     element:

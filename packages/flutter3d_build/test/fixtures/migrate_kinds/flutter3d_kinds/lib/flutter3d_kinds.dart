@@ -399,6 +399,13 @@ final class Fader {
   void fadeTo(double target, Duration fade) {}
 }
 
+// 0.8: `void fadeTo(double target, double seconds)`; the length is a
+// `Duration` since, and a named argument, `fade:`.
+final class Dimmer {
+  const Dimmer();
+  void fadeTo(double target, {required Duration fade}) {}
+}
+
 // 0.8: `Meter.settle()`, a method of the class; an extension in
 // `stepping.dart` since, which the call reaches once that is imported.
 // And `zero()` was its own; `MeterStepping` in `tools.dart` holds it since.
