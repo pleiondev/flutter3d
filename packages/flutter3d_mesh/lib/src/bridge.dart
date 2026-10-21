@@ -114,7 +114,7 @@ OpResult bridgeLoops(EditMesh mesh, Selection selection) {
     }
   }
 
-  final (int shift, double apart) = _closestShift(mesh, ringA, ringB);
+  final _Shift(:shift, :apart) = _closestShift(mesh, ringA, ringB);
   if (apart <= 1e-9 * n) {
     // **Two borders in the same place make a ring of quads with no area.**
     // A duplicated face left where it was and then bridged is the way to
@@ -200,7 +200,7 @@ List<List<int>>? _loopsIn(EditMesh mesh, Map<int, int> byOrigin) {
 /// Every rotation is measured because a border has no natural first corner:
 /// the one a selection happens to start at is an accident of half-edge
 /// numbering, and joining two rims at that accident twists the ring.
-(int, double) _closestShift(EditMesh mesh, List<int> a, List<int> b) {
+_Shift _closestShift(EditMesh mesh, List<int> a, List<int> b) {
   final int n = a.length;
   final here = Vector3.zero();
   final there = Vector3.zero();
@@ -219,7 +219,7 @@ List<List<int>>? _loopsIn(EditMesh mesh, Map<int, int> byOrigin) {
       best = shift;
     }
   }
-  return (best, bestCost);
+  return _Shift(best, bestCost);
 }
 
 /// A bridging quad takes the material and the shading of the border it grew
@@ -246,4 +246,15 @@ void _inheritBridge(EditMesh mesh, int quad, int first, int source) {
       ..setUv(first + 2, Vector2(1, 1))
       ..setUv(first + 3, Vector2(0, 1));
   }
+}
+
+/// A rotation of one border against the other, and the summed distance
+/// between the corners it pairs, in the mesh's own units.
+final class _Shift {
+  const _Shift(this.shift, this.apart);
+
+  final int shift;
+
+  /// The summed distance, in the mesh's own units.
+  final double apart;
 }

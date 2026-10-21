@@ -55,15 +55,15 @@ EditMesh grid(int side) {
 /// A top-level function taking plain values, because that is what `Isolate.run`
 /// can carry: a closure over an `EditMesh` would be the same work plus a copy
 /// of the mesh in both directions.
-(Float32List, Uint32List) buildAndConvert(int side) {
+ConvertedMesh buildAndConvert(int side) {
   final mesh = grid(side).toMeshData();
-  return (mesh.vertices, Uint32List.fromList(mesh.indices));
+  return ConvertedMesh(mesh.vertices, Uint32List.fromList(mesh.indices));
 }
 
 /// The same work, handed back through `TransferableTypedData` — which moves the
 /// buffer instead of copying it.
 TransferableTypedData buildAndTransfer(int side) {
-  final (vertices, indices) = buildAndConvert(side);
+  final ConvertedMesh(:vertices, :indices) = buildAndConvert(side);
   return TransferableTypedData.fromList(<TypedData>[vertices, indices]);
 }
 
@@ -83,10 +83,7 @@ Future<double> milliseconds(int runs, Future<void> Function() body) async {
 
 /// Runs [work] over [steps] pieces, yielding to the event loop between them,
 /// and reports the total and the worst piece.
-Future<({double totalMs, double worstMs})> inChunks(
-  int steps,
-  void Function(int step) work,
-) async {
+Future<ChunkedTiming> inChunks(int steps, void Function(int step) work) async {
   var worst = 0.0;
   final total = Stopwatch()..start();
   for (var step = 0; step < steps; step++) {
@@ -100,7 +97,10 @@ Future<({double totalMs, double worstMs})> inChunks(
     await Future<void>.delayed(Duration.zero);
   }
   total.stop();
-  return (totalMs: total.elapsedMicroseconds / 1000.0, worstMs: worst);
+  return ChunkedTiming(
+    totalMs: total.elapsedMicroseconds / 1000.0,
+    worstMs: worst,
+  );
 }
 
 void main() async {
@@ -184,4 +184,29 @@ void main() async {
       '   worst chunk ${report.worstMs.toStringAsFixed(1)} ms',
     );
   }
+}
+
+/// The buffers [buildAndConvert] produces: interleaved vertex floats and the
+/// triangle indices into them.
+final class ConvertedMesh {
+  /// Wraps the two buffers.
+  const ConvertedMesh(this.vertices, this.indices);
+
+  /// The interleaved vertex floats.
+  final Float32List vertices;
+
+  /// Three vertex indices per triangle.
+  final Uint32List indices;
+}
+
+/// What [inChunks] measured.
+final class ChunkedTiming {
+  /// Wraps the two times.
+  const ChunkedTiming({required this.totalMs, required this.worstMs});
+
+  /// All the pieces together, yields included, in milliseconds.
+  final double totalMs;
+
+  /// The slowest single piece, in milliseconds.
+  final double worstMs;
 }

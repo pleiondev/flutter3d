@@ -38,17 +38,32 @@ String _digest(Float32List floats) {
 }
 
 void main() {
-  final pinned = <String, (EditMesh Function(), String)>{
-    'cut cylinder': (cutCylinder, 'b400ad0cd8a39f68'),
-    'turned profile': (turnedProfile, '1dc76210bf5c072e'),
-    'mirrored vase': (mirroredVase, 'b7e094b1238563a9'),
-    'sphere': (() => const ParametricSphere().toEditMesh(), 'e86240a2ef55f522'),
-    'torus': (() => const ParametricTorus().toEditMesh(), '800d474a215a1c44'),
+  final pinned = <String, _Pinned>{
+    'cut cylinder': const _Pinned(cutCylinder, 'b400ad0cd8a39f68'),
+    'turned profile': const _Pinned(turnedProfile, '1dc76210bf5c072e'),
+    'mirrored vase': const _Pinned(mirroredVase, 'b7e094b1238563a9'),
+    'sphere': _Pinned(
+      () => const ParametricSphere().toEditMesh(),
+      'e86240a2ef55f522',
+    ),
+    'torus': _Pinned(
+      () => const ParametricTorus().toEditMesh(),
+      '800d474a215a1c44',
+    ),
   };
 
-  for (final MapEntry(key: name, value: (make, digest)) in pinned.entries) {
+  for (final MapEntry(key: name, value: _Pinned(:make, :digest))
+      in pinned.entries) {
     test('$name has the same vertex bytes on every platform', () {
       expect(_digest(make().toMeshData().vertices), digest);
     });
   }
+}
+
+/// A mesh builder and the digest its vertex bytes must hash to.
+final class _Pinned {
+  const _Pinned(this.make, this.digest);
+
+  final EditMesh Function() make;
+  final String digest;
 }

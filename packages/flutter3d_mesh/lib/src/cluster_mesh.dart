@@ -91,7 +91,13 @@ MeshData clusterMesh(
   }
 
   final order = _mortonOrder(centers, triangles);
-  final (vertexStart, vertexTriangles, corners) = _trianglesByPoint(mesh);
+  final _TrianglesByPoint(
+    start: vertexStart,
+    triangles: vertexTriangles,
+    :corners,
+  ) = _trianglesByPoint(
+    mesh,
+  );
 
   // A distance is measured against the radius a full cluster of average
   // triangles would have, so the two terms of the score stay comparable
@@ -143,12 +149,12 @@ MeshData clusterMesh(
       final axisLength = math.sqrt(
         normalX * normalX + normalY * normalY + normalZ * normalZ,
       );
-      final (ax, ay, az) = axisLength > 0.0
-          ? (normalX / axisLength, normalY / axisLength, normalZ / axisLength)
-          : (0.0, 0.0, 0.0);
-      final (cx, cy, cz) = count == 0
-          ? (0.0, 0.0, 0.0)
-          : (sumX / count, sumY / count, sumZ / count);
+      final ax = axisLength > 0.0 ? normalX / axisLength : 0.0;
+      final ay = axisLength > 0.0 ? normalY / axisLength : 0.0;
+      final az = axisLength > 0.0 ? normalZ / axisLength : 0.0;
+      final cx = count == 0 ? 0.0 : sumX / count;
+      final cy = count == 0 ? 0.0 : sumY / count;
+      final cz = count == 0 ? 0.0 : sumZ / count;
 
       var best = -1;
       var bestScore = double.infinity;
@@ -271,22 +277,22 @@ Int32List _mortonOrder(Float64List centers, int triangles) {
 }
 
 /// Which triangles touch each distinct point of [mesh], matched by position:
-/// `(start, triangles, corners)` where the triangles at point `p` are
+/// [_TrianglesByPoint.start], `triangles` and `corners`, where the triangles
+/// at point `p` are
 /// `triangles[start[p]..start[p + 1]]` and `corners[t * 3 + k]` is the point
 /// at corner `k` of triangle `t`.
-(Int32List, Int32List, Int32List) _trianglesByPoint(MeshData mesh) {
+_TrianglesByPoint _trianglesByPoint(MeshData mesh) {
   final stride = mesh.layout.floatsPerVertex;
   final position = mesh.layout.floatOffsetOf(VertexLayout.position.name);
   final vertices = mesh.vertices;
   final pointOf = Int32List(mesh.vertexCount);
-  final points = <(double, double, double), int>{};
+  final points = <_Point, int>{};
   for (var v = 0; v < mesh.vertexCount; v++) {
     final o = v * stride + position;
-    pointOf[v] = points.putIfAbsent((
-      vertices[o],
-      vertices[o + 1],
-      vertices[o + 2],
-    ), () => points.length);
+    pointOf[v] = points.putIfAbsent(
+      _Point(vertices[o], vertices[o + 1], vertices[o + 2]),
+      () => points.length,
+    );
   }
 
   final indices = mesh.indices;
@@ -304,5 +310,45 @@ Int32List _mortonOrder(Float64List centers, int triangles) {
   for (var i = 0; i < indices.length; i++) {
     triangles[fill[corners[i]]++] = i ~/ 3;
   }
-  return (start, triangles, corners);
+  return _TrianglesByPoint(
+    start: start,
+    triangles: triangles,
+    corners: corners,
+  );
+}
+
+/// A vertex position, compared exactly: the key that welds vertices sharing
+/// one point.
+final class _Point {
+  const _Point(this.x, this.y, this.z);
+
+  /// In the mesh's own units.
+  final double x;
+
+  /// In the mesh's own units.
+  final double y;
+
+  /// In the mesh's own units.
+  final double z;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Point && other.x == x && other.y == y && other.z == z;
+
+  @override
+  int get hashCode => Object.hash(x, y, z);
+}
+
+/// The triangles touching each distinct point, as [_trianglesByPoint]
+/// builds them.
+final class _TrianglesByPoint {
+  const _TrianglesByPoint({
+    required this.start,
+    required this.triangles,
+    required this.corners,
+  });
+
+  final Int32List start;
+  final Int32List triangles;
+  final Int32List corners;
 }

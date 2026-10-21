@@ -13,12 +13,12 @@ import 'package:vector_math/vector_math.dart';
 // ------------------------------------------------------------- generators
 
 /// Merges vertices at (almost) the same position into one, so faces built
-/// independently of each other — [subdividedBox]'s own six, one grid per
+/// independently of each other — [_subdividedBox]'s own six, one grid per
 /// face with no shared indices between them — become one topologically
 /// connected surface rather than six disconnected flat components. A hashed
 /// key at [gridSize] resolution keeps this linear rather than the O(n^2) a
 /// pairwise scan would cost at a box's own few hundred points.
-(List<Vector3>, List<List<int>>) weldByPosition(
+_PointsAndFaces _weldByPosition(
   List<Vector3> points,
   List<List<int>> faces, {
   double gridSize = 1e-6,
@@ -44,7 +44,7 @@ import 'package:vector_math/vector_math.dart';
   final weldedFaces = [
     for (final f in faces) [for (final v in f) remap[v]],
   ];
-  return (merged, weldedFaces);
+  return _PointsAndFaces(merged, weldedFaces);
 }
 
 /// A box's own 6 faces, each subdivided into a grid at roughly [spacing]
@@ -58,10 +58,7 @@ import 'package:vector_math/vector_math.dart';
 /// physical widths gives two different step sizes) but a shared *spacing*
 /// does, as long as both boxes' touching extents are itself a multiple of
 /// it.
-(List<Vector3>, List<List<int>>) subdividedBox(
-  Vector3 halfExtents, {
-  double spacing = 0.15,
-}) {
+_PointsAndFaces _subdividedBox(Vector3 halfExtents, {double spacing = 0.15}) {
   final points = <Vector3>[];
   final faces = <List<int>>[];
 
@@ -69,16 +66,16 @@ import 'package:vector_math/vector_math.dart';
   // outward normal's own sign (unused directly — winding comes from the
   // edge-direction order, chosen so every face's own cross product points
   // outward).
-  final frames = <(Vector3 normal, Vector3 u, Vector3 v)>[
-    (Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)),
-    (Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)),
-    (Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0)),
-    (Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)),
-    (Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)),
-    (Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)),
+  final frames = <_FaceFrame>[
+    _FaceFrame(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)),
+    _FaceFrame(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)),
+    _FaceFrame(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0)),
+    _FaceFrame(Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)),
+    _FaceFrame(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)),
+    _FaceFrame(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)),
   ];
 
-  for (final (normal, u, v) in frames) {
+  for (final _FaceFrame(:normal, :u, :v) in frames) {
     final base = points.length;
     final uScaled = Vector3.copy(u)..multiply(halfExtents);
     final vScaled = Vector3.copy(v)..multiply(halfExtents);
@@ -102,20 +99,20 @@ import 'package:vector_math/vector_math.dart';
       }
     }
   }
-  return weldByPosition(points, faces);
+  return _weldByPosition(points, faces);
 }
 
 /// Merges several local (points, faces) parts, each translated by its own
 /// [centers] entry, into one combined mesh description.
-(List<Vector3>, List<List<int>>) mergeParts(
-  List<(List<Vector3>, List<List<int>>)> parts,
+_PointsAndFaces _mergeParts(
+  List<_PointsAndFaces> parts,
   List<Vector3> centers,
 ) {
   final points = <Vector3>[];
   final faces = <List<int>>[];
   for (var p = 0; p < parts.length; p++) {
     final base = points.length;
-    final (partPoints, partFaces) = parts[p];
+    final _PointsAndFaces(points: partPoints, faces: partFaces) = parts[p];
     for (final pt in partPoints) {
       points.add(pt + centers[p]);
     }
@@ -123,7 +120,7 @@ import 'package:vector_math/vector_math.dart';
       faces.add([for (final v in face) v + base]);
     }
   }
-  return (points, faces);
+  return _PointsAndFaces(points, faces);
 }
 
 /// A synthetic chair: four legs, a seat, a backrest, six disjoint box
@@ -134,10 +131,10 @@ EditMesh chairMesh() {
   final backHalf = Vector3(0.5, 0.5, 0.05);
 
   final legs = [
-    for (var i = 0; i < 4; i++) subdividedBox(legHalf, spacing: 0.1),
+    for (var i = 0; i < 4; i++) _subdividedBox(legHalf, spacing: 0.1),
   ];
-  final seat = subdividedBox(seatHalf, spacing: 0.15);
-  final back = subdividedBox(backHalf, spacing: 0.15);
+  final seat = _subdividedBox(seatHalf, spacing: 0.15);
+  final back = _subdividedBox(backHalf, spacing: 0.15);
 
   final centers = [
     Vector3(0.45, -0.4, 0.45),
@@ -148,7 +145,11 @@ EditMesh chairMesh() {
     Vector3(0.0, 0.55, -0.45), // backrest, standing up off the seat's back edge
   ];
 
-  final (points, faces) = mergeParts([...legs, seat, back], centers);
+  final _PointsAndFaces(:points, :faces) = _mergeParts([
+    ...legs,
+    seat,
+    back,
+  ], centers);
   return EditMesh.fromFaces(points, faces);
 }
 
@@ -262,10 +263,7 @@ EditMesh capsuleMesh(
 /// independent of `fitCapsuleByInertia`'s own derivation (both start from
 /// the same textbook cylinder/hemisphere decomposition, but this is written
 /// directly in closed form rather than solved for).
-({double mass, double iz, double iPerp}) handComputedCapsule(
-  double r,
-  double h,
-) {
+_CapsuleInertia _handComputedCapsule(double r, double h) {
   final volume = math.pi * r * r * h + (4.0 / 3.0) * math.pi * r * r * r;
   final mCyl = math.pi * r * r * h;
   final mSph = (4.0 / 3.0) * math.pi * r * r * r;
@@ -274,7 +272,7 @@ EditMesh capsuleMesh(
   final iCylPerp = mCyl * (h * h / 12 + r * r / 4);
   final iSphPerpAboutCentre = (83.0 / 320.0) * mSph * r * r + mSph * d * d;
   final iPerp = iCylPerp + iSphPerpAboutCentre;
-  return (mass: volume, iz: iz, iPerp: iPerp);
+  return _CapsuleInertia(mass: volume, iz: iz, iPerp: iPerp);
 }
 
 void main() {
@@ -358,7 +356,7 @@ void main() {
 
     test('the fit agrees with the hand-computed analytic capsule', () {
       const r0 = 0.4, h0 = 1.0;
-      final hand = handComputedCapsule(r0, h0);
+      final hand = _handComputedCapsule(r0, h0);
       final mesh = capsuleMesh(r0, h0);
       final inertia = computeMeshInertia(mesh);
       final principal = principalAxesOf(inertia);
@@ -469,13 +467,14 @@ void main() {
       // touching grids weld into one seamless surface rather than two
       // that merely happen to occupy adjacent space.
       const spacing = 0.25;
-      final wide = subdividedBox(Vector3(1.0, 0.5, 0.5), spacing: spacing);
-      final tall = subdividedBox(Vector3(0.5, 0.5, 0.5), spacing: spacing);
-      final (points, faces) = mergeParts(
+      final wide = _subdividedBox(Vector3(1.0, 0.5, 0.5), spacing: spacing);
+      final tall = _subdividedBox(Vector3(0.5, 0.5, 0.5), spacing: spacing);
+      final _PointsAndFaces(:points, :faces) = _mergeParts(
         [wide, tall],
         [Vector3(1.0, 0.5, 0.5), Vector3(0.5, 1.5, 0.5)],
       );
-      final (merged, weldedFaces) = weldByPosition(points, faces);
+      final _PointsAndFaces(points: merged, faces: weldedFaces) =
+          _weldByPosition(points, faces);
       final lShape = EditMesh.fromFaces(merged, weldedFaces);
 
       final components = decomposeConvex(lShape, maxPieces: 1, seed: 1);
@@ -515,4 +514,36 @@ void main() {
       expect(wrongVolume, isNot(closeTo(rightVolume, 1e-9)));
     });
   });
+}
+
+/// A mesh description: points and the faces indexing them.
+final class _PointsAndFaces {
+  const _PointsAndFaces(this.points, this.faces);
+
+  final List<Vector3> points;
+  final List<List<int>> faces;
+}
+
+/// A box face's outward normal and the two edge directions its grid runs
+/// along.
+final class _FaceFrame {
+  const _FaceFrame(this.normal, this.u, this.v);
+
+  final Vector3 normal;
+  final Vector3 u;
+  final Vector3 v;
+}
+
+/// A capsule's mass and its moments of inertia about its own axis and
+/// across it, at unit density.
+final class _CapsuleInertia {
+  const _CapsuleInertia({
+    required this.mass,
+    required this.iz,
+    required this.iPerp,
+  });
+
+  final double mass;
+  final double iz;
+  final double iPerp;
 }

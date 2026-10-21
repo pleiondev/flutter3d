@@ -10,7 +10,7 @@ import 'package:vector_math/vector_math.dart';
 
 /// The bounding box of every live vertex — what says a model is the size a
 /// person expects rather than a metre of anything.
-({Vector3 min, Vector3 max}) _bounds(EditMesh mesh) {
+_Bounds _bounds(EditMesh mesh) {
   final min = Vector3.all(double.infinity);
   final max = Vector3.all(-double.infinity);
   for (var v = 0; v < mesh.vertexSlotCount; v++) {
@@ -19,7 +19,7 @@ import 'package:vector_math/vector_math.dart';
     Vector3.min(min, at, min);
     Vector3.max(max, at, max);
   }
-  return (min: min, max: max);
+  return _Bounds(min: min, max: max);
 }
 
 void main() {
@@ -80,11 +80,11 @@ void main() {
       // one to look right on its own. Every model passes its own eye test
       // and the chair does not fit under the table, which is the first
       // thing anybody notices and the last thing they can explain.
-      final ({Vector3 max, Vector3 min}) chair = _bounds(diningChair());
+      final _Bounds chair = _bounds(diningChair());
       expect(chair.max.y, closeTo(0.85, 0.02));
       expect(chair.max.x - chair.min.x, closeTo(0.44, 0.02));
 
-      final ({Vector3 max, Vector3 min}) table = _bounds(diningTable());
+      final _Bounds table = _bounds(diningTable());
       expect(table.max.y, closeTo(0.74, 0.01));
       expect(table.max.x - table.min.x, closeTo(1.6, 0.01));
 
@@ -94,7 +94,7 @@ void main() {
     });
 
     test('a mug is a mug and not a barrel', () {
-      final ({Vector3 max, Vector3 min}) it = _bounds(mug());
+      final _Bounds it = _bounds(mug());
       expect(it.max.y, closeTo(0.095, 0.005));
       // Across the cup, handle excluded on the far side: 95 plus the
       // handle's own reach.
@@ -102,7 +102,7 @@ void main() {
     });
 
     test('a door is 900 by 2040 in a frame that is bigger than it', () {
-      final ({Vector3 max, Vector3 min}) it = _bounds(door());
+      final _Bounds it = _bounds(door());
       expect(it.max.y, greaterThan(2.04));
       expect(it.max.x - it.min.x, closeTo(1.02, 0.02));
     });
@@ -118,7 +118,7 @@ void main() {
         }.contains(recipe.id)) {
           continue;
         }
-        final ({Vector3 max, Vector3 min}) it = _bounds(recipe.build());
+        final _Bounds it = _bounds(recipe.build());
         expect(it.min.y, greaterThanOrEqualTo(-0.001), reason: recipe.id);
       }
     });
@@ -136,7 +136,15 @@ void main() {
     expect(joined.vertexCount, one.vertexCount + two.vertexCount);
     joined.validate();
 
-    final ({Vector3 max, Vector3 min}) it = _bounds(joined);
+    final _Bounds it = _bounds(joined);
     expect(it.max.x - it.min.x, closeTo(3, 1e-6));
   });
+}
+
+/// A bounding box, from its lowest corner to its highest, in metres.
+final class _Bounds {
+  const _Bounds({required this.min, required this.max});
+
+  final Vector3 min;
+  final Vector3 max;
 }

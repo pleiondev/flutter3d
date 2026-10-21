@@ -478,8 +478,8 @@ final class Multires {
           corners[i],
           corners[i + 1],
         ], heightAt);
-        lowest = math.min(lowest, range.$1);
-        highest = math.max(highest, range.$2);
+        lowest = math.min(lowest, range.lowest);
+        highest = math.max(highest, range.highest);
       }
     }
     return DisplacementMap(
@@ -521,7 +521,7 @@ final class Multires {
 
 /// Fills the triangle [corners] (half-edges of [mesh], each carrying a UV and
 /// a vertex) into [heights], and answers the lowest and highest it wrote.
-(double, double) _rasterizeTriangle(
+_HeightRange _rasterizeTriangle(
   EditMesh mesh,
   Float32List heights,
   int size,
@@ -537,7 +537,7 @@ final class Multires {
   final x1 = uvs[1].x * size, y1 = uvs[1].y * size;
   final x2 = uvs[2].x * size, y2 = uvs[2].y * size;
   final area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
-  if (area.abs() < 1e-12) return (0, 0);
+  if (area.abs() < 1e-12) return const _HeightRange(0, 0);
 
   final int minX = math.max(0, math.min(x0, math.min(x1, x2)).floor());
   final int maxX = math.min(size - 1, math.max(x0, math.max(x1, x2)).ceil());
@@ -560,5 +560,17 @@ final class Multires {
       highest = math.max(highest, height);
     }
   }
-  return (lowest, highest);
+  return _HeightRange(lowest, highest);
+}
+
+/// The lowest and highest heights one triangle wrote into a displacement
+/// map, both zero when it wrote nothing below or above zero.
+final class _HeightRange {
+  const _HeightRange(this.lowest, this.highest);
+
+  /// The smallest height, in metres.
+  final double lowest;
+
+  /// The largest height, in metres.
+  final double highest;
 }

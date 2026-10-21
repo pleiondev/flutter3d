@@ -144,11 +144,7 @@ final class MeshPicker {
 
   /// The closest approach between the ray and the segment, as how far along the
   /// ray it happens and how wide the gap is there.
-  ({double depth, double gap}) _rayToSegment(
-    LocalRay ray,
-    Vector3 from,
-    Vector3 to,
-  ) {
+  _SegmentApproach _rayToSegment(LocalRay ray, Vector3 from, Vector3 to) {
     final along = to - from;
     final between = ray.origin - from;
     final dd = ray.direction.dot(ray.direction);
@@ -167,6 +163,18 @@ final class MeshPicker {
     final on = from + along * s;
     final depth = (on - ray.origin).dot(ray.direction);
     final gap = (on - (ray.origin + ray.direction * depth)).length;
-    return (depth: depth, gap: gap);
+    return _SegmentApproach(depth: depth, gap: gap);
   }
+}
+
+/// The closest approach between a ray and a segment: how far along the ray
+/// it happens and how wide the gap is there, both in the mesh's local units.
+final class _SegmentApproach {
+  const _SegmentApproach({required this.depth, required this.gap});
+
+  /// How far along the ray, in the mesh's local units.
+  final double depth;
+
+  /// How wide the gap is, in the mesh's local units.
+  final double gap;
 }

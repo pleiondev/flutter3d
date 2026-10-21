@@ -127,7 +127,7 @@ void lscm(
     uv1 = pinUv1 ?? Vector2.zero();
     uv2 = pinUv2 ?? Vector2(1, 0);
   } else {
-    final (a, b) = _pickFarApartPair(mesh, vertices);
+    final _PinPair(:a, :b) = _pickFarApartPair(mesh, vertices);
     pin1 = a;
     pin2 = b;
     final distance = mesh.positionOf(a).distanceTo(mesh.positionOf(b));
@@ -169,22 +169,22 @@ void lscm(
   // contribution accumulates `coefficient_i * coefficient_j` into every pair
   // of degrees of freedom the row touches — `AᵀA`, built directly as a sum
   // of these per-row outer products, without ever forming `A`.
-  void accumulateRow(List<(int vertex, double coefU, double coefV)> terms) {
+  void accumulateRow(List<_ConformalTerm> terms) {
     var constant = 0.0;
-    final free = <(int dof, double coef)>[];
-    for (final (vertex, coefU, coefV) in terms) {
+    final free = <_DofCoefficient>[];
+    for (final _ConformalTerm(:vertex, :coefU, :coefV) in terms) {
       final pinned = pinnedUvOf(vertex);
       if (pinned != null) {
         constant += coefU * pinned.x + coefV * pinned.y;
         continue;
       }
       final k = freeIndex[vertex]!;
-      if (coefU != 0) free.add((k * 2, coefU));
-      if (coefV != 0) free.add((k * 2 + 1, coefV));
+      if (coefU != 0) free.add(_DofCoefficient(k * 2, coefU));
+      if (coefV != 0) free.add(_DofCoefficient(k * 2 + 1, coefV));
     }
-    for (final (di, ci) in free) {
+    for (final _DofCoefficient(dof: di, coef: ci) in free) {
       rhs[di] += -ci * constant;
-      for (final (dj, cj) in free) {
+      for (final _DofCoefficient(dof: dj, coef: cj) in free) {
         rowCols[di].add(dj);
         rowVals[di].add(ci * cj);
       }
@@ -254,7 +254,7 @@ void _writeIslandUv(
 /// longest bounding-box axis — an O(n) stand-in for the true farthest pair
 /// (an O(n²) search), close enough for fixing an unwrap's own scale and
 /// orientation and the only choice that stays fast on a 50 000-face island.
-(int, int) _pickFarApartPair(EditMesh mesh, Set<int> vertices) {
+_PinPair _pickFarApartPair(EditMesh mesh, Set<int> vertices) {
   var minX = double.infinity, minY = double.infinity, minZ = double.infinity;
   var maxX = -double.infinity, maxY = -double.infinity, maxZ = -double.infinity;
   final p = Vector3.zero();
@@ -287,9 +287,9 @@ void _writeIslandUv(
   }
   if (lo == hi) {
     final list = vertices.toList();
-    return (list[0], list.length > 1 ? list[1] : list[0]);
+    return _PinPair(list[0], list.length > 1 ? list[1] : list[0]);
   }
-  return (lo!, hi!);
+  return _PinPair(lo!, hi!);
 }
 
 /// The conformality equations for one triangle `v0, v1, v2`, handed to
@@ -318,8 +318,7 @@ void _accumulateTriangle(
   int v0,
   int v1,
   int v2,
-  void Function(List<(int vertex, double coefU, double coefV)> row)
-  accumulateRow,
+  void Function(List<_ConformalTerm> row) accumulateRow,
 ) {
   final p0 = mesh.positionOf(v0);
   final p1 = mesh.positionOf(v1);
@@ -353,15 +352,15 @@ void _accumulateTriangle(
   final wx1 = -y2 * scale, wy1 = x2 * scale;
   final wx2 = 0.0, wy2 = -x1 * scale;
 
-  accumulateRow(<(int, double, double)>[
-    (v0, wy0, wx0),
-    (v1, wy1, wx1),
-    (v2, wy2, wx2),
+  accumulateRow(<_ConformalTerm>[
+    _ConformalTerm(v0, wy0, wx0),
+    _ConformalTerm(v1, wy1, wx1),
+    _ConformalTerm(v2, wy2, wx2),
   ]);
-  accumulateRow(<(int, double, double)>[
-    (v0, -wx0, wy0),
-    (v1, -wx1, wy1),
-    (v2, -wx2, wy2),
+  accumulateRow(<_ConformalTerm>[
+    _ConformalTerm(v0, -wx0, wy0),
+    _ConformalTerm(v1, -wx1, wy1),
+    _ConformalTerm(v2, -wx2, wy2),
   ]);
 }
 
@@ -536,4 +535,36 @@ double _dot(Float64List a, Float64List b) {
     sum += a[i] * b[i];
   }
   return sum;
+}
+
+/// The two vertices an unwrap pins when the caller named none.
+final class _PinPair {
+  const _PinPair(this.a, this.b);
+
+  final int a;
+  final int b;
+}
+
+/// One corner's share of a conformality equation: the vertex and its
+/// coefficients for `u` and `v`.
+final class _ConformalTerm {
+  const _ConformalTerm(this.vertex, this.coefU, this.coefV);
+
+  final int vertex;
+
+  /// The coefficient on `u`, a unitless factor.
+  final double coefU;
+
+  /// The coefficient on `v`, a unitless factor.
+  final double coefV;
+}
+
+/// A free degree of freedom an equation touches, and its coefficient there.
+final class _DofCoefficient {
+  const _DofCoefficient(this.dof, this.coef);
+
+  final int dof;
+
+  /// A unitless factor.
+  final double coef;
 }

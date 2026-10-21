@@ -376,16 +376,12 @@ EditMesh diningChair({
   final x = width / 2 - leg / 2;
   final z = depth / 2 - leg / 2;
   return joinMeshes(<PlacedMesh>[
-    for (final (double sx, double sz) in <(double, double)>[
-      (-x, -z),
-      (x, -z),
-      (-x, z),
-      (x, z),
-    ])
-      PlacedMesh(
-        mesh: ParametricCuboid(size: Vector3(leg, seat, leg)).toEditMesh(),
-        at: Vector3(sx, seat / 2, sz),
-      ),
+    for (final sz in <double>[-z, z])
+      for (final sx in <double>[-x, x])
+        PlacedMesh(
+          mesh: ParametricCuboid(size: Vector3(leg, seat, leg)).toEditMesh(),
+          at: Vector3(sx, seat / 2, sz),
+        ),
     PlacedMesh(
       mesh: ParametricCuboid(size: Vector3(width, 0.04, depth)).toEditMesh(),
       at: Vector3(0, seat + 0.02, 0),
@@ -456,18 +452,14 @@ EditMesh diningTable({
   final x = length / 2 - leg;
   final z = width / 2 - leg;
   return joinMeshes(<PlacedMesh>[
-    for (final (double sx, double sz) in <(double, double)>[
-      (-x, -z),
-      (x, -z),
-      (-x, z),
-      (x, z),
-    ])
-      PlacedMesh(
-        mesh: ParametricCuboid(
-          size: Vector3(leg, height - 0.04, leg),
-        ).toEditMesh(),
-        at: Vector3(sx, (height - 0.04) / 2, sz),
-      ),
+    for (final sz in <double>[-z, z])
+      for (final sx in <double>[-x, x])
+        PlacedMesh(
+          mesh: ParametricCuboid(
+            size: Vector3(leg, height - 0.04, leg),
+          ).toEditMesh(),
+          at: Vector3(sx, (height - 0.04) / 2, sz),
+        ),
     PlacedMesh(
       mesh: ParametricCuboid(size: Vector3(length, 0.04, width)).toEditMesh(),
       at: Vector3(0, height - 0.02, 0),

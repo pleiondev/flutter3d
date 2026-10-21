@@ -22,12 +22,15 @@ void edit(EditMesh mesh, void Function() body) {
 }
 
 /// A mesh, its plan and a tree over it, which is what a viewport holds.
-({EditMesh mesh, MeshLayoutPlan plan, MeshBvh bvh, MeshPicker picker}) staged(
-  EditMesh mesh,
-) {
+_Staged _staged(EditMesh mesh) {
   final plan = MeshLayoutPlan()..build(mesh);
   final bvh = MeshBvh(mesh, plan);
-  return (mesh: mesh, plan: plan, bvh: bvh, picker: MeshPicker(mesh, bvh));
+  return _Staged(
+    mesh: mesh,
+    plan: plan,
+    bvh: bvh,
+    picker: MeshPicker(mesh, bvh),
+  );
 }
 
 /// The nearest face [ray] hits, found by asking every triangle of the plan.
@@ -56,7 +59,7 @@ int scanForFace(EditMesh mesh, MeshLayoutPlan plan, LocalRay ray) {
 void main() {
   group('the tree over a mesh', () {
     test('a ray at the top of a box finds the top of the box', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
 
       final hit = it.bvh.rayCast(
         LocalRay(Vector3(0, 0, 5), Vector3(0, 0, -1)),
@@ -74,7 +77,7 @@ void main() {
       final ImportedMesh(:mesh) = importMeshData(
         const SphereShape(radius: 1, segments: 16, rings: 8).build(),
       );
-      final it = staged(mesh);
+      final it = _staged(mesh);
       final random = math.Random(1234);
 
       var hits = 0;
@@ -99,7 +102,7 @@ void main() {
     });
 
     test('a refit follows the vertices and keeps the tree', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
       final ray = LocalRay(Vector3(3, 0, 5), Vector3(0, 0, -1));
       expect(it.bvh.rayCast(ray), isNull);
 
@@ -123,7 +126,7 @@ void main() {
     });
 
     test('a rebuild is what an extrusion needs', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
       expect(it.bvh.triangleCount, 12);
 
       edit(it.mesh, () {
@@ -148,7 +151,7 @@ void main() {
     });
 
     test('a box and a frustum answer in faces', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
 
       final whole = it.bvh.facesInAabb(
         Aabb3.minMax(Vector3.all(-9), Vector3.all(9)),
@@ -186,7 +189,7 @@ void main() {
 
   group('picking a face', () {
     test('a click in the middle of a face selects that face', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
 
       expect(
         it.picker.faceAt(LocalRay(Vector3(0, 0, 5), Vector3(0, 0, -1))),
@@ -205,7 +208,7 @@ void main() {
     });
 
     test('a maximum distance stops the ray short', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
 
       expect(
         it.picker.faceAt(
@@ -219,7 +222,7 @@ void main() {
 
   group('picking a vertex', () {
     test('the nearest corner within the radius, and none outside it', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
       // Aimed at the corner (0.5, 0.5, 0.5), which is vertex 6.
       final ray = LocalRay(Vector3(0.5, 0.5, 5), Vector3(0, 0, -1));
 
@@ -235,7 +238,7 @@ void main() {
     });
 
     test('the one in front, not the one closest to the line', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
       // Down the corner of the box: vertex 6 at z = 0.5 and vertex 2 at
       // z = −0.5 are both on the line.
       final ray = LocalRay(Vector3(0.5, 0.5, 5), Vector3(0, 0, -1));
@@ -249,7 +252,7 @@ void main() {
     test('with visibleOnly, what the surface hides is not offered', () {
       // A wall with a vertex behind it, and the wall's own corners far enough
       // out that nothing but the hidden one is within reach of the line.
-      final it = staged(
+      final it = _staged(
         EditMesh.fromFaces(
           <Vector3>[
             Vector3(-3, -3, 1),
@@ -283,7 +286,7 @@ void main() {
 
   group('picking an edge', () {
     test('the edge the ray runs nearest to', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
       // Aimed at the middle of the edge between (0.5, −0.5, 0.5) and
       // (0.5, 0.5, 0.5), which runs up the right of the top face.
       final found = it.picker.edgeNear(
@@ -304,7 +307,7 @@ void main() {
     });
 
     test('nothing within the radius is nothing', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
 
       expect(
         it.picker.edgeNear(
@@ -318,7 +321,7 @@ void main() {
 
   group('a rectangle drag', () {
     test('a box round half a cube takes four corners', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
       // Everything from z = −1 to z = 0: the four corners of the −Z face.
       final frustum = Frustum.matrix(
         makeOrthographicMatrix(-2, 2, -2, 2, 0.01, 1),
@@ -336,7 +339,7 @@ void main() {
     });
 
     test('a box round nothing takes nothing', () {
-      final it = staged(EditMesh.cuboid());
+      final it = _staged(EditMesh.cuboid());
 
       expect(
         it.picker
@@ -349,4 +352,19 @@ void main() {
       );
     });
   });
+}
+
+/// What [_staged] sets up: the mesh, its plan, the tree and the picker.
+final class _Staged {
+  const _Staged({
+    required this.mesh,
+    required this.plan,
+    required this.bvh,
+    required this.picker,
+  });
+
+  final EditMesh mesh;
+  final MeshLayoutPlan plan;
+  final MeshBvh bvh;
+  final MeshPicker picker;
 }

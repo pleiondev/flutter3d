@@ -9,7 +9,7 @@ import 'package:vector_math/vector_math.dart';
 
 /// Two squares facing each other, four metres apart — the shape a bridge is
 /// for, and the smallest one there is.
-(EditMesh, Selection) _twoBorders() {
+_TwoBorders _twoBorders() {
   final mesh = EditMesh.empty()..beginStep();
   final low = <int>[
     mesh.addVertex(Vector3(-1, 0, -1)),
@@ -31,12 +31,12 @@ import 'package:vector_math/vector_math.dart';
     for (var half = 0; half < mesh.halfEdgeSlotCount; half++)
       if (!mesh.hasLiveTwin(half)) half,
   ];
-  return (mesh, Selection.of(ElementLevel.edge, borders));
+  return _TwoBorders(mesh, Selection.of(ElementLevel.edge, borders));
 }
 
 void main() {
   test('two four-edge borders give four quads', () {
-    final (EditMesh mesh, Selection borders) = _twoBorders();
+    final _TwoBorders(:mesh, :borders) = _twoBorders();
     mesh.beginStep();
     final OpResult result = bridgeLoops(mesh, borders);
     mesh.endStep();
@@ -54,7 +54,7 @@ void main() {
   });
 
   test('and the result is closed: no border edge is left anywhere', () {
-    final (EditMesh mesh, Selection borders) = _twoBorders();
+    final _TwoBorders(:mesh, :borders) = _twoBorders();
     mesh.beginStep();
     bridgeLoops(mesh, borders);
     mesh.endStep();
@@ -72,7 +72,7 @@ void main() {
   });
 
   test('the ring is joined corner to nearest corner, not index to index', () {
-    final (EditMesh mesh, Selection borders) = _twoBorders();
+    final _TwoBorders(:mesh, :borders) = _twoBorders();
     mesh.beginStep();
     final OpResult result = bridgeLoops(mesh, borders);
     mesh.endStep();
@@ -146,4 +146,12 @@ void main() {
     expect(result.reason, contains('3'));
     expect(mesh.faceCount, 2);
   });
+}
+
+/// The mesh [_twoBorders] builds and the selection of its border edges.
+final class _TwoBorders {
+  const _TwoBorders(this.mesh, this.borders);
+
+  final EditMesh mesh;
+  final Selection borders;
 }

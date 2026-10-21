@@ -141,14 +141,15 @@ void _shrinkWrap(EditMesh mesh, TriangleBvh sourceBvh) {
     final fromOutward = sourceBvh.rayCast(outward, maxDistance: margin * 2);
     final fromInward = sourceBvh.rayCast(inward, maxDistance: margin * 2);
 
-    final Vector3? landed = switch ((fromOutward, fromInward)) {
-      (final o?, final i?) =>
-        (o.distance - margin).abs() <= (i.distance - margin).abs()
-            ? o.point
-            : i.point,
-      (final o?, null) => o.point,
-      (null, final i?) => i.point,
-      (null, null) => null,
+    final Vector3? landed = switch (fromOutward) {
+      final o? => switch (fromInward) {
+        final i? =>
+          (o.distance - margin).abs() <= (i.distance - margin).abs()
+              ? o.point
+              : i.point,
+        null => o.point,
+      },
+      null => fromInward?.point,
     };
     if (landed != null) mesh.moveVertex(vertex, landed);
   }

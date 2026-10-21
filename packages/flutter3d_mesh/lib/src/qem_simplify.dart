@@ -314,7 +314,7 @@ class _Simplifier {
   /// [offset]) and its cost there — solving the 3×3 linear system for the
   /// quadric's minimum, falling back to the better of [ax]/[bx]/midpoint when
   /// that system is too close to singular to trust.
-  ({double x, double y, double z, double cost}) _solve(
+  _SolvedCollapse _solve(
     Float64List q,
     int offset,
     double ax,
@@ -367,7 +367,7 @@ class _Simplifier {
           (a2 * (b2 * rz - ry * bc) -
               ab * (ab * rz - ry * ac) +
               rx * (ab * bc - b2 * ac));
-      return (x: x, y: y, z: z, cost: costAt(x, y, z));
+      return _SolvedCollapse(x: x, y: y, z: z, cost: costAt(x, y, z));
     }
 
     final mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2;
@@ -375,12 +375,12 @@ class _Simplifier {
     final costB = costAt(bx, by, bz);
     final costM = costAt(mx, my, mz);
     if (costA <= costB && costA <= costM) {
-      return (x: ax, y: ay, z: az, cost: costA);
+      return _SolvedCollapse(x: ax, y: ay, z: az, cost: costA);
     }
     if (costB <= costA && costB <= costM) {
-      return (x: bx, y: by, z: bz, cost: costB);
+      return _SolvedCollapse(x: bx, y: by, z: bz, cost: costB);
     }
-    return (x: mx, y: my, z: mz, cost: costM);
+    return _SolvedCollapse(x: mx, y: my, z: mz, cost: costM);
   }
 
   /// Every triangle touching [a] or [b] that survives their collapse — i.e.
@@ -720,18 +720,8 @@ class _EdgeHeap {
     _tz[j] = ttz;
   }
 
-  ({
-    double cost,
-    int a,
-    int b,
-    int verA,
-    int verB,
-    double tx,
-    double ty,
-    double tz,
-  })
-  pop() {
-    final result = (
+  _HeapEntry pop() {
+    final result = _HeapEntry(
       cost: _cost[0],
       a: _a[0],
       b: _b[0],
@@ -1055,9 +1045,9 @@ class _AttributedSimplifier {
       final i0 = triangles[t * 3],
           i1 = triangles[t * 3 + 1],
           i2 = triangles[t * 3 + 2];
-      for (final pair in <(int, int)>[(i0, i1), (i1, i2), (i2, i0)]) {
-        (edgeTriangles[edgeKey(pair.$1, pair.$2)] ??= <int>[]).add(t);
-      }
+      (edgeTriangles[edgeKey(i0, i1)] ??= <int>[]).add(t);
+      (edgeTriangles[edgeKey(i1, i2)] ??= <int>[]).add(t);
+      (edgeTriangles[edgeKey(i2, i0)] ??= <int>[]).add(t);
     }
 
     Vector3 posOf(int i) =>
@@ -1267,7 +1257,7 @@ class _AttributedSimplifier {
 
   int get _vertexCount => _vertexAlive.length;
 
-  ({double x, double y, double z, double cost}) _solve(
+  _SolvedCollapse _solve(
     Float64List q,
     int offset,
     double ax,
@@ -1319,7 +1309,7 @@ class _AttributedSimplifier {
           (a2 * (b2 * rz - ry * bc) -
               ab * (ab * rz - ry * ac) +
               rx * (ab * bc - b2 * ac));
-      return (x: x, y: y, z: z, cost: costAt(x, y, z));
+      return _SolvedCollapse(x: x, y: y, z: z, cost: costAt(x, y, z));
     }
 
     final mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2;
@@ -1327,12 +1317,12 @@ class _AttributedSimplifier {
     final costB = costAt(bx, by, bz);
     final costM = costAt(mx, my, mz);
     if (costA <= costB && costA <= costM) {
-      return (x: ax, y: ay, z: az, cost: costA);
+      return _SolvedCollapse(x: ax, y: ay, z: az, cost: costA);
     }
     if (costB <= costA && costB <= costM) {
-      return (x: bx, y: by, z: bz, cost: costB);
+      return _SolvedCollapse(x: bx, y: by, z: bz, cost: costB);
     }
-    return (x: mx, y: my, z: mz, cost: costM);
+    return _SolvedCollapse(x: mx, y: my, z: mz, cost: costM);
   }
 
   List<int> _survivingNeighborTriangles(int a, int b) {
@@ -1685,12 +1675,17 @@ class _AttributedSimplifier {
   /// wedges keep their attributes for the same reason.
   void _pushEdge(_EdgeHeap heap, int u, int v) {
     final lo = math.min(u, v), hi = math.max(u, v);
-    final (int kept, int removed) = _canCollapse(hi, lo)
-        ? (lo, hi)
-        : _canCollapse(lo, hi)
-        ? (hi, lo)
-        : (-1, -1);
-    if (kept < 0) return;
+    final int kept;
+    final int removed;
+    if (_canCollapse(hi, lo)) {
+      kept = lo;
+      removed = hi;
+    } else if (_canCollapse(lo, hi)) {
+      kept = hi;
+      removed = lo;
+    } else {
+      return;
+    }
 
     final combined = Float64List(_quadricSize);
     for (var k = 0; k < _quadricSize; k++) {
@@ -1712,7 +1707,12 @@ class _AttributedSimplifier {
             _positions[removed * 3 + 1],
             _positions[removed * 3 + 2],
           )
-        : (x: kx, y: ky, z: kz, cost: _quadricCost(combined, 0, kx, ky, kz));
+        : _SolvedCollapse(
+            x: kx,
+            y: ky,
+            z: kz,
+            cost: _quadricCost(combined, 0, kx, ky, kz),
+          );
     heap.push(
       solved.cost,
       kept,
@@ -1795,4 +1795,58 @@ class _AttributedSimplifier {
       indices: Uint32List.fromList(indices),
     );
   }
+}
+
+/// Where a collapse puts the vertex it keeps, and the quadric cost there.
+final class _SolvedCollapse {
+  const _SolvedCollapse({
+    required this.x,
+    required this.y,
+    required this.z,
+    required this.cost,
+  });
+
+  /// The kept vertex's x, in the mesh's own units.
+  final double x;
+
+  /// Its y, in the mesh's own units.
+  final double y;
+
+  /// Its z, in the mesh's own units.
+  final double z;
+
+  /// The quadric error there, in squared units of the mesh.
+  final double cost;
+}
+
+/// The cheapest queued collapse, as [_EdgeHeap.pop] hands it out: the cost,
+/// the kept and removed vertices with the versions they had when queued,
+/// and the kept vertex's target position.
+final class _HeapEntry {
+  const _HeapEntry({
+    required this.cost,
+    required this.a,
+    required this.b,
+    required this.verA,
+    required this.verB,
+    required this.tx,
+    required this.ty,
+    required this.tz,
+  });
+
+  /// The quadric error of the collapse, in squared units of the mesh.
+  final double cost;
+  final int a;
+  final int b;
+  final int verA;
+  final int verB;
+
+  /// The target's x, in the mesh's own units.
+  final double tx;
+
+  /// The target's y, in the mesh's own units.
+  final double ty;
+
+  /// The target's z, in the mesh's own units.
+  final double tz;
 }

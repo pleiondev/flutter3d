@@ -12,7 +12,7 @@ import 'package:vector_math/vector_math.dart';
 /// Two quads that touch along `x = 1` in space and are *apart* in the UV
 /// layout: the left one takes `u` 0..0.4 and the right one 0.6..1. A brush
 /// on the join has to paint both, and nothing in the gap between them.
-({EditMesh mesh, TriangleBvh surface}) seamed() {
+_Seamed _seamed() {
   final builder = EditMeshBuilder();
   builder
     ..addVertex(Vector3(0, 0, 0))
@@ -39,22 +39,24 @@ import 'package:vector_math/vector_math.dart';
   };
 
   mesh.beginStep();
-  for (final (int face, Map<int, List<double>> uvs)
-      in <(int, Map<int, List<double>>)>[(left, leftUv), (right, rightUv)]) {
+  void layOut(int face, Map<int, List<double>> uvs) {
     mesh.forEachHalfEdge(face, (int he) {
       final List<double> uv = uvs[mesh.originOf(he)]!;
       mesh.setUv(he, Vector2(uv[0], uv[1]));
     });
   }
+
+  layOut(left, leftUv);
+  layOut(right, rightUv);
   mesh.endStep();
   mesh.clearJournal();
-  return (mesh: mesh, surface: surfaceOf(mesh));
+  return _Seamed(mesh: mesh, surface: surfaceOf(mesh));
 }
 
 void main() {
   group('a brush on a seam', () {
     test('paints both islands', () {
-      final (:mesh, :surface) = seamed();
+      final _Seamed(:mesh, :surface) = _seamed();
       final List<UvSpan> spans = projectBrush(
         mesh: mesh,
         surface: surface,
@@ -86,7 +88,7 @@ void main() {
     });
 
     test('and nothing in the gap between them', () {
-      final (:mesh, :surface) = seamed();
+      final _Seamed(:mesh, :surface) = _seamed();
       final List<UvSpan> spans = projectBrush(
         mesh: mesh,
         surface: surface,
@@ -107,7 +109,7 @@ void main() {
 
   group('the ball', () {
     test('leaves texels outside the 3D radius untouched', () {
-      final (:mesh, :surface) = seamed();
+      final _Seamed(:mesh, :surface) = _seamed();
       final List<UvSpan> spans = projectBrush(
         mesh: mesh,
         surface: surface,
@@ -124,7 +126,7 @@ void main() {
     });
 
     test('and the weight falls off from the middle', () {
-      final (:mesh, :surface) = seamed();
+      final _Seamed(:mesh, :surface) = _seamed();
       final List<UvSpan> spans = projectBrush(
         mesh: mesh,
         surface: surface,
@@ -145,7 +147,7 @@ void main() {
     });
 
     test('a radius of nothing paints nothing', () {
-      final (:mesh, :surface) = seamed();
+      final _Seamed(:mesh, :surface) = _seamed();
       expect(
         projectBrush(
           mesh: mesh,
@@ -159,7 +161,7 @@ void main() {
     });
 
     test('and a brush nowhere near the mesh paints nothing', () {
-      final (:mesh, :surface) = seamed();
+      final _Seamed(:mesh, :surface) = _seamed();
       expect(
         projectBrush(
           mesh: mesh,
@@ -175,7 +177,7 @@ void main() {
 
   group('the spans', () {
     test('are runs of neighbouring texels, in order', () {
-      final (:mesh, :surface) = seamed();
+      final _Seamed(:mesh, :surface) = _seamed();
       final List<UvSpan> spans = projectBrush(
         mesh: mesh,
         surface: surface,
@@ -197,4 +199,12 @@ void main() {
       expect(texelsIn(spans), greaterThan(0));
     });
   });
+}
+
+/// The seamed mesh and a triangle tree over it.
+final class _Seamed {
+  const _Seamed({required this.mesh, required this.surface});
+
+  final EditMesh mesh;
+  final TriangleBvh surface;
 }

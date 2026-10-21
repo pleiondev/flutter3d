@@ -53,7 +53,7 @@ OpResult insetFaces(
   final made = <int>[];
   final moved = <int>{};
   for (final face in faces.ids) {
-    final (int? inner, String? refusal) = _insetOneFace(
+    final _InsetOutcome(:inner, :refusal) = _insetOneFace(
       mesh,
       face,
       thickness,
@@ -74,14 +74,14 @@ OpResult insetFaces(
 /// Insets [face] on its own, or the sentence to show somebody when it
 /// cannot. The face this returns is the same id [face] was — its own
 /// half-edges are remapped onto the new, inset ring rather than replaced.
-(int?, String?) _insetOneFace(
+_InsetOutcome _insetOneFace(
   EditMesh mesh,
   int face,
   double thickness,
   double depth,
 ) {
   if (!mesh.isFaceAlive(face)) {
-    return (null, 'a selected face is no longer there');
+    return const _InsetOutcome.refused('a selected face is no longer there');
   }
 
   final boundary = <int>[]; // half-edges of the face, in loop order
@@ -123,7 +123,7 @@ OpResult insetFaces(
     mesh.weldTwins(firsts[i] + 1, firsts[next] + 3);
   }
 
-  return (face, null);
+  return _InsetOutcome.inset(face);
 }
 
 /// [positions] moved inward by [thickness] and along [normal] by [depth],
@@ -217,4 +217,15 @@ void _inheritWall(EditMesh mesh, int wall, int first, int source) {
       ..setUv(first + 2, Vector2(1, 1))
       ..setUv(first + 3, Vector2(0, 1));
   }
+}
+
+/// What [_insetOneFace] did: the inset face, or the sentence explaining why
+/// it could not — exactly one of the two is non-null.
+final class _InsetOutcome {
+  const _InsetOutcome.inset(int this.inner) : refusal = null;
+
+  const _InsetOutcome.refused(String this.refusal) : inner = null;
+
+  final int? inner;
+  final String? refusal;
 }

@@ -545,15 +545,27 @@ final class EditMesh {
       _existingLayer(domain, attribute) != null;
 
   Object? _existingLayer(MeshDomain domain, MeshAttribute attribute) =>
-      switch ((domain, attribute)) {
-        (MeshDomain.corner, MeshAttribute.uv0) => _uv0,
-        (MeshDomain.corner, MeshAttribute.color) => _color,
-        (MeshDomain.vertex, MeshAttribute.weights) => _weights,
-        (MeshDomain.vertex, MeshAttribute.joints) => _joints,
-        (MeshDomain.edge, MeshAttribute.crease) => _crease,
-        (MeshDomain.edge, MeshAttribute.flags) => _edgeFlags,
-        (MeshDomain.face, MeshAttribute.flags) => _faceFlags,
-        (MeshDomain.face, MeshAttribute.materialSlot) => _materialSlot,
+      switch (domain) {
+        MeshDomain.corner => switch (attribute) {
+          MeshAttribute.uv0 => _uv0,
+          MeshAttribute.color => _color,
+          _ => null,
+        },
+        MeshDomain.vertex => switch (attribute) {
+          MeshAttribute.weights => _weights,
+          MeshAttribute.joints => _joints,
+          _ => null,
+        },
+        MeshDomain.edge => switch (attribute) {
+          MeshAttribute.crease => _crease,
+          MeshAttribute.flags => _edgeFlags,
+          _ => null,
+        },
+        MeshDomain.face => switch (attribute) {
+          MeshAttribute.flags => _faceFlags,
+          MeshAttribute.materialSlot => _materialSlot,
+          _ => null,
+        },
         _ => null,
       };
 
@@ -1985,40 +1997,40 @@ final class EditMesh {
   /// save is `doc-08`'s, and the plan's answer is that saving is a boundary
   /// the undo stack does not cross.
   Uint8List toBytes() {
-    final sections = <(String, TypedData)>[
-      (
+    final sections = <_Section>[
+      _Section(
         _sizes,
         Int32List.fromList(<int>[_vertexSlots, _faceSlots, _halfEdgeSlots]),
       ),
-      (_positions_, _floatsOf(_positions, _vertexSlots * 3)),
-      (_origins, _intsOf(_origin, _halfEdgeSlots)),
-      (_nexts, _intsOf(_next, _halfEdgeSlots)),
-      (_twins, _intsOf(_twin, _halfEdgeSlots)),
-      (_halfEdgeFaces, _intsOf(_halfEdgeFace, _halfEdgeSlots)),
-      (_faceHalfEdges, _intsOf(_faceHalfEdge, _faceSlots)),
-      (_outgoings, _intsOf(_outgoing, _vertexSlots)),
-      (_vertexAlives, _intsOf(_vertexAlive, _vertexSlots)),
-      (_faceAlives, _intsOf(_faceAlive, _faceSlots)),
+      _Section(_positions_, _floatsOf(_positions, _vertexSlots * 3)),
+      _Section(_origins, _intsOf(_origin, _halfEdgeSlots)),
+      _Section(_nexts, _intsOf(_next, _halfEdgeSlots)),
+      _Section(_twins, _intsOf(_twin, _halfEdgeSlots)),
+      _Section(_halfEdgeFaces, _intsOf(_halfEdgeFace, _halfEdgeSlots)),
+      _Section(_faceHalfEdges, _intsOf(_faceHalfEdge, _faceSlots)),
+      _Section(_outgoings, _intsOf(_outgoing, _vertexSlots)),
+      _Section(_vertexAlives, _intsOf(_vertexAlive, _vertexSlots)),
+      _Section(_faceAlives, _intsOf(_faceAlive, _faceSlots)),
       if (_uv0 case final JournaledFloats it)
-        (_uvs, _floatsOf(it, _halfEdgeSlots * 2)),
+        _Section(_uvs, _floatsOf(it, _halfEdgeSlots * 2)),
       if (_color case final JournaledFloats it)
-        (_colors, _floatsOf(it, _halfEdgeSlots * 4)),
+        _Section(_colors, _floatsOf(it, _halfEdgeSlots * 4)),
       if (_weights case final JournaledFloats it)
-        (_weightsTag, _floatsOf(it, _vertexSlots * 4)),
+        _Section(_weightsTag, _floatsOf(it, _vertexSlots * 4)),
       if (_joints case final JournaledFloats it)
-        (_jointsTag, _floatsOf(it, _vertexSlots * 4)),
+        _Section(_jointsTag, _floatsOf(it, _vertexSlots * 4)),
       if (_crease case final JournaledFloats it)
-        (_creases, _floatsOf(it, _halfEdgeSlots)),
+        _Section(_creases, _floatsOf(it, _halfEdgeSlots)),
       if (_edgeFlags case final JournaledInts it)
-        (_edgeFlagsTag, _intsOf(it, _halfEdgeSlots)),
+        _Section(_edgeFlagsTag, _intsOf(it, _halfEdgeSlots)),
       if (_faceFlags case final JournaledInts it)
-        (_faceFlagsTag, _intsOf(it, _faceSlots)),
+        _Section(_faceFlagsTag, _intsOf(it, _faceSlots)),
       if (_materialSlot case final JournaledInts it)
-        (_materialSlots, _intsOf(it, _faceSlots)),
+        _Section(_materialSlots, _intsOf(it, _faceSlots)),
     ];
 
     var total = 8;
-    for (final (_, payload) in sections) {
+    for (final _Section(:payload) in sections) {
       total += 8 + ((payload.lengthInBytes + 3) & ~3);
     }
 
@@ -2029,7 +2041,7 @@ final class EditMesh {
       ..setUint32(4, _version, Endian.little);
 
     var at = 8;
-    for (final (tag, payload) in sections) {
+    for (final _Section(:tag, :payload) in sections) {
       out.setRange(at, at + 4, tag.codeUnits);
       data.setUint32(at + 4, payload.lengthInBytes, Endian.little);
       at += 8;
@@ -2233,4 +2245,13 @@ final class EditMeshBuilder {
     mesh._recount();
     return mesh;
   }
+}
+
+/// One tagged section of [EditMesh.toBytes]'s file: its four-letter tag and
+/// the numbers it carries.
+final class _Section {
+  const _Section(this.tag, this.payload);
+
+  final String tag;
+  final TypedData payload;
 }

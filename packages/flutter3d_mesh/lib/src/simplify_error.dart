@@ -69,9 +69,9 @@ double surfaceDeviation(MeshData original, MeshData simplified) {
     final a = indices[t] * 3;
     final b = indices[t + 1] * 3;
     final c = indices[t + 2] * 3;
-    final (ax, ay, az) = (positions[a], positions[a + 1], positions[a + 2]);
-    final (bx, by, bz) = (positions[b], positions[b + 1], positions[b + 2]);
-    final (cx, cy, cz) = (positions[c], positions[c + 1], positions[c + 2]);
+    final ax = positions[a], ay = positions[a + 1], az = positions[a + 2];
+    final bx = positions[b], by = positions[b + 1], bz = positions[b + 2];
+    final cx = positions[c], cy = positions[c + 1], cz = positions[c + 2];
     // Each corner is shared by several triangles and measured by each;
     // measuring it once would need a visited set that costs more than the
     // repeated query on a mesh this size.

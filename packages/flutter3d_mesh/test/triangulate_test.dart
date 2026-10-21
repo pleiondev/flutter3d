@@ -438,15 +438,15 @@ void _triangulateFacesTests() {
       late final int face;
       _edit(mesh, () {
         final ring = <int>[
-          for (final (double x, double z) in <(double, double)>[
-            (0, 0),
-            (2, 0),
-            (2, 1),
-            (1, 1),
-            (1, 2),
-            (0, 2),
+          for (final corner in <Vector3>[
+            Vector3(0, 0, 0),
+            Vector3(2, 0, 0),
+            Vector3(2, 0, 1),
+            Vector3(1, 0, 1),
+            Vector3(1, 0, 2),
+            Vector3(0, 0, 2),
           ])
-            mesh.addVertex(Vector3(x, 0, z)),
+            mesh.addVertex(corner),
         ];
         face = mesh.addFace(ring);
       });

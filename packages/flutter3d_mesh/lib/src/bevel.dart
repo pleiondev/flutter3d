@@ -195,16 +195,16 @@ OpResult _bevel(
   // Snapshotted before anything moves: `originOf` is about to stop meaning
   // "the original vertex" for every beveled edge's own half-edge, once the
   // face it belongs to gets its corners remapped in the pass below.
-  final endpointsOf = <int, (int, int)>{
+  final endpointsOf = <int, _EdgeEnds>{
     for (final e in beveledEdges)
-      e: (mesh.originOf(e), mesh.originOf(mesh.nextOf(e))),
+      e: _EdgeEnds(mesh.originOf(e), mesh.originOf(mesh.nextOf(e))),
   };
 
   var effectiveWidth = width;
   if (clampOverlap) {
     var shortest = double.infinity;
     for (final e in beveledEdges) {
-      final (from, to) = endpointsOf[e]!;
+      final _EdgeEnds(:from, :to) = endpointsOf[e]!;
       final length = (mesh.positionOf(to) - mesh.positionOf(from)).length;
       if (length < shortest) shortest = length;
     }
@@ -219,7 +219,7 @@ OpResult _bevel(
   // independently — the same mitred position [insetCornerPositions] gives
   // [insetFaces], just never walled back to this face's own original
   // boundary the way an ordinary inset is.
-  final newRing = <(int, int), int>{}; // (face, original vertex) -> new id
+  final newRing = <_FaceCorner, int>{}; // (face, original vertex) -> new id
   final movedVertices = <int>[];
   for (final f in touchedFaces) {
     final boundary = <int>[];
@@ -236,7 +236,7 @@ OpResult _bevel(
     for (var i = 0; i < n; i++) {
       final id = mesh.addVertex(ring[i]);
       mesh.setOrigin(boundary[i], id);
-      newRing[(f, originalVertices[i])] = id;
+      newRing[_FaceCorner(f, originalVertices[i])] = id;
       movedVertices.add(id);
     }
   }
@@ -267,7 +267,7 @@ OpResult _bevel(
     final loop = <int>[];
     var he = start;
     while (true) {
-      loop.add(newRing[(mesh.faceOf(he), v)]!);
+      loop.add(newRing[_FaceCorner(mesh.faceOf(he), v)]!);
       he = mesh.nextOf(mesh.twinOf(he));
       if (he == start) break;
     }
@@ -291,14 +291,14 @@ OpResult _bevel(
   final pendingHalfEdges = <int>[];
   final createdFaces = <int>[];
   for (final e in beveledEdges) {
-    final (from, to) = endpointsOf[e]!;
+    final _EdgeEnds(:from, :to) = endpointsOf[e]!;
     final twin = mesh.twinOf(e); // still valid: never rewritten above
     final f1 = mesh.faceOf(e);
     final f2 = mesh.faceOf(twin);
-    final f1From = newRing[(f1, from)]!;
-    final f1To = newRing[(f1, to)]!;
-    final f2From = newRing[(f2, from)]!;
-    final f2To = newRing[(f2, to)]!;
+    final f1From = newRing[_FaceCorner(f1, from)]!;
+    final f1To = newRing[_FaceCorner(f1, to)]!;
+    final f2From = newRing[_FaceCorner(f2, from)]!;
+    final f2To = newRing[_FaceCorner(f2, to)]!;
 
     final first = mesh.halfEdgeSlotCount;
     final bridge = mesh.addFace(<int>[f1From, f2From, f2To, f1To]);
@@ -400,4 +400,28 @@ void _inheritPatch(
     mesh.setUv(he, Vector2.zero());
     he = mesh.nextOf(he);
   }
+}
+
+/// The two vertices a half-edge ran between before the bevel moved anything.
+final class _EdgeEnds {
+  const _EdgeEnds(this.from, this.to);
+
+  final int from;
+  final int to;
+}
+
+/// One face's own corner at one original vertex — the key of the ring of
+/// new vertices each touched face insets.
+final class _FaceCorner {
+  const _FaceCorner(this.face, this.vertex);
+
+  final int face;
+  final int vertex;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _FaceCorner && other.face == face && other.vertex == vertex;
+
+  @override
+  int get hashCode => Object.hash(face, vertex);
 }
