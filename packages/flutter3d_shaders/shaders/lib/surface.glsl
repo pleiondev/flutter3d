@@ -170,6 +170,9 @@ uniform FragInfo {
   /// next twelve, and whether the material has a normal map in the lowest,
   /// all below 2^24 so a float holds it exactly.
   ///
+  /// Read only by the stages compiled with `F3D_DEBUG_VIEWS`; every other
+  /// stage leaves the member unread.
+  ///
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
@@ -1231,6 +1234,16 @@ vec3 AccumulateLights(Surface s) {
   return total;
 }
 
+// **The debug views, in their own stages only — `F3D_DEBUG_VIEWS`.** A branch
+// on a uniform that no frame takes still costs a phone: the driver keeps the
+// registers the views would need, and the price measured on one phone's GPU
+// was a tenth of the frame with every view off. So the views are compiled
+// into a twin of each lit stage and of each opaque variant (`pbr_debug.frag`
+// beside `pbr.frag`, `pbr_opaque_debug.frag` beside `pbr_opaque.frag`), the
+// renderer draws through the twin only while a view is on, and the stages
+// every other frame draws hold neither the call nor what it calls.
+#ifdef F3D_DEBUG_VIEWS
+
 /// Whether any channel of [c] is NaN or infinite.
 ///
 /// **Comparisons, not `isnan` and not the bits.** WGSL has no `isNan`, and
@@ -1356,5 +1369,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
   WriteWeightedBlended();
   return true;
 }
+
+#endif  // F3D_DEBUG_VIEWS
 
 #endif  // SURFACE_GLSL_

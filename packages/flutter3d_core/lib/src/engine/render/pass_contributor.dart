@@ -53,6 +53,11 @@ final class FramePassState {
   /// the three above are.
   bool? boundOpaque;
 
+  /// Whether the bound mesh pipeline is its lighting model's debug twin, the
+  /// stage with the debug views compiled in; null when nothing known is
+  /// bound.
+  bool? boundDebug;
+
   /// The depth test the pass is currently set to.
   ///
   /// Tracked rather than set per mesh so that a scene where no material
@@ -115,6 +120,7 @@ final class FramePassState {
     boundInstanced = null;
     boundLightmapped = null;
     boundOpaque = null;
+    boundDebug = null;
   }
 }
 

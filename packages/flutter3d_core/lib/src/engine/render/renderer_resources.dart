@@ -40,9 +40,15 @@ extension _RendererResources on Renderer {
   /// counters.
   TextureFormat get hdrFormat => device.hdrColorFormat;
 
-  /// [model]'s fragment stage — its opaque variant when [opaque] is, which
-  /// the caller has asked [_opaqueStageFor] is there.
-  ShaderHandle _fragmentShaderFor(LightingModel model, {bool opaque = false}) {
+  /// [model]'s fragment stage — its opaque variant when [opaque] is, and the
+  /// debug twin of whichever it is when [debug] is, which the caller has
+  /// asked [_opaqueStageFor] and [_debugStageFor] are there.
+  ShaderHandle _fragmentShaderFor(
+    LightingModel model, {
+    bool opaque = false,
+    bool debug = false,
+  }) {
+    if (debug) return _debugStageFor(model, opaque: opaque)!;
     if (opaque) return _opaqueStageFor(model)!;
     return _fragmentShaders.putIfAbsent(model.shaderName, () {
       final shader = shaders[model.shaderName];
@@ -84,12 +90,41 @@ extension _RendererResources on Renderer {
     return replaced && backendsVariant ? null : opaque;
   });
 
+  /// The twin with the debug views compiled in of [model]'s plain stage, or
+  /// of its opaque variant when [opaque] — `<stage>Debug`, the stage compiled
+  /// with `F3D_DEBUG_VIEWS` — or null when no shader library the renderer
+  /// was given has one.
+  ///
+  /// **The stages every frame draws carry no debug view.** A branch on a
+  /// uniform no frame takes still cost a phone a tenth of its frame, so the
+  /// views live in stages of their own, drawn only while a view is on
+  /// (`_drawsDebugView`). One twin per variant, not per model: the twin of
+  /// the opaque variant keeps the variant's missing `discard`, without which
+  /// the compiled code, and a few pixels of the picture beside the view,
+  /// differ. A stage without a twin draws as itself and shows no view, as a
+  /// material that writes its own `main` always has.
+  ///
+  /// **Never the backend's twin of a stage somebody replaced**, for the
+  /// reason [_opaqueStageFor] gives.
+  ShaderHandle? _debugStageFor(LightingModel model, {required bool opaque}) {
+    final stage = opaque ? '${model.shaderName}Opaque' : model.shaderName;
+    return _debugStages.putIfAbsent(stage, () {
+      final debug = shaders['${stage}Debug'];
+      if (debug == null) return null;
+      final own = device.shaders[stage];
+      final replaced = own != null && !identical(shaders[stage], own);
+      final backendsTwin = identical(debug, device.shaders['${stage}Debug']);
+      return replaced && backendsTwin ? null : debug;
+    });
+  }
+
   PipelineHandle _pipelineFor(
     LightingModel model, {
     required bool skinned,
     bool instanced = false,
     bool lightmapped = false,
     bool opaque = false,
+    bool debug = false,
   }) {
     final key = _pipelineKey(
       model,
@@ -97,6 +132,7 @@ extension _RendererResources on Renderer {
       instanced: instanced,
       lightmapped: lightmapped,
       opaque: opaque,
+      debug: debug,
     );
     // Timed, and over `FramePacing.stallThreshold` reported with what asked
     // for it — `A1.7`. The stages are resolved inside the timing: finding
@@ -112,6 +148,7 @@ extension _RendererResources on Renderer {
               instanced: instanced,
               lightmapped: lightmapped,
               opaque: opaque,
+              debug: debug,
             ),
           );
         },
@@ -148,6 +185,7 @@ extension _RendererResources on Renderer {
     bool instanced = false,
     bool lightmapped = false,
     bool opaque = false,
+    bool debug = false,
   }) {
     final key = _pipelineKey(
       model,
@@ -155,6 +193,7 @@ extension _RendererResources on Renderer {
       instanced: instanced,
       lightmapped: lightmapped,
       opaque: opaque,
+      debug: debug,
     );
     if (_pipelineCache.containsKey(key)) return Future<void>.value();
     final pending = _linking[key];
@@ -166,6 +205,7 @@ extension _RendererResources on Renderer {
       instanced: instanced,
       lightmapped: lightmapped,
       opaque: opaque,
+      debug: debug,
     );
     _linking[key] = link;
     return link.whenComplete(() {
@@ -181,6 +221,7 @@ extension _RendererResources on Renderer {
     required bool instanced,
     required bool lightmapped,
     required bool opaque,
+    required bool debug,
   }) async {
     final generation = _stageGeneration;
     final pipeline = await device.createPipelineFromAsync(
@@ -190,6 +231,7 @@ extension _RendererResources on Renderer {
         instanced: instanced,
         lightmapped: lightmapped,
         opaque: opaque,
+        debug: debug,
       ),
     );
     if (generation != _stageGeneration || _pipelineCache.containsKey(key)) {
@@ -206,6 +248,7 @@ extension _RendererResources on Renderer {
     required bool instanced,
     required bool lightmapped,
     required bool opaque,
+    required bool debug,
   }) {
     assert(!(skinned && instanced), 'a skinned batch is not a thing here');
     assert(
@@ -221,7 +264,8 @@ extension _RendererResources on Renderer {
     final name = vertex == null
         ? model.shaderName
         : '$vertex+${model.shaderName}';
-    final staged = opaque ? '$name/opaque' : name;
+    final variant = opaque ? '$name/opaque' : name;
+    final staged = debug ? '$variant/debug' : variant;
     return instanced
         ? 'instanced/$staged'
         : skinned
@@ -238,12 +282,13 @@ extension _RendererResources on Renderer {
     required bool instanced,
     required bool lightmapped,
     required bool opaque,
+    required bool debug,
   }) => instanced
       ? PipelineDescriptor(
           vertex:
               _materialVariantStage(model, VertexStageVariant.instanced) ??
               _instancedVertexShader,
-          fragment: _fragmentShaderFor(model, opaque: opaque),
+          fragment: _fragmentShaderFor(model, opaque: opaque, debug: debug),
           layout: _kInstancedLayout,
         )
       : PipelineDescriptor(
@@ -252,7 +297,7 @@ extension _RendererResources on Renderer {
             skinned: skinned,
             lightmapped: lightmapped,
           ),
-          fragment: _fragmentShaderFor(model, opaque: opaque),
+          fragment: _fragmentShaderFor(model, opaque: opaque, debug: debug),
         );
 
   /// The vertex stage this draw goes through — `gfx-75n`.

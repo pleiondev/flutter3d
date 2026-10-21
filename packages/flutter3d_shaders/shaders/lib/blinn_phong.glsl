@@ -38,7 +38,9 @@ void main() {
   vec3 ambient =
       s.albedo * (s.ambient + SampleLightmap()) * IndirectOcclusion(s);
   vec3 lit = AccumulateLights(s) * DirectOcclusion(s) + ambient + s.emissive;
+#ifdef F3D_DEBUG_VIEWS
   if (WriteDebugView(s, lit)) return;
+#endif
   WriteSurface(lit, s.alpha, s.roughness);
 }
 

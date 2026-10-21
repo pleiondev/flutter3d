@@ -43,7 +43,25 @@ import 'material_slots.dart';
 /// A full-screen stage is a fragment stage too, of the shape every post
 /// stage of the engine's has — see [_emitFullscreen]. A compute kernel has
 /// no fragment, and is refused with an [ArgumentError].
-String emitMaterialFragment(MaterialProgram program) {
+///
+/// With [debugViews], the stage the renderer draws while a debug view is on:
+/// `F3D_DEBUG_VIEWS` defined before the engine's header, which compiles the
+/// views in. Only a material lit by the standard model shows them — it is
+/// `lighting/pbr.frag`, views and all — so only it has the twin
+/// ([emitMaterialDebugStages]); asked of any other program, it is refused
+/// with an [ArgumentError].
+String emitMaterialFragment(
+  MaterialProgram program, {
+  bool debugViews = false,
+}) {
+  if (debugViews && !program.isStandard) {
+    throw ArgumentError.value(
+      program.name,
+      'program',
+      'only a material lit by the standard model shows the debug views; '
+          'one that writes its own lighting draws its light under every view',
+    );
+  }
   if (program.kind == MaterialStageKind.fullscreen) {
     return _emitFullscreen(program);
   }
@@ -55,7 +73,9 @@ String emitMaterialFragment(MaterialProgram program) {
           'which lowerMaterialCompute writes in the kernel language',
     );
   }
-  if (program.isStandard) return _emitStandard(program);
+  if (program.isStandard) {
+    return _emitStandard(program, debugViews: debugViews);
+  }
   final light = program.light;
   final state = program.state;
   // Version 2's lit path: the hooks, the switches, or both. Without any of
@@ -354,7 +374,7 @@ const String materialNothingBehind = '1000000.0';
 ///   which `SampleLight` asks of every light: it fills the row the light
 ///   block reads and says whether a plugin's light is one this material
 ///   lights, which the model then lights as a point at its row.
-String _emitStandard(MaterialProgram program) {
+String _emitStandard(MaterialProgram program, {required bool debugViews}) {
   final surface = program.surface;
   final light = program.light;
   final row = program.readsLightRow;
@@ -365,6 +385,10 @@ String _emitStandard(MaterialProgram program) {
     ..writeln('// lit by the engine\'s standard model: `lighting/pbr.frag`')
     ..writeln('// with the material\'s injection points switched on before it')
     ..writeln('// and defined after it. The source is the thing to edit.');
+  // The debug twin's one difference: the views compiled in, which the
+  // stage every frame draws leaves out — see `F3D_DEBUG_VIEWS` in
+  // `lib/surface.glsl`.
+  if (debugViews) out.writeln('#define F3D_DEBUG_VIEWS');
   if (surface != null) out.writeln('#define F3D_SURFACE_HOOK');
   if (light != null) out.writeln('#define F3D_LIGHT_HOOK');
   if (row) out.writeln('#define F3D_LIGHT_TYPE_HOOK');
@@ -1243,6 +1267,27 @@ Map<String, String> emitMaterialVertexStages(MaterialProgram program) =>
           ),
       },
     };
+
+/// The debug twin of [program]'s fragment stage, by the name the renderer
+/// looks it up under — `<name>Debug` — with its GLSL: the stage with the
+/// debug views compiled in, drawn in place of the plain one only while a
+/// view is on. Empty for a program that shows no views, which is every one
+/// not lit by the standard model. [program] is specialised already, as the
+/// build hands it over.
+Map<String, String> emitMaterialDebugStages(MaterialProgram program) =>
+    switch (materialDebugStageName(program)) {
+      null => const <String, String>{},
+      final name => <String, String>{
+        name: emitMaterialFragment(program, debugViews: true),
+      },
+    };
+
+/// The name of [program]'s debug twin, `<name>Debug` — see
+/// [emitMaterialDebugStages] — or null for a program that has none.
+String? materialDebugStageName(MaterialProgram program) =>
+    program.isStandard && program.kind == MaterialStageKind.surface
+    ? '${program.name}Debug'
+    : null;
 
 /// `MaterialLights` for a `light` block that reads the light's row —
 /// version 3: every light the draw has (the directional ones left out

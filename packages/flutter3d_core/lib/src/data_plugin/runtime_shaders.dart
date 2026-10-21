@@ -200,15 +200,23 @@ ShaderBundle runtimeMaterialBundle(
     specializeMaterial(program, MaterialVariant(name)),
   );
   final vertexNames = vertexStages.keys.toList();
+  // The debug twin of a material lit by the standard model — the stage the
+  // renderer draws while a debug view is on, as the build compiles it.
+  final debugStages = emitMaterialDebugStages(
+    specializeMaterial(program, MaterialVariant(name)),
+  );
   final material = encodeMaterialSection(<String, String>{
     name: source,
     for (final vertex in vertexNames) vertex: source,
+    for (final debug in debugStages.keys) debug: source,
   });
   ShaderBundle bundle(Map<String, ByteData> sections) => ShaderBundle(
     name: name,
     sdk: runtimeShaderSdk,
     stages: <ShaderBundleStage>[
       ShaderBundleStage(name, fragment: true),
+      for (final debug in debugStages.keys)
+        ShaderBundleStage(debug, fragment: true),
       for (final vertex in vertexNames)
         ShaderBundleStage(vertex, fragment: false),
     ],
@@ -243,6 +251,7 @@ ShaderBundle runtimeMaterialBundle(
     final specialised = specializeMaterial(program, MaterialVariant(name));
     final glsl = <String, String>{
       name: emitMaterialFragment(specialised),
+      ...debugStages,
       ...vertexStages,
     };
     for (final MapEntry(key: stage, value: text) in glsl.entries) {
@@ -285,6 +294,8 @@ ShaderBundle runtimeMaterialBundle(
               fragment: true,
               glsl: emitMaterialFragment(specialised),
             ),
+            for (final MapEntry(key: stage, value: glsl) in debugStages.entries)
+              MaterialStageSource(name: stage, fragment: true, glsl: glsl),
             for (final MapEntry(key: stage, value: glsl)
                 in vertexStages.entries)
               MaterialStageSource(name: stage, fragment: false, glsl: glsl),
@@ -326,10 +337,21 @@ ShaderBundle runtimeMaterialBundle(
       }
       final specialised = specializeMaterial(program, MaterialVariant(name));
       final glsl = emitMaterialFragment(specialised);
-      final String webgl;
+      final Map<String, String> fragment;
       final Map<String, String> vertex;
       try {
-        webgl = translateGlsl(glsl, engineSources, from: from, fragment: true);
+        fragment = <String, String>{
+          for (final MapEntry(key: stage, value: glsl) in <String, String>{
+            name: glsl,
+            ...debugStages,
+          }.entries)
+            stage: translateGlsl(
+              glsl,
+              engineSources,
+              from: from,
+              fragment: true,
+            ),
+        };
         vertex = <String, String>{
           for (final MapEntry(key: stage, value: glsl) in vertexStages.entries)
             stage: translateGlsl(
@@ -348,7 +370,7 @@ ShaderBundle runtimeMaterialBundle(
       return bundle(<String, ByteData>{
         ShaderBundle.webglSection: encodeWebGlSection(
           vertex: vertex,
-          fragment: <String, String>{name: webgl},
+          fragment: fragment,
         ),
         ShaderBundle.materialSection: material,
       });

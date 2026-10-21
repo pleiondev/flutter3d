@@ -250,6 +250,19 @@ done
     expect(asked().keys, isNot(contains('Lambert')));
   });
 
+  test('a stage comes with its debug twin, and an unasked model\'s does '
+      'not', () {
+    // Mutation: write the needs' stages alone. A frame with a debug view on
+    // would draw toon through its plain stage, which shows no view.
+    manifest('shaders: [toon]\n');
+    build();
+    expect(
+      asked().keys,
+      containsAll(<String>['ToonDebug', 'PbrDebug', 'UnlitDebug']),
+    );
+    expect(asked().keys, isNot(contains('LambertDebug')));
+  });
+
   test('full writes every stage, from the manifest or the flag', () {
     manifest('shaders: full\n');
     expect(build().stages, hasLength(engine.stages.length));

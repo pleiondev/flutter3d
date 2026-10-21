@@ -62,6 +62,10 @@ void main() {
       scratch: scratch,
     );
     expect(bundle.section(ShaderBundle.impellerSection), isNotNull);
+    // The debug twin compiles beside it: the stage drawn every frame leaves
+    // the views out. Mutation: emit the material's stage alone, and a frame
+    // with a debug view on draws this material lit.
+    expect(bundle.names, containsAll(<String>['Sheen', 'SheenDebug']));
     if (located.wgsl != null) {
       expect(bundle.section(ShaderBundle.webgpuSection), isNotNull);
     }

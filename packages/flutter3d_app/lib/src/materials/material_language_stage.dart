@@ -754,6 +754,11 @@ CpuStage materialLanguageCompiler(String stage, String source) {
       );
     }
   }
+  // The debug twin evaluates the same tree: here the views are a branch in
+  // `writeDebugView`, not a stage of their own.
+  if (stage == materialDebugStageName(program)) {
+    return CpuStage.fragment(MaterialProgramStage(specialised));
+  }
   if (program.name != stage) {
     throw MaterialBundleException(
       'the source is material "${program.name}" and the bundle calls it '

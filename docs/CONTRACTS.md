@@ -880,6 +880,7 @@ includes the shared headers, never by the backend:
 | Define | What it does |
 |---|---|
 | `F3D_OPAQUE` | the opaque variant of a lighting model: no reachable `discard` |
+| `F3D_DEBUG_VIEWS` | the debug twin of a lit stage: `WriteDebugView` and its call compiled in |
 | `F3D_LAYERED` | `pbr.glsl` with the glTF layers (`PbrLayered`) |
 | `F3D_MEDIUMP` | colour arithmetic in `mediump` where a stage allows it |
 | `F3D_LTC` | the area-light lookup of `ltc.glsl` |
@@ -896,6 +897,20 @@ other: a material without a `light` block gathers no lights, so its stage
 is emitted with `F3D_NO_LIGHT_LIST` and `F3D_NO_POINT_SHADOW`, as
 `unlit.frag` is; one with a `light` block is emitted for the engine's lit
 headers as they are.
+
+**The debug views are a stage of their own.** A lit stage the renderer
+draws every frame is compiled without them; its twin `<stage>Debug` defines
+`F3D_DEBUG_VIEWS` and is otherwise the same text (`pbr_debug.frag` beside
+`pbr.frag`, `pbr_opaque_debug.frag` beside `pbr_opaque.frag`). The
+renderer draws a lit draw through the twin of the stage it would have used
+only while a debug view is on for it, the frame's or its subtree's own.
+The opaque variant has a twin of its own rather than borrowing the plain
+stage's: a reachable `discard` changes what the compiler makes of the rest,
+and the lit side of a wipe moved by a few pixels without one. A stage with
+no twin draws as itself and shows no view. A material lit by the standard
+model is compiled with its twin, `<name>Debug`, by the build and at run
+time alike; a material that writes its own lighting shows no view and has
+none.
 
 ### A material's own blocks and textures
 

@@ -7,6 +7,10 @@ an integer target clears to every bit of its value, multiview runs
 through `OVR_multiview2`, and GPU timings come per labelled pass, as a
 stream. A backend is named by a `BackendId`, which `dart fix` carries.
 
+- **The lit stages leave the debug views out.** The table is regenerated
+  with the thirteen debug twins, and the stages every frame draws define no
+  `F3D_DEBUG_VIEWS`, so the browser compiles them without the views.
+
 - **The lit stages honour `occlusionAffects`.** The engine's shaders are
   regenerated from the shared GLSL, so an occlusion map darkens the
   lights, the sky or both under every lit model, as on the other

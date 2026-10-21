@@ -294,7 +294,7 @@ final class VulkanMaterialCompiler extends MaterialCompiler {
 | Stage | Names |
 |---|---|
 | Vertex | `MeshVertex`, `MeshSkinnedVertex`, `MeshInstancedVertex`, `MeshLightmappedVertex`, `FullscreenVertex`, `DebugLineVertex`, `ParticleVertex`, `ParticleMeshVertex`, `PolylineVertex`, `ShadowTileResetVertex`, `SkyVertex`, `SkyCubeVertex`, `SkyPhysicalVertex`, `ImpostorVertex`, `VelocityVertex`, `VelocitySkinnedVertex`, `VelocityInstancedVertex` |
-| Lighting | `Unlit`, `Lambert`, `BlinnPhong`, `Pbr`, `Toon`, `Normals`, `PbrLayered`, `Impostor`, `PlanarReflection`, `UnlitOpaque`, `LambertOpaque`, `BlinnPhongOpaque`, `PbrOpaque`, `PbrLayeredOpaque`, `ToonOpaque`, `DepthPredraw` |
+| Lighting | `Unlit`, `Lambert`, `BlinnPhong`, `Pbr`, `Toon`, `Normals`, `PbrLayered`, `Impostor`, `PlanarReflection`, `UnlitOpaque`, `LambertOpaque`, `BlinnPhongOpaque`, `PbrOpaque`, `PbrLayeredOpaque`, `ToonOpaque`, `UnlitDebug`, `LambertDebug`, `BlinnPhongDebug`, `PbrDebug`, `PbrLayeredDebug`, `ToonDebug`, `UnlitOpaqueDebug`, `LambertOpaqueDebug`, `BlinnPhongOpaqueDebug`, `PbrOpaqueDebug`, `PbrLayeredOpaqueDebug`, `ToonOpaqueDebug`, `ImpostorDebug`, `DepthPredraw` |
 | Shadows | `ShadowDepth`, `ShadowDistance`, `ShadowDepthMasked`, `ShadowDistanceMasked`, `ShadowTileReset`, `EvsmFilter`, `ShadowCopy`, `ShadowTransmittance`, `CausticSurface`, `CausticPhotonVertex`, `CausticPhoton` |
 | Post | `BloomThreshold`, `BloomDownsample`, `BloomUpsample`, `Composite`, `Fxaa`, `SmaaEdges`, `SmaaWeights`, `SmaaBlend`, `LensFlare`, `Reflections`, `Ssao`, `SsaoBlur`, `ContactShadow`, `ContactShadowResolve`, `Splat`, `LightShafts`, `DepthOfField`, `ViewportShade`, `OutlineMask`, `HighContrast`, `Luminance`, `ProbePrefilter`, `CameraVelocity`, `Velocity`, `VelocityTileMax`, `VelocityNeighborMax`, `MotionBlur`, `TemporalResolve`, `TemporalAccumulate`, `Reactive`, `Easu`, `LocalExposure`, `LocalExposureBlur`, `VolumetricFog`, `VolumetricFogUpsample`, `DepthPyramid`, `SceneColorCopy`, `WboitResolve`, `DofTileMax`, `Decal`, `RenderTextureEncode` |
 | Particles | `Particle`, `ParticleTextured`, `ParticleMesh`, `ParticleSixWay`, `ReactiveSprite`, `SplatHashed`, `ParticleSoft`, `ParticleTexturedSoft`, `ParticleSixWaySoft` |
@@ -302,7 +302,7 @@ final class VulkanMaterialCompiler extends MaterialCompiler {
 | Debug | `DebugLine`, `MrtProbe`, `ObjectId`, `Xray` |
 | Probes | `VertexTextureProbeVertex`, `VertexTextureProbe`, `IrradianceConvolve`, `FieldDecay` |
 
-105 shader entry points. A backend that computes answers to `computeShaders` too. The names are stable within a major: a minor may add one, never rename or drop one, and `stageBindings` and `uniformBlocks` follow the shaders, so a backend that binds by them follows a minor without a code change.
+118 shader entry points. A backend that computes answers to `computeShaders` too. The names are stable within a major: a minor may add one, never rename or drop one, and `stageBindings` and `uniformBlocks` follow the shaders, so a backend that binds by them follows a minor without a code change.
 
 ### If your API does not speak GLSL
 

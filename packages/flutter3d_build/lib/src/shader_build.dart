@@ -362,12 +362,19 @@ ShaderBuildReport runShaderBuild(
   final needs = everything
       ? const <String>[]
       : declaredShaderNeeds(projectRoot, plugins: plugins);
+  final brought = <String>{
+    ...ShaderStageNeed.base.stages,
+    for (final name in needs) ...?ShaderStageNeed.byName(name)?.stages,
+  };
   final wanted = everything
       ? shaders.stages.keys.toSet()
-      // Every stage the needs bring, the base's always among them.
+      // Every stage the needs bring, the base's always among them, and the
+      // debug twin of each that has one: a lit model's views are drawn
+      // through it, and the stage itself carries none.
       : <String>{
-          ...ShaderStageNeed.base.stages,
-          for (final name in needs) ...?ShaderStageNeed.byName(name)?.stages,
+          ...brought,
+          for (final stage in brought)
+            if (shaders.stages.containsKey('${stage}Debug')) '${stage}Debug',
         };
   final stages = <String>[
     for (final name in shaders.stages.keys)

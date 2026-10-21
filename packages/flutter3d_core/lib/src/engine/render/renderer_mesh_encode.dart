@@ -424,6 +424,14 @@ extension _MeshEncode on Renderer {
                 material.alphaToCoverage &&
                 state.coverageAvailable)) &&
         _opaqueStageFor(material.lighting) != null;
+    // While a debug view is on for this draw, the twin of the stage it would
+    // draw through, with the views compiled in: the stages every other frame
+    // draws are compiled without them.
+    final debugStage =
+        !predraw &&
+        material.lighting.usesFragInfo &&
+        _drawsDebugView(node) &&
+        _debugStageFor(material.lighting, opaque: opaqueStage) != null;
     // The stage the pipeline is built with; see where `FrameInfo` is bound.
     // A model that lists its own instanced variant (D22b) draws a batch
     // through it, as `_pipelineStages` links it; the engine's otherwise.
@@ -468,7 +476,8 @@ extension _MeshEncode on Renderer {
         state.boundSkinned != skinned ||
         state.boundInstanced != batched ||
         state.boundLightmapped != lightmapped ||
-        state.boundOpaque != opaqueStage) {
+        state.boundOpaque != opaqueStage ||
+        state.boundDebug != debugStage) {
       encoder.bindPipeline(
         _pipelineFor(
           material.lighting,
@@ -476,6 +485,7 @@ extension _MeshEncode on Renderer {
           instanced: batched,
           lightmapped: lightmapped,
           opaque: opaqueStage,
+          debug: debugStage,
         ),
       );
       state.boundPipeline = material.lighting;
@@ -483,6 +493,7 @@ extension _MeshEncode on Renderer {
       state.boundInstanced = batched;
       state.boundLightmapped = lightmapped;
       state.boundOpaque = opaqueStage;
+      state.boundDebug = debugStage;
       state.pipelineSwitches++;
     }
 
@@ -726,6 +737,7 @@ extension _MeshEncode on Renderer {
     final fragmentShader = _fragmentShaderFor(
       material.lighting,
       opaque: opaqueStage,
+      debug: debugStage,
     );
 
     // Gated on model metadata, not reflection: a shader that only DECLARES

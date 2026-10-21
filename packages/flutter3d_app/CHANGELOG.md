@@ -12,6 +12,10 @@ and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
 `onSceneCreated` is `onCreated`, and `tick` goes. `migrate` and
 `dart fix` rewrite all of it.
 
+- **The software backend answers a material's debug twin.**
+  `materialLanguageCompiler` builds `<name>Debug` as the material's own
+  stage, the views a branch there as they always were.
+
 - **Breaking: when a view draws is a `FrameDemand`.** `ViewSettings`'s
   `continuous` bool is `frames`, an open class a minor may add policies to:
   `FrameDemand.continuous`, the default, draws every refresh, and

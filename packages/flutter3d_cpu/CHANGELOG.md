@@ -8,6 +8,11 @@ and the device says it is software. A backend is named by a `BackendId`, GPU tim
 and standing in for a GPU moved to `testing.dart`
 (`cpuComputeDeviceStandingInForGpu()`), which is the one change by hand.
 
+- **The debug twins are answered.** `PbrDebug`, `PbrOpaqueDebug` and the
+  rest of the lit stages' twins run the same transcriptions, the views
+  still a branch in `writeDebugView`, which costs a rasteriser in Dart
+  nothing it would notice.
+
 - **The lit models honour `occlusionAffects`.** Lambert, blinn-phong,
   toon, pbr and the layered pbr darken their lights by
   `directOcclusionOf` and their ambient, environment and lightmap by

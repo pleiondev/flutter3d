@@ -175,6 +175,41 @@ material A { lighting standard; ambient { return albedo; } }
   });
 
   group('the stage', () {
+    test('every frame\'s stage leaves the debug views out, and its twin '
+        'compiles them in', () {
+      // Mutation: define `F3D_DEBUG_VIEWS` in the plain stage. Every frame
+      // would pay for the views again, with none of them on.
+      final program = specializeMaterial(
+        parseMaterial(_sheen),
+        const MaterialVariant('Sheen'),
+      );
+      expect(emitMaterialFragment(program), isNot(contains('F3D_DEBUG_VIEWS')));
+      expect(materialDebugStageName(program), 'SheenDebug');
+      final twin = emitMaterialDebugStages(program);
+      expect(twin.keys, <String>['SheenDebug']);
+      // The define before the engine's header, and otherwise the same text.
+      final glsl = twin['SheenDebug']!;
+      expect(
+        glsl.indexOf('#define F3D_DEBUG_VIEWS'),
+        allOf(isNonNegative, lessThan(glsl.indexOf('#include <lib/pbr.glsl>'))),
+      );
+    });
+
+    test('a material that writes its own lighting has no twin', () {
+      // Mutation: give it one. It calls no `WriteDebugView`, so the twin
+      // would be its stage again, compiled and shipped for nothing.
+      final program = parseMaterial('''
+f3dmat 1
+material Flat { fragment { return vec4(albedo, 1.0); } }
+''');
+      expect(materialDebugStageName(program), isNull);
+      expect(emitMaterialDebugStages(program), isEmpty);
+      expect(
+        () => emitMaterialFragment(program, debugViews: true),
+        throwsArgumentError,
+      );
+    });
+
     test('is pbr.frag with the material\'s hooks switched on', () {
       // Mutation: write the hook functions without their defines. The model
       // would compile, and never call them.

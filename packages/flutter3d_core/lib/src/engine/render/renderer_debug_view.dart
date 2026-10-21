@@ -10,6 +10,12 @@
 /// exactly. The frame's three are worked out once, in [_beginDebugViews];
 /// [_writeDebugViewFor] copies them into the block before each lit draw, or
 /// puts a subtree's own view on both sides in their place.
+///
+/// **A draw with a view on goes through another stage.** The lit stages
+/// every frame draws are compiled without the views; their twins
+/// (`<name>Debug`, `F3D_DEBUG_VIEWS`) have them, and [_drawsDebugView] is
+/// what picks one — per draw, since a subtree may have a view of its own
+/// in a frame with none.
 part of 'renderer.dart';
 
 extension _DebugViews on Renderer {
@@ -28,6 +34,16 @@ extension _DebugViews on Renderer {
       ..[1] = _debugFrame[1]
       ..[2] = _debugFrame[2]
       ..[3] = 0.0;
+  }
+
+  /// Whether a lit draw of [node] shows a debug view on either side of the
+  /// wipe, and so goes through its model's debug twin: what
+  /// [_writeDebugViewFor] would write, asked before the pipeline is bound.
+  bool _drawsDebugView(SceneNode node) {
+    if (_debugSuppressed) return false;
+    final own = node.debugViewInHierarchy;
+    if (own != null) return own != DebugView.off;
+    return _debugFrame[0] >= 0.5 || _debugFrame[2] >= 0.5;
   }
 
   /// Fills `FragInfo.debug_view` for one lit draw of [node] through

@@ -53,7 +53,9 @@ void main() {
 
   vec3 lit = AccumulateLights(s) * DirectOcclusion(s) + ambient +
              vec3(rim * 0.35) + s.emissive;
+#ifdef F3D_DEBUG_VIEWS
   if (WriteDebugView(s, lit)) return;
+#endif
   WriteSurface(lit, s.alpha, s.roughness);
 }
 
