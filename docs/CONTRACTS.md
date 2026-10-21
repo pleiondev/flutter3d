@@ -673,6 +673,10 @@ for 1.x:
   the declaration** (`parameters`, `lights`), as a step module's fields
   are. A render module drives one render step of its own document, written
   in the material language, through the plugin API's `RenderProgram`.
+- **An import's signature is part of its name**: the ABI vocabulary
+  (`packages/flutter3d_plugin_runtime/api/wasm_abi.vocabulary`) records
+  every import and export with its signature, `field_get (i32,i32)->i32`,
+  and a changed signature is a dropped word, refused as one.
 - **Its memory is held to one rule on every runtime**, the one a browser
   can keep: a render module that imports `param_floats` exports its
   memory, and a render module with a memory declares its maximum, within
@@ -852,16 +856,19 @@ line of the base that is gone: a dropped stage, a removed or reordered
 member, a moved offset, a renumbered vertex input, a varying inserted
 before another, a sampler turned from a 2D texture into a cube. It also
 fails on a file that lacks one of those kinds of fact, since a fact the
-file never had cannot be lost. Adding lines is a minor; a base is recorded
-again only at a major.
+file never had cannot be lost. Adding lines is a minor. A base is recorded
+again at each tag; only a major may drop one of its lines.
 
 **The base is the tag's.** Tagging a release records the base from the
 tagged commit, as one step of the tag beside the API baseline
 (`dart run api_snapshot:abi_base v1.0.0-rc.1` in `tool/api`, committed after
 the tag); its first line names the tag and commit, and the rule *the ABI
 and vocabulary bases are the tag's* holds it to that tag's files, so a base
-edited by hand afterwards is caught. Before a tag exists the base is
-recorded from the working tree (`--working-tree`). The bases are rc.1's
+edited by hand afterwards is caught. A base is recorded from the working
+tree (`--working-tree`) only before the first `v1.*` tag: once one exists,
+the rule refuses a working-tree base, and a base naming a tag that had no
+such file says so on its first line ("which has no vocabulary file"). The
+bases are rc.1's
 now: the shader ABI is the tag's file, whose sampler lines predate the
 kind at their end and are held by the same line with any kind; the three
 vocabularies, which arrived after the tag, are written from the tag's own
@@ -1189,15 +1196,21 @@ Direct3D 12 writer. The registry refuses a compiler of any other backend
 naming one with a `NameTakenException`, and the build refuses a
 `flutter3d_backend:` marker naming one with a `PluginDiscoveryException`
 naming the package, so a backend from outside writes a section of its
-own and never loses it to the engine. **In 1.0.0-rc.1 no shipped path hands
-`runShaderBuild` a registry**: the build hook, `flutter3d shaders` and
-`material_build.dart` call it without one, because the build cannot load a
-package's compiler without importing it. So a backend from outside reaches
-its engine stages by shipping its section in a bundle of its own, or by
-compiling at run time (`compilesAtRunTime`), or through a tool of its own
-that calls `runShaderBuild(registry:)`. Discovering compilers from a
-marker in the backend's pubspec, which the `--kind backend` template
-writes, is planned for rc.3.
+own and never loses it to the engine.
+
+**The build finds a compiler from outside by itself.** A backend package
+declares it under `flutter3d_backend:` in its pubspec (`backend`, its
+`backendId`; `section`, its `bundleSection`; `compiler`, a Dart file that
+runs it through `runMaterialCompiler`), which the `--kind backend`
+template writes. `runShaderBuild` (behind the build hook and
+`flutter3d shaders`) and `runMaterialBuild` discover those markers among
+the project's dependencies (`PluginDiscovery.backendCompilers`) and run
+each compiler as a process against the project's package config
+(`ProcessMaterialCompiler`), so the build never imports a backend it has
+not heard of. `runShaderBuild(registry:)` still takes a registry, which
+replaces discovery, for a tool holding compilers in process. A backend may
+also ship its section in a bundle of its own, or compile at run time
+(`compilesAtRunTime`).
 
 `compileStage` (`package:flutter3d_shaders/compile.dart`, with glslang and
 naga on the machine) hands a backend a stage's SPIR-V and its text in a
@@ -1340,6 +1353,12 @@ what it shows, and what two of them may share.
   `maxPixels`), and a browser's canvas takes the frame's size, so a resize
   is a frame of the new size; `CanvasSize.fixed` holds a size of the
   application's, stretched to the layout.
+- **Which settings a frame is drawn with.** A view's
+  `ViewSettings.settings` is what every frame is drawn with;
+  `ViewSettings.camera` is the settings of the view through the camera.
+  When `camera.settings` is given it overrides `settings` for that view
+  drawn alone (the first view of a `render` call decides the frame's
+  settings).
 
 ## Names
 
@@ -1502,7 +1521,9 @@ needs a newer minor than the engine provides. Its minor moves in the
 release that adds anything a plugin can call: a member of
 `flutter3d_plugin_api`, `flutter3d_fields` or `flutter3d_plugin_runtime`,
 or of a registry another package hands a plugin (`RendererSteps`,
-`ModelDecoders`); `McpTools` and the tool values are the plugin API's own,
+`ModelDecoders`), or of a hook a plugin implements or a context object one
+is handed (the hook table of `flutter3d_plugin_api`'s API.md and the types
+`hookContextTypes` lists in `tool/structure/repository.dart`); `McpTools` and the tool values are the plugin API's own,
 in `tools.dart`, beside no server. A structure rule compares those
 snapshots with the last 1.x release and fails while the number has not
 moved. A plugin writes the number it was written against as a literal,
@@ -1599,8 +1620,11 @@ the surface buffer's depth say theirs in the sections above.
   globe) as an instance member and the document's `frame` key, which a
   1.0 reader already refuses by name.
 - **Readback.** `readbackFormats` are the formats every device reads
-  back, unchanged in 1.x; a device reads back more where it reports a
-  feature for it (`floatReadback`, `depthReadback`).
+  back, unchanged in 1.x, and `GraphicsDevice.readback` answers RGBA8 for
+  all of them. Other formats arrive as a new member with a refusing
+  default (a readback by level, taking a `TextureCopyLocation` and an
+  extent), gated by `DeviceFeature.floatReadback` and `depthReadback`,
+  both reserved since 1.0.0-rc.2.
 
 ## A bridge to a package at 0.x
 

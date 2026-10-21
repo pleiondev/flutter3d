@@ -253,10 +253,16 @@ The rules of D23 ([namespaces](../../docs/CONTRACTS.md#namespaces-d23)):
 is what the engine provides. The minor moves in the release that adds
 anything a plugin can call: a member of `flutter3d_plugin_api`,
 `flutter3d_fields` or `flutter3d_plugin_runtime`, or of a registry another
-package hands a plugin (`McpTools`, `RendererSteps`, `ModelDecoders`). A
-structure rule compares those snapshots with the last 1.x release and fails
-while the number has not moved
+package hands a plugin (`McpTools`, `RendererSteps`, `ModelDecoders`), or
+of a hook or a context in the table under
+[Hooks and the objects they are handed](#hooks-and-the-objects-they-are-handed).
+A structure rule compares those snapshots with the last 1.x release and
+fails while the number has not moved
 ([the plugin API's number](../../docs/CONTRACTS.md#the-plugin-apis-number)).
+
+For a Dart plugin, its pub constraints already keep it off an engine
+without what it calls; the number matters chiefly for a data plugin
+(`.f3dplugin`) and a Wasm module, which no pub solve sees.
 
 **A plugin writes the number it was written against as a literal**,
 `PluginApiVersion(1, 0)`, never `current`: `current` is whatever the engine
