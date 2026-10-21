@@ -319,6 +319,12 @@ phone can therefore hold more GPU memory for a while than it uses; keep
 models you will need again rather than reloading them. A request to
 `flutter_gpu` for a native dispose is to be filed and linked here.
 
+**Impeller reports a device loss only as its own `dispose`.** flutter_gpu
+exposes no device-lost event, so a lost Metal or Vulkan device behind
+Impeller is not told on `GraphicsDevice.lost` (filed with the flutter_gpu
+dispose issue upstream). The wgpu sidecar reports wgpu-native's
+device-lost callback as `DeviceLossReason.unknown` since 1.0.0-rc.2.
+
 A capability Impeller does not have yet is in the hardware interface anyway.
 The Impeller device leaves it out of `features`, and a call to it throws
 `UnsupportedCapabilityException`. When Flutter GPU gains it, it is filled in without a

@@ -1681,11 +1681,14 @@ device without it. The pre-1.0 `supportsX` getters are gone: each is a
   `UnsupportedCapabilityException` naming it (`drawIndexed` with both bases zero is
   `draw`, alpha to coverage is ignored). `backend.dart`, the library a
   backend imports, is held to the same semver as the contract.
-- **One `open`.** Every backend opens as `await X.open(width:, height:)`:
-  `WebGlDevice.open` is asynchronous like the others, and
-  `GpuRenderBackend.open` takes the size (Impeller still sizes its targets
-  per frame and only checks the size is one). `openDevice` is sugar over a
-  registry's `open`.
+- **One request.** A backend is opened through a `DeviceRegistry`, which
+  hands its opener one `DeviceRequest`: the surface size, the features and
+  limits the device must have, a power preference, whether the API's
+  validation layer is wanted and a label (HAL.md "Opening a device"). Each
+  backend's own `open` still takes the size; WebGPU and the wgpu sidecar
+  also take the request and pass its power preference and label to the API
+  (the sidecar its validation flag too), and with no request ask for the
+  API's default adapter. `openDevice` is sugar over a registry's `open`.
 - **Who owns a handle.** Every handle a device makes has one owner, who ends
   it with `dispose` once. A second `dispose` asserts in a debug build, and a
   backend calls `debugCheckLive` (`backend.dart`) before it binds, draws

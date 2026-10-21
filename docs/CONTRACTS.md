@@ -815,7 +815,9 @@ A backend's bundle answers to every name in `requiredShaders`
 19 vertex stages and 86 fragment stages at the time of writing. A backend
 that computes answers to `computeShaders` too (`PrefixSum` and the three
 `SplatSort*` stages, which it may leave out). The names are stable within a
-major; a minor may add one, never rename or drop one.
+major; a minor may add one, never rename or drop one, and the renderer
+takes a stage a minor adds as optional ("A stage the engine adds in a
+minor", below).
 
 - Vertex: `MeshVertex`, `MeshSkinnedVertex`, `MeshInstancedVertex`,
   `MeshLightmappedVertex`, `FullscreenVertex`, the three `Velocity*Vertex`,
@@ -924,6 +926,18 @@ no twin draws as itself and shows no view. A material lit by the standard
 model is compiled with its twin, `<name>Debug`, by the build and at run
 time alike; a material that writes its own lighting shows no view and has
 none.
+
+**A stage the engine adds in a minor is optional at `Renderer.create`.**
+The renderer requires a frozen set, the engine stages a 1.0 bundle
+carries (`_rendererStages10` in `renderer.dart`; a test holds every stage
+the renderer requires to it), and refuses a library without one of those
+with `MissingShaderStageException`. A stage added in 1.x is resolved as
+optional: a library built against an earlier 1.x answers null, the
+feature that stage draws is off, and a warning names it. The debug twins
+(`<stage>Debug`) were the first such stages. A backend whose compiler the
+build hands the engine's GLSL, or that compiles at run time, carries a new
+stage without a release; one that ships a prebuilt bundle draws without
+the feature until it is rebuilt.
 
 ### A material's own blocks and textures
 
@@ -1172,10 +1186,10 @@ section, says whether it compiles while a game runs, and takes one
 wrote as GLSL, the engine's headers, and backend options by name) to a
 `MaterialCompileResult`, or refuses with a `MaterialCompileException` saying
 why. A `MaterialCompilerRegistry` finds it by backend id, exactly: the
-compiler's `backend` is its device's `GraphicsDevice.backendId` (`cpu`,
-`webgl`, `webgpu`, `impeller` for the engine's four; a backend from outside
-gives its own, which it should say as a constant), and
-`RuntimeBackends.normalize` maps only the engine's own names to theirs.
+compiler's `backend` is its device's `GraphicsDevice.backendId` (a
+`BackendId`: `BackendId.values` for the engine's own five; a backend from
+outside gives its own, as a constant), and `BackendId.normalize` maps only
+the engine's own spellings to theirs.
 `RuntimeShaders` asks the compiler of the backend the game runs on, before
 the engine's own three run-time paths. The project's shader build
 (`runShaderBuild`, handed the registry) asks every compiler it holds for a
@@ -1551,24 +1565,11 @@ engine's number and why.
   exceptions, the hooks handed one value and the types declared contexts
   are named with their reasons in `tool/structure/repository.dart`
   (`hookParametersAllowed`, `hookValueParameters`, `hookContextTypes`).
-- **The registries a plugin is handed and the host are the engine's to
-  implement.** These types are implemented by the engine and only called
-  from outside: `PluginHost`, every `PluginRegistry` (among them
-  `LoopRegistry`, `EventRegistry`, `ComponentRegistry`, `SnapshotRegistry`
-  and `SimulationQueryRegistry`), `SimWorld`, `SimCommands` and
-  `SimulationHandle`. A member added to one in a minor arrives with a
-  default body. **A call that grows takes an options object**:
-  `LoopRegistry.addSystem(name, phase, system, {SystemOptions options})`,
-  where `SystemOptions` is a `final` class with a `const` constructor
-  (`after`, `before`, `reads`, `writes`), and the same shape on the calls
-  of `EventRegistry`, `ComponentRegistry` and `SimulationHandle` that grow.
-  A minor adds a field with a default to the options class, which neither
-  a caller nor an override has to change, so a later option (a run
-  condition, a set to run in) arrives without a break. A subclass outside
-  the engine is still not covered by semver, since a new member's default
-  body is written for the engine's classes. A test stands in for them with
-  `PluginTestHost` and its `TestLoop`, `TestEvents`, `TestComponents` and
-  `TestSnapshots`, which the engine keeps compiling.
+- The registries a plugin is handed and the host are the engine's to
+  implement; the section "Implemented by the engine only" names them. A
+  subclass outside the engine is not covered by semver. A test stands in
+  for them with `PluginTestHost` and its `TestLoop`, `TestEvents`,
+  `TestComponents` and `TestSnapshots`, which the engine keeps compiling.
 - A system's `reads` and `writes` name the state it touches, and the
   engine's loop names every pair in one step phase where one writes what
   the other touches and neither is ordered against the other. **A system
@@ -1578,6 +1579,44 @@ engine's number and why.
   memory and the exported mutable globals by name, with what only the
   interpreter reaches kept apart and out of the digest. A runtime that
   counts no fuel is refused a simulating module under a bit-exact profile.
+- **A manifest's `backends` are `BackendId`s**: the meaning of each entry
+  is the backend whose device answers that `GraphicsDevice.backendId`.
+  The engine's own are `cpu`, `impeller`, `webgl`, `webgpu`, `wgpu`
+  (`BackendId.values`); an outside backend's is its own constant. The key
+  is read through `BackendId.normalize`, so `WebGL2`, `webgl2` and `webgl`
+  are one backend, and `runsOn` compares both sides normalised. A view
+  that draws tells its plugins the device's id as `PluginHost.backend` and
+  installs a plugin whose `backends` leave that device out switched off,
+  with the reason.
+
+### Implemented by the engine only
+
+These types are `base` classes the engine implements and a plugin, a
+system or a view calls. A member they gain in a minor arrives with a
+default body. A call grows by a field of an options object where it takes
+one, and otherwise by an optional named parameter a caller may leave out.
+Every call written against 1.0 keeps compiling. A class outside the engine
+that extends one of them is not covered by semver: a new parameter of an
+abstract method is one its override must add.
+
+- `flutter3d_plugin_api`: `LoopRegistry` (`addSystem` grows by a field of
+  `SystemOptions`; `addPhase` and `addAssimilation` by named parameters),
+  `EventRegistry`, `ComponentRegistry`, `SnapshotRegistry`,
+  `DataSectionRegistry`, `SceneBindingRegistry`, `EditorHintRegistry`,
+  `PluginHost`, `PluginScope`, `SimWorld`, `SimCommands`, `SimQuery`,
+  `LoopContext`, `AssimilationContext`, `RenderProgramFrame`,
+  `EventDigestSink`.
+- `flutter3d_fields`: `FieldRegistry`, `SubsystemRegistry`.
+- `flutter3d_sim`: `SimulationQueryRegistry`, `SimulationHandle` (the
+  engine implements it in this isolate or in another).
+- `flutter3d_elements`: `ElementFields`.
+
+The contexts in this list (`LoopContext`, `AssimilationContext`,
+`RenderProgramFrame`) only gain members; the engine makes them and hands
+them to a system, which never implements one. `addSystem` is the call
+rc.3 grows (`runIf`, `inSet`): it takes `SystemOptions` from rc.2 on, a
+`final` class with a `const` constructor (`after`, `before`, `reads`,
+`writes`), so that growth is a field and breaks nobody.
 
 ## Where the surface grows in 1.x
 

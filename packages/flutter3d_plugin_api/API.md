@@ -46,7 +46,7 @@ Contents:
 
 | Package | What it holds | Import it for |
 |---|---|---|
-| `flutter3d_plugin_api` | `Flutter3dPlugin`, `PluginManifest`, `PluginHost`, the loop, the bus, components, snapshots, profiles, `SimulationVersion`, `PublishedState`, render anchors, scene binding specs, data sections, the editor hints (`editor.dart`). Re-exports the foundation types its signatures name (`Flutter3dException` and its families, `Quantity`, `Unit`, `WorldPosition`, `LinearColor`, `LightType`, `FormatSpec`, `Registration`) | Every plugin |
+| `flutter3d_plugin_api` | `Flutter3dPlugin`, `PluginManifest`, `PluginHost`, the loop, the bus, components, snapshots, profiles, `SimulationVersion`, `PublishedState`, render anchors, scene binding specs, data sections, the editor hints (`editor.dart`). Re-exports the foundation types its signatures name (`Flutter3dException` and its families, `Quantity`, `Unit`, `WorldPosition`, `LinearColor`, `LightType`, `FormatSpec`, `Registration`, `BackendId`) | Every plugin |
 | `flutter3d_fields` | `FieldDeclaration`, `FieldRegistry`, `HostField`, `Subsystem`, `SubsystemRegistry` | A plugin that keeps a grid of values or a solver |
 | `flutter3d_plugin_runtime` | Data plugins (`.f3dplugin`), Wasm systems, permissions | Loading plugins while the game runs |
 | The package that fills a registry | `flutter3d_core` (`RendererSteps`, `LightTypes`, `ModelDecoders`, `SceneBindings`, `RenderHooks`), `flutter3d_sim` (`EntityKinds`, `SimQueries`, `ContactEvent`, `ProbeSamplers`), `flutter3d_matter` (`MaterialCatalog`), `flutter3d_editor_core` (`EditorPieces`), `flutter3d_editor_widgets` (`EditorPanels`), `flutter3d_mcp` (`McpTools`) | What the plugin registers into |
@@ -135,7 +135,7 @@ final class WindPlugin extends Flutter3dPlugin {
 | `version` | `PluginVersion` | `PluginVersion.none` | The plugin's own version, which a dependency's range checks |
 | `simulationVersion` | `int` | 1 | Joins `SimulationVersion.plugins` when the plugin touches the simulation; move it when what the plugin computes changes |
 | `dependsOn` | `List<String>` | empty | Plugin ids, each optionally with a range (`"heat >=1.2.0 <2.0.0"`), read as `dependencies` (`PluginDependency`, `VersionRange`) |
-| `backends` | `Set<String>` | empty (every backend) | The backends it runs on; `runsOn(backend)` |
+| `backends` | `Set<BackendId>` | empty (every backend) | The backends it runs on, by `BackendId` (`cpu`, `impeller`, `webgl`, `webgpu`, `wgpu`, or an outside backend's own), read through `BackendId.normalize`; `runsOn(backend)` compares normalised |
 | `touches` | `PluginTouches` | `simulation` | What it changes (below) |
 | `permissions` | `Set<PluginPermission>` | empty | `files`, `network`, `tools`, `replace`: checked for plugins loaded at run time; `tools` also by `McpTools.addTool` and before the editor's MCP server offers a plugin's commands, `replace` by the renderer before a plugin takes over a built-in step or stage |
 | `description` | `String?` | | For a list of plugins |
@@ -167,7 +167,9 @@ throws a `PluginException` for the first that fails; then it installs in
 dependency order. A plugin whose backend does not match, whose dependency
 is off, or whose `install` throws is left off with a `PluginStatus.reason`
 (and the throw in `PluginStatus.error`), what it registered withdrawn; the
-rest install.
+rest install. A view enforces the backend half since rc.2: it hands the
+host its device's `BackendId`, so a plugin whose `backends` leave that
+device out is installed switched off, with the reason.
 
 `install` is synchronous, and so is every registration: each returns its
 `Registration` at once, and what has to load behind one (a compute step's
@@ -277,7 +279,7 @@ it is compiled with provides, so it always passes and says nothing.
 | `manifest` | The plugin's manifest |
 | `apiVersion` | The plugin API the engine provides |
 | `profile` | The run's `SimulationProfile`; ask `isBitExact`, `usesDoublePrecision`, `allowsAdaptiveSteps` |
-| `backend` | The backend the engine draws with, or `null` with no renderer |
+| `backend` | The `BackendId` of the device the engine draws with, or `null` when it draws nothing (a server, a test). A view gives it with or without a `RuntimeShaders` |
 | `loop` | The `LoopRegistry`, scoped to the plugin |
 | `events` | The `EventRegistry`, scoped to the plugin |
 | `registry<R>()` | The registry of type `R`, scoped to the plugin; a `StateError` naming `R` and the plugin when the engine has none |
