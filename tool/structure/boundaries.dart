@@ -241,6 +241,10 @@ const Map<String, String> reexportsAllowed = <String, String>{
       'plugin API so a plugin brings tools without the servers; `kit.dart` '
       'and `project_tools.dart` still name it, so a server written against '
       'them keeps its one import',
+  'flutter3d_hardware -> flutter3d_foundation':
+      '`BackendId`, by name: it moved down to the foundation in rc.2 so the '
+      'manifest could name it, and a backend author still finds the id its '
+      'device answers beside `GraphicsDevice`',
 };
 
 /// Allowed re-exports that admit a whole library rather than a `show`

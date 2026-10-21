@@ -12,10 +12,12 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
-- **`RuntimeBackends` is a set of `BackendId` aliases.** Each constant is
-  the `BackendId` of the same name and `normalize` is
-  `BackendId.normalize`, which now knows `wgpu` too; every read compiles as
-  it did. New code names `BackendId`.
+- **Breaking: `RuntimeBackends` is a set of `BackendId` aliases.** Each
+  constant is the `BackendId` of the same name and `normalize` is
+  `BackendId.normalize`, which now knows `wgpu` too; `RuntimeShaders`'s
+  `backend` answers a `BackendId` as well. The types changed, but a
+  `BackendId` is a `String`, so every read, comparison and `switch`
+  compiles as it did and nothing is migrated. New code names `BackendId`.
 - **A debug view draws through a debug twin, and only then.** The renderer
   picks the twin of the stage a draw would use, `<stage>Debug` — the plain
   stage's or the opaque variant's — while a view is on for it, the frame's
