@@ -5,8 +5,8 @@
   refuses every section without a dot, which is the engine's to name, and
   the backend template and the null example write
   `<package>.<name>`.
-- **`plugins.g.dart` says which package marks each plugin.** It builds its
-  group with `PluginGroup.declared`, so the plugin manager refuses a
+- **`plugins.g.dart` says which package marks each plugin.** It
+  wraps each plugin in `PluginGroup.marked`, so the plugin manager refuses a
   plugin that takes one of the engine's namespaces from a package that is
   not it.
 - **`plugin.conformance` no longer says it only reads.** It runs the

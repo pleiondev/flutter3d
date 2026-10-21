@@ -106,16 +106,16 @@ void main() {
     expect(standard.plugins, hasLength(2));
   });
 
-  test('a declared group remembers the package that marks each plugin, '
-      'through every adjustment and out of the group', () {
+  test('a marked plugin keeps the package that marks it, through every '
+      'adjustment and out of the group', () {
     // Mutation: keep the packages in the group alone — `set` and the
     // `plugins` list a host hands its loop drop them, and the manager can
     // no longer tell an engine namespace taken by another package.
     final glow = _Glow();
     final fog = _Fog();
-    final group = PluginGroup.declared(<(String, Flutter3dPlugin)>[
-      ('acme_glow', glow),
-      ('acme_fog', fog),
+    final group = PluginGroup(<Flutter3dPlugin>[
+      PluginGroup.marked('acme_glow', glow),
+      PluginGroup.marked('acme_fog', fog),
     ]);
     expect(_ids(group), <String>['glow', 'fog']);
     final adjusted = group.without<_Fog>().add(_Named('more'));

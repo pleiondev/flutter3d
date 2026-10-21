@@ -178,8 +178,8 @@ final class PluginManager {
   ///
   /// **One plugin that throws does not stop the rest.** The checks come
   /// first and refuse the whole set — an id that is not one, an id in one of
-  /// the engine's namespaces from a plugin a [PluginGroup.declared] group
-  /// says another package marks ([PluginGroup.packageOf]), two plugins
+  /// the engine's namespaces from a plugin [PluginGroup.marked] says
+  /// another package marks ([PluginGroup.packageOf]), two plugins
   /// with one id (a [NameTakenException]), an API version or a dependency's
   /// version this engine cannot meet — since nothing is installed yet and
   /// the set itself is wrong. Then each plugin installs in turn; one whose

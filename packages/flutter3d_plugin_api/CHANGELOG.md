@@ -36,8 +36,8 @@ the renames.
   leave `applyPending` after the pending list was cleared, losing the
   changes after it and the journal a replay is built from.
 - **Breaking: an engine namespace is the engine's package's.**
-  `PluginGroup.declared` keeps the package that marks each plugin, and the
-  generated `plugins.g.dart` writes it; `PluginManager.installAll` refuses
+  `PluginGroup.marked` notes the package that marks a plugin, and the
+  generated `plugins.g.dart` wraps each plugin in it; `PluginManager.installAll` refuses
   a plugin whose id is in one of `engineNamespaces` when the package that
   marks it is another (`flutter3d_post.evil` from `acme_post`), which
   `isEngine` would otherwise believe and wave past the namespace and

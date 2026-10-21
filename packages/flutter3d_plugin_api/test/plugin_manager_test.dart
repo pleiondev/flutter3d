@@ -511,11 +511,9 @@ void main() {
     // `acme_post` marks a plugin `flutter3d_post.evil`, which `isEngine`
     // then believes, and it takes over the engine's steps without `replace`.
     expect(
-      () => manager().installAll(
-        PluginGroup.declared(<(String, Flutter3dPlugin)>[
-          ('acme_post', _Plugin('flutter3d_post.evil')),
-        ]).plugins,
-      ),
+      () => manager().installAll(<Flutter3dPlugin>[
+        PluginGroup.marked('acme_post', _Plugin('flutter3d_post.evil')),
+      ]),
       throwsA(
         isA<PluginException>().having(
           (e) => e.message,
@@ -525,13 +523,11 @@ void main() {
       ),
     );
     expect(loop.systems, isEmpty);
-    // The engine's own package, and a plugin no declared group holds, pass.
+    // The engine's own package, and a plugin nobody marked, pass.
     final plugins = manager()
       ..installAll(<Flutter3dPlugin>[
-        ...PluginGroup.declared(<(String, Flutter3dPlugin)>[
-          ('flutter3d_post', _Plugin('flutter3d_post.bloom')),
-          ('acme_rain', _Plugin('acme_rain')),
-        ]).plugins,
+        PluginGroup.marked('flutter3d_post', _Plugin('flutter3d_post.bloom')),
+        PluginGroup.marked('acme_rain', _Plugin('acme_rain')),
         _Plugin('flutter3d_fields.wind'),
       ]);
     expect(plugins.order, hasLength(3));

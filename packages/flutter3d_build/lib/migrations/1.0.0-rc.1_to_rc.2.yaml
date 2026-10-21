@@ -10623,7 +10623,7 @@ entries:
       (`flutter3d_post.glow`) is refused at install when the generated
       `plugins.g.dart` says another package marks it. Name the plugin after
       the package that ships it, and run `flutter3d plugins` (or a build)
-      so `plugins.g.dart` is written with `PluginGroup.declared`.
+      so `plugins.g.dart` is written with `PluginGroup.marked`.
 
   - id: plugin_runtime-DataPluginLoader-pins
     package: flutter3d_plugin_runtime

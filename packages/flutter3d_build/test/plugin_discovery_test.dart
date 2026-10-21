@@ -189,9 +189,9 @@ flutter3d:
     // Each plugin beside the package that marks it, so the manager can
     // refuse an engine namespace from another package. Mutation: write the
     // plain list again — `PluginGroup.packageOf` answers null for all.
-    expect(text, contains('PluginGroup.declared(<(String, Flutter3dPlugin)>['));
-    expect(text, contains("('effects', p0.GlowPlugin()),"));
-    expect(text, contains("('trails', p1.TrailsPlugin()),"));
+    expect(text, contains('PluginGroup(<Flutter3dPlugin>['));
+    expect(text, contains("PluginGroup.marked('effects', p0.GlowPlugin()),"));
+    expect(text, contains("PluginGroup.marked('trails', p1.TrailsPlugin()),"));
     expect(writeDiscoveredPlugins(app).written, isFalse);
   });
 
