@@ -325,8 +325,8 @@ reaches it the same way.
 
 Every registry and the host are `base` classes, **implemented by the
 engine**: a member added in a minor arrives with a default body. The calls
-expected to grow take an options object instead of growing by named
-parameters: `addSystem` takes a `SystemOptions` (`after`, `before`,
+expected to grow take a settings object instead of growing by named
+parameters: `addSystem` takes a `SystemSettings` (`after`, `before`,
 `reads`, `writes`), and a minor adds a field to it with a default, which
 neither a caller nor an override has to change. Even so, a subclass outside
 the engine is not covered by the plugin API's versioning, since a new
@@ -434,7 +434,7 @@ has been empty since 1.0.0-rc.1.
 | Member | What it does | Refused |
 |---|---|---|
 | `addPhase(phase, {after, before})` | A phase of the plugin's own, `LoopPhase.step(name)` or `LoopPhase.frame(name)` | A name outside the namespace; a step phase from a `view` or `tooling` plugin |
-| `addSystem(name, phase, system, {options})` | A `LoopSystem` in a phase. `options` is a `SystemOptions(after:, before:, reads:, writes:)`: `after` and `before` order it by system names, `reads` and `writes` name the state it touches (a component's or resource's registered name, a field's id, any name the systems sharing the state agree on), and the engine's loop names every pair in one step phase where one writes what the other touches and neither is ordered against the other. A system that declares no reads or writes is never checked | A step-phase system from a `view` or `tooling` plugin |
+| `addSystem(name, phase, system, {settings})` | A `LoopSystem` in a phase. `settings` is a `SystemSettings(after:, before:, reads:, writes:)`: `after` and `before` order it by system names, `reads` and `writes` name the state it touches (a component's or resource's registered name, a field's id, any name the systems sharing the state agree on), and the engine's loop names every pair in one step phase where one writes what the other touches and neither is ordered against the other. A system that declares no reads or writes is never checked | A step-phase system from a `view` or `tooling` plugin |
 | `addAssimilation(name, assimilation, {after, before})` | A stage that turns the step's external readings into world state, in the `input` phase | As a step system |
 
 The engine's step phases run inside every fixed step, in

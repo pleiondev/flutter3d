@@ -186,9 +186,9 @@ What changed since October 14:
 - **Input says how far.** `InputState.value` is `magnitude`, so it no
   longer shares a word with the typed `valueOf`. A dual axis is read as a
   copy you own, and `GamePadButton` is `GamepadButton`.
-- **`addSystem` takes a `SystemOptions`.** `after:` and `before:` (and
+- **`addSystem` takes a `SystemSettings`.** `after:` and `before:` (and
   rc.2's `reads:` and `writes:`) are fields of
-  `options: SystemOptions(…)` on `LoopRegistry`, `EngineLoop`, `TestLoop`
+  `settings: SystemSettings(…)` on `LoopRegistry`, `EngineLoop`, `TestLoop`
   and the four genres' `addSystem`, so the call grows by a field from now
   on. `migrate` moves the arguments; a class that extends `LoopRegistry`
   changes its override by hand.

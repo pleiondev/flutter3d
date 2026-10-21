@@ -1593,14 +1593,14 @@ engine's number and why.
 
 These types are `base` classes the engine implements and a plugin, a
 system or a view calls. A member they gain in a minor arrives with a
-default body. A call grows by a field of an options object where it takes
+default body. A call grows by a field of a settings object where it takes
 one, and otherwise by an optional named parameter a caller may leave out.
 Every call written against 1.0 keeps compiling. A class outside the engine
 that extends one of them is not covered by semver: a new parameter of an
 abstract method is one its override must add.
 
 - `flutter3d_plugin_api`: `LoopRegistry` (`addSystem` grows by a field of
-  `SystemOptions`; `addPhase` and `addAssimilation` by named parameters),
+  `SystemSettings`; `addPhase` and `addAssimilation` by named parameters),
   `EventRegistry`, `ComponentRegistry`, `SnapshotRegistry`,
   `DataSectionRegistry`, `SceneBindingRegistry`, `EditorHintRegistry`,
   `PluginHost`, `PluginScope`, `SimWorld`, `SimCommands`, `SimQuery`,
@@ -1614,7 +1614,7 @@ abstract method is one its override must add.
 The contexts in this list (`LoopContext`, `AssimilationContext`,
 `RenderProgramFrame`) only gain members; the engine makes them and hands
 them to a system, which never implements one. `addSystem` is the call
-rc.3 grows (`runIf`, `inSet`): it takes `SystemOptions` from rc.2 on, a
+rc.3 grows (`runIf`, `inSet`): it takes `SystemSettings` from rc.2 on, a
 `final` class with a `const` constructor (`after`, `before`, `reads`,
 `writes`), so that growth is a field and breaks nobody.
 
