@@ -1621,10 +1621,12 @@ sampler.
 ## 7. The backend contract
 
 `flutter3d_hardware` is the interface a backend implements and the engine draws
-through. Four implement it: `flutter3d_impeller` over `flutter_gpu`,
-`flutter3d_webgl` over WebGL2, `flutter3d_webgpu` over WebGPU, and
-`flutter3d_cpu`, a software rasteriser with no GPU, no driver and no shading
-language under it.
+through. Five implement it, four that draw and one that only computes:
+`flutter3d_impeller` over `flutter_gpu`, `flutter3d_webgl` over WebGL2,
+`flutter3d_webgpu` over WebGPU, `flutter3d_cpu`, a software rasteriser with
+no GPU, no driver and no shading language under it, and `flutter3d_wgpu`,
+the compute sidecar over wgpu-native, which draws nothing and runs kernels
+beside a device that does.
 
 The software one is not a toy. It gives an independently written reference set
 of golden images, and it is what lets rendering run in CI with no graphics card.
@@ -1664,7 +1666,7 @@ device without it. The pre-1.0 `supportsX` getters are gone: each is a
   (`registerGpuBackend(registry)` and its siblings) rather than
   `presentFrame` in `flutter3d_app` checking the concrete type of a
   `GraphicsDevice` it cannot know statically (`GraphicsDevice` cannot be
-  `sealed`: its four implementations live in four different packages). One
+  `sealed`: its five implementations live in five different packages). One
   registry per engine, not a process-wide list: `platformDevices()` makes one
   with this platform's backends, and every addition is a `Registration`.
   **`GraphicsDevice` is an `abstract base class`** with a body for every
@@ -3619,11 +3621,14 @@ its full-screen stages.
   sentence to it. A plugin earns the
   badge when every check passes on every declared backend, with a world
   given to determinism and a budget declared and kept.
-- **A template.** `dart run flutter3d_build:create plugin --kind
-  render-step|effect|genre|element|tool --name <name>` writes a package with
-  its plugin class, the `flutter3d_plugins:` marker discovery reads, the
-  `flutter3d-plugin` topic, a budget, a unit test and a conformance test, and
-  the lints plugin for the two kinds that step.
+- **A template.** `dart run flutter3d_build:create plugin --kind <kind>
+  --name <name>`, with one of ten plugin kinds (`render-step`, `effect`,
+  `genre`, `element`, `tool`, `material`, `compute`, `codec`, `editor`,
+  `data`) or `backend`, writes a package with its plugin class, the
+  `flutter3d_plugins:` marker discovery reads, the `flutter3d-plugin`
+  topic, a budget, a unit test and a conformance test, and the lints
+  plugin: the import rules for every kind, the determinism rules for the
+  three that step (`genre`, `element`, `data`).
 - **Tools for an agent.** `dart run flutter3d_build:plugin_mcp` starts the
   plugin author's MCP server: `plugin.create`, `plugin.conformance` (which
   runs the plugin's conformance test and reads it check by check) and
