@@ -32,7 +32,8 @@ final class TouchButton extends StatefulWidget {
     required this.action,
     required this.label,
     this.radius = 34.0,
-  }) : _pedal = null;
+  }) : _pedalWidth = null,
+       _pedalHeight = null;
 
   /// A pedal: a rounded rectangle of [width] by [height], its label across
   /// it. Until 1.0.0-rc.1 this was a widget of its own, `Pedal`, doing the
@@ -45,7 +46,8 @@ final class TouchButton extends StatefulWidget {
     double width = 84.0,
     double height = 108.0,
   }) : radius = 0.0,
-       _pedal = (width: width, height: height);
+       _pedalWidth = width,
+       _pedalHeight = height;
 
   /// The input the press is written into, as a device would.
   final InputState state;
@@ -60,14 +62,19 @@ final class TouchButton extends StatefulWidget {
   final double radius;
 
   /// A pedal's width and height, or null for a round button.
-  PedalSize? get pedal => switch (_pedal) {
-    (:final width, :final height) => PedalSize(width: width, height: height),
-    null => null,
-  };
+  PedalSize? get pedal {
+    final width = _pedalWidth;
+    final height = _pedalHeight;
+    return width == null || height == null
+        ? null
+        : PedalSize(width: width, height: height);
+  }
 
-  /// [pedal] as the constructor can hold it: a const constructor cannot make
-  /// a [PedalSize] of its parameters.
-  final ({double width, double height})? _pedal;
+  /// [pedal] as the constructor can hold it, in logical pixels: a const
+  /// constructor cannot make a [PedalSize] of its parameters. Both null for
+  /// a round button.
+  final double? _pedalWidth;
+  final double? _pedalHeight;
 
   @override
   State<TouchButton> createState() => _TouchButtonState();
@@ -105,7 +112,7 @@ class _TouchButtonState extends State<TouchButton> {
   /// a thumb is down — out of the car, into a menu — hands this state a
   /// different action, and releasing *that* one leaves the pressed action
   /// held for good.
-  (InputState, GameAction)? _pressed;
+  _Press? _pressed;
 
   void _release() {
     setState(() => _pointer = null);
@@ -115,7 +122,7 @@ class _TouchButtonState extends State<TouchButton> {
   void _letGo() {
     final pressed = _pressed;
     _pressed = null;
-    if (pressed != null) pressed.$1.release(pressed.$2);
+    if (pressed != null) pressed.state.release(pressed.action);
   }
 
   @override
@@ -140,7 +147,7 @@ class _TouchButtonState extends State<TouchButton> {
       onPointerDown: (PointerDownEvent event) {
         if (_pointer != null) return;
         setState(() => _pointer = event.pointer);
-        _pressed = (widget.state, widget.action);
+        _pressed = _Press(widget.state, widget.action);
         widget.state.press(widget.action);
       },
       onPointerUp: (PointerUpEvent event) {
@@ -235,4 +242,12 @@ class _ButtonPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ButtonPainter old) =>
       old.down != down || old.theme != theme;
+}
+
+/// A press a finger made: the input it went into and the action held.
+final class _Press {
+  const _Press(this.state, this.action);
+
+  final InputState state;
+  final GameAction action;
 }

@@ -14,7 +14,7 @@ import 'package:flutter3d_game_ui/capture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
 
-({Renderer renderer, Scene scene, CameraNode camera}) _game() {
+_Game _game() {
   final device = CpuDevice(
     width: 32,
     height: 24,
@@ -30,7 +30,7 @@ import 'package:vector_math/vector_math.dart';
       ),
     )
     ..add(camera);
-  return (
+  return _Game(
     renderer: Renderer.create(device: device),
     scene: scene,
     camera: camera,
@@ -76,7 +76,8 @@ void main() {
     ]);
     final bytes = File('${shot.folder}/frame_0000.png').readAsBytesSync();
     final header = ByteData.sublistView(bytes, 16, 24);
-    expect((header.getUint32(0), header.getUint32(4)), (40, 20));
+    expect(header.getUint32(0), 40);
+    expect(header.getUint32(4), 20);
   });
 
   test('two shots of one reel keep their own count', () async {
@@ -147,4 +148,17 @@ void main() {
     expect(reelFrameName(1234), 'frame_1234.png');
     expect(reelFrameStep, closeTo(1.0 / 30.0, 1e-12));
   });
+}
+
+/// A renderer, a scene and the camera looking at it.
+final class _Game {
+  const _Game({
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
 }

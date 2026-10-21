@@ -64,13 +64,13 @@ void main() {
 
     // A finger each and all down at once, which is also the claim that the
     // buttons do not overlap.
-    const buttons = <(String, GameAction)>[
-      ('held', _held),
-      ('use', GameAction.use),
-      ('jump', GameAction.jump),
+    const buttons = <_Button>[
+      _Button('held', _held),
+      _Button('use', GameAction.use),
+      _Button('jump', GameAction.jump),
     ];
     for (var i = 0; i < buttons.length; i++) {
-      final (label, action) = buttons[i];
+      final _Button(:label, :action) = buttons[i];
       await tester.startGesture(
         tester.getCenter(find.widgetWithText(TouchButton, label)),
         pointer: 2 + i,
@@ -139,4 +139,12 @@ void main() {
     expect(find.byType(TouchToggle), findsNothing);
     expect(find.byType(TouchStick), findsOneWidget);
   });
+}
+
+/// A button's label and the action it holds down.
+final class _Button {
+  const _Button(this.label, this.action);
+
+  final String label;
+  final GameAction action;
 }
