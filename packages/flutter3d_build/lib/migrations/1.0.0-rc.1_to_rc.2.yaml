@@ -224,6 +224,7 @@ entries:
     package: flutter3d_core
     symbol: ComputeStep.prepare
     kind: rewrite
+    types: [ComputeExecutors]
     template: '{target}.prepare(ComputePrepareContext(device: {0}.device))'
     guidance: >-
       A step is placed for frames drawn on a device, from the compute the
@@ -277,6 +278,7 @@ entries:
     package: flutter3d_core
     symbol: FieldUpload.place
     kind: rewrite
+    types: [ComputeExecutors]
     template: '{target}.place({0}.device)'
     guidance: >-
       It takes the device the frame is drawn on and answers a `Future`, as
@@ -3134,6 +3136,7 @@ entries:
     package: flutter3d_hardware
     symbol: PassEncoder.setViewport
     kind: rewrite
+    types: [ScreenRect]
     template: '{target}.setViewport(PassViewport.ofRect({0}))'
     imports: [package:flutter3d_hardware/flutter3d_hardware.dart]
     guidance: >-
@@ -3147,6 +3150,7 @@ entries:
     package: flutter3d_hardware
     symbol: FakePass.setViewport
     kind: rewrite
+    types: [ScreenRect]
     template: '{target}.setViewport(PassViewport.ofRect({0}))'
     imports: [package:flutter3d_hardware/flutter3d_hardware.dart]
     guidance: >-
@@ -3198,8 +3202,10 @@ entries:
   - id: hardware-TraceSetViewport-new
     package: flutter3d_hardware
     symbol: TraceSetViewport.TraceSetViewport
-    kind: rewrite
-    template: 'TraceSetViewport({0}, PassViewport.ofRect({1}))'
+    kind: argument
+    arguments: [viewport]
+    types: [ScreenRect]
+    template: 'PassViewport.ofRect({value})'
     imports: [package:flutter3d_hardware/flutter3d_hardware.dart]
     guidance: >-
       A traced viewport is a `PassViewport`; a trace written before it
@@ -5604,9 +5610,14 @@ entries:
     changes:
       - rename: lengthMeters
         to: length
+      - add: gravity
+        named: true
+        required: true
+        value: 9.81
     guidance: >-
       A length is in metres, as the contract says, and its name says what
-      it is: `length`. The same value.
+      it is: `length`. The same value. Its `gravity` is required: the value
+      old calls that named none get is the Earth's, as the default was.
 
   - id: education-PendulumSimulation-lengthMeters
     package: flutter3d_education
@@ -8467,8 +8478,10 @@ entries:
   - id: core-AnimationGoal-fadeTo-Duration
     package: flutter3d_core
     symbol: AnimationGoal.fadeTo
-    kind: rewrite
-    template: '{target}.fadeTo({0}, Duration(microseconds: (({1}) * 1e6).round()))'
+    kind: argument
+    arguments: [fade]
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
       A fade's length is a `Duration` on every animation call; the goal
       still fades over the graph's steps.
@@ -8476,8 +8489,10 @@ entries:
   - id: core-AnimationGraphLayer-fadeTo-Duration
     package: flutter3d_core
     symbol: AnimationGraphLayer.fadeTo
-    kind: rewrite
-    template: '{target}.fadeTo({0}, Duration(microseconds: (({1}) * 1e6).round()))'
+    kind: argument
+    arguments: [fade]
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
       A fade's length is a `Duration` on every animation call; the layer
       still fades over the graph's steps.
@@ -8494,6 +8509,7 @@ entries:
     package: flutter3d_core
     symbol: Projection.toMatrix
     kind: rewrite
+    types: [double, int, num]
     template: '{target}.toMatrix(ProjectionRequest(aspect: {0}))'
     imports: ['package:flutter3d_core/flutter3d_core.dart']
     guidance: >-
@@ -8545,7 +8561,7 @@ entries:
     symbol: CollisionWorld.reindex
     kind: rewrite
     template: '{target}.reindex()'
-    imports: ['package:flutter3d_physics/backend.dart']
+    imports: ['package:flutter3d_physics/backend.dart show CollisionWorldStepping']
     guidance: >-
       `CollisionWorld.reindex` is the step's bookkeeping, not a game's, and is in
       `package:flutter3d_physics/backend.dart` now
@@ -8557,7 +8573,7 @@ entries:
     symbol: CollisionWorld.clearKinematicDeltas
     kind: rewrite
     template: '{target}.clearKinematicDeltas()'
-    imports: ['package:flutter3d_physics/backend.dart']
+    imports: ['package:flutter3d_physics/backend.dart show CollisionWorldStepping']
     guidance: >-
       `CollisionWorld.clearKinematicDeltas` is the step's bookkeeping, not a game's, and is in
       `package:flutter3d_physics/backend.dart` now
@@ -8569,7 +8585,7 @@ entries:
     symbol: Collider.clearDelta
     kind: rewrite
     template: '{target}.clearDelta()'
-    imports: ['package:flutter3d_physics/backend.dart']
+    imports: ['package:flutter3d_physics/backend.dart show ColliderStepping']
     guidance: >-
       `Collider.clearDelta` is the step's bookkeeping, not a game's, and is in
       `package:flutter3d_physics/backend.dart` now
@@ -9983,3 +9999,537 @@ entries:
       `viewportWidth` and `viewportHeight` are optional now; every call
       that gave them compiles and draws unchanged. Omitted, the line
       follows the size of the view it is drawn into.
+
+  - id: app-SceneSurface-SceneSurface-onBeforeDraw
+    package: flutter3d_app
+    symbol: SceneSurface.SceneSurface
+    kind: parameters
+    changes:
+      - rename: onBeforeFrame
+        to: onBeforeDraw
+    guidance: >-
+      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+
+  - id: app-SceneSurface-onBeforeFrame
+    package: flutter3d_app
+    symbol: SceneSurface.onBeforeFrame
+    kind: rename
+    to: SceneSurface.onBeforeDraw
+    guidance: >-
+      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+
+  - id: game-DemoRecording-detach
+    package: flutter3d_game
+    symbol: DemoRecording.detach
+    kind: manual
+    guidance: >-
+      `attach(loop)` answers a `Registration`, as `RewindBuffer.attach`
+      does, and `detach()` is gone: keep what `attach` answered and
+      `cancel()` it where you called `detach()`.
+
+  - id: physics_native-ClothSystemStep-settings
+    package: flutter3d_physics_native
+    symbol: ClothSystemStep.settings
+    kind: none
+    reason: >-
+      Its type is `CoreClothSettings`, the name a step was built with
+      already, a class of its own now where it was an alias: a step
+      handed `CoreClothSettings` compiles as it was.
+
+  - id: physics_native-CoreClothMesh
+    package: flutter3d_physics_native
+    symbol: CoreClothMesh
+    kind: manual
+    guidance: >-
+      A cloth mesh's `edges` are `ClothEdge`s where each was an
+      `(int, int)`: `(i, j)` is `ClothEdge(a: i, b: j)`, and `edge.$1` and
+      `edge.$2` are `edge.a` and `edge.b`. The rest of the mesh is as it
+      was.
+
+  - id: physics_native-CoreClothSettings
+    package: flutter3d_physics_native
+    symbol: CoreClothSettings
+    kind: manual
+    guidance: >-
+      Cloth settings take `gravity` as required and no `world:`:
+      `CoreClothSettings(world: w)` is `CoreClothSettings.of(w)`, which
+      reads the world's gravity and wind, and `.copyWith(…)` sets the rest.
+      Settings given neither fell at the Earth's gravity:
+      `gravity: Vector3(0.0, -9.81, 0.0)`.
+
+  - id: physics_native-DebrisSettings
+    package: flutter3d_physics_native
+    symbol: DebrisSettings
+    kind: manual
+    guidance: >-
+      Debris settings take `gravity` as required and no `world:`:
+      `DebrisSettings(world: w)` is `DebrisSettings.of(w)`, which reads the
+      world's gravity, and `.copyWith(…)` sets the rest; `copyWith` takes
+      no `clearGravity`. Settings given neither fell at the Earth's
+      gravity: `gravity: Vector3(0.0, -9.81, 0.0)`.
+
+  - id: physics_native-FluidSettings
+    package: flutter3d_physics_native
+    symbol: FluidSettings
+    kind: manual
+    guidance: >-
+      Fluid settings take `gravity` as required and no `world:`:
+      `FluidSettings(world: w, tankMin: a, tankMax: b)` is
+      `FluidSettings.of(w, tankMin: a, tankMax: b)`, which reads the
+      world's gravity; `copyWith` takes no `clearGravity`. Settings given
+      neither fell at the Earth's gravity:
+      `gravity: Vector3(0.0, -9.81, 0.0)`.
+
+  - id: physics_native-ParticleForces
+    package: flutter3d_physics_native
+    symbol: ParticleForces
+    kind: manual
+    guidance: >-
+      Particle forces take `gravity` as required and no `world:`:
+      `ParticleForces(world: w)` is `ParticleForces.of(w)`, which reads the
+      world's gravity. Forces given neither fell at the Earth's gravity:
+      `gravity: Vector3(0.0, -9.81, 0.0)`.
+
+  - id: physics_native-GpuCloth-internal
+    package: flutter3d_physics_native
+    symbol: GpuCloth
+    kind: internal
+    instead: >-
+      Step the cloth with `NativeCloth`, or hand `clothKernels` to a
+      renderer through `flutter3d_effects`, whose hardware layer runs them
+      on the GPU that draws, on the compute sidecar, or on the CPU system.
+
+  - id: physics_native-GpuDebris-internal
+    package: flutter3d_physics_native
+    symbol: GpuDebris
+    kind: internal
+    instead: >-
+      Step the debris with `NativeDebris`, or hand `debrisKernels` to a
+      renderer through `flutter3d_effects`, whose hardware layer runs them
+      on the GPU that draws, on the compute sidecar, or on the CPU system.
+
+  - id: physics_native-GpuFluid-internal
+    package: flutter3d_physics_native
+    symbol: GpuFluid
+    kind: internal
+    instead: >-
+      Step the fluid with `NativeFluid`, or hand `fluidKernels` to a
+      renderer through `flutter3d_effects`, whose hardware layer runs them
+      on the GPU that draws, on the compute sidecar, or on the CPU system.
+
+  - id: physics_native-GpuParticles-internal
+    package: flutter3d_physics_native
+    symbol: GpuParticles
+    kind: internal
+    instead: >-
+      Step the particles with `NativeParticles`, or hand `particleKernels`
+      to a renderer through `flutter3d_effects`, whose hardware layer runs
+      them on the GPU that draws, on the compute sidecar, or on the CPU
+      system.
+
+  - id: physics_native-NativeGpu-internal
+    package: flutter3d_physics_native
+    symbol: NativeGpu
+    kind: internal
+    instead: >-
+      The package opens no GPU of its own: the GPU passes are kernels
+      (`particleKernels`, `debrisKernels`, `clothKernels`, `fluidKernels`)
+      that `flutter3d_effects` hands to a renderer, and the hardware layer
+      decides where they run.
+
+  - id: physics_native-GpuUnavailableException-internal
+    package: flutter3d_physics_native
+    symbol: GpuUnavailableException
+    kind: internal
+    instead: >-
+      Nothing here opens a GPU, so nothing throws it: where a kernel runs
+      is the hardware layer's to place, and it falls back to the CPU
+      system itself.
+
+  - id: physics_native-NativeCompoundPart-NativeCompoundPart-orientation
+    package: flutter3d_physics_native
+    symbol: NativeCompoundPart.NativeCompoundPart
+    kind: parameters
+    changes:
+      - rename: turn
+        to: orientation
+    guidance: >-
+      A simulated body's rotation is its `orientation`, in every core: same
+      values, same units.
+
+  - id: physics_native-NativeCompoundPart-hull-orientation
+    package: flutter3d_physics_native
+    symbol: NativeCompoundPart.NativeCompoundPart.hull
+    kind: parameters
+    changes:
+      - rename: turn
+        to: orientation
+    guidance: >-
+      A simulated body's rotation is its `orientation`, in every core: same
+      values, same units.
+
+  - id: physics_native-NativeCompoundPart-turn
+    package: flutter3d_physics_native
+    symbol: NativeCompoundPart.turn
+    kind: rename
+    to: NativeCompoundPart.orientation
+    guidance: >-
+      A simulated body's rotation is its `orientation`, in every core: same
+      values, same units.
+
+  - id: physics_native-NativeRagdoll-NativeRagdoll-angularVelocity
+    package: flutter3d_physics_native
+    symbol: NativeRagdoll.NativeRagdoll
+    kind: parameters
+    changes:
+      - rename: spin
+        to: angularVelocity
+    guidance: >-
+      A simulated body's spin is its `angularVelocity`, in every core: same
+      values, same units.
+
+  - id: physics_native-NativeRagdoll-place-angularVelocity
+    package: flutter3d_physics_native
+    symbol: NativeRagdoll.place
+    kind: parameters
+    changes:
+      - rename: spin
+        to: angularVelocity
+    guidance: >-
+      A simulated body's spin is its `angularVelocity`, in every core: same
+      values, same units.
+
+  - id: physics_native-NativeWheelState-NativeWheelState-angularVelocity
+    package: flutter3d_physics_native
+    symbol: NativeWheelState.NativeWheelState
+    kind: parameters
+    changes:
+      - rename: spin
+        to: angularVelocity
+    guidance: >-
+      A wheel's spin is its `angularVelocity`, as every core says it: same
+      value, same unit.
+
+  - id: physics_native-NativeWheelState-spin
+    package: flutter3d_physics_native
+    symbol: NativeWheelState.spin
+    kind: rename
+    to: NativeWheelState.angularVelocity
+    guidance: >-
+      A wheel's spin is its `angularVelocity`, as every core says it: same
+      value, same unit.
+
+  - id: physics_native-NativeParticle-NativeParticle-lifeSeconds
+    package: flutter3d_physics_native
+    symbol: NativeParticle.NativeParticle
+    kind: parameters
+    changes:
+      - rename: life
+        to: lifeSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: same value,
+      same unit.
+
+  - id: physics_native-NativeParticle-life
+    package: flutter3d_physics_native
+    symbol: NativeParticle.life
+    kind: rename
+    to: NativeParticle.lifeSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: same value,
+      same unit.
+
+  - id: physics_native-NativeWorld-setSleep-timeSeconds
+    package: flutter3d_physics_native
+    symbol: NativeWorld.setSleep
+    kind: parameters
+    changes:
+      - rename: time
+        to: timeSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: same value,
+      same unit.
+
+  - id: physics_native-NativeWorld-moveOriginTo
+    package: flutter3d_physics_native
+    symbol: NativeWorld.moveOriginTo
+    kind: rename
+    to: NativeWorld.shiftOrigin
+    guidance: >-
+      Everything that holds scene-space positions shifts its origin with
+      `shiftOrigin(WorldPosition to)`, as a scene and the loop do: the same
+      call under the one name.
+
+  - id: physics_native-NativeWorldRays-raycast-spelling
+    package: flutter3d_physics_native
+    symbol: NativeWorldRays.raycast
+    kind: rename
+    to: NativeWorldRays.rayCast
+    guidance: >-
+      A ray is cast with `rayCast`, as the native core casts it: the same
+      call under the one name.
+
+  - id: physics_native-NativeHit-NativeHit-distance
+    package: flutter3d_physics_native
+    symbol: NativeHit.NativeHit
+    kind: parameters
+    changes:
+      - rename: at
+        to: distance
+    guidance: >-
+      A ray's hit says `distance`, the distance along the ray `at` held:
+      the same value.
+
+  - id: physics_native-NativeHit-at
+    package: flutter3d_physics_native
+    symbol: NativeHit.at
+    kind: rename
+    to: NativeHit.distance
+    guidance: >-
+      A ray's hit says `distance`, the distance along the ray `at` held:
+      the same value. A shape cast answers a `NativeSweepHit`, whose
+      `fraction` is what `at` was for a cast.
+
+  - id: physics_native-NativeWorld-castShape-sweepHit
+    package: flutter3d_physics_native
+    symbol: NativeWorld.castShape
+    kind: manual
+    guidance: >-
+      A shape cast answers a `NativeSweepHit` where it answered a
+      `NativeHit`: the same `body`, `point` and `normal`, and `fraction`,
+      the share of the move before the hit, where `at` held it. A variable
+      typed `NativeHit?` that holds a cast's result is `NativeSweepHit?`.
+
+  - id: physics_native-NativeLiquidHeat-of-temperature
+    package: flutter3d_physics_native
+    symbol: NativeLiquidHeat.NativeLiquidHeat.of
+    kind: parameters
+    changes:
+      - add: temperature
+        named: true
+        required: true
+        value: 293.15
+    guidance: >-
+      A liquid's heat starts at the air's temperature of the world it is
+      poured into, `NativeWorld.airTemperature`, which a call names. The
+      value old calls get is the standard air's, 293.15 K, as the default
+      was.
+
+  - id: physics_native-NativeLiquidHeat-water-temperature
+    package: flutter3d_physics_native
+    symbol: NativeLiquidHeat.NativeLiquidHeat.water
+    kind: parameters
+    changes:
+      - add: temperature
+        named: true
+        required: true
+        value: 293.15
+    guidance: >-
+      A liquid's heat starts at the air's temperature of the world it is
+      poured into, `NativeWorld.airTemperature`, which a call names. The
+      value old calls get is the standard air's, 293.15 K, as the default
+      was.
+
+  - id: physics_native-NativeWorld-addHeat-heat
+    package: flutter3d_physics_native
+    symbol: NativeWorld.addHeat
+    kind: none
+    reason: >-
+      Only the name of a positional parameter changed, from its unit to
+      what it is (`heat`, in joules as before). A call passes it by
+      position, and `NativeWorld` is a final class, so nothing overrides it.
+
+  - id: physics_native-NativeWorld-addHeatAt-heat
+    package: flutter3d_physics_native
+    symbol: NativeWorld.addHeatAt
+    kind: none
+    reason: >-
+      Only the name of a positional parameter changed, from its unit to
+      what it is (`heat`, in joules as before). A call passes it by
+      position, and `NativeWorld` is a final class, so nothing overrides it.
+
+  - id: physics_native-NativeWorld-addWater-mass
+    package: flutter3d_physics_native
+    symbol: NativeWorld.addWater
+    kind: none
+    reason: >-
+      Only the name of a positional parameter changed, from its unit to
+      what it is (`mass`, in kilograms as before). A call passes it by
+      position, and `NativeWorld` is a final class, so nothing overrides it.
+
+  - id: physics_native-NativeWorld-setTemperature-temperature
+    package: flutter3d_physics_native
+    symbol: NativeWorld.setTemperature
+    kind: none
+    reason: >-
+      Only the name of a positional parameter changed, from its unit to
+      what it is (`temperature`, in kelvin as before). A call passes it by
+      position, and `NativeWorld` is a final class, so nothing overrides it.
+
+  - id: physics_native-NativeWorld-setPartTemperature-temperature
+    package: flutter3d_physics_native
+    symbol: NativeWorld.setPartTemperature
+    kind: none
+    reason: >-
+      Only the name of a positional parameter changed, from its unit to
+      what it is (`temperature`, in kelvin as before). A call passes it by
+      position, and `NativeWorld` is a final class, so nothing overrides it.
+
+  - id: physics_native-NativeExplosion-tnt-mass
+    package: flutter3d_physics_native
+    symbol: NativeExplosion.NativeExplosion.tnt
+    kind: none
+    reason: >-
+      Only the name of a positional parameter changed, from its unit to
+      what it is (`mass`, in kilograms as before); a call passes it by
+      position.
+
+  - id: physics_native-NativeLaw-at-temperature
+    package: flutter3d_physics_native
+    symbol: NativeLaw.at
+    kind: none
+    reason: >-
+      Only the name of a positional parameter changed, from its unit to
+      what it is (`temperature`, in kelvin as before). A call passes it by
+      position, and `NativeLaw` is a final class, so nothing overrides it.
+
+  - id: app-XrDriver-dispose-close
+    package: flutter3d_app
+    symbol: XrDriver.dispose
+    kind: rename
+    to: XrDriver.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: core-FrameContext-FrameContext-timeSeconds
+    package: flutter3d_core
+    symbol: FrameContext.FrameContext
+    kind: parameters
+    changes:
+      - rename: time
+        to: timeSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      arguments are renamed, with the same value and unit.
+
+  - id: core-FrameContext-time
+    package: flutter3d_core
+    symbol: FrameContext.time
+    kind: rename
+    to: FrameContext.timeSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: same value,
+      same unit, under the new name.
+
+  - id: core-Renderer-listener
+    package: flutter3d_core
+    symbol: Renderer.listener
+    kind: subscription
+    to: listen
+    guidance: >-
+      `listen` takes the listener and answers a `Registration`, so more
+      than one can hear the renderer: `renderer.listener = l` is
+      `renderer.listen(l)`, and setting it to `null` is cancelling the
+      `Registration`.
+
+  - id: stereo-StereoRig-fovY-spelling
+    package: flutter3d_stereo
+    symbol: StereoRig.fovY
+    kind: rename
+    to: StereoRig.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: stereo-StereoRig-fitToViewport-spelling
+    package: flutter3d_stereo
+    symbol: StereoRig.fitToViewport
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: stereo-StereoSurface-StereoSurface-spelling
+    package: flutter3d_stereo
+    symbol: StereoSurface.StereoSurface
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: stereo-HolderXrSession-HolderXrSession-spelling
+    package: flutter3d_stereo
+    symbol: HolderXrSession.HolderXrSession
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_platformer-Crumbling-Crumbling-goneSeconds
+    package: flutter3d_game_platformer
+    symbol: Crumbling.Crumbling
+    kind: parameters
+    changes:
+      - rename: gone
+        to: goneSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      arguments are renamed, with the same value and unit.
+
+  - id: camera-OrbitFraming-OrbitFraming-lookAheadSeconds
+    package: flutter3d_camera
+    symbol: OrbitFraming.OrbitFraming
+    kind: parameters
+    changes:
+      - rename: lookAhead
+        to: lookAheadSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      arguments are renamed, with the same value and unit.
+
+  - id: game_racing-GhostDocument-lapTime-on-tape
+    package: flutter3d_game_racing
+    symbol: GhostDocument.lapTime
+    kind: rewrite
+    on: GhostTape
+    template: '{target}.lapSeconds'
+    guidance: >-
+      A time held in a `double` is seconds and its name says so:
+      `tape.lapTime` is `tape.lapSeconds`, the same value. The tape is the
+      engine's `GhostTape` now, so the read is found by the tape it is on.
+
+  - id: core-RenderView-options-settings
+    package: flutter3d_core
+    symbol: RenderView.options
+    kind: rename
+    to: RenderView.settings
+    guidance: >-
+      A camera view's settings are its `settings`, a `CameraViewSettings`,
+      as a view's are: the same object under the one name.
+
+  - id: core-RenderView-RenderView-settings
+    package: flutter3d_core
+    symbol: RenderView.RenderView
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A camera view's settings are its `settings`, a `CameraViewSettings`,
+      as a view's are: the same object under the one name.
+
+  - id: core-RenderView-texture-settings
+    package: flutter3d_core
+    symbol: RenderView.RenderView.texture
+    kind: parameters
+    changes:
+      - rename: options
+        to: settings
+    guidance: >-
+      A camera view's settings are its `settings`, a `CameraViewSettings`,
+      as a view's are: the same object under the one name.

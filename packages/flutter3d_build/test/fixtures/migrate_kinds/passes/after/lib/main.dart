@@ -1,5 +1,6 @@
 import 'package:flutter3d_kinds/flutter3d_kinds.dart';
 import 'package:flutter3d_kinds_board/flutter3d_kinds_board.dart';
+import 'package:flutter3d_kinds/tools.dart' show MeterStepping;
 
 final class Strict extends Judge {
   @override
@@ -21,3 +22,11 @@ int fire(Tool tool) => tool.runOn(1, 2);
 
 // 1.0's call already, which the rewrite of the old one leaves alone.
 int again(Tool tool) => tool.run(const Shift(1, 2));
+
+// A positional argument whose type changed, wrapped once however many
+// passes run.
+void fade(Fader f) => f.fadeTo(1, Duration(microseconds: 300000));
+
+// A member that moved into an extension of another library: the same call,
+// once the extension is imported.
+void reset(Meter meter) => meter.zero();

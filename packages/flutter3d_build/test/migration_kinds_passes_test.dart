@@ -17,7 +17,10 @@ void main() {
     // rewrite a call of a function-typed field only where it is a method
     // call, or rewrite one with fewer arguments than the template reads,
     // and `tool.run(1, 2)` keeps a TODO while 1.0's `tool.run(shift)` gets
-    // one.
+    // one; let an argument rule rewrite a positional value already of the
+    // new type, and the second pass wraps `fadeTo`'s `Duration` in another;
+    // import only the names a rewrite's template spells, and `zero()`,
+    // which an extension of another library holds now, never resolves.
     final report = await migrateKindFixture('passes', passes: 2);
     expect(manualOf(report), isEmpty);
     // Two passes of the migrator, each analysing the fixture in a process of

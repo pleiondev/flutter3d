@@ -33,3 +33,16 @@ entries:
     symbol: Tool.run
     kind: rewrite
     template: '{target}.runOn({0}, {1})'
+  - id: kinds-Meter-zero
+    package: flutter3d_kinds
+    symbol: Meter.zero
+    kind: rewrite
+    template: '{target}.zero()'
+    imports: ['package:flutter3d_kinds/tools.dart show MeterStepping']
+  - id: kinds-Fader-fadeTo
+    package: flutter3d_kinds
+    symbol: Fader.fadeTo
+    kind: argument
+    arguments: [fade]
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'

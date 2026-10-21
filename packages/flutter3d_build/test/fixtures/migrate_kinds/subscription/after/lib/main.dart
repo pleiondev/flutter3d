@@ -21,3 +21,10 @@ final class Panel {
     fuse.onBlow(log);
   }
 }
+
+// The project's own subclass, which lost the slot with the engine's type.
+final class HouseBreaker extends Breaker {}
+
+void trip(HouseBreaker breaker, void Function() log) {
+  breaker.listen(log);
+}

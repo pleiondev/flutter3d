@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 4185d6326ae7035b
+# table-stamp: 9799702a903f0827
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -127,4 +127,43 @@ transforms:
       inClass: 'StereoSurface'
     changes:
       - kind: 'rename'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: stereo-StereoRig-fovY-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
+      getter: 'fovY'
+      inClass: 'StereoRig'
+    changes:
+      - kind: 'rename'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: stereo-StereoRig-fitToViewport-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
+      method: 'fitToViewport'
+      inClass: 'StereoRig'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: stereo-StereoSurface-StereoSurface-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
+      constructor: ''
+      inClass: 'StereoSurface'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
+        newName: 'fieldOfView'
+  - title: 'flutter3d after 1.0.0-rc.1: stereo-HolderXrSession-HolderXrSession-spelling'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
+      constructor: ''
+      inClass: 'HolderXrSession'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fovY'
         newName: 'fieldOfView'
