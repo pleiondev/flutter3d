@@ -455,7 +455,7 @@ final class WebGpuDevice extends GraphicsDevice
   /// was granted.
   late final WebGpuLayoutLimits _layoutLimits = () {
     final l = _gpuDevice.limits;
-    return (
+    return WebGpuLayoutLimits(
       maxBindGroups: l.maxBindGroups,
       maxDynamicUniformBuffersPerPipelineLayout:
           l.maxDynamicUniformBuffersPerPipelineLayout,
@@ -467,8 +467,7 @@ final class WebGpuDevice extends GraphicsDevice
 
   final Set<String> _reportedUnbound = <String>{};
 
-  final Map<(WebGpuTextureDimension, bool), WebGpuTexture> _blanks =
-      <(WebGpuTextureDimension, bool), WebGpuTexture>{};
+  final Map<_BlankKey, WebGpuTexture> _blanks = <_BlankKey, WebGpuTexture>{};
 
   /// What an unbound comparison slot samples with: a comparison slot takes a
   /// comparison sampler, whatever is behind it.
@@ -1285,7 +1284,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
   GPUTextureView _blankView(
     WebGpuTextureDimension dimension, {
     bool depth = false,
-  }) => (_blanks[(dimension, depth)] ??= webgpuCreateBlank(
+  }) => (_blanks[_BlankKey(dimension, depth: depth)] ??= webgpuCreateBlank(
     _gpuDevice,
     _textures,
     dimension,
@@ -2858,3 +2857,21 @@ Map<String, int> webgpuRequiredLimits(GPUSupportedLimits adapter) =>
     <String, int>{
       for (final name in webgpuRequestedLimits) name: adapter.named(name),
     };
+
+/// Which blank a slot with nothing bound samples: its dimension, and whether
+/// it is a depth texture.
+final class _BlankKey {
+  const _BlankKey(this.dimension, {required this.depth});
+
+  final WebGpuTextureDimension dimension;
+  final bool depth;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _BlankKey &&
+      other.dimension == dimension &&
+      other.depth == depth;
+
+  @override
+  int get hashCode => Object.hash(dimension, depth);
+}

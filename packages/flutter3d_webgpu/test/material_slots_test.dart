@@ -66,7 +66,11 @@ void main() {
   const from = 'acme_sample/hair.f3dmat';
   final resolved = resolveIncludes(glsl, shaders.sources, from: from);
   final locations = bundleVaryingLocations(shaders, <BundleStageSource>[
-    BundleStageSource(file: '$from#acme_sample_Hair', fragment: true, resolved: resolved),
+    BundleStageSource(
+      file: '$from#acme_sample_Hair',
+      fragment: true,
+      resolved: resolved,
+    ),
   ]);
   // What the material binds beyond the engine, in the table's order: its
   // blocks, then its textures.
@@ -89,11 +93,11 @@ void main() {
   });
 
   test('every binding of the stage is its own', () {
-    final taken = <(int, int)>[
-      for (final block in prepared.blocks) (block.group, block.binding),
-      for (final sampler in prepared.samplers) ...<(int, int)>[
-        (sampler.group, sampler.textureBinding),
-        (sampler.group, sampler.samplerBinding),
+    final taken = <_Slot>[
+      for (final block in prepared.blocks) _Slot(block.group, block.binding),
+      for (final sampler in prepared.samplers) ...<_Slot>[
+        _Slot(sampler.group, sampler.textureBinding),
+        _Slot(sampler.group, sampler.samplerBinding),
       ],
     ];
     expect(taken.toSet(), hasLength(taken.length));
@@ -135,7 +139,10 @@ void main() {
       final document = wgslSectionDocument(
         vertex: const <String, PackedStage>{},
         fragment: <String, PackedStage>{
-          'acme_sample_Hair': PackedStage(wgsl: compiled.wgsl, prepared: prepared),
+          'acme_sample_Hair': PackedStage(
+            wgsl: compiled.wgsl,
+            prepared: prepared,
+          ),
         },
       );
       final stage = decodeWebGpuSection(
@@ -144,18 +151,16 @@ void main() {
       for (final block in prepared.blocks) {
         final reflected = stage.blocks.singleWhere((b) => b.name == block.name);
         expect(
-          (reflected.group, reflected.binding),
-          (block.group, block.binding),
+          _Slot(reflected.group, reflected.binding),
+          _Slot(block.group, block.binding),
         );
       }
       final fur = stage.samplers.singleWhere((s) => s.name == 'material_fur');
       final declared = prepared.samplers.singleWhere(
         (s) => s.name == 'material_fur',
       );
-      expect(
-        (fur.textureBinding, fur.samplerBinding),
-        (declared.textureBinding, declared.samplerBinding),
-      );
+      expect(fur.textureBinding, declared.textureBinding);
+      expect(fur.samplerBinding, declared.samplerBinding);
       // The block's members where std140 puts them, as the slot table says.
       final strands = stage.blocks.singleWhere((b) => b.name == 'Strands');
       expect(
@@ -186,7 +191,10 @@ void main() {
       final document = wgslSectionDocument(
         vertex: const <String, PackedStage>{},
         fragment: <String, PackedStage>{
-          'acme_sample_Hair': PackedStage(wgsl: compiled.wgsl, prepared: prepared),
+          'acme_sample_Hair': PackedStage(
+            wgsl: compiled.wgsl,
+            prepared: prepared,
+          ),
         },
       );
       final stage = decodeWebGpuSection(
@@ -200,7 +208,10 @@ void main() {
         (b) => b.name == 'MaterialParams',
       );
       final strands = packed.blocks.singleWhere((b) => b.name == 'Strands');
-      expect((strands.group, strands.binding), (params.group, params.binding));
+      expect(
+        _Slot(strands.group, strands.binding),
+        _Slot(params.group, params.binding),
+      );
       expect(params.offsetInBinding, 0);
       expect(strands.offsetInBinding, params.sizeInBytes);
       expect(
@@ -211,15 +222,13 @@ void main() {
       for (final block in stage.blocks) {
         if (block.name == 'MaterialParams' || block.name == 'Strands') continue;
         final kept = packed.blocks.singleWhere((b) => b.name == block.name);
-        expect(
-          (kept.binding, kept.bindingSizeInBytes),
-          (block.binding, block.sizeInBytes),
-        );
+        expect(kept.binding, block.binding);
+        expect(kept.bindingSizeInBytes, block.sizeInBytes);
       }
-      final dynamicBlocks = <(int, int)>{
+      final dynamicBlocks = <_Slot>{
         for (final b in webGpuEngineShaders.vertex['MeshVertex']!.blocks)
-          (b.group, b.binding),
-        for (final b in packed.blocks) (b.group, b.binding),
+          _Slot(b.group, b.binding),
+        for (final b in packed.blocks) _Slot(b.group, b.binding),
       };
       expect(dynamicBlocks.length, lessThanOrEqualTo(8));
 
@@ -268,4 +277,22 @@ void main() {
     );
     expect(packMaterialBlocks(alone), same(alone));
   });
+}
+
+/// A binding by group and number, compared by value.
+final class _Slot {
+  const _Slot(this.group, this.binding);
+
+  final int group;
+  final int binding;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Slot && other.group == group && other.binding == binding;
+
+  @override
+  int get hashCode => Object.hash(group, binding);
+
+  @override
+  String toString() => '($group, $binding)';
 }

@@ -70,7 +70,23 @@ import 'webgpu_types.dart';
 /// The buffer travels with the offset because an arena that has grown is
 /// several buffers, and a binding made against the wrong one reads somebody
 /// else's frame.
-typedef WebGpuSlice = ({GPUBuffer buffer, int offset, int length});
+final class WebGpuSlice {
+  /// [length] bytes at [offset] into [buffer].
+  const WebGpuSlice({
+    required this.buffer,
+    required this.offset,
+    required this.length,
+  });
+
+  /// The buffer the bytes landed in.
+  final GPUBuffer buffer;
+
+  /// How far into [buffer] they start, in bytes.
+  final int offset;
+
+  /// How many there are, in bytes.
+  final int length;
+}
 
 /// A bump allocator over one `GPUBuffer`, reset every frame. See the library
 /// comment, which is where the argument for this shape is.
@@ -162,7 +178,7 @@ final class WebGpuFrameArena {
     _gpu.queue.writeBuffer(_buffer, at, gpuWritableBytes(bytes).toJS);
     _cursor = at + need;
     if (_cursor > _peak) _peak = _cursor;
-    return (buffer: _buffer, offset: at, length: length);
+    return WebGpuSlice(buffer: _buffer, offset: at, length: length);
   }
 
   /// Back to the start, at the top of a frame. Safe under a frame the GPU has
@@ -1032,14 +1048,31 @@ TextureHandle webgpuCreateTextureWithDescriptor(
   );
 }
 
+/// The size of one mip level of a texture, as [webgpuLevelExtent] works it
+/// out.
+final class WebGpuLevelExtent {
+  /// A level [width] by [height] texels holding [layers] layers.
+  const WebGpuLevelExtent({
+    required this.width,
+    required this.height,
+    required this.layers,
+  });
+
+  /// Width in texels.
+  final int width;
+
+  /// Height in texels.
+  final int height;
+
+  /// The array layers, or a volume's slices, the level holds.
+  final int layers;
+}
+
 /// The extent of level [level] of [texture]: width, height and layers (or
 /// depth, for a volume, which halves with the level as the others do).
-({int width, int height, int layers}) webgpuLevelExtent(
-  GPUTexture texture,
-  int level,
-) {
+WebGpuLevelExtent webgpuLevelExtent(GPUTexture texture, int level) {
   int halve(int n) => (n >> level) < 1 ? 1 : n >> level;
-  return (
+  return WebGpuLevelExtent(
     width: halve(texture.width),
     height: halve(texture.height),
     layers: texture.dimension == '3d'
@@ -1057,7 +1090,7 @@ void webgpuCheckRegion(
   TextureFormat format,
   int level,
   TextureRegion region, {
-  required ({int blockWidth, int blockHeight, int bytesPerBlock}) block,
+  required GpuCopyBlock block,
 }) {
   if (level < 0 || level >= texture.mipLevelCount) {
     throw ArgumentError.value(

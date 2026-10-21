@@ -67,32 +67,27 @@ void main() {
     expect(decoded.fragment, isEmpty);
     expect(back.wgsl, stage.wgsl);
     expect(
-      back.attributes.map((a) => (a.name, a.location, a.format)),
-      <(String, int, VertexFormat)>[
-        ('position', 0, VertexFormat.float32x3),
-        ('texcoord', 1, VertexFormat.float32x2),
+      back.attributes.map((a) => _Attribute(a.name, a.location, a.format)),
+      const <_Attribute>[
+        _Attribute('position', 0, VertexFormat.float32x3),
+        _Attribute('texcoord', 1, VertexFormat.float32x2),
       ],
     );
     final block = back.blocks.single;
+    expect(block.name, 'FrameInfo');
+    expect(block.group, 0);
+    expect(block.binding, 0);
+    expect(block.sizeInBytes, 80);
     expect(
-      (block.name, block.group, block.binding, block.sizeInBytes),
-      ('FrameInfo', 0, 0, 80),
-    );
-    expect(
-      block.members.map((m) => (m.name, m.offsetInBytes, m.sizeInBytes)),
-      <(String, int, int)>[('mvp', 0, 64), ('tint', 64, 16)],
+      block.members.map((m) => _Member(m.name, m.offsetInBytes, m.sizeInBytes)),
+      const <_Member>[_Member('mvp', 0, 64), _Member('tint', 64, 16)],
     );
     final sampler = back.samplers.single;
-    expect(
-      (
-        sampler.name,
-        sampler.group,
-        sampler.textureBinding,
-        sampler.samplerBinding,
-        sampler.dimension,
-      ),
-      ('sky_texture', 0, 1, 2, WebGpuTextureDimension.cube),
-    );
+    expect(sampler.name, 'sky_texture');
+    expect(sampler.group, 0);
+    expect(sampler.textureBinding, 1);
+    expect(sampler.samplerBinding, 2);
+    expect(sampler.dimension, WebGpuTextureDimension.cube);
   });
 
   test('a sampler carries two bindings, because WGSL needs two', () {
@@ -213,11 +208,12 @@ void main() {
           dimension: WebGpuTextureDimension.twoDimensionalArray,
           comparison: true,
         ),
-        for (final (i, dimension) in <WebGpuTextureDimension>[
-          WebGpuTextureDimension.oneDimensional,
-          WebGpuTextureDimension.threeDimensional,
-          WebGpuTextureDimension.cubeArray,
-        ].indexed)
+        for (final MapEntry(key: i, value: dimension)
+            in <WebGpuTextureDimension>[
+              WebGpuTextureDimension.oneDimensional,
+              WebGpuTextureDimension.threeDimensional,
+              WebGpuTextureDimension.cubeArray,
+            ].asMap().entries)
           WebGpuSampler(
             name: 'map$i',
             group: 1,
@@ -234,14 +230,20 @@ void main() {
       ),
     ).fragment['Shadowed']!;
     expect(
-      back.samplers.map((WebGpuSampler s) => (s.dimension, s.comparison)),
-      <(WebGpuTextureDimension, bool)>[
-        (WebGpuTextureDimension.twoDimensionalArray, true),
-        (WebGpuTextureDimension.oneDimensional, false),
-        (WebGpuTextureDimension.threeDimensional, false),
-        (WebGpuTextureDimension.cubeArray, false),
+      back.samplers.map((WebGpuSampler s) => s.dimension),
+      <WebGpuTextureDimension>[
+        WebGpuTextureDimension.twoDimensionalArray,
+        WebGpuTextureDimension.oneDimensional,
+        WebGpuTextureDimension.threeDimensional,
+        WebGpuTextureDimension.cubeArray,
       ],
     );
+    expect(back.samplers.map((WebGpuSampler s) => s.comparison), <bool>[
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 
   test('a section with no comparison slot is written as it always was', () {
@@ -256,4 +258,48 @@ void main() {
     );
     expect(json, isNot(contains('comparison')));
   });
+}
+
+/// A vertex attribute as the test compares it: name, location and format.
+final class _Attribute {
+  const _Attribute(this.name, this.location, this.format);
+
+  final String name;
+  final int location;
+  final VertexFormat format;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Attribute &&
+      other.name == name &&
+      other.location == location &&
+      other.format == format;
+
+  @override
+  int get hashCode => Object.hash(name, location, format);
+
+  @override
+  String toString() => '($name, $location, $format)';
+}
+
+/// A block member as the test compares it: name, offset and size in bytes.
+final class _Member {
+  const _Member(this.name, this.offset, this.size);
+
+  final String name;
+  final int offset;
+  final int size;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Member &&
+      other.name == name &&
+      other.offset == offset &&
+      other.size == size;
+
+  @override
+  int get hashCode => Object.hash(name, offset, size);
+
+  @override
+  String toString() => '($name, $offset, $size)';
 }

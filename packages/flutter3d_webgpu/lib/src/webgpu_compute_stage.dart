@@ -8,7 +8,7 @@ library;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show StorageTextureAccess, TextureFormat;
 import 'package:flutter3d_shaders/kernel.dart'
-    show ComputeKernel, KernelBindingKind;
+    show ComputeKernel, KernelBindingKind, WorkgroupSize;
 
 import 'webgpu_bundle_section.dart'
     show WebGpuBlock, WebGpuSampler, WebGpuTextureDimension;
@@ -117,7 +117,7 @@ final class WebGpuComputeStage {
   final List<WebGpuLoadedTexture> loadedTextures;
 
   /// `local_size_x`, `local_size_y`, `local_size_z`.
-  final (int, int, int) workgroupSize;
+  final WorkgroupSize workgroupSize;
 }
 
 /// A texture a compute stage reads with `textureLoad` alone — 1.0, a
@@ -175,11 +175,7 @@ WebGpuComputeStage webgpuKernelStage(ComputeKernel kernel) {
             format: b.textureFormat,
           ),
     ],
-    workgroupSize: (
-      wgsl.workgroupSize.x,
-      wgsl.workgroupSize.y,
-      wgsl.workgroupSize.z,
-    ),
+    workgroupSize: wgsl.workgroupSize,
   );
 }
 

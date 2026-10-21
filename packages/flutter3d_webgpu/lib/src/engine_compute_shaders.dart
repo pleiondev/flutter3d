@@ -4,6 +4,8 @@
 // through glslangValidator and naga.
 library;
 
+import 'package:flutter3d_shaders/kernel.dart' show WorkgroupSize;
+
 import 'webgpu_bundle_section.dart';
 import 'webgpu_compute_stage.dart';
 
@@ -123,7 +125,7 @@ fn main(@builtin(local_invocation_id) gl_LocalInvocationID: vec3<u32>) {
     main_1();
 }
 ''',
-    workgroupSize: (256, 1, 1),
+    workgroupSize: WorkgroupSize(256, 1, 1),
     storage: <WebGpuStorageBinding>[
       WebGpuStorageBinding(
         name: 'Values',
@@ -232,7 +234,7 @@ fn main(@builtin(workgroup_id) gl_WorkGroupID: vec3<u32>, @builtin(local_invocat
     main_1();
 }
 ''',
-    workgroupSize: (256, 1, 1),
+    workgroupSize: WorkgroupSize(256, 1, 1),
     storage: <WebGpuStorageBinding>[
       WebGpuStorageBinding(
         name: 'SortKeys',
@@ -458,7 +460,7 @@ fn main(@builtin(local_invocation_id) gl_LocalInvocationID: vec3<u32>) {
     main_1();
 }
 ''',
-    workgroupSize: (256, 1, 1),
+    workgroupSize: WorkgroupSize(256, 1, 1),
     storage: <WebGpuStorageBinding>[
       WebGpuStorageBinding(
         name: 'SortCounts',
@@ -663,7 +665,7 @@ fn main(@builtin(workgroup_id) gl_WorkGroupID: vec3<u32>, @builtin(local_invocat
     main_1();
 }
 ''',
-    workgroupSize: (256, 1, 1),
+    workgroupSize: WorkgroupSize(256, 1, 1),
     storage: <WebGpuStorageBinding>[
       WebGpuStorageBinding(
         name: 'SortKeysIn',

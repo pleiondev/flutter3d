@@ -31,21 +31,21 @@ import 'package:flutter_test/flutter_test.dart';
 /// Pairs the renderer builds, one per kind of thing this engine draws: a lit
 /// mesh, a skinned one, an instanced one, the full-screen chain, both skies and
 /// the shadow pass.
-const List<(String, String)> _pairs = <(String, String)>[
-  ('MeshVertex', 'Pbr'),
-  ('MeshVertex', 'Unlit'),
-  ('MeshSkinnedVertex', 'Lambert'),
-  ('MeshInstancedVertex', 'BlinnPhong'),
-  ('MeshLightmappedVertex', 'Toon'),
-  ('MeshVertex', 'ShadowDepth'),
-  ('FullscreenVertex', 'Composite'),
-  ('FullscreenVertex', 'BloomThreshold'),
-  ('FullscreenVertex', 'Ssao'),
-  ('SkyVertex', 'Sky'),
-  ('SkyCubeVertex', 'SkyCube'),
-  ('SkyPhysicalVertex', 'SkyPhysical'),
-  ('ParticleVertex', 'ParticleTextured'),
-  ('DebugLineVertex', 'DebugLine'),
+const List<_StagePair> _pairs = <_StagePair>[
+  _StagePair('MeshVertex', 'Pbr'),
+  _StagePair('MeshVertex', 'Unlit'),
+  _StagePair('MeshSkinnedVertex', 'Lambert'),
+  _StagePair('MeshInstancedVertex', 'BlinnPhong'),
+  _StagePair('MeshLightmappedVertex', 'Toon'),
+  _StagePair('MeshVertex', 'ShadowDepth'),
+  _StagePair('FullscreenVertex', 'Composite'),
+  _StagePair('FullscreenVertex', 'BloomThreshold'),
+  _StagePair('FullscreenVertex', 'Ssao'),
+  _StagePair('SkyVertex', 'Sky'),
+  _StagePair('SkyCubeVertex', 'SkyCube'),
+  _StagePair('SkyPhysicalVertex', 'SkyPhysical'),
+  _StagePair('ParticleVertex', 'ParticleTextured'),
+  _StagePair('DebugLineVertex', 'DebugLine'),
 ];
 
 void main() {
@@ -69,7 +69,7 @@ void main() {
     expect(device.features.has(DeviceFeature.blendConstantAlpha), isFalse);
     expect(device.features.has(DeviceFeature.cubeTextures), isTrue);
 
-    for (final (String vertex, String fragment) in _pairs) {
+    for (final _StagePair(:vertex, :fragment) in _pairs) {
       expect(
         device.shaders[vertex],
         isNotNull,
@@ -156,7 +156,7 @@ void main() {
     // without this the six stages the test above holds as a known finding would
     // arrive inside the first pair's drain and be read as a bad bind group
     // layout — a compile complaint reported against the wrong thing.
-    for (final (String vertex, String fragment) in _pairs) {
+    for (final _StagePair(:vertex, :fragment) in _pairs) {
       expect(device.shaders[vertex], isNotNull);
       expect(device.shaders[fragment], isNotNull);
     }
@@ -164,7 +164,7 @@ void main() {
       where: 'targets and the stages drawn with them',
     );
 
-    for (final (String vertex, String fragment) in _pairs) {
+    for (final _StagePair(:vertex, :fragment) in _pairs) {
       final pipeline = device.createPipeline(
         device.shaders[vertex]!,
         device.shaders[fragment]!,
@@ -248,4 +248,12 @@ void main() {
     );
     device.dispose();
   });
+}
+
+/// A vertex stage and the fragment stage drawn with it, by name.
+final class _StagePair {
+  const _StagePair(this.vertex, this.fragment);
+
+  final String vertex;
+  final String fragment;
 }

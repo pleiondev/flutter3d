@@ -18,11 +18,11 @@ import 'package:flutter3d_webgpu/src/webgpu_bundle_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final stages = <String, ({WebGpuStage stage, bool fragment})>{
+  final stages = <String, _EngineStage>{
     for (final entry in webGpuEngineShaders.vertex.entries)
-      entry.key: (stage: entry.value, fragment: false),
+      entry.key: _EngineStage(entry.value, fragment: false),
     for (final entry in webGpuEngineShaders.fragment.entries)
-      entry.key: (stage: entry.value, fragment: true),
+      entry.key: _EngineStage(entry.value, fragment: true),
   };
 
   test('holds every stage the engine asks for', () {
@@ -202,37 +202,53 @@ void main() {
     // `contributor_eye.glsl` instead. Two declarations of one name are safe
     // exactly as long as what they share lands in the same place, which is
     // what this measures.
-    final offsets = <String, Map<String, (String, int)>>{};
+    final offsets = <String, Map<String, _FirstOffset>>{};
     stages.forEach((name, entry) {
       for (final block in entry.stage.blocks) {
-        final known = offsets[block.name] ??= <String, (String, int)>{};
+        final known = offsets[block.name] ??= <String, _FirstOffset>{};
         for (final member in block.members) {
           final first = known[member.name];
           if (first == null) {
-            known[member.name] = (name, member.offsetInBytes);
+            known[member.name] = _FirstOffset(name, member.offsetInBytes);
             continue;
           }
           expect(
             member.offsetInBytes,
-            first.$2,
+            first.offset,
             reason:
                 '${block.name}.${member.name} is at ${member.offsetInBytes} in '
-                '$name and at ${first.$2} in ${first.$1}',
+                '$name and at ${first.offset} in ${first.stage}',
           );
         }
       }
     });
 
-    expect(offsets['FragInfo']!['ambient_ground']!.$2, 848);
-    expect(offsets['FogInfo']!['eye']!.$2, 16);
-    expect(offsets['FogInfo']!['forward']!.$2, 32);
+    expect(offsets['FragInfo']!['ambient_ground']!.offset, 848);
+    expect(offsets['FogInfo']!['eye']!.offset, 16);
+    expect(offsets['FogInfo']!['forward']!.offset, 32);
     // `P7`: the particle and splat stages declare the whole block through
     // `contributor_eye.glsl` now, and their contributors bind all four.
-    expect(offsets['FogInfo']!['projection']!.$2, 48);
+    expect(offsets['FogInfo']!['projection']!.offset, 48);
     expect(
       webGpuEngineShaders.fragment['Particle']!.blocks.single.members.length,
       4,
       reason: 'the particle FogInfo is the lit stages\' block, all of it',
     );
   });
+}
+
+/// An engine stage and which kind it is.
+final class _EngineStage {
+  const _EngineStage(this.stage, {required this.fragment});
+
+  final WebGpuStage stage;
+  final bool fragment;
+}
+
+/// Where a block member was first seen: the stage, and its offset in bytes.
+final class _FirstOffset {
+  const _FirstOffset(this.stage, this.offset);
+
+  final String stage;
+  final int offset;
 }

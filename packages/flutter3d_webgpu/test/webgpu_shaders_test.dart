@@ -553,19 +553,31 @@ void main() {
                   BufferLayout(
                     strideInBytes: 64,
                     attributes: <InputAttribute>[
-                      for (final (String name, VertexFormat format, int at)
-                          in const <(String, VertexFormat, int)>[
-                            ('position', VertexFormat.float32x3, 0),
-                            ('normal', VertexFormat.float32x3, 12),
-                            ('texcoord', VertexFormat.float32x2, 24),
-                            ('tangent', VertexFormat.float32x4, 32),
-                            ('color', VertexFormat.float32x4, 48),
-                          ])
-                        InputAttribute(
-                          name: name,
-                          format: format,
-                          offsetInBytes: at,
-                        ),
+                      InputAttribute(
+                        name: 'position',
+                        format: VertexFormat.float32x3,
+                        offsetInBytes: 0,
+                      ),
+                      InputAttribute(
+                        name: 'normal',
+                        format: VertexFormat.float32x3,
+                        offsetInBytes: 12,
+                      ),
+                      InputAttribute(
+                        name: 'texcoord',
+                        format: VertexFormat.float32x2,
+                        offsetInBytes: 24,
+                      ),
+                      InputAttribute(
+                        name: 'tangent',
+                        format: VertexFormat.float32x4,
+                        offsetInBytes: 32,
+                      ),
+                      InputAttribute(
+                        name: 'color',
+                        format: VertexFormat.float32x4,
+                        offsetInBytes: 48,
+                      ),
                     ],
                   ),
                   const BufferLayout(

@@ -22,7 +22,11 @@ import 'webgpu_formats.dart'
 import 'webgpu_interop.dart';
 import 'webgpu_resources.dart' show WebGpuFrameArena;
 import 'webgpu_types.dart'
-    show WebGpuQueries, WebGpuTexture, gpuSamplerLayoutEntries;
+    show
+        WebGpuBindingSlot,
+        WebGpuQueries,
+        WebGpuTexture,
+        gpuSamplerLayoutEntries;
 
 /// A storage buffer: the GPU buffer and the length it was asked for, which
 /// may be less than the buffer's own four-byte-rounded size.
@@ -115,7 +119,10 @@ WebGpuComputePipeline webgpuCreateComputePipeline(
   GPUDevice gpu,
   WebGpuComputeShader shader,
 ) {
-  final (:descriptor, :layouts) = _computeDescriptor(gpu, shader);
+  final _ComputeDescriptor(:descriptor, :layouts) = _computeDescriptor(
+    gpu,
+    shader,
+  );
   return WebGpuComputePipeline(
     shader,
     gpu.createComputePipeline(descriptor),
@@ -130,16 +137,47 @@ Future<WebGpuComputePipeline> webgpuCreateComputePipelineAsync(
   GPUDevice gpu,
   WebGpuComputeShader shader,
 ) async {
-  final (:descriptor, :layouts) = _computeDescriptor(gpu, shader);
+  final _ComputeDescriptor(:descriptor, :layouts) = _computeDescriptor(
+    gpu,
+    shader,
+  );
   final pipeline = await gpu.createComputePipelineAsync(descriptor).toDart;
   return WebGpuComputePipeline(shader, pipeline, layouts);
 }
 
-({
-  GPUComputePipelineDescriptor descriptor,
-  Map<int, GPUBindGroupLayout> layouts,
-})
-_computeDescriptor(GPUDevice gpu, WebGpuComputeShader shader) {
+/// A compute pipeline's descriptor, and the bind group layouts it was made
+/// over by group.
+final class _ComputeDescriptor {
+  const _ComputeDescriptor(this.descriptor, this.layouts);
+
+  final GPUComputePipelineDescriptor descriptor;
+  final Map<int, GPUBindGroupLayout> layouts;
+}
+
+/// A storage range bound to a compute binding, compared by value: the key
+/// a bind group is cached by.
+final class _StorageRange {
+  const _StorageRange(this.storage, this.offset, this.size);
+
+  final WebGpuStorage storage;
+  final int offset;
+  final int size;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _StorageRange &&
+      other.storage == storage &&
+      other.offset == offset &&
+      other.size == size;
+
+  @override
+  int get hashCode => Object.hash(storage, offset, size);
+}
+
+_ComputeDescriptor _computeDescriptor(
+  GPUDevice gpu,
+  WebGpuComputeShader shader,
+) {
   final stage = shader.stage;
   final entries = <int, List<GPUBindGroupLayoutEntry>>{};
   void add(int group, GPUBindGroupLayoutEntry entry) =>
@@ -213,8 +251,8 @@ _computeDescriptor(GPUDevice gpu, WebGpuComputeShader shader) {
         ),
       ),
   };
-  return (
-    descriptor: GPUComputePipelineDescriptor(
+  return _ComputeDescriptor(
+    GPUComputePipelineDescriptor(
       layout: gpu.createPipelineLayout(
         GPUPipelineLayoutDescriptor(
           bindGroupLayouts: <GPUBindGroupLayout>[
@@ -229,7 +267,7 @@ _computeDescriptor(GPUDevice gpu, WebGpuComputeShader shader) {
       ),
       label: shader.name,
     ),
-    layouts: layouts,
+    layouts,
   );
 }
 
@@ -312,13 +350,13 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
   /// What the next dispatch binds, by group and binding number — a buffer
   /// range, a texture view or a sampler, already in the shape a bind group
   /// entry takes.
-  final Map<(int, int), GPUBindGroupEntry> _bound =
-      <(int, int), GPUBindGroupEntry>{};
+  final Map<WebGpuBindingSlot, GPUBindGroupEntry> _bound =
+      <WebGpuBindingSlot, GPUBindGroupEntry>{};
 
   /// What each binding in [_bound] is, where it is a storage range: the
   /// buffer, its offset and its size. A binding of anything else has none,
   /// and a group holding one is made afresh each dispatch.
-  final Map<(int, int), Object> _keys = <(int, int), Object>{};
+  final Map<WebGpuBindingSlot, Object> _keys = <WebGpuBindingSlot, Object>{};
 
   /// Uniform buffers this pass made for its blocks, destroyed once the pass
   /// is submitted: WebGPU defers a destroy until the work using it is done.
@@ -366,7 +404,7 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
     // leaves it.
     final size = sizeInBytes == null ? rest : _roundUp4(sizeInBytes);
     final bound = size > rest ? rest : size;
-    _bound[(s.group, s.binding)] = GPUBindGroupEntry.buffer(
+    _bound[WebGpuBindingSlot(s.group, s.binding)] = GPUBindGroupEntry.buffer(
       binding: s.binding,
       resource: GPUBufferBinding(
         buffer: storage.buffer,
@@ -374,7 +412,11 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
         size: bound,
       ),
     );
-    _keys[(s.group, s.binding)] = (storage, offsetInBytes, bound);
+    _keys[WebGpuBindingSlot(s.group, s.binding)] = _StorageRange(
+      storage,
+      offsetInBytes,
+      bound,
+    );
     return true;
   }
 
@@ -391,8 +433,11 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
     // A kernel's texture has no sampler slot: the view alone is bound.
     for (final loaded in pipeline.shader.stage.loadedTextures) {
       if (loaded.name != name) continue;
-      _keys.remove((loaded.group, loaded.binding));
-      _bound[(loaded.group, loaded.binding)] = GPUBindGroupEntry.textureView(
+      _keys.remove(WebGpuBindingSlot(loaded.group, loaded.binding));
+      _bound[WebGpuBindingSlot(
+        loaded.group,
+        loaded.binding,
+      )] = GPUBindGroupEntry.textureView(
         binding: loaded.binding,
         resource: (texture.backend as WebGpuTexture).sampledView,
       );
@@ -405,13 +450,19 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
     final slot = declared.first;
     final options = webgpuSamplerForSlot(slot, sampler);
     final backend = texture.backend as WebGpuTexture;
-    _keys.remove((slot.group, slot.textureBinding));
-    _bound[(slot.group, slot.textureBinding)] = GPUBindGroupEntry.textureView(
+    _keys.remove(WebGpuBindingSlot(slot.group, slot.textureBinding));
+    _bound[WebGpuBindingSlot(
+      slot.group,
+      slot.textureBinding,
+    )] = GPUBindGroupEntry.textureView(
       binding: slot.textureBinding,
       resource: backend.sampledView,
     );
-    _keys.remove((slot.group, slot.samplerBinding));
-    _bound[(slot.group, slot.samplerBinding)] = GPUBindGroupEntry.sampler(
+    _keys.remove(WebGpuBindingSlot(slot.group, slot.samplerBinding));
+    _bound[WebGpuBindingSlot(
+      slot.group,
+      slot.samplerBinding,
+    )] = GPUBindGroupEntry.sampler(
       binding: slot.samplerBinding,
       resource: _samplerFor(options),
     );
@@ -452,8 +503,11 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
       declaredAccess: slot.access,
       declaredFormat: slot.format,
     );
-    _keys.remove((slot.group, slot.binding));
-    _bound[(slot.group, slot.binding)] = GPUBindGroupEntry.textureView(
+    _keys.remove(WebGpuBindingSlot(slot.group, slot.binding));
+    _bound[WebGpuBindingSlot(
+      slot.group,
+      slot.binding,
+    )] = GPUBindGroupEntry.textureView(
       binding: slot.binding,
       resource: (texture.backend as WebGpuTexture).storageView(mipLevel),
     );
@@ -522,14 +576,14 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
     int binding,
     ByteData data,
   ) {
-    _keys.remove((group, binding));
+    _keys.remove(WebGpuBindingSlot(group, binding));
     final arena = _uniforms;
     if (arena != null) {
       // The device's ring of uniforms, reset at the top of each frame: a
       // slice of one buffer, where a block bound a dispatch used to cost a
       // buffer made and destroyed.
       final slice = arena.write(data);
-      _bound[(group, binding)] = GPUBindGroupEntry.buffer(
+      _bound[WebGpuBindingSlot(group, binding)] = GPUBindGroupEntry.buffer(
         binding: binding,
         resource: GPUBufferBinding(
           buffer: slice.buffer,
@@ -548,7 +602,7 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
     );
     _transient.add(buffer);
     _gpu.queue.writeBuffer(buffer, 0, gpuWritableBytes(data).toJS);
-    _bound[(group, binding)] = GPUBindGroupEntry.buffer(
+    _bound[WebGpuBindingSlot(group, binding)] = GPUBindGroupEntry.buffer(
       binding: binding,
       resource: GPUBufferBinding(
         buffer: buffer,
@@ -567,10 +621,10 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
     }
     for (final MapEntry(key: group, value: layout)
         in pipeline.layouts.entries) {
-      final inGroup = <(int, int)>[
+      final inGroup = <WebGpuBindingSlot>[
         for (final key in _bound.keys)
-          if (key.$1 == group) key,
-      ]..sort((a, b) => a.$2.compareTo(b.$2));
+          if (key.group == group) key,
+      ]..sort((a, b) => a.binding.compareTo(b.binding));
       final keys = <Object>[for (final key in inGroup) ?_keys[key]];
       final cacheable = keys.length == inGroup.length;
       final key = cacheable ? WebGpuGroupKey(keys) : null;
@@ -760,10 +814,23 @@ Future<ByteData> webgpuReadBuffer(
   }
 }
 
+/// Bytes mapped for reading, and what hands them back: what [webgpuMapRead]
+/// answers.
+final class WebGpuMappedRead {
+  /// [bytes] mapped, given back by [release].
+  const WebGpuMappedRead(this.bytes, this.release);
+
+  /// The mapped bytes, readable until [release].
+  final Uint8List bytes;
+
+  /// Unmaps the bytes, and gives a staging copy back to its pool.
+  final void Function() release;
+}
+
 /// [size] bytes of [buffer] from [offset], mapped for reading, and what
 /// hands them back: the buffer's own mapping where it was made `MAP_READ`,
 /// a staging copy otherwise.
-Future<({Uint8List bytes, void Function() release})> webgpuMapRead(
+Future<WebGpuMappedRead> webgpuMapRead(
   GPUDevice gpu,
   StorageBuffer buffer,
   int offset,
@@ -782,7 +849,7 @@ Future<({Uint8List bytes, void Function() release})> webgpuMapRead(
         .asUint8List(offset - start, size);
     // A closure and not a tear-off: the web compilers refuse a tear-off of
     // an external interop member.
-    return (bytes: range, release: () => storage.buffer.unmap());
+    return WebGpuMappedRead(range, () => storage.buffer.unmap());
   }
   final start = offset & ~3;
   final length = _roundUp4(offset + size) - start;
@@ -817,13 +884,10 @@ Future<({Uint8List bytes, void Function() release})> webgpuMapRead(
       .getMappedRange(0, length)
       .toDart
       .asUint8List(offset - start, size);
-  return (
-    bytes: range,
-    release: () {
-      copy.unmap();
-      giveBack();
-    },
-  );
+  return WebGpuMappedRead(range, () {
+    copy.unmap();
+    giveBack();
+  });
 }
 
 /// The staging buffers a device reads back through, kept between reads

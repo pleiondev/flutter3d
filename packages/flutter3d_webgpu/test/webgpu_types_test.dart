@@ -80,11 +80,11 @@ void main() {
       // writing was a translation that answered one of them for all four and
       // was still the right answer for the case anyone looked at first.
       expect(
-        gpuShaderStageOf((vertex: true, fragment: false)),
+        gpuShaderStageOf(const WebGpuVisibility(vertex: true, fragment: false)),
         GpuShaderStage.vertex,
       );
       expect(
-        gpuShaderStageOf((vertex: false, fragment: true)),
+        gpuShaderStageOf(const WebGpuVisibility(vertex: false, fragment: true)),
         GpuShaderStage.fragment,
         reason:
             'a texture only the fragment stage samples must say so, or the '
@@ -92,13 +92,18 @@ void main() {
             'sets it draws nothing',
       );
       expect(
-        gpuShaderStageOf((vertex: true, fragment: true)),
+        gpuShaderStageOf(const WebGpuVisibility(vertex: true, fragment: true)),
         GpuShaderStage.vertex | GpuShaderStage.fragment,
         reason:
             'FrameInfo is declared by both stages of every lit shader, and a '
             'layout that named one would be refused by the other\'s use of it',
       );
-      expect(gpuShaderStageOf((vertex: false, fragment: false)), 0);
+      expect(
+        gpuShaderStageOf(
+          const WebGpuVisibility(vertex: false, fragment: false),
+        ),
+        0,
+      );
     });
   });
 

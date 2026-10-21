@@ -91,14 +91,25 @@ Renderer _renderer(WebGpuDevice device) {
   );
 }
 
-({
-  WebGpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  CameraNode camera,
-  MeshNode ball,
-})
-_room(WebGpuDevice device) {
+/// What [_room] builds: the device, a renderer over it, the scene, its
+/// camera and the mirror ball.
+final class _Room {
+  const _Room({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+    required this.ball,
+  });
+
+  final WebGpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
+  final MeshNode ball;
+}
+
+_Room _room(WebGpuDevice device) {
   final scene = Scene()..ambientIntensity = 1.0 * LightNode.legacyUnit;
 
   final ball = MeshNode(
@@ -149,7 +160,7 @@ _room(WebGpuDevice device) {
   camera.lookAt(Vector3.zero());
   scene.add(camera);
 
-  return (
+  return _Room(
     device: device,
     renderer: _renderer(device),
     scene: scene,
@@ -158,16 +169,7 @@ _room(WebGpuDevice device) {
   );
 }
 
-Future<Uint8List> _draw(
-  ({
-    WebGpuDevice device,
-    Renderer renderer,
-    Scene scene,
-    CameraNode camera,
-    MeshNode ball,
-  })
-  it,
-) async {
+Future<Uint8List> _draw(_Room it) async {
   final result = it.renderer.render(
     width: _width,
     height: _height,

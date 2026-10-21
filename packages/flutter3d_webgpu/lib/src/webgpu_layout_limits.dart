@@ -40,13 +40,47 @@ const List<String> webgpuRequestedLimits = <String>[
 
 /// The limits [webgpuLayoutProblem] holds a pipeline layout to, read off the
 /// device that was granted.
-typedef WebGpuLayoutLimits = ({
-  int maxBindGroups,
-  int maxDynamicUniformBuffersPerPipelineLayout,
-  int maxUniformBuffersPerShaderStage,
-  int maxSampledTexturesPerShaderStage,
-  int maxSamplersPerShaderStage,
-});
+final class WebGpuLayoutLimits {
+  /// The five limits, each as WebGPU names it.
+  const WebGpuLayoutLimits({
+    required this.maxBindGroups,
+    required this.maxDynamicUniformBuffersPerPipelineLayout,
+    required this.maxUniformBuffersPerShaderStage,
+    required this.maxSampledTexturesPerShaderStage,
+    required this.maxSamplersPerShaderStage,
+  });
+
+  /// Bind groups one pipeline layout may hold.
+  final int maxBindGroups;
+
+  /// Uniform buffers with a dynamic offset one pipeline layout may hold.
+  final int maxDynamicUniformBuffersPerPipelineLayout;
+
+  /// Uniform buffers one stage may see.
+  final int maxUniformBuffersPerShaderStage;
+
+  /// Sampled textures one stage may see.
+  final int maxSampledTexturesPerShaderStage;
+
+  /// Samplers one stage may see.
+  final int maxSamplersPerShaderStage;
+}
+
+/// A stage of a render pipeline, by name, and which bindings it sees.
+final class _StageSight {
+  const _StageSight(this.stage, this.sees);
+
+  final String stage;
+  final bool Function(WebGpuVisibility) sees;
+}
+
+/// A refused pair's reason, and whether it has been told.
+final class _Refusal {
+  const _Refusal(this.message, {required this.told});
+
+  final String message;
+  final bool told;
+}
 
 /// Why the bind group layouts of [groups], for the pipeline called
 /// [pipeline], cannot be made on a device with [limits], or null when they
@@ -87,11 +121,10 @@ String? webgpuLayoutProblem(
       'maxDynamicUniformBuffersPerPipelineLayout',
     );
   }
-  for (final (String stage, bool Function(WebGpuVisibility) sees)
-      in <(String, bool Function(WebGpuVisibility))>[
-        ('vertex', (WebGpuVisibility v) => v.vertex),
-        ('fragment', (WebGpuVisibility v) => v.fragment),
-      ]) {
+  for (final _StageSight(:stage, :sees) in <_StageSight>[
+    _StageSight('vertex', (WebGpuVisibility v) => v.vertex),
+    _StageSight('fragment', (WebGpuVisibility v) => v.fragment),
+  ]) {
     final stageBlocks = blocks
         .where((WebGpuBoundBlock b) => sees(b.visibility))
         .length;
@@ -138,8 +171,7 @@ String? webgpuLayoutProblem(
 /// reported again, every time. No later attempt changes a limit, so the
 /// first reason is kept and told once.
 final class WebGpuLayoutRefusals {
-  final Map<Object, ({String message, bool told})> _byPair =
-      <Object, ({String message, bool told})>{};
+  final Map<Object, _Refusal> _byPair = <Object, _Refusal>{};
 
   /// Whether [pair]'s layouts are refused.
   bool isRefused(Object pair) => _byPair.containsKey(pair);
@@ -150,14 +182,14 @@ final class WebGpuLayoutRefusals {
   /// Records that [pair]'s layouts are refused for [message]. A pair already
   /// refused keeps its first reason.
   void refuse(Object pair, String message) =>
-      _byPair[pair] ??= (message: message, told: false);
+      _byPair[pair] ??= _Refusal(message, told: false);
 
   /// The reason to report for [pair] — once: null when it is not refused or
   /// was told already.
   String? tell(Object pair) {
     final refusal = _byPair[pair];
     if (refusal == null || refusal.told) return null;
-    _byPair[pair] = (message: refusal.message, told: true);
+    _byPair[pair] = _Refusal(refusal.message, told: true);
     return refusal.message;
   }
 

@@ -928,10 +928,19 @@ void main() {
       final scene = await _scene();
       if (scene == null) return;
       final device = scene.device;
-      for (final (format, feature) in <(TextureFormat, String)>[
-        (TextureFormat.bc7RGBAUNormInt, GpuFeature.textureCompressionBc),
-        (TextureFormat.etc2RGB8UNormInt, GpuFeature.textureCompressionEtc2),
-        (TextureFormat.astc4x4LDR, GpuFeature.textureCompressionAstc),
+      for (final _FormatFeature(:format, :feature) in const <_FormatFeature>[
+        _FormatFeature(
+          TextureFormat.bc7RGBAUNormInt,
+          GpuFeature.textureCompressionBc,
+        ),
+        _FormatFeature(
+          TextureFormat.etc2RGB8UNormInt,
+          GpuFeature.textureCompressionEtc2,
+        ),
+        _FormatFeature(
+          TextureFormat.astc4x4LDR,
+          GpuFeature.textureCompressionAstc,
+        ),
       ]) {
         expect(
           device.textureFormatSupport(format).sampled,
@@ -1040,10 +1049,10 @@ void main() {
       final got = _texel(pixels, 4, 1, 1);
       // BC1 stores 5:6:5, so the endpoint comes back as (140, 69, 206). Eight is
       // the same tolerance the conformance suite allows for the same reason.
-      for (final (channel, read, want) in <(String, int, int)>[
-        ('red', got[0], 136),
-        ('green', got[1], 68),
-        ('blue', got[2], 204),
+      for (final _Channel(:channel, :read, :want) in <_Channel>[
+        _Channel('red', got[0], 136),
+        _Channel('green', got[1], 68),
+        _Channel('blue', got[2], 204),
       ]) {
         expect(
           (read - want).abs(),
@@ -1389,4 +1398,22 @@ void main() {
       scene.device.dispose();
     });
   });
+}
+
+/// A compressed format, and the feature that lets a device sample it.
+final class _FormatFeature {
+  const _FormatFeature(this.format, this.feature);
+
+  final TextureFormat format;
+  final String feature;
+}
+
+/// One channel of a sampled texel: its name, what came back, what was
+/// encoded.
+final class _Channel {
+  const _Channel(this.channel, this.read, this.want);
+
+  final String channel;
+  final int read;
+  final int want;
 }

@@ -446,35 +446,41 @@ void main() {
       // whatever states the draws built them. Mutation: compare the modules
       // by name, or leave the layout out, and another pair's or the
       // instanced layout's pipelines go with it.
-      final mine = (Object(), Object());
-      final theirs = (Object(), Object());
+      final mine = _Modules(Object(), Object());
+      final theirs = _Modules(Object(), Object());
       String build() => 'built';
       final cache = WebGpuPipelineCache<String>()
-        ..get(_signature(vertexModule: mine.$1, fragmentModule: mine.$2), build)
+        ..get(
+          _signature(vertexModule: mine.vertex, fragmentModule: mine.fragment),
+          build,
+        )
         ..get(
           _signature(
-            vertexModule: mine.$1,
-            fragmentModule: mine.$2,
+            vertexModule: mine.vertex,
+            fragmentModule: mine.fragment,
             cullMode: 'none',
           ),
           build,
         )
         ..get(
           _signature(
-            vertexModule: mine.$1,
-            fragmentModule: mine.$2,
+            vertexModule: mine.vertex,
+            fragmentModule: mine.fragment,
             layout: _perInstance,
           ),
           build,
         )
         ..get(
-          _signature(vertexModule: theirs.$1, fragmentModule: theirs.$2),
+          _signature(
+            vertexModule: theirs.vertex,
+            fragmentModule: theirs.fragment,
+          ),
           build,
         );
       final forgotten = cache.forgetStages(
         WebGpuStages(
-          vertexModule: mine.$1,
-          fragmentModule: mine.$2,
+          vertexModule: mine.vertex,
+          fragmentModule: mine.fragment,
           vertexLayout: webgpuVertexLayoutFingerprint(_perVertex),
         ),
       );
@@ -656,4 +662,12 @@ void main() {
       expect(cache.isPending(theirs), isTrue);
     });
   });
+}
+
+/// A pair's two compiled modules, stand-ins the cache compares by identity.
+final class _Modules {
+  const _Modules(this.vertex, this.fragment);
+
+  final Object vertex;
+  final Object fragment;
 }

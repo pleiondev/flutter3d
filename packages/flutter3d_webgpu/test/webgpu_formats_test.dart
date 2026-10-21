@@ -751,16 +751,14 @@ void main() {
         gpuCopyBlock(TextureFormat.d24UnormS8Uint, intoTexture: false),
         isNull,
       );
-      expect(gpuCopyBlock(TextureFormat.bc7RGBAUNormInt, intoTexture: true), (
-        blockWidth: 4,
-        blockHeight: 4,
-        bytesPerBlock: 16,
-      ));
-      expect(gpuCopyBlock(TextureFormat.r16g16b16a16Float, intoTexture: true), (
-        blockWidth: 1,
-        blockHeight: 1,
-        bytesPerBlock: 8,
-      ));
+      expect(
+        gpuCopyBlock(TextureFormat.bc7RGBAUNormInt, intoTexture: true),
+        const GpuCopyBlock(blockWidth: 4, blockHeight: 4, bytesPerBlock: 16),
+      );
+      expect(
+        gpuCopyBlock(TextureFormat.r16g16b16a16Float, intoTexture: true),
+        const GpuCopyBlock(blockWidth: 1, blockHeight: 1, bytesPerBlock: 8),
+      );
     });
 
     test('min and max are spelled, and so are the source1 factors', () {
