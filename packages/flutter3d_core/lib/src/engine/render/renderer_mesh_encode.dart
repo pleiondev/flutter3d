@@ -226,6 +226,13 @@ extension _MeshEncode on Renderer {
     // nothing to read, which the count already stops.
     _morphParams[1] = morph == null ? 0.0 : 1.0 / morph.texture.width;
     _morphParams[2] = morph == null ? 0.0 : 1.0 / morph.texture.height;
+    // Rows a stream takes: a mesh wider than the device's widest texture
+    // wraps its vertices into more rows (`MorphTexture.bands`), and the
+    // texture's height is that times three streams a packed target.
+    _morphParams[3] = morph == null || morph.targetCount == 0
+        ? 0.0
+        : (morph.texture.height ~/ (morph.targetCount * MorphTexture.rowsPerTarget))
+              .toDouble();
 
     pass
       ..bindBlock(stage, _morphInfo)

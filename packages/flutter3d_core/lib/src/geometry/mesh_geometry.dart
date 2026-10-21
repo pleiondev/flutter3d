@@ -48,6 +48,12 @@ abstract base mixin class MeshGeometry {
 
   /// Radius of the sphere around the bounds centre, used to frame a camera.
   double get boundingRadius;
+
+  /// Bumped whenever the geometry changes in place — `DeviceMesh.
+  /// overwriteVertices` — so a cache keyed on this mesh (a node's bounds)
+  /// sees the change an identity check cannot. Zero for geometry that never
+  /// changes.
+  int get version => 0;
 }
 
 /// A mesh that lives only on the CPU.
@@ -70,6 +76,10 @@ final class CpuMesh implements MeshGeometry {
 
   @override
   int get indexCount => source.indexCount;
+
+  /// Always zero: a CPU mesh is never overwritten in place.
+  @override
+  int get version => 0;
 
   /// Half the bounds' diagonal, in metres.
   @override

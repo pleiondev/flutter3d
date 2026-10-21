@@ -6,8 +6,10 @@
 /// further from the thing it stands for, and this backend is the oracle the
 /// cross-backend comparison rests on.
 ///
-/// The delta texture is one column a vertex and three rows a target —
-/// positions, normals, tangents — and the sampler is nearest and clamped, so
+/// The delta texture is one column a vertex and three streams a target —
+/// positions, normals, tangents — each stream `bands` rows, the vertices
+/// wrapped at the texture's width (`MorphTexture`'s layout, `morph_params.w`
+/// its band count) — and the sampler is nearest and clamped, so
 /// reading a texel centre and reading the texel are the same thing. The GLSL
 /// builds that centre by hand because impellerc crashes on `texelFetch` in a
 /// vertex stage; here there is no such compiler, and the arithmetic is
@@ -79,8 +81,13 @@ void addMorphTarget(
   final rowStep = params.z;
   if (columnStep <= 0.0 || rowStep <= 0.0) return;
 
-  final column = (vertexIndex + 0.5) * columnStep;
-  final row = (t * kMorphRows + 0.5) * rowStep;
+  // `MorphWidth`, `MorphColumn` and `MorphBand` in the GLSL.
+  final width = (1.0 / columnStep + 0.5).floor();
+  final column = (vertexIndex % width + 0.5) * columnStep;
+  final band = vertexIndex ~/ width;
+  final bands = params.w < 1.0 ? 1.0 : params.w;
+  final row = (t * kMorphRows * bands + band + 0.5) * rowStep;
+  final streamStep = rowStep * bands;
 
   final dp = texture.sample(column, row);
   position.setValues(
@@ -89,14 +96,14 @@ void addMorphTarget(
     position.z + dp.z * weight,
   );
 
-  final dn = texture.sample(column, row + rowStep);
+  final dn = texture.sample(column, row + streamStep);
   normal.setValues(
     normal.x + dn.x * weight,
     normal.y + dn.y * weight,
     normal.z + dn.z * weight,
   );
 
-  final dt = texture.sample(column, row + rowStep * 2.0);
+  final dt = texture.sample(column, row + streamStep * 2.0);
   tangent.setValues(
     tangent.x + dt.x * weight,
     tangent.y + dt.y * weight,

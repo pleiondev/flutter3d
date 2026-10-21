@@ -80,6 +80,27 @@ void main() {
     expect(await sky, isNull);
   });
 
+  test('pick answers the node pickPixel answers, as a result', () async {
+    // `pick` is the question a minor grows by fields; `pickPixel` is its
+    // node. Mutation: read the request's v as its u — the left box's
+    // question lands on the gap between the boxes.
+    final it = _twoBoxes();
+    final left = it.renderer.pick(const PickRequest(0.25, 0.5));
+    final bare = it.renderer.pickPixel(0.25, 0.5);
+    final gap = it.renderer.pick(const PickRequest(0.5, 0.5));
+    it.renderer.render(
+      width: _width,
+      height: _height,
+      scene: it.scene,
+      views: <CameraView>[it.view],
+    );
+
+    final result = await left;
+    expect(result?.node.name, 'left');
+    expect(identical(result?.node, await bare), isTrue);
+    expect(await gap, isNull);
+  });
+
   test('the nearer of two overlapping meshes wins', () async {
     // A small box in front of the left one, on the same line of sight: a
     // quarter of the way across is x = −2.46 at z = −6 and x = −1.23 at

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **`lib/morph.glsl` wraps a wide mesh's deltas into rows.**
+  `MorphInfo.morph_params.w`, unused until now, carries the rows one delta
+  stream takes, and a vertex is read at `v % width`, `v / width`, so a mesh
+  wider than the device's widest texture morphs.
 - **Breaking: no public signature names a record.** A record can never
   gain a field, so each of these would have been frozen for 1.x; each is a
   final class now, with the record's field names, `==` and `hashCode`:

@@ -122,8 +122,11 @@ _capture(
     tileWidth: 200,
     tileHeight: 152,
     margin: margin,
-    onRows: (rgba, top, rows) =>
-        out.setRange(top * _width * 4, (top + rows) * _width * 4, rgba),
+    onRows: (rows) => out.setRange(
+      rows.top * _width * 4,
+      (rows.top + rows.count) * _width * 4,
+      rows.bytes,
+    ),
   );
   return (pixels: out, report: report, camera: game.camera);
 }
@@ -174,6 +177,37 @@ void main() {
       alpha: true,
     );
     expect(difference.differing, 0, reason: '$difference');
+  });
+
+  test('each block of rows says where it sits and how wide it is', () async {
+    // The rows arrive as one value a minor grows by fields (a format, an
+    // alpha mode, a frame index), never as more positional parameters.
+    // Mutation: hand over the tile's width rather than the photo's — the
+    // first block reads 200 wide and its bytes no longer match.
+    final game = _game();
+    final blocks = <({int top, int count, int width, int length})>[];
+    await capturePhoto(
+      renderer: game.renderer,
+      scene: game.scene,
+      camera: game.camera,
+      width: _width,
+      height: _height,
+      settings: _noBloom,
+      tileWidth: 200,
+      tileHeight: 152,
+      margin: 0,
+      onRows: (rows) => blocks.add((
+        top: rows.top,
+        count: rows.count,
+        width: rows.width,
+        length: rows.bytes.length,
+      )),
+    );
+    expect(blocks, <({int top, int count, int width, int length})>[
+      (top: 0, count: 152, width: _width, length: _width * 152 * 4),
+      (top: 152, count: 152, width: _width, length: _width * 152 * 4),
+      (top: 304, count: 56, width: _width, length: _width * 56 * 4),
+    ]);
   });
 
   test('a margin round each tile takes the seams out of a bloom', () async {
@@ -265,7 +299,7 @@ void main() {
         tileWidth: _width ~/ 2,
         tileHeight: _height,
         margin: 16,
-        onRows: (rgba, top, rows) {},
+        onRows: (_) {},
         onProgress: (_) => tiles.add(renderer.debugFittedNears.single),
       );
 
@@ -377,8 +411,11 @@ void main() {
       tileWidth: 320,
       tileHeight: 180,
       margin: 16,
-      onRows: (rgba, top, rows) =>
-          photo.setRange(top * width * 4, (top + rows) * width * 4, rgba),
+      onRows: (rows) => photo.setRange(
+        rows.top * width * 4,
+        (rows.top + rows.count) * width * 4,
+        rows.bytes,
+      ),
     );
     final frame = renderer.render(
       width: width,

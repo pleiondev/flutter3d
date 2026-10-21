@@ -232,8 +232,11 @@ final class PhotoModeDemo extends ShowcaseDemo {
       tileHeight: 180,
       margin: 16,
       // A row of tiles at a time: a PNG writer would take it from here.
-      onRows: (Uint8List rgba, int top, int rows) =>
-          picture.setRange(top * width * 4, (top + rows) * width * 4, rgba),
+      onRows: (PhotoRows rows) => picture.setRange(
+        rows.top * width * 4,
+        (rows.top + rows.count) * width * 4,
+        rows.bytes,
+      ),
     );
     // #endregion capture
     // #region whole

@@ -1026,6 +1026,7 @@ final class CpuMesh implements MeshGeometry
   final Aabb3 bounds
   final MeshData source
   int get indexCount
+  int get version
   int get vertexCount
 
 final class CropProjection extends Projection
@@ -1283,6 +1284,7 @@ final class DeviceClassSelector
 
 final class DeviceMesh extends DrawableGeometry
   Aabb3 bounds
+  MeshData? get source
   bool get isDisposed
   double get boundingRadius
   factory DeviceMesh.upload(GraphicsDevice device, MeshData mesh, {bool keepSourceData = true})
@@ -1290,7 +1292,6 @@ final class DeviceMesh extends DrawableGeometry
   final GeometryBuffer indices
   final GeometryBuffer vertices
   final IndexType indexType
-  final MeshData? source
   final int indexCount
   final int vertexCount
   int get version
@@ -3296,6 +3297,7 @@ abstract base mixin class MeshGeometry
   abstract double get boundingRadius
   abstract int get indexCount
   abstract int get vertexCount
+  int get version
 
 base class MeshNode extends SceneNode
   Aabb3 get localBounds
@@ -3661,11 +3663,12 @@ final class MorphTexture
   String toString()
   final Float32List pixels
   final List<Aabb3> reaches
+  final int bands
   final int height
   final int targetCount
   final int width
   int dropped(MeshData mesh)
-  static MorphTexture? pack(MeshData mesh, {int limit = 8})
+  static MorphTexture? pack(MeshData mesh, {int limit = 8, int maxWidth = 8192})
   static const int rowsPerTarget = 3
 
 final class MotionBlurSettings
@@ -4061,6 +4064,13 @@ final class PhotoPlan
   final LookSettings look
   final RenderSettings tile
 
+final class PhotoRows
+  const PhotoRows({required this.bytes, required this.top, required this.count, required this.width})
+  final Uint8List bytes
+  final int count
+  final int top
+  final int width
+
 abstract final class Photometric
   static const double bulbAtOneMeter = 63.66197723675813
   static const double luminousEfficacy = 683.0
@@ -4128,6 +4138,15 @@ final class PhysicalSkyRay
   final Vector3 radiance
   final Vector3 transmittance
   final bool ground
+
+final class PickRequest
+  const PickRequest(this.u, this.v)
+  final double u
+  final double v
+
+final class PickResult
+  const PickResult(this.node)
+  final MeshNode node
 
 final class PipelineAnchor
   Map<String, Object?> toJson()
@@ -4722,6 +4741,7 @@ final class Renderer with RenderServices
   Future<FrameCapture> captureNextFrame({bool draws = false, Float32List? Function(TextureHandle texture)? readFloats})
   Future<MeshNode?> pickPixel(double u, double v)
   Future<ObjectIdFrame> captureObjectIds()
+  Future<PickResult?> pick(PickRequest request)
   Future<String> probeMultipleRenderTargets()
   Future<void> warmUpInSlices({required int width, required int height, required Scene scene, required List<CameraView> views, RenderSettings settings = const RenderSettings(), Duration slice = const Duration(milliseconds: 8), void Function(double done)? onProgress})
   LightTypes get lightTypes
@@ -6170,7 +6190,7 @@ const List<ModelWriter> builtInModelWriters = <ModelWriter>[F3dModelWriter(), Gl
 
 bool canDecodeFileName(String fileName, {List<ModelDecoder> decoders = const <ModelDecoder>[]})
 
-Future<PhotoCaptureReport> capturePhoto({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, required FutureOr<void> Function(Uint8List rgba, int top, int rows) onRows, RenderSettings settings = const RenderSettings(), PhotoFilter filter = PhotoFilter.none, LinearColor? clearColor, int layerMask = RenderLayers.all, int tileWidth = 1024, int tileHeight = 1024, int margin = 32, void Function(double progress)? onProgress})
+Future<PhotoCaptureReport> capturePhoto({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, required FutureOr<void> Function(PhotoRows rows) onRows, RenderSettings settings = const RenderSettings(), PhotoFilter filter = PhotoFilter.none, LinearColor? clearColor, int layerMask = RenderLayers.all, int tileWidth = 1024, int tileHeight = 1024, int margin = 32, void Function(double progress)? onProgress})
 
 const Map<String, TextureFormat> captureTextureFormats = …
 
@@ -8832,6 +8852,7 @@ final class CpuMesh implements MeshGeometry
   final Aabb3 bounds
   final MeshData source
   int get indexCount
+  int get version
   int get vertexCount
 
 final class CuboidShape extends Shape
@@ -8946,6 +8967,7 @@ abstract base mixin class MeshGeometry
   abstract double get boundingRadius
   abstract int get indexCount
   abstract int get vertexCount
+  int get version
 
 extension MeshTangents on MeshData
   GeneratedTangents generateTangents({VertexLayout? target, TangentMethod method = TangentMethod.mikkTSpace, bool splitSeams = true})
@@ -8973,11 +8995,12 @@ final class MorphTexture
   String toString()
   final Float32List pixels
   final List<Aabb3> reaches
+  final int bands
   final int height
   final int targetCount
   final int width
   int dropped(MeshData mesh)
-  static MorphTexture? pack(MeshData mesh, {int limit = 8})
+  static MorphTexture? pack(MeshData mesh, {int limit = 8, int maxWidth = 8192})
   static const int rowsPerTarget = 3
 
 final class OpenPath
