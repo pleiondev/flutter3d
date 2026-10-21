@@ -39,6 +39,14 @@ ByteData _stamped(String dart, {String engine = _engine}) =>
 List<int> _bytesOf(ByteData section) =>
     section.buffer.asUint8List(section.offsetInBytes, section.lengthInBytes);
 
+/// The engine revision a bundle was stamped with and the one running it.
+final class _Engines {
+  const _Engines(this.stamped, this.running);
+
+  final String stamped;
+  final String? running;
+}
+
 void main() {
   test('the build writes the engine container with its stamp', () {
     final bundle = ShaderBundle.decode(_stamped('3.12.0'));
@@ -139,9 +147,9 @@ void main() {
   test('an engine named by its short revision is the same engine', () {
     // FlutterVersion.engineRevision is the ten-character form; the build
     // stamps the whole hash from bin/cache/engine.stamp.
-    for (final (stamped, running) in <(String, String)>[
-      (_engine, _engine.substring(0, 10)),
-      (_engine.substring(0, 10), _engine),
+    for (final _Engines(:stamped, :running) in <_Engines>[
+      _Engines(_engine, _engine.substring(0, 10)),
+      _Engines(_engine.substring(0, 10), _engine),
     ]) {
       expect(
         _bytesOf(
@@ -170,10 +178,10 @@ void main() {
   });
 
   test('an engine either side does not know is not checked', () {
-    for (final (stamped, running) in <(String, String?)>[
-      ('', _engine),
-      (_engine, ''),
-      (_engine, null),
+    for (final _Engines(:stamped, :running) in <_Engines>[
+      const _Engines('', _engine),
+      const _Engines(_engine, ''),
+      const _Engines(_engine, null),
     ]) {
       expect(
         _bytesOf(

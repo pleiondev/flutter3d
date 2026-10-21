@@ -57,7 +57,7 @@ void main() {
   )[1];
 
   /// The mean and spread of the floor's brightness over eight metres.
-  ({double mean, double spread}) over(double depth) {
+  _Brightness over(double depth) {
     final values = <double>[
       for (var i = 0; i < 100; i++)
         for (var j = 0; j < 100; j++) lit(i * 0.08, j * 0.08, depth),
@@ -67,7 +67,7 @@ void main() {
       values.map((v) => (v - mean) * (v - mean)).reduce((a, b) => a + b) /
           values.length,
     );
-    return (mean: mean, spread: spread);
+    return _Brightness(mean: mean, spread: spread);
   }
 
   test('at the surface the floor is lit evenly', () {
@@ -87,4 +87,12 @@ void main() {
     expect(shallow.mean, closeTo(1.0, 0.05));
     expect(deeper.mean, closeTo(1.0, 0.08));
   });
+}
+
+/// The mean and spread of the floor's brightness, as [over] measures them.
+final class _Brightness {
+  const _Brightness({required this.mean, required this.spread});
+
+  final double mean;
+  final double spread;
 }

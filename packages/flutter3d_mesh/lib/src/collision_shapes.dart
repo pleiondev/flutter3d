@@ -184,11 +184,12 @@ PrincipalInertia principalAxesOf(MeshInertia inertia) {
     // rotation — Jacobi's own classical (not cyclic) sweep.
     var p = 0, q = 1;
     var largest = a[0][1].abs();
-    for (final (r, c) in const [(0, 2), (1, 2)]) {
-      if (a[r][c].abs() > largest) {
-        largest = a[r][c].abs();
+    // The other two off-diagonal entries above it: (0, 2) and (1, 2).
+    for (var r = 0; r < 2; r++) {
+      if (a[r][2].abs() > largest) {
+        largest = a[r][2].abs();
         p = r;
-        q = c;
+        q = 2;
       }
     }
     if (largest < 1e-12) break;
@@ -529,7 +530,8 @@ ConvexHull? computeConvexHull(List<Vector3> points) {
   // (a scan, not a random pick), and the four points found are exactly the
   // seed a correct incremental hull needs — no ambiguity from nearly-equal
   // candidates, since ties break on index order.
-  var (ia, ib) = (0, 1);
+  var ia = 0;
+  var ib = 1;
   var best = points[0].distanceToSquared(points[1]);
   for (var i = 0; i < points.length; i++) {
     for (var j = i + 1; j < points.length; j++) {
@@ -612,22 +614,22 @@ ConvexHull? computeConvexHull(List<Vector3> points) {
     if (visible.isEmpty) continue; // Already inside the current hull.
 
     // Horizon: edges of visible faces not shared with another visible face.
-    final edgeCount = <(int, int), int>{};
+    final edgeCount = <_HullEdge, int>{};
     for (final f in visible) {
       final face = faces[f];
       for (var e = 0; e < 3; e++) {
         final u = face[e], v = face[(e + 1) % 3];
-        final key = u < v ? (u, v) : (v, u);
+        final key = u < v ? _HullEdge(u, v) : _HullEdge(v, u);
         edgeCount[key] = (edgeCount[key] ?? 0) + 1;
       }
     }
-    final horizon = <(int, int)>[];
+    final horizon = <_HullEdge>[];
     for (final f in visible) {
       final face = faces[f];
       for (var e = 0; e < 3; e++) {
         final u = face[e], v = face[(e + 1) % 3];
-        final key = u < v ? (u, v) : (v, u);
-        if (edgeCount[key] == 1) horizon.add((u, v));
+        final key = u < v ? _HullEdge(u, v) : _HullEdge(v, u);
+        if (edgeCount[key] == 1) horizon.add(_HullEdge(u, v));
       }
     }
 
@@ -640,7 +642,7 @@ ConvexHull? computeConvexHull(List<Vector3> points) {
       ..clear()
       ..addAll(kept);
 
-    for (final (u, v) in horizon) {
+    for (final _HullEdge(:u, :v) in horizon) {
       addFace(u, v, i, outwardFrom(u, v, i));
     }
     used.add(i);
@@ -963,4 +965,20 @@ List<int> _kMeansClusters(List<Vector3> points, int k, int seed) {
     }
   }
   return assignment;
+}
+
+/// A hull edge from point [u] to point [v] — the key the horizon search
+/// counts, stored with the smaller index first.
+final class _HullEdge {
+  const _HullEdge(this.u, this.v);
+
+  final int u;
+  final int v;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _HullEdge && other.u == u && other.v == v;
+
+  @override
+  int get hashCode => Object.hash(u, v);
 }

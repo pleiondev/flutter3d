@@ -38,8 +38,7 @@ final class CpuRasterScratch {
   final Map<int, List<Float32List>> _varyings = <int, List<Float32List>>{};
   final Map<int, Float32List> _attributes = <int, Float32List>{};
   final Map<int, Float32List> _interpolated = <int, Float32List>{};
-  final Map<int, (Float32List, Float32List)> _derivatives =
-      <int, (Float32List, Float32List)>{};
+  final Map<int, ScreenDerivatives> _derivatives = <int, ScreenDerivatives>{};
 
   /// A triangle's window x, y and depth and its `1/w`, one a corner. Wide
   /// enough for a line's two.
@@ -82,6 +81,19 @@ final class CpuRasterScratch {
 
   /// Two lists of [count] floats for a triangle's screen-space derivatives,
   /// written whole before they are read.
-  (Float32List, Float32List) derivativesFor(int count) =>
-      _derivatives[count] ??= (Float32List(count), Float32List(count));
+  ScreenDerivatives derivativesFor(int count) => _derivatives[count] ??=
+      ScreenDerivatives(Float32List(count), Float32List(count));
+}
+
+/// A triangle's screen-space derivatives of its varyings, one float per
+/// varying, per pixel step.
+final class ScreenDerivatives {
+  /// Holds the two lists, which the caller overwrites.
+  const ScreenDerivatives(this.ddx, this.ddy);
+
+  /// Per varying, the change one pixel to the right.
+  final Float32List ddx;
+
+  /// Per varying, the change one pixel down.
+  final Float32List ddy;
 }

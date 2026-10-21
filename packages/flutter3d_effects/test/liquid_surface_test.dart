@@ -147,7 +147,10 @@ void main() {
     var at = -1;
     for (var k = 0; k < cpu.length; k++) {
       final d = (gpu[k] - cpu[k]).abs();
-      if (d > worst) (worst, at) = (d, k);
+      if (d > worst) {
+        worst = d;
+        at = k;
+      }
     }
     expect(worst, lessThan(1e-4), reason: 'float $at of ${cpu.length}');
   });

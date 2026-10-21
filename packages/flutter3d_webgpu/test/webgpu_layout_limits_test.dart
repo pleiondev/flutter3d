@@ -21,8 +21,11 @@ import 'package:flutter3d_webgpu/src/webgpu_layout_limits.dart';
 import 'package:flutter3d_webgpu/src/webgpu_shaders.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const WebGpuVisibility _both = (vertex: true, fragment: true);
-const WebGpuVisibility _fragment = (vertex: false, fragment: true);
+const WebGpuVisibility _both = WebGpuVisibility(vertex: true, fragment: true);
+const WebGpuVisibility _fragment = WebGpuVisibility(
+  vertex: false,
+  fragment: true,
+);
 
 WebGpuBoundBlock _block(int group, int binding, WebGpuVisibility visibility) =>
     WebGpuBoundBlock(
@@ -62,7 +65,7 @@ List<WebGpuGroupShape> _nineBlocks() => <WebGpuGroupShape>[
 ];
 
 /// WebGPU's guaranteed minimums.
-const WebGpuLayoutLimits _minimums = (
+const WebGpuLayoutLimits _minimums = WebGpuLayoutLimits(
   maxBindGroups: 4,
   maxDynamicUniformBuffersPerPipelineLayout: 8,
   maxUniformBuffersPerShaderStage: 12,
@@ -71,7 +74,7 @@ const WebGpuLayoutLimits _minimums = (
 );
 
 /// What Chrome reported for the M3 Pro the refusal was found on.
-const WebGpuLayoutLimits _m3 = (
+const WebGpuLayoutLimits _m3 = WebGpuLayoutLimits(
   maxBindGroups: 4,
   maxDynamicUniformBuffersPerPipelineLayout: 10,
   maxUniformBuffersPerShaderStage: 12,

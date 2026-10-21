@@ -22,7 +22,7 @@ Future<Elements> _open() {
 }
 
 /// A crate burning in still air, the elements stepped [seconds] on.
-Future<(Elements, TrackedBody)> _burning({double seconds = 3.0}) async {
+Future<_Burning> _burning({double seconds = 3.0}) async {
   final elements = await _open();
   final crate = elements.addBody(
     Solid.box(
@@ -37,14 +37,22 @@ Future<(Elements, TrackedBody)> _burning({double seconds = 3.0}) async {
   for (var i = 0; i < seconds * 30; i++) {
     elements.update(1 / 30, eye: Vector3(0.0, 1.0, 3.0));
   }
-  return (elements, crate);
+  return _Burning(elements, crate);
+}
+
+/// The elements and the crate [_burning] set alight.
+final class _Burning {
+  const _Burning(this.elements, this.crate);
+
+  final Elements elements;
+  final TrackedBody crate;
 }
 
 void main() {
   setUpAll(buildBundles);
 
   test('every combination of the fires\' steps draws what is left', () async {
-    final (elements, _) = await _burning();
+    final _Burning(:elements) = await _burning();
     addTearDown(elements.dispose);
     final view = elements.fireView;
     for (var mask = 0; mask < 32; mask++) {
@@ -109,7 +117,7 @@ void main() {
   test(
     'the heat on a point is each fire\'s point source, capped by its soot',
     () async {
-      final (elements, _) = await _burning();
+      final _Burning(:elements) = await _burning();
       addTearDown(elements.dispose);
       final f = elements.world.fires().single;
       final middle = f.at + f.axis * (0.5 * f.reach);
@@ -138,7 +146,7 @@ void main() {
   });
 
   test('smoke hides what is behind its plume, and nothing beside it', () async {
-    final (elements, _) = await _burning(seconds: 5.0);
+    final _Burning(:elements) = await _burning(seconds: 5.0);
     addTearDown(elements.dispose);
     final f = elements.world.fires().single;
     final high = f.at.y + math.max(f.reach, f.base) + 0.5;
@@ -208,7 +216,7 @@ void main() {
     () async {
       final seen = <NativeBody>[];
       final lost = <NativeBody>[];
-      final (elements, crate) = await _burning(seconds: 1.0);
+      final _Burning(:elements, :crate) = await _burning(seconds: 1.0);
       addTearDown(elements.dispose);
       elements.listen(
         ElementsListener(
@@ -231,7 +239,7 @@ void main() {
 
   test('a step that wants more than it holds says so', () async {
     final budgets = <String>[];
-    final (elements, _) = await _burning(seconds: 1.0);
+    final _Burning(:elements) = await _burning(seconds: 1.0);
     addTearDown(elements.dispose);
     elements.listen(ElementsListener(onOverBudget: (e) => budgets.add(e.step)));
     elements.update(1 / 30, eye: Vector3.zero());

@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3092 places,
+only in a major version. To get there, and on to this release, the API changed in 3093 places,
 366 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 997 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 425 `dart fix`, 283 `migrate`, 58 by hand, 212 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 998 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 425 `dart fix`, 284 `migrate`, 58 by hand, 212 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -366,6 +366,7 @@ carried out:
 
 ### `flutter3d_conformance`
 
+- <a id="conformance-FuzzVertex-class"></a>**`FuzzVertex`** (`migrate`). `FuzzVertex` is a class: `.x` is `.x`, `.y` is `.y`, `.z` is `.z`, `.rgba` is `.rgba`; a destructuring pattern is yours to rewrite. A vertex of a `FuzzDraw` is a `FuzzVertex`, now exported, where it was a record: a draw of your own writes `FuzzVertex(x: …, y: …, z: …, rgba: …)` where it wrote `(x: …, y: …, z: …, rgba: …)`, and `x`, `y`, `z` and `rgba` read as before.
 - <a id="conformance-PluginBudget-stepMicroseconds"></a>**`PluginBudget`** (`migrate`). `stepMicroseconds: x` of `PluginBudget` is `stepLimit: Duration(microseconds: x)`. A budget a caller sets is a `Duration`: `stepMicroseconds: 200` is `stepLimit: Duration(microseconds: 200)`, and a read is `stepLimit?.inMicroseconds`. A manifest still writes `"stepMicroseconds"` in its `budget`.
 - <a id="conformance-pluginCheckNames"></a>**`pluginCheckNames`** (nothing to do). The plugin checks carry their area like every other check name: `manifest` is `plugin.manifest`, and so on for `switch`, `names`, `determinism`, `backends`, `budget` and `materials`; a backend's test is `plugin.backends on cpu`. Code that names a check by its string, or reads a report's `check` field, uses the new names.
 

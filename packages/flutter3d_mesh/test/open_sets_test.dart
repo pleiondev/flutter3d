@@ -6,28 +6,30 @@ import 'package:flutter3d_mesh/flutter3d_mesh.dart';
 import 'package:test/test.dart';
 
 /// The values, their names in order, the name of one, and `byName`.
-typedef _OpenSet = (
-  List<Object>,
-  List<String>,
-  String Function(Object),
-  Object? Function(String),
-);
+final class _OpenSet {
+  const _OpenSet(this.values, this.names, this.nameOf, this.byName);
+
+  final List<Object> values;
+  final List<String> names;
+  final String Function(Object) nameOf;
+  final Object? Function(String) byName;
+}
 
 void main() {
   final sets = <String, _OpenSet>{
-    'CsgOperation': (
+    'CsgOperation': _OpenSet(
       CsgOperation.values,
       <String>['union', 'subtract', 'intersect'],
       (v) => (v as CsgOperation).name,
       CsgOperation.byName,
     ),
-    'ElementLevel': (
+    'ElementLevel': _OpenSet(
       ElementLevel.values,
       <String>['vertex', 'edge', 'face'],
       (v) => (v as ElementLevel).name,
       ElementLevel.byName,
     ),
-    'MeshAttribute': (
+    'MeshAttribute': _OpenSet(
       MeshAttribute.values,
       <String>[
         'uv0',
@@ -41,13 +43,13 @@ void main() {
       (v) => (v as MeshAttribute).name,
       MeshAttribute.byName,
     ),
-    'MeshDomain': (
+    'MeshDomain': _OpenSet(
       MeshDomain.values,
       <String>['vertex', 'corner', 'edge', 'face'],
       (v) => (v as MeshDomain).name,
       MeshDomain.byName,
     ),
-    'RecipeCategory': (
+    'RecipeCategory': _OpenSet(
       RecipeCategory.values,
       <String>['lighting', 'furniture', 'tableware', 'architecture'],
       (v) => (v as RecipeCategory).name,
@@ -55,7 +57,10 @@ void main() {
     ),
   };
 
-  for (final MapEntry(key: type, value: (values, names, nameOf, byName))
+  for (final MapEntry(
+        key: type,
+        value: _OpenSet(:values, :names, :nameOf, :byName),
+      )
       in sets.entries) {
     test('$type is an open class that keeps its wire names', () {
       expect(values.map(nameOf), names);

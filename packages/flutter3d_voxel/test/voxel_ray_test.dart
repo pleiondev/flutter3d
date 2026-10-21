@@ -18,8 +18,8 @@ VoxelWorld _plot() => VoxelWorld(
 void main() {
   test('looking down finds the top block, through its top face', () {
     final hit = _plot().rayCast(Vector3(5.5, 7.2, 5.5), Vector3(0, -1, 0), 10)!;
-    expect((hit.x, hit.y, hit.z), (5, 3, 5));
-    expect((hit.normalX, hit.normalY, hit.normalZ), (0, 1, 0));
+    expect([hit.x, hit.y, hit.z], [5, 3, 5]);
+    expect([hit.normalX, hit.normalY, hit.normalZ], [0, 1, 0]);
     // A `Vector3` holds single precision.
     expect(hit.distance, closeTo(3.2, 1e-6));
     expect(hit.before, const VoxelCell(x: 5, y: 4, z: 5));
@@ -35,8 +35,8 @@ void main() {
     )!;
     // Mutation: stepping the axis whose next face is furthest, rather than
     // nearest, skips through the block into the ground behind it.
-    expect((hit.x, hit.y, hit.z), (9, 4, 5));
-    expect((hit.normalX, hit.normalY, hit.normalZ), (1, 0, 0));
+    expect([hit.x, hit.y, hit.z], [9, 4, 5]);
+    expect([hit.normalX, hit.normalY, hit.normalZ], [1, 0, 0]);
     expect(hit.before, const VoxelCell(x: 10, y: 4, z: 5));
   });
 
@@ -49,7 +49,7 @@ void main() {
 
   test('a ray that starts inside a block hits it with no face', () {
     final hit = _plot().rayCast(Vector3(2.5, 1.5, 2.5), Vector3(1, 0, 0), 3)!;
-    expect((hit.x, hit.y, hit.z), (2, 1, 2));
-    expect((hit.normalX, hit.normalY, hit.normalZ), (0, 0, 0));
+    expect([hit.x, hit.y, hit.z], [2, 1, 2]);
+    expect([hit.normalX, hit.normalY, hit.normalZ], [0, 0, 0]);
   });
 }

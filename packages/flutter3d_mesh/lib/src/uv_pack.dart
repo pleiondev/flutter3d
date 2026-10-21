@@ -60,7 +60,7 @@ final class PackResult {
 /// A single function computing both, so the binary search below and the
 /// final answer can never disagree about what one width produces — the risk
 /// two separate walks of the same shelves would otherwise carry.
-({List<PackedIsland> islands, double height}) _layout(
+_ShelfLayout _layout(
   List<Vector2> sizes,
   double margin,
   double width,
@@ -100,7 +100,7 @@ final class PackResult {
     startedShelf = true;
   }
 
-  return (
+  return _ShelfLayout(
     islands: <PackedIsland>[for (final it in islands) it!],
     height: shelfY + shelfHeight,
   );
@@ -174,4 +174,15 @@ PackResult? packIslands(
     scale: scale,
     fillRatio: totalArea / (side * side),
   );
+}
+
+/// What [_layout] produced: every island's own placement and the height of
+/// the shelves they filled, in UV units.
+final class _ShelfLayout {
+  const _ShelfLayout({required this.islands, required this.height});
+
+  final List<PackedIsland> islands;
+
+  /// The shelves' total height, in UV units.
+  final double height;
 }

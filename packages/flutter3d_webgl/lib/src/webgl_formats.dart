@@ -148,6 +148,25 @@ int indexSizeInBytes(IndexType type) => switch (type) {
   _ => throw webglRefusal('indexSizeInBytes', 'no index size for $type'),
 };
 
+/// How host bytes in one texture format are handed to `texSubImage2D`.
+final class WebGlTransfer {
+  /// The transfer [format] and [type], with [texelBytes] bytes per texel.
+  const WebGlTransfer({
+    required this.format,
+    required this.type,
+    required this.texelBytes,
+  });
+
+  /// The GL transfer format, such as `RGBA` or `RED_INTEGER`.
+  final int format;
+
+  /// The GL transfer type, such as `UNSIGNED_BYTE` or `HALF_FLOAT`.
+  final int type;
+
+  /// How many bytes one texel takes in the host's data.
+  final int texelBytes;
+}
+
 /// How the host's bytes for [format] are handed to `texSubImage2D`: the
 /// transfer format and type, and how many bytes one texel takes — or null for
 /// a format this backend cannot fill from the host.
@@ -169,135 +188,134 @@ int indexSizeInBytes(IndexType type) => switch (type) {
 /// Null for `d32FloatS8UInt`, whose only transfer type
 /// (`FLOAT_32_UNSIGNED_INT_24_8_REV`) WebGL2 accepts with no data at all,
 /// and for everything [textureFormatToGl] refuses.
-({int format, int type, int texelBytes})? webglTransferOf(
-  TextureFormat format,
-) => switch (format) {
-  TextureFormat.r8g8b8a8SNormInt => (
+WebGlTransfer? webglTransferOf(TextureFormat format) => switch (format) {
+  TextureFormat.r8g8b8a8SNormInt => WebGlTransfer(
     format: web.WebGLRenderingContext.RGBA,
     type: web.WebGLRenderingContext.BYTE,
     texelBytes: 4,
   ),
-  TextureFormat.r8g8b8a8UInt => (
+  TextureFormat.r8g8b8a8UInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RGBA_INTEGER,
     type: web.WebGLRenderingContext.UNSIGNED_BYTE,
     texelBytes: 4,
   ),
-  TextureFormat.r8g8b8a8SInt => (
+  TextureFormat.r8g8b8a8SInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RGBA_INTEGER,
     type: web.WebGLRenderingContext.BYTE,
     texelBytes: 4,
   ),
-  TextureFormat.r16Float => (
+  TextureFormat.r16Float => WebGlTransfer(
     format: web.WebGL2RenderingContext.RED,
     type: web.WebGL2RenderingContext.HALF_FLOAT,
     texelBytes: 2,
   ),
-  TextureFormat.r16g16Float => (
+  TextureFormat.r16g16Float => WebGlTransfer(
     format: web.WebGL2RenderingContext.RG,
     type: web.WebGL2RenderingContext.HALF_FLOAT,
     texelBytes: 4,
   ),
-  TextureFormat.r16g16b16a16UInt => (
+  TextureFormat.r16g16b16a16UInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RGBA_INTEGER,
     type: web.WebGLRenderingContext.UNSIGNED_SHORT,
     texelBytes: 8,
   ),
-  TextureFormat.r16g16b16a16SInt => (
+  TextureFormat.r16g16b16a16SInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RGBA_INTEGER,
     type: web.WebGLRenderingContext.SHORT,
     texelBytes: 8,
   ),
-  TextureFormat.r32UInt => (
+  TextureFormat.r32UInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RED_INTEGER,
     type: web.WebGLRenderingContext.UNSIGNED_INT,
     texelBytes: 4,
   ),
-  TextureFormat.r32SInt => (
+  TextureFormat.r32SInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RED_INTEGER,
     type: web.WebGLRenderingContext.INT,
     texelBytes: 4,
   ),
-  TextureFormat.r32g32Float => (
+  TextureFormat.r32g32Float => WebGlTransfer(
     format: web.WebGL2RenderingContext.RG,
     type: web.WebGLRenderingContext.FLOAT,
     texelBytes: 8,
   ),
-  TextureFormat.r32g32UInt => (
+  TextureFormat.r32g32UInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RG_INTEGER,
     type: web.WebGLRenderingContext.UNSIGNED_INT,
     texelBytes: 8,
   ),
-  TextureFormat.r32g32SInt => (
+  TextureFormat.r32g32SInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RG_INTEGER,
     type: web.WebGLRenderingContext.INT,
     texelBytes: 8,
   ),
-  TextureFormat.r32g32b32a32UInt => (
+  TextureFormat.r32g32b32a32UInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RGBA_INTEGER,
     type: web.WebGLRenderingContext.UNSIGNED_INT,
     texelBytes: 16,
   ),
-  TextureFormat.r32g32b32a32SInt => (
+  TextureFormat.r32g32b32a32SInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RGBA_INTEGER,
     type: web.WebGLRenderingContext.INT,
     texelBytes: 16,
   ),
-  TextureFormat.r10g10b10a2UNormInt => (
+  TextureFormat.r10g10b10a2UNormInt => WebGlTransfer(
     format: web.WebGLRenderingContext.RGBA,
     type: web.WebGL2RenderingContext.UNSIGNED_INT_2_10_10_10_REV,
     texelBytes: 4,
   ),
-  TextureFormat.r11g11b10UFloat => (
+  TextureFormat.r11g11b10UFloat => WebGlTransfer(
     format: web.WebGLRenderingContext.RGB,
     type: web.WebGL2RenderingContext.UNSIGNED_INT_10F_11F_11F_REV,
     texelBytes: 4,
   ),
-  TextureFormat.r9g9b9e5UFloat => (
+  TextureFormat.r9g9b9e5UFloat => WebGlTransfer(
     format: web.WebGLRenderingContext.RGB,
     type: web.WebGL2RenderingContext.UNSIGNED_INT_5_9_9_9_REV,
     texelBytes: 4,
   ),
-  TextureFormat.d16UNormInt => (
+  TextureFormat.d16UNormInt => WebGlTransfer(
     format: web.WebGLRenderingContext.DEPTH_COMPONENT,
     type: web.WebGLRenderingContext.UNSIGNED_SHORT,
     texelBytes: 2,
   ),
-  TextureFormat.d32Float => (
+  TextureFormat.d32Float => WebGlTransfer(
     format: web.WebGLRenderingContext.DEPTH_COMPONENT,
     type: web.WebGLRenderingContext.FLOAT,
     texelBytes: 4,
   ),
-  TextureFormat.d24UnormS8Uint => (
+  TextureFormat.d24UnormS8Uint => WebGlTransfer(
     format: web.WebGLRenderingContext.DEPTH_STENCIL,
     type: web.WebGL2RenderingContext.UNSIGNED_INT_24_8,
     texelBytes: 4,
   ),
-  TextureFormat.r8UNormInt => (
+  TextureFormat.r8UNormInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RED,
     type: web.WebGLRenderingContext.UNSIGNED_BYTE,
     texelBytes: 1,
   ),
-  TextureFormat.r8g8UNormInt => (
+  TextureFormat.r8g8UNormInt => WebGlTransfer(
     format: web.WebGL2RenderingContext.RG,
     type: web.WebGLRenderingContext.UNSIGNED_BYTE,
     texelBytes: 2,
   ),
-  TextureFormat.r8g8b8a8UNormInt || TextureFormat.r8g8b8a8UNormIntSRGB => (
+  TextureFormat.r8g8b8a8UNormInt ||
+  TextureFormat.r8g8b8a8UNormIntSRGB => WebGlTransfer(
     format: web.WebGLRenderingContext.RGBA,
     type: web.WebGLRenderingContext.UNSIGNED_BYTE,
     texelBytes: 4,
   ),
-  TextureFormat.r16g16b16a16Float => (
+  TextureFormat.r16g16b16a16Float => WebGlTransfer(
     format: web.WebGLRenderingContext.RGBA,
     type: web.WebGL2RenderingContext.HALF_FLOAT,
     texelBytes: 8,
   ),
-  TextureFormat.r32g32b32a32Float => (
+  TextureFormat.r32g32b32a32Float => WebGlTransfer(
     format: web.WebGLRenderingContext.RGBA,
     type: web.WebGLRenderingContext.FLOAT,
     texelBytes: 16,
   ),
-  TextureFormat.r32Float => (
+  TextureFormat.r32Float => WebGlTransfer(
     format: web.WebGL2RenderingContext.RED,
     type: web.WebGLRenderingContext.FLOAT,
     texelBytes: 4,
@@ -427,19 +445,19 @@ int minFilterToGl(
   MinMagFilter filter,
   MipFilter mip, {
   required bool chained,
-}) => switch ((filter, mip)) {
-  (MinMagFilter.nearest, MipFilter.linear) =>
+}) => switch (mip) {
+  MipFilter.linear when filter == MinMagFilter.nearest =>
     web.WebGLRenderingContext.NEAREST_MIPMAP_LINEAR,
-  (MinMagFilter.linear, MipFilter.linear) =>
+  MipFilter.linear when filter == MinMagFilter.linear =>
     web.WebGLRenderingContext.LINEAR_MIPMAP_LINEAR,
-  (MinMagFilter.nearest, MipFilter.nearest) when chained =>
+  MipFilter.nearest when chained && filter == MinMagFilter.nearest =>
     web.WebGLRenderingContext.NEAREST_MIPMAP_NEAREST,
-  (MinMagFilter.linear, MipFilter.nearest) when chained =>
+  MipFilter.nearest when chained && filter == MinMagFilter.linear =>
     web.WebGLRenderingContext.LINEAR_MIPMAP_NEAREST,
-  (final MinMagFilter plain, MipFilter.nearest) => minMagFilterToGl(plain),
+  MipFilter.nearest => minMagFilterToGl(filter),
   _ => throw webglRefusal(
     'minFilterToGl',
-    'WebGL2 has no minification filter for ${(filter, mip)}',
+    'WebGL2 has no minification filter for ($filter, $mip)',
   ),
 };
 

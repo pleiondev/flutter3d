@@ -52,11 +52,11 @@ Map<int, MeshData> meshChunk(
         for (var j = 0; j < n; j++) {
           final behind = voxel(d, layer - 1, u, j, v, k);
           final ahead = voxel(d, layer, u, j, v, k);
-          mask[k * n + j] = switch ((behind, ahead)) {
-            (final a, 0) when a != 0 && layer > 0 => a,
-            (0, final b) when b != 0 && layer < n => -b,
-            _ => 0,
-          };
+          mask[k * n + j] = behind != 0 && ahead == 0 && layer > 0
+              ? behind
+              : behind == 0 && ahead != 0 && layer < n
+              ? -ahead
+              : 0;
         }
       }
       for (var k = 0; k < n; k++) {
@@ -128,7 +128,9 @@ final class _MeshBuilder {
     final base = _vertices.length ~/ VertexLayout.standard.floatsPerVertex;
     final normal = List<double>.filled(3, 0.0)..[d] = facesUp ? 1.0 : -1.0;
     final tangent = List<double>.filled(3, 0.0)..[u] = 1.0;
-    for (final (du, dv) in const <(int, int)>[(0, 0), (1, 0), (1, 1), (0, 1)]) {
+    for (var c = 0; c < 4; c++) {
+      final du = const <int>[0, 1, 1, 0][c];
+      final dv = const <int>[0, 0, 1, 1][c];
       final p = List<double>.of(corner);
       p[u] += du * width;
       p[v] += dv * height;

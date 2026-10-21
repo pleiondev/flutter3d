@@ -757,10 +757,11 @@ void main() {
             },
           ],
           'wasm': <Object?>[
-            for (final (system, after) in <(String, List<String>)>[
-              ('settle', <String>['blow']),
-              ('blow', <String>[]),
-            ])
+            for (final MapEntry(key: system, value: after)
+                in <String, List<String>>{
+                  'settle': <String>['blow'],
+                  'blow': <String>[],
+                }.entries)
               <String, Object?>{
                 'module': 'gusts.wasm',
                 'system': system,

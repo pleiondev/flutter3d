@@ -7,6 +7,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_cpu/src/cpu_resources.dart' show CpuGeometry;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:test/test.dart';
 
@@ -17,7 +18,7 @@ CpuDevice _device() => CpuDevice(
 );
 
 Uint8List _bytesHeldBy(GeometryBuffer buffer) {
-  final backend = buffer.backend as ({ByteData bytes, GeometryUsage usage});
+  final backend = buffer.backend as CpuGeometry;
   return backend.bytes.buffer.asUint8List(
     backend.bytes.offsetInBytes,
     backend.bytes.lengthInBytes,

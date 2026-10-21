@@ -47,13 +47,21 @@ final class _SceneProbe extends RenderNode {
   }
 }
 
-typedef _Stage = ({
-  CpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  CameraNode camera,
-  _SceneProbe probe,
-});
+final class _Stage {
+  const _Stage({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+    required this.probe,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
+  final _SceneProbe probe;
+}
 
 _Stage _stage({Vector3? from}) {
   final device = CpuDevice(
@@ -67,7 +75,7 @@ _Stage _stage({Vector3? from}) {
   final scene = Scene()..add(camera);
   final probe = _SceneProbe(device);
   final renderer = Renderer.create(device: device)..renderSteps.addNode(probe);
-  return (
+  return _Stage(
     device: device,
     renderer: renderer,
     scene: scene,
@@ -260,20 +268,20 @@ void main() {
       // Under the mirror a floor pixel is the reflection; under the water it
       // is the reflection times the Fresnel term over black, so the ratio of
       // the two is the term.
-      final terms = <(int, double)>[
+      final terms = <_RowTerm>[
         for (var y = 0; y < _size; y++)
           if (mirror[(y * _size + _size ~/ 2) * 4] > 0.5)
-            (
+            _RowTerm(
               y,
               water[(y * _size + _size ~/ 2) * 4] /
                   mirror[(y * _size + _size ~/ 2) * 4],
             ),
       ];
-      final floorRows = terms.where((t) => t.$1 > _size ~/ 2).toList();
+      final floorRows = terms.where((t) => t.row > _size ~/ 2).toList();
       expect(floorRows.length, greaterThan(4));
       // Mutation: a term without the angle — F0 alone — is 0.02 on every row.
-      expect(floorRows.first.$2, greaterThan(floorRows.last.$2 * 2));
-      for (final (_, term) in floorRows) {
+      expect(floorRows.first.term, greaterThan(floorRows.last.term * 2));
+      for (final _RowTerm(:term) in floorRows) {
         expect(term, inInclusiveRange(0.02 - 1e-3, 1.0));
       }
     });
@@ -341,9 +349,8 @@ void main() {
         double decode(double c) => c <= 0.04045
             ? c / 12.92
             : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
-        double encode(double c) => c <= 0.0031308
-            ? c * 12.92
-            : 1.055 * math.pow(c, 1.0 / 2.4) - 0.055;
+        double encode(double c) =>
+            c <= 0.0031308 ? c * 12.92 : 1.055 * math.pow(c, 1.0 / 2.4) - 0.055;
         return encode(decode(0.3) * by);
       }
 
@@ -440,4 +447,12 @@ void main() {
       expect(drawn(), 0);
     });
   });
+}
+
+/// A floor row and the Fresnel term measured on it.
+final class _RowTerm {
+  const _RowTerm(this.row, this.term);
+
+  final int row;
+  final double term;
 }

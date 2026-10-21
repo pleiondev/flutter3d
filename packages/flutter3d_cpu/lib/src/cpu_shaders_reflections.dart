@@ -128,10 +128,10 @@ final class ReflectionsShader extends CpuFragmentShader {
     final viewProjection = b.mat4('ReflectionInfo', 'view_projection');
 
     /// `UvOf`: where [at] lands in the textures, or null behind the camera.
-    ({double u, double v})? uvOf(Vector3 at) {
+    _ScreenUv? uvOf(Vector3 at) {
       final Vector4 clip = viewProjection * Vector4(at.x, at.y, at.z, 1.0);
       if (clip.w <= 0.0) return null;
-      return (u: clip.x / clip.w * 0.5 + 0.5, v: vFromNdc(clip.y / clip.w));
+      return _ScreenUv(clip.x / clip.w * 0.5 + 0.5, vFromNdc(clip.y / clip.w));
     }
 
     double depthOf(Vector3 at) => (at - eye).dot(axis);
@@ -182,7 +182,7 @@ final class ReflectionsShader extends CpuFragmentShader {
               lo = mid;
             }
           }
-          final landed = uvOf(hi) ?? (u: su, v: sv);
+          final landed = uvOf(hi) ?? _ScreenUv(su, sv);
           final tex = sceneMap.sample(landed.u, landed.v);
           hitColour = Vector3(tex.x, tex.y, tex.z);
           final border =
@@ -651,4 +651,15 @@ final class ViewportShadeShader extends CpuFragmentShader {
       scene.w,
     );
   }
+}
+
+/// Where a point lands in the screen's textures.
+final class _ScreenUv {
+  const _ScreenUv(this.u, this.v);
+
+  /// Across, in UV, 0 to 1.
+  final double u;
+
+  /// Down, in UV, 0 to 1.
+  final double v;
 }

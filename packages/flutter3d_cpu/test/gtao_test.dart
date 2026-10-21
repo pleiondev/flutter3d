@@ -50,10 +50,7 @@ final class _AoProbe extends RenderNode {
 }
 
 /// The occlusion of a floor with a wall standing on it across the back.
-({Float32List ao, int width}) _occlusion(
-  AmbientOcclusionMethod method, {
-  int attachments = 3,
-}) {
+_Occlusion _occlusion(AmbientOcclusionMethod method, {int attachments = 3}) {
   final device = CpuDevice(
     width: _width,
     height: _height,
@@ -85,10 +82,10 @@ final class _AoProbe extends RenderNode {
       ),
     ),
   );
-  return (ao: probe.last!, width: probe.width);
+  return _Occlusion(ao: probe.last!, width: probe.width);
 }
 
-double _column(({Float32List ao, int width}) it, int row) {
+double _column(_Occlusion it, int row) {
   final x = it.width ~/ 2;
   return it.ao[(row * it.width + x) * 4];
 }
@@ -140,4 +137,12 @@ void main() {
     final horizons = _occlusion(AmbientOcclusionMethod.gtao).ao;
     expect(horizons, isNot(kernel));
   });
+}
+
+/// The occlusion the probe saw, and its row width.
+final class _Occlusion {
+  const _Occlusion({required this.ao, required this.width});
+
+  final Float32List ao;
+  final int width;
 }

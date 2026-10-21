@@ -56,15 +56,15 @@ final class HighContrastShader extends CpuFragmentShader {
 
   /// The eight directions the ring looks in, cardinal first, as the GLSL
   /// lists them.
-  static const List<(double, double)> _directions = <(double, double)>[
-    (1.0, 0.0),
-    (-1.0, 0.0),
-    (0.0, 1.0),
-    (0.0, -1.0),
-    (1.0, 1.0),
-    (-1.0, 1.0),
-    (1.0, -1.0),
-    (-1.0, -1.0),
+  static const List<_Step> _directions = <_Step>[
+    _Step(1.0, 0.0),
+    _Step(-1.0, 0.0),
+    _Step(0.0, 1.0),
+    _Step(0.0, -1.0),
+    _Step(1.0, 1.0),
+    _Step(-1.0, 1.0),
+    _Step(1.0, -1.0),
+    _Step(-1.0, -1.0),
   ];
 
   @override
@@ -167,7 +167,7 @@ final class HighContrastShader extends CpuFragmentShader {
         Vector4? found;
         for (var i = 1; i <= 4 && found == null; i++) {
           if (i > ringWidth) break;
-          for (final (ox, oy) in _directions) {
+          for (final _Step(x: ox, y: oy) in _directions) {
             final tap = maskTexture.sample(
               u + ox * screen.x * i,
               w + oy * screen.y * i,
@@ -181,4 +181,15 @@ final class HighContrastShader extends CpuFragmentShader {
 
     return Vector4(color.x, color.y, color.z, scene.w);
   }
+}
+
+/// One step of the ring's search, in texels across and down.
+final class _Step {
+  const _Step(this.x, this.y);
+
+  /// Across, in texels.
+  final double x;
+
+  /// Down, in texels.
+  final double y;
 }

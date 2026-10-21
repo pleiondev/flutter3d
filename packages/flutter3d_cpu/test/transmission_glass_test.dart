@@ -96,7 +96,34 @@ MeshNode _glass(
       ..setPosition(0.0, 0.0, -2.0)
       ..setRotationYawPitchRoll(yaw, math.pi / 2, 0.0);
 
-typedef _Frame = ({Float32List hdr, FrameResult result, Float32List? copy});
+/// A drawn frame: its HDR pixels, the result, and the copy of what lay
+/// behind the pane when the copy was read.
+final class _Frame {
+  const _Frame({required this.hdr, required this.result, required this.copy});
+
+  final Float32List hdr;
+  final FrameResult result;
+  final Float32List? copy;
+}
+
+/// A pixel of the frame, by column and row.
+final class _Pixel {
+  const _Pixel({required this.x, required this.y});
+
+  final int x;
+  final int y;
+
+  @override
+  String toString() => '($x, $y)';
+}
+
+/// A pixel, and the wall colour seen through the pane there.
+final class _Through {
+  const _Through(this.pixel, this.wall);
+
+  final _Pixel pixel;
+  final Vector4 wall;
+}
 
 /// The wall — red left of [seam], blue right of it — two metres behind a
 /// pane, drawn with [settings] and read back.
@@ -155,7 +182,7 @@ _Frame _render({
     views: <CameraView>[CameraView(camera: camera)],
     settings: settings.without(stepsOff),
   );
-  return (hdr: hdr.last!, result: result, copy: copy.last);
+  return _Frame(hdr: hdr.last!, result: result, copy: copy.last);
 }
 
 Vector4 _at(Float32List hdr, int x, int y, {int width = _size}) {
@@ -165,8 +192,8 @@ Vector4 _at(Float32List hdr, int x, int y, {int width = _size}) {
 
 /// Pixels in the pane's middle, well inside it: left over the red half and
 /// right over the blue.
-const ({int x, int y}) _left = (x: 17, y: 24);
-const ({int x, int y}) _right = (x: 31, y: 24);
+const _Pixel _left = _Pixel(x: 17, y: 24);
+const _Pixel _right = _Pixel(x: 31, y: 24);
 
 void main() {
   test('transmission-glass: the pane shows the wall behind it', () {
@@ -175,11 +202,11 @@ void main() {
     final frame = _render(pane: _glass);
     // Head-on through clear glass: all of the wall, less the four and a
     // half per cent the dielectric reflects at this angle.
-    for (final (pixel, wall) in <((int, int), Vector4)>[
-      ((_left.x, _left.y), _linear(_red)),
-      ((_right.x, _right.y), _linear(_blue)),
+    for (final _Through(:pixel, :wall) in <_Through>[
+      _Through(_left, _linear(_red)),
+      _Through(_right, _linear(_blue)),
     ]) {
-      final seen = _at(frame.hdr, pixel.$1, pixel.$2);
+      final seen = _at(frame.hdr, pixel.x, pixel.y);
       for (var c = 0; c < 3; c++) {
         expect(
           seen[c],

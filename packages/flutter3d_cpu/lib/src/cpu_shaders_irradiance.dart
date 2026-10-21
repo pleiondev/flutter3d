@@ -41,11 +41,10 @@ final class IrradianceConvolveShader extends CpuFragmentShader {
   /// `CubeTexel`, normalised, with its solid angle, for every texel of a
   /// capture [side] texels wide — the same list for every fragment, so
   /// built once per side.
-  static final Map<int, List<(Vector3, double)>> _texels =
-      <int, List<(Vector3, double)>>{};
+  static final Map<int, List<_CubeTexel>> _texels = <int, List<_CubeTexel>>{};
 
-  static List<(Vector3, double)> _cubeTexels(int side) =>
-      _texels[side] ??= <(Vector3, double)>[
+  static List<_CubeTexel> _cubeTexels(int side) =>
+      _texels[side] ??= <_CubeTexel>[
         for (var face = 0; face < 6; face++)
           for (var row = 0; row < side; row++)
             for (var column = 0; column < side; column++)
@@ -56,7 +55,7 @@ final class IrradianceConvolveShader extends CpuFragmentShader {
               ),
       ];
 
-  static (Vector3, double) _cubeTexel(int face, double a, double b) {
+  static _CubeTexel _cubeTexel(int face, double a, double b) {
     final side = (face & 1) == 0 ? 1.0 : -1.0;
     final inverse = 1.0 / math.sqrt(1.0 + a * a + b * b);
     final ray = switch (face >> 1) {
@@ -64,7 +63,7 @@ final class IrradianceConvolveShader extends CpuFragmentShader {
       1 => Vector3(a, side, b),
       _ => Vector3(a, b, side),
     };
-    return (ray * inverse, inverse * inverse * inverse);
+    return _CubeTexel(ray * inverse, inverse * inverse * inverse);
   }
 
   static Vector3 _decode(double u, double v) {
@@ -76,7 +75,7 @@ final class IrradianceConvolveShader extends CpuFragmentShader {
       ..normalize();
   }
 
-  static (double, double) _interiorOf(double lx, double ly, double interior) {
+  static _Texel _interiorOf(double lx, double ly, double interior) {
     final last = interior - 1.0;
     final ix = lx - 1.0;
     final iy = ly - 1.0;
@@ -85,13 +84,13 @@ final class IrradianceConvolveShader extends CpuFragmentShader {
     final top = ly < 0.5;
     final bottom = ly > interior + 0.5;
     if ((left || right) && (top || bottom)) {
-      return (left ? last : 0.0, top ? last : 0.0);
+      return _Texel(left ? last : 0.0, top ? last : 0.0);
     }
-    if (top) return (last - ix, 0.0);
-    if (bottom) return (last - ix, last);
-    if (left) return (0.0, last - iy);
-    if (right) return (last, last - iy);
-    return (ix, iy);
+    if (top) return _Texel(last - ix, 0.0);
+    if (bottom) return _Texel(last - ix, last);
+    if (left) return _Texel(0.0, last - iy);
+    if (right) return _Texel(last, last - iy);
+    return _Texel(ix, iy);
   }
 
   @override
@@ -120,7 +119,7 @@ final class IrradianceConvolveShader extends CpuFragmentShader {
     final tileY = (ly / stride).floorToDouble();
     if (tileY * columns + tileX != probe.x || tileX >= columns) return old;
 
-    final (ix, iy) = _interiorOf(
+    final _Texel(x: ix, y: iy) = _interiorOf(
       lx - tileX * stride,
       ly - tileY * stride,
       interior,
@@ -133,7 +132,7 @@ final class IrradianceConvolveShader extends CpuFragmentShader {
     var mean = 0.0;
     var square = 0.0;
     var weight = 0.0;
-    for (final (d, solidAngle) in _cubeTexels(
+    for (final _CubeTexel(direction: d, :solidAngle) in _cubeTexels(
       math.max((atlas.z + 0.5).floor(), 1),
     )) {
       final cosine = normal.dot(d);
@@ -312,4 +311,28 @@ Vector3 sampleIrradiance(
     weights += weight;
   }
   return weights > 0.0 ? total / weights : Vector3.zero();
+}
+
+/// A cube texel's direction, normalised, and the solid angle it covers in
+/// steradians (up to the face's constant factor).
+final class _CubeTexel {
+  const _CubeTexel(this.direction, this.solidAngle);
+
+  /// The texel's direction, normalised.
+  final Vector3 direction;
+
+  /// The solid angle it covers, in steradians: a share of the sphere's 4π,
+  /// up to the face's constant factor.
+  final double solidAngle;
+}
+
+/// A texel position in a probe tile's interior, in texels.
+final class _Texel {
+  const _Texel(this.x, this.y);
+
+  /// Across, in texels.
+  final double x;
+
+  /// Down, in texels.
+  final double y;
 }

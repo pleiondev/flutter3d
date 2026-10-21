@@ -336,7 +336,7 @@ final class CausticPhotonVertexShader extends CpuVertexShaderByIndex {
 
   /// `Follow`: where the photon at [u], [v] lands in clip space, and what it
   /// carries; null if it does not land.
-  static (Vector2, Vector3)? _follow(ShaderBindings b, double u, double v) {
+  static _Photon? _follow(ShaderBindings b, double u, double v) {
     const block = 'CausticInfo';
     final mapToWorld = b.mat4(block, 'map_to_world');
     final worldToMap = b.mat4(block, 'world_to_map');
@@ -413,7 +413,10 @@ final class CausticPhotonVertexShader extends CpuVertexShaderByIndex {
     if ((under - landed.z).abs() * range > 0.02) return null;
 
     final clip = worldToClip.transform(Vector4(p.x, p.y, p.z, 1));
-    return (Vector2(clip.x / clip.w, clip.y / clip.w), Vector3(er, eg, eb));
+    return _Photon(
+      Vector2(clip.x / clip.w, clip.y / clip.w),
+      Vector3(er, eg, eb),
+    );
   }
 
   static Vector2 _atLeast(Vector2 a, Vector2 fallback, double least) {
@@ -445,25 +448,25 @@ final class CausticPhotonVertexShader extends CpuVertexShaderByIndex {
 
     final here = _follow(b, u, v);
     if (here == null) return away;
-    final (at, energy) = here;
+    final _Photon(:at, :energy) = here;
 
     final spacingX = Vector2(grid.z, 0.0);
     final spacingY = Vector2(0.0, grid.w);
     var across = spacingX;
     final nextX = _follow(b, u + texel, v);
     if (nextX != null) {
-      across = nextX.$1 - at;
+      across = nextX.at - at;
     } else {
       final prevX = _follow(b, u - texel, v);
-      if (prevX != null) across = at - prevX.$1;
+      if (prevX != null) across = at - prevX.at;
     }
     var down = spacingY;
     final nextY = _follow(b, u, v + texel);
     if (nextY != null) {
-      down = nextY.$1 - at;
+      down = nextY.at - at;
     } else {
       final prevY = _follow(b, u, v - texel);
-      if (prevY != null) down = at - prevY.$1;
+      if (prevY != null) down = at - prevY.at;
     }
     // Stretched past sixteen times its own spacing either way, a photon's
     // light is spread a two-hundred-and-fiftieth as thin as where it set
@@ -503,4 +506,12 @@ final class CausticPhotonShader extends CpuFragmentShader {
     final k = (1.0 - r2) * (1.0 - r2);
     return Vector4(0.0, v[2] * k, v[3] * k, v[4] * k);
   }
+}
+
+/// Where a caustic photon lands, in clip space, and the energy it carries.
+final class _Photon {
+  const _Photon(this.at, this.energy);
+
+  final Vector2 at;
+  final Vector3 energy;
 }

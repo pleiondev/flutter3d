@@ -166,7 +166,9 @@ void main() {
     expect(
       () => wgslSectionDocument(
         vertex: <String, PackedStage>{},
-        fragment: <String, PackedStage>{'Volume': PackedStage(wgsl: '', prepared: odd)},
+        fragment: <String, PackedStage>{
+          'Volume': PackedStage(wgsl: '', prepared: odd),
+        },
       ),
       throwsA(
         isA<WgslSectionException>().having(

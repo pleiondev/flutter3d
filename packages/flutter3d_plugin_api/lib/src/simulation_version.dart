@@ -523,19 +523,21 @@ final class SimulationVersion {
 
   /// Whether two values read from JSON are the same: maps by their entries,
   /// lists by their items, in order.
-  static bool _sameValue(Object? a, Object? b) => switch ((a, b)) {
-    (final Map<Object?, Object?> a, final Map<Object?, Object?> b) =>
-      a.length == b.length &&
+  static bool _sameValue(Object? a, Object? b) {
+    if (a is Map<Object?, Object?> && b is Map<Object?, Object?>) {
+      return a.length == b.length &&
           a.entries.every(
             (e) => b.containsKey(e.key) && _sameValue(e.value, b[e.key]),
-          ),
-    (final List<Object?> a, final List<Object?> b) =>
-      a.length == b.length &&
+          );
+    }
+    if (a is List<Object?> && b is List<Object?>) {
+      return a.length == b.length &&
           <int>[
             for (var i = 0; i < a.length; i++) i,
-          ].every((i) => _sameValue(a[i], b[i])),
-    _ => a == b,
-  };
+          ].every((i) => _sameValue(a[i], b[i]));
+    }
+    return a == b;
+  }
 
   static bool _sameNames(Map<String, int> a, Map<String, int> b) =>
       a.length == b.length && a.keys.every(b.containsKey);

@@ -184,14 +184,7 @@ void requireTextureUsage(
 /// The five 32-bit words of one indexed indirect draw at [offsetInBytes] of
 /// [arguments], checked: an indirect buffer, unmapped, the twenty bytes
 /// inside it.
-({
-  int indexCount,
-  int instanceCount,
-  int firstIndex,
-  int baseVertex,
-  int firstInstance,
-})
-readIndirectDraw(StorageBuffer arguments, int offsetInBytes) {
+IndirectDraw readIndirectDraw(StorageBuffer arguments, int offsetInBytes) {
   requireBufferUsage(arguments, BufferUsage.indirect, 'an indirect draw');
   checkUnmapped(arguments);
   final words = rangeOf(
@@ -199,7 +192,7 @@ readIndirectDraw(StorageBuffer arguments, int offsetInBytes) {
     offsetInBytes: offsetInBytes,
     sizeInBytes: 20,
   );
-  return (
+  return IndirectDraw(
     indexCount: words.getUint32(0, Endian.little),
     instanceCount: words.getUint32(4, Endian.little),
     firstIndex: words.getUint32(8, Endian.little),
@@ -313,4 +306,47 @@ final class CpuOpenStatisticsQuery {
       results.values[base + i] = statistics.counts[i] - start[i];
     }
   }
+}
+
+/// The five words of an indexed indirect draw, as [readIndirectDraw] read
+/// them.
+final class IndirectDraw {
+  /// The words in the order the buffer holds them.
+  const IndirectDraw({
+    required this.indexCount,
+    required this.instanceCount,
+    required this.firstIndex,
+    required this.baseVertex,
+    required this.firstInstance,
+  });
+
+  /// How many indices to draw.
+  final int indexCount;
+
+  /// How many instances.
+  final int instanceCount;
+
+  /// The first index read, counted in indices.
+  final int firstIndex;
+
+  /// What is added to every index; may be negative.
+  final int baseVertex;
+
+  /// The first instance's index.
+  final int firstInstance;
+}
+
+/// What a `GeometryBuffer` of this backend holds as its `backend`: the
+/// bytes, copied or shared with a storage buffer, and the usage it was
+/// uploaded for.
+final class CpuGeometry {
+  /// Wraps [bytes] uploaded for [usage].
+  const CpuGeometry({required this.bytes, required this.usage});
+
+  /// The buffer's bytes, all of them; a slice's window is the
+  /// `GeometryBuffer`'s offset and length.
+  final ByteData bytes;
+
+  /// What the buffer was uploaded as.
+  final GeometryUsage usage;
 }

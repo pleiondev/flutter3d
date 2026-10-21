@@ -106,18 +106,19 @@ final class ArrayModifier extends Modifier {
 
   /// [ArrayModifier] from its own [toJson]. Throws a
   /// [ModifierFormatException] when a field is missing or of the wrong type.
-  static ArrayModifier fromJson(Map<String, Object?> json) => switch ((
-    json['count'],
-    json['offset'],
-  )) {
-    (final int count, [final num x, final num y, final num z]) => ArrayModifier(
-      count: count,
-      offset: Vector3(x.toDouble(), y.toDouble(), z.toDouble()),
-      mergeDistance: switch (json['mergeDistance']) {
-        final num d => d.toDouble(),
-        _ => null,
-      },
-    ),
+  static ArrayModifier fromJson(Map<String, Object?> json) => switch (json) {
+    {
+      'count': final int count,
+      'offset': [final num x, final num y, final num z],
+    } =>
+      ArrayModifier(
+        count: count,
+        offset: Vector3(x.toDouble(), y.toDouble(), z.toDouble()),
+        mergeDistance: switch (json['mergeDistance']) {
+          final num d => d.toDouble(),
+          _ => null,
+        },
+      ),
     _ => throw const ModifierFormatException(
       'an array modifier names its whole "count" and its three-number "offset"',
     ),

@@ -184,9 +184,9 @@ void main() {
   test('min and max ignore both factors', () {
     // Mutation: `_combine` handing min and max the factored terms, which
     // under the default factors scales the destination by one minus alpha.
-    for (final (op, red, green) in <(BlendOperation, double, double)>[
-      (BlendOperation.max, 0.5, 0.9),
-      (BlendOperation.min, 0.2, 0.5),
+    for (final _BlendCase(:op, :red, :green) in const <_BlendCase>[
+      _BlendCase(BlendOperation.max, 0.5, 0.9),
+      _BlendCase(BlendOperation.min, 0.2, 0.5),
     ]) {
       final rig = Rig(color: Vector4(0.2, 0.9, 0, 1));
       rig.pass(clear: ClearColor(0.5, 0.5, 0.5, 0.5))
@@ -322,4 +322,13 @@ void main() {
     );
     pass.submit();
   });
+}
+
+/// A blend operation and the red and green it leaves.
+final class _BlendCase {
+  const _BlendCase(this.op, this.red, this.green);
+
+  final BlendOperation op;
+  final double red;
+  final double green;
 }

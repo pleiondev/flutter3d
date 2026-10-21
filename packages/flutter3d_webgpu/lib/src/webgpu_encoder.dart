@@ -337,7 +337,7 @@ abstract base class WebGpuRecorder extends PassEncoder {
   }) {
     debugCheckLive(buffer, 'bindVertexBuffer');
     final geometry = buffer.backend as WebGpuGeometry;
-    _vertexBuffers[slot] = (
+    _vertexBuffers[slot] = WebGpuSlice(
       buffer: geometry.buffer,
       offset: buffer.offsetInBytes,
       length: buffer.lengthInBytes,
@@ -353,7 +353,7 @@ abstract base class WebGpuRecorder extends PassEncoder {
     debugCheckLive(buffer, 'bindIndexBuffer');
     type.checkFeatures(_device.features, backend: _backend);
     final geometry = buffer.backend as WebGpuGeometry;
-    _indexBuffer = (
+    _indexBuffer = WebGpuSlice(
       buffer: geometry.buffer,
       offset: buffer.offsetInBytes,
       length: buffer.lengthInBytes,
@@ -455,7 +455,7 @@ abstract base class WebGpuRecorder extends PassEncoder {
   /// beside what the others were last filled with, so binding the blocks
   /// one at a time by name fills the one buffer the stage reads.
   ByteData _packed(WebGpuBlock block, ByteData data) {
-    final key = (block.group, block.binding);
+    final key = WebGpuBindingSlot(block.group, block.binding);
     final whole = switch (_packs[key]) {
       final Uint8List kept when kept.length == block.bindingSizeInBytes => kept,
       _ => _packs[key] = Uint8List(block.bindingSizeInBytes),
@@ -470,7 +470,8 @@ abstract base class WebGpuRecorder extends PassEncoder {
 
   /// The packs of a material's own blocks being filled, by group and
   /// binding; emptied with the bindings.
-  final Map<(int, int), Uint8List> _packs = <(int, int), Uint8List>{};
+  final Map<WebGpuBindingSlot, Uint8List> _packs =
+      <WebGpuBindingSlot, Uint8List>{};
 
   static WebGpuBlockMember _memberOf(WebGpuBlock block, String name) {
     for (final member in block.members) {
@@ -956,7 +957,7 @@ final class WebGpuDrawState {
 
   /// The state alone, whatever was drawn in it: two draws of different
   /// pairs in one state answer the same key.
-  Object get stateKey => (
+  Object get stateKey => _StateKey(
     signature.withStages(
       pipeline: '',
       vertexModule: null,
@@ -965,8 +966,36 @@ final class WebGpuDrawState {
     ),
     stencilFront,
     stencilBack,
-    stencilReadOnly,
+    stencilReadOnly: stencilReadOnly,
   );
+}
+
+/// [WebGpuDrawState.stateKey]: the signature with the stages taken out, and
+/// the stencil state beside it, compared by value.
+final class _StateKey {
+  const _StateKey(
+    this.signature,
+    this.stencilFront,
+    this.stencilBack, {
+    required this.stencilReadOnly,
+  });
+
+  final WebGpuPipelineSignature signature;
+  final StencilState? stencilFront;
+  final StencilState? stencilBack;
+  final bool stencilReadOnly;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _StateKey &&
+      other.signature == signature &&
+      other.stencilFront == stencilFront &&
+      other.stencilBack == stencilBack &&
+      other.stencilReadOnly == stencilReadOnly;
+
+  @override
+  int get hashCode =>
+      Object.hash(signature, stencilFront, stencilBack, stencilReadOnly);
 }
 
 /// The descriptor that builds [pipeline] in [state], against [layouts]:

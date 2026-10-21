@@ -772,12 +772,7 @@ final class ParticleSystem {
       final cell = flipbook?.cellFor(particle);
 
       var out = written * floatsPerParticle;
-      for (final (sx, sy, u, v) in const <(double, double, double, double)>[
-        (-1.0, -1.0, 0.0, 0.0),
-        (1.0, -1.0, 1.0, 0.0),
-        (1.0, 1.0, 1.0, 1.0),
-        (-1.0, 1.0, 0.0, 1.0),
-      ]) {
+      for (final _Corner(:sx, :sy, :u, :v) in _corners) {
         vertices[out] = particle.position.x + rx * sx + ux * sy;
         vertices[out + 1] = particle.position.y + ry * sx + uy * sy;
         vertices[out + 2] = particle.position.z + rz * sx + uz * sy;
@@ -899,3 +894,28 @@ final class _Following {
   final Registration handler;
   int holders = 0;
 }
+
+/// A billboard corner: its sign along the quad's right and up axes, and its
+/// texture coordinate.
+final class _Corner {
+  const _Corner(this.sx, this.sy, this.u, this.v);
+
+  /// The sign along the right axis, −1 or 1; unitless.
+  final double sx;
+
+  /// The sign along the up axis, −1 or 1; unitless.
+  final double sy;
+
+  /// Across, in UV.
+  final double u;
+
+  /// Down, in UV.
+  final double v;
+}
+
+const List<_Corner> _corners = <_Corner>[
+  _Corner(-1.0, -1.0, 0.0, 0.0),
+  _Corner(1.0, -1.0, 1.0, 0.0),
+  _Corner(1.0, 1.0, 1.0, 1.0),
+  _Corner(-1.0, 1.0, 0.0, 1.0),
+];

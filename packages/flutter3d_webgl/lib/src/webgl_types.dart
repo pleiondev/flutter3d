@@ -98,7 +98,16 @@ final class WebGlTexture {
 /// target its GLSL type samples — `TEXTURE_2D`, `TEXTURE_CUBE_MAP`,
 /// `TEXTURE_2D_ARRAY` or `TEXTURE_3D` — which is the target a draw clears it
 /// on when it was left unbound.
-typedef WebGlSampler = ({int unit, int target});
+final class WebGlSampler {
+  /// A sampler on texture [unit], sampling [target].
+  const WebGlSampler({required this.unit, required this.target});
+
+  /// The texture unit it owns for the life of the program.
+  final int unit;
+
+  /// The GL texture target its GLSL type samples.
+  final int target;
+}
 
 /// What a `StorageBuffer` made by `GraphicsDevice.createBuffer` carries on
 /// this backend.

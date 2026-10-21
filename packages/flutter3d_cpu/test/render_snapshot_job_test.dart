@@ -133,7 +133,7 @@ void main() {
     }
     final golden = await _decode(file.readAsBytesSync());
 
-    expect((frame.width, frame.height), (480, 360));
+    expect(<int>[frame.width, frame.height], <int>[480, 360]);
     expect(frame.pixels, orderedEquals(golden.pixels));
   });
 
@@ -143,7 +143,7 @@ void main() {
     final ssaa1 = await _decode(await _job(project, _preset()).run());
     final ssaa2 = await _decode(await _job(project, _preset(ssaa: 2)).run());
 
-    expect((ssaa2.width, ssaa2.height), (ssaa1.width, ssaa1.height));
+    expect(<int>[ssaa2.width, ssaa2.height], <int>[ssaa1.width, ssaa1.height]);
     final difference = compareFrames(ssaa1.pixels, ssaa2.pixels);
     expect(
       difference.percent,

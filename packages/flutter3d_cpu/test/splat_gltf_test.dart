@@ -71,11 +71,11 @@ void main() {
     final frame = device.readHdrPixels(result.frame);
 
     final viewProjection = camera.viewProjection(_width / _height);
-    (int, int) pixelOf(Vector3 world) {
+    _Pixel pixelOf(Vector3 world) {
       final clip = viewProjection.transformed(
         Vector4(world.x, world.y, world.z, 1.0),
       );
-      return (
+      return _Pixel(
         ((clip.x / clip.w * 0.5 + 0.5) * _width).floor(),
         ((0.5 - clip.y / clip.w * 0.5) * _height).floor(),
       );
@@ -94,7 +94,7 @@ void main() {
         splat.cloud.centers[i * 3 + 1],
         splat.cloud.centers[i * 3 + 2],
       );
-      final (x, y) = pixelOf(splat.transform.transformed3(local));
+      final _Pixel(:x, :y) = pixelOf(splat.transform.transformed3(local));
       final rgb = at(x, y);
       final column = i % 3;
       final others = <double>[
@@ -117,7 +117,9 @@ void main() {
 
     // The middle splat stands taller than it is wide: its long axis is X in
     // the file, turned a quarter about Z by its own quaternion.
-    final (cx, cy) = pixelOf(splat.transform.transformed3(Vector3.zero()));
+    final _Pixel(x: cx, y: cy) = pixelOf(
+      splat.transform.transformed3(Vector3.zero()),
+    );
     int run(int dx, int dy) {
       var steps = 0;
       while (at(cx + dx * (steps + 1), cy + dy * (steps + 1))[1] > 0.5) {
@@ -134,4 +136,12 @@ void main() {
       reason: 'the middle splat is $tall pixels tall and $wide wide',
     );
   });
+}
+
+/// The pixel a point lands on.
+final class _Pixel {
+  const _Pixel(this.x, this.y);
+
+  final int x;
+  final int y;
 }

@@ -20,22 +20,19 @@ import 'package:flutter3d_sim/flutter3d_sim.dart' show EngineLoop, InputState;
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
-({Renderer renderer, FakeBackend device, ModelDecoders decoders}) _engine() {
+_Engine _engine() {
   // The decal pass reads the surface and albedo buffers the opaque pass
   // writes beside the colour, so it runs only on a device that can attach
   // more than two targets; the fake's default of two culls it.
   final device = FakeBackend(maxColorAttachments: 4);
-  return (
+  return _Engine(
     renderer: Renderer.create(device: device),
     device: device,
     decoders: ModelDecoders(),
   );
 }
 
-EngineLoop _loop(
-  ({Renderer renderer, FakeBackend device, ModelDecoders decoders}) engine,
-  List<Flutter3dPlugin> plugins,
-) => EngineLoop(
+EngineLoop _loop(_Engine engine, List<Flutter3dPlugin> plugins) => EngineLoop(
   input: InputState(),
   backend: 'cpu',
   registries: <PluginRegistry>[engine.renderer.renderSteps, engine.decoders],
@@ -151,7 +148,8 @@ void main() {
       decodeImage: (_) async => null,
       codecs: engine.decoders.textureCodecs,
     );
-    expect((texture.width, texture.height), (4, 2));
+    expect(texture.width, 4);
+    expect(texture.height, 2);
   });
 
   test('the data half installs its binding and its pipeline', () async {
@@ -179,4 +177,18 @@ void main() {
       ),
     );
   });
+}
+
+/// A renderer on a fake device with four targets, the device, and the
+/// decoders a plugin's codecs go to: what [_engine] sets up.
+final class _Engine {
+  const _Engine({
+    required this.renderer,
+    required this.device,
+    required this.decoders,
+  });
+
+  final Renderer renderer;
+  final FakeBackend device;
+  final ModelDecoders decoders;
 }

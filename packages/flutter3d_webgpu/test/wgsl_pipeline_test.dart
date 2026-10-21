@@ -117,21 +117,21 @@ void main() {
     }
 
     test('gives one varying name one location everywhere', () {
-      final seen = <String, (String, int)>{};
+      final seen = <String, _FirstSeen>{};
       for (final entry in shaders.stages.entries) {
         final here = declared(entry.key, outputs: !entry.value.fragment);
         here.forEach((varying, location) {
           final first = seen[varying];
           if (first == null) {
-            seen[varying] = (entry.key, location);
+            seen[varying] = _FirstSeen(entry.key, location);
             return;
           }
           expect(
             location,
-            first.$2,
+            first.location,
             reason:
                 '$varying is location $location in ${entry.key} and '
-                '${first.$2} in ${first.$1}',
+                '${first.location} in ${first.stage}',
           );
         });
       }
@@ -302,4 +302,12 @@ void main() {
       }
     });
   });
+}
+
+/// Where a varying was first seen: the stage, and the location it had there.
+final class _FirstSeen {
+  const _FirstSeen(this.stage, this.location);
+
+  final String stage;
+  final int location;
 }

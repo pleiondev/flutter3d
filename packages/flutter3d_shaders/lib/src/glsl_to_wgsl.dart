@@ -402,8 +402,8 @@ Map<String, int> assignVaryingLocations(Iterable<Set<String>> stages) {
         '$maxInterStageVariables locations WebGPU has',
       );
     }
-    for (final (index, name) in group.indexed) {
-      locations[name] = index;
+    for (var index = 0; index < group.length; index++) {
+      locations[group[index]] = index;
     }
   }
   return locations;
@@ -555,7 +555,10 @@ PreparedStage prepareStage(
   }
 
   final attributes = <PreparedAttribute>[
-    for (final (name, location) in _numberInOrder(scan.attributes, from: from))
+    for (final _Located(:name, :location) in _numberInOrder(
+      scan.attributes,
+      from: from,
+    ))
       PreparedAttribute(
         name: name,
         location: location,
@@ -566,7 +569,10 @@ PreparedStage prepareStage(
     for (final attribute in attributes) attribute.name: attribute.location,
   };
   final outputLocation = <String, int>{
-    for (final (name, location) in _numberInOrder(scan.outputs, from: from))
+    for (final _Located(:name, :location) in _numberInOrder(
+      scan.outputs,
+      from: from,
+    ))
       name: location,
   };
 
@@ -638,7 +644,7 @@ String _qualified(_Variable found, int location) =>
 /// Locations for declarations that are positional: the ones that already state
 /// a location keep it, and the rest take the lowest number nobody has claimed,
 /// in the order they were written.
-Iterable<(String, int)> _numberInOrder(
+Iterable<_Located> _numberInOrder(
   List<_Variable> found, {
   required String from,
 }) sync* {
@@ -650,14 +656,14 @@ Iterable<(String, int)> _numberInOrder(
   for (final variable in found) {
     final declared = variable.location;
     if (declared != null) {
-      yield (variable.name, declared);
+      yield _Located(variable.name, declared);
       continue;
     }
     while (taken.contains(next)) {
       next++;
     }
     taken.add(next);
-    yield (variable.name, next);
+    yield _Located(variable.name, next);
   }
   if (taken.length != found.length) {
     throw WgslPrepareException(
@@ -704,7 +710,7 @@ PreparedBlock _layOutBlock(
   var offset = 0;
   final members = <PreparedMember>[];
   for (final member in found.members) {
-    final (:align, :size) = _std140(
+    final _Std140(:align, :size) = _std140(
       member.type,
       member.count,
       name: member.name,
@@ -740,32 +746,32 @@ PreparedBlock _layOutBlock(
 /// uniform block today — `vec4` and `mat4`, each on its own or as an array —
 /// and a member that is neither should stop the build rather than be laid out
 /// by a guess.
-({int align, int size}) _std140(
+_Std140 _std140(
   String type,
   int? count, {
   required String name,
   required String from,
 }) {
-  final (align: elementAlign, size: elementSize) = switch (type) {
-    'float' || 'int' || 'uint' || 'bool' => (align: 4, size: 4),
-    'vec2' || 'ivec2' || 'uvec2' => (align: 8, size: 8),
-    'vec3' || 'ivec3' || 'uvec3' => (align: 16, size: 12),
-    'vec4' || 'ivec4' || 'uvec4' => (align: 16, size: 16),
+  final element = switch (type) {
+    'float' || 'int' || 'uint' || 'bool' => const _Std140(align: 4, size: 4),
+    'vec2' || 'ivec2' || 'uvec2' => const _Std140(align: 8, size: 8),
+    'vec3' || 'ivec3' || 'uvec3' => const _Std140(align: 16, size: 12),
+    'vec4' || 'ivec4' || 'uvec4' => const _Std140(align: 16, size: 16),
     // A matrix is an array of its columns, and each column is padded to a vec4.
-    'mat2' => (align: 16, size: 32),
-    'mat3' => (align: 16, size: 48),
-    'mat4' => (align: 16, size: 64),
+    'mat2' => const _Std140(align: 16, size: 32),
+    'mat3' => const _Std140(align: 16, size: 48),
+    'mat4' => const _Std140(align: 16, size: 64),
     _ => throw WgslPrepareException(
       '$from declares the uniform "$name" as "$type", which this packer has no '
       'std140 rule for',
     ),
   };
-  if (count == null) return (align: elementAlign, size: elementSize);
+  if (count == null) return element;
   // An array's stride is its element rounded up to a vec4, whatever the element
   // was. That is the rule that makes `vec4 x[8]` a hundred and twenty-eight
   // bytes and `float x[8]` a hundred and twenty-eight bytes as well.
-  final stride = elementSize <= 16 ? 16 : _roundUp(elementSize, 16);
-  return (align: 16, size: stride * count);
+  final stride = element.size <= 16 ? 16 : _roundUp(element.size, 16);
+  return _Std140(align: 16, size: stride * count);
 }
 
 int _roundUp(int value, int alignment) =>
@@ -803,6 +809,30 @@ final class _Block implements _Named {
   @override
   final String name;
   final List<_Member> members;
+}
+
+/// A uniform block's members and the line of its closing brace.
+final class _BlockBody {
+  const _BlockBody({required this.members, required this.end});
+
+  final List<_Member> members;
+  final int end;
+}
+
+/// A declaration's name and the location it ends up at.
+final class _Located {
+  const _Located(this.name, this.location);
+
+  final String name;
+  final int location;
+}
+
+/// std140 alignment and size of a member, both in bytes.
+final class _Std140 {
+  const _Std140({required this.align, required this.size});
+
+  final int align;
+  final int size;
 }
 
 final class _Member {
@@ -895,7 +925,7 @@ final class _Scan {
 
       final block = _blockStart.firstMatch(line);
       if (block != null) {
-        final (:members, :end) = _members(lines, i);
+        final _BlockBody(:members, :end) = _members(lines, i);
         blocks.add(_Block(line: i, name: block.group(1)!, members: members));
         // Past the closing brace, so the body is read exactly once. It matters
         // for the conditionals: `_members` evaluates directives too, and a
@@ -936,13 +966,13 @@ final class _Scan {
     }
   }
 
-  ({List<_Member> members, int end}) _members(List<String> lines, int start) {
+  _BlockBody _members(List<String> lines, int start) {
     final members = <_Member>[];
     for (var i = start + 1; i < lines.length; i++) {
       final line = lines[i];
       if (_handleDirective(line)) continue;
       if (line.trimLeft().startsWith('}')) {
-        return (members: members, end: i);
+        return _BlockBody(members: members, end: i);
       }
       if (!live) continue;
       final member = _member.firstMatch(line);

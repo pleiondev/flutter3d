@@ -17,10 +17,7 @@ const int _height = 64;
 
 /// A white floor under [side]² small lights on a one-metre grid, seen from
 /// above; the frame and where each light's spot lands in it.
-({Float32List frame, List<int> spots}) _render(
-  int side, {
-  required bool clustered,
-}) {
+_Lit _render(int side, {required bool clustered}) {
   final device = CpuDevice(
     width: _width,
     height: _height,
@@ -71,7 +68,7 @@ const int _height = 64;
       clusteredLights: clustered,
     ),
   );
-  return (frame: device.readHdrPixels(result.frame), spots: spots);
+  return _Lit(frame: device.readHdrPixels(result.frame), spots: spots);
 }
 
 void main() {
@@ -104,4 +101,12 @@ void main() {
     // Mutation: leave `cluster_grid.w` at nought. As dark as the list.
     expect(darkWithCells, 0);
   });
+}
+
+/// The frame read back, and the spots it was lit by.
+final class _Lit {
+  const _Lit({required this.frame, required this.spots});
+
+  final Float32List frame;
+  final List<int> spots;
 }

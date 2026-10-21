@@ -145,6 +145,33 @@ bool _sameBytes(Uint8List a, Uint8List b) {
   return true;
 }
 
+/// A band's colour, each channel 0..1.
+final class _BandColour {
+  const _BandColour(this.r, this.g, this.b);
+
+  /// Red, 0 to 1.
+  final double r;
+
+  /// Green, 0 to 1.
+  final double g;
+
+  /// Blue, 0 to 1.
+  final double b;
+}
+
+/// One pixel read back, each channel 0..255; printed as `(r, g, b)` in a
+/// failure.
+final class _Texel {
+  const _Texel(this.r, this.g, this.b);
+
+  final int r;
+  final int g;
+  final int b;
+
+  @override
+  String toString() => '($r, $g, $b)';
+}
+
 /// One band's four vertices, at [left]..[right] in clip space, the full
 /// height, in the colour [r], [g], [b] — the same seven-float-per-vertex
 /// shape [_quad] uses.
@@ -198,15 +225,15 @@ Future<void> checkGeometryOverwriteLeavesNeighboursUntouched(
   // 12-17), so the sample points below sit well clear of any edge a
   // rasteriser might antialias.
   const size = 18;
-  const red = (1.0, 0.0, 0.0);
-  const green = (0.0, 1.0, 0.0);
-  const yellow = (1.0, 1.0, 0.0);
-  const blue = (0.0, 0.0, 1.0);
+  const red = _BandColour(1.0, 0.0, 0.0);
+  const green = _BandColour(0.0, 1.0, 0.0);
+  const yellow = _BandColour(1.0, 1.0, 0.0);
+  const blue = _BandColour(0.0, 0.0, 1.0);
 
   final bands = Float32List.fromList(<double>[
-    ..._band(-1, -1 / 3, red.$1, red.$2, red.$3),
-    ..._band(-1 / 3, 1 / 3, green.$1, green.$2, green.$3),
-    ..._band(1 / 3, 1, yellow.$1, yellow.$2, yellow.$3),
+    ..._band(-1, -1 / 3, red.r, red.g, red.b),
+    ..._band(-1 / 3, 1 / 3, green.r, green.g, green.b),
+    ..._band(1 / 3, 1, yellow.r, yellow.g, yellow.b),
   ]);
   final buffer = device.uploadGeometry(
     ByteData.sublistView(bands),
@@ -245,7 +272,7 @@ Future<void> checkGeometryOverwriteLeavesNeighboursUntouched(
   device.overwriteGeometry(
     buffer,
     bytesPerBand,
-    ByteData.sublistView(_band(-1 / 3, 1 / 3, blue.$1, blue.$2, blue.$3)),
+    ByteData.sublistView(_band(-1 / 3, 1 / 3, blue.r, blue.g, blue.b)),
   );
 
   final pixels = await _draw(
@@ -257,9 +284,9 @@ Future<void> checkGeometryOverwriteLeavesNeighboursUntouched(
     _threeBandIndices,
     size: size,
   );
-  (int, int, int) at(int x, int y) {
+  _Texel at(int x, int y) {
     final i = (y * size + x) * 4;
-    return (pixels[i], pixels[i + 1], pixels[i + 2]);
+    return _Texel(pixels[i], pixels[i + 1], pixels[i + 2]);
   }
 
   final left = at(3, size ~/ 2);
@@ -267,19 +294,19 @@ Future<void> checkGeometryOverwriteLeavesNeighboursUntouched(
   final right = at(size - 4, size ~/ 2);
 
   require(
-    left.$1 > 128 && left.$2 < 128 && left.$3 < 128,
+    left.r > 128 && left.g < 128 && left.b < 128,
     'the left band, entirely before the overwritten bytes, reads back '
     '$left rather than red — the overwrite reached bytes before the '
     'offset it was given',
   );
   require(
-    right.$1 > 128 && right.$2 > 128 && right.$3 < 128,
+    right.r > 128 && right.g > 128 && right.b < 128,
     'the right band, entirely after the overwritten bytes, reads back '
     '$right rather than yellow — the overwrite reached bytes past the '
     'range it was given',
   );
   require(
-    middle.$3 > 128 && middle.$1 < 128 && middle.$2 < 128,
+    middle.b > 128 && middle.r < 128 && middle.g < 128,
     'the middle band, exactly where the overwrite was aimed, reads back '
     '$middle rather than blue — the overwrite did not reach the bytes it '
     'was aimed at',

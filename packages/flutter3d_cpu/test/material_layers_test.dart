@@ -19,7 +19,7 @@ const int _size = 48;
 
 /// The HDR frame of a sphere drawn with [material], lit from the camera's
 /// side, and the device it was drawn on.
-({Float32List hdr, CpuDevice device}) _render(
+_Shot _render(
   RenderMaterial Function(CpuDevice device) material, {
   bool environment = false,
   Set<RenderStep> stepsOff = const <RenderStep>{},
@@ -79,7 +79,7 @@ const int _size = 48;
       bloom: BloomSettings(enabled: false),
     ).without(stepsOff),
   );
-  return (hdr: device.readHdrPixels(result.frame), device: device);
+  return _Shot(hdr: device.readHdrPixels(result.frame), device: device);
 }
 
 Float32List _hdr(RenderMaterial Function(CpuDevice device) material) =>
@@ -459,3 +459,11 @@ void main() {
 
 /// A `Vector4` holding a colour sRGB-encoded, as the linear colour it names.
 LinearColor _fromSrgb(Vector4 c) => LinearColor.fromSrgb(c.x, c.y, c.z, c.w);
+
+/// The HDR pixels a frame read back, and the device that drew it.
+final class _Shot {
+  const _Shot({required this.hdr, required this.device});
+
+  final Float32List hdr;
+  final CpuDevice device;
+}

@@ -56,7 +56,7 @@ RenderSettings _settings({required bool temporal}) => RenderSettings(
 
 /// A box standing in the corner of two walls and a floor: creases for the
 /// occlusion to find.
-({Renderer renderer, Scene scene, CameraView view, _AoProbe probe}) _staged() {
+_Stage _staged() {
   final device = CpuDevice(
     width: _width,
     height: _height,
@@ -80,7 +80,7 @@ RenderSettings _settings({required bool temporal}) => RenderSettings(
     ..add(slab(0.0, 0.0, -1.2, 0.8, 0.8, 0.8))
     ..add(camera);
   final probe = _AoProbe(device);
-  return (
+  return _Stage(
     renderer: Renderer.create(device: device)..renderSteps.addNode(probe),
     scene: scene,
     view: CameraView(
@@ -91,10 +91,7 @@ RenderSettings _settings({required bool temporal}) => RenderSettings(
   );
 }
 
-Float32List _ao(
-  ({Renderer renderer, Scene scene, CameraView view, _AoProbe probe}) it,
-  RenderSettings settings,
-) {
+Float32List _ao(_Stage it, RenderSettings settings) {
   it.renderer.render(
     width: _width,
     height: _height,
@@ -156,4 +153,19 @@ void main() {
     );
     expect(result.passes.map((p) => p.name), isNot(contains('ssao history')));
   });
+}
+
+/// A renderer, the scene, its view and the AO probe.
+final class _Stage {
+  const _Stage({
+    required this.renderer,
+    required this.scene,
+    required this.view,
+    required this.probe,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final CameraView view;
+  final _AoProbe probe;
 }

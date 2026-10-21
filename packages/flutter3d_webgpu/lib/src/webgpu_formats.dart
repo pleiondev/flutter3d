@@ -360,6 +360,36 @@ String gpuStorageTextureAccess(StorageTextureAccess access) => switch (access) {
   StorageTextureAccess.readWrite => 'read-write',
 };
 
+/// The block a copy between a buffer and a texture moves texels in: one
+/// texel for an uncompressed format, the compression block for the rest.
+final class GpuCopyBlock {
+  /// A block [blockWidth] by [blockHeight] texels of [bytesPerBlock] bytes.
+  const GpuCopyBlock({
+    required this.blockWidth,
+    required this.blockHeight,
+    required this.bytesPerBlock,
+  });
+
+  /// Width of one block in texels.
+  final int blockWidth;
+
+  /// Height of one block in texels.
+  final int blockHeight;
+
+  /// Bytes one block occupies.
+  final int bytesPerBlock;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GpuCopyBlock &&
+      other.blockWidth == blockWidth &&
+      other.blockHeight == blockHeight &&
+      other.bytesPerBlock == bytesPerBlock;
+
+  @override
+  int get hashCode => Object.hash(blockWidth, blockHeight, bytesPerBlock);
+}
+
 /// How texels of [format] sit in a buffer for a copy or a `writeTexture`, or
 /// null where WebGPU gives the format no byte layout in that direction.
 ///
@@ -370,13 +400,10 @@ String gpuStorageTextureAccess(StorageTextureAccess access) => switch (access) {
 /// than by the browser with a message about an aspect. The combined
 /// depth-stencil formats are refused as well: a copy names one aspect, and
 /// the contract has no word for which.
-({int blockWidth, int blockHeight, int bytesPerBlock})? gpuCopyBlock(
-  TextureFormat format, {
-  required bool intoTexture,
-}) {
+GpuCopyBlock? gpuCopyBlock(TextureFormat format, {required bool intoTexture}) {
   if (format.isCompressed) {
     final block = format.blockLayout;
-    return (
+    return GpuCopyBlock(
       blockWidth: block.blockWidth,
       blockHeight: block.blockHeight,
       bytesPerBlock: block.bytesPerBlock,
@@ -391,7 +418,11 @@ String gpuStorageTextureAccess(StorageTextureAccess access) => switch (access) {
     _ => true,
   };
   if (!copyable || format.bytesPerTexel == 0) return null;
-  return (blockWidth: 1, blockHeight: 1, bytesPerBlock: format.bytesPerTexel);
+  return GpuCopyBlock(
+    blockWidth: 1,
+    blockHeight: 1,
+    bytesPerBlock: format.bytesPerTexel,
+  );
 }
 
 /// The `bytesPerRow` an encoded copy between a buffer and a texture insists
@@ -453,6 +484,27 @@ String? gpuTextureFormatFeature(TextureFormat format) => switch (format) {
   _ => null,
 };
 
+/// What [gpuBlockLayoutOf] measures: a level's rows as `writeTexture` counts
+/// them.
+final class GpuBlockLayout {
+  /// Rows of [bytesPerRow] bytes, [rowsPerImage] of them, [byteLength] in
+  /// all.
+  const GpuBlockLayout({
+    required this.bytesPerRow,
+    required this.rowsPerImage,
+    required this.byteLength,
+  });
+
+  /// The stride of one row of blocks, in bytes.
+  final int bytesPerRow;
+
+  /// The rows of blocks in the level.
+  final int rowsPerImage;
+
+  /// The level's size, in bytes.
+  final int byteLength;
+}
+
 /// The row stride and the number of rows `writeTexture` wants for a
 /// [width] by [height] level of a block-compressed [format].
 ///
@@ -467,16 +519,16 @@ String? gpuTextureFormatFeature(TextureFormat format) => switch (format) {
 /// The rounding is up, which is what makes a chain work: level three of a 32x32
 /// ASTC 8x8 texture is 4x4 texels and still one whole block, and a level smaller
 /// than a block is stored as one block whatever it covers.
-({int bytesPerRow, int rowsPerImage, int byteLength}) gpuBlockLayoutOf(
-  TextureFormat format,
-  int width,
-  int height,
-) {
+GpuBlockLayout gpuBlockLayoutOf(TextureFormat format, int width, int height) {
   final block = format.blockLayout;
   final wide = (width + block.blockWidth - 1) ~/ block.blockWidth;
   final high = (height + block.blockHeight - 1) ~/ block.blockHeight;
   final stride = wide * block.bytesPerBlock;
-  return (bytesPerRow: stride, rowsPerImage: high, byteLength: stride * high);
+  return GpuBlockLayout(
+    bytesPerRow: stride,
+    rowsPerImage: high,
+    byteLength: stride * high,
+  );
 }
 
 /// The blend factor WebGPU calls [factor], or null where it has none.

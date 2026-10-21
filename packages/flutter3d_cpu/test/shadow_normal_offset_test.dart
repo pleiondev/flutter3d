@@ -92,13 +92,12 @@ double _shadowAt(
 
 /// The plane through depth 0.5 at the centre whose normal leans [angle]
 /// radians from the light, in the direction [heading] across the map.
-({BoundTexture map, Vector3 normal, double Function(double, double) depth})
-_plane(double angle, double heading, {double lift = 0.0}) {
+_Surface _plane(double angle, double heading, {double lift = 0.0}) {
   final slope = math.tan(angle);
   final a = slope * math.cos(heading);
   final b = slope * math.sin(heading);
   double depth(double x, double y) => 0.5 + a * x + b * y;
-  return (
+  return _Surface(
     map: _map((x, y) => depth(x, y) - lift),
     normal: Vector3(a, b, -1.0)..normalize(),
     depth: depth,
@@ -175,4 +174,17 @@ void main() {
       expect(_shadowAt(sheet.map, world, sheet.normal, flat: 0.3), 0.0);
     }
   });
+}
+
+/// A shadow map, the surface normal, and the depth the map was drawn from.
+final class _Surface {
+  const _Surface({
+    required this.map,
+    required this.normal,
+    required this.depth,
+  });
+
+  final BoundTexture map;
+  final Vector3 normal;
+  final double Function(double, double) depth;
 }

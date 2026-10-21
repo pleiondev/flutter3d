@@ -218,8 +218,7 @@ final class WebGpuLoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary {
     // section's sources, either one: the header is what the bundle claims, and
     // it is what the other backends hold a refresh to.
     final fresh = <ShaderHandle, WebGpuCode>{};
-    final freshKernels =
-        <WebGpuComputeShader, ({WebGpuComputeStage stage, Object module})>{};
+    final freshKernels = <WebGpuComputeShader, _KernelCode>{};
     try {
       for (final handle in _handles.values.nonNulls) {
         // 1.0: a kernel in use is translated and compiled again too, and
@@ -237,9 +236,9 @@ final class WebGpuLoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary {
             );
           }
           final stage = webgpuKernelStage(kernel);
-          freshKernels[compute] = (
-            stage: stage,
-            module: _compiler.compileModule(handle.name, stage.wgsl),
+          freshKernels[compute] = _KernelCode(
+            stage,
+            _compiler.compileModule(handle.name, stage.wgsl),
           );
           continue;
         }
@@ -259,7 +258,7 @@ final class WebGpuLoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary {
           );
         }
         final packed = packMaterialBlocks(stage);
-        fresh[handle] = (
+        fresh[handle] = WebGpuCode(
           stage: packed,
           module: _compiler.compileModule(handle.name, packed.wgsl),
         );
@@ -302,4 +301,13 @@ final class WebGpuLoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary {
   /// Read by whoever wants to know that a reload replaced the code behind the
   /// stages in use and did not quietly compile a second set beside them.
   int get debugTrackedModuleCount => _handles.values.nonNulls.length;
+}
+
+/// A kernel's stage translated again, and the module compiled from it,
+/// waiting for a reload to swap them in.
+final class _KernelCode {
+  const _KernelCode(this.stage, this.module);
+
+  final WebGpuComputeStage stage;
+  final Object module;
 }

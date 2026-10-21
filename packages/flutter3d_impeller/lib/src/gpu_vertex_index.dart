@@ -39,7 +39,27 @@ const String glesVertexIndexAttribute = 'f3d_vertex_index';
 const String glesInstanceIndexAttribute = 'f3d_instance_index';
 
 /// Which of the two indices a vertex stage reads.
-typedef IndexUse = ({bool vertex, bool instance});
+final class IndexUse {
+  /// A stage that reads the [vertex] index, the [instance] index, both or
+  /// neither.
+  const IndexUse({required this.vertex, required this.instance});
+
+  /// Whether the stage reads the vertex index.
+  final bool vertex;
+
+  /// Whether the stage reads the instance index.
+  final bool instance;
+
+  @override
+  bool operator ==(Object other) =>
+      other is IndexUse && other.vertex == vertex && other.instance == instance;
+
+  @override
+  int get hashCode => Object.hash(vertex, instance);
+
+  @override
+  String toString() => 'IndexUse(vertex: $vertex, instance: $instance)';
+}
 
 /// The engine's vertex stages that read an index, and which.
 ///
@@ -49,14 +69,14 @@ typedef IndexUse = ({bool vertex, bool instance});
 /// material brings is not listed: every material vertex stage morphs, so it
 /// reads the vertex index — see [indexUseOf].
 const Map<String, IndexUse> engineIndexUse = <String, IndexUse>{
-  'MeshVertex': (vertex: true, instance: false),
-  'MeshSkinnedVertex': (vertex: true, instance: false),
-  'MeshLightmappedVertex': (vertex: true, instance: false),
-  'MeshInstancedVertex': (vertex: true, instance: true),
-  'VelocityVertex': (vertex: true, instance: false),
-  'VelocitySkinnedVertex': (vertex: true, instance: false),
-  'VelocityInstancedVertex': (vertex: true, instance: false),
-  'CausticPhotonVertex': (vertex: false, instance: true),
+  'MeshVertex': IndexUse(vertex: true, instance: false),
+  'MeshSkinnedVertex': IndexUse(vertex: true, instance: false),
+  'MeshLightmappedVertex': IndexUse(vertex: true, instance: false),
+  'MeshInstancedVertex': IndexUse(vertex: true, instance: true),
+  'VelocityVertex': IndexUse(vertex: true, instance: false),
+  'VelocitySkinnedVertex': IndexUse(vertex: true, instance: false),
+  'VelocityInstancedVertex': IndexUse(vertex: true, instance: false),
+  'CausticPhotonVertex': IndexUse(vertex: false, instance: true),
 };
 
 /// The engine's vertex stages that read no index, by name: the full-screen
@@ -82,8 +102,8 @@ bool _readsNoIndex(String stage) => const <String>{
 IndexUse indexUseOf(String stage) =>
     engineIndexUse[stage] ??
     (_readsNoIndex(stage)
-        ? (vertex: false, instance: false)
-        : (vertex: true, instance: false));
+        ? const IndexUse(vertex: false, instance: false)
+        : const IndexUse(vertex: true, instance: false));
 
 /// The slot-0 layout a stage built with no layout reads on this backend: the
 /// standard vertex, or the skinned one for a stage named as skinned, as the
@@ -93,23 +113,24 @@ IndexUse indexUseOf(String stage) =>
 /// handed nothing, written out because a layout with an index slot has to
 /// spell slot 0 too.
 BufferLayout defaultSlotZero(String stage) {
-  const standard = <(String, VertexFormat)>[
-    ('position', VertexFormat.float32x3),
-    ('normal', VertexFormat.float32x3),
-    ('texcoord', VertexFormat.float32x2),
-    ('tangent', VertexFormat.float32x4),
-    ('color', VertexFormat.float32x4),
+  // Named and typed here; the offsets are laid down below, in order.
+  const standard = <InputAttribute>[
+    InputAttribute(name: 'position', format: VertexFormat.float32x3),
+    InputAttribute(name: 'normal', format: VertexFormat.float32x3),
+    InputAttribute(name: 'texcoord', format: VertexFormat.float32x2),
+    InputAttribute(name: 'tangent', format: VertexFormat.float32x4),
+    InputAttribute(name: 'color', format: VertexFormat.float32x4),
   ];
-  final attributes = <(String, VertexFormat)>[
+  final attributes = <InputAttribute>[
     ...standard,
-    if (stage.contains('Skinned')) ...<(String, VertexFormat)>[
-      ('joints', VertexFormat.float32x4),
-      ('weights', VertexFormat.float32x4),
+    if (stage.contains('Skinned')) ...const <InputAttribute>[
+      InputAttribute(name: 'joints', format: VertexFormat.float32x4),
+      InputAttribute(name: 'weights', format: VertexFormat.float32x4),
     ],
   ];
   var offset = 0;
   final inputs = <InputAttribute>[
-    for (final (name, format) in attributes)
+    for (final InputAttribute(:name, :format) in attributes)
       InputAttribute(
         name: name,
         format: format,
@@ -136,10 +157,22 @@ final class IndexStreamSlots {
   final int? instance;
 }
 
+/// A vertex layout with the index buffers appended, and where they went.
+final class IndexedLayout {
+  /// The [layout] with the index buffers after its own, at [slots].
+  const IndexedLayout({required this.layout, required this.slots});
+
+  /// The pipeline's own buffers followed by the index buffers.
+  final VertexLayoutDescriptor layout;
+
+  /// The slot each index buffer took in [layout].
+  final IndexStreamSlots slots;
+}
+
 /// [layout] with the index buffers [use] names after its own slots — or, when
 /// [layout] is null, after [defaultSlotZero] of [stage] — and where each went.
 /// Null when [use] names neither.
-({VertexLayoutDescriptor layout, IndexStreamSlots slots})? withIndexStreams(
+IndexedLayout? withIndexStreams(
   VertexLayoutDescriptor? layout,
   String stage,
   IndexUse use,
@@ -149,7 +182,7 @@ final class IndexStreamSlots {
   var next = own.length;
   final vertexSlot = use.vertex ? next++ : null;
   final instanceSlot = use.instance ? next++ : null;
-  return (
+  return IndexedLayout(
     layout: VertexLayoutDescriptor(<BufferLayout>[
       ...own,
       if (use.vertex)

@@ -15,7 +15,7 @@ import 'package:vector_math/vector_math.dart';
 
 const int _size = 48;
 
-({Float32List pixels, TextureFormat format}) _render({
+_Readback _render({
   required bool hdrDevice,
   required OutputTransform transform,
 }) {
@@ -52,7 +52,7 @@ const int _size = 48;
       outputTransform: transform,
     ),
   );
-  return (
+  return _Readback(
     pixels: device.readHdrPixels(result.frame),
     format: result.frame.format,
   );
@@ -96,4 +96,12 @@ void main() {
     // is compressed back under one.
     expect(_brightest(extended.pixels), greaterThan(1.0));
   });
+}
+
+/// The pixels a frame read back, and their format.
+final class _Readback {
+  const _Readback({required this.pixels, required this.format});
+
+  final Float32List pixels;
+  final TextureFormat format;
 }

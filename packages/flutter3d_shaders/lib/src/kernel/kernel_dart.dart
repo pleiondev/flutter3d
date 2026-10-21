@@ -191,7 +191,10 @@ final class CompiledKernel {
   /// Runs every invocation of the workgroup at ([gx], [gy], [gz]).
   void runWorkgroup(int gx, int gy, int gz, KernelResources resources) {
     final f = _Frame(_slots.length, resources);
-    final (sx, sy, sz) = kernel.workgroup;
+    final group = kernel.workgroup;
+    final sx = group.x;
+    final sy = group.y;
+    final sz = group.z;
     for (var lz = 0; lz < sz; lz++) {
       for (var ly = 0; ly < sy; ly++) {
         for (var lx = 0; lx < sx; lx++) {
@@ -384,15 +387,12 @@ final class CompiledKernel {
         final at = binding.index;
         final image = binding.kind == KBindingKind.image;
         return (f) {
-          final ({int width, int height}) size;
           if (image) {
             final i = f.resources.images[at] ?? (throw _unbound(binding));
-            size = (width: i.width, height: i.height);
-          } else {
-            final t = f.resources.textures[at] ?? (throw _unbound(binding));
-            size = (width: t.width, height: t.height);
+            return height ? i.height : i.width;
           }
-          return height ? size.height : size.width;
+          final t = f.resources.textures[at] ?? (throw _unbound(binding));
+          return height ? t.height : t.width;
         };
       case KTextureLoad(:final binding, :final x, :final y):
         final at = binding.index;
@@ -425,12 +425,12 @@ final class CompiledKernel {
         };
       case KUnary(:final op, :final operand, :final type):
         final o = _expr(operand);
-        return switch ((op, type)) {
-          ('!', _) => (f) => !(o(f)! as bool),
-          ('~', KType.u32) => (f) => (~(o(f)! as int)).toUnsigned(32),
-          ('~', _) => (f) => (~(o(f)! as int)).toSigned(32),
-          ('-', KType.f32) => (f) => -(o(f)! as double),
-          ('-', KType.i32) => (f) => (-(o(f)! as int)).toSigned(32),
+        return switch (op) {
+          '!' => (f) => !(o(f)! as bool),
+          '~' when type == KType.u32 => (f) => (~(o(f)! as int)).toUnsigned(32),
+          '~' => (f) => (~(o(f)! as int)).toSigned(32),
+          '-' when type == KType.f32 => (f) => -(o(f)! as double),
+          '-' when type == KType.i32 => (f) => (-(o(f)! as int)).toSigned(32),
           _ => (f) => _map(o(f)! as Float32List, (double v) => -v),
         };
       case KBinary(:final op, :final left, :final right):

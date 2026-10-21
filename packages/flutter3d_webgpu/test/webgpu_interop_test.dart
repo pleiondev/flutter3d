@@ -753,7 +753,10 @@ void main() {
 
     // The neighbouring layer is filled with the red triangle first, so that a
     // baseArrayLayer nobody read would be caught: it would come back green.
-    for (final (int layer, int firstIndex) in <(int, int)>[(0, 0), (1, 3)]) {
+    for (final _LayerDraw(:layer, :firstIndex) in const <_LayerDraw>[
+      _LayerDraw(0, 0),
+      _LayerDraw(1, 3),
+    ]) {
       final encoder = gpu.device.createCommandEncoder();
       final pass = encoder.beginRenderPass(
         GPURenderPassDescriptor.withDepth(
@@ -1296,4 +1299,12 @@ void main() {
       <String>['validation', 'out-of-memory', 'internal'],
     );
   });
+}
+
+/// One array layer drawn into, and the first index of the triangle drawn.
+final class _LayerDraw {
+  const _LayerDraw(this.layer, this.firstIndex);
+
+  final int layer;
+  final int firstIndex;
 }

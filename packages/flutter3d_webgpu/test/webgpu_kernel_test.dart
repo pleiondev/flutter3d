@@ -48,7 +48,7 @@ void main() {
     );
     final handle = library['Blur']!;
     final shader = handle.backend as WebGpuComputeShader;
-    expect(shader.stage.workgroupSize, (8, 8, 1));
+    expect(shader.stage.workgroupSize, const WorkgroupSize(8, 8, 1));
     expect(
       compiler.compiled.single,
       contains('@compute @workgroup_size(8, 8, 1)'),
@@ -88,11 +88,10 @@ void main() {
       ).encode(),
     );
     expect(library['Blur'], same(handle));
-    expect((handle.backend as WebGpuComputeShader).stage.workgroupSize, (
-      4,
-      4,
-      1,
-    ));
+    expect(
+      (handle.backend as WebGpuComputeShader).stage.workgroupSize,
+      const WorkgroupSize(4, 4, 1),
+    );
     expect(
       () => library.refresh(
         kernelBundle('kernels', const <ComputeKernel>[]).encode(),

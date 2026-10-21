@@ -33,11 +33,7 @@ BoundTexture _table() {
 /// half vector drawn from `D · cos θh` on a [steps]² grid, each sample
 /// weighted by what is left of `D · Vis · cos θl` over that density. Returns
 /// the albedo and its share weighted by Schlick's `(1 − v·h)⁵`.
-({double albedo, double fresnel}) _splitSum(
-  double roughness,
-  double mu, {
-  int steps = 512,
-}) {
+_SplitSum _splitSum(double roughness, double mu, {int steps = 512}) {
   final alpha = roughness * roughness;
   final a2 = alpha * alpha;
   final vx = math.sqrt(1.0 - mu * mu);
@@ -62,7 +58,23 @@ BoundTexture _table() {
     }
   }
   final n = steps * steps;
-  return (albedo: albedo / n, fresnel: fresnel / n);
+  return _SplitSum(albedo: albedo / n, fresnel: fresnel / n);
+}
+
+/// The lobe's albedo, and the share of it weighted by Schlick's term.
+final class _SplitSum {
+  const _SplitSum({required this.albedo, required this.fresnel});
+
+  final double albedo;
+  final double fresnel;
+}
+
+/// A view to integrate the lobe at: its roughness and the cosine `n·v`.
+final class _View {
+  const _View(this.roughness, this.mu);
+
+  final double roughness;
+  final double mu;
 }
 
 /// A frame of [scene] as the numbers the material wrote: the measurement
@@ -140,13 +152,13 @@ double _red(Float32List hdr, int size, int x, int y) => hdr[(y * size + x) * 4];
 void main() {
   group('the split sum is the integral of the lobe the lights evaluate', () {
     final table = _table();
-    for (final (roughness, mu) in <(double, double)>[
-      (0.3, 1.0),
-      (0.5, 1.0),
-      (0.5, 0.2),
-      (0.7, 0.5),
-      (1.0, 1.0),
-      (1.0, 0.2),
+    for (final _View(:roughness, :mu) in const <_View>[
+      _View(0.3, 1.0),
+      _View(0.5, 1.0),
+      _View(0.5, 0.2),
+      _View(0.7, 0.5),
+      _View(1.0, 1.0),
+      _View(1.0, 0.2),
     ]) {
       test('roughness $roughness, n·v $mu', () {
         final expected = _splitSum(roughness, mu);
@@ -201,10 +213,7 @@ void main() {
           ),
         )
         ..add(
-          LightNode(
-            intensity: 3.0 * LightNode.legacyUnit,
-            castsShadow: false,
-          ),
+          LightNode(intensity: 3.0 * LightNode.legacyUnit, castsShadow: false),
         )
         ..add(camera)
         ..ambientIntensity = 0.0;
@@ -264,10 +273,8 @@ void main() {
         )
         // Dim, so the peak of the narrowest lobe stays inside a half float.
         ..add(
-          LightNode(
-            intensity: 0.01 * LightNode.legacyUnit,
-            castsShadow: false,
-          )..setRotationYawPitchRoll(0.0, -math.pi / 2, 0.0),
+          LightNode(intensity: 0.01 * LightNode.legacyUnit, castsShadow: false)
+            ..setRotationYawPitchRoll(0.0, -math.pi / 2, 0.0),
         )
         ..add(camera)
         ..ambientIntensity = 0.0;

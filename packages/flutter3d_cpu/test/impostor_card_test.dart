@@ -63,12 +63,12 @@ const double kFar = 300;
 /// wrong shape rather than merely the wrong size.
 ModelProject subject() {
   var project = const ModelProject();
-  const List<(double, double, double)> blocks = <(double, double, double)>[
-    (1.4, 0.5, 0.25),
-    (1.0, 0.6, 0.85),
-    (0.6, 0.9, 1.6),
+  const List<_Block> blocks = <_Block>[
+    _Block(1.4, 0.5, 0.25),
+    _Block(1.0, 0.6, 0.85),
+    _Block(0.6, 0.9, 1.6),
   ];
-  for (final (double wide, double tall, double at) in blocks) {
+  for (final _Block(:wide, :tall, :at) in blocks) {
     project = project.added(
       (int id) => ModelObject(
         id: id,
@@ -81,6 +81,16 @@ ModelProject subject() {
     );
   }
   return project;
+}
+
+/// A block of the tower: its width and height, and how high its centre
+/// stands, in metres.
+final class _Block {
+  const _Block(this.wide, this.tall, this.at);
+
+  final double wide;
+  final double tall;
+  final double at;
 }
 
 /// The card, as a project of one textured quad standing where [subject] does.
@@ -100,11 +110,11 @@ ModelProject cardProject({
   // card faces; it is never shaded, since the material is unlit, but a
   // zero normal would still be a lie in the buffer.
   final Vector3 facing = Vector3(math.sin(yaw), 0, math.cos(yaw));
-  final uv = <(double, double)>[
-    (cell.x, cell.y + cell.height),
-    (cell.x + cell.width, cell.y + cell.height),
-    (cell.x + cell.width, cell.y),
-    (cell.x, cell.y),
+  final uv = <Vector2>[
+    Vector2(cell.x, cell.y + cell.height),
+    Vector2(cell.x + cell.width, cell.y + cell.height),
+    Vector2(cell.x + cell.width, cell.y),
+    Vector2(cell.x, cell.y),
   ];
   final vertices = Float32List.fromList(<double>[
     for (var i = 0; i < 4; i++) ...<double>[
@@ -114,8 +124,8 @@ ModelProject cardProject({
       facing.x,
       facing.y,
       facing.z,
-      uv[i].$1,
-      uv[i].$2,
+      uv[i].x,
+      uv[i].y,
       1,
       0,
       0,

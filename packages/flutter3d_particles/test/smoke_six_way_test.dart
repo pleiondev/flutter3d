@@ -103,7 +103,7 @@ LightNode _point(Vector3 at, Vector3 color, {double candela = 69487.0}) =>
       ..setPosition(at.x, at.y, at.z);
 
 /// Red and blue summed over a band of columns, [from] inclusive to [to].
-({double red, double blue}) _band(Float32List frame, int from, int to) {
+_Band _band(Float32List frame, int from, int to) {
   var red = 0.0;
   var blue = 0.0;
   for (var y = 0; y < _size; y++) {
@@ -112,7 +112,7 @@ LightNode _point(Vector3 at, Vector3 color, {double candela = 69487.0}) =>
       blue += frame[(y * _size + x) * 4 + 2];
     }
   }
-  return (red: red, blue: blue);
+  return _Band(red: red, blue: blue);
 }
 
 void main() {
@@ -198,4 +198,12 @@ void main() {
       expect(worst, lessThan(1e-4));
     });
   });
+}
+
+/// Red and blue summed over a band of a frame.
+final class _Band {
+  const _Band({required this.red, required this.blue});
+
+  final double red;
+  final double blue;
 }

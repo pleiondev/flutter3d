@@ -740,28 +740,28 @@ final class WebGlTransferEncoder extends TransferEncoder {
   /// the implementation names for the bound framebuffer. A format whose own
   /// layout is neither cannot be packed into a buffer as itself, and is
   /// refused by name rather than written in some other layout.
-  void _requireReadablePair(
-    TextureFormat format,
-    ({int format, int type, int texelBytes}) transfer,
-  ) {
+  void _requireReadablePair(TextureFormat format, WebGlTransfer transfer) {
     final canonical = switch (format.sampleKind) {
-      TextureSampleKind.uint => (
+      TextureSampleKind.uint => const _ReadLayout(
         web.WebGL2RenderingContext.RGBA_INTEGER,
         web.WebGLRenderingContext.UNSIGNED_INT,
       ),
-      TextureSampleKind.sint => (
+      TextureSampleKind.sint => const _ReadLayout(
         web.WebGL2RenderingContext.RGBA_INTEGER,
         web.WebGLRenderingContext.INT,
       ),
       _ =>
         transfer.type == web.WebGLRenderingContext.FLOAT
-            ? (web.WebGLRenderingContext.RGBA, web.WebGLRenderingContext.FLOAT)
-            : (
+            ? const _ReadLayout(
+                web.WebGLRenderingContext.RGBA,
+                web.WebGLRenderingContext.FLOAT,
+              )
+            : const _ReadLayout(
                 web.WebGLRenderingContext.RGBA,
                 web.WebGLRenderingContext.UNSIGNED_BYTE,
               ),
     };
-    final implementation = (
+    final implementation = _ReadLayout(
       _int(
         _gl.getParameter(
           web.WebGLRenderingContext.IMPLEMENTATION_COLOR_READ_FORMAT,
@@ -773,7 +773,7 @@ final class WebGlTransferEncoder extends TransferEncoder {
         ),
       ),
     );
-    final wanted = (transfer.format, transfer.type);
+    final wanted = _ReadLayout(transfer.format, transfer.type);
     if (wanted == canonical || wanted == implementation) return;
     throw webglRefusal(
       'copyTextureToBuffer',
@@ -868,12 +868,7 @@ final class WebGlTransferEncoder extends TransferEncoder {
   /// after checking it fits the level: `glY` is the bottom GL row of the box
   /// — the same row for an uploaded texture, the mirrored one for a texture
   /// a pass draws into.
-  ({int glY, bool rendered, int levelWidth, int levelHeight}) _region(
-    TextureCopyLocation at,
-    int width,
-    int height,
-    int layers,
-  ) {
+  _Region _region(TextureCopyLocation at, int width, int height, int layers) {
     final texture = at.texture;
     if (at.mipLevel < 0 || at.mipLevel >= _chainOf(texture)) {
       throw ArgumentError.value(at.mipLevel, 'mipLevel', 'is not a level');
@@ -895,7 +890,7 @@ final class WebGlTransferEncoder extends TransferEncoder {
       );
     }
     final rendered = (texture.backend as WebGlTexture).rendered;
-    return (
+    return _Region(
       glY: rendered ? extent.height - at.y - height : at.y,
       rendered: rendered,
       levelWidth: extent.width,
@@ -996,4 +991,36 @@ final class WebGlTransferEncoder extends TransferEncoder {
   static int _int(JSAny? value) => value != null && value.isA<JSNumber>()
       ? (value as JSNumber).toDartInt
       : -1;
+}
+
+/// Where a copy box sits in GL's rows, from `_region`: [glY] is its bottom GL
+/// row, [rendered] whether the texture is one a pass draws into (stored
+/// upside down), and the level's size in texels.
+final class _Region {
+  const _Region({
+    required this.glY,
+    required this.rendered,
+    required this.levelWidth,
+    required this.levelHeight,
+  });
+
+  final int glY;
+  final bool rendered;
+  final int levelWidth;
+  final int levelHeight;
+}
+
+/// A `readPixels` format and type pair.
+final class _ReadLayout {
+  const _ReadLayout(this.format, this.type);
+
+  final int format;
+  final int type;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ReadLayout && other.format == format && other.type == type;
+
+  @override
+  int get hashCode => Object.hash(format, type);
 }

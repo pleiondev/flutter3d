@@ -88,7 +88,7 @@ Float64List _moved(FluidSolver solver, ParticleMotion motion) {
 
 /// The largest difference of a position and of a velocity between [a] and
 /// [b].
-({double position, double velocity}) _apart(Float64List a, Float64List b) {
+_Apart _apart(Float64List a, Float64List b) {
   var position = 0.0;
   var velocity = 0.0;
   for (var i = 0; i < a.length; i++) {
@@ -99,7 +99,18 @@ Float64List _moved(FluidSolver solver, ParticleMotion motion) {
       velocity = math.max(velocity, d);
     }
   }
-  return (position: position, velocity: velocity);
+  return _Apart(position: position, velocity: velocity);
+}
+
+/// The largest differences [_apart] finds.
+final class _Apart {
+  const _Apart({required this.position, required this.velocity});
+
+  /// Of a position, in metres.
+  final double position;
+
+  /// Of a velocity, in metres per second.
+  final double velocity;
 }
 
 void main() {

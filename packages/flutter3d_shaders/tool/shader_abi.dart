@@ -77,7 +77,12 @@ String shaderAbiSnapshot(String packageRoot) {
 }
 
 /// One engine stage of the manifest, with its `#include`s resolved.
-typedef _Stage = ({bool fragment, String resolved});
+final class _Stage {
+  const _Stage({required this.fragment, required this.resolved});
+
+  final bool fragment;
+  final String resolved;
+}
 
 /// Every stage `shaders/flutter3d.shaderbundle.json` lists, by name.
 Map<String, _Stage> _engineStages(String packageRoot) {
@@ -99,7 +104,7 @@ Map<String, _Stage> _engineStages(String packageRoot) {
   return <String, _Stage>{
     for (final MapEntry(key: stage, value: entry) in manifest.entries)
       if (entry case {'type': final String type, 'file': final String file})
-        stage: (
+        stage: _Stage(
           fragment: type == 'fragment',
           resolved: _preprocessed(
             _withoutComments(
@@ -158,14 +163,15 @@ List<String> _variables(String stage, _Stage source) {
   final side = source.fragment ? 'fragment' : 'vertex';
   String line(String direction, int index, StageVariable variable) =>
       '$side $stage $direction $index ${variable.type} ${variable.name}';
+  String format(int index, StageVariable input) =>
+      'vertex $stage format $index ${input.name} ${_format(input)}';
   return <String>[
-    for (final (index, input) in edges.inputs.indexed) ...<String>[
-      line('in', index, input),
-      if (!source.fragment)
-        'vertex $stage format $index ${input.name} ${_format(input)}',
+    for (var index = 0; index < edges.inputs.length; index++) ...<String>[
+      line('in', index, edges.inputs[index]),
+      if (!source.fragment) format(index, edges.inputs[index]),
     ],
-    for (final (index, output) in edges.outputs.indexed)
-      line('out', index, output),
+    for (var index = 0; index < edges.outputs.length; index++)
+      line('out', index, edges.outputs[index]),
   ];
 }
 
@@ -173,23 +179,20 @@ List<String> _variables(String stage, _Stage source) {
 /// components of the input's width, floats for a float vector.
 String _format(StageVariable input) {
   final shape = RegExp(r'^([iu]?)vec([234])$').firstMatch(input.type);
-  final (kind, width) = switch (input.type) {
-    'float' => ('float', 1),
-    'int' => ('sint', 1),
-    'uint' => ('uint', 1),
-    _ when shape != null => (
-      switch (shape.group(1)) {
+  return switch (input.type) {
+    'float' => 'float32',
+    'int' => 'sint32',
+    'uint' => 'uint32',
+    _ when shape != null =>
+      '${switch (shape.group(1)) {
         'i' => 'sint',
         'u' => 'uint',
         _ => 'float',
-      },
-      int.parse(shape.group(2)!),
-    ),
+      }}32x${shape.group(2)}',
     _ => throw StateError(
       '${input.name} is a ${input.type}, which no vertex format carries',
     ),
   };
-  return width == 1 ? '${kind}32' : '${kind}32x$width';
 }
 
 /// The GLSL type [stage]'s source declares [sampler] as.

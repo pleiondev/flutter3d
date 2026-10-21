@@ -37,7 +37,12 @@ const VertexLayoutDescriptor _layout = VertexLayoutDescriptor(<BufferLayout>[
 ]);
 
 /// What one draw left: the colour and the depth, a float each per pixel.
-typedef _Frame = ({Float32List colour, Float32List depth});
+final class _Frame {
+  const _Frame({required this.colour, required this.depth});
+
+  final Float32List colour;
+  final Float32List depth;
+}
 
 /// Draws [positions] (clip x, y, z per vertex) in white as [type], indexed
 /// by [indices] when given, and reads the frame back.
@@ -110,7 +115,7 @@ _Frame _draw(
   pass
     ..draw()
     ..submit();
-  return (
+  return _Frame(
     colour: (color.backend as CpuTexture).pixels,
     depth: (depth.backend as CpuTexture).plane().depthBuffer(),
   );

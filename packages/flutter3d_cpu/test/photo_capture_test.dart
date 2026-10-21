@@ -27,7 +27,7 @@ const int _height = 360;
 /// Two cubes off the axes, one of them bright enough to bloom, so a tile edge
 /// in the wrong place moves geometry and a tile edge with no margin cuts a
 /// glow.
-({Scene scene, CameraNode camera}) _scene(GraphicsDevice device) {
+_Built _scene(GraphicsDevice device) {
   final scene = Scene()
     ..add(
       LightNode(type: LightType.directional, name: 'key')
@@ -63,17 +63,102 @@ const int _height = 360;
         ..setPosition(2.2, 1.4, 3.4)
         ..lookAt(Vector3.zero());
   scene.add(camera);
-  return (scene: scene, camera: camera);
+  return _Built(scene: scene, camera: camera);
 }
 
-({Renderer renderer, Scene scene, CameraNode camera}) _game() {
+/// A scene and the camera that looks at it.
+final class _Built {
+  const _Built({required this.scene, required this.camera});
+
+  final Scene scene;
+  final CameraNode camera;
+}
+
+/// A renderer ready to draw a scene through its camera.
+final class _Game {
+  const _Game({
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
+}
+
+/// A stitched capture: its pixels, the report, and the camera it was taken
+/// through.
+final class _Capture {
+  const _Capture({
+    required this.pixels,
+    required this.report,
+    required this.camera,
+  });
+
+  final Uint8List pixels;
+  final PhotoCaptureReport report;
+  final CameraNode camera;
+}
+
+/// A block of rows as handed over: where it starts, how many rows, how wide
+/// they are and how many bytes came with them.
+final class _RowBlock {
+  const _RowBlock({
+    required this.top,
+    required this.count,
+    required this.width,
+    required this.length,
+  });
+
+  final int top;
+  final int count;
+  final int width;
+  final int length;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RowBlock &&
+      other.top == top &&
+      other.count == count &&
+      other.width == width &&
+      other.length == length;
+
+  @override
+  int get hashCode => Object.hash(top, count, width, length);
+
+  @override
+  String toString() =>
+      '(top: $top, count: $count, width: $width, length: $length)';
+}
+
+/// A wall of the yard: its centre on the ground and its two sides, in
+/// metres.
+final class _Wall {
+  const _Wall(this.x, this.z, this.w, this.d);
+
+  final double x;
+  final double z;
+  final double w;
+  final double d;
+}
+
+/// A strip of rows handed to the writer: its first row and how many.
+final class _Strip {
+  const _Strip(this.top, this.rows);
+
+  final int top;
+  final int rows;
+}
+
+_Game _game() {
   final device = CpuDevice(
     width: _width,
     height: _height,
     shaders: CpuShaderLibrary(builtinCpuShaders()),
   );
   final built = _scene(device);
-  return (
+  return _Game(
     renderer: Renderer.create(device: device),
     scene: built.scene,
     camera: built.camera,
@@ -100,8 +185,7 @@ Future<Uint8List> _whole(RenderSettings settings) async {
 }
 
 /// The capture, stitched back into one buffer.
-Future<({Uint8List pixels, PhotoCaptureReport report, CameraNode camera})>
-_capture(
+Future<_Capture> _capture(
   RenderSettings settings, {
   PhotoFilter filter = PhotoFilter.none,
   int margin = 32,
@@ -128,7 +212,7 @@ _capture(
       rows.bytes,
     ),
   );
-  return (pixels: out, report: report, camera: game.camera);
+  return _Capture(pixels: out, report: report, camera: game.camera);
 }
 
 /// The worst difference in any channel, over the pixels within [band] of a
@@ -185,7 +269,7 @@ void main() {
     // Mutation: hand over the tile's width rather than the photo's — the
     // first block reads 200 wide and its bytes no longer match.
     final game = _game();
-    final blocks = <({int top, int count, int width, int length})>[];
+    final blocks = <_RowBlock>[];
     await capturePhoto(
       renderer: game.renderer,
       scene: game.scene,
@@ -196,17 +280,19 @@ void main() {
       tileWidth: 200,
       tileHeight: 152,
       margin: 0,
-      onRows: (rows) => blocks.add((
-        top: rows.top,
-        count: rows.count,
-        width: rows.width,
-        length: rows.bytes.length,
-      )),
+      onRows: (rows) => blocks.add(
+        _RowBlock(
+          top: rows.top,
+          count: rows.count,
+          width: rows.width,
+          length: rows.bytes.length,
+        ),
+      ),
     );
-    expect(blocks, <({int top, int count, int width, int length})>[
-      (top: 0, count: 152, width: _width, length: _width * 152 * 4),
-      (top: 152, count: 152, width: _width, length: _width * 152 * 4),
-      (top: 304, count: 56, width: _width, length: _width * 56 * 4),
+    expect(blocks, const <_RowBlock>[
+      _RowBlock(top: 0, count: 152, width: _width, length: _width * 152 * 4),
+      _RowBlock(top: 152, count: 152, width: _width, length: _width * 152 * 4),
+      _RowBlock(top: 304, count: 56, width: _width, length: _width * 56 * 4),
     ]);
   });
 
@@ -369,13 +455,12 @@ void main() {
           Vector3(-1.5, 0.4, 1.0),
         ),
       );
-    for (final (double x, double z, double w, double d)
-        in <(double, double, double, double)>[
-          (4.1, 0.0, 0.2, 8.4),
-          (-4.1, 0.0, 0.2, 8.4),
-          (0.0, 4.1, 8.4, 0.2),
-          (0.0, -4.1, 8.4, 0.2),
-        ]) {
+    for (final _Wall(:x, :z, :w, :d) in const <_Wall>[
+      _Wall(4.1, 0.0, 0.2, 8.4),
+      _Wall(-4.1, 0.0, 0.2, 8.4),
+      _Wall(0.0, 4.1, 8.4, 0.2),
+      _Wall(0.0, -4.1, 8.4, 0.2),
+    ]) {
       scene.add(
         block(
           'wall',
@@ -515,7 +600,11 @@ void main() {
         height: height,
         sink: file.add,
       );
-      for (final (top, rows) in const [(0, 10), (10, 1), (11, 12)]) {
+      for (final _Strip(:top, :rows) in const <_Strip>[
+        _Strip(0, 10),
+        _Strip(10, 1),
+        _Strip(11, 12),
+      ]) {
         writer.addRows(Uint8List.sublistView(pixels, top * width * 4), rows);
       }
       writer.close();

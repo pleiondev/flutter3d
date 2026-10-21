@@ -128,7 +128,7 @@ final class GeoOrigin {
   /// The place on the Earth of [position], a point of the world whose
   /// origin is here, as the origin a world centred on it would have.
   GeoOrigin geodeticOf(WorldPosition position) {
-    final (x0, y0, z0) = _ecef(this);
+    final _Ecef(x: x0, y: y0, z: z0) = _ecef(this);
     final east = position.x, up = position.y, north = -position.z;
     final sp = Portable.sin(latitude), cp = Portable.cos(latitude);
     final sl = Portable.sin(longitude), cl = Portable.cos(longitude);
@@ -156,8 +156,8 @@ final class GeoOrigin {
   /// Where [place] is in the world whose origin is here: metres east (+x),
   /// up (+y) and north (−z).
   WorldPosition positionOf(GeoOrigin place) {
-    final (x0, y0, z0) = _ecef(this);
-    final (x, y, z) = _ecef(place);
+    final _Ecef(x: x0, y: y0, z: z0) = _ecef(this);
+    final _Ecef(:x, :y, :z) = _ecef(place);
     final dx = x - x0, dy = y - y0, dz = z - z0;
     final sp = Portable.sin(latitude), cp = Portable.cos(latitude);
     final sl = Portable.sin(longitude), cl = Portable.cos(longitude);
@@ -167,11 +167,11 @@ final class GeoOrigin {
     return WorldPosition(east, up, -north);
   }
 
-  static (double, double, double) _ecef(GeoOrigin at) {
+  static _Ecef _ecef(GeoOrigin at) {
     final s = Portable.sin(at.latitude);
     final n = _a / math.sqrt(1 - _e2 * s * s);
     final r = (n + at.altitude) * Portable.cos(at.latitude);
-    return (
+    return _Ecef(
       r * Portable.cos(at.longitude),
       r * Portable.sin(at.longitude),
       (n * (1 - _e2) + at.altitude) * s,
@@ -211,4 +211,18 @@ final class GeoOriginFormatException extends Flutter3dFormatException {
 
   @override
   String toString() => 'GeoOriginFormatException: $message';
+}
+
+/// A point in Earth-centred, Earth-fixed coordinates.
+final class _Ecef {
+  const _Ecef(this.x, this.y, this.z);
+
+  /// Towards latitude 0, longitude 0, in metres.
+  final double x;
+
+  /// Towards latitude 0, longitude 90° east, in metres.
+  final double y;
+
+  /// Towards the north pole, in metres.
+  final double z;
 }

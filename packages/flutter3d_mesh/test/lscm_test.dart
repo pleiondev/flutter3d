@@ -231,16 +231,17 @@ void main() {
         mesh.setEdgeFlag(shared, EdgeFlags.seam, on: true);
         mesh.endStep();
 
-        final progressCalls = <(int, int)>[];
+        final progressCalls = <_Progress>[];
         mesh.beginStep();
         unwrapMesh(
           mesh,
-          onProgress: (done, total) => progressCalls.add((done, total)),
+          onProgress: (done, total) =>
+              progressCalls.add(_Progress(done, total)),
         );
         mesh.endStep();
         expect(progressCalls, hasLength(2));
-        expect(progressCalls[0], (1, 2));
-        expect(progressCalls[1], (2, 2));
+        expect(progressCalls[0], const _Progress(1, 2));
+        expect(progressCalls[1], const _Progress(2, 2));
       },
     );
 
@@ -284,4 +285,22 @@ void main() {
       });
     });
   });
+}
+
+/// One progress report: islands done out of the total.
+final class _Progress {
+  const _Progress(this.done, this.total);
+
+  final int done;
+  final int total;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Progress && other.done == done && other.total == total;
+
+  @override
+  int get hashCode => Object.hash(done, total);
+
+  @override
+  String toString() => '($done, $total)';
 }

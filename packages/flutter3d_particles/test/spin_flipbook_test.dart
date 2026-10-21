@@ -54,10 +54,7 @@ ParticleSystem _one({double size = 2.0, double? rotation}) {
 }
 
 /// The quad's four corners and their texture coordinates.
-({List<Vector3> corners, List<Vector2> uvs}) _quad(
-  ParticleSystem system, {
-  Flipbook? flipbook,
-}) {
+_Quad _quad(ParticleSystem system, {Flipbook? flipbook}) {
   final vertices = Float32List(4 * ParticleSystem.floatsPerParticle);
   final indices = Uint32List(24);
   final written = system.writeQuads(
@@ -68,7 +65,7 @@ ParticleSystem _one({double size = 2.0, double? rotation}) {
     flipbook: flipbook,
   );
   expect(written, 1);
-  return (
+  return _Quad(
     corners: <Vector3>[
       for (var i = 0; i < 4; i++)
         Vector3(vertices[i * 9], vertices[i * 9 + 1], vertices[i * 9 + 2]),
@@ -216,4 +213,12 @@ void main() {
       expect(cell.top, closeTo(2 / 3, 1e-9), reason: 'of the last row');
     });
   });
+}
+
+/// A written quad's four corners and their texture coordinates.
+final class _Quad {
+  const _Quad({required this.corners, required this.uvs});
+
+  final List<Vector3> corners;
+  final List<Vector2> uvs;
 }

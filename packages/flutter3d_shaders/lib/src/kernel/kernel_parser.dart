@@ -19,6 +19,7 @@
 /// both translators read the answer off the tree.
 library;
 
+import '../compute_kernel.dart' show WorkgroupSize;
 import '../kernel_exception.dart';
 import '../kernel_version.dart';
 import 'kernel_ast.dart';
@@ -391,7 +392,7 @@ final class _Parser {
     _bindings = <String, KBinding>{};
     _scope = _Scope(null);
     _loops = 0;
-    (int, int, int)? workgroup;
+    WorkgroupSize? workgroup;
     List<KStmt>? body;
     _expect('{');
     while (!_accept('}')) {
@@ -432,13 +433,13 @@ final class _Parser {
     return KKernel(
       name: name,
       languageVersion: version,
-      workgroup: workgroup ?? (64, 1, 1),
+      workgroup: workgroup ?? const WorkgroupSize(64, 1, 1),
       bindings: _bindings.values.toList(),
       body: body,
     );
   }
 
-  (int, int, int) _workgroup() {
+  WorkgroupSize _workgroup() {
     final sizes = <int>[];
     final first = _peek;
     do {
@@ -456,7 +457,9 @@ final class _Parser {
     while (sizes.length < 3) {
       sizes.add(1);
     }
-    final (x, y, z) = (sizes[0], sizes[1], sizes[2]);
+    final x = sizes[0];
+    final y = sizes[1];
+    final z = sizes[2];
     // WebGPU's guaranteed minimums, which every placement meets.
     if (x > 256 || y > 256 || z > 64 || x * y * z > 256) {
       _fail(
@@ -465,7 +468,7 @@ final class _Parser {
         first,
       );
     }
-    return (x, y, z);
+    return WorkgroupSize(x, y, z);
   }
 
   void _declare(_Token at, String name, KBinding Function(int) make) {

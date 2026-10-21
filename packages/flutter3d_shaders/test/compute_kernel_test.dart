@@ -57,9 +57,9 @@ void main() {
       expect(kernel.name, 'Scale');
       expect(kernel.workgroupSize, const WorkgroupSize(64, 1, 1));
       expect(kernel.workgroupSize.invocations, 64);
-      expect(kernel.bindings.map((b) => (b.name, b.index, b.writable)), [
-        ('values', 0, true),
-        ('factor', 1, false),
+      expect(kernel.bindings.map((b) => '${b.name} ${b.index} ${b.writable}'), [
+        'values 0 true',
+        'factor 1 false',
       ]);
       expect(kernel.binding('factor')!.kind, KernelBindingKind.buffer);
       expect(kernel.groupsFor(65), 2);
@@ -139,7 +139,7 @@ compute Ripples {
 
     test('a workgroup is three numbers, one where the source gave fewer', () {
       const size = WorkgroupSize(8, 4, 1);
-      expect((size.x, size.y, size.z), (8, 4, 1));
+      expect(<int>[size.x, size.y, size.z], <int>[8, 4, 1]);
       expect(size, const WorkgroupSize(8, 4, 1));
       expect(size.hashCode, const WorkgroupSize(8, 4, 1).hashCode);
       expect(size.invocations, 32);

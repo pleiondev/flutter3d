@@ -27,13 +27,21 @@ RenderSettings _settings(TemporalClip clip) => RenderSettings(
   ),
 );
 
-typedef _Railing = ({
-  CpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  CameraView view,
-  RenderMaterial wall,
-});
+final class _Railing {
+  const _Railing({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.view,
+    required this.wall,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraView view;
+  final RenderMaterial wall;
+}
 
 _Railing _railing() {
   final device = CpuDevice(
@@ -69,7 +77,7 @@ _Railing _railing() {
         ..setScale(0.08, 6.0, 0.08),
     );
   }
-  return (
+  return _Railing(
     device: device,
     renderer: Renderer.create(device: device),
     scene: scene,
@@ -114,7 +122,7 @@ double _red(List<double> pixels) {
 
 /// Settles the railing on the red wall, turns the wall green, and returns
 /// the first frame after and the frame once it has settled again.
-({List<double> after, List<double> settled}) _turn(TemporalClip clip) {
+_Settling _turn(TemporalClip clip) {
   final it = _railing();
   for (var i = 0; i < 32; i++) {
     _draw(it, clip);
@@ -124,7 +132,7 @@ double _red(List<double> pixels) {
   for (var i = 0; i < 48; i++) {
     _draw(it, clip);
   }
-  return (after: after, settled: _draw(it, clip));
+  return _Settling(after: after, settled: _draw(it, clip));
 }
 
 void main() {
@@ -172,4 +180,12 @@ void main() {
       }
     }
   });
+}
+
+/// The frame right after a change, and the one the history settled to.
+final class _Settling {
+  const _Settling({required this.after, required this.settled});
+
+  final List<double> after;
+  final List<double> settled;
 }

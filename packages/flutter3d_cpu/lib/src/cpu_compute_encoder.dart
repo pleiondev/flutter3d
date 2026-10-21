@@ -214,11 +214,9 @@ final class CpuComputeEncoder extends ComputeEncoder {
       storageTextures: Map<String, CpuStorageTexture>.of(_storageTextures),
     );
     _recorded.add(() {
-      final (x, y, z) = (
-        grid.getUint32(0, Endian.little),
-        grid.getUint32(4, Endian.little),
-        grid.getUint32(8, Endian.little),
-      );
+      final x = grid.getUint32(0, Endian.little);
+      final y = grid.getUint32(4, Endian.little);
+      final z = grid.getUint32(8, Endian.little);
       checkDispatch(_limits, x, y, z);
       _run(shader, bindings, x, y, z);
     });

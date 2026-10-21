@@ -28,7 +28,10 @@ void main() {
     );
     addTearDown(device.dispose);
 
-    for (final (width, height) in <(int, int)>[(3200, 1800), (1600, 1200)]) {
+    for (final _Size(:width, :height) in const <_Size>[
+      _Size(3200, 1800),
+      _Size(1600, 1200),
+    ]) {
       final frame = device.createTexture(
         RenderTargetDescriptor(
           width: width,
@@ -49,9 +52,18 @@ void main() {
           )
           .submit();
       device.blitToCanvas(frame);
-      expect((device.canvas.width, device.canvas.height), (width, height));
+      expect(device.canvas.width, width);
+      expect(device.canvas.height, height);
       expect(device.debugCanvasPixelAt(width - 1, height - 1)[1], 255);
       device.releaseTexture(frame);
     }
   });
+}
+
+/// A frame size in pixels.
+final class _Size {
+  const _Size(this.width, this.height);
+
+  final int width;
+  final int height;
 }

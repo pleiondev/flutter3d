@@ -284,7 +284,7 @@ final class _Layers {
       sheenRoughness: (sheen.w * sheenTexel.w).clamp(0.07, 1.0),
       transmission: (transmission.x * coatTexel.z).clamp(0.0, 1.0),
       thickness: thickness,
-      transmittance: (
+      transmittance: _Rgb(
         through(attenuation.x),
         through(attenuation.y),
         through(attenuation.z),
@@ -474,7 +474,7 @@ final class _Layers {
 
   /// How much medium the light passes through, in metres.
   final double thickness;
-  final (double, double, double) transmittance;
+  final _Rgb transmittance;
 
   /// The thin film: how much, spread and index — see `ReadIridescence`. How
   /// much, nought to one.
@@ -836,10 +836,10 @@ final class PbrShader extends CpuFragmentShader {
     // grazing; the layered stage takes both from its layers. Doubles, not a
     // `Vector3`: its float32 lanes would round the plain stage's
     // [dielectricF0].
-    final (d0x, d0y, d0z) = switch (layers?.f0Dielectric) {
-      final Vector3 f0 => (f0.x, f0.y, f0.z),
-      null => (dielectricF0, dielectricF0, dielectricF0),
-    };
+    final layeredF0 = layers?.f0Dielectric;
+    final d0x = layeredF0?.x ?? dielectricF0;
+    final d0y = layeredF0?.y ?? dielectricF0;
+    final d0z = layeredF0?.z ?? dielectricF0;
 
     final lit = accumulateLights(
       s,
@@ -869,7 +869,7 @@ final class PbrShader extends CpuFragmentShader {
             : layers.f90 + (1.0 - layers.f90) * s.metallic;
         final diffuseColour = s.albedo * (1.0 - s.metallic);
 
-        final (d, vis) = switch (layers) {
+        final _Lobe(:d, :vis) = switch (layers) {
           // `M2`: the lobe stretched along the tangent.
           final layers? when layers.anisotropy > 0.0 => () {
             final h = (light.direction + s.view)..normalize();
@@ -878,7 +878,7 @@ final class PbrShader extends CpuFragmentShader {
             final ab = math.max(alpha, 1e-3);
             final t = layers.anisotropyT;
             final bt = layers.anisotropyB;
-            return (
+            return _Lobe(
               _dGgxAnisotropic(light.nDotH, t.dot(h), bt.dot(h), at, ab),
               _vGgxAnisotropic(
                 light.nDotL,
@@ -892,7 +892,7 @@ final class PbrShader extends CpuFragmentShader {
               ),
             );
           }(),
-          _ => (
+          _ => _Lobe(
             _dGgx(light.nDotH, alpha),
             _vSmith(s.nDotV, light.nDotL, alpha),
           ),
@@ -988,8 +988,8 @@ final class PbrShader extends CpuFragmentShader {
     if (layers != null) {
       // `M3`: without an environment, the flat ambient passes through too —
       // unless the scene behind is there to be read.
-      final (tr, tg, tb) = sceneBound || pane
-          ? (0.0, 0.0, 0.0)
+      final _Rgb(r: tr, g: tg, b: tb) = sceneBound || pane
+          ? const _Rgb(0.0, 0.0, 0.0)
           : layers.transmittance;
       final t = layers.transmission;
       ambient.multiply(
@@ -1082,7 +1082,7 @@ final class PbrShader extends CpuFragmentShader {
         final reflects =
             layers.withFilm(layers.f0Dielectric) * ab.x +
             Vector3.all(layers.f90 * ab.y);
-        final (tr, tg, tb) = layers.transmittance;
+        final _Rgb(r: tr, g: tg, b: tb) = layers.transmittance;
         final passed = sceneBound || pane
             ? Vector3.zero()
             : (layers.transmitted(s, environment, levels)..multiply(
@@ -1136,7 +1136,7 @@ final class PbrShader extends CpuFragmentShader {
       final reflects =
           layers.withFilm(layers.f0Dielectric) * ab.x +
           Vector3.all(layers.f90 * ab.y);
-      final (tr, tg, tb) = layers.transmittance;
+      final _Rgb(r: tr, g: tg, b: tb) = layers.transmittance;
       final passes =
           (diffuseColour.clone()..multiply(
                 Vector3(
@@ -1334,4 +1334,30 @@ final class ToonShader extends CpuFragmentShader {
       roughness: s.roughness,
     );
   }
+}
+
+/// A colour as three doubles — kept off `Vector3`, whose float32 lanes
+/// would round it.
+final class _Rgb {
+  const _Rgb(this.r, this.g, this.b);
+
+  /// Red, linear.
+  final double r;
+
+  /// Green, linear.
+  final double g;
+
+  /// Blue, linear.
+  final double b;
+}
+
+/// The specular lobe's two factors: the distribution and the visibility.
+final class _Lobe {
+  const _Lobe(this.d, this.vis);
+
+  /// The normal distribution `D`, a linear density per steradian.
+  final double d;
+
+  /// The visibility term, a unitless factor.
+  final double vis;
 }

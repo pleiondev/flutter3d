@@ -21,14 +21,27 @@ const double kEvsmPositive = 40.0;
 const double kEvsmNegative = 5.0;
 
 /// `EvsmWarp`: [depth] on both exponentials, positive then negative.
-(double, double) evsmWarp(double depth) {
+EvsmWarp evsmWarp(double depth) {
   final d = 2.0 * depth.clamp(0.0, 1.0) - 1.0;
-  return (math.exp(kEvsmPositive * d), -math.exp(-kEvsmNegative * d));
+  return EvsmWarp(math.exp(kEvsmPositive * d), -math.exp(-kEvsmNegative * d));
+}
+
+/// A depth on the two exponentials [evsmWarp] puts it on.
+final class EvsmWarp {
+  /// Both warps of one depth.
+  const EvsmWarp(this.positive, this.negative);
+
+  /// `exp(kEvsmPositive · d)`, with `d` the depth on minus one to one;
+  /// unitless.
+  final double positive;
+
+  /// `−exp(−kEvsmNegative · d)`; unitless.
+  final double negative;
 }
 
 /// `EvsmMoments`: each warp and its square.
 Vector4 evsmMoments(double depth) {
-  final (positive, negative) = evsmWarp(depth);
+  final EvsmWarp(:positive, :negative) = evsmWarp(depth);
   return Vector4(positive, positive * positive, negative, negative * negative);
 }
 
@@ -53,7 +66,7 @@ double evsmChebyshev(
 
 /// `EvsmVisibility`: the smaller of the two bounds.
 double evsmVisibility(Vector4 moments, double depth, double bleed) {
-  final (positive, negative) = evsmWarp(depth);
+  final EvsmWarp(:positive, :negative) = evsmWarp(depth);
   final scalePositive = 0.0001 * kEvsmPositive * positive;
   final scaleNegative = 0.0001 * kEvsmNegative * negative;
   return math.min(

@@ -146,13 +146,10 @@ final class Rig {
 
 /// A quad over column [column] of a four-wide target, at depth [z]: four
 /// corners and the six indices of its two triangles.
-({ByteData vertices, ByteData indices}) columnQuad(
-  int column, {
-  double z = 0.5,
-}) {
+ColumnQuad columnQuad(int column, {double z = 0.5}) {
   final left = -1.0 + column * 0.5;
   final right = left + 0.5;
-  return (
+  return ColumnQuad(
     vertices: ByteData.sublistView(
       Float32List.fromList(<double>[
         left, -1, z, //
@@ -173,3 +170,14 @@ ByteData fullScreen({double z = 0.5}) => ByteData.sublistView(
     -1, 3, z,
   ]),
 );
+
+/// The vertex and index bytes of a quad [columnQuad] builds.
+final class ColumnQuad {
+  const ColumnQuad({required this.vertices, required this.indices});
+
+  /// Four corners, three floats each: x, y and z in clip space.
+  final ByteData vertices;
+
+  /// The six 16-bit indices of its two triangles.
+  final ByteData indices;
+}

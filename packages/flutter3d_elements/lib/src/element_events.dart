@@ -91,7 +91,7 @@ final class ElementEventKinds extends PluginRegistry {
   /// A registry holding the core's kinds.
   ElementEventKinds() {
     for (final kind in coreKinds) {
-      _kinds.add((kind: kind, owner: 'core'));
+      _kinds.add(_OwnedKind(kind: kind, owner: 'core'));
     }
   }
 
@@ -109,8 +109,7 @@ final class ElementEventKinds extends PluginRegistry {
     NativeEventKind.burnerOut,
   ];
 
-  final List<({NativeEventKind kind, String owner})> _kinds =
-      <({NativeEventKind kind, String owner})>[];
+  final List<_OwnedKind> _kinds = <_OwnedKind>[];
 
   /// Every kind known, the core's first, then in the order added.
   List<NativeEventKind> get kinds => <NativeEventKind>[
@@ -163,7 +162,7 @@ final class ElementEventKinds extends PluginRegistry {
         );
       }
     }
-    final entry = (kind: kind, owner: owner);
+    final entry = _OwnedKind(kind: kind, owner: owner);
     _kinds.add(entry);
     final registration = Registration(() => _kinds.remove(entry));
     scope?.track(registration);
@@ -493,4 +492,12 @@ final class ElementFireLost extends BusEvent {
 
   @override
   String get name => eventName;
+}
+
+/// An event kind, and who added it: `'core'`, a plugin's id, or `'app'`.
+final class _OwnedKind {
+  const _OwnedKind({required this.kind, required this.owner});
+
+  final NativeEventKind kind;
+  final String owner;
 }

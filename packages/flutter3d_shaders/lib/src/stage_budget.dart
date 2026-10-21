@@ -125,7 +125,7 @@ GlslBindingCount countGlslBindings(
   final defined = <String>{...defines};
   // One entry per open conditional: whether its branch is live, and
   // whether the enclosing one was.
-  final open = <({bool live, bool outer})>[];
+  final open = <_Branch>[];
   var live = true;
   final kept = StringBuffer();
   final directive = RegExp(r'^\s*#\s*(\w+)\s*(\w*)');
@@ -139,14 +139,14 @@ GlslBindingCount countGlslBindings(
     switch (match.group(1)) {
       case 'ifdef' || 'ifndef':
         final holds = defined.contains(word) == (match.group(1) == 'ifdef');
-        open.add((live: holds, outer: live));
+        open.add(_Branch(live: holds, outer: live));
         live = live && holds;
       case 'if':
-        open.add((live: true, outer: live));
+        open.add(_Branch(live: true, outer: live));
       case 'else':
         if (open.isNotEmpty) {
           final top = open.removeLast();
-          open.add((live: !top.live, outer: top.outer));
+          open.add(_Branch(live: !top.live, outer: top.outer));
           live = top.outer && !top.live;
         }
       case 'endif':
@@ -177,4 +177,13 @@ GlslBindingCount countGlslBindings(
     textures: textures.length,
     uniformBlocks: blocks.length,
   );
+}
+
+/// An open conditional: whether its branch is live, and whether the
+/// enclosing one was.
+final class _Branch {
+  const _Branch({required this.live, required this.outer});
+
+  final bool live;
+  final bool outer;
 }

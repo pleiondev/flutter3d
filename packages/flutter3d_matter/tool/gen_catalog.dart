@@ -301,6 +301,16 @@ void main(List<String> args) {
   }
 }
 
+/// A family member's self-friction as read: its field and its coefficient.
+final class _SelfFriction {
+  const _SelfFriction(this.field, this.mu);
+
+  final String field;
+
+  /// The coefficient of friction, a unitless ratio.
+  final double mu;
+}
+
 /// One value of an entry as the generator holds it.
 final class _Value {
   _Value(
@@ -1131,11 +1141,12 @@ final class _Catalogue {
       held
         ..['restitution'] = e
         ..['source'] = 'friction: ${held['source']}; $said'
-        ..['confidence'] = switch ((held['confidence'], confidence)) {
-          ('estimate', _) || (_, 'estimate') => 'estimate',
-          ('handbook', _) => 'handbook',
-          _ => confidence,
-        };
+        ..['confidence'] =
+            held['confidence'] == 'estimate' || confidence == 'estimate'
+            ? 'estimate'
+            : held['confidence'] == 'handbook'
+            ? 'handbook'
+            : confidence;
     }
   }
 
@@ -1294,29 +1305,30 @@ final class _Catalogue {
       // A family none of whose self-frictions was read gives no median: its
       // member takes the engine's default, as a solid of no family does.
       final known = family == null
-          ? const <(String, double)>[]
-          : (<(String, double)>[
+          ? const <_SelfFriction>[]
+          : (<_SelfFriction>[
               for (final field in family.value)
                 if (field != entry.field)
-                  if (read[field] case final v?) (field, v),
+                  if (read[field] case final v?) _SelfFriction(field, v),
             ]..sort(
-              (a, b) =>
-                  a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$1.compareTo(b.$1),
+              (a, b) => a.mu != b.mu
+                  ? a.mu.compareTo(b.mu)
+                  : a.field.compareTo(b.field),
             ));
       final _Value estimate;
       if (family != null && known.isNotEmpty) {
         final mid = known.length ~/ 2;
         final median = known.length.isOdd
-            ? known[mid].$2
-            : (known[mid - 1].$2 + known[mid].$2) / 2;
+            ? known[mid].mu
+            : (known[mid - 1].mu + known[mid].mu) / 2;
         estimate = _Value(
           median,
           confidence: 'estimate',
-          interval: <double>[known.first.$2, known.last.$2],
+          interval: <double>[known.first.mu, known.last.mu],
           source:
               'estimate: no measurement of it on itself was read; the median '
               'of the clean, dry self-friction of the ${family.key} in this '
-              'catalogue (${known.map((k) => 'f3d.${k.$1}').join(', ')}), '
+              'catalogue (${known.map((k) => 'f3d.${k.field}').join(', ')}), '
               'the spread their least and greatest',
         );
       } else if (_rocks.contains(entry.field)) {

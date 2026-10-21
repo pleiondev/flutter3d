@@ -41,7 +41,7 @@ const int _steps = 60;
 /// A reach of river as the river game lays one under a bridge: a sill at
 /// its upper end the river is let in over, a pool under it, a level edge
 /// at its lower end, banks either side.
-({NativeWorld world, NativeShallowLiquid water}) _reach() {
+_Reach _reach() {
   final world = NativeWorld();
   final ground = <double>[
     for (var j = 0; j < _nz; j++)
@@ -70,7 +70,15 @@ const int _steps = 60;
     )
     ..setShallowEdge(water, GridSide.north, const NativeEdgeFlow.level(0.0))
     ..fillShallowLiquid(water, x0: -1, z0: -1, x1: 99, z1: 99, level: 0.0);
-  return (world: world, water: water);
+  return _Reach(world: world, water: water);
+}
+
+/// The world [_reach] lays and the river in it.
+final class _Reach {
+  const _Reach({required this.world, required this.water});
+
+  final NativeWorld world;
+  final NativeShallowLiquid water;
 }
 
 /// A stone dropped into the pool: what the core does round the columns,
@@ -104,22 +112,13 @@ void Function() _frames(Renderer renderer) {
 /// adopts when given one: what the core mirrors of it at the end, what it
 /// was told, how much spray was in the air at most, and how many substeps
 /// were run off the core.
-Future<
-  ({
-    Float32List depth,
-    WorkloadStep step,
-    WorkloadBinding? binding,
-    int spray,
-    int moved,
-  })
->
-_run({
+Future<_Ran> _run({
   required GraphicsDevice drawing,
   DeviceRegistry<Object>? registry,
   void Function(String message)? onRefused,
 }) async {
   registry?.adopt(drawing, onRefused: onRefused);
-  final (:world, :water) = _reach();
+  final _Reach(:world, :water) = _reach();
   addTearDown(world.dispose);
   final renderer = Renderer.create(device: drawing);
   final workload = ShallowWaterWorkload(world, water);
@@ -138,7 +137,7 @@ _run({
     spray = math.max(spray, world.readSpray().length);
     moved += workload.lastSubsteps;
   }
-  return (
+  return _Ran(
     depth: world.readShallowSurface(water).depth,
     step: step,
     binding: workload.binding,
@@ -147,9 +146,27 @@ _run({
   );
 }
 
+/// What [_run] saw: the core's mirror at the end, the step, its binding,
+/// the most spray in the air and the substeps run off the core.
+final class _Ran {
+  const _Ran({
+    required this.depth,
+    required this.step,
+    required this.binding,
+    required this.spray,
+    required this.moved,
+  });
+
+  final Float32List depth;
+  final WorkloadStep step;
+  final WorkloadBinding? binding;
+  final int spray;
+  final int moved;
+}
+
 /// The reach stepped by the core alone, as the host does it.
 Float32List _onCore() {
-  final (:world, :water) = _reach();
+  final _Reach(:world, :water) = _reach();
   addTearDown(world.dispose);
   for (var s = 0; s < _steps; s++) {
     if (s == 20) _stone(world);

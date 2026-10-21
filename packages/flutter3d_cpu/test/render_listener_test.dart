@@ -18,7 +18,12 @@ import 'package:vector_math/vector_math.dart';
 
 const int _size = 16;
 
-typedef _Stage = ({Renderer renderer, Scene scene});
+final class _Stage {
+  const _Stage({required this.renderer, required this.scene});
+
+  final Renderer renderer;
+  final Scene scene;
+}
 
 _Stage _stage() {
   final device = CpuDevice(
@@ -41,7 +46,10 @@ _Stage _stage() {
         ..setPosition(1.0, 2.0, 2.0),
     )
     ..add(camera);
-  return (renderer: Renderer.create(device: device), scene: scene);
+  return _Stage(
+    renderer: Renderer.create(device: device),
+    scene: scene,
+  );
 }
 
 FrameResult _render(
@@ -142,16 +150,16 @@ void main() {
     // Mutation: comparing with `<` instead of `>` in `RenderListener.notify`
     // fires for the day and not for nought.
     final it = _stage();
-    final over = <(FrameResult, Duration)>[];
-    void record(FrameOverTime e) => over.add((e.result, e.budget));
+    final over = <_OverTime>[];
+    void record(FrameOverTime e) => over.add(_OverTime(e.result, e.budget));
 
     final nought = it.renderer.listen(
       RenderListener(onOverTime: record, frameBudget: Duration.zero),
     );
     final late = _render(it);
     expect(over, hasLength(1));
-    expect(over.single.$1, same(late));
-    expect(over.single.$2, Duration.zero);
+    expect(over.single.result, same(late));
+    expect(over.single.budget, Duration.zero);
     nought.cancel();
 
     final day = it.renderer.listen(
@@ -163,4 +171,12 @@ void main() {
     _render(it);
     expect(over, hasLength(1));
   });
+}
+
+/// A frame that ran over, and the budget it ran over.
+final class _OverTime {
+  const _OverTime(this.result, this.budget);
+
+  final FrameResult result;
+  final Duration budget;
 }

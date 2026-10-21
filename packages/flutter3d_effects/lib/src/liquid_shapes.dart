@@ -79,32 +79,57 @@ List<LiquidLayerMesh> liquidMeshes(
 }
 
 /// A point of a triangle: where, and its normal.
-typedef _P = ({Vector3 p, Vector3 n});
+final class _TrianglePoint {
+  const _TrianglePoint(this.p, this.n);
+
+  final Vector3 p;
+  final Vector3 n;
+}
+
+/// A point of the revolved wall's profile: where, and its normal.
+final class _ProfilePoint {
+  const _ProfilePoint(this.p, this.n);
+
+  final Vector2 p;
+  final Vector2 n;
+}
+
+/// The inside of a shape, kept with the segments and rows it was made at.
+final class _KeptInside {
+  const _KeptInside(this.segments, this.rows, this.triangles);
+
+  final int segments;
+  final int rows;
+  final List<List<_TrianglePoint>> triangles;
+}
 
 /// The inside of [shape] as triangles, wound outwards; made once a shape
 /// and kept, since a liquid is drawn again every frame it moves.
-List<List<_P>> _inside(VesselShape shape, int segments, int rows) {
+List<List<_TrianglePoint>> _inside(VesselShape shape, int segments, int rows) {
   final kept = _insides[shape];
   if (kept != null && kept.segments == segments && kept.rows == rows) {
     return kept.triangles;
   }
   final triangles = _insideOf(shape, segments, rows);
-  _insides[shape] = (segments: segments, rows: rows, triangles: triangles);
+  _insides[shape] = _KeptInside(segments, rows, triangles);
   return triangles;
 }
 
-final Expando<({int segments, int rows, List<List<_P>> triangles})> _insides =
-    Expando();
+final Expando<_KeptInside> _insides = Expando();
 
-List<List<_P>> _insideOf(VesselShape shape, int segments, int rows) {
-  final out = <List<_P>>[];
+List<List<_TrianglePoint>> _insideOf(
+  VesselShape shape,
+  int segments,
+  int rows,
+) {
+  final out = <List<_TrianglePoint>>[];
   switch (shape) {
     case RevolvedVessel(:final wall):
       final along = <double>[0.0];
       for (var i = 1; i < wall.length; i++) {
         along.add(along.last + (wall[i] - wall[i - 1]).length);
       }
-      final profile = <({Vector2 p, Vector2 n})>[];
+      final profile = <_ProfilePoint>[];
       var segment = 1;
       for (var k = 0; k <= rows; k++) {
         final d = along.last * k / rows;
@@ -116,21 +141,23 @@ List<List<_P>> _insideOf(VesselShape shape, int segments, int rows) {
         final span = along[segment] - along[segment - 1];
         final t = span > 0.0 ? (d - along[segment - 1]) / span : 0.0;
         final run = b - a;
-        profile.add((
-          p: a + run * t,
-          n: run.length2 > 0.0
-              ? Vector2(run.y, -run.x).normalized()
-              : Vector2(0, -1),
-        ));
+        profile.add(
+          _ProfilePoint(
+            a + run * t,
+            run.length2 > 0.0
+                ? Vector2(run.y, -run.x).normalized()
+                : Vector2(0, -1),
+          ),
+        );
       }
-      _P at(int column, int row) {
+      _TrianglePoint at(int column, int row) {
         final angle = 2.0 * math.pi * column / segments;
         final c = math.cos(angle);
         final s = math.sin(angle);
-        final (:p, :n) = profile[row];
-        return (
-          p: Vector3(p.x * c, p.y, p.x * s),
-          n: Vector3(n.x * c, n.y, n.x * s),
+        final _ProfilePoint(:p, :n) = profile[row];
+        return _TrianglePoint(
+          Vector3(p.x * c, p.y, p.x * s),
+          Vector3(n.x * c, n.y, n.x * s),
         );
       }
 
@@ -150,7 +177,11 @@ List<List<_P>> _insideOf(VesselShape shape, int segments, int rows) {
         final b = positions[indices[t + 1]];
         final c = positions[indices[t + 2]];
         final n = (b - a).cross(c - a)..normalize();
-        out.add([(p: a, n: n), (p: b, n: n), (p: c, n: n)]);
+        out.add([
+          _TrianglePoint(a, n),
+          _TrianglePoint(b, n),
+          _TrianglePoint(c, n),
+        ]);
       }
     default:
       break;
@@ -160,7 +191,7 @@ List<List<_P>> _insideOf(VesselShape shape, int segments, int rows) {
 
 MeshData _layer({
   required LiquidBody body,
-  required List<List<_P>> inside,
+  required List<List<_TrianglePoint>> inside,
   required Vector3 up,
   required double lower,
   required double upper,
@@ -173,13 +204,13 @@ MeshData _layer({
   // How far the surface stands off the top plane over a point on it.
   double lift(Vector3 p) => surface ? body.surfaceAt(p) - upper : 0.0;
 
-  List<_P> clip(
-    List<_P> polygon,
+  List<_TrianglePoint> clip(
+    List<_TrianglePoint> polygon,
     double h,
     bool keepBelow,
     List<List<Vector3>> cut,
   ) {
-    final kept = <_P>[];
+    final kept = <_TrianglePoint>[];
     final crossings = <Vector3>[];
     for (var k = 0; k < polygon.length; k++) {
       final a = polygon[k];
@@ -190,7 +221,7 @@ MeshData _layer({
       if ((sa < 0.0) != (sb < 0.0)) {
         final t = sa / (sa - sb);
         final p = a.p + (b.p - a.p) * t;
-        kept.add((p: p, n: (a.n + (b.n - a.n) * t)..normalize()));
+        kept.add(_TrianglePoint(p, (a.n + (b.n - a.n) * t)..normalize()));
         crossings.add(p);
       }
     }
@@ -211,7 +242,7 @@ MeshData _layer({
         // four nanometres out at six centimetres, and a test tighter than
         // that left the wall's edge behind the cap it should meet.
         (up.dot(v.p) - upper).abs() < 1e-6
-            ? (p: v.p + up * lift(v.p), n: v.n)
+            ? _TrianglePoint(v.p + up * lift(v.p), v.n)
             : v,
     ];
     final first = builder.addVertex(position: lifted[0].p, normal: lifted[0].n);

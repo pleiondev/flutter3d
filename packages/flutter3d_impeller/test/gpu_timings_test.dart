@@ -40,8 +40,8 @@ void main() {
     final timings = reports.single;
     expect(timings.frame, 7);
     expect(
-      <(String, int)>[for (final p in timings.passes) (p.label, p.micros)],
-      <(String, int)>[('shadow', 500), ('opaque', 300)],
+      <String>[for (final p in timings.passes) '${p.label} ${p.micros}'],
+      <String>['shadow 500', 'opaque 300'],
     );
   });
 

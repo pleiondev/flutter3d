@@ -408,10 +408,7 @@ int _splitEdgeKeepingTriangles(EditMesh mesh, int halfEdge) {
 /// [mergeAt]-renumbered ids a queue would otherwise go stale against — see
 /// [isotropicRemesh]'s own doc comment on the cost of that, which is real
 /// and is exactly what a spike is for finding.
-({EditMesh mesh, int count}) _collapseShortEdges(
-  EditMesh startMesh,
-  double minLength,
-) {
+_CollapsedEdges _collapseShortEdges(EditMesh startMesh, double minLength) {
   var current = startMesh;
   var count = 0;
   // A generous but finite ceiling: every collapse removes at least one edge,
@@ -450,7 +447,7 @@ int _splitEdgeKeepingTriangles(EditMesh mesh, int halfEdge) {
     current = merged;
     count++;
   }
-  return (mesh: current, count: count);
+  return _CollapsedEdges(mesh: current, count: count);
 }
 
 /// One vertex's normal: the average of the normals of every live face around
@@ -612,4 +609,13 @@ int _equalizeValence(EditMesh mesh) {
     if (_flipEdge(mesh, edge)) flips++;
   }
   return flips;
+}
+
+/// What [_collapseShortEdges] left: the mesh after welding and how many
+/// edges it welded.
+final class _CollapsedEdges {
+  const _CollapsedEdges({required this.mesh, required this.count});
+
+  final EditMesh mesh;
+  final int count;
 }

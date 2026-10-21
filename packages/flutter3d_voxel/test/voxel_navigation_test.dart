@@ -22,15 +22,33 @@ VoxelWorld _plot() => VoxelWorld(
   terrain: const VoxelTerrain.flat(4),
 );
 
+/// A navigation that followed edits, and the digest of the same world baked
+/// whole.
+final class _Baked {
+  const _Baked({required this.followed, required this.whole});
+
+  final VoxelNavigation followed;
+  final int whole;
+}
+
+/// One block to dig: where, and what the test calls the place.
+final class _Dig {
+  const _Dig(this.name, this.x, this.z);
+
+  final String name;
+  final int x;
+  final int z;
+}
+
 /// [nav] after [edits], and the same world baked whole.
-({VoxelNavigation followed, int whole}) _after(
+_Baked _after(
   VoxelWorld world,
   VoxelNavigation nav,
   void Function(VoxelWorld world) edits,
 ) {
   edits(world);
   nav.follow(world.drainChanges());
-  return (followed: nav, whole: VoxelNavigation(world).mesh.digest);
+  return _Baked(followed: nav, whole: VoxelNavigation(world).mesh.digest);
 }
 
 bool _routeAcross(VoxelNavigation nav, double z) =>
@@ -43,7 +61,7 @@ void main() {
     expect(_routeAcross(nav, 10.5), isTrue);
     final before = nav.mesh.digest;
 
-    final (:followed, :whole) = _after(world, nav, (w) {
+    final _Baked(:followed, :whole) = _after(world, nav, (w) {
       for (var z = 0; z < w.sizeZ; z++) {
         for (var y = 4; y < 7; y++) {
           w.edit(15, y, z, Voxels.firstPlaced);
@@ -59,16 +77,16 @@ void main() {
     expect(_routeAcross(followed, 10.5), isFalse);
   });
 
-  for (final (name, x, z) in <(String, int, int)>[
-    ('mid-tile', 9, 9),
-    ('on a chunk\'s border', 16, 5),
-    ('on a tile\'s corner', 4, 8),
-    ('at the world\'s corner', 0, 0),
+  for (final _Dig(:name, :x, :z) in const <_Dig>[
+    _Dig('mid-tile', 9, 9),
+    _Dig('on a chunk\'s border', 16, 5),
+    _Dig('on a tile\'s corner', 4, 8),
+    _Dig('at the world\'s corner', 0, 0),
   ]) {
     test('a block dug $name bakes as the dug world does', () {
       final world = _plot();
       final nav = VoxelNavigation(world);
-      final (:followed, :whole) = _after(
+      final _Baked(:followed, :whole) = _after(
         world,
         nav,
         (w) => w

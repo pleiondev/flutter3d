@@ -258,18 +258,18 @@ void main() {
       'onProgress is called with monotonically increasing counts, bounded by its own total',
       () {
         final sphere = _sphere(radius: 1.0, segments: 60, rings: 60);
-        final calls = <(int, int)>[];
+        final calls = <_Progress>[];
         simplifyMesh(
           sphere,
           targetTriangleCount: 500,
-          onProgress: (done, total) => calls.add((done, total)),
+          onProgress: (done, total) => calls.add(_Progress(done, total)),
         );
 
         expect(calls, isNotEmpty);
         for (var i = 1; i < calls.length; i++) {
-          expect(calls[i].$1, greaterThan(calls[i - 1].$1));
+          expect(calls[i].done, greaterThan(calls[i - 1].done));
         }
-        expect(calls.last.$1, lessThanOrEqualTo(calls.last.$2));
+        expect(calls.last.done, lessThanOrEqualTo(calls.last.total));
       },
     );
 
@@ -335,7 +335,7 @@ void main() {
         final chordLength = 2 * math.pi * radius / segments;
         final center = Vector3(0.0, 0.0, 0.0);
         for (final edge in simplifiedBoundary) {
-          for (final p in <Vector3>[edge.$1, edge.$2]) {
+          for (final p in <Vector3>[edge.a, edge.b]) {
             expect(
               _distanceToPolyline(p, originalBoundary),
               lessThan(chordLength * 2),
@@ -365,7 +365,7 @@ void main() {
         double maxDrift(MeshData simplified) {
           var worst = 0.0;
           for (final edge in _boundaryEdges(simplified)) {
-            for (final p in <Vector3>[edge.$1, edge.$2]) {
+            for (final p in <Vector3>[edge.a, edge.b]) {
               final d = _distanceToPolyline(p, originalBoundary);
               if (d > worst) worst = d;
             }
@@ -611,15 +611,15 @@ double _widestUSpan(MeshData mesh) {
 MeshData _gridBox(int segments) {
   final vertices = <double>[];
   final indices = <int>[];
-  final faces = <(Vector3, Vector3, Vector3)>[
-    (Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)),
-    (Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)),
-    (Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0)),
-    (Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)),
-    (Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)),
-    (Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)),
+  final faces = <_FaceFrame>[
+    _FaceFrame(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)),
+    _FaceFrame(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)),
+    _FaceFrame(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0)),
+    _FaceFrame(Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)),
+    _FaceFrame(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)),
+    _FaceFrame(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)),
   ];
-  for (final (normal, s, t) in faces) {
+  for (final _FaceFrame(:normal, :s, :t) in faces) {
     final first = vertices.length ~/ 8;
     for (var j = 0; j <= segments; j++) {
       for (var i = 0; i <= segments; i++) {
@@ -649,7 +649,7 @@ MeshData _gridBox(int segments) {
 /// among them) duplicates its own seam column of vertices the same way a UV
 /// sphere does — two different indices at one coincident point are one edge,
 /// not two.
-List<(Vector3, Vector3)> _boundaryEdges(MeshData mesh) {
+List<_Segment> _boundaryEdges(MeshData mesh) {
   // `-0.0` and `0.0` print as different strings but are the same point — a
   // fan's shared pole lands on either sign depending on which angle's cosine
   // or sine produced it, and treating them as different positions here would
@@ -661,7 +661,7 @@ List<(Vector3, Vector3)> _boundaryEdges(MeshData mesh) {
       '${canonicalZero(p.z).toStringAsFixed(5)}';
 
   final counts = <String, int>{};
-  final edgeAt = <String, (Vector3, Vector3)>{};
+  final edgeAt = <String, _Segment>{};
   for (var t = 0; t < mesh.triangleCount; t++) {
     final i0 = mesh.indices[t * 3],
         i1 = mesh.indices[t * 3 + 1],
@@ -675,14 +675,18 @@ List<(Vector3, Vector3)> _boundaryEdges(MeshData mesh) {
     // topology this check cares about: skip them the same way a real
     // collapse pass would treat them as nothing to preserve.
     if ((p1 - p0).cross(p2 - p0).length2 < 1e-18) continue;
-    for (final pair in <(Vector3, Vector3)>[(p0, p1), (p1, p2), (p2, p0)]) {
-      final ka = keyOf(pair.$1), kb = keyOf(pair.$2);
+    for (final pair in <_Segment>[
+      _Segment(p0, p1),
+      _Segment(p1, p2),
+      _Segment(p2, p0),
+    ]) {
+      final ka = keyOf(pair.a), kb = keyOf(pair.b);
       final edgeKey = ka.compareTo(kb) <= 0 ? '$ka|$kb' : '$kb|$ka';
       counts[edgeKey] = (counts[edgeKey] ?? 0) + 1;
       edgeAt[edgeKey] = pair;
     }
   }
-  return <(Vector3, Vector3)>[
+  return <_Segment>[
     for (final entry in counts.entries)
       if (entry.value == 1) edgeAt[entry.key]!,
   ];
@@ -696,10 +700,10 @@ double _distanceToSegment(Vector3 p, Vector3 a, Vector3 b) {
   return (p - (a + ab * t)).length;
 }
 
-double _distanceToPolyline(Vector3 p, List<(Vector3, Vector3)> edges) {
+double _distanceToPolyline(Vector3 p, List<_Segment> edges) {
   var best = double.infinity;
   for (final edge in edges) {
-    final d = _distanceToSegment(p, edge.$1, edge.$2);
+    final d = _distanceToSegment(p, edge.a, edge.b);
     if (d < best) best = d;
   }
   return best;
@@ -756,4 +760,29 @@ MeshData _skinnedStrip({required int columns, required int rows}) {
     vertices: vertices,
     indices: Uint32List.fromList(indices),
   );
+}
+
+/// One progress report: work done out of the total.
+final class _Progress {
+  const _Progress(this.done, this.total);
+
+  final int done;
+  final int total;
+}
+
+/// A cube face's outward normal and the two axes its grid runs along.
+final class _FaceFrame {
+  const _FaceFrame(this.normal, this.s, this.t);
+
+  final Vector3 normal;
+  final Vector3 s;
+  final Vector3 t;
+}
+
+/// A segment between two points.
+final class _Segment {
+  const _Segment(this.a, this.b);
+
+  final Vector3 a;
+  final Vector3 b;
 }

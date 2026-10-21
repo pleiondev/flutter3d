@@ -127,19 +127,19 @@ void main() {
     // (starting value, operation, what is stored afterwards), with the
     // reference held at nine so `setToReferenceValue` is told apart from
     // every other outcome.
-    const cases = <(int, StencilOperation, int)>[
-      (5, StencilOperation.keep, 5),
-      (5, StencilOperation.zero, 0),
-      (5, StencilOperation.setToReferenceValue, 9),
-      (5, StencilOperation.incrementClamp, 6),
-      (255, StencilOperation.incrementClamp, 255),
-      (5, StencilOperation.decrementClamp, 4),
-      (0, StencilOperation.decrementClamp, 0),
-      (0x0F, StencilOperation.invert, 0xF0),
-      (255, StencilOperation.incrementWrap, 0),
-      (0, StencilOperation.decrementWrap, 255),
+    const cases = <_Case>[
+      _Case(5, StencilOperation.keep, 5),
+      _Case(5, StencilOperation.zero, 0),
+      _Case(5, StencilOperation.setToReferenceValue, 9),
+      _Case(5, StencilOperation.incrementClamp, 6),
+      _Case(255, StencilOperation.incrementClamp, 255),
+      _Case(5, StencilOperation.decrementClamp, 4),
+      _Case(0, StencilOperation.decrementClamp, 0),
+      _Case(0x0F, StencilOperation.invert, 0xF0),
+      _Case(255, StencilOperation.incrementWrap, 0),
+      _Case(0, StencilOperation.decrementWrap, 255),
     ];
-    for (final (start, op, expected) in cases) {
+    for (final _Case(:start, :op, :expected) in cases) {
       test('${op.name} takes $start to $expected', () {
         final fixture = _Fixture(stencilClear: start);
         fixture.pass
@@ -392,4 +392,13 @@ void main() {
       ..submit();
     expect((color.backend as CpuTexture).pixels[_center * 4], 1.0);
   });
+}
+
+/// A stencil value, the operation run on it, and what it must store.
+final class _Case {
+  const _Case(this.start, this.op, this.expected);
+
+  final int start;
+  final StencilOperation op;
+  final int expected;
 }

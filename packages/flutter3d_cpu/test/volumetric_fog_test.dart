@@ -292,7 +292,11 @@ void main() {
     );
     // Wall pixels clear of the card, near the corner and off the axis: to
     // the wall's front face, 19.95 metres down the axis, over the cosine.
-    for (final (x, y) in const <(int, int)>[(4, 4), (16, 16), (60, 8)]) {
+    for (final _Pixel(:x, :y) in const <_Pixel>[
+      _Pixel(4, 4),
+      _Pixel(16, 16),
+      _Pixel(60, 8),
+    ]) {
       final share = math.exp(-0.05 * _rayLength(19.95, x, y));
       // The same wall with that share of its light authored in, unfogged.
       final expected = _cardAndWall(
@@ -455,4 +459,12 @@ double _rayLength(double depth, int x, int y) {
   final along = Vector3(far.x / far.w, far.y / far.w, far.z / far.w)
     ..normalize();
   return depth / along.dot(Vector3(0.0, 0.0, -1.0));
+}
+
+/// A pixel of the frame.
+final class _Pixel {
+  const _Pixel(this.x, this.y);
+
+  final int x;
+  final int y;
 }

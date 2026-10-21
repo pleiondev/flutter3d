@@ -337,13 +337,60 @@ final class _Tongues extends ParticleEmitter {
 
 /// What a fire is to what it sent up: its heat, kW; its base's middle and
 /// width, m; and how long its flame is, m.
-typedef _Fire = ({
-  double kw,
-  Vector3 at,
-  double base,
-  double length,
-  double soot,
-});
+final class _Fire {
+  const _Fire({
+    required this.kw,
+    required this.at,
+    required this.base,
+    required this.length,
+    required this.soot,
+  });
+
+  /// Its heat, in kW: thousands of watts.
+  final double kw;
+  final Vector3 at;
+
+  /// Its base's width, in metres.
+  final double base;
+
+  /// How long its flame is, in metres.
+  final double length;
+
+  /// Its soot yield, a fraction of the fuel burnt.
+  final double soot;
+}
+
+/// Where a particle is in its fire's plume.
+final class _InPlume {
+  const _InPlume({required this.above, required this.off});
+
+  /// How far above the plume's virtual origin, in metres.
+  final double above;
+
+  /// How far from its axis, in metres.
+  final double off;
+}
+
+/// Fires whose light is gathered into one firelight: the light's middle,
+/// its lumens, its colour and its base's width — the middle, colour and
+/// width summed weighted by lumens until they are placed.
+final class _LightGroup {
+  const _LightGroup({
+    required this.at,
+    required this.lumens,
+    required this.color,
+    required this.base,
+  });
+
+  final Vector3 at;
+
+  /// The radiant light, in lumens.
+  final double lumens;
+  final Vector3 color;
+
+  /// The base's width, in metres (times lumens, until placed).
+  final double base;
+}
 
 /// A body whose look burns with it.
 final class _Watched {
@@ -537,12 +584,12 @@ final class FireView {
 
   /// How far [particle] is above its fire's plume's virtual origin, and
   /// from its axis, m; null once the fire is out.
-  ({double above, double off})? _inPlume(Particle particle) {
+  _InPlume? _inPlume(Particle particle) {
     final fire = _fires[particle.source];
     if (fire == null) return null;
     final dx = particle.position.x - fire.at.x;
     final dz = particle.position.z - fire.at.z;
-    return (
+    return _InPlume(
       above: particle.position.y - fire.at.y - _origin(fire.kw, fire.base),
       off: math.sqrt(dx * dx + dz * dz),
     );
@@ -647,7 +694,7 @@ final class FireView {
       final f = fires[k];
       final wind = _world.windAt(f.at);
       _winds[keys[k]] = wind;
-      _fires[keys[k]] = (
+      _fires[keys[k]] = _Fire(
         kw: f.power / 1000.0,
         at: f.at,
         base: f.base,
@@ -701,17 +748,17 @@ final class FireView {
       }
     }
     // A step switched off sends nothing and keeps nothing it sent.
-    for (final (on, system) in <(bool, ParticleSystem)>[
-      (steps.flames, _flames),
-      (steps.embers, _embers),
-      (steps.smoke, _smoke),
-    ]) {
-      if (on) continue;
+    void quiet(bool on, ParticleSystem system) {
+      if (on) return;
       for (final key in now) {
         system.stopEmitting(key);
       }
       system.clear();
     }
+
+    quiet(steps.flames, _flames);
+    quiet(steps.embers, _embers);
+    quiet(steps.smoke, _smoke);
     _flames.update(dt);
     _embers.update(dt);
     _smoke.update(dt);
@@ -763,8 +810,7 @@ final class FireView {
   /// light they give together.
   void _light(List<NativeFire> fires) {
     // `base` is summed weighted by light, as `at` is, and divided below.
-    final groups =
-        <({Vector3 at, double lumens, Vector3 color, double base})>[];
+    final groups = <_LightGroup>[];
     if (lights.cluster >= 0) {
       for (final f in fires) {
         final t = f.sootTemperature;
@@ -777,10 +823,12 @@ final class FireView {
             ? -1
             : groups.indexWhere((g) => g.at.distanceTo(at) <= lights.cluster);
         if (near < 0) {
-          groups.add((at: at * lm, lumens: lm, color: color, base: base));
+          groups.add(
+            _LightGroup(at: at * lm, lumens: lm, color: color, base: base),
+          );
         } else {
           final g = groups[near];
-          groups[near] = (
+          groups[near] = _LightGroup(
             at: g.at + at * lm,
             lumens: g.lumens + lm,
             color: g.color + color,
@@ -790,9 +838,9 @@ final class FireView {
       }
     }
     // The middles, weighted by light; past the most, the two nearest join.
-    var placed = <({Vector3 at, double lumens, Vector3 color, double base})>[
+    var placed = <_LightGroup>[
       for (final g in groups)
-        (
+        _LightGroup(
           at: g.at / g.lumens,
           lumens: g.lumens,
           color: g.color,
@@ -800,19 +848,23 @@ final class FireView {
         ),
     ];
     while (placed.length > math.max(lights.most, 1)) {
-      var best = (0, 1, double.infinity);
+      var bestI = 0, bestJ = 1, bestD = double.infinity;
       for (var i = 0; i < placed.length; i++) {
         for (var j = i + 1; j < placed.length; j++) {
           final d = placed[i].at.distanceTo(placed[j].at);
-          if (d < best.$3) best = (i, j, d);
+          if (d < bestD) {
+            bestI = i;
+            bestJ = j;
+            bestD = d;
+          }
         }
       }
-      final a = placed[best.$1], b = placed[best.$2];
+      final a = placed[bestI], b = placed[bestJ];
       final lm = a.lumens + b.lumens;
-      placed = <({Vector3 at, double lumens, Vector3 color, double base})>[
+      placed = <_LightGroup>[
         for (var i = 0; i < placed.length; i++)
-          if (i != best.$1 && i != best.$2) placed[i],
-        (
+          if (i != bestI && i != bestJ) placed[i],
+        _LightGroup(
           at: (a.at * a.lumens + b.at * b.lumens) / lm,
           lumens: lm,
           color: a.color + b.color,

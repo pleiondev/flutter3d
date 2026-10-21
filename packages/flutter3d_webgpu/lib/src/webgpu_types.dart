@@ -68,8 +68,8 @@ final class WebGpuTexture {
   final bool sampleable;
 
   GPUTextureView? _sampledView;
-  final Map<(int, int), GPUTextureView> _attachmentViews =
-      <(int, int), GPUTextureView>{};
+  final Map<_ViewKey, GPUTextureView> _attachmentViews =
+      <_ViewKey, GPUTextureView>{};
   final Map<int, GPUTextureView> _storageViews = <int, GPUTextureView>{};
 
   /// Whether this is a volume, whose slices a pass names by `depthSlice` on
@@ -103,7 +103,7 @@ final class WebGpuTexture {
       WebGpuTextureDimension.cube => face,
     };
     return _attachmentViews.putIfAbsent(
-      (base, level),
+      _ViewKey(base, level),
       () => base < 0
           ? texture.createView(
               GPUTextureViewDescriptor(
@@ -307,4 +307,42 @@ final class WebGpuBindingLayouts {
   /// What each of [groups] holds, for assembling a bind group and ordering its
   /// dynamic offsets.
   final List<WebGpuGroupShape> shapes;
+}
+
+/// An attachment view's place in its texture: the base array layer (−1 for
+/// a volume's whole level) and the mip level.
+final class _ViewKey {
+  const _ViewKey(this.layer, this.level);
+
+  final int layer;
+  final int level;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ViewKey && other.layer == layer && other.level == level;
+
+  @override
+  int get hashCode => Object.hash(layer, level);
+}
+
+/// A binding's place in a pipeline: its WGSL `@group` and `@binding`, the
+/// key the encoders keep what they bound by.
+final class WebGpuBindingSlot {
+  /// The binding at [group], [binding].
+  const WebGpuBindingSlot(this.group, this.binding);
+
+  /// The WGSL `@group`.
+  final int group;
+
+  /// The WGSL `@binding` within [group].
+  final int binding;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WebGpuBindingSlot &&
+      other.group == group &&
+      other.binding == binding;
+
+  @override
+  int get hashCode => Object.hash(group, binding);
 }

@@ -38,14 +38,12 @@ import 'package:vector_math/vector_math.dart';
 
 /// A renderer drawing an empty frame on [device], which keeps the
 /// workloads added to it in the frame; and the frame.
-({Renderer renderer, Future<void> Function() frame}) _renderer(
-  GraphicsDevice device,
-) {
+_Rig _renderer(GraphicsDevice device) {
   final renderer = Renderer.create(device: device);
   final camera = CameraNode()..setPosition(0.0, 2.0, 2.0);
   camera.lookAt(Vector3.zero());
   final scene = Scene()..add(camera);
-  return (
+  return _Rig(
     renderer: renderer,
     frame: () async {
       renderer.render(
@@ -61,14 +59,42 @@ import 'package:vector_math/vector_math.dart';
 }
 
 /// A machine a workload is placed on, as a registry would set it up.
-typedef _Machine = ({
-  String name,
-  Future<GraphicsDevice?> Function() open,
-  ComputePlacement? lands,
-});
+final class _Machine {
+  const _Machine({required this.name, required this.open, required this.lands});
+
+  final String name;
+  final Future<GraphicsDevice?> Function() open;
+  final ComputePlacement? lands;
+}
+
+/// A renderer drawing an empty frame, and the frame: what [_renderer] sets
+/// up.
+final class _Rig {
+  const _Rig({required this.renderer, required this.frame});
+
+  final Renderer renderer;
+  final Future<void> Function() frame;
+}
+
+/// What [_heap] measures of a heap of balls.
+final class _Heap {
+  const _Heap({required this.overlap, required this.leaked});
+
+  final double overlap;
+  final int leaked;
+}
+
+/// A cloth scene: the mesh, its settings and the balls in it.
+final class _ClothScene {
+  const _ClothScene(this.mesh, this.settings, this.balls);
+
+  final CoreClothMesh mesh;
+  final CoreClothSettings settings;
+  final List<ClothBall> balls;
+}
 
 /// The software device standing in for the GPU that draws.
-final _Machine _standIn = (
+final _Machine _standIn = _Machine(
   name: 'on the software device standing in for a GPU',
   open: () async => cpuComputeDeviceStandingInForGpu(),
   lands: ComputePlacement.device,
@@ -76,7 +102,7 @@ final _Machine _standIn = (
 
 /// The wgpu sidecar beside a drawing device without compute; null where
 /// it will not start.
-final _Machine _sidecar = (
+final _Machine _sidecar = _Machine(
   name: 'on the wgpu sidecar',
   open: () async {
     final registry = DeviceRegistry<Object>();
@@ -103,7 +129,7 @@ Future<Future<void> Function()?> _place(
     markTestSkipped('no wgpu sidecar here');
     return null;
   }
-  final (:renderer, :frame) = _renderer(device);
+  final _Rig(:renderer, :frame) = _renderer(device);
   final added = renderer.renderSteps.addWorkload(workload);
   await renderer.renderSteps.whenPlaced();
   addTearDown(added.cancel);
@@ -223,7 +249,7 @@ double _meanHeight(Float32List bodies) {
 
 /// How far into another any ball sits, over the smaller radius, and how
 /// many are through the floor or a wall by more than a centimetre.
-({double overlap, int leaked}) _heap(Float32List b) {
+_Heap _heap(Float32List b) {
   final n = b.length ~/ 8;
   var overlap = 0.0;
   var leaked = 0;
@@ -242,7 +268,7 @@ double _meanHeight(Float32List bodies) {
       overlap = math.max(overlap, depth / math.min(r, b[j * 8 + 7]));
     }
   }
-  return (overlap: overlap, leaked: leaked);
+  return _Heap(overlap: overlap, leaked: leaked);
 }
 
 /// Three balls of different sizes and masses stacked on a floor, each pair
@@ -345,68 +371,67 @@ CoreClothMesh _sheet(int side) => CoreClothMesh.grid(
 /// Nothing folds in these, so point for point every tenth step, to half a
 /// millimetre: a rigid pendulum, a damped spring in a wind, a rod dropped
 /// onto a ball that slides off it, and loose points blown along the floor.
-final List<(CoreClothMesh, CoreClothSettings, List<ClothBall>)> _clothScenes =
-    <(CoreClothMesh, CoreClothSettings, List<ClothBall>)>[
-      (
-        CoreClothMesh(
-          points: <Vector3>[Vector3.zero(), Vector3(1.0, 0.0, 0.0)],
-          inverseMasses: <double>[0.0, 1.0],
-          edges: const <ClothEdge>[ClothEdge(a: 0, b: 1)],
-          compliances: <double>[0.0],
-        ),
-        CoreClothSettings(gravity: standardGravityVector, damping: 0.0),
-        <ClothBall>[],
-      ),
-      (
-        CoreClothMesh(
-          points: <Vector3>[Vector3.zero(), Vector3(0.0, -1.0, 0.0)],
-          inverseMasses: <double>[0.0, 1.0],
-          edges: const <ClothEdge>[ClothEdge(a: 0, b: 1)],
-          compliances: <double>[1e-3],
-        ),
-        CoreClothSettings(
-          gravity: standardGravityVector,
-          damping: 2.0,
-          wind: Vector3(3.0, 0.0, 0.0),
-          drag: 0.5,
-        ),
-        <ClothBall>[],
-      ),
-      (
-        CoreClothMesh(
-          points: <Vector3>[Vector3(0.1, 1.0, 0.0), Vector3(0.3, 1.0, 0.05)],
-          inverseMasses: <double>[2.0, 2.0],
-          edges: const <ClothEdge>[ClothEdge(a: 0, b: 1)],
-          compliances: <double>[1e-6],
-        ),
-        CoreClothSettings(
-          gravity: standardGravityVector,
-          floorY: 0.0,
-          friction: 0.2,
-        ),
-        <ClothBall>[ClothBall(center: Vector3(0.0, 0.3, 0.0), radius: 0.3)],
-      ),
-      (
-        CoreClothMesh(
-          points: <Vector3>[Vector3(0.0, 0.5, 0.0), Vector3(0.3, 0.2, 0.0)],
-          inverseMasses: <double>[1.0, 1.0],
-          edges: const <ClothEdge>[],
-          compliances: <double>[],
-        ),
-        CoreClothSettings(
-          gravity: standardGravityVector,
-          floorY: 0.1,
-          thickness: 0.02,
-          friction: 0.4,
-          wind: Vector3(2.0, 0.0, 1.0),
-          drag: 1.0,
-        ),
-        <ClothBall>[],
-      ),
-    ];
+final List<_ClothScene> _clothScenes = <_ClothScene>[
+  _ClothScene(
+    CoreClothMesh(
+      points: <Vector3>[Vector3.zero(), Vector3(1.0, 0.0, 0.0)],
+      inverseMasses: <double>[0.0, 1.0],
+      edges: const <ClothEdge>[ClothEdge(a: 0, b: 1)],
+      compliances: <double>[0.0],
+    ),
+    CoreClothSettings(gravity: standardGravityVector, damping: 0.0),
+    <ClothBall>[],
+  ),
+  _ClothScene(
+    CoreClothMesh(
+      points: <Vector3>[Vector3.zero(), Vector3(0.0, -1.0, 0.0)],
+      inverseMasses: <double>[0.0, 1.0],
+      edges: const <ClothEdge>[ClothEdge(a: 0, b: 1)],
+      compliances: <double>[1e-3],
+    ),
+    CoreClothSettings(
+      gravity: standardGravityVector,
+      damping: 2.0,
+      wind: Vector3(3.0, 0.0, 0.0),
+      drag: 0.5,
+    ),
+    <ClothBall>[],
+  ),
+  _ClothScene(
+    CoreClothMesh(
+      points: <Vector3>[Vector3(0.1, 1.0, 0.0), Vector3(0.3, 1.0, 0.05)],
+      inverseMasses: <double>[2.0, 2.0],
+      edges: const <ClothEdge>[ClothEdge(a: 0, b: 1)],
+      compliances: <double>[1e-6],
+    ),
+    CoreClothSettings(
+      gravity: standardGravityVector,
+      floorY: 0.0,
+      friction: 0.2,
+    ),
+    <ClothBall>[ClothBall(center: Vector3(0.0, 0.3, 0.0), radius: 0.3)],
+  ),
+  _ClothScene(
+    CoreClothMesh(
+      points: <Vector3>[Vector3(0.0, 0.5, 0.0), Vector3(0.3, 0.2, 0.0)],
+      inverseMasses: <double>[1.0, 1.0],
+      edges: const <ClothEdge>[],
+      compliances: <double>[],
+    ),
+    CoreClothSettings(
+      gravity: standardGravityVector,
+      floorY: 0.1,
+      thickness: 0.02,
+      friction: 0.4,
+      wind: Vector3(2.0, 0.0, 1.0),
+      drag: 1.0,
+    ),
+    <ClothBall>[],
+  ),
+];
 
 Future<void> _clothPoints(_Machine machine) async {
-  for (final (mesh, settings, balls) in _clothScenes) {
+  for (final _ClothScene(:mesh, :settings, :balls) in _clothScenes) {
     final cpu = NativeCloth(mesh);
     addTearDown(cpu.dispose);
     final onDevice = ClothWorkload(mesh);
@@ -654,7 +679,7 @@ void main() {
     // Mutation: place a system with host code on a device that computes on
     // the CPU, and its kernels run interpreted while the core sits idle.
     final device = cpuComputeDevice();
-    final (:renderer, :frame) = _renderer(device);
+    final _Rig(:renderer, :frame) = _renderer(device);
     final cpu = NativeParticles(50)..emit(_spray(50));
     addTearDown(cpu.dispose);
     final onHost = ParticleCloudWorkload(50)..emit(_spray(50));
@@ -679,7 +704,7 @@ void main() {
       // Mutation: drop what was read back when the frame lets go, and the
       // particles start again from nothing.
       final device = cpuComputeDeviceStandingInForGpu();
-      final (:renderer, :frame) = _renderer(device);
+      final _Rig(:renderer, :frame) = _renderer(device);
       final onDevice = ParticleCloudWorkload(20)..emit(_spray(20));
       addTearDown(onDevice.dispose);
       final added = renderer.renderSteps.addWorkload(onDevice);

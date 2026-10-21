@@ -41,7 +41,7 @@ const int _size = 32;
 /// about four hundred pixels and its outline about ninety, so the two answers
 /// are not near each other and the threshold does not have to be delicate.
 Future<void> checkWireframeIsDrawnOrRefused(GraphicsDevice device) async {
-  final (:pass, :target, :draw) = _oneTriangle(device);
+  final _OneTriangle(:pass, :target, :draw) = _oneTriangle(device);
 
   if (!device.features.has(DeviceFeature.wireframe)) {
     var refused = false;
@@ -114,7 +114,7 @@ Future<void> checkPrimitiveTypesAreDrawnOrRefused(GraphicsDevice device) async {
   final painted = <PrimitiveType, int?>{};
 
   for (final type in PrimitiveType.values) {
-    final (:pass, :target, :draw) = _oneTriangle(device);
+    final _OneTriangle(:pass, :target, :draw) = _oneTriangle(device);
     var refused = false;
     try {
       pass.setPrimitiveType(type);
@@ -143,11 +143,12 @@ Future<void> checkPrimitiveTypesAreDrawnOrRefused(GraphicsDevice device) async {
   // **Refused exactly where unlisted**, since 1.0.0-rc.1: a strip or a
   // point is drawn by a device that lists its feature and refused by one
   // that does not, never the other way round.
-  for (final (type, feature) in <(PrimitiveType, DeviceFeature)>[
-    (PrimitiveType.triangleStrip, DeviceFeature.primitiveStrips),
-    (PrimitiveType.lineStrip, DeviceFeature.primitiveStrips),
-    (PrimitiveType.point, DeviceFeature.pointPrimitives),
-  ]) {
+  for (final MapEntry(key: type, value: feature)
+      in <PrimitiveType, DeviceFeature>{
+        PrimitiveType.triangleStrip: DeviceFeature.primitiveStrips,
+        PrimitiveType.lineStrip: DeviceFeature.primitiveStrips,
+        PrimitiveType.point: DeviceFeature.pointPrimitives,
+      }.entries) {
     final listed = device.features.has(feature);
     require(
       listed == (painted[type] != null),
@@ -237,7 +238,7 @@ TextureHandle _twoTriangles(
   PrimitiveType type,
   List<int> indices,
 ) {
-  final (:pass, :target, draw: _) = _oneTriangle(device);
+  final _OneTriangle(:pass, :target) = _oneTriangle(device);
   final vertex = device.shaders['DebugLineVertex']!;
   final vertices = Float32List.fromList(<double>[
     -0.9, -0.6, 0.5, 1, 1, 1, 1, //
@@ -268,8 +269,7 @@ TextureHandle _twoTriangles(
 /// The triangle sits inside the target rather than covering it, so its interior
 /// holds pixels no edge of it touches — which is the whole of the difference
 /// between a fill and an outline.
-({CommandEncoder pass, TextureHandle target, void Function() draw})
-_oneTriangle(GraphicsDevice device) {
+_OneTriangle _oneTriangle(GraphicsDevice device) {
   final vertex = device.shaders['DebugLineVertex'];
   final fragment = device.shaders['DebugLine'];
   require(
@@ -311,7 +311,7 @@ _oneTriangle(GraphicsDevice device) {
   ]);
   final indices = Uint16List.fromList(<int>[0, 1, 2]);
 
-  return (
+  return _OneTriangle(
     pass: pass,
     target: target,
     draw: () => pass
@@ -322,6 +322,20 @@ _oneTriangle(GraphicsDevice device) {
       ..bindIndexData(ByteData.sublistView(indices), IndexType.int16, 3)
       ..draw(),
   );
+}
+
+/// A pass open on a fresh target, and the call that draws one triangle into
+/// it — what [_oneTriangle] hands back.
+final class _OneTriangle {
+  const _OneTriangle({
+    required this.pass,
+    required this.target,
+    required this.draw,
+  });
+
+  final CommandEncoder pass;
+  final TextureHandle target;
+  final void Function() draw;
 }
 
 /// How many of [target]'s pixels are not the black it was cleared to.

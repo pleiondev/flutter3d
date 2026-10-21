@@ -6,13 +6,19 @@ library;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:test/test.dart';
 
-typedef _Item = ({String name, List<String> after, List<String> before});
+final class _Item {
+  const _Item({required this.name, required this.after, required this.before});
+
+  final String name;
+  final List<String> after;
+  final List<String> before;
+}
 
 _Item _item(
   String name, {
   List<String> after = const <String>[],
   List<String> before = const <String>[],
-}) => (name: name, after: after, before: before);
+}) => _Item(name: name, after: after, before: before);
 
 List<String> _order(List<_Item> items) => orderByConstraints<_Item>(
   items,

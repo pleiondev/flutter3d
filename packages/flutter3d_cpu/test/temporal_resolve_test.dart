@@ -30,12 +30,19 @@ RenderSettings _settings({bool temporal = true, double renderScale = 1.0}) =>
       ),
     );
 
-typedef _Staged = ({
-  CpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  CameraView view,
-});
+final class _Staged {
+  const _Staged({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.view,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraView view;
+}
 
 _Staged _staged() {
   final device = CpuDevice(
@@ -59,7 +66,7 @@ _Staged _staged() {
   final scene = Scene()
     ..add(box)
     ..add(camera);
-  return (
+  return _Staged(
     device: device,
     renderer: Renderer.create(device: device),
     scene: scene,
@@ -70,10 +77,7 @@ _Staged _staged() {
   );
 }
 
-({Uint8List pixels, FrameResult result}) _draw(
-  _Staged it,
-  RenderSettings settings,
-) {
+_Shot _draw(_Staged it, RenderSettings settings) {
   final result = it.renderer.render(
     width: _width,
     height: _height,
@@ -86,7 +90,7 @@ _Staged _staged() {
   for (var i = 0; i < hdr.length; i++) {
     pixels[i] = (hdr[i].clamp(0.0, 1.0) * 255).round();
   }
-  return (pixels: pixels, result: result);
+  return _Shot(pixels: pixels, result: result);
 }
 
 /// How many pixels are neither the box nor the background.
@@ -105,7 +109,7 @@ void main() {
     final hard = _between(_draw(plain, _settings(temporal: false)).pixels);
 
     final it = _staged();
-    late ({Uint8List pixels, FrameResult result}) last;
+    late _Shot last;
     for (var i = 0; i < 32; i++) {
       last = _draw(it, _settings());
     }
@@ -193,4 +197,12 @@ void main() {
     final off = _draw(_staged(), _settings(temporal: false, renderScale: 0.5));
     expect(off.result.frame.width, _width ~/ 2);
   });
+}
+
+/// The pixels a frame read back, and the result that drew it.
+final class _Shot {
+  const _Shot({required this.pixels, required this.result});
+
+  final Uint8List pixels;
+  final FrameResult result;
 }

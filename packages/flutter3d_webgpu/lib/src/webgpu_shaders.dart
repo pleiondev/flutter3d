@@ -113,8 +113,18 @@ const String webgpuEntryPoint = 'main';
 /// reflection travels with the code — a stage recompiled from a new bundle can
 /// put its uniform block on a different binding — so a swap that replaced the
 /// module and kept the old table would bind the right bytes to the wrong slot
-/// and draw something plausible. Assigning a record replaces all of it at once.
-typedef WebGpuCode = ({WebGpuStage stage, Object module});
+/// and draw something plausible. Assigning one value replaces all of it at
+/// once.
+final class WebGpuCode {
+  /// [stage]'s reflection and the [module] compiled from it.
+  const WebGpuCode({required this.stage, required this.module});
+
+  /// The stage's WGSL and the bindings reflected from it.
+  final WebGpuStage stage;
+
+  /// The module the compiler made of [stage]'s WGSL.
+  final Object module;
+}
 
 /// What a [ShaderHandle] carries here: one compiled stage, and which kind.
 final class WebGpuShader {
@@ -208,7 +218,10 @@ ShaderHandle compileWebGpuStage(
     backend: WebGpuShader(
       name: name,
       isVertex: isVertex,
-      code: (stage: packed, module: compiler.compileModule(name, packed.wgsl)),
+      code: WebGpuCode(
+        stage: packed,
+        module: compiler.compileModule(name, packed.wgsl),
+      ),
     ),
     name: name,
   );
@@ -279,15 +292,19 @@ WebGpuStage packMaterialBlocks(WebGpuStage stage) {
     for (final found in ordered) {
       wgsl = wgsl.replaceRange(found.start, found.end, '');
     }
-    for (final (index, name) in names.indexed) {
+    for (var index = 0; index < names.length; index++) {
       wgsl = wgsl.replaceAll(
-        RegExp('(?<![\\w.])${RegExp.escape(name)}(?!\\w)'),
+        RegExp('(?<![\\w.])${RegExp.escape(names[index])}(?!\\w)'),
         '$variable.m$index',
       );
     }
     final members = <String>[
-      for (final (index, found) in declarations.indexed)
-        _packedMember(index, own[index].sizeInBytes, found.group(2)!),
+      for (var index = 0; index < declarations.length; index++)
+        _packedMember(
+          index,
+          own[index].sizeInBytes,
+          declarations[index].group(2)!,
+        ),
     ];
     wgsl =
         'struct $type {\n${members.join('\n')}\n}\n'
@@ -597,7 +614,16 @@ Set<int>? wgslFragmentOutputs(String wgsl) {
 /// other's use of it. Two booleans rather than the API's flag word because
 /// nothing in this file may import `dart:js_interop`, and turning a pair of
 /// facts into `GPUShaderStage` bits is one line in `webgpu_types.dart`.
-typedef WebGpuVisibility = ({bool vertex, bool fragment});
+final class WebGpuVisibility {
+  /// Seen by the [vertex] stage, the [fragment] stage, or both.
+  const WebGpuVisibility({required this.vertex, required this.fragment});
+
+  /// Whether the vertex stage declares the binding.
+  final bool vertex;
+
+  /// Whether the fragment stage declares the binding.
+  final bool fragment;
+}
 
 /// One uniform block of a group, and which stages see it.
 final class WebGpuBoundBlock {
@@ -845,7 +871,7 @@ List<WebGpuGroupShape> _groupShapes(
           ))
             WebGpuBoundBlock(
               block: block,
-              visibility: (
+              visibility: WebGpuVisibility(
                 vertex: declaresBlock(vertex, group, block.binding),
                 fragment: declaresBlock(fragment, group, block.binding),
               ),
@@ -864,7 +890,7 @@ List<WebGpuGroupShape> _groupShapes(
           ))
             WebGpuBoundSampler(
               sampler: sampler,
-              visibility: (
+              visibility: WebGpuVisibility(
                 vertex: declaresSampler(vertex, group, sampler.textureBinding),
                 fragment: declaresSampler(
                   fragment,

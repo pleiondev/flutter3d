@@ -66,7 +66,7 @@ MeshData _skinnedTriangle() {
 
 /// A scene holding the triangle, skinned by two joints, the second turned
 /// and moved; and the camera that looks at it.
-(Scene, MeshNode, CameraNode) _scene(GraphicsDevice device) {
+_Skinned _scene(GraphicsDevice device) {
   final root = SceneNode(name: 'root');
   final bent = SceneNode(name: 'bent')
     ..setPosition(0.25, 0.5, 0.0)
@@ -90,7 +90,7 @@ MeshData _skinnedTriangle() {
     ..add(bent)
     ..add(mesh)
     ..add(camera);
-  return (scene, mesh, camera);
+  return _Skinned(scene, mesh, camera);
 }
 
 /// Hands on the scene's colour, and copies the skinned vertices it is given
@@ -191,7 +191,7 @@ void main() {
     );
     final registry = DeviceRegistry<Object>();
     final renderer = Renderer.create(device: device);
-    final (scene, mesh, camera) = _scene(device);
+    final _Skinned(:scene, :mesh, :camera) = _scene(device);
     final copied = <Float32List>[];
     final hook = LinearBlendSkinning();
     registry.adopt(device);
@@ -231,7 +231,7 @@ void main() {
     final cpu = registerCpuBackend(registry);
     addTearDown(cpu.cancel);
     final renderer = Renderer.create(device: device);
-    final (scene, _, camera) = _scene(device);
+    final _Skinned(:scene, :camera) = _scene(device);
     const hook = _Fill();
     registry.adopt(device);
     renderer.hooks.addSkinningHook(hook);
@@ -261,4 +261,13 @@ Float32List _standard(Float32List vertices, int count) {
     for (var v = 0; v < count; v++)
       ...vertices.sublist(v * from, v * from + to),
   ]);
+}
+
+/// The skinned scene, its mesh and the camera that looks at it.
+final class _Skinned {
+  const _Skinned(this.scene, this.mesh, this.camera);
+
+  final Scene scene;
+  final MeshNode mesh;
+  final CameraNode camera;
 }

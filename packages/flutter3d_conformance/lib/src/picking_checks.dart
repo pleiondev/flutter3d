@@ -136,7 +136,9 @@ Future<void> checkObjectIdDrawsAndDecodes(GraphicsDevice device) async {
   final read = await device.readback(target);
   final bytes = read.buffer.asUint8List();
   final at = ((_size ~/ 2) * _size + _size ~/ 2) * 4;
-  final (red, green, blue) = (bytes[at], bytes[at + 1], bytes[at + 2]);
+  final red = bytes[at];
+  final green = bytes[at + 1];
+  final blue = bytes[at + 2];
   final decoded = red + green * 256 + blue * 65536;
 
   require(

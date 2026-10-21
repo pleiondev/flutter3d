@@ -164,18 +164,18 @@ final class CsgNode {
   /// mutating one tree's own [polygons] can never reach the other's.
   CsgNode clone() {
     final root = CsgNode();
-    final stack = <(CsgNode, CsgNode)>[(this, root)];
+    final stack = <_ClonePair>[_ClonePair(this, root)];
     while (stack.isNotEmpty) {
-      final (original, target) = stack.removeLast();
+      final _ClonePair(:original, :target) = stack.removeLast();
       target.plane = original.plane;
       target.polygons = List<CsgPolygon>.of(original.polygons);
       if (original.front != null) {
         target.front = CsgNode();
-        stack.add((original.front!, target.front!));
+        stack.add(_ClonePair(original.front!, target.front!));
       }
       if (original.back != null) {
         target.back = CsgNode();
-        stack.add((original.back!, target.back!));
+        stack.add(_ClonePair(original.back!, target.back!));
       }
     }
     return root;
@@ -187,9 +187,9 @@ final class CsgNode {
   /// with it joins [polygons] directly, and everything else queues for the
   /// front or back child a further frame builds.
   void build(List<CsgPolygon> initialPolygons, CsgTolerance tolerance) {
-    final stack = <(CsgNode, List<CsgPolygon>)>[(this, initialPolygons)];
+    final stack = <_NodeWork>[_NodeWork(this, initialPolygons)];
     while (stack.isNotEmpty) {
-      final (node, polys) = stack.removeLast();
+      final _NodeWork(:node, :polys) = stack.removeLast();
       if (polys.isEmpty) continue;
       node.plane ??= polys.first.plane;
       final front = <CsgPolygon>[];
@@ -207,11 +207,11 @@ final class CsgNode {
       }
       if (front.isNotEmpty) {
         node.front ??= CsgNode();
-        stack.add((node.front!, front));
+        stack.add(_NodeWork(node.front!, front));
       }
       if (back.isNotEmpty) {
         node.back ??= CsgNode();
-        stack.add((node.back!, back));
+        stack.add(_NodeWork(node.back!, back));
       }
     }
   }
@@ -246,9 +246,9 @@ final class CsgNode {
     CsgTolerance tolerance,
   ) {
     final output = <CsgPolygon>[];
-    final stack = <(CsgNode, List<CsgPolygon>)>[(this, polygons)];
+    final stack = <_NodeWork>[_NodeWork(this, polygons)];
     while (stack.isNotEmpty) {
-      final (node, polys) = stack.removeLast();
+      final _NodeWork(:node, :polys) = stack.removeLast();
       final plane = node.plane;
       if (plane == null) {
         output.addAll(polys);
@@ -260,12 +260,12 @@ final class CsgNode {
         _splitPolygon(plane, polygon, front, back, front, back, tolerance);
       }
       if (node.front != null) {
-        stack.add((node.front!, front));
+        stack.add(_NodeWork(node.front!, front));
       } else {
         output.addAll(front);
       }
       if (node.back != null) {
-        stack.add((node.back!, back));
+        stack.add(_NodeWork(node.back!, back));
       }
       // No `else` for back: matches the original's own `back = []`.
     }
@@ -613,4 +613,20 @@ EditMesh? _fromPolygons(List<CsgPolygon> polygons) {
 
   final MergedMesh(mesh: welded) = mergeByDistance(mesh);
   return welded;
+}
+
+/// A node of the tree being copied and its counterpart in the copy.
+final class _ClonePair {
+  const _ClonePair(this.original, this.target);
+
+  final CsgNode original;
+  final CsgNode target;
+}
+
+/// A node still to visit and the polygons queued for it.
+final class _NodeWork {
+  const _NodeWork(this.node, this.polys);
+
+  final CsgNode node;
+  final List<CsgPolygon> polys;
 }

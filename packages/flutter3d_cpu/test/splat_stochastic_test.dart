@@ -33,14 +33,14 @@ const int _width = 64;
 const int _height = 48;
 
 /// Round splats of [sigma] at the given places, colours and opacities.
-SplatCloud _cloud(List<(Vector3, Vector4)> splats, {double sigma = 0.6}) {
+SplatCloud _cloud(List<_Splat> splats, {double sigma = 0.6}) {
   final n = splats.length;
   final centers = Float32List(n * 3);
   final colors = Float32List(n * 4);
   final scales = Float32List(n * 3);
   final rotations = Float32List(n * 4);
   for (var i = 0; i < n; i++) {
-    final (where, color) = splats[i];
+    final _Splat(:where, :color) = splats[i];
     centers.setAll(i * 3, <double>[where.x, where.y, where.z]);
     colors.setAll(i * 4, <double>[color.x, color.y, color.z, color.w]);
     scales.setAll(i * 3, <double>[sigma, sigma, sigma]);
@@ -58,10 +58,10 @@ SplatCloud _cloud(List<(Vector3, Vector4)> splats, {double sigma = 0.6}) {
 /// three layers, so a pixel's colour depends on every splat's verdict at
 /// once. Listed far to near on purpose — the unsorted draw takes them in
 /// this order, and the depth test is what has to put the red one on top.
-SplatCloud _layers() => _cloud(<(Vector3, Vector4)>[
-  (Vector3(0.3, 0.2, -1.0), Vector4(0.0, 0.0, 1.0, 0.9)),
-  (Vector3(0.0, 0.0, 1.0), Vector4(1.0, 0.0, 0.0, 0.5)),
-  (Vector3(-0.3, -0.1, 0.0), Vector4(0.0, 1.0, 0.0, 0.5)),
+SplatCloud _layers() => _cloud(<_Splat>[
+  _Splat(Vector3(0.3, 0.2, -1.0), Vector4(0.0, 0.0, 1.0, 0.9)),
+  _Splat(Vector3(0.0, 0.0, 1.0), Vector4(1.0, 0.0, 0.0, 0.5)),
+  _Splat(Vector3(-0.3, -0.1, 0.0), Vector4(0.0, 1.0, 0.0, 0.5)),
 ]);
 
 /// [frames] frames of [cloud] drawn as [composite]; the last one as read
@@ -185,9 +185,9 @@ void main() {
     // shows where red was dropped *and* green kept: `(1 - p) p`. With one
     // number for both splats green would be kept only where red was too, and
     // would never show at all.
-    final cloud = _cloud(<(Vector3, Vector4)>[
-      (Vector3(0.0, 0.0, -0.5), Vector4(0.0, 1.0, 0.0, 0.6)),
-      (Vector3(0.0, 0.0, 0.5), Vector4(1.0, 0.0, 0.0, 0.6)),
+    final cloud = _cloud(<_Splat>[
+      _Splat(Vector3(0.0, 0.0, -0.5), Vector4(0.0, 1.0, 0.0, 0.6)),
+      _Splat(Vector3(0.0, 0.0, 0.5), Vector4(1.0, 0.0, 0.0, 0.6)),
     ], sigma: 1.5);
     var red = 0;
     var green = 0;
@@ -237,4 +237,12 @@ void main() {
     );
     expect(automatic, sorted);
   });
+}
+
+/// A splat's place and its colour with opacity.
+final class _Splat {
+  const _Splat(this.where, this.color);
+
+  final Vector3 where;
+  final Vector4 color;
 }

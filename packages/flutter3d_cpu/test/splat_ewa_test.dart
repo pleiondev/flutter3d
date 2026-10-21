@@ -34,7 +34,7 @@ SplatCloud _one(Vector3 center, Vector3 scale) => SplatCloud(
 
 /// The HDR frame of [cloud] seen from the origin down −Z, and the pixel its
 /// centre lands on.
-(Float32List, int, int) _draw(SplatCloud cloud) {
+_Splat _draw(SplatCloud cloud) {
   final device = CpuDevice(
     width: _width,
     height: _height,
@@ -66,7 +66,7 @@ SplatCloud _one(Vector3 center, Vector3 scale) => SplatCloud(
       .transformed(
         Vector4(cloud.centers[0], cloud.centers[1], cloud.centers[2], 1.0),
       );
-  return (
+  return _Splat(
     device.readHdrPixels(result.frame),
     ((clip.x / clip.w * 0.5 + 0.5) * _width).floor(),
     ((0.5 - clip.y / clip.w * 0.5) * _height).floor(),
@@ -86,7 +86,7 @@ void main() {
     // √0.3 px of standard deviation up the screen, so its row is lit across
     // the disc's width. Mutation: drop the dilation in `SplatQuads.build` and
     // the quad has no height, so no pixel is lit.
-    final (frame, _, y) = _draw(
+    final _Splat(:frame, :y) = _draw(
       _one(Vector3(0.0, 0.0, -6.0), Vector3(0.5, 0.0, 0.5)),
     );
     expect(_litInRow(frame, y), greaterThan(8));
@@ -98,7 +98,7 @@ void main() {
     // about half a metre in the splat's plane, tens of pixels. Taken from
     // right and up alone it would be the 2 cm, a pixel or two. Mutation: drop
     // the lean and the row is lit across a handful of pixels.
-    final (frame, x, y) = _draw(
+    final _Splat(:frame, :x, :y) = _draw(
       _one(Vector3(2.5, 0.0, -5.0), Vector3(0.02, 0.02, 1.0)),
     );
     expect(x, lessThan(_width));
@@ -111,4 +111,13 @@ void main() {
     ].length;
     expect(column, lessThan(lit ~/ 3), reason: '$column pixels tall');
   });
+}
+
+/// The HDR frame of a splat, and the pixel its centre lands on.
+final class _Splat {
+  const _Splat(this.frame, this.x, this.y);
+
+  final Float32List frame;
+  final int x;
+  final int y;
 }

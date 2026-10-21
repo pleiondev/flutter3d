@@ -8,6 +8,10 @@ earns its badge with the render checks, `runPluginConformance` writes its
 report, and `PluginBudget.stepLimit` is a `Duration`. `dart fix` and
 `migrate` carry the renames.
 
+- **Breaking: a fuzz draw's vertex is a `FuzzVertex`.** `FuzzDraw.triangles`
+  holds exported `FuzzVertex` objects where it held records; a draw built
+  by hand writes `FuzzVertex(x: …, y: …, z: …, rgba: …)`, and the fields
+  read as before.
 - **Breaking: `PluginBudget.stepMicroseconds` is `PluginBudget.stepLimit`, a
   `Duration`.** A budget a caller sets is a `Duration`; the manifest still
   writes `"stepMicroseconds"` in whole microseconds.

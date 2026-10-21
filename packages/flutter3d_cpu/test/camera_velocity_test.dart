@@ -60,13 +60,21 @@ final class _VelocityProbe extends RenderNode {
   }
 }
 
-typedef _Staged = ({
-  CpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  CameraNode camera,
-  _VelocityProbe probe,
-});
+final class _Staged {
+  const _Staged({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+    required this.probe,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
+  final _VelocityProbe probe;
+}
 
 /// The scene in front of a camera, with the probe placed unless [probed] is
 /// false: a placed node that reads the velocity is itself a reader, and
@@ -85,7 +93,7 @@ _Staged _staged({bool probed = true}) {
   final probe = _VelocityProbe(device);
   final renderer = Renderer.create(device: device);
   if (probed) renderer.renderSteps.addNode(probe);
-  return (
+  return _Staged(
     device: device,
     renderer: renderer,
     scene: scene,
@@ -106,9 +114,9 @@ Float32List _velocity(_Staged it) {
   return it.probe.last!;
 }
 
-({double x, double y}) _at(Float32List v, int x, int y) {
+_Velocity _at(Float32List v, int x, int y) {
   final i = (y * _width + x) * 4;
-  return (x: v[i], y: v[i + 1]);
+  return _Velocity(x: v[i], y: v[i + 1]);
 }
 
 void main() {
@@ -245,4 +253,12 @@ void main() {
       expect(_at(v, x, _height ~/ 2).x, greaterThan(0.1 / halfWidth));
     });
   });
+}
+
+/// One pixel's screen velocity.
+final class _Velocity {
+  const _Velocity({required this.x, required this.y});
+
+  final double x;
+  final double y;
 }

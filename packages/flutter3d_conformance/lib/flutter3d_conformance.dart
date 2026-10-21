@@ -92,6 +92,7 @@ export 'src/fuzz/fuzz.dart'
         FuzzProgram,
         FuzzRandom,
         FuzzTransform,
+        FuzzVertex,
         SplitDraw,
         SwapDisjointDraws,
         drawFuzzProgram,

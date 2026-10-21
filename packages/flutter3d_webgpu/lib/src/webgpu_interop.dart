@@ -1373,21 +1373,25 @@ GPURenderPassTimestampWrites? gpuTimestampWrites(
   GPUQuerySet set,
   int? beginning,
   int? end,
-) => switch ((beginning, end)) {
-  (final int b, final int e) => GPURenderPassTimestampWrites(
-    querySet: set,
-    beginningOfPassWriteIndex: b,
-    endOfPassWriteIndex: e,
-  ),
-  (final int b, null) => GPURenderPassTimestampWrites.beginning(
-    querySet: set,
-    beginningOfPassWriteIndex: b,
-  ),
-  (null, final int e) => GPURenderPassTimestampWrites.end(
-    querySet: set,
-    endOfPassWriteIndex: e,
-  ),
-  (null, null) => null,
+) => switch (beginning) {
+  final int b => switch (end) {
+    final int e => GPURenderPassTimestampWrites(
+      querySet: set,
+      beginningOfPassWriteIndex: b,
+      endOfPassWriteIndex: e,
+    ),
+    null => GPURenderPassTimestampWrites.beginning(
+      querySet: set,
+      beginningOfPassWriteIndex: b,
+    ),
+  },
+  null => switch (end) {
+    final int e => GPURenderPassTimestampWrites.end(
+      querySet: set,
+      endOfPassWriteIndex: e,
+    ),
+    null => null,
+  },
 };
 
 /// A set of queries — here only ever timestamps — `H2`.

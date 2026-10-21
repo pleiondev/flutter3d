@@ -57,7 +57,7 @@ final class ChunkedFloat32 {
 
   /// A new version with [edits] applied, sharing every chunk they did not
   /// touch. Returns the version and how many bytes are not shared with this one.
-  (ChunkedFloat32, int) write(Map<int, double> edits) {
+  ChunkedWrite write(Map<int, double> edits) {
     final copied = <int>{};
     final chunks = List<Float32List>.of(_chunks, growable: false);
     for (final entry in edits.entries) {
@@ -67,7 +67,7 @@ final class ChunkedFloat32 {
       }
       chunks[chunk][entry.key % chunkSize] = entry.value;
     }
-    return (
+    return ChunkedWrite(
       ChunkedFloat32._(length, chunkSize, chunks),
       copied.length * chunkSize * 4,
     );
@@ -84,8 +84,7 @@ final class PatchedFloat32 {
   PatchedFloat32(int length) : values = Float32List(length);
 
   final Float32List values;
-  final List<(Int32List indices, Float32List before)> log =
-      <(Int32List, Float32List)>[];
+  final List<PatchStep> log = <PatchStep>[];
 
   /// Applies [edits] and records what they replaced. Returns the bytes the
   /// step added to the log.
@@ -99,13 +98,13 @@ final class PatchedFloat32 {
       values[entry.key] = entry.value;
       i++;
     }
-    log.add((indices, before));
+    log.add(PatchStep(indices, before));
     return edits.length * 8;
   }
 
   /// Takes the last step back.
   void undo() {
-    final (indices, before) = log.removeLast();
+    final PatchStep(:indices, :before) = log.removeLast();
     for (var i = 0; i < indices.length; i++) {
       values[indices[i]] = before[i];
     }
@@ -170,7 +169,7 @@ void main() {
       final base = ChunkedFloat32(floats, chunkSize);
       var bytes = 0;
       bench('chunked copy-on-write, chunk $chunkSize', 20, () {
-        final (_, cost) = base.write(step);
+        final ChunkedWrite(unsharedBytes: cost) = base.write(step);
         bytes = cost;
       });
       final share = bytes / fullCopyBytes * 100;
@@ -195,4 +194,29 @@ void main() {
     final flat = Float32List(floats);
     bench('a full copy, for scale', 20, () => Float32List.fromList(flat));
   }
+}
+
+/// What one [ChunkedFloat32.write] produced.
+final class ChunkedWrite {
+  /// Wraps the new version and its cost.
+  const ChunkedWrite(this.version, this.unsharedBytes);
+
+  /// The version with the edits applied.
+  final ChunkedFloat32 version;
+
+  /// How many bytes of [version] are not shared with the one written to.
+  final int unsharedBytes;
+}
+
+/// One entry of [PatchedFloat32.log]: which floats a step overwrote and the
+/// values they held before it.
+final class PatchStep {
+  /// Wraps the indices and the old values.
+  const PatchStep(this.indices, this.before);
+
+  /// The overwritten positions.
+  final Int32List indices;
+
+  /// The values at [indices] before the step.
+  final Float32List before;
 }

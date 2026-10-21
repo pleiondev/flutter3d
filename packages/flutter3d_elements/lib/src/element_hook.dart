@@ -694,8 +694,7 @@ final class ElementSwitches extends PluginRegistry {
   /// A registry with no switch declared.
   ElementSwitches();
 
-  final List<({ElementSwitch declared, String owner})> _switches =
-      <({ElementSwitch declared, String owner})>[];
+  final List<_DeclaredSwitch> _switches = <_DeclaredSwitch>[];
 
   /// Every switch declared, in the order declared.
   List<ElementSwitch> get switches => <ElementSwitch>[
@@ -727,7 +726,7 @@ final class ElementSwitches extends PluginRegistry {
         );
       }
     }
-    final entry = (declared: declared, owner: owner);
+    final entry = _DeclaredSwitch(declared: declared, owner: owner);
     _switches.add(entry);
     final registration = Registration(() => _switches.remove(entry));
     scope?.track(registration);
@@ -770,4 +769,12 @@ final class _ScopedSwitches extends ElementSwitches {
 
   @override
   ElementSwitches forPlugin(PluginScope scope) => _of.forPlugin(scope);
+}
+
+/// A switch declared, and who declared it: a plugin's id, or `'app'`.
+final class _DeclaredSwitch {
+  const _DeclaredSwitch({required this.declared, required this.owner});
+
+  final ElementSwitch declared;
+  final String owner;
 }

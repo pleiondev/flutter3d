@@ -198,8 +198,10 @@ void main() {
       expect(block.binding, 0);
       expect(block.sizeInBytes, 80);
       expect(
-        block.members.map((m) => (m.name, m.offsetInBytes, m.sizeInBytes)),
-        <(String, int, int)>[('mvp', 0, 64), ('tint', 64, 16)],
+        block.members.map(
+          (m) => _Member(m.name, m.offsetInBytes, m.sizeInBytes),
+        ),
+        const <_Member>[_Member('mvp', 0, 64), _Member('tint', 64, 16)],
       );
     });
 
@@ -224,11 +226,13 @@ void main() {
 
       final block = prepared.blocks.single;
       expect(
-        block.members.map((m) => (m.name, m.offsetInBytes, m.sizeInBytes)),
-        <(String, int, int)>[
-          ('light_position', 0, 128),
-          ('faces', 128, 2304),
-          ('params', 2432, 16),
+        block.members.map(
+          (m) => _Member(m.name, m.offsetInBytes, m.sizeInBytes),
+        ),
+        const <_Member>[
+          _Member('light_position', 0, 128),
+          _Member('faces', 128, 2304),
+          _Member('params', 2432, 16),
         ],
       );
       expect(block.sizeInBytes, 2448);
@@ -278,7 +282,7 @@ void main() {
         'out vec4 frag_color;\n'
         'void main() { frag_color = v_color; }\n';
 
-    ({String vertex, String fragment}) pair() {
+    _PreparedStages pair() {
       final numbering = assignVaryingLocations(<Set<String>>[
         scanVaryings(
           resolveIncludes(vertexSource, sources, from: 'a.vert'),
@@ -291,7 +295,7 @@ void main() {
           fragment: true,
         ),
       ]);
-      return (
+      return _PreparedStages(
         vertex: prepare(
           vertexSource,
           sources: sources,
@@ -410,10 +414,12 @@ void main() {
       );
 
       expect(
-        prepared.attributes.map((a) => (a.name, a.location, a.format)),
-        <(String, int, String)>[
-          ('position', 3, 'float32x2'),
-          ('corner_ray', 0, 'float32x3'),
+        prepared.attributes.map(
+          (a) => _Attribute(a.name, a.location, a.format),
+        ),
+        const <_Attribute>[
+          _Attribute('position', 3, 'float32x2'),
+          _Attribute('corner_ray', 0, 'float32x3'),
         ],
       );
     });
@@ -618,4 +624,56 @@ void main() {
     );
     expect(once(), contains('layout(location = 0) in vec2 v_a;'));
   });
+}
+
+/// A block member as the test compares it: name, offset and size in bytes.
+final class _Member {
+  const _Member(this.name, this.offset, this.size);
+
+  final String name;
+  final int offset;
+  final int size;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Member &&
+      other.name == name &&
+      other.offset == offset &&
+      other.size == size;
+
+  @override
+  int get hashCode => Object.hash(name, offset, size);
+
+  @override
+  String toString() => '($name, $offset, $size)';
+}
+
+/// A vertex attribute as the test compares it: name, location and format.
+final class _Attribute {
+  const _Attribute(this.name, this.location, this.format);
+
+  final String name;
+  final int location;
+  final String format;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Attribute &&
+      other.name == name &&
+      other.location == location &&
+      other.format == format;
+
+  @override
+  int get hashCode => Object.hash(name, location, format);
+
+  @override
+  String toString() => '($name, $location, $format)';
+}
+
+/// The prepared GLSL of a vertex stage and a fragment stage.
+final class _PreparedStages {
+  const _PreparedStages({required this.vertex, required this.fragment});
+
+  final String vertex;
+  final String fragment;
 }

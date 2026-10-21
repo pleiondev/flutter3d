@@ -232,8 +232,8 @@ MappedUv mapUv(
     return MappedUv(u: v[kVUv], v: v[kVUv + 1], footprint: plain);
   }
   final o = slot * 8;
-  final (m00, m01, m02) = (rows[o], rows[o + 1], rows[o + 2]);
-  final (m10, m11, m12) = (rows[o + 4], rows[o + 5], rows[o + 6]);
+  final m00 = rows[o], m01 = rows[o + 1], m02 = rows[o + 2];
+  final m10 = rows[o + 4], m11 = rows[o + 5], m12 = rows[o + 6];
   final dudx = m00 * plain.dudx + m01 * plain.dvdx;
   final dvdx = m10 * plain.dudx + m11 * plain.dvdx;
   final dudy = m00 * plain.dudy + m01 * plain.dvdy;
@@ -599,12 +599,10 @@ void applyNormalMap(
   final rows = transformed ? b.read('LayerInfo', 'uv_transform') : null;
   if (rows != null && rows.length >= kMapNormal * 8 + 8) {
     const o = kMapNormal * 8;
-    final (m00, m01, m10, m11) = (
-      rows[o],
-      rows[o + 1],
-      rows[o + 4],
-      rows[o + 5],
-    );
+    final m00 = rows[o];
+    final m01 = rows[o + 1];
+    final m10 = rows[o + 4];
+    final m11 = rows[o + 5];
     final flip = m00 * m11 - m01 * m10 < 0.0 ? -1.0 : 1.0;
     final front = c.frontFacing ? bitangent : -bitangent;
     final turned = (t * m11 + front * m10)..scale(flip);

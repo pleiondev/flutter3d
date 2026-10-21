@@ -60,7 +60,28 @@ final class FuzzRandom {
 }
 
 /// One vertex of a probe triangle: where, and what colour.
-typedef FuzzVertex = ({double x, double y, double z, List<double> rgba});
+final class FuzzVertex {
+  /// A vertex at clip-space [x], [y], depth [z], coloured [rgba].
+  const FuzzVertex({
+    required this.x,
+    required this.y,
+    required this.z,
+    required this.rgba,
+  });
+
+  /// The x in clip space, −1 to 1 across the viewport (the generator
+  /// reaches past both edges).
+  final double x;
+
+  /// Clip-space y, −1 at the bottom of the viewport to 1 at the top.
+  final double y;
+
+  /// Depth, 0 to 1.
+  final double z;
+
+  /// Red, green, blue and alpha, each 0 to 1.
+  final List<double> rgba;
+}
 
 /// A draw and the state it is drawn with.
 final class FuzzDraw {
@@ -319,7 +340,7 @@ FuzzProgram generateFuzzProgram(int seed) {
     );
   }
 
-  FuzzVertex vertex() => (
+  FuzzVertex vertex() => FuzzVertex(
     x: random.between(-1.25, 1.25),
     y: random.between(-1.25, 1.25),
     z: random.between(0.0, 1.0),
@@ -484,7 +505,7 @@ List<FuzzTransform> transformsFor(FuzzProgram program, int seed) {
 /// row zero is the bottom maps the same triangle to the other half.
 /// Conservative on purpose: calling two draws disjoint that are not would
 /// make an honest backend fail.
-(int, int, int, int)? _coverage(FuzzDraw draw, FuzzProgram program) {
+_PixelBox? _coverage(FuzzDraw draw, FuzzProgram program) {
   var minX = double.infinity;
   var minY = double.infinity;
   var maxX = -double.infinity;
@@ -517,11 +538,21 @@ List<FuzzTransform> transformsFor(FuzzProgram program, int seed) {
     if (y1 > c.y + c.height) y1 = c.y + c.height;
   }
   if (x0 >= x1 || y0 >= y1) return null;
-  return (x0, y0, x1, y1);
+  return _PixelBox(x0, y0, x1, y1);
 }
 
-bool _overlap((int, int, int, int) a, (int, int, int, int) b) =>
-    a.$1 < b.$3 && b.$1 < a.$3 && a.$2 < b.$4 && b.$2 < a.$4;
+/// A box of pixels, [x0], [y0] inclusive to [x1], [y1] exclusive.
+final class _PixelBox {
+  const _PixelBox(this.x0, this.y0, this.x1, this.y1);
+
+  final int x0;
+  final int y0;
+  final int x1;
+  final int y1;
+}
+
+bool _overlap(_PixelBox a, _PixelBox b) =>
+    a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 // ---------------------------------------------------------------- running
 

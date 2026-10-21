@@ -24,13 +24,32 @@ const int _height = 64;
 Quaternion _turned(double angle) =>
     Quaternion.axisAngle(Vector3(0.0, 0.0, 1.0), angle);
 
-typedef _Staged = ({
-  CpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  MeshNode spoke,
-  CameraNode camera,
-});
+final class _Staged {
+  const _Staged({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.spoke,
+    required this.camera,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final MeshNode spoke;
+  final CameraNode camera;
+}
+
+/// A pixel of the frame, by column and row.
+final class _Pixel {
+  const _Pixel(this.x, this.y);
+
+  final int x;
+  final int y;
+
+  @override
+  String toString() => '($x, $y)';
+}
 
 _Staged _staged() {
   final device = CpuDevice(
@@ -57,7 +76,7 @@ _Staged _staged() {
         ..lookAt(Vector3.zero()),
     )
     ..add(camera);
-  return (
+  return _Staged(
     device: device,
     renderer: Renderer.create(device: device),
     scene: scene,
@@ -112,11 +131,7 @@ RenderSettings _blur({double shutter = 1.0}) => _sharp.copyWith(
 
 /// The pixels where [a] and [b] differ in any colour channel by more than
 /// [by] levels.
-List<(int, int)> _changed(
-  List<int> a,
-  List<int> b, {
-  int by = 0,
-}) => <(int, int)>[
+List<_Pixel> _changed(List<int> a, List<int> b, {int by = 0}) => <_Pixel>[
   for (var y = 0; y < _height; y++)
     for (var x = 0; x < _width; x++)
       if (<int>[0, 1, 2].any(
@@ -124,7 +139,7 @@ List<(int, int)> _changed(
             (a[(y * _width + x) * 4 + c] - b[(y * _width + x) * 4 + c]).abs() >
             by,
       ))
-        (x, y),
+        _Pixel(x, y),
 ];
 
 void main() {
@@ -170,9 +185,9 @@ void main() {
     final blurred = await _moved(_blur(), spin);
     final changed = _changed(sharp, blurred);
 
-    double fromHub((int, int) p) => math.sqrt(
-      math.pow(p.$1 + 0.5 - _width / 2, 2) +
-          math.pow(p.$2 + 0.5 - _height / 2, 2),
+    double fromHub(_Pixel p) => math.sqrt(
+      math.pow(p.x + 0.5 - _width / 2, 2) +
+          math.pow(p.y + 0.5 - _height / 2, 2),
     );
     final rim = changed.where((p) => fromHub(p) >= 14.0).length;
     // A level of tolerance at the hub: a sample that lands back on the pixel
@@ -222,7 +237,7 @@ void main() {
     final bottom = rows.reduce(math.max) + 1;
     expect(bottom - top, lessThan(_height ~/ 3), reason: 'the spoke is thin');
     expect(
-      changed.where((p) => p.$2 < top || p.$2 > bottom),
+      changed.where((p) => p.y < top || p.y > bottom),
       isEmpty,
       reason: 'a horizontal motion smeared something vertically',
     );

@@ -380,9 +380,13 @@ int _triangulateOne(
   });
   if (vertices.length < 4) return 0;
 
-  final triangles = <(int, int, int)>[];
+  // Three corner indices per triangle, flat.
+  final corners = <int>[];
   triangulator.triangulate(points, (int a, int b, int c) {
-    triangles.add((a, b, c));
+    corners
+      ..add(a)
+      ..add(b)
+      ..add(c);
   });
 
   // **Every cut is made on [face] itself, and that is a fact about two things
@@ -400,8 +404,10 @@ int _triangulateOne(
   // `splitFace`, which refuses a cut between neighbours and answers `none`.
   // Checking for them first was also written and also never changed an answer.
   var cuts = 0;
-  for (final (int a, int b, int c) in triangles) {
-    for (final (int from, int to) in <(int, int)>[(a, b), (b, c), (c, a)]) {
+  for (var t = 0; t < corners.length; t += 3) {
+    for (var k = 0; k < 3; k++) {
+      final from = corners[t + k];
+      final to = corners[t + (k + 1) % 3];
       final int piece = _splitBetween(mesh, face, vertices[from], vertices[to]);
       if (piece == EditMesh.none) continue;
       made.add(piece);

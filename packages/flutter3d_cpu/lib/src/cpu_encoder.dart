@@ -143,7 +143,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
   /// discarded, since the pass opened — what an occlusion query is the
   /// difference of.
   int _samplesPassed = 0;
-  ({CpuQueryResults results, int index, int start})? _occlusion;
+  _OpenOcclusion? _occlusion;
 
   final CpuStatistics _statistics = CpuStatistics();
   CpuOpenStatisticsQuery? _statisticsQuery;
@@ -363,7 +363,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
     int vertexCount, {
     int slot = 0,
   }) {
-    final backend = buffer.backend as ({ByteData bytes, GeometryUsage usage});
+    final backend = buffer.backend as CpuGeometry;
     _bindSlot(slot, _range(backend.bytes, buffer), vertexCount);
   }
 
@@ -402,7 +402,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
   @override
   void bindIndexBuffer(GeometryBuffer buffer, IndexType type, int indexCount) {
     type.checkFeatures(_features, backend: cpuBackendName);
-    final backend = buffer.backend as ({ByteData bytes, GeometryUsage usage});
+    final backend = buffer.backend as CpuGeometry;
     _indices = _range(backend.bytes, buffer);
     _indexType = type;
     _indexCount = indexCount;
@@ -728,7 +728,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
     if (_occlusion != null) {
       throw StateError('an occlusion query is already open in this pass');
     }
-    _occlusion = (
+    _occlusion = _OpenOcclusion(
       results: queryResultsOf(set, QueryType.occlusion, queryIndex),
       index: queryIndex,
       start: _samplesPassed,
@@ -828,22 +828,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
 
   /// The state a draw inherits from the calls before it, as one value — what
   /// [executeBundles] saves, resets and puts back.
-  ({
-    CpuPipeline? pipeline,
-    PrimitiveType primitive,
-    CullMode cull,
-    WindingOrder winding,
-    bool depthWrite,
-    CompareFunction depthCompare,
-    BlendState? blend,
-    BlendState? surfaceBlend,
-    StencilState stencilFront,
-    StencilState stencilBack,
-    DepthBias depthBias,
-    bool depthClamp,
-    List<ColorWriteMask> writeMasks,
-  })
-  _drawState() => (
+  _DrawState _drawState() => _DrawState(
     pipeline: _pipeline,
     primitive: _primitive,
     cull: _cull,
@@ -860,7 +845,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
   );
 
   /// What every pass opens with — the defaults the fields below start at.
-  static const _openingState = (
+  static const _openingState = _DrawState(
     pipeline: null,
     primitive: PrimitiveType.triangle,
     cull: CullMode.none,
@@ -880,24 +865,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
     ],
   );
 
-  void _restoreDrawState(
-    ({
-      CpuPipeline? pipeline,
-      PrimitiveType primitive,
-      CullMode cull,
-      WindingOrder winding,
-      bool depthWrite,
-      CompareFunction depthCompare,
-      BlendState? blend,
-      BlendState? surfaceBlend,
-      StencilState stencilFront,
-      StencilState stencilBack,
-      DepthBias depthBias,
-      bool depthClamp,
-      List<ColorWriteMask> writeMasks,
-    })
-    state,
-  ) {
+  void _restoreDrawState(_DrawState state) {
     _pipeline = state.pipeline;
     _primitive = state.primitive;
     _cull = state.cull;
@@ -1770,7 +1738,9 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
           (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (sy[1] - sy[0]);
       if (det != 0.0) {
         final inv = 1.0 / det;
-        final (ddx, ddy) = _scratch.derivativesFor(varyingCount);
+        final derivatives = _scratch.derivativesFor(varyingCount);
+        final ddx = derivatives.ddx;
+        final ddy = derivatives.ddy;
         context
           ..ddx = ddx
           ..ddy = ddy;
@@ -2233,4 +2203,51 @@ final class _Window {
   /// left exactly as it is for the whole range.
   double depthOf(double z) =>
       _fullDepth ? z : minDepth + z * (maxDepth - minDepth);
+}
+
+/// The occlusion query open in a pass: where its count goes, and the
+/// passed-sample count when it opened.
+final class _OpenOcclusion {
+  const _OpenOcclusion({
+    required this.results,
+    required this.index,
+    required this.start,
+  });
+
+  final CpuQueryResults results;
+  final int index;
+  final int start;
+}
+
+/// The state a draw inherits from the calls before it.
+final class _DrawState {
+  const _DrawState({
+    required this.pipeline,
+    required this.primitive,
+    required this.cull,
+    required this.winding,
+    required this.depthWrite,
+    required this.depthCompare,
+    required this.blend,
+    required this.surfaceBlend,
+    required this.stencilFront,
+    required this.stencilBack,
+    required this.depthBias,
+    required this.depthClamp,
+    required this.writeMasks,
+  });
+
+  final CpuPipeline? pipeline;
+  final PrimitiveType primitive;
+  final CullMode cull;
+  final WindingOrder winding;
+  final bool depthWrite;
+  final CompareFunction depthCompare;
+  final BlendState? blend;
+  final BlendState? surfaceBlend;
+  final StencilState stencilFront;
+  final StencilState stencilBack;
+  final DepthBias depthBias;
+  final bool depthClamp;
+  final List<ColorWriteMask> writeMasks;
 }

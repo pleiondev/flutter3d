@@ -67,6 +67,10 @@ void main() {
     ..writeln('// through glslangValidator and naga.')
     ..writeln('library;')
     ..writeln()
+    ..writeln(
+      "import 'package:flutter3d_shaders/kernel.dart' show WorkgroupSize;",
+    )
+    ..writeln()
     ..writeln("import 'webgpu_bundle_section.dart';")
     ..writeln("import 'webgpu_compute_stage.dart';")
     ..writeln()
@@ -94,8 +98,8 @@ void main() {
       ..write(compiled.wgsl)
       ..writeln("''',")
       ..writeln(
-        '    workgroupSize: (${size.group(1)}, ${size.group(2) ?? 1}, '
-        '${size.group(3) ?? 1}),',
+        '    workgroupSize: WorkgroupSize(${size.group(1)}, '
+        '${size.group(2) ?? 1}, ${size.group(3) ?? 1}),',
       )
       ..writeln('    storage: <WebGpuStorageBinding>[');
     for (final m in _storage.allMatches(glsl)) {

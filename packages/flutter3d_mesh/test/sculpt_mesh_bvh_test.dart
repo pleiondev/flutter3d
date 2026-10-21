@@ -38,10 +38,7 @@ EditMesh _grid({int cols = 8, int rows = 8}) {
 
 /// The nearest triangle [ray] hits, scanning every one of [mesh]'s own
 /// triangles directly — the oracle `pro-sc-04`'s own acceptance names.
-({int triangle, double distance})? _bruteForceRaycast(
-  SculptMesh mesh,
-  LocalRay ray,
-) {
+_BruteHit? _bruteForceRaycast(SculptMesh mesh, LocalRay ray) {
   var best = double.infinity;
   var found = -1;
   final a = Vector3.zero();
@@ -58,7 +55,7 @@ EditMesh _grid({int cols = 8, int rows = 8}) {
       found = t;
     }
   }
-  return found < 0 ? null : (triangle: found, distance: best);
+  return found < 0 ? null : _BruteHit(triangle: found, distance: best);
 }
 
 void main() {
@@ -173,4 +170,12 @@ void main() {
       expect(actual.distance, closeTo(expected.distance, 1e-6));
     });
   });
+}
+
+/// The triangle the brute-force scan found and how far along the ray.
+final class _BruteHit {
+  const _BruteHit({required this.triangle, required this.distance});
+
+  final int triangle;
+  final double distance;
 }

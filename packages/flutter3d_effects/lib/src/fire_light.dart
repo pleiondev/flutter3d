@@ -49,12 +49,11 @@ abstract final class Blackbody {
   /// Its colour in linear sRGB, the brightest channel one, opaque.
   static LinearColor color(double temperature) => _of(temperature).color;
 
-  static final Map<int, ({double efficacy, LinearColor color})> _seen =
-      <int, ({double efficacy, LinearColor color})>{};
+  static final Map<int, _BlackbodyLight> _seen = <int, _BlackbodyLight>{};
 
   /// Planck's spectrum against the CIE 1931 colour matching functions,
   /// 360 to 830 nm a nanometre at a time, by kelvin.
-  static ({double efficacy, LinearColor color}) _of(double temperature) =>
+  static _BlackbodyLight _of(double temperature) =>
       _seen.putIfAbsent(temperature.round().clamp(1, 1000000), () {
         final t = temperature.round().clamp(1, 1000000).toDouble();
         var x = 0.0, y = 0.0, z = 0.0;
@@ -70,7 +69,7 @@ abstract final class Blackbody {
         final g = -0.9689 * x + 1.8758 * y + 0.0415 * z;
         final bl = 0.0557 * x - 0.2040 * y + 1.0570 * z;
         final most = math.max(r, math.max(g, bl));
-        return (
+        return _BlackbodyLight(
           efficacy: radiance > 0
               ? Photometric.luminousEfficacy * y / radiance
               : 0.0,
@@ -113,4 +112,16 @@ abstract final class Blackbody {
 
   static double _z(double l) =>
       1.217 * _g(l, 437.0, 11.8, 36.0) + 0.681 * _g(l, 459.0, 26.0, 13.8);
+}
+
+/// What a blackbody at one temperature gives the eye: how much light a watt
+/// is worth, and its colour.
+final class _BlackbodyLight {
+  const _BlackbodyLight({required this.efficacy, required this.color});
+
+  /// Lumens a radiated watt is worth.
+  final double efficacy;
+
+  /// Linear sRGB, the brightest channel one.
+  final LinearColor color;
 }

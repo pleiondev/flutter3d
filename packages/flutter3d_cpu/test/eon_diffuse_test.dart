@@ -111,9 +111,9 @@ void main() {
   // darkens towards its rim by the cosine; under Oren–Nayar the facets
   // turned back to the light and the eye at once hold the rim up — the
   // flat look of the full moon, and of clay.
-  for (final (name, lighting) in <(String, LightingModel)>[
-    ('pbr', LightingModel.pbr),
-    ('pbrLayered', LightingModel.pbrLayered),
+  for (final _Model(:name, :lighting) in const <_Model>[
+    _Model('pbr', LightingModel.pbr),
+    _Model('pbrLayered', LightingModel.pbrLayered),
   ]) {
     test('rough-dielectrics: $name holds its rim up', () {
       final lambert = _flatness(
@@ -205,4 +205,12 @@ void main() {
       }
     }
   });
+}
+
+/// A lighting model and the name its golden scene goes by.
+final class _Model {
+  const _Model(this.name, this.lighting);
+
+  final String name;
+  final LightingModel lighting;
 }

@@ -51,14 +51,21 @@ final class ExpressionSystemSpec {
       ),
     };
     final system = text('system');
-    final (source, written) = switch ((json['source'], json['text'])) {
-      (final String source, null) when source.isNotEmpty => (source, null),
-      (null, final String written) when written.isNotEmpty => (null, written),
-      _ => throw DocumentFormatException(
+    final givenSource = json['source'], givenText = json['text'];
+    final source =
+        givenSource is String && givenSource.isNotEmpty && givenText == null
+        ? givenSource
+        : null;
+    final written =
+        givenSource == null && givenText is String && givenText.isNotEmpty
+        ? givenText
+        : null;
+    if (source == null && written == null) {
+      throw DocumentFormatException(
         'expression system "$system" is a "source" file or its "text", one '
         'of the two',
-      ),
-    };
+      );
+    }
     return ExpressionSystemSpec(
       system: system,
       phase: text('phase'),
