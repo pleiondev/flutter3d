@@ -618,7 +618,7 @@ final class PbrLightTypeContext {
 /// because golden images compare the two.
 final class PbrShader extends CpuFragmentShader {
   /// `pbr.frag`, the engine's own stage: no [hooks], not [layered].
-  /// `builtinCpuShaders` files it under `Pbr` and `PbrOpaque`.
+  /// `builtinCpuShaders` files it under `Pbr`, `PbrOpaque` and their twins.
   const PbrShader() : layered = false, hooks = null;
 
   /// `pbr_layered.frag`: the same stage with `F3D_LAYERED` — `M1`.

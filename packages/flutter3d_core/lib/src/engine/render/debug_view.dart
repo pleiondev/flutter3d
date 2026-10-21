@@ -355,7 +355,14 @@ final class DebugWipeSide {
 /// geometric normal, a roughness and a depth, and the channels a look-dev
 /// question is about — an albedo too bright, a metalness map read as sRGB, a
 /// seam in the UVs — exist only inside the lit stage. Each lit model asks
-/// `WriteDebugView` before it writes its light. A stage that is not a lit
+/// `WriteDebugView` before it writes its light, in a twin of its stage that
+/// the renderer draws through only while a view is on: the stages a frame
+/// with every view off draws are compiled without the views, which cost a
+/// phone's GPU a tenth of its frame as a branch nobody took. The first
+/// frame with a view on links the twins it needs, as the first frame with
+/// any other variant does; turning the view off goes back to pipelines
+/// already linked. A material that writes its own lighting has no twin and
+/// draws its light under every view. A stage that is not a lit
 /// material — the sky, particles, splats, glass's own pass — draws as it
 /// always does, and on a side that shows a channel it reaches the screen
 /// without the tone curve, so it reads brighter there than it is.

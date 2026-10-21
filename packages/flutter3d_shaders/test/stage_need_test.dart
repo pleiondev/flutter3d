@@ -20,6 +20,25 @@ void main() {
       ...ShaderStageNeed.engine,
     ];
     for (final name in names) {
+      // A debug twin comes with its stage, whichever need brings that.
+      final twinned = name.endsWith('Debug')
+          ? name.substring(0, name.length - 'Debug'.length)
+          : null;
+      if (twinned != null && names.contains(twinned)) {
+        expect(
+          ShaderStageNeed.bringing(name),
+          ShaderStageNeed.bringing(twinned),
+          reason: '$name should come with $twinned',
+        );
+        if (ShaderStageNeed.bringing(twinned) != ShaderStageNeed.base) {
+          expect(
+            ShaderStageNeed.base.stages,
+            isNot(contains(name)),
+            reason: 'the base carries no twin of a model it does not',
+          );
+        }
+        continue;
+      }
       final bringing = <String>[
         for (final need in needs)
           if (need.stages.contains(name)) need.name,
@@ -62,6 +81,16 @@ void main() {
     expect(ShaderStageNeed.byName('toon'), ShaderStageNeed.toon);
     expect(ShaderStageNeed.byName('base'), ShaderStageNeed.base);
     expect(ShaderStageNeed.byName('acme.glow'), isNull);
+  });
+
+  test('a debug twin is brought by its model\'s need', () {
+    // Mutation: leave the twins out of `bringing`. A project lit in toon
+    // would be told no need brings `ToonDebug`.
+    expect(ShaderStageNeed.bringing('ToonDebug'), ShaderStageNeed.toon);
+    expect(ShaderStageNeed.bringing('PbrDebug'), ShaderStageNeed.base);
+    expect(ShaderStageNeed.bringing('ImpostorDebug'), ShaderStageNeed.impostor);
+    expect(ShaderStageNeed.base.stages, contains('PbrDebug'));
+    expect(ShaderStageNeed.base.stages, isNot(contains('ToonDebug')));
   });
 
   test('a missing stage names the need that brings it', () {

@@ -12,6 +12,18 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **A debug view draws through a debug twin, and only then.** The renderer
+  picks the twin of the stage a draw would use, `<stage>Debug` — the plain
+  stage's or the opaque variant's — while a view is on for it, the frame's
+  or its subtree's own, and goes back to the plain stages when the view is
+  off; both pipelines are held, so the switch back links nothing. The
+  stages a frame with every view off draws no longer carry the views,
+  which cost a phone's GPU a tenth of its frame. A stage without a twin
+  draws its light under every view. The material language emits a twin for
+  a material lit by the standard model (`emitMaterialDebugStages`,
+  `materialDebugStageName`, `emitMaterialFragment(debugViews:)`), at build
+  time and at run time alike.
+
 - **Resolves outside the workspace again.** A dev dependency on the
   null backend, an example that is not published, made `dart pub get`
   in the package fail anywhere but this repository; the corpus test

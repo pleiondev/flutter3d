@@ -28,9 +28,12 @@ import 'package:flutter_test/flutter_test.dart';
 const int _unassigned = 0xFFFFFFFF;
 
 /// Dropped on purpose, and never bound: `LightingModel.lambert` says
-/// `usesMetallicRoughnessMap: false`, so the renderer does not ask for it.
+/// `usesMetallicRoughnessMap: false`, so the renderer does not ask for it —
+/// of the plain stage, nor of its debug twin, which is that stage's text with
+/// the views compiled in.
 const Set<String> _knownUnbound = <String>{
   'Lambert/metallic_roughness_texture',
+  'LambertDebug/metallic_roughness_texture',
 };
 
 String? _impellerc() {

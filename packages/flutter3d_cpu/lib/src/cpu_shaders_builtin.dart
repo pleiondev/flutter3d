@@ -184,6 +184,23 @@ Map<String, CpuStage> builtinCpuShaders() {
     'PbrOpaque': const CpuStage.fragment(PbrShader()),
     'PbrLayeredOpaque': const CpuStage.fragment(PbrShader.layered()),
     'ToonOpaque': const CpuStage.fragment(ToonShader()),
+    // The debug twins: the stages and opaque variants with `F3D_DEBUG_VIEWS`
+    // compiled in, which the renderer draws through only while a view is on.
+    // The same transcriptions again — here the views stay a branch in
+    // `writeDebugView`, which costs a rasteriser in Dart nothing it would
+    // notice.
+    'UnlitDebug': const CpuStage.fragment(UnlitShader()),
+    'LambertDebug': const CpuStage.fragment(LambertShader()),
+    'BlinnPhongDebug': const CpuStage.fragment(BlinnPhongShader()),
+    'PbrDebug': const CpuStage.fragment(PbrShader()),
+    'PbrLayeredDebug': const CpuStage.fragment(PbrShader.layered()),
+    'ToonDebug': const CpuStage.fragment(ToonShader()),
+    'UnlitOpaqueDebug': const CpuStage.fragment(UnlitShader()),
+    'LambertOpaqueDebug': const CpuStage.fragment(LambertShader()),
+    'BlinnPhongOpaqueDebug': const CpuStage.fragment(BlinnPhongShader()),
+    'PbrOpaqueDebug': const CpuStage.fragment(PbrShader()),
+    'PbrLayeredOpaqueDebug': const CpuStage.fragment(PbrShader.layered()),
+    'ToonOpaqueDebug': const CpuStage.fragment(ToonShader()),
     'DepthPredraw': const CpuStage.fragment(DepthPredrawShader()),
     'Normals': const CpuStage.fragment(NormalsShader()),
     'ObjectId': const CpuStage.fragment(ObjectIdShader()),
@@ -207,6 +224,7 @@ Map<String, CpuStage> builtinCpuShaders() {
     // atlases.
     'ImpostorVertex': const CpuStage.vertex(ImpostorVertexShader()),
     'Impostor': const CpuStage.fragment(ImpostorShader()),
+    'ImpostorDebug': const CpuStage.fragment(ImpostorShader()),
     'VertexTextureProbeVertex': const CpuStage.vertex(
       VertexTextureProbeVertexShader(),
     ),

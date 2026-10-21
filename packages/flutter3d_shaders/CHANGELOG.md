@@ -9,6 +9,17 @@ is a `BackendId`, which a compiler of your own overrides by hand; the
 registry's `register` is `add`, and a prepared stage's rows are classes,
 which `dart fix` and `migrate` rewrite.
 
+- **The debug views are a stage of their own.** `WriteDebugView` and its
+  call compile only under `F3D_DEBUG_VIEWS`, which thirteen new twins
+  define: `<stage>Debug` for each lit model and each opaque variant
+  (`PbrDebug`, `PbrOpaqueDebug`, …) and `ImpostorDebug`, each its stage with
+  the define and nothing else. The stages every frame draws had the views
+  behind a uniform no frame took, and a phone's driver kept their registers
+  all the same: an orbit measured 5.8 ms of a 56 ms frame slower for it with
+  every view off. A twin comes with its stage (`ShaderStageNeed.bringing`),
+  so a trimmed bundle still shows the views; the full bundle grows from
+  8.6 MB to 13.0 MB.
+
 - **`lib/morph.glsl` wraps a wide mesh's deltas into rows.**
   `MorphInfo.morph_params.w`, unused until now, carries the rows one delta
   stream takes, and a vertex is read at `v % width`, `v / width`, so a mesh

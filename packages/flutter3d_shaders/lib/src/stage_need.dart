@@ -40,6 +40,12 @@ final class ShaderStageNeed {
   final String name;
 
   /// The entry points it brings.
+  ///
+  /// **And each one's debug twin**, `<stage>Debug`, where the engine has
+  /// one: the stage with the debug views compiled in, which the renderer
+  /// draws only while a view is on. Not listed here — a build carries the
+  /// twin of every stage it carries ([bringing] answers for it) — so the
+  /// lists stay what 1.0 published.
   final List<String> stages;
 
   /// What every renderer reaches for whatever it draws: the mesh and skinned
@@ -105,8 +111,11 @@ final class ShaderStageNeed {
     impostor,
   ];
 
+  // The optional models' twins with them, so [base] does not carry the
+  // debug views of a model the project never lights with.
   static final Set<String> _optional = <String>{
-    for (final need in engine) ...need.stages,
+    for (final need in engine)
+      for (final stage in need.stages) ...<String>[stage, '${stage}Debug'],
   };
 
   /// The engine need named [name] — [base] or one of [engine] — or null.
@@ -115,10 +124,14 @@ final class ShaderStageNeed {
       : engine.where((need) => need.name == name).firstOrNull;
 
   /// The engine need that brings [stage], or null for a stage the engine does
-  /// not have.
+  /// not have. A debug twin, `<stage>Debug`, is brought by its stage's need.
   static ShaderStageNeed? bringing(String stage) {
+    final twinned = stage.endsWith('Debug')
+        ? stage.substring(0, stage.length - 'Debug'.length)
+        : null;
     for (final need in <ShaderStageNeed>[base, ...engine]) {
       if (need.stages.contains(stage)) return need;
+      if (twinned != null && need.stages.contains(twinned)) return need;
     }
     return null;
   }

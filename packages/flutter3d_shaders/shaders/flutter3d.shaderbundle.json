@@ -59,6 +59,54 @@
     "type": "fragment",
     "file": "shaders/lighting/toon_opaque.frag"
   },
+  "UnlitDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/unlit_debug.frag"
+  },
+  "LambertDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/lambert_debug.frag"
+  },
+  "BlinnPhongDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/blinn_phong_debug.frag"
+  },
+  "PbrDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/pbr_debug.frag"
+  },
+  "PbrLayeredDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/pbr_layered_debug.frag"
+  },
+  "ToonDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/toon_debug.frag"
+  },
+  "UnlitOpaqueDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/unlit_opaque_debug.frag"
+  },
+  "LambertOpaqueDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/lambert_opaque_debug.frag"
+  },
+  "BlinnPhongOpaqueDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/blinn_phong_opaque_debug.frag"
+  },
+  "PbrOpaqueDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/pbr_opaque_debug.frag"
+  },
+  "PbrLayeredOpaqueDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/pbr_layered_opaque_debug.frag"
+  },
+  "ToonOpaqueDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/toon_opaque_debug.frag"
+  },
   "DepthPredraw": {
     "type": "fragment",
     "file": "shaders/lighting/depth_predraw.frag"
@@ -418,5 +466,9 @@
   "Impostor": {
     "type": "fragment",
     "file": "shaders/lighting/impostor.frag"
+  },
+  "ImpostorDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/impostor_debug.frag"
   }
 }

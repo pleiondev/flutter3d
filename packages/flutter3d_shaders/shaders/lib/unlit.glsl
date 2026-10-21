@@ -40,7 +40,9 @@ void main() {
   // The albedo is already linear, and an unlit surface is best
   // understood as emitting exactly it, so it goes into the HDR
   // target as light like everything else.
+#ifdef F3D_DEBUG_VIEWS
   if (WriteDebugView(s, s.albedo)) return;
+#endif
   WriteSurface(s.albedo, s.alpha);
 }
 

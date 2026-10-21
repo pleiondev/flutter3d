@@ -6242,7 +6242,9 @@ MaterialBindings describeMaterial(MaterialProgram program)
 
 String deviceClassPath(String path, DeviceClass deviceClass)
 
-String emitMaterialFragment(MaterialProgram program)
+Map<String, String> emitMaterialDebugStages(MaterialProgram program)
+
+String emitMaterialFragment(MaterialProgram program, {bool debugViews = false})
 
 String emitMaterialVertex(MaterialProgram program, {bool skinned = false, bool instanced = false, bool lightmapped = false})
 
@@ -6417,6 +6419,8 @@ const List<MaterialInput> materialComputeInputs = …
 const String materialComputeParameters = 'params'
 
 const String materialComputeTarget = 'target'
+
+String? materialDebugStageName(MaterialProgram program)
 
 const Map<String, CompareFunction> materialDepthCompareWire = …
 
@@ -8520,7 +8524,9 @@ List<Rgba8Texel> decodeUniversalBlock(Uint8List blocks, int index)
 
 MaterialBindings describeMaterial(MaterialProgram program)
 
-String emitMaterialFragment(MaterialProgram program)
+Map<String, String> emitMaterialDebugStages(MaterialProgram program)
+
+String emitMaterialFragment(MaterialProgram program, {bool debugViews = false})
 
 String emitMaterialVertex(MaterialProgram program, {bool skinned = false, bool instanced = false, bool lightmapped = false})
 
@@ -8653,6 +8659,8 @@ const List<MaterialInput> materialComputeInputs = …
 const String materialComputeParameters = 'params'
 
 const String materialComputeTarget = 'target'
+
+String? materialDebugStageName(MaterialProgram program)
 
 const Map<String, CompareFunction> materialDepthCompareWire = …
 

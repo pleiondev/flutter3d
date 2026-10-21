@@ -9,6 +9,11 @@ Dart, the refusal names `dart run flutter3d_build:init`, and
 into a texture is wrapped with no copy. GPU timings are a stream and a
 backend is a `BackendId`; `dart fix` carries both.
 
+- **The bundle carries the debug twins.** Thirteen lit stages and opaque
+  variants compiled again with `F3D_DEBUG_VIEWS`, drawn only while a debug
+  view is on, so the stages every frame draws hold no debug view; the bundle
+  grows from 8.6 MB to 13.0 MB for them.
+
 - **A bundle from another engine revision is refused.** The engine's bundle
   is held to the Flutter engine revision in its stamp as well as to the
   Dart, when the application knows its own (`FlutterVersion.engineRevision`,

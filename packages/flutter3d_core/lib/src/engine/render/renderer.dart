@@ -994,6 +994,10 @@ final class Renderer with RenderServices {
   /// library has one, kept so a missing one is asked about once.
   final Map<String, ShaderHandle?> _opaqueStages = <String, ShaderHandle?>{};
 
+  /// Each lighting model's debug twin — the stage with the debug views
+  /// compiled in — or null where no library has one; see `_debugStageFor`.
+  final Map<String, ShaderHandle?> _debugStages = <String, ShaderHandle?>{};
+
   /// The depth pre-draw's pipelines — `A1.2`, `A1.3` — one per vertex stage,
   /// since the pre-draw must put every vertex exactly where the lit draw
   /// after it does.
@@ -2147,6 +2151,7 @@ final class Renderer with RenderServices {
     ]);
     _fragmentShaders.clear();
     _opaqueStages.clear();
+    _debugStages.clear();
     _predrawPipelines.clear();
     _materialVertexShaders.clear();
     _pipelineCache.clear();
@@ -2450,6 +2455,7 @@ final class Renderer with RenderServices {
     _fullscreenPipelines.clear();
     _fragmentShaders.clear();
     _opaqueStages.clear();
+    _debugStages.clear();
     _predrawPipelines.clear();
     _clusterDraws?.dispose();
     _clusterDraws = null;
@@ -2652,6 +2658,7 @@ final class Renderer with RenderServices {
     _fullscreenPipelines.clear();
     _fragmentShaders.clear();
     _opaqueStages.clear();
+    _debugStages.clear();
     _predrawPipelines.clear();
     _materialVertexShaders.clear();
     _debugLinePipeline = null;
@@ -2968,6 +2975,7 @@ final class Renderer with RenderServices {
     _pipelineCache.clear();
     _fragmentShaders.clear();
     _opaqueStages.clear();
+    _debugStages.clear();
     _predrawPipelines.clear();
     _fullscreenPipelines.clear();
     _debugLinePipeline = null;

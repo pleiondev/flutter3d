@@ -6,6 +6,11 @@ namespace.** `compileMaterial(namespace:)` names the stages
 `materialMemberName` is the one naming scheme for generated material
 code. Nothing that went up on 2026-10-14 broke.
 
+- **A material lit by the standard model compiles with its debug twin.**
+  `compileMaterial` writes `<name>Debug` beside the material's stage, the
+  same source with `F3D_DEBUG_VIEWS`, so the stage it draws every frame
+  carries no debug view and a frame with one on still shows it.
+
 - **New: `materialMemberName`, the one naming scheme for generated
   material code.** A uniform's accessor is named as the source declares
   it, with `Value` after a name Dart, the accessor or a typed uniform block

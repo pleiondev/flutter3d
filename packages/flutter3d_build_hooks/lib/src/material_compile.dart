@@ -299,9 +299,16 @@ ShaderBundle compileMaterial(
 
   // The stages the source becomes: the fragment stage under the material's
   // name, and with a `vertex` block its vertex stages — the plain and the
-  // skinned from version 2, the instanced and the lightmapped from 3.
+  // skinned from version 2, the instanced and the lightmapped from 3. A
+  // material lit by the standard model has a debug twin as the engine's
+  // models do, `<name>Debug`, so the stage it draws every frame carries no
+  // debug view and a frame with one on still shows it.
   final stages = <_Stage>[
     (name: name, fragment: true, glsl: emitMaterialFragment(specialised)),
+    for (final MapEntry(key: stage, value: glsl) in emitMaterialDebugStages(
+      specialised,
+    ).entries)
+      (name: stage, fragment: true, glsl: glsl),
     for (final MapEntry(key: stage, value: glsl) in emitMaterialVertexStages(
       specialised,
     ).entries)

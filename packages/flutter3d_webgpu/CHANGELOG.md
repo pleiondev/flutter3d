@@ -8,6 +8,10 @@ pool, the blend constant reaches the blend, and the browser's late
 refusals reach `errors`. GPU timings are a stream and a backend is a `BackendId`, which
 `dart fix` carries.
 
+- **The lit stages leave the debug views out.** The WGSL is regenerated
+  with the thirteen debug twins, and the stages every frame draws hold no
+  `WriteDebugView` at all.
+
 - **The lit stages honour `occlusionAffects`.** The engine's WGSL is
   regenerated from the shared GLSL, so an occlusion map darkens the
   lights, the sky or both under every lit model, as on the other
