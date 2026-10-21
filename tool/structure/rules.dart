@@ -7050,12 +7050,15 @@ List<Finding> _shaderAbiOnlyGrows() {
   ];
   if (missing.isNotEmpty) return missing;
   final text = files[current]!.readAsStringSync();
-  final have = factLines(text).toSet();
+  final breaks = abiBaseBreaks['flutter3d_shaders.abi'] ?? const {};
   return <Finding>[
     for (final problem in shaderAbiShapeProblems(text))
       Finding(current, problem),
-    for (final line in factLines(files[base]!.readAsStringSync()))
-      if (!have.contains(line))
+    for (final line in shaderAbiLost(
+      base: files[base]!.readAsStringSync(),
+      current: text,
+    ))
+      if (!breaks.containsKey(line))
         Finding(
           current,
           'no longer has `$line`, which the base recorded: a minor may add '
@@ -7113,6 +7116,7 @@ List<Finding> _vocabulariesGrowWithVersion() {
     for (final problem in vocabularyProblems(
       base: base.readAsStringSync(),
       current: current.readAsStringSync(),
+      breaks: (abiBaseBreaks[name] ?? const {}).keys.toSet(),
     )) {
       found.add(Finding(path, problem));
     }
@@ -7130,8 +7134,18 @@ List<Finding> _vocabulariesGrowWithVersion() {
 /// edited by hand afterwards is caught. A clone without the tag says
 /// nothing: the tag is the one witness.
 ///
+/// A file the tag never had (the vocabularies, which arrived after rc.1)
+/// is written from the tag's own parser in a checkout of it, and its base
+/// says so on its first line; there is no tag file to hold it to.
+///
+/// **A break named in `abiBaseBreaks` is still a difference.** An entry
+/// whose line the base and the package's file now agree on, or that
+/// neither holds, is refused: the table empties when the bases are
+/// recorded at the next tag, and never outlives what it explains.
+///
 /// Mutation: record a base from a local tag, then add a line to it by
-/// hand, and this names the base.
+/// hand, and this names the base; put back `SceneColourCopy` in the
+/// shader ABI, and its entry is named.
 List<Finding> _abiBasesAreTheTags() {
   final root = repositoryRoot.path;
   String? atTag(String tag, String path) {
@@ -7155,7 +7169,41 @@ List<Finding> _abiBasesAreTheTags() {
           atTag: (String tag) => atTag(tag, path),
         ))
           Finding('tool/api/abi_base/$name', problem),
+    for (final MapEntry(key: path, value: name) in _abiBaseFiles.entries)
+      if (abiBaseBreaks[name] case final breaks?)
+        if ((File('$root/tool/api/abi_base/$name'), File('$root/$path')) case (
+          final base,
+          final current,
+        ) when base.existsSync() && current.existsSync())
+          for (final line in _staleBreaks(
+            breaks.keys,
+            base: base.readAsStringSync(),
+            current: current.readAsStringSync(),
+            shaderAbi: name.endsWith('.abi'),
+          ))
+            Finding(
+              'tool/structure/repository.dart',
+              'abiBaseBreaks names `$line` for $name, and it is no longer a '
+                  'difference between the base and $path: take the entry out',
+            ),
   ];
+}
+
+/// The lines of [breaks] that are no difference between [base] and
+/// [current]: neither a line the base has and the file lost, nor one the
+/// file has and the base did not.
+Iterable<String> _staleBreaks(
+  Iterable<String> breaks, {
+  required String base,
+  required String current,
+  required bool shaderAbi,
+}) {
+  final (had, have) = (factLines(base).toSet(), factLines(current).toSet());
+  final lost = shaderAbi
+      ? shaderAbiLost(base: base, current: current).toSet()
+      : had.difference(have);
+  final differences = lost.union(have.difference(had));
+  return breaks.where((String line) => !differences.contains(line));
 }
 
 /// Every frame resource `FrameResourceIds` declares has a row in

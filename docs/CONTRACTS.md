@@ -854,10 +854,16 @@ tagged commit, as one step of the tag beside the API baseline
 (`dart run api_snapshot:abi_base v1.0.0-rc.1` in `tool/api`, committed after
 the tag); its first line names the tag and commit, and the rule *the ABI
 and vocabulary bases are the tag's* holds it to that tag's files, so a base
-edited by hand afterwards is caught. Until rc.1 is tagged the base is
-recorded from the working tree (`--working-tree`), and a change of the
-release candidate's own that drops or changes a line records it again, in
-the commit that makes the change.
+edited by hand afterwards is caught. Before a tag exists the base is
+recorded from the working tree (`--working-tree`). The bases are rc.1's
+now: the shader ABI is the tag's file, whose sampler lines predate the
+kind at their end and are held by the same line with any kind; the three
+vocabularies, which arrived after the tag, are written from the tag's own
+parser in a checkout of it. What the next candidate changes on purpose
+against them, the American spelling of the scene colour copy and the GLSL
+words a material takes in every version, is listed with its reason in
+`abiBaseBreaks` (`tool/structure/repository.dart`) until the next tag's
+bases are recorded.
 
 **Array lengths are part of it.** A member's line holds its element
 count, so growing an array moves that line and every later offset:

@@ -2273,6 +2273,30 @@ List<String> shaderAbiShapeProblems(String abi) {
   return problems;
 }
 
+/// The lines of the shader ABI [base] that [current] no longer holds.
+///
+/// **A sampler line from before the file wrote a sampler's kind**
+/// (`stage Pbr sampler shadow_texture`, as rc.1's file has it) is held by
+/// the same line with its kind after it: the base never said the kind, so
+/// any kind keeps what it said. Every other line is held only by itself.
+List<String> shaderAbiLost({required String base, required String current}) {
+  final now = factLines(current);
+  final have = now.toSet();
+  final kindless = RegExp(r'^stage \w+ sampler \w+$');
+  final samplersWithKind = <String>{
+    for (final line in now)
+      if (RegExp(r'^(stage \w+ sampler \w+) \w+$').firstMatch(line)
+          case final m?)
+        m[1]!,
+  };
+  return <String>[
+    for (final line in factLines(base))
+      if (!have.contains(line) &&
+          !(kindless.hasMatch(line) && samplersWithKind.contains(line)))
+        line,
+  ];
+}
+
 /// `<language> version <N>`: the newest version of a language a build
 /// reads, the one line of a vocabulary that is not a word.
 final RegExp _vocabularyVersion = RegExp(r'^\w+ version (\d+)$');
@@ -2287,9 +2311,14 @@ final RegExp _vocabularyVersion = RegExp(r'^\w+ version (\d+)$');
 /// carries a version above the base's newest, and at most this build's
 /// newest; every line of the base is still here; and the newest version
 /// never goes down.
+///
+/// [breaks] are lines a release changed on purpose since the base (one of
+/// the base's gone, or one new under a version the base read), each named
+/// with its reason in `abiBaseBreaks`; they say nothing here.
 List<String> vocabularyProblems({
   required String base,
   required String current,
+  Set<String> breaks = const <String>{},
 }) {
   int? newest(List<String> lines) {
     for (final line in lines) {
@@ -2317,10 +2346,14 @@ List<String> vocabularyProblems({
     if (currentNewest < baseNewest)
       'reads up to version $currentNewest, and the base read $baseNewest',
     for (final line in was)
-      if (!_vocabularyVersion.hasMatch(line) && !have.contains(line))
+      if (!_vocabularyVersion.hasMatch(line) &&
+          !have.contains(line) &&
+          !breaks.contains(line))
         gone(line),
     for (final line in now)
-      if (!_vocabularyVersion.hasMatch(line) && !had.contains(line))
+      if (!_vocabularyVersion.hasMatch(line) &&
+          !had.contains(line) &&
+          !breaks.contains(line))
         switch (int.tryParse(line.split(' ').last)) {
           null => '`$line` does not end in the version it arrived in',
           final since when since <= baseNewest =>
@@ -6416,6 +6449,23 @@ fragment Pbr out 0 vec4 frag_color
     ).contains('stage Pbr block FragInfo member light_color 128 128 8 Vector4'),
     'eight lights grown to sixteen',
   );
+  // A base from before sampler kinds were written: its kindless line is
+  // held by the line with a kind, and lost with the sampler.
+  const kindlessBase = 'stage Pbr sampler environment_texture\n';
+  quiet(
+    'shader ABI only grows',
+    shaderAbiLost(base: kindlessBase, current: abi).isEmpty,
+    'a kindless sampler of an older base, written now with its kind',
+    'the base never said the kind',
+  );
+  fires(
+    'shader ABI only grows',
+    shaderAbiLost(
+      base: kindlessBase,
+      current: abi.replaceFirst('environment_texture', 'sky_texture'),
+    ).isNotEmpty,
+    'a kindless sampler of an older base, renamed',
+  );
 
   // The vocabularies. The base reads up to version 2; the current file adds
   // a word, and each break is a way back to a word 1.0 would not know.
@@ -6461,6 +6511,16 @@ kernel word atomicAdd 2
     'vocabulary',
     vocabulary('${vocabularyBase}kernel word barrier\n').isNotEmpty,
     'a word with no version',
+  );
+  quiet(
+    'vocabulary',
+    vocabularyProblems(
+      base: vocabularyBase,
+      current: '${vocabularyBase}kernel word barrier 2\n',
+      breaks: const <String>{'kernel word barrier 2'},
+    ).isEmpty,
+    'a word new under a version the base read, named as a break',
+    'a break with its reason is the release\'s, on purpose',
   );
   fires(
     'vocabulary',
