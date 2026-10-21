@@ -187,6 +187,10 @@ List<Rule> get allRules => <Rule>[
     run: _oneTypePerNameInAPackage,
   ),
   (
+    name: 'a stand-in lives in testing.dart, not in the main library',
+    run: _standInsLiveInTesting,
+  ),
+  (
     name: 'internal, builtin and testing libraries are reached only on purpose',
     run: _restrictedLibraries,
   ),
@@ -10780,6 +10784,48 @@ List<Finding> _oneTypePerNameInAPackage() => <Finding>[
               'that says what it is',
         ),
 ];
+
+/// No published package's main library declares a `Scripted…` or `Fake…`
+/// class (`tool/structure/boundaries.dart`, [standInsInMainLibraryIn]),
+/// but for what [standInInMainLibraryAllowed] names, by package or as
+/// `package:Name`, with its reason.
+///
+/// Mutation: export `ScriptedGamepad` from `pad_input.dart` again,
+/// regenerate the snapshot, and this names it.
+List<Finding> _standInsLiveInTesting() {
+  final found = <Finding>[];
+  final used = <String>{};
+  for (final MapEntry(key: package, value: snapshot)
+      in _publishedSnapshots.entries) {
+    for (final name in standInsInMainLibraryIn(snapshot, package)) {
+      final key = standInInMainLibraryAllowed.containsKey(package)
+          ? package
+          : '$package:$name';
+      if (standInInMainLibraryAllowed.containsKey(key)) {
+        used.add(key);
+        continue;
+      }
+      found.add(
+        Finding(
+          '$package/api/$package.api',
+          '`$name` is a stand-in in the package\'s main library: export it '
+              'from `package:$package/testing.dart` instead',
+        ),
+      );
+    }
+  }
+  for (final key in standInInMainLibraryAllowed.keys) {
+    if (used.contains(key)) continue;
+    found.add(
+      Finding(
+        'tool/structure/repository.dart',
+        '`standInInMainLibraryAllowed` names `$key`, which no main library '
+            'declares a stand-in for: take the entry out',
+      ),
+    );
+  }
+  return found;
+}
 
 /// Shipped code — `lib/` and `bin/` of every package and application —
 /// reaches another package's `internal.dart`, `builtin.dart` or

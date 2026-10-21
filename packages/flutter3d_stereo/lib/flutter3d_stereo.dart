@@ -21,7 +21,7 @@
 library;
 
 export 'src/head_pose.dart';
-export 'src/head_tracker.dart';
+export 'src/head_tracker.dart' hide ScriptedHeadTracker;
 export 'src/lesson_player.dart';
 export 'src/lesson_stereo_view.dart';
 export 'src/stereo_rig.dart';

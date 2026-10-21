@@ -80,6 +80,25 @@ List<(String, List<String>)> namesDeclaredTwiceIn(String text) {
   );
 }
 
+/// The stand-ins (`Scripted…` and `Fake…` classes) the main library of
+/// [package] declares in its snapshot [text].
+///
+/// **Three conventions for where a fake lives were two too many.** The
+/// editor's fakes sat in its `testing.dart`, the hardware's `FakeBackend`
+/// in its own, and five stand-ins in the main libraries of the game, the
+/// gamepad, the pointer lock and the stereo view, where every app that
+/// imported the package for the real thing got the fake beside it and the
+/// promise covered both. A stand-in is a test's, so it is in `testing.dart`.
+List<String> standInsInMainLibraryIn(String text, String package) => <String>[
+  for (final library in parseApi(text).values)
+    if (library.uri == 'package:$package/$package.dart')
+      for (final MapEntry(key: name, value: block)
+          in library.declarations.entries)
+        if (RegExp(r'^(?:Scripted|Fake)[A-Z]').hasMatch(name) &&
+            RegExp(r'\b(?:class|mixin)\s').hasMatch(block.header))
+          name,
+]..sort();
+
 /// The names of [homes] declared by more than one package, each with its
 /// packages in order, leaving out those [allowed] names.
 ///

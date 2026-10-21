@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **The stand-in lives in `testing.dart`.** `ScriptedPointerLock`, new since the
+  2026-10-14 upload, is exported by the new `package:flutter3d_pointer_lock/testing.dart`,
+  not the main library, so an app does not carry its tests' fake.
 - **Breaking: a lock ends with `close()`, and its streams are named as its
   platform's.** `PointerLock.close` and `closeInstance` are what `dispose`
   and `disposeInstance` were: an awaited teardown is `close` across the

@@ -5634,6 +5634,28 @@ dev_dependencies:
     'a re-export of the same declaration is one type',
   );
 
+  // A stand-in in a main library; one in `testing.dart`, and a class whose
+  // name only starts the same, are not.
+  final standIns = standInsInMainLibraryIn(
+    'library package:pad/pad.dart\n\nfinal class ScriptedGamepad extends '
+    'GamepadPlatform\n\nfinal class Scriptedness\n\n'
+    'final class FakeLoopKind\n\n'
+    'const int FakeCount = 1\n\n'
+    'library package:pad/testing.dart\n\nfinal class FakePad\n',
+    'pad',
+  );
+  fires(
+    'stand-ins in main libraries',
+    standIns.contains('ScriptedGamepad') && standIns.contains('FakeLoopKind'),
+    'ScriptedGamepad and FakeLoopKind in pad.dart',
+  );
+  quiet(
+    'stand-ins in main libraries',
+    standIns.length == 2,
+    'Scriptedness, a constant named Fake…, and FakePad in testing.dart',
+    'a stand-in is a class named Scripted… or Fake… in the main library',
+  );
+
   // The restricted libraries. A game reaching a backend's `testing.dart`
   // from its `lib/` is the finding; a doc comment showing the import, a
   // package's own, and an allowed user are not.

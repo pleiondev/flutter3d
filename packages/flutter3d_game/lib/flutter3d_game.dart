@@ -1560,7 +1560,7 @@ export 'package:flutter3d_sim/flutter3d_sim.dart'
         XrPoseInput,
         XrSceneMesh;
 
-export 'src/cloud/cloud_save_store.dart';
+export 'src/cloud/cloud_save_store.dart' hide MemoryCloudSaves;
 export 'src/cloud/consents.dart';
 export 'src/cloud/http_cloud_saves.dart';
 export 'src/cloud/platform_cloud_saves.dart';
@@ -1575,7 +1575,7 @@ export 'src/input/action_input.dart';
 export 'src/input/action_map.dart';
 export 'src/input/bindings.dart';
 export 'src/input/desktop_input.dart';
-export 'src/input/mouse_capture.dart';
+export 'src/input/mouse_capture.dart' hide ScriptedMouseCapture;
 export 'src/input/pad_actions.dart';
 export 'src/input/pad_device.dart';
 export 'src/input/playing.dart';

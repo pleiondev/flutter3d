@@ -10,6 +10,10 @@ is listened to, and `tick` goes. The cloud-saves channel is
 match. `dart fix` and `migrate` rewrite the Dart; reading a save's or a
 demo's answer is by hand, with a TODO.
 
+- **The stand-ins live in `testing.dart`.** `ScriptedMouseCapture` and
+  `MemoryCloudSaves`, new since the 2026-10-14 upload, are exported by
+  `package:flutter3d_game/testing.dart`, not the main library, so a game's
+  release build does not carry its tests' fakes.
 - **Breaking: `SceneRegistry` is no longer re-exported.** It is the
   core's own bookkeeping, through which a node joins its scene on attach;
   add a node with `Scene.add` or `SceneNode.add`.

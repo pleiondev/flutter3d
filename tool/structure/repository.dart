@@ -2062,6 +2062,19 @@ const Map<String, String> edgeFakes = <String, String>{
   'ComponentRegistry': 'flutter3d_plugin_api:TestComponents',
 };
 
+/// Packages, or `package:Name`, whose main library may declare a
+/// `Scripted…` or `Fake…` class (the rule `a stand-in lives in
+/// testing.dart, not in the main library`), each with why.
+const Map<String, String> standInInMainLibraryAllowed = <String, String>{
+  'flutter3d_testing':
+      'the test kit itself: every class it ships is a stand-in, and a game '
+      'takes it as a dev dependency',
+  'flutter3d_editor_play:ScriptedPlayedGame':
+      're-exported from `attach.dart`, the library with no `dart:io` a '
+      'browser test imports; `testing.dart` imports `dart:io`, and the '
+      'package is outside the 1.0 promise',
+};
+
 /// Seams `edgeSeamsIn` finds by shape that ship no fake, each with why a
 /// test needs none.
 ///

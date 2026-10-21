@@ -32,6 +32,8 @@ abstract base class PointerLockPlatform extends PlatformInterface
   static PointerLockPlatform get instance
   static set instance(PointerLockPlatform instance)
 
+library package:flutter3d_pointer_lock/testing.dart
+
 final class ScriptedPointerLock extends PointerLockPlatform
   Future<void> capture()
   Future<void> release()

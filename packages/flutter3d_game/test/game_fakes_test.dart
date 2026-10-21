@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter3d_game/flutter3d_game.dart';
+import 'package:flutter3d_game/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
