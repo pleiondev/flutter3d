@@ -39,3 +39,10 @@ entries:
     on: LinearColor
     types: [Vector3, Vector4]
     template: '{target}.to{type}()'
+  - id: kinds-Fader-fadeSeconds
+    package: flutter3d_kinds
+    symbol: Fader
+    kind: argument
+    arguments: [fadeSeconds]
+    to: fade
+    template: 'Duration(microseconds: ({value} * 1e6).round())'

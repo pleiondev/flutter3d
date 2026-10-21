@@ -24,8 +24,10 @@
 #
 #   rename            `to: NewName` (or `to: Type.newMember`)      dart fix
 #                     (and flutter3d_lints, for a class named in a
-#                     `const` creation, which `dart fix` misses)
-#   moved             `to: <library uri>`, optional `name:`        dart fix
+#                     `const` creation, which `dart fix` misses;
+#                     `on:` the type an extension's renamed member
+#                     is on, which the lints match it by)
+#   moved            `to: <library uri>`, optional `name:`        dart fix
 #                     (and `migrate` adds the dependency it needs)
 #   parameters        `changes:` — a list of `rename:`/`to:`,       dart fix
 #                     `remove:`, `add:` with `named`, `required`,
@@ -4041,6 +4043,7 @@ entries:
     symbol: GhostDocument.lapTime
     kind: rename
     to: GhostDocument.lapSeconds
+    on: GhostTape
     guidance: >-
       A time held in a `double` is seconds and its name says so. Same value,
       same unit, under the new name.
@@ -5733,13 +5736,19 @@ entries:
 
   - id: education-PendulumSimulation-gravity-required
     package: flutter3d_education
-    symbol: PendulumSimulation
-    kind: none
-    reason: >-
+    symbol: PendulumSimulation.PendulumSimulation
+    kind: parameters
+    changes:
+      - add: gravity
+        named: true
+        required: true
+        value: 9.80665
+    guidance: >-
       Its `gravity:` became required in the same change as `lengthMeters`
       became `length` (`education-PendulumSimulation-PendulumSimulation-length`):
-      a call that named no gravity names `gravity: standardGravity` for the
-      Earth, as the default was.
+      a call that named no gravity is given the Earth's, 9.80665, the
+      `standardGravity` the default was; name your world's where it has
+      another.
 
   - id: physics-ClothSettings-ClothSettings-world
     package: flutter3d_physics
@@ -7181,6 +7190,7 @@ entries:
     symbol: VoxelRays.raycast
     kind: rename
     to: VoxelRays.rayCast
+    on: VoxelWorld
     guidance: >-
       A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
 

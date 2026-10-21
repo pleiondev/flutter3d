@@ -4,7 +4,9 @@
 // `beamDegrees: 45` to `beam: 45 * pi / 180`, and a colour made a vector
 // only to be passed on, `c.toVector3()`, to the colour itself; and a colour
 // the engine hands out passed or kept where the project's own code takes a
-// vector, `shine(lamp.glow)`, converted to one.
+// vector, `shine(lamp.glow)`, converted to one; and seconds written as a
+// number, `fadeSeconds: 0.15`, a whole `Duration` constant, so a `const`
+// creation stays one.
 import 'package:flutter3d_build/src/migrate/guide.dart';
 import 'package:flutter3d_build/src/migrate/lints_table.dart';
 import 'package:test/test.dart';
@@ -52,6 +54,8 @@ void main() {
       'kinds-Lamp-tinted',
       'kinds-LinearColor-as-vector',
       'kinds-LinearColor-as-vector',
+      'kinds-Fader-fadeSeconds',
+      'kinds-Fader-fadeSeconds',
     ]);
     expect(manualOf(report), <String>['kinds-Lamp-glow:15']);
   });

@@ -23,7 +23,9 @@ void main() {
   test('a handler set, through a cascade or not, is subscribed; a null set '
       'is a TODO; a call of the method is left', () async {
     // Mutation: subscribe a `null` set as well, and `fuse.onBlow(null)`
-    // does not compile where the slot was cleared.
+    // does not compile where the slot was cleared. Or ask that the
+    // receiver's own class be the engine's, and a project's subclass of
+    // `Breaker` keeps `breaker.onTrip = log`, which no longer compiles.
     final report = await migrateKindFixture('subscription', passes: 2);
     expect(manualOf(report), <String>['kinds-Fuse-onBlow:12']);
   }, timeout: const Timeout(Duration(minutes: 3)));

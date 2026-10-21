@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 951 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 52 by hand: 401 `dart fix`, 282 `migrate`, 52 by hand, 204 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 951 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 52 by hand: 402 `dart fix`, 282 `migrate`, 52 by hand, 203 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -625,8 +625,8 @@ carried out:
 
 - <a id="x4-education-LabClock-advance"></a>**`LabClock.advance`** (`dart fix`). `LabClock.advance` is `LabClock.update`. A frame's time is handed to `update`, the frame's verb; `advance` is playback. The same call under the clock's own name.
 - <a id="education-PendulumLabRun-PendulumLabRun-gravity"></a>**`PendulumLabRun.PendulumLabRun`** (`dart fix`). A lab names the gravity its pendulum swings in: `standardGravity` for the Earth, or its world's. The value old calls get is the Earth's, as the default was.
-- <a id="education-PendulumSimulation-gravity-required"></a>**`PendulumSimulation`** (nothing to do). Its `gravity:` became required in the same change as `lengthMeters` became `length` (`education-PendulumSimulation-PendulumSimulation-length`): a call that named no gravity names `gravity: standardGravity` for the Earth, as the default was.
 - <a id="education-PendulumSimulation-PendulumSimulation-length"></a>**`PendulumSimulation.PendulumSimulation`** (`dart fix`). A length is in metres, as the contract says, and its name says what it is: `length`. The same value.
+- <a id="education-PendulumSimulation-gravity-required"></a>**`PendulumSimulation.PendulumSimulation`** (`dart fix`). Its `gravity:` became required in the same change as `lengthMeters` became `length` (`education-PendulumSimulation-PendulumSimulation-length`): a call that named no gravity is given the Earth's, 9.80665, the `standardGravity` the default was; name your world's where it has another.
 - <a id="education-PendulumSimulation-lengthMeters"></a>**`PendulumSimulation.lengthMeters`** (`dart fix`). `PendulumSimulation.lengthMeters` is `PendulumSimulation.length`. A length is in metres, as the contract says, and its name says what it is: `length`. The same value.
 - <a id="education-PendulumSimulation-lengthMeters-setter"></a>**`PendulumSimulation.lengthMeters=`** (by hand). `pendulum.lengthMeters = x` is `pendulum.length = x`: a length is in metres, and its name says what it is. The same value.
 

@@ -9,3 +9,9 @@ entries:
     symbol: Fuse.onBlow
     kind: subscription
     to: onBlow
+
+  - id: kinds-Breaker-onTrip
+    package: flutter3d_kinds
+    symbol: Breaker.onTrip
+    kind: subscription
+    to: listen

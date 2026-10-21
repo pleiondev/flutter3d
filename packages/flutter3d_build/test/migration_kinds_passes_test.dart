@@ -17,7 +17,8 @@ void main() {
     // rewrite a call of a function-typed field only where it is a method
     // call, or rewrite one with fewer arguments than the template reads,
     // and `tool.run(1, 2)` keeps a TODO while 1.0's `tool.run(shift)` gets
-    // one.
+    // one; rewrite a call the template writes again whatever its arguments,
+    // and `lens.toMatrix(16 / 9)` is wrapped in a `LensRequest` once a pass.
     final report = await migrateKindFixture('passes', passes: 2);
     expect(manualOf(report), isEmpty);
     // Two passes of the migrator, each analysing the fixture in a process of

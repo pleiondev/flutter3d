@@ -20,3 +20,15 @@ final class Panel {
     fuse.onBlow(log);
   }
 }
+
+final class MainBreaker extends Breaker {}
+
+final class Board {
+  Board(this.breaker);
+
+  final MainBreaker breaker;
+
+  void wire(void Function(int amps) log) {
+    breaker.onTrip = log;
+  }
+}

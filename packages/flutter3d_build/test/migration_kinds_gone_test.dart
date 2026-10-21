@@ -12,11 +12,14 @@
 //   of a renamed member, a getter or a field (with its `this.x`, its
 //   named arguments and its uses); a renamed member named in an
 //   object pattern; a renamed field of a record typedef, as a read and as a
-//   label of a record built where the typedef goes;
+//   label of a record built where the typedef goes; an extension's getter
+//   renamed, matched on the type it extends (`tank.level`);
 // * a name moved to another library, imported from there;
 // * a static member that is gone (`Board.table()`), a top-level function
 //   gone with its arguments handed on (`srgbColor(…)`), an extension's
-//   member gone (`events.has<T>()`), a static that became an instance's
+//   member gone (`events.has<T>()`), a method moved into an extension of
+//   another library, which the call needs imported (`meter.settle()`), a
+//   static that became an instance's
 //   member (`Mode.touch`), and a call whose parameter changed type,
 //   rewritten only where it passes the old one;
 // * a call of a member that became asynchronous, awaited in an `async` body
@@ -41,6 +44,7 @@ void main() {
     expect(lints, contains("to: 'KindShade'"));
     expect(lints, contains("member: 'count'"));
     expect(lints, contains("to: 'tally'"));
+    expect(lints, contains("receiver: 'Tank'"));
   });
 
   test('the creations are renamed and the static is rewritten', () async {
@@ -77,6 +81,9 @@ void main() {
       'kinds-Wheel-rolling',
       'kinds-Wheel-rolling',
       'kinds-Wheel-rolling',
+      'kinds-Meter-settle',
+      'kinds-TankReading-level',
+      'kinds-TankReading-level',
     ]);
     expect(manualOf(report), <String>[
       'kinds-roster:5',

@@ -351,3 +351,73 @@ final class Fuse {
     return Subscription(() => _heard.remove(heard));
   }
 }
+
+// 0.8: `Breaker.onTrip`, a field a subclass inherited; `listen`, a method
+// answering a subscription, since. A project's own breaker extends it.
+
+abstract base class Breaker {
+  final List<void Function(int amps)> _heard = <void Function(int amps)>[];
+
+  Subscription listen(void Function(int amps) heard) {
+    _heard.add(heard);
+    return Subscription(() => _heard.remove(heard));
+  }
+}
+
+// 0.8: `extension TankReading on Tank` with `level`; `litres` since, which
+// `dart fix` cannot follow once the old getter resolves to nothing.
+
+final class Tank {
+  const Tank(this.contents);
+  final double contents;
+}
+
+extension TankReading on Tank {
+  double get litres => contents;
+}
+
+// 0.8: `Lens.toMatrix(double aspect)`; one `LensRequest` since, which the
+// rewrite passes, so the call it writes is a call of the same member.
+
+final class LensRequest {
+  const LensRequest({required this.aspect});
+  final double aspect;
+}
+
+final class Lens {
+  const Lens();
+  double toMatrix(LensRequest request) => request.aspect;
+}
+
+// 0.8: `Fader({double fadeSeconds = 0})`; `fade`, a `Duration`, since.
+
+final class Fader {
+  const Fader({this.fade = Duration.zero});
+  final Duration fade;
+}
+
+// 0.8: `Meter.settle()`, a method of the class; an extension in
+// `stepping.dart` since, which the call reaches once that is imported.
+
+final class Meter {
+  Meter();
+  int reading = 0;
+}
+
+// 0.8: `typedef Spot = (double, double)`; a class with `x` and `y` since,
+// made by name.
+
+final class Spot {
+  const Spot({required this.x, required this.y});
+  final double x;
+  final double y;
+}
+
+final class Pin {
+  const Pin({this.at = const Spot(x: 0, y: 0)});
+  final Spot at;
+}
+
+int pinned(Map<int, Spot> spots) => spots.length;
+
+Spot? spotNear(int id) => null;

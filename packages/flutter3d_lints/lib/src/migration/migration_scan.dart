@@ -497,10 +497,21 @@ final class _Scan extends RecursiveAstVisitor<void> {
       return receiver != null && _isOfRule(receiver, rule);
     }
     // Gone: a member nothing declares any more, on a receiver that still
-    // resolves to the type, or a static one named through the class.
+    // resolves to the type, or a static one named through the class. The
+    // receiver may be the project's own subclass (`PlatformerRun extends
+    // RunSession`): what has to be the engine's is the type the rule names,
+    // wherever it sits among the receiver's supertypes.
     final on = _classNamed(node) ?? receiver;
-    return on != null && _isOfRule(on, rule) && _ownedAs(on.element, rule);
+    return on != null && _ruleTypeIsEngines(on, rule);
   }
+
+  /// Whether [type] is, or extends, [rule]'s class as the engine declares
+  /// it: the class by either of its names, owned by an engine package.
+  bool _ruleTypeIsEngines(InterfaceType type, MigrationRule rule) =>
+      <InterfaceType>[type, ...type.allSupertypes].any(
+        (InterfaceType t) =>
+            _named(t.element.name, rule) && _ownedAs(t.element, rule),
+      );
 
   /// The class [node] is named through as a static member:
   /// `DesktopInput` in `DesktopInput.defaultBindings()`.
@@ -697,6 +708,15 @@ final class _Scan extends RecursiveAstVisitor<void> {
       if (first == null || !_typeFits(first.argumentExpression, rule)) {
         return;
       }
+    }
+    // A template that calls the member it rewrites (`{target}.toMatrix(
+    // ProjectionRequest(aspect: {0}))`) matches its own result on the next
+    // pass: a call of it that already fits the member's 1.0 parameters is
+    // that result, or 1.0 code, and is left as it is.
+    if (argumentList != null &&
+        rule.template!.contains('.${node.name}(') &&
+        _fitsItsParameters(argumentList)) {
+      return;
     }
     var text = rule.template!;
     // A call with fewer arguments than the template reads is not the old
@@ -943,9 +963,13 @@ final class _Scan extends RecursiveAstVisitor<void> {
               .map((Match m) => m.group(1)!),
           ...shown.where((String n) => rule.template!.contains(n)),
         };
+    // A template that names no type (`{target}.reindex()`, a method that
+    // moved into an extension of another library) needs its import for the
+    // call itself to resolve: added wherever this library lacks it.
     final missing =
         scope != null &&
-        names.any((String n) => scope.lookup(n).getter == null);
+        (names.isEmpty ||
+            names.any((String n) => scope.lookup(n).getter == null));
     if (!missing) return const <MigrationEdit>[];
     // Only an import without a prefix brings the bare names a template
     // writes.
@@ -1694,13 +1718,18 @@ final class _Scan extends RecursiveAstVisitor<void> {
   /// A record built where the class it became is expected — returned from
   /// a function that answers it, assigned to a variable of it, passed for
   /// a parameter of it — with the class's own fields: a creation of it.
+  ///
+  /// A positional field is passed by the name the rule maps its `$1`, `$2`
+  /// to: `(20, 8)` for a `NodePosition` is `NodePosition(x: 20, y: 8)`.
   @override
   void visitRecordLiteral(RecordLiteral node) {
     final type = node.staticType;
     if (type is RecordType &&
-        type.positionalFields.isEmpty &&
-        type.namedFields.isNotEmpty) {
-      final names = <String>[for (final f in type.namedFields) f.name];
+        (type.positionalFields.isNotEmpty || type.namedFields.isNotEmpty)) {
+      final names = <String>[
+        for (var i = 1; i <= type.positionalFields.length; i++) '\$$i',
+        for (final f in type.namedFields) f.name,
+      ];
       final expected = _expectedType(node);
       if (expected is RecordType) _renameRecordLabels(node, expected);
       if (expected is InterfaceType) {
@@ -1744,12 +1773,154 @@ final class _Scan extends RecursiveAstVisitor<void> {
     if (!passed.every(named.contains) || !required.every(passed.contains)) {
       return null;
     }
+    final positional = _positionalStartsOf(node);
     return <MigrationEdit>[
       MigrationEdit(node.leftParenthesis.offset, 0, type.name ?? ''),
       for (final (label, at) in _labelsOf(node))
         if (rule.fields[label] case final to? when to != label)
           MigrationEdit(at, label.length, to),
+      for (var i = 0; i < positional.length; i++)
+        MigrationEdit(positional[i], 0, '${rule.fields['\$${i + 1}']}: '),
     ];
+  }
+
+  /// Where each positional field of [node] starts, in order: a field at
+  /// the record's own depth, after its parenthesis or a comma, that is not
+  /// `label: value`.
+  static List<int> _positionalStartsOf(RecordLiteral node) {
+    final starts = <int>[];
+    var depth = 0;
+    Token? previous;
+    for (
+      Token? t = node.leftParenthesis;
+      t != null && t != node.rightParenthesis.next;
+      t = t.next
+    ) {
+      final type = t.type;
+      if (depth == 1 &&
+          t != node.rightParenthesis &&
+          (previous == node.leftParenthesis ||
+              previous?.type == TokenType.COMMA) &&
+          !(t.isIdentifier && t.next?.type == TokenType.COLON)) {
+        starts.add(t.offset);
+      }
+      if (type == TokenType.OPEN_PAREN ||
+          type == TokenType.OPEN_SQUARE_BRACKET ||
+          type == TokenType.OPEN_CURLY_BRACKET) {
+        depth++;
+      } else if (type == TokenType.CLOSE_PAREN ||
+          type == TokenType.CLOSE_SQUARE_BRACKET ||
+          type == TokenType.CLOSE_CURLY_BRACKET) {
+        depth--;
+      }
+      previous = t;
+    }
+    return starts;
+  }
+
+  /// A value of a record that became a class where the project's own code
+  /// still writes the record's shape, or the other way round (a parameter
+  /// of the project typed `(double, double)` passed for a `NodePosition`, a
+  /// method of it declared to answer `({double min, double max})` returning
+  /// a `CurveValueRange`, a map of records passed for a map of the class):
+  /// the project's type is a person's to change, so a TODO at the value.
+  /// Each operand of a `??` or a conditional is looked at on its own.
+  void _recordShapeMeetsClass(
+    Expression value,
+    DartType? wanted, {
+    bool orNull = false,
+    Expression? whole,
+  }) {
+    // The TODO stands over the whole value an operand is part of, where
+    // the analyzer reports the error.
+    final at = whole ?? value;
+    if (records.isEmpty || wanted == null) return;
+    final typeSystem = unit.declaredFragment?.element.library.typeSystem;
+    if (typeSystem == null) return;
+    switch (value) {
+      case ParenthesizedExpression(:final expression):
+        _recordShapeMeetsClass(expression, wanted, whole: at);
+        return;
+      case BinaryExpression(
+        operator: Token(type: TokenType.QUESTION_QUESTION),
+        :final leftOperand,
+        :final rightOperand,
+      ):
+        _recordShapeMeetsClass(
+          leftOperand,
+          wanted,
+          orNull: true,
+          whole: at,
+        );
+        _recordShapeMeetsClass(rightOperand, wanted, whole: at);
+        return;
+      case ConditionalExpression(:final thenExpression, :final elseExpression):
+        _recordShapeMeetsClass(thenExpression, wanted, whole: at);
+        _recordShapeMeetsClass(elseExpression, wanted, whole: at);
+        return;
+      // A literal is made the class where that is what is wanted
+      // ([visitRecordLiteral]); where it is not, its record type is the
+      // project's own.
+      // A local whose type was inferred from such a literal: the literal is
+      // made the class in the same pass, and the local with it.
+      case RecordLiteral() when wanted is InterfaceType:
+      case SimpleIdentifier(:final element?)
+          when _localsOfRecordLiterals.contains(element):
+        return;
+    }
+    final written = value.staticType;
+    final given = orNull && written != null
+        ? typeSystem.promoteToNonNull(written)
+        : written;
+    if (given == null ||
+        given is InvalidType ||
+        given is DynamicType ||
+        typeSystem.isAssignableTo(given, wanted)) {
+      return;
+    }
+    if (!_mentionsRecord(given) && !_mentionsRecord(wanted)) return;
+    final rule = _recordRuleIn(given) ?? _recordRuleIn(wanted);
+    if (rule != null) _add(rule, at);
+  }
+
+  /// Locals declared without a type and initialized by a record literal,
+  /// which [visitRecordLiteral] may make the class.
+  final Set<Element> _localsOfRecordLiterals = <Element>{};
+
+  /// The `recordToClass` rule whose class [type] is or holds (as a type
+  /// argument, or a field of a record).
+  MigrationRule? _recordRuleIn(DartType type) => switch (type) {
+    InterfaceType(:final element, :final typeArguments) =>
+      (records[element.name] ?? const <MigrationRule>[])
+              .where((MigrationRule r) => _ownedAs(element, r))
+              .firstOrNull ??
+          typeArguments.map(_recordRuleIn).nonNulls.firstOrNull,
+    RecordType(:final positionalFields, :final namedFields) => <DartType>[
+      for (final f in positionalFields) f.type,
+      for (final f in namedFields) f.type,
+    ].map(_recordRuleIn).nonNulls.firstOrNull,
+    _ => null,
+  };
+
+  /// Whether [type] is a record, or holds one as a type argument.
+  static bool _mentionsRecord(DartType type) => switch (type) {
+    RecordType() => true,
+    InterfaceType(:final typeArguments) => typeArguments.any(_mentionsRecord),
+    _ => false,
+  };
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    if (node.expression case final value?) {
+      _recordShapeMeetsClass(value, _expectedType(value));
+    }
+    super.visitReturnStatement(node);
+  }
+
+  @override
+  void visitExpressionFunctionBody(ExpressionFunctionBody node) {
+    _recordShapeMeetsClass(node.expression, _expectedType(node.expression));
+    super.visitExpressionFunctionBody(node);
   }
 
   /// The type the first read of [variable] that is passed somewhere asks
@@ -2211,6 +2382,13 @@ final class _Scan extends RecursiveAstVisitor<void> {
   void visitVariableDeclaration(VariableDeclaration node) {
     final value = node.initializer;
     final list = node.parent;
+    if (value is RecordLiteral &&
+        list is VariableDeclarationList &&
+        list.type == null) {
+      if (node.declaredFragment?.element case final local?) {
+        _localsOfRecordLiterals.add(local);
+      }
+    }
     // A variable written with the record type its value had, where the
     // value is the class that record became: the class's name.
     final given = value?.staticType;
@@ -2709,6 +2887,14 @@ final class _Scan extends RecursiveAstVisitor<void> {
   @override
   void visitArgumentList(ArgumentList node) {
     _manualArguments(node);
+    if (records.isNotEmpty) {
+      for (final argument in node.arguments) {
+        _recordShapeMeetsClass(
+          argument.argumentExpression,
+          argument.correspondingParameter?.type,
+        );
+      }
+    }
     if (memberRenames.isNotEmpty) _renameOverridingArguments(node);
     if (valueConversions.isNotEmpty) _convertValues(node);
     if (arguments.isNotEmpty) {
@@ -2933,6 +3119,25 @@ final class _Scan extends RecursiveAstVisitor<void> {
     }
   }
 
+  /// Whether every argument of [arguments] has a parameter of the resolved
+  /// call and a type that parameter takes: the call compiles as it is.
+  bool _fitsItsParameters(ArgumentList arguments) {
+    final typeSystem = unit.declaredFragment?.element.library.typeSystem;
+    if (typeSystem == null || arguments.arguments.isEmpty) return false;
+    return arguments.arguments.every(
+      (Argument a) => switch ((
+        a.argumentExpression.staticType,
+        a.correspondingParameter?.type,
+      )) {
+        (final DartType given, final DartType wanted) =>
+          given is! InvalidType &&
+              given is! DynamicType &&
+              typeSystem.isAssignableTo(given, wanted),
+        _ => false,
+      },
+    );
+  }
+
   /// Whether [value] is of a type [rule] rewrites.
   static bool _typeFits(Expression value, MigrationRule rule) {
     if (rule.types.isEmpty) return true;
@@ -2940,6 +3145,20 @@ final class _Scan extends RecursiveAstVisitor<void> {
     return type is InterfaceType &&
         rule.types.any((String t) => _isOrExtends(type, t));
   }
+
+  /// The number [value] is written as (`0.15`, `-2`, `1e-3`), or null where
+  /// it is anything but a literal.
+  static double? _numberOf(Expression value) => switch (value) {
+    IntegerLiteral(:final value?) => value.toDouble(),
+    DoubleLiteral(:final value) => value,
+    PrefixExpression(operator: Token(type: TokenType.MINUS), :final operand) =>
+      switch (_numberOf(operand)) {
+        final double n => -n,
+        null => null,
+      },
+    ParenthesizedExpression(:final expression) => _numberOf(expression),
+    _ => null,
+  };
 
   /// [template] with [value] in it: `{components}` the components as a
   /// vector's creation lists them (or `v.x, v.y, …` of a name), `{value}`
@@ -2964,7 +3183,18 @@ final class _Scan extends RecursiveAstVisitor<void> {
     }
     final parts = template.contains('{components}') ? _components(value) : '';
     if (parts == null) return null;
-    final text = template.replaceAll('{components}', parts);
+    // A number written as such, scaled and rounded by the template
+    // (`Duration(microseconds: ({value} * 1e6).round())`): the whole number
+    // itself, so the result stays a constant inside a `const` creation,
+    // where a method call is refused.
+    final number = _numberOf(value);
+    final scaled = number == null
+        ? template
+        : template.replaceAllMapped(
+            RegExp(r'\(\{value\} \* (\d+(?:\.\d+)?(?:e\d+)?)\)\.round\(\)'),
+            (Match m) => (number * double.parse(m[1]!)).round().toString(),
+          );
+    final text = scaled.replaceAll('{components}', parts);
     return text.replaceAllMapped('{value}', (Match m) {
       final before = text.substring(0, m.start).trimRight();
       final after = text.substring(m.end).trimLeft();

@@ -1,5 +1,16 @@
 ## 1.0.0-rc.1
 
+- **`migrate` follows a break onto the project's own subclass, and runs
+  twice without writing twice.** A slot gone from an engine class is
+  subscribed on a project's subclass of it too (`run.onChanged = emit` on
+  a `PlatformerRun` is `run.listen(emit)`); a renamed extension member is
+  matched on the type it extends, by the entry's `on:`; a rewrite into an
+  extension of another library adds that import; a rewrite whose template
+  calls the member it rewrites leaves a call that already fits it; seconds
+  written as a number become a whole `Duration` constant, so a `const`
+  creation stays one; a positional record where a class with named fields
+  is expected becomes a creation of it, and a project's own record type
+  meeting that class gets a TODO.
 - **The `subscription` migration kind.** A slot that held one handler and
   became a method answering a `Registration`: `x.slot = handler` becomes
   `x.method(handler)`, and a `null` set or a read of the slot gets a TODO.

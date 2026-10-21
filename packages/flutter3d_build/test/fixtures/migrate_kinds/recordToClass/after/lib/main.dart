@@ -56,3 +56,19 @@ int measured(String text) {
   final size = const Ruler().measure(text);
   return size.width * size.height;
 }
+
+// A positional record where the class goes is a creation by name; the
+// project's own record types meeting the class are a person's to change.
+const Pin pin = Pin(at: Spot(x: 1.0, y: 2.0));
+
+// TODO(flutter3d-1.0): `Spot` is a class in 1.0.0-rc.1, not a record: `.$1` is `.x`, `.$2` is `.y`. See https://flutter3d.pleion.dev/reference/migrating-to-1.0/#kinds-Spot-class
+Pin pinAt((double, double) at) => Pin(at: at);
+
+// TODO(flutter3d-1.0): `Spot` is a class in 1.0.0-rc.1, not a record: `.$1` is `.x`, `.$2` is `.y`. See https://flutter3d.pleion.dev/reference/migrating-to-1.0/#kinds-Spot-class
+int counted() => pinned(<int, (double, double)>{1: (0.0, 0.0)});
+
+(double, double) placed(Map<int, (double, double)> mine, int id) =>
+    // TODO(flutter3d-1.0): `Spot` is a class in 1.0.0-rc.1, not a record: `.$1` is `.x`, `.$2` is `.y`. See https://flutter3d.pleion.dev/reference/migrating-to-1.0/#kinds-Spot-class
+    mine[id] ??
+    spotNear(id) ??
+    (0.0, 0.0);
