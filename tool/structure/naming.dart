@@ -548,6 +548,21 @@ const Map<String, String> refusedSpellings = <String, String>{
   'half': 'halfExtents, or halfExtent for one number',
 };
 
+/// Options objects that keep the `Options` suffix, each with why it is no
+/// settings value: the type is spared [settingsSuffix], and a named
+/// parameter of the type may be called `options`.
+///
+/// **`SystemOptions` is a registration's arguments, not settings.** What
+/// `LoopRegistry.addSystem` is told about one system (its order, the state
+/// it declares) travels in one object so that the call grows by a field;
+/// nobody holds it, compares it or copies it, which a `…Settings` value is
+/// made for.
+const Map<String, String> optionsObjects = <String, String>{
+  'SystemOptions':
+      'flutter3d_plugin_api: the arguments of one `addSystem` call gathered '
+      'so the call grows by a field, never held, compared or copied',
+};
+
 /// One verb per act, as [refusedSpellings] is one word per concept: each
 /// refused method name and the one the engine uses instead.
 ///
@@ -728,7 +743,11 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
         // A positional parameter's name is not API: a caller never writes
         // it, and it is free to change.
         for (final p in parametersOf(line)) {
-          if (p.named) check(p.name, '$subject(${p.name})');
+          if (p.named &&
+              !(p.name == 'options' &&
+                  optionsObjects.containsKey(p.type.replaceAll('?', '')))) {
+            check(p.name, '$subject(${p.name})');
+          }
           // The render step that switches what is added is `step:` on
           // every registration, never `owner:`, which names a person.
           if (p.named &&
@@ -2243,7 +2262,7 @@ List<NamingProblem> settingsProblemsIn(String snapshot, String package) {
       final isTypeLike =
           isClass || RegExp(r'^(extension type|typedef|enum)\s').hasMatch(bare);
       if (!isTypeLike) continue;
-      if (settingsSuffix.hasMatch(type)) {
+      if (settingsSuffix.hasMatch(type) && !optionsObjects.containsKey(type)) {
         out.add((
           subject: type,
           what:
@@ -3848,6 +3867,34 @@ List<(String, String)> proveNamingDetectorsWork() {
     !settings.any((String s) => s.startsWith('GoodSettings')),
     'a final const class whose copyWith clears its nullable field',
     'it is what the rule asks for',
+  );
+  // Mutation: drop the [optionsObjects] test in either rule, and
+  // `SystemOptions` and `addSystem(options)` fire; widen it to any type,
+  // and `ViewOptions` and `show(options)` go quiet.
+  final optionsObject = <String>[
+    ...settingsProblemsIn(
+      '${lib}final class SystemOptions\n  const SystemOptions()\n\n'
+          'final class ViewOptions\n  const ViewOptions()\n',
+      'p',
+    ).map((NamingProblem p) => p.subject),
+    ...refusedSpellingsIn(
+      '${lib}final class Loop\n'
+      '  void addSystem(String name, {SystemOptions options = const SystemOptions()})\n'
+      '  void show(String name, {ViewOptions? options})\n',
+    ).map((NamingProblem p) => p.subject),
+  ];
+  fires(
+    'settings',
+    optionsObject.contains('ViewOptions') &&
+        optionsObject.contains('Loop.show(options)'),
+    'an `…Options` type and an `options` parameter not on the list',
+  );
+  quiet(
+    'settings',
+    !optionsObject.contains('SystemOptions') &&
+        !optionsObject.contains('Loop.addSystem(options)'),
+    '`SystemOptions` and a parameter of it named `options`',
+    'optionsObjects names it, with its reason',
   );
 
   // Records in signatures. Mutation: read only results and `Native.take`,
