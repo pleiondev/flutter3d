@@ -36,7 +36,8 @@ final class DataPlugin extends Flutter3dPlugin
 final class DataPluginDocument
   List<String> get resources
   Map<String, Object?> toJson()
-  const DataPluginDocument({required this.manifest, this.phases = const <DataPhase>[], this.events = const <DataEventDeclaration>[], this.wasm = const <WasmSystemSpec>[], this.wasmRender = const <WasmRenderSpec>[], this.expressions = const <ExpressionSystemSpec>[], this.sections = const <String, DataPluginSection>{}, this.extra = const <String, Object?>{}})
+  String? pinOf(String path)
+  const DataPluginDocument({required this.manifest, this.phases = const <DataPhase>[], this.events = const <DataEventDeclaration>[], this.wasm = const <WasmSystemSpec>[], this.wasmRender = const <WasmRenderSpec>[], this.expressions = const <ExpressionSystemSpec>[], this.sections = const <String, DataPluginSection>{}, this.integrity = const <String, String>{}, this.extra = const <String, Object?>{}})
   factory DataPluginDocument.fromJson(Map<String, Object?> document, {DataSectionRegistry? sections})
   factory DataPluginDocument.parse(String text, {DataSectionRegistry? sections})
   final List<DataEventDeclaration> events
@@ -46,6 +47,7 @@ final class DataPluginDocument
   final List<WasmSystemSpec> wasm
   final Map<String, DataPluginSection> sections
   final Map<String, Object?> extra
+  final Map<String, String> integrity
   final PluginManifest manifest
   static const FormatSpec format = …
   static const int formatVersion = 4
@@ -75,12 +77,13 @@ final class DataSections extends DataSectionRegistry
   DataSections([Iterable<DataSection> sections = const <DataSection>[]])
   List<String> get names
   Registration add(DataSection section)
+  static const Map<String, int> runtimeKeysSince = <String, int>{'f3dplugin': 1, 'manifest': 1, 'phases': 1, 'events': 1, 'wasm': 1, 'expressions': 3, 'wasmRender': 4, 'integrity': 4}
   static const Set<String> reservedKeys = <String>{'vertexLayouts'}
-  static const Set<String> runtimeKeys = <String>{'f3dplugin', 'manifest', 'phases', 'events', 'wasm', 'wasmRender', 'expressions'}
+  static const Set<String> runtimeKeys = <String>{'f3dplugin', 'manifest', 'phases', 'events', 'wasm', 'wasmRender', 'expressions', 'integrity'}
 
 final class ExpressionSystemSpec
   Map<String, Object?> toJson()
-  const ExpressionSystemSpec({required this.system, required this.phase, this.source, this.text, this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[], this.events = const <String>[], this.unknown = const <String, Object?>{}})
+  const ExpressionSystemSpec({required this.system, required this.phase, this.source, this.text, this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[], this.events = const <String>[], this.sha256, this.unknown = const <String, Object?>{}})
   factory ExpressionSystemSpec.fromJson(Map<String, Object?> json)
   final List<String> after
   final List<String> before
@@ -90,9 +93,10 @@ final class ExpressionSystemSpec
   final Map<String, Object?> unknown
   final String phase
   final String system
+  final String? sha256
   final String? source
   final String? text
-  static const Set<String> keys = <String>{'system', 'phase', 'source', 'text', 'after', 'before', 'reads', 'writes', 'events'}
+  static const Set<String> keys = <String>{'system', 'phase', 'source', 'text', 'after', 'before', 'reads', 'writes', 'events', 'sha256'}
 
 abstract final class Fixed16
   static const int one = 65536

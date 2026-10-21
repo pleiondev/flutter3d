@@ -29,6 +29,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
         PluginRegistry,
         RenderAnchor;
 import 'package:flutter3d_plugin_runtime/flutter3d_plugin_runtime.dart';
+import 'package:flutter3d_plugin_runtime/src/sha256.dart';
 import 'package:flutter3d_sim/data_plugins.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
@@ -37,12 +38,19 @@ import 'support/install_refusal.dart';
 
 import 'wasm/assemble.dart';
 
-/// A document around [manifest] and [rest], as text.
+/// A document around [manifest] and [rest], as text: of version 1 unless
+/// [current], then of `DataPluginDocument.formatVersion`, as a key the
+/// format introduced later needs (`DataSections.runtimeKeysSince`).
 String _document(
   Map<String, Object?> rest, {
   Map<String, Object?> manifest = const <String, Object?>{},
+  bool current = false,
 }) => jsonEncode(<String, Object?>{
-  'f3dplugin': 1,
+  if (current) ...<String, Object?>{
+    'format': 'f3d.plugin',
+    'version': DataPluginDocument.formatVersion,
+  } else
+    'f3dplugin': 1,
   'manifest': <String, Object?>{
     'id': 'gusts',
     'apiVersion': '1.0',
@@ -50,6 +58,11 @@ String _document(
   },
   ...rest,
 });
+
+/// The bytes of a material a server hands the loader.
+final Uint8List _glowBytes = Uint8List.fromList(
+  utf8.encode('material Glow { fragment { return vec4(albedo, alpha); } }'),
+);
 
 /// A source that fails the test if it is read: what a refused plugin must
 /// never reach.
@@ -213,7 +226,14 @@ void main() {
         // the render step each drives stays a section a reader reads.
         'wasmRender',
         'expressions',
+        // The pins of the files it fetches, which the loader checks.
+        'integrity',
       });
+      expect(
+        DataSections.runtimeKeysSince.keys.toSet(),
+        DataSections.runtimeKeys,
+        reason: 'every key the runtime reads says the version it came in',
+      );
       // Written back as read, so a tool on a server loses nothing.
       expect(document.toJson()['materials'], isA<List<Object?>>());
     });
@@ -408,7 +428,7 @@ void main() {
             'expressions': <Object?>[
               <String, Object?>{'system': 'blow', 'phase': 'rules'},
             ],
-          }),
+          }, current: true),
         ),
         throwsA(
           isA<DataPluginFormatException>().having(
@@ -527,12 +547,7 @@ void main() {
             sections: _sections,
             fetch: (url) async {
               fetched.add(url);
-              return Uint8List.fromList(
-                utf8.encode(
-                  'material Glow { fragment { return vec4(albedo, '
-                  'alpha); } }',
-                ),
-              );
+              return _glowBytes;
             },
           ).load(
             _document(
@@ -542,15 +557,153 @@ void main() {
                     'source': 'https://example.com/glow.f3dmat',
                   },
                 ],
+                'integrity': <String, Object?>{
+                  'https://example.com/glow.f3dmat': sha256Hex(_glowBytes),
+                },
               },
               manifest: <String, Object?>{
                 'permissions': <String>['network'],
               },
+              current: true,
             ),
             _Untouchable(),
           );
       expect(fetched, <Uri>[Uri.parse('https://example.com/glow.f3dmat')]);
       expect(plugin.manifest.id, 'gusts');
+      expect(plugin.document.integrity, hasLength(1));
+    });
+
+    group('a file from a URL', () {
+      // Mutation: pin only Wasm modules, as before — a material or a rule
+      // fetched from a server runs whatever the server answers today.
+      DataPluginLoader loader(Uint8List bytes) => DataPluginLoader(
+        grants: PluginGrants(<PluginPermission>[PluginPermission.network]),
+        sections: _sections,
+        fetch: (url) async => bytes,
+      );
+      String remote({
+        String url = 'https://example.com/glow.f3dmat',
+        Map<String, Object?>? integrity,
+      }) => _document(
+        <String, Object?>{
+          'materials': <Object?>[
+            <String, Object?>{'source': url},
+          ],
+          'integrity': ?integrity,
+        },
+        manifest: <String, Object?>{
+          'permissions': <String>['network'],
+        },
+        current: true,
+      );
+
+      test(
+        'is refused when nothing pins it, or the bytes are others',
+        () async {
+          await expectLater(
+            loader(_glowBytes).load(remote(), _Untouchable()),
+            throwsA(
+              isA<DataPluginFormatException>().having(
+                (e) => e.message,
+                'message',
+                allOf(contains('glow.f3dmat'), contains('"integrity"')),
+              ),
+            ),
+          );
+          await expectLater(
+            loader(_glowBytes).load(
+              remote(
+                integrity: <String, Object?>{
+                  'https://example.com/glow.f3dmat': 'c' * 64,
+                },
+              ),
+              _Untouchable(),
+            ),
+            throwsA(
+              isA<DataPluginFormatException>().having(
+                (e) => e.message,
+                'message',
+                allOf(contains(sha256Hex(_glowBytes)), contains('c' * 64)),
+              ),
+            ),
+          );
+        },
+      );
+
+      test('is refused over plain http, but from this machine', () async {
+        // Mutation: take `http:` as `https:` was taken. Anybody on the way
+        // reads what the game fetched, and its pin is all that is left.
+        await expectLater(
+          loader(
+            _glowBytes,
+          ).load(remote(url: 'http://example.com/glow.f3dmat'), _Untouchable()),
+          throwsA(
+            isA<PermissionException>().having(
+              (e) => e.message,
+              'message',
+              contains('plain http'),
+            ),
+          ),
+        );
+        const local = 'http://localhost:8080/glow.f3dmat';
+        final plugin = await loader(_glowBytes).load(
+          remote(
+            url: local,
+            integrity: <String, Object?>{local: sha256Hex(_glowBytes)},
+          ),
+          _Untouchable(),
+        );
+        expect(plugin.manifest.id, 'gusts');
+      });
+
+      test('an expression system\'s source is pinned by its own sha256', () {
+        final document = DataPluginDocument.parse(
+          _document(<String, Object?>{
+            'expressions': <Object?>[
+              <String, Object?>{
+                'system': 'blow',
+                'phase': 'rules',
+                'source': 'https://example.com/blow.f3dexpr',
+                'sha256': 'd' * 64,
+              },
+            ],
+          }, current: true),
+        );
+        expect(document.pinOf('https://example.com/blow.f3dexpr'), 'd' * 64);
+        expect(
+          document.expressions.single.toJson(),
+          containsPair('sha256', 'd' * 64),
+        );
+      });
+    });
+
+    test('a key the format brought later is not read from an older '
+        'document', () {
+      // Mutation: read every runtime key whatever the version. A version 1
+      // document that carried an `integrity` or an `expressions` of its own
+      // would start pinning, or running rules, nobody wrote for it.
+      final document = DataPluginDocument.parse(
+        _document(<String, Object?>{
+          'integrity': <String, Object?>{'a.wasm': 'e' * 64},
+          'expressions': <Object?>[
+            <String, Object?>{'system': 'x', 'phase': 'rules', 'text': 'y'},
+          ],
+        }),
+      );
+      expect(document.integrity, isEmpty);
+      expect(document.expressions, isEmpty);
+      expect(
+        document.extra.keys,
+        containsAll(<String>['integrity', 'expressions']),
+      );
+      expect(
+        DataPluginDocument.parse(
+          _document(<String, Object?>{
+            'integrity': <String, Object?>{'a.wasm': 'e' * 64},
+          }, current: true),
+        ).integrity,
+        <String, String>{'a.wasm': 'e' * 64},
+      );
     });
 
     test('a path out of the plugin\'s directory needs files', () async {
@@ -972,7 +1125,7 @@ void main() {
               'text': 'heat = heat * 0.99',
             },
           ],
-        }),
+        }, current: true),
         _files(const <String, String>{}),
       );
       expect(plugin.document.expressions.single.text, 'heat = heat * 0.99');
