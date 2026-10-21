@@ -80,7 +80,7 @@ void main() {
               onDragTool: (Offset delta, double _, PickingView _, Offset _) =>
                   reported.drags.add(delta),
               onDragDone: () => reported.done++,
-              onPick: (PickResult _, {required bool extend}) =>
+              onPick: (ObjectPick _, {required bool extend}) =>
                   reported.picks++,
             ),
           ),

@@ -337,11 +337,11 @@ class ModelerViewport extends StatefulWidget {
 
   /// What a click landed on, once the frame that answers it has been drawn.
   ///
-  /// A [PickResult] rather than a position, because the half of picking that
+  /// An [ObjectPick] rather than a position, because the half of picking that
   /// needs a GPU is the half this widget is for; the caller gets the answer and
   /// decides what it means for the selection. `extend` is shift, which is the
   /// modifier `applyPick` reads.
-  final void Function(PickResult pick, {required bool extend})? onPick;
+  final void Function(ObjectPick pick, {required bool extend})? onPick;
 
   /// What a click landed on inside the mesh, when the viewport is picking
   /// elements rather than objects.

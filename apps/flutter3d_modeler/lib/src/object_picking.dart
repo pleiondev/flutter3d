@@ -78,8 +78,8 @@ bool isService(SceneNode? node, {int serviceLayers = ModelerLayers.service}) {
 /// half of a drag of the very object that is selected, and clearing there
 /// would delete the selection out from under the drag that was starting. The
 /// compiler asking about a third case at every `switch` is the point.
-sealed class PickResult {
-  const PickResult();
+sealed class ObjectPick {
+  const ObjectPick();
 }
 
 /// A part of the model was under the pixel.
@@ -98,7 +98,7 @@ sealed class PickResult {
 /// nodes — glTF splits a mesh at every material boundary — and a selection
 /// that compared nodes would hold the same object twice, highlight it twice
 /// and offer two transform gizmos for it.
-final class PickedObject extends PickResult {
+final class PickedObject extends ObjectPick {
   /// A pick of [node], mapped to the document's [id] when a document was
   /// asked.
   const PickedObject(this.node, {this.id});
@@ -138,7 +138,7 @@ final class PickedObject extends PickResult {
 /// two objects selected, a drag of the gizmo would silently drop one of them
 /// to whatever happens to be behind it. So the click is refused, and the
 /// selection it did not describe is left exactly as it was.
-final class PickedService extends PickResult {
+final class PickedService extends ObjectPick {
   /// A refused pick, naming the [node] that was drawn there.
   const PickedService(this.node);
 
@@ -156,7 +156,7 @@ final class PickedService extends PickResult {
 const PickedNothing pickedNothing = PickedNothing._();
 
 /// Nothing was drawn at the pixel. Use [pickedNothing].
-final class PickedNothing extends PickResult {
+final class PickedNothing extends ObjectPick {
   const PickedNothing._();
 
   @override
@@ -179,7 +179,7 @@ final class PickedNothing extends PickResult {
 /// way worth resolving one way for good: a gizmo built out of an instantiated
 /// model would be registered by whatever code instantiated it, and the tag is
 /// the more local statement of intent.
-PickResult objectUnder(
+ObjectPick objectUnder(
   SceneNode? picked, {
   int serviceLayers = ModelerLayers.service,
   Object? Function(SceneNode node)? identify,
@@ -223,7 +223,7 @@ PickResult objectUnder(
 /// last — which is what a tool needing a single object should read.
 Set<PickedObject> applyPick(
   Set<PickedObject> selection,
-  PickResult pick, {
+  ObjectPick pick, {
   required bool extend,
 }) => Set<PickedObject>.unmodifiable(switch (pick) {
   PickedService() => selection,

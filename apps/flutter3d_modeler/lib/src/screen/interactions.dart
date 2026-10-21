@@ -574,7 +574,7 @@ extension _Interactions on _ModelerScreenState {
   /// The rules are all in `applyPick`, which is where they can be read and
   /// tested without a window; this is the seam that gives it the two things it
   /// cannot know — what is selected now, and whether shift was down.
-  void _picked(PickResult pick, {required bool extend}) {
+  void _picked(ObjectPick pick, {required bool extend}) {
     final state = _state;
     if (state is! ModelerReady) return;
     final sync = state.stage.sync;
