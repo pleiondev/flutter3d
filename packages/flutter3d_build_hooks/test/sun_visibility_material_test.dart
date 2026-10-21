@@ -30,7 +30,7 @@ void main() {
     // Mutation: edit the material on the page and not here, or here and
     // not on the page.
     final page = File(_page).readAsStringSync();
-    expect(page, contains('```text\n$source```\n'));
+    expect(page, contains('```f3dmat\n$source```\n'));
   });
 
   test('occlusion darkens the lights and leaves the sky alone', () {
