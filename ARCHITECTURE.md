@@ -3661,7 +3661,7 @@ replace a format the engine ships as well as add one it does not.
 
 **`addSystem` — behaviour.** A game adds a rule to the step that the genre
 package never heard of, as a system of the engine's loop: each genre's
-simulation takes `addSystem(name, phase, system, {after, before})` with the
+simulation takes `addSystem(name, phase, system, {options})`, a `SystemOptions` of `after`, `before`, `reads` and `writes`, with the
 loop's `LoopPhase`, `LoopSystem` and `Registration`, and hands the system a
 `LoopContext`, the loop's own with the genre's phase when the plugin steps the
 run, or one of the run's own when it is stepped by hand. One registry, one
