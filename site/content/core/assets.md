@@ -24,6 +24,36 @@ flowchart LR
 
 That is what makes `ModelAsset.fromDocument` the single upload path, and it means adding a fifth format is a matter of writing a decoder rather than touching the loader.
 
+### A format of your own
+
+A decoder extends `ModelDecoder`: `handles` says whether a file is its own, from a `ModelProbe` of the file's name and bytes, and `decode` turns a `ModelDecodeContext` into a `ModelDocument`. A load's `ModelLoadRequest(decoders: ...)` tries the application's decoders before the built-in ones, so one can add a format or replace the engine's reader of one. They travel to the decode isolate with the request, so a decoder must be sendable: no open sockets or closures over the UI's state in its fields.
+
+**A big file can be read in ranges.** A pager through splats, a point cloud's octree or a tiled terrain wants the header first and the rest as it is drawn, not the whole file in memory before it starts. A decoder whose `readsRanges` is true is chosen by the file's name alone and handed its context before anything is read: `context.read(range)` is a ranged read of the source, through the load's own cancel signal, and `context.progress(fraction)` is what the load's progress listener hears.
+
+```dart
+import 'package:flutter3d_core/formats.dart';
+
+final class PointPages extends ModelDecoder {
+  const PointPages();
+
+  @override
+  bool get readsRanges => true;
+
+  @override
+  bool handles(ModelProbe probe) => probe.fileName.endsWith('.pages');
+
+  @override
+  Future<ModelDocument> decode(ModelDecodeContext context) async {
+    final header = await context.read(const AssetByteRange(0, end: 16));
+    context.progress(0.1);
+    // ... read the node table and the root's pages from what the header says
+    return PlainModelDocument(warnings: <String>['header ${header.length} bytes']);
+  }
+}
+```
+
+A ranged decoder runs where the load was called, not on a background isolate, because its reads and the listener live there; moving its own heavy work off that isolate is the decoder's to do. Any other decoder is handed the whole file as before, and may call `read` too, which then cuts the bytes it already has, so a decoder written for ranges reads the same either way.
+
 ## Loading a model
 
 ```dart
@@ -217,15 +247,19 @@ A glTF skin decodes into a `Skeleton` of ordinary scene nodes. 64 joint matrices
 
 {{golden skinned-figure | A skinned figure frozen at a stated second of its clip, so the frame is the same every time it is drawn.}}
 
+**A garment is moved onto the body by name.** Clothing is exported rigged to its own copy of the body's joints, which no clip moves. `skeleton.rebound(body.root)` keeps the garment's inverse binds and takes the body's nodes that carry the joints' names (`nameOf:` maps them where the garment's joints carry a prefix the body's do not), and throws an `ArgumentError` naming every joint it does not find; assign the result to the garment's meshes and they bend with the body. The cookbook's [`clothing_on_a_body.dart`](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook/lib/clothing_on_a_body.dart) dresses the walking robot in gloves that way, and its test holds them to the body's joints, node for node.
+
 ## Morph targets
 
-A face is a mesh blended towards the shapes its file carries. The deltas go into an `r32g32b32a32Float` texture, one column a vertex and three rows a target (positions, normals, tangents), uploaded once with the mesh and sampled **in the vertex stage**. The weights live on the node, so two copies of a model wear different expressions from one upload, exactly as two copies of a rigged model pose from their own skeletons.
+A face is a mesh blended towards the shapes its file carries. The deltas go into an `r32g32b32a32Float` texture, one column a vertex and three rows a target (positions, normals, tangents), uploaded once with the mesh and sampled **in the vertex stage**. A mesh wider than the device's widest texture (8192 texels on many) wraps its vertices into further bands of rows, which `MorphTexture.bands` counts, so a head of ten thousand vertices morphs where it used to load expressionless. The weights live on the node, so two copies of a model wear different expressions from one upload, exactly as two copies of a rigged model pose from their own skeletons.
 
 ```dart
 // From a clip, or by hand.
 node.morphWeights[0] = 0.6;              // one mesh
 batch.setMorphWeights(7, [0.6, 0.0]);    // one copy in a batch
 ```
+
+The targets are known by name too, where the file names them (glTF keeps the names in `mesh.extras.targetNames`, a convention every exporter follows). `MorphState.targetNames` lists them, `setWeight('jawOpen', 0.4)` answers false and changes nothing for a target the mesh lacks, which is what a face-tracking rig driving fifty-two names at a head that carries some of them wants, and `copyWeightsFrom(body.morph!)` puts a garment's shapes where the body's of the same names are.
 
 | | |
 |---|---|
