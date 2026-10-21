@@ -16,7 +16,9 @@ extension _F3dWriteScene on F3dWriter {
 
     for (var i = 0; i < document.surfaces.length; i++) {
       final surface = document.surfaces[i];
-      final (nameOffset, nameLength) = _string(surface.name);
+      final _StringRef(offset: nameOffset, length: nameLength) = _string(
+        surface.name,
+      );
 
       final o = i * F3dRecord.surface;
       view.setUint32(o, _meshIndex(surface.mesh), Endian.little);
@@ -53,20 +55,20 @@ extension _F3dWriteScene on F3dWriter {
       document.surfaces.length * F3dRecord.surfaceAttributes,
     );
     final view = ByteData.view(table.buffer);
-    const named = <(String, int)>[
-      ('position', F3dAttributeFlags.position),
-      ('normal', F3dAttributeFlags.normal),
-      ('texcoord', F3dAttributeFlags.texcoord),
-      ('tangent', F3dAttributeFlags.tangent),
-      ('color', F3dAttributeFlags.color),
-      ('joints', F3dAttributeFlags.joints),
-      ('weights', F3dAttributeFlags.weights),
+    const named = <_AttributeBit>[
+      _AttributeBit('position', F3dAttributeFlags.position),
+      _AttributeBit('normal', F3dAttributeFlags.normal),
+      _AttributeBit('texcoord', F3dAttributeFlags.texcoord),
+      _AttributeBit('tangent', F3dAttributeFlags.tangent),
+      _AttributeBit('color', F3dAttributeFlags.color),
+      _AttributeBit('joints', F3dAttributeFlags.joints),
+      _AttributeBit('weights', F3dAttributeFlags.weights),
     ];
 
     for (var i = 0; i < document.surfaces.length; i++) {
       final authored = document.surfaces[i].authoredAttributes;
       var flags = 0;
-      for (final (name, bit) in named) {
+      for (final _AttributeBit(:name, :bit) in named) {
         if (authored.contains(name)) flags |= bit;
       }
       view.setUint32(i * F3dRecord.surfaceAttributes, flags, Endian.little);
@@ -80,7 +82,9 @@ extension _F3dWriteScene on F3dWriter {
     final table = Uint8List(document.surfaces.length * F3dRecord.meshName);
     final view = ByteData.view(table.buffer);
     for (var i = 0; i < document.surfaces.length; i++) {
-      final (offset, length) = _string(document.surfaces[i].meshName);
+      final _StringRef(:offset, :length) = _string(
+        document.surfaces[i].meshName,
+      );
       view.setUint32(i * F3dRecord.meshName, offset, Endian.little);
       view.setUint32(i * F3dRecord.meshName + 4, length, Endian.little);
     }
@@ -89,23 +93,28 @@ extension _F3dWriteScene on F3dWriter {
 
   /// One record per `extras` block, owners in [F3dExtrasOwner] order and
   /// each in its list's order, so two conversions of one source agree.
-  (Uint8List, int) _writeExtras() {
-    final blocks = <(int, int, Map<String, Object?>)>[
+  _Table _writeExtras() {
+    final blocks = <_ExtrasBlock>[
       if (document.asset?.extras case final extras?)
-        (F3dExtrasOwner.document, 0, extras),
-      for (final (i, n) in document.nodes.indexed)
-        if (n.extras case final extras?) (F3dExtrasOwner.node, i, extras),
-      for (final (i, m) in document.materials.indexed)
-        if (m.extras case final extras?) (F3dExtrasOwner.material, i, extras),
-      for (final (i, s) in document.skins.indexed)
-        if (s.extras case final extras?) (F3dExtrasOwner.skin, i, extras),
-      for (final (i, a) in document.animations.indexed)
-        if (a.extras case final extras?) (F3dExtrasOwner.animation, i, extras),
+        _ExtrasBlock(F3dExtrasOwner.document, 0, extras),
+      for (var i = 0; i < document.nodes.length; i++)
+        if (document.nodes[i].extras case final extras?)
+          _ExtrasBlock(F3dExtrasOwner.node, i, extras),
+      for (var i = 0; i < document.materials.length; i++)
+        if (document.materials[i].extras case final extras?)
+          _ExtrasBlock(F3dExtrasOwner.material, i, extras),
+      for (var i = 0; i < document.skins.length; i++)
+        if (document.skins[i].extras case final extras?)
+          _ExtrasBlock(F3dExtrasOwner.skin, i, extras),
+      for (var i = 0; i < document.animations.length; i++)
+        if (document.animations[i].extras case final extras?)
+          _ExtrasBlock(F3dExtrasOwner.animation, i, extras),
     ];
     final table = Uint8List(blocks.length * F3dRecord.extras);
     final view = ByteData.view(table.buffer);
-    for (final (i, (owner, index, extras)) in blocks.indexed) {
-      final (offset, length) = _string(jsonEncode(extras));
+    for (var i = 0; i < blocks.length; i++) {
+      final _ExtrasBlock(:owner, :index, :extras) = blocks[i];
+      final _StringRef(:offset, :length) = _string(jsonEncode(extras));
       final o = i * F3dRecord.extras;
       view
         ..setUint32(o, owner, Endian.little)
@@ -113,38 +122,38 @@ extension _F3dWriteScene on F3dWriter {
         ..setUint32(o + 8, offset, Endian.little)
         ..setUint32(o + 12, length, Endian.little);
     }
-    return (table, blocks.length);
+    return _Table(table, blocks.length);
   }
 
   /// Zero or one record — see `ModelDocument.asset`.
-  (Uint8List, int) _writeAsset() {
+  _Table _writeAsset() {
     final generator = document.asset?.generator;
-    if (generator == null) return (Uint8List(0), 0);
-    final (offset, length) = _string(generator);
+    if (generator == null) return _Table(Uint8List(0), 0);
+    final _StringRef(:offset, :length) = _string(generator);
     final table = Uint8List(F3dRecord.asset);
     final view = ByteData.view(table.buffer);
     view.setUint32(0, offset, Endian.little);
     view.setUint32(4, length, Endian.little);
-    return (table, 1);
+    return _Table(table, 1);
   }
 
   /// Zero or one record: who made the model and on what terms, only when
   /// the document says one of the three.
-  (Uint8List, int) _writeAssetRights() {
+  _Table _writeAssetRights() {
     final asset = document.asset;
     final rights = <String?>[asset?.copyright, asset?.author, asset?.license];
     if (rights.every((String? right) => right == null || right.isEmpty)) {
-      return (Uint8List(0), 0);
+      return _Table(Uint8List(0), 0);
     }
     final table = Uint8List(F3dRecord.assetRights);
     final view = ByteData.view(table.buffer);
-    for (final (i, right) in rights.indexed) {
-      final (offset, length) = _string(right);
+    for (var i = 0; i < rights.length; i++) {
+      final _StringRef(:offset, :length) = _string(rights[i]);
       view
         ..setUint32(i * 8, offset, Endian.little)
         ..setUint32(i * 8 + 4, length, Endian.little);
     }
-    return (table, 1);
+    return _Table(table, 1);
   }
 
   /// One `(offset, length)` string per image, [F3dSection.images] order. See
@@ -153,7 +162,9 @@ extension _F3dWriteScene on F3dWriter {
     final table = Uint8List(document.images.length * F3dRecord.imageUri);
     final view = ByteData.view(table.buffer);
     for (var i = 0; i < document.images.length; i++) {
-      final (offset, length) = _string(document.images[i].sourceUri);
+      final _StringRef(:offset, :length) = _string(
+        document.images[i].sourceUri,
+      );
       view.setUint32(i * F3dRecord.imageUri, offset, Endian.little);
       view.setUint32(i * F3dRecord.imageUri + 4, length, Endian.little);
     }
@@ -169,7 +180,9 @@ extension _F3dWriteScene on F3dWriter {
 
     for (var i = 0; i < nodes.length; i++) {
       final node = nodes[i];
-      final (nameOffset, nameLength) = _string(node.name);
+      final _StringRef(offset: nameOffset, length: nameLength) = _string(
+        node.name,
+      );
       final childOffset = _blobAppend(Int32List.fromList(node.children));
       final surfaceOffset = _blobAppend(Int32List.fromList(node.surfaces));
 
@@ -204,7 +217,7 @@ extension _F3dWriteScene on F3dWriter {
 
   /// One record per `ModelLod`, across every node that has any — sparse,
   /// the same shape [_writeMorphTargets] already writes for surfaces.
-  (Uint8List, int) _writeLods() {
+  _Table _writeLods() {
     final records = BytesBuilder();
     var count = 0;
 
@@ -226,7 +239,7 @@ extension _F3dWriteScene on F3dWriter {
         count++;
       }
     }
-    return (records.toBytes(), count);
+    return _Table(records.toBytes(), count);
   }
 
   /// One `f32` per record [_writeLods] writes, in its order: the level's
@@ -248,7 +261,7 @@ extension _F3dWriteScene on F3dWriter {
   /// One record per impostor level — `C4`. Kept out of [_writeLods] so a
   /// reader that predates it finds an ordinary chain of surface levels rather
   /// than a level naming no surfaces at all.
-  (Uint8List, int) _writeImpostors() {
+  _Table _writeImpostors() {
     final records = BytesBuilder();
     var count = 0;
 
@@ -270,7 +283,7 @@ extension _F3dWriteScene on F3dWriter {
         count++;
       }
     }
-    return (records.toBytes(), count);
+    return _Table(records.toBytes(), count);
   }
 
   Uint8List _writeRoots() {
@@ -281,4 +294,22 @@ extension _F3dWriteScene on F3dWriter {
       roots.lengthInBytes,
     );
   }
+}
+
+/// A vertex attribute's name and its [F3dAttributeFlags] bit.
+final class _AttributeBit {
+  const _AttributeBit(this.name, this.bit);
+
+  final String name;
+  final int bit;
+}
+
+/// One `extras` block and what carries it: an [F3dExtrasOwner] code and the
+/// owner's index in its list.
+final class _ExtrasBlock {
+  const _ExtrasBlock(this.owner, this.index, this.extras);
+
+  final int owner;
+  final int index;
+  final Map<String, Object?> extras;
 }

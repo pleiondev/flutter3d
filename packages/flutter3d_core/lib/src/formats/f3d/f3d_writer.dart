@@ -211,106 +211,182 @@ final class F3dWriter {
     // before the tables that reference them; the sections themselves are
     // located by the directory, so their file order is free.
     final meshTable = _writeMeshes();
-    final (morphTable, morphCount) = _writeMorphTargets();
-    final (weightTable, weightCount) = _writeMorphWeights();
-    final (clusterTable, clusterCount) = _writeClusters();
+    final _Table(bytes: morphTable, count: morphCount) = _writeMorphTargets();
+    final _Table(bytes: weightTable, count: weightCount) = _writeMorphWeights();
+    final _Table(bytes: clusterTable, count: clusterCount) = _writeClusters();
     final surfaceTable = _writeSurfaces();
     final surfaceAttributeTable = _writeSurfaceAttributes();
     final meshNameTable = _writeMeshNames();
-    final (assetTable, assetCount) = _writeAsset();
-    final (rightsTable, rightsCount) = _writeAssetRights();
+    final _Table(bytes: assetTable, count: assetCount) = _writeAsset();
+    final _Table(bytes: rightsTable, count: rightsCount) = _writeAssetRights();
     final imageUriTable = _writeImageUris();
     final materialTable = _writeMaterials();
-    final (extensionTable, extensionCount) = _writeMaterialExtensions();
+    final _Table(bytes: extensionTable, count: extensionCount) =
+        _writeMaterialExtensions();
     final imageTable = _writeImages();
     final nodeTable = _writeNodes();
-    final (lodTable, lodCount) = _writeLods();
+    final _Table(bytes: lodTable, count: lodCount) = _writeLods();
     final lodErrorTable = _writeLodErrors();
-    final (impostorTable, impostorCount) = _writeImpostors();
+    final _Table(bytes: impostorTable, count: impostorCount) =
+        _writeImpostors();
     final rootTable = _writeRoots();
-    final (animationTable, trackTable, animationCount, trackCount) =
-        _writeAnimations();
-    final (pointerTrackTable, pointerTrackCount) = _writePointerTracks();
+    final _AnimationTables(
+      :animationTable,
+      :trackTable,
+      :animationCount,
+      :trackCount,
+    ) = _writeAnimations();
+    final _Table(bytes: pointerTrackTable, count: pointerTrackCount) =
+        _writePointerTracks();
     final variantTable = _writeVariants();
     final warningTable = _writeWarnings();
     final skinTable = _writeSkins();
     final layoutTable = _writeLayouts();
-    final (extrasTable, extrasCount) = _writeExtras();
-    final (lightTable, lightCount) = _writeLights();
-    final (cameraTable, cameraCount) = _writeCameras();
-    final (attachmentTable, attachmentCount) = _writeNodeAttachments();
-    final (lightingTable, lightingCount) = _writeMaterialLighting();
-    final (programTable, programCount) = _writePrograms();
-    final (prefabTable, prefabCount) = _writePrefabs();
-    final (fileTable, fileCount) = _writeFiles();
-    final (physicalTable, physicalCount) = _writePhysicalMaterials();
-    final (referenceTable, referenceCount) = _writeMaterialReferences();
-    final (occlusionTable, occlusionCount) = _writeMaterialOcclusion();
+    final _Table(bytes: extrasTable, count: extrasCount) = _writeExtras();
+    final _Table(bytes: lightTable, count: lightCount) = _writeLights();
+    final _Table(bytes: cameraTable, count: cameraCount) = _writeCameras();
+    final _Table(bytes: attachmentTable, count: attachmentCount) =
+        _writeNodeAttachments();
+    final _Table(bytes: lightingTable, count: lightingCount) =
+        _writeMaterialLighting();
+    final _Table(bytes: programTable, count: programCount) = _writePrograms();
+    final _Table(bytes: prefabTable, count: prefabCount) = _writePrefabs();
+    final _Table(bytes: fileTable, count: fileCount) = _writeFiles();
+    final _Table(bytes: physicalTable, count: physicalCount) =
+        _writePhysicalMaterials();
+    final _Table(bytes: referenceTable, count: referenceCount) =
+        _writeMaterialReferences();
+    final _Table(bytes: occlusionTable, count: occlusionCount) =
+        _writeMaterialOcclusion();
 
-    final sections = <(int kind, Uint8List data, int count)>[
-      (F3dSection.layouts, layoutTable, _layouts.length),
-      (F3dSection.attributes, _attributes.toBytes(), _attributeCount),
-      (F3dSection.meshes, meshTable, _meshes.length),
-      (F3dSection.morphTargets, morphTable, morphCount),
-      (F3dSection.morphWeights, weightTable, weightCount),
+    final sections = <_SectionEntry>[
+      _SectionEntry(F3dSection.layouts, layoutTable, _layouts.length),
+      _SectionEntry(
+        F3dSection.attributes,
+        _attributes.toBytes(),
+        _attributeCount,
+      ),
+      _SectionEntry(F3dSection.meshes, meshTable, _meshes.length),
+      _SectionEntry(F3dSection.morphTargets, morphTable, morphCount),
+      _SectionEntry(F3dSection.morphWeights, weightTable, weightCount),
       // Only when a mesh was split, so every other file is the bytes it was.
-      if (clusterCount > 0) (F3dSection.clusters, clusterTable, clusterCount),
-      (F3dSection.surfaces, surfaceTable, document.surfaces.length),
-      (
+      if (clusterCount > 0)
+        _SectionEntry(F3dSection.clusters, clusterTable, clusterCount),
+      _SectionEntry(
+        F3dSection.surfaces,
+        surfaceTable,
+        document.surfaces.length,
+      ),
+      _SectionEntry(
         F3dSection.surfaceAttributes,
         surfaceAttributeTable,
         document.surfaces.length,
       ),
-      (F3dSection.meshNames, meshNameTable, document.surfaces.length),
-      (F3dSection.asset, assetTable, assetCount),
-      (F3dSection.imageUris, imageUriTable, document.images.length),
-      (F3dSection.materials, materialTable, document.materials.length),
-      (F3dSection.materialExtensions, extensionTable, extensionCount),
-      (F3dSection.images, imageTable, document.images.length),
-      (F3dSection.nodes, nodeTable, document.nodes.length),
-      (F3dSection.lods, lodTable, lodCount),
+      _SectionEntry(
+        F3dSection.meshNames,
+        meshNameTable,
+        document.surfaces.length,
+      ),
+      _SectionEntry(F3dSection.asset, assetTable, assetCount),
+      _SectionEntry(
+        F3dSection.imageUris,
+        imageUriTable,
+        document.images.length,
+      ),
+      _SectionEntry(
+        F3dSection.materials,
+        materialTable,
+        document.materials.length,
+      ),
+      _SectionEntry(
+        F3dSection.materialExtensions,
+        extensionTable,
+        extensionCount,
+      ),
+      _SectionEntry(F3dSection.images, imageTable, document.images.length),
+      _SectionEntry(F3dSection.nodes, nodeTable, document.nodes.length),
+      _SectionEntry(F3dSection.lods, lodTable, lodCount),
       if (lodErrorTable != null)
-        (F3dSection.lodErrors, lodErrorTable, lodCount),
+        _SectionEntry(F3dSection.lodErrors, lodErrorTable, lodCount),
       // Only when there is one, so a file with no impostor is byte for byte
       // the file this writer produced before the section existed.
       if (impostorCount > 0)
-        (F3dSection.impostors, impostorTable, impostorCount),
-      (F3dSection.roots, rootTable, document.roots.length),
-      (F3dSection.animations, animationTable, animationCount),
-      (F3dSection.tracks, trackTable, trackCount),
+        _SectionEntry(F3dSection.impostors, impostorTable, impostorCount),
+      _SectionEntry(F3dSection.roots, rootTable, document.roots.length),
+      _SectionEntry(F3dSection.animations, animationTable, animationCount),
+      _SectionEntry(F3dSection.tracks, trackTable, trackCount),
       // Only when there is something to say, so a document with neither
       // writes the same bytes it did before these sections existed — a
       // converted asset should not change on disk for a feature it lacks.
       if (pointerTrackCount > 0)
-        (F3dSection.pointerTracks, pointerTrackTable, pointerTrackCount),
+        _SectionEntry(
+          F3dSection.pointerTracks,
+          pointerTrackTable,
+          pointerTrackCount,
+        ),
       if (document.variants.isNotEmpty)
-        (F3dSection.variants, variantTable, document.variants.length),
-      (F3dSection.warnings, warningTable, document.warnings.length),
-      (F3dSection.skins, skinTable, document.skins.length),
+        _SectionEntry(
+          F3dSection.variants,
+          variantTable,
+          document.variants.length,
+        ),
+      _SectionEntry(
+        F3dSection.warnings,
+        warningTable,
+        document.warnings.length,
+      ),
+      _SectionEntry(F3dSection.skins, skinTable, document.skins.length),
       // Only when there is one, so a document with none writes the bytes it
       // did before the section existed.
-      if (extrasCount > 0) (F3dSection.extras, extrasTable, extrasCount),
+      if (extrasCount > 0)
+        _SectionEntry(F3dSection.extras, extrasTable, extrasCount),
       // The bundle's sections, each only when there is something in it, for
       // the same reason: a model without them is the bytes it always was.
-      if (lightCount > 0) (F3dSection.lights, lightTable, lightCount),
-      if (cameraCount > 0) (F3dSection.cameras, cameraTable, cameraCount),
+      if (lightCount > 0)
+        _SectionEntry(F3dSection.lights, lightTable, lightCount),
+      if (cameraCount > 0)
+        _SectionEntry(F3dSection.cameras, cameraTable, cameraCount),
       if (attachmentCount > 0)
-        (F3dSection.nodeAttachments, attachmentTable, attachmentCount),
+        _SectionEntry(
+          F3dSection.nodeAttachments,
+          attachmentTable,
+          attachmentCount,
+        ),
       if (lightingCount > 0)
-        (F3dSection.materialLighting, lightingTable, lightingCount),
-      if (programCount > 0) (F3dSection.programs, programTable, programCount),
-      if (prefabCount > 0) (F3dSection.prefabs, prefabTable, prefabCount),
-      if (fileCount > 0) (F3dSection.files, fileTable, fileCount),
+        _SectionEntry(
+          F3dSection.materialLighting,
+          lightingTable,
+          lightingCount,
+        ),
+      if (programCount > 0)
+        _SectionEntry(F3dSection.programs, programTable, programCount),
+      if (prefabCount > 0)
+        _SectionEntry(F3dSection.prefabs, prefabTable, prefabCount),
+      if (fileCount > 0) _SectionEntry(F3dSection.files, fileTable, fileCount),
       if (physicalCount > 0)
-        (F3dSection.physicalMaterials, physicalTable, physicalCount),
+        _SectionEntry(
+          F3dSection.physicalMaterials,
+          physicalTable,
+          physicalCount,
+        ),
       if (referenceCount > 0)
-        (F3dSection.materialReferences, referenceTable, referenceCount),
-      if (rightsCount > 0) (F3dSection.assetRights, rightsTable, rightsCount),
+        _SectionEntry(
+          F3dSection.materialReferences,
+          referenceTable,
+          referenceCount,
+        ),
+      if (rightsCount > 0)
+        _SectionEntry(F3dSection.assetRights, rightsTable, rightsCount),
       if (occlusionCount > 0)
-        (F3dSection.materialOcclusion, occlusionTable, occlusionCount),
-      (F3dSection.strings, _strings.toBytes(), 0),
-      (F3dSection.blob, _blob.toBytes(), 0),
-      for (final extra in extraSections) (extra.kind, extra.bytes, extra.count),
+        _SectionEntry(
+          F3dSection.materialOcclusion,
+          occlusionTable,
+          occlusionCount,
+        ),
+      _SectionEntry(F3dSection.strings, _strings.toBytes(), 0),
+      _SectionEntry(F3dSection.blob, _blob.toBytes(), 0),
+      for (final extra in extraSections)
+        _SectionEntry(extra.kind, extra.bytes, extra.count),
     ];
     final version = extraSections.any((extra) => extra.flags != 0) ? 2 : 1;
     final entryBytes = version == 1
@@ -321,7 +397,7 @@ final class F3dWriter {
     var cursor = _align(f3dHeaderBytes + directoryBytes);
 
     final offsets = <int>[];
-    for (final (_, data, _) in sections) {
+    for (final _SectionEntry(:data) in sections) {
       offsets.add(cursor);
       cursor = _align(cursor + data.length);
     }
@@ -335,7 +411,7 @@ final class F3dWriter {
     view.setUint32(12, version == 1 ? 0 : entryBytes, Endian.little);
 
     for (var i = 0; i < sections.length; i++) {
-      final (kind, data, count) = sections[i];
+      final _SectionEntry(:kind, :data, :count) = sections[i];
       final entry = f3dHeaderBytes + i * entryBytes;
       view.setUint32(entry, kind, Endian.little);
       view.setUint32(entry + 4, offsets[i], Endian.little);
@@ -359,22 +435,22 @@ final class F3dWriter {
 
   // ------------------------------------------------------------------ strings
 
-  /// Interns a string and returns `(offset, length)` into the strings section.
+  /// Interns a string and returns where it sits in the strings section.
   ///
   /// Interned because names repeat heavily — a glTF scene names dozens of nodes
   /// after the same mesh — and because it makes the table deterministic, which
   /// is what lets two conversions of one source be compared byte for byte.
-  (int, int) _string(String? value) {
-    if (value == null || value.isEmpty) return (0, 0);
+  _StringRef _string(String? value) {
+    if (value == null || value.isEmpty) return const _StringRef(0, 0);
 
     final existing = _internedStrings[value];
     final encoded = utf8.encode(value);
-    if (existing != null) return (existing, encoded.length);
+    if (existing != null) return _StringRef(existing, encoded.length);
 
     final offset = _strings.length;
     _strings.add(encoded);
     _internedStrings[value] = offset;
-    return (offset, encoded.length);
+    return _StringRef(offset, encoded.length);
   }
 
   /// Appends to the blob at a 4-byte boundary and returns the offset.
@@ -400,7 +476,7 @@ final class F3dWriter {
     final view = ByteData.view(table.buffer);
 
     for (var i = 0; i < document.warnings.length; i++) {
-      final (offset, length) = _string(document.warnings[i]);
+      final _StringRef(:offset, :length) = _string(document.warnings[i]);
       view.setUint32(i * F3dRecord.warning, offset, Endian.little);
       view.setUint32(i * F3dRecord.warning + 4, length, Endian.little);
     }
@@ -438,4 +514,47 @@ final class F3dExtraSection {
   /// [F3dSectionFlags.safeToCopy] lets `F3dWriter.carrying` keep it in a file
   /// whose tables were edited.
   final int flags;
+}
+
+/// Where an interned string sits in the strings section: its byte offset and
+/// its UTF-8 length in bytes, both 0 for a missing or empty string.
+final class _StringRef {
+  const _StringRef(this.offset, this.length);
+
+  final int offset;
+  final int length;
+}
+
+/// A section's table and the number of records in it.
+final class _Table {
+  const _Table(this.bytes, this.count);
+
+  final Uint8List bytes;
+  final int count;
+}
+
+/// The two tables clips are written into: one record per clip, and one per
+/// node track across every clip.
+final class _AnimationTables {
+  const _AnimationTables(
+    this.animationTable,
+    this.trackTable,
+    this.animationCount,
+    this.trackCount,
+  );
+
+  final Uint8List animationTable;
+  final Uint8List trackTable;
+  final int animationCount;
+  final int trackCount;
+}
+
+/// One directory entry as [F3dWriter.write] lays it out: the section's kind,
+/// its payload and its record count (0 for raw bytes).
+final class _SectionEntry {
+  const _SectionEntry(this.kind, this.data, this.count);
+
+  final int kind;
+  final Uint8List data;
+  final int count;
 }

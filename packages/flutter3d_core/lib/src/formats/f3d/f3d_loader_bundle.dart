@@ -71,9 +71,9 @@ extension _F3dBundle on F3dDocument {
   }
 
   /// Section 31, by node index: the light and the camera each node carries.
-  Map<int, (int?, int?)> _readNodeAttachments() {
+  Map<int, _NodeAttachment> _readNodeAttachments() {
     final table = _table(F3dSection.nodeAttachments, F3dRecord.nodeAttachment);
-    return <int, (int?, int?)>{
+    return <int, _NodeAttachment>{
       for (var i = 0; i < table.count; i++)
         if (_recordOffset(
               F3dSection.nodeAttachments,
@@ -81,7 +81,7 @@ extension _F3dBundle on F3dDocument {
               F3dRecord.nodeAttachment,
             )
             case final o)
-          _view.getUint32(o, Endian.little): (
+          _view.getUint32(o, Endian.little): _NodeAttachment(
             switch (_view.getInt32(o + 4, Endian.little)) {
               final int light when light >= 0 => light,
               _ => null,
@@ -216,12 +216,12 @@ extension _F3dBundle on F3dDocument {
 
   /// Section 37, by material index: the physical material's id and the
   /// program version, each null when the record says nothing of it.
-  Map<int, (String?, int?)> _readMaterialReferences() {
+  Map<int, _MaterialReference> _readMaterialReferences() {
     final table = _table(
       F3dSection.materialReferences,
       F3dRecord.materialReference,
     );
-    return <int, (String?, int?)>{
+    return <int, _MaterialReference>{
       for (var i = 0; i < table.count; i++)
         if (_recordOffset(
               F3dSection.materialReferences,
@@ -229,7 +229,7 @@ extension _F3dBundle on F3dDocument {
               F3dRecord.materialReference,
             )
             case final o)
-          _view.getUint32(o, Endian.little): (
+          _view.getUint32(o, Endian.little): _MaterialReference(
             _string(
               _view.getUint32(o + 4, Endian.little),
               _view.getUint32(o + 8, Endian.little),

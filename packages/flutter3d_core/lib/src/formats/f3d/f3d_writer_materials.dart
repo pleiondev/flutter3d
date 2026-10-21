@@ -15,7 +15,9 @@ extension _F3dWriteMaterials on F3dWriter {
 
     for (var i = 0; i < document.materials.length; i++) {
       final material = document.materials[i];
-      final (nameOffset, nameLength) = _string(material.name);
+      final _StringRef(offset: nameOffset, length: nameLength) = _string(
+        material.name,
+      );
       var o = i * F3dRecord.material;
 
       view.setUint32(o, nameOffset, Endian.little);
@@ -65,23 +67,25 @@ extension _F3dWriteMaterials on F3dWriter {
 
   /// Section 22: each material's layers, as glTF writes them — see
   /// [F3dRecord.materialExtensions].
-  (Uint8List, int) _writeMaterialExtensions() {
-    final records = <(int, (int, int))>[
-      for (final (index, material) in document.materials.indexed)
-        if (material.extensions case final layers?)
+  _Table _writeMaterialExtensions() {
+    final records = <_MaterialText>[
+      for (var index = 0; index < document.materials.length; index++)
+        if (document.materials[index].extensions case final layers?)
           if (materialExtensionsToJson(layers, texture: _bindingJson)
               case final written when written.isNotEmpty)
-            (index, _string(jsonEncode(written))),
+            _MaterialText(index, _string(jsonEncode(written))),
     ];
     final table = Uint8List(records.length * F3dRecord.materialExtensions);
     final view = ByteData.view(table.buffer);
-    for (final (i, (material, (offset, length))) in records.indexed) {
+    for (var i = 0; i < records.length; i++) {
+      final _MaterialText(:material, text: _StringRef(:offset, :length)) =
+          records[i];
       final o = i * F3dRecord.materialExtensions;
       view.setUint32(o, material, Endian.little);
       view.setUint32(o + 4, offset, Endian.little);
       view.setUint32(o + 8, length, Endian.little);
     }
-    return (table, records.length);
+    return _Table(table, records.length);
   }
 
   /// One binding inside section 22's JSON: the image, the coordinate set and
@@ -129,8 +133,12 @@ extension _F3dWriteMaterials on F3dWriter {
       // would multiply the file size by ten to save a decode the GPU upload
       // path already has to do.
       final dataOffset = _blobAppend(image.bytes);
-      final (nameOffset, nameLength) = _string(image.name);
-      final (mimeOffset, mimeLength) = _string(image.mimeType);
+      final _StringRef(offset: nameOffset, length: nameLength) = _string(
+        image.name,
+      );
+      final _StringRef(offset: mimeOffset, length: mimeLength) = _string(
+        image.mimeType,
+      );
 
       final o = i * F3dRecord.image;
       view.setUint32(o, dataOffset, Endian.little);
@@ -142,4 +150,13 @@ extension _F3dWriteMaterials on F3dWriter {
     }
     return table;
   }
+}
+
+/// A material's index and a JSON text about it interned in the strings
+/// section.
+final class _MaterialText {
+  const _MaterialText(this.material, this.text);
+
+  final int material;
+  final _StringRef text;
 }

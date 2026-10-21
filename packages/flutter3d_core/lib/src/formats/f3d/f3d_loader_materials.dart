@@ -126,8 +126,8 @@ extension _F3dMaterials on F3dDocument {
       extensions: extensions,
       lightingModel: _lighting[index],
       extras: _extrasOf(F3dExtrasOwner.material, index),
-      physicalMaterial: _references[index]?.$1,
-      materialVersion: _references[index]?.$2,
+      physicalMaterial: _references[index]?.physicalMaterial,
+      materialVersion: _references[index]?.version,
     );
   }
 
