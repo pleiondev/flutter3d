@@ -50,10 +50,10 @@ Future<ModelDocument?> decodeModelOnWorker(
 }
 
 /// A panorama's faces and chain worked out by the worker, from a Radiance
-/// file [hdr] or from RGBA8 [pixels]: a record holding them, or null in it
-/// where the worker found no panorama; null where it is to be done in place.
-// ignore: avoid-one-field-records, a null in it is not a null record.
-Future<(PanoramaFaces?,)?> panoramaOnWorker({
+/// file [hdr] or from RGBA8 [pixels]: a [WorkerPanorama] holding them, or
+/// null in it where the worker found no panorama; null where it is to be done
+/// in place.
+Future<WorkerPanorama?> panoramaOnWorker({
   Uint8List? hdr,
   ByteData? pixels,
   int width = 0,
@@ -78,8 +78,17 @@ Future<(PanoramaFaces?,)?> panoramaOnWorker({
     }),
   );
   if (reply == null) return null;
-  // ignore: avoid-one-field-records, a null in it is not a null record.
-  return (readWirePanorama(reply),);
+  return WorkerPanorama(readWirePanorama(reply));
+}
+
+/// What the worker answered for a panorama: its faces, or null where it found
+/// none — a null in it, as against no answer at all.
+final class WorkerPanorama {
+  /// The worker's [faces].
+  const WorkerPanorama(this.faces);
+
+  /// The faces and chain the worker worked out, or null for no panorama.
+  final PanoramaFaces? faces;
 }
 
 Null _inPlace(String reason) {

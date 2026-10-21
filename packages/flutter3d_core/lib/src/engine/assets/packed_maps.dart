@@ -63,7 +63,8 @@ Rgba8Image? packLanes(List<PackedLane?> lanes) {
       .reduce((a, b) => a > b ? a : b);
   final pixels = Uint8List(width * height * 4)
     ..fillRange(0, width * height * 4, 255);
-  for (final (lane, source) in lanes.indexed) {
+  for (var lane = 0; lane < lanes.length; lane++) {
+    final source = lanes[lane];
     if (source == null) continue;
     final image = source.image;
     for (var y = 0; y < height; y++) {

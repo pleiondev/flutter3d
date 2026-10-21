@@ -193,15 +193,15 @@ final class LightGroup {
   /// A group of [lights], each remembered at its current intensity as its
   /// full brightness.
   LightGroup(Iterable<LightNode> lights)
-    : _lights = <(LightNode, double)>[
-        for (final light in lights) (light, light.intensity),
+    : _lights = <_GroupedLight>[
+        for (final light in lights) _GroupedLight(light, light.intensity),
       ];
 
-  final List<(LightNode, double)> _lights;
+  final List<_GroupedLight> _lights;
   double _level = 1.0;
 
   /// The lights in the group.
-  Iterable<LightNode> get lights => _lights.map((entry) => entry.$1);
+  Iterable<LightNode> get lights => _lights.map((entry) => entry.light);
 
   /// How bright the group is, from 0 (off) up; 1 is each light as it was
   /// when it joined.
@@ -209,8 +209,18 @@ final class LightGroup {
   double get level => _level;
   set level(double value) {
     _level = value < 0.0 ? 0.0 : value;
-    for (final (light, full) in _lights) {
+    for (final _GroupedLight(:light, :full) in _lights) {
       light.intensity = full * _level;
     }
   }
+}
+
+/// A light of a [LightGroup] and its full brightness.
+final class _GroupedLight {
+  const _GroupedLight(this.light, this.full);
+
+  final LightNode light;
+
+  /// The intensity it had when it joined, in the light's own units.
+  final double full;
 }

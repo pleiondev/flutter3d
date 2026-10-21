@@ -32,8 +32,7 @@ final class SoftwareOcclusion {
   int get occluders => _occluders;
   int _occluders = 0;
 
-  final List<({double size, MeshNode node, MeshData data})> _candidates =
-      <({double size, MeshNode node, MeshData data})>[];
+  final List<_Candidate> _candidates = <_Candidate>[];
 
   /// Fills the buffer from the marked occluders among [meshes] that
   /// [frustum] keeps and [layerMask] shows, and returns it as the frame's
@@ -67,13 +66,13 @@ final class SoftwareOcclusion {
       // cover of the view. Inside the sphere is as large as it gets.
       final distance = node.sceneBoundsCenter.distanceTo(eye);
       final size = node.sceneBoundsRadius / (distance > 1e-3 ? distance : 1e-3);
-      _candidates.add((size: size, node: node, data: data));
+      _candidates.add(_Candidate(size, node, data));
     }
     _candidates.sort((a, b) => b.size.compareTo(a.size));
 
     var left = budget;
     _occluders = 0;
-    for (final (size: _, :node, :data) in _candidates) {
+    for (final _Candidate(:node, :data) in _candidates) {
       final triangles = data.triangleCount;
       if (triangles > left) continue;
       buffer.draw(
@@ -110,4 +109,15 @@ final class SoftwareOcclusion {
     if (node.skeleton != null || node.morph != null) return null;
     return node.mesh.source;
   }
+}
+
+/// An occluder [SoftwareOcclusion.prepare] may draw, with how large it is on
+/// screen.
+final class _Candidate {
+  const _Candidate(this.size, this.node, this.data);
+
+  /// The angle its bounding sphere spans, near enough, in radians.
+  final double size;
+  final MeshNode node;
+  final MeshData data;
 }

@@ -32,9 +32,9 @@ Vector2 impostorEncode(Vector3 d) {
   final l1 = math.max(d.x.abs() + d.y.abs() + d.z.abs(), 1e-8);
   final px = d.x / l1, py = d.z / l1;
   final sx = px >= 0.0 ? 1.0 : -1.0, sy = py >= 0.0 ? 1.0 : -1.0;
-  final (x, y) = d.y >= 0.0
-      ? (px, py)
-      : ((1.0 - py.abs()) * sx, (1.0 - px.abs()) * sy);
+  final upper = d.y >= 0.0;
+  final x = upper ? px : (1.0 - py.abs()) * sx;
+  final y = upper ? py : (1.0 - px.abs()) * sy;
   return Vector2(x * 0.5 + 0.5, y * 0.5 + 0.5);
 }
 
@@ -43,9 +43,9 @@ Vector3 impostorDecode(double u, double v) {
   final px = u * 2.0 - 1.0, py = v * 2.0 - 1.0;
   final y = 1.0 - px.abs() - py.abs();
   final sx = px >= 0.0 ? 1.0 : -1.0, sy = py >= 0.0 ? 1.0 : -1.0;
-  final (x, z) = y >= 0.0
-      ? (px, py)
-      : ((1.0 - py.abs()) * sx, (1.0 - px.abs()) * sy);
+  final upper = y >= 0.0;
+  final x = upper ? px : (1.0 - py.abs()) * sx;
+  final z = upper ? py : (1.0 - px.abs()) * sy;
   return Vector3(x, y, z)..normalize();
 }
 
@@ -70,19 +70,22 @@ Vector3 impostorRight(Vector3 d) {
 /// the sphere it stands in. The texcoord says which corner; the tangent's w
 /// the sphere's [radius].
 MeshData impostorCard({required Vector3 center, required double radius}) {
-  const corners = <(double, double)>[(0, 0), (1, 0), (1, 1), (0, 1)];
+  List<double> corner(double u, double v) => <double>[
+    center.x + (u * 2 - 1) * radius,
+    center.y + (1 - v * 2) * radius,
+    center.z,
+    0, 0, 1, // normal: the way the card as built faces
+    u, v,
+    0, 0, 0, radius,
+    1, 1, 1, 1,
+  ];
   return MeshData(
     layout: VertexLayout.standard,
     vertices: Float32List.fromList(<double>[
-      for (final (u, v) in corners) ...<double>[
-        center.x + (u * 2 - 1) * radius,
-        center.y + (1 - v * 2) * radius,
-        center.z,
-        0, 0, 1, // normal: the way the card as built faces
-        u, v,
-        0, 0, 0, radius,
-        1, 1, 1, 1,
-      ],
+      ...corner(0, 0),
+      ...corner(1, 0),
+      ...corner(1, 1),
+      ...corner(0, 1),
     ]),
     indices: Uint32List.fromList(<int>[0, 3, 2, 0, 2, 1]),
   );
