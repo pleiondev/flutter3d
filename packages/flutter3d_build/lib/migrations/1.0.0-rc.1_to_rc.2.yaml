@@ -2539,7 +2539,26 @@ entries:
     reason: >-
       Its views are typed `CameraView`, which `RenderView` is now; `dart
       fix` renames the type where code names it, and code that only
-      passes the views on is unchanged.
+      passes the views on is unchanged. Its hook before a draw is renamed
+      by the two entries after this one.
+
+  - id: app-SceneSurface-SceneSurface-onBeforeDraw
+    package: flutter3d_app
+    symbol: SceneSurface.SceneSurface
+    kind: parameters
+    changes:
+      - rename: onBeforeFrame
+        to: onBeforeDraw
+    guidance: >-
+      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+
+  - id: app-SceneSurface-onBeforeFrame
+    package: flutter3d_app
+    symbol: SceneSurface.onBeforeFrame
+    kind: rename
+    to: SceneSurface.onBeforeDraw
+    guidance: >-
+      A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
 
   # 4 break(s), seen in flutter3d_app:
   #   ViewSettings.ViewSettings changed: const ViewSettings({this.settings = const RenderSettings(), this.render = const RenderViewSettings(), this.resolution = ViewR…
@@ -3775,6 +3794,17 @@ entries:
       A time in a `double` is seconds and its name says so: the named
       arguments are renamed, with the same value and unit.
 
+  - id: game_platformer-Crumbling-Crumbling-goneSeconds
+    package: flutter3d_game_platformer
+    symbol: Crumbling.Crumbling
+    kind: parameters
+    changes:
+      - rename: gone
+        to: goneSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      argument is renamed, with the same value and unit.
+
   - id: game_platformer-Crumbling-delay
     package: flutter3d_game_platformer
     symbol: Crumbling.delay
@@ -4701,6 +4731,16 @@ entries:
       A time in a `double` is seconds and its name says so: the named
       arguments are renamed, with the same value and unit.
 
+  - id: stereo-HolderXrSession-HolderXrSession-fieldOfView
+    package: flutter3d_stereo
+    symbol: HolderXrSession.HolderXrSession
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
   - id: stereo-HolderXrSession-period
     package: flutter3d_stereo
     symbol: HolderXrSession.period
@@ -5406,6 +5446,16 @@ entries:
         to: onBeforeDraw
     guidance: >-
       A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+
+  - id: stereo-StereoSurface-StereoSurface-fieldOfView
+    package: flutter3d_stereo
+    symbol: StereoSurface.StereoSurface
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 
   - id: stereo-StereoSurface-onBeforeFrame
     package: flutter3d_stereo
@@ -6692,6 +6742,17 @@ entries:
         to: fieldOfView
     guidance: >-
       A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: camera-OrbitFraming-OrbitFraming-lookAheadSeconds
+    package: flutter3d_camera
+    symbol: OrbitFraming.OrbitFraming
+    kind: parameters
+    changes:
+      - rename: lookAhead
+        to: lookAheadSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      argument is renamed, with the same value and unit.
 
   - id: camera-OrbitFraming-fovY-spelling
     package: flutter3d_camera

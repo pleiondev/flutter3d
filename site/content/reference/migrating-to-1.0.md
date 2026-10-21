@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3039 places,
+only in a major version. To get there, and on to this release, the API changed in 3045 places,
 358 of them left to you; 386 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 944 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 51 by hand: 395 `dart fix`, 282 `migrate`, 51 by hand, 204 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 950 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 51 by hand: 401 `dart fix`, 282 `migrate`, 51 by hand, 204 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -287,7 +287,9 @@ carried out:
 - <a id="app-LoadedLevel"></a>**`LoadedLevel`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="app-Scene3D-onSceneCreated"></a>**`Scene3D.Scene3D`** (`dart fix`). Every widget of the engine's names its creation callback `onCreated`, as `Flutter3dView` does; it is still handed the scene's controller.
 - <a id="app-Scene3D-onSceneCreated-field"></a>**`Scene3D.onSceneCreated`** (`dart fix`). `Scene3D.onSceneCreated` is `Scene3D.onCreated`.
-- <a id="app-SceneSurface"></a>**`SceneSurface`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
+- <a id="app-SceneSurface"></a>**`SceneSurface`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged. Its hook before a draw is renamed by the two entries after this one.
+- <a id="app-SceneSurface-SceneSurface-onBeforeDraw"></a>**`SceneSurface.SceneSurface`** (`dart fix`). A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+- <a id="app-SceneSurface-onBeforeFrame"></a>**`SceneSurface.onBeforeFrame`** (`dart fix`). `SceneSurface.onBeforeFrame` is `SceneSurface.onBeforeDraw`. A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
 - <a id="app-ViewSettings"></a>**`ViewSettings`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="app-ViewSettings-continuous"></a>**`ViewSettings.continuous`** (`migrate`). `continuous: bool(x)` of `ViewSettings.continuous` is `frames: bool(x) ? FrameDemand.continuous : FrameDemand.onRequest`. When a view draws is a `FrameDemand`, an open class a minor may add policies to, where it was a bool: `continuous: true` is `frames: FrameDemand.continuous`, `continuous: false` is `frames: FrameDemand.onRequest`. A view that draws on request draws when it is built again, as before, and when `Flutter3dEngine.requestFrame` is called; a read of `settings.continuous` is `settings.frames == FrameDemand.continuous`.
 - <a id="app-ViewSettings-copyWith-clearFailure"></a>**`ViewSettings.copyWith`** (`dart fix`). 
@@ -355,6 +357,7 @@ carried out:
 - <a id="camera-LookAtFraming-LookAtFraming-spelling"></a>**`LookAtFraming.LookAtFraming`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="camera-LookAtFraming-fovY-spelling"></a>**`LookAtFraming.fovY`** (`dart fix`). `LookAtFraming.fovY` is `LookAtFraming.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="camera-OrbitFraming-OrbitFraming-spelling"></a>**`OrbitFraming.OrbitFraming`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+- <a id="camera-OrbitFraming-OrbitFraming-lookAheadSeconds"></a>**`OrbitFraming.OrbitFraming`** (`dart fix`). A time in a `double` is seconds and its name says so: the named argument is renamed, with the same value and unit.
 - <a id="camera-OrbitFraming-fovY-spelling"></a>**`OrbitFraming.fovY`** (`dart fix`). `OrbitFraming.fovY` is `OrbitFraming.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="x4-camera-OrbitFraming-lookAhead-seconds"></a>**`OrbitFraming.lookAhead`** (`dart fix`). `OrbitFraming.lookAhead` is `OrbitFraming.lookAheadSeconds`. A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
 - <a id="camera-OverheadFraming-OverheadFraming-spelling"></a>**`OverheadFraming.OverheadFraming`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
@@ -777,6 +780,7 @@ carried out:
 - <a id="game_platformer-Climbable-Climbable"></a>**`Climbable.Climbable`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="game_platformer-Climbable-period"></a>**`Climbable.period`** (`dart fix`). `Climbable.period` is `Climbable.periodSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="game_platformer-Crumbling-Crumbling"></a>**`Crumbling.Crumbling`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
+- <a id="game_platformer-Crumbling-Crumbling-goneSeconds"></a>**`Crumbling.Crumbling`** (`dart fix`). A time in a `double` is seconds and its name says so: the named argument is renamed, with the same value and unit.
 - <a id="game_platformer-Crumbling-delay"></a>**`Crumbling.delay`** (`dart fix`). `Crumbling.delay` is `Crumbling.delaySeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="x4-game_platformer-Crumbling-gone-seconds"></a>**`Crumbling.gone`** (`dart fix`). `Crumbling.gone` is `Crumbling.goneSeconds`. A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
 - <a id="x4-game_platformer-Crumbling-sinceTouched-seconds"></a>**`Crumbling.sinceTouched`** (`dart fix`). `Crumbling.sinceTouched` is `Crumbling.sinceTouchedSeconds`. A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
@@ -1284,12 +1288,14 @@ carried out:
 ### `flutter3d_stereo`
 
 - <a id="stereo-HolderXrSession-HolderXrSession"></a>**`HolderXrSession.HolderXrSession`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
+- <a id="stereo-HolderXrSession-HolderXrSession-fieldOfView"></a>**`HolderXrSession.HolderXrSession`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="stereo-HolderXrSession-fovY-spelling"></a>**`HolderXrSession.fovY`** (`dart fix`). `HolderXrSession.fovY` is `HolderXrSession.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="stereo-HolderXrSession-period"></a>**`HolderXrSession.period`** (`dart fix`). `HolderXrSession.period` is `HolderXrSession.periodSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="stereo-LessonStereoView-LessonStereoView-onTick"></a>**`LessonStereoView.LessonStereoView`** (nothing to do). Its `onTick:` is the one change, which `stereo-LessonStereoView-onTick` describes.
 - <a id="stereo-LessonStereoView-onTick"></a>**`LessonStereoView.onTick`** (by hand). `onTick: f` is `onFrame: (EngineFrame frame) => f()`: the per-frame callback is `onFrame` and is handed the frame being drawn, as a view's is. It is called after the lesson step is applied, as before.
 - <a id="stereo-StereoRig"></a>**`StereoRig`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="stereo-StereoSurface-StereoSurface-onBeforeDraw"></a>**`StereoSurface.StereoSurface`** (`dart fix`). A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+- <a id="stereo-StereoSurface-StereoSurface-fieldOfView"></a>**`StereoSurface.StereoSurface`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="stereo-StereoSurface-fovY-spelling"></a>**`StereoSurface.fovY`** (`dart fix`). `StereoSurface.fovY` is `StereoSurface.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="stereo-StereoSurface-onBeforeFrame"></a>**`StereoSurface.onBeforeFrame`** (`dart fix`). `StereoSurface.onBeforeFrame` is `StereoSurface.onBeforeDraw`. A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
 
