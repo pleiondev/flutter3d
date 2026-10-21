@@ -219,6 +219,16 @@ void main() {
         reason: area,
       );
     }
+    // Mutation: put `-` back in the namespace pattern. The application's
+    // namespace reads like a plugin id, and an id has no `-` any more.
+    expect(
+      () => tools.addTool(
+        _tool('reset'),
+        (_) => _says(''),
+        namespace: 'acme-racer',
+      ),
+      throwsArgumentError,
+    );
     // Mutation: drop the permission check in `addTool`. A plugin that never
     // said it talks to agents would publish a tool anyway, and whoever
     // installed it would not have seen that it can.
