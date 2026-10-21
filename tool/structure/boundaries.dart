@@ -113,6 +113,14 @@ const Map<String, Map<String, String>> restrictedLibraryUsers =
             'the liquid\'s placement builds the native lanes once '
             '`FrameCompute.placeHosted` answers that they run the work',
       },
+      'package:flutter3d_plugin_api/internal.dart': <String, String>{
+        'flutter3d_app':
+            'the render diagnostics and hot swap register the engine\'s own '
+            '`ext.flutter3d.render.*` and `material.*` extensions',
+        'flutter3d_game':
+            'the run timeline and the live level register the engine\'s own '
+            '`ext.flutter3d.timeline.*` and `level.*` extensions',
+      },
       'package:flutter3d_shaders/internal.dart': <String, String>{
         'flutter3d_core':
             'the renderer fills the engine\'s own uniform blocks, typed',
