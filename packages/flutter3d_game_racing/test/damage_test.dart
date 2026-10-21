@@ -39,17 +39,14 @@ final class _Ground with GroundField {
 const double _step = 1 / 60;
 const VehicleSettings _tuning = VehicleSettings();
 
-({SphereVehicle car, CollisionWorld world}) _onRoad({
-  bool barrier = false,
-  double halfWidth = 0.0,
-}) {
+_CarIn _onRoad({bool barrier = false, double halfWidth = 0.0}) {
   final world = CollisionWorld(properties: racingWorld);
   final car = SphereVehicle(
     world: world,
     ground: _Ground(barrier: barrier, halfWidth: halfWidth),
     position: Vector3(0.0, _tuning.rideHeight, 0.0),
   );
-  return (car: car, world: world);
+  return _CarIn(car: car, world: world);
 }
 
 /// A wall across the road, [away] metres ahead.
@@ -293,4 +290,12 @@ void main() {
     expect(copy.car.damage, closeTo(0.42, 1e-9));
     expect(copy.car.tireSet, TireSet.rally);
   });
+}
+
+/// A car and the world it drives in.
+final class _CarIn {
+  const _CarIn({required this.car, required this.world});
+
+  final SphereVehicle car;
+  final CollisionWorld world;
 }

@@ -790,7 +790,7 @@ void main() {
       // The one assist this simulation has the numbers for: slipRatio already
       // says how much faster the wheels are turning than the ground, which is
       // what a real traction control measures.
-      ({double leastThrottle, double peakSlip}) launch(Difficulty difficulty) {
+      _Launch launch(Difficulty difficulty) {
         final it = Race(laps: 1, difficulty: difficulty);
         driveRound(it, seconds: 2.0, throttle: 0.0);
         var least = 1.0;
@@ -803,7 +803,7 @@ void main() {
           final slip = it.vehicles[0].slipRatio;
           if (slip > peak) peak = slip;
         }
-        return (leastThrottle: least, peakSlip: peak);
+        return _Launch(leastThrottle: least, peakSlip: peak);
       }
 
       final bare = launch(Difficulty.normal);
@@ -912,4 +912,13 @@ void main() {
       expect(it.player.wrongWay, isFalse);
     });
   });
+}
+
+/// How a standing start went: the lowest throttle traction control let
+/// through (0..1) and the most the wheels slipped.
+final class _Launch {
+  const _Launch({required this.leastThrottle, required this.peakSlip});
+
+  final double leastThrottle;
+  final double peakSlip;
 }
