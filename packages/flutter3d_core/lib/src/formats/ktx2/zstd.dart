@@ -440,11 +440,7 @@ _HuffmanTable _buildHuffman(Uint8List weights, int count) {
 /// Reads the weight header and returns the table it describes, §4.2.1.1.
 ///
 /// Returns the table and how many bytes of [bytes] it took.
-({_HuffmanTable table, int size}) _readHuffmanTable(
-  Uint8List bytes,
-  int start,
-  int end,
-) {
+_HuffmanRead _readHuffmanTable(Uint8List bytes, int start, int end) {
   if (start >= end) _fail('Huffman description is empty');
   final header = bytes[start];
 
@@ -458,7 +454,7 @@ _HuffmanTable _buildHuffman(Uint8List weights, int count) {
       final byte = bytes[start + 1 + (i >> 1)];
       weights[i] = (i & 1) == 0 ? byte >> 4 : byte & 15;
     }
-    return (table: _buildHuffman(weights, count), size: size);
+    return _HuffmanRead(_buildHuffman(weights, count), size);
   }
 
   // Weights themselves FSE-coded, with two interleaved states.
@@ -497,7 +493,24 @@ _HuffmanTable _buildHuffman(Uint8List weights, int count) {
     }
     state2 = table.next[state2] + stream.read(table.bits[state2]);
   }
-  return (table: _buildHuffman(weights, count), size: 1 + compressedSize);
+  return _HuffmanRead(_buildHuffman(weights, count), 1 + compressedSize);
+}
+
+/// A Huffman table read from a weight header, and how many bytes the header
+/// took.
+final class _HuffmanRead {
+  const _HuffmanRead(this.table, this.size);
+
+  final _HuffmanTable table;
+  final int size;
+}
+
+/// A literals section's bytes, and the offset of the byte after the section.
+final class _Literals {
+  const _Literals(this.bytes, this.next);
+
+  final Uint8List bytes;
+  final int next;
 }
 
 // ---------------------------------------------------------------------------
@@ -645,7 +658,7 @@ final class _Decoder {
   // Literals
   // -------------------------------------------------------------------------
 
-  ({Uint8List bytes, int next}) _literalsSection(int start, int end) {
+  _Literals _literalsSection(int start, int end) {
     var at = start;
     final first = bytes[at];
     final type = first & 3;
@@ -667,12 +680,9 @@ final class _Decoder {
       }
       if (type == 0) {
         final out = Uint8List.sublistView(bytes, at, at + size);
-        return (bytes: Uint8List.fromList(out), next: at + size);
+        return _Literals(Uint8List.fromList(out), at + size);
       }
-      return (
-        bytes: Uint8List(size)..fillRange(0, size, bytes[at]),
-        next: at + 1,
-      );
+      return _Literals(Uint8List(size)..fillRange(0, size, bytes[at]), at + 1);
     }
 
     // Huffman, either with its own table or reusing the last one.
@@ -740,7 +750,7 @@ final class _Decoder {
         from = to;
       }
     }
-    return (bytes: out, next: streamEnd);
+    return _Literals(out, streamEnd);
   }
 
   void _huffmanStream(

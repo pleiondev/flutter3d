@@ -52,7 +52,7 @@ Uint8List encodeBc3AlphaBlock(List<int> alphas) {
     if (a < lo) lo = a;
     if (a > hi) hi = a;
   }
-  final (a0, a1) = _alphaEndpoints(lo, hi);
+  final _AlphaEndpoints(:a0, :a1) = _alphaEndpoints(lo, hi);
 
   final ramp = _alphaRamp(a0, a1);
   var indices = 0;
@@ -89,9 +89,17 @@ Uint8List encodeBc3AlphaBlock(List<int> alphas) {
 /// 3-bit index happens to name, essentially at random. `hi` nudged down by
 /// one (or, at the floor, `lo` nudged up) costs one part in 255 of a
 /// perfectly flat channel and removes the case.
-(int, int) _alphaEndpoints(int lo, int hi) {
-  if (hi > lo) return (hi, lo);
-  return hi > 0 ? (hi, hi - 1) : (1, 0);
+_AlphaEndpoints _alphaEndpoints(int lo, int hi) {
+  if (hi > lo) return _AlphaEndpoints(hi, lo);
+  return hi > 0 ? _AlphaEndpoints(hi, hi - 1) : const _AlphaEndpoints(1, 0);
+}
+
+/// A BC3 block's two alpha endpoints, `a0 > a1`, each `0..255`.
+final class _AlphaEndpoints {
+  const _AlphaEndpoints(this.a0, this.a1);
+
+  final int a0;
+  final int a1;
 }
 
 /// The eight alpha values a decoder resolves indices 0–7 to, for endpoints

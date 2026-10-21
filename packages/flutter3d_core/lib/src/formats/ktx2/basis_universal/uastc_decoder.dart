@@ -161,14 +161,28 @@ const List<List<int>> _biseRanges = <List<int>>[
 /// `g_astc_endpoint_unquant_params`, "taken right from the ASTC spec": for a
 /// range with a trit or a quint, which stored bit lands in each of the nine
 /// bits of `B`, and the multiplier `C`. Letters are bit indices, `a` lowest.
-const List<(String, int)> _endpointUnquantParams = <(String, int)>[
-  ('', 0), ('', 0), ('', 0), ('', 0), //
-  ('000000000', 204), ('', 0), ('000000000', 113), ('b000b0bb0', 93),
-  ('', 0), ('b0000bb00', 54), ('cb000cbcb', 44), ('', 0),
-  ('cb0000cbc', 26), ('dcb000dcb', 22), ('', 0), ('dcb0000dc', 13),
-  ('edcb000ed', 11), ('', 0), ('edcb0000e', 6), ('fedcb000f', 5),
-  ('', 0),
+const List<_UnquantParam> _endpointUnquantParams = <_UnquantParam>[
+  _UnquantParam('', 0), _UnquantParam('', 0), //
+  _UnquantParam('', 0), _UnquantParam('', 0), //
+  _UnquantParam('000000000', 204), _UnquantParam('', 0), //
+  _UnquantParam('000000000', 113), _UnquantParam('b000b0bb0', 93), //
+  _UnquantParam('', 0), _UnquantParam('b0000bb00', 54), //
+  _UnquantParam('cb000cbcb', 44), _UnquantParam('', 0), //
+  _UnquantParam('cb0000cbc', 26), _UnquantParam('dcb000dcb', 22), //
+  _UnquantParam('', 0), _UnquantParam('dcb0000dc', 13), //
+  _UnquantParam('edcb000ed', 11), _UnquantParam('', 0), //
+  _UnquantParam('edcb0000e', 6), _UnquantParam('fedcb000f', 5), //
+  _UnquantParam('', 0),
 ];
+
+/// One range's row of [_endpointUnquantParams]: the bit [pattern] of `B`
+/// and the multiplier [c].
+final class _UnquantParam {
+  const _UnquantParam(this.pattern, this.c);
+
+  final String pattern;
+  final int c;
+}
 
 /// `g_bc7_weights1..3`, `g_astc_weights4..5`, by bits a weight: what a weight
 /// index means on the 0..64 scale the interpolation works in.
@@ -322,7 +336,7 @@ int _unquantEndpoint(
     return value;
   }
 
-  final (pattern, c) = _endpointUnquantParams[range];
+  final _UnquantParam(:pattern, :c) = _endpointUnquantParams[range];
   final a = packedBits & 1 != 0 ? 511 : 0;
   final b = pattern.codeUnits.fold<int>(
     0,
@@ -441,24 +455,34 @@ void _unpackBlock(Uint8List source, int at, Uint8List texels) {
   final range = _modeEndpointRange[mode];
   final [plainBits, trits, quints] = _biseRanges[range];
   final valueCount = components * 2 * subsets;
-  final (bundleSize, radix) = trits != 0
-      ? (5, 3)
+  final radix = trits != 0
+      ? 3
       : quints != 0
-      ? (3, 5)
-      : (0, 0);
+      ? 5
+      : 0;
+  final bundleSize = switch (radix) {
+    3 => 5,
+    5 => 3,
+    _ => 0,
+  };
   final bundles = <int>[
     if (bundleSize != 0)
       for (var first = 0; first < valueCount; first += bundleSize)
-        bits.read(switch ((radix, valueCount - first)) {
-          (3, 1) => 2,
-          (3, 2) => 4,
-          (3, 3) => 5,
-          (3, 4) => 7,
-          (3, _) => 8,
-          (5, 1) => 3,
-          (5, 2) => 5,
-          _ => 7,
-        }),
+        bits.read(
+          radix == 3
+              ? switch (valueCount - first) {
+                  1 => 2,
+                  2 => 4,
+                  3 => 5,
+                  4 => 7,
+                  _ => 8,
+                }
+              : switch (valueCount - first) {
+                  1 => 3,
+                  2 => 5,
+                  _ => 7,
+                },
+        ),
   ];
   final unquant = _unquantTable(range);
   final endpoints = Uint8List(valueCount);

@@ -357,10 +357,10 @@ Ktx2Texture _parseUastc(
     pixelHeight,
     VkFormat.r8g8b8a8UNorm,
     <ByteData>[
-      for (final (level, blocks) in stored.indexed)
+      for (var level = 0; level < stored.length; level++)
         ByteData.sublistView(
           decodeUastcToRgba8(
-            Uint8List.sublistView(blocks),
+            Uint8List.sublistView(stored[level]),
             width: extent(pixelWidth, level),
             height: extent(pixelHeight, level),
           ),
