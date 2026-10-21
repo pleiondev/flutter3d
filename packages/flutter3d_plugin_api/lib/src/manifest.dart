@@ -180,6 +180,13 @@ final class PluginManifest {
   /// installed ([idProblem]). Without [version] the plugin is
   /// [PluginVersion.none]; without [touches] it is held to every rule of
   /// [PluginTouches.simulation].
+  ///
+  /// **`const` only without [permissions].** [PluginPermission] compares by
+  /// name (a host may name its own), and a constant set cannot hold a value
+  /// with an `==` of its own, so a manifest that lists permissions is built
+  /// at run time: the plugin's `manifest` getter returns
+  /// `PluginManifest(..., permissions: {PluginPermission.tools})` without
+  /// `const`.
   const PluginManifest({
     required this.id,
     required this.apiVersion,
