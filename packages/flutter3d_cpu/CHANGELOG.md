@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+- **The lit models honour `occlusionAffects`.** Lambert, blinn-phong,
+  toon, pbr and the layered pbr darken their lights by
+  `directOcclusionOf` and their ambient, environment and lightmap by
+  `indirectOcclusionOf`, both new beside `occlusionTarget`, which takes
+  the target back out of `material2.z` as `material_maps.glsl` does. The
+  map's value in `Surface.occlusion` is what it was.
 - **Breaking: `CpuDevice.onGpuTimings` is gone** with the member it
   overrode; the device inherits `gpuTimings`, which carries nothing, as it
   measures no GPU. Its registration adds it as `BackendId.cpu`.

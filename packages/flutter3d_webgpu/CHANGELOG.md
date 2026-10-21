@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+- **The lit stages honour `occlusionAffects`.** The engine's WGSL is
+  regenerated from the shared GLSL, so an occlusion map darkens the
+  lights, the sky or both under every lit model, as on the other
+  backends.
 - **A frame's alpha shows the page behind it.** The canvas is configured
   `premultiplied` where it was `opaque`, so a view with a transparent clear
   showed black here and the page on the other three presenters.
