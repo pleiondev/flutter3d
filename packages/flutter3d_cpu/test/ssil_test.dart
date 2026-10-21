@@ -51,7 +51,7 @@ final class _AoProbe extends RenderNode {
 
 /// A white floor with a wall of [wall]'s colour standing on it across the
 /// back, lit from behind the camera.
-({Float32List ao, int width, Float32List frame}) _render(
+_Lit _render(
   Vector4 wall, {
   AmbientOcclusionMethod method = AmbientOcclusionMethod.ssil,
 }) {
@@ -106,7 +106,7 @@ final class _AoProbe extends RenderNode {
           ),
         ),
       );
-  return (
+  return _Lit(
     ao: probe.last!,
     width: probe.width,
     frame: device.readHdrPixels(result.frame),
@@ -116,7 +116,7 @@ final class _AoProbe extends RenderNode {
 /// The first row of the occlusion buffer, down the middle column, where the
 /// frame shows the white floor rather than the wall: the floor at the wall's
 /// foot, which is what the wall bounces onto.
-int _foot(({Float32List ao, int width, Float32List frame}) it) {
+int _foot(_Lit it) {
   final rows = it.ao.length ~/ 4 ~/ it.width;
   return List<int>.generate(rows, (row) => row).firstWhere((row) {
     final at = (row * 2 * _width + _width ~/ 2) * 4;
@@ -124,8 +124,7 @@ int _foot(({Float32List ao, int width, Float32List frame}) it) {
   });
 }
 
-int _at(({Float32List ao, int width, Float32List frame}) it, int row) =>
-    (row * it.width + it.width ~/ 2) * 4;
+int _at(_Lit it, int row) => (row * it.width + it.width ~/ 2) * 4;
 
 void main() {
   test('a red wall reddens the floor at its foot, and the crease darkens', () {
@@ -167,3 +166,12 @@ void main() {
 
 /// A `Vector4` holding a colour sRGB-encoded, as the linear colour it names.
 LinearColor _fromSrgb(Vector4 c) => LinearColor.fromSrgb(c.x, c.y, c.z, c.w);
+
+/// The occlusion the probe saw, its row width, and the frame read back.
+final class _Lit {
+  const _Lit({required this.ao, required this.width, required this.frame});
+
+  final Float32List ao;
+  final int width;
+  final Float32List frame;
+}

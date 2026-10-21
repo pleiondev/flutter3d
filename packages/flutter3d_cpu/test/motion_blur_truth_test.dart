@@ -41,13 +41,21 @@ const double _slide = 0.5;
 /// reaches one.
 const double _dim = 0.25;
 
-typedef _Staged = ({
-  CpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  SceneNode mover,
-  CameraNode camera,
-});
+final class _Staged {
+  const _Staged({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.mover,
+    required this.camera,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final SceneNode mover;
+  final CameraNode camera;
+}
 
 /// A stage for what [fill] adds to the scene, moving what it returns.
 _Staged _stage(SceneNode Function(CpuDevice device, Scene scene) fill) {
@@ -67,7 +75,7 @@ _Staged _stage(SceneNode Function(CpuDevice device, Scene scene) fill) {
         ..setLocalForward(Vector3(-2.0, -3.0, -4.0).normalized()),
     )
     ..add(camera);
-  return (
+  return _Staged(
     device: device,
     renderer: Renderer.create(device: device),
     scene: scene,
@@ -205,7 +213,7 @@ double _errorWhereMoved(List<int> image, List<double> truth, List<int> still) {
 
 /// The error of a sharp and of a blurred frame where [make]'s mover moved,
 /// posed by [pose] at [at] and moving [step] a frame.
-Future<({double sharp, double blurred})> _measure(
+Future<_Errors> _measure(
   _Staged Function() make,
   void Function(SceneNode mover, double at) pose,
   double at,
@@ -251,7 +259,7 @@ Future<({double sharp, double blurred})> _measure(
   expect(drift / one.length, lessThan(0.5));
 
   final truth = _finished(sum, subframes);
-  return (
+  return _Errors(
     sharp: _errorWhereMoved(sharp, truth, sharp),
     blurred: _errorWhereMoved(blur, truth, sharp),
   );
@@ -297,4 +305,12 @@ void main() {
     // only guess them from the nearest tile it saw.
     expect(error.blurred, lessThan(0.25 * error.sharp));
   });
+}
+
+/// How far the sharp and the blurred frame are from the truth where the mover passed.
+final class _Errors {
+  const _Errors({required this.sharp, required this.blurred});
+
+  final double sharp;
+  final double blurred;
 }

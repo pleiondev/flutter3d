@@ -34,7 +34,7 @@ Rgba8Image _noiseImage() {
   return Rgba8Image(width: _size, height: _size, pixels: pixels);
 }
 
-(double, double, double) _trueAverage(Rgba8Image image) {
+_Average _trueAverage(Rgba8Image image) {
   var r = 0, g = 0, b = 0;
   for (var y = 0; y < image.height; y++) {
     for (var x = 0; x < image.width; x++) {
@@ -44,7 +44,7 @@ Rgba8Image _noiseImage() {
     }
   }
   final count = image.width * image.height;
-  return (r / count, g / count, b / count);
+  return _Average(r / count, g / count, b / count);
 }
 
 void main() {
@@ -62,7 +62,7 @@ void main() {
     'a distant sample through ap-08\'s chain lands near the texture\'s true average',
     () {
       final source = _noiseImage();
-      final (trueR, trueG, trueB) = _trueAverage(source);
+      final _Average(r: trueR, g: trueG, b: trueB) = _trueAverage(source);
       final baseBytes = ByteData.sublistView(source.pixels);
 
       final chain = buildMipChain(source);
@@ -137,4 +137,13 @@ void main() {
       );
     },
   );
+}
+
+/// The mean red, green and blue of an image, each 0 to 255.
+final class _Average {
+  const _Average(this.r, this.g, this.b);
+
+  final double r;
+  final double g;
+  final double b;
 }

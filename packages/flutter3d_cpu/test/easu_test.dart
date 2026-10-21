@@ -17,11 +17,7 @@ import 'package:vector_math/vector_math.dart';
 const int _width = 96;
 const int _height = 64;
 
-({Float32List pixels, int width, int height}) _render(
-  double scale, {
-  bool upscale = false,
-  double sharpen = 0.0,
-}) {
+_Image _render(double scale, {bool upscale = false, double sharpen = 0.0}) {
   final device = CpuDevice(
     width: _width,
     height: _height,
@@ -61,7 +57,7 @@ const int _height = 64;
       ),
     ),
   );
-  return (
+  return _Image(
     pixels: device.readHdrPixels(result.frame),
     width: result.frame.width,
     height: result.frame.height,
@@ -70,7 +66,7 @@ const int _height = 64;
 
 /// [small] stretched to the full size with a bilinear filter, as a presenter
 /// stretching the smaller texture would.
-Float32List _stretch(({Float32List pixels, int width, int height}) small) {
+Float32List _stretch(_Image small) {
   final out = Float32List(_width * _height * 4);
   for (var y = 0; y < _height; y++) {
     for (var x = 0; x < _width; x++) {
@@ -150,4 +146,17 @@ void main() {
       isFalse,
     );
   });
+}
+
+/// The pixels a frame read back, and its size.
+final class _Image {
+  const _Image({
+    required this.pixels,
+    required this.width,
+    required this.height,
+  });
+
+  final Float32List pixels;
+  final int width;
+  final int height;
 }

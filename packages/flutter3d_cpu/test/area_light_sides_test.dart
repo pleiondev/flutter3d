@@ -98,10 +98,7 @@ LightNode _panel({
   double size = 1.0,
   double intensity = 12.0,
 }) =>
-    LightNode(
-        type: LightType.area,
-        intensity: intensity * LightNode.legacyUnit,
-      )
+    LightNode(type: LightType.area, intensity: intensity * LightNode.legacyUnit)
       ..width = size
       ..height = size
       ..setPosition(0.0, height, 0.0)
@@ -121,40 +118,31 @@ void main() {
     // The receiver at the origin looking up; each panel faces it and crosses
     // its horizon somewhere. Unclipped, the part below cancels the part above.
     final up = Vector3(0.0, 1.0, 0.0);
-    final cases =
-        <
-          ({
-            String name,
-            Vector3 n,
-            Vector3 center,
-            Vector3 halfWidth,
-            Vector3 halfHeight,
-          })
-        >[
-          (
-            // Symmetric about the horizon: the old sum read exactly nought.
-            name: 'a wall panel centred on the horizon',
-            n: up,
-            center: Vector3(0.0, 0.0, -1.5),
-            halfWidth: Vector3(0.8, 0.0, 0.0),
-            halfHeight: Vector3(0.0, 0.5, 0.0),
-          ),
-          (
-            name: 'a wall panel mostly above it',
-            n: up,
-            center: Vector3(0.3, 0.3, -1.2),
-            halfWidth: Vector3(0.8, 0.0, 0.0),
-            halfHeight: Vector3(0.0, 0.5, 0.0),
-          ),
-          (
-            // The side of a sphere under a ceiling panel, near its terminator.
-            name: 'a ceiling panel seen from a steep slope',
-            n: Vector3(math.sin(1.3), math.cos(1.3), 0.0),
-            center: Vector3(-0.4, 1.0, 0.0),
-            halfWidth: Vector3(1.0, 0.0, 0.0),
-            halfHeight: Vector3(0.0, 0.0, 0.6),
-          ),
-        ];
+    final cases = <_Panel>[
+      _Panel(
+        // Symmetric about the horizon: the old sum read exactly nought.
+        name: 'a wall panel centred on the horizon',
+        n: up,
+        center: Vector3(0.0, 0.0, -1.5),
+        halfWidth: Vector3(0.8, 0.0, 0.0),
+        halfHeight: Vector3(0.0, 0.5, 0.0),
+      ),
+      _Panel(
+        name: 'a wall panel mostly above it',
+        n: up,
+        center: Vector3(0.3, 0.3, -1.2),
+        halfWidth: Vector3(0.8, 0.0, 0.0),
+        halfHeight: Vector3(0.0, 0.5, 0.0),
+      ),
+      _Panel(
+        // The side of a sphere under a ceiling panel, near its terminator.
+        name: 'a ceiling panel seen from a steep slope',
+        n: Vector3(math.sin(1.3), math.cos(1.3), 0.0),
+        center: Vector3(-0.4, 1.0, 0.0),
+        halfWidth: Vector3(1.0, 0.0, 0.0),
+        halfHeight: Vector3(0.0, 0.0, 0.6),
+      ),
+    ];
 
     for (final it in cases) {
       test(it.name, () {
@@ -340,4 +328,21 @@ void main() {
       );
     }
   });
+}
+
+/// One panel the test lights from: its name, the surface normal and the panel.
+final class _Panel {
+  const _Panel({
+    required this.name,
+    required this.n,
+    required this.center,
+    required this.halfWidth,
+    required this.halfHeight,
+  });
+
+  final String name;
+  final Vector3 n;
+  final Vector3 center;
+  final Vector3 halfWidth;
+  final Vector3 halfHeight;
 }
