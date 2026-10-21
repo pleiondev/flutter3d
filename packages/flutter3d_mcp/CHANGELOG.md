@@ -24,6 +24,10 @@
   wrote, the ones left out with why, as JSON and as a Mermaid flowchart.
   Published under the name it is written with, so no alias promises a name
   no release had.
+- **Breaking: `editorMcpSchemaVersion` is `'1.3.0'`.** `render.graph` is a
+  new tool, so the schema `flutter3d.editor` announces moves a minor past
+  the 1.2.0 that 1.0.0-rc.1 published; code that compared the constant
+  with `'1.2.0'` reads the new one.
 - **A plugin's editor command reaches an agent only with the `tools`
   permission, and is never safer than it says.** `shareCommands` offers a
   command as a tool of its own only when its plugin declares
