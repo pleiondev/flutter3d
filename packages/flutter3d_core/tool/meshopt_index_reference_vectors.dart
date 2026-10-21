@@ -28,26 +28,33 @@ List<int> _grid(int rows, int cols) => <int>[
     ],
 ];
 
+/// One vector to encode: a label and the index list.
+final class _IndexCase {
+  const _IndexCase(this.label, this.indices);
+
+  final String label;
+  final List<int> indices;
+}
+
 void main() {
   final random = Random(9);
   final cases = <Map<String, Object?>>[
-    for (final entry in <(String, List<int>)>[
-      ('single triangle', <int>[0, 1, 2]),
-      ('quad, shared edge', <int>[0, 1, 2, 0, 2, 3]),
-      ('a 20x20 grid', _grid(20, 20)),
-      ('a 40x40 grid', _grid(40, 40)),
-      (
-        'random indices',
-        <int>[for (var i = 0; i < 300; i++) random.nextInt(1 << 20)],
-      ),
-      ('degenerate, all zero', <int>[for (var i = 0; i < 30; i++) 0]),
-      ('empty', <int>[]),
+    for (final entry in <_IndexCase>[
+      _IndexCase('single triangle', <int>[0, 1, 2]),
+      _IndexCase('quad, shared edge', <int>[0, 1, 2, 0, 2, 3]),
+      _IndexCase('a 20x20 grid', _grid(20, 20)),
+      _IndexCase('a 40x40 grid', _grid(40, 40)),
+      _IndexCase('random indices', <int>[
+        for (var i = 0; i < 300; i++) random.nextInt(1 << 20),
+      ]),
+      _IndexCase('degenerate, all zero', <int>[for (var i = 0; i < 30; i++) 0]),
+      _IndexCase('empty', <int>[]),
     ])
       {
-        'label': entry.$1,
-        'count': entry.$2.length,
-        'indices': entry.$2,
-        'encodedHex': _hex(encodeMeshoptIndexBuffer(entry.$2)),
+        'label': entry.label,
+        'count': entry.indices.length,
+        'indices': entry.indices,
+        'encodedHex': _hex(encodeMeshoptIndexBuffer(entry.indices)),
       },
   ];
 

@@ -27,7 +27,10 @@ void main(List<String> args) {
         'line': final int line,
         'source': final String text,
       })
-        if (materialRefusal(text) case (:final int at, :final String message))
+        if (materialRefusal(text) case MaterialRefusal(
+          :final at,
+          :final message,
+        ))
           '$path:${line + at - 1}\t$message',
   ];
   refused.forEach(stdout.writeln);
@@ -37,7 +40,7 @@ void main(List<String> args) {
 /// Why [source] does not compile, at its line counted from one, or null
 /// when it does: parsed, and lowered to the kernel language for a `compute`
 /// stage, to every GLSL stage it becomes for the others.
-({int at, String message})? materialRefusal(String source) {
+MaterialRefusal? materialRefusal(String source) {
   try {
     final program = parseMaterial(source);
     if (program.kind == MaterialStageKind.compute) {
@@ -52,8 +55,20 @@ void main(List<String> args) {
     }
     return null;
   } on MaterialSyntaxException catch (error) {
-    return (at: error.line, message: error.message);
+    return MaterialRefusal(at: error.line, message: error.message);
   } on Object catch (error) {
-    return (at: 1, message: '$error');
+    return MaterialRefusal(at: 1, message: '$error');
   }
+}
+
+/// Why a material source does not compile.
+final class MaterialRefusal {
+  /// A refusal at line [at] of the source, saying [message].
+  const MaterialRefusal({required this.at, required this.message});
+
+  /// The line the refusal points at, counted from one.
+  final int at;
+
+  /// What the parser or emitter said.
+  final String message;
 }
