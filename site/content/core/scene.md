@@ -71,6 +71,13 @@ final orbit = OrbitController(camera, distance: 6.0)
 orbit.syncProjectionDepth(camera);   // near/far to fit what is framed
 ```
 
+`animateTo` swings the view to a yaw and a pitch over a quarter of a second, and with `target:` and `distance:` it is a fly-to: a part picked in a model, a site on a map, the view leaving and arriving as one movement on the same ease. The controller is driven by the caller's clock (`update(dt)` each frame), and a drag cancels the travel. `minPitch` and `maxPitch` keep a viewer from looking under a car or through a floor, and `minYaw` and `maxYaw` hold it to a side; every turn, `animateTo` and `frameBounds` stay inside them.
+
+```dart
+final viewer = OrbitController(camera, distance: 4.0, minPitch: 0.05);
+viewer.animateTo(target: Vector3(0.4, 1.1, 0.0), distance: 1.5);
+```
+
 ## Lights
 
 Up to **eight** lights of any type, packed into `vec4[8]` uniform arrays with the count as a uniform, so switching a light on or off never rebuilds a pipeline.
@@ -92,6 +99,8 @@ scene.add(LightNode(
 | `LightType.directional` | none | direction only; the shadow caster |
 | `LightType.point` | glTF inverse-square with a range window | cube shadows |
 | `LightType.spot` | inverse-square plus a cone ramp | inner and outer cone angles |
+
+A light made with no `intensity` is the sun or a bulb, as `Light3D`'s are: `LightNode.sunIlluminance`, 15 000 lux, for a directional light, and `LightNode.lampLumens`, 800 lumens, for a point, spot or area light, given as candela over the solid angle its cone covers (about 63.7 cd for a point). `LightNode.defaultIntensityFor(type)` answers the number. Before 1.0 every light without one got the same 5 790.6 whatever its type, which made a default point lamp some 73 000 lumens; that factor is `LightNode.legacyUnit` now, a conversion and not a default, so a light written as `x` in the old unit is `x * LightNode.legacyUnit`.
 
 `LightBuffer` gathers them each frame and falls back to `useDefaultLight()` for a scene with none, so an unlit-by-accident scene is visible rather than black.
 
@@ -134,7 +143,9 @@ if (hit != null) {
 
 Three intersection routines back it, all allocation-free: ray/AABB, ray/sphere and Möller–Trumbore ray/triangle. A node whose mesh kept its source `MeshData` is tested against triangles; one that did not falls back to its bounds.
 
-**What a pick names is a node.** `HitResult.node` is the `MeshNode` the ray met, and `Renderer.pickPixel` answers the same kind of thing from the screen ([picking by pixel](/core/rendering/#picking-by-pixel)). For an `InstancedMeshNode` that is the whole batch: the ray is tested against the union of its instances' bounds, and the pixel pass writes one number for the draw. Which of five hundred chairs was clicked is not in either answer yet. Until it is, the application asks the batch itself, which costs a box test per instance and no triangles:
+**A reshaped mesh is picked as drawn.** `DeviceMesh.overwriteVertices` writes the new vertices into the mesh's kept `source` as well as into the device buffer, so a tap after a terrain edit or a sculpt stroke hits the surface on the screen, not the one uploaded. The first overwrite makes the mesh its own copy, leaving the `MeshData` it was uploaded from alone. The node's bounds follow too: `MeshNode` keys them on the mesh's `version`, which every overwrite advances, so nothing needs `markBoundsDirty`.
+
+**What a pick names is a node.** `HitResult.node` is the `MeshNode` the ray met, and `Renderer.pick` answers the same kind of thing from the screen, as a `PickResult` whose `node` it is ([picking by pixel](/core/rendering/#picking-by-pixel)). For an `InstancedMeshNode` that is the whole batch: the ray is tested against the union of its instances' bounds, and the pixel pass writes one number for the draw. Which of five hundred chairs was clicked is not in either answer yet; when the pixel pass learns it, it arrives as a field of `PickResult`, with no new method to call. Until then, the application asks the batch itself, which costs a box test per instance and no triangles:
 
 ```dart
 // After intersectScene answered with the batch, or to test it on its own.
@@ -159,6 +170,21 @@ int? instanceUnder(Raycaster raycaster, InstancedMeshNode batch) {
 The distance comes back in lengths of the transformed direction, so compare it between instances of one batch and not against `HitResult.distance`. A box answer is good enough for chairs and atoms; a hole in an instance is still a hit.
 
 **A pick sees the geometry the engine's vertex stages place, not what a material moved.** Both the ray and the pixel pass work from where the engine put the vertices: the ray from the mesh's kept triangles, posed for a skeleton and the morph weights, and the pixel pass with the engine's own vertex stages (plain, skinned, instanced) and a stage of its own for the fragment. A material whose vertex block moves its geometry (a flag in the wind, glyphs turned to face the camera, particles carried by a `time` uniform) is drawn in one place and picked where its vertices were before the block ran. Pick such a thing by its own arithmetic: the application knows where it sent it.
+
+**A pick on a model leads back to the file.** A ray or the pixel pass names a `MeshNode`, and what the file said about the part (its name, its id, its glTF `extras`) is on the asset node above it. The `ModelInstance` the model was instantiated as walks up for you:
+
+```dart
+void describe(ModelInstance model, MeshNode picked) {
+  final index = model.indexOf(picked);       // the node's index in the file
+  final extras = model.extrasOf(picked);     // that node's glTF extras, or null
+  debugPrint('part $index: ${extras?['sku']}');
+  // The material it wears, by the name the file gave it: the asset's own,
+  // or this instance's copy when it was made with shareMaterials: false.
+  model.materialNamed('paint')?.baseColor = LinearColor.fromSrgb(0.8, 0.1, 0.1);
+}
+```
+
+The index is the one in the file, so it is also the key into a table the application built from the document. A node of another instance or of the scene answers null.
 
 ### LOD groups
 

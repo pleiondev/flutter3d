@@ -11,7 +11,7 @@ description: The device, the frame surface and the level lifecycle every shipped
 <li><code>flutter3d_app.openDevice()</code>: one line that opens Impeller on desktop and WebGL2 on the web, without either name appearing at the call site</li>
 <li><code>SceneSurface</code>: the widget that hands a frame to Flutter, and why its settings are a function rather than a value</li>
 <li><code>RunSession&lt;L&gt;</code>: the five questions a game answers to get loading, restarting, saving and moving on for free</li>
-<li>Where the settings screens and the input packages fit in, how <code>flutter3d_app</code> puts all of it behind one import, and where one of the six applications has not caught up to any of this yet</li>
+<li>Where the settings screens, the engine's own words and the input packages fit in, how <code>flutter3d_app</code> puts all of it behind one import, and where one of the six applications has not caught up to any of this yet</li>
 </ul>
 </div>
 
@@ -39,7 +39,7 @@ A device on the web is one canvas, and a canvas is one element of the page, so i
 <p>The backend choice lives in <code>flutter3d_app</code>, which every application stands on, <code>apps/flutter3d_editor</code> included, even though the editor is desktop only and resolves the WebGL backend anyway; the conditional import is what keeps a native build from compiling it. It was its own package once, until most of its consumers turned out to already reach it through that same barrel and the few that didn't cost nothing to repoint.</p>
 </div>
 
-**On the web the 3D is a platform view, and it behaves as one.** The canvas sits in the page beside Flutter's own, not inside Flutter's picture, which has four consequences an application meets. A Flutter widget drawn above the view (a menu, a tooltip, a dialog's scrim) makes the engine split its picture around the platform view, and each layer above one costs the page a further canvas, so keep overlays few and flat. `RepaintBoundary.toImage` does not see the 3D: a screenshot of the page has a hole where the view is, and a still of the scene comes from the renderer (`capturePhoto`). A `Transform` above the view is applied to the canvas as a CSS transform, so rotation and scale work, at the cost of the browser resampling the picture. And a click on the view gives it the keyboard focus, so keys stop reaching Flutter's widgets until something else is clicked, which strands a keyboard-only user; [the demo](/strategy/demo/) asks for a click on the frame for the same reason.
+**On the web the 3D is a platform view, and it behaves as one.** The canvas sits in the page beside Flutter's own, not inside Flutter's picture, which has four consequences an application meets. A Flutter widget drawn above the view (a menu, a tooltip, a dialog's scrim) makes the engine split its picture around the platform view, and each layer above one costs the page a further canvas, so keep overlays few and flat. `RepaintBoundary.toImage` does not see the 3D: a screenshot of the page has a hole where the view is, and a still of the scene comes from the renderer (`capturePhoto` for a file, `capturePhotoImage` for a `ui.Image`, [both described here](/core/rendering/#exporting-beside-a-live-preview)). A `Transform` above the view is applied to the canvas as a CSS transform, so rotation and scale work, at the cost of the browser resampling the picture. And a click on the view gives it the keyboard focus, so keys stop reaching Flutter's widgets until something else is clicked, which strands a keyboard-only user; [the demo](/strategy/demo/) asks for a click on the frame for the same reason.
 
 ## The frame surface
 
@@ -127,7 +127,38 @@ SettingsOverlay(
 )
 ```
 
-`GameSettings` is a value: a volume per `AudioBus`, typed `SettingKey`s under namespaced ids, and the player's action map, each change a copy the controller saves in the format envelope. The accessibility sliders are its keys (`GameSettingKeys.cameraMotion` and its kin), and `Accommodations` supplies their defaults from the platform's own reduce-motion flag, so a slider the player moved wins over the flag.
+`GameSettings` is a value: a volume per `AudioBus`, typed `SettingKey`s under namespaced ids, and the player's action map, each change a copy the controller saves in the format envelope. The accessibility sliders are its keys (`GameSettingKeys.cameraMotion` and its kin), and `Accommodations` supplies their defaults from the platform's own reduce-motion flag, so a slider the player moved wins over the flag. The widgets read the flag themselves: while `MediaQuery.disableAnimations` is set, a `Model3D`'s clip and a `Particles3D` hold still, and `respectReduceMotion: false` on either plays motion that carries meaning, a gauge's needle or a pump's flow.
+
+### The engine's words
+
+The few sentences the engine shows itself (*Loading…*, the screen when the renderer did not start or a level would not load, a panel's *Close*) come from `Flutter3dAppLocalizations`, in English and Russian. Another language is a subclass that overrides what it translates; every member has an English body, so a member added in a minor reads in English until the subclass catches up. `delegateFor` lists the application's tables beside the engine's own, the app's winning for a language both have:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+final class GermanFlutter3d extends Flutter3dAppLocalizations {
+  const GermanFlutter3d();
+
+  @override
+  String get languageCode => 'de';
+  @override
+  String get loading => 'Wird geladen…';
+}
+
+final app = MaterialApp(
+  localizationsDelegates: <LocalizationsDelegate<Object>>[
+    Flutter3dAppLocalizations.delegateFor(
+      const <String, Flutter3dAppLocalizations>{'de': GermanFlutter3d()},
+    ),
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  supportedLocales: const <Locale>[Locale('en'), Locale('ru'), Locale('de')],
+  home: const SizedBox(),
+);
+```
+
+Without a delegate the widgets speak English, so a test or an app that never thought about languages still reads; a widget that takes a string parameter still says the caller's words.
 
 It was extracted when the second game wanted rebinding, which mattered for accessibility more than for convenience: the alternative was four hundred lines of panel copied into the second game, and the racing game's copy had already drifted: it told its own panel there was no controller connected while the other two asked the pad.
 

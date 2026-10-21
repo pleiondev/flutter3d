@@ -183,6 +183,24 @@ Flutter3dView(
 
 The view makes an empty scene with a light, and a camera at `(0, 1, 5)` looking at the origin, unless you hand it a `scene` and a `camera` of your own. Its other options come in four groups: `view: ViewSettings(settings: ...)` is what every frame is drawn with, `plugins: PluginSettings(plugins: [...])` go into its loop, `loop: LoopSettings(...)` holds the step rate, the input and where the simulation runs, and a `device` or `renderer` you hand it in `device: DeviceSettings(...)` is borrowed and left alone when the view goes. The [core tutorial](/core/tutorial/) walks through the rest.
 
+**When the view draws** is `ViewSettings.frames`. `FrameDemand.continuous`, the default, draws on every display refresh with the loop stepped before each, which a game or a playing clip needs. `FrameDemand.onRequest` draws only when the view is built again or when `Flutter3dEngine.requestFrame()` is called, and is what a product page or a chart that sits still wants from a phone's battery:
+
+```dart
+Flutter3dView(
+  view: const ViewSettings(frames: FrameDemand.onRequest),
+  onCreated: (Flutter3dEngine engine) {
+    // A model landing, a slider moving the camera: whatever changed the
+    // scene outside a rebuild asks for the frame that shows it.
+    engine.camera.setPosition(0.0, 2.0, 6.0);
+    engine.requestFrame();
+  },
+)
+```
+
+A requested frame draws the scene as it stands: nothing is stepped and no frame callback runs for it, so a clip or a particle effect holds still between requests. Under `onRequest` a `Scene3D` draws when its parent rebuilds it; an `OrbitCamera3D` turned by a drag moves its camera without asking for a frame, so a scene with one stays on `continuous` or calls `requestFrame` from a listener of its own.
+
+**What shows instead of a picture** is the view's too. `placeholder:` stands while the device opens, and `errorBuilder:` builds the failure as Flutter builds one, from a `BuildContext` and a `Flutter3dViewFailure`: the `error`, its `stackTrace`, and in `refusals` why each backend tried before it said no.
+
 `Flutter3dView` is built on `SceneSurface`, which draws a scene that somebody else has set up: a device opened (`openDevice`), a `Renderer.create` over it, a loop stepped, and focus, lifecycle and teardown all the caller's. That stays public for a host with its own frame clock, and [the frame](/core/rendering/) describes what the renderer does with a scene either way.
 
 ## A twin or a laboratory {.step}
@@ -191,6 +209,7 @@ The same view starts a twin and a laboratory; what changes is where the simulati
 
 - **A clock of your own.** `time:` is how many seconds each frame hands the loop. `TimeSource.scaled(10)` runs ten minutes of the model in one, a `ManualTime` (what `TimeSource.manual()` makes) moves only when your button calls its `advance(seconds)`, and `TimeSource.log(...)` replays a recording at the pace it was taken. The fixed step stays the loop's, so a run at a tenth of real speed is the same run.
 - **Readings as input.** A twin feeds what its source says into the step's input (`InputState.feedExternal` from `EngineLoop.onStepInput`), and an `Assimilation` decides what the model makes of it. The readings are then on the run's tape, so a `RunTimeline` scrubs the history without asking the source again. `packages/flutter3d_app/example/lib/twin_main.dart` polls a REST endpoint in its own code and does exactly this.
+- **A feed as a class.** A source a level names in its `bindings` (a machine's telemetry, a building's sensors) extends `DataSource` from `flutter3d_sim` and answers `sample(step)` once per fixed step; a `DataSourceRegistry` holds them by name, and `replace` swaps one for a what-if from the next step on. A source on a socket answers the latest value it has, and what makes the run repeatable is the `DataSourceTrace` recording what each step read. `EduDataSource` is the same class under the name a lesson's level uses, and `ScriptedDataSource` in `flutter3d_testing` stands in for one in a test.
 - **Probes, not the world.** A `Probe` on an entity publishes a quantity every step, and `ProbeBuilder(published: engine.published, probe: ...)` shows it beside the view, the same whether the simulation runs in the view's loop or in an isolate.
 - **Kilometres from the site origin.** A plant's level can sit kilometres from the point its `GeoOrigin` names. The view moves the loop's origin after the camera, and physics stays float32 relative to that origin, so a scene placed through `toVector3Relative` 5 km from the site origin steps to within ± 0.02 mm of the same scene at the origin, measured on a crate settling and a bob swinging on a hinge for ten seconds at 60 Hz. So move the origin to the site before you place anything far out, and place each body relative to it. A body placed in float32 out there before the origin moved keeps its rounding (up to a quarter of a millimetre), and [the units contract](https://github.com/pleiondev/flutter3d/blob/main/docs/CONTRACTS.md) has the cases the number leaves out.
 - **The accurate profile.** The view's own loop runs the deterministic profile a game is played on. A laboratory that demonstrates builds its loop on `SimulationProfile.accurate` in a top-level function and hands it to `loop: LoopSettings(simulation: SimulationPlacement.isolate(...))`; `packages/flutter3d_education/example/lib/pendulum_main.dart` measures a pendulum's period that way, within 1e-4 of its series over 100 swings. A laboratory a server verifies by replaying the student's run stays on the deterministic profile.
@@ -265,4 +284,4 @@ tool/ci.sh                                   # shaders, analyze, every test
 (cd packages/flutter3d_physics && dart test) # plain Dart, no Flutter needed
 ```
 
-There are 15496 tests across 62 packages and 18 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 97 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.
+There are 15497 tests across 62 packages and 18 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 97 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.

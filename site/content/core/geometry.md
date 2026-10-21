@@ -174,6 +174,26 @@ A material with no normal map is bound the engine's flat-normal texture; one wit
 <p><code>setDepthWrite(false)</code> did nothing until Flutter 3.47, so additive particles occluded each other on two backends out of three. The software backend mirrored the bug on purpose to stay comparable; the full account is in <a href="/core/backends/#semantics">the backend contract</a>.</p>
 </div>
 
+### Lines a given number of pixels wide
+
+A route on a map, a ship's track or a graph's curve is a band the vertex stage widens on screen, so it stays the same width in pixels however far away it is. `buildPolyline` makes the mesh, one draw for the whole line with the elbows joined, and `RenderMaterial.polyline()` draws it:
+
+```dart
+final route = MeshNode(
+  DeviceMesh.upload(
+    device,
+    buildPolyline(
+      <Vector3>[Vector3(0, 0.1, 0), Vector3(4, 0.1, 1), Vector3(6, 0.1, 5)],
+      width: 4.0,                                  // pixels
+      colors: <LinearColor>[LinearColor.white, LinearColor.white, LinearColor.black],
+    ),
+  ),
+  RenderMaterial.polyline(),
+);
+```
+
+Made without a size, the material widens the line against the pixel size of the view it is drawn into at each draw, so a resize or a second view of another size keeps the width with nothing written. `viewportWidth` and `viewportHeight`, both or neither, hold it to a target of the application's instead, and `polylineViewport` is where a new size goes then. The material is double-sided, because half of any route faces away from the camera, and has no depth bias: lift a line laid exactly on the ground a little, or the ground hides it in patches.
+
 ### Procedural textures
 
 ```dart

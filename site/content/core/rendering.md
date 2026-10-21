@@ -154,6 +154,8 @@ final mesh = DeviceMesh.upload(engine.device, scan, keepSourceData: false);
 
 What it costs is exact picking on the CPU. A raycast against that node falls back to its bounds, so a click anywhere inside the scan's box answers with the scan; `Renderer.pickPixel` still answers from the screen ([picking by pixel](#picking-by-pixel)), since it reads the GPU's own drawing. `overwriteVertices` keeps working, with bounds that only grow.
 
+A mesh that keeps its source and is reshaped with `overwriteVertices` costs one more copy: the overwrite writes the same vertices into `source` so a ray hits the surface drawn, and the first one copies the vertices it was uploaded from, since that `MeshData` is the caller's and may be another mesh's source as well. For a scan that is reshaped, count the host copy's vertices twice; the indices are shared.
+
 **A worked budget, ten million vertices** in one closed surface, about twenty million triangles:
 
 | | Device | Host copy |
@@ -245,11 +247,22 @@ final overcast = PhysicalCamera.atEv100(12.0); // f/4, ISO 100, a 1/256 s shutte
 final settings = RenderSettings().copyWith(exposure: overcast.exposure);
 ```
 
-The default, 1.6, is the reference camera's (f/4, 1/60 s, ISO 100, about EV 9.9), and `PhysicalCamera.ev100ForExposure` names the EV100 any factor stands for. Writing an EV100 into `exposure` directly (`exposure: 12`) multiplies the light by twelve and the frame comes out white. `RenderSettings.camera` takes the same camera another way, as a scale on top of `exposure`; give it one way or the other, since both count it twice.
+The default, 1.6, is the reference camera's (f/4, 1/60 s, ISO 100, about EV 9.9), and `PhysicalCamera.ev100ForExposure` names the EV100 any factor stands for. Writing an EV100 into `exposure` directly (`exposure: 12`) multiplies the light by twelve and the frame comes out white. `RenderSettings.camera` takes the same camera another way: null by default, and when given it replaces `exposure` rather than multiplying it, so a camera set beside an exposure counts once. `copyWith(clearCamera: true)` takes it away again.
 
 <div class="warn">
 <p>A clear colour is authored display-referred, but the scene target holds linear light and the composite pass encodes on the way out. Convert the clear to linear or it goes through the encode twice and the background washes out.</p>
 </div>
+
+### Colours that are data
+
+A heat map, a stress plot or a category's swatch is a colour a reader matches against a legend, and the tone curve, the exposure and bloom all move it. Two presets take them out. `settings.forMeasurement()` is for a frame read back as numbers: exposure one, no tone curve, the meter off, and every step that moves a pixel switched off, edge smoothing included, since a pixel on an edge would be a blend of two values. `settings.dataColors()` is for a picture a person reads: the same, with the look (grade, lens distortion, vignette, grain) off too, and edge smoothing left as it was, so the colour inside a surface is exact and its edge a blend rather than a staircase.
+
+```dart
+final plotView = ViewSettings(settings: const RenderSettings().dataColors());
+// Scene3D(view: plotView, children: ...)
+```
+
+The material has to say the colour without lighting it: `LightingModel.unlit`, or the cookbook's [`colour_by_data.dart`](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook/lib/colour_by_data.dart), which writes each vertex's value as a coordinate into a two-texel table and holds the read-back colours to the table's ends.
 
 ### Auto exposure
 
@@ -616,7 +629,7 @@ monitor.material = RenderMaterial(lighting: LightingModel.unlit, albedo: feed.te
 
 {{golden render-texture | The same props on the same floor, and a monitor on a stand showing what a second camera off to the left sees of them, drawn earlier in the same frame.}}
 
-It is drawn before the scene, so a material shows the picture in the frame it was taken. The texture holds sRGB bytes with the top of the picture in its first row on every backend, the way an uploaded image does, so it goes into an albedo or emissive slot like any picture: unlit, it shows what the camera saw; lit, it is lit again, like a printed photograph. The light is multiplied by `exposure` and clipped, and tone mapping is left to the frame that shows it. `CameraViewSettings(refreshEveryFrame: false)` draws it once and then only after `invalidate()`. No post chain runs on it.
+It is drawn before the scene, so a material shows the picture in the frame it was taken. The texture holds sRGB bytes with the top of the picture in its first row on every backend, the way an uploaded image does, so it goes into an albedo or emissive slot like any picture: unlit, it shows what the camera saw; lit, it is lit again, like a printed photograph. The light is exposed as the screen's is and clipped, and tone mapping is left to the frame that shows it: `CameraViewSettings.exposure` left null takes the exposure of the view's own `settings`, or the frame's where it has none (`exposureIn(frame)` answers which), so a monitor shows the room as bright as the screen does. A number there replaces it. A texture view does not meter, so auto exposure does not reach it. `CameraViewSettings(refreshEveryFrame: false)` draws it once and then only after `invalidate()`. No post chain runs on it.
 
 ## The look
 
@@ -799,6 +812,19 @@ final glass = RenderMaterial(
 );
 ```
 
+In a widget tree the same layers go on `Material3D(extensions:)`, written into its material on every build as its other fields are, beside `lighting: LightingModel.pbrLayered`, the one model that reads them:
+
+```dart
+Material3D(
+  lighting: LightingModel.pbrLayered,
+  baseColor: LinearColor.fromSrgb(0.55, 0.05, 0.08),
+  roughness: 0.4,
+  // A lacquered panel: a clear, smooth coat over a rougher paint.
+  extensions: MaterialExtensions(clearcoat: 1.0, clearcoatRoughness: 0.05),
+  children: const <Widget>[Mesh3D(shape: SphereShape(radius: 1.0))],
+)
+```
+
 A material that has layers and asks for plain `pbr` is drawn without them, which is why the loaders call `withLayers` and a material you build by hand should too. `MaterialExtensions.shades` is the test: an index other than 1.5, a specular other than one, a clearcoat, a sheen colour, anisotropy, transmission or iridescence. The layers' textures reach the stage packed, because the lit stages have no sampler to spare for each: the coat map carries the clearcoat in red, its roughness in green, the transmission in blue and the thickness in alpha, and the sheen map the sheen's colour and roughness. `bindSurfaceMaterial` packs them given `layerImages`, a `LayerImages` of the device and a decoder, and `ModelAsset` does it for you, decoding each image once. The specular textures, the clearcoat's own normal map, the anisotropy texture and the iridescence textures are kept for export and not drawn, and the loader says so in its warnings.
 
 **A texture transform per map.** One `KHR_texture_transform` shared by every map of a material is still baked into the mesh's coordinates and costs nothing. Where the maps disagree, or a clip animates a texture offset, the loader keeps the transforms at the sampler in `RenderMaterial.textureTransforms`, one `TextureTransform` per `MaterialMap`, and hands the material the layered model, the one stage with room in its block for a matrix per map. A material drawn by any other model has no matrices to read them through and keeps its warning.
@@ -904,8 +930,11 @@ The parts to reach for when a frame looks wrong.
 ```dart
 // Fractions of the frame from the top left, so a widget's local position
 // divides by the widget's size and never learns the render size.
-final node = await renderer.pickPixel(at.dx / size.width, at.dy / size.height);
+final picked = await renderer.pick(PickRequest(at.dx / size.width, at.dy / size.height));
+final node = picked?.node; // null: nothing is drawn there
 ```
+
+`pick` is asked with a `PickRequest` and answers a `PickResult`, and it is the one pick method for all of 1.x: what a later pick reports (which instance of a batch, a depth, a world position) arrives as a field of the result, and what it may ask as a field of the request, never as a second method. Today a result carries `node`, and a pick that finds nothing answers null rather than a result with no node. `pickPixel(u, v)` stays, as `pick` answered with the node alone.
 
 The next `render` draws every visible mesh once more with a stage that writes the draw's number instead of its colour, reads the one pixel back, and completes the future with the node whose number came back: null for the clear colour, the batch for an instanced batch. A hardware backend answers a frame or two after that render; the software one when the render returns. On frames nobody asked, the pass is inactive and the frame graph culls it, so it costs nothing until a click. What the scene pass throws away, the id stage throws away too: a masked material's fragments under its cutoff, so a click through a fence's hole answers with what is seen through it. And a frame that fails, in a pass or before one when the graph refuses a node, answers the question with the failure instead of never answering, which is why the editor's click handler catches.
 
@@ -946,6 +975,31 @@ Future<void> exportStill(Flutter3dEngine engine, CameraNode shot, IOSink sink) a
 ```
 
 The two renderers draw one `Scene` through two cameras, which is the arrangement the view-sharing test holds (`flutter3d_app/test/view_sharing_test.dart`: one scene under two views, each drawn through its own camera on one device). Give the export its own `CameraNode` rather than the view's, so the preview's orbit moving in the middle of a capture does not move the still. What the second renderer costs is its own targets at the tile size and its own pipelines, not a second device. Two captures on one renderer at once, or a capture sharing the view's renderer while the view draws, are not supported in 1.0.
+
+**The rows arrive as a `PhotoRows`**: `bytes`, RGBA with eight bits a channel, finished and opaque, `count` rows of the photo's `width` starting at row `top`, top to bottom. One value rather than three arguments so a minor can hand a block of rows more (a format, an alpha mode, a frame index) as fields, and a sink written against 1.0 reads the ones it did. The bytes are the sink's once handed over. A sink that writes them to a file strip by strip, as above or as `savePhoto` does onto a `PhotoShelf`, never holds the whole picture.
+
+**A still for the screen is `capturePhotoImage`.** A thumbnail grid, a sticker picker or a share sheet wants a `ui.Image`, and a device's own frame image is Impeller's alone. This draws through `capturePhoto` on any device, the software rasteriser and WebGPU included, gathers the rows and decodes them once:
+
+```dart
+import 'dart:ui' as ui;
+
+Future<ui.Image> thumbnail(Flutter3dEngine engine, CameraNode shot) async {
+  final still = Renderer.create(device: engine.device);
+  try {
+    return await capturePhotoImage(
+      renderer: still,
+      scene: engine.scene,
+      camera: shot,
+      width: 256,
+      height: 256,
+    );
+  } finally {
+    still.dispose();
+  }
+}
+```
+
+The same rule holds: the renderer it is handed draws nothing else until it returns, so hand it a renderer of its own as above, or stop the view drawing. The picture is width × height × 4 bytes twice over while it is decoded, which a file written strip by strip avoids; this is for pictures that end up on screen anyway. The caller owns the image and disposes it.
 
 ## Frame capture
 
