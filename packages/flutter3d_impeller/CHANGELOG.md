@@ -9,6 +9,13 @@ Dart, the refusal names `dart run flutter3d_build:init`, and
 into a texture is wrapped with no copy. GPU timings are a stream and a
 backend is a `BackendId`; `dart fix` carries both.
 
+- **The OpenGL ES path promises what OpenGL ES has.** flutter_gpu
+  publishes no texture size and no uniform block size, and the limits
+  said WebGPU's 8192 texels and 64 KiB everywhere. On the GLES path a
+  uniform block is now at most 16384 bytes, OpenGL ES 3.0's guarantee,
+  and a texture side at most 4096; Metal and Vulkan keep WebGPU's
+  numbers.
+
 - **The bundle carries the debug twins.** Thirteen lit stages and opaque
   variants compiled again with `F3D_DEBUG_VIEWS`, drawn only while a debug
   view is on, so the stages every frame draws hold no debug view; the bundle

@@ -181,67 +181,85 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
 
 /// The limits flutter_gpu reports or implies on the running context.
 ///
-/// Where flutter_gpu publishes nothing, the WebGPU default stands — the
-/// floor a portable caller may already assume — except for what this backend
-/// cannot do at all, which is zero (or one, for "one layer").
-DeviceLimits impellerLimits({required bool renderToMip, required bool msaa}) =>
-    DeviceLimits(
-      // No 3D and no array textures — see `impellerFeatures`.
-      maxTextureDimension3D: 0,
-      maxTextureArrayLayers: 1,
-      // Four where this backend is not on its OpenGL ES path, one where it is
-      // — `gfx-50n`, `L5`.
-      //
-      // **Inferred, and that is stated rather than hidden.** flutter_gpu
-      // publishes no MRT capability and no backend name, so there is nothing
-      // here to ask directly. `doesSupportFramebufferRenderMipmap` is the
-      // closest published fact: flutter_gpu's own documentation says it is
-      // true on Metal and Vulkan and false on the OpenGL ES path, which is
-      // the same split the attachment limit falls on.
-      //
-      // **A probe is not available**, and this is the unusual part. Every
-      // other uncertain capability in this backend is settled by trying it
-      // and catching — see `_probeCubes`. Trying a second attachment on GLES
-      // reaches an `FML_CHECK`, so the probe that would answer the question
-      // is the same call that ends the process. An inference from a
-      // neighbouring capability is what is left.
-      //
-      // Four where it is not, which is the floor both allow — Metal eight,
-      // Vulkan's `maxColorAttachments` at least four on every conformant
-      // device. Until `L5` this said two, because two was all the engine had
-      // ever opened; the albedo buffer is a third, and the number published
-      // is now what the two APIs guarantee rather than what the engine
-      // happened to use.
-      maxColorAttachments: renderToMip ? 4 : 1,
-      // Four is the count this engine's goldens were recorded with, and the
-      // one flutter_gpu's offscreen MSAA is built around.
-      maxSampleCount: msaa ? 4 : 1,
-      // flutter_gpu's own answer: sixteen on every Metal and Vulkan device
-      // this has run on, and one where the driver has no anisotropic sampler.
-      // A sampler asking for more than this is clamped inside `bindTexture`,
-      // which is flutter_gpu's documented behaviour and not a courtesy of
-      // this layer.
-      maxSamplerAnisotropy: gpu.gpuContext.maxSamplerAnisotropy,
-      // No storage of either kind — see `impellerFeatures`.
-      maxStorageBuffersPerShaderStage: 0,
-      maxStorageTexturesPerShaderStage: 0,
-      maxStorageBufferBindingSize: 0,
-      // flutter_gpu's own answer, which the transient allocators also round
-      // every write to.
-      minUniformBufferOffsetAlignment:
-          gpu.gpuContext.minimumUniformByteAlignment,
-      minStorageBufferOffsetAlignment: 256,
-      // `RenderPass._kMaxVertexBufferSlots`, which flutter_gpu keeps equal to
-      // `impeller::kMaxVertexBuffers`.
-      maxVertexBuffers: 16,
-      // No compute.
-      maxComputeWorkgroupStorageSize: 0,
-      maxComputeInvocationsPerWorkgroup: 0,
-      maxComputeWorkgroupSizeX: 0,
-      maxComputeWorkgroupSizeY: 0,
-      maxComputeWorkgroupSizeZ: 0,
-      maxComputeWorkgroupsPerDimension: 0,
-    );
+/// Where flutter_gpu publishes nothing, the WebGPU default stands on Metal
+/// and Vulkan — the floor a portable caller may already assume — and a
+/// lower one on the OpenGL ES path, whose drivers need not reach WebGPU's;
+/// what this backend cannot do at all is zero (or one, for "one layer").
+/// [maxSamplerAnisotropy] and [minimumUniformByteAlignment] are
+/// flutter_gpu's own answers, read from the context when not handed in.
+DeviceLimits impellerLimits({
+  required bool renderToMip,
+  required bool msaa,
+  int? maxSamplerAnisotropy,
+  int? minimumUniformByteAlignment,
+}) => DeviceLimits(
+  // flutter_gpu publishes no texture size and no uniform block size.
+  // On the OpenGL ES path (inferred from `renderToMip`, as
+  // `maxColorAttachments` below explains) the uniform block is OpenGL
+  // ES 3.0's guaranteed `GL_MAX_UNIFORM_BLOCK_SIZE`, 16384 bytes, not
+  // WebGPU's 64 KiB. The texture side is 4096, Vulkan's guaranteed
+  // `maxImageDimension2D` and what every GLES 3 driver Impeller runs on
+  // reports, rather than ES 3.0's literal 2048: `createTexture` refuses
+  // past this limit, and 2048 would refuse a phone's own framebuffer.
+  maxTextureDimension2D: renderToMip ? 8192 : 4096,
+  maxUniformBufferBindingSize: renderToMip ? 65536 : 16384,
+  // No 3D and no array textures — see `impellerFeatures`.
+  maxTextureDimension3D: 0,
+  maxTextureArrayLayers: 1,
+  // Four where this backend is not on its OpenGL ES path, one where it is
+  // — `gfx-50n`, `L5`.
+  //
+  // **Inferred, and that is stated rather than hidden.** flutter_gpu
+  // publishes no MRT capability and no backend name, so there is nothing
+  // here to ask directly. `doesSupportFramebufferRenderMipmap` is the
+  // closest published fact: flutter_gpu's own documentation says it is
+  // true on Metal and Vulkan and false on the OpenGL ES path, which is
+  // the same split the attachment limit falls on.
+  //
+  // **A probe is not available**, and this is the unusual part. Every
+  // other uncertain capability in this backend is settled by trying it
+  // and catching — see `_probeCubes`. Trying a second attachment on GLES
+  // reaches an `FML_CHECK`, so the probe that would answer the question
+  // is the same call that ends the process. An inference from a
+  // neighbouring capability is what is left.
+  //
+  // Four where it is not, which is the floor both allow — Metal eight,
+  // Vulkan's `maxColorAttachments` at least four on every conformant
+  // device. Until `L5` this said two, because two was all the engine had
+  // ever opened; the albedo buffer is a third, and the number published
+  // is now what the two APIs guarantee rather than what the engine
+  // happened to use.
+  maxColorAttachments: renderToMip ? 4 : 1,
+  // Four is the count this engine's goldens were recorded with, and the
+  // one flutter_gpu's offscreen MSAA is built around.
+  maxSampleCount: msaa ? 4 : 1,
+  // flutter_gpu's own answer: sixteen on every Metal and Vulkan device
+  // this has run on, and one where the driver has no anisotropic sampler.
+  // A sampler asking for more than this is clamped inside `bindTexture`,
+  // which is flutter_gpu's documented behaviour and not a courtesy of
+  // this layer.
+  maxSamplerAnisotropy:
+      maxSamplerAnisotropy ?? gpu.gpuContext.maxSamplerAnisotropy,
+  // No storage of either kind — see `impellerFeatures`.
+  maxStorageBuffersPerShaderStage: 0,
+  maxStorageTexturesPerShaderStage: 0,
+  maxStorageBufferBindingSize: 0,
+  // flutter_gpu's own answer, which the transient allocators also round
+  // every write to.
+  minUniformBufferOffsetAlignment:
+      minimumUniformByteAlignment ?? gpu.gpuContext.minimumUniformByteAlignment,
+  minStorageBufferOffsetAlignment: 256,
+  // `RenderPass._kMaxVertexBufferSlots`, which flutter_gpu keeps equal to
+  // `impeller::kMaxVertexBuffers`.
+  maxVertexBuffers: 16,
+  // No compute.
+  maxComputeWorkgroupStorageSize: 0,
+  maxComputeInvocationsPerWorkgroup: 0,
+  maxComputeWorkgroupSizeX: 0,
+  maxComputeWorkgroupSizeY: 0,
+  maxComputeWorkgroupSizeZ: 0,
+  maxComputeWorkgroupsPerDimension: 0,
+);
 
 /// What [format] can be used for, from flutter_gpu's own answers.
 ///
