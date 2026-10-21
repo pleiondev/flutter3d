@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 1049 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 67 by hand: 439 `dart fix`, 292 `migrate`, 67 by hand, 231 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 1050 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 67 by hand: 439 `dart fix`, 292 `migrate`, 67 by hand, 232 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -293,6 +293,7 @@ carried out:
 - <a id="x4-app-Flutter3dEngine-followOrigin"></a>**`Flutter3dEngine.followOrigin`** (`dart fix`). `Flutter3dEngine.followOrigin` is `Flutter3dEngine.carryWithOrigin`. The engine holds the origin and carries the particles with it, so it says `carryWithOrigin(particles)`; `followOrigin` is said by a thing that follows a holder, as `particles.followOrigin(scene)`. The same `Registration`.
 - <a id="app-FrameClock-elapsed"></a>**`FrameClock.elapsed`** (`dart fix`). `FrameClock.elapsed` is `FrameClock.elapsedSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="app-FrameClock-tick"></a>**`FrameClock.tick`** (`dart fix`). `FrameClock.tick` is `FrameClock.nextFrameSeconds`. One verb per clock: `step` is the fixed simulation step, `update` the variable frame, `advance` playback, and `tick` is none of them. Same behaviour under the new name.
+- <a id="app-HotSwap-deviceClass-accessor"></a>**`HotSwap.deviceClass`** (nothing to do). The field is a getter and a setter now, documented as process-wide on `HotSwap.instance`; a read and an assignment compile and behave as before.
 - <a id="app-LoadedLevel"></a>**`LoadedLevel`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="app-Scene3D-onSceneCreated"></a>**`Scene3D.Scene3D`** (`dart fix`). Every widget of the engine's names its creation callback `onCreated`, as `Flutter3dView` does; it is still handed the scene's controller.
 - <a id="app-Scene3D-onSceneCreated-field"></a>**`Scene3D.onSceneCreated`** (`dart fix`). `Scene3D.onSceneCreated` is `Scene3D.onCreated`.

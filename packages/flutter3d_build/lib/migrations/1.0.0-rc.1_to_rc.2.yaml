@@ -11108,3 +11108,12 @@ entries:
       where it answered nothing. A call compiles as before; a clock of your
       own that overrides `follow` returns `Registration(() =>
       unfollow(follower))` after it adds the follower.
+
+  - id: app-HotSwap-deviceClass-accessor
+    package: flutter3d_app
+    symbol: HotSwap.deviceClass
+    kind: none
+    reason: >-
+      The field is a getter and a setter now, documented as process-wide on
+      `HotSwap.instance`; a read and an assignment compile and behave as
+      before.
