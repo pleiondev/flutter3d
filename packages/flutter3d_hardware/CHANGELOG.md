@@ -11,6 +11,10 @@ engine instance, and where it runs is this layer's decision. Openers of
 your own and `GraphicsDevice.backendId` are changed by hand; `dart fix`
 and `migrate` rewrite the rest.
 
+- **`ComputeRefusalReason.placementUnavailable` is deprecated.** Nothing
+  has given it since compute stopped being asked where to run; it stays,
+  still listed in `values` and read by `byName`, so a `switch` written
+  against 1.0.0-rc.1 compiles, and goes at 2.0.0.
 - **The layer no longer depends on `vector_math`.** No type of it has been
   in the contract since `ClearColor` became doubles, and the dependency
   outlived the last import. A package that reached `vector_math` only
