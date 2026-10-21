@@ -887,7 +887,7 @@ final class EngineLoop extends LoopRegistry
   PublishedState get published
   Registration addAssimilation(String name, Assimilation assimilation, {List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
-  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {List<String> after = const <String>[], List<String> before = const <String>[], List<String> reads = const <String>[], List<String> writes = const <String>[]})
+  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemOptions options = const SystemOptions()})
   Registration carryWithOrigin(CollisionWorld world)
   Registration onChange(void Function(LoopChange change) observer)
   Registration onOriginShift(void Function(OriginShifted shift) hook)

@@ -380,7 +380,7 @@ abstract base class LoopRegistry extends PluginRegistry
   Registration addAssimilation(String name, Assimilation assimilation, {List<String> after = const <String>[], List<String> before = const <String>[]})
   abstract LoopRegistry forPlugin(PluginScope scope)
   abstract Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
-  abstract Registration addSystem(String name, LoopPhase phase, LoopSystem system, {List<String> after = const <String>[], List<String> before = const <String>[], List<String> reads = const <String>[], List<String> writes = const <String>[]})
+  abstract Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemOptions options = const SystemOptions()})
   const LoopRegistry()
 
 typedef LoopSystem = void Function(LoopContext context);
@@ -912,6 +912,14 @@ final class SnapshotRestoreContext
   final Object? data
   final int version
 
+final class SystemOptions
+  String toString()
+  const SystemOptions({this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[]})
+  final List<String> after
+  final List<String> before
+  final List<String> reads
+  final List<String> writes
+
 final class VersionRange
   String toString()
   VersionRange.compatibleWith(PluginVersion version)
@@ -1014,7 +1022,7 @@ final class TestLoop extends LoopRegistry
   Map<String, TestSystem> get systems
   Registration addAssimilation(String name, Assimilation assimilation, {List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
-  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {List<String> after = const <String>[], List<String> before = const <String>[], List<String> reads = const <String>[], List<String> writes = const <String>[]})
+  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemOptions options = const SystemOptions()})
   TestLoop()
 
 final class TestPhase
