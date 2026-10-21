@@ -1,5 +1,17 @@
 ## 1.0.0-rc.1
 
+- **Breaking (for outside backends): `flutter3d_backend: section:` has a
+  dot.** Discovery refused only the sections the engine lists; it now
+  refuses every section without a dot, which is the engine's to name, and
+  the backend template and the null example write
+  `<package>.<name>`.
+- **`plugins.g.dart` says which package marks each plugin.** It builds its
+  group with `PluginGroup.declared`, so the plugin manager refuses a
+  plugin that takes one of the engine's namespaces from a package that is
+  not it.
+- **`plugin.conformance` no longer says it only reads.** It runs the
+  plugin's tests, which write `<package>.conformance.json` and run the
+  plugin's own code, so it is hinted `openWorld` and not `readOnly`.
 - **`migrate` moves every package of the engine's family to its pin.** A
   package an older table named off the engine's number and the newest
   does not (`pad_input`, at 0.5 at 0.8) is moved to the engine's

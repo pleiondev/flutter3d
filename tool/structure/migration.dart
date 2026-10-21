@@ -277,6 +277,19 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a cast answers another type whose `fraction` is the `at` a ray\'s '
       'hit calls `distance` now: no rename tells a cast\'s `at` from a '
       'ray\'s',
+  // W2: plugin namespaces and permissions.
+  'plugin_api-PluginManifest-idProblem':
+      'an id refused at install is a string in a manifest, a dependsOn and '
+      'a recorded run; which new name the plugin takes is its author\'s',
+  'plugin_api-PluginManifest-isEngine':
+      'the refusal is of a plugin\'s id against the package that marks it, '
+      'read at install from plugins.g.dart; no code at a call site changes',
+  'plugin_runtime-DataPluginLoader-pins':
+      'the pins go into a .f3dplugin document, as hashes of files only the '
+      'author holds; no Dart call changes',
+  'shaders-MaterialCompiler-bundleSection':
+      'the section is a string an override returns, a device reads and a '
+      'pubspec names; the dotted name is the backend author\'s choice',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

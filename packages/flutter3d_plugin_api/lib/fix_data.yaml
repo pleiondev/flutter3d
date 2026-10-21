@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: 2433ed6b139fbc26
+# table-stamp: adef9541a94745e4
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -87,3 +87,13 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'add'
+  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-registerFlutter3dExtension (registerFlutter3dExtension)'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
+      function: 'registerFlutter3dExtension'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['package:flutter3d_plugin_api/internal.dart']
+          function: 'registerFlutter3dExtension'

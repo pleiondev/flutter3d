@@ -9,6 +9,39 @@ taken is a `NameTakenException` in every registry. `addSystem` takes
 engine's anchors are named `f3d.<name>`. `dart fix` and `migrate` rewrite
 the renames.
 
+- **Breaking: `registerFlutter3dExtension` is the engine's, in
+  `internal.dart`.** It took any `ext.flutter3d.*` name from anyone, the
+  areas a minor adds to included, and the VM service cannot forget a name,
+  so an application or a plugin that took one first would stop the engine
+  at start. It moves to `package:flutter3d_plugin_api/internal.dart`,
+  outside semver; a plugin registers through the `VmExtensions` its host
+  hands it, and the application's `VmExtensions()` refuses the engine's
+  areas, `f3d` and the engine's package names. `migrate` moves the import.
+- **Breaking: a plugin id may not take `f3d`, nor carry a `-`.**
+  `PluginManifest.idProblem` refused the engine's areas and left out its
+  own namespace, so a plugin called `f3d.render` installed and took
+  `ext.flutter3d.f3d.render.…`, where the areas a 1.x minor brings go. A
+  hyphen is gone from ids too: the part before the first dot is a package
+  name, and `acme-ink` spelled no shader identifier and shared an asset
+  scheme with `acme_ink`; the namespace an application gives its MCP
+  tools drops it too. `migrate` marks every manifest to check.
+- **A manifest refuses the keys a later minor gives meaning to.**
+  `PluginManifest.reservedKeys` (`optionalDependsOn`, `conflicts`,
+  `requires`, `permissionReasons`) are refused by `fromJson` instead of
+  kept unread in `extra`, so the minor that reads one does not change
+  what an installed plugin does. That minor takes the key out of the set.
+- **An `uninstall` that throws loses nothing at the boundary.** The
+  plugin is switched off anyway, its `PluginStatus` says what was thrown,
+  and the rest of the batch is applied and journalled; the throw used to
+  leave `applyPending` after the pending list was cleared, losing the
+  changes after it and the journal a replay is built from.
+- **Breaking: an engine namespace is the engine's package's.**
+  `PluginGroup.declared` keeps the package that marks each plugin, and the
+  generated `plugins.g.dart` writes it; `PluginManager.installAll` refuses
+  a plugin whose id is in one of `engineNamespaces` when the package that
+  marks it is another (`flutter3d_post.evil` from `acme_post`), which
+  `isEngine` would otherwise believe and wave past the namespace and
+  `replace` rules. `PluginGroup.packageOf` reads it back.
 - **`PluginTestHost`, a host for a plugin's tests.** In
   `package:flutter3d_plugin_api/testing.dart`: a `PluginManager` over
   `TestLoop`, `TestEvents` and `TestComponents`, which write down what a

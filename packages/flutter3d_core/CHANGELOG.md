@@ -12,6 +12,13 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **A frame placement belongs to a registration, not a name.** The
+  frame's placer kept each compute placement by the node's name, never
+  pruned it and kept it across a lost device, so a node cancelled and
+  added again was answered from its first registration and a restored
+  device was never asked for the kernels the lost one held. Placements
+  are kept per registration now, dropped when it is cancelled and when the
+  renderer recovers from a loss.
 - **A debug view draws through a debug twin, and only then.** The renderer
   picks the twin of the stage a draw would use, `<stage>Debug` — the plain
   stage's or the opaque variant's — while a view is on for it, the frame's
