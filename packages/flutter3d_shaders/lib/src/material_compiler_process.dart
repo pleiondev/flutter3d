@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Flutter3dFormatException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show ShaderStageKind;
 
@@ -66,10 +68,14 @@ MaterialCompileRequest decodeMaterialCompileRequest(String text) {
                   name: name,
                   kind:
                       ShaderStageKind.byName(kind) ??
-                      (throw FormatException('no stage kind "$kind"')),
+                      (throw MaterialCompileRequestException(
+                        'no stage kind "$kind"',
+                      )),
                   glsl: glsl,
                 ),
-              _ => throw const FormatException('a stage is not one'),
+              _ => throw const MaterialCompileRequestException(
+                'a stage is not one',
+              ),
             },
         ],
         engineSources: switch (json['engineSources']) {
@@ -85,7 +91,9 @@ MaterialCompileRequest decodeMaterialCompileRequest(String text) {
         },
       );
     default:
-      throw const FormatException('not a material compile request');
+      throw const MaterialCompileRequestException(
+        'not a material compile request',
+      );
   }
 }
 
@@ -137,4 +145,20 @@ int runMaterialCompiler(MaterialCompiler compiler, List<String> arguments) {
     stdout.writeln(note);
   }
   return 0;
+}
+
+/// A material compile request a compiler executable cannot read: not a
+/// request, or a stage that is not one.
+///
+/// **A `FormatException` too**, through [Flutter3dFormatException], so code
+/// that caught the bare one keeps catching it.
+final class MaterialCompileRequestException extends Flutter3dFormatException {
+  /// A refusal whose [message] says what is wrong with the request.
+  const MaterialCompileRequestException(this.message);
+
+  @override
+  final String message;
+
+  @override
+  String toString() => 'MaterialCompileRequestException: $message';
 }

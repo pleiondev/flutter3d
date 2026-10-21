@@ -9,6 +9,9 @@ is a `BackendId`, which a compiler of your own overrides by hand; the
 registry's `register` is `add`, and a prepared stage's rows are classes,
 which `dart fix` and `migrate` rewrite.
 
+- **A material compile request that cannot be read throws a
+  `MaterialCompileRequestException`**, a `Flutter3dFormatException` and so
+  still a `FormatException`, where it threw the SDK's bare one.
 - **The debug views are a stage of their own.** `WriteDebugView` and its
   call compile only under `F3D_DEBUG_VIEWS`, which thirteen new twins
   define: `<stage>Debug` for each lit model and each opaque variant

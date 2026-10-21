@@ -2062,6 +2062,19 @@ const Map<String, String> edgeFakes = <String, String>{
   'ComponentRegistry': 'flutter3d_plugin_api:TestComponents',
 };
 
+/// Published packages whose `lib/` may throw a bare `FormatException` (the
+/// rule `the engine refuses bytes with its own format exceptions`), each
+/// with why.
+const Map<String, String> bareFormatThrowsAllowed = <String, String>{
+  'flutter3d_build':
+      'the command-line tool: a bad option, a define or a report file is '
+      'refused with a sentence the command prints, and no caller catches it '
+      'by type',
+  'flutter3d_conformance':
+      'the conformance harness reading its own report files in a test run, '
+      'where the failure is the test\'s',
+};
+
 /// Packages, or `package:Name`, whose main library may declare a
 /// `Scripted…` or `Fake…` class (the rule `a stand-in lives in
 /// testing.dart, not in the main library`), each with why.

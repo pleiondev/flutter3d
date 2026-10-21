@@ -99,6 +99,27 @@ List<String> standInsInMainLibraryIn(String text, String package) => <String>[
           name,
 ]..sort();
 
+/// The 1-based lines of [source] that throw a bare `FormatException`, one
+/// of the SDK's, where the engine has its own family.
+///
+/// **A caller catches the engine's refusals by family.**
+/// `Flutter3dFormatException` implements `FormatException`, so code that
+/// caught the bare one keeps catching a leaf; a bare one in the engine's
+/// libraries is the one refusal a caller who catches the family misses, and
+/// it carries no type to tell what was refused. A comment showing the
+/// throw is prose.
+List<int> bareFormatThrowsIn(String source) {
+  final lines = source.split('\n');
+  return <int>[
+    for (var i = 0; i < lines.length; i++)
+      if (!lines[i].trimLeft().startsWith('//') &&
+          RegExp(
+            r'\bthrow\s+(?:const\s+)?FormatException\(',
+          ).hasMatch(lines[i]))
+        i + 1,
+  ];
+}
+
 /// The names of [homes] declared by more than one package, each with its
 /// packages in order, leaving out those [allowed] names.
 ///

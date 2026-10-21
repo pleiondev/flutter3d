@@ -5634,14 +5634,35 @@ dev_dependencies:
     'a re-export of the same declaration is one type',
   );
 
+  // A bare FormatException thrown; a leaf thrown, and a comment, are not.
+  fires(
+    'bare format throws',
+    bareFormatThrowsIn(
+          "  if (x) throw FormatException('bad');\n"
+          "  _ => throw const FormatException('worse'),\n",
+        ).length ==
+        2,
+    'a throw and a const throw of FormatException',
+  );
+  quiet(
+    'bare format throws',
+    bareFormatThrowsIn(
+      "  throw GltfFormatException('bad');\n"
+      "  // throw FormatException('shown');\n"
+      '  on FormatException catch (e) {}\n',
+    ).isEmpty,
+    'a leaf, a comment and a catch',
+    'only a throw of the SDK\'s own is one',
+  );
+
   // A stand-in in a main library; one in `testing.dart`, and a class whose
   // name only starts the same, are not.
   final standIns = standInsInMainLibraryIn(
     'library package:pad/pad.dart\n\nfinal class ScriptedGamepad extends '
-    'GamepadPlatform\n\nfinal class Scriptedness\n\n'
-    'final class FakeLoopKind\n\n'
-    'const int FakeCount = 1\n\n'
-    'library package:pad/testing.dart\n\nfinal class FakePad\n',
+        'GamepadPlatform\n\nfinal class Scriptedness\n\n'
+        'final class FakeLoopKind\n\n'
+        'const int FakeCount = 1\n\n'
+        'library package:pad/testing.dart\n\nfinal class FakePad\n',
     'pad',
   );
   fires(

@@ -12,6 +12,9 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **A frame graph snapshot that cannot be read throws a
+  `FrameGraphSnapshotFormatException`**, a `Flutter3dFormatException` and so
+  still a `FormatException`, where it threw the SDK's bare one.
 - **`Scene.addTextureView` and `AssetSources.add` answer a
   `Registration`** that takes back what they added, as their `remove…`
   twins do; a call compiles as before.

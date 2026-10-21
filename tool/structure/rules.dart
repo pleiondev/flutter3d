@@ -191,6 +191,10 @@ List<Rule> get allRules => <Rule>[
     run: _standInsLiveInTesting,
   ),
   (
+    name: 'the engine refuses bytes with its own format exceptions',
+    run: _noBareFormatThrows,
+  ),
+  (
     name: 'internal, builtin and testing libraries are reached only on purpose',
     run: _restrictedLibraries,
   ),
@@ -10784,6 +10788,51 @@ List<Finding> _oneTypePerNameInAPackage() => <Finding>[
               'that says what it is',
         ),
 ];
+
+/// No published package's `lib/` throws a bare `FormatException`
+/// (`tool/structure/boundaries.dart`, [bareFormatThrowsIn]), but for the
+/// packages [bareFormatThrowsAllowed] names with their reason.
+///
+/// Mutation: throw `FormatException` in `FrameGraphSnapshot.fromJson`
+/// again, and this names the line.
+List<Finding> _noBareFormatThrows() {
+  final found = <Finding>[];
+  final used = <String>{};
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries) {
+    final lib = Directory('${dir.path}/lib');
+    if (!lib.existsSync()) continue;
+    for (final file in dartFilesIn(lib)) {
+      final lines = bareFormatThrowsIn(file.readAsStringSync());
+      if (lines.isEmpty) continue;
+      if (bareFormatThrowsAllowed.containsKey(package)) {
+        used.add(package);
+        continue;
+      }
+      for (final line in lines) {
+        found.add(
+          Finding(
+            '${_inRepository(file)}:$line',
+            'throws a bare `FormatException`: throw a leaf of '
+                '`Flutter3dFormatException`, which a caller catching either '
+                'still catches',
+          ),
+        );
+      }
+    }
+  }
+  for (final package in bareFormatThrowsAllowed.keys) {
+    if (!used.contains(package)) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          '`bareFormatThrowsAllowed` names `$package`, which throws no bare '
+              '`FormatException`: take the entry out',
+        ),
+      );
+    }
+  }
+  return found;
+}
 
 /// No published package's main library declares a `Scripted…` or `Fake…`
 /// class (`tool/structure/boundaries.dart`, [standInsInMainLibraryIn]),

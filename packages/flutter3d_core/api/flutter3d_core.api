@@ -1931,6 +1931,11 @@ final class FrameGraphSnapshot
   static const String format = 'f3d.frameGraph'
   static const int version = 1
 
+final class FrameGraphSnapshotFormatException extends Flutter3dFormatException
+  String toString()
+  const FrameGraphSnapshotFormatException(this.message)
+  final String message
+
 final class FrameHeld extends BusEvent
   String get name
   const FrameHeld(this.result)

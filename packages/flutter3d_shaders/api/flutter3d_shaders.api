@@ -186,6 +186,11 @@ final class ManifestStage
   final bool fragment
   int get hashCode
 
+final class MaterialCompileRequestException extends Flutter3dFormatException
+  String toString()
+  const MaterialCompileRequestException(this.message)
+  final String message
+
 abstract final class MaterialStageBudget
   static String? problem(String stage, {required int textures, required int samplers, required int uniformBlocks})
   static String? problemOfGlsl(String stage, String glsl)

@@ -352,6 +352,7 @@ export 'package:flutter3d/flutter3d.dart'
         FrameGraphNode,
         FrameGraphPassSnapshot,
         FrameGraphSnapshot,
+        FrameGraphSnapshotFormatException,
         FrameHeld,
         FrameHistory,
         FrameOverTime,
