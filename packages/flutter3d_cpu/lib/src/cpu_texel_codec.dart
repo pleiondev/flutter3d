@@ -316,15 +316,31 @@ void settleTexel(TextureFormat format, Float32List into, int at) {
 /// every caller of this: its bytes have no single layout (WebGPU leaves
 /// `depth24plus-stencil8` uncopyable and asks for an aspect on the others),
 /// and the contract's copies name no aspect to choose one with.
-({bool depth, bool stencil})? depthStencilPlanes(TextureFormat format) =>
+DepthStencilPlanes? depthStencilPlanes(TextureFormat format) =>
     switch (format) {
-      TextureFormat.d16UNormInt ||
-      TextureFormat.d32Float => (depth: true, stencil: false),
-      TextureFormat.s8UInt => (depth: false, stencil: true),
-      TextureFormat.d24UnormS8Uint ||
-      TextureFormat.d32FloatS8UInt => (depth: true, stencil: true),
+      TextureFormat.d16UNormInt || TextureFormat.d32Float =>
+        const DepthStencilPlanes(depth: true, stencil: false),
+      TextureFormat.s8UInt => const DepthStencilPlanes(
+        depth: false,
+        stencil: true,
+      ),
+      TextureFormat.d24UnormS8Uint || TextureFormat.d32FloatS8UInt =>
+        const DepthStencilPlanes(depth: true, stencil: true),
       _ => null,
     };
+
+/// The planes of a depth or stencil format, as [depthStencilPlanes] tells
+/// them.
+final class DepthStencilPlanes {
+  /// Which of the two planes the format has.
+  const DepthStencilPlanes({required this.depth, required this.stencil});
+
+  /// Whether the format has a depth plane.
+  final bool depth;
+
+  /// Whether it has a stencil plane.
+  final bool stencil;
+}
 
 /// Writes a [width] × [height] block of [format] texels from [source] —
 /// rows [bytesPerRow] apart from [offset] — into [plane] at ([x], [y]).

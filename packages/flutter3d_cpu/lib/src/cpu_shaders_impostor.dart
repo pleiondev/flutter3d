@@ -25,9 +25,9 @@ Vector2 _encode(Vector3 d) {
   final l1 = math.max(d.x.abs() + d.y.abs() + d.z.abs(), 1e-8);
   final px = d.x / l1, py = d.z / l1;
   final sx = px >= 0.0 ? 1.0 : -1.0, sy = py >= 0.0 ? 1.0 : -1.0;
-  final (x, y) = d.y >= 0.0
-      ? (px, py)
-      : ((1.0 - py.abs()) * sx, (1.0 - px.abs()) * sy);
+  final upper = d.y >= 0.0;
+  final x = upper ? px : (1.0 - py.abs()) * sx;
+  final y = upper ? py : (1.0 - px.abs()) * sy;
   return Vector2(x * 0.5 + 0.5, y * 0.5 + 0.5);
 }
 
@@ -36,9 +36,9 @@ Vector3 _decode(double u, double v) {
   final px = u * 2.0 - 1.0, py = v * 2.0 - 1.0;
   final y = 1.0 - px.abs() - py.abs();
   final sx = px >= 0.0 ? 1.0 : -1.0, sy = py >= 0.0 ? 1.0 : -1.0;
-  final (x, z) = y >= 0.0
-      ? (px, py)
-      : ((1.0 - py.abs()) * sx, (1.0 - px.abs()) * sy);
+  final upper = y >= 0.0;
+  final x = upper ? px : (1.0 - py.abs()) * sx;
+  final z = upper ? py : (1.0 - px.abs()) * sy;
   return Vector3(x, y, z)..normalize();
 }
 
@@ -137,13 +137,25 @@ final class ImpostorVertexShader extends CpuVertexShaderByIndex {
 }
 
 /// `ImpostorViewUv`: view [cellX], [cellY] of the grid, read at [offset].
-(double, double) _viewUv(double cellX, double cellY, Vector3 offset) {
+_GridPoint _viewUv(double cellX, double cellY, Vector3 offset) {
   final d = _decode(cellX / (_kGrid - 1.0), cellY / (_kGrid - 1.0));
   final right = _right(d);
   final up = d.cross(right);
   final lu = (offset.dot(right) * 0.5 + 0.5).clamp(0.0, 1.0);
   final lv = (0.5 - offset.dot(up) * 0.5).clamp(0.0, 1.0);
-  return ((cellX + lu) / _kGrid, (cellY + lv) / _kGrid);
+  return _GridPoint((cellX + lu) / _kGrid, (cellY + lv) / _kGrid);
+}
+
+/// A point on the impostor's view grid: a cell, or a texture coordinate in
+/// the atlas.
+final class _GridPoint {
+  const _GridPoint(this.x, this.y);
+
+  /// Across, in cells of the grid or in UV of the atlas.
+  final double x;
+
+  /// Down, in cells of the grid or in UV of the atlas.
+  final double y;
 }
 
 /// The impostor's lit stage — `lighting/impostor.frag`.
@@ -169,10 +181,10 @@ final class ImpostorShader extends CpuFragmentShader {
     final baseY = g.y.floorToDouble().clamp(0.0, _kGrid - 2.0);
     final fx = g.x - baseX, fy = g.y - baseY;
     final lower = fx + fy < 1.0;
-    final cells = <(double, double)>[
-      lower ? (baseX, baseY) : (baseX + 1.0, baseY + 1.0),
-      (baseX + 1.0, baseY),
-      (baseX, baseY + 1.0),
+    final cells = <_GridPoint>[
+      lower ? _GridPoint(baseX, baseY) : _GridPoint(baseX + 1.0, baseY + 1.0),
+      _GridPoint(baseX + 1.0, baseY),
+      _GridPoint(baseX, baseY + 1.0),
     ];
     final weights = lower
         ? <double>[1.0 - fx - fy, fx, fy]
@@ -184,7 +196,7 @@ final class ImpostorShader extends CpuFragmentShader {
     final local = Vector3.zero();
     var alpha = 0.0;
     for (var k = 0; k < 3; k++) {
-      final (u, w) = _viewUv(cells[k].$1, cells[k].$2, offset);
+      final _GridPoint(x: u, y: w) = _viewUv(cells[k].x, cells[k].y, offset);
       final a = albedoAtlas?.sample(u, w) ?? Vector4(1, 1, 1, 1);
       final n = normalAtlas?.sample(u, w) ?? Vector4(0.5, 0.5, 1, 1);
       final wa = weights[k] * a.w;

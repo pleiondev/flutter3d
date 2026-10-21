@@ -60,12 +60,9 @@ final class ReactiveSpriteShader extends CpuFragmentShader {
     final sprite = b.textures['sprite_texture'];
     final ddx = c.ddx;
     final ddy = c.ddy;
-    final (du, dv) = ddx != null && ddy != null
-        ? (
-            math.max(ddx[4].abs(), ddy[4].abs()),
-            math.max(ddx[5].abs(), ddy[5].abs()),
-          )
-        : (0.0, 0.0);
+    final hasFootprint = ddx != null && ddy != null;
+    final du = hasFootprint ? math.max(ddx[4].abs(), ddy[4].abs()) : 0.0;
+    final dv = hasFootprint ? math.max(ddx[5].abs(), ddy[5].abs()) : 0.0;
     final spriteAlpha = sprite?.sample(v[4], v[5], du: du, dv: dv).w ?? 1.0;
 
     final cx = v[4] * 2.0 - 1.0;

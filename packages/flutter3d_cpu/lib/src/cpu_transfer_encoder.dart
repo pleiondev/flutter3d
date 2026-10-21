@@ -128,11 +128,10 @@ final class CpuTransferEncoder extends TransferEncoder {
     _record(() {
       // Read every plane first, so a copy between two regions of one
       // texture reads what was there before rather than what it just wrote.
-      final read =
-          <({Float32List color, Float32List? depth, Uint8List? stencil})>[
-            for (final plane in from)
-              _cut(plane, source.x, source.y, width, height),
-          ];
+      final read = <_PlaneBlock>[
+        for (final plane in from)
+          _cut(plane, source.x, source.y, width, height),
+      ];
       for (var z = 0; z < to.length; z++) {
         // A copy is of bytes, and an sRGB texture keeps its texels decoded:
         // into or out of one from its plain twin, the floats cross over.
@@ -345,7 +344,7 @@ final class CpuTransferEncoder extends TransferEncoder {
     return stride;
   }
 
-  static ({Float32List color, Float32List? depth, Uint8List? stencil}) _cut(
+  static _PlaneBlock _cut(
     CpuTexture plane,
     int x,
     int y,
@@ -366,7 +365,7 @@ final class CpuTransferEncoder extends TransferEncoder {
       depth?.setRange(row * width, (row + 1) * width, plane.depth!, from);
       stencil?.setRange(row * width, (row + 1) * width, plane.stencil!, from);
     }
-    return (color: color, depth: depth, stencil: stencil);
+    return _PlaneBlock(color: color, depth: depth, stencil: stencil);
   }
 
   static void _paste(
@@ -375,7 +374,7 @@ final class CpuTransferEncoder extends TransferEncoder {
     int y,
     int width,
     int height,
-    ({Float32List color, Float32List? depth, Uint8List? stencil}) block,
+    _PlaneBlock block,
   ) {
     for (var row = 0; row < height; row++) {
       final to = (y + row) * plane.width + x;
@@ -395,4 +394,14 @@ final class CpuTransferEncoder extends TransferEncoder {
       }
     }
   }
+}
+
+/// One plane's texels cut out of a texture region: colour, and the depth and
+/// stencil planes when the texture has them.
+final class _PlaneBlock {
+  const _PlaneBlock({required this.color, this.depth, this.stencil});
+
+  final Float32List color;
+  final Float32List? depth;
+  final Uint8List? stencil;
 }

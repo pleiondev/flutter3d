@@ -303,29 +303,29 @@ final class TemporalResolveShader extends CpuFragmentShader {
     final cy = c1(py);
     final fx = px - cx;
     final fy = py - cy;
-    (double, double, double, double) weights(double f) => (
+    _CatmullRom weights(double f) => _CatmullRom(
       f * (-0.5 + f * (1.0 - 0.5 * f)),
       1.0 + f * f * (-2.5 + 1.5 * f),
       f * (0.5 + f * (2.0 - 1.5 * f)),
       f * f * (-0.5 + 0.5 * f),
     );
-    final (x0, x1, x2, x3) = weights(fx);
-    final (y0, y1, y2, y3) = weights(fy);
+    final _CatmullRom(w0: x0, w1: x1, w2: x2, w3: x3) = weights(fx);
+    final _CatmullRom(w0: y0, w1: y1, w2: y2, w3: y3) = weights(fy);
     final x12 = x1 + x2;
     final y12 = y1 + y2;
-    final us = <(double, double)>[
-      ((cx - 1.0) / sizeX, x0),
-      ((cx + x2 / x12) / sizeX, x12),
-      ((cx + 2.0) / sizeX, x3),
+    final us = <_Tap>[
+      _Tap((cx - 1.0) / sizeX, x0),
+      _Tap((cx + x2 / x12) / sizeX, x12),
+      _Tap((cx + 2.0) / sizeX, x3),
     ];
-    final ws = <(double, double)>[
-      ((cy - 1.0) / sizeY, y0),
-      ((cy + y2 / y12) / sizeY, y12),
-      ((cy + 2.0) / sizeY, y3),
+    final ws = <_Tap>[
+      _Tap((cy - 1.0) / sizeY, y0),
+      _Tap((cy + y2 / y12) / sizeY, y12),
+      _Tap((cy + 2.0) / sizeY, y3),
     ];
     final sum = Vector3.zero();
-    for (final (tw, wy) in ws) {
-      for (final (tu, wx) in us) {
+    for (final _Tap(at: tw, weight: wy) in ws) {
+      for (final _Tap(at: tu, weight: wx) in us) {
         sum.add(_rgb(history.sample(tu, tw)) * (wx * wy));
       }
     }
@@ -335,4 +335,33 @@ final class TemporalResolveShader extends CpuFragmentShader {
       math.max(sum.z, 0.0),
     );
   }
+}
+
+/// The four Catmull-Rom weights along one axis.
+final class _CatmullRom {
+  const _CatmullRom(this.w0, this.w1, this.w2, this.w3);
+
+  /// The first tap's weight; unitless.
+  final double w0;
+
+  /// The second tap's weight; unitless.
+  final double w1;
+
+  /// The third tap's weight; unitless.
+  final double w2;
+
+  /// The fourth tap's weight; unitless.
+  final double w3;
+}
+
+/// One tap of the bicubic history fetch along an axis: where, in texture
+/// coordinates, and how much it counts.
+final class _Tap {
+  const _Tap(this.at, this.weight);
+
+  /// Where, in UV along the axis.
+  final double at;
+
+  /// How much it counts, a unitless weight.
+  final double weight;
 }

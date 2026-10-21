@@ -8,11 +8,22 @@ import 'package:vector_math/vector_math.dart';
 
 import 'cpu_shader.dart';
 
+/// A texel's coordinates in the LTC tables.
+final class _LtcUv {
+  const _LtcUv(this.u, this.v);
+
+  /// Across, in UV of the table.
+  final double u;
+
+  /// Down, in UV of the table.
+  final double v;
+}
+
 /// `LtcUv`.
-({double u, double v}) _uv(double x, double y, double half) {
+_LtcUv _uv(double x, double y, double half) {
   final u = x * (63.0 / 64.0) + 0.5 / 64.0;
   final v = y * (63.0 / 64.0) + 0.5 / 64.0;
-  return (u: u, v: (v + half) * 0.5);
+  return _LtcUv(u, (v + half) * 0.5);
 }
 
 /// The sheen's directional albedo from the second table's z lane — `M2`,
@@ -30,19 +41,27 @@ double sheenAlbedo(BoundTexture table, double roughness, double nDotV) {
 /// A stage run without the table, as a test that binds by hand may run it,
 /// reflects as a mirror does: all of F0 and no bias. Every draw the renderer
 /// makes binds it.
-({double scale, double bias}) envBrdf(
-  BoundTexture? table,
-  double roughness,
-  double nDotV,
-) {
-  if (table == null) return (scale: 1.0, bias: 0.0);
+EnvBrdf envBrdf(BoundTexture? table, double roughness, double nDotV) {
+  if (table == null) return const EnvBrdf(scale: 1.0, bias: 0.0);
   final uv = _uv(
     roughness.clamp(0.0, 1.0),
     math.sqrt((1.0 - nDotV).clamp(0.0, 1.0)),
     1.0,
   );
   final dfg = table.sample(uv.u, uv.v);
-  return (scale: dfg.x - dfg.y, bias: dfg.y);
+  return EnvBrdf(scale: dfg.x - dfg.y, bias: dfg.y);
+}
+
+/// The split-sum terms [envBrdf] returns: specular is `F0 · scale + bias`.
+final class EnvBrdf {
+  /// The two terms, both unitless.
+  const EnvBrdf({required this.scale, required this.bias});
+
+  /// What F0 is multiplied by; unitless.
+  final double scale;
+
+  /// What is added after; unitless.
+  final double bias;
 }
 
 /// `LtcEdge`.

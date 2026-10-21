@@ -222,10 +222,10 @@ final class SkyPhysicalShader extends CpuFragmentShader {
       if (_meet(r, (px * sx + py * sy + pz * sz) / r, air.planet) > 0.0) {
         continue;
       }
-      final (sunR, sunM, sunO) = air.sunward(px, py, pz, sx, sy, sz);
-      final mr = seenR - 0.5 * airR + sunR;
-      final mm = seenM - 0.5 * airM + sunM;
-      final mo = seenO - 0.5 * airO + sunO;
+      final sunward = air.sunward(px, py, pz, sx, sy, sz);
+      final mr = seenR - 0.5 * airR + sunward.molecules;
+      final mm = seenM - 0.5 * airM + sunward.haze;
+      final mo = seenO - 0.5 * airO + sunward.ozone;
       final tr = air.through(0, mr, mm, mo);
       final tg = air.through(1, mr, mm, mo);
       final tb = air.through(2, mr, mm, mo);
@@ -262,7 +262,8 @@ final class SkyPhysicalShader extends CpuFragmentShader {
       final pl = math.sqrt(px * px + py * py + pz * pz);
       final lit = (px * sx + py * sy + pz * sz) / pl;
       if (lit > 0.0) {
-        final (sunR, sunM, sunO) = air.sunward(px, py, pz, sx, sy, sz);
+        final _AirColumn(molecules: sunR, haze: sunM, ozone: sunO) = air
+            .sunward(px, py, pz, sx, sy, sz);
         final k = v[18] / math.pi * lit * sun;
         r += seen0 * air.through(0, sunR, sunM, sunO) * k;
         gr += seen1 * air.through(1, sunR, sunM, sunO) * k;
@@ -417,7 +418,7 @@ final class _Air {
       );
 
   /// `SunwardAir`: molecules, haze and ozone.
-  (double, double, double) sunward(
+  _AirColumn sunward(
     double px,
     double py,
     double pz,
@@ -441,6 +442,21 @@ final class _Air {
       airM += math.exp(-h / mieHeight) * stride;
       airO += ozoneDensity(h) * stride;
     }
-    return (airR, airM, airO);
+    return _AirColumn(airR, airM, airO);
   }
+}
+
+/// The air along a path, per kind: molecules, haze and ozone.
+final class _AirColumn {
+  const _AirColumn(this.molecules, this.haze, this.ozone);
+
+  /// The molecules' density integrated along the path, in metres of air at
+  /// ground density.
+  final double molecules;
+
+  /// The haze's, in metres of haze at ground density.
+  final double haze;
+
+  /// The ozone's, in metres of ozone at its peak density.
+  final double ozone;
 }

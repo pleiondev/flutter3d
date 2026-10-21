@@ -48,19 +48,14 @@ final class CompositeShader extends CpuFragmentShader {
   /// `Distort` in `composite.frag`: radially by `1 + k·r²` on the frame's
   /// aspect, held on the border — at the corners for a barrel, at the
   /// nearest edge for a pincushion.
-  static (double, double) _distort(
-    double u,
-    double w,
-    double k,
-    double aspect,
-  ) {
+  static _Uv _distort(double u, double w, double k, double aspect) {
     final a = math.max(aspect, 1e-4);
     final dx = u - 0.5;
     final dy = w - 0.5;
     final r2 = dx * a * dx * a + dy * dy;
     final border = k > 0.0 ? 0.25 * (a * a + 1.0) : 0.25 * math.min(a * a, 1.0);
     final scale = (1.0 + k * r2) / (1.0 + k * border);
-    return (0.5 + dx * scale, 0.5 + dy * scale);
+    return _Uv(0.5 + dx * scale, 0.5 + dy * scale);
   }
 
   @override
@@ -109,9 +104,9 @@ final class CompositeShader extends CpuFragmentShader {
         raw.w,
       );
     }
-    final (u, w) = lens.x != 0.0
+    final _Uv(:u, :w) = lens.x != 0.0
         ? _distort(v[0], v[1], lens.x, lookMore.w)
-        : (v[0], v[1]);
+        : _Uv(v[0], v[1]);
 
     // Dispersion at sampling, because that is where a lens does it — see the
     // note in `composite.frag`, which this mirrors operation for operation.
@@ -1068,4 +1063,15 @@ final class WboitResolveShader extends CpuFragmentShader {
       coverage,
     );
   }
+}
+
+/// A texture coordinate, `u` across and `w` down.
+final class _Uv {
+  const _Uv(this.u, this.w);
+
+  /// Across, in UV.
+  final double u;
+
+  /// Down, in UV.
+  final double w;
 }

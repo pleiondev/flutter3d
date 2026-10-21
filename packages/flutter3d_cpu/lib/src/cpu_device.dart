@@ -757,7 +757,7 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
       bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
     );
     return wrapGeometry(
-      backend: (bytes: ByteData.sublistView(copy), usage: usage),
+      backend: CpuGeometry(bytes: ByteData.sublistView(copy), usage: usage),
       offsetInBytes: 0,
       lengthInBytes: bytes.lengthInBytes,
       release: releaseGeometry,
@@ -774,7 +774,7 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     int offsetInBytes,
     ByteData bytes,
   ) {
-    final backend = target.backend as ({ByteData bytes, GeometryUsage usage});
+    final backend = target.backend as CpuGeometry;
     if (offsetInBytes < 0 ||
         offsetInBytes + bytes.lengthInBytes > target.lengthInBytes) {
       throw ArgumentError(
@@ -1025,19 +1025,24 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
 
   void _checkShape(TextureDescriptor d) {
     final l = limits;
-    final (int maxSide, int maxDepth) = switch (d.dimension) {
-      TextureDimension.d1 => (l.maxTextureDimension1D, 1),
-      TextureDimension.d3 => (l.maxTextureDimension3D, l.maxTextureDimension3D),
-      TextureDimension.d2Array || TextureDimension.cubeArray => (
-        l.maxTextureDimension2D,
-        l.maxTextureArrayLayers,
-      ),
-      TextureDimension.cube => (l.maxTextureDimension2D, 6),
-      TextureDimension.d2 => (l.maxTextureDimension2D, 1),
+    final maxSide = switch (d.dimension) {
+      TextureDimension.d1 => l.maxTextureDimension1D,
+      TextureDimension.d3 => l.maxTextureDimension3D,
+      TextureDimension.d2Array ||
+      TextureDimension.cubeArray ||
+      TextureDimension.cube ||
+      TextureDimension.d2 => l.maxTextureDimension2D,
       _ => throw cpuRefusal(
         '_checkShape',
         'the software rasteriser cannot allocate a ${d.dimension} texture',
       ),
+    };
+    final maxDepth = switch (d.dimension) {
+      TextureDimension.d3 => l.maxTextureDimension3D,
+      TextureDimension.d2Array ||
+      TextureDimension.cubeArray => l.maxTextureArrayLayers,
+      TextureDimension.cube => 6,
+      _ => 1,
     };
     final problem = switch (d.dimension) {
       _ when d.width > maxSide || d.height > maxSide =>
@@ -1210,7 +1215,7 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     GeometryBuffer? as(BufferUsage wanted, GeometryUsage geometry) =>
         usage.contains(wanted)
         ? wrapGeometry(
-            backend: (bytes: data, usage: geometry),
+            backend: CpuGeometry(bytes: data, usage: geometry),
             offsetInBytes: 0,
             lengthInBytes: descriptor.lengthInBytes,
           )

@@ -94,10 +94,10 @@ void main() {
         sourceColorFactor: BlendFactor.sourceAlpha,
         destinationColorFactor: BlendFactor.oneMinusSourceAlpha,
       ),
-      triangles: <({double x, double y, double z, List<double> rgba})>[
-        (x: -1.0, y: -1.0, z: 0.5, rgba: rgba),
-        (x: 3.0, y: -1.0, z: 0.5, rgba: rgba),
-        (x: -1.0, y: 3.0, z: 0.5, rgba: rgba),
+      triangles: <FuzzVertex>[
+        FuzzVertex(x: -1.0, y: -1.0, z: 0.5, rgba: rgba),
+        FuzzVertex(x: 3.0, y: -1.0, z: 0.5, rgba: rgba),
+        FuzzVertex(x: -1.0, y: 3.0, z: 0.5, rgba: rgba),
       ],
     );
     final program = FuzzProgram(
