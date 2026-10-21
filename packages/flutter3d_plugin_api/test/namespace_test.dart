@@ -147,7 +147,7 @@ void main() {
     // Mutation: give one of the engine's plugins an id under another name —
     // it loses its engine rights, and the naming rule it holds others to
     // has an exception again.
-    final declared = <(String, String)>[
+    final declared = <_Declared>[
       for (final package in Directory('../../packages').listSync())
         if (Directory('${package.path}/lib') case final lib
             when lib.existsSync())
@@ -160,13 +160,16 @@ void main() {
                 // `flutter3d.` is the engine's component namespace, no
                 // plugin's.
                 if (match[1] != 'flutter3d')
-                  (
+                  _Declared(
                     package.uri.pathSegments.lastWhere((s) => s.isNotEmpty),
                     match[0]!,
                   ),
     ];
-    expect(declared.map((d) => d.$2), contains("id: 'flutter3d_post.bloom'"));
-    for (final (package, declaration) in declared) {
+    expect(
+      declared.map((d) => d.declaration),
+      contains("id: 'flutter3d_post.bloom'"),
+    );
+    for (final _Declared(:package, :declaration) in declared) {
       final id = declaration.substring(
         declaration.indexOf("'") + 1,
         declaration.length - 1,
@@ -387,4 +390,13 @@ void main() {
     expect(plugin.found, isNotNull);
     expect(plugin.found!.scope?.manifest.id, 'acme_lamps.flicker');
   });
+}
+
+/// A plugin id declared in a package's library: the package, and the
+/// declaration as the source writes it.
+final class _Declared {
+  const _Declared(this.package, this.declaration);
+
+  final String package;
+  final String declaration;
 }

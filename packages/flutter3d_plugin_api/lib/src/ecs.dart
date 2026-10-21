@@ -140,15 +140,17 @@ abstract base class ComponentCodec<T extends Object> {
   ///
   /// The context's `value` is typed `Object`, so a world holding codecs of
   /// many component types calls this on each; it is always a [T].
-  Map<String, Object?> unreadIn(ComponentRestoreContext<Object> context) =>
-      switch ((context.data, encode(context.value as T))) {
-        (final Map<Object?, Object?> read, final Map<Object?, Object?> own) =>
-          <String, Object?>{
-            for (final MapEntry(:key, :value) in read.entries)
-              if (!own.containsKey(key)) '$key': value,
-          },
-        _ => const <String, Object?>{},
-      };
+  Map<String, Object?> unreadIn(ComponentRestoreContext<Object> context) {
+    final read = context.data;
+    final own = encode(context.value as T);
+    if (read is! Map<Object?, Object?> || own is! Map<Object?, Object?>) {
+      return const <String, Object?>{};
+    }
+    return <String, Object?>{
+      for (final MapEntry(:key, :value) in read.entries)
+        if (!own.containsKey(key)) '$key': value,
+    };
+  }
 }
 
 final class _FunctionCodec<T extends Object> extends ComponentCodec<T> {

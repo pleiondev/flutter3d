@@ -59,8 +59,8 @@ void main() {
     expect(read.simulation, state.simulation);
     final event = read.events.single;
     expect(
-      (event.name, event.step, event.sequence, event.resimulated),
-      (OriginShifted.eventName, 11, 0, false),
+      <Object>[event.name, event.step, event.sequence, event.resimulated],
+      <Object>[OriginShifted.eventName, 11, 0, false],
     );
     expect(
       event.decode(OriginShifted.codec)?.to,
