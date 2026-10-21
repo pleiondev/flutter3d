@@ -202,6 +202,10 @@ final class TextureHandle {
 /// cube or cube-array dimension, any other type with any other dimension),
 /// or this throws an [ArgumentError] rather than make a handle whose two
 /// fields tell the engine two different shapes.
+///
+/// **[type] stays for [TextureType.textureExternalOES]**, which no
+/// [dimension] can say: a camera or video frame sampled through an external
+/// image. Every other shape is said by [dimension].
 TextureHandle wrapTexture({
   required Object backend,
   required int width,

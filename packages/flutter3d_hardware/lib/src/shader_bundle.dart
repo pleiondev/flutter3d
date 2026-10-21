@@ -113,6 +113,9 @@ final class ShaderBundleStage {
 
   /// Whether this is a fragment stage: [kind] is
   /// [ShaderStageKind.fragment].
+  ///
+  /// The form from before kinds existed, kept for 1.x beside [kind], with
+  /// the constructor's `fragment:`; new code reads and passes [kind].
   final bool fragment;
 
   @override
@@ -261,6 +264,11 @@ final class ShaderBundle {
   /// Dart, so the token identifies the `impellerc` that wrote the section.
   ///
   /// Empty for a bundle with nothing compiled in it.
+  ///
+  /// **The Impeller toolchain's, and only its.** [compiledFor] compares this
+  /// alone, for the `impeller` section; every other section carries its own
+  /// toolchain and version inside its payload (as `webgpu` versions its
+  /// document), and the engine's revision is the `flutter3d.stamp` section's.
   final String sdk;
 
   /// The entry points this bundle claims, whichever section answers them.

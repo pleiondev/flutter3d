@@ -134,6 +134,13 @@ claims more than it has.
 refuses the value by name or answers something it can name. CONTRIBUTING has
 the rule and the classifier that enforces it.
 
+**Two spellings of wire names, both frozen.** `DeviceFeature` and
+`PowerPreference` names follow WebGPU's strings, kebab-case
+(`'depth-clip-control'`, `'high-performance'`), because reports and
+requests are read beside WebGPU's; every other open class's `name` is its
+constant's own, camelCase (`PrimitiveType` `'triangleStrip'`). Traces and
+reports carry both, so neither changes in 1.x.
+
 `package:flutter3d_hardware/backend.dart` (the handle constructors and
 `debugCheckLive`) and `package:flutter3d_hardware/testing.dart` are in the
 snapshot and held to the same rule: a constructor there gains only optional
@@ -411,8 +418,10 @@ or a cube array, otherwise what the backend named, `texture2D` unless it said
 `textureExternalOES`) and `sliceCount` (6 for a cube or cube array, 1
 otherwise). `wrapTexture` reads the shape from `dimension`; the pre-1.0
 `type:` alone still works, and an `ArgumentError` refuses a `type` and a
-`dimension` that disagree. Multisampling is said by `sampleCount`, never by
-`type`. `estimatedBytes` counts every level, layer and sample.
+`dimension` that disagree. **`type:` stays for `textureExternalOES`
+alone**, which no `dimension` can say (a camera or video frame sampled
+through an external image); every other shape is said by `dimension`.
+Multisampling is said by `sampleCount`, never by `type`. `estimatedBytes` counts every level, layer and sample.
 
 ### Buffers
 
@@ -541,7 +550,7 @@ its feature is refused by a backend written before it rather than ignored.
 | `PassViewport.checkFeatures` | `setViewport` | `fractionalViewport` for a rectangle off whole pixels |
 | `StencilState.checkFaces` | `setStencil` | `separateStencilMasks` for a back face whose read or write mask differs from the front's in the eight bits an attachment has |
 | `PrimitiveTypeFeatures.checkFeatures` | `setPrimitiveType` | `primitiveStrips` for a strip, `pointPrimitives` for points |
-| `IndexTypeFeatures.checkFeatures` | `bindIndexBuffer`, `bindIndexData` | `indexUint32` for 32-bit indices |
+| `IndexTypeFeatures.checkFeatures` | `bindIndexBuffer`, `bindIndexData` | `indexUint32` for 32-bit indices (`IndexType.int16` and `int32` are unsigned, as every API reads them; the names stay for 1.x, and so do their trace wire names) |
 | `PipelineDescriptor.checkFeatures` | `createPipelineFrom`, `createPipelineFromAsync` | nothing yet: the hook a later pipeline field's feature is asked through |
 | `ComputePipelineDescriptor.checkFeatures` | `createComputePipelineFrom`, `createComputePipelineFromAsync` | nothing yet, for the same reason |
 | `RenderBundleDescriptor.checkFeatures` | `createRenderBundleEncoder`, once `renderBundles` is granted | nothing yet; a bundle's view mask, when it comes, asks `multiview` |
@@ -657,6 +666,13 @@ A backend's render pass is `extends PassEncoder with CommandEncoder`. The
 split is a type-level guard: a contributor drawing into somebody else's pass
 is handed a `PassEncoder` and cannot submit it. Passes execute in submission
 order.
+
+**The provoking vertex is unstated.** Which vertex of a primitive supplies
+a `flat` varying is undefined in 1.0 unless the primitive's vertices agree
+on it (WebGPU and Metal take the first, WebGL2 and Vulkan's default the
+last). A shader that writes one value per primitive writes it on every
+vertex of the primitive. A later guarantee arrives with a feature and a
+`PassState` field, as the growth table says.
 
 ### `PassEncoder`
 
@@ -897,7 +913,9 @@ structures) arrives as one more defaulted field.
 
 A `ShaderBundle` is a name, the `sdk` a compiled section was built with, the
 `stages` it claims (`ShaderBundleStage`: name and kind) and one section per
-backend that needs one. `encode` writes, `decode` reads, little-endian
+backend that needs one. `ShaderBundleStage(fragment:)` and its `fragment`
+field are the form from before kinds existed, kept for 1.x beside `kind`
+(which they agree with); new code passes `kind:`. `encode` writes, `decode` reads, little-endian
 throughout: the magic `F3SB`, the version word, the header strings, each
 stage as a string and its kind's code, and each section as a string id, a
 length and the bytes. Version 2 writes a stage's kind as its code; version 1
@@ -916,6 +934,14 @@ a rebuild.
 | `flutter3d.stamp` | the build and `doctor` | the `EngineBundleStamp` |
 | `d3d12` (`ShaderBundle.d3d12Section`) | nothing yet: reserved for a Direct3D 12 backend | DXIL or HLSL with each name's register and space, when it has a writer; none today |
 | a backend's own | that backend | whatever its `MaterialCompiler` writes; no two backends share one |
+
+**`sdk` and `compiledFor` are the Impeller toolchain's.** `sdk` is the
+Dart token of the `impellerc` that wrote the `impeller` section, and
+`compiledFor` compares that alone; no other section is checked against it.
+Every other section carries its own toolchain and version inside its
+payload, as `webgpu` versions its document, and a `d3d12` writer, when it
+comes, does the same. The engine's revision is the `flutter3d.stamp`
+section's, not the header's.
 
 `EngineBundleStamp` (in `flutter3d_shaders`) is what the engine's own bundle
 carries besides its compiled sections: the Dart (`dart`) and the Flutter
@@ -1355,7 +1381,7 @@ the backend's and the shape is unchanged: an Agility SDK build exports
 | `depthBias` | the rasteriser state's bias (a PSO field), or `RSSetDepthBias` where `OPTIONS16.DynamicDepthBiasSupported` |
 | `depthBiasClamp` | always: `DepthBiasClamp` |
 | `colorWriteMask` | always: `RenderTargetWriteMask` |
-| `depthClamp` | always: `DepthClipEnable` false clamps to the viewport's depth range |
+| `depthClamp` | always: `DepthClipEnable` false clamps to the viewport's depth range. The constant names the effect, clamping depth instead of clipping it; its wire name, `depth-clip-control`, is WebGPU's feature that grants it. Both stay for 1.x |
 | `minMaxBlend` | always: `D3D12_BLEND_OP_MIN` and `_MAX` |
 | `dualSourceBlending` | always: the `SRC1` factors, on target zero |
 | `samplerCompare` | always: a comparison filter and `SampleCmp` |
@@ -1423,7 +1449,7 @@ declaration.
 | Multisampling | sample counts, resolve targets, `StoreAction.multisampleResolve`, `resolveTexture` in a transfer pass, alpha to coverage | depth and stencil resolve (`depthResolve` is reserved): a `DepthTarget` field with a default | none |
 | Transient and tile memory | `StorageMode.deviceTransient`, load and store actions per attachment | subpasses and input attachments: descriptor fields and a feature | none |
 | Sparse, aliased and heap memory | none; allocation is the backend's | new members with refusing defaults, a `TextureUsage` bit and a feature | none |
-| Formats | eight-bit, half and full float, integer, packed, BC1, BC3, BC5, BC7, ETC2, ASTC 4x4 and 8x8 (LDR and HDR), depth and stencil; `textureFormatSupport` per format | 16-bit normalised and small integer formats, BC4, BC6H, EAC and other ASTC block sizes: `TextureFormat` constants with new indices; half and packed vertex formats: `VertexFormat` constants; 8-bit indices: an `IndexType` constant | none |
+| Formats | eight-bit, half and full float, integer, packed, BC1, BC3, BC5, BC7, ETC2, ASTC 4x4 and 8x8 (LDR and HDR), depth and stencil; `textureFormatSupport` per format | 16-bit normalised and small integer formats, BC4, BC6H, EAC and other ASTC block sizes: `TextureFormat` constants with new indices; half and packed vertex formats: `VertexFormat` constants, each with a `DeviceFeature` naming it (or its family) that `PipelineDescriptor.checkFeatures` asks, since a 1.0 backend cannot be assumed to read one; 8-bit indices: an `IndexType` constant | none |
 | Samplers | filters, address modes, anisotropy (clamped), comparison, level clamps, a border colour per axis (`clampToBorder`) | a level-of-detail bias, a min or max reduction, a mirrored clamp: `SamplerDescriptor` fields with defaults, `SamplerAddressMode` constants, features; a sampler bound apart from its texture: an encoder member with a default and a `StageBindings` field | none |
 | Pipeline state | a stage pair and a vertex layout per pipeline; raster, depth, stencil and blend state set on the pass; `PassState`, with a field for every setter, for a backend that builds state objects | a sample mask, a provoking vertex: setters with defaults and `PassState` fields | none: the colour write mask, depth bias, depth clamp and alpha to coverage joined `PassState` before the freeze |
 | Pipeline compilation | `createPipelineFrom` and `createComputePipelineFrom` with their descriptors, the async twins, `pipelineRefusals` | a pipeline cache to save and load, a warm-up hint of the pass state: `PipelineDescriptor` fields with defaults, and members with defaults where the cache is the device's | none |
