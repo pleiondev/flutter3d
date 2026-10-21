@@ -201,9 +201,7 @@ final class HotSwap {
   /// every widget that loads through [instance] reads that one (it was the
   /// process-wide `assetDeviceClass` before 1.0). A test or a second engine
   /// sets it on a [HotSwap] of its own instead.
-  DeviceClass? get deviceClass => _deviceClass;
-  set deviceClass(DeviceClass? value) => _deviceClass = value;
-  DeviceClass? _deviceClass;
+  DeviceClass? deviceClass;
 
   /// Loads the model the build hook converted [sourcePath] into, as
   /// `loadModelAsset` does, and hands it back ready to be swapped when the

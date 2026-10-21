@@ -226,7 +226,7 @@ final class HotMaterials
   final LoadedShaderLibrary library
 
 final class HotSwap
-  DeviceClass? get deviceClass
+  DeviceClass? deviceClass
   Future<HotMaterials> loadMaterial(String sourcePath, {required GraphicsDevice device, ShaderBundleSource? read})
   Future<HotSwapReport> swap()
   Future<ModelSwapReport?> put(String path, Uint8List bytes)
@@ -244,7 +244,6 @@ final class HotSwap
   final ValueNotifier<int> swaps
   final bool enabled
   int setMaterial(String name, Map<String, Object?> fields)
-  set deviceClass(DeviceClass? value)
   static const Map<String, int> materialFields = <String, int>{'baseColor': 4, 'emissive': 3, 'emissiveStrength': 1, 'roughness': 1, 'metallic': 1, 'normalScale': 1, 'alphaCutoff': 1}
   static const String parameterField = 'parameters/'
   static final HotSwap instance
