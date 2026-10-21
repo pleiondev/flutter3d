@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3075 places,
+only in a major version. To get there, and on to this release, the API changed in 3085 places,
 366 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 980 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 413 `dart fix`, 282 `migrate`, 58 by hand, 209 nothing to do, 12 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 990 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 422 `dart fix`, 282 `migrate`, 58 by hand, 209 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -297,6 +297,7 @@ carried out:
 - <a id="app-ViewSettings-failure-errorBuilder"></a>**`ViewSettings.failure`** (`migrate`). `failure: x` of `ViewSettings.failure` is `errorBuilder: (_, failure) => (x)(failure.error)`. `ViewSettings.failure` is `errorBuilder`, the shape of `Model3D.errorBuilder` and Flutter's `Image.errorBuilder`: it is handed the `BuildContext` and a `Flutter3dViewFailure` with the `error`, its `stackTrace` and the backends' `refusals`, where it was handed the error alone. `failure: (e) => Text('$e')` is `errorBuilder: (context, failure) => Text('${failure.error}')`.
 - <a id="app-WidgetSurface-tick"></a>**`WidgetSurface.tick`** (`dart fix`). `WidgetSurface.tick` is `WidgetSurface.update`. One verb per clock: `step` is the fixed simulation step, `update` the variable frame, `advance` playback, and `tick` is none of them. Same behaviour under the new name.
 - <a id="app-XrDriver"></a>**`XrDriver`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
+- <a id="app-XrDriver-dispose-close"></a>**`XrDriver.dispose`** (`dart fix`). `XrDriver.dispose` is `XrDriver.close`. An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
 - <a id="app-XrFrame-XrFrame"></a>**`XrFrame.XrFrame`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="app-XrFrame-predictedDisplayPeriod"></a>**`XrFrame.predictedDisplayPeriod`** (`dart fix`). `XrFrame.predictedDisplayPeriod` is `XrFrame.predictedDisplayPeriodSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="app-XrFrame-predictedDisplayTime"></a>**`XrFrame.predictedDisplayTime`** (`dart fix`). `XrFrame.predictedDisplayTime` is `XrFrame.predictedDisplaySeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
@@ -356,6 +357,7 @@ carried out:
 - <a id="camera-LookAtFraming-LookAtFraming-spelling"></a>**`LookAtFraming.LookAtFraming`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="camera-LookAtFraming-fovY-spelling"></a>**`LookAtFraming.fovY`** (`dart fix`). `LookAtFraming.fovY` is `LookAtFraming.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="camera-OrbitFraming-OrbitFraming-spelling"></a>**`OrbitFraming.OrbitFraming`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+- <a id="camera-OrbitFraming-OrbitFraming-lookAheadSeconds"></a>**`OrbitFraming.OrbitFraming`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="camera-OrbitFraming-fovY-spelling"></a>**`OrbitFraming.fovY`** (`dart fix`). `OrbitFraming.fovY` is `OrbitFraming.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="x4-camera-OrbitFraming-lookAhead-seconds"></a>**`OrbitFraming.lookAhead`** (`dart fix`). `OrbitFraming.lookAhead` is `OrbitFraming.lookAheadSeconds`. A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
 - <a id="camera-OverheadFraming-OverheadFraming-spelling"></a>**`OverheadFraming.OverheadFraming`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
@@ -434,7 +436,9 @@ carried out:
 - <a id="core-FieldUpload-place"></a>**`FieldUpload.place`** (`migrate`). `FieldUpload.place` becomes `x.place({0}.device)`. It takes the device the frame is drawn on and answers a `Future`, as a compute step's placement does: `await` it where its refusal is read.
 - <a id="core-FieldUpload-release"></a>**`FieldUpload.release`** (`dart fix`). `FieldUpload.release` is `FieldUpload.dispose`. The storage goes with `dispose`, which cancelling the registration of `RendererSteps.addFieldUpload` calls; a later `place` makes it again.
 - <a id="core-FrameContext"></a>**`FrameContext`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
+- <a id="core-FrameContext-FrameContext-timeSeconds"></a>**`FrameContext.FrameContext`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-FrameContext-jitter-record"></a>**`FrameContext.jitter`** (`migrate`). `PixelJitter` is a class: `.x` is `.x`, `.y` is `.y`; a destructuring pattern is yours to rewrite. `jitter` is a `PixelJitter` with `x` and `y`, in pixels, where it was a record; field reads are unchanged.
+- <a id="core-FrameContext-time"></a>**`FrameContext.time`** (`dart fix`). `FrameContext.time` is `FrameContext.timeSeconds`. A time in a `double` is seconds and its name says so: same value, same unit, under the new name.
 - <a id="core-FrameFraction-resolve-record"></a>**`FrameFraction.resolve`** (`migrate`). `PixelExtent` is a class: `.$1` is `.width`, `.$2` is `.height`; a destructuring pattern is yours to rewrite. `resolve` answers a `PixelExtent` with `width` and `height`, where it answered a pair; only a destructuring pattern names the class.
 - <a id="core-FrameGraphError-exception"></a>**`FrameGraphError`** (`dart fix`). `FrameGraphError` is `FrameGraphException`. A graph that cannot compile is a `FrameGraphException`, a `PluginException`, where it was an `Error`: what it reports comes from nodes plugins and data documents supply. The same message under the new name; `on FrameGraphError` becomes `on FrameGraphException`, and a catcher of `PluginException` now sees it too.
 - <a id="core-FrameHistory"></a>**`FrameHistory`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it. `endFrame` takes its views as `DrawnView`s, which `core-FrameHistory-endFrame-views` says.
@@ -517,8 +521,9 @@ carried out:
 - <a id="core-RenderViewSettings-CameraViewSettings"></a>**`RenderViewSettings`** (`dart fix`). `RenderViewSettings` is `CameraViewSettings`.
 - <a id="core-Renderer"></a>**`Renderer`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
 - <a id="x3-core-Renderer-debugLines"></a>**`Renderer.debugLines`** (`migrate`, with a TODO where it was cleared). `x.debugLines = handler` becomes `x.addDebugLines(handler)`, which answers a `Registration`; where the slot was set to `null`, cancel that instead. `addDebugLines` takes the function and answers a `Registration`, so a game's hitboxes and a tool's paths both draw: `renderer.debugLines = f` is `renderer.addDebugLines(f)`, and setting it to `null` is cancelling the `Registration`.
-- <a id="core-RendererSteps-addComputeStep"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The renderer's own device and the registry that opened it say where the step may run; nothing is handed in.
+- <a id="core-Renderer-listener"></a>**`Renderer.listener`** (`migrate`, with a TODO where it was cleared). `x.listener = handler` becomes `x.listen(handler)`, which answers a `Registration`; where the slot was set to `null`, cancel that instead. `listen` takes the listener and answers a `Registration`, so more than one can hear the renderer: `renderer.listener = l` is `renderer.listen(l)`, and setting it to `null` is cancelling the `Registration`.
 - <a id="core-RendererSteps-addComputeStep-step"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
+- <a id="core-RendererSteps-addComputeStep"></a>**`RendererSteps.addComputeStep`** (`dart fix`). The renderer's own device and the registry that opened it say where the step may run; nothing is handed in.
 - <a id="core-RendererSteps-addContributor-registration"></a>**`RendererSteps.addContributor`** (by hand). It answers the `Registration` that takes the contributor out, as every other registration does, where it answered the contributor. Keep your own reference to the contributor where you used what it answered (`final c = MyContributor(); final added = steps.addContributor(c);`), and keep `added` to take it out.
 - <a id="core-RendererSteps-addFieldUpload-step"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
 - <a id="core-RendererSteps-addFieldUpload"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). Nothing is handed in, and the result is a `Future<Registration>`, as `addComputeStep`'s is: `await` it where the registration is kept.
@@ -779,6 +784,7 @@ carried out:
 - <a id="game_platformer-Climbable-Climbable"></a>**`Climbable.Climbable`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="game_platformer-Climbable-period"></a>**`Climbable.period`** (`dart fix`). `Climbable.period` is `Climbable.periodSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="game_platformer-Crumbling-Crumbling"></a>**`Crumbling.Crumbling`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
+- <a id="game_platformer-Crumbling-Crumbling-goneSeconds"></a>**`Crumbling.Crumbling`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="game_platformer-Crumbling-delay"></a>**`Crumbling.delay`** (`dart fix`). `Crumbling.delay` is `Crumbling.delaySeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="x4-game_platformer-Crumbling-gone-seconds"></a>**`Crumbling.gone`** (`dart fix`). `Crumbling.gone` is `Crumbling.goneSeconds`. A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
 - <a id="x4-game_platformer-Crumbling-sinceTouched-seconds"></a>**`Crumbling.sinceTouched`** (`dart fix`). `Crumbling.sinceTouched` is `Crumbling.sinceTouchedSeconds`. A time held in a `double` is seconds, and its name says so: the same value, the same unit, under the new name.
@@ -1315,12 +1321,16 @@ carried out:
 ### `flutter3d_stereo`
 
 - <a id="stereo-HolderXrSession-HolderXrSession"></a>**`HolderXrSession.HolderXrSession`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
+- <a id="stereo-HolderXrSession-HolderXrSession-spelling"></a>**`HolderXrSession.HolderXrSession`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="stereo-HolderXrSession-fovY-spelling"></a>**`HolderXrSession.fovY`** (`dart fix`). `HolderXrSession.fovY` is `HolderXrSession.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="stereo-HolderXrSession-period"></a>**`HolderXrSession.period`** (`dart fix`). `HolderXrSession.period` is `HolderXrSession.periodSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="stereo-LessonStereoView-LessonStereoView-onTick"></a>**`LessonStereoView.LessonStereoView`** (nothing to do). Its `onTick:` is the one change, which `stereo-LessonStereoView-onTick` describes.
 - <a id="stereo-LessonStereoView-onTick"></a>**`LessonStereoView.onTick`** (by hand). `onTick: f` is `onFrame: (EngineFrame frame) => f()`: the per-frame callback is `onFrame` and is handed the frame being drawn, as a view's is. It is called after the lesson step is applied, as before.
 - <a id="stereo-StereoRig"></a>**`StereoRig`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.
+- <a id="stereo-StereoRig-fitToViewport-spelling"></a>**`StereoRig.fitToViewport`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+- <a id="stereo-StereoRig-fovY-spelling"></a>**`StereoRig.fovY`** (`dart fix`). `StereoRig.fovY` is `StereoRig.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="stereo-StereoSurface-StereoSurface-onBeforeDraw"></a>**`StereoSurface.StereoSurface`** (`dart fix`). A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
+- <a id="stereo-StereoSurface-StereoSurface-spelling"></a>**`StereoSurface.StereoSurface`** (`dart fix`). A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="stereo-StereoSurface-fovY-spelling"></a>**`StereoSurface.fovY`** (`dart fix`). `StereoSurface.fovY` is `StereoSurface.fieldOfView`. A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
 - <a id="stereo-StereoSurface-onBeforeFrame"></a>**`StereoSurface.onBeforeFrame`** (`dart fix`). `StereoSurface.onBeforeFrame` is `StereoSurface.onBeforeDraw`. A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
 

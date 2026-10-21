@@ -10360,3 +10360,102 @@ entries:
       Only the name of a positional parameter changed, from its unit to
       what it is (`temperature`, in kelvin as before). A call passes it by
       position, and `NativeLaw` is a final class, so nothing overrides it.
+
+  - id: app-XrDriver-dispose-close
+    package: flutter3d_app
+    symbol: XrDriver.dispose
+    kind: rename
+    to: XrDriver.close
+    guidance: >-
+      An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
+
+  - id: core-FrameContext-FrameContext-timeSeconds
+    package: flutter3d_core
+    symbol: FrameContext.FrameContext
+    kind: parameters
+    changes:
+      - rename: time
+        to: timeSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      arguments are renamed, with the same value and unit.
+
+  - id: core-FrameContext-time
+    package: flutter3d_core
+    symbol: FrameContext.time
+    kind: rename
+    to: FrameContext.timeSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: same value,
+      same unit, under the new name.
+
+  - id: core-Renderer-listener
+    package: flutter3d_core
+    symbol: Renderer.listener
+    kind: subscription
+    to: listen
+    guidance: >-
+      `listen` takes the listener and answers a `Registration`, so more
+      than one can hear the renderer: `renderer.listener = l` is
+      `renderer.listen(l)`, and setting it to `null` is cancelling the
+      `Registration`.
+
+  - id: stereo-StereoRig-fovY-spelling
+    package: flutter3d_stereo
+    symbol: StereoRig.fovY
+    kind: rename
+    to: StereoRig.fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: stereo-StereoRig-fitToViewport-spelling
+    package: flutter3d_stereo
+    symbol: StereoRig.fitToViewport
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: stereo-StereoSurface-StereoSurface-spelling
+    package: flutter3d_stereo
+    symbol: StereoSurface.StereoSurface
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: stereo-HolderXrSession-HolderXrSession-spelling
+    package: flutter3d_stereo
+    symbol: HolderXrSession.HolderXrSession
+    kind: parameters
+    changes:
+      - rename: fovY
+        to: fieldOfView
+    guidance: >-
+      A field of view is `fieldOfView`, as `PhotoCamera` and the views name it, the vertical angle in radians: the same value under the one name.
+
+  - id: game_platformer-Crumbling-Crumbling-goneSeconds
+    package: flutter3d_game_platformer
+    symbol: Crumbling.Crumbling
+    kind: parameters
+    changes:
+      - rename: gone
+        to: goneSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      arguments are renamed, with the same value and unit.
+
+  - id: camera-OrbitFraming-OrbitFraming-lookAheadSeconds
+    package: flutter3d_camera
+    symbol: OrbitFraming.OrbitFraming
+    kind: parameters
+    changes:
+      - rename: lookAhead
+        to: lookAheadSeconds
+    guidance: >-
+      A time in a `double` is seconds and its name says so: the named
+      arguments are renamed, with the same value and unit.

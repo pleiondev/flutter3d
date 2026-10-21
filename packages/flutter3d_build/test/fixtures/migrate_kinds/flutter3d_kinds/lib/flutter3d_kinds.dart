@@ -335,6 +335,12 @@ final class Tool {
   int runOn(int from, int to) => run(Shift(from, to));
 }
 
+// 0.8: `void Function()? onTrip`, a slot; a method answering a
+// subscription since. A project's own breaker extends it.
+abstract base class Breaker {
+  Subscription listen(void Function() tripped) => Subscription(() {});
+}
+
 // 0.8: `void fadeTo(double target, double seconds)`; the length is a
 // `Duration` since, and still the second positional argument.
 final class Fader {

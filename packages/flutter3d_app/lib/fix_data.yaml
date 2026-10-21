@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: a87816672217892d
+# table-stamp: dec8aa18bc5efe8f
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -226,3 +226,12 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onBeforeDraw'
+  - title: 'flutter3d after 1.0.0-rc.1: app-XrDriver-dispose-close'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart']
+      method: 'dispose'
+      inClass: 'XrDriver'
+    changes:
+      - kind: 'rename'
+        newName: 'close'

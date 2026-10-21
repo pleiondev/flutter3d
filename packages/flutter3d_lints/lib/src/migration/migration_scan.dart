@@ -497,9 +497,15 @@ final class _Scan extends RecursiveAstVisitor<void> {
       return receiver != null && _isOfRule(receiver, rule);
     }
     // Gone: a member nothing declares any more, on a receiver that still
-    // resolves to the type, or a static one named through the class.
+    // resolves to the type, or a static one named through the class. The
+    // engine's type is the one that owns it: a project's own subclass
+    // (`DungeonRun extends RunSession`) lost the member with it.
     final on = _classNamed(node) ?? receiver;
-    return on != null && _isOfRule(on, rule) && _ownedAs(on.element, rule);
+    if (on == null) return false;
+    return <InterfaceType>[on, ...on.allSupertypes].any(
+      (InterfaceType t) =>
+          _named(t.element.name, rule) && _ownedAs(t.element, rule),
+    );
   }
 
   /// The class [node] is named through as a static member:
