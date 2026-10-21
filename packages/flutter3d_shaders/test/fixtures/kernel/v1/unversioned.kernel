@@ -1,0 +1,13 @@
+compute Unversioned {
+  workgroup 4;
+  buffer values: u32[] read_write;
+  kernel {
+    let i = id.x;
+    if i >= len(values) { return; }
+    if values[i] > 4u {
+      values[i] = values[i] - 4u;
+    } else {
+      values[i] = values[i] * 3u;
+    }
+  }
+}

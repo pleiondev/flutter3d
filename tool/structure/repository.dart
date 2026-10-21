@@ -1932,7 +1932,10 @@ const Map<String, String> notAVersionedFormat = <String, String>{
       'the kernel language, which is source text inside a bundle\'s kernel '
       'section and no file a reader opens: the section has its own version '
       '(`kernelSectionVersion`, with its fixture), and a source of a newer '
-      'language is refused by `ComputeKernel.parse`, which a test holds',
+      'language is refused by `ComputeKernel.parse`, which a test holds. '
+      'Sources of every version it reads are under '
+      'packages/flutter3d_shaders/test/fixtures/kernel/v<N>/, and '
+      'test/kernel_version_fixtures_test.dart runs each as it ran',
   'packages/flutter3d_shaders/lib/src/kernel_version.dart#kernelLanguageFirstVersion':
       'the kernel language version a source without a `kernel` line is, '
       'for the reason `kernelLanguageVersion` gives',
