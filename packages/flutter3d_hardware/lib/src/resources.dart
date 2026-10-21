@@ -719,6 +719,21 @@ final class IndexedDraw {
   /// Whether this needs `DeviceFeature.baseVertexBaseInstance`.
   bool get usesBaseVertexOrInstance => baseVertex != 0 || firstInstance != 0;
 
+  /// Throws `UnsupportedCapabilityException` when a field needs a feature
+  /// [features] lacks. Nothing does at 1.0.0, so it throws nothing yet.
+  ///
+  /// **The hook a later field's feature is asked through** (since
+  /// 1.0.0-rc.2), as `PipelineDescriptor.checkFeatures` is: every backend in
+  /// the repository calls it in `drawIndexed` and `multiDraw`, for each
+  /// draw, a structure rule holds them to it, and an outside backend owes
+  /// the same call, so a field a minor adds with its feature is refused by a
+  /// backend written before it rather than ignored. [backend] names the
+  /// backend as a person would.
+  ///
+  /// The base vertex and first instance stay asked by the encoder, as they
+  /// were before this hook, in each backend's own words.
+  void checkFeatures(DeviceFeatures features, {required String backend}) {}
+
   @override
   bool operator ==(Object other) =>
       other is IndexedDraw &&

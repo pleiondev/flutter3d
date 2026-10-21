@@ -110,6 +110,8 @@ final class CpuTransferEncoder extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_features, backend: cpuBackendName);
+    destination.checkFeatures(_features, backend: cpuBackendName);
     _features.require(DeviceFeature.textureCopy, backend: cpuBackendName);
     final a = source.texture;
     final b = destination.texture;
@@ -150,6 +152,7 @@ final class CpuTransferEncoder extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    destination.checkFeatures(_features, backend: cpuBackendName);
     _features.require(DeviceFeature.bufferTextureCopy, backend: cpuBackendName);
     requireBufferUsage(source, BufferUsage.copySource, 'a copy from it');
     final texture = destination.texture;
@@ -194,6 +197,7 @@ final class CpuTransferEncoder extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_features, backend: cpuBackendName);
     _features.require(DeviceFeature.bufferTextureCopy, backend: cpuBackendName);
     requireBufferUsage(
       destination,

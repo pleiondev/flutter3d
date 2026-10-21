@@ -2081,6 +2081,8 @@ final class {{stem}}Transfer extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(device.features, backend: {{stem}}Device.name);
+    destination.checkFeatures(device.features, backend: {{stem}}Device.name);
     if (source.texture.format != destination.texture.format) {
       throw ArgumentError(
         'copyTextureToTexture: ${source.texture.format.name} into '

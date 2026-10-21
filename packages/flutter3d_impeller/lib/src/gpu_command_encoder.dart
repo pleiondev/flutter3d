@@ -623,6 +623,7 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
   /// all flutter_gpu's `drawIndexed` takes.
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_features, backend: impellerBackendName);
     if (draw.usesBaseVertexOrInstance) _refuseBaseVertexOrInstance();
     this.draw(
       instanceCount: draw.instanceCount,
@@ -647,6 +648,9 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
   /// nothing half-recorded.
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_features, backend: impellerBackendName);
+    }
     _features.require(DeviceFeature.multiDraw, backend: impellerBackendName);
     if (draws.any((IndexedDraw d) => d.usesBaseVertexOrInstance)) {
       _refuseBaseVertexOrInstance();

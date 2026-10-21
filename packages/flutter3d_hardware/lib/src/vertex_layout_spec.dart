@@ -42,6 +42,8 @@
 /// arrive at a draw rather than at the binding that caused it.
 library;
 
+import 'capabilities.dart';
+
 /// The type of one vertex attribute, and how much room it takes.
 ///
 /// Every value flutter_gpu has. Its own header notes the absent ones —
@@ -284,6 +286,17 @@ final class BufferLayout {
   /// Whether the buffer advances per vertex or per instance; per vertex by
   /// default.
   final VertexStepMode stepMode;
+
+  /// Throws `UnsupportedCapabilityException` when a field (or an attribute's
+  /// format) needs a feature [features] lacks. Nothing does at 1.0.0, so it
+  /// throws nothing yet.
+  ///
+  /// **The hook a later field's feature is asked through** (since
+  /// 1.0.0-rc.2): `PipelineDescriptor.checkFeatures` calls it for each
+  /// buffer of its layout, so a half or packed `VertexFormat` a minor adds
+  /// with its feature is refused by a backend written before it rather than
+  /// read as garbage. [backend] names the backend as a person would.
+  void checkFeatures(DeviceFeatures features, {required String backend}) {}
 }
 
 /// Every buffer a pipeline reads vertices from, in slot order.

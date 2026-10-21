@@ -330,12 +330,16 @@ final class WebGlRenderBundleEncoder extends PassEncoder
 
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_device.features, backend: webglBackendName);
     webglGateIndexedDraw(_device, draw);
     _record((PassEncoder p) => p.drawIndexed(draw));
   }
 
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_device.features, backend: webglBackendName);
+    }
     _device.features.require(
       DeviceFeature.multiDraw,
       backend: webglBackendName,

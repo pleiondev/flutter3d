@@ -2876,15 +2876,29 @@ const List<String> descriptorCreators = <String>[
   'createRenderBundleEncoder',
 ];
 
-/// The overrides of [descriptorCreators] in [source] that do not call
-/// `checkFeatures`, as `Class.member`. An override whose body is only a
-/// `throw` refuses every descriptor already, and is not one.
-List<String> uncheckedDescriptorOverridesIn(String source) {
+/// The encoder members that take a value with a `checkFeatures` hook
+/// (`TextureCopyLocation`, `IndexedDraw`), whose overrides call it — since
+/// 1.0.0-rc.2, for the same reason as [descriptorCreators].
+const List<String> descriptorTakers = <String>[
+  'copyTextureToTexture',
+  'copyBufferToTexture',
+  'copyTextureToBuffer',
+  'drawIndexed',
+  'multiDraw',
+];
+
+/// The overrides of [members] ([descriptorCreators] by default) in [source]
+/// that do not call `checkFeatures`, as `Class.member`. An override whose
+/// body is only a `throw` refuses every descriptor already, and is not one.
+List<String> uncheckedDescriptorOverridesIn(
+  String source, {
+  List<String> members = descriptorCreators,
+}) {
   final code = codeOf(source);
   final found = <String>[];
   final classes = RegExp(r'class\s+(\w+)').allMatches(code).toList();
   for (final m in RegExp(
-    '@override\\s+[\\w<>?, ]+\\s+(${descriptorCreators.join('|')})\\s*\\(',
+    '@override\\s+[\\w<>?, ]+\\s+(${members.join('|')})\\s*\\(',
   ).allMatches(code)) {
     final close = _matching(code, m.end - 1);
     final arrow = RegExp(
@@ -7064,6 +7078,50 @@ abstract final class FrameResourceIds {
     'a checked compute pipeline, a bundle refused outright, and a creator '
         'that takes no descriptor',
     'an override that checks or refuses everything is the rule kept',
+  );
+  // The encoder members that take a copy location or an indexed draw.
+  // Mutation: keep reading `descriptorCreators` alone, and a backend's copy
+  // that never asks its locations passes.
+  fires(
+    'unchecked descriptor takers',
+    uncheckedDescriptorOverridesIn(
+      'final class T extends TransferEncoder {\n'
+      '  @override\n'
+      '  void copyTextureToTexture(\n'
+      '    TextureCopyLocation a,\n'
+      '    TextureCopyLocation b, {\n'
+      '    required int width,\n'
+      '    required int height,\n'
+      '  }) {\n'
+      '    _copy(a, b);\n'
+      '  }\n'
+      '  @override\n'
+      '  void drawIndexed(IndexedDraw draw) => _draw(draw);\n'
+      '}',
+      members: descriptorTakers,
+    ).toSet().containsAll(<String>{'T.copyTextureToTexture', 'T.drawIndexed'}),
+    'a copy and a draw that never ask their values',
+  );
+  quiet(
+    'unchecked descriptor takers',
+    uncheckedDescriptorOverridesIn(
+      'final class T extends TransferEncoder {\n'
+      '  @override\n'
+      '  void copyTextureToBuffer(\n'
+      '    TextureCopyLocation a,\n'
+      '    StorageBuffer b,\n'
+      '    BufferTextureLayout l, {\n'
+      '    required int width,\n'
+      '    required int height,\n'
+      '  }) {\n'
+      '    a.checkFeatures(_features, backend: n);\n'
+      '    _copy(a, b);\n'
+      '  }\n'
+      '}',
+      members: descriptorTakers,
+    ).isEmpty,
+    'a copy that asks its location',
+    'an override that checks is the rule kept',
   );
   fires(
     'test knobs in the API',

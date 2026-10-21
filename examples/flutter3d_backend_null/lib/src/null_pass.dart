@@ -202,6 +202,8 @@ final class NullTransfer extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(device.features, backend: NullDevice.name);
+    destination.checkFeatures(device.features, backend: NullDevice.name);
     if (source.texture.format != destination.texture.format) {
       throw ArgumentError(
         'copyTextureToTexture: ${source.texture.format.name} into '

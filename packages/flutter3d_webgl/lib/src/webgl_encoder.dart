@@ -1582,6 +1582,7 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
   /// `package:web` has no binding for it.
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_device.features, backend: webglBackendName);
     webglGateIndexedDraw(_device, draw);
     if (!draw.usesBaseVertexOrInstance) {
       this.draw(
@@ -1618,6 +1619,9 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
   /// [drawIndexed] otherwise, which the contract allows.
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_device.features, backend: webglBackendName);
+    }
     _device.features.require(
       DeviceFeature.multiDraw,
       backend: webglBackendName,

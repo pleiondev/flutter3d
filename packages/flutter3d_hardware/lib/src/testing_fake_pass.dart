@@ -463,6 +463,7 @@ final class FakePass extends PassEncoder
   /// as one, on every fake; anything else needs the feature.
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(features, backend: _name);
     if (!draw.usesBaseVertexOrInstance) {
       this.draw(
         instanceCount: draw.instanceCount,
@@ -475,11 +476,16 @@ final class FakePass extends PassEncoder
   }
 
   @override
-  void multiDraw(List<IndexedDraw> draws) => _gated(
-    DeviceFeature.multiDraw,
-    'multiDraw',
-    List<IndexedDraw>.unmodifiable(draws),
-  );
+  void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(features, backend: _name);
+    }
+    _gated(
+      DeviceFeature.multiDraw,
+      'multiDraw',
+      List<IndexedDraw>.unmodifiable(draws),
+    );
+  }
 
   @override
   void multiDrawIndirect(
@@ -618,13 +624,17 @@ final class FakeTransfer extends TransferEncoder {
     required int width,
     required int height,
     int depthOrArrayLayers = 1,
-  }) => _gated(DeviceFeature.textureCopy, 'copyTextureToTexture', (
-    source: source,
-    destination: destination,
-    width: width,
-    height: height,
-    depthOrArrayLayers: depthOrArrayLayers,
-  ));
+  }) {
+    source.checkFeatures(features, backend: 'FakeBackend');
+    destination.checkFeatures(features, backend: 'FakeBackend');
+    _gated(DeviceFeature.textureCopy, 'copyTextureToTexture', (
+      source: source,
+      destination: destination,
+      width: width,
+      height: height,
+      depthOrArrayLayers: depthOrArrayLayers,
+    ));
+  }
 
   @override
   void copyBufferToTexture(
@@ -634,14 +644,17 @@ final class FakeTransfer extends TransferEncoder {
     required int width,
     required int height,
     int depthOrArrayLayers = 1,
-  }) => _gated(DeviceFeature.bufferTextureCopy, 'copyBufferToTexture', (
-    source: source,
-    layout: layout,
-    destination: destination,
-    width: width,
-    height: height,
-    depthOrArrayLayers: depthOrArrayLayers,
-  ));
+  }) {
+    destination.checkFeatures(features, backend: 'FakeBackend');
+    _gated(DeviceFeature.bufferTextureCopy, 'copyBufferToTexture', (
+      source: source,
+      layout: layout,
+      destination: destination,
+      width: width,
+      height: height,
+      depthOrArrayLayers: depthOrArrayLayers,
+    ));
+  }
 
   @override
   void copyTextureToBuffer(
@@ -651,14 +664,17 @@ final class FakeTransfer extends TransferEncoder {
     required int width,
     required int height,
     int depthOrArrayLayers = 1,
-  }) => _gated(DeviceFeature.bufferTextureCopy, 'copyTextureToBuffer', (
-    source: source,
-    destination: destination,
-    layout: layout,
-    width: width,
-    height: height,
-    depthOrArrayLayers: depthOrArrayLayers,
-  ));
+  }) {
+    source.checkFeatures(features, backend: 'FakeBackend');
+    _gated(DeviceFeature.bufferTextureCopy, 'copyTextureToBuffer', (
+      source: source,
+      destination: destination,
+      layout: layout,
+      width: width,
+      height: height,
+      depthOrArrayLayers: depthOrArrayLayers,
+    ));
+  }
 
   @override
   void resolveTexture(

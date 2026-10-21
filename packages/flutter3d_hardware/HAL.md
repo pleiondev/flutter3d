@@ -551,7 +551,10 @@ its feature is refused by a backend written before it rather than ignored.
 | `StencilState.checkFaces` | `setStencil` | `separateStencilMasks` for a back face whose read or write mask differs from the front's in the eight bits an attachment has |
 | `PrimitiveTypeFeatures.checkFeatures` | `setPrimitiveType` | `primitiveStrips` for a strip, `pointPrimitives` for points |
 | `IndexTypeFeatures.checkFeatures` | `bindIndexBuffer`, `bindIndexData` | `indexUint32` for 32-bit indices (`IndexType.int16` and `int32` are unsigned, as every API reads them; the names stay for 1.x, and so do their trace wire names) |
-| `PipelineDescriptor.checkFeatures` | `createPipelineFrom`, `createPipelineFromAsync` | nothing yet: the hook a later pipeline field's feature is asked through |
+| `PipelineDescriptor.checkFeatures` | `createPipelineFrom`, `createPipelineFromAsync` | each `BufferLayout` of its layout; nothing of its own yet: the hook a later pipeline field's feature is asked through |
+| `BufferLayout.checkFeatures` | `PipelineDescriptor.checkFeatures`, for each buffer | nothing yet: the hook a half or packed `VertexFormat` a minor adds is asked through |
+| `TextureCopyLocation.checkFeatures` | `copyTextureToTexture` (both), `copyBufferToTexture`, `copyTextureToBuffer` | nothing yet: the hook a later location field (an aspect) is asked through |
+| `IndexedDraw.checkFeatures` | `drawIndexed`, and `multiDraw` for each draw | nothing yet: a later draw field's feature; the base vertex and first instance stay the encoder's question |
 | `ComputePipelineDescriptor.checkFeatures` | `createComputePipelineFrom`, `createComputePipelineFromAsync` | nothing yet, for the same reason |
 | `RenderBundleDescriptor.checkFeatures` | `createRenderBundleEncoder`, once `renderBundles` is granted | nothing yet; a bundle's view mask, when it comes, asks `multiview` |
 | `RenderPassDescriptor.checkFeatures` | `beginRenderPass` | `renderToArrayLayer`, `renderToMipLevel`, `occlusionQuery`, `timestampQuery`, `multiview` for a `viewMask`, `exactIntegerClear` for an integer clear with a channel past 2^24; and an `ArgumentError` for a clear whose `ClearColorKind` is not its target format's |
@@ -561,7 +564,7 @@ last one and throws a `DeviceResourceException`, since a limit is not a
 feature. What a descriptor cannot know (which formats a device holds,
 whether it creates general textures at all) is the device's to refuse.
 
-The three with nothing to ask yet are there since 1.0.0-rc.2 because a
+The hooks with nothing to ask yet are there since 1.0.0-rc.2 because a
 backend that overrides `createPipelineFrom` or `createRenderBundleEncoder`
 calls nothing else of the HAL a minor could teach about a new field: without
 the call, a 1.0 backend would build a pipeline without specialisation

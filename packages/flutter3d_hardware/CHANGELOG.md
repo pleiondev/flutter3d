@@ -15,6 +15,15 @@ and `migrate` rewrite the rest.
   has given it since compute stopped being asked where to run; it stays,
   still listed in `values` and read by `byName`, so a `switch` written
   against 1.0.0-rc.1 compiles, and goes at 2.0.0.
+- **A copy location, an indexed draw and a buffer layout can be asked
+  for features.** `TextureCopyLocation`, `IndexedDraw` and `BufferLayout`
+  gain `checkFeatures(features, backend:)`, empty at 1.0, which every
+  backend here calls where it takes one (the copies, `drawIndexed`,
+  `multiDraw`, and `PipelineDescriptor.checkFeatures` for each buffer of
+  its layout); a structure rule holds them to it. A field a minor adds
+  with its feature (an aspect on a copy, a half-float vertex format) is
+  then refused by a backend written before it rather than ignored. An
+  outside backend owes the same calls.
 - **`RecordingDevice` forwards the whole contract.** `isSoftware`,
   `shareableKinds`, texture and buffer export and import, every fence
   call, `releaseComputePipeline` and `releaseRenderBundle` reach the device

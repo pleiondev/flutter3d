@@ -308,12 +308,16 @@ final class CpuRenderBundleEncoder extends PassEncoder
 
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_features, backend: cpuBackendName);
     checkIndexedDraw(draw, _features);
     _record((p) => p.drawIndexed(draw));
   }
 
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_features, backend: cpuBackendName);
+    }
     _features.require(DeviceFeature.multiDraw, backend: cpuBackendName);
     for (final draw in draws) {
       checkIndexedDraw(draw, _features);

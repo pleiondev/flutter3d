@@ -5427,8 +5427,9 @@ List<Finding> _computeEncodersCheck() {
   return found;
 }
 
-/// The overrides of [descriptorCreators] that hand the descriptor to
-/// another device which checks it, keyed `path Class.member`, with why.
+/// The overrides of [descriptorCreators] and [descriptorTakers] that hand
+/// the descriptor to another device or encoder which checks it, keyed
+/// `path Class.member`, with why.
 const Map<String, String> delegatingDescriptorCreators = <String, String>{
   'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createPipelineFrom':
       'records the call and hands the descriptor to the inner device, which '
@@ -5445,6 +5446,28 @@ const Map<String, String> delegatingDescriptorCreators = <String, String>{
   'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createRenderBundleEncoder':
       'records the call and hands the descriptor to the inner device, which '
       'checks it',
+  // W4 (1.0.0-rc.2): the encoder members that take a copy location or an
+  // indexed draw, `descriptorTakers`.
+  'flutter3d_hardware/lib/src/trace/recording_device.dart _RecordingEncoder.drawIndexed':
+      'records the draw, or hands one with a base vertex to the inner '
+      'encoder, which checks it; either way the inner encoder draws it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart _RecordingEncoder.multiDraw':
+      'hands the draws to the inner encoder, which checks them',
+  'flutter3d_core/lib/src/engine/render/depth_turn.dart DepthTurningEncoder.drawIndexed':
+      'a renderer wrapper that hands the draw to the backend pass, which '
+      'checks it',
+  'flutter3d_core/lib/src/engine/render/depth_turn.dart DepthTurningEncoder.multiDraw':
+      'a renderer wrapper that hands the draws to the backend pass, which '
+      'checks them',
+  'flutter3d_impeller/lib/src/gpu_transfer_encoder.dart GpuTransferEncoder.copyTextureToTexture':
+      'refuses every copy by its feature, which Impeller never lists; reads '
+      'no location',
+  'flutter3d_impeller/lib/src/gpu_transfer_encoder.dart GpuTransferEncoder.copyBufferToTexture':
+      'refuses every copy by its feature, which Impeller never lists; reads '
+      'no location',
+  'flutter3d_impeller/lib/src/gpu_transfer_encoder.dart GpuTransferEncoder.copyTextureToBuffer':
+      'refuses every copy by its feature, which Impeller never lists; reads '
+      'no location',
 };
 
 /// **A backend that creates from a pipeline or bundle descriptor checks
@@ -5454,7 +5477,9 @@ const Map<String, String> delegatingDescriptorCreators = <String, String>{
 /// its feature reaches a backend written before it, which otherwise builds
 /// the pipeline or records the bundle without it. An override that only
 /// throws refuses every descriptor already; [delegatingDescriptorCreators]
-/// lists the ones that hand the descriptor on, with why.
+/// lists the ones that hand the descriptor on, with why. Since 1.0.0-rc.2
+/// the same holds for the encoder members in [descriptorTakers]: a copy
+/// asks each `TextureCopyLocation`, an indexed draw each `IndexedDraw`.
 ///
 /// Mutation: take `checkFeatures` out of the CPU device's
 /// `createRenderBundleEncoder`, and this names
@@ -5467,9 +5492,11 @@ List<Finding> _descriptorCreatorsCheck() {
     if (!lib.existsSync()) continue;
     for (final file in dartFilesIn(lib)) {
       final path = '$name/lib/${relative(file, lib)}';
-      for (final member in uncheckedDescriptorOverridesIn(
-        file.readAsStringSync(),
-      )) {
+      final source = file.readAsStringSync();
+      for (final member in <String>[
+        ...uncheckedDescriptorOverridesIn(source),
+        ...uncheckedDescriptorOverridesIn(source, members: descriptorTakers),
+      ]) {
         final key = '$path $member';
         if (delegatingDescriptorCreators.containsKey(key)) {
           listed.add(key);

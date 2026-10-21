@@ -690,6 +690,7 @@ abstract base class WebGpuRecorder extends PassEncoder {
   /// [draw] with a base vertex and a first instance, both core in WebGPU.
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_device.features, backend: _backend);
     if (draw.usesBaseVertexOrInstance) {
       _device.features.require(
         DeviceFeature.baseVertexBaseInstance,
@@ -719,6 +720,9 @@ abstract base class WebGpuRecorder extends PassEncoder {
   /// and the bind group cache makes every one after the first a lookup.
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_device.features, backend: _backend);
+    }
     _device.features.require(DeviceFeature.multiDraw, backend: _backend);
     for (final draw in draws) {
       drawIndexed(draw);

@@ -188,6 +188,8 @@ final class WebGpuTransferEncoder extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_features, backend: _backend);
+    destination.checkFeatures(_features, backend: _backend);
     _features.require(DeviceFeature.textureCopy, backend: _backend);
     _open();
     final a = source.texture;
@@ -283,6 +285,7 @@ final class WebGpuTransferEncoder extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    destination.checkFeatures(_features, backend: _backend);
     _features.require(DeviceFeature.bufferTextureCopy, backend: _backend);
     _open();
     _uses(source, BufferUsage.copySource, 'source');
@@ -322,6 +325,7 @@ final class WebGpuTransferEncoder extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_features, backend: _backend);
     _features.require(DeviceFeature.bufferTextureCopy, backend: _backend);
     _open();
     _uses(destination, BufferUsage.copyDestination, 'destination');

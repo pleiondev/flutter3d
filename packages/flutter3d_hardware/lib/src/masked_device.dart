@@ -886,6 +886,7 @@ final class _MaskedPass extends PassEncoder with CommandEncoder {
 
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_features, backend: _backend);
     if (draw.usesBaseVertexOrInstance) {
       _require(DeviceFeature.baseVertexBaseInstance);
     }
@@ -894,6 +895,9 @@ final class _MaskedPass extends PassEncoder with CommandEncoder {
 
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_features, backend: _backend);
+    }
     _require(DeviceFeature.multiDraw);
     if (draws.any((IndexedDraw d) => d.usesBaseVertexOrInstance)) {
       _require(DeviceFeature.baseVertexBaseInstance);
@@ -1234,6 +1238,8 @@ final class _MaskedTransfer extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_device.features, backend: _device.backendName);
+    destination.checkFeatures(_device.features, backend: _device.backendName);
     _require(DeviceFeature.textureCopy);
     _inner.copyTextureToTexture(
       source,
@@ -1253,6 +1259,7 @@ final class _MaskedTransfer extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    destination.checkFeatures(_device.features, backend: _device.backendName);
     _require(DeviceFeature.bufferTextureCopy);
     _inner.copyBufferToTexture(
       source,
@@ -1273,6 +1280,7 @@ final class _MaskedTransfer extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_device.features, backend: _device.backendName);
     _require(DeviceFeature.bufferTextureCopy);
     _inner.copyTextureToBuffer(
       source,
