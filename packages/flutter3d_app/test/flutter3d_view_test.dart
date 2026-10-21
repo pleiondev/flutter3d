@@ -9,8 +9,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
-import 'package:flutter3d_core/data_plugins.dart'
-    show RuntimeBackends, RuntimeShaders;
+import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
 import 'package:flutter3d_hardware/testing.dart' show FakeBackend;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -759,16 +758,21 @@ void main() {
     expect(engine!.decoders.textureCodecs.codecs.single.name, 'acme_ink.pix');
   });
 
-  testWidgets('with the run-time shaders among the registries, a plugin is '
-      'told the backend they build for', (tester) async {
+  testWidgets('a plugin is told the device\'s id, with or without the '
+      'run-time shaders', (tester) async {
     // A data plugin's materials and render steps install only where the
-    // host names a backend. Mutation: build the loop without one, and they
-    // say "this engine draws nothing" though the application handed the
-    // shaders to build them with.
-    Future<String?> told(List<PluginRegistry> Function(Renderer) extra) async {
+    // host names a backend, and a manifest's `backends` is matched against
+    // it. Mutation: name the backend only from a `RuntimeShaders`, as
+    // before, and a view without one says it draws nothing and runs every
+    // plugin whatever backends it names.
+    Future<String?> told(
+      List<PluginRegistry> Function(Renderer) extra, {
+      Set<BackendId> backends = const <BackendId>{},
+      void Function(Flutter3dEngine engine)? onCreated,
+    }) async {
       final device = FakeBackend();
       final renderer = Renderer.create(device: device);
-      final plugin = _BackendPlugin();
+      final plugin = _BackendPlugin(backends);
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
@@ -787,29 +791,49 @@ void main() {
                 plugins: <Flutter3dPlugin>[plugin],
                 registries: extra(renderer),
               ),
+              onCreated: onCreated,
             ),
           ),
         ),
       );
       await tester.pump();
       await tester.pumpWidget(const SizedBox());
-      expect(plugin.installed, isTrue);
       return plugin.backend;
     }
 
-    expect(await told((_) => const <PluginRegistry>[]), isNull);
+    // A `FakeBackend` answers `fakebackend`.
+    const fake = BackendId('fakebackend');
+    expect(await told((_) => const <PluginRegistry>[]), fake);
     expect(
       await told(
         (Renderer renderer) => <PluginRegistry>[
           RuntimeShaders(
-            backend: 'Impeller',
+            backend: fake,
             loadShaders: renderer.device.loadShaders,
             addMaterials: renderer.renderSteps.addMaterials,
             prebuilt: readPluginStage,
           ),
         ],
       ),
-      RuntimeBackends.impeller,
+      fake,
+    );
+
+    // The view enforces `backends`: a plugin for the software rasteriser
+    // is installed switched off on any other device, with the reason.
+    PluginManager? plugins;
+    expect(
+      await told(
+        (_) => const <PluginRegistry>[],
+        backends: const <BackendId>{BackendId.cpu},
+        onCreated: (engine) => plugins = engine.loop.plugins,
+      ),
+      isNull,
+      reason: 'never installed',
+    );
+    expect(plugins!.isEnabled('acme_told.view'), isFalse);
+    expect(
+      plugins!.statuses.single.reason,
+      allOf(contains('cpu'), contains('fakebackend')),
     );
   });
 
@@ -846,21 +870,23 @@ void main() {
   });
 }
 
-/// A plugin that writes down the backend its host names.
+/// A plugin, for [backends], that writes down the backend its host names.
 final class _BackendPlugin extends Flutter3dPlugin {
-  bool installed = false;
+  _BackendPlugin(this.backends);
+
+  final Set<BackendId> backends;
   String? backend;
 
   @override
-  PluginManifest get manifest => const PluginManifest(
+  PluginManifest get manifest => PluginManifest(
     id: 'acme_told.view',
-    apiVersion: PluginApiVersion(1, 0),
+    apiVersion: const PluginApiVersion(1, 0),
     touches: PluginTouches.view,
+    backends: backends,
   );
 
   @override
   void install(PluginHost host) {
-    installed = true;
     backend = host.backend;
   }
 }

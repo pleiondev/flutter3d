@@ -27,7 +27,6 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
-import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
 import 'package:flutter3d_particles/flutter3d_particles.dart'
     show ParticleSystem;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
@@ -622,9 +621,9 @@ class _Flutter3dViewState extends State<Flutter3dView>
           await devices.open(
             width: options.canvasSize.width ?? 1280,
             height: options.canvasSize.height ?? 720,
-            onFallback: (String message) {
-              refusals.add(message);
-              log.warning(message, source: _source);
+            onIssue: (Issue issue) {
+              refusals.add(issue.message);
+              log.warning(issue.message, source: _source);
             },
           );
       if (!mounted) {
@@ -655,15 +654,12 @@ class _Flutter3dViewState extends State<Flutter3dView>
         timing: loopOptions.timing,
         profile: loopOptions.profile,
         plugins: plugins.plugins,
-        // The backend the application's run-time shaders build for, where
-        // it handed some: a data plugin's materials and render steps
-        // install only where the host names one. Without them the loop
-        // says it draws nothing, as before; the view builds its own in a
-        // later release.
-        backend: plugins.registries
-            .whereType<RuntimeShaders>()
-            .firstOrNull
-            ?.backend,
+        // The device's id, the word every manifest's `backends` is matched
+        // by: a plugin for another backend is installed switched off, with
+        // the reason. Given whether or not the application handed a
+        // `RuntimeShaders`, so a data plugin's materials without one are
+        // refused by name rather than skipped as if nothing were drawn.
+        backend: device.backendId,
         registries: <PluginRegistry>[
           ...plugins.registries,
           renderer.renderSteps,

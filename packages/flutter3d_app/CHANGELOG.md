@@ -12,6 +12,13 @@ and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
 `onSceneCreated` is `onCreated`, and `tick` goes. `migrate` and
 `dart fix` rewrite all of it.
 
+- **Breaking: the view enforces a plugin's `backends`.** The loop's
+  plugins are told the drawing device's `BackendId` whether or not the
+  application handed a `RuntimeShaders`, where they were told nothing
+  without one. A plugin whose manifest leaves the device out is installed
+  switched off, with the reason, where an rc.1 view ran it; a data plugin
+  that brings materials without a `RuntimeShaders` is refused by name,
+  where it was skipped as if nothing were drawn.
 - **The software backend answers a material's debug twin.**
   `materialLanguageCompiler` builds `<name>Debug` as the material's own
   stage, the views a branch there as they always were.

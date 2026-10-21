@@ -9,6 +9,13 @@ taken is a `NameTakenException` in every registry. `addSystem` takes
 engine's anchors are named `f3d.<name>`. `dart fix` and `migrate` rewrite
 the renames.
 
+- **Breaking: a manifest names its backends by `BackendId`.**
+  `PluginManifest.backends` is a `Set<BackendId>` and `runsOn` takes a
+  `BackendId`; both sides are compared normalised, and a manifest file's
+  `backends` key is read through `BackendId.normalize`, so `WebGL2`,
+  `webgl2` and `webgl` are one backend. The constructor still takes the
+  rc.1 `Set<String>`. `PluginManager.backend` is normalised the same way,
+  and `BackendId` is exported here.
 - **`PluginTestHost`, a host for a plugin's tests.** In
   `package:flutter3d_plugin_api/testing.dart`: a `PluginManager` over
   `TestLoop`, `TestEvents` and `TestComponents`, which write down what a

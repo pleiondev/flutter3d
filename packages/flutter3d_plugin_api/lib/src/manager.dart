@@ -83,17 +83,19 @@ final class PluginManager {
   /// [events] and the rest of [registries], which a plugin finds by type.
   ///
   /// A null [backend] lets every plugin run whatever `backends` its manifest
-  /// names. [apiVersion]
+  /// names; any other is read through [BackendId.normalize], so a device's
+  /// name (`WebGL2`) is the id it stands for. [apiVersion]
   /// is the plugin API this engine provides, and every plugin is held to it;
   /// [profile] is handed to each plugin as `PluginHost.profile`.
   PluginManager({
     required this.loop,
     required this.events,
     Iterable<PluginRegistry> registries = const <PluginRegistry>[],
-    this.backend,
+    String? backend,
     this.apiVersion = PluginApiVersion.current,
     this.profile = SimulationProfile.deterministic,
-  }) : _registries = List<PluginRegistry>.unmodifiable(registries);
+  }) : backend = backend == null ? null : BackendId.normalize(backend),
+       _registries = List<PluginRegistry>.unmodifiable(registries);
 
   /// What the engine's simulation promises about its numbers, handed to
   /// every plugin as `PluginHost.profile`.
@@ -109,8 +111,10 @@ final class PluginManager {
   /// The engine's registries beyond the loop and the bus, found by type.
   final List<PluginRegistry> _registries;
 
-  /// The graphics backend, matched against each manifest's backends.
-  final String? backend;
+  /// The graphics backend, matched against each manifest's backends, and
+  /// what each plugin is told as `PluginHost.backend`: a [BackendId] since
+  /// 1.0.0-rc.2.
+  final BackendId? backend;
 
   /// The API this engine provides.
   final PluginApiVersion apiVersion;
@@ -649,7 +653,7 @@ final class _Host extends PluginHost {
   PluginApiVersion get apiVersion => _manager.apiVersion;
 
   @override
-  String? get backend => _manager.backend;
+  BackendId? get backend => _manager.backend;
 
   @override
   SimulationProfile get profile => _manager.profile;

@@ -20,13 +20,13 @@ final class _Plugin extends Flutter3dPlugin {
     this.id, {
     this.dependsOn = const <String>[],
     this.api = PluginApiVersion.current,
-    this.backends = const <String>{},
+    this.backends = const <BackendId>{},
   });
 
   final String id;
   final List<String> dependsOn;
   final PluginApiVersion api;
-  final Set<String> backends;
+  final Set<BackendId> backends;
   int uninstalled = 0;
 
   @override
@@ -161,6 +161,43 @@ void main() {
       expect(manifest.toJson()['catalogue'], <String, Object?>{
         'tag': 'effects',
       });
+    });
+
+    test('names its backends by BackendId, as a person writes them', () {
+      // Mutation: read the key raw, as before. A manifest written from the
+      // device's name, `WebGL2`, runs on no engine, because the engine
+      // matches it against the device's id, `webgl`.
+      for (final written in <String>['WebGL2', 'webgl2', 'webgl']) {
+        final manifest = PluginManifest.fromJson(<String, Object?>{
+          'id': 'glow',
+          'apiVersion': '1.0',
+          'backends': <String>[written],
+        });
+        expect(manifest.backends, <BackendId>{
+          BackendId.webgl,
+        }, reason: written);
+        expect(manifest.runsOn(BackendId.webgl), isTrue, reason: written);
+        expect(manifest.runsOn(BackendId.cpu), isFalse, reason: written);
+        expect(manifest.toJson()['backends'], <String>['webgl']);
+      }
+      // An outside backend's id is kept as written, and one made in code
+      // from a device's name matches too.
+      expect(
+        PluginManifest.fromJson(<String, Object?>{
+          'id': 'glow',
+          'apiVersion': '1.0',
+          'backends': <String>['Vulkan'],
+        }).runsOn(const BackendId('Vulkan')),
+        isTrue,
+      );
+      expect(
+        const PluginManifest(
+          id: 'glow',
+          apiVersion: PluginApiVersion.current,
+          backends: <BackendId>{BackendId('WebGL2')},
+        ).runsOn(BackendId.webgl),
+        isTrue,
+      );
     });
 
     test('an id that cannot be a namespace is refused', () {
@@ -317,7 +354,7 @@ void main() {
     test('a plugin for another backend is installed off, with a reason', () {
       final plugins = manager(backend: 'webgl')
         ..installAll(<Flutter3dPlugin>[
-          _Plugin('compute', backends: <String>{'webgpu'}),
+          _Plugin('compute', backends: <BackendId>{BackendId.webgpu}),
           _Plugin('needs-compute', dependsOn: <String>['compute']),
         ]);
       expect(loop.systems, isEmpty);
@@ -326,6 +363,17 @@ void main() {
         contains('"compute"'),
       ]);
       expect(() => plugins.enable('compute'), throwsA(isA<PluginException>()));
+    });
+
+    test('the engine\'s backend is matched by its device name too', () {
+      // Mutation: keep the manager's backend as given. An engine handed the
+      // device's name, `WebGL2`, switches off every plugin for `webgl`.
+      final plugins = manager(backend: 'WebGL2')
+        ..installAll(<Flutter3dPlugin>[
+          _Plugin('glow', backends: <BackendId>{BackendId.webgl}),
+        ]);
+      expect(plugins.isEnabled('glow'), isTrue);
+      expect(plugins.backend, BackendId.webgl);
     });
   });
 

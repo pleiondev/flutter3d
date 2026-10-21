@@ -1,5 +1,5 @@
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show PluginException;
+    show BackendId, PluginException;
 
 import 'host.dart';
 import 'plugin_ids.dart';
@@ -180,18 +180,23 @@ final class PluginManifest {
   /// installed ([idProblem]). Without [version] the plugin is
   /// [PluginVersion.none]; without [touches] it is held to every rule of
   /// [PluginTouches.simulation].
+  ///
+  /// [backends] are [BackendId]s (`{BackendId.webgpu}`). The parameter
+  /// takes the `Set<String>` it took in 1.0.0-rc.1, so a manifest written
+  /// then still compiles: a [BackendId] is a `String` at run time, and
+  /// [runsOn] reads each entry through [BackendId.normalize].
   const PluginManifest({
     required this.id,
     required this.apiVersion,
     this.version = PluginVersion.none,
     this.simulationVersion = 1,
     this.dependsOn = const <String>[],
-    this.backends = const <String>{},
+    Set<String> backends = const <BackendId>{},
     this.touches = PluginTouches.simulation,
     this.permissions = const <PluginPermission>{},
     this.description,
     this.extra = const <String, Object?>{},
-  });
+  }) : backends = backends as Set<BackendId>;
 
   /// Reads a manifest, or throws a [PluginFormatException] saying why not. Keys
   /// it does not know go to [extra].
@@ -239,7 +244,10 @@ final class PluginManifest {
       dependsOn: List<String>.unmodifiable(<String>[
         for (final entry in names('dependsOn')) liftPluginDependency(entry),
       ]),
-      backends: names('backends').toSet(),
+      // As a person writes them: `WebGL2`, `webgl2` and `webgl` are one.
+      backends: <BackendId>{
+        for (final name in names('backends')) BackendId.normalize(name),
+      },
       touches: touches is String
           ? PluginTouches.named(touches)
           : PluginTouches.simulation,
@@ -287,11 +295,17 @@ final class PluginManifest {
   /// refused with both numbers named.
   final List<String> dependsOn;
 
-  /// The graphics backends this plugin runs on, by `GraphicsDevice` name —
-  /// `'webgpu'`, `'cpu'` — or empty for all of them. A plugin that does not
-  /// run on the engine's backend is installed switched off, with the reason
-  /// in its status.
-  final Set<String> backends;
+  /// The graphics backends this plugin runs on, by [BackendId] —
+  /// `BackendId.webgpu`, `BackendId.cpu`, any of `BackendId.values` or an
+  /// outside backend's own id — or empty for all of them. A plugin that does
+  /// not run on the engine's backend is installed switched off, with the
+  /// reason in its status.
+  ///
+  /// **[BackendId]s, since 1.0.0-rc.2**, where they were strings compared
+  /// as written: the manifest's `backends` key is read through
+  /// [BackendId.normalize], so `WebGL2`, `webgl2` and `webgl` are one
+  /// backend, the one whose device answers `webgl`.
+  final Set<BackendId> backends;
 
   /// Whether it changes the simulation or only the view. Simulation by
   /// default, because that is the safe answer to get wrong: a view plugin
@@ -465,8 +479,14 @@ final class PluginManifest {
 
   /// Whether this plugin runs on [backend]; null asks about no backend in
   /// particular, which every plugin answers yes to.
-  bool runsOn(String? backend) =>
-      backend == null || backends.isEmpty || backends.contains(backend);
+  ///
+  /// Both sides are compared normalised ([BackendId.normalize]), so a
+  /// manifest made in code with `BackendId('WebGL2')` runs on `webgl` too.
+  bool runsOn(BackendId? backend) {
+    if (backend == null || backends.isEmpty) return true;
+    final id = BackendId.normalize(backend);
+    return backends.any((BackendId named) => BackendId.normalize(named) == id);
+  }
 
   /// Why [id] is not a usable name, or null when it is: an id that is not
   /// lower case letters, digits, `_`, `.` and `-`, one with `__` in it, or,
