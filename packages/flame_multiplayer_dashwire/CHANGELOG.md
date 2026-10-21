@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, nothing in the API moved.** The wire's
+constructor and connection are documented, and the entry below says why
+this package stays outside the 1.0 promise while dashwire is before 1.0.
+
 - **The engine's number, outside the 1.0 promise.** Its signatures carry
   `WireConnection` from dashwire, which is before 1.0, so a dashwire
   release may break this API in a minor, and the break is labelled here.

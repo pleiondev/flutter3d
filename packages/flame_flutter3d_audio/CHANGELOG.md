@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, one rename.** `AudioSceneComponent.dispose`
+is `close`, the word every handle that holds no GPU memory ends with now.
+`dart fix` renames the call; nothing else in the package moved.
+
 - **Breaking: `AudioSceneComponent.dispose` is `close`.** `dispose()` is
   synchronous, as Flutter's is, and an end that has to be waited for is
   `Future<void> close()`: a `Future` from `dispose` was left unawaited by

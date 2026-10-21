@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a frame's alpha shows the page behind it.**
+`1.0.0-rc.1+1` of the same day already asked for the adapter's limits on
+a pipeline layout and refused a pair over them once, by name. Since then
+the canvas composites alpha premultiplied, readback copies through a
+pool, the blend constant reaches the blend, and the browser's late
+refusals reach `errors`. GPU timings are a stream and a backend is a `BackendId`, which
+`dart fix` carries.
+
 - **The lit stages honour `occlusionAffects`.** The engine's WGSL is
   regenerated from the shared GLSL, so an occlusion map darkens the
   lights, the sky or both under every lit model, as on the other

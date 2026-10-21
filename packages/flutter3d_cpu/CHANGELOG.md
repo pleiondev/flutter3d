@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the software device draws what the others
+draw.** It draws strips and points, honours the viewport's depth range,
+stores an sRGB texture decoded, runs the standard model's injection points
+and fogs particles and splats in a height fog. Every refusal is typed,
+and the device says it is software. A backend is named by a `BackendId`, GPU timings are a stream,
+and standing in for a GPU moved to `testing.dart`
+(`cpuComputeDeviceStandingInForGpu()`), which is the one change by hand.
+
 - **The lit models honour `occlusionAffects`.** Lambert, blinn-phong,
   toon, pbr and the layered pbr darken their lights by
   `directOcclusionOf` and their ambient, environment and lightmap by

@@ -1,5 +1,17 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the shapes 1.x grows from are classes.**
+No public signature names a record; a pick is asked with a `PickRequest`
+and answers a `PickResult`; `capturePhoto` hands one `PhotoRows`; a
+projection, an occlusion test and three render hooks each take a context
+object. Scene-space members say `scene`, a mask is 32 bits, a fade is a
+`Duration`, a `LightNode` with no intensity is a sun or a bulb, and
+`RenderView` is `CameraView`. A plugin's resources and lighting models are
+namespaced, and the material language is at version 4. Fixed: a mesh past
+8192 vertices morphs, and a reshaped mesh is picked where it is drawn.
+`dart fix` and `migrate` carry most of it; the photo rows, the light's
+default and the placement hooks are by hand, each with a TODO.
+
 - **Resolves outside the workspace again.** A dev dependency on the
   null backend, an example that is not published, made `dart pub get`
   in the package fail anywhere but this repository; the corpus test

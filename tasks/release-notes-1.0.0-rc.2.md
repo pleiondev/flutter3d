@@ -5,11 +5,18 @@ The text of the GitHub Release for the tag `v1.0.0-rc.2`, for Dmitrii to
 publish with `gh release edit v1.0.0-rc.2 --notes-file` (see
 `tasks/1.0-publish.md`). This comment is for us and GitHub does not show it; the
 rest of the file is the release. Facts come from the tree and the package
-CHANGELOGs as of 2026-10-20 (`4.3Z` at `6b3c7a2ec`). A line marked **(fill)** waits for a
-number that only exists on the day: a proof on hardware, a count at the
-tag. The counts of the migration tables are the ones the migration guide
-prints, and the structure rule holds the guide to them; read them off the
-guide again at the tag.
+CHANGELOGs as of 2026-10-21 (`4.3Z` at `5ee268299`). A line marked
+**(question for Dmitrii: …)** waits for something only Dmitrii can say: a
+proof on hardware, a count at the tag, a channel that does not exist yet.
+Each one is visible on purpose, so the file cannot go to `gh release edit`
+with one left in. The counts of the migration tables are the ones the
+migration guide prints, and the structure rule holds the guide to them;
+read them off the guide again at the tag.
+
+Question for Dmitrii, before the day: the list under "What changed since
+October 14" has grown to 30 entries. The order is mine. Which three or four
+lead is yours; the records, `FrameDemand` and the photo rows are the ones a
+project from October hits first when it compiles.
 -->
 
 ## flutter3d 1.0.0-rc.2
@@ -43,7 +50,7 @@ dart pub global run flutter3d_build:migrate --dry-run .
 
 `migrate` moves your constraints, runs `dart fix` with the fix data every
 package ships, and then makes the rewrites that need resolved code. Between
-0.8 and this release the API changed in 2985 places. 358 of them need a
+0.8 and this release the API changed in 3036 places. 358 of them need a
 decision from you, and each of those gets a TODO in your code with a link
 to its entry in the
 [migration guide](https://flutter3d.pleion.dev/reference/migrating-to-1.0/).
@@ -60,8 +67,10 @@ candidate was finished. This release is the finished candidate, it
 has all 61 packages, and it breaks some of what that upload shipped.
 
 The same `migrate` command carries a project from `1.0.0-rc.1` to here. The
-table for that step has 890 entries. 50 are left to you, 201 need nothing
-at all, and `dart fix` or `migrate` does the rest.
+table for that step has 941 entries. 51 are left to you, 201 need nothing
+at all, and `dart fix` or `migrate` does the rest. Of what `migrate` does,
+201 entries are records that became classes: it rewrites every `.$1` and
+`.$2` read and every record literal into the class.
 
 What changed since October 14:
 
@@ -74,6 +83,76 @@ What changed since October 14:
   without the hook can write its own bundle with `stampedEngineBundle`,
   and `flutter3d doctor` says when the hook or an `assets:` line is
   missing.
+- **No public signature names a record.** A record can never gain a
+  field, and 1.x has to grow. Every record the API handed you or took from
+  you is a final class with named fields, `==` and `toString`: `ChunkKey`,
+  `ScreenBounds`, `HdrImage`, `collides:` as a `CollisionFilter`, a
+  model's drawn parts as `DrawnPart`, and so on through the packages.
+  `migrate` rewrites the reads and the literals. A destructuring pattern
+  you rewrite yourself, and its entry in the guide shows the class's
+  pattern.
+- **When a view draws is a `FrameDemand`.** `ViewSettings.continuous` is
+  `frames`. `FrameDemand.continuous` is still the default and draws every
+  refresh, so a view that set nothing draws as it did.
+  `FrameDemand.onRequest` draws when the view is built again or when you
+  call `Flutter3dEngine.requestFrame()`, so an orbit or a loader can ask
+  for a frame without rebuilding the widget. `migrate` writes
+  `continuous: x` as `frames: x ? FrameDemand.continuous :
+  FrameDemand.onRequest`.
+- **A photo's rows are a `PhotoRows`, and a pick has a request.**
+  `capturePhoto`'s `onRows` takes one `PhotoRows` (`bytes`, `top`,
+  `count` and the photo's `width`) where it took three positional
+  arguments. This one is by hand: `dart fix` has no rule that rewrites a
+  closure's parameters, so `migrate` leaves a TODO linked to the entry.
+  `capturePhotoImage` (new) gives you a `ui.Image` on the software and
+  WebGPU devices as well as on Impeller. `Renderer.pick` (new) takes a
+  `PickRequest` and answers a `PickResult`, so what a later pick reports
+  arrives as a field of the result. `pickPixel` stays.
+- **A reshaped mesh is picked where it is drawn.** After
+  `DeviceMesh.overwriteVertices`, a raycast hits the new surface and the
+  node's box holds it, with no `markBoundsDirty()`. A tap used to hit the
+  surface as it was uploaded. `DeviceMesh.source` is a getter now, and a
+  read compiles as before.
+- **A web view shows the frame as it was drawn.** The WebGL2 canvas kept
+  the size the device was opened at, so a large window showed a
+  1280×720 frame stretched by CSS. It takes the frame's size now, and
+  `DeviceSettings.canvasSize` sets that size (by default the layout times
+  the pixel ratio). The WebGPU canvas composites alpha premultiplied, so a
+  view with a transparent clear shows the page behind it, as the other
+  three presenters did. On the web a second live view on a device that
+  another view shows is refused with a `DeviceUnavailableException`; it
+  used to take the canvas and leave the first view blank.
+- **Reduce motion is honoured.** While the platform asks for less motion
+  (`MediaQuery.disableAnimations`), `Model3D`'s clip and `Particles3D`
+  hold still. `respectReduceMotion: false` keeps motion that means
+  something.
+- **A model keeps more of its file.** `ModelInstance.indexOf` and
+  `extrasOf` lead a picked node back to its node in the asset and its glTF
+  `extras`, so a picked wall can answer its IFC id. Morph targets are
+  known by name (`MorphState.setWeight` takes one, `copyWeightsFrom`
+  matches a garment's shapes to a body's), and `Skeleton.rebound` moves a
+  garment's skeleton onto a body by joint name. A mesh past 8192 vertices
+  keeps its morphs: its delta texture was wider than any device allows,
+  so a ten-thousand-vertex head loaded without expressions. A glTF line or
+  point primitive is named in a warning when it is dropped, and a decoder
+  can read its file in ranges (`ModelDecoder.ranged`).
+- **Smaller additions.** `OrbitController.animateTo` flies to a point,
+  and pitch and yaw limits bound every turn. `RenderSettings.dataColors()`
+  draws the exact colour a material wrote and keeps edge smoothing. A
+  polyline made without a viewport size keeps its width through a resize.
+  `Material3D(extensions:)` reaches clear coat and sheen.
+  `Flutter3dAppLocalizations.delegateFor` adds a language with one table
+  and one call. An outside feed in `flutter3d_sim` is a `DataSource`.
+- **Less copying.** On Impeller a widget drawn into a texture is wrapped
+  where it was read back with `toByteData` and uploaded again every frame.
+  WebGPU and the wgpu sidecar take readback staging buffers from a pool,
+  and wgpu keeps a kernel's last eight bind groups. A liquid's
+  cross-section modes and its meniscus are solved once per shape and
+  shared between vessels.
+- **Two fixes in the C physics core.** Copying or zeroing nothing at a
+  null pointer no longer reaches `memcpy` and `memset`, which the
+  sanitizer on Linux reported as undefined behaviour. The core builds
+  clean for x86-64 Linux under clang with `-Werror` in both precisions.
 - **Your own material has a page:**
   [Your own material](https://flutter3d.pleion.dev/core/own-material/),
   from `init` to a `.f3dmat` drawn on every backend, and which backend
@@ -162,7 +241,8 @@ What changed since October 14:
   it, [Testing a game](https://flutter3d.pleion.dev/reference/testing-a-game/).
 - **Replays** name the physics they were recorded on and check the
   simulation they are played back on.
-- **A cookbook.** Twenty tasks, one file each and none over forty lines,
+- **A cookbook.** Twenty-six tasks, one file each and none over forty lines
+  of code,
   in [`examples/cookbook`](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook).
   CI draws a frame of every recipe on the software rasteriser.
 
@@ -191,19 +271,31 @@ is on the site.
 I would rather say this here than have someone find it.
 
 - **Phones.** Frame pacing is measured on a Mac: 660 frames of the shooter
-  tape, p99 12.25 ms, no frame over 50 ms (`doc/pacing/macos.md`). The A55
-  and the iPhone 13 runs, and the two-hour soak: **(fill)**.
+  tape, p99 12.25 ms, no frame over 50 ms (`doc/pacing/macos.md`). No
+  phone has a pacing file in the tree yet. **(question for Dmitrii: the
+  A55 and iPhone 13 runs and the two-hour soak, done by the tag, or
+  stated here as not measured?)**
 - **The C physics core across platforms.** dart2js and dart2wasm agree
   with the native library on all 22 digests of the two tapes
-  (`doc/parity/c-core.md`). Android, iOS, Linux and MSVC: **(fill)**.
+  (`doc/parity/c-core.md`). The Android, iOS, Linux and MSVC columns of
+  that table still read "to measure". The Linux and MSVC columns come from
+  the tape-parity workflow, which runs on the tag; Android and iOS are
+  played by hand. **(question for Dmitrii: the four columns as they stand
+  at the tag.)**
 - **Windows.** CI builds the games and the editor and runs the native
   physics tests under MSVC. Nobody had played a game on Windows when I
   wrote this. The session that will is written down in
-  `doc/windows-session.md`; its result: **(fill)**.
-- **The nightly on the GPU runner**: **(fill: green nights in a row at the
-  tag)**.
+  `doc/windows-session.md`, and no `doc/windows/<date>.md` from it exists
+  yet. **(question for Dmitrii: played before the tag, and with what
+  result, or does this line stay as it is?)**
+- **The nightly on the GPU runner.** rc.2 waits for three green nights
+  in a row (`tool/nightly_badge.sh`). **(question for Dmitrii: the count
+  on the badge at the tag.)**
 - **App sizes.** A web build of `flutter3d_app`'s example loads 1.78 MB
-  with its shaders. APK and IPA: **(fill)**.
+  with its shaders. A release APK of the same example for arm64 is
+  20,775,093 bytes, 19.8 MiB (measured 2026-10-19). The IPA is not
+  measured yet. **(question for Dmitrii: an IPA number by the tag, or
+  "not measured"?)**
 
 ### What comes next
 
@@ -211,6 +303,8 @@ I would rather say this here than have someone find it.
 viewer widget, text and sprites, video on a surface, more lighting models,
 terrain and WebXR, and the cookbook loading its models from the model hub.
 1.0.0 follows rc.3, once the hub's server is running.
+**(question for Dmitrii: "changes nothing in it" is a promise in your
+name. Keep it as written, and say a date for rc.3 or leave dates out?)**
 
-Bugs and questions: **(fill: the issue tracker, Discussions and the chat
-channel, once they exist)**.
+Bugs and questions: **(question for Dmitrii: which of the issue tracker,
+Discussions and a chat channel are open on the day, and their links.)**

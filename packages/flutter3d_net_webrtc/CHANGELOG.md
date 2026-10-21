@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a reliable message arrives in order
+again.** The transport opens an ordered channel beside the unordered one,
+and the signalling handshake carries a version under the engine's key. A
+peer on `1.0.0-rc.1` does not connect to this one.
+
 - **A reliable message arrives in order again.** The transport opened one
   unordered channel, so every message was retransmitted but none was
   ordered, which broke what `PeerSend.reliable` promises and what a

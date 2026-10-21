@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a stale shader bundle is refused and says
+how to cure it.** `1.0.0-rc.1+1` of the same day already carried the
+bundle compiled from the current sources. Since then a bundle from
+another Flutter engine revision is refused as well as one from another
+Dart, the refusal names `dart run flutter3d_build:init`, and
+`stampedEngineBundle` writes a bundle without the hook. A widget drawn
+into a texture is wrapped with no copy. GPU timings are a stream and a
+backend is a `BackendId`; `dart fix` carries both.
+
 - **A bundle from another engine revision is refused.** The engine's bundle
   is held to the Flutter engine revision in its stamp as well as to the
   Dart, when the application knows its own (`FlutterVersion.engineRevision`,

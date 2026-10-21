@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, nothing in the API moved.** The fix data
+`dart fix` reads is regenerated from the current migration tables. This
+version goes up with the rest of the engine.
+
 - **Breaking: public constants are lowerCamelCase, without the k prefix,
   as Effective Dart asks.** `kSamplesAsset` is `samplesAsset`,
   `kSamplesPath` is `samplesPath`. The values are the same; `dart fix`

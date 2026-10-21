@@ -1,5 +1,9 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a panel runs a typed command.** A panel id
+taken twice is a `NameTakenException`, and the results that were records
+are final classes, which `migrate` rewrites.
+
 - **A panel id taken is a `NameTakenException`.** `EditorPanels.addPanel`
   refused it with an `ArgumentError`; it is the `PluginException` every
   other registry throws, naming whose it is.

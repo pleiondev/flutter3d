@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a time says its unit.** A time held in a
+`double` ends in `Seconds` (`OrbitFraming.lookAheadSeconds` and the rest),
+`ImpulseShake.advance` is `update`, and a concept with two spellings has
+one. `dart fix` renames every use.
+
 - **Breaking: `ImpulseShake.advance` is `update`.** A frame's time goes to
   `update`, and `advance` is playback's alone. `dart fix` renames the calls.
 - **Breaking: `OrbitFraming.lookAhead` is `lookAheadSeconds`.** A time in a

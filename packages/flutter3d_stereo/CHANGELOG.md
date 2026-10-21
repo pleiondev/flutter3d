@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a head can be turned by a test.**
+`ScriptedHeadTracker` is new. `LessonStereoView.onTick` is `onFrame`,
+handed the frame being drawn, which is changed by hand; `RenderView` is
+`CameraView` and a time in a `double` ends in `Seconds`, which `dart fix`
+renames.
+
 - **`ScriptedHeadTracker`, a head a test turns.** A pose is seen only while
   the tracker follows it, as a sensor nobody listens to reports nothing.
 - **Breaking: one concept has one spelling.** A field of view is

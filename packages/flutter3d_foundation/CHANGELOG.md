@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a format keeps what it does not know, one
+level down too.** `FormatDocument.nestedUnknownIn` and `writeNested` carry
+a nested object's unknown keys through a read and a write, and
+`FormatSpec.wholeNumber` reads a number. `FormatSpec.open` is `read`, and
+the results that were records are final classes; `dart fix` and `migrate`
+rewrite both.
+
 - **Breaking: `FormatSpec.open` is `FormatSpec.read`.** It checks a document
   the caller already holds and lifts it to the version this build writes:
   nothing is opened and nothing waits. Same arguments and refusals; `dart

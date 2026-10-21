@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the air holds water and a drop holds its
+edge.** `WorldProperties.airHumidity` and
+`MaterialPair.contactAngleHysteresis` are new, written to JSON only when
+they are not the default, so a standard world reads and digests as
+before. Nothing that went up on 2026-10-14 broke.
+
 - **The air holds water.** `WorldProperties.airHumidity`, its relative
   humidity from nought to one, half saturated by default
   (`standardRelativeHumidity`), in `copyWith`, the JSON and

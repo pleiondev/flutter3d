@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the kernel language is at version 2, with
+atomic buffers.** Every word of it says the version it arrived in, and
+its vocabulary is a file. `morph.glsl` wraps a wide mesh's deltas into
+rows, the occlusion map can darken the lights or the sky alone, and a
+backend's compiler runs as a process of its own. `MaterialCompiler.backend`
+is a `BackendId`, which a compiler of your own overrides by hand; the
+registry's `register` is `add`, and a prepared stage's rows are classes,
+which `dart fix` and `migrate` rewrite.
+
 - **`lib/morph.glsl` wraps a wide mesh's deltas into rows.**
   `MorphInfo.morph_params.w`, unused until now, carries the rows one delta
   stream takes, and a vertex is read at `v % width`, `v / width`, so a mesh

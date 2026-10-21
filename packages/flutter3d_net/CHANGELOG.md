@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the wire is protocol 3.1, and 3.0 is
+refused.** The relay and the party speak under the reserved `f3d` key,
+the relay signs what it forwards in a party, and `joinParty` reads the
+welcome's protocol. A machine on `1.0.0-rc.1` does not play with this
+one. `EngineRollback.advance` is `step`, `RollbackSession.advance` is
+`stepOnce`, event callbacks begin with `on`, `tick` goes, and `LoopState`
+and the other records are final classes. `dart fix` and `migrate`
+rewrite the Dart.
+
 - **Protocol 3.0 is refused.** The published `1.0.0-rc.1` sent the relay's
   and the party's messages bare under protocol 3.0, and a hello let any two
   minors of one major play, so a 3.0 machine and a 3.1 machine misread each

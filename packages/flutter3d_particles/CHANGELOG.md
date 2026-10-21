@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a particle system moves its origin as a
+scene does.** `ParticleSystem.shiftOrigin` takes the `WorldPosition` the
+origin moves to, where it took an offset as three doubles; that call is
+changed by hand, with a TODO. `advance` is `update`, `ParticleSpin.rate`
+is in radians a second, a time in a `double` ends in `Seconds`, and
+`RenderView` is `CameraView`, which `dart fix` renames. A particle fogs as
+the air at its own height does.
+
 - **Breaking: `ParticleSystem.advance` is `update`.** A frame's time goes
   to `update`, which spends it in fixed sub-steps of `step`; `advance` is
   playback's alone. `dart fix` renames the calls.

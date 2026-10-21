@@ -1,5 +1,12 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a sky preset is lit in lux.**
+`SkyPreset.sunIntensity` and `ambientIntensity` are `sunIlluminance` and
+`ambientIlluminance`; a track file keeps its keys and converts on read,
+and a preset written in code is converted by hand, with a TODO. `rpm` is
+`engineSpeed`, `tuning` is `settings`, times in a `double` end in
+`Seconds`, and `tick` goes. `dart fix` renames the rest.
+
 - **Breaking: `SkyPreset.sunIntensity` and `ambientIntensity` are
   `sunIlluminance` and `ambientIlluminance`, in lux.** They were Dart
   fields of a value type in the level format's light scale; the reader

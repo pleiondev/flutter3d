@@ -1,5 +1,13 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, an editor plugin gets menus and
+commands.** A plugin adds menus, toolbar entries and tool modes, a
+document command is the plugin API's command value, and a command reaches
+an agent only when it says what it does and is listed in `tools`. A name
+taken is a `NameTakenException`, and `LightView`, `Picked` and the other
+results that were records are final classes. `dart fix` and `migrate`
+rewrite the rest.
+
 - **`ImportRequest.settings` carries a plugin's own import settings.** The
   `<pluginId>.<setting>` keys of the manifest rule that matches a file,
   without the id; empty when nothing says any. A setting added later needs

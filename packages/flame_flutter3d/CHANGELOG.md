@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, the bridge speaks the engine's new
+names.** `RenderView` is `CameraView`, `RigidBodyComponent` is
+`FlameRigidBody`, `onRendererReady` is `onCreated`, the cameras' `advance`
+is `update`, and `ColliderRegistry` adds and removes. Results that were
+records are final classes, and the redraw hook answers a `Registration`.
+`dart fix` and `migrate` rewrite these. `overrideSharedDeviceOpener` is
+the one change by hand, because an opener now takes a `DeviceRequest`.
+New: `SpriteBillboardComponent(castsShadow:)`.
+
 - **Breaking: the redraw hook and the test opener answer `Registration`s.**
   `HasFlutter3d.redrawer3d` was a field the widget set and cleared by
   identity; `addRedrawer3d` takes the function and answers a

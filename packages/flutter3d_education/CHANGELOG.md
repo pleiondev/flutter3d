@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a lab's numbers carry their units.** A
+pendulum requires the gravity it swings in, where it defaulted to the
+Earth's, `PendulumSimulation.lengthMeters` is `length` (in metres, as
+every length is), and `LabClock.advance` is `update`. `dart fix` makes
+each change, `gravity: 9.81` included.
+
 - **Breaking: `LabClock.advance` is `update`.** A frame's time goes to
   `update`, and `advance` is playback's alone. `dart fix` renames the calls.
 - **Breaking: a pendulum names its gravity.** `PendulumSimulation` and

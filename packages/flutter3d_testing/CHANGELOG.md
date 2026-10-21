@@ -1,5 +1,11 @@
 ## 1.0.0-rc.1
 
+**Since the 2026-10-14 upload, a game's edges come with their fakes.**
+A plugin's tests have a host, a replay refuses a run on another physics
+backend, `replayGolden` and `replayPacing` take the simulation to check,
+and a missing golden fails on CI. A quality scene builds a `QualityShot`
+and `RenderView` is `CameraView`, which `migrate` and `dart fix` rewrite.
+
 - **A plugin's tests have a host.** The library exports
   `package:flutter3d_plugin_api/testing.dart`: `PluginTestHost`, over a
   `TestLoop`, `TestEvents` and `TestComponents` the engine keeps compiling,
