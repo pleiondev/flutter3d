@@ -3,7 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_core/flutter3d_core.dart' show RenderSettings;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show LightType, WorldPosition;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show LinearColor;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -344,7 +345,7 @@ final class LightOptimizer {
     final ea = _energy(first);
     final eb = _energy(second);
     final weight = ea + eb <= 0.0 ? 0.5 : eb / (ea + eb);
-    final at = first.position + (second.position - first.position) * weight;
+    final at = WorldPosition.lerp(first.position, second.position, weight);
     final radiance =
         _rgb(first.color) * first.intensity +
         _rgb(second.color) * second.intensity;
@@ -361,7 +362,7 @@ final class LightOptimizer {
       first,
       radiance,
       extra: <String, Object?>{
-        'at': _tidied(at),
+        'at': <double>[_tidy(at.x), _tidy(at.y), _tidy(at.z)],
         'range': _tidy(reach),
         if (first.type == LightType.spot) 'direction': _tidied(direction),
         if (first.castsShadow || second.castsShadow) 'castsShadow': true,

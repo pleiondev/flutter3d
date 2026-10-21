@@ -39,6 +39,7 @@ import 'package:vector_math/vector_math.dart';
 import 'brush.dart';
 import 'brush_surface.dart';
 import 'heightfield.dart';
+import 'json_write_through.dart' show asFloat32;
 
 /// A field cut into tiles of [tileCells] cells a side, each buildable at any
 /// of [levels] resolutions.
@@ -106,11 +107,15 @@ final class HeightfieldTiles {
     }
     final cell = field.cellSize;
     return Aabb3.minMax(
-      Vector3(field.origin.x + c0 * cell, low, field.origin.z + r0 * cell),
       Vector3(
-        field.origin.x + (c0 + tileCells) * cell,
+        asFloat32(field.origin.x) + c0 * cell,
+        low,
+        asFloat32(field.origin.z) + r0 * cell,
+      ),
+      Vector3(
+        asFloat32(field.origin.x) + (c0 + tileCells) * cell,
         high,
-        field.origin.z + (r0 + tileCells) * cell,
+        asFloat32(field.origin.z) + (r0 + tileCells) * cell,
       ),
     );
   }
@@ -146,8 +151,8 @@ final class HeightfieldTiles {
 
     void put(int v, int column, int row, double drop) {
       final cell = field.cellSize;
-      final x = field.origin.x + column * cell;
-      final z = field.origin.z + row * cell;
+      final x = asFloat32(field.origin.x) + column * cell;
+      final z = asFloat32(field.origin.z) + row * cell;
       positions
         ..[v * 3] = x
         ..[v * 3 + 1] = field.sample(column, row) - drop

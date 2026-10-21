@@ -19,6 +19,8 @@ import 'dart:math' as math;
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_demo_content/shooter_sample.dart';
 import 'package:flutter3d_demo_dungeon/src/staging.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -225,7 +227,10 @@ void main() {
     final exit = game.mechanisms['way_down']! as Exit;
 
     expect(
-      game.walkTo(key.position, until: () => game.player.keys.contains('iron')),
+      game.walkTo(
+        key.position.toVector3Relative(WorldPosition.origin),
+        until: () => game.player.keys.contains('iron'),
+      ),
       isTrue,
       reason: 'never picked up the key at ${key.position}',
     );

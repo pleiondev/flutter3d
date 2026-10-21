@@ -10,12 +10,14 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 Brush _box(double x, double y, double z, double sx, double sy, double sz) =>
-    Brush(center: Vector3(x, y, z), size: Vector3(sx, sy, sz));
+    Brush(center: WorldPosition(x, y, z), size: Vector3(sx, sy, sz));
 
 /// Three rooms in a row along X, each 8 m square and 4 m high, floors and
 /// ceilings included. Room A (x 0..8) and room B (x 10..18) share a wall with

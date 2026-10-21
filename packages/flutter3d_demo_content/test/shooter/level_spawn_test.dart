@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter3d_demo_content/shooter_sample.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show LightType, Severity;
+    show LightType, Severity, WorldPosition;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -289,13 +289,13 @@ void _anotherGameTests() {
   Level levelWith(String kind) => Level(
     name: 'other',
     brushes: <Brush>[
-      Brush(center: Vector3(0, -0.5, 0), size: Vector3(8, 1, 8)),
+      Brush(center: WorldPosition(0, -0.5, 0), size: Vector3(8, 1, 8)),
     ],
     entities: <EntityDef>[
-      EntityDef(type: EntityTypes.playerSpawn, position: Vector3.zero()),
+      EntityDef(type: EntityTypes.playerSpawn, position: WorldPosition.origin),
       EntityDef(
         type: ShooterEntities.monster,
-        position: Vector3(2, 0, 0),
+        position: WorldPosition(2, 0, 0),
         properties: <String, Object?>{'kind': kind},
       ),
     ],
@@ -337,10 +337,13 @@ void _anotherGameTests() {
       final level = Level(
         name: 'a quiet room',
         brushes: <Brush>[
-          Brush(center: Vector3(0, -0.5, 0), size: Vector3(8, 1, 8)),
+          Brush(center: WorldPosition(0, -0.5, 0), size: Vector3(8, 1, 8)),
         ],
         entities: <EntityDef>[
-          EntityDef(type: EntityTypes.playerSpawn, position: Vector3.zero()),
+          EntityDef(
+            type: EntityTypes.playerSpawn,
+            position: WorldPosition.origin,
+          ),
         ],
         lights: <LevelLight>[
           LevelLight(type: LightType.directional, direction: Vector3(0, -1, 0)),

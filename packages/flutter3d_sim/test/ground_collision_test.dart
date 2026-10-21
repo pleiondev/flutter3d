@@ -12,6 +12,8 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
@@ -20,7 +22,7 @@ import 'package:vector_math/vector_math.dart';
 /// A field that is level nowhere and symmetric about nothing, so an answer
 /// taken from the wrong cell, the wrong axis or the wrong corner is a different
 /// number rather than a lucky one.
-Heightfield _ground({Vector3? origin}) {
+Heightfield _ground({WorldPosition? origin}) {
   const columns = 6;
   const rows = 5;
   return Heightfield(
@@ -82,7 +84,7 @@ void main() {
   });
 
   test('the ground is where the field says it is, all the way across', () {
-    final ground = _ground(origin: Vector3(-7.0, 0.0, 11.0));
+    final ground = _ground(origin: const WorldPosition(-7.0, 0.0, 11.0));
     final world = CollisionWorld();
     _level(ground).addTo(world);
 
@@ -108,7 +110,7 @@ void main() {
     // ground that agrees with the comment and with no picture is a body
     // standing in the air.
     final flat = _ground();
-    final lifted = _ground(origin: Vector3(0.0, 40.0, 0.0));
+    final lifted = _ground(origin: const WorldPosition(0.0, 40.0, 0.0));
     final world = CollisionWorld();
     _level(lifted).addTo(world);
 
@@ -122,7 +124,7 @@ void main() {
       null,
       brushes: <Brush>[
         Brush(
-          center: Vector3(0.0, -0.5, 0.0),
+          center: WorldPosition(0.0, -0.5, 0.0),
           size: Vector3(10.0, 1.0, 10.0),
           material: 'stone',
         ),

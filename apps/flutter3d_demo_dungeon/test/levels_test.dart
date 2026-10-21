@@ -18,6 +18,8 @@ import 'dart:math' as math;
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_demo_content/shooter_sample.dart';
 import 'package:flutter3d_demo_dungeon/src/staging.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -178,7 +180,7 @@ void main() {
           (EntityDef e) => e.type == EntityTypes.key,
         ))
           if (key.properties['color'] case final String color)
-            (color, key.position),
+            (color, key.position.toVector3Relative(WorldPosition.origin)),
       ];
 
       var held = <String>{};
@@ -186,13 +188,22 @@ void main() {
       // One turn per key at most: a turn that opens nothing ends it.
       for (var turn = 0; turn <= keys.length; turn++) {
         final nav = Navigation.bake(_shut(document, held), cellSize: 0.25);
-        if (_walkable(nav, spawn, exit)) {
+        if (_walkable(
+          nav,
+          spawn.toVector3Relative(WorldPosition.origin),
+          exit.toVector3Relative(WorldPosition.origin),
+        )) {
           reached = true;
           break;
         }
         final within = <String>{
           for (final (color, at) in keys)
-            if (_walkable(nav, spawn, at)) color,
+            if (_walkable(
+              nav,
+              spawn.toVector3Relative(WorldPosition.origin),
+              at,
+            ))
+              color,
         };
         if (within.length == held.length) break;
         held = within;
@@ -220,7 +231,10 @@ void main() {
       expect(probes, isNotEmpty, reason: '${step.path} reflects nothing');
       for (final probe in probes) {
         expect(
-          _solidAt(step.level, probe.position),
+          _solidAt(
+            step.level,
+            probe.position.toVector3Relative(WorldPosition.origin),
+          ),
           isFalse,
           reason: '${step.path}: a probe at ${probe.position} is inside a wall',
         );
@@ -466,7 +480,9 @@ void main() {
         var walled = 0;
         for (var i = 1; i < 20; i++) {
           for (var j = 1; j < 20; j++) {
-            final point = Vector3.copy(at);
+            final point = Vector3.copy(
+              at.toVector3Relative(WorldPosition.origin),
+            );
             point.y = at.y - size.y / 2 + size.y * j / 20;
             final u = (along == 0 ? at.x : at.z) - width / 2 + width * i / 20;
             if (along == 0) {
@@ -488,11 +504,12 @@ void main() {
         // And the other way round: a doorway wider than its door is a gap
         // beside it, which is a level a player walks through a locked door in.
         for (final beyond in <Vector3>[
-          Vector3.copy(at)
+          Vector3.copy(at.toVector3Relative(WorldPosition.origin))
             ..[along] = (along == 0 ? at.x : at.z) - width / 2 - 0.3,
-          Vector3.copy(at)
+          Vector3.copy(at.toVector3Relative(WorldPosition.origin))
             ..[along] = (along == 0 ? at.x : at.z) + width / 2 + 0.3,
-          Vector3.copy(at)..y = at.y + size.y / 2 + 0.3,
+          Vector3.copy(at.toVector3Relative(WorldPosition.origin))
+            ..y = at.y + size.y / 2 + 0.3,
         ]) {
           expect(
             _solidAt(level, beyond),

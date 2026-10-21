@@ -9,6 +9,8 @@
 /// unknown word must change nothing.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
@@ -53,7 +55,7 @@ void main() {
         name: 'one floor',
         brushes: <Brush>[
           Brush(
-            center: Vector3.zero(),
+            center: WorldPosition.origin,
             size: Vector3(10.0, 1.0, 10.0),
             material: 'stone',
             surface: 'ice',

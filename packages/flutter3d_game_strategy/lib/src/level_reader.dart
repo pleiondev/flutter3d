@@ -9,7 +9,8 @@
 /// do not collide while it still has them.
 library;
 
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Severity;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Severity, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -97,7 +98,7 @@ StrategyOpening createStrategyLevel(
     for (final EntityDef it in level.ofType(StrategyLevelTypes.camp))
       it.name!: simulation.build(
         Building(
-          center: it.position,
+          center: it.position.toVector3Relative(WorldPosition.origin),
           width: it.number('width')!,
           depth: it.number('depth')!,
           name: it.name!,
@@ -108,7 +109,10 @@ StrategyOpening createStrategyLevel(
   final seams = <String, ResourceNode>{
     for (final EntityDef it in level.ofType(StrategyLevelTypes.resourceNode))
       it.name!: simulation.addResource(
-        ResourceNode(at: it.position, amount: it.number('amount')!),
+        ResourceNode(
+          at: it.position.toVector3Relative(WorldPosition.origin),
+          amount: it.number('amount')!,
+        ),
       ),
   };
   for (final EntityDef it in level.ofType(StrategyLevelTypes.producer)) {

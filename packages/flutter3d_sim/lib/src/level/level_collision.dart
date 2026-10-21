@@ -1,9 +1,12 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../physics/layers.dart';
 import 'entity_kind.dart' show EntitySpawn;
 import 'heightfield.dart';
+import 'json_write_through.dart' show asFloat32;
 import 'level.dart';
 import 'level_validator.dart';
 import 'spawn_context.dart';
@@ -40,7 +43,9 @@ extension LevelCollision on Level {
   /// of nothing in particular; one naming an id the catalogue does not hold
   /// is refused with the `UnknownMaterialException` that names its plugin.
   void addTo(CollisionWorld world) {
-    if (heightfield case final ground?) world.add(_groundCollider(ground));
+    if (heightfield case final ground?) {
+      world.add(_groundCollider(ground, world.origin));
+    }
     final expanded = expandRecipes(this);
     for (final brush in expanded.brushes) {
       if (!brush.solid) continue;
@@ -56,7 +61,7 @@ extension LevelCollision on Level {
           shape: ramp == null
               ? CollisionBox(brush.halfExtents)
               : CollisionWedge(brush.halfExtents, uphill: ramp),
-          position: brush.center,
+          position: brush.center.toVector3Relative(world.origin),
           // The document's own bit when it names one. A one-way platform, a
           // grate, a wall only some bodies respect: all of them are a brush on
           // a layer of its own, and the level format was the one place that
@@ -89,7 +94,10 @@ extension LevelCollision on Level {
   ///
   /// The collider's `userData` is the [Heightfield], for the reason a brush's
   /// is the [Brush].
-  Collider _groundCollider(Heightfield ground) {
+  ///
+  /// Placed relative to [origin], the collision world's, subtracted in
+  /// doubles: the field's corner is a [WorldPosition].
+  Collider _groundCollider(Heightfield ground, WorldPosition origin) {
     final shape = CollisionHeightfield(
       columns: ground.columns,
       rows: ground.rows,
@@ -99,9 +107,9 @@ extension LevelCollision on Level {
     return Collider(
       shape: shape,
       position: Vector3(
-        ground.origin.x + ground.width * 0.5,
-        (shape.highest + shape.lowest) * 0.5,
-        ground.origin.z + ground.depth * 0.5,
+        asFloat32(ground.origin.x) + ground.width * 0.5 - origin.x,
+        (shape.highest + shape.lowest) * 0.5 - origin.y,
+        asFloat32(ground.origin.z) + ground.depth * 0.5 - origin.z,
       ),
       layer: CollisionLayers.world,
       userData: ground,
@@ -131,7 +139,7 @@ extension LevelCollision on Level {
   PlayerStart? get playerStart {
     for (final entity in entities) {
       if (entity.type == EntityTypes.playerSpawn) {
-        return PlayerStart(position: entity.position.clone(), yaw: entity.yaw);
+        return PlayerStart(position: entity.position, yaw: entity.yaw);
       }
     }
     return null;
@@ -147,8 +155,8 @@ final class PlayerStart {
   /// A start at [position], facing [yaw] radians.
   const PlayerStart({required this.position, required this.yaw});
 
-  /// Where, in the level's frame. The caller's own copy.
-  final Vector3 position;
+  /// Where, in world space: the spawn's [WorldPosition], in doubles.
+  final WorldPosition position;
 
   /// Which way, radians about y.
   final double yaw;

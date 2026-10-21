@@ -20,6 +20,8 @@ import 'package:flutter3d_audio/flutter3d_audio.dart';
 import 'package:flutter3d_demo_platformer/src/sounds.dart';
 import 'package:flutter3d_demo_platformer/src/soundtrack.dart';
 import 'package:flutter3d_demo_platformer/src/staging.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -178,7 +180,11 @@ void main() {
     final run = _Run();
     // Straight to the exit rather than playing the level: what is under test is
     // the edge, not the route — `ascent_route_test.dart` is the route.
-    final exit = run.level.ofType(EntityTypes.exit).first.position;
+    final exit = run.level
+        .ofType(EntityTypes.exit)
+        .first
+        .position
+        .toVector3Relative(WorldPosition.origin);
     run.runner.body.teleport(exit + Vector3(0.0, 0.9, 0.0));
     run.run(180, forward: false);
 

@@ -8,6 +8,8 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -29,39 +31,46 @@ Level _level() => Level(
   brushes: <Brush>[
     // The starting ground, z from -1 to 6.
     Brush(
-      center: Vector3(0.0, -0.5, 2.5),
+      center: WorldPosition(0.0, -0.5, 2.5),
       size: Vector3(6.0, 1.0, 7.0),
       material: 'rock',
     ),
     // The far side, z from 9 to 17.
     Brush(
-      center: Vector3(0.0, -0.5, 13.0),
+      center: WorldPosition(0.0, -0.5, 13.0),
       size: Vector3(6.0, 1.0, 8.0),
       material: 'rock',
     ),
     // The ledge, z from 17 to 21, its top at y = 2.4 — above one jump's
     // 1.88 m and under two. See the assertions in 'jumping'.
     Brush(
-      center: Vector3(0.0, 1.2, 19.0),
+      center: WorldPosition(0.0, 1.2, 19.0),
       size: Vector3(6.0, 2.4, 4.0),
       material: 'rock',
     ),
   ],
   lights: <LevelLight>[
-    LevelLight(position: Vector3(0.0, 6.0, 8.0), intensity: 20.0, range: 40.0),
+    LevelLight(
+      position: WorldPosition(0.0, 6.0, 8.0),
+      intensity: 20.0,
+      range: 40.0,
+    ),
   ],
   entities: <EntityDef>[
-    EntityDef(type: EntityTypes.playerSpawn, position: Vector3(0.0, 0.0, 0.0)),
+    EntityDef(
+      type: EntityTypes.playerSpawn,
+      position: WorldPosition(0.0, 0.0, 0.0),
+    ),
     EntityDef(
       type: PlatformerEntities.collectible,
       name: 'first coin',
-      position: Vector3(0.0, 1.0, 4.0),
+      position: WorldPosition(0.0, 1.0, 4.0),
       properties: <String, Object?>{'what': 'coin'},
     ),
     EntityDef(
       type: PlatformerEntities.checkpoint,
       name: 'before the gap',
-      position: Vector3(0.0, 1.0, 5.0),
+      position: WorldPosition(0.0, 1.0, 5.0),
       properties: <String, Object?>{
         'order': 1,
         'respawn': <double>[0.0, 1.0, 4.5],
@@ -72,7 +81,7 @@ Level _level() => Level(
     EntityDef(
       type: PlatformerEntities.hazard,
       name: 'the pit',
-      position: Vector3(0.0, -2.0, 7.5),
+      position: WorldPosition(0.0, -2.0, 7.5),
       properties: <String, Object?>{
         'size': <double>[6.0, 4.0, 3.0],
         'instant': true,
@@ -81,7 +90,7 @@ Level _level() => Level(
     EntityDef(
       type: EntityTypes.exit,
       name: 'the way on',
-      position: Vector3(0.0, 3.4, 19.0),
+      position: WorldPosition(0.0, 3.4, 19.0),
       properties: <String, Object?>{'next': 'second steps'},
     ),
   ],
@@ -102,7 +111,8 @@ final class _Run {
       registry: platformerRegistry(),
     );
 
-    final start = level.playerStart?.position ?? Vector3.zero();
+    final start = (level.playerStart?.position ?? WorldPosition.origin)
+        .toVector3Relative(WorldPosition.origin);
     runner = Runner(
       body: CharacterController(
         world: world,

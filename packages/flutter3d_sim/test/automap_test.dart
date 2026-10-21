@@ -8,12 +8,14 @@
 /// what was seen survives a snapshot.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 Brush _box(double x, double y, double z, double sx, double sy, double sz) =>
-    Brush(center: Vector3(x, y, z), size: Vector3(sx, sy, sz));
+    Brush(center: WorldPosition(x, y, z), size: Vector3(sx, sy, sz));
 
 /// Rooms A (x 0..8), B (x 10..18) and C (x 20..28), 8 m deep and 4 m high.
 /// A–B share a wall with a 2 m doorway at z 3..5; B–C's wall is solid.

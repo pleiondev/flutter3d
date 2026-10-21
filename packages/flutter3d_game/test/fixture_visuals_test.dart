@@ -108,7 +108,7 @@ Fixture _fixture({
 }) => Fixture(
   entity: EntityDef(
     type: type,
-    position: at ?? Vector3(1.0, 0.5, 0.0),
+    position: (at ?? Vector3(1.0, 0.5, 0.0)).toWorldPosition(),
     properties: properties,
   ),
   size: Vector3(1.0, 1.0, 1.0),
@@ -566,7 +566,7 @@ void main() {
       EntityDef(
         type: ModelVisuals.entityType,
         name: 'level model',
-        position: Vector3(5.0, 0.0, 0.0),
+        position: WorldPosition(5.0, 0.0, 0.0),
         properties: const <String, Object?>{'asset': heroPath},
       ),
     );

@@ -5,14 +5,18 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter3d/flutter3d.dart' show Vector3Foundation;
 import 'package:flutter3d_editor/src/fly_camera.dart';
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
 
-Brush _brush(Vector3 at, {Vector3? size, bool solid = true}) =>
-    Brush(center: at, size: size ?? Vector3(2.0, 2.0, 2.0), solid: solid);
+Brush _brush(Vector3 at, {Vector3? size, bool solid = true}) => Brush(
+  center: at.toWorldPosition(),
+  size: size ?? Vector3(2.0, 2.0, 2.0),
+  solid: solid,
+);
 
 void main() {
   test('the ray finds what is in front of it', () {

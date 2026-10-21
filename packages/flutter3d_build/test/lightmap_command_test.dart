@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter3d_build/cli.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -16,9 +18,12 @@ void main() {
     final level = Level(
       name: 'a floor',
       brushes: <Brush>[
-        Brush(center: Vector3(0.0, -0.5, 0.0), size: Vector3(4.0, 1.0, 4.0)),
+        Brush(
+          center: WorldPosition(0.0, -0.5, 0.0),
+          size: Vector3(4.0, 1.0, 4.0),
+        ),
       ],
-      lights: <LevelLight>[LevelLight(position: Vector3(0.0, 2.0, 0.0))],
+      lights: <LevelLight>[LevelLight(position: WorldPosition(0.0, 2.0, 0.0))],
     );
     final path = '${scratch.path}/room.json';
     File(path).writeAsStringSync(jsonEncode(level.toJson()));

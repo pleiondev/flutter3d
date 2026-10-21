@@ -23,7 +23,8 @@ library;
 import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Severity;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Severity, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
@@ -163,7 +164,7 @@ StrategyStart openMatch(StrategyMap map, {int? workers, int seed = 1}) {
     for (final EntityDef it in level.ofType(StrategyEntities.camp))
       it.name!: simulation.build(
         Building(
-          center: it.position,
+          center: it.position.toVector3Relative(WorldPosition.origin),
           width: it.number('width')!,
           depth: it.number('depth')!,
           name: it.name!,
@@ -174,7 +175,10 @@ StrategyStart openMatch(StrategyMap map, {int? workers, int seed = 1}) {
   final seams = <String, ResourceNode>{
     for (final EntityDef it in level.ofType(StrategyEntities.resourceNode))
       it.name!: simulation.addResource(
-        ResourceNode(at: it.position, amount: it.number('amount')!),
+        ResourceNode(
+          at: it.position.toVector3Relative(WorldPosition.origin),
+          amount: it.number('amount')!,
+        ),
       ),
   };
 

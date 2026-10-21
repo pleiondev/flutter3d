@@ -39,9 +39,9 @@ final class AutomapDemo extends ShowcaseDemo {
     // #region grid
     // Two rooms and a corridor between them.
     _grid = NavGrid.bake(<Brush>[
-      Brush(center: Vector3(5, 0, 5), size: Vector3(10, 1, 10)),
-      Brush(center: Vector3(13, 0, 5), size: Vector3(6, 1, 2)),
-      Brush(center: Vector3(21, 0, 5), size: Vector3(10, 1, 10)),
+      Brush(center: WorldPosition(5, 0, 5), size: Vector3(10, 1, 10)),
+      Brush(center: WorldPosition(13, 0, 5), size: Vector3(6, 1, 2)),
+      Brush(center: WorldPosition(21, 0, 5), size: Vector3(10, 1, 10)),
     ], cellSize: 0.5);
     _map = Automap(_grid, revealRadius: 3.0);
     // #endregion grid

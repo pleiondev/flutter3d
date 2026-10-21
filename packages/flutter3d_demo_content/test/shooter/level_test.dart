@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter3d_demo_content/shooter_sample.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/src/level/brush_geometry.dart';
@@ -17,17 +19,24 @@ Level _valid() => Level(
   materials: <String, LevelMaterial>{'stone': LevelMaterial()},
   brushes: <Brush>[
     Brush(
-      center: Vector3(0.0, -0.5, 0.0),
+      center: WorldPosition(0.0, -0.5, 0.0),
       size: Vector3(20.0, 1.0, 20.0),
       material: 'stone',
     ),
   ],
   lights: <LevelLight>[
-    LevelLight(position: Vector3(0.0, 3.0, 0.0), intensity: 10.0, range: 12.0),
+    LevelLight(
+      position: WorldPosition(0.0, 3.0, 0.0),
+      intensity: 10.0,
+      range: 12.0,
+    ),
   ],
   entities: <EntityDef>[
-    EntityDef(type: EntityTypes.playerSpawn, position: Vector3(0.0, 1.0, 0.0)),
-    EntityDef(type: EntityTypes.exit, position: Vector3(5.0, 1.0, 0.0)),
+    EntityDef(
+      type: EntityTypes.playerSpawn,
+      position: WorldPosition(0.0, 1.0, 0.0),
+    ),
+    EntityDef(type: EntityTypes.exit, position: WorldPosition(5.0, 1.0, 0.0)),
   ],
 );
 
@@ -82,7 +91,9 @@ void main() {
       // A document full of redundant defaults is a document whose diffs are
       // unreadable, which is most of the reason this format is JSON at all.
       final level = Level(
-        brushes: <Brush>[Brush(center: Vector3.zero(), size: Vector3.all(1.0))],
+        brushes: <Brush>[
+          Brush(center: WorldPosition.origin, size: Vector3.all(1.0)),
+        ],
       );
       final brush =
           (level.toJson()['brushes']! as List<Object?>).first!
@@ -159,7 +170,10 @@ void main() {
         brushes: _valid().brushes,
         entities: <EntityDef>[
           EntityDef(type: EntityTypes.playerSpawn),
-          EntityDef(type: EntityTypes.playerSpawn, position: Vector3(5, 0, 0)),
+          EntityDef(
+            type: EntityTypes.playerSpawn,
+            position: WorldPosition(5, 0, 0),
+          ),
         ],
       );
 
@@ -345,7 +359,7 @@ void main() {
     test('catches a brush with no volume', () {
       final level = Level(
         brushes: <Brush>[
-          Brush(center: Vector3.zero(), size: Vector3(1.0, 0.0, 1.0)),
+          Brush(center: WorldPosition.origin, size: Vector3(1.0, 0.0, 1.0)),
         ],
         entities: <EntityDef>[EntityDef(type: EntityTypes.playerSpawn)],
       );
@@ -366,7 +380,10 @@ void main() {
       // not correctness, so it must not stop the level loading.
       final level = _valid();
       level.brushes.add(
-        Brush(center: Vector3(0.0, 0.0, 0.0), size: Vector3(2.0, 2.0, 2.0)),
+        Brush(
+          center: WorldPosition(0.0, 0.0, 0.0),
+          size: Vector3(2.0, 2.0, 2.0),
+        ),
       );
 
       final issues = LevelValidator(
@@ -385,7 +402,10 @@ void main() {
       final level = _valid();
       // Sitting exactly on the floor, touching and not overlapping.
       level.brushes.add(
-        Brush(center: Vector3(0.0, 1.0, 0.0), size: Vector3(2.0, 2.0, 2.0)),
+        Brush(
+          center: WorldPosition(0.0, 1.0, 0.0),
+          size: Vector3(2.0, 2.0, 2.0),
+        ),
       );
 
       expect(
@@ -432,7 +452,9 @@ void main() {
   group('brush geometry', () {
     test('a lone brush becomes six faces', () {
       final level = Level(
-        brushes: <Brush>[Brush(center: Vector3.zero(), size: Vector3.all(2.0))],
+        brushes: <Brush>[
+          Brush(center: WorldPosition.origin, size: Vector3.all(2.0)),
+        ],
       );
 
       final surfaces = const BrushGeometry().build(level);
@@ -445,14 +467,18 @@ void main() {
     test('brushes are grouped by material', () {
       final level = Level(
         brushes: <Brush>[
-          Brush(center: Vector3.zero(), size: Vector3.all(2.0), material: 'a'),
           Brush(
-            center: Vector3(10.0, 0.0, 0.0),
+            center: WorldPosition.origin,
+            size: Vector3.all(2.0),
+            material: 'a',
+          ),
+          Brush(
+            center: WorldPosition(10.0, 0.0, 0.0),
             size: Vector3.all(2.0),
             material: 'b',
           ),
           Brush(
-            center: Vector3(20.0, 0.0, 0.0),
+            center: WorldPosition(20.0, 0.0, 0.0),
             size: Vector3.all(2.0),
             material: 'a',
           ),
@@ -474,12 +500,12 @@ void main() {
       // twice as much texture, not the same texture stretched.
       final small = Level(
         brushes: <Brush>[
-          Brush(center: Vector3.zero(), size: Vector3(2.0, 2.0, 2.0)),
+          Brush(center: WorldPosition.origin, size: Vector3(2.0, 2.0, 2.0)),
         ],
       );
       final large = Level(
         brushes: <Brush>[
-          Brush(center: Vector3.zero(), size: Vector3(8.0, 2.0, 2.0)),
+          Brush(center: WorldPosition.origin, size: Vector3(8.0, 2.0, 2.0)),
         ],
       );
 
@@ -505,7 +531,7 @@ void main() {
         },
         brushes: <Brush>[
           Brush(
-            center: Vector3.zero(),
+            center: WorldPosition.origin,
             size: Vector3.all(2.0),
             material: 'dense',
           ),
@@ -524,9 +550,9 @@ void main() {
     test('faces buried inside another brush are dropped', () {
       final level = Level(
         brushes: <Brush>[
-          Brush(center: Vector3.zero(), size: Vector3.all(10.0)),
+          Brush(center: WorldPosition.origin, size: Vector3.all(10.0)),
           // Entirely swallowed by the first.
-          Brush(center: Vector3.zero(), size: Vector3.all(2.0)),
+          Brush(center: WorldPosition.origin, size: Vector3.all(2.0)),
         ],
       );
 
@@ -539,8 +565,8 @@ void main() {
     test('a shared face is kept, because removing it could open a hole', () {
       final level = Level(
         brushes: <Brush>[
-          Brush(center: Vector3.zero(), size: Vector3.all(2.0)),
-          Brush(center: Vector3(2.0, 0.0, 0.0), size: Vector3.all(2.0)),
+          Brush(center: WorldPosition.origin, size: Vector3.all(2.0)),
+          Brush(center: WorldPosition(2.0, 0.0, 0.0), size: Vector3.all(2.0)),
         ],
       );
 
@@ -552,8 +578,8 @@ void main() {
     test('culling can be switched off', () {
       final level = Level(
         brushes: <Brush>[
-          Brush(center: Vector3.zero(), size: Vector3.all(10.0)),
-          Brush(center: Vector3.zero(), size: Vector3.all(2.0)),
+          Brush(center: WorldPosition.origin, size: Vector3.all(10.0)),
+          Brush(center: WorldPosition.origin, size: Vector3.all(2.0)),
         ],
       );
 
@@ -568,7 +594,10 @@ void main() {
       // checking arithmetically rather than by looking.
       final level = Level(
         brushes: <Brush>[
-          Brush(center: Vector3(3.0, 4.0, 5.0), size: Vector3(2.0, 4.0, 6.0)),
+          Brush(
+            center: WorldPosition(3.0, 4.0, 5.0),
+            size: Vector3(2.0, 4.0, 6.0),
+          ),
         ],
       );
       final surface = const BrushGeometry().build(level).single;
@@ -608,7 +637,9 @@ void main() {
       // assembles vertices out of the neighbours, which draws garbage and no
       // error. Counting them here is cheap; noticing it on screen was not.
       final level = Level(
-        brushes: <Brush>[Brush(center: Vector3.zero(), size: Vector3.all(2.0))],
+        brushes: <Brush>[
+          Brush(center: WorldPosition.origin, size: Vector3.all(2.0)),
+        ],
       );
       final surface = const BrushGeometry().build(level).single;
 
@@ -624,7 +655,9 @@ void main() {
       // surfaces from the wrong side, and only on mirrored UVs — which is a bug
       // this project has already paid for once.
       final level = Level(
-        brushes: <Brush>[Brush(center: Vector3.zero(), size: Vector3.all(2.0))],
+        brushes: <Brush>[
+          Brush(center: WorldPosition.origin, size: Vector3.all(2.0)),
+        ],
       );
       final surface = const BrushGeometry().build(level).single;
 
@@ -656,9 +689,9 @@ void main() {
     test('solid brushes become colliders and decorative ones do not', () {
       final level = Level(
         brushes: <Brush>[
-          Brush(center: Vector3.zero(), size: Vector3.all(2.0)),
+          Brush(center: WorldPosition.origin, size: Vector3.all(2.0)),
           Brush(
-            center: Vector3(5.0, 0.0, 0.0),
+            center: WorldPosition(5.0, 0.0, 0.0),
             size: Vector3.all(2.0),
             solid: false,
           ),
@@ -675,7 +708,7 @@ void main() {
       final level = Level(
         brushes: <Brush>[
           Brush(
-            center: Vector3.zero(),
+            center: WorldPosition.origin,
             size: Vector3.all(2.0),
             material: 'stone',
           ),
@@ -701,7 +734,7 @@ void main() {
         entities: <EntityDef>[
           EntityDef(
             type: EntityTypes.playerSpawn,
-            position: Vector3(1.0, 2.0, 3.0),
+            position: WorldPosition(1.0, 2.0, 3.0),
             yaw: 1.5,
           ),
         ],
@@ -709,7 +742,7 @@ void main() {
 
       final start = level.playerStart;
 
-      expect(start?.position, Vector3(1.0, 2.0, 3.0));
+      expect(start?.position, const WorldPosition(1.0, 2.0, 3.0));
       expect(start?.yaw, 1.5);
     });
 

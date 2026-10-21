@@ -73,12 +73,12 @@ final class LightmapBakeDemo extends ShowcaseDemo {
     final Level level = Level(
       name: 'closet',
       brushes: <Brush>[
-        Brush(center: Vector3(2, 0, 2), size: Vector3(4, 0.2, 4)),
-        Brush(center: Vector3(2, 2, 0), size: Vector3(4, 4, 0.2)),
+        Brush(center: WorldPosition(2, 0, 2), size: Vector3(4, 0.2, 4)),
+        Brush(center: WorldPosition(2, 2, 0), size: Vector3(4, 4, 0.2)),
       ],
       lights: <LevelLight>[
         LevelLight(
-          position: Vector3(lightX, 3, 2),
+          position: WorldPosition(lightX, 3, 2),
           intensity: 6.0 * LevelLight.defaultIntensity,
         ),
       ],
@@ -221,12 +221,12 @@ final class LightmapBakeDemo extends ShowcaseDemo {
     final level = Level(
       name: 'closet',
       brushes: <Brush>[
-        Brush(center: Vector3(2, 0, 2), size: Vector3(4, 0.2, 4)),
-        Brush(center: Vector3(2, 2, 0), size: Vector3(4, 4, 0.2)),
+        Brush(center: WorldPosition(2, 0, 2), size: Vector3(4, 0.2, 4)),
+        Brush(center: WorldPosition(2, 2, 0), size: Vector3(4, 4, 0.2)),
       ],
       lights: <LevelLight>[
         LevelLight(
-          position: Vector3(2, 3, 2),
+          position: WorldPosition(2, 3, 2),
           intensity: 6.0 * LevelLight.defaultIntensity,
         ),
       ],

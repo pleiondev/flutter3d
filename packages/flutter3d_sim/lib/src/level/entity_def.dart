@@ -1,3 +1,5 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:vector_math/vector_math.dart';
 
 import 'json_reader.dart';
@@ -30,20 +32,20 @@ import 'level_ids.dart';
 /// that is not reserved is a property, and it still reads; it is written
 /// back in the new shape.
 final class EntityDef {
-  /// An entity of [type] at [position] (the origin when null, copied
-  /// otherwise), facing [yaw] radians. A null [id] is derived from the
+  /// An entity of [type] at [position] (the world origin when null),
+  /// facing [yaw] radians. A null [id] is derived from the
   /// type, name, position and yaw.
   EntityDef({
     required this.type,
     String? id,
-    Vector3? position,
+    WorldPosition? position,
     this.yaw = 0.0,
     this.name,
     Map<String, Object?>? properties,
     Map<String, Map<String, Object?>>? components,
     this.physicalMaterial,
     Map<String, Object?> source = const <String, Object?>{},
-  }) : position = position?.clone() ?? Vector3.zero(),
+  }) : position = position ?? WorldPosition.origin,
        // ignore: prefer_initializing_formals
        _source = source,
        properties = Map<String, Object?>.unmodifiable(
@@ -58,9 +60,9 @@ final class EntityDef {
              'entity',
              type,
              name,
-             position?.x ?? 0.0,
-             position?.y ?? 0.0,
-             position?.z ?? 0.0,
+             asFloat32(position?.x ?? 0.0),
+             asFloat32(position?.y ?? 0.0),
+             asFloat32(position?.z ?? 0.0),
              yaw,
            ]);
 
@@ -99,7 +101,7 @@ final class EntityDef {
     return EntityDef(
       type: type,
       id: id as String?,
-      position: row.vector3('at', fallback: Vector3.zero()),
+      position: row.worldPosition('at', fallback: WorldPosition.origin),
       yaw: row.numberOr('yaw', 0.0),
       name: row.textOrNull('name'),
       properties: switch (row['props']) {
@@ -136,8 +138,9 @@ final class EntityDef {
   /// `playerSpawn`, a game's own word. Never empty.
   final String type;
 
-  /// Where it stands, in metres in the level's frame.
-  final Vector3 position;
+  /// Where it stands, in world space: a [WorldPosition], in doubles, as the
+  /// level file holds it.
+  final WorldPosition position;
 
   /// Facing, in radians about Y. Nothing in this game tilts.
   final double yaw;
@@ -246,7 +249,8 @@ final class EntityDef {
     WriteThroughField(
       'at',
       position.toJson(),
-      whenAbsent: position != Vector3.zero(),
+      whenAbsent: position != WorldPosition.origin,
+      exact: true,
     ),
     WriteThroughField('yaw', yaw, whenAbsent: yaw != 0.0),
     WriteThroughField('name', name, whenAbsent: name != null),

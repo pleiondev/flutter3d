@@ -6,6 +6,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show Flutter3dFormatException, FormatDocument, FormatSpec;
 import 'package:vector_math/vector_math.dart';
 
+import 'json_write_through.dart' show asFloat32;
 import 'level.dart';
 import 'level_collision.dart';
 
@@ -315,9 +316,12 @@ final class LevelVisibility extends FormatDocument {
 
     for (final brush in level.brushes) {
       if (!brush.solid) continue;
-      mix(brush.center.x.toStringAsFixed(4));
-      mix(brush.center.y.toStringAsFixed(4));
-      mix(brush.center.z.toStringAsFixed(4));
+      // The centre in single precision, as this hash has always read it:
+      // a table baked before the centre was a `WorldPosition` is still the
+      // level's.
+      mix(asFloat32(brush.center.x).toStringAsFixed(4));
+      mix(asFloat32(brush.center.y).toStringAsFixed(4));
+      mix(asFloat32(brush.center.z).toStringAsFixed(4));
       mix(brush.size.x.toStringAsFixed(4));
       mix(brush.size.y.toStringAsFixed(4));
       mix(brush.size.z.toStringAsFixed(4));

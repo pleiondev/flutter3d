@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -355,7 +357,7 @@ void main() {
     test('past the shoulder the level answers instead', () {
       final world = CollisionWorld();
       final brush = Brush(
-        center: Vector3(90.0, -1.0, 0.0),
+        center: WorldPosition(90.0, -1.0, 0.0),
         size: Vector3(20.0, 2.0, 20.0),
         surface: 'grass',
       );

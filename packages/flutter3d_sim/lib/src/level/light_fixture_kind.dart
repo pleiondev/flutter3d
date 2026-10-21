@@ -4,6 +4,7 @@ import 'package:vector_math/vector_math.dart';
 import '../world/light_fixture.dart';
 import 'entity_def.dart';
 import 'entity_kind.dart';
+import 'json_write_through.dart' show asFloat32;
 import 'level_issue.dart';
 
 /// Anything that gives off light and can be seen doing it.
@@ -73,7 +74,11 @@ final class LightFixtureKind extends EntityKind {
         // an author never has to remember to stagger them by hand.
         seed:
             entity.number('phase') ??
-            (entity.position.x * 0.37 + entity.position.z * 0.11) % 1.0,
+            // In float32, as the place was read when it was a `Vector3`,
+            // so a torch pulses on the phase it always had.
+            (asFloat32(entity.position.x) * 0.37 +
+                    asFloat32(entity.position.z) * 0.11) %
+                1.0,
         enabled: entity.flag('on', orElse: true),
       ),
     );

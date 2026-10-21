@@ -99,13 +99,13 @@ Level _yard() => Level(
   },
   brushes: <Brush>[
     Brush(
-      center: Vector3(6.5, -0.5, 0.0),
+      center: WorldPosition(6.5, -0.5, 0.0),
       size: Vector3(15.0, 1.0, 6.0),
       material: 'stone',
     ),
     // One metre square, a cell of the heatmap exactly.
     Brush(
-      center: Vector3(5.5, 0.0, -0.5),
+      center: WorldPosition(5.5, 0.0, -0.5),
       size: Vector3(1.0, 0.1, 1.0),
       material: 'pit',
       solid: false,
@@ -231,7 +231,9 @@ final class PlaytestHeatmapsDemo extends ShowcaseDemo {
                 : LinearColor.fromSrgb(0.3, 0.32, 0.34, 1.0),
           ),
           name: brush.material,
-        )..setPositionFrom(brush.center),
+        )..setPositionFrom(
+          brush.center.toVector3Relative(WorldPosition.origin),
+        ),
       );
     }
     // One flat tile a cell over the yard, coloured by the heatmap.
@@ -354,8 +356,12 @@ final class PlaytestHeatmapsDemo extends ShowcaseDemo {
       }
     }
     // The same tapes in a yard with the pit moved are another level's runs.
-    final Level moved = Level.fromJson(_yard().toJson())
-      ..brushes.last.center.x += 1.0;
+    final Level moved = Level.fromJson(_yard().toJson());
+    final Brush pit = moved.brushes.last;
+    moved.brushes.last = Brush.fromJson(<String, Object?>{
+      ...pit.toJson(),
+      'at': <double>[pit.center.x + 1.0, pit.center.y, pit.center.z],
+    });
     if (resimulate(
           game: const _WalkGame(),
           level: moved,

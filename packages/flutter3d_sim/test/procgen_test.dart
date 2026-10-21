@@ -7,6 +7,8 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -172,18 +174,24 @@ void main() {
     Level two({required bool open}) => Level(
       name: 'two rooms',
       brushes: <Brush>[
-        Brush(center: Vector3(0.0, -0.5, 0.0), size: Vector3(20.0, 1.0, 6.0)),
         Brush(
-          center: Vector3(0.0, 1.5, open ? -2.5 : 0.0),
+          center: WorldPosition(0.0, -0.5, 0.0),
+          size: Vector3(20.0, 1.0, 6.0),
+        ),
+        Brush(
+          center: WorldPosition(0.0, 1.5, open ? -2.5 : 0.0),
           size: Vector3(0.5, 3.0, open ? 1.0 : 6.0),
         ),
       ],
       entities: <EntityDef>[
         EntityDef(
           type: EntityTypes.playerSpawn,
-          position: Vector3(-6.0, 0.0, 0.0),
+          position: WorldPosition(-6.0, 0.0, 0.0),
         ),
-        EntityDef(type: EntityTypes.exit, position: Vector3(6.0, 0.0, 0.0)),
+        EntityDef(
+          type: EntityTypes.exit,
+          position: WorldPosition(6.0, 0.0, 0.0),
+        ),
       ],
     );
 

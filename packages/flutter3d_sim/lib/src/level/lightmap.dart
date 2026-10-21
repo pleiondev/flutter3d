@@ -34,6 +34,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show Flutter3dFormatException, FormatSpec;
 import 'package:vector_math/vector_math.dart';
 
+import 'json_write_through.dart' show asFloat32;
 import 'legacy_light_unit.dart';
 import 'level.dart';
 
@@ -246,9 +247,12 @@ final class Lightmap {
     }
 
     for (final brush in level.brushes) {
-      mix(brush.center.x.toStringAsFixed(4));
-      mix(brush.center.y.toStringAsFixed(4));
-      mix(brush.center.z.toStringAsFixed(4));
+      // The centre in single precision, as this hash has always read it:
+      // a table baked before the centre was a `WorldPosition` is still the
+      // level's.
+      mix(asFloat32(brush.center.x).toStringAsFixed(4));
+      mix(asFloat32(brush.center.y).toStringAsFixed(4));
+      mix(asFloat32(brush.center.z).toStringAsFixed(4));
       mix(brush.size.x.toStringAsFixed(4));
       mix(brush.size.y.toStringAsFixed(4));
       mix(brush.size.z.toStringAsFixed(4));
@@ -261,7 +265,9 @@ final class Lightmap {
     }
     for (final light in level.lights) {
       mix(light.type.base.name);
-      mix(light.position.toString());
+      // In single precision, as this hash has always read it.
+      final at = light.position;
+      mix(Vector3(at.x, at.y, at.z).toString());
       mix(light.direction.toString());
       // The colour and the strength as this hash has always read them — the
       // colour in single precision, the strength in the pre-1.0 unit, to the

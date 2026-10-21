@@ -272,7 +272,9 @@ Staged stage(
   );
 
   final spawn = level.playerStart;
-  final start = spawn?.position ?? Vector3.zero();
+  final start = (spawn?.position ?? WorldPosition.origin).toVector3Relative(
+    WorldPosition.origin,
+  );
 
   // Who the collider *is*, rather than what it happens to be carrying. A locked
   // door reads the keys off the player and a rocket asks the player to take

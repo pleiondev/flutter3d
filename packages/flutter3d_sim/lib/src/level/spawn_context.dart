@@ -1,3 +1,5 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -111,7 +113,7 @@ final class SpawnContext {
       Fixture(
         entity: entity,
         collider: collider,
-        at: entity.position,
+        at: entity.position.toVector3Relative(world.origin),
         size: size ?? entity.vector('size') ?? Vector3.all(1.0),
         material: entity.string('material') ?? 'default',
         mechanism: mechanism,

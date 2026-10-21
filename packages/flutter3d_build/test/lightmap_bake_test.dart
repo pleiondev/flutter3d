@@ -17,7 +17,7 @@ import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 Brush _box(double cx, double cy, double cz, double sx, double sy, double sz) =>
-    Brush(center: Vector3(cx, cy, cz), size: Vector3(sx, sy, sz));
+    Brush(center: WorldPosition(cx, cy, cz), size: Vector3(sx, sy, sz));
 
 /// An 8 × 3 × 8 room: floor at y = 0, ceiling at y = 3, walls a metre
 /// thick, all grey. Lit by one lamp in the middle, a metre and a half up.
@@ -37,7 +37,7 @@ Level _room({
   },
   brushes: <Brush>[
     Brush(
-      center: Vector3(0.0, -0.5, 0.0),
+      center: WorldPosition(0.0, -0.5, 0.0),
       size: Vector3(10.0, 1.0, 10.0),
       material: floorMaterial,
     ),
@@ -61,7 +61,7 @@ Level _room({
     // [intensity] in the unit a lightmap's texels are in, one pre-1.0 unit
     // each: the light itself is in candela.
     LevelLight(
-      position: Vector3(0.0, 1.5, 0.0),
+      position: WorldPosition(0.0, 1.5, 0.0),
       intensity: intensity * LevelLight.defaultIntensity,
     ),
   ],
@@ -201,7 +201,12 @@ void main() {
 
     test('is stale for a level whose lamp moved', () {
       final map = const LightmapBaker(bounces: 0).bake(_room());
-      final moved = _room()..lights.first.position.x += 1.0;
+      final moved = _room();
+      final lamp = moved.lights.first;
+      moved.lights.first = LevelLight.fromJson(<String, Object?>{
+        ...lamp.toJson(),
+        'at': <double>[lamp.position.x + 1.0, lamp.position.y, lamp.position.z],
+      });
       expect(map.isStaleFor(moved), isTrue);
     });
 
@@ -249,7 +254,7 @@ void main() {
     // the hash equal and this expectation reports false.
     test('is stale for a level that grew a decorative moulding', () {
       final moulding = Brush(
-        center: Vector3(0.0, 2.5, 3.0),
+        center: WorldPosition(0.0, 2.5, 3.0),
         size: Vector3(3.0, 0.3, 0.3),
         solid: false,
       );

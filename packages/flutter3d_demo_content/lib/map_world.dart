@@ -321,7 +321,7 @@ final class MapWater {
       rows: rows,
       cellSize: step,
       heights: heights,
-      origin: ground.origin.clone(),
+      origin: ground.origin,
     );
   }
 }

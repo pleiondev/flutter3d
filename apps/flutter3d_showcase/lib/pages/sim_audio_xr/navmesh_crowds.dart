@@ -139,12 +139,18 @@ final class NavmeshCrowdsDemo extends ShowcaseDemo {
   /// A floor, a wall across the left half with a middle piece that can be
   /// broken, and a ledge 0.9 m up: higher than a step, lower than a jump.
   static List<Brush> _brushes({required bool broken}) => <Brush>[
-    Brush(center: Vector3(0.0, -0.5, 0.0), size: Vector3(24.0, 1.0, 12.0)),
-    Brush(center: Vector3(-6.0, 1.5, -2.5), size: Vector3(0.6, 3.0, 3.0)),
+    Brush(
+      center: WorldPosition(0.0, -0.5, 0.0),
+      size: Vector3(24.0, 1.0, 12.0),
+    ),
+    Brush(center: WorldPosition(-6.0, 1.5, -2.5), size: Vector3(0.6, 3.0, 3.0)),
     if (!broken)
-      Brush(center: Vector3(-6.0, 1.5, 0.0), size: Vector3(0.6, 3.0, 2.0)),
-    Brush(center: Vector3(-6.0, 1.5, 2.5), size: Vector3(0.6, 3.0, 3.0)),
-    Brush(center: Vector3(-9.0, 0.45, 4.5), size: Vector3(4.0, 0.9, 3.0)),
+      Brush(
+        center: WorldPosition(-6.0, 1.5, 0.0),
+        size: Vector3(0.6, 3.0, 2.0),
+      ),
+    Brush(center: WorldPosition(-6.0, 1.5, 2.5), size: Vector3(0.6, 3.0, 3.0)),
+    Brush(center: WorldPosition(-9.0, 0.45, 4.5), size: Vector3(4.0, 0.9, 3.0)),
   ];
   // #endregion level
 

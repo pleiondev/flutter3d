@@ -1,18 +1,34 @@
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
+
 /// One key a document may carry, with the value this object would write.
 ///
 /// See [writeThrough] for what is done with it.
 final class WriteThroughField {
   /// The field [key] with [value]; added to a document that lacks it
   /// unless [whenAbsent] is false.
-  const WriteThroughField(this.key, this.value, {this.whenAbsent = true});
+  const WriteThroughField(
+    this.key,
+    this.value, {
+    this.whenAbsent = true,
+    this.exact = false,
+  });
 
   /// The document's key for this field.
   final String key;
 
   /// The value this object would write, JSON-shaped.
   final Object? value;
+
+  /// Whether the document's value counts as unchanged only when it equals
+  /// [value] as a double, not merely as a float32.
+  ///
+  /// True for a world position, which is held in doubles: compared at
+  /// float32, a brush ten kilometres out moved by a fraction of a millimetre
+  /// would read as unmoved and be written back where it was.
+  final bool exact;
 
   /// Whether to add this key to a document that did not carry it.
   ///
@@ -58,7 +74,7 @@ Map<String, Object?> writeThrough(
       out[entry.key] = entry.value;
       continue;
     }
-    out[entry.key] = sameJsonValue(entry.value, field.value)
+    out[entry.key] = sameJsonValue(entry.value, field.value, exact: field.exact)
         ? entry.value
         : field.value;
   }
@@ -72,7 +88,14 @@ Map<String, Object?> writeThrough(
 
 /// One number as it survives a `Vector3`, which is single precision.
 final Float32List _narrow = Float32List(1);
-double _asFloat32(double value) {
+
+/// [value] rounded to float32 and widened back: what a `Vector3` holds of it.
+///
+/// Also what a derived id is made from where the value is a world position,
+/// held in doubles since 1.0.0-rc.2: ids derived before then saw a `Vector3`'s
+/// float32, and a level without ids must derive the same ones it always did,
+/// or a prefab override naming one finds nothing.
+double asFloat32(double value) {
   _narrow[0] = value;
   return _narrow[0];
 }
@@ -83,31 +106,48 @@ double _asFloat32(double value) {
 /// holds are the same value and the document keeps its own spelling. Without
 /// that, reading and writing `crypt.json` would rewrite a hundred and fifty-six
 /// coordinates that nobody touched.
-bool sameJsonValue(Object? a, Object? b) {
+///
+/// [exact] compares numbers as doubles only, for a value held in doubles (a
+/// world position); otherwise two numbers that round to the same float32 are
+/// the same.
+bool sameJsonValue(Object? a, Object? b, {bool exact = false}) {
   if (a is num && b is num) {
     final x = a.toDouble();
     final y = b.toDouble();
     if (x == y) return true;
-    // **And at the precision the value actually survives at.** Every coordinate
-    // in this format passes through a `Vector3`, which is single precision, so
-    // a document saying `0.034` gets `0.034000001847743988` back — a different
+    // **And at the precision the value actually survives at.** A direction or
+    // a size passes through a `Vector3`, which is single precision, so a
+    // document saying `0.034` gets `0.034000001847743988` back — a different
     // double denoting the same stored number. Comparing as doubles would
-    // rewrite every vector in every level on the first save.
-    return _asFloat32(x) == _asFloat32(y);
+    // rewrite every such vector in every level on the first save.
+    return !exact && asFloat32(x) == asFloat32(y);
   }
   if (a is List && b is List) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      if (!sameJsonValue(a[i], b[i])) return false;
+      if (!sameJsonValue(a[i], b[i], exact: exact)) return false;
     }
     return true;
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) return false;
     for (final key in a.keys) {
-      if (!b.containsKey(key) || !sameJsonValue(a[key], b[key])) return false;
+      if (!b.containsKey(key) || !sameJsonValue(a[key], b[key], exact: exact)) {
+        return false;
+      }
     }
     return true;
   }
   return a == b;
+}
+
+/// Writing a [WorldPosition] the way a level document holds one.
+///
+/// Inside the package: a caller writing a row spells the list out, and the
+/// facades that export [WorldPosition] need not carry an extension of the
+/// format's.
+extension JsonWorldPositionWriter on WorldPosition {
+  /// The three coordinates, `[x, y, z]`, in full double precision: what
+  /// `JsonObjectReader.worldPosition` reads back.
+  List<double> toJson() => <double>[x, y, z];
 }

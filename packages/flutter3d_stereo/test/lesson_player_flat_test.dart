@@ -13,7 +13,7 @@ List<EntityDef> _teardownSteps() => <EntityDef>[
   EntityDef(
     type: 'edu_step',
     name: 'step-1',
-    position: Vector3(0.0, 1.6, 3.0),
+    position: WorldPosition(0.0, 1.6, 3.0),
     yaw: 0.0,
     properties: <String, Object?>{
       'caption': 'Whole engine',
@@ -23,7 +23,7 @@ List<EntityDef> _teardownSteps() => <EntityDef>[
   EntityDef(
     type: 'edu_step',
     name: 'step-2',
-    position: Vector3(1.0, 1.6, 2.0),
+    position: WorldPosition(1.0, 1.6, 2.0),
     yaw: 1.2,
     properties: <String, Object?>{
       'caption': 'Cover removed',
@@ -34,7 +34,7 @@ List<EntityDef> _teardownSteps() => <EntityDef>[
   EntityDef(
     type: 'edu_step',
     name: 'step-3',
-    position: Vector3(2.0, 1.6, 1.0),
+    position: WorldPosition(2.0, 1.6, 1.0),
     yaw: 2.4,
     properties: <String, Object?>{'caption': 'Block exposed'},
   ),

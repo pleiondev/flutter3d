@@ -31,7 +31,8 @@ library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show LightType, WorldPosition, WorldPositionVector;
 
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -217,7 +218,9 @@ final class LightmapBaker {
                 // cone for it, so the renderer's cone is its own default and
                 // the bake has nothing to read.
                 toLight
-                  ..setFrom(light.position)
+                  ..setFrom(
+                    light.position.toVector3Relative(WorldPosition.origin),
+                  )
                   ..sub(origin);
                 final distance = toLight.length;
                 if (distance < 1e-4) continue;

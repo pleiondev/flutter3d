@@ -50,7 +50,7 @@ void main() {
       EntityDef(
         type: 'model',
         name: 'crate',
-        position: Vector3(1.0, 2.0, 3.0),
+        position: WorldPosition(1.0, 2.0, 3.0),
         yaw: 0.5,
         properties: const <String, Object?>{'asset': '$_samples/Box.glb'},
       ),
@@ -76,7 +76,7 @@ void main() {
       EntityDef(
         type: 'model',
         name: 'rig',
-        position: Vector3.zero(),
+        position: WorldPosition.origin,
         properties: const <String, Object?>{
           'asset': '$_samples/RiggedSimple.glb',
         },
@@ -100,7 +100,7 @@ void main() {
         EntityDef(
           type: 'model',
           name: 'engine-body',
-          position: Vector3.zero(),
+          position: WorldPosition.origin,
           properties: const <String, Object?>{'asset': '$_samples/Box.glb'},
         ),
       );
@@ -109,7 +109,7 @@ void main() {
       scene.add(camera);
       final step = EntityDef(
         type: 'edu_step',
-        position: Vector3.zero(),
+        position: WorldPosition.origin,
         properties: <String, Object?>{
           'offsets': <String, Object?>{
             'engine-body': <double>[0.0, 0.35, 0.0],
@@ -135,7 +135,7 @@ void main() {
     addTearDown(visuals.dispose);
 
     final result = await visuals.add(
-      EntityDef(type: 'prop', position: Vector3.zero()),
+      EntityDef(type: 'prop', position: WorldPosition.origin),
     );
 
     expect(result, isNull);
@@ -155,7 +155,11 @@ void main() {
       addTearDown(visuals.dispose);
 
       final result = await visuals.add(
-        EntityDef(type: 'model', name: 'nothing', position: Vector3.zero()),
+        EntityDef(
+          type: 'model',
+          name: 'nothing',
+          position: WorldPosition.origin,
+        ),
       );
 
       expect(result, isNull);
@@ -180,7 +184,7 @@ void main() {
       EntityDef(
         type: 'model',
         name: 'ghost',
-        position: Vector3.zero(),
+        position: WorldPosition.origin,
         properties: const <String, Object?>{'asset': 'no/such/file.glb'},
       ),
     );
@@ -202,7 +206,7 @@ void main() {
         EntityDef(
           type: 'model',
           name: 'crate',
-          position: Vector3.zero(),
+          position: WorldPosition.origin,
           properties: const <String, Object?>{'asset': '$_samples/Box.glb'},
         ),
       );
@@ -244,7 +248,7 @@ void main() {
     EntityDef model(String name, String path) => EntityDef(
       type: 'model',
       name: name,
-      position: Vector3.zero(),
+      position: WorldPosition.origin,
       properties: <String, Object?>{'asset': path},
     );
     final both = Future.wait(<Future<SceneNode?>>[
@@ -297,7 +301,7 @@ void main() {
             EntityDef(
               type: 'model',
               name: 'crate',
-              position: Vector3.zero(),
+              position: WorldPosition.origin,
               properties: const <String, Object?>{'asset': '$_samples/Box.glb'},
             ),
           )
@@ -337,7 +341,7 @@ void main() {
         EntityDef(
           type: 'model',
           name: 'stuck',
-          position: Vector3.zero(),
+          position: WorldPosition.origin,
           properties: const <String, Object?>{'asset': 'never.glb'},
         ),
       ),
@@ -346,7 +350,7 @@ void main() {
       EntityDef(
         type: 'model',
         name: 'crate',
-        position: Vector3.zero(),
+        position: WorldPosition.origin,
         properties: const <String, Object?>{'asset': '$_samples/Box.glb'},
       ),
     );

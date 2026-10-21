@@ -67,7 +67,7 @@ Future<ModelAsset?> addExitsTo(
       );
       lightBeacon(instance.meshes);
       instance.root
-        ..setPositionFrom(exit.position)
+        ..setPositionFrom(exit.position.toVector3Relative(WorldPosition.origin))
         ..setRotation(Quaternion.axisAngle(Vector3(0.0, 1.0, 0.0), exit.yaw));
     }
     return asset;

@@ -14,7 +14,7 @@ import 'package:flutter3d_game_ui/flutter3d_game_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Brush _box(double x, double y, double z, double sx, double sy, double sz) =>
-    Brush(center: Vector3(x, y, z), size: Vector3(sx, sy, sz));
+    Brush(center: WorldPosition(x, y, z), size: Vector3(sx, sy, sz));
 
 /// One room, 8 m square, floor and four walls.
 Level _room() => Level(

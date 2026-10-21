@@ -9,6 +9,8 @@
 /// of a lift."*
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Vector3Foundation;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
@@ -31,7 +33,7 @@ import 'package:vector_math/vector_math.dart';
 
 EntityDef _entity(Map<String, Object?> properties, {Vector3? at}) => EntityDef(
   type: 'torch',
-  position: at ?? Vector3.zero(),
+  position: (at ?? Vector3.zero()).toWorldPosition(),
   properties: properties,
 );
 

@@ -31,7 +31,7 @@ import 'package:flutter3d_effects/flutter3d_effects.dart'
 import 'package:flutter3d_elements/flutter3d_elements.dart'
     show Bed, CollisionFilter, Igniter, Solid;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show LinearColor, Portable, SinCos;
+    show LinearColor, Portable, SinCos, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
@@ -478,7 +478,7 @@ final class RunElements {
       if (!near) continue;
       _add(
         Solid.box(h, material: NativeMaterial.stone(), density: 2700.0),
-        at: b.center,
+        at: b.center.toVector3Relative(WorldPosition.origin),
         type: NativeBodyType.fixed,
         collides: CollisionFilter(layer: _stone, mask: _wood),
       );

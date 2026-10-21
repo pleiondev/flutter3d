@@ -14,7 +14,7 @@ import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 Brush _box(double cx, double cy, double cz, double sx, double sy, double sz) =>
-    Brush(center: Vector3(cx, cy, cz), size: Vector3(sx, sy, sz));
+    Brush(center: WorldPosition(cx, cy, cz), size: Vector3(sx, sy, sz));
 
 /// An 8 × 3 × 8 room: floor at y = 0, ceiling at y = 3, walls a metre
 /// thick, all grey. Lit by one lamp in the middle, a metre and a half up.
@@ -34,7 +34,7 @@ Level _room({
   },
   brushes: <Brush>[
     Brush(
-      center: Vector3(0.0, -0.5, 0.0),
+      center: WorldPosition(0.0, -0.5, 0.0),
       size: Vector3(10.0, 1.0, 10.0),
       material: floorMaterial,
     ),
@@ -58,7 +58,7 @@ Level _room({
     // [intensity] in the unit a lightmap's texels are in, one pre-1.0 unit
     // each: the light itself is in candela.
     LevelLight(
-      position: Vector3(0.0, 1.5, 0.0),
+      position: WorldPosition(0.0, 1.5, 0.0),
       intensity: intensity * LevelLight.defaultIntensity,
     ),
   ],

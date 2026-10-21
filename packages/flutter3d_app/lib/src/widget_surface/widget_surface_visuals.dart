@@ -102,7 +102,7 @@ final class WidgetSurfaceVisuals {
       height: entity.number('height') ?? 1.0,
       name: entity.name,
       child: Builder(builder: builder),
-    )..setPosition(entity.position);
+    )..setPosition(entity.position.toVector3Relative(WorldPosition.origin));
     surface.yaw = entity.yaw;
 
     scene.add(surface.node);

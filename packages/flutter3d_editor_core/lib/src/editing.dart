@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldOffset, WorldPosition, WorldPositionVector, Vector3Foundation;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -219,13 +221,14 @@ final class Editing {
             _ => throw UnsupportedError('a level has no list of ${it.kind}'),
           };
 
-  /// Where [it] is in the document, or null when it is not there.
+  /// Where [it] is in the document, or null when it is not there: a copy,
+  /// in the editor's float32 frame. [moveSelectedTo] moves a thing.
   Vector3? whereOf(Picked it) => !_exists(it)
       ? null
       : switch (it.kind) {
-          Piece.brush => level.brushes[it.index].center,
-          Piece.light => level.lights[it.index].position,
-          Piece.entity => level.entities[it.index].position,
+          Piece.brush => _editorFrame(level.brushes[it.index].center),
+          Piece.light => _editorFrame(level.lights[it.index].position),
+          Piece.entity => _editorFrame(level.entities[it.index].position),
           _ => throw UnsupportedError('a level has no list of ${it.kind}'),
         };
 
@@ -252,11 +255,12 @@ final class Editing {
   static T? _at<T>(List<T> list, int? index) =>
       index == null || index < 0 || index >= list.length ? null : list[index];
 
-  /// Where the selected thing is, or null.
+  /// Where the selected thing is, or null: a copy, in the editor's float32
+  /// frame. [moveSelectedTo] moves it.
   Vector3? get where => switch (piece) {
-    final Brush it => it.center,
-    final LevelLight it => it.position,
-    final EntityDef it => it.position,
+    final Brush it => _editorFrame(it.center),
+    final LevelLight it => _editorFrame(it.position),
+    final EntityDef it => _editorFrame(it.position),
     _ => null,
   };
 
@@ -378,10 +382,66 @@ final class Editing {
   /// separate verb per kind would be an editor with three places to get the
   /// grid wrong.
   void nudge(Vector3 by) {
-    final at = where;
-    if (at == null) return;
+    final kind = this.kind, index = selected;
+    if (kind == null || index == null) return;
+    final it = Picked(kind: kind, index: index);
+    if (!_exists(it)) return;
     _remember('move');
-    at.setValues(_snap(at.x + by.x), _snap(at.y + by.y), _snap(at.z + by.z));
+    _nudge(it, by);
+  }
+
+  /// Puts what is selected at [at], in the editor's frame, as it is: no grid
+  /// and no step of undo. What a gizmo drag does between its first frame and
+  /// its last; [nudge] is the move a person makes.
+  ///
+  /// **A place is a `WorldPosition` and immutable**, so [where] answers a
+  /// copy and writing into it moves nothing: this is the way to move one.
+  void moveSelectedTo(Vector3 at) {
+    final kind = this.kind, index = selected;
+    if (kind == null || index == null) return;
+    final it = Picked(kind: kind, index: index);
+    if (!_exists(it)) return;
+    _place(it, at.toWorldPosition());
+  }
+
+  /// [it] moved by [by] in doubles and snapped to the grid.
+  void _nudge(Picked it, Vector3 by) {
+    final at = _worldOf(it);
+    _place(
+      it,
+      WorldPosition(_snap(at.x + by.x), _snap(at.y + by.y), _snap(at.z + by.z)),
+    );
+  }
+
+  WorldPosition _worldOf(Picked it) => switch (it.kind) {
+    Piece.brush => level.brushes[it.index].center,
+    Piece.light => level.lights[it.index].position,
+    Piece.entity => level.entities[it.index].position,
+    _ => throw UnsupportedError('a level has no list of ${it.kind}'),
+  };
+
+  /// [it] rebuilt at [at], everything else as its row says.
+  void _place(Picked it, WorldPosition at) {
+    final place = _placeJson(at);
+    switch (it.kind) {
+      case Piece.brush:
+        level.brushes[it.index] = Brush.fromJson(<String, Object?>{
+          ...level.brushes[it.index].toJson(),
+          'at': place,
+        });
+      case Piece.light:
+        level.lights[it.index] = LevelLight.fromJson(<String, Object?>{
+          ...level.lights[it.index].toJson(),
+          'at': place,
+        });
+      case Piece.entity:
+        level.entities[it.index] = EntityDef.fromJson(<String, Object?>{
+          ...level.entities[it.index].toJson(),
+          'at': place,
+        });
+      default:
+        throw UnsupportedError('a level has no list of ${it.kind}');
+    }
   }
 
   /// Moves everything in [selection] by [by], as one change.
@@ -394,9 +454,8 @@ final class Editing {
     if (all.isEmpty) return;
     _remember('move');
     for (final it in all) {
-      final at = whereOf(it);
-      if (at == null) continue;
-      at.setValues(_snap(at.x + by.x), _snap(at.y + by.y), _snap(at.z + by.z));
+      if (!_exists(it)) continue;
+      _nudge(it, by);
     }
   }
 
@@ -426,7 +485,7 @@ final class Editing {
     level.brushes.add(
       Brush(
         id: LevelIds.fresh(_ids),
-        center: Vector3(_snap(at.x), _snap(at.y), _snap(at.z)),
+        center: WorldPosition(_snap(at.x), _snap(at.y), _snap(at.z)),
         size: size ?? Vector3(2.0, 2.0, 2.0),
         material: material ?? commonestMaterial,
       ),
@@ -460,7 +519,7 @@ final class Editing {
           Brush.fromJson(<String, Object?>{
             ...brush.toJson(),
             'id': LevelIds.fresh(_ids),
-            'at': (brush.center + Vector3(brush.size.x, 0.0, 0.0)).toJson(),
+            'at': _placeJson(brush.center.translated(brush.size.x, 0.0, 0.0)),
           }),
         );
         selected = level.brushes.length - 1;
@@ -585,7 +644,7 @@ final class Editing {
       type: EntityTypes.cutscene,
       id: old?.id ?? LevelIds.fresh(_ids),
       name: name,
-      position: old?.position ?? at ?? Vector3.zero(),
+      position: old?.position ?? at?.toWorldPosition() ?? WorldPosition.origin,
       yaw: old?.yaw ?? 0.0,
       properties: <String, Object?>{...?old?.properties, 'sequence': sequence},
     );
@@ -638,7 +697,7 @@ final class Editing {
     level.lights.add(
       LevelLight(
         id: LevelIds.fresh(_ids),
-        position: Vector3(_snap(at.x), _snap(at.y), _snap(at.z)),
+        position: WorldPosition(_snap(at.x), _snap(at.y), _snap(at.z)),
         intensity: intensity,
         range: range,
       ),
@@ -676,7 +735,7 @@ final class Editing {
           EntityDef(
             type: it.what,
             id: LevelIds.fresh(_ids),
-            position: snapped,
+            position: snapped.toWorldPosition(),
             yaw: model.yaw,
             name: model.name,
             // A plugin's palette entry says what a new one starts with; the
@@ -1038,7 +1097,7 @@ final class Editing {
     if (id.isEmpty || level.prefabs.containsKey(id) || picked.isEmpty) {
       return false;
     }
-    final origin = level.entities[picked.first].position.clone();
+    final origin = level.entities[picked.first].position;
     final document = _copy();
     final rows = (document['entities']! as List<Object?>)
         .cast<Map<String, Object?>>();
@@ -1046,7 +1105,7 @@ final class Editing {
       for (final index in picked)
         <String, Object?>{
           ...rows[index],
-          'at': (level.entities[index].position - origin).toJson(),
+          'at': _offsetJson(level.entities[index].position.relativeTo(origin)),
         },
     ];
     final first = picked.reduce(math.min);
@@ -1078,7 +1137,7 @@ final class Editing {
       ...?document['entities'] as List<Object?>?,
       PrefabInstance.create(
         id,
-        at: Vector3(_snap(at.x), _snap(at.y), _snap(at.z)),
+        at: WorldPosition(_snap(at.x), _snap(at.y), _snap(at.z)),
         yaw: yaw,
         name: name,
       ).toJson(),
@@ -1367,3 +1426,18 @@ final class Editing {
   double _snap(double value) =>
       grid <= 0.0 ? value : (value / grid).roundToDouble() * grid;
 }
+
+/// [at] in the editor's float32 frame: relative to the world origin, the
+/// frame its gizmos, picking and nudges work in.
+Vector3 _editorFrame(WorldPosition at) =>
+    at.toVector3Relative(WorldPosition.origin);
+
+/// A place as a level document writes it, `[x, y, z]`, in doubles.
+List<double> _placeJson(WorldPosition at) => <double>[at.x, at.y, at.z];
+
+/// An offset as a level document writes a place, `[x, y, z]`.
+List<double> _offsetJson(WorldOffset offset) => <double>[
+  offset.x,
+  offset.y,
+  offset.z,
+];

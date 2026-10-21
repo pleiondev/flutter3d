@@ -20,11 +20,11 @@ final class LevelLoaderDemo extends ShowcaseDemo {
   static Level _document() => Level(
     name: 'room',
     brushes: <Brush>[
-      Brush(center: Vector3(0, -0.5, 0), size: Vector3(4, 1, 4)),
+      Brush(center: WorldPosition(0, -0.5, 0), size: Vector3(4, 1, 4)),
     ],
     lights: <LevelLight>[
       LevelLight(
-        position: Vector3(0, 3, 0),
+        position: WorldPosition(0, 3, 0),
         intensity: 5.0 * LevelLight.defaultIntensity,
         range: 10.0,
       ),

@@ -1,4 +1,5 @@
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Severity;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Severity, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
@@ -57,7 +58,9 @@ final class CheckpointKind extends EntityKind {
         name: entity.name,
         collider: collider,
         order: order,
-        at: entity.vector('respawn') ?? entity.position,
+        at:
+            entity.vector('respawn') ??
+            entity.position.toVector3Relative(WorldPosition.origin),
       ),
     );
     // The volume is wide so that it is hard to miss; the *marker* is a post,

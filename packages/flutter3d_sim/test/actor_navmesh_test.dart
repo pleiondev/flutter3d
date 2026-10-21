@@ -11,6 +11,8 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -25,7 +27,7 @@ const NavMeshSettings _body = NavMeshSettings(agentRadius: 0.35);
 
 Brush _box(double x0, double y0, double z0, double x1, double y1, double z1) =>
     Brush(
-      center: Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
+      center: WorldPosition((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
       size: Vector3(x1 - x0, y1 - y0, z1 - z0),
     );
 
@@ -59,7 +61,10 @@ final class _Walk {
     NavMesh? mesh,
   }) {
     for (final brush in brushes) {
-      world.addBox(brush.center, brush.size);
+      world.addBox(
+        brush.center.toVector3Relative(WorldPosition.origin),
+        brush.size,
+      );
     }
     world.update();
     if (mesh != null) system.navMeshes = <NavMesh>[mesh];

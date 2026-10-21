@@ -410,10 +410,15 @@ void main() {
       final gantry = it.level.entities.firstWhere(
         (EntityDef e) => e.name == 'the gantry 1',
       );
-      it.runner.body.teleport(gantry.position + Vector3(0.0, 6.0, 0.0));
+      it.runner.body.teleport(
+        gantry.position.toVector3Relative(WorldPosition.origin) +
+            Vector3(0.0, 6.0, 0.0),
+      );
       it.look(
-        from: gantry.position + Vector3(0.0, 1.6, -7.0),
-        at: gantry.position,
+        from:
+            gantry.position.toVector3Relative(WorldPosition.origin) +
+            Vector3(0.0, 1.6, -7.0),
+        at: gantry.position.toVector3Relative(WorldPosition.origin),
       );
 
       final drawn = await it.draw();

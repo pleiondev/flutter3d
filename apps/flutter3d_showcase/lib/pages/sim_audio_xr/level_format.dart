@@ -85,8 +85,8 @@ final class LevelFormatDemo extends ShowcaseDemo {
     final Level level = Level(
       name: 'sample',
       brushes: <Brush>[
-        Brush(center: Vector3(0, 0, 0), size: Vector3(4, 2, 4)),
-        Brush(center: Vector3(4.0 + gap, 0, 0), size: Vector3(4, 2, 4)),
+        Brush(center: WorldPosition(0, 0, 0), size: Vector3(4, 2, 4)),
+        Brush(center: WorldPosition(4.0 + gap, 0, 0), size: Vector3(4, 2, 4)),
       ],
       entities: <EntityDef>[
         if (withSpawn) EntityDef(type: 'spawn', name: 'start'),
@@ -138,8 +138,8 @@ final class LevelFormatDemo extends ShowcaseDemo {
     final level = Level(
       name: 'sample',
       brushes: <Brush>[
-        Brush(center: Vector3(0, 0, 0), size: Vector3(4, 2, 4)),
-        Brush(center: Vector3(3, 0, 0), size: Vector3(4, 2, 4)),
+        Brush(center: WorldPosition(0, 0, 0), size: Vector3(4, 2, 4)),
+        Brush(center: WorldPosition(3, 0, 0), size: Vector3(4, 2, 4)),
       ],
       entities: <EntityDef>[EntityDef(type: 'spawn', name: 'start')],
     );

@@ -1,3 +1,5 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -127,7 +129,7 @@ List<ListedPiece> piecesOf(Level level) => <ListedPiece>[
       index: i,
       id: level.brushes[i].id,
       what: level.brushes[i].material,
-      at: level.brushes[i].center,
+      at: level.brushes[i].center.toVector3Relative(WorldPosition.origin),
       size: level.brushes[i].size,
     ),
   for (var i = 0; i < level.lights.length; i++)
@@ -136,7 +138,7 @@ List<ListedPiece> piecesOf(Level level) => <ListedPiece>[
       index: i,
       id: level.lights[i].id,
       what: level.lights[i].type.name,
-      at: level.lights[i].position,
+      at: level.lights[i].position.toVector3Relative(WorldPosition.origin),
       name: level.lights[i].name,
     ),
   for (var i = 0; i < level.entities.length; i++)
@@ -151,7 +153,7 @@ List<ListedPiece> piecesOf(Level level) => <ListedPiece>[
           'prefab ${e.properties['prefab']}',
         final EntityDef e => e.type,
       },
-      at: level.entities[i].position,
+      at: level.entities[i].position.toVector3Relative(WorldPosition.origin),
       size: level.entities[i].vector('size'),
       name: level.entities[i].name,
     ),

@@ -47,9 +47,9 @@ final class NavGridDemo extends ShowcaseDemo {
   /// Two floor slabs joined by a narrow bridge, so most of the gap between
   /// them is not walkable but the bridge is.
   static List<Brush> _brushes() => <Brush>[
-    Brush(center: Vector3(2, 0, 2), size: Vector3(4, 1, 4)),
-    Brush(center: Vector3(5.5, 0, 3.5), size: Vector3(3, 1, 1)),
-    Brush(center: Vector3(9, 0, 2), size: Vector3(4, 1, 4)),
+    Brush(center: WorldPosition(2, 0, 2), size: Vector3(4, 1, 4)),
+    Brush(center: WorldPosition(5.5, 0, 3.5), size: Vector3(3, 1, 1)),
+    Brush(center: WorldPosition(9, 0, 2), size: Vector3(4, 1, 4)),
   ];
   // #endregion brushes
 

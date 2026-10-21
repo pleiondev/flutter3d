@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -297,7 +299,7 @@ final class BrushGeometry {
       final brush = level.brushes[index];
       final ramp = brush.ramp;
       if (ramp == null) continue;
-      final center = brush.center;
+      final center = brush.center.toVector3Relative(WorldPosition.origin);
       _emitRamp(
         brush,
         ramp,
@@ -324,6 +326,9 @@ final class BrushGeometry {
     for (var b = 0; b < level.brushes.length; b++) {
       final brush = level.brushes[b];
       final half = brush.halfExtents;
+      // The level's float32 frame, as the centre was read when it was a
+      // `Vector3`: a level builds to the same bits it always did.
+      final center = brush.center.toVector3Relative(WorldPosition.origin);
       final ramp = brush.ramp;
       for (var f = 0; f < faceAxes.length; f++) {
         final BrushFaceAxes(:normal, :u, :v) = faceAxes[f];
@@ -336,9 +341,9 @@ final class BrushGeometry {
             normal.x.abs() * half.x +
             normal.y.abs() * half.y +
             normal.z.abs() * half.z;
-        final centerX = brush.center.x + normal.x * offset;
-        final centerY = brush.center.y + normal.y * offset;
-        final centerZ = brush.center.z + normal.z * offset;
+        final centerX = center.x + normal.x * offset;
+        final centerY = center.y + normal.y * offset;
+        final centerZ = center.z + normal.z * offset;
         if (cullHiddenFaces &&
             index.containsPoint(centerX, centerY, centerZ, brush)) {
           continue;
@@ -436,7 +441,7 @@ final class BrushGeometry {
     LightmapLayout? lightmap,
   ) {
     final half = brush.halfExtents;
-    final center = brush.center;
+    final center = brush.center.toVector3Relative(WorldPosition.origin);
     final scale = material.texelsPerMeter;
     final axis = uphill.axis;
     final side = axis == 0 ? 2 : 0;

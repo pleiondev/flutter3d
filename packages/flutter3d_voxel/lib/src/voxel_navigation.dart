@@ -1,3 +1,5 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show Brush, NavLattice, NavMesh, NavMeshSettings;
 import 'package:vector_math/vector_math.dart';
@@ -15,7 +17,7 @@ const NavMeshSettings voxelNavConfig = NavMeshSettings(
 
 /// [box] as a level brush: what the navigation mesh is baked from.
 Brush brushOf(VoxelBox box) => Brush(
-  center: Vector3(
+  center: WorldPosition(
     (box.minX + box.maxX) / 2.0,
     (box.minY + box.maxY) / 2.0,
     (box.minZ + box.maxZ) / 2.0,

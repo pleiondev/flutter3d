@@ -3,7 +3,7 @@
 library;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show LinearColor;
+    show LinearColor, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -195,8 +195,11 @@ final class GizmoContext {
   /// Where the thing is: an entity's or a light's position, a brush's
   /// centre.
   Vector3 get where =>
-      (entity?.position ?? light?.position ?? brush?.center ?? Vector3.zero())
-          .clone();
+      (entity?.position ??
+              light?.position ??
+              brush?.center ??
+              WorldPosition.origin)
+          .toVector3Relative(WorldPosition.origin);
 }
 
 /// A handle of a [GizmoMark] dragged from one point to another.

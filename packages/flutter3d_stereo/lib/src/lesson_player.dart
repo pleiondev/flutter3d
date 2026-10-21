@@ -44,7 +44,7 @@ void applyLessonStepTo(
   Map<String, Vector3> restPositions = const <String, Vector3>{},
 }) {
   viewer
-    ..setPositionFrom(step.position)
+    ..setPositionFrom(step.position.toVector3Relative(WorldPosition.origin))
     ..setRotationYawPitchRoll(step.yaw, 0.0, 0.0);
 
   void showEach(Object? raw, bool visible) {

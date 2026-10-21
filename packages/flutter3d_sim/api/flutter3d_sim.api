@@ -453,7 +453,7 @@ final class Breaches
 
 final class Brush
   Brush withId(String id)
-  Brush({String? id, required Vector3 center, required Vector3 size, this.material = 'default', this.solid = true, bool castsShadow = true, ShadowCasting? shadowCasting, String? surface, this.layer, this.ramp, this.drawOrder = 0, this.depthLayer, this.physicalMaterial, Map<String, Object?> source = const <String, Object?>{}})
+  Brush({String? id, required this.center, required Vector3 size, this.material = 'default', this.solid = true, bool castsShadow = true, ShadowCasting? shadowCasting, String? surface, this.layer, this.ramp, this.drawOrder = 0, this.depthLayer, this.physicalMaterial, Map<String, Object?> source = const <String, Object?>{}})
   Map<String, Object?> toJson()
   String get surface
   Vector3 get halfExtents
@@ -467,9 +467,9 @@ final class Brush
   final String id
   final String material
   final String? physicalMaterial
-  final Vector3 center
   final Vector3 size
   final WedgeUphill? ramp
+  final WorldPosition center
   final bool solid
   final int drawOrder
   final int? depthLayer
@@ -957,7 +957,7 @@ final class EntityComponent
 
 final class EntityDef
   EntityDef withId(String id)
-  EntityDef({required this.type, String? id, Vector3? position, this.yaw = 0.0, this.name, Map<String, Object?>? properties, Map<String, Map<String, Object?>>? components, this.physicalMaterial, Map<String, Object?> source = const <String, Object?>{}})
+  EntityDef({required this.type, String? id, WorldPosition? position, this.yaw = 0.0, this.name, Map<String, Object?>? properties, Map<String, Map<String, Object?>>? components, this.physicalMaterial, Map<String, Object?> source = const <String, Object?>{}})
   Map<String, Object?> toJson()
   String? string(String key)
   Vector3? vector(String key)
@@ -970,7 +970,7 @@ final class EntityDef
   final String type
   final String? name
   final String? physicalMaterial
-  final Vector3 position
+  final WorldPosition position
   final double yaw
   int? integer(String key)
   static const Set<String> reservedKeys = <String>{'type', 'id', 'at', 'yaw', 'name', 'props', 'components', 'physicalMaterial', 'layer', 'rotation', 'scale', 'tags', 'parent', 'enabled'}
@@ -1412,7 +1412,7 @@ final class HeatmapTrail
 
 final class Heightfield
   Float32List copyOfSamples()
-  Heightfield({required this.columns, required this.rows, required this.cellSize, required Float32List heights, Vector3? origin})
+  Heightfield({required this.columns, required this.rows, required this.cellSize, required Float32List heights, WorldPosition? origin})
   Map<String, Object?> toJson()
   bool contains(double x, double z)
   double get depth
@@ -1421,7 +1421,7 @@ final class Heightfield
   double sample(int column, int row)
   double slopeAt(double x, double z)
   factory Heightfield.fromJson(Map<String, Object?> json)
-  final Vector3 origin
+  final WorldPosition origin
   final double cellSize
   final int columns
   final int rows
@@ -1603,6 +1603,7 @@ extension JsonObjectReader on Map<String, Object?>
   T enumValue<T extends Enum>(String key, List<T> values, T fallback, {required String describedAs})
   Vector3 vector3(String key, {Vector3? fallback})
   Vector4 vector4(String key, {required Vector4 fallback})
+  WorldPosition worldPosition(String key, {WorldPosition? fallback})
   bool flagOr(String key, {bool fallback = false})
   double numberOr(String key, double fallback)
   int? integerOrNull(String key)
@@ -1729,7 +1730,7 @@ typedef LevelKit = void Function(LevelSketch sketch, LevelRecipe recipe);
 
 final class LevelLight
   LevelLight withId(String id)
-  LevelLight({String? id, this.type = LightType.point, Vector3? position, Vector3? direction, this.color = LinearColor.white, this.intensity = defaultIntensity, this.range = 0.0, bool? castsShadow, this.name, Map<String, Object?> source = const <String, Object?>{}})
+  LevelLight({String? id, this.type = LightType.point, WorldPosition? position, Vector3? direction, this.color = LinearColor.white, this.intensity = defaultIntensity, this.range = 0.0, bool? castsShadow, this.name, Map<String, Object?> source = const <String, Object?>{}})
   Map<String, Object?> toJson()
   factory LevelLight.fromJson(Map<String, Object?> json)
   final LightType type
@@ -1737,7 +1738,7 @@ final class LevelLight
   final String id
   final String? name
   final Vector3 direction
-  final Vector3 position
+  final WorldPosition position
   final bool castsShadow
   final double intensity
   final double range
@@ -2337,7 +2338,7 @@ final class PlayerSpawnKind extends EntityKind
 
 final class PlayerStart
   const PlayerStart({required this.position, required this.yaw})
-  final Vector3 position
+  final WorldPosition position
   final double yaw
 
 final class PoseRecord
@@ -2406,7 +2407,7 @@ final class PrefabInstance
   final EntityDef entity
   final PrefabOverrides overrides
   final String prefab
-  static EntityDef create(String prefab, {Vector3? at, double yaw = 0.0, String? name, PrefabOverrides overrides = const <String, Map<String, Object?>>{}})
+  static EntityDef create(String prefab, {WorldPosition? at, double yaw = 0.0, String? name, PrefabOverrides overrides = const <String, Map<String, Object?>>{}})
   static PrefabInstance? of(EntityDef entity)
   static PrefabOverrides readOverrides(Map<String, Object?> properties)
 

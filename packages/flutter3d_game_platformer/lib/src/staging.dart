@@ -142,7 +142,11 @@ PlatformerStaged stagePlatformer(
 
   // The authored point is where the feet go; the body is a box about its
   // middle.
-  final start = startAt ?? level.playerStart?.position ?? Vector3.zero();
+  final start =
+      startAt ??
+      (level.playerStart?.position ?? WorldPosition.origin).toVector3Relative(
+        WorldPosition.origin,
+      );
   final runner = Runner(
     body: CharacterController(
       world: world,

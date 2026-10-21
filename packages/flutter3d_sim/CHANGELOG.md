@@ -10,6 +10,20 @@ its codec did not read. `InputState.value` is `magnitude`,
 and an outside feed is a `DataSource`. `dart fix` and `migrate` rewrite
 the rest.
 
+- **Breaking: a level's places are `WorldPosition`s, in doubles.**
+  `Brush.center`, `EntityDef.position`, `LevelLight.position`,
+  `Heightfield.origin`, `PlayerStart.position` and `PrefabInstance.create`'s
+  `at` were float32 `Vector3`s, so a brush ten kilometres out came back from
+  its file a millimetre off and an edit smaller than that was not written.
+  They are three doubles now, read from and written to the same `[x, y, z]`
+  every earlier build wrote: an rc.1 level reads, writes back unchanged and
+  derives the same ids, and its baked lightmap and visibility table are
+  still its own. A size, a direction and everything a level is built into
+  (brush corners, colliders, nav meshes) stay float32, relative to an origin
+  the code names: a collider takes `center.toVector3Relative(world.origin)`.
+  The places are immutable; code that wrote into one puts a new row in the
+  list. `migrate` widens a `Vector3` passed for one with `toWorldPosition()`
+  and narrows one read where a `Vector3` is wanted.
 - **An outside feed has a general name, `DataSource`.** A twin's
   telemetry or a dashboard's sensors extended `EduDataSource`, a lesson's
   word for it. `DataSource` is the same class under the name a feed is

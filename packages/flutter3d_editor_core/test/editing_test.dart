@@ -115,9 +115,27 @@ void main() {
       expect(editing.brush!.center.y, 1.0);
     });
 
+    test('a drag puts it where it is told, and writing into where it is '
+        'moves nothing', () {
+      final editing = _open()..select(Piece.brush, 1);
+      final id = editing.brush!.id;
+
+      // A place is immutable now: the answer is a copy, as a drag's first
+      // frame found when it wrote into it and the brush stayed put.
+      editing.where!.setValues(9.0, 9.0, 9.0);
+      expect(editing.brush!.center.x, isNot(9.0));
+
+      editing.moveSelectedTo(Vector3(0.3, 1.7, -2.1));
+
+      expect(editing.brush!.id, id);
+      expect(editing.brush!.center.x, closeTo(0.3, 1e-6));
+      expect(editing.brush!.center.y, closeTo(1.7, 1e-6));
+      expect(editing.brush!.center.z, closeTo(-2.1, 1e-6));
+    });
+
     test('and nothing happens with nothing selected', () {
       final editing = _open();
-      final where = editing.level.brushes[0].center.clone();
+      final where = editing.level.brushes[0].center;
 
       editing.nudge(Vector3(0.0, 1.0, 0.0));
 
@@ -135,7 +153,10 @@ void main() {
       // sitting a millionth of a metre off is a diff nobody can read and a seam
       // a player can see light through.
       final editing = _open()..select(Piece.brush, 0);
-      editing.brush!.center.setValues(0.31, 0.0, 0.0);
+      editing.level.brushes[0] = Brush.fromJson(<String, Object?>{
+        ...editing.level.brushes[0].toJson(),
+        'at': <double>[0.31, 0.0, 0.0],
+      });
 
       editing.nudge(Vector3(0.0, 0.0, 0.0));
 
@@ -159,7 +180,7 @@ void main() {
   group('resizing one', () {
     test('grows and shrinks it about its own centre', () {
       final editing = _open()..select(Piece.brush, 0);
-      final where = editing.brush!.center.clone();
+      final where = editing.brush!.center;
 
       editing.grow(Vector3(2.0, 0.0, 0.0));
 
@@ -260,7 +281,7 @@ void main() {
   group('undo', () {
     test('puts a move back', () {
       final editing = _open()..select(Piece.brush, 0);
-      final where = editing.brush!.center.clone();
+      final where = editing.brush!.center;
 
       editing.nudge(Vector3(4.0, 0.0, 0.0));
       editing.undo();

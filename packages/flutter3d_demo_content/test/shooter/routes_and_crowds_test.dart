@@ -11,6 +11,8 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter3d_demo_content/shooter_sample.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
 import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
@@ -21,7 +23,7 @@ import 'package:vector_math/vector_math.dart';
 const double _dt = 1.0 / 60.0;
 
 Brush _box(double cx, double cy, double cz, double sx, double sy, double sz) =>
-    Brush(center: Vector3(cx, cy, cz), size: Vector3(sx, sy, sz));
+    Brush(center: WorldPosition(cx, cy, cz), size: Vector3(sx, sy, sz));
 
 /// Twenty metres square, its top face at y = 0.
 Brush _floor() => _box(0.0, -0.5, 0.0, 20.0, 1.0, 20.0);
@@ -38,7 +40,10 @@ List<Brush> _uRoom() => <Brush>[_floor(), _box(0.0, 1.5, -4.0, 1.0, 3.0, 12.0)];
 }) {
   final world = CollisionWorld();
   for (final brush in brushes) {
-    world.addBox(brush.center, brush.size);
+    world.addBox(
+      brush.center.toVector3Relative(WorldPosition.origin),
+      brush.size,
+    );
   }
   world.update();
   final random = GameRandom(1);
@@ -118,7 +123,7 @@ void main() {
     List<Brush> closed() => <Brush>[
       _floor(),
       Brush(
-        center: Vector3(0.0, 1.5, 0.0),
+        center: WorldPosition(0.0, 1.5, 0.0),
         size: Vector3(1.0, 3.0, 20.0),
         material: 'wall',
       ),
@@ -200,7 +205,7 @@ void main() {
         brushes: <Brush>[
           _floor(),
           Brush(
-            center: Vector3(0.0, 1.5, 0.0),
+            center: WorldPosition(0.0, 1.5, 0.0),
             size: Vector3(1.0, 3.0, 20.0),
             material: 'wall',
           ),

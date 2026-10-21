@@ -1,5 +1,5 @@
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show LinearColor;
+    show LinearColor, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -134,7 +134,7 @@ List<Handle> handlesOf(Level level, {Looks looks = Looks.none}) => <Handle>[
     Handle(
       kind: Piece.brush,
       index: i,
-      center: level.brushes[i].center,
+      center: level.brushes[i].center.toVector3Relative(WorldPosition.origin),
       size: level.brushes[i].size,
       tint: const LinearColor(1.0, 0.45, 0.05),
     ),
@@ -142,7 +142,7 @@ List<Handle> handlesOf(Level level, {Looks looks = Looks.none}) => <Handle>[
     Handle(
       kind: Piece.light,
       index: i,
-      center: level.lights[i].position,
+      center: level.lights[i].position.toVector3Relative(WorldPosition.origin),
       size: Vector3.all(gizmoSize),
       // Its own colour, brightened so a dim lamp is still visible as a mark.
       tint: atLeast(level.lights[i].color, 0.35),
@@ -151,7 +151,9 @@ List<Handle> handlesOf(Level level, {Looks looks = Looks.none}) => <Handle>[
     Handle(
       kind: Piece.entity,
       index: i,
-      center: level.entities[i].position,
+      center: level.entities[i].position.toVector3Relative(
+        WorldPosition.origin,
+      ),
       // **Its own size when the document gives it one**, then whatever the
       // game said this type is, then a mark. A door is six metres by five
       // and a lift is a platform somebody stands on, and both say so in

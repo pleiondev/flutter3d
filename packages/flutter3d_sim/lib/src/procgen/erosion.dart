@@ -202,5 +202,5 @@ Heightfield _like(Heightfield field, Float32List heights) => Heightfield(
   rows: field.rows,
   cellSize: field.cellSize,
   heights: heights,
-  origin: field.origin.clone(),
+  origin: field.origin,
 );

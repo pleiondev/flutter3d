@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -106,13 +108,13 @@ final class ShadowCasting {
 /// sweep handles exactly, and what a grid indexes without thinking. The cost is
 /// that there are no slopes, and vertical movement comes from stairs and lifts.
 final class Brush {
-  /// A block of [size] metres centred on [center]; both are copied.
+  /// A block of [size] metres centred on [center]; [size] is copied.
   ///
   /// [shadowCasting], when given, wins over [castsShadow]. A null [id] is
   /// derived from the centre, size and material.
   Brush({
     String? id,
-    required Vector3 center,
+    required this.center,
     required Vector3 size,
     this.material = 'default',
     this.solid = true,
@@ -125,8 +127,7 @@ final class Brush {
     this.depthLayer,
     this.physicalMaterial,
     Map<String, Object?> source = const <String, Object?>{},
-  }) : center = center.clone(),
-       size = size.clone(),
+  }) : size = size.clone(),
        // The boolean is the lossy view, here as everywhere else: it says
        // whether the brush casts, and the mode says how. Given both, the mode
        // wins, because it is the one that can say what the other cannot.
@@ -141,9 +142,9 @@ final class Brush {
            id ??
            LevelIds.derive(<Object?>[
              'brush',
-             center.x,
-             center.y,
-             center.z,
+             asFloat32(center.x),
+             asFloat32(center.y),
+             asFloat32(center.z),
              size.x,
              size.y,
              size.z,
@@ -162,7 +163,7 @@ final class Brush {
         'a brush\'s "id" must be text, not $other',
       ),
     },
-    center: json.vector3('at'),
+    center: json.worldPosition('at'),
     size: json.vector3('size'),
     material: json.textOrNull('material') ?? 'default',
     solid: json.flagOr('solid', fallback: true),
@@ -206,10 +207,15 @@ final class Brush {
   /// [writeThrough].
   final Map<String, Object?> _source;
 
-  /// The middle of the block, in metres in the level's frame.
-  final Vector3 center;
+  /// The middle of the block, in world space: a [WorldPosition], in doubles,
+  /// because it is what the level file holds and it grows with the level.
+  final WorldPosition center;
 
   /// The block's full extent along each axis, in metres.
+  ///
+  /// **A `Vector3`, not a position:** an extent does not grow with the
+  /// distance from the origin, so float32 holds it to the same fraction of a
+  /// millimetre wherever the brush stands.
   final Vector3 size;
 
   /// Name of an entry in [Level.materials]. What this brush **looks** like.
@@ -335,13 +341,22 @@ final class Brush {
   /// Half of [size] on each axis, in metres, as a fresh vector.
   Vector3 get halfExtents => size / 2.0;
 
-  /// The block's lowest corner on every axis, in metres, as a fresh
-  /// vector.
-  Vector3 get min => center - halfExtents;
+  /// The block's lowest corner on every axis, as a fresh vector in float32
+  /// relative to [WorldPosition.origin]: the frame a level's geometry, its
+  /// bakes and its nav meshes are built in. A caller building in another
+  /// frame, a collider in a world whose origin moved, takes [center]'s
+  /// `toVector3Relative(origin)` and [halfExtents].
+  ///
+  /// **Narrowed first and subtracted in float32**, as it was when the centre
+  /// was a `Vector3`: a level builds to the same bits it always did, so a
+  /// golden, a baked table and a recorded run stay its own.
+  Vector3 get min => _local - halfExtents;
 
-  /// The block's highest corner on every axis, in metres, as a fresh
-  /// vector.
-  Vector3 get max => center + halfExtents;
+  /// The block's highest corner on every axis, as a fresh vector in the
+  /// frame [min] is in, computed the way [min] is.
+  Vector3 get max => _local + halfExtents;
+
+  Vector3 get _local => center.toVector3Relative(WorldPosition.origin);
 
   /// How much volume this brush shares with [other]. Zero when they only
   /// touch.
@@ -381,7 +396,7 @@ final class Brush {
     final spelledOut = _source.containsKey('shadowCasting');
     return writeThrough(_source, <WriteThroughField>[
       WriteThroughField('id', id),
-      WriteThroughField('at', center.toJson()),
+      WriteThroughField('at', center.toJson(), exact: true),
       WriteThroughField('size', size.toJson()),
       WriteThroughField(
         'material',
