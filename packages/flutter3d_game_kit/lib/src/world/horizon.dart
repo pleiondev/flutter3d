@@ -157,7 +157,7 @@ final class Horizon {
 /// The points round the edge of the square from [lo] to [hi], every [step]
 /// metres, and the way out from each: straight out from the middle, so the
 /// rings never cross.
-List<(Vector3, Vector3)> _edge(double lo, double hi, double step) {
+List<_EdgePoint> _edge(double lo, double hi, double step) {
   final middle = Vector3((lo + hi) / 2, 0, (lo + hi) / 2);
   final n = ((hi - lo) / step).round();
   final points = <Vector3>[
@@ -166,9 +166,9 @@ List<(Vector3, Vector3)> _edge(double lo, double hi, double step) {
     for (var k = 0; k < n; k++) Vector3(hi - k * step, 0, hi),
     for (var k = 0; k < n; k++) Vector3(lo, 0, hi - k * step),
   ];
-  return <(Vector3, Vector3)>[
+  return <_EdgePoint>[
     for (final p in points)
-      (
+      _EdgePoint(
         p,
         (p - middle)
           ..y = 0
@@ -186,7 +186,7 @@ double _smooth(double a, double b, double x) {
 /// from where the edge point it grew from is and how far out it is; [paint]
 /// writes the rest of the vertex.
 MeshData _bands(
-  List<(Vector3, Vector3)> edge,
+  List<_EdgePoint> edge,
   double Function(Vector3 edgePoint, Vector3 at, double out) heightAt,
   void Function(Float32List v, int o, Vector3 at, double out) paint,
 ) {
@@ -194,7 +194,7 @@ MeshData _bands(
   final vertices = Float32List(m * rings * _stride);
   for (var r = 0; r < rings; r++) {
     for (var k = 0; k < m; k++) {
-      final (p, out) = edge[k];
+      final _EdgePoint(at: p, :out) = edge[k];
       final at = p + out * _rings[r];
       at.y = heightAt(p, at, _rings[r]);
       final o = (k + r * m) * _stride;
@@ -243,4 +243,12 @@ MeshData _bands(
     vertices: vertices,
     indices: Uint32List.fromList(indices),
   );
+}
+
+/// A point on the square's edge and the unit way out from it.
+final class _EdgePoint {
+  const _EdgePoint(this.at, this.out);
+
+  final Vector3 at;
+  final Vector3 out;
 }

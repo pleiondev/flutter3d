@@ -23,7 +23,7 @@ Horizon _horizon({double farDepth = Horizon.defaultFarDepth}) => Horizon(
 );
 
 /// Vertex [i]'s position in [mesh].
-(double, double, double) _at(MeshData mesh, int i) => (
+_Position _at(MeshData mesh, int i) => _Position(
   mesh.vertices[i * 16],
   mesh.vertices[i * 16 + 1],
   mesh.vertices[i * 16 + 2],
@@ -36,13 +36,13 @@ void main() {
     // The first ring stands on the edge, at the cells' middles.
     final edge = floor.vertices.length ~/ 16 ~/ 13;
     for (var i = 0; i < edge; i++) {
-      final (x, y, z) = _at(floor, i);
+      final _Position(:x, :y, :z) = _at(floor, i);
       // Mutation: start the far floor at nought rather than the ground's
       // height, and a cliff stands at the edge of the drawn world.
       expect(y, closeTo(-2.0 + 0.1 * x, 1e-4), reason: '($x, $z)');
     }
     final last = floor.vertices.length ~/ 16 - 1;
-    final (fx, fy, fz) = _at(floor, last);
+    final _Position(x: fx, y: fy, z: fz) = _at(floor, last);
     // Mutation: drop the easing towards the far depth.
     expect(fy, closeTo(-Horizon.defaultFarDepth, 3.0));
     // A kilometre and a half out.
@@ -83,4 +83,13 @@ void main() {
     final names = <String?>[for (final n in scene.root.childrenView) n.name];
     expect(names, containsAll(<String>['far floor', 'far sea']));
   });
+}
+
+/// A vertex position, in metres.
+final class _Position {
+  const _Position(this.x, this.y, this.z);
+
+  final double x;
+  final double y;
+  final double z;
 }
