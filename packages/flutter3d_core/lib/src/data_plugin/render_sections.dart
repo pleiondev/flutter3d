@@ -228,10 +228,18 @@ List<Map<String, Object?>> _entries(Object? written, String key) =>
 /// The materials as read, then with their texts: each with the name its
 /// messages give it.
 final class _Materials {
-  const _Materials(this.materials, [this.texts = const <(String, String)>[]]);
+  const _Materials(this.materials, [this.texts = const <_MaterialText>[]]);
 
   final List<DataMaterial> materials;
-  final List<(String, String)> texts;
+  final List<_MaterialText> texts;
+}
+
+/// One material's text and the name its messages give it.
+final class _MaterialText {
+  const _MaterialText(this.from, this.text);
+
+  final String from;
+  final String text;
 }
 
 final class _MaterialsSection extends DataSection {
@@ -246,16 +254,19 @@ final class _MaterialsSection extends DataSection {
     return _Materials(
       List<DataMaterial>.unmodifiable(<DataMaterial>[
         for (final entry in _entries(written, name))
-          switch ((entry['source'], entry['text'])) {
-            (final String source, null) => DataMaterial(source: source),
-            (null, final String text) => DataMaterial(text: text),
-            _ => throw const DocumentFormatException(
-              'a material is a "source" file or its "text", one of the two',
-            ),
-          },
+          _material(entry['source'], entry['text']),
       ]),
     );
   }
+
+  static DataMaterial _material(Object? source, Object? text) =>
+      switch (source) {
+        final String source when text == null => DataMaterial(source: source),
+        null when text is String => DataMaterial(text: text),
+        _ => throw const DocumentFormatException(
+          'a material is a "source" file or its "text", one of the two',
+        ),
+      };
 
   @override
   Object? write(Object section) => <Object?>[
@@ -274,14 +285,17 @@ final class _MaterialsSection extends DataSection {
     final materials = (section as _Materials).materials;
     return _Materials(
       materials,
-      List<(String, String)>.unmodifiable(<(String, String)>[
+      List<_MaterialText>.unmodifiable(<_MaterialText>[
         for (final material in materials)
           switch (material) {
-            DataMaterial(:final String text) => (
+            DataMaterial(:final String text) => _MaterialText(
               '${context.plugin} (inline)',
               text,
             ),
-            DataMaterial(:final source) => (source!, context.textOf(source)),
+            DataMaterial(:final source) => _MaterialText(
+              source!,
+              context.textOf(source),
+            ),
           },
       ]),
     );
@@ -299,7 +313,7 @@ final class _MaterialsSection extends DataSection {
       return;
     }
     final shaders = _shadersOf(host, context, 'materials');
-    for (final (from, text) in texts) {
+    for (final _MaterialText(:from, :text) in texts) {
       shaders.addMaterial(text, from: from);
     }
   }

@@ -10,16 +10,11 @@ extension _GltfWriterMaterials on GltfWriter {
   /// Builds `materials`, `samplers` and `textures`, in that dependency order
   /// so a material's texture reference can look up an index that already
   /// exists by the time it needs one.
-  (
-    List<Map<String, Object?>>,
-    List<Map<String, Object?>>,
-    List<Map<String, Object?>>,
-  )
-  _writeMaterials() {
+  _WrittenMaterials _writeMaterials() {
     final samplers = <Map<String, Object?>>[];
     final samplerIndexByValue = <_SamplerKey, int>{};
     final textures = <Map<String, Object?>>[];
-    final textureIndexByValue = <(int, int?), int>{};
+    final textureIndexByValue = <_TextureKey, int>{};
     // Declared before `textureInfo` below, which adds to it whenever a
     // binding's own `KHR_texture_transform` needs recording — a texture
     // info's own extension, unlike every other one here, which are all a
@@ -55,7 +50,7 @@ extension _GltfWriterMaterials on GltfWriter {
 
     int textureIndexFor(TextureBinding binding) {
       final samplerIndex = samplerIndexFor(binding.sampling);
-      final key = (binding.imageIndex, samplerIndex);
+      final key = _TextureKey(binding.imageIndex, samplerIndex);
       final existing = textureIndexByValue[key];
       if (existing != null) return existing;
 
@@ -181,8 +176,36 @@ extension _GltfWriterMaterials on GltfWriter {
     if (extensionsRequired.isNotEmpty) {
       _extensionsRequired.addAll(extensionsRequired);
     }
-    return (materials, samplers, textures);
+    return _WrittenMaterials(materials, samplers, textures);
   }
+}
+
+/// The glTF `materials`, `samplers` and `textures` arrays, as
+/// `_writeMaterials` built them.
+final class _WrittenMaterials {
+  const _WrittenMaterials(this.materials, this.samplers, this.textures);
+
+  final List<Map<String, Object?>> materials;
+  final List<Map<String, Object?>> samplers;
+  final List<Map<String, Object?>> textures;
+}
+
+/// What makes two glTF textures the same one: the image and the sampler,
+/// null for the default sampler.
+final class _TextureKey {
+  const _TextureKey(this.imageIndex, this.samplerIndex);
+
+  final int imageIndex;
+  final int? samplerIndex;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TextureKey &&
+      other.imageIndex == imageIndex &&
+      other.samplerIndex == samplerIndex;
+
+  @override
+  int get hashCode => Object.hash(imageIndex, samplerIndex);
 }
 
 const Map<SamplerAddressMode, int> _kGltfWrap = <SamplerAddressMode, int>{

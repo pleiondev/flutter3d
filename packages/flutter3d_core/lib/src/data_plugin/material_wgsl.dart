@@ -456,11 +456,17 @@ PreparedBlock _paramsBlock(
   final members = <PreparedMember>[];
   var offset = 0;
   for (final parameter in uniforms) {
-    final (align, size) = switch (parameter.type.components) {
-      1 => (4, 4),
-      2 => (8, 8),
-      3 => (16, 12),
-      _ => (16, 16),
+    final components = parameter.type.components;
+    final align = switch (components) {
+      1 => 4,
+      2 => 8,
+      _ => 16,
+    };
+    final size = switch (components) {
+      1 => 4,
+      2 => 8,
+      3 => 12,
+      _ => 16,
     };
     offset = (offset + align - 1) ~/ align * align;
     members.add(

@@ -77,8 +77,8 @@ final class StlWriter {
   /// mirrored where [ModelSurface.transform] flips handedness, the same
   /// `determinant() < 0.0` check [ObjWriter] reads off the baked matrix
   /// rather than off a flag, since the transform is what actually moved.
-  List<(Vector3, Vector3, Vector3)> get _facets {
-    final facets = <(Vector3, Vector3, Vector3)>[];
+  List<_Facet> get _facets {
+    final facets = <_Facet>[];
     for (final ModelSurface surface in document.surfaces) {
       final MeshData mesh = _bake(surface);
       final int stride = mesh.layout.floatsPerVertex;
@@ -96,7 +96,9 @@ final class StlWriter {
         final int ia = mesh.indices[t];
         final int ib = mesh.indices[t + 1];
         final int ic = mesh.indices[t + 2];
-        facets.add((at(reversed ? ic : ia), at(ib), at(reversed ? ia : ic)));
+        facets.add(
+          _Facet(at(reversed ? ic : ia), at(ib), at(reversed ? ia : ic)),
+        );
       }
     }
     return facets;
@@ -110,7 +112,7 @@ final class StlWriter {
   /// Binary STL: an 80-byte header, a `uint32` facet count, then 50 bytes a
   /// facet — `fmt-20`'s own size formula, `84 + 50 * count`.
   Uint8List write() {
-    final List<(Vector3, Vector3, Vector3)> facets = _facets;
+    final List<_Facet> facets = _facets;
 
     final Uint8List header = Uint8List(80);
     final List<int> headerText = utf8.encode('flutter3d $name');
@@ -134,7 +136,7 @@ final class StlWriter {
         ..setFloat32(offset + 8, v.z, Endian.little);
     }
 
-    for (final (Vector3 a, Vector3 b, Vector3 c) in facets) {
+    for (final _Facet(:a, :b, :c) in facets) {
       putVec3(0, _normalOf(a, b, c));
       putVec3(12, a);
       putVec3(24, b);
@@ -149,7 +151,7 @@ final class StlWriter {
   /// dialect [StlLoader] reads through `looksLikeAsciiStl`.
   Uint8List writeAscii() {
     final out = StringBuffer()..writeln('solid $name');
-    for (final (Vector3 a, Vector3 b, Vector3 c) in _facets) {
+    for (final _Facet(:a, :b, :c) in _facets) {
       final Vector3 n = _normalOf(a, b, c);
       out
         ..writeln('  facet normal ${_n(n.x)} ${_n(n.y)} ${_n(n.z)}')
@@ -169,4 +171,13 @@ final class StlWriter {
   // `double.parse` (`StlLoader`'s own reader) needs to land back on the
   // same value — no rounding chosen, none needed.
   String _n(double v) => v.toString();
+}
+
+/// One triangle's three corners, in winding order.
+final class _Facet {
+  const _Facet(this.a, this.b, this.c);
+
+  final Vector3 a;
+  final Vector3 b;
+  final Vector3 c;
 }

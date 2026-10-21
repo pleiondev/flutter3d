@@ -111,6 +111,25 @@ final class _Corner {
   final int position;
   final int? texcoord;
   final int? normal;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Corner &&
+      other.position == position &&
+      other.texcoord == texcoord &&
+      other.normal == normal;
+
+  @override
+  int get hashCode => Object.hash(position, texcoord, normal);
+}
+
+/// A surface's mesh and which of its layout's attributes the file actually
+/// gave a value for.
+final class _BuiltSurface {
+  const _BuiltSurface(this.mesh, this.authoredAttributes);
+
+  final MeshData mesh;
+  final Set<String> authoredAttributes;
 }
 
 /// Accumulates the triangles of one surface and turns them into a [MeshData].
@@ -133,7 +152,7 @@ final class _SurfaceBuilder {
 
   /// Builds the mesh, and says which of [layout]'s attributes the file
   /// actually gave a value for — see [ModelSurface.authoredAttributes].
-  ({MeshData mesh, Set<String> authoredAttributes}) build({
+  _BuiltSurface build({
     required VertexLayout layout,
     required List<double> positions,
     required List<double> texcoords,
@@ -229,20 +248,20 @@ final class _SurfaceBuilder {
         builder.addTriangle(base, base + 1, base + 2);
       }
 
-      return (mesh: builder.build(), authoredAttributes: authored);
+      return _BuiltSurface(builder.build(), authored);
     }
 
     // Deduplicate by the (position, texcoord, normal) triple, which is the unit
-    // OBJ actually addresses. A record rather than the three packed into one
-    // int: packing needs 63 bits, which the web does not have — its shifts are
-    // 32-bit, so the texcoord and normal fields collapsed and two corners that
-    // differed only there shared one vertex and one set of UVs.
-    final lookup = <(int, int, int), int>{};
+    // OBJ actually addresses: the corner itself, compared by value, rather than
+    // the three packed into one int: packing needs 63 bits, which the web does
+    // not have — its shifts are 32-bit, so the texcoord and normal fields
+    // collapsed and two corners that differed only there shared one vertex and
+    // one set of UVs.
+    final lookup = <_Corner, int>{};
     final indices = <int>[];
 
     for (final corner in _corners) {
-      final key = (corner.position, corner.texcoord ?? -1, corner.normal ?? -1);
-      var index = lookup[key];
+      var index = lookup[corner];
       if (index == null) {
         writeVertex(corner);
         index = builder.addVertex(
@@ -250,7 +269,7 @@ final class _SurfaceBuilder {
           normal: normal,
           texcoord: texcoord,
         );
-        lookup[key] = index;
+        lookup[corner] = index;
       }
       indices.add(index);
     }
@@ -264,12 +283,12 @@ final class _SurfaceBuilder {
     // to derive it. After the smoothing pass, because the frame is built
     // relative to the final normals.
     if (layout.has(VertexLayout.tangent)) {
-      return (
-        mesh: mesh.withGeneratedTangents(target: layout),
-        authoredAttributes: authored,
+      return _BuiltSurface(
+        mesh.withGeneratedTangents(target: layout),
+        authored,
       );
     }
-    return (mesh: mesh, authoredAttributes: authored);
+    return _BuiltSurface(mesh, authored);
   }
 
   static void _readPosition(List<double> positions, int index, Vector3 out) {

@@ -126,11 +126,10 @@ final class GltfAccessorReader {
         'decoded data has $actual.',
       );
     }
-    _supplied[accessorIndex] = (floats: floats, integers: integers);
+    _supplied[accessorIndex] = _SuppliedData(floats, integers);
   }
 
-  final Map<int, ({Float32List? floats, List<int>? integers})> _supplied =
-      <int, ({Float32List? floats, List<int>? integers})>{};
+  final Map<int, _SuppliedData> _supplied = <int, _SuppliedData>{};
 
   /// Reads an accessor as floats, applying the normalization rule when set.
   ///
@@ -148,15 +147,15 @@ final class GltfAccessorReader {
     final supplied = _supplied[accessorIndex];
     if (supplied != null) {
       return switch (supplied) {
-        (:final floats?, integers: _)
+        _SuppliedData(:final floats?)
             when componentType == GltfComponentType.float =>
           floats,
-        (floats: _, :final integers?) => Float32List.fromList(<double>[
+        _SuppliedData(:final integers?) => Float32List.fromList(<double>[
           for (final v in integers)
             normalized ? componentType.normalize(v) : v.toDouble(),
         ]),
-        (:final floats?, integers: null) => floats,
-        (floats: null, integers: null) => throw GltfFormatException(
+        _SuppliedData(:final floats?) => floats,
+        _SuppliedData() => throw GltfFormatException(
           'accessors[$accessorIndex] was supplied no data.',
         ),
       };
@@ -533,4 +532,12 @@ int? _optionalInt(Map<String, Object?> map, String key) {
   if (value is int) return value;
   if (value is double && value == value.roundToDouble()) return value.toInt();
   return null;
+}
+
+/// An accessor's data handed in already decoded, by `supplyDecoded`.
+final class _SuppliedData {
+  const _SuppliedData(this.floats, this.integers);
+
+  final Float32List? floats;
+  final List<int>? integers;
 }

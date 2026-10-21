@@ -365,10 +365,7 @@ Float64List _evaluate(
     final next = corner[f * 3 + (i + 1) % 3];
     final e1 = _projectedEdge(position, vertex, previous, nx, ny, nz);
     final e2 = _projectedEdge(position, vertex, next, nx, ny, nz);
-    final cos = (e1.$1 * e2.$1 + e1.$2 * e2.$2 + e1.$3 * e2.$3).clamp(
-      -1.0,
-      1.0,
-    );
+    final cos = (e1.x * e2.x + e1.y * e2.y + e1.z * e2.z).clamp(-1.0, 1.0);
     // `Portable`, not the host's libm: macOS and glibc disagree on the last
     // bit of this angle, and on a tangent that nearly cancels that bit is
     // the whole answer.
@@ -385,7 +382,7 @@ Float64List _evaluate(
 
 /// The edge from [from] to [to], projected into the plane of `n` and
 /// normalised when it is not zero.
-(double, double, double) _projectedEdge(
+_EdgeDirection _projectedEdge(
   double Function(int vertex, int axis) position,
   int from,
   int to,
@@ -401,7 +398,22 @@ Float64List _evaluate(
   final length = math.sqrt(px * px + py * py + pz * pz);
   final usable = _notZero(px) || _notZero(py) || _notZero(pz);
   final scale = usable && length > 0.0 ? 1.0 / length : 1.0;
-  return (px * scale, py * scale, pz * scale);
+  return _EdgeDirection(px * scale, py * scale, pz * scale);
+}
+
+/// An edge's direction in the tangent plane, unit length unless the edge
+/// projects to nothing.
+final class _EdgeDirection {
+  const _EdgeDirection(this.x, this.y, this.z);
+
+  /// The x component of the unit direction.
+  final double x;
+
+  /// The y component of the unit direction.
+  final double y;
+
+  /// The z component of the unit direction.
+  final double z;
 }
 
 /// For each vertex, the first vertex with the same position, normal and

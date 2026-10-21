@@ -12,14 +12,31 @@ part of 'gltf_writer.dart';
 /// primitive's `attributes` object is built. `POSITION` is not in this list:
 /// every surface has one and it is written unconditionally, since a mesh with
 /// no position accessor at all is not a mesh glTF can describe.
-const List<(String, VertexAttribute)> _kOptionalGltfAttributes = [
-  ('NORMAL', VertexLayout.normal),
-  ('TEXCOORD_0', VertexLayout.texcoord),
-  ('TANGENT', VertexLayout.tangent),
-  ('COLOR_0', VertexLayout.color),
-  ('JOINTS_0', VertexLayout.joints),
-  ('WEIGHTS_0', VertexLayout.weights),
+const List<_GltfAttribute> _kOptionalGltfAttributes = [
+  _GltfAttribute('NORMAL', VertexLayout.normal),
+  _GltfAttribute('TEXCOORD_0', VertexLayout.texcoord),
+  _GltfAttribute('TANGENT', VertexLayout.tangent),
+  _GltfAttribute('COLOR_0', VertexLayout.color),
+  _GltfAttribute('JOINTS_0', VertexLayout.joints),
+  _GltfAttribute('WEIGHTS_0', VertexLayout.weights),
 ];
+
+/// A glTF attribute name and the layout attribute that fills it.
+final class _GltfAttribute {
+  const _GltfAttribute(this.name, this.attribute);
+
+  final String name;
+  final VertexAttribute attribute;
+}
+
+/// A normalized-integer encoding: the component type and whether its range
+/// is `[-1, 1]` ([signed]) or `[0, 1]`.
+final class _Quantization {
+  const _Quantization(this.componentType, {required this.signed});
+
+  final GltfComponentType componentType;
+  final bool signed;
+}
 
 /// The normalized-integer encoding `fmt-30n` uses for one glTF attribute name,
 /// or null when that attribute is never quantized (`JOINTS_0` stays an
@@ -29,16 +46,17 @@ const List<(String, VertexAttribute)> _kOptionalGltfAttributes = [
 ///
 /// `signed` picks the value range a component is checked and encoded against:
 /// `[-1, 1]` for a direction, `[0, 1]` for a coordinate or colour channel.
-({GltfComponentType componentType, bool signed})? _quantizationOf(
-  String attributeName,
-) => switch (attributeName) {
+_Quantization? _quantizationOf(String attributeName) => switch (attributeName) {
   'NORMAL' ||
-  'TANGENT' => (componentType: GltfComponentType.byte, signed: true),
-  'TEXCOORD_0' => (
-    componentType: GltfComponentType.unsignedShort,
+  'TANGENT' => const _Quantization(GltfComponentType.byte, signed: true),
+  'TEXCOORD_0' => const _Quantization(
+    GltfComponentType.unsignedShort,
     signed: false,
   ),
-  'COLOR_0' => (componentType: GltfComponentType.unsignedByte, signed: false),
+  'COLOR_0' => const _Quantization(
+    GltfComponentType.unsignedByte,
+    signed: false,
+  ),
   _ => null,
 };
 
@@ -281,7 +299,7 @@ extension _GltfWriterMesh on GltfWriter {
     });
 
     final attributes = <String, Object?>{'POSITION': positionAccessor};
-    for (final (name, attribute) in _kOptionalGltfAttributes) {
+    for (final _GltfAttribute(:name, :attribute) in _kOptionalGltfAttributes) {
       if (!layout.has(attribute)) continue;
 
       // JOINTS_0 is the one attribute glTF requires as integers — a reader

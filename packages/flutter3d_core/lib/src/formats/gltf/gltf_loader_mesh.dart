@@ -550,23 +550,22 @@ String? _supplyDraco({
   try {
     final mesh = decodeDraco(reader.bytesOfBufferView(bufferView));
 
-    final supplies =
-        <({int accessor, Float32List? floats, List<int>? integers})>[
-          (accessor: indicesAccessor, floats: null, integers: mesh.indices),
-          for (final MapEntry(key: name, value: id) in ids.entries)
-            if (_asInt(attributes[name]) case final accessor?)
-              switch (mesh.attributes[_asInt(id)]) {
-                final attribute? => (
-                  accessor: accessor,
-                  floats: attribute.values,
-                  integers: attribute.integers,
-                ),
-                null => throw GltfFormatException(
-                  'the extension maps $name to Draco attribute $id, which the '
-                  'payload does not have',
-                ),
-              },
-        ];
+    final supplies = <_DracoSupply>[
+      _DracoSupply(indicesAccessor, integers: mesh.indices),
+      for (final MapEntry(key: name, value: id) in ids.entries)
+        if (_asInt(attributes[name]) case final accessor?)
+          switch (mesh.attributes[_asInt(id)]) {
+            final attribute? => _DracoSupply(
+              accessor,
+              floats: attribute.values,
+              integers: attribute.integers,
+            ),
+            null => throw GltfFormatException(
+              'the extension maps $name to Draco attribute $id, which the '
+              'payload does not have',
+            ),
+          },
+    ];
 
     for (final supply in supplies) {
       final declared =
@@ -696,7 +695,22 @@ List<MorphTarget> _readMorphTargets({
 /// How many variants the root declares and how many materials there are, so
 /// a primitive's `KHR_materials_variants` mappings can be checked against
 /// both before a surface is built from them.
-typedef _VariantScope = ({int variants, int materials});
+final class _VariantScope {
+  const _VariantScope({required this.variants, required this.materials});
+
+  final int variants;
+  final int materials;
+}
+
+/// One accessor's data as a Draco payload decoded it: floats or integers,
+/// whichever the attribute carries.
+final class _DracoSupply {
+  const _DracoSupply(this.accessor, {this.floats, this.integers});
+
+  final int accessor;
+  final Float32List? floats;
+  final List<int>? integers;
+}
 
 /// [primitive]'s `KHR_materials_variants` mappings as variant → material.
 ///
