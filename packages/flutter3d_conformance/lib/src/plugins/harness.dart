@@ -27,7 +27,18 @@ final class PluginHarness {
     this.dependencies,
     this.steps = 600,
     this.profile = SimulationProfile.deterministic,
+    this.package,
   }) : assert(steps > 0, 'a run of nought steps checks nothing');
+
+  /// The package that ships the plugin under test, by its pubspec name, or
+  /// null to leave the question unasked.
+  ///
+  /// Given, `plugin.manifest` fails a plugin whose namespace is not it: a
+  /// plugin names itself after its package, and one that names itself
+  /// after one of the engine's (`flutter3d_post.glow` from `acme_post`)
+  /// would otherwise be believed to be the engine's own and skip the
+  /// namespace and `replace` rules.
+  final String? package;
 
   /// The registries the plugin asks its host for — `EntityKinds`,
   /// `RendererSteps`, `WorldFields` — made fresh for each loop, for
