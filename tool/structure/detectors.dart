@@ -2103,9 +2103,11 @@ Set<String> _kernelDispatchWords(String code) {
 /// it. Four ways back to that are closed: a word the parser dispatches on
 /// that the table does not version (`kernelWordVersions`) or name as the
 /// other language's (`kernelOtherLanguageWords`); a version that is not a
-/// number this build reads; a word in `kernelWordsReservedEarly` that is
-/// not version 2's (the one exception, frozen); and a `const Set` of words
-/// in the parser itself, the one list for every version it used to keep.
+/// number this build reads; any other word set in the table, which would
+/// take its words before their version (version 2's atomics were, and a
+/// version 1 kernel that 1.0.0-rc.1 read with a local `atomicAdd` was
+/// refused); and a `const Set` of words in the parser itself, the one list
+/// for every version it used to keep.
 List<String> kernelWordProblems({
   required String words,
   required String parser,
@@ -2114,15 +2116,13 @@ List<String> kernelWordProblems({
   final problems = <String>[];
   final table = codeOf(words);
   final versions = _constLiterals(table, 'kernelWordVersions');
-  final early = _constLiterals(table, 'kernelWordsReservedEarly');
   final other = _constLiterals(table, 'kernelOtherLanguageWords');
-  if (versions == null || early == null || other == null) {
+  if (versions == null || other == null) {
     const missing =
-        'the word table declares no kernelWordVersions, '
-        'kernelWordsReservedEarly or kernelOtherLanguageWords';
+        'the word table declares no kernelWordVersions or '
+        'kernelOtherLanguageWords';
     return <String>[missing];
   }
-  final since = <String, int>{};
   for (final MapEntry(key: word, value: written) in versions.entries) {
     final version = written == null ? null : int.tryParse(written);
     if (version == null || version < 1 || version > newest) {
@@ -2130,18 +2130,16 @@ List<String> kernelWordProblems({
         '"$word" arrives in "$written", which is not a version from 1 to '
         '$newest',
       );
-    } else {
-      since[word] = version;
     }
     if (other.containsKey(word)) {
       problems.add('"$word" is a kernel word and the other language\'s');
     }
   }
-  for (final word in early.keys) {
-    if (since[word] != 2) {
+  for (final m in RegExp(r'const\s+Set<String>\s+(\w+)').allMatches(table)) {
+    if (m.group(1) != 'kernelOtherLanguageWords') {
       problems.add(
-        '"$word" is taken before its version arrives, and only version 2\'s '
-        'words are: a later word is taken only in a source of its version',
+        'the word table keeps ${m.group(1)}, a set of words beside their '
+        'versions: a word is taken only in a source of its own version',
       );
     }
   }
@@ -6149,7 +6147,6 @@ const Map<String, int> kernelWordVersions = <String, int>{
   'let': 1,
   'atomicAdd': 2,
 };
-const Set<String> kernelWordsReservedEarly = <String>{'atomicAdd'};
 const Set<String> kernelOtherLanguageWords = <String>{'material'};
 ''';
   const kernelParser = '''
@@ -6169,8 +6166,7 @@ final c = switch (s) { 'x' || 'r' => 0, _ => 1 };
     'kernel words',
     kernelWords().isEmpty,
     'a versioned table and the parser it covers',
-    'every word has a version, the early one is version 2\'s, and the '
-        'swizzle letters are not words',
+    'every word has a version, and the swizzle letters are not words',
   );
   fires(
     'kernel words',
@@ -6202,13 +6198,11 @@ final c = switch (s) { 'x' || 'r' => 0, _ => 1 };
   fires(
     'kernel words',
     kernelWords(
-      table: kernelThree.replaceFirst(
-        "{'atomicAdd'}",
-        "{'atomicAdd', 'barrier'}",
-      ),
-      newest: 3,
+      table:
+          '${kernelTable}const Set<String> kernelWordsReservedEarly = '
+          "<String>{'atomicAdd'};\n",
     ).isNotEmpty,
-    'a version 3 word taken before its version',
+    'a version 2 word taken before its version',
   );
   fires(
     'kernel words',

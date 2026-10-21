@@ -97,8 +97,7 @@ which `dart fix` and `migrate` rewrite.
   tagged, and from the tag after (`dart run api_snapshot:abi_base`).
 - **The kernel language's vocabulary is a file.**
   `api/kernel_language.vocabulary` holds every word with the version it
-  arrived in, the words taken early and the material language's words the
-  parser names; `dart run tool/kernel_vocabulary.dart` writes it, a test
+  arrived in and the material language's words the parser names; `dart run tool/kernel_vocabulary.dart` writes it, a test
   keeps it current, and a structure rule holds it to the base recorded at
   the tag.
 - **Every word of the kernel language says which version it arrived in.**
@@ -108,9 +107,10 @@ which `dart fix` and `migrate` rewrite.
   only in a source of its own version or later, and in an older one it is
   a name like any other; calling it there is refused with the version it
   needs (`"atomicAdd" is kernel language 2: open the source with "kernel
-  2"`). Version 2's `atomic…` words stay taken in version 1 sources, as
-  they were: no version 1 source ever used them as names. Additive: every
-  source that parsed still parses and means what it meant.
+  2"`). Version 2's `atomic…` words are names in a version 1 source, as
+  1.0.0-rc.1 read them: it had no atomics, and a version 1 kernel with a
+  local `atomicAdd` parses as it did there. Additive: every source that
+  parsed still parses and means what it meant.
 - **Breaking: kernel language 2, with atomic buffers.** A buffer of `i32` or `u32` may be
   declared `atomic`, and is read and written only through `atomicLoad`,
   `atomicStore`, `atomicExchange` and `atomicAdd` (the last two as a value

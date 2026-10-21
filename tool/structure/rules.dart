@@ -8086,8 +8086,8 @@ List<Finding> _cliSurfaceOf(String package) {
 }
 
 /// Every word the kernel parser reads as its own carries the version it
-/// arrived in (`kernelWordVersions`), and only version 2's words are taken
-/// before their version (`kernelWordsReservedEarly`).
+/// arrived in (`kernelWordVersions`), and no word is taken before its
+/// version: the table keeps no set of words beside the versions.
 ///
 /// **One unversioned list made every version a break.** The parser kept
 /// its words in one set for all versions, so a `kernel 1` source could not
@@ -8095,8 +8095,8 @@ List<Finding> _cliSurfaceOf(String package) {
 /// have refused every kernel naming a local after one. The table is what
 /// the parser asks; this rule keeps a new word from going around it, which
 /// a test cannot see. Mutation: add `case 'barrier':` to the parser's
-/// statement switch without a table entry, or put a version 3 word in the
-/// early set.
+/// statement switch without a table entry, or bring back a set of words
+/// taken early.
 List<Finding> _kernelWordsVersioned() {
   const shaders = 'packages/flutter3d_shaders/lib/src';
   const wordsPath = '$shaders/kernel/kernel_words.dart';

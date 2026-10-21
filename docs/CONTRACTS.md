@@ -1004,11 +1004,10 @@ word its parser reads as its own (a declaration, a statement, a type, a
 builtin, a binding's kind, access or format) carries the version it
 arrived in, and a source of an older version keeps that word as a name for
 a binding or a local; calling it there is refused with the version it
-needs. Version 2's `atomic…` words are the one exception: version 1 never
-had them as names, so they stay taken in a version 1 source, and freeing
-them would gain nothing. A word of version 3 or later is taken only in a
-source of its own version, so the version that brings workgroup memory and
-barriers reads every kernel written before it.
+needs. There is no exception: version 2's `atomic…` words are names in a
+version 1 source, as 1.0.0-rc.1 read them, and a word of version 3 or later
+is taken only in a source of its own version, so the version that brings
+workgroup memory and barriers reads every kernel written before it.
 
 ### Two languages, two readers
 
