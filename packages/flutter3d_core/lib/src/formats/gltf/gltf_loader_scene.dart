@@ -46,7 +46,7 @@ extension _GltfSceneWalk on GltfLoader {
     // mesh many times, and re-decoding it per node would multiply both work and
     // memory.
     final meshCache = <int, List<_DecodedPrimitive>>{};
-    final splatCache = <int, List<(SplatCloud, SplatColorSpace)>>{};
+    final splatCache = <int, List<_DecodedSplat>>{};
     final splats = <ModelSplat>[];
     final instances = <ModelSurface>[];
     final onPath = <int>{};
@@ -125,7 +125,7 @@ extension _GltfSceneWalk on GltfLoader {
 
         // Splats follow the node, not the skin: the extension places them by
         // the node's global transform and says nothing of joints.
-        for (final (cloud, colorSpace) in splatCache.putIfAbsent(
+        for (final _DecodedSplat(:cloud, :colorSpace) in splatCache.putIfAbsent(
           meshIndex,
           () =>
               _decodeMeshSplats(meshes[meshIndex], meshIndex, reader, warnings),

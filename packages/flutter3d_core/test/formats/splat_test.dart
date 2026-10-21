@@ -25,22 +25,39 @@ import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// One splat's worth of stored parameters, in the file's own units.
-typedef _Row = ({
-  double x,
-  double y,
-  double z,
-  double dc0,
-  double dc1,
-  double dc2,
-  double opacity,
-  double s0,
-  double s1,
-  double s2,
-  double rotW,
-  double rotX,
-  double rotY,
-  double rotZ,
-});
+final class _Row {
+  const _Row({
+    required this.x,
+    required this.y,
+    required this.z,
+    required this.dc0,
+    required this.dc1,
+    required this.dc2,
+    required this.opacity,
+    required this.s0,
+    required this.s1,
+    required this.s2,
+    required this.rotW,
+    required this.rotX,
+    required this.rotY,
+    required this.rotZ,
+  });
+
+  final double x;
+  final double y;
+  final double z;
+  final double dc0;
+  final double dc1;
+  final double dc2;
+  final double opacity;
+  final double s0;
+  final double s1;
+  final double s2;
+  final double rotW;
+  final double rotX;
+  final double rotY;
+  final double rotZ;
+}
 
 _Row _row({
   double x = 0,
@@ -57,7 +74,7 @@ _Row _row({
   double rotX = 0,
   double rotY = 0,
   double rotZ = 0,
-}) => (
+}) => _Row(
   x: x,
   y: y,
   z: z,

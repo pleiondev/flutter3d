@@ -11,11 +11,19 @@ void main() {
     final renderer = Renderer.create(device: FakeBackend());
     final ids = renderer.captureObjectIds();
     renderer.dispose();
-    final (error, stack) = await ids.then<(Object?, StackTrace?)>(
-      (_) => (null, null),
-      onError: (Object error, StackTrace stack) => (error, stack),
+    final _Outcome(:error, :stack) = await ids.then<_Outcome>(
+      (_) => const _Outcome(null, null),
+      onError: (Object error, StackTrace stack) => _Outcome(error, stack),
     );
     expect(error, isA<StateError>());
     expect(stack.toString(), contains('dispose'));
   });
+}
+
+/// How the question ended: the error and its stack, or neither.
+final class _Outcome {
+  const _Outcome(this.error, this.stack);
+
+  final Object? error;
+  final StackTrace? stack;
 }

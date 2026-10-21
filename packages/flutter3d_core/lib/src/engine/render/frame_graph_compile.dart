@@ -399,15 +399,7 @@ final class FrameGraph {
     // Versioned again without the starved, to a fixed point, because
     // dropping one node can starve the next.
     final starved = <FrameGraphNode>{};
-    ({
-      List<FrameGraphNode> active,
-      Map<String, int> current,
-      List<Map<String, int>> reads,
-      List<Map<String, int>> writes,
-      Set<ResourceVersion> kept,
-      Map<ResourceVersion, int> producer,
-    })
-    settle(List<FrameGraphNode> active) {
+    _Settled settle(List<FrameGraphNode> active) {
       // Versions, in registration order rather than in the order the frame turns
       // out to run. Nothing else would be stable: the order is derived from these
       // bindings, so deriving the bindings from the order would be circular.
@@ -507,7 +499,7 @@ final class FrameGraph {
             if (!hungry.contains(node)) node,
         ]);
       }
-      return (
+      return _Settled(
         active: active,
         current: current,
         reads: reads,
@@ -517,9 +509,8 @@ final class FrameGraph {
       );
     }
 
-    final (:active, :current, :reads, :writes, :kept, :producer) = settle(
-      eligible,
-    );
+    final _Settled(:active, :current, :reads, :writes, :kept, :producer) =
+        settle(eligible);
 
     // Edges, as indices into `active`. One rule now, where there used to be
     // two and a special case: a consumer of a version depends on that version's
@@ -717,4 +708,35 @@ final class FrameGraph {
     }
     return keep;
   }
+}
+
+/// The nodes a frame keeps once the starved are dropped, with the resource
+/// versions each one reads and writes.
+final class _Settled {
+  const _Settled({
+    required this.active,
+    required this.current,
+    required this.reads,
+    required this.writes,
+    required this.kept,
+    required this.producer,
+  });
+
+  /// The nodes left to run, in registration order.
+  final List<FrameGraphNode> active;
+
+  /// Each resource's latest version once every node in [active] has run.
+  final Map<String, int> current;
+
+  /// What each node in [active] reads, by name and version.
+  final List<Map<String, int>> reads;
+
+  /// What each node in [active] writes, by name and version.
+  final List<Map<String, int>> writes;
+
+  /// The versions a node keeps, whose pixels must survive the frame.
+  final Set<ResourceVersion> kept;
+
+  /// The index in [active] of the node that produced each version.
+  final Map<ResourceVersion, int> producer;
 }

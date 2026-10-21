@@ -331,11 +331,13 @@ Quaternion shortestArcSlerp(Quaternion from, Quaternion to, double t) {
   final sign = raw < 0.0 ? -1.0 : 1.0;
   final dot = raw * sign;
 
-  final (scaleFrom, scaleTo) = dot > 0.9995
-      // Nearly identical: the arc is so short that a straight line is closer
-      // than the trigonometry's own error.
-      ? (1.0 - t, t)
-      : _arcScales(math.acos(dot), t);
+  // Nearly identical: the arc is so short that a straight line is closer
+  // than the trigonometry's own error.
+  final straight = dot > 0.9995;
+  final theta = straight ? 0.0 : math.acos(dot);
+  final sinTheta = straight ? 1.0 : math.sin(theta);
+  final scaleFrom = straight ? 1.0 - t : math.sin((1.0 - t) * theta) / sinTheta;
+  final scaleTo = straight ? t : math.sin(t * theta) / sinTheta;
 
   return Quaternion(
     scaleFrom * from.x + scaleTo * sign * to.x,
@@ -343,12 +345,4 @@ Quaternion shortestArcSlerp(Quaternion from, Quaternion to, double t) {
     scaleFrom * from.z + scaleTo * sign * to.z,
     scaleFrom * from.w + scaleTo * sign * to.w,
   )..normalize();
-}
-
-(double, double) _arcScales(double theta, double t) {
-  final sinTheta = math.sin(theta);
-  return (
-    math.sin((1.0 - t) * theta) / sinTheta,
-    math.sin(t * theta) / sinTheta,
-  );
 }

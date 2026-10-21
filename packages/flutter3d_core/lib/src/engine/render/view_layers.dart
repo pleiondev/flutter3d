@@ -202,8 +202,7 @@ final class EnvironmentDepthNode extends RenderNode {
 
   /// The textures of the last frames, newest last: one is given back only
   /// once as many frames as can be in flight have been drawn after it.
-  final List<(GraphicsDevice, TextureHandle)> _uploaded =
-      <(GraphicsDevice, TextureHandle)>[];
+  final List<_Upload> _uploaded = <_Upload>[];
 
   /// How many uploads are kept before the oldest is given back.
   static const int _kept = 4;
@@ -232,10 +231,9 @@ final class EnvironmentDepthNode extends RenderNode {
       format: TextureFormat.r32Float,
       pixels: ByteData.sublistView(image.distances),
     );
-    _uploaded.add((frame.device, texture));
+    _uploaded.add(_Upload(frame.device, texture));
     while (_uploaded.length > _kept) {
-      final (device, old) = _uploaded.removeAt(0);
-      device.releaseTexture(old);
+      _uploaded.removeAt(0).release();
     }
     frame.resources.provide(id, texture);
   }
@@ -249,9 +247,20 @@ final class EnvironmentDepthNode extends RenderNode {
   /// 1.0.0-rc.1, `release`.
   @override
   void dispose() {
-    for (final (device, texture) in _uploaded) {
-      device.releaseTexture(texture);
+    for (final upload in _uploaded) {
+      upload.release();
     }
     _uploaded.clear();
   }
+}
+
+/// One frame's depth texture and the device that made it.
+final class _Upload {
+  const _Upload(this.device, this.texture);
+
+  final GraphicsDevice device;
+  final TextureHandle texture;
+
+  /// Gives [texture] back to [device].
+  void release() => device.releaseTexture(texture);
 }

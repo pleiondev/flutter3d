@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'principal_axis.dart';
 import 'rgba8_image.dart';
 
 /// The eight "intensity modifier" tables ETC1 (and ETC2's individual and
@@ -110,8 +111,8 @@ final class _BlockFit {
   });
 
   final int byte0, byte1, byte2, byte3;
-  final (int, int, int) topBase;
-  final (int, int, int) bottomBase;
+  final RgbEndpoint topBase;
+  final RgbEndpoint bottomBase;
   final int topTable;
   final int bottomTable;
   final int error;
@@ -125,15 +126,18 @@ _BlockFit _fitIndividual(List<Rgba8Texel> top, List<Rgba8Texel> bottom) {
   final bottomAvg = _average4bit(bottom);
 
   int both4(int v) => (v << 4) | v;
-  final (tr, tg, tb) = topAvg;
-  final (br, bg, bb) = bottomAvg;
-  final topBase = (both4(tr), both4(tg), both4(tb));
-  final bottomBase = (both4(br), both4(bg), both4(bb));
+  final RgbEndpoint(r: tr, g: tg, b: tb) = topAvg;
+  final RgbEndpoint(r: br, g: bg, b: bb) = bottomAvg;
+  final topBase = RgbEndpoint(both4(tr), both4(tg), both4(tb));
+  final bottomBase = RgbEndpoint(both4(br), both4(bg), both4(bb));
   // The table search needs the expanded 8-bit base a real pixel is compared
   // against, not the raw 4-bit average — passing the latter looks the same
   // type but is off by a factor that made every table look equally bad.
-  final (topTable, topError) = _bestTable(top, topBase);
-  final (bottomTable, bottomError) = _bestTable(bottom, bottomBase);
+  final _TableFit(table: topTable, error: topError) = _bestTable(top, topBase);
+  final _TableFit(table: bottomTable, error: bottomError) = _bestTable(
+    bottom,
+    bottomBase,
+  );
 
   return _BlockFit(
     byte0: (tr << 4) | br,
@@ -156,8 +160,8 @@ _BlockFit _fitIndividual(List<Rgba8Texel> top, List<Rgba8Texel> bottom) {
 /// is a block this mode cannot fit exactly and individual mode is what the
 /// caller falls back to when that costs more than it is worth.
 _BlockFit _fitDifferential(List<Rgba8Texel> top, List<Rgba8Texel> bottom) {
-  final (tr5, tg5, tb5) = _average5bit(top);
-  final (br5, bg5, bb5) = _average5bit(bottom);
+  final RgbEndpoint(r: tr5, g: tg5, b: tb5) = _average5bit(top);
+  final RgbEndpoint(r: br5, g: bg5, b: bb5) = _average5bit(bottom);
   final dr = (br5 - tr5).clamp(-4, 3);
   final dg = (bg5 - tg5).clamp(-4, 3);
   final db = (bb5 - tb5).clamp(-4, 3);
@@ -166,15 +170,18 @@ _BlockFit _fitDifferential(List<Rgba8Texel> top, List<Rgba8Texel> bottom) {
   final clampedBb = (tb5 + db).clamp(0, 31);
 
   int expand5(int v) => (v << 3) | (v >> 2);
-  final topBase = (expand5(tr5), expand5(tg5), expand5(tb5));
-  final bottomBase = (
+  final topBase = RgbEndpoint(expand5(tr5), expand5(tg5), expand5(tb5));
+  final bottomBase = RgbEndpoint(
     expand5(clampedBr),
     expand5(clampedBg),
     expand5(clampedBb),
   );
 
-  final (topTable, topError) = _bestTable(top, topBase);
-  final (bottomTable, bottomError) = _bestTable(bottom, bottomBase);
+  final _TableFit(table: topTable, error: topError) = _bestTable(top, topBase);
+  final _TableFit(table: bottomTable, error: bottomError) = _bestTable(
+    bottom,
+    bottomBase,
+  );
 
   int signed3(int v) => v & 0x7; // two's complement in 3 bits
   return _BlockFit(
@@ -190,7 +197,7 @@ _BlockFit _fitDifferential(List<Rgba8Texel> top, List<Rgba8Texel> bottom) {
   );
 }
 
-(int, int, int) _average4bit(List<Rgba8Texel> half) {
+RgbEndpoint _average4bit(List<Rgba8Texel> half) {
   var r = 0, g = 0, b = 0;
   for (final Rgba8Texel(r: pr, g: pg, b: pb) in half) {
     r += pr;
@@ -198,10 +205,10 @@ _BlockFit _fitDifferential(List<Rgba8Texel> top, List<Rgba8Texel> bottom) {
     b += pb;
   }
   int to4(int sum) => ((sum ~/ 8) * 15 / 255).round().clamp(0, 15);
-  return (to4(r), to4(g), to4(b));
+  return RgbEndpoint(to4(r), to4(g), to4(b));
 }
 
-(int, int, int) _average5bit(List<Rgba8Texel> half) {
+RgbEndpoint _average5bit(List<Rgba8Texel> half) {
   var r = 0, g = 0, b = 0;
   for (final Rgba8Texel(r: pr, g: pg, b: pb) in half) {
     r += pr;
@@ -209,12 +216,12 @@ _BlockFit _fitDifferential(List<Rgba8Texel> top, List<Rgba8Texel> bottom) {
     b += pb;
   }
   int to5(int sum) => ((sum ~/ 8) * 31 / 255).round().clamp(0, 31);
-  return (to5(r), to5(g), to5(b));
+  return RgbEndpoint(to5(r), to5(g), to5(b));
 }
 
 /// The table (0–7) that best fits [half] around [base], and the summed
 /// squared error it leaves — tried exhaustively, since there are only eight.
-(int, int) _bestTable(List<Rgba8Texel> half, (int, int, int) base) {
+_TableFit _bestTable(List<Rgba8Texel> half, RgbEndpoint base) {
   var bestTable = 0;
   var bestError = 1 << 30;
   for (var t = 0; t < _modifierTables.length; t++) {
@@ -227,12 +234,21 @@ _BlockFit _fitDifferential(List<Rgba8Texel> top, List<Rgba8Texel> bottom) {
       bestTable = t;
     }
   }
-  return (bestTable, bestError);
+  return _TableFit(bestTable, bestError);
 }
 
-int _nearestModifierError(Rgba8Texel pixel, (int, int, int) base, int table) {
+/// A half-block's modifier table (0–7) and the summed squared error it
+/// leaves.
+final class _TableFit {
+  const _TableFit(this.table, this.error);
+
+  final int table;
+  final int error;
+}
+
+int _nearestModifierError(Rgba8Texel pixel, RgbEndpoint base, int table) {
   final Rgba8Texel(r: pr, g: pg, b: pb) = pixel;
-  final (br, bg, bb) = base;
+  final RgbEndpoint(r: br, g: bg, b: bb) = base;
   var best = 1 << 30;
   for (final modifier in _modifierTables[table]) {
     for (final signed in <int>[modifier, -modifier]) {
@@ -273,40 +289,31 @@ int _packIndices(
     final localRow = inTop ? row : row - 2;
     final pixel = half[localRow * 4 + col];
 
-    final (code0, code1) = _bestModifierCode(pixel, base, table);
-    if (code0 != 0) msb |= 1 << p;
-    if (code1 != 0) lsb |= 1 << p;
+    final code = _bestModifierCode(pixel, base, table);
+    if (code & 2 != 0) msb |= 1 << p;
+    if (code & 1 != 0) lsb |= 1 << p;
   }
   return (msb << 16) | lsb;
 }
 
-/// The 2-bit `(msb, lsb)` code whose modifier gets [pixel] closest to [base]
-/// under [table].
-(int, int) _bestModifierCode(
-  Rgba8Texel pixel,
-  (int, int, int) base,
-  int table,
-) {
+/// The 2-bit code, `msb << 1 | lsb`, whose modifier gets [pixel] closest to
+/// [base] under [table]: the msb picks the sign, the lsb the table entry.
+int _bestModifierCode(Rgba8Texel pixel, RgbEndpoint base, int table) {
   final Rgba8Texel(r: pr, g: pg, b: pb) = pixel;
-  final (br, bg, bb) = base;
-  final codes = <(int, int, int)>[
-    (0, 0, _modifierTables[table][0]),
-    (0, 1, _modifierTables[table][1]),
-    (1, 0, -_modifierTables[table][0]),
-    (1, 1, -_modifierTables[table][1]),
-  ];
-  var bestMsb = 0, bestLsb = 0;
+  final RgbEndpoint(r: br, g: bg, b: bb) = base;
+  var bestCode = 0;
   var bestError = 1 << 30;
-  for (final (msb, lsb, signed) in codes) {
+  for (var code = 0; code < 4; code++) {
+    final modifier = _modifierTables[table][code & 1];
+    final signed = code & 2 == 0 ? modifier : -modifier;
     final dr = pr - (br + signed).clamp(0, 255);
     final dg = pg - (bg + signed).clamp(0, 255);
     final db = pb - (bb + signed).clamp(0, 255);
     final error = dr * dr + dg * dg + db * db;
     if (error < bestError) {
       bestError = error;
-      bestMsb = msb;
-      bestLsb = lsb;
+      bestCode = code;
     }
   }
-  return (bestMsb, bestLsb);
+  return bestCode;
 }

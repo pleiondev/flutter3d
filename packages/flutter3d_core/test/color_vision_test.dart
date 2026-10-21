@@ -77,30 +77,31 @@ void main() {
     // for a deutan or a tritan, a seventh for a protan, to whom red is dark
     // and there is little of it left to move.
     // Mutation: adding the error back unshifted, which is the identity.
-    final pairs = <ColorVisionDeficiency, List<(double, double, double)>>{
-      ColorVisionDeficiency.protan: <(double, double, double)>[
-        (0.8, 0.15, 0.1),
-        (0.15, 0.6, 0.1),
+    final pairs = <ColorVisionDeficiency, List<RgbTriple>>{
+      ColorVisionDeficiency.protan: const <RgbTriple>[
+        RgbTriple(r: 0.8, g: 0.15, b: 0.1),
+        RgbTriple(r: 0.15, g: 0.6, b: 0.1),
       ],
-      ColorVisionDeficiency.deutan: <(double, double, double)>[
-        (0.8, 0.15, 0.1),
-        (0.15, 0.6, 0.1),
+      ColorVisionDeficiency.deutan: const <RgbTriple>[
+        RgbTriple(r: 0.8, g: 0.15, b: 0.1),
+        RgbTriple(r: 0.15, g: 0.6, b: 0.1),
       ],
-      ColorVisionDeficiency.tritan: <(double, double, double)>[
-        (0.1, 0.3, 0.8),
-        (0.1, 0.6, 0.3),
+      ColorVisionDeficiency.tritan: const <RgbTriple>[
+        RgbTriple(r: 0.1, g: 0.3, b: 0.8),
+        RgbTriple(r: 0.1, g: 0.6, b: 0.3),
       ],
     };
     for (final MapEntry(key: kind, value: pair) in pairs.entries) {
       final sees = ColorVision.simulate(kind);
       final fixes = ColorVision.correct(kind);
-      final (a, b) = (pair[0], pair[1]);
+      final a = pair[0];
+      final b = pair[1];
       final plain = _distance(
-        sees.applyLinear(a.$1, a.$2, a.$3),
-        sees.applyLinear(b.$1, b.$2, b.$3),
+        sees.applyLinear(a.r, a.g, a.b),
+        sees.applyLinear(b.r, b.g, b.b),
       );
-      final ca = fixes.applyLinear(a.$1, a.$2, a.$3);
-      final cb = fixes.applyLinear(b.$1, b.$2, b.$3);
+      final ca = fixes.applyLinear(a.r, a.g, a.b);
+      final cb = fixes.applyLinear(b.r, b.g, b.b);
       final corrected = _distance(
         sees.applyLinear(ca.r, ca.g, ca.b),
         sees.applyLinear(cb.r, cb.g, cb.b),

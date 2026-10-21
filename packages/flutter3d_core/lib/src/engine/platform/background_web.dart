@@ -19,7 +19,7 @@ Future<PanoramaFaces?> hdrPanoramaFacesInBackground(
   required int levels,
 }) async =>
     switch (await panoramaOnWorker(hdr: bytes, size: size, levels: levels)) {
-      (final faces,) => faces,
+      WorkerPanorama(:final faces) => faces,
       null => hdrPanoramaFaces(bytes, size: size, levels: levels),
     };
 
@@ -39,7 +39,7 @@ Future<PanoramaFaces?> panoramaFacesInBackground(
   size: size,
   levels: levels,
 )) {
-  (final faces,) => faces,
+  WorkerPanorama(:final faces) => faces,
   null => panoramaFaces(
     pixels,
     width: width,

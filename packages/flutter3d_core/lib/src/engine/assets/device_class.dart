@@ -323,8 +323,8 @@ final class DeviceClassPicker {
   /// a browser by a synced setting) is forgotten and picked again.
   Future<DeviceClass> pick({Future<int> Function()? measure}) async {
     final remembered = _parse(await memory.read());
-    if (remembered != null && choices.contains(remembered.$1)) {
-      return remembered.$1;
+    if (remembered != null && choices.contains(remembered.deviceClass)) {
+      return remembered.deviceClass;
     }
     final measured = measure == null ? null : await measure();
     final picked = selector.choose(traits, measuredMicros: measured);
@@ -333,7 +333,8 @@ final class DeviceClassPicker {
   }
 
   /// Whether the remembered class is the player's own choice.
-  Future<bool> get overridden async => _parse(await memory.read())?.$2 ?? false;
+  Future<bool> get overridden async =>
+      _parse(await memory.read())?.chosen ?? false;
 
   /// Keeps [deviceClass] as the player's choice, or with null forgets any
   /// choice so the next [pick] measures again.
@@ -358,19 +359,28 @@ final class DeviceClassPicker {
 
   /// The class in [text] and whether it was chosen, or null when [text]
   /// holds neither form.
-  static (DeviceClass, bool)? _parse(String? text) => switch (text) {
+  static _Remembered? _parse(String? text) => switch (text) {
     final String t when t.startsWith(_chosen) => switch (DeviceClass.tryParse(
       t.substring(_chosen.length),
     )) {
-      final DeviceClass c => (c, true),
+      final DeviceClass c => _Remembered(c, chosen: true),
       null => null,
     },
     final String t when t.startsWith(_measured) => switch (DeviceClass.tryParse(
       t.substring(_measured.length),
     )) {
-      final DeviceClass c => (c, false),
+      final DeviceClass c => _Remembered(c, chosen: false),
       null => null,
     },
     _ => null,
   };
+}
+
+/// A remembered device class, and whether the player chose it rather than a
+/// measurement picking it.
+final class _Remembered {
+  const _Remembered(this.deviceClass, {required this.chosen});
+
+  final DeviceClass deviceClass;
+  final bool chosen;
 }

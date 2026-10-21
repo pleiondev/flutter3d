@@ -71,19 +71,14 @@ final class _Library with ShaderLibrary, LoadedShaderLibrary {
 
 /// A [RuntimeShaders] over a stand-in device, recording what reaches the
 /// renderer.
-({
-  RuntimeShaders shaders,
-  List<ShaderLibrary> added,
-  List<ShaderLibrary> removed,
-})
-_shaders(
+_RecordedShaders _shaders(
   String backend, {
   Map<String, String>? engine,
   Future<ByteData?> Function(String material)? prebuilt,
 }) {
   final added = <ShaderLibrary>[];
   final removed = <ShaderLibrary>[];
-  return (
+  return _RecordedShaders(
     shaders: RuntimeShaders(
       backend: backend,
       loadShaders: (bytes) async => _Library(ShaderBundle.decode(bytes)),
@@ -531,4 +526,18 @@ compute Ripples {
       }
     });
   });
+}
+
+/// What [_shaders] builds: the shaders and the libraries they handed the
+/// renderer and took back.
+final class _RecordedShaders {
+  const _RecordedShaders({
+    required this.shaders,
+    required this.added,
+    required this.removed,
+  });
+
+  final RuntimeShaders shaders;
+  final List<ShaderLibrary> added;
+  final List<ShaderLibrary> removed;
 }

@@ -92,12 +92,12 @@ void main() {
       original = await GltfLoader().load(_fixture('building.glb'));
     });
 
-    for (final (name, what) in <(String, String)>[
-      (
+    for (final _DracoFixture(:name, :what) in const <_DracoFixture>[
+      _DracoFixture(
         'building_draco_default.glb',
         'standard edgebreaker and the parallelogram predictor',
       ),
-      (
+      _DracoFixture(
         'building_draco_speed0.glb',
         'valence edgebreaker, the prediction-degree walk and the '
             'position-driven predictors',
@@ -216,4 +216,12 @@ void main() {
       );
     });
   });
+}
+
+/// A Draco fixture and the decoder paths it exercises.
+final class _DracoFixture {
+  const _DracoFixture(this.name, this.what);
+
+  final String name;
+  final String what;
 }

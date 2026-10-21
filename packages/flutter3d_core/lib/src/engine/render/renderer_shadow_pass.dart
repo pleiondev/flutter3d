@@ -577,7 +577,9 @@ extension _ShadowPasses on Renderer {
             ? vm.Vector3(0.0, 0.0, 1.0)
             : vm.Vector3(0.0, 1.0, 0.0);
       } else {
-        (faceAim, faceUp) = Renderer._cubeFaces[face];
+        final cubeFace = Renderer._cubeFaces[face];
+        faceAim = cubeFace.aim;
+        faceUp = cubeFace.up;
       }
       final faceView = Renderer._lookAt(position, position + faceAim, faceUp);
       final shader = vm.Matrix4.copy(projection)..multiply(faceView);
@@ -632,11 +634,17 @@ extension _ShadowPasses on Renderer {
       ),
     );
     if (producer == null) return false;
-    for (final (row, fit) in fits().indexed) {
+    final fitted = fits();
+    for (var row = 0; row < fitted.length; row++) {
+      final fit = fitted[row];
       if (fit == null) continue;
-      for (final (face, matrix) in fit.shaderMatrices.indexed) {
+      for (var face = 0; face < fit.shaderMatrices.length; face++) {
         final at = (row * 6 + face) * 16;
-        _cubeFaceMatrices.setRange(at, at + 16, matrix.storage);
+        _cubeFaceMatrices.setRange(
+          at,
+          at + 16,
+          fit.shaderMatrices[face].storage,
+        );
       }
     }
     _shadowFaceScheduler.reset();
@@ -1780,17 +1788,7 @@ extension _ShadowPasses on Renderer {
             ),
           );
 
-      final maps =
-          <
-            ({
-              MeshNode node,
-              TextureHandle front,
-              TextureHandle back,
-              vm.Matrix4 toMap,
-              double width,
-              double height,
-            })
-          >[];
+      final maps = <_CausticMap>[];
       for (final node in casters) {
         // The caster's footprint in the cascade's clip space, a little
         // padded, and the cascade's matrix cropped to it.
@@ -1881,14 +1879,16 @@ extension _ShadowPasses on Renderer {
           return target;
         }
 
-        maps.add((
-          node: node,
-          front: face(near: true),
-          back: face(near: false),
-          toMap: sampleCropped,
-          width: x1 - x0,
-          height: y1 - y0,
-        ));
+        maps.add(
+          _CausticMap(
+            node: node,
+            front: face(near: true),
+            back: face(near: false),
+            toMap: sampleCropped,
+            width: x1 - x0,
+            height: y1 - y0,
+          ),
+        );
       }
       if (maps.isEmpty) return;
 
@@ -2167,25 +2167,39 @@ extension _ShadowPasses on Renderer {
       final right = vm.Vector3(m[0], m[1], m[2])..normalize();
       final up = vm.Vector3(m[4], m[5], m[6])..normalize();
       final halfWidth = halfHeight * aspect;
-      final seen = <(double, double)>[
-        for (final (x, y) in const <(double, double)>[
-          (0.0, 0.0),
-          (-1.0, -1.0),
-          (1.0, -1.0),
-          (-1.0, 1.0),
-          (1.0, 1.0),
-        ])
-          ?_rayThroughBox(
-            eyeAt + right.scaled(x * halfWidth) + up.scaled(y * halfHeight),
-            forward,
-            bounds.min,
-            bounds.max,
-          ),
+      // `x, y` pairs: the middle, then the four corners.
+      const rays = <double>[
+        0.0,
+        0.0,
+        -1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        1.0,
+        1.0,
       ];
+      var seenNearest = double.infinity;
+      var seenFurthest = double.negativeInfinity;
+      var seenAny = false;
+      for (var i = 0; i < rays.length; i += 2) {
+        final span = _rayThroughBox(
+          eyeAt +
+              right.scaled(rays[i] * halfWidth) +
+              up.scaled(rays[i + 1] * halfHeight),
+          forward,
+          bounds.min,
+          bounds.max,
+        );
+        if (span == null) continue;
+        seenAny = true;
+        seenNearest = math.min(seenNearest, span.enter);
+        seenFurthest = math.max(seenFurthest, span.leave);
+      }
       final centreDepth = (sceneCentre - eyeAt).dot(forward);
-      final (nearest, furthest) = seen.isEmpty
-          ? (centreDepth - sceneRadius, centreDepth + sceneRadius)
-          : seen.reduce((a, b) => (math.min(a.$1, b.$1), math.max(a.$2, b.$2)));
+      final nearest = seenAny ? seenNearest : centreDepth - sceneRadius;
+      final furthest = seenAny ? seenFurthest : centreDepth + sceneRadius;
       final start = math.max(orthographic.near, nearest);
       // The length taken as itself rather than as `end - start`, which in
       // doubles comes back a bit either side of the reach as `start` moves:
@@ -2381,7 +2395,12 @@ extension _ShadowPasses on Renderer {
     ShaderHandle filter,
   ) {
     final radius = prefilter.radius.clamp(0, 8);
-    final key = (_shadowMapVersion, radius, _shadowCascadeCount, filter.name);
+    final key = _ShadowMomentsKey(
+      _shadowMapVersion,
+      radius,
+      _shadowCascadeCount,
+      filter.name,
+    );
     final current = _shadowMoments;
     if (current != null &&
         _shadowMomentsKey == key &&
@@ -2576,7 +2595,7 @@ double _roundUpToQuantum(double length) {
 /// Where the ray from [origin] along [direction] (unit length) is inside the
 /// box [min]–[max], as distances along it — or null when it misses. The slab
 /// test, clamped to what lies ahead of [origin].
-(double, double)? _rayThroughBox(
+_DepthSpan? _rayThroughBox(
   vm.Vector3 origin,
   vm.Vector3 direction,
   vm.Vector3 min,
@@ -2596,7 +2615,42 @@ double _roundUpToQuantum(double length) {
     enter = math.max(enter, math.min(a, b));
     leave = math.min(leave, math.max(a, b));
   }
-  return enter <= leave ? (enter, leave) : null;
+  return enter <= leave ? _DepthSpan(enter, leave) : null;
+}
+
+/// Where a ray is inside a box, as distances along it.
+final class _DepthSpan {
+  const _DepthSpan(this.enter, this.leave);
+
+  /// Where the ray goes in, in world units along it.
+  final double enter;
+
+  /// Where it comes out, in world units along it.
+  final double leave;
+}
+
+/// One caster's caustic maps: its front and back faces drawn into the
+/// cascade cropped to it, and the crop.
+final class _CausticMap {
+  const _CausticMap({
+    required this.node,
+    required this.front,
+    required this.back,
+    required this.toMap,
+    required this.width,
+    required this.height,
+  });
+
+  final MeshNode node;
+  final TextureHandle front;
+  final TextureHandle back;
+  final vm.Matrix4 toMap;
+
+  /// The crop's width in the cascade's clip space, in NDC units.
+  final double width;
+
+  /// The crop's height in the cascade's clip space, in NDC units.
+  final double height;
 }
 
 /// What [Renderer._fitShadowMap] decided for one frame's directional map.
@@ -2669,16 +2723,19 @@ final class _FittedCubeLights extends ListBase<ShadowCubeLight> {
 
   final List<_CubeFit?> Function() _fits;
 
-  late final List<ShadowCubeLight> _lights = <ShadowCubeLight>[
-    for (final (row, fit) in _fits().indexed)
-      if (fit != null)
-        ShadowCubeLight(
-          row: row,
-          position: fit.position.clone(),
-          range: fit.range,
-          viewProjections: List<vm.Matrix4>.unmodifiable(fit.drawMatrices),
-        ),
-  ];
+  late final List<ShadowCubeLight> _lights = _lightsOf(_fits());
+
+  static List<ShadowCubeLight> _lightsOf(List<_CubeFit?> fits) =>
+      <ShadowCubeLight>[
+        for (var row = 0; row < fits.length; row++)
+          if (fits[row] case final fit?)
+            ShadowCubeLight(
+              row: row,
+              position: fit.position.clone(),
+              range: fit.range,
+              viewProjections: List<vm.Matrix4>.unmodifiable(fit.drawMatrices),
+            ),
+      ];
 
   @override
   int get length => _lights.length;

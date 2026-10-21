@@ -16,7 +16,7 @@ import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// The nearest triangle [ray] hits, found by asking every one of them.
-({int triangle, double distance})? scan(MeshData mesh, LocalRay ray) {
+_ScanHit? _scan(MeshData mesh, LocalRay ray) {
   final offset = mesh.layout.floatOffsetOf(VertexLayout.position.name);
   final stride = mesh.layout.floatsPerVertex;
   Vector3 vertexAt(int index) => Vector3(
@@ -39,7 +39,7 @@ import 'package:vector_math/vector_math.dart';
       found = triangle;
     }
   }
-  return found < 0 ? null : (triangle: found, distance: best);
+  return found < 0 ? null : _ScanHit(triangle: found, distance: best);
 }
 
 void main() {
@@ -78,7 +78,7 @@ void main() {
       final ray = LocalRay(origin, (target - origin)..normalize());
 
       final byTree = bvh.rayCast(ray);
-      final byScan = scan(sphere, ray);
+      final byScan = _scan(sphere, ray);
 
       if (byScan == null) {
         expect(byTree, isNull, reason: 'the tree found a hit nothing is at');
@@ -251,4 +251,12 @@ Aabb3 boxOfTriangle(TriangleBvh bvh, int triangle, Aabb3 into) {
   Vector3.min(into.min, c, into.min);
   Vector3.max(into.max, c, into.max);
   return into;
+}
+
+/// The triangle [_scan] found and how far along the ray it is.
+final class _ScanHit {
+  const _ScanHit({required this.triangle, required this.distance});
+
+  final int triangle;
+  final double distance;
 }

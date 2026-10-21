@@ -40,10 +40,10 @@ Float32List _reference(String name) {
 
 void main() {
   group('against ImageMagick reading the same file', () {
-    for (final (String name, int width, int height) in <(String, int, int)>[
-      ('gradient', 64, 32),
-      ('plasma', 40, 10),
-      ('tiny', 4, 4),
+    for (final _Fixture(:name, :width, :height) in const <_Fixture>[
+      _Fixture('gradient', 64, 32),
+      _Fixture('plasma', 40, 10),
+      _Fixture('tiny', 4, 4),
     ]) {
       test('$name decodes to the same pixels', () {
         final HdrImage image = readHdr(_bytes('$name.hdr'));
@@ -76,10 +76,10 @@ void main() {
       // the fixture set would be one fixture with three names. `gradient` and
       // `plasma` announce the packed form; `tiny` is four pixels wide, which
       // is below the eight the format allows it for, so it is flat.
-      for (final (String name, bool packed) in <(String, bool)>[
-        ('gradient', true),
-        ('plasma', true),
-        ('tiny', false),
+      for (final _Encoding(:name, :packed) in const <_Encoding>[
+        _Encoding('gradient', packed: true),
+        _Encoding('plasma', packed: true),
+        _Encoding('tiny', packed: false),
       ]) {
         final Uint8List file = _bytes('$name.hdr');
         // Past the header: two newlines, then the resolution line.
@@ -120,4 +120,21 @@ void main() {
     }
     expect(brightest, greaterThan(0.9));
   });
+}
+
+/// A fixture's name and its size in pixels.
+final class _Fixture {
+  const _Fixture(this.name, this.width, this.height);
+
+  final String name;
+  final int width;
+  final int height;
+}
+
+/// A fixture's name and whether its scanlines are run-length packed.
+final class _Encoding {
+  const _Encoding(this.name, {required this.packed});
+
+  final String name;
+  final bool packed;
 }

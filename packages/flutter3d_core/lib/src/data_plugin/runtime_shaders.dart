@@ -219,19 +219,20 @@ ShaderBundle runtimeMaterialBundle(
   // when this engine was given nothing to write it against.
   PackedStage? webGpuStage() {
     final specialised = specializeMaterial(program, MaterialVariant(name));
-    return switch ((webGpuFullscreenUvLocation, webGpuHost)) {
-      (final int uvLocation, _) when fullscreen => fullscreenMaterialWgsl(
-        specialised,
-        uvLocation: uvLocation,
-        from: from,
-      ),
-      (_, final PackedStage host) when !fullscreen => spliceMaterialWgsl(
-        specialised,
-        host,
-        from: from,
-      ),
-      _ => null,
-    };
+    if (fullscreen) {
+      final uvLocation = webGpuFullscreenUvLocation;
+      return uvLocation == null
+          ? null
+          : fullscreenMaterialWgsl(
+              specialised,
+              uvLocation: uvLocation,
+              from: from,
+            );
+    }
+    final host = webGpuHost;
+    return host == null
+        ? null
+        : spliceMaterialWgsl(specialised, host, from: from);
   }
 
   // The binding budget, on every backend that can be handed the engine's

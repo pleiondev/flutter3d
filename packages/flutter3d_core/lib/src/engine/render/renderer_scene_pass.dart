@@ -384,7 +384,7 @@ extension _ScenePasses on Renderer {
 
       // `C9`: a split mesh's clusters are culled against what its node was,
       // at the draw, with the matrix the draw uses.
-      _clusterView = (
+      _clusterView = _ClusterView(
         view: viewNumber,
         frustum: frustum,
         viewProjection: viewProjection,
@@ -498,33 +498,35 @@ extension _ScenePasses on Renderer {
         // and by nothing after it, so the slot it stands in is free again by
         // the next frame, which takes no matrix and no vector of its own.
         final slot = deferred.length;
-        deferred.add((
-          view: view,
-          rect: viewRect,
-          target: targetRect,
-          viewProjection: Renderer._deferredSlot(
-            _deferredViewProjections,
-            slot,
-            vm.Matrix4.zero,
-          )..setFrom(drawMatrix),
-          wireframe: wireframe,
-          clustered: _clustersActive,
-          eye: Renderer._deferredSlot(_deferredEyes, slot, vm.Vector3.zero)
-            ..setFrom(cameraPosition),
-          forward: Renderer._deferredSlot(
-            _deferredForwards,
-            slot,
-            vm.Vector3.zero,
-          )..setFrom(_forward),
-          transparent: <MeshNode>[
-            for (final index in _renderList.transparent)
-              _renderList.itemAt(index).requireNode,
-          ],
-          transmissive: <MeshNode>[
-            for (final index in transmissive)
-              _renderList.itemAt(index).requireNode,
-          ],
-        ));
+        deferred.add(
+          _DeferredTransparency(
+            view: view,
+            rect: viewRect,
+            target: targetRect,
+            viewProjection: Renderer._deferredSlot(
+              _deferredViewProjections,
+              slot,
+              vm.Matrix4.zero,
+            )..setFrom(drawMatrix),
+            wireframe: wireframe,
+            clustered: _clustersActive,
+            eye: Renderer._deferredSlot(_deferredEyes, slot, vm.Vector3.zero)
+              ..setFrom(cameraPosition),
+            forward: Renderer._deferredSlot(
+              _deferredForwards,
+              slot,
+              vm.Vector3.zero,
+            )..setFrom(_forward),
+            transparent: <MeshNode>[
+              for (final index in _renderList.transparent)
+                _renderList.itemAt(index).requireNode,
+            ],
+            transmissive: <MeshNode>[
+              for (final index in transmissive)
+                _renderList.itemAt(index).requireNode,
+            ],
+          ),
+        );
       } else {
         encodeHalf(_renderList.transparent);
       }

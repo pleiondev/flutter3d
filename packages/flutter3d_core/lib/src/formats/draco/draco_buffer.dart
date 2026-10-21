@@ -343,21 +343,21 @@ final class RAnsBitDecoder {
     // The top two bits of the last byte say how wide the initial state is.
     // Three is not a width this coder has — the symbol coder's fourth case
     // does not exist here, and a stream that claims it is not one.
-    final (int offset, int state) = switch (data[size - 1] >> 6) {
-      0 => (size - 1, data[size - 1] & 0x3F),
-      1 when size >= 2 => (
-        size - 2,
-        (data[size - 2] | (data[size - 1] << 8)) & 0x3FFF,
-      ),
-      2 when size >= 3 => (
-        size - 3,
-        (data[size - 3] | (data[size - 2] << 8) | (data[size - 1] << 16)) &
-            0x3FFFFF,
-      ),
+    final int width = switch (data[size - 1] >> 6) {
+      0 => 1,
+      1 when size >= 2 => 2,
+      2 when size >= 3 => 3,
       _ => _fail('rANS bit stream has no valid initial state'),
     };
+    final int state = switch (width) {
+      1 => data[size - 1] & 0x3F,
+      2 => (data[size - 2] | (data[size - 1] << 8)) & 0x3FFF,
+      _ =>
+        (data[size - 3] | (data[size - 2] << 8) | (data[size - 1] << 16)) &
+            0x3FFFFF,
+    };
     _data = data;
-    _offset = offset;
+    _offset = size - width;
     _state = state + _lBase;
     if (_state >= _lBase * _ioBase) {
       _fail('rANS bit stream initial state out of range');

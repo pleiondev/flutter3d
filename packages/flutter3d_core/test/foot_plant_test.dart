@@ -57,11 +57,12 @@ Vector3 _at(AnimationPose pose, int joint) =>
 void main() {
   test('on flat ground nothing moves', () {
     final pose = _rig();
-    final before = (pose.translations.toList(), pose.rotations.toList());
+    final translationsBefore = pose.translations.toList();
+    final rotationsBefore = pose.rotations.toList();
     _plant().apply(pose);
-    expect(pose.translations.toList(), before.$1);
-    for (var i = 0; i < before.$2.length; i++) {
-      expect(pose.rotations[i], closeTo(before.$2[i], 1e-6));
+    expect(pose.translations.toList(), translationsBefore);
+    for (var i = 0; i < rotationsBefore.length; i++) {
+      expect(pose.rotations[i], closeTo(rotationsBefore[i], 1e-6));
     }
   });
 

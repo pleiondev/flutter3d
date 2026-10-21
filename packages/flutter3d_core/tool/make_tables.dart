@@ -123,16 +123,18 @@ Uint8List smaaAreaTable() {
   // The crossing codes of the two ends, per pattern. A pattern's bits:
   // 1 a crossing below the first end, 2 below the last, 4 above the first,
   // 8 above the last; below is 3 and above is 1 in a code, both 4.
-  const codes = <(int, int)>[
-    (0, 0), (3, 0), (0, 3), (3, 3), (1, 0), (4, 0), (1, 3), (4, 3), //
-    (0, 1), (3, 1), (0, 4), (3, 4), (1, 1), (4, 1), (1, 4), (4, 4),
+  const codes = <_EndCodes>[
+    _EndCodes(0, 0), _EndCodes(3, 0), _EndCodes(0, 3), _EndCodes(3, 3), //
+    _EndCodes(1, 0), _EndCodes(4, 0), _EndCodes(1, 3), _EndCodes(4, 3), //
+    _EndCodes(0, 1), _EndCodes(3, 1), _EndCodes(0, 4), _EndCodes(3, 4), //
+    _EndCodes(1, 1), _EndCodes(4, 1), _EndCodes(1, 4), _EndCodes(4, 4),
   ];
   final table = Uint8List(size * size * 4);
   for (var pattern = 0; pattern < 16; pattern++) {
-    final (first, last) = codes[pattern];
+    final _EndCodes(:first, :last) = codes[pattern];
     for (var j = 0; j < cell; j++) {
       for (var i = 0; i < cell; i++) {
-        final (near, far) = smaaOrthogonalArea(
+        final SmaaArea(:near, :far) = smaaOrthogonalArea(
           pattern,
           (i * i).toDouble(),
           (j * j).toDouble(),
@@ -147,19 +149,18 @@ Uint8List smaaAreaTable() {
 }
 
 /// The area a pixel [left] pixels from a run's first end and [right] from
-/// its last keeps of the line [pattern] reconstructs, as (near, far): the
+/// its last keeps of the line [pattern] reconstructs: the
 /// share of the pixel on the near side of the edge that the far colour
 /// takes, and the far pixel's share of the near colour. One of the two is
 /// always nought except where the line crosses the edge inside the pixel.
-(double, double) smaaOrthogonalArea(int pattern, double left, double right) {
+SmaaArea smaaOrthogonalArea(int pattern, double left, double right) {
   final d = left + right + 1.0;
   // Half a pixel above the edge and half a pixel below it: where a run's
   // line starts at an end with a crossing on that side.
   const above = 0.5;
   const below = -0.5;
-  (double, double) at((double, double) a, (double, double) b) =>
-      _smaaArea(a, b, left);
-  (double, double) smooth((double, double) a, (double, double) b) {
+  SmaaArea at(_LinePoint a, _LinePoint b) => _smaaArea(a, b, left);
+  SmaaArea smooth(SmaaArea a, SmaaArea b) {
     // A U turns its corners less sharply the longer it is: the square root
     // of the area for a short run, the area itself from 32 pixels on.
     final p = (d / 32.0).clamp(0.0, 1.0);
@@ -168,50 +169,94 @@ Uint8List smaaAreaTable() {
       return rounded + (v - rounded) * p;
     }
 
-    return (soften(a.$1) + soften(b.$1), soften(a.$2) + soften(b.$2));
+    return SmaaArea(
+      soften(a.near) + soften(b.near),
+      soften(a.far) + soften(b.far),
+    );
   }
 
-  final middle = (d / 2.0, 0.0);
+  final middle = _LinePoint(d / 2.0, 0.0);
   return switch (pattern) {
-    1 => left <= right ? at((0.0, below), middle) : (0.0, 0.0),
-    2 => left >= right ? at(middle, (d, below)) : (0.0, 0.0),
-    3 => smooth(at((0.0, below), middle), at(middle, (d, below))),
-    4 => left <= right ? at((0.0, above), middle) : (0.0, 0.0),
-    6 || 7 || 14 => at((0.0, above), (d, below)),
-    8 => left >= right ? at(middle, (d, above)) : (0.0, 0.0),
-    9 || 11 || 13 => at((0.0, below), (d, above)),
-    12 => smooth(at((0.0, above), middle), at(middle, (d, above))),
+    1 => left <= right ? at(_LinePoint(0.0, below), middle) : SmaaArea.none,
+    2 => left >= right ? at(middle, _LinePoint(d, below)) : SmaaArea.none,
+    3 => smooth(
+      at(_LinePoint(0.0, below), middle),
+      at(middle, _LinePoint(d, below)),
+    ),
+    4 => left <= right ? at(_LinePoint(0.0, above), middle) : SmaaArea.none,
+    6 || 7 || 14 => at(_LinePoint(0.0, above), _LinePoint(d, below)),
+    8 => left >= right ? at(middle, _LinePoint(d, above)) : SmaaArea.none,
+    9 || 11 || 13 => at(_LinePoint(0.0, below), _LinePoint(d, above)),
+    12 => smooth(
+      at(_LinePoint(0.0, above), middle),
+      at(middle, _LinePoint(d, above)),
+    ),
     // Nothing to smooth: no crossing at all (0), a crossing on both sides of
     // one end (5, 10), or of both (15).
-    _ => (0.0, 0.0),
+    _ => SmaaArea.none,
   };
 }
 
 /// The area the line from [p1] to [p2] keeps of the pixel from [x] to
 /// `x + 1` along the edge, signed by side, as SMAA's reference generator
 /// computes it.
-(double, double) _smaaArea((double, double) p1, (double, double) p2, double x) {
-  final dx = p2.$1 - p1.$1;
-  final dy = p2.$2 - p1.$2;
+SmaaArea _smaaArea(_LinePoint p1, _LinePoint p2, double x) {
+  final dx = p2.x - p1.x;
+  final dy = p2.y - p1.y;
   final x1 = x;
   final x2 = x + 1.0;
-  final y1 = p1.$2 + dy * (x1 - p1.$1) / dx;
-  final y2 = p1.$2 + dy * (x2 - p1.$1) / dx;
-  final inside = (x1 >= p1.$1 && x1 < p2.$1) || (x2 > p1.$1 && x2 <= p2.$1);
-  if (!inside) return (0.0, 0.0);
+  final y1 = p1.y + dy * (x1 - p1.x) / dx;
+  final y2 = p1.y + dy * (x2 - p1.x) / dx;
+  final inside = (x1 >= p1.x && x1 < p2.x) || (x2 > p1.x && x2 <= p2.x);
+  if (!inside) return SmaaArea.none;
   final trapezoid = y1.sign == y2.sign || y1.abs() < 1e-4 || y2.abs() < 1e-4;
   if (trapezoid) {
     final a = (y1 + y2) / 2.0;
-    return a < 0.0 ? (a.abs(), 0.0) : (0.0, a.abs());
+    return a < 0.0 ? SmaaArea(a.abs(), 0.0) : SmaaArea(0.0, a.abs());
   }
   // The line crosses the edge inside the pixel: two triangles, one on each
   // side.
-  final crossing = -p1.$2 * dx / dy + p1.$1;
+  final crossing = -p1.y * dx / dy + p1.x;
   final fraction = crossing - crossing.truncateToDouble();
-  final a1 = crossing > p1.$1 ? y1 * fraction / 2.0 : 0.0;
-  final a2 = crossing < p2.$1 ? y2 * (1.0 - fraction) / 2.0 : 0.0;
+  final a1 = crossing > p1.x ? y1 * fraction / 2.0 : 0.0;
+  final a2 = crossing < p2.x ? y2 * (1.0 - fraction) / 2.0 : 0.0;
   final a = a1.abs() > a2.abs() ? a1 : -a2;
-  return a < 0.0 ? (a1.abs(), a2.abs()) : (a2.abs(), a1.abs());
+  return a < 0.0 ? SmaaArea(a1.abs(), a2.abs()) : SmaaArea(a2.abs(), a1.abs());
+}
+
+/// The crossing codes of a pattern's two ends: 0 none, 1 above, 3 below,
+/// 4 both.
+final class _EndCodes {
+  const _EndCodes(this.first, this.last);
+
+  final int first;
+  final int last;
+}
+
+/// A point of a run's reconstructed line: [x] pixels along the edge from the
+/// first end, [y] pixels across it, negative below.
+final class _LinePoint {
+  const _LinePoint(this.x, this.y);
+
+  final double x;
+  final double y;
+}
+
+/// The two shares one pixel of a run gives up, as [smaaOrthogonalArea]
+/// computes them: each a fraction of a pixel, 0…1.
+final class SmaaArea {
+  /// The [near] and [far] shares.
+  const SmaaArea(this.near, this.far);
+
+  /// No area on either side.
+  static const SmaaArea none = SmaaArea(0.0, 0.0);
+
+  /// The share of the pixel on the near side of the edge that the far
+  /// colour takes.
+  final double near;
+
+  /// The far pixel's share of the near colour.
+  final double far;
 }
 
 /// The two published LTC tables, headers dropped, one under the other.

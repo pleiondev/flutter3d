@@ -109,15 +109,15 @@ void main() {
     // Mutation: write a word into materialWordVersions with a version the
     // parser does not gate it by, and its source of the version before is
     // refused some other way, or read.
-    final sources = <String, (int, String)>{
-      'state': (2, 'state { blend alpha; }'),
-      'vertex': (2, 'vertex { out world = world; }'),
-      'ambient': (2, 'ambient { return albedo; }'),
-      'composite': (2, 'composite { return direct; }'),
-      'updates': (3, 'updates { 2: remove gone; }'),
-      'lighttype': (3, 'lighttype tube = acme.tube;'),
+    final sources = <String, _Gated>{
+      'state': const _Gated(2, 'state { blend alpha; }'),
+      'vertex': const _Gated(2, 'vertex { out world = world; }'),
+      'ambient': const _Gated(2, 'ambient { return albedo; }'),
+      'composite': const _Gated(2, 'composite { return direct; }'),
+      'updates': const _Gated(3, 'updates { 2: remove gone; }'),
+      'lighttype': const _Gated(3, 'lighttype tube = acme.tube;'),
     };
-    for (final MapEntry(key: word, value: (since, declaration))
+    for (final MapEntry(key: word, value: _Gated(:since, :declaration))
         in sources.entries) {
       expect(materialWordVersions[word], since, reason: word);
       expect(
@@ -153,4 +153,12 @@ material Early {
       );
     }
   });
+}
+
+/// A word's declaration and the language version it arrived in.
+final class _Gated {
+  const _Gated(this.since, this.declaration);
+
+  final int since;
+  final String declaration;
 }

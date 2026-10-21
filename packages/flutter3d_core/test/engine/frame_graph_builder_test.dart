@@ -160,8 +160,8 @@ void main() {
     expect(off.descriptorOf(_glow), isNull);
     expect(off.descriptorOf(_mask), isNull);
     expect(
-      off.skipped.map((s) => (s.name, s.reason)),
-      contains(('composite', PassSkip.starved)),
+      off.skipped.map((s) => _Skip(s.name, s.reason)),
+      contains(const _Skip('composite', PassSkip.starved)),
     );
   });
 
@@ -177,7 +177,8 @@ void main() {
       frameHeight: 480,
     )..beginNode(0);
     final texture = resources.texture(_glow);
-    expect((texture.width, texture.height), (160, 120));
+    expect(texture.width, 160);
+    expect(texture.height, 120);
     expect(source.asked.single.format, TextureFormat.r16g16b16a16Float);
   });
 
@@ -224,4 +225,22 @@ void main() {
     expect(declared.created.single, same(_glowDesc));
     expect(declared.placement, isNull);
   });
+}
+
+/// A skipped pass as the test expects it: its name and why.
+final class _Skip {
+  const _Skip(this.name, this.reason);
+
+  final String name;
+  final PassSkip reason;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Skip && other.name == name && other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(name, reason);
+
+  @override
+  String toString() => '($name, $reason)';
 }

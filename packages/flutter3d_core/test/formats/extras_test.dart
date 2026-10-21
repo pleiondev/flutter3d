@@ -218,8 +218,11 @@ void main() {
           ],
           images: source.images,
           nodes: <ModelNode>[
-            for (final (i, n) in source.nodes.indexed)
-              if (i == 1) _nodeWithExtras(n, tagged('node 1')) else n,
+            for (var i = 0; i < source.nodes.length; i++)
+              if (i == 1)
+                _nodeWithExtras(source.nodes[i], tagged('node 1'))
+              else
+                source.nodes[i],
           ],
           skins: <ModelSkin>[
             ModelSkin(

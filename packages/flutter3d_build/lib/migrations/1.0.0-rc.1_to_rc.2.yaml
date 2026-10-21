@@ -10548,3 +10548,15 @@ entries:
       a record: a draw of your own writes `FuzzVertex(x: …, y: …, z: …,
       rgba: …)` where it wrote `(x: …, y: …, z: …, rgba: …)`, and `x`, `y`,
       `z` and `rgba` read as before.
+  - id: core-buildParityScene-record
+    package: flutter3d_core
+    symbol: buildParityScene
+    kind: recordToClass
+    to: ParityFixture
+    fields:
+      scene: scene
+      camera: camera
+    guidance: >-
+      `buildParityScene` answers a `ParityFixture` with `scene` and `camera`,
+      where it answered a `({Scene scene, CameraNode camera})`; field reads
+      are unchanged, and a type written out names the class.

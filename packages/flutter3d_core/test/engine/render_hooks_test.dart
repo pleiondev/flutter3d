@@ -70,12 +70,11 @@ final class _AcmeCodec extends TextureCodec {
   }
 }
 
-({Renderer renderer, Scene scene, CameraNode camera, FakeBackend device})
-_stage() {
+_Stage _stage() {
   final device = FakeBackend();
   final camera = CameraNode()..setPosition(0.0, 0.0, 5.0);
   final scene = Scene()..add(camera);
-  return (
+  return _Stage(
     renderer: Renderer.create(device: device),
     scene: scene,
     camera: camera,
@@ -83,9 +82,7 @@ _stage() {
   );
 }
 
-FrameResult _draw(
-  ({Renderer renderer, Scene scene, CameraNode camera, FakeBackend device}) it,
-) => it.renderer.render(
+FrameResult _draw(_Stage it) => it.renderer.render(
   width: 32,
   height: 32,
   scene: it.scene,
@@ -161,7 +158,8 @@ void main() {
         decodeImage: (_) async => null,
         codecs: codecs,
       );
-      expect((texture.width, texture.height), (2, 3));
+      expect(texture.width, 2);
+      expect(texture.height, 3);
       expect(
         ModelDecoders().companions.whereType<TextureCodecs>(),
         hasLength(1),
@@ -183,4 +181,19 @@ void main() {
     );
     expect(MeshVertexLayouts.instanced.buffers, hasLength(2));
   });
+}
+
+/// A renderer on a fake device, and a scene with a camera.
+final class _Stage {
+  const _Stage({
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+    required this.device,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
+  final FakeBackend device;
 }

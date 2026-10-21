@@ -126,13 +126,12 @@ final class FrameResources {
   /// Per resource, by name, in the order the frame first bound each: the
   /// versions bound and the texture the last of them stood on. Empty unless
   /// [recordUses].
-  final Map<String, ({ResourceId id, Set<int> versions, TextureHandle last})>
-  _uses = <String, ({ResourceId id, Set<int> versions, TextureHandle last})>{};
+  final Map<String, _ResourceUse> _uses = <String, _ResourceUse>{};
 
   void _used(ResourceVersion key, TextureHandle texture) {
     if (!recordUses) return;
     final held = _uses[key.id.name];
-    _uses[key.id.name] = (
+    _uses[key.id.name] = _ResourceUse(
       id: key.id,
       versions: (held?.versions ?? <int>{})..add(key.version),
       last: texture,
@@ -753,4 +752,18 @@ final class _Declaring {
   const _Declaring(this.manifest);
 
   final PluginManifest? manifest;
+}
+
+/// One resource's share of a frame so far: the versions bound and the
+/// texture the last of them stood on.
+final class _ResourceUse {
+  const _ResourceUse({
+    required this.id,
+    required this.versions,
+    required this.last,
+  });
+
+  final ResourceId id;
+  final Set<int> versions;
+  final TextureHandle last;
 }

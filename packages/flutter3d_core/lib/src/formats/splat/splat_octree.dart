@@ -179,17 +179,17 @@ SplatOctree buildSplatOctree(
     pageOffsets.add(pageOffsets.last + b.splats.count * splatPageBytesPerSplat);
   }
   return SplatOctree(<SplatOctreeNode>[
-    for (final (k, b) in order.indexed)
+    for (var k = 0; k < order.length; k++)
       SplatOctreeNode(
-        x: b.center.x,
-        y: b.center.y,
-        z: b.center.z,
-        radius: b.half * math.sqrt(3),
-        firstChild: b.children.isEmpty ? 0 : firstChild[b]!,
-        childCount: b.children.length,
-        splatCount: b.splats.count,
+        x: order[k].center.x,
+        y: order[k].center.y,
+        z: order[k].center.z,
+        radius: order[k].half * math.sqrt(3),
+        firstChild: order[k].children.isEmpty ? 0 : firstChild[order[k]]!,
+        childCount: order[k].children.length,
+        splatCount: order[k].splats.count,
         pageOffset: pageOffsets[k],
-        splats: b.splats,
+        splats: order[k].splats,
       ),
   ]);
 }
@@ -446,7 +446,10 @@ SymmetricEigen symmetricEigen3(Float64List m) {
     final off = a[1] * a[1] + a[2] * a[2] + a[5] * a[5];
     final diagonal = a[0] * a[0] + a[4] * a[4] + a[8] * a[8];
     if (off <= 1e-30 * diagonal || off == 0) break;
-    for (final (p, q) in const <(int, int)>[(0, 1), (0, 2), (1, 2)]) {
+    // The planes (0, 1), (0, 2) and (1, 2), in that order.
+    for (var plane = 0; plane < 3; plane++) {
+      final p = plane == 2 ? 1 : 0;
+      final q = plane == 0 ? 1 : 2;
       final apq = a[p * 3 + q];
       if (apq == 0) continue;
       final theta = (a[q * 3 + q] - a[p * 3 + p]) / (2 * apq);
@@ -666,7 +669,8 @@ SplatOctree parseSplatOctreeIndex(Uint8List bytes) {
     for (var k = 0; k < nodeCount; k++)
       _node(data, splatOctreeHeaderBytes + k * splatOctreeNodeBytes),
   ];
-  for (final (k, node) in nodes.indexed) {
+  for (var k = 0; k < nodes.length; k++) {
+    final node = nodes[k];
     if (node.childCount > 8 ||
         (node.childCount > 0 &&
             (node.firstChild <= k ||
@@ -719,7 +723,8 @@ SplatCloud decodeSplatPage(Uint8List bytes, int count) {
 /// A whole tree file read at once, every page attached.
 SplatOctree parseSplatOctree(Uint8List bytes) {
   final tree = parseSplatOctreeIndex(bytes);
-  for (final (k, node) in tree.nodes.indexed) {
+  for (var k = 0; k < tree.nodes.length; k++) {
+    final node = tree.nodes[k];
     final end = node.pageOffset + node.splatCount * splatPageBytesPerSplat;
     if (end > bytes.length) {
       throw SplatOctreeException('node $k\'s page runs past the end');

@@ -30,7 +30,9 @@ extension _F3dWriteGeometry on F3dWriter {
       final first = _attributeCount;
 
       for (final attribute in layout.attributes) {
-        final (nameOffset, nameLength) = _string(attribute.name);
+        final _StringRef(offset: nameOffset, length: nameLength) = _string(
+          attribute.name,
+        );
         final record = ByteData(F3dRecord.attribute);
         record.setUint32(0, nameOffset, Endian.little);
         record.setUint32(4, nameLength, Endian.little);
@@ -97,13 +99,15 @@ extension _F3dWriteGeometry on F3dWriter {
   /// views them the way it views vertices — a face's shapes are the largest
   /// thing in a morphing model, and copying them per load is the cost the
   /// format exists to refuse.
-  (Uint8List, int) _writeMorphTargets() {
+  _Table _writeMorphTargets() {
     final records = BytesBuilder();
     var count = 0;
 
     for (var i = 0; i < _meshes.length; i++) {
       for (final target in _meshes[i].morphTargets) {
-        final (nameOffset, nameLength) = _string(target.name);
+        final _StringRef(offset: nameOffset, length: nameLength) = _string(
+          target.name,
+        );
         final positions = _blobAppend(target.positions);
         final normals = target.normals;
         final tangents = target.tangents;
@@ -137,12 +141,12 @@ extension _F3dWriteGeometry on F3dWriter {
         count++;
       }
     }
-    return (records.toBytes(), count);
+    return _Table(records.toBytes(), count);
   }
 
   /// The cluster tables of the meshes already in the table that have one —
   /// `C9`. After [_writeMeshes] for the same reason as [_writeMorphTargets].
-  (Uint8List, int) _writeClusters() {
+  _Table _writeClusters() {
     final records = BytesBuilder();
     var count = 0;
     for (var i = 0; i < _meshes.length; i++) {
@@ -156,7 +160,7 @@ extension _F3dWriteGeometry on F3dWriter {
       records.add(record.buffer.asUint8List());
       count++;
     }
-    return (records.toBytes(), count);
+    return _Table(records.toBytes(), count);
   }
 
   /// The rest weights of the surfaces that have any.
@@ -164,7 +168,7 @@ extension _F3dWriteGeometry on F3dWriter {
   /// Sparse — a record per surface that morphs, not per surface — because
   /// nearly every model has none, and a table of zeros in every file is a cost
   /// paid by the assets that do not use the feature.
-  (Uint8List, int) _writeMorphWeights() {
+  _Table _writeMorphWeights() {
     final records = BytesBuilder();
     var count = 0;
 
@@ -183,6 +187,6 @@ extension _F3dWriteGeometry on F3dWriter {
       records.add(record.buffer.asUint8List());
       count++;
     }
-    return (records.toBytes(), count);
+    return _Table(records.toBytes(), count);
   }
 }

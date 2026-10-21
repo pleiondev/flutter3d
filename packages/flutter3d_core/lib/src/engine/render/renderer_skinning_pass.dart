@@ -12,8 +12,7 @@ final class _SkinningState {
 
   /// The meshes a hook claimed for this frame, with the step that skins
   /// each and the joint matrices it skins with.
-  final Map<MeshNode, ({_SkinningStep step, Float32List joints})> claimed =
-      <MeshNode, ({_SkinningStep step, Float32List joints})>{};
+  final Map<MeshNode, _SkinningClaim> claimed = <MeshNode, _SkinningClaim>{};
 
   /// The buffer each mesh is drawn from this frame, once its hook wrote it.
   final Map<MeshNode, StorageBuffer> drawn = <MeshNode, StorageBuffer>{};
@@ -41,7 +40,7 @@ final class _SkinningState {
         if (!step.isReady || !step.isSupported || !step.hook.claims(asked)) {
           continue;
         }
-        claimed[node] = (step: step, joints: joints);
+        claimed[node] = _SkinningClaim(step: step, joints: joints);
         break;
       }
     }
@@ -190,4 +189,13 @@ final class _SkinningStep extends ComputeStep {
       frame.resources.provideBuffer(FrameResourceIds.skinnedVertices, last);
     }
   }
+}
+
+/// A skinned mesh a hook claimed: the step that skins it and the joint
+/// matrices it skins with.
+final class _SkinningClaim {
+  const _SkinningClaim({required this.step, required this.joints});
+
+  final _SkinningStep step;
+  final Float32List joints;
 }

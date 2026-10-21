@@ -131,8 +131,6 @@ final class _Acme extends Flutter3dPlugin {
       host.registry<RendererSteps>().addNode(glow, at: RenderAnchor.afterScene);
 }
 
-typedef _Stage = ({Renderer renderer, Scene scene, CameraNode camera});
-
 _Stage _stage() {
   final device = FakeBackend();
   final camera = CameraNode()..setPosition(0.0, 0.0, 3.0);
@@ -144,7 +142,7 @@ _Stage _stage() {
       ),
     )
     ..add(camera);
-  return (
+  return _Stage(
     renderer: Renderer.create(device: device),
     scene: scene,
     camera: camera,
@@ -318,4 +316,17 @@ void main() {
       throwsA(isA<NameTakenException>()),
     );
   });
+}
+
+/// A renderer, and a scene with a camera to draw through.
+final class _Stage {
+  const _Stage({
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
 }

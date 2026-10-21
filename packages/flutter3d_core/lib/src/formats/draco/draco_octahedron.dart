@@ -146,30 +146,33 @@ final class OctahedronToolBox {
   /// pole — onto the one the encoder uses.
   void integerVectorToOctahedralCoords(Int32List vector, Int32List out) {
     final x = vector[0], y = vector[1], z = vector[2];
-    final (int s, int t) = x >= 0
-        ? (y + centerValue, z + centerValue)
-        : (
-            y < 0 ? z.abs() : maxValue - z.abs(),
-            z < 0 ? y.abs() : maxValue - y.abs(),
-          );
-    final (int cs, int ct) = switch ((s, t)) {
-      (0, 0) => (maxValue, maxValue),
-      (0, final t) when t == maxValue => (maxValue, maxValue),
-      (final s, 0) when s == maxValue => (maxValue, maxValue),
-      (0, final t) when t > centerValue => (0, centerValue - (t - centerValue)),
-      (final s, final t) when s == maxValue && t < centerValue => (
-        s,
-        centerValue + (centerValue - t),
-      ),
-      (final s, final t) when t == maxValue && s < centerValue => (
-        centerValue + (centerValue - s),
-        t,
-      ),
-      (final s, 0) when s > centerValue => (centerValue - (s - centerValue), 0),
-      _ => (s, t),
-    };
-    out[0] = cs;
-    out[1] = ct;
+    final int s = x >= 0
+        ? y + centerValue
+        : (y < 0 ? z.abs() : maxValue - z.abs());
+    final int t = x >= 0
+        ? z + centerValue
+        : (z < 0 ? y.abs() : maxValue - y.abs());
+    if ((s == 0 && t == 0) ||
+        (s == 0 && t == maxValue) ||
+        (t == 0 && s == maxValue)) {
+      out[0] = maxValue;
+      out[1] = maxValue;
+    } else if (s == 0 && t > centerValue) {
+      out[0] = 0;
+      out[1] = centerValue - (t - centerValue);
+    } else if (s == maxValue && t < centerValue) {
+      out[0] = s;
+      out[1] = centerValue + (centerValue - t);
+    } else if (t == maxValue && s < centerValue) {
+      out[0] = centerValue + (centerValue - s);
+      out[1] = t;
+    } else if (t == 0 && s > centerValue) {
+      out[0] = centerValue - (s - centerValue);
+      out[1] = 0;
+    } else {
+      out[0] = s;
+      out[1] = t;
+    }
   }
 
   /// The unit vector `(s, t)` stands for, written into [out] at [at].

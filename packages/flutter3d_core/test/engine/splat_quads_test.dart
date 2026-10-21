@@ -49,11 +49,11 @@ SplatCloud _cloud({
 }
 
 /// The camera looking down −Z from the origin, with its own basis.
-const _right = (x: 1.0, y: 0.0, z: 0.0);
+const _rightX = 1.0, _rightY = 0.0, _rightZ = 0.0;
 
 void _build(SplatQuads quads) => quads.build(
   eye: Vector3.zero(),
-  right: Vector3(_right.x, _right.y, _right.z),
+  right: Vector3(_rightX, _rightY, _rightZ),
   up: Vector3(0.0, 1.0, 0.0),
 );
 
@@ -375,13 +375,13 @@ void main() {
     final focal = 0.5 * height / math.tan(math.pi / 6);
 
     /// The quad's half extents along world X and Y.
-    (double, double) extents(SplatQuads quads, Vector3 center) {
+    _Extents extents(SplatQuads quads, Vector3 center) {
       var x = 0.0, y = 0.0;
       for (var v = 0; v < splatVerticesPerSplat; v++) {
         x = math.max(x, (_at(quads, v, 0) - center.x).abs());
         y = math.max(y, (_at(quads, v, 1) - center.y).abs());
       }
-      return (x, y);
+      return _Extents(x, y);
     }
 
     void build(SplatQuads quads, {SplatLens? through}) => quads.build(
@@ -425,7 +425,7 @@ void main() {
 
       const lean = 2.5 / 5.0;
       final pixel = 5.0 / focal;
-      final (x, y) = extents(quads, center);
+      final _Extents(:x, :y) = extents(quads, center);
       final wide = sx * sx + lean * lean * sz * sz + 0.3 * pixel * pixel;
       expect(x, closeTo(splatReach * math.sqrt(wide), 1e-5));
       final tall = sx * sx + 0.3 * pixel * pixel;
@@ -444,7 +444,7 @@ void main() {
       );
       build(quads, through: lens);
       final filter = 0.3 * math.pow(5.0 / focal, 2);
-      final (x, y) = extents(quads, center);
+      final _Extents(:x, :y) = extents(quads, center);
       expect(x, closeTo(splatReach * math.sqrt(0.01 + filter), 1e-5));
       expect(y, closeTo(splatReach * math.sqrt(0.09 + filter), 1e-5));
     });
@@ -463,10 +463,10 @@ void main() {
         ),
       );
       build(quads);
-      expect(extents(quads, center).$2, 0.0);
+      expect(extents(quads, center).y, 0.0);
 
       build(quads, through: lens);
-      final (_, y) = extents(quads, center);
+      final y = extents(quads, center).y;
       expect(y * focal / 8.0, closeTo(splatReach * math.sqrt(0.3), 1e-4));
     });
 
@@ -490,7 +490,7 @@ void main() {
           ),
         );
         build(quads, through: ortho);
-        final (x, _) = extents(quads, center);
+        final x = extents(quads, center).x;
         expect(
           x,
           closeTo(splatReach * math.sqrt(0.0004 + filter), 1e-5),
@@ -513,7 +513,7 @@ void main() {
       final limit = splatLeanLimit * lens.tanHalfWidth;
       final filter = 0.3 * math.pow(1.0 / focal, 2);
       expect(
-        extents(quads, center).$1,
+        extents(quads, center).x,
         closeTo(splatReach * math.sqrt(limit * limit + filter), 1e-5),
       );
     });
@@ -539,7 +539,7 @@ void main() {
       );
       build(quads, through: lens);
       final filter = 0.3 * math.pow(5.0 / focal, 2);
-      final (x, y) = extents(quads, center);
+      final _Extents(:x, :y) = extents(quads, center);
       expect(x, closeTo(splatReach * math.sqrt(filter), 1e-5));
       expect(y, closeTo(splatReach * math.sqrt(filter), 1e-5));
     });
@@ -550,4 +550,12 @@ void main() {
     _build(quads);
     expect(quads.vertexCount, 0);
   });
+}
+
+/// A quad's half extents along world X and Y, in world units.
+final class _Extents {
+  const _Extents(this.x, this.y);
+
+  final double x;
+  final double y;
 }

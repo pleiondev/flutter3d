@@ -32,6 +32,23 @@ part of 'gltf_loader.dart';
 /// The attribute prefix every semantic of the extension carries.
 const String _kSplat = 'KHR_gaussian_splatting';
 
+/// One splat primitive, decoded: its cloud and the colour space it declared.
+final class _DecodedSplat {
+  const _DecodedSplat(this.cloud, this.colorSpace);
+
+  final SplatCloud cloud;
+  final SplatColorSpace colorSpace;
+}
+
+/// The complete spherical-harmonic bands above zero: how many there are and
+/// their coefficients, packed as `SplatCloud.shRest` wants.
+final class _HigherBands {
+  const _HigherBands(this.degree, this.rest);
+
+  final int degree;
+  final Float32List rest;
+}
+
 extension _GltfSplats on GltfLoader {
   /// Every splat primitive of [mesh], as clouds, in primitive order.
   ///
@@ -39,14 +56,14 @@ extension _GltfSplats on GltfLoader {
   /// `_decodeMesh` reads it — and one that carries it and cannot be read is
   /// skipped with the reason in [warnings], the way a broken triangle
   /// primitive is.
-  List<(SplatCloud, SplatColorSpace)> _decodeMeshSplats(
+  List<_DecodedSplat> _decodeMeshSplats(
     Map<String, Object?> mesh,
     int meshIndex,
     GltfAccessorReader reader,
     List<String> warnings,
   ) {
     final primitives = _mapList(mesh['primitives']);
-    return <(SplatCloud, SplatColorSpace)>[
+    return <_DecodedSplat>[
       for (var i = 0; i < primitives.length; i++)
         if (_splatExtensionOf(primitives[i]) case final extension?)
           ?_decodeSplatPrimitive(
@@ -59,7 +76,7 @@ extension _GltfSplats on GltfLoader {
     ];
   }
 
-  (SplatCloud, SplatColorSpace)? _decodeSplatPrimitive(
+  _DecodedSplat? _decodeSplatPrimitive(
     Map<String, Object?> primitive,
     Map<String, Object?> extension,
     String label,
@@ -86,10 +103,10 @@ extension _GltfSplats on GltfLoader {
         return SplatColorSpace.srgb;
       }(),
     };
-    for (final (key, expected) in const <(String, String)>[
-      ('projection', 'perspective'),
-      ('sortingMethod', 'cameraDistance'),
-    ]) {
+    for (final MapEntry(:key, value: expected) in const <String, String>{
+      'projection': 'perspective',
+      'sortingMethod': 'cameraDistance',
+    }.entries) {
       final value = extension[key];
       if (value != null && value != expected) {
         warnings.add(
@@ -197,21 +214,15 @@ extension _GltfSplats on GltfLoader {
       }
     }
 
-    final (degree, rest) = _higherBands(
-      attributes,
-      count,
-      label,
-      reader,
-      warnings,
-    );
-    return (
+    final bands = _higherBands(attributes, count, label, reader, warnings);
+    return _DecodedSplat(
       SplatCloud(
         centers: centers,
         colors: colors,
         scales: scales,
         rotations: rotations,
-        shDegree: degree,
-        shRest: rest,
+        shDegree: bands.degree,
+        shRest: bands.rest,
       ),
       colorSpace,
     );
@@ -222,7 +233,7 @@ extension _GltfSplats on GltfLoader {
   /// A band is complete when every one of its `2l + 1` coefficients is there
   /// at the right shape; the first band that is not ends the list, since the
   /// text forbids a band without the ones below it.
-  (int, Float32List) _higherBands(
+  _HigherBands _higherBands(
     Map<Object?, Object?> attributes,
     int count,
     String label,
@@ -269,7 +280,7 @@ extension _GltfSplats on GltfLoader {
         rest[at + 2] = all[k][i * 3 + 2];
       }
     }
-    return (degree, rest);
+    return _HigherBands(degree, rest);
   }
 }
 

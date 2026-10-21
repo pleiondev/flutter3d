@@ -9,7 +9,7 @@ part of 'f3d_writer.dart';
 extension _F3dWriteAnimation on F3dWriter {
   // --------------------------------------------------------------- animations
 
-  (Uint8List, Uint8List, int, int) _writeAnimations() {
+  _AnimationTables _writeAnimations() {
     final clips = document.animations;
     final animationTable = Uint8List(clips.length * F3dRecord.animation);
     final animationView = ByteData.view(animationTable.buffer);
@@ -19,7 +19,9 @@ extension _F3dWriteAnimation on F3dWriter {
 
     for (var i = 0; i < clips.length; i++) {
       final clip = clips[i];
-      final (nameOffset, nameLength) = _string(clip.name);
+      final _StringRef(offset: nameOffset, length: nameLength) = _string(
+        clip.name,
+      );
       final firstTrack = trackCount;
       final nodeTracks = clip.tracks.where((t) => t.pointer == null).length;
 
@@ -54,12 +56,17 @@ extension _F3dWriteAnimation on F3dWriter {
       animationView.setUint32(o + 12, nodeTracks, Endian.little);
     }
 
-    return (animationTable, trackRecords.toBytes(), clips.length, trackCount);
+    return _AnimationTables(
+      animationTable,
+      trackRecords.toBytes(),
+      clips.length,
+      trackCount,
+    );
   }
 
   /// The pointer tracks of every clip, with the clip and the position in it
   /// each came from.
-  (Uint8List, int) _writePointerTracks() {
+  _Table _writePointerTracks() {
     final records = BytesBuilder();
     var count = 0;
     final clips = document.animations;
@@ -69,7 +76,8 @@ extension _F3dWriteAnimation on F3dWriter {
         final track = tracks[position];
         final pointer = track.pointer;
         if (pointer == null) continue;
-        final (pointerOffset, pointerLength) = _string(pointer.pointer);
+        final _StringRef(offset: pointerOffset, length: pointerLength) =
+            _string(pointer.pointer);
 
         final record = ByteData(F3dRecord.pointerTrack);
         record.setUint32(0, clip, Endian.little);
@@ -90,7 +98,7 @@ extension _F3dWriteAnimation on F3dWriter {
         count++;
       }
     }
-    return (records.toBytes(), count);
+    return _Table(records.toBytes(), count);
   }
 
   /// One record per variant: its name, and the surfaces that choose a
@@ -109,7 +117,9 @@ extension _F3dWriteAnimation on F3dWriter {
             material,
           ],
       ]);
-      final (nameOffset, nameLength) = _string(variants[v]);
+      final _StringRef(offset: nameOffset, length: nameLength) = _string(
+        variants[v],
+      );
       final o = v * F3dRecord.variant;
       view.setUint32(o, nameOffset, Endian.little);
       view.setUint32(o + 4, nameLength, Endian.little);
@@ -127,7 +137,9 @@ extension _F3dWriteAnimation on F3dWriter {
 
     for (var i = 0; i < document.skins.length; i++) {
       final skin = document.skins[i];
-      final (nameOffset, nameLength) = _string(skin.name);
+      final _StringRef(offset: nameOffset, length: nameLength) = _string(
+        skin.name,
+      );
       final jointOffset = _blobAppend(Int32List.fromList(skin.joints));
 
       // Flattened into one array rather than written matrix by matrix, so the

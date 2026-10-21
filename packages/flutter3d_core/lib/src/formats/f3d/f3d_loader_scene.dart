@@ -49,7 +49,7 @@ extension _F3dScene on F3dDocument {
                 ? null
                 : _authoredAttributesAt(i),
             meshName: i < meshNameTable.count ? _meshNameAt(i) : null,
-            variantMaterials: _variants.$2[i],
+            variantMaterials: _variants.bySurface[i],
           );
         }(),
     ];
@@ -57,7 +57,7 @@ extension _F3dScene on F3dDocument {
 
   /// Section 23: every variant's name, and its `(surface, material)` pairs
   /// turned into the per-surface map a [ModelSurface] carries.
-  (List<String>, Map<int, Map<int, int>>) _readVariants() {
+  _VariantTable _readVariants() {
     final table = _table(F3dSection.variants, F3dRecord.variant);
     final bySurface = <int, Map<int, int>>{};
     final names = <String>[
@@ -72,7 +72,7 @@ extension _F3dScene on F3dDocument {
           return _string(word(0), word(4)) ?? 'variant $v';
         }(),
     ];
-    return (names, bySurface);
+    return _VariantTable(names, bySurface);
   }
 
   /// The string surface `i`'s `meshNames` record holds, or null.
@@ -93,17 +93,17 @@ extension _F3dScene on F3dDocument {
       F3dRecord.surfaceAttributes,
     );
     final flags = _view.getUint32(o, Endian.little);
-    const named = <(String, int)>[
-      ('position', F3dAttributeFlags.position),
-      ('normal', F3dAttributeFlags.normal),
-      ('texcoord', F3dAttributeFlags.texcoord),
-      ('tangent', F3dAttributeFlags.tangent),
-      ('color', F3dAttributeFlags.color),
-      ('joints', F3dAttributeFlags.joints),
-      ('weights', F3dAttributeFlags.weights),
+    const named = <_AttributeBit>[
+      _AttributeBit('position', F3dAttributeFlags.position),
+      _AttributeBit('normal', F3dAttributeFlags.normal),
+      _AttributeBit('texcoord', F3dAttributeFlags.texcoord),
+      _AttributeBit('tangent', F3dAttributeFlags.tangent),
+      _AttributeBit('color', F3dAttributeFlags.color),
+      _AttributeBit('joints', F3dAttributeFlags.joints),
+      _AttributeBit('weights', F3dAttributeFlags.weights),
     ];
     return <String>{
-      for (final (name, bit) in named)
+      for (final _AttributeBit(:name, :bit) in named)
         if (flags & bit != 0) name,
     };
   }
@@ -219,8 +219,8 @@ extension _F3dScene on F3dDocument {
               _view.getUint32(o + 12, Endian.little),
             ).toList(),
             lods: _lods[i],
-            lightIndex: _attachments[i]?.$1,
-            cameraIndex: _attachments[i]?.$2,
+            lightIndex: _attachments[i]?.light,
+            cameraIndex: _attachments[i]?.camera,
             extras: _extrasOf(F3dExtrasOwner.node, i),
           );
         }(),

@@ -113,8 +113,7 @@ final class ClusterDraws {
   /// How many frames a buffer may still be read by after its last draw.
   final int framesInFlight;
 
-  final Map<(MeshNode, int), _ClusterSlot> _slots =
-      <(MeshNode, int), _ClusterSlot>{};
+  final Map<_SlotKey, _ClusterSlot> _slots = <_SlotKey, _ClusterSlot>{};
   final Aabb3 _box = Aabb3();
   int _frame = 0;
 
@@ -141,12 +140,11 @@ final class ClusterDraws {
     });
   }
 
-  final List<({int frame, GeometryBuffer buffer})> _retiring =
-      <({int frame, GeometryBuffer buffer})>[];
+  final List<_Retired> _retiring = <_Retired>[];
 
   void _retire(_ClusterSlot slot) {
     final buffer = slot.buffer;
-    if (buffer != null) _retiring.add((frame: _frame, buffer: buffer));
+    if (buffer != null) _retiring.add(_Retired(_frame, buffer));
     slot.buffer = null;
   }
 
@@ -166,7 +164,7 @@ final class ClusterDraws {
     final clustered = mesh.clusters;
     if (clustered == null) return null;
     final table = clustered.table;
-    final key = (node, view);
+    final key = _SlotKey(node, view);
     final held = _slots[key];
     // A node given another mesh keeps the slot's key and nothing else; the
     // old buffer may still be read by a frame in flight.
@@ -225,6 +223,31 @@ final class ClusterIndices {
 }
 
 /// One node's split mesh as one view draws it.
+/// Which node and which view a slot's buffer is drawn for.
+final class _SlotKey {
+  const _SlotKey(this.node, this.view);
+
+  final MeshNode node;
+
+  /// The view's number in the frame.
+  final int view;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _SlotKey && other.node == node && other.view == view;
+
+  @override
+  int get hashCode => Object.hash(node, view);
+}
+
+/// A buffer no slot draws with any more, and the frame it was let go at.
+final class _Retired {
+  const _Retired(this.frame, this.buffer);
+
+  final int frame;
+  final GeometryBuffer buffer;
+}
+
 final class _ClusterSlot {
   _ClusterSlot(this.mesh, int clusters)
     : visible = Uint8List(clusters),

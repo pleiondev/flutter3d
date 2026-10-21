@@ -67,7 +67,9 @@ void main() {
     final pixels = Uint8List(size * size * 4);
     for (var y = 0; y < size; y++) {
       for (var x = 0; x < size; x++) {
-        final (nx, ny, nz) = (x + y).isEven ? (1.0, 0.0, 0.0) : (0.0, 1.0, 0.0);
+        final nx = (x + y).isEven ? 1.0 : 0.0;
+        final ny = (x + y).isEven ? 0.0 : 1.0;
+        const nz = 0.0;
         final at = (y * size + x) * 4;
         pixels[at] = ((nx + 1) / 2 * 255).round();
         pixels[at + 1] = ((ny + 1) / 2 * 255).round();

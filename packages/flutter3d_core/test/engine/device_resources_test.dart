@@ -93,8 +93,7 @@ void main() {
   });
 
   group('Renderer.recoverFromLoss', () {
-    ({FakeBackend device, Renderer renderer, Scene scene, CameraNode camera})
-    stage() {
+    _Stage stage() {
       final device = FakeBackend();
       final camera = CameraNode();
       final scene = Scene()
@@ -105,7 +104,7 @@ void main() {
           )..setPosition(0.0, 0.0, -5.0),
         )
         ..add(camera);
-      return (
+      return _Stage(
         device: device,
         renderer: Renderer.create(device: device),
         scene: scene,
@@ -113,10 +112,7 @@ void main() {
       );
     }
 
-    FrameResult draw(
-      ({FakeBackend device, Renderer renderer, Scene scene, CameraNode camera})
-      it,
-    ) => it.renderer.render(
+    FrameResult draw(_Stage it) => it.renderer.render(
       width: 64,
       height: 48,
       scene: it.scene,
@@ -195,4 +191,19 @@ void main() {
       expect(identical(table.value, before), isFalse);
     });
   });
+}
+
+/// A renderer on a fake device, and a scene with a camera.
+final class _Stage {
+  const _Stage({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+  });
+
+  final FakeBackend device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
 }

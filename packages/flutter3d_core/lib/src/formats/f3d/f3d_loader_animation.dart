@@ -31,7 +31,7 @@ extension _F3dAnimation on F3dDocument {
             ),
             tracks: _interleave(<AnimationTrack>[
               for (var t = 0; t < trackCount; t++) _readTrack(firstTrack + t),
-            ], pointerTracks[i] ?? const <(int, AnimationTrack)>[]),
+            ], pointerTracks[i] ?? const <_PositionedTrack>[]),
             extras: _extrasOf(F3dExtrasOwner.animation, i),
           );
         }(),
@@ -42,12 +42,13 @@ extension _F3dAnimation on F3dDocument {
   /// was written from, in ascending position order.
   static List<AnimationTrack> _interleave(
     List<AnimationTrack> nodeTracks,
-    List<(int, AnimationTrack)> pointerTracks,
+    List<_PositionedTrack> pointerTracks,
   ) {
     if (pointerTracks.isEmpty) return nodeTracks;
-    final ordered = [...pointerTracks]..sort((a, b) => a.$1.compareTo(b.$1));
+    final ordered = [...pointerTracks]
+      ..sort((a, b) => a.position.compareTo(b.position));
     final tracks = [...nodeTracks];
-    for (final (position, track) in ordered) {
+    for (final _PositionedTrack(:position, :track) in ordered) {
       tracks.insert(position.clamp(0, tracks.length), track);
     }
     return tracks;
@@ -57,9 +58,9 @@ extension _F3dAnimation on F3dDocument {
   ///
   /// A pointer this build cannot resolve — a property added by a later one —
   /// is dropped here, the same as a glTF channel naming it would be.
-  Map<int, List<(int, AnimationTrack)>> _readPointerTracks() {
+  Map<int, List<_PositionedTrack>> _readPointerTracks() {
     final table = _table(F3dSection.pointerTracks, F3dRecord.pointerTrack);
-    final byClip = <int, List<(int, AnimationTrack)>>{};
+    final byClip = <int, List<_PositionedTrack>>{};
     for (var i = 0; i < table.count; i++) {
       final o = _at(F3dSection.pointerTracks, i, F3dRecord.pointerTrack);
       int word(int at) => _view.getUint32(o + at, Endian.little);
@@ -85,21 +86,23 @@ extension _F3dAnimation on F3dDocument {
         continue;
       }
 
-      (byClip[word(0)] ??= <(int, AnimationTrack)>[]).add((
-        word(4),
-        _built(
-          'pointer track $i',
-          () => AnimationTrack(
-            nodeIndex: -1,
-            path: AnimationPath.pointer,
-            interpolation: interpolation,
-            componentCount: word(12),
-            times: _floats(word(16), word(20)),
-            values: _floats(word(24), word(28)),
-            pointer: pointer,
+      (byClip[word(0)] ??= <_PositionedTrack>[]).add(
+        _PositionedTrack(
+          word(4),
+          _built(
+            'pointer track $i',
+            () => AnimationTrack(
+              nodeIndex: -1,
+              path: AnimationPath.pointer,
+              interpolation: interpolation,
+              componentCount: word(12),
+              times: _floats(word(16), word(20)),
+              values: _floats(word(24), word(28)),
+              pointer: pointer,
+            ),
           ),
         ),
-      ));
+      );
     }
     return byClip;
   }

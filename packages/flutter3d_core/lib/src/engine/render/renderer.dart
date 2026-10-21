@@ -708,7 +708,7 @@ final class Renderer with RenderServices {
   /// What the last drawn frame answered, for a held frame to answer again,
   /// with the output size it was asked for.
   FrameResult? _lastResult;
-  (int, int)? _lastRequestedSize;
+  PixelExtent? _lastRequestedSize;
 
   /// Pipeline builds over [FramePacing.stallThreshold] during the frame
   /// being drawn — `A1.7`. Emptied at the top of each [render].
@@ -1166,7 +1166,7 @@ final class Renderer with RenderServices {
   /// texture and the layout of its levels, for exactly as long as that pass
   /// draws, and null everywhere else. Every other draw of the layered model
   /// binds black in its place and reads the environment, as it always did.
-  ({TextureHandle texture, SceneColorChain chain})? _sceneColorRead;
+  _SceneColorRead? _sceneColorRead;
   // `hdrFormat` is declared in `renderer_resources.dart`, alongside the
   // caches that key off it.
 
@@ -1368,7 +1368,7 @@ final class Renderer with RenderServices {
   /// What [_shadowMoments] was last made from: [_shadowMapVersion], the blur
   /// radius, the cascade count and the prefilter stage's name. Null when it
   /// holds nothing yet.
-  (int, int, int, String)? _shadowMomentsKey;
+  _ShadowMomentsKey? _shadowMomentsKey;
   int _shadowResolution = 0;
 
   int _shadowCasters = 0;
@@ -1420,13 +1420,7 @@ final class Renderer with RenderServices {
   /// `C9`: what the view being drawn culls clusters against, set by the
   /// scene pass for each of its views and null everywhere else — a shadow,
   /// a probe face or a layer drawn after the pass draws a split mesh whole.
-  ({
-    int view,
-    vm.Frustum frustum,
-    vm.Matrix4 viewProjection,
-    OcclusionTest? occlusion,
-  })?
-  _clusterView;
+  _ClusterView? _clusterView;
 
   /// Whether this frame's view depth runs reversed — `A2.8`, set by the
   /// scene pass from [_DepthConvention._reversedFor] and read by every pass
@@ -1493,15 +1487,14 @@ final class Renderer with RenderServices {
   /// list are one decision written twice — which is why they are both spelled
   /// out rather than derived: +X, -X, +Y, -Y, +Z, -Z, left to right along the
   /// light's own row of six tiles.
-  static final List<(vm.Vector3, vm.Vector3)> _cubeFaces =
-      <(vm.Vector3, vm.Vector3)>[
-        (vm.Vector3(1.0, 0.0, 0.0), vm.Vector3(0.0, 1.0, 0.0)),
-        (vm.Vector3(-1.0, 0.0, 0.0), vm.Vector3(0.0, 1.0, 0.0)),
-        (vm.Vector3(0.0, 1.0, 0.0), vm.Vector3(0.0, 0.0, 1.0)),
-        (vm.Vector3(0.0, -1.0, 0.0), vm.Vector3(0.0, 0.0, -1.0)),
-        (vm.Vector3(0.0, 0.0, 1.0), vm.Vector3(0.0, 1.0, 0.0)),
-        (vm.Vector3(0.0, 0.0, -1.0), vm.Vector3(0.0, 1.0, 0.0)),
-      ];
+  static final List<_CubeFace> _cubeFaces = <_CubeFace>[
+    _CubeFace(vm.Vector3(1.0, 0.0, 0.0), vm.Vector3(0.0, 1.0, 0.0)),
+    _CubeFace(vm.Vector3(-1.0, 0.0, 0.0), vm.Vector3(0.0, 1.0, 0.0)),
+    _CubeFace(vm.Vector3(0.0, 1.0, 0.0), vm.Vector3(0.0, 0.0, 1.0)),
+    _CubeFace(vm.Vector3(0.0, -1.0, 0.0), vm.Vector3(0.0, 0.0, -1.0)),
+    _CubeFace(vm.Vector3(0.0, 0.0, 1.0), vm.Vector3(0.0, 1.0, 0.0)),
+    _CubeFace(vm.Vector3(0.0, 0.0, -1.0), vm.Vector3(0.0, 1.0, 0.0)),
+  ];
 
   static const int _shadowedLights = 6;
 
@@ -1521,8 +1514,7 @@ final class Renderer with RenderServices {
   /// The field being updated on the GPU, when one is — `L4`.
   _IrradianceGpu? _irradianceGpu;
   final ConvolveInfoBlock _convolveInfo = ConvolveInfoBlock();
-  ({PhysicalSky air, vm.Vector3 toSun, vm.Vector3 up, vm.Vector3 down})?
-  _physicalAmbientKept;
+  _PhysicalAmbient? _physicalAmbientKept;
 
   /// Per atlas row: xyz the direction a spot aims, w the tangent of half its
   /// frustum — or w negative when the row belongs to a point light.
@@ -1842,8 +1834,7 @@ final class Renderer with RenderServices {
   /// `P7`, set by `_encodeSky` for the one draw: the view axis, the world
   /// directions of the frame's right and top edges, and the frame's aspect.
   /// Null through a perspective lens, whose own rays the sky takes.
-  ({vm.Vector3 forward, vm.Vector3 right, vm.Vector3 up, double aspect})?
-  _skyOrthoLens;
+  _SkyOrthoLens? _skyOrthoLens;
 
   /// Pipelines for full-screen stages this class does not have a field for.
   ///
@@ -2089,9 +2080,7 @@ final class Renderer with RenderServices {
   /// and whether the scene pass draws it exactly — through that projection
   /// and a viewport the size of the frame — or through the crop every other
   /// pass sees it by. Filled by [_openWindows] for the length of one frame.
-  final Map<CameraView, ({Projection whole, FrameWindow window, bool exact})>
-  _windows =
-      <CameraView, ({Projection whole, FrameWindow window, bool exact})>{};
+  final Map<CameraView, _CameraWindow> _windows = <CameraView, _CameraWindow>{};
 
   final vm.Vector3 _ssaoCamera = vm.Vector3.zero();
 
@@ -3635,7 +3624,7 @@ final class Renderer with RenderServices {
   /// them all at distance zero and keeps the eight brightest, which is the best
   /// answer a per-draw list can give and a reason to build big ground out of
   /// tiles.
-  ({LightBuffer lights, Float32List shadowSlots}) _drawLightsFor({
+  _DrawLights _drawLightsFor({
     required LightBuffer frameLights,
     required Float32List frameShadowSlots,
     required MeshNode node,
@@ -3651,7 +3640,7 @@ final class Renderer with RenderServices {
     final channelled =
         frameLights.anyChannelled || channels != LightChannels.all;
     if (frameLights.overflow == 0 && !channelled) {
-      return (lights: frameLights, shadowSlots: frameShadowSlots);
+      return _DrawLights(lights: frameLights, shadowSlots: frameShadowSlots);
     }
     if (frameLights.overflow == 0) {
       _drawLights.gatherMatchingFrom(frameLights, channels);
@@ -3672,7 +3661,7 @@ final class Renderer with RenderServices {
     } else {
       _drawShadowSlots.fillRange(0, _drawShadowSlots.length, -1.0);
     }
-    return (lights: _drawLights, shadowSlots: _drawShadowSlots);
+    return _DrawLights(lights: _drawLights, shadowSlots: _drawShadowSlots);
   }
 
   /// Allocates the two cube atlases, or reallocates them when the tile size
@@ -3859,17 +3848,14 @@ final class Renderer with RenderServices {
   /// Kept from frame to frame while the air and the sun do not change: it is
   /// ten marches of the sky, which is nothing once and something every frame
   /// on a phone.
-  ({vm.Vector3 up, vm.Vector3 down}) _physicalAmbient(
-    PhysicalSky air,
-    vm.Vector3 toSun,
-  ) {
+  _PhysicalAmbient _physicalAmbient(PhysicalSky air, vm.Vector3 toSun) {
     final kept = _physicalAmbientKept;
     if (kept != null &&
         identical(kept.air, air) &&
         kept.toSun.x == toSun.x &&
         kept.toSun.y == toSun.y &&
         kept.toSun.z == toSun.z) {
-      return (up: kept.up, down: kept.down);
+      return kept;
     }
     final zenith = air.radiance(vm.Vector3(0.0, 1.0, 0.0), toSun);
     final ground = air.radiance(vm.Vector3(0.0, -1.0, 0.0), toSun);
@@ -3889,13 +3875,12 @@ final class Renderer with RenderServices {
     }
     final up = (zenith + horizon)..scale(0.5);
     final down = (horizon + ground)..scale(0.5);
-    _physicalAmbientKept = (
+    return _physicalAmbientKept = _PhysicalAmbient(
       air: air,
       toSun: vm.Vector3.copy(toSun),
       up: up,
       down: down,
     );
-    return (up: up, down: down);
   }
 
   Float32List get _cubeLightData => _pointShadow.lights;
@@ -4079,7 +4064,7 @@ final class Renderer with RenderServices {
             cornerAngle + math.asin((radius / distance).clamp(0.0, 1.0));
         final cosLimit = limit >= math.pi ? -1.0 : math.cos(limit);
         for (var face = 0; face < drawn; face++) {
-          final aim = isSpot ? _shadowAim : _cubeFaces[face].$1;
+          final aim = isSpot ? _shadowAim : _cubeFaces[face].aim;
           if (_shadowToCaster.dot(aim) < cosLimit) continue;
           final at = slot * faces + face;
           _faceSignatures[at] = _mix(_faceSignatures[at]!, hash);
@@ -4143,12 +4128,12 @@ final class Renderer with RenderServices {
     int width,
     int height,
   ) => <FrameView>[
-    for (final (index, view) in views.indexed)
+    for (var index = 0; index < views.length; index++)
       FrameView.ofCameraView(
-        view,
-        aspect: _aspectOfView(view, width, height),
+        views[index],
+        aspect: _aspectOfView(views[index], width, height),
         index: index,
-        previousViewProjection: _previousViewProjections[view],
+        previousViewProjection: _previousViewProjections[views[index]],
       ),
   ];
 
@@ -4191,7 +4176,8 @@ final class Renderer with RenderServices {
           ),
       ],
       nodes: <PipelineNode>[
-        for (final (:anchor, :slotted, :engine) in schedule.described())
+        for (final _DescribedNode(:anchor, :slotted, :engine)
+            in schedule.described())
           () {
             final node = slotted.node;
             final declared = NodeDeclarations.of(node);
@@ -5418,7 +5404,8 @@ final class Renderer with RenderServices {
         ).then((_) => onProgress?.call(++linked / total)),
     ]);
     final clock = Stopwatch()..start();
-    for (final (i, step) in steps.indexed) {
+    for (var i = 0; i < steps.length; i++) {
+      final step = steps[i];
       // Raised only around the step itself: whatever runs between slices is
       // the application's, not the warm-up's.
       _warmingUp = true;
@@ -5534,8 +5521,8 @@ final class Renderer with RenderServices {
         settings: settings,
       );
     } finally {
-      for (final (camera, whole) in opened) {
-        camera.projection = whole;
+      for (final open in opened) {
+        open.camera.projection = open.whole;
       }
       _windows.clear();
     }
@@ -5551,13 +5538,13 @@ final class Renderer with RenderServices {
   /// for its draws where the device can place a viewport past the target —
   /// see `renderer_scene_pass.dart` — and that is what makes a window the
   /// frame's own pixels rather than a crop's.
-  List<(CameraNode, Projection)> _openWindows(
+  List<_OpenedWindow> _openWindows(
     List<CameraView> views,
     int width,
     int height,
     RenderSettings settings,
   ) {
-    final opened = <(CameraNode, Projection)>[];
+    final opened = <_OpenedWindow>[];
     final frame = views.isEmpty
         ? settings
         : views.first.settings.settings ?? settings;
@@ -5590,7 +5577,7 @@ final class Renderer with RenderServices {
         );
       }
       final camera = view.camera;
-      if (opened.any((open) => identical(open.$1, camera))) {
+      if (opened.any((open) => identical(open.camera, camera))) {
         throw ArgumentError(
           'Two windows in one frame share a camera; each window needs its '
           'own, since each sees the camera through its own crop.',
@@ -5605,9 +5592,9 @@ final class Renderer with RenderServices {
         top: window.top / window.height,
         bottom: (window.top + height) / window.height,
       );
-      opened.add((camera, whole));
+      opened.add(_OpenedWindow(camera, whole));
       final largest = device.limits.maxTextureDimension2D;
-      _windows[view] = (
+      _windows[view] = _CameraWindow(
         whole: whole,
         window: window,
         exact:
@@ -5637,7 +5624,8 @@ final class Renderer with RenderServices {
     final previous = _lastResult;
     if (previous != null &&
         !_warmingUp &&
-        _lastRequestedSize == (width, height) &&
+        _lastRequestedSize?.width == width &&
+        _lastRequestedSize?.height == height &&
         _holdsFrame()) {
       _heldFrames++;
       final held = previous.toHeld();
@@ -6641,7 +6629,10 @@ final class Renderer with RenderServices {
     }());
     // What a held frame answers with, until the next one is drawn.
     _lastResult = result;
-    _lastRequestedSize = (requestedWidth, requestedHeight);
+    _lastRequestedSize = PixelExtent(
+      width: requestedWidth,
+      height: requestedHeight,
+    );
     // After the frame is whole and submitted: a listener sees what the
     // caller is about to get, and nothing it does can reach this frame.
     for (final l in _listeners) {
@@ -7312,4 +7303,134 @@ final class _ViewState {
   bool historyValid = false;
   final Map<ResourceId, _EffectHistory> effects =
       <ResourceId, _EffectHistory>{};
+}
+
+/// The copy of the scene the transparent pass lends its draws: the texture
+/// and the layout of its levels.
+final class _SceneColorRead {
+  const _SceneColorRead({required this.texture, required this.chain});
+
+  final TextureHandle texture;
+  final SceneColorChain chain;
+}
+
+/// What the shadow moments were made from: the shadow map's version, the
+/// blur radius, the cascade count and the prefilter stage's name.
+final class _ShadowMomentsKey {
+  const _ShadowMomentsKey(
+    this.version,
+    this.radius,
+    this.cascades,
+    this.filter,
+  );
+
+  final int version;
+  final int radius;
+  final int cascades;
+  final String filter;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ShadowMomentsKey &&
+      other.version == version &&
+      other.radius == radius &&
+      other.cascades == cascades &&
+      other.filter == filter;
+
+  @override
+  int get hashCode => Object.hash(version, radius, cascades, filter);
+}
+
+/// What the view being drawn culls clusters against.
+final class _ClusterView {
+  const _ClusterView({
+    required this.view,
+    required this.frustum,
+    required this.viewProjection,
+    required this.occlusion,
+  });
+
+  final int view;
+  final vm.Frustum frustum;
+  final vm.Matrix4 viewProjection;
+  final OcclusionTest? occlusion;
+}
+
+/// One face of a point light's shadow cube: the direction it looks along and
+/// its up vector.
+final class _CubeFace {
+  const _CubeFace(this.aim, this.up);
+
+  final vm.Vector3 aim;
+  final vm.Vector3 up;
+}
+
+/// The ambient halves taken out of a physical sky, with the air and the sun
+/// direction they were taken for.
+final class _PhysicalAmbient {
+  const _PhysicalAmbient({
+    required this.air,
+    required this.toSun,
+    required this.up,
+    required this.down,
+  });
+
+  final PhysicalSky air;
+  final vm.Vector3 toSun;
+
+  /// The upper half's radiance.
+  final vm.Vector3 up;
+
+  /// The lower half's radiance.
+  final vm.Vector3 down;
+}
+
+/// The lens the sky is seen through under an orthographic camera: the view
+/// axis, the world directions of the frame's right and top edges, and the
+/// frame's aspect.
+final class _SkyOrthoLens {
+  const _SkyOrthoLens({
+    required this.forward,
+    required this.right,
+    required this.up,
+    required this.aspect,
+  });
+
+  final vm.Vector3 forward;
+  final vm.Vector3 right;
+  final vm.Vector3 up;
+
+  /// The frame's width over its height, a ratio.
+  final double aspect;
+}
+
+/// A window of a larger frame a view is drawn as: the camera's own
+/// projection, the window, and whether the scene pass draws it exactly.
+final class _CameraWindow {
+  const _CameraWindow({
+    required this.whole,
+    required this.window,
+    required this.exact,
+  });
+
+  final Projection whole;
+  final FrameWindow window;
+  final bool exact;
+}
+
+/// A camera [Renderer._openWindows] put behind a crop, and the projection to
+/// give it back.
+final class _OpenedWindow {
+  const _OpenedWindow(this.camera, this.whole);
+
+  final CameraNode camera;
+  final Projection whole;
+}
+
+/// The light list and shadow rows one draw reads.
+final class _DrawLights {
+  const _DrawLights({required this.lights, required this.shadowSlots});
+
+  final LightBuffer lights;
+  final Float32List shadowSlots;
 }

@@ -100,11 +100,15 @@ class _CpuAppState extends State<_CpuApp> with SingleTickerProviderStateMixin {
   }
 
   void _load() {
-    final built = _shapes
-        ? buildShapesScene(_device)
-        : buildParityScene(_device, which: ParityScene.plain);
-    _scene = built.scene;
-    _camera = built.camera;
+    if (_shapes) {
+      final built = buildShapesScene(_device);
+      _scene = built.scene;
+      _camera = built.camera;
+    } else {
+      final built = buildParityScene(_device, which: ParityScene.plain);
+      _scene = built.scene;
+      _camera = built.camera;
+    }
   }
 
   void _tick(Duration elapsed) {

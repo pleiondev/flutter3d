@@ -21,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 Future<Uint8List> _draw(
   Renderer renderer,
   CpuDevice device,
-  ({Scene scene, CameraNode camera}) built,
+  ParityFixture built,
   ParityScene which, {
   bool temporal = false,
 }) async {

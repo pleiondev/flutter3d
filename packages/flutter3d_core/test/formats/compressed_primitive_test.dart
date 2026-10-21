@@ -89,9 +89,12 @@ void main() {
   // handwritten file has — is now a payload that *did not decode*, with the
   // reason; meshopt on a primitive is still simply not where that extension
   // lives.
-  for (final (String extensionName, String complaint) in <(String, String)>[
-    ('KHR_draco_mesh_compression', 'did not decode: the extension names no'),
-    ('EXT_meshopt_compression', 'not implemented'),
+  for (final _Unreadable(:extensionName, :complaint) in const <_Unreadable>[
+    _Unreadable(
+      'KHR_draco_mesh_compression',
+      'did not decode: the extension names no',
+    ),
+    _Unreadable('EXT_meshopt_compression', 'not implemented'),
   ]) {
     group(extensionName, () {
       test('with no buffer view on its own POSITION, the primitive is '
@@ -139,4 +142,13 @@ void main() {
       });
     });
   }
+}
+
+/// A compression extension and what the loader says about a primitive using
+/// it with no payload.
+final class _Unreadable {
+  const _Unreadable(this.extensionName, this.complaint);
+
+  final String extensionName;
+  final String complaint;
 }

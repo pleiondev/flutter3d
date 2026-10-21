@@ -25,11 +25,11 @@ const String materialVocabularyPath = 'api/material_language.vocabulary';
 /// build reads.
 String materialVocabularySnapshot() {
   // A name taken in two lists keeps the version it was first taken in.
-  final reserved = <(String, String), int>{};
+  final reserved = <_ReservedName, int>{};
   void reserve(String scope, Iterable<String> names, int since) {
     for (final name in names) {
       reserved.update(
-        (scope, name),
+        _ReservedName(scope, name),
         (int had) => had < since ? had : since,
         ifAbsent: () => since,
       );
@@ -85,13 +85,29 @@ String materialVocabularySnapshot() {
     for (final type in ExpressionType.numeric.values) 'f3dmat type $type 1',
     for (final binding in materialTextureBindings) 'f3dmat binding $binding 1',
     for (final block in materialReservedBlockNames) 'f3dmat block $block 1',
-    for (final MapEntry(key: (scope, name), value: since) in reserved.entries)
+    for (final MapEntry(key: _ReservedName(:scope, :name), value: since)
+        in reserved.entries)
       'f3dmat reserved $scope $name $since',
     for (final MapEntry(key: prefix, value: since)
         in materialReservedPrefixes.entries)
       'f3dmat prefix $prefix $since',
   ]..sort();
   return '$vocabularyHeader\n${lines.join('\n')}\n';
+}
+
+/// A reserved name and the scope it is reserved in: `every`, or one stage.
+final class _ReservedName {
+  const _ReservedName(this.scope, this.name);
+
+  final String scope;
+  final String name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ReservedName && other.scope == scope && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(scope, name);
 }
 
 /// The first lines of every language's vocabulary file.

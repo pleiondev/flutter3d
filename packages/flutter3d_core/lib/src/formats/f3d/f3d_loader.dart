@@ -251,8 +251,7 @@ final class F3dDocument extends ModelDocument {
 
   /// Section 23 read once: the names, and each surface's variant → material
   /// map for [_readSurfaces] to hand to its surface.
-  late final (List<String>, Map<int, Map<int, int>>) _variants =
-      _readVariants();
+  late final _VariantTable _variants = _readVariants();
 
   @override
   late final List<ModelSurface> surfaces = _readSurfaces();
@@ -336,17 +335,18 @@ final class F3dDocument extends ModelDocument {
   late final Map<String, Map<String, Object?>> physicalMaterials =
       Map<String, Map<String, Object?>>.unmodifiable(_readPhysicalMaterials());
 
-  late final Map<int, (int?, int?)> _attachments = _readNodeAttachments();
+  late final Map<int, _NodeAttachment> _attachments = _readNodeAttachments();
 
   late final Map<int, LightingModel> _lighting = _readMaterialLighting();
 
-  late final Map<int, (String?, int?)> _references = _readMaterialReferences();
+  late final Map<int, _MaterialReference> _references =
+      _readMaterialReferences();
 
   late final Map<int, OcclusionAffects> _occlusionTargets =
       _readMaterialOcclusion();
 
   /// Every [F3dSection.extras] block, by owner and index.
-  late final Map<(int, int), Map<String, Object?>> _extras = _readExtras();
+  late final Map<_ExtrasKey, Map<String, Object?>> _extras = _readExtras();
 
   _Section _section(int kind) => _sections[kind] ?? const _Section(0, 0, 0);
 
@@ -542,7 +542,7 @@ final class F3dDocument extends ModelDocument {
   }
 
   @override
-  List<String> get variants => _variants.$1;
+  List<String> get variants => _variants.names;
 
   /// The one `asset` record, or null when the section is empty — a file
   /// written before `fmt-04`, or one whose document genuinely said nothing.
@@ -565,7 +565,9 @@ final class F3dDocument extends ModelDocument {
             _view.getUint32(rights.offset + index * 8, Endian.little),
             _view.getUint32(rights.offset + index * 8 + 4, Endian.little),
           );
-    final (copyright, author, license) = (right(0), right(1), right(2));
+    final copyright = right(0);
+    final author = right(1);
+    final license = right(2);
     if (table.count == 0 &&
         extras == null &&
         copyright == null &&
@@ -584,21 +586,19 @@ final class F3dDocument extends ModelDocument {
 
   /// The `extras` of the [index]th of [owner]'s kind, or null.
   Map<String, Object?>? _extrasOf(int owner, int index) =>
-      _extras[(owner, index)];
+      _extras[_ExtrasKey(owner, index)];
 
-  Map<(int, int), Map<String, Object?>> _readExtras() {
+  Map<_ExtrasKey, Map<String, Object?>> _readExtras() {
     final table = _table(F3dSection.extras, F3dRecord.extras);
-    return <(int, int), Map<String, Object?>>{
+    return <_ExtrasKey, Map<String, Object?>>{
       for (var i = 0; i < table.count; i++)
-        if (_readExtrasAt(_at(F3dSection.extras, i, F3dRecord.extras)) case (
-          final key,
-          final extras,
-        ))
-          key: extras,
+        if (_readExtrasAt(_at(F3dSection.extras, i, F3dRecord.extras))
+            case MapEntry(:final key, :final value))
+          key: value,
     };
   }
 
-  ((int, int), Map<String, Object?>)? _readExtrasAt(int o) {
+  MapEntry<_ExtrasKey, Map<String, Object?>>? _readExtrasAt(int o) {
     final json = _string(
       _view.getUint32(o + 8, Endian.little),
       _view.getUint32(o + 12, Endian.little),
@@ -613,8 +613,8 @@ final class F3dDocument extends ModelDocument {
       );
     }
     if (decoded is! Map<String, Object?>) return null;
-    return (
-      (
+    return MapEntry(
+      _ExtrasKey(
         _view.getUint32(o, Endian.little),
         _view.getUint32(o + 4, Endian.little),
       ),
@@ -699,4 +699,65 @@ bool isF3dFile(Uint8List bytes) {
       bytes[1] == 0x33 && //    3
       bytes[2] == 0x44 && //    D
       bytes[3] == 0x0A; //      \n
+}
+
+/// Section 23 read once: every variant's name, and by surface index the
+/// variant → material map each surface carries.
+final class _VariantTable {
+  const _VariantTable(this.names, this.bySurface);
+
+  final List<String> names;
+  final Map<int, Map<int, int>> bySurface;
+}
+
+/// What a node carries by section 31: a light and a camera index, each null
+/// when it carries none.
+final class _NodeAttachment {
+  const _NodeAttachment(this.light, this.camera);
+
+  final int? light;
+  final int? camera;
+}
+
+/// What a material names by section 37: its physical material's id and its
+/// program version, each null when the record says nothing of it.
+final class _MaterialReference {
+  const _MaterialReference(this.physicalMaterial, this.version);
+
+  final String? physicalMaterial;
+  final int? version;
+}
+
+/// Who an `extras` block belongs to: an [F3dExtrasOwner] code and the
+/// owner's index in its list. A map key, so compared by value.
+final class _ExtrasKey {
+  const _ExtrasKey(this.owner, this.ownerIndex);
+
+  final int owner;
+  final int ownerIndex;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ExtrasKey &&
+      other.owner == owner &&
+      other.ownerIndex == ownerIndex;
+
+  @override
+  int get hashCode => Object.hash(owner, ownerIndex);
+}
+
+/// A pointer track and the position in its clip it was written from.
+final class _PositionedTrack {
+  const _PositionedTrack(this.position, this.track);
+
+  final int position;
+  final AnimationTrack track;
+}
+
+/// A vertex attribute's name and its [F3dAttributeFlags] bit.
+final class _AttributeBit {
+  const _AttributeBit(this.name, this.bit);
+
+  final String name;
+  final int bit;
 }

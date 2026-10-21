@@ -14,7 +14,7 @@ void main() {
   final device = FakeBackend();
   final mesh = DeviceMesh.upload(device, CuboidShape().build());
 
-  ({Renderer renderer, Scene scene, MeshNode moving, MeshNode still}) staged() {
+  _Staged staged() {
     final moving = MeshNode(mesh, RenderMaterial())
       ..setPosition(0.0, 0.0, -5.0);
     final still = MeshNode(mesh, RenderMaterial())..setPosition(2.0, 0.0, -5.0);
@@ -24,7 +24,12 @@ void main() {
       ..add(CameraNode());
     final renderer = Renderer.create(device: device)
       ..frameHistory.tracking = true;
-    return (renderer: renderer, scene: scene, moving: moving, still: still);
+    return _Staged(
+      renderer: renderer,
+      scene: scene,
+      moving: moving,
+      still: still,
+    );
   }
 
   // One view object across frames: the history is kept per view. Through the
@@ -41,7 +46,7 @@ void main() {
   );
 
   test('a node moved between two frames reports where it was', () {
-    final (:renderer, :scene, :moving, :still) = staged();
+    final _Staged(:renderer, :scene, :moving, :still) = staged();
     draw(renderer, scene);
     final before = moving.sceneMatrix.clone();
 
@@ -68,7 +73,7 @@ void main() {
     // Mutation: drop the early return on an unchanged key in `_record`. The
     // buffers are reused, so nothing allocates, but every node is copied
     // again every frame.
-    final (:renderer, :scene, moving: _, still: _) = staged();
+    final _Staged(:renderer, :scene) = staged();
     final batch = InstancedMeshNode(mesh, RenderMaterial(), capacity: 4)
       ..addInstance(Matrix4.translationValues(0.0, 1.0, -5.0));
     scene.add(batch);
@@ -85,7 +90,7 @@ void main() {
   });
 
   test('each view keeps last frame\'s view-projection', () {
-    final (:renderer, :scene, moving: _, still: _) = staged();
+    final _Staged(:renderer, :scene) = staged();
     final camera = scene.cameras.single;
     final view = viewOf(scene);
     expect(renderer.frameHistory.viewProjection(view), isNull);
@@ -103,7 +108,7 @@ void main() {
   });
 
   test('a renderer that is not tracking records nothing', () {
-    final (:renderer, :scene, :moving, still: _) = staged();
+    final _Staged(:renderer, :scene, :moving) = staged();
     renderer.frameHistory.tracking = false;
     draw(renderer, scene);
     expect(renderer.frameHistory.of(moving, viewOf(scene)), isNull);
@@ -114,7 +119,7 @@ void main() {
     // Mutation: answer `viewProjection` only for the renderer's last frame,
     // or keep one node copy for the renderer. The second call then erases
     // the first view's past, and its velocity is computed against nothing.
-    final (:renderer, :scene, :moving, still: _) = staged();
+    final _Staged(:renderer, :scene, :moving) = staged();
     final camera = scene.cameras.single;
     final left = CameraView(camera: camera);
     final right = CameraView(camera: CameraNode()..setPosition(5.0, 0.0, 0.0));
@@ -142,7 +147,7 @@ void main() {
     // Mutation: skip `_rebase` in `of`, or the matrix fix-up in
     // `viewProjection`. The past is then in the old space, and a floating
     // origin reads as every node and the camera jumping by the shift.
-    final (:renderer, :scene, :moving, still: _) = staged();
+    final _Staged(:renderer, :scene, :moving) = staged();
     final view = viewOf(scene);
     final other = CameraView(camera: CameraNode());
     scene.add(other.camera);
@@ -176,7 +181,7 @@ void main() {
   test('a view nobody draws any more gives its state back', () {
     // Mutation: drop `_evictIdleViewStates` from `render`. Views made afresh
     // every frame for two cameras then keep one state each, for ever.
-    final (:renderer, :scene, moving: _, still: _) = staged();
+    final _Staged(:renderer, :scene) = staged();
     final other = CameraNode()..setPosition(3.0, 0.0, 0.0);
     scene.add(other);
     final once = CameraView(camera: other);
@@ -187,4 +192,20 @@ void main() {
     }
     expect(renderer.frameHistory.viewProjection(once), isNull);
   });
+}
+
+/// A tracking renderer, and a scene with one node that moves and one that
+/// does not.
+final class _Staged {
+  const _Staged({
+    required this.renderer,
+    required this.scene,
+    required this.moving,
+    required this.still,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final MeshNode moving;
+  final MeshNode still;
 }

@@ -35,8 +35,10 @@ void main() {
     final up = impostorEncode(Vector3(0, 1, 0));
     expect(up.x, closeTo(0.5, 1e-6));
     expect(up.y, closeTo(0.5, 1e-6));
-    for (final (c, r) in <(int, int)>[(0, 0), (7, 0), (0, 7), (7, 7)]) {
-      expect(impostorViewDirection(c, r).y, closeTo(-1, 1e-6));
+    for (final r in const <int>[0, 7]) {
+      for (final c in const <int>[0, 7]) {
+        expect(impostorViewDirection(c, r).y, closeTo(-1, 1e-6));
+      }
     }
   });
 

@@ -57,7 +57,7 @@ List<int> decodeEtc2Rgb8Block(Uint8List block) {
   final topTable = (byte3 >> 5) & 0x7;
   final bottomTable = (byte3 >> 2) & 0x7;
 
-  final (int, int, int) topBase, bottomBase;
+  final _Rgb topBase, bottomBase;
   if (diff) {
     int signed3(int v) => v >= 4 ? v - 8 : v;
     final r5 = (block[0] >> 3) & 0x1F;
@@ -67,20 +67,20 @@ List<int> decodeEtc2Rgb8Block(Uint8List block) {
     final dg = signed3(block[1] & 0x7);
     final db = signed3(block[2] & 0x7);
     int expand5(int v) => (v << 3) | (v >> 2);
-    topBase = (expand5(r5), expand5(g5), expand5(b5));
-    bottomBase = (
+    topBase = _Rgb(expand5(r5), expand5(g5), expand5(b5));
+    bottomBase = _Rgb(
       expand5((r5 + dr).clamp(0, 31)),
       expand5((g5 + dg).clamp(0, 31)),
       expand5((b5 + db).clamp(0, 31)),
     );
   } else {
     int both4(int v) => (v << 4) | v;
-    topBase = (
+    topBase = _Rgb(
       both4(block[0] >> 4),
       both4(block[1] >> 4),
       both4(block[2] >> 4),
     );
-    bottomBase = (
+    bottomBase = _Rgb(
       both4(block[0] & 0xF),
       both4(block[1] & 0xF),
       both4(block[2] & 0xF),
@@ -94,18 +94,26 @@ List<int> decodeEtc2Rgb8Block(Uint8List block) {
   final out = List<int>.filled(64, 0);
   for (var p = 0; p < 16; p++) {
     final inTop = (p % 4) < 2;
-    final (base, table) = inTop
-        ? (topBase, topTable)
-        : (bottomBase, bottomTable);
+    final base = inTop ? topBase : bottomBase;
+    final table = inTop ? topTable : bottomTable;
     final m = (msb >> p) & 1;
     final l = (lsb >> p) & 1;
     final magnitude = _modifierTables[table][l];
     final signed = m == 0 ? magnitude : -magnitude;
-    final (br, bg, bb) = base;
+    final _Rgb(r: br, g: bg, b: bb) = base;
     out[p * 4] = (br + signed).clamp(0, 255);
     out[p * 4 + 1] = (bg + signed).clamp(0, 255);
     out[p * 4 + 2] = (bb + signed).clamp(0, 255);
     out[p * 4 + 3] = 255;
   }
   return out;
+}
+
+/// A colour's three 8-bit channels, `0..255` each.
+final class _Rgb {
+  const _Rgb(this.r, this.g, this.b);
+
+  final int r;
+  final int g;
+  final int b;
 }

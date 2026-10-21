@@ -149,12 +149,12 @@ void main() {
     );
     final blocks = encodeUniversalBlocks(flat);
 
-    for (final (target, decode)
-        in <(UniversalTarget, Rgba8Image Function(Uint8List, int, int))>[
-          (UniversalTarget.bc1, decodeBc1),
-          (UniversalTarget.astc4x4, decodeAstc4x4),
-          (UniversalTarget.etc2Rgb8, decodeEtc2Rgb8),
-        ]) {
+    for (final MapEntry(key: target, value: decode)
+        in <UniversalTarget, Rgba8Image Function(Uint8List, int, int)>{
+          UniversalTarget.bc1: decodeBc1,
+          UniversalTarget.astc4x4: decodeAstc4x4,
+          UniversalTarget.etc2Rgb8: decodeEtc2Rgb8,
+        }.entries) {
       final decoded = decode(
         transcodeUniversal(blocks, target, width: 4, height: 4),
         4,
@@ -208,12 +208,13 @@ void main() {
     });
 
     test('each target parses back as its own vkFormat', () {
-      for (final (target, vkFormat) in <(UniversalTarget, int)>[
-        (UniversalTarget.bc1, VkFormat.bc1RgbaUNormBlock),
-        (UniversalTarget.astc4x4, VkFormat.astc4x4UNormBlock),
-        (UniversalTarget.etc2Rgb8, VkFormat.etc2R8g8b8UNormBlock),
-        (UniversalTarget.rgba8, VkFormat.r8g8b8a8UNorm),
-      ]) {
+      for (final MapEntry(key: target, value: vkFormat)
+          in <UniversalTarget, int>{
+            UniversalTarget.bc1: VkFormat.bc1RgbaUNormBlock,
+            UniversalTarget.astc4x4: VkFormat.astc4x4UNormBlock,
+            UniversalTarget.etc2Rgb8: VkFormat.etc2R8g8b8UNormBlock,
+            UniversalTarget.rgba8: VkFormat.r8g8b8a8UNorm,
+          }.entries) {
         final texture = Ktx2Texture.parse(
           file(hasAlpha: false),
           universalTarget: target,

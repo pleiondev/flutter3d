@@ -269,13 +269,13 @@ final class ColorVision {
     final la = _lab(a);
     final lb = _lab(b);
     return math.sqrt(
-      (la.$1 - lb.$1) * (la.$1 - lb.$1) +
-          (la.$2 - lb.$2) * (la.$2 - lb.$2) +
-          (la.$3 - lb.$3) * (la.$3 - lb.$3),
+      (la.l - lb.l) * (la.l - lb.l) +
+          (la.a - lb.a) * (la.a - lb.a) +
+          (la.b - lb.b) * (la.b - lb.b),
     );
   }
 
-  static (double, double, double) _lab(RgbTriple srgb) {
+  static _Lab _lab(RgbTriple srgb) {
     final r = _linear(srgb.r);
     final g = _linear(srgb.g);
     final b = _linear(srgb.b);
@@ -284,7 +284,7 @@ final class ColorVision {
     final z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
     double f(double t) =>
         t > 0.008856 ? math.pow(t, 1.0 / 3.0).toDouble() : 7.787 * t + 16 / 116;
-    return (116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z)));
+    return _Lab(116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z)));
   }
 
   static double _linear(double c) =>
@@ -333,4 +333,19 @@ final class ColorConfusion {
 
   @override
   String toString() => 'ColorConfusion($a, $b, ${by.name}, $distance)';
+}
+
+/// A colour in CIE 1976 L*a*b*, D65: lightness 0–100 and the two opponent
+/// axes.
+final class _Lab {
+  const _Lab(this.l, this.a, this.b);
+
+  /// Lightness L*, 0 to 100 units.
+  final double l;
+
+  /// Green to red, a*, in Lab units.
+  final double a;
+
+  /// Blue to yellow, b*, in Lab units.
+  final double b;
 }

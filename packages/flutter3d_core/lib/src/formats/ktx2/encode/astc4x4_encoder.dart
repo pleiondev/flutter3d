@@ -121,18 +121,14 @@ Uint8List encodeAstc4x4Block(List<Rgba8Texel> pixels) {
 
 /// Which of the [_kWeightMax] + 1 levels along the endpoint line is closest to
 /// one texel.
-int _nearestWeight(
-  int r,
-  int g,
-  int b,
-  (double, double, double) low,
-  (double, double, double) high,
-) {
+int _nearestWeight(int r, int g, int b, RgbPoint low, RgbPoint high) {
   var bestWeight = 0;
   var bestError = double.infinity;
   for (var w = 0; w <= _kWeightMax; w++) {
-    final (dr, dg, db) = _lerpColor(low, high, w / _kWeightMax);
-    final errR = r - dr, errG = g - dg, errB = b - db;
+    final t = w / _kWeightMax;
+    final errR = r - _lerp(low.r, high.r, t);
+    final errG = g - _lerp(low.g, high.g, t);
+    final errB = b - _lerp(low.b, high.b, t);
     final error = errR * errR + errG * errG + errB * errB;
     if (error < bestError) {
       bestError = error;
@@ -149,13 +145,33 @@ int _nearestWeight(
 /// the two channel sums and, when the first is the larger, reads the pair
 /// swapped *and* blue-contracted — a different colour entirely. A caller that
 /// swaps must mirror its weights to match, which is what [swapped] is for.
-({(int, int, int) low, (int, int, int) high, bool swapped})
-orderAstc4x4Endpoints((int, int, int) e0, (int, int, int) e1) {
-  final sum0 = e0.$1 + e0.$2 + e0.$3;
-  final sum1 = e1.$1 + e1.$2 + e1.$3;
+AstcEndpoints orderAstc4x4Endpoints(RgbEndpoint e0, RgbEndpoint e1) {
+  final sum0 = e0.r + e0.g + e0.b;
+  final sum1 = e1.r + e1.g + e1.b;
   return sum1 < sum0
-      ? (low: e1, high: e0, swapped: true)
-      : (low: e0, high: e1, swapped: false);
+      ? AstcEndpoints(low: e1, high: e0, swapped: true)
+      : AstcEndpoints(low: e0, high: e1, swapped: false);
+}
+
+/// A block's two endpoints in the order `LDR RGB Direct` reads them — see
+/// [orderAstc4x4Endpoints].
+final class AstcEndpoints {
+  /// The pair [low], [high], and whether ordering [swapped] them.
+  const AstcEndpoints({
+    required this.low,
+    required this.high,
+    required this.swapped,
+  });
+
+  /// The endpoint stored first: the one with the smaller channel sum.
+  final RgbEndpoint low;
+
+  /// The endpoint stored second.
+  final RgbEndpoint high;
+
+  /// Whether the pair came in the other way round, so weights written
+  /// against the original order have to be mirrored.
+  final bool swapped;
 }
 
 /// The sixteen bytes of one block, given endpoints already in
@@ -167,8 +183,8 @@ orderAstc4x4Endpoints((int, int, int) e0, (int, int, int) e1) {
 /// what ARM's decoder accepts. Two copies of it would be two things to keep
 /// conformant.
 Uint8List packAstc4x4Block({
-  required (int, int, int) endpoint0,
-  required (int, int, int) endpoint1,
+  required RgbEndpoint endpoint0,
+  required RgbEndpoint endpoint1,
   required List<int> weights,
 }) {
   final block = Uint8List(16);
@@ -178,9 +194,9 @@ Uint8List packAstc4x4Block({
 
   var cursor = 17;
   final channels = <int>[
-    endpoint0.$1, endpoint1.$1, //
-    endpoint0.$2, endpoint1.$2,
-    endpoint0.$3, endpoint1.$3,
+    endpoint0.r, endpoint1.r, //
+    endpoint0.g, endpoint1.g,
+    endpoint0.b, endpoint1.b,
   ];
   for (final value in channels) {
     cursor = _setBits(block, cursor, _kColorBits, value);
@@ -207,26 +223,17 @@ Uint8List packAstc4x4Block({
 /// its own four levels across them.
 const int kAstc4x4WeightLevels = _kWeightMax + 1;
 
-(int, int, int) _quantizeColor((double, double, double) rgb) {
-  final (r, g, b) = rgb;
+RgbEndpoint _quantizeColor(RgbPoint rgb) {
   int q(double v) => (v * _kColorMax / 255).round().clamp(0, _kColorMax);
-  return (q(r), q(g), q(b));
+  return RgbEndpoint(q(rgb.r), q(rgb.g), q(rgb.b));
 }
 
-(double, double, double) _expandColor((int, int, int) rgb) {
+RgbPoint _expandColor(RgbEndpoint rgb) {
   double e(int v) => v * 255 / _kColorMax;
-  return (e(rgb.$1), e(rgb.$2), e(rgb.$3));
+  return RgbPoint(e(rgb.r), e(rgb.g), e(rgb.b));
 }
 
-(double, double, double) _lerpColor(
-  (double, double, double) e0,
-  (double, double, double) e1,
-  double t,
-) {
-  final (r0, g0, b0) = e0;
-  final (r1, g1, b1) = e1;
-  return (r0 + (r1 - r0) * t, g0 + (g1 - g0) * t, b0 + (b1 - b0) * t);
-}
+double _lerp(double from, double to, double t) => from + (to - from) * t;
 
 /// The bits of one byte, back to front — what the weight stream's placement
 /// needs.

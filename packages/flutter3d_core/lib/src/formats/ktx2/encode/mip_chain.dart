@@ -95,11 +95,11 @@ Rgba8Image _downsample(
     for (var y = 0; y < source.height; y++) {
       for (var x = 0; x < source.width; x++) {
         final byte = source.pixels[(y * source.width + x) * 4 + c];
-        plane[y * source.width + x] = switch ((c, srgb, isNormalMap)) {
-          (0 || 1 || 2, true, _) => _srgbToLinear(byte / 255),
-          (0 || 1 || 2, false, true) => byte / 255 * 2 - 1,
-          _ => byte / 255,
-        };
+        plane[y * source.width + x] = c < 3 && srgb
+            ? _srgbToLinear(byte / 255)
+            : c < 3 && isNormalMap
+            ? byte / 255 * 2 - 1
+            : byte / 255;
       }
     }
     return plane;

@@ -155,10 +155,9 @@ void main() {
     expect(made, hasLength(1));
     final descriptor = made.single.arguments! as TextureDescriptor;
     expect(descriptor.dimension, TextureDimension.d3);
-    expect(
-      (descriptor.width, descriptor.height, descriptor.depthOrArrayLayers),
-      (4, 3, 2),
-    );
+    expect(descriptor.width, 4);
+    expect(descriptor.height, 3);
+    expect(descriptor.depthOrArrayLayers, 2);
     expect(descriptor.format, TextureFormat.r32Float);
     expect(device.calls.where((c) => c.name == 'writeTexture'), hasLength(2));
     final seen = shimmer.seen! as Texture3DField;

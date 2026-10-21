@@ -50,7 +50,19 @@ const Map<String, int> _scalarBytes = <String, int>{
 };
 
 /// One property of the vertex element, as the header declared it.
-typedef _Property = ({String name, String type, int offset});
+final class _Property {
+  const _Property({
+    required this.name,
+    required this.type,
+    required this.offset,
+  });
+
+  final String name;
+  final String type;
+
+  /// Where in a row it starts, in bytes.
+  final int offset;
+}
 
 /// The cloud in [bytes], or a thrown [SplatPlyException] saying why not.
 ///
@@ -196,12 +208,21 @@ SplatCloud parseSplatPly(
   );
 }
 
-typedef _Header = ({
-  int count,
-  int stride,
-  int dataStart,
-  Map<String, _Property> properties,
-});
+/// What the header says: how many vertex rows, how wide each is in bytes,
+/// where the rows start, and the vertex element's properties by name.
+final class _Header {
+  const _Header({
+    required this.count,
+    required this.stride,
+    required this.dataStart,
+    required this.properties,
+  });
+
+  final int count;
+  final int stride;
+  final int dataStart;
+  final Map<String, _Property> properties;
+}
 
 _Header _readHeader(Uint8List bytes) {
   // The header is ASCII and ends at `end_header`, so it is read as lines out of
@@ -252,7 +273,11 @@ _Header _readHeader(Uint8List bytes) {
         if (width == null) {
           throw SplatPlyException('unknown scalar type `${words[1]}`');
         }
-        properties[words[2]] = (name: words[2], type: words[1], offset: stride);
+        properties[words[2]] = _Property(
+          name: words[2],
+          type: words[1],
+          offset: stride,
+        );
         stride += width;
     }
   }
@@ -268,7 +293,7 @@ _Header _readHeader(Uint8List bytes) {
     throw const SplatPlyException('the header declares no vertex element');
   }
 
-  return (
+  return _Header(
     count: count,
     stride: stride,
     dataStart: dataStart,

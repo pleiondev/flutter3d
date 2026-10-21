@@ -59,12 +59,12 @@ void main() {
 
       // basisu -unpack's RGBA32 transcode of the same file, row by row —
       // captured once from a real decode, not derived from this port.
-      const topLeft = (253, 0, 0);
-      const topLeftLower = (255, 2, 2);
-      const topRight = (6, 253, 0);
-      const bottomLeft = (0, 6, 253);
-      const bottomRight = (255, 255, 2);
-      final expectedRows = <List<(int, int, int)>>[
+      const topLeft = _Rgb(253, 0, 0);
+      const topLeftLower = _Rgb(255, 2, 2);
+      const topRight = _Rgb(6, 253, 0);
+      const bottomLeft = _Rgb(0, 6, 253);
+      const bottomRight = _Rgb(255, 255, 2);
+      final expectedRows = <List<_Rgb>>[
         List.filled(4, topLeft) + List.filled(4, topRight),
         List.filled(4, topLeft) + List.filled(4, topRight),
         List.filled(4, topLeftLower) + List.filled(4, topRight),
@@ -78,7 +78,7 @@ void main() {
       final pixels = texture.levels.single;
       for (var y = 0; y < 8; y++) {
         for (var x = 0; x < 8; x++) {
-          final (r, g, b) = expectedRows[y][x];
+          final _Rgb(:r, :g, :b) = expectedRows[y][x];
           final actual = pixels.getUint32((y * 8 + x) * 4, Endian.little);
           expect(
             actual,
@@ -98,9 +98,9 @@ void main() {
   // ETC1S slices; the second is 64×64 of chequered gradient and noise, which
   // is sixteen tiles of endpoint prediction and selector runs long enough to
   // reach the run-length path — an 8×8 gradient is two tiles and never does.
-  for (final (name, width, height, levels) in <(String, int, int, int)>[
-    ('etc1s_alpha_mips', 16, 16, 5),
-    ('etc1s_field_mips', 64, 64, 7),
+  for (final _Fixture(:name, :width, :height, :levels) in const <_Fixture>[
+    _Fixture('etc1s_alpha_mips', 16, 16, 5),
+    _Fixture('etc1s_field_mips', 64, 64, 7),
   ]) {
     test(
       '$name transcodes every level and its alpha as basisu unpacks them',
@@ -136,4 +136,24 @@ void main() {
       },
     );
   }
+}
+
+/// An expected pixel's three 8-bit channels, `0..255` each.
+final class _Rgb {
+  const _Rgb(this.r, this.g, this.b);
+
+  final int r;
+  final int g;
+  final int b;
+}
+
+/// A fixture file and what it should hold: its size in pixels and its level
+/// count.
+final class _Fixture {
+  const _Fixture(this.name, this.width, this.height, this.levels);
+
+  final String name;
+  final int width;
+  final int height;
+  final int levels;
 }

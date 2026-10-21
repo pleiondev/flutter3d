@@ -152,18 +152,31 @@ bool looksLikeSpz(Uint8List bytes) =>
     (bytes.length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b);
 
 /// The quantised attribute arrays, as the file stores them.
-typedef _Packed = ({
-  int version,
-  int count,
-  int shDegree,
-  int fractionalBits,
-  Uint8List positions,
-  Uint8List alphas,
-  Uint8List colors,
-  Uint8List scales,
-  Uint8List rotations,
-  Uint8List sh,
-});
+final class _Packed {
+  const _Packed({
+    required this.version,
+    required this.count,
+    required this.shDegree,
+    required this.fractionalBits,
+    required this.positions,
+    required this.alphas,
+    required this.colors,
+    required this.scales,
+    required this.rotations,
+    required this.sh,
+  });
+
+  final int version;
+  final int count;
+  final int shDegree;
+  final int fractionalBits;
+  final Uint8List positions;
+  final Uint8List alphas;
+  final Uint8List colors;
+  final Uint8List scales;
+  final Uint8List rotations;
+  final Uint8List sh;
+}
 
 /// Coefficients above band 0 for [degree]: 0, 3, 8, 15 or 24.
 int _shDim(int degree) => (degree + 1) * (degree + 1) - 1;
@@ -180,16 +193,14 @@ _Packed _unpack(Uint8List bytes) {
 }
 
 /// The header fields both layouts share, checked the same way.
-({int version, int count, int shDegree, int fractionalBits, int flags}) _header(
-  Uint8List bytes, {
-  required bool v4,
-}) {
+_Header _header(Uint8List bytes, {required bool v4}) {
   final version = _u32(bytes, 4);
   final count = _u32(bytes, 8);
   final shDegree = bytes[12];
   final fractionalBits = bytes[13];
   final flags = bytes[14];
-  final (low, high) = v4 ? (4, 4) : (1, 3);
+  final low = v4 ? 4 : 1;
+  final high = v4 ? 4 : 3;
   if (version < low || version > high) {
     throw SplatSpzException(
       v4
@@ -209,13 +220,30 @@ _Packed _unpack(Uint8List bytes) {
       '$fractionalBits fractional bits in a 24-bit fixed point number',
     );
   }
-  return (
+  return _Header(
     version: version,
     count: count,
     shDegree: shDegree,
     fractionalBits: fractionalBits,
     flags: flags,
   );
+}
+
+/// The header fields both layouts share.
+final class _Header {
+  const _Header({
+    required this.version,
+    required this.count,
+    required this.shDegree,
+    required this.fractionalBits,
+    required this.flags,
+  });
+
+  final int version;
+  final int count;
+  final int shDegree;
+  final int fractionalBits;
+  final int flags;
 }
 
 _Packed _unpackLegacy(Uint8List data) {
@@ -316,10 +344,7 @@ _Packed _unpackV4(Uint8List bytes) {
   return _packed(h, streams);
 }
 
-_Packed _packed(
-  ({int version, int count, int shDegree, int fractionalBits, int flags}) h,
-  List<Uint8List> streams,
-) => (
+_Packed _packed(_Header h, List<Uint8List> streams) => _Packed(
   version: h.version,
   count: h.count,
   shDegree: h.shDegree,

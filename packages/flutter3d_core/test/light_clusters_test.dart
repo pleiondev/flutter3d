@@ -14,7 +14,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
-({LightClusters clusters, CameraNode camera}) _build(List<LightNode> lights) {
+_Built _build(List<LightNode> lights) {
   final camera = CameraNode()
     ..setPosition(0.0, 1.0, 5.0)
     ..lookAt(Vector3(0.0, 1.0, 0.0));
@@ -26,7 +26,7 @@ import 'package:vector_math/vector_math.dart';
       near: camera.projection.near,
       far: camera.projection.far,
     );
-  return (clusters: clusters, camera: camera);
+  return _Built(clusters: clusters, camera: camera);
 }
 
 LightNode _point(Vector3 at, double range) =>
@@ -144,4 +144,12 @@ void main() {
     final cell = it.clusters.clusterOf(Vector3(0.0, 1.0, 0.0));
     expect(it.clusters.lightsAt(cell), <int>[0, 1]);
   });
+}
+
+/// What [_build] builds: the clusters and the camera they were built for.
+final class _Built {
+  const _Built({required this.clusters, required this.camera});
+
+  final LightClusters clusters;
+  final CameraNode camera;
 }

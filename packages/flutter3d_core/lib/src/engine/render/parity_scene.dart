@@ -146,11 +146,24 @@ enum ParityScene {
   look,
 }
 
+/// The comparison scene [buildParityScene] builds, and the camera to view it
+/// through.
+final class ParityFixture {
+  /// The [scene] and its [camera].
+  const ParityFixture({required this.scene, required this.camera});
+
+  /// The scene every backend renders.
+  final Scene scene;
+
+  /// The camera the comparison views [scene] through.
+  final CameraNode camera;
+}
+
 /// Builds the shared comparison scene on `device`.
 ///
 /// Returns the scene and the camera to view it through; the caller supplies the
 /// renderer, because that is the part that differs.
-({Scene scene, CameraNode camera}) buildParityScene(
+ParityFixture buildParityScene(
   GraphicsDevice device, {
   ParityScene which = ParityScene.plain,
 }) {
@@ -314,7 +327,7 @@ enum ParityScene {
     ..lookAt(Vector3(0.0, 0.2, 0.0));
   scene.root.add(camera);
 
-  return (scene: scene, camera: camera);
+  return ParityFixture(scene: scene, camera: camera);
 }
 
 /// Where the torches after the first hang, in the order a level would list
@@ -334,16 +347,29 @@ enum ParityScene {
 /// that go without**. Scene order would have denied 6 and 7 instead. Move these
 /// and that has to be rechecked; the arithmetic is a subtraction and a length,
 /// and `flutter3d/test/parity_torches_test.dart` does it.
-const List<(double, double, double)> _torchStandoffs =
-    <(double, double, double)>[
-      (3.6, 1.2, 2.0),
-      (-3.6, 1.2, 8.5),
-      (3.6, 1.2, 5.2),
-      (-3.6, 1.2, 9.5),
-      (-3.6, 1.2, 2.6),
-      (3.6, 1.2, 6.4),
-      (-3.6, 1.2, 5.6),
-    ];
+const List<_Standoff> _torchStandoffs = <_Standoff>[
+  _Standoff(3.6, 1.2, 2.0),
+  _Standoff(-3.6, 1.2, 8.5),
+  _Standoff(3.6, 1.2, 5.2),
+  _Standoff(-3.6, 1.2, 9.5),
+  _Standoff(-3.6, 1.2, 2.6),
+  _Standoff(3.6, 1.2, 6.4),
+  _Standoff(-3.6, 1.2, 5.6),
+];
+
+/// Where one torch hangs, in metres.
+final class _Standoff {
+  const _Standoff(this.x, this.y, this.z);
+
+  /// Along x, in metres.
+  final double x;
+
+  /// Along y, in metres.
+  final double y;
+
+  /// Along z, in metres.
+  final double z;
+}
 
 /// A room with a torch on one wall, as [ParityScene.torchNearWall] describes.
 ///
@@ -353,7 +379,7 @@ const List<(double, double, double)> _torchStandoffs =
 /// dungeon's walls do not move. The one thing deliberately unlike it is that
 /// [ParityScene.torchNearWall] has a single light — a fixture that also ran out
 /// of atlas rows would be asking two questions and reporting one number.
-({Scene scene, CameraNode camera}) _buildTorchNearWall(
+ParityFixture _buildTorchNearWall(
   GraphicsDevice device, {
   required int torches,
 }) {
@@ -409,14 +435,14 @@ const List<(double, double, double)> _torchStandoffs =
   // the *allocation* rather than the exposure.
   for (var i = 0; i < torches; i++) {
     final at = i == 0
-        ? const (0.0, 0.6, 0.35)
+        ? const _Standoff(0.0, 0.6, 0.35)
         : _torchStandoffs[(i - 1) % _torchStandoffs.length];
     scene.root.add(
       LightNode(name: 'torch$i', type: LightType.point)
         ..intensity = (i == 0 ? 8.0 : 4.0) * LightNode.legacyUnit
         ..range = 13.0
         ..castsShadow = true
-        ..setPosition(at.$1, at.$2, at.$3),
+        ..setPosition(at.x, at.y, at.z),
     );
   }
 
@@ -428,7 +454,7 @@ const List<(double, double, double)> _torchStandoffs =
     ..lookAt(Vector3(0.0, 0.4, 0.0));
   scene.root.add(camera);
 
-  return (scene: scene, camera: camera);
+  return ParityFixture(scene: scene, camera: camera);
 }
 
 /// The settings each fixture is drawn with.

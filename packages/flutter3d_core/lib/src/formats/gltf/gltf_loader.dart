@@ -149,7 +149,7 @@ final class GltfLoader extends ModelDecoder {
       warnings,
       lights.length,
       cameras.length,
-      (variants: variants.length, materials: materials.length),
+      _VariantScope(variants: variants.length, materials: materials.length),
     );
     final animations = _decodeAnimations(
       json,

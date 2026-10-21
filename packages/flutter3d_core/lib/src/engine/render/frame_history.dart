@@ -63,7 +63,7 @@ final class NodeHistory {
   /// The frame this was recorded at, `Renderer.frameIndex` before it moved.
   int frame = -1;
 
-  (int, int, int, int) _key = (-1, -1, -1, -1);
+  _NodeVersions _key = const _NodeVersions(-1, -1, -1, -1);
 
   /// The scene origin [world] is relative to.
   double _originX = 0.0;
@@ -308,12 +308,34 @@ final class FrameHistory {
     return Float32List(length);
   }
 
-  static (int, int, int, int) _keyOf(MeshNode node) => (
+  static _NodeVersions _keyOf(MeshNode node) => _NodeVersions(
     node.matrixVersion,
     node.skeleton?.poseVersion ?? 0,
     node.morph?.version ?? 0,
     node is InstancedMeshNode ? node.dataVersion : 0,
   );
+}
+
+/// The versions of what a node draws with: its matrix, its pose, its morph
+/// weights and its instances. A change to any of them is a node that moved.
+final class _NodeVersions {
+  const _NodeVersions(this.matrix, this.pose, this.morph, this.instances);
+
+  final int matrix;
+  final int pose;
+  final int morph;
+  final int instances;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _NodeVersions &&
+      other.matrix == matrix &&
+      other.pose == pose &&
+      other.morph == morph &&
+      other.instances == instances;
+
+  @override
+  int get hashCode => Object.hash(matrix, pose, morph, instances);
 }
 
 /// What the renderer does to a history that a caller cannot. Not exported by

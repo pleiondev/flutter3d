@@ -94,7 +94,8 @@ final class MorphState with MorphSink {
   /// than by index. A target only one side has keeps its weight.
   int copyWeightsFrom(MorphState source) {
     var copied = 0;
-    for (final (i, name) in source.targetNames.indexed) {
+    for (var i = 0; i < source.targetNames.length; i++) {
+      final name = source.targetNames[i];
       if (name == null) continue;
       if (indexOfTarget(name) case final int index) {
         weights[index] = source.weights[i];

@@ -198,8 +198,8 @@ void main() {
     expect(back.prefabs.keys, bundle.prefabs.keys);
     expect(back.files.keys, bundle.files.keys);
     expect(
-      back.extraSections.map((F3dExtraSection s) => (s.kind, s.flags)),
-      bundle.extraSections.map((F3dExtraSection s) => (s.kind, s.flags)),
+      back.extraSections.map(_KindAndFlags.of),
+      bundle.extraSections.map(_KindAndFlags.of),
     );
     expect(
       back.section(f3dVendorKindStart + 2)?.bytes,
@@ -425,4 +425,24 @@ void main() {
     expect(bundle.files.keys, <String>['notes/readme.txt']);
     expect(bundle.triangleCount, 12);
   });
+}
+
+/// What identifies an extra section besides its bytes, compared by value.
+final class _KindAndFlags {
+  _KindAndFlags.of(F3dExtraSection section)
+    : kind = section.kind,
+      flags = section.flags;
+
+  final int kind;
+  final int flags;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _KindAndFlags && other.kind == kind && other.flags == flags;
+
+  @override
+  int get hashCode => Object.hash(kind, flags);
+
+  @override
+  String toString() => '($kind, $flags)';
 }

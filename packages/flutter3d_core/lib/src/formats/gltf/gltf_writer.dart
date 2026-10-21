@@ -166,12 +166,13 @@ final class GltfWriter {
 
   /// Encodes the document. The result is a complete `.glb` file.
   Uint8List writeGlb() {
-    final (materials, samplers, textures) = _writeMaterials();
+    final _WrittenMaterials(:materials, :samplers, :textures) =
+        _writeMaterials();
     final images = _writeImages();
     final primitives = <Map<String, Object?>>[
       for (var i = 0; i < document.surfaces.length; i++) _primitiveFor(i),
     ];
-    final (meshes, nodes, scenes) = _writeScene(primitives);
+    final _WrittenScene(:meshes, :nodes, :scenes) = _writeScene(primitives);
     final skins = _writeSkins();
     final animations = _writeAnimations();
     final lights = _writeLights();

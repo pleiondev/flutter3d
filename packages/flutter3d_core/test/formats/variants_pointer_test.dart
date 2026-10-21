@@ -115,38 +115,36 @@ const String _textureScale =
 void main() {
   group('AnimationPointer.parse', () {
     test('resolves every property it names, and the index', () {
-      final cases = <String, (AnimationPointerProperty, int)>{
-        '/materials/3/pbrMetallicRoughness/baseColorFactor': (
+      final cases = <String, _Target>{
+        '/materials/3/pbrMetallicRoughness/baseColorFactor': _Target(
           AnimationPointerProperty.baseColor,
           3,
         ),
-        '/materials/0/pbrMetallicRoughness/roughnessFactor': (
+        '/materials/0/pbrMetallicRoughness/roughnessFactor': _Target(
           AnimationPointerProperty.roughness,
           0,
         ),
-        '/materials/12/pbrMetallicRoughness/metallicFactor': (
+        '/materials/12/pbrMetallicRoughness/metallicFactor': _Target(
           AnimationPointerProperty.metallic,
           12,
         ),
         '/materials/1/extensions/KHR_materials_emissive_strength/'
-            'emissiveStrength': (
+            'emissiveStrength': _Target(
           AnimationPointerProperty.emissiveStrength,
           1,
         ),
-        '/materials/2/normalTexture/extensions/KHR_texture_transform/offset': (
-          AnimationPointerProperty.textureOffset,
-          2,
-        ),
-        '/extensions/KHR_lights_punctual/lights/4/color': (
+        '/materials/2/normalTexture/extensions/KHR_texture_transform/offset':
+            _Target(AnimationPointerProperty.textureOffset, 2),
+        '/extensions/KHR_lights_punctual/lights/4/color': _Target(
           AnimationPointerProperty.lightColor,
           4,
         ),
-        '/extensions/KHR_lights_punctual/lights/0/intensity': (
+        '/extensions/KHR_lights_punctual/lights/0/intensity': _Target(
           AnimationPointerProperty.lightIntensity,
           0,
         ),
       };
-      for (final MapEntry(key: text, value: (property, index))
+      for (final MapEntry(key: text, value: _Target(:property, :index))
           in cases.entries) {
         final pointer = AnimationPointer.parse(text);
         expect(pointer.property, property, reason: text);
@@ -304,4 +302,12 @@ void main() {
       throwsArgumentError,
     );
   });
+}
+
+/// What a pointer names: the property and the index of what owns it.
+final class _Target {
+  const _Target(this.property, this.index);
+
+  final AnimationPointerProperty property;
+  final int index;
 }

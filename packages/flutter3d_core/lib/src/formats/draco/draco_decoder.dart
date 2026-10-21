@@ -503,13 +503,13 @@ Map<int, DracoAttribute> _decodeAttributes(
 
   // The positions a texture-coordinate or normal predictor leans on: the
   // first three-component position attribute, as in the reference.
-  final parent = <(int, int)>[
+  final parent = <_AttributeAt>[
     for (var d = 0; d < decoderCount; d++)
       for (var i = 0; i < decoders[d].length; i++)
         if (decoders[d][i].type == DracoAttributeType.position &&
             decoders[d][i].components == 3 &&
             decoders[d][i].coding is! _Generic)
-          (d, i),
+          _AttributeAt(d, i),
   ].firstOrNull;
 
   final out = <int, DracoAttribute>{};
@@ -524,7 +524,8 @@ Map<int, DracoAttribute> _decodeAttributes(
       // Only positions that are *already decoded* can be predicted from, which
       // the encoder guarantees by ordering and a hostile stream does not.
       final positions = switch (parent) {
-        (final pd, final pi) when pd < d || (pd == d && pi < i) =>
+        _AttributeAt(decoder: final pd, index: final pi)
+            when pd < d || (pd == d && pi < i) =>
           ParentPositions(
             portable: decoders[pd][pi].portable,
             pointToValue: layouts[pd].pointToValue,
@@ -546,6 +547,15 @@ Map<int, DracoAttribute> _decodeAttributes(
     }
   }
   return out;
+}
+
+/// Where one attribute sits in the stream: its attributes decoder, and its
+/// place among that decoder's attributes.
+final class _AttributeAt {
+  const _AttributeAt(this.decoder, this.index);
+
+  final int decoder;
+  final int index;
 }
 
 /// `AttributesDecoder::DecodeAttributesDecoderData`, then the coding byte each

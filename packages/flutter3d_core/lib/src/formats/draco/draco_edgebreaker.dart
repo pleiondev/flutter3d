@@ -187,8 +187,8 @@ EdgebreakerConnectivity decodeEdgebreakerConnectivity(DracoBuffer buffer) {
         ..recomputeVertices(),
   ];
 
-  final (cornerToPoint, pointCount) = attributeTables.isEmpty
-      ? (
+  final points = attributeTables.isEmpty
+      ? _PointAssignment(
           Uint32List.fromList(<int>[
             for (var c = 0; c < corners.cornerCount; c++) corners.vertex(c),
           ]),
@@ -199,8 +199,8 @@ EdgebreakerConnectivity decodeEdgebreakerConnectivity(DracoBuffer buffer) {
   return EdgebreakerConnectivity(
     corners: corners,
     attributeTables: attributeTables,
-    cornerToPoint: cornerToPoint,
-    pointCount: pointCount,
+    cornerToPoint: points.cornerToPoint,
+    pointCount: points.pointCount,
   );
 }
 
@@ -226,22 +226,24 @@ List<_TopologySplit> _decodeTopologySplits(DracoBuffer buffer, int faceCount) {
 
   // Source ids are delta coded against the previous event, split ids against
   // their own source — both small numbers, which is the point.
-  final ids = <(int, int)>[];
+  final sources = List<int>.filled(count, 0);
+  final splitIds = List<int>.filled(count, 0);
   var lastSource = 0;
   for (var i = 0; i < count; i++) {
     final source = lastSource + buffer.readVarUint();
     final delta = buffer.readVarUint();
     if (delta > source) _fail('a topology split points before the first face');
-    ids.add((source, source - delta));
+    sources[i] = source;
+    splitIds[i] = source - delta;
     lastSource = source;
   }
 
   buffer.startBitDecoding();
   final splits = <_TopologySplit>[
-    for (final (source, split) in ids)
+    for (var i = 0; i < count; i++)
       _TopologySplit(
-        sourceSymbol: source,
-        splitSymbol: split,
+        sourceSymbol: sources[i],
+        splitSymbol: splitIds[i],
         rightEdge: buffer.readBits(1) == 1,
       ),
   ];
@@ -353,12 +355,22 @@ final class _ValenceTraversal extends _Traversal {
   void newActiveCorner(int corner) {
     final next = _corners.next(corner);
     final previous = _corners.previous(corner);
-    final (int tip, int atNext, int atPrevious) = switch (_lastSymbol) {
-      _topologyC || _topologyS => (0, 1, 1),
-      _topologyR => (1, 1, 2),
-      _topologyL => (1, 2, 1),
-      _topologyE => (2, 2, 2),
-      _ => (0, 0, 0),
+    // What the last letter adds to the valence of the face's tip, of the
+    // vertex at `next` and of the one at `previous`.
+    final int tip = switch (_lastSymbol) {
+      _topologyR || _topologyL => 1,
+      _topologyE => 2,
+      _ => 0,
+    };
+    final int atNext = switch (_lastSymbol) {
+      _topologyC || _topologyS || _topologyR => 1,
+      _topologyL || _topologyE => 2,
+      _ => 0,
+    };
+    final int atPrevious = switch (_lastSymbol) {
+      _topologyC || _topologyS || _topologyL => 1,
+      _topologyR || _topologyE => 2,
+      _ => 0,
     };
     _valences[_corners.vertex(corner)] += tip;
     _valences[_corners.vertex(next)] += atNext;
@@ -438,9 +450,10 @@ int _decodeSymbols({
         if (corners.opposite(cornerA) != dracoInvalid) {
           _fail('an R or L symbol attaches to an edge that already has a face');
         }
-        final (oppositeCorner, cornerL, cornerR) = symbol == _topologyR
-            ? (corner + 2, corner + 1, corner)
-            : (corner + 1, corner, corner + 2);
+        final isR = symbol == _topologyR;
+        final oppositeCorner = isR ? corner + 2 : corner + 1;
+        final cornerL = isR ? corner + 1 : corner;
+        final cornerR = isR ? corner : corner + 2;
         corners.setOpposites(oppositeCorner, cornerA);
         final newVertex = corners.addVertex();
         final vertexR = corners.vertex(corners.previous(cornerA));
@@ -620,7 +633,7 @@ int _decodeSymbols({
 /// closed one — and opens a new point whenever any attribute's vertex changes
 /// between one corner and the next. Starting mid-run would split one point in
 /// two, which draws the same and costs a vertex.
-(Uint32List, int) _assignPointsToCorners(
+_PointAssignment _assignPointsToCorners(
   CornerTable corners,
   List<AttributeCornerTable> attributeTables,
   List<bool> isVertexHole,
@@ -666,5 +679,13 @@ int _decodeSymbols({
       walk = corners.swingRight(walk);
     }
   }
-  return (cornerToPoint, points);
+  return _PointAssignment(cornerToPoint, points);
+}
+
+/// Each corner's point, and how many points there are.
+final class _PointAssignment {
+  const _PointAssignment(this.cornerToPoint, this.pointCount);
+
+  final Uint32List cornerToPoint;
+  final int pointCount;
 }

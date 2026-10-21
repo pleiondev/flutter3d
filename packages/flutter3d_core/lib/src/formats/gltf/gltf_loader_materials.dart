@@ -93,7 +93,8 @@ extension _GltfMaterials on GltfLoader {
     }
 
     return <SurfaceMaterial>[
-      for (final (index, material) in materials.indexed)
+      for (final MapEntry(key: index, value: material)
+          in materials.asMap().entries)
         () {
           final pbr = material['pbrMetallicRoughness'];
           final pbrMap = pbr is Map
@@ -191,17 +192,11 @@ TextureSampling _decodeSampler(Map<String, Object?> sampler) {
 /// arrived with, mipmap variant included.
 GltfFilters toGltfFilters(TextureSampling sampling) {
   final magFilter = sampling.magLinear ? 9729 : 9728;
-  final minFilter = switch ((
-    sampling.useMipmaps,
-    sampling.minLinear,
-    sampling.mipLinear,
-  )) {
-    (false, false, _) => 9728,
-    (false, true, _) => 9729,
-    (true, false, false) => 9984,
-    (true, true, false) => 9985,
-    (true, false, true) => 9986,
-    (true, true, true) => 9987,
+  final minLinear = sampling.minLinear;
+  final minFilter = switch (sampling.useMipmaps) {
+    false => minLinear ? 9729 : 9728,
+    true when !sampling.mipLinear => minLinear ? 9985 : 9984,
+    true => minLinear ? 9987 : 9986,
   };
   return GltfFilters(magFilter: magFilter, minFilter: minFilter);
 }

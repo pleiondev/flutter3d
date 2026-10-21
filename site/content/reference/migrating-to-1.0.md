@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3093 places,
+only in a major version. To get there, and on to this release, the API changed in 3094 places,
 366 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 998 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 425 `dart fix`, 284 `migrate`, 58 by hand, 212 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 999 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 58 by hand: 425 `dart fix`, 285 `migrate`, 58 by hand, 212 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -390,8 +390,8 @@ carried out:
 - <a id="core-AnimationLayer-time"></a>**`AnimationLayer.time`** (`dart fix`). `AnimationLayer.time` is `AnimationLayer.timeSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="core-AnimationPlayer-crossFadeTo-fade"></a>**`AnimationPlayer.crossFadeTo`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeTo` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
 - <a id="core-AnimationPlayer-crossFadeTo"></a>**`AnimationPlayer.crossFadeTo`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
-- <a id="core-AnimationPlayer-crossFadeToNamed"></a>**`AnimationPlayer.crossFadeToNamed`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-AnimationPlayer-crossFadeToNamed-fade"></a>**`AnimationPlayer.crossFadeToNamed`** (`migrate`). `durationSeconds: double(x)` of `AnimationPlayer.crossFadeToNamed` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `durationSeconds: 0.2` is `fade: Duration(milliseconds: 200)`.
+- <a id="core-AnimationPlayer-crossFadeToNamed"></a>**`AnimationPlayer.crossFadeToNamed`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
 - <a id="core-AnimationPlayer-duration"></a>**`AnimationPlayer.duration`** (`dart fix`). `AnimationPlayer.duration` is `AnimationPlayer.durationSeconds`. A time held in a `double` is seconds and its name says so. Same value, same unit, under the new name.
 - <a id="core-AnimationPlayer-playLayer-fade"></a>**`AnimationPlayer.playLayer`** (`migrate`). `fadeIn: double(x)` of `AnimationPlayer.playLayer` is `fade: Duration(microseconds: (double(x) * 1e6).round())`. A fade's length is a `Duration` named `fade` on every animation call: `fadeIn: 0.0` is `fade: Duration.zero`.
 - <a id="core-AnimationPlayer-rootMotionDelta"></a>**`AnimationPlayer.rootMotionDelta`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
@@ -532,8 +532,8 @@ carried out:
 - <a id="core-RendererSteps-addContributor-registration"></a>**`RendererSteps.addContributor`** (by hand). It answers the `Registration` that takes the contributor out, as every other registration does, where it answered the contributor. Keep your own reference to the contributor where you used what it answered (`final c = MyContributor(); final added = steps.addContributor(c);`), and keep `added` to take it out.
 - <a id="core-RendererSteps-addFieldUpload"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). Nothing is handed in, and the result is a `Future<Registration>`, as `addComputeStep`'s is: `await` it where the registration is kept.
 - <a id="core-RendererSteps-addFieldUpload-step"></a>**`RendererSteps.addFieldUpload`** (`dart fix`). The render step that switches the node off is `step:`, as it is on `addNode`.
-- <a id="core-RendererSteps-placeSkinningHook-addSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (by hand). A skinning hook has one entrance, `RenderHooks.addSkinningHook`, which places it as `placeSkinningHook` did and answers the same `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had `renderer.renderSteps.placeSkinningHook(hook)`, and `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.
 - <a id="core-RendererSteps-placeSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (`dart fix`). 
+- <a id="core-RendererSteps-placeSkinningHook-addSkinningHook"></a>**`RendererSteps.placeSkinningHook`** (by hand). A skinning hook has one entrance, `RenderHooks.addSkinningHook`, which places it as `placeSkinningHook` did and answers the same `Registration`: `renderer.hooks.addSkinningHook(hook)` where you had `renderer.renderSteps.placeSkinningHook(hook)`, and `host.registry<RenderHooks>().addSkinningHook(hook)` in a plugin.
 - <a id="core-RendererSteps-removeContributor"></a>**`RendererSteps.removeContributor`** (by hand). Cancel the `Registration` that `addContributor` answered. Only the one who added a contributor holds it, so nobody else can take it out.
 - <a id="core-RendererSteps-skinningPlacement"></a>**`RendererSteps.skinningPlacement`** (by hand). Nothing above the hardware layer reports where a hook runs. A hook that writes its output was placed; one nothing could place is reported by the frame as `PassSkip.unsupported`, as any compute step is.
 - <a id="core-RendererSteps-skinningRefusal"></a>**`RendererSteps.skinningRefusal`** (by hand). A hook no longer demands a placement, so there is no refused demand to read. One nothing could place is reported by the frame as `PassSkip.unsupported`, with the refusal in the frame's report.
@@ -562,6 +562,7 @@ carried out:
 - <a id="core-TiledProjection-toMatrix-request"></a>**`TiledProjection`** (nothing to do). `TiledProjection.toMatrix` overrides `Projection.toMatrix`, whose entries rewrite the call to pass a `ProjectionRequest`; a call through this class is rewritten the same way.
 - <a id="core-TriangleBvh-raycast-spelling"></a>**`TriangleBvh.raycast`** (`dart fix`). `TriangleBvh.raycast` is `TriangleBvh.rayCast`. A ray is cast with `rayCast`, as the native core casts it: the same call under the one name.
 - <a id="core-advanceTime"></a>**`advanceTime`** (`dart fix`). A time in a `double` is seconds and its name says so: the named arguments are renamed, with the same value and unit.
+- <a id="core-buildParityScene-record"></a>**`buildParityScene`** (`migrate`). `ParityFixture` is a class: `.scene` is `.scene`, `.camera` is `.camera`; a destructuring pattern is yours to rewrite. `buildParityScene` answers a `ParityFixture` with `scene` and `camera`, where it answered a `({Scene scene, CameraNode camera})`; field reads are unchanged, and a type written out names the class.
 - <a id="core-capturePhoto-onRows-PhotoRows"></a>**`capturePhoto`** (by hand). `onRows` takes one `PhotoRows` where it took three positional arguments: write `onRows: (rows) => …` where you had `onRows: (rgba, top, count) => …`, and read `rows.bytes`, `rows.top` and `rows.count` (and `rows.width`, the photo's) where you read the three. `layerMask` defaults to `RenderLayers.all`, `0xFFFFFFFF`, where it was `~0`: the same layers on the web, and on the VM every layer there is, since a mask is 32 bits.
 - <a id="core-decodeUniversalBlock-record"></a>**`decodeUniversalBlock`** (`migrate`). `Rgba8Texel` is a class: `.$1` is `.r`, `.$2` is `.g`, `.$3` is `.b`, `.$4` is `.a`; a destructuring pattern is yours to rewrite. `decodeUniversalBlock` answers sixteen `Rgba8Texel`s with `r`, `g`, `b` and `a`, where it answered four-int tuples; `encodeUniversalBlock`, `encodeEtc2Rgb8Block` and `encodeAstc4x4Block` take the same list.
 - <a id="core-describeEmptyFrame"></a>**`describeEmptyFrame`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged.

@@ -1369,22 +1369,21 @@ final class _FrameSchedule {
   /// Every node in the order the graph registers them, with the anchor it
   /// stands at, whether it is one of the engine's passes, and its ordering
   /// constraints — what `Renderer.describePipeline` writes down.
-  List<({RenderAnchor anchor, _Slotted slotted, bool engine})> described() =>
-      <({RenderAnchor anchor, _Slotted slotted, bool engine})>[
-        for (var i = 0; i < _slots.length; i++)
-          for (final slotted in orderByConstraints<_Slotted>(
-            _slots[i],
-            nameOf: (s) => s.node.name,
-            after: (s) => s.after,
-            before: (s) => s.before,
-            what: 'passes',
-          ))
-            (
-              anchor: RenderAnchor.values[i ~/ 2],
-              slotted: slotted,
-              engine: i.isOdd,
-            ),
-      ];
+  List<_DescribedNode> described() => <_DescribedNode>[
+    for (var i = 0; i < _slots.length; i++)
+      for (final slotted in orderByConstraints<_Slotted>(
+        _slots[i],
+        nameOf: (s) => s.node.name,
+        after: (s) => s.after,
+        before: (s) => s.before,
+        what: 'passes',
+      ))
+        _DescribedNode(
+          anchor: RenderAnchor.values[i ~/ 2],
+          slotted: slotted,
+          engine: i.isOdd,
+        ),
+  ];
 
   /// The nodes placed at [anchor] or any anchor after it — not the engine's
   /// own passes, which the renderer names itself.
@@ -1404,4 +1403,18 @@ final class _Slotted {
   final FrameGraphNode node;
   final List<String> after;
   final List<String> before;
+}
+
+/// A node as [Renderer.describePipeline] writes it down: the anchor it stands
+/// at, its slot, and whether it is one of the engine's own passes.
+final class _DescribedNode {
+  const _DescribedNode({
+    required this.anchor,
+    required this.slotted,
+    required this.engine,
+  });
+
+  final RenderAnchor anchor;
+  final _Slotted slotted;
+  final bool engine;
 }

@@ -343,15 +343,11 @@ final class AdaptiveQuality {
 /// depth. Nought for a still camera.
 double screenMotion(vm.Matrix4 previous, vm.Matrix4 current) {
   final inverse = vm.Matrix4.inverted(current);
-  const points = <(double, double)>[
-    (0.0, 0.0),
-    (-0.5, -0.5),
-    (0.5, -0.5),
-    (-0.5, 0.5),
-    (0.5, 0.5),
-  ];
+  // `x, y` pairs in clip space.
+  const points = <double>[0.0, 0.0, -0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5];
   var sum = 0.0;
-  for (final (x, y) in points) {
+  for (var i = 0; i < points.length; i += 2) {
+    final x = points[i], y = points[i + 1];
     final world = inverse.transform(vm.Vector4(x, y, 0.5, 1.0));
     final then = previous.transform(world);
     final dx = then.x / then.w - x;

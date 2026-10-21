@@ -60,7 +60,9 @@ Uint8List? inflate(Uint8List data) {
         case 2:
           final tables = _dynamicTables(reader);
           if (tables == null) return null;
-          if (!_huffmanBlock(reader, out, tables.$1, tables.$2)) return null;
+          if (!_huffmanBlock(reader, out, tables.literal, tables.distance)) {
+            return null;
+          }
         default:
           return null; // type 3 is reserved
       }
@@ -431,7 +433,7 @@ const List<int> _codeLengthOrder = <int>[
 /// through that alphabet (16 repeats the previous length, 17 and 18 repeat
 /// a zero — three different repeat counts and extra-bit widths, all named
 /// literally rather than derived).
-(_CanonicalHuffman, _CanonicalHuffman)? _dynamicTables(_BitReader reader) {
+_DynamicTables? _dynamicTables(_BitReader reader) {
   final literalCount = reader.readBits(5) + 257;
   final distanceCount = reader.readBits(5) + 1;
   final codeLengthCount = reader.readBits(4) + 4;
@@ -469,8 +471,16 @@ const List<int> _codeLengthOrder = <int>[
   }
   if (at != lengths.length) return null;
 
-  return (
+  return _DynamicTables(
     _CanonicalHuffman(lengths.sublist(0, literalCount)),
     _CanonicalHuffman(lengths.sublist(literalCount)),
   );
+}
+
+/// The literal/length and distance tables of one dynamic block.
+final class _DynamicTables {
+  const _DynamicTables(this.literal, this.distance);
+
+  final _CanonicalHuffman literal;
+  final _CanonicalHuffman distance;
 }

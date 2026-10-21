@@ -542,14 +542,16 @@ final class SettingsExtensions {
   String toString() => 'SettingsExtensions(${ids.join(', ')})';
 }
 
-bool _jsonEquals(Object? a, Object? b) => switch ((a, b)) {
-  (final Map<Object?, Object?> x, final Map<Object?, Object?> y) =>
-    x.length == y.length &&
-        x.keys.every((k) => y.containsKey(k) && _jsonEquals(x[k], y[k])),
-  (final List<Object?> x, final List<Object?> y) =>
-    x.length == y.length &&
+bool _jsonEquals(Object? a, Object? b) {
+  if (a is Map<Object?, Object?> && b is Map<Object?, Object?>) {
+    return a.length == b.length &&
+        a.keys.every((k) => b.containsKey(k) && _jsonEquals(a[k], b[k]));
+  }
+  if (a is List<Object?> && b is List<Object?>) {
+    return a.length == b.length &&
         Iterable<int>.generate(
-          x.length,
-        ).every((int i) => _jsonEquals(x[i], y[i])),
-  _ => a == b,
-};
+          a.length,
+        ).every((int i) => _jsonEquals(a[i], b[i]));
+  }
+  return a == b;
+}

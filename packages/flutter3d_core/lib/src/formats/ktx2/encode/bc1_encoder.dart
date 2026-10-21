@@ -35,10 +35,13 @@ Uint8List encodeBc1(Rgba8Image image) {
 /// Encodes one 4×4 block (sixteen `(r, g, b, a)` tuples, row-major) as the
 /// eight bytes of a single BC1 block. Alpha is ignored — BC1 has none.
 Uint8List encodeBc1Block(List<Rgba8Texel> pixels) {
-  final (:high, :low) = blockEndpoints(pixels);
-  var pack0 = _quantize565(high);
-  var pack1 = _quantize565(low);
-  (pack0, pack1) = _orderEndpoints(pack0, pack1);
+  final BlockEndpoints(:high, :low) = blockEndpoints(pixels);
+  final packed = _orderEndpoints(
+    _quantize565(high.r, high.g, high.b),
+    _quantize565(low.r, low.g, low.b),
+  );
+  final pack0 = packed.pack0;
+  final pack1 = packed.pack1;
 
   final palette = bc1Palette(pack0, pack1);
 
@@ -48,8 +51,9 @@ Uint8List encodeBc1Block(List<Rgba8Texel> pixels) {
     var best = 0;
     var bestError = 1 << 30;
     for (var p = 0; p < 4; p++) {
-      final (pr, pg, pb) = palette[p];
-      final dr = r - pr, dg = g - pg, db = b - pb;
+      final dr = r - palette[3 * p];
+      final dg = g - palette[3 * p + 1];
+      final db = b - palette[3 * p + 2];
       final error = dr * dr + dg * dg + db * db;
       if (error < bestError) {
         bestError = error;
@@ -75,26 +79,29 @@ Uint8List encodeBc1Block(List<Rgba8Texel> pixels) {
 /// [_orderEndpoints] documents, without the fit or the index search. It has to
 /// know about [swapped] because its own weights are written against the
 /// endpoints in the order it holds them.
-({int pack0, int pack1, bool swapped}) packBc1Endpoints(
-  (int, int, int) e0,
-  (int, int, int) e1,
-) {
-  final first = _quantize565((
-    e0.$1.toDouble(),
-    e0.$2.toDouble(),
-    e0.$3.toDouble(),
-  ));
-  final second = _quantize565((
-    e1.$1.toDouble(),
-    e1.$2.toDouble(),
-    e1.$3.toDouble(),
-  ));
-  final (pack0, pack1) = _orderEndpoints(first, second);
-  return (pack0: pack0, pack1: pack1, swapped: first < second);
+Bc1Endpoints packBc1Endpoints(RgbEndpoint e0, RgbEndpoint e1) =>
+    _orderEndpoints(
+      _quantize565(e0.r.toDouble(), e0.g.toDouble(), e0.b.toDouble()),
+      _quantize565(e1.r.toDouble(), e1.g.toDouble(), e1.b.toDouble()),
+    );
+
+/// Two BC1 endpoints packed 5:6:5, in the order the block stores them.
+final class Bc1Endpoints {
+  /// The pair [pack0], [pack1], and whether ordering [swapped] them.
+  const Bc1Endpoints(this.pack0, this.pack1, {required this.swapped});
+
+  /// The first endpoint as stored — always the larger, so the block decodes
+  /// in four-colour mode.
+  final int pack0;
+
+  /// The second endpoint as stored.
+  final int pack1;
+
+  /// Whether the pair came in the other way round.
+  final bool swapped;
 }
 
-int _quantize565((double, double, double) rgb) {
-  final (r, g, b) = rgb;
+int _quantize565(double r, double g, double b) {
   final r5 = (r * 31 / 255).round().clamp(0, 31);
   final g6 = (g * 63 / 255).round().clamp(0, 63);
   final b5 = (b * 31 / 255).round().clamp(0, 31);
@@ -109,22 +116,31 @@ int _quantize565((double, double, double) rgb) {
 /// was chosen for — not to the un-quantised endpoint. Public since `gfx-83n`,
 /// for the universal-block transcoder, which picks indices against BC1's
 /// palette without running BC1's fit.
-List<(int, int, int)> bc1Palette(int pack0, int pack1) {
-  final (r0, g0, b0) = _expand565(pack0);
-  final (r1, g1, b1) = _expand565(pack1);
-  return <(int, int, int)>[
-    (r0, g0, b0),
-    (r1, g1, b1),
-    ((2 * r0 + r1) ~/ 3, (2 * g0 + g1) ~/ 3, (2 * b0 + b1) ~/ 3),
-    ((r0 + 2 * r1) ~/ 3, (g0 + 2 * g1) ~/ 3, (b0 + 2 * b1) ~/ 3),
-  ];
+///
+/// Twelve bytes: entry `p`'s red, green and blue at `3p`, `3p + 1`, `3p + 2`.
+Uint8List bc1Palette(int pack0, int pack1) {
+  final r0 = _expand5(pack0 >> 11), g0 = _expand6(pack0 >> 5);
+  final b0 = _expand5(pack0);
+  final r1 = _expand5(pack1 >> 11), g1 = _expand6(pack1 >> 5);
+  final b1 = _expand5(pack1);
+  return Uint8List.fromList(<int>[
+    r0, g0, b0, //
+    r1, g1, b1,
+    (2 * r0 + r1) ~/ 3, (2 * g0 + g1) ~/ 3, (2 * b0 + b1) ~/ 3,
+    (r0 + 2 * r1) ~/ 3, (g0 + 2 * g1) ~/ 3, (b0 + 2 * b1) ~/ 3,
+  ]);
 }
 
-(int, int, int) _expand565(int packed) {
-  final r5 = (packed >> 11) & 0x1F;
-  final g6 = (packed >> 5) & 0x3F;
-  final b5 = packed & 0x1F;
-  return ((r5 << 3) | (r5 >> 2), (g6 << 2) | (g6 >> 4), (b5 << 3) | (b5 >> 2));
+/// The low five bits of [bits] widened to eight, top bits repeated below.
+int _expand5(int bits) {
+  final v = bits & 0x1F;
+  return (v << 3) | (v >> 2);
+}
+
+/// The low six bits of [bits] widened to eight, top bits repeated below.
+int _expand6(int bits) {
+  final v = bits & 0x3F;
+  return (v << 2) | (v >> 4);
 }
 
 /// Makes `pack0 > pack1`, so a decoder reads four-color mode — see the
@@ -140,21 +156,17 @@ List<(int, int, int)> bc1Palette(int pack0, int pack1) {
 /// whichever texel a real GPU treats as the transparent index. The smallest
 /// step BC1 can express, added to one endpoint, costs nothing visible and
 /// removes the case entirely.
-(int, int) _orderEndpoints(int pack0, int pack1) {
-  if (pack0 < pack1) {
-    (pack0, pack1) = (pack1, pack0);
-  }
-  if (pack0 == pack1) {
-    // The packed value is a plain 16-bit integer, so `+1` always yields a
-    // strictly greater one — it is only ever blue that ripples into green
-    // and red on the way, the same carry any 5:6:5 addition has. `0xFFFF`
-    // (pure white, every channel saturated) is the one value with no
-    // greater neighbour, so there `pack1` is nudged down instead.
-    if (pack0 == 0xFFFF) {
-      pack1 -= 1;
-    } else {
-      pack0 += 1;
-    }
-  }
-  return (pack0, pack1);
+Bc1Endpoints _orderEndpoints(int first, int second) {
+  final swapped = first < second;
+  final high = swapped ? second : first;
+  final low = swapped ? first : second;
+  if (high != low) return Bc1Endpoints(high, low, swapped: swapped);
+  // The packed value is a plain 16-bit integer, so `+1` always yields a
+  // strictly greater one — it is only ever blue that ripples into green
+  // and red on the way, the same carry any 5:6:5 addition has. `0xFFFF`
+  // (pure white, every channel saturated) is the one value with no
+  // greater neighbour, so there `pack1` is nudged down instead.
+  return high == 0xFFFF
+      ? Bc1Endpoints(high, low - 1, swapped: swapped)
+      : Bc1Endpoints(high + 1, low, swapped: swapped);
 }

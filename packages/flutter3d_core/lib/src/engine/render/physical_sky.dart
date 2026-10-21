@@ -253,11 +253,11 @@ final class PhysicalSky {
       seenM += airM;
       seenO += airO;
       if (_meet(r, p.dot(s) / r, k.planet) > 0.0) continue;
-      final (sunR, sunM, sunO) = _sunwardAir(p, s, k);
+      final sun = _sunwardAir(p, s, k);
       final through = k.through(
-        seenR - 0.5 * airR + sunR,
-        seenM - 0.5 * airM + sunM,
-        seenO - 0.5 * airO + sunO,
+        seenR - 0.5 * airR + sun.molecules,
+        seenM - 0.5 * airM + sun.haze,
+        seenO - 0.5 * airO + sun.ozone,
       );
       molecules.addScaled(through, airR);
       haze.addScaled(through, airM);
@@ -284,8 +284,8 @@ final class PhysicalSky {
       final p = Vector3(d.x * span, eyeR + d.y * span, d.z * span);
       final lit = p.normalized().dot(s);
       if (lit > 0.0) {
-        final (sunR, sunM, sunO) = _sunwardAir(p, s, k);
-        final sun = k.through(sunR, sunM, sunO);
+        final air = _sunwardAir(p, s, k);
+        final sun = k.through(air.molecules, air.haze, air.ozone);
         final scale = groundAlbedo / math.pi * lit * _sun;
         color
           ..x += seen.x * sun.x * scale
@@ -310,8 +310,8 @@ final class PhysicalSky {
     final k = PhysicalSkyKilometres(this);
     final eye = Vector3(0.0, k.eye, 0.0);
     if (_meet(k.eye, s.y, k.planet) > 0.0) return Vector3.zero();
-    final (r, m, o) = _sunwardAir(eye, s, k);
-    return k.through(r, m, o);
+    final air = _sunwardAir(eye, s, k);
+    return k.through(air.molecules, air.haze, air.ozone);
   }
 
   /// The light falling on a level patch of ground with the sun along
@@ -402,7 +402,7 @@ final class PhysicalSky {
   /// `SunwardAir` from `sky_physical.frag`: the air between [p] and space
   /// towards [s], as lengths at ground density for molecules and haze and at
   /// peak density for ozone.
-  static (double, double, double) _sunwardAir(
+  static _SunwardAir _sunwardAir(
     Vector3 p,
     Vector3 s,
     PhysicalSkyKilometres k,
@@ -421,7 +421,7 @@ final class PhysicalSky {
       airM += math.exp(-h / k.mieHeight) * stride;
       airO += k.ozoneDensity(h) * stride;
     }
-    return (airR, airM, airO);
+    return _SunwardAir(airR, airM, airO);
   }
 
   /// `Leave`: how far a ray from radius [r] at cosine [mu] runs before it
@@ -519,4 +519,19 @@ final class PhysicalSkyKilometres {
       -(rayleigh.z * molecules + mieExtinction * haze + ozone.z * ozoneAir),
     ),
   );
+}
+
+/// The air between a point and space towards the sun, as [PhysicalSky]'s
+/// `_sunwardAir` measures it.
+final class _SunwardAir {
+  const _SunwardAir(this.molecules, this.haze, this.ozone);
+
+  /// Molecules, as a length at ground density, in kilometre units.
+  final double molecules;
+
+  /// Haze, as a length at ground density, in kilometre units.
+  final double haze;
+
+  /// Ozone, as a length at peak density, in kilometre units.
+  final double ozone;
 }

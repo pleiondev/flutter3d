@@ -56,10 +56,10 @@ void main() {
     expect(lowered.kernel.languageVersion, kernelLanguageFirstVersion);
     expect(lowered.workgroupSize, const WorkgroupSize(8, 4, 1));
     expect(
-      lowered.kernel.bindings.map((b) => (b.name, b.kind, b.index)),
-      <(String, KernelBindingKind, int)>[
-        (materialComputeTarget, KernelBindingKind.image, 0),
-        (materialComputeParameters, KernelBindingKind.buffer, 1),
+      lowered.kernel.bindings.map((b) => _Binding(b.name, b.kind, b.index)),
+      <_Binding>[
+        const _Binding(materialComputeTarget, KernelBindingKind.image, 0),
+        const _Binding(materialComputeParameters, KernelBindingKind.buffer, 1),
       ],
     );
     expect(lowered.uniforms.map((u) => u.name), <String>['time', 'tint']);
@@ -236,4 +236,26 @@ compute All {
     final lowered = _lower(_ripples);
     expect(await lowered.place(FakeBackend()), isNull);
   });
+}
+
+/// A kernel binding as the test compares it: name, kind and slot.
+final class _Binding {
+  const _Binding(this.name, this.kind, this.slot);
+
+  final String name;
+  final KernelBindingKind kind;
+  final int slot;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Binding &&
+      other.name == name &&
+      other.kind == kind &&
+      other.slot == slot;
+
+  @override
+  int get hashCode => Object.hash(name, kind, slot);
+
+  @override
+  String toString() => '($name, $kind, $slot)';
 }

@@ -18,12 +18,7 @@ extension _GltfWriterScene on GltfWriter {
   /// translation/rotation/scale is already the local placement the hierarchy
   /// wants — using the surface's baked copy here would double-apply every
   /// ancestor's transform the moment a node has one.
-  (
-    List<Map<String, Object?>>,
-    List<Map<String, Object?>>,
-    List<Map<String, Object?>>,
-  )
-  _writeScene(List<Map<String, Object?>> primitives) {
+  _WrittenScene _writeScene(List<Map<String, Object?>> primitives) {
     final meshes = <Map<String, Object?>>[];
     // Two nodes drawing the exact same surfaces — an instanced prop — write
     // one glTF mesh and both nodes point at it, which is the node half of the
@@ -167,6 +162,16 @@ extension _GltfWriterScene on GltfWriter {
             <String, Object?>{'nodes': document.roots},
           ];
 
-    return (meshes, nodes, scenes);
+    return _WrittenScene(meshes, nodes, scenes);
   }
+}
+
+/// The glTF `meshes`, `nodes` and `scenes` arrays, as `_writeScene` built
+/// them.
+final class _WrittenScene {
+  const _WrittenScene(this.meshes, this.nodes, this.scenes);
+
+  final List<Map<String, Object?>> meshes;
+  final List<Map<String, Object?>> nodes;
+  final List<Map<String, Object?>> scenes;
 }

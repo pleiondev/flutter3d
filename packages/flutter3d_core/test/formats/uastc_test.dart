@@ -46,14 +46,24 @@ const String _fixtures = 'test/formats/fixtures/ktx2';
 
 Uint8List _fixture(String name) => File('$_fixtures/$name').readAsBytesSync();
 
-/// name, width, height, levels.
-const List<(String, int, int, int)> _files = <(String, int, int, int)>[
-  ('uastc_photo_zstd', 96, 64, 1),
-  ('uastc_alpha_mips', 64, 64, 7),
-  ('uastc_grey_alpha_partial', 30, 22, 1),
-  ('uastc_stress', 64, 64, 1),
-  ('uastc_stress_alpha', 64, 64, 1),
+const List<_Fixture> _files = <_Fixture>[
+  _Fixture('uastc_photo_zstd', 96, 64, 1),
+  _Fixture('uastc_alpha_mips', 64, 64, 7),
+  _Fixture('uastc_grey_alpha_partial', 30, 22, 1),
+  _Fixture('uastc_stress', 64, 64, 1),
+  _Fixture('uastc_stress_alpha', 64, 64, 1),
 ];
+
+/// A fixture file and what it should hold: its size in pixels and its level
+/// count.
+final class _Fixture {
+  const _Fixture(this.name, this.width, this.height, this.levels);
+
+  final String name;
+  final int width;
+  final int height;
+  final int levels;
+}
 
 /// `g_uastc_huff_modes` in the reference transcoder: a block's low seven bits,
 /// to its mode. Copied here rather than imported so that the coverage test
@@ -87,7 +97,7 @@ Iterable<Uint8List> _blocksOf(Uint8List ktx2) sync* {
 }
 
 void main() {
-  for (final (name, width, height, levels) in _files) {
+  for (final _Fixture(:name, :width, :height, :levels) in _files) {
     test('$name unpacks to what basisu unpacks, byte for byte', () {
       final texture = Ktx2Texture.parse(_fixture('$name.ktx2'));
       expect(texture.pixelWidth, width);
@@ -128,7 +138,7 @@ void main() {
     // the blocks, so the photograph sits this out; the other four cover the
     // modes between them and the photograph covers the supercompression.
     final seen = <int>{
-      for (final (name, _, _, _) in _files)
+      for (final _Fixture(:name) in _files)
         if (!name.endsWith('_zstd'))
           for (final block in _blocksOf(_fixture('$name.ktx2')))
             _huffModes[block[0] & 127],

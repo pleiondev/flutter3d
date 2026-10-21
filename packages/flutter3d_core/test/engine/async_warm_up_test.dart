@@ -198,9 +198,7 @@ final class _HeldLinks extends GraphicsDevice {
 }
 
 /// A lit box in front of a camera, and a renderer on [device].
-({Renderer renderer, Scene scene, CameraNode camera}) _stage(
-  GraphicsDevice device,
-) {
+_Stage _stage(GraphicsDevice device) {
   final camera = CameraNode();
   final scene = Scene()
     ..add(
@@ -210,16 +208,14 @@ final class _HeldLinks extends GraphicsDevice {
       )..setPosition(0.0, 0.0, -5.0),
     )
     ..add(camera);
-  return (
+  return _Stage(
     renderer: Renderer.create(device: device),
     scene: scene,
     camera: camera,
   );
 }
 
-Future<void> _warmUp(
-  ({Renderer renderer, Scene scene, CameraNode camera}) stage,
-) => stage.renderer.warmUpInSlices(
+Future<void> _warmUp(_Stage stage) => stage.renderer.warmUpInSlices(
   width: 16,
   height: 16,
   scene: stage.scene,
@@ -307,4 +303,17 @@ void main() {
     held.release();
     await Future.wait(<Future<void>>[first, second]);
   });
+}
+
+/// A renderer, and a scene with a camera to draw through.
+final class _Stage {
+  const _Stage({
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
 }

@@ -196,9 +196,10 @@ final class MeshClusters {
         ..[o + 5] = maxZ;
 
       final sum = math.sqrt(sumX * sumX + sumY * sumY + sumZ * sumZ);
-      final (axisX, axisY, axisZ) = sum > 0.0
-          ? (sumX / sum, sumY / sum, sumZ / sum)
-          : (0.0, 0.0, 1.0);
+      final hasAxis = sum > 0.0;
+      final axisX = hasAxis ? sumX / sum : 0.0;
+      final axisY = hasAxis ? sumY / sum : 0.0;
+      final axisZ = hasAxis ? sumZ / sum : 1.0;
       var narrowest = 1.0;
       for (var n = 0; n < normals.length; n += 3) {
         final dot =
@@ -212,9 +213,9 @@ final class MeshClusters {
           : math.pi;
       // Past a right angle the cone holds a normal facing every eye outside
       // the sphere, so it can never cull: cosine nought says so.
-      final (cosine, sine) = angle < math.pi / 2
-          ? (math.cos(angle), math.sin(angle))
-          : (0.0, 1.0);
+      final culls = angle < math.pi / 2;
+      final cosine = culls ? math.cos(angle) : 0.0;
+      final sine = culls ? math.sin(angle) : 1.0;
       // Stored in single precision, rounded the safe way: a cosine a hair
       // larger or a sine a hair smaller would narrow the cone.
       data

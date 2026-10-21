@@ -244,7 +244,8 @@ final class OcclusionBuffer with OcclusionTest {
     final front = mirrored ? signed > 0.0 : signed < 0.0;
     if (cull && !front) return;
     // Wound so the interior is where every edge function is positive.
-    final (q1, q2) = signed < 0.0 ? (p2, p1) : (p1, p2);
+    final q1 = signed < 0.0 ? p2 : p1;
+    final q2 = signed < 0.0 ? p1 : p2;
     final area = signed.abs();
     final x0 = sx(p0), y0 = sy(p0), z0 = sz(p0);
     final x1 = sx(q1), y1 = sy(q1), z1 = sz(q1);

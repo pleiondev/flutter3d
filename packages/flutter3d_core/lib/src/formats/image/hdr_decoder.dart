@@ -144,7 +144,17 @@ HdrImage readHdr(Uint8List bytes) {
 }
 
 /// What the header said, and where the pixels start.
-typedef _Header = ({int width, int height, int pixelsFrom});
+final class _Header {
+  const _Header({
+    required this.width,
+    required this.height,
+    required this.pixelsFrom,
+  });
+
+  final int width;
+  final int height;
+  final int pixelsFrom;
+}
 
 /// Reads the header of [bytes], throwing [HdrFormatException] for anything
 /// this file cannot be.
@@ -208,7 +218,7 @@ _Header _readHeader(Uint8List bytes) {
   if (width <= 0 || height <= 0) {
     throw HdrFormatException('the file says it is $width by $height');
   }
-  return (width: width, height: height, pixelsFrom: at);
+  return _Header(width: width, height: height, pixelsFrom: at);
 }
 
 /// `2^(e - 136)`, memoised over the 256 exponents there are.

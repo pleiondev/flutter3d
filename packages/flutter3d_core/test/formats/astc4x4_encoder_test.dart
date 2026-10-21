@@ -94,16 +94,16 @@ void main() {
       for (var x = 0; x < 8; x++) {
         final at = (y * 8 + x) * 4;
         final quadrant = (x >= 4 ? 1 : 0) + (y >= 4 ? 2 : 0);
-        final colors = <(int, int, int)>[
-          (255, 0, 0),
-          (0, 255, 0),
-          (0, 0, 255),
-          (255, 255, 0),
+        // Red, green, blue and yellow, one per quadrant.
+        const colors = <int>[
+          255, 0, 0, //
+          0, 255, 0, //
+          0, 0, 255, //
+          255, 255, 0,
         ];
-        final (r, g, b) = colors[quadrant];
-        pixels[at] = r;
-        pixels[at + 1] = g;
-        pixels[at + 2] = b;
+        pixels[at] = colors[quadrant * 3];
+        pixels[at + 1] = colors[quadrant * 3 + 1];
+        pixels[at + 2] = colors[quadrant * 3 + 2];
         pixels[at + 3] = 255;
       }
     }
