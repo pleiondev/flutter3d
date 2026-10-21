@@ -28,7 +28,9 @@ const String editorMcpVersion = '1.0.0-rc.1';
 /// 1.2.0 with a plugin's commands, gizmos, importers and asset-browser
 /// entries offered under its namespace (`boats.sink` for the `boats.editor`
 /// plugin), as its other names are, rather than under its whole id.
-const String editorMcpSchemaVersion = '1.2.0';
+///
+/// 1.3.0 with `render.graph`, the running game's last frame graph.
+const String editorMcpSchemaVersion = '1.3.0';
 
 /// What each of [editorTools] is published as, `area.verb`, and what it does
 /// to the document. The name a tool is written under — the editor command's

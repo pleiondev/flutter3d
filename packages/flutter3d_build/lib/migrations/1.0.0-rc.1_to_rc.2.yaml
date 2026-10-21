@@ -438,6 +438,34 @@ entries:
     reason: >-
       The version the project server announces follows the package's.
 
+  - id: build-pluginAuthorMcpSchemaVersion
+    package: flutter3d_build
+    symbol: pluginAuthorMcpSchemaVersion
+    kind: none
+    reason: >-
+      The plugin author server's schema is 1.1.0, a minor for the five
+      kinds `plugin.create` takes since rc.1. Code that compared the
+      constant with `'1.0.0'` reads the newer number; a host compares it as
+      a version.
+
+  - id: mcp-editorMcpSchemaVersion
+    package: flutter3d_mcp
+    symbol: editorMcpSchemaVersion
+    kind: none
+    reason: >-
+      The level editor's schema is 1.3.0, a minor for `render.graph`. Code
+      that compared the constant with `'1.2.0'` reads the newer number; a
+      host compares it as a version.
+
+  - id: mcp-modelMcpSchemaVersion
+    package: flutter3d_mcp
+    symbol: modelMcpSchemaVersion
+    kind: none
+    reason: >-
+      The modeller's schema is 1.2.0, a minor for the `occlusionAffects`
+      field of `material.setField`. Code that compared the constant with
+      `'1.1.0'` reads the newer number; a host compares it as a version.
+
   - id: model_core-projectVersion
     package: flutter3d_model_core
     symbol: projectVersion

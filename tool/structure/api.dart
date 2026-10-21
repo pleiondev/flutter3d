@@ -1856,7 +1856,7 @@ const List<BuildAllowance> buildAllowances = <BuildAllowance>[
         'Five more plugin kinds (1.0.0-rc.1+1): `material`, `compute`, '
         '`codec`, `editor` and `data` join the list `--list` prints and '
         '`plugin.create` takes, and every kind before keeps its name. The '
-        'server\'s schema stays 1.0.0 until the first stable release, as '
+        'server\'s schema is 1.1.0 for the addition, as '
         '`pluginAuthorMcpSchemaVersion` says.',
   ),
   BuildAllowance(

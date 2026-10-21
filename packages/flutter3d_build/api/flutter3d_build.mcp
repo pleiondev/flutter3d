@@ -3,7 +3,7 @@
 # A change here is a semver decision: see "Tools for agents are a contract too" in CONTRIBUTING.md.
 
 server flutter3d.plugins
-  schema 1.0.0
+  schema 1.1.0
 
 tool flutter3d.schema
   says The schema versions this server speaks: its own, and each plugin namespace's that declared one.

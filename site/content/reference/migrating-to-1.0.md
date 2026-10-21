@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3036 places,
+only in a major version. To get there, and on to this release, the API changed in 3039 places,
 358 of them left to you; 386 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 941 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 51 by hand: 395 `dart fix`, 282 `migrate`, 51 by hand, 201 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 944 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 51 by hand: 395 `dart fix`, 282 `migrate`, 51 by hand, 204 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -329,6 +329,7 @@ carried out:
 - <a id="build-createProject-record"></a>**`createProject`** (`migrate`). `Answer` is a class: `.did` is `.did`, `.says` is `.says`; a destructuring pattern is yours to rewrite. `createProject` answers an `Answer` (from `package:flutter3d_mcp/kit.dart`, the type `PluginWorkshop.create` answers) with `did` and `says`, where it answered a `(did:, says:)` record; only a destructuring pattern names the class.
 - <a id="build-flutter3dBuildVersionConstraint"></a>**`flutter3dBuildVersionConstraint`** (nothing to do). The constraint `init` writes follows the package's version.
 - <a id="build-markerOf-record"></a>**`markerOf`** (`migrate`). `PluginMarker` is a class: `.$1` is `.value`, `.legacy` is `.legacy`; a destructuring pattern is yours to rewrite. `markerOf` answers a `PluginMarker?` with `value` and `legacy`, where it answered `(value, legacy:)`; a pattern `(final Object v, legacy: false)` becomes `PluginMarker(value: final Object v, legacy: false)`.
+- <a id="build-pluginAuthorMcpSchemaVersion"></a>**`pluginAuthorMcpSchemaVersion`** (nothing to do). The plugin author server's schema is 1.1.0, a minor for the five kinds `plugin.create` takes since rc.1. Code that compared the constant with `'1.0.0'` reads the newer number; a host compares it as a version.
 - <a id="build-pluginAuthorMcpVersion"></a>**`pluginAuthorMcpVersion`** (nothing to do). The version the plugin MCP server announces follows the package's.
 - <a id="build-pluginConformanceChecks"></a>**`pluginConformanceChecks`** (by hand). Gone: the plugin server keeps no list of the suite's checks. The checks a run made are the `outcomes` of the report the suite writes, `ConformanceReportFile.readIn(directory, package)`, and the list of the suite itself is `pluginCheckNames` in `package:flutter3d_conformance/plugins.dart`.
 - <a id="build-selectPlugins-record"></a>**`selectPlugins`** (`migrate`). `PluginSelection` is a class: `.kept` is `.kept`, `.excluded` is `.excluded`, `.warnings` is `.warnings`; a destructuring pattern is yours to rewrite. `selectPlugins` answers a `PluginSelection` with `kept`, `excluded` and `warnings`, where it answered a record of the same three names; only a destructuring pattern names the class.
@@ -944,7 +945,9 @@ carried out:
 - <a id="mcp-PlaySession-dispose-close"></a>**`PlaySession.dispose`** (`dart fix`). `PlaySession.dispose` is `PlaySession.close`. An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
 - <a id="mcp-ProjectRoot-tryResolve-record"></a>**`ProjectRoot.tryResolve`** (`migrate`). `ResolvedPath` is a class: `.path` is `.path`, `.refused` is `.refused`; a destructuring pattern is yours to rewrite. `tryResolve` answers a `ResolvedPath` with `path` and `refused`, where it answered a `(path:, refused:)` record; a destructuring pattern or a switch case becomes `ResolvedPath(:path, :refused)`.
 - <a id="mcp-ToolTableServer-shutdown"></a>**`ToolTableServer.shutdown`** (`dart fix`). `ToolTableServer.shutdown` is `ToolTableServer.close`. A server ends with `close`, as a connection does. Same behaviour: it stops answering and closes the channel.
+- <a id="mcp-editorMcpSchemaVersion"></a>**`editorMcpSchemaVersion`** (nothing to do). The level editor's schema is 1.3.0, a minor for `render.graph`. Code that compared the constant with `'1.2.0'` reads the newer number; a host compares it as a version.
 - <a id="mcp-editorMcpVersion"></a>**`editorMcpVersion`** (nothing to do). The version the editor server announces follows the package's.
+- <a id="mcp-modelMcpSchemaVersion"></a>**`modelMcpSchemaVersion`** (nothing to do). The modeller's schema is 1.2.0, a minor for the `occlusionAffects` field of `material.setField`. Code that compared the constant with `'1.1.0'` reads the newer number; a host compares it as a version.
 - <a id="mcp-modelMcpVersion"></a>**`modelMcpVersion`** (nothing to do). The version the modelling server announces follows the package's.
 - <a id="mcp-projectMcpVersion"></a>**`projectMcpVersion`** (nothing to do). The version the project server announces follows the package's.
 

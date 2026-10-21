@@ -3,7 +3,7 @@
 # A change here is a semver decision: see "Tools for agents are a contract too" in CONTRIBUTING.md.
 
 server flutter3d.editor
-  schema 1.2.0
+  schema 1.3.0
   alias addBrush -> brush.add
   alias addLight -> light.add
   alias applyOverrides -> prefab.applyOverrides
@@ -501,7 +501,7 @@ tool view.screenshot
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
 server flutter3d.model
-  schema 1.1.0
+  schema 1.2.0
   alias addClip -> clip.add
   alias addImage -> image.add
   alias addJoint -> joint.add

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `pluginAuthorMcpSchemaVersion` is `'1.1.0'`.** The plugin
+  author server's tools grew since rc.1 (`plugin.create` takes five more
+  kinds), so the schema it announces moves by a minor and a host that
+  cached the tool list against 1.0.0 knows to read it again. Code that
+  compared the constant with `'1.0.0'` reads the newer number.
 - **Resolves outside the workspace again.** A dev dependency on the
   null backend, an example that is not published, made `dart pub get`
   in the package fail anywhere but this repository; the shader build's
