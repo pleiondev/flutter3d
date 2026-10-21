@@ -9156,8 +9156,10 @@ List<Finding> _hooksTakeSomething() {
 
 /// `PluginApiVersion.current` moved since the last 1.x release when the
 /// surface a plugin is written against grew or broke: the packages
-/// [pluginApiPackages] names whole, and every registry a plugin is handed
-/// elsewhere.
+/// [pluginApiPackages] names whole, every registry a plugin is handed
+/// elsewhere, and every hook and context object elsewhere: the types
+/// `hookContextTypes` lists and the hook table of the plugin API's API.md
+/// names (`RenderNode`, `FrameGraphBuilder`, `ModelDecodeContext`, …).
 ///
 /// **What the number is for.** A plugin declares the plugin API it was
 /// written against, and `PluginApiVersion.refusalOn` refuses it where the
@@ -9200,10 +9202,15 @@ List<Finding> _pluginApiVersionMoves() {
   final was = pluginApiVersionIn(released['flutter3d_plugin_api'] ?? '');
   final now = pluginApiVersionIn(current['flutter3d_plugin_api'] ?? '');
   if (was == null || now == null || was != now) return const <Finding>[];
+  final apiMd = File('${root.path}/packages/flutter3d_plugin_api/API.md');
   final changes = pluginApiChanges(
     released: released,
     current: current,
     whole: pluginApiPackages,
+    hooks: <String>{
+      ...hookContextTypes.keys,
+      if (apiMd.existsSync()) ...pluginHookTableTypes(apiMd.readAsStringSync()),
+    },
   );
   if (changes.isEmpty) return const <Finding>[];
   return <Finding>[

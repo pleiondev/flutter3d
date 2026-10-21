@@ -3008,13 +3008,57 @@ List<(String, String)> proveApiDetectorsWork() {
     },
     whole: const <String>{'p'},
   );
+  // A context a hook is handed grows: it counts; another type there does
+  // not. Mutation: drop `hooks` from the filter, and `GhContext` is missed.
+  grown.addAll(
+    pluginApiChanges(
+      released: <String, String>{
+        'r':
+            '${lib}abstract interface class GhContext\n  int get a\n'
+            'final class Ij\n  int get a\n',
+      },
+      current: <String, String>{
+        'r':
+            '${lib}abstract interface class GhContext\n  int get a\n'
+            '  int get b\nfinal class Ij\n  int get a\n  int get b\n',
+      },
+      whole: const <String>{},
+      hooks: const <String>{'GhContext'},
+    ),
+  );
   final grownNames = <String>{for (final c in grown) c.subject};
-  if (!grownNames.containsAll(<String>{'Ef', 'Cd'}) ||
-      grownNames.contains('Ab')) {
+  if (!grownNames.containsAll(<String>{'Ef', 'Cd', 'GhContext'}) ||
+      grownNames.contains('Ab') ||
+      grownNames.contains('Ij')) {
     broken.add((
       'plugin API growth',
-      'read $grownNames, where a new type of a whole package and a registry '
-          'elsewhere grew and another type elsewhere does not count',
+      'read $grownNames, where a new type of a whole package, a registry '
+          'and a hook context elsewhere grew and another type elsewhere '
+          'does not count',
+    ));
+  }
+  final hookTable = pluginHookTableTypes(
+    '## Hooks\n\n| Hook | Handed | Section |\n|---|---|---|\n'
+    '| `RenderNode.setup`, `execute` | `FrameGraphBuilder`, `RenderFrame` '
+    '| [render](#r) |\n'
+    '| `GenrePlugin.stepSimulation` | `GenreStepContext<S>` | [x](#x) |\n'
+    '| `EventCodec.decode` | `EventDecodeContext` (`data`) | [b](#b) |\n'
+    '\nAfter the table, `NotAHook`.\n',
+  );
+  const tableWants = <String>{
+    'RenderNode',
+    'FrameGraphBuilder',
+    'RenderFrame',
+    'GenrePlugin',
+    'GenreStepContext',
+    'EventCodec',
+    'EventDecodeContext',
+  };
+  if (hookTable.length != tableWants.length ||
+      !hookTable.containsAll(tableWants)) {
+    broken.add((
+      'plugin API hook table',
+      'read $hookTable from the hook table, where it names $tableWants',
     ));
   }
   if (pluginApiVersionIn(
@@ -3512,11 +3556,16 @@ String? pluginApiVersionIn(String snapshot) => switch (RegExp(
 /// [released] and [current], snapshots by package: every change in the
 /// packages [whole] names, and elsewhere every change to a type a plugin is
 /// handed from its host, a registry (`extends …Registry`), named in
-/// [current]'s snapshot.
+/// [current]'s snapshot, and every change to a type [hooks] names: a hook
+/// a plugin implements or the context object one is handed
+/// (`hookContextTypes`, and the hook table of the plugin API's API.md,
+/// [pluginHookTableTypes]). A plugin calls a context's members as surely
+/// as a registry's, so a member added to one moves the number too.
 List<ApiChange> pluginApiChanges({
   required Map<String, String> released,
   required Map<String, String> current,
   required Set<String> whole,
+  Set<String> hooks = const <String>{},
 }) {
   final changes = <ApiChange>[];
   for (final MapEntry(key: package, value: now) in current.entries) {
@@ -3533,7 +3582,35 @@ List<ApiChange> pluginApiChanges({
             in library.declarations.entries)
           if (RegExp(r'\bextends\s+\w*Registry\b').hasMatch(block.header)) name,
     };
-    changes.addAll(all.where((c) => registries.contains(c.subject)));
+    changes.addAll(
+      all.where(
+        (c) => registries.contains(c.subject) || hooks.contains(c.subject),
+      ),
+    );
   }
   return changes;
+}
+
+/// The types the hook table of [apiMd] (`flutter3d_plugin_api`'s API.md,
+/// "Hooks and the objects they are handed") names: each hook's type, the
+/// part of `RenderNode.setup` before the dot, and each object it is handed,
+/// `GenreStepContext<S>` as `GenreStepContext`.
+Set<String> pluginHookTableTypes(String apiMd) {
+  final lines = apiMd.split('\n');
+  final start = lines.indexWhere(
+    (String l) => l.startsWith('| Hook | Handed |'),
+  );
+  if (start < 0) return const <String>{};
+  final names = <String>{};
+  for (final line in lines.skip(start + 2)) {
+    if (!line.startsWith('|')) break;
+    final cells = line.split('|');
+    if (cells.length < 4) continue;
+    for (final cell in <String>[cells[1], cells[2]]) {
+      for (final m in RegExp(r'`([A-Z]\w*)[^`]*`').allMatches(cell)) {
+        names.add(m[1]!);
+      }
+    }
+  }
+  return names;
 }
