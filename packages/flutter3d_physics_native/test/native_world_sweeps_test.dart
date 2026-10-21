@@ -10,14 +10,13 @@ import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// A floor, a wall standing on it, and the world's own walk or the core.
-({CollisionWorld world, Collider floor, Collider wall, NativeDynamics? core})
-_room({required bool native}) {
+_Room _room({required bool native}) {
   final world = CollisionWorld();
   final floor = world.addBox(Vector3(0.0, -0.5, 0.0), Vector3(20.0, 1.0, 20.0));
   final wall = world.addBox(Vector3(4.0, 1.0, 0.0), Vector3(1.0, 2.0, 6.0));
   final core = native ? NativeDynamics(world: world, castsRays: true) : null;
   world.update();
-  return (world: world, floor: floor, wall: wall, core: core);
+  return _Room(world: world, floor: floor, wall: wall, core: core);
 }
 
 void main() {
@@ -34,10 +33,10 @@ void main() {
       final core = _room(native: true);
       addTearDown(core.core!.dispose);
       expect(core.world.sweeps, isA<NativeWorldSweeps>());
-      for (final (from, by) in <(Vector3, Vector3)>[
-        (Vector3(0.0, 3.0, 0.0), Vector3(0.0, -5.0, 0.0)),
-        (Vector3(0.0, 1.0, 0.0), Vector3(6.0, 0.0, 0.0)),
-        (Vector3(0.0, 1.0, 0.0), Vector3(-6.0, 0.0, 0.0)),
+      for (final _Throw(:from, :by) in <_Throw>[
+        _Throw(Vector3(0.0, 3.0, 0.0), Vector3(0.0, -5.0, 0.0)),
+        _Throw(Vector3(0.0, 1.0, 0.0), Vector3(6.0, 0.0, 0.0)),
+        _Throw(Vector3(0.0, 1.0, 0.0), Vector3(-6.0, 0.0, 0.0)),
       ]) {
         final a = SweepHit();
         final b = SweepHit();
@@ -105,4 +104,27 @@ void main() {
     core.core!.dispose();
     expect(core.world.sweeps, isNull);
   });
+}
+
+/// A floor, a wall standing on it, and the core where it runs on one.
+final class _Room {
+  const _Room({
+    required this.world,
+    required this.floor,
+    required this.wall,
+    required this.core,
+  });
+
+  final CollisionWorld world;
+  final Collider floor;
+  final Collider wall;
+  final NativeDynamics? core;
+}
+
+/// Where a shape is swept from and by how much, metres.
+final class _Throw {
+  const _Throw(this.from, this.by);
+
+  final Vector3 from;
+  final Vector3 by;
 }

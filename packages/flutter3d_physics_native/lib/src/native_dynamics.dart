@@ -190,8 +190,7 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
 
   /// Whose each core body is: a body's collider, or a standing collider.
   final Map<NativeBody, Collider> _owners = <NativeBody, Collider>{};
-  final Map<CollisionShape, (NativeHull, Vector3)> _hulls =
-      <CollisionShape, (NativeHull, Vector3)>{};
+  final Map<CollisionShape, _HullAt> _hulls = <CollisionShape, _HullAt>{};
   final Map<CollisionShape, NativeMesh> _meshes =
       <CollisionShape, NativeMesh>{};
   late final Pusher _pusher = Pusher(this);
@@ -305,7 +304,7 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
 
   /// [body] made in the core as it is now, and its mirror.
   _Mirror _mirrorFor(RigidBody body) {
-    final (shape, offset) = _shapeOf(body.collider.shape);
+    final _ShapeAt(:shape, :offset) = _shapeOf(body.collider.shape);
     final turn = body.orientation;
     final handle = native.addBody(
       position: body.collider.position + _turned(turn, offset),
@@ -380,13 +379,13 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
   /// contacts, for a contact that ends after one of them was taken out of
   /// the world and so out of [_owners]; and the next step's, kept to be
   /// cleared and swapped rather than made again.
-  Map<NativeBody, (Collider, int)> _named = <NativeBody, (Collider, int)>{};
-  Map<NativeBody, (Collider, int)> _naming = <NativeBody, (Collider, int)>{};
+  Map<NativeBody, _ContactName> _named = <NativeBody, _ContactName>{};
+  Map<NativeBody, _ContactName> _naming = <NativeBody, _ContactName>{};
 
   /// The last step's contacts in contact, by their ids and feature: the one
   /// way a contact whose body is gone is still told as one that had a body.
   /// In a save ([saveState]), as the core's phases are in its snapshot.
-  final Set<(int, int, int)> _reported = <(int, int, int)>{};
+  final Set<_ContactKey> _reported = <_ContactKey>{};
 
   /// What a report's vectors are read into on their way into a contact,
   /// which keeps none of them.
@@ -394,11 +393,11 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
   final Vector3 _normal = Vector3.zero();
   final Vector3 _velocity = Vector3.zero();
 
-  (Collider, int)? _nameOf(NativeBody handle) {
+  _ContactName? _nameOf(NativeBody handle) {
     final collider = _owners[handle];
     if (collider != null) {
       final id = world.idOf(collider);
-      return id == null ? null : (collider, id);
+      return id == null ? null : _ContactName(collider, id);
     }
     return _named[handle];
   }
@@ -409,9 +408,11 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
     forEachContactReport(native, (a, b, part, phase, reals, at) {
       final ia = _nameOf(a), ib = _nameOf(b);
       if (ia == null || ib == null) return;
-      final key = ia.$2 < ib.$2 ? (ia.$2, ib.$2, part) : (ib.$2, ia.$2, part);
-      if (!_byCollider.containsKey(ia.$1) &&
-          !_byCollider.containsKey(ib.$1) &&
+      final key = ia.id < ib.id
+          ? _ContactKey(ia.id, ib.id, part)
+          : _ContactKey(ib.id, ia.id, part);
+      if (!_byCollider.containsKey(ia.collider) &&
+          !_byCollider.containsKey(ib.collider) &&
           !_reported.contains(key)) {
         return;
       }
@@ -419,10 +420,10 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
       named[b] = ib;
       contacts.add(
         StepContact(
-          a: ia.$1,
-          b: ib.$1,
-          idA: ia.$2,
-          idB: ib.$2,
+          a: ia.collider,
+          b: ib.collider,
+          idA: ia.id,
+          idB: ib.id,
           feature: part,
           phase: switch (phase) {
             c.ContactPhases.began => ContactPhase.begin,
@@ -450,7 +451,7 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
     _reported.clear();
     for (final contact in contacts) {
       if (contact.phase != ContactPhase.end) {
-        _reported.add((contact.idA, contact.idB, contact.feature));
+        _reported.add(_ContactKey(contact.idA, contact.idB, contact.feature));
       }
     }
     _contacts = List<StepContact>.unmodifiable(contacts);
@@ -489,7 +490,7 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
             standing.offset.x,
             standing.offset.y,
             standing.offset.z,
-            _hulls[collider.shape]?.$1.id ?? -1,
+            _hulls[collider.shape]?.hull.id ?? -1,
             _meshes[collider.shape]?.id ?? -1,
             // Where it was at the last step and whether it moved: what the
             // next step's speed for it is reckoned from, whatever order a
@@ -512,17 +513,18 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
       // core keeps their phases in its bytes, and these say which of its
       // reports are this dynamics' once a body of them is gone.
       'contacts': <Object?>[
-        for (final (a, b, feature) in _reported.toList()..sort(_byKey))
+        for (final _ContactKey(:a, :b, :feature)
+            in _reported.toList()..sort(_byKey))
           <int>[a, b, feature],
       ],
     };
   }
 
-  static int _byKey((int, int, int) x, (int, int, int) y) => x.$1 != y.$1
-      ? x.$1.compareTo(y.$1)
-      : x.$2 != y.$2
-      ? x.$2.compareTo(y.$2)
-      : x.$3.compareTo(y.$3);
+  static int _byKey(_ContactKey x, _ContactKey y) => x.a != y.a
+      ? x.a.compareTo(y.a)
+      : x.b != y.b
+      ? x.b.compareTo(y.b)
+      : x.feature.compareTo(y.feature);
 
   /// What tells a standing collider in a world staged again: its shape's
   /// kind and size, and where it stands, to the bit.
@@ -610,7 +612,7 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
     if (saved case {'contacts': final List<Object?> keys}) {
       for (final key in keys) {
         if (key case [final int a, final int b, final int feature]) {
-          _reported.add((a, b, feature));
+          _reported.add(_ContactKey(a, b, feature));
         }
       }
     }
@@ -695,7 +697,9 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
     _reported.clear();
     _named.clear();
     _owners.forEach((handle, collider) {
-      if (world.idOf(collider) case final id?) _named[handle] = (collider, id);
+      if (world.idOf(collider) case final id?) {
+        _named[handle] = _ContactName(collider, id);
+      }
     });
     world.reindex();
   }
@@ -746,7 +750,9 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
             at: Vector3(ax.toDouble(), ay.toDouble(), az.toDouble()),
             moving: moving != 0,
           );
-        if (hull >= 0) _hulls[collider.shape] = (NativeHull(hull), offset);
+        if (hull >= 0) {
+          _hulls[collider.shape] = _HullAt(NativeHull(hull), offset);
+        }
         if (mesh >= 0) _meshes[collider.shape] = NativeMesh(mesh);
       }
     }
@@ -808,7 +814,7 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
   }
 
   _Standing _standingFor(Collider collider) {
-    final (shape, offset) = _shapeOf(collider.shape);
+    final _ShapeAt(:shape, :offset) = _shapeOf(collider.shape);
     final handle = native.addBody(
       position: collider.position + offset,
       type: NativeBodyType.fixed,
@@ -823,39 +829,39 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
   /// What shapes a core body as [shape], and where the core puts its origin
   /// from the collider's: nowhere else but for a hull, which the core
   /// centres on its centre of mass.
-  (void Function(NativeBody), Vector3) _shapeOf(CollisionShape shape) {
+  _ShapeAt _shapeOf(CollisionShape shape) {
     switch (shape) {
       case CollisionBox(:final halfExtents):
-        return (
+        return _ShapeAt(
           (b) => native.setShape(b, NativeShape.box(halfExtents)),
           Vector3.zero(),
         );
       case CollisionSphere(:final radius):
-        return (
+        return _ShapeAt(
           (b) => native.setShape(b, NativeShape.sphere(radius)),
           Vector3.zero(),
         );
       case CollisionCapsule(:final radius, :final halfHeight):
-        return (
+        return _ShapeAt(
           (b) => native.setShape(b, NativeShape.capsule(radius, halfHeight)),
           Vector3.zero(),
         );
       case CollisionWedge():
-        final (hull, offset) = _hulls[shape] ??= _hullOf(shape);
-        return ((b) => native.setHull(b, hull), offset);
+        final _HullAt(:hull, :offset) = _hulls[shape] ??= _hullOf(shape);
+        return _ShapeAt((b) => native.setHull(b, hull), offset);
       case CollisionHeightfield():
         final mesh = _meshes[shape] ??= _meshOf(shape);
-        return ((b) => native.setMesh(b, mesh), Vector3.zero());
+        return _ShapeAt((b) => native.setMesh(b, mesh), Vector3.zero());
       default:
-        final (hull, offset) = _hulls[shape] ??= _hullOfCustom(shape);
-        return ((b) => native.setHull(b, hull), offset);
+        final _HullAt(:hull, :offset) = _hulls[shape] ??= _hullOfCustom(shape);
+        return _ShapeAt((b) => native.setHull(b, hull), offset);
     }
   }
 
   /// A shape of a game's own as the hull of its support points, sampled in
   /// [customShapeDirections] directions: the core holds convex hulls, and a
   /// convex shape is the hull of its supports.
-  (NativeHull, Vector3) _hullOfCustom(CollisionShape shape) {
+  _HullAt _hullOfCustom(CollisionShape shape) {
     final points = <Vector3>[
       for (final ShapeSampleDirection(:x, :y, :z) in customShapeDirections)
         () {
@@ -865,12 +871,12 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
         }(),
     ];
     final hull = native.createHull(points);
-    return (hull, native.hullOffset(hull));
+    return _HullAt(hull, native.hullOffset(hull));
   }
 
   /// A wedge as six corners: the floor's four, and the top edge's two over
   /// its uphill side.
-  (NativeHull, Vector3) _hullOf(CollisionWedge wedge) {
+  _HullAt _hullOf(CollisionWedge wedge) {
     final h = wedge.halfExtents;
     final axis = wedge.uphill.axis;
     final high = wedge.uphill.sign * h[axis];
@@ -883,7 +889,7 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
             : Vector3(across * h.x, h.y, high),
     ];
     final hull = native.createHull(points);
-    return (hull, native.hullOffset(hull));
+    return _HullAt(hull, native.hullOffset(hull));
   }
 
   /// A height field as the triangles its own heights describe, split the
@@ -1213,13 +1219,25 @@ final List<ShapeSampleDirection> customShapeDirections =
           for (final z in <double>[-1, 0, 1])
             if (x != 0 || y != 0 || z != 0)
               ShapeSampleDirection(x: x, y: y, z: z),
-      for (final (a, b) in <(double, double)>[(2, 1), (1, 2), (2, -1), (1, -2)])
+      // The belts' tilts: (2, 1), (1, 2), (2, -1) and (1, -2), across and up.
+      for (var k = 0; k < _beltAcross.length; k++)
         for (final s in <double>[-1, 1])
           for (final axis in <int>[0, 1])
             axis == 0
-                ? ShapeSampleDirection(x: s * a, y: b, z: 0.0)
-                : ShapeSampleDirection(x: 0.0, y: b, z: s * a),
+                ? ShapeSampleDirection(
+                    x: s * _beltAcross[k],
+                    y: _beltUp[k],
+                    z: 0.0,
+                  )
+                : ShapeSampleDirection(
+                    x: 0.0,
+                    y: _beltUp[k],
+                    z: s * _beltAcross[k],
+                  ),
     ]);
+
+const List<double> _beltAcross = <double>[2, 1, 2, 1];
+const List<double> _beltUp = <double>[1, 2, -1, -2];
 
 /// One direction of [customShapeDirections]: not of unit length, only its
 /// way counts.
@@ -1252,4 +1270,49 @@ final class ShapeSampleDirection {
 
   @override
   String toString() => 'ShapeSampleDirection($x, $y, $z)';
+}
+
+/// A hull the core holds, and where the core puts its origin from the
+/// collider's: on the hull's centre of mass.
+final class _HullAt {
+  const _HullAt(this.hull, this.offset);
+
+  final NativeHull hull;
+  final Vector3 offset;
+}
+
+/// What shapes a core body, and where the core puts its origin from the
+/// collider's.
+final class _ShapeAt {
+  const _ShapeAt(this.shape, this.offset);
+
+  final void Function(NativeBody) shape;
+  final Vector3 offset;
+}
+
+/// A core body's collider and its world id, as a contact names it.
+final class _ContactName {
+  const _ContactName(this.collider, this.id);
+
+  final Collider collider;
+  final int id;
+}
+
+/// A contact by its two world ids, the lower first, and its feature.
+final class _ContactKey {
+  const _ContactKey(this.a, this.b, this.feature);
+
+  final int a;
+  final int b;
+  final int feature;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ContactKey &&
+      other.a == a &&
+      other.b == b &&
+      other.feature == feature;
+
+  @override
+  int get hashCode => Object.hash(a, b, feature);
 }

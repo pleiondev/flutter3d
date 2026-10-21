@@ -78,10 +78,10 @@ final class BackgroundShapeSolver extends LiquidShapeSolver {
     switch (message) {
       case final SendPort port:
         _requests.complete(port);
-      case (final SurfaceModesRequest request, final SurfaceModes modes):
+      case _SurfaceModesAnswer(:final request, :final modes):
         LiquidShapeCache.shared.keepSurfaceModes(request, modes);
         _pending.remove(request);
-      case (final MeniscusRequest request, final TubeMeniscus meniscus):
+      case _MeniscusAnswer(:final request, :final meniscus):
         LiquidShapeCache.shared.keepMeniscus(request, meniscus);
         _pending.remove(request);
     }
@@ -101,10 +101,28 @@ final class BackgroundShapeSolver extends LiquidShapeSolver {
     requests.listen((Object? message) {
       switch (message) {
         case final SurfaceModesRequest request:
-          replies.send((request, solveSurfaceModes(request)));
+          replies.send(
+            _SurfaceModesAnswer(request, solveSurfaceModes(request)),
+          );
         case final MeniscusRequest request:
-          replies.send((request, solveMeniscus(request)));
+          replies.send(_MeniscusAnswer(request, solveMeniscus(request)));
       }
     });
   }
+}
+
+/// A surface's modes sent back with the request they answer.
+final class _SurfaceModesAnswer {
+  const _SurfaceModesAnswer(this.request, this.modes);
+
+  final SurfaceModesRequest request;
+  final SurfaceModes modes;
+}
+
+/// A meniscus sent back with the request it answers.
+final class _MeniscusAnswer {
+  const _MeniscusAnswer(this.request, this.meniscus);
+
+  final MeniscusRequest request;
+  final TubeMeniscus meniscus;
 }

@@ -49,7 +49,9 @@ final class NativeLiquid extends FluidSolver {
         ).fold(0.0, (sum, i) => sum + state[i * stride + axis]) /
         n;
     final origin = Vector3(mean(0), mean(1), mean(2));
-    final (ox, oy, oz) = (origin.x, origin.y, origin.z);
+    final ox = origin.x;
+    final oy = origin.y;
+    final oz = origin.z;
     final walls = liquidWalls(motion.walls, origin);
     if (walls == null) {
       const DartFluid().moveParticles(motion);
@@ -72,20 +74,20 @@ final class NativeLiquid extends FluidSolver {
           motion.gravity[k],
         );
       }
-      for (final (offset, value) in <(int, double)>[
-        (c.F3dLiquidParticleSettingsLayout.spacing, motion.spacing),
-        (c.F3dLiquidParticleSettingsLayout.density, motion.medium.density),
-        (
-          c.F3dLiquidParticleSettingsLayout.kinematicViscosity,
-          motion.medium.kinematicViscosity,
-        ),
-        (c.F3dLiquidParticleSettingsLayout.cohesion, motion.cohesion),
-        (c.F3dLiquidParticleSettingsLayout.latticeSum, motion.latticeSum),
-        (c.F3dLiquidParticleSettingsLayout.restStiffness, motion.restStiffness),
-        (c.F3dLiquidParticleSettingsLayout.dt, motion.dt),
-      ]) {
-        c.writeF32(s + offset, value);
-      }
+      void real(int offset, double value) => c.writeF32(s + offset, value);
+      real(c.F3dLiquidParticleSettingsLayout.spacing, motion.spacing);
+      real(c.F3dLiquidParticleSettingsLayout.density, motion.medium.density);
+      real(
+        c.F3dLiquidParticleSettingsLayout.kinematicViscosity,
+        motion.medium.kinematicViscosity,
+      );
+      real(c.F3dLiquidParticleSettingsLayout.cohesion, motion.cohesion);
+      real(c.F3dLiquidParticleSettingsLayout.latticeSum, motion.latticeSum);
+      real(
+        c.F3dLiquidParticleSettingsLayout.restStiffness,
+        motion.restStiffness,
+      );
+      real(c.F3dLiquidParticleSettingsLayout.dt, motion.dt);
       c.writeU32(
         s + c.F3dLiquidParticleSettingsLayout.substeps,
         motion.substeps,
@@ -173,22 +175,19 @@ final class NativeLiquid extends FluidSolver {
         ],
       ]);
       final medium = ringing.medium;
-      for (final (offset, value) in <(int, double)>[
-        (c.F3dLiquidWaveSettingsLayout.dt, ringing.dt),
-        (c.F3dLiquidWaveSettingsLayout.g, ringing.g),
-        (c.F3dLiquidWaveSettingsLayout.depth, ringing.depth),
-        (
-          c.F3dLiquidWaveSettingsLayout.kinematicViscosity,
-          medium.kinematicViscosity,
-        ),
-        (
-          c.F3dLiquidWaveSettingsLayout.tension,
-          medium.surfaceTension / medium.density,
-        ),
-        (c.F3dLiquidWaveSettingsLayout.area, ringing.area),
-      ]) {
-        c.writeF32(s + offset, value);
-      }
+      void real(int offset, double value) => c.writeF32(s + offset, value);
+      real(c.F3dLiquidWaveSettingsLayout.dt, ringing.dt);
+      real(c.F3dLiquidWaveSettingsLayout.g, ringing.g);
+      real(c.F3dLiquidWaveSettingsLayout.depth, ringing.depth);
+      real(
+        c.F3dLiquidWaveSettingsLayout.kinematicViscosity,
+        medium.kinematicViscosity,
+      );
+      real(
+        c.F3dLiquidWaveSettingsLayout.tension,
+        medium.surfaceTension / medium.density,
+      );
+      real(c.F3dLiquidWaveSettingsLayout.area, ringing.area);
       c.f3d_liquid_modes(block, n, s);
       final out = block.copy(n * stride);
       for (var i = 0; i < n; i++) {

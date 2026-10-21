@@ -321,7 +321,8 @@ void main() {
       expect(other.threads, 1);
       other.threads = 4;
       expect(other.threads, 4);
-      final heaps = <(NativeWorld, List<NativeBody>)>[];
+      // Each world's heap of bodies, [world]'s first.
+      final heaps = <List<NativeBody>>[];
       for (final w in <NativeWorld>[world, other]) {
         if (w != world) {
           final ground = w.addBody(
@@ -349,20 +350,17 @@ void main() {
                 : const NativeShape.sphere(0.27),
           );
         }
-        heaps.add((w, bodies));
+        heaps.add(bodies);
       }
       for (var step = 0; step < 120; step++) {
         world.step(1.0 / 60.0);
         other.step(1.0 / 60.0);
       }
-      for (var i = 0; i < heaps[0].$2.length; i++) {
+      for (var i = 0; i < heaps[0].length; i++) {
+        expect(other.positionOf(heaps[1][i]), world.positionOf(heaps[0][i]));
         expect(
-          other.positionOf(heaps[1].$2[i]),
-          world.positionOf(heaps[0].$2[i]),
-        );
-        expect(
-          other.orientationOf(heaps[1].$2[i]),
-          world.orientationOf(heaps[0].$2[i]),
+          other.orientationOf(heaps[1][i]),
+          world.orientationOf(heaps[0][i]),
         );
       }
       // The fast mode: other bits, the same on four threads as on one.
@@ -375,11 +373,8 @@ void main() {
         world.step(1.0 / 60.0);
         other.step(1.0 / 60.0);
       }
-      for (var i = 0; i < heaps[0].$2.length; i++) {
-        expect(
-          other.positionOf(heaps[1].$2[i]),
-          world.positionOf(heaps[0].$2[i]),
-        );
+      for (var i = 0; i < heaps[0].length; i++) {
+        expect(other.positionOf(heaps[1][i]), world.positionOf(heaps[0][i]));
       }
       expect(() => other.threads = 0, throwsArgumentError);
       expect(() => other.threads = 65, throwsArgumentError);

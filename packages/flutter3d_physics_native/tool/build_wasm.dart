@@ -165,14 +165,23 @@ void buildWasm({
 void main(List<String> args) {
   final paths = args.where((a) => !a.startsWith('--')).toList();
   final builds = paths.isEmpty
-      ? <(String, bool)>[
-          ('web/f3d_physics.wasm', false),
-          ('web/f3d_physics_threads.wasm', true),
+      ? const <_Module>[
+          _Module('web/f3d_physics.wasm', threads: false),
+          _Module('web/f3d_physics_threads.wasm', threads: true),
         ]
-      : <(String, bool)>[(paths.first, args.contains('--threads'))];
-  for (final (out, threads) in builds) {
+      : <_Module>[_Module(paths.first, threads: args.contains('--threads'))];
+  for (final _Module(:out, :threads) in builds) {
     File(out).parent.createSync(recursive: true);
     buildWasm(root: Directory.current.path, out: out, threads: threads);
     stdout.writeln('wrote $out (${File(out).lengthSync()} bytes)');
   }
+}
+
+/// A module to build: where it is written, and whether it is the threads
+/// build.
+final class _Module {
+  const _Module(this.out, {required this.threads});
+
+  final String out;
+  final bool threads;
 }

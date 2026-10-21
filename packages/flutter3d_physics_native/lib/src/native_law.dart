@@ -420,15 +420,20 @@ final class NativeExpression {
     _width = _bytecode.resultWidth;
     _inputs = c.coreAlloc(8 * (lanes > 0 ? lanes : 1));
     _result = c.coreAlloc(8 * 4);
-    _finalizer.attach(this, (_program, _inputs, _result), detach: this);
+    _finalizer.attach(
+      this,
+      _HeldProgram(_program, _inputs, _result),
+      detach: this,
+    );
   }
 
-  static final Finalizer<(int, int, int)> _finalizer =
-      Finalizer<(int, int, int)>((held) {
-        c.f3d_program_free(held.$1);
-        c.coreFree(held.$2);
-        c.coreFree(held.$3);
-      });
+  static final Finalizer<_HeldProgram> _finalizer = Finalizer<_HeldProgram>((
+    held,
+  ) {
+    c.f3d_program_free(held.program);
+    c.coreFree(held.inputs);
+    c.coreFree(held.result);
+  });
 
   /// What was compiled.
   final Expression expression;
@@ -492,4 +497,14 @@ final class NativeExpression {
     c.coreFree(_result);
     _program = 0;
   }
+}
+
+/// What a compiled law holds in the core, freed when it is: the program and
+/// the blocks its inputs and result pass through.
+final class _HeldProgram {
+  const _HeldProgram(this.program, this.inputs, this.result);
+
+  final int program;
+  final int inputs;
+  final int result;
 }

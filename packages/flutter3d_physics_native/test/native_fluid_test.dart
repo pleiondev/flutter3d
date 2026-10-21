@@ -29,9 +29,7 @@ List<FluidParticle> _dam(int n) => <FluidParticle>[
     ),
 ];
 
-({double height, double front, double densest, double mean}) _shape(
-  Float32List p,
-) {
+_PoolShape _shape(Float32List p) {
   var height = 0.0;
   var front = -1.0;
   var densest = 0.0;
@@ -43,7 +41,7 @@ List<FluidParticle> _dam(int n) => <FluidParticle>[
     densest = math.max(densest, p[i * 4 + 3]);
     mean += p[i * 4 + 3] / n;
   }
-  return (height: height, front: front, densest: densest, mean: mean);
+  return _PoolShape(height: height, front: front, densest: densest, mean: mean);
 }
 
 void main() {
@@ -76,4 +74,20 @@ void main() {
     expect(() => f.read(), throwsStateError);
     f.dispose();
   });
+}
+
+/// What the particles look like: their mean height and furthest front,
+/// metres, and their densest and mean density.
+final class _PoolShape {
+  const _PoolShape({
+    required this.height,
+    required this.front,
+    required this.densest,
+    required this.mean,
+  });
+
+  final double height;
+  final double front;
+  final double densest;
+  final double mean;
 }

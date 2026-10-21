@@ -244,7 +244,7 @@ void main() {
 
   test('a pipe and a float on the module move as the reference\'s do', () {
     // Two tubes joined at their floors, a ball floating in the fuller one.
-    (double, double) run(FluidSolver solver) {
+    _PipeAndFloat run(FluidSolver solver) {
       RevolvedVessel tube() =>
           RevolvedVessel([Vector2(0, 0), Vector2(0.03, 0), Vector2(0.03, 0.5)]);
       final gravity = Vector3(0, -9.81, 0);
@@ -291,13 +291,13 @@ void main() {
         world.update(world.dt);
         dynamics.step(world.dt);
       }
-      return (a.height - b.height, ball.position.y);
+      return _PipeAndFloat(a.height - b.height, ball.position.y);
     }
 
     final reference = run(const DartFluid());
     final core = run(const NativeLiquid());
-    expect(core.$1, closeTo(reference.$1, 1e-4));
-    expect(core.$2, closeTo(reference.$2, 1e-4));
+    expect(core.heightGap, closeTo(reference.heightGap, 1e-4));
+    expect(core.ballHeight, closeTo(reference.ballHeight, 1e-4));
   });
 
   test('the shared scene steps to the native library\'s bytes', () {
@@ -335,4 +335,13 @@ void main() {
       expect(wave.run(value), dart.evaluate(value));
     }
   });
+}
+
+/// How far the first tube's level stands over the second's, and the floating
+/// ball's height, both metres.
+final class _PipeAndFloat {
+  const _PipeAndFloat(this.heightGap, this.ballHeight);
+
+  final double heightGap;
+  final double ballHeight;
 }

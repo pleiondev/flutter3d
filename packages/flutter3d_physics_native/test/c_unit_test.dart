@@ -142,7 +142,7 @@ void main() {
           ? '${(await Process.run('xcrun', const <String>['--show-sdk-path'])).stdout}'
                 .trim()
           : null;
-      final builds = <Future<(String, ProcessResult)>>[
+      final builds = <Future<_Build>>[
         for (final precision in const <String>['f32', 'f64'])
           for (final source in coreSources)
             Process.run('clang', <String>[
@@ -163,10 +163,10 @@ void main() {
               source,
               '-o',
               '/dev/null',
-            ]).then((r) => ('$source ($precision)', r)),
+            ]).then((r) => _Build('$source ($precision)', r)),
       ];
       final failed = <String>[
-        for (final (name, built) in await Future.wait(builds))
+        for (final _Build(:name, :built) in await Future.wait(builds))
           if (built.exitCode != 0) '$name:\n${built.stdout}${built.stderr}',
       ];
       expect(failed, isEmpty, reason: failed.join('\n'));
@@ -191,4 +191,12 @@ void main() {
       await hash(const <String>[]),
     );
   });
+}
+
+/// A source compiled at a precision, and how the compiler answered.
+final class _Build {
+  const _Build(this.name, this.built);
+
+  final String name;
+  final ProcessResult built;
 }

@@ -32,45 +32,45 @@ void main() {
     // The reference reports one point per pair; the core reports a whole
     // face for two boxes, every point at the reference's depth, along its
     // normal.
-    final cases = <(CollisionShape, Vector3, CollisionShape, Vector3)>[
-      (
+    final cases = <_Pairing>[
+      _Pairing(
         CollisionSphere(0.5),
         Vector3(0.0, 0.95, 0.0),
         CollisionSphere(0.5),
         Vector3.zero(),
       ),
-      (
+      _Pairing(
         CollisionSphere(0.3),
         Vector3(0.1, 0.0, 0.79),
         CollisionSphere(0.5),
         Vector3.zero(),
       ),
-      (
+      _Pairing(
         CollisionSphere(0.25),
         Vector3(0.2, 0.74, 0.1),
         CollisionBox(Vector3.all(0.5)),
         Vector3.zero(),
       ),
-      (
+      _Pairing(
         CollisionSphere(0.25),
         Vector3(0.65, 0.65, 0.0),
         CollisionBox(Vector3.all(0.5)),
         Vector3.zero(),
       ),
-      (
+      _Pairing(
         CollisionBox(Vector3(0.5, 0.25, 0.5)),
         Vector3(0.2, 0.74, -0.1),
         CollisionBox(Vector3(1.0, 0.5, 1.0)),
         Vector3.zero(),
       ),
-      (
+      _Pairing(
         CollisionBox(Vector3.all(0.2)),
         Vector3(1.19, 0.1, 0.0),
         CollisionBox(Vector3.all(1.0)),
         Vector3.zero(),
       ),
     ];
-    for (final (sa, at, sb, bt) in cases) {
+    for (final _Pairing(:sa, :at, :sb, :bt) in cases) {
       final w = NativeWorld()..gravity = Vector3.zero();
       addTearDown(w.dispose);
       final a = w.addBody(position: at);
@@ -234,11 +234,11 @@ void main() {
     for (var i = 0; i < 240; i++) {
       world.step(1.0 / 60.0);
     }
-    for (final (body, height) in <(NativeBody, double)>[
-      (cylinder, 1.0),
-      (cone, 0.25),
-      (cube, 0.5),
-      (rounded, 0.5),
+    for (final _Resting(:body, :height) in <_Resting>[
+      _Resting(cylinder, 1.0),
+      _Resting(cone, 0.25),
+      _Resting(cube, 0.5),
+      _Resting(rounded, 0.5),
     ]) {
       expect(world.positionOf(body).y, closeTo(height, 0.01));
       expect(world.isAsleep(body), isTrue);
@@ -269,11 +269,11 @@ void main() {
         NativeShape.box(Vector3(0.6, 0.025, 0.4)),
         at: Vector3(0.0, 0.725, 0.0),
       ),
-      for (final (x, z) in const <(double, double)>[
-        (-0.55, -0.35),
-        (0.55, -0.35),
-        (-0.55, 0.35),
-        (0.55, 0.35),
+      for (final _Spot(:x, :z) in const <_Spot>[
+        _Spot(-0.55, -0.35),
+        _Spot(0.55, -0.35),
+        _Spot(-0.55, 0.35),
+        _Spot(0.55, 0.35),
       ])
         NativeCompoundPart(
           NativeShape.box(Vector3(0.03, 0.35, 0.03)),
@@ -496,4 +496,30 @@ void main() {
     expect(move.hitCeiling, isFalse);
     expect(move.groundNormal.y, closeTo(1.0, 1e-4));
   });
+}
+
+/// Two shapes and where each stands.
+final class _Pairing {
+  const _Pairing(this.sa, this.at, this.sb, this.bt);
+
+  final CollisionShape sa;
+  final Vector3 at;
+  final CollisionShape sb;
+  final Vector3 bt;
+}
+
+/// A body and the height, metres, it comes to rest at.
+final class _Resting {
+  const _Resting(this.body, this.height);
+
+  final NativeBody body;
+  final double height;
+}
+
+/// A place on the floor, metres.
+final class _Spot {
+  const _Spot(this.x, this.z);
+
+  final double x;
+  final double z;
 }

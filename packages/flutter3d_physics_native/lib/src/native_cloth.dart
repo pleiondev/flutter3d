@@ -85,17 +85,17 @@ final class CoreClothMesh {
     ];
     final edges = <ClothEdge>[];
     final compliances = <double>[];
-    const links = <(int, int, bool)>[
-      (1, 0, true),
-      (0, 1, true),
-      (1, 1, false),
-      (1, -1, false),
-      (2, 0, false),
-      (0, 2, false),
+    const links = <_GridLink>[
+      _GridLink(1, 0, structural: true),
+      _GridLink(0, 1, structural: true),
+      _GridLink(1, 1, structural: false),
+      _GridLink(1, -1, structural: false),
+      _GridLink(2, 0, structural: false),
+      _GridLink(0, 2, structural: false),
     ];
     for (var j = 0; j < rows; j++) {
       for (var i = 0; i < columns; i++) {
-        for (final (di, dj, structural) in links) {
+        for (final _GridLink(:di, :dj, :structural) in links) {
           final ii = i + di;
           final jj = j + dj;
           if (ii < 0 || ii >= columns || jj < 0 || jj >= rows) continue;
@@ -564,4 +564,14 @@ final class NativeCloth implements ClothSystem {
     c.f3d_cloth_destroy(_c);
     _c = 0;
   }
+}
+
+/// A constraint from a grid particle to the one [di] columns and [dj] rows
+/// on; [structural] for the stretch, otherwise the bend.
+final class _GridLink {
+  const _GridLink(this.di, this.dj, {required this.structural});
+
+  final int di;
+  final int dj;
+  final bool structural;
 }

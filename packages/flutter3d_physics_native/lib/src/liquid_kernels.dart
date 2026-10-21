@@ -540,7 +540,7 @@ final class _Substeps {
       _collide(x, i);
     }
     _holdDensity(x, artificial: false, until: 1e-3);
-    final (start, list) = _neighbours(x);
+    final _NeighbourRows(:start, :list) = _neighbours(x);
     final density = Float64List(n);
     final normal = Float64List(3 * n);
     loops
@@ -561,7 +561,10 @@ final class _Substeps {
     for (var i = 0; i < n; i++) {
       _advance(p, i, dt);
     }
-    final (nearStart, nearList) = _holdDensity(p, artificial: true);
+    final _NeighbourRows(start: nearStart, list: nearList) = _holdDensity(
+      p,
+      artificial: true,
+    );
     for (var k = 0; k < 3 * n; k++) {
       v[k] = (p[k] - x[k]) * (1.0 / dt);
     }
@@ -583,13 +586,13 @@ final class _Substeps {
   /// the motion's iterations at most, or fewer once none is compressed by
   /// more than [until] of it; returns the neighbour rows found where [p]
   /// stood at the start.
-  (Int32List, Int32List) _holdDensity(
+  _NeighbourRows _holdDensity(
     Float64List p, {
     required bool artificial,
     double until = 0.0,
   }) {
     final rows = _neighbours(p);
-    final (start, list) = rows;
+    final _NeighbourRows(:start, :list) = rows;
     _part(p, start, list);
     final lambda = Float64List(n);
     final crowd = Float64List(n);
@@ -687,7 +690,7 @@ final class _Substeps {
   /// compressed rows, in one order on every machine: the particles sorted
   /// by cell and then index, and each particle's row its 27 cells in x,
   /// then y, then z order, each cell's particles by index.
-  (Int32List, Int32List) _neighbours(Float64List x) {
+  _NeighbourRows _neighbours(Float64List x) {
     final cx = Int32List(n);
     final cy = Int32List(n);
     final cz = Int32List(n);
@@ -739,8 +742,17 @@ final class _Substeps {
       }
       start[i + 1] = list.length;
     }
-    return (start, Int32List.fromList(list));
+    return _NeighbourRows(start, Int32List.fromList(list));
   }
+}
+
+/// Each particle's neighbours as compressed rows: particle i's are
+/// `list[start[i]]` up to `list[start[i + 1]]`.
+final class _NeighbourRows {
+  const _NeighbourRows(this.start, this.list);
+
+  final Int32List start;
+  final Int32List list;
 }
 
 /// The liquid with its pair loops on the native lanes, for a run under
