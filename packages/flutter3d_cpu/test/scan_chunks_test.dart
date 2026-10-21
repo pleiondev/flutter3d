@@ -54,7 +54,12 @@ final MeshData _split = clusterMesh(
   minTriangles: 128,
 );
 
-typedef _Frame = ({Float32List pixels, int triangles});
+final class _Frame {
+  const _Frame({required this.pixels, required this.triangles});
+
+  final Float32List pixels;
+  final int triangles;
+}
 
 /// Draws the scan (whole or [split]) from each of [eyes] in turn, through one
 /// renderer, so the later frames repack the buffers the first one made.
@@ -117,7 +122,7 @@ List<_Frame> _render({
           ],
           settings: RenderSettings(occlusion: occlusion),
         );
-        return (
+        return _Frame(
           pixels: device.readHdrPixels(result.frame),
           triangles: result.triangles,
         );

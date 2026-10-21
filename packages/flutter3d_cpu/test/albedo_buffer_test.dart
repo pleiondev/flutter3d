@@ -55,10 +55,7 @@ final class _AlbedoProbe extends RenderNode {
   }
 }
 
-({CpuDevice device, Renderer renderer, Scene scene, CameraNode camera}) _stage(
-  RenderMaterial material, {
-  int attachments = 3,
-}) {
+_Stage _stage(RenderMaterial material, {int attachments = 3}) {
   final device = CpuDevice(
     width: _size,
     height: _size,
@@ -72,7 +69,7 @@ final class _AlbedoProbe extends RenderNode {
         ..setPosition(0.0, 0.0, -2.0),
     )
     ..add(camera);
-  return (
+  return _Stage(
     device: device,
     renderer: Renderer.create(device: device),
     scene: scene,
@@ -159,4 +156,19 @@ void main() {
     );
     expect(probe.last, isNull);
   });
+}
+
+/// A device, a renderer on it, and a scene with its camera.
+final class _Stage {
+  const _Stage({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
 }

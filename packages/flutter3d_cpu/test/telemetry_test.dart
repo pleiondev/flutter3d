@@ -16,7 +16,12 @@ import 'package:vector_math/vector_math.dart';
 
 const int _size = 16;
 
-typedef _Stage = ({Renderer renderer, Scene scene});
+final class _Stage {
+  const _Stage({required this.renderer, required this.scene});
+
+  final Renderer renderer;
+  final Scene scene;
+}
 
 _Stage _stage() {
   final device = CpuDevice(
@@ -36,7 +41,10 @@ _Stage _stage() {
     )
     ..add(LightNode()..setPosition(1.0, 2.0, 2.0))
     ..add(camera);
-  return (renderer: Renderer.create(device: device), scene: scene);
+  return _Stage(
+    renderer: Renderer.create(device: device),
+    scene: scene,
+  );
 }
 
 FrameResult _render(_Stage it, TelemetryLevel telemetry) => it.renderer.render(

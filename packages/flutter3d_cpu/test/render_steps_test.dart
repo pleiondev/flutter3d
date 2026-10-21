@@ -78,7 +78,17 @@ const RenderSettings _everything = RenderSettings(
   planarReflections: PlanarReflectionSettings(enabled: true),
 );
 
-typedef _Stage = ({CpuDevice device, Renderer renderer, Scene scene});
+final class _Stage {
+  const _Stage({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+}
 
 /// A floor, a box on it with an outline, a bright ball, a sun and a point
 /// lamp that both cast, a reflection probe, an irradiance field, a picture
@@ -157,7 +167,7 @@ _Stage _stage() {
   scene.addTextureView(
     CameraView.texture(device, camera: camera, width: 8, height: 8),
   );
-  return (
+  return _Stage(
     device: device,
     renderer: Renderer.create(device: device),
     scene: scene,

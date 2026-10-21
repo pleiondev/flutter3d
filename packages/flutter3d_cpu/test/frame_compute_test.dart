@@ -168,8 +168,13 @@ void main() {
       lanes: lanes,
     );
     expect(
-      (fast.site, fast.onLanes),
-      (null, true),
+      fast.site,
+      isNull,
+      reason: 'the lanes come ahead of the CPU executor',
+    );
+    expect(
+      fast.onLanes,
+      isTrue,
       reason: 'the lanes come ahead of the CPU executor',
     );
     final strict = await compute.placeHosted(

@@ -19,13 +19,21 @@ import 'package:vector_math/vector_math.dart';
 
 const int _size = 16;
 
-typedef _Room = ({
-  CpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  CameraNode camera,
-  IrradianceField field,
-});
+final class _Room {
+  const _Room({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+    required this.field,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
+  final IrradianceField field;
+}
 
 _Room _room() {
   final device = CpuDevice(
@@ -79,7 +87,7 @@ _Room _room() {
     )
     ..add(camera)
     ..irradianceField = field;
-  return (
+  return _Room(
     device: device,
     renderer: Renderer.create(device: device),
     scene: scene,

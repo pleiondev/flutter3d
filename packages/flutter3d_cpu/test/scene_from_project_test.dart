@@ -76,9 +76,9 @@ void main() {
   });
 
   test('a snapshot renders on the device a caller hands it', () async {
-    final sizes = <(int, int)>[];
+    final sizes = <List<int>>[];
     GraphicsDevice counting(int width, int height) {
-      sizes.add((width, height));
+      sizes.add(<int>[width, height]);
       return _cpuDevice(width, height);
     }
 

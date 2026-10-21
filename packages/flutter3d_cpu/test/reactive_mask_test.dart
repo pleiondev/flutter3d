@@ -66,13 +66,21 @@ final class _VelocityProbe extends RenderNode {
   }
 }
 
-typedef _Staged = ({
-  CpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  CameraView view,
-  _VelocityProbe probe,
-});
+final class _Staged {
+  const _Staged({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.view,
+    required this.probe,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraView view;
+  final _VelocityProbe probe;
+}
 
 /// A dark wall six metres off, square to the camera, and whatever [extra]
 /// adds in front of it.
@@ -98,7 +106,7 @@ _Staged _staged({void Function(CpuDevice device, Scene scene)? extra}) {
     ..add(camera);
   extra?.call(device, scene);
   final probe = _VelocityProbe(device);
-  return (
+  return _Staged(
     device: device,
     renderer: Renderer.create(device: device)..renderSteps.addNode(probe),
     scene: scene,

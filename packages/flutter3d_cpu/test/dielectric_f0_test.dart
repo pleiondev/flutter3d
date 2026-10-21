@@ -35,10 +35,12 @@ void main() {
         'lib/src/cpu_shaders_lit.dart',
         'lib/src/cpu_shaders_reflections.dart',
       ])
-        for (final (index, line) in _code(
-          File(path).readAsStringSync(),
-        ).split('\n').indexed)
-          if (literal.hasMatch(line)) '$path:${index + 1}: ${line.trim()}',
+        for (final lines in <List<String>>[
+          _code(File(path).readAsStringSync()).split('\n'),
+        ])
+          for (var index = 0; index < lines.length; index++)
+            if (literal.hasMatch(lines[index]))
+              '$path:${index + 1}: ${lines[index].trim()}',
     ];
     expect(found, isEmpty);
   });
