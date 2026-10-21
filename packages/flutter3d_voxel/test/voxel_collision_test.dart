@@ -145,8 +145,10 @@ void main() {
 
     // A shaft two wide, down to the floor's last layer.
     for (var y = 1; y < 4; y++) {
-      for (final (x, z) in const <(int, int)>[(8, 8), (8, 9), (9, 8), (9, 9)]) {
-        world.edit(x, y, z, Voxels.empty);
+      for (var x = 8; x <= 9; x++) {
+        for (var z = 8; z <= 9; z++) {
+          world.edit(x, y, z, Voxels.empty);
+        }
       }
     }
     collision.refresh(world.drainChanges().chunks);
