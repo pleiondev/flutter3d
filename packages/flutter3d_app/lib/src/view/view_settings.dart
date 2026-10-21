@@ -231,11 +231,18 @@ final class FrameDemand {
 
   /// A frame only when one is asked for: when the view is built again — a
   /// still picture whose parent rebuilds it when something changed — or when
-  /// `Flutter3dEngine.requestFrame` is called, by an orbit that moved the
-  /// camera or a loader whose model landed.
+  /// `Flutter3dEngine.requestFrame` is called, by a loader whose model
+  /// landed or a scroll that moved the camera in.
   ///
   /// **A requested frame draws as a rebuilt one does**: the scene as it
   /// stands, with nothing stepped and no frame callback called between.
+  ///
+  /// **Motion holds the view** (`Flutter3dEngine.keepDrawing`): while a
+  /// hold is live the view draws and steps on every refresh, as
+  /// [continuous] does, and when the last goes it draws once more and waits
+  /// again. An `OrbitCamera3D` holds while a finger drags it and while a
+  /// fling spins down, a `Model3D` while its clip plays, a `Particles3D`
+  /// while it emits or has particles in the air.
   static const FrameDemand onRequest = FrameDemand._('onRequest');
 
   /// Every policy this version names, in declaration order. A later version
@@ -299,7 +306,9 @@ final class ViewSettings {
   /// When the view draws: [FrameDemand.continuous], on every display
   /// refresh with the loop stepped before each, by default;
   /// [FrameDemand.onRequest] only when the view is built again or a frame is
-  /// requested (`Flutter3dEngine.requestFrame`), stepping nothing between.
+  /// requested (`Flutter3dEngine.requestFrame`), stepping nothing between,
+  /// and on every refresh again while something holds it
+  /// (`Flutter3dEngine.keepDrawing`).
   final FrameDemand frames;
 
   /// Frames a second this view is drawn at most, held to a whole number of

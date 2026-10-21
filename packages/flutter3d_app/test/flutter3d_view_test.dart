@@ -65,6 +65,40 @@ Widget _capped(
   ),
 );
 
+/// A view drawing as [demand] says that tells [onDrawn] of every frame it
+/// presents and adds every step to [steps].
+Widget _counted(
+  FakeBackend device, {
+  required FrameDemand demand,
+  required VoidCallback onDrawn,
+  required List<FrameInfo> steps,
+  void Function(Flutter3dEngine engine)? onCreated,
+}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: SizedBox(
+    width: 32,
+    height: 24,
+    child: Flutter3dView(
+      device: DeviceSettings(
+        device: device,
+        presenter:
+            (
+              GraphicsDevice device,
+              TextureHandle frame, {
+              BoxFit fit = BoxFit.fill,
+              FilterQuality quality = FilterQuality.none,
+            }) {
+              onDrawn();
+              return const SizedBox.expand();
+            },
+      ),
+      view: ViewSettings(frames: demand, warmUp: false),
+      onFrame: (EngineFrame f) => steps.add(f.frame),
+      onCreated: onCreated,
+    ),
+  ),
+);
+
 /// Pumps [count] refreshes of a 60 Hz display.
 Future<void> _refreshes(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
@@ -161,6 +195,151 @@ void main() {
     expect(drawn, built + 1);
     await _refreshes(tester, 10);
     expect(drawn, built + 1, reason: 'one request, one frame');
+  });
+
+  group('a hold on a view that draws on request', () {
+    testWidgets('has it draw and step every refresh, and draw once more '
+        'when it goes', (tester) async {
+      // Mutation: leave `_requested()` out of `_holdsChanged`. The ticker
+      // stops after its last step and what that step moved is never shown.
+      var drawn = 0;
+      final steps = <FrameInfo>[];
+      Flutter3dEngine? engine;
+      await tester.pumpWidget(
+        _counted(
+          FakeBackend(),
+          demand: FrameDemand.onRequest,
+          onDrawn: () => drawn++,
+          steps: steps,
+          onCreated: (e) => engine = e,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await _refreshes(tester, 5);
+      final resting = drawn;
+      expect(steps, isEmpty, reason: 'nothing held, nothing stepped');
+
+      final hold = engine!.keepDrawing();
+      await _refreshes(tester, 10);
+      expect(steps.length, greaterThanOrEqualTo(9));
+      expect(drawn - resting, greaterThanOrEqualTo(9));
+
+      hold.cancel();
+      final stepped = steps.length;
+      final held = drawn;
+      await tester.pump();
+      expect(drawn, held + 1, reason: 'the last state shown');
+      await _refreshes(tester, 10);
+      expect(drawn, held + 1, reason: 'resting again');
+      expect(steps, hasLength(stepped), reason: 'nothing stepped once let go');
+      hold.cancel();
+      await _refreshes(tester, 3);
+      expect(drawn, held + 1, reason: 'a second cancel is the first');
+    });
+
+    testWidgets('is counted: the view rests only when the last goes', (
+      tester,
+    ) async {
+      // Mutation: keep a bool rather than a count. The first cancel stops
+      // the view while the second hold still wants it drawing.
+      final steps = <FrameInfo>[];
+      Flutter3dEngine? engine;
+      await tester.pumpWidget(
+        _counted(
+          FakeBackend(),
+          demand: FrameDemand.onRequest,
+          onDrawn: () {},
+          steps: steps,
+          onCreated: (e) => engine = e,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      final first = engine!.keepDrawing();
+      final second = engine!.keepDrawing();
+      await _refreshes(tester, 3);
+      first
+        ..cancel()
+        ..cancel();
+      final before = steps.length;
+      await _refreshes(tester, 5);
+      expect(steps.length - before, greaterThanOrEqualTo(4));
+      second.cancel();
+      await tester.pump();
+      final after = steps.length;
+      await _refreshes(tester, 5);
+      expect(steps, hasLength(after));
+    });
+
+    testWidgets('taken as the engine is made steps from the first frame', (
+      tester,
+    ) async {
+      // Mutation: start the ticker at open only for `continuous`. A hold
+      // taken in `onCreated` then waits for something else to wake the view.
+      final steps = <FrameInfo>[];
+      await tester.pumpWidget(
+        _counted(
+          FakeBackend(),
+          demand: FrameDemand.onRequest,
+          onDrawn: () {},
+          steps: steps,
+          onCreated: (e) => e.keepDrawing(),
+        ),
+      );
+      await tester.pump();
+      await _refreshes(tester, 5);
+      expect(steps.length, greaterThanOrEqualTo(4));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('changes nothing for a view drawing continuously', (
+      tester,
+    ) async {
+      // Mutation: stop the ticker whenever the last hold goes, whatever the
+      // view's demand.
+      final steps = <FrameInfo>[];
+      Flutter3dEngine? engine;
+      await tester.pumpWidget(
+        _counted(
+          FakeBackend(),
+          demand: FrameDemand.continuous,
+          onDrawn: () {},
+          steps: steps,
+          onCreated: (e) => engine = e,
+        ),
+      );
+      await tester.pump();
+      engine!.keepDrawing().cancel();
+      final before = steps.length;
+      await _refreshes(tester, 5);
+      expect(steps.length - before, greaterThanOrEqualTo(4));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('does nothing once the view has gone', (tester) async {
+      // Mutation: keep `_onHoldsChanged` set in the engine's `_dispose` and
+      // drop the `mounted` checks in `_holdsChanged` and `_requested`; the
+      // cancel then marks a disposed view for a rebuild, which throws.
+      Flutter3dEngine? engine;
+      await tester.pumpWidget(
+        _counted(
+          FakeBackend(),
+          demand: FrameDemand.onRequest,
+          onDrawn: () {},
+          steps: <FrameInfo>[],
+          onCreated: (e) => engine = e,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      final live = engine!.keepDrawing();
+      await tester.pumpWidget(const SizedBox());
+      live.cancel();
+      engine!.keepDrawing().cancel();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
   });
 
   test('a frame demand is read back by its name, and a later one is not '

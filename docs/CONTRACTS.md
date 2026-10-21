@@ -1263,9 +1263,20 @@ what it shows, and what two of them may share.
   the view is built again or when `Flutter3dEngine.requestFrame()` is
   called, and a requested frame draws as a rebuilt one does: the scene as
   it stands, with nothing stepped and no frame callback called. A minor may
-  add reasons to draw (an orbit settling, an upload landing) as further
-  `FrameDemand`s, without a new field. `requestFrame` on a view that draws
-  continuously, or on one that has gone, does nothing and is not an error.
+  add reasons to draw as further `FrameDemand`s, without a new field.
+  `requestFrame` on a view that draws continuously, or on one that has
+  gone, does nothing and is not an error.
+- **Motion holds a view that draws on request.** While at least one
+  `Registration` from `Flutter3dEngine.keepDrawing()` is live, a view on
+  `FrameDemand.onRequest` draws and steps on every refresh exactly as
+  `continuous` does; when the last is cancelled it draws one frame more,
+  showing where the last step left the scene, and draws on request again.
+  The holds are counted, cancelling one twice is cancelling it once, a
+  hold on a view that has gone does nothing, and under `continuous` holds
+  change nothing. The built-in widgets hold for motion that goes on with
+  time (`OrbitCamera3D` while dragged and while a fling spins, `Model3D`
+  while its clip plays, `Particles3D` while particles are in the air) and
+  ask for one frame for a change made once (a scroll, a model landing).
 - **A view whose drawn alpha is below 1 shows what is behind it,
   premultiplied**, on all four presenters (Impeller, WebGL2, WebGPU, the
   CPU's): the frame's colour is already multiplied by its alpha, which is

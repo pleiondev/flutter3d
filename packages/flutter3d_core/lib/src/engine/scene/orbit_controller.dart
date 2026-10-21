@@ -375,6 +375,11 @@ final class OrbitController {
 
   /// Advances a turn by [seconds] of wall clock. Does nothing when none is
   /// playing, so a viewport can call it every frame without asking first.
+  ///
+  /// A view that draws only on request steps nothing between requests, so
+  /// a caller driving this from one holds it drawing
+  /// (`Flutter3dEngine.keepDrawing` in `flutter3d_app`) from [animateTo]
+  /// until [isTurning] is false.
   void update(double seconds) {
     if (_turnLength <= 0.0) return;
     _turnAt += seconds;

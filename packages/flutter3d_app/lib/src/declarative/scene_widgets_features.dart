@@ -455,6 +455,11 @@ class _Contributor3DState extends State<Contributor3D> {
 /// where new particles are born. [system], when given, is simulated and
 /// drawn in place of one of this widget's own — for a game that also bursts
 /// into it imperatively.
+///
+/// **It holds a view that draws on request** (`Flutter3dEngine.keepDrawing`)
+/// while it emits or has particles in the air, so they fly and die out;
+/// once the last has gone the view rests again. A burst a game makes into
+/// [system] by hand is the game's to hold.
 final class Particles3D extends Spatial3D {
   /// Particles of [effect], emitting none until [perSecond] says, in a
   /// system of 512 seeded with nought unless said otherwise.
@@ -540,10 +545,35 @@ class _Particles3DState extends _SpatialState<Particles3D, SceneNode>
         perSecond: widget.visible ? widget.perSecond : 0.0,
       )
       ..update(seconds);
+    _followMotion();
+  }
+
+  /// The particles' hold on the view while they move.
+  final _FrameHold _hold = _FrameHold();
+
+  /// Holds the view while new particles are born or live ones are still in
+  /// the air, unless reduce motion stops them; lets go otherwise.
+  void _followMotion() => _hold.follow(
+    _host?.engine,
+    moving:
+        mounted &&
+        !(widget.respectReduceMotion && _reduceMotion(context)) &&
+        ((widget.visible && widget.perSecond > 0.0) || _system.aliveCount > 0),
+  );
+
+  @override
+  void apply(SceneNode node, _Scene3DScope scope) => _followMotion();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduce motion turned on or off.
+    _followMotion();
   }
 
   @override
   void dispose() {
+    _hold.release();
     _followsOrigin?.cancel();
     _contributor?.cancel();
     _host?.animated.remove(this);

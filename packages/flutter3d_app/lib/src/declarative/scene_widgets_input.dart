@@ -22,6 +22,12 @@ part of 'scene_widgets.dart';
 /// fling keeps turning and slows by [damping] per second; null stops dead
 /// on release. Through `OrbitController` underneath.
 ///
+/// **It keeps a view that draws on request drawing while it moves**
+/// ([holdsFrames]): from the moment a drag or a pinch starts until the
+/// fingers lift, and on through a fling until it slows below a pixel a
+/// second, the view draws and steps every refresh; a scroll of the wheel
+/// asks for one frame. Under `FrameDemand.continuous` this changes nothing.
+///
 /// Only a [Scene3D] hands it gestures; under `SceneWidgets.mount` it is a
 /// camera at its starting place.
 final class OrbitCamera3D extends Spatial3D {
@@ -39,6 +45,7 @@ final class OrbitCamera3D extends Spatial3D {
     this.zoomSpeed = 0.002,
     this.damping = 6.0,
     this.projection = const PerspectiveProjection(),
+    this.holdsFrames = true,
     super.children,
   });
 
@@ -76,12 +83,30 @@ final class OrbitCamera3D extends Spatial3D {
   /// How the view is projected onto the frame: perspective or orthographic.
   final Projection projection;
 
+  /// Whether the orbit holds a view that draws on request
+  /// (`FrameDemand.onRequest`) drawing and stepping every refresh while a
+  /// finger drags or pinches it and while a fling spins
+  /// (`Flutter3dEngine.keepDrawing`). True by default, for a model viewer
+  /// that sleeps between touches.
+  ///
+  /// **False is for an application that holds the view itself**, or wants
+  /// no stepping at all: each turn, pinch and scroll then only asks for a
+  /// frame (`Flutter3dEngine.requestFrame`), so the camera follows the
+  /// finger but a fling does not spin on under `onRequest`.
+  final bool holdsFrames;
+
   @override
   State<OrbitCamera3D> createState() => _OrbitCamera3DState();
 }
 
 /// What a [Scene3D] drives with its gestures.
 abstract interface class _Orbit {
+  /// A drag or a pinch began on it.
+  void grab();
+
+  /// The drag or pinch [grab] began ended, after any [fling].
+  void letGo();
+
   /// A drag of [delta] logical pixels.
   void turn(Offset delta);
 
@@ -164,20 +189,59 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
       widget.maxDistance,
     );
     _orbit.apply();
+    // A fling with no damping left would never stop, and a hold the widget
+    // no longer wants is let go.
+    if (widget.damping == null) _spin = Offset.zero;
+    _followMotion();
+  }
+
+  /// Whether a drag or a pinch is on the orbit now.
+  bool _grabbed = false;
+
+  /// The orbit's hold on the view while it is grabbed or spinning.
+  final _FrameHold _hold = _FrameHold();
+
+  /// Holds the view while the orbit moves by the person's hand or by its
+  /// own fling, when [OrbitCamera3D.holdsFrames] says so; lets go otherwise.
+  void _followMotion() => _hold.follow(
+    _scope?.host.engine,
+    moving: mounted && widget.holdsFrames && (_grabbed || _spin != Offset.zero),
+  );
+
+  /// The camera moved once: a frame shows it, under a view that draws on
+  /// request and is not held already.
+  void _moved() => _scope?.host.engine?.requestFrame();
+
+  @override
+  void grab() {
+    _grabbed = true;
+    _followMotion();
+  }
+
+  @override
+  void letGo() {
+    _grabbed = false;
+    _followMotion();
   }
 
   @override
   void turn(Offset delta) {
     _spin = Offset.zero;
     _orbit.rotate(delta.dx, delta.dy);
+    _moved();
   }
 
   @override
-  void zoom(double factor) => _orbit.zoom(factor);
+  void zoom(double factor) {
+    _orbit.zoom(factor);
+    _moved();
+  }
 
   @override
-  void scroll(double pixels) =>
-      _orbit.zoom(math.exp(pixels * widget.zoomSpeed));
+  void scroll(double pixels) {
+    _orbit.zoom(math.exp(pixels * widget.zoomSpeed));
+    _moved();
+  }
 
   @override
   void fling(Offset velocity) {
@@ -192,10 +256,12 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
     _spin *= math.exp(-damping * seconds);
     // Below a pixel a second the turn is no longer seen.
     if (_spin.distanceSquared < 1.0) _spin = Offset.zero;
+    _followMotion();
   }
 
   @override
   void dispose() {
+    _hold.release();
     _shifts?.cancel();
     final host = _scope?.host;
     if (host != null) {
@@ -283,6 +349,9 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
   double _lastScale = 1.0;
   int _pointers = 0;
 
+  /// The orbit a drag or a pinch began on, let go when it ends.
+  _Orbit? _grabbed;
+
   CameraNode get _drawnThrough;
 
   @override
@@ -339,6 +408,8 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
           ? (ScaleStartDetails details) {
               _lastScale = 1.0;
               _pointers = details.pointerCount;
+              _grabbed?.letGo();
+              _grabbed = orbits.lastOrNull?..grab();
             }
           : null,
       onScaleUpdate: _listensForDrags
@@ -360,6 +431,8 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
               if (orbits.isNotEmpty && _pointers < 2) {
                 orbits.last.fling(details.velocity.pixelsPerSecond);
               }
+              _grabbed?.letGo();
+              _grabbed = null;
             }
           : null,
       child: view,

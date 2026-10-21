@@ -40,6 +40,7 @@ Widget _scene(
   List<Widget> children, {
   void Function(Scene3DController)? onCreated,
   FrameDemand frames = FrameDemand.onRequest,
+  _Frames? count,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
@@ -48,17 +49,38 @@ Widget _scene(
       height: _height,
       child: Scene3D(
         key: _sceneKey,
-        device: DeviceSettings(device: device, presenter: _noPresenter),
+        device: DeviceSettings(
+          device: device,
+          presenter: count == null ? _noPresenter : count.present,
+        ),
         view: ViewSettings(
           frames: frames,
+          warmUp: false,
           settings: const RenderSettings(bloom: BloomSettings(enabled: false)),
         ),
         onCreated: onCreated,
+        onFrame: count == null ? null : (EngineFrame _) => count.stepped++,
         children: children,
       ),
     ),
   ),
 );
+
+/// The frames a scene drew and the steps it took, counted.
+final class _Frames {
+  int drawn = 0;
+  int stepped = 0;
+
+  Widget present(
+    GraphicsDevice device,
+    TextureHandle frame, {
+    BoxFit fit = BoxFit.contain,
+    FilterQuality quality = FilterQuality.low,
+  }) {
+    drawn++;
+    return const SizedBox.expand();
+  }
+}
 
 /// Pumps until the device is open, the children built, and the gestures
 /// they asked for attached.
@@ -67,6 +89,7 @@ Future<Scene3DController> _pump(
   CpuDevice device,
   List<Widget> children, {
   FrameDemand frames = FrameDemand.onRequest,
+  _Frames? count,
 }) async {
   Scene3DController? controller;
   await tester.pumpWidget(
@@ -75,6 +98,7 @@ Future<Scene3DController> _pump(
       children,
       onCreated: (c) => controller = c,
       frames: frames,
+      count: count,
     ),
   );
   for (var i = 0; i < 4; i++) {
@@ -300,6 +324,134 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   });
+
+  group('OrbitCamera3D under a view that draws on request', () {
+    testWidgets('a drag draws and steps the view while the finger is down', (
+      tester,
+    ) async {
+      // Mutation: leave `grab` out of `onScaleStart`. The drag still moves
+      // the camera and asks for frames, but nothing is stepped meanwhile.
+      final count = _Frames();
+      final controller = await _pump(tester, _device(), const <Widget>[
+        OrbitCamera3D(distance: 4.0, pitch: 0.0, damping: null),
+      ], count: count);
+      await _refreshes(tester, 3);
+      final resting = count.drawn;
+      expect(count.stepped, 0);
+
+      final finger = await tester.startGesture(_middle);
+      for (var i = 0; i < 8; i++) {
+        await finger.moveBy(const Offset(-12.0, 0.0));
+        await _refreshes(tester, 1);
+      }
+      expect(count.drawn - resting, greaterThanOrEqualTo(6));
+      expect(count.stepped, greaterThanOrEqualTo(6));
+      expect(
+        controller.camera.sceneMatrix.getTranslation().x.abs(),
+        greaterThan(0.3),
+      );
+      await finger.up();
+      await tester.pump();
+      final lifted = (count.drawn, count.stepped);
+      await _refreshes(tester, 10);
+      expect((count.drawn, count.stepped), lifted, reason: 'let go, at rest');
+    });
+
+    testWidgets('a fling spins down to rest, and then the frames stop', (
+      tester,
+    ) async {
+      // Mutation: hold only while `_grabbed`. The finger lifts, the hold
+      // goes with it, and the spin never advances.
+      final count = _Frames();
+      final controller = await _pump(tester, _device(), const <Widget>[
+        OrbitCamera3D(distance: 4.0, pitch: 0.0),
+      ], count: count);
+      Vector3 at() => controller.camera.sceneMatrix.getTranslation();
+      await tester.flingFrom(_middle, const Offset(-150.0, 0.0), 1500.0);
+      await _refreshes(tester, 1);
+      final released = at();
+      await _refreshes(tester, 6);
+      expect(at().distanceTo(released), greaterThan(1e-3), reason: 'spinning');
+      // e^(−6·t) of 1500 px/s falls below 1 px/s in about 1.2 s.
+      await _refreshes(tester, 120);
+      final settled = at();
+      final rest = (count.drawn, count.stepped);
+      await _refreshes(tester, 10);
+      expect((count.drawn, count.stepped), rest, reason: 'at rest, asleep');
+      expect(at().distanceTo(settled), lessThan(1e-9));
+    });
+
+    testWidgets('with holdsFrames false a drag only asks for frames', (
+      tester,
+    ) async {
+      // Mutation: ignore `holdsFrames`, and the drag steps the view.
+      final count = _Frames();
+      final controller = await _pump(tester, _device(), const <Widget>[
+        OrbitCamera3D(distance: 4.0, pitch: 0.0, holdsFrames: false),
+      ], count: count);
+      Vector3 at() => controller.camera.sceneMatrix.getTranslation();
+      final resting = count.drawn;
+      final finger = await tester.startGesture(_middle);
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(const Offset(-12.0, 0.0));
+        await _refreshes(tester, 1);
+      }
+      expect(count.drawn - resting, greaterThanOrEqualTo(4), reason: 'asked');
+      await finger.up();
+      final released = at();
+      await _refreshes(tester, 10);
+      expect(count.stepped, 0, reason: 'nothing stepped, ever');
+      expect(at().distanceTo(released), lessThan(1e-9), reason: 'no spin');
+    });
+
+    testWidgets('a scroll asks for a frame', (tester) async {
+      // Mutation: leave `_moved` out of `scroll`, and the camera moves in
+      // where nobody sees it.
+      final count = _Frames();
+      await _pump(tester, _device(), const <Widget>[
+        OrbitCamera3D(distance: 4.0),
+      ], count: count);
+      final resting = count.drawn;
+      tester.binding.handlePointerEvent(
+        PointerScrollEvent(
+          position: _middle,
+          scrollDelta: const Offset(0.0, -100.0),
+        ),
+      );
+      await _refreshes(tester, 3);
+      expect(count.drawn, resting + 1);
+      expect(count.stepped, 0);
+    });
+
+    testWidgets('an orbit taken out mid-spin lets the view rest', (
+      tester,
+    ) async {
+      // Mutation: leave `_hold.release()` out of `dispose`. The hold
+      // outlives the orbit and the view draws every refresh for ever.
+      final count = _Frames();
+      final device = _device();
+      await _pump(tester, device, const <Widget>[
+        OrbitCamera3D(distance: 4.0, pitch: 0.0, damping: 0.1),
+      ], count: count);
+      await tester.flingFrom(_middle, const Offset(-150.0, 0.0), 1500.0);
+      await _refreshes(tester, 3);
+      final spinning = count.stepped;
+      await _refreshes(tester, 3);
+      expect(count.stepped, greaterThan(spinning));
+      await tester.pumpWidget(_scene(device, const <Widget>[], count: count));
+      await tester.pump();
+      final gone = count.stepped;
+      await _refreshes(tester, 10);
+      expect(count.stepped, gone);
+    });
+  });
+}
+
+/// Pumps [count] refreshes of a 60 Hz display.
+Future<void> _refreshes(WidgetTester tester, int count) async {
+  for (var i = 0; i < count; i++) {
+    await tester.pump(const Duration(microseconds: 16667));
+  }
 }
 
 Matcher _closeTo(Vector3 expected) => predicate<Vector3>(
