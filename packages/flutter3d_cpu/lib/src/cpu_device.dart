@@ -1224,7 +1224,6 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
       owner: this,
       backend: data,
       lengthInBytes: descriptor.lengthInBytes,
-      hostReadable: usage.contains(BufferUsage.hostReadable),
       asVertices: as(BufferUsage.vertex, GeometryUsage.vertices),
       asIndices: as(BufferUsage.index, GeometryUsage.indices),
       usage: usage,

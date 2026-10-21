@@ -1297,7 +1297,6 @@ StorageBuffer webgpuCreateBuffer(
   return wrapStorageBuffer(
     backend: WebGpuStorage(buffer, length),
     lengthInBytes: length,
-    hostReadable: descriptor.usage.contains(BufferUsage.hostReadable),
     asIndices: view(BufferUsage.index),
     asVertices: view(BufferUsage.vertex),
     usage: descriptor.usage,

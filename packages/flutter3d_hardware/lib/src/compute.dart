@@ -41,7 +41,7 @@ final class StorageBuffer {
     required this.usage,
     this.asIndices,
     this.asVertices,
-  }) : hostReadable = usage.contains(BufferUsage.hostReadable);
+  });
 
   final void Function(StorageBuffer)? _release;
 
@@ -85,8 +85,9 @@ final class StorageBuffer {
   /// allocation from one that cannot, on every API that has either.
   ///
   /// Read from [usage], the one source of truth: whether it has
-  /// [BufferUsage.hostReadable].
-  final bool hostReadable;
+  /// [BufferUsage.hostReadable]. A getter since 1.0.0-rc.2, so it cannot
+  /// disagree with [usage].
+  bool get hostReadable => usage.contains(BufferUsage.hostReadable);
 
   /// The same memory as an index buffer a draw can bind, when it was asked
   /// for with `bindableAsIndices` — `H11`: a compute pass writes a draw's
@@ -256,13 +257,18 @@ abstract base class ComputeEncoder {
 /// `releaseStorageBuffer` is what the handle's `dispose` calls.
 ///
 /// **Say what it is for with [usage].** [hostReadable] is the pre-1.0 way to
-/// say one bit of it, still read when [usage] is absent: the buffer is then
-/// [BufferUsage.standardStorage], with [BufferUsage.hostReadable] when it is
-/// true. When both are given they must agree, or this throws an
-/// [ArgumentError] rather than make a handle whose two fields disagree.
+/// say one bit of it, deprecated since 1.0.0-rc.2 and still read when
+/// [usage] is absent: the buffer is then [BufferUsage.standardStorage], with
+/// [BufferUsage.hostReadable] when it is true. When both are given they must
+/// agree, or this throws an [ArgumentError] rather than make a handle whose
+/// usage says something else.
 StorageBuffer wrapStorageBuffer({
   required Object backend,
   required int lengthInBytes,
+  @Deprecated(
+    'Use usage with BufferUsage.hostReadable. '
+    'Deprecated in 1.0.0-rc.2, removed in 2.0.0.',
+  )
   bool? hostReadable,
   GeometryBuffer? asIndices,
   GeometryBuffer? asVertices,

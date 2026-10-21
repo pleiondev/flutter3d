@@ -79,7 +79,6 @@ StorageBuffer webglCreateBuffer(
   return wrapStorageBuffer(
     backend: WebGlBuffer(buffer, elementArray: elementArray),
     lengthInBytes: length,
-    hostReadable: usage.contains(BufferUsage.hostReadable),
     asIndices: view(BufferUsage.index),
     asVertices: view(BufferUsage.vertex),
     usage: usage,

@@ -556,7 +556,6 @@ final class WgpuComputeDevice extends GraphicsDevice
     final handle = wrapStorageBuffer(
       backend: buffer,
       lengthInBytes: descriptor.lengthInBytes,
-      hostReadable: descriptor.usage.contains(BufferUsage.hostReadable),
       usage: descriptor.usage,
       owner: this,
     );
