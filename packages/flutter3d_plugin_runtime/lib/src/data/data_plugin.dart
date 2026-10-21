@@ -561,12 +561,7 @@ final class DataPluginDocument {
     ];
     // An event a system publishes is declared, so a tool listing what the
     // plugin says lists it, and two plugins cannot claim one name.
-    for (final (what, published) in <(String, List<String>)>[
-      for (final system in wasm)
-        ('Wasm system "${system.system}"', system.events),
-      for (final system in expressions)
-        ('expression system "${system.system}"', system.events),
-    ]) {
+    void publishesDeclared(String what, List<String> published) {
       for (final event in published) {
         if (!declared.contains(event)) {
           throw DataPluginFormatException(
@@ -575,6 +570,13 @@ final class DataPluginDocument {
           );
         }
       }
+    }
+
+    for (final system in wasm) {
+      publishesDeclared('Wasm system "${system.system}"', system.events);
+    }
+    for (final system in expressions) {
+      publishesDeclared('expression system "${system.system}"', system.events);
     }
 
     for (final key in json.keys) {
@@ -750,10 +752,7 @@ final class DataPluginLoader {
         path: await _read(manifest, path, source),
     };
     // A module from a URL runs only as the bytes its declaration pinned.
-    for (final (module, sha256) in <(String, String?)>[
-      for (final system in document.wasm) (system.module, system.sha256),
-      for (final node in document.wasmRender) (node.module, node.sha256),
-    ]) {
+    void pinned(String module, String? sha256) {
       final refusal = wasmIntegrityRefusal(
         module,
         sha256,
@@ -761,6 +760,13 @@ final class DataPluginLoader {
         plugin: manifest.id,
       );
       if (refusal != null) throw WasmException(refusal);
+    }
+
+    for (final system in document.wasm) {
+      pinned(system.module, system.sha256);
+    }
+    for (final node in document.wasmRender) {
+      pinned(node.module, node.sha256);
     }
     String textOf(String path) => utf8.decode(files[path]!);
 

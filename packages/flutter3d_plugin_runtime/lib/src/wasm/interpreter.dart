@@ -582,8 +582,8 @@ final class _Instance extends WasmInstance {
       _globals[index] = globals[name]! as int;
     }
     if (internal is List<Object?>) {
-      for (final (i, index) in _internalGlobals.indexed) {
-        _globals[index] = internal[i]! as int;
+      for (var i = 0; i < _internalGlobals.length; i++) {
+        _globals[_internalGlobals[i]] = internal[i]! as int;
       }
     }
   }

@@ -163,7 +163,8 @@ final class EmberImporter extends EditorImporter {
     final commands = <DocumentCommand>[];
     final notes = <String>[];
     final lines = const LineSplitter().convert(utf8.decode(request.bytes));
-    for (final (index, line) in lines.indexed) {
+    for (var index = 0; index < lines.length; index++) {
+      final line = lines[index];
       final numbers = line.trim().split(RegExp(r'\s+')).map(double.tryParse);
       if (line.trim().isEmpty) continue;
       if (numbers.length != 4 || numbers.any((double? n) => n == null)) {

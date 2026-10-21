@@ -71,9 +71,7 @@ Future<DataPlugin> _load({String? document}) =>
       }),
     );
 
-({Renderer renderer, EngineLoop loop, RuntimeShaders shaders}) _engine(
-  DataPlugin plugin,
-) {
+_Engine _engine(DataPlugin plugin) {
   final device = FakeBackend();
   final renderer = Renderer.create(device: device);
   final shaders = RuntimeShaders(
@@ -81,7 +79,7 @@ Future<DataPlugin> _load({String? document}) =>
     loadShaders: device.loadShaders,
     addMaterials: renderer.renderSteps.addMaterials,
   );
-  return (
+  return _Engine(
     renderer: renderer,
     shaders: shaders,
     loop: EngineLoop(
@@ -199,4 +197,18 @@ void main() {
     expect(lights.codeNamed('acme_sample.pulse.glowtube'), isNull);
     expect(engine.renderer.hooks.lodPolicy, isNull);
   });
+}
+
+/// A renderer on a fake device, the shaders a plugin's materials compile
+/// with, and a loop running the plugin: what [_engine] sets up.
+final class _Engine {
+  const _Engine({
+    required this.renderer,
+    required this.loop,
+    required this.shaders,
+  });
+
+  final Renderer renderer;
+  final EngineLoop loop;
+  final RuntimeShaders shaders;
 }

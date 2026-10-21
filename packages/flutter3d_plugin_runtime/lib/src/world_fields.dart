@@ -97,13 +97,13 @@ final class WorldFields extends PluginRegistry {
       throw NameTakenException(
         field.name,
         what: 'the world field',
-        owner: existing.$2,
+        owner: existing.owner,
         detail: '$owner adds it again; a field name is unique in one engine',
       );
     }
-    _store.fields[field.name] = (field, owner);
+    _store.fields[field.name] = _OwnedField(field, owner);
     final registration = Registration(() {
-      if (identical(_store.fields[field.name]?.$1, field)) {
+      if (identical(_store.fields[field.name]?.field, field)) {
         _store.fields.remove(field.name);
       }
     });
@@ -112,7 +112,7 @@ final class WorldFields extends PluginRegistry {
   }
 
   /// The field named [name], or null.
-  WorldField? operator [](String name) => _store.fields[name]?.$1;
+  WorldField? operator [](String name) => _store.fields[name]?.field;
 
   /// The state the field named [field] is to the loop, as a system that
   /// touches it declares it in `LoopRegistry.addSystem`'s `reads:` and
@@ -132,8 +132,16 @@ final class WorldFields extends PluginRegistry {
 // One table shared by the root and every plugin's view of it. A map in
 // insertion order: names are listed in the order they arrived, never by hash.
 final class _FieldStore {
-  final Map<String, (WorldField, String)> fields =
-      <String, (WorldField, String)>{};
+  final Map<String, _OwnedField> fields = <String, _OwnedField>{};
+}
+
+/// A field, and who added it: the application or a plugin, as an error
+/// names it.
+final class _OwnedField {
+  const _OwnedField(this.field, this.owner);
+
+  final WorldField field;
+  final String owner;
 }
 
 /// The numbers a sandboxed plugin trades with the world, at a precision the
