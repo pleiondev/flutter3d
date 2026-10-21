@@ -40,9 +40,12 @@ LiquidBody _body(VesselShape shape, double volume, {Matrix3? turn}) {
 MeshVessel _box(Vector3 size) {
   final x = size.x, y = size.y, z = size.z;
   final p = <Vector3>[
-    for (final yy in [0.0, y])
-      for (final (xx, zz) in [(0.0, 0.0), (x, 0.0), (x, z), (0.0, z)])
-        Vector3(xx, yy, zz),
+    for (final yy in [0.0, y]) ...[
+      Vector3(0.0, yy, 0.0),
+      Vector3(x, yy, 0.0),
+      Vector3(x, yy, z),
+      Vector3(0.0, yy, z),
+    ],
   ];
   const quads = <List<int>>[
     [0, 1, 2, 3],

@@ -12,14 +12,19 @@ import 'package:vector_math/vector_math.dart';
 const int vertexFloats = 3 + 3 + 2 + 4 + 4;
 
 /// Writes vertex [index] of [into]: at [at], facing [normal], coloured
-/// [color], with the texture coordinate [uv] and a tangent along x.
+/// [color], with the texture coordinate ([u], [v]) and a tangent along x.
 void writeVertex(
   Float32List into,
   int index,
   Vector3 at,
   Vector3 normal,
   Vector4 color, {
-  (double, double) uv = (0.0, 0.0),
+
+  /// The texture coordinate across, in UV.
+  double u = 0.0,
+
+  /// The texture coordinate down, in UV.
+  double v = 0.0,
 }) {
   final o = index * vertexFloats;
   into[o] = at.x;
@@ -28,8 +33,8 @@ void writeVertex(
   into[o + 3] = normal.x;
   into[o + 4] = normal.y;
   into[o + 5] = normal.z;
-  into[o + 6] = uv.$1;
-  into[o + 7] = uv.$2;
+  into[o + 6] = u;
+  into[o + 7] = v;
   into[o + 8] = 1.0;
   into[o + 9] = 0.0;
   into[o + 10] = 0.0;

@@ -423,8 +423,8 @@ final class Elements {
     _scene = value;
   }
 
-  ({Vector3 along, LinearColor color, double illuminance})? _sun;
-  ({LinearColor zenith, LinearColor horizon, double luminance})? _sky;
+  _Sun? _sun;
+  _Sky? _sky;
 
   /// The sun every water is lit by: the direction its light travels
   /// [along], its [color], and its [illuminance] in lux on a surface facing
@@ -434,7 +434,7 @@ final class Elements {
     LinearColor color = LinearColor.white,
     required double illuminance,
   }) {
-    _sun = (along: along.clone(), color: color, illuminance: illuminance);
+    _sun = _Sun(along: along.clone(), color: color, illuminance: illuminance);
     for (final w in _waters) {
       w.look.sun(along: along, color: color, illuminance: illuminance);
     }
@@ -447,7 +447,7 @@ final class Elements {
     required LinearColor horizon,
     required double luminance,
   }) {
-    _sky = (zenith: zenith, horizon: horizon, luminance: luminance);
+    _sky = _Sky(zenith: zenith, horizon: horizon, luminance: luminance);
     for (final w in _waters) {
       w.look.sky(zenith: zenith, horizon: horizon, luminance: luminance);
     }
@@ -730,6 +730,36 @@ final class Elements {
 
 /// A water [Elements] draws: the simulation's [water], the [view] that
 /// draws it and the [look] its surface is drawn with.
+/// The sun the waters are lit by, kept for a water added later.
+final class _Sun {
+  const _Sun({
+    required this.along,
+    required this.color,
+    required this.illuminance,
+  });
+
+  final Vector3 along;
+  final LinearColor color;
+
+  /// In lux on a surface facing it.
+  final double illuminance;
+}
+
+/// The sky the waters mirror, kept for a water added later.
+final class _Sky {
+  const _Sky({
+    required this.zenith,
+    required this.horizon,
+    required this.luminance,
+  });
+
+  final LinearColor zenith;
+  final LinearColor horizon;
+
+  /// Overhead, in candela per square metre.
+  final double luminance;
+}
+
 final class _DrawnWater {
   _DrawnWater(this.water, this.view, this.look) : _shown = water.ground;
 

@@ -549,7 +549,7 @@ final class LiquidView {
       final j = ((bubbles[o + 2] - liquid.origin.z) / cell).floor();
       for (var dj = -2; dj <= 2; dj++) {
         for (var di = -2; di <= 2; di++) {
-          final (x, z) = (i + di, j + dj);
+          final x = i + di, z = j + dj;
           if (x < 0 || z < 0 || x >= nx || z >= nz) continue;
           air[x + z * nx] +=
               bubbles[o + 4] * spread[di + 2] * spread[dj + 2] / 256.0;
@@ -617,8 +617,8 @@ final class LiquidView {
     for (var j = 0; j < nz; j++) {
       for (var i = 0; i < nx; i++) {
         final c = i + j * nx;
-        final (z0, z1) = (math.max(j - 1, 0), math.min(j + 1, nz - 1));
-        final (x0, x1) = (math.max(i - 1, 0), math.min(i + 1, nx - 1));
+        final z0 = math.max(j - 1, 0), z1 = math.min(j + 1, nz - 1);
+        final x0 = math.max(i - 1, 0), x1 = math.min(i + 1, nx - 1);
         final wetHere = depth[c] > _wet;
         var lowest = double.infinity;
         var perched = false;
@@ -1063,14 +1063,17 @@ final class LiquidView {
       final normal = (b.at - a.at).cross(c.at - a.at);
       if (normal.length2 < 1e-12) return;
       normal.normalize();
-      for (final (k, corner) in <_SheetCorner>[a, b, c, d].indexed) {
+      final corners = <_SheetCorner>[a, b, c, d];
+      for (var k = 0; k < corners.length; k++) {
+        final corner = corners[k];
         writeVertex(
           v,
           quads * 4 + k,
           corner.at,
           normal,
           corner.color,
-          uv: corner.uv,
+          u: corner.u,
+          v: corner.v,
         );
       }
       quads++;
@@ -1092,10 +1095,11 @@ final class LiquidView {
       final frayed = fray(face, r);
       final thick = (spray[o + 8] / 0.03).clamp(0.0, 1.0);
       final edge = 1.0 - _smooth(0.2, 0.5, side.abs());
-      return (
+      return _SheetCorner(
         at: at,
         color: Vector4(frayed, thick, 0.0, (1.0 - frayed) * edge),
-        uv: (at.dot(acrossOf(o)), 1.0 + math.max(top - at.y, 0.0)),
+        u: at.dot(acrossOf(o)),
+        v: 1.0 + math.max(top - at.y, 0.0),
       );
     }
 
@@ -1312,7 +1316,23 @@ final class _ComputedSurface extends DrawableGeometry {
 
 /// A corner of the falling sheet: where it is, and what the look is told
 /// of it.
-typedef _SheetCorner = ({Vector3 at, Vector4 color, (double, double) uv});
+final class _SheetCorner {
+  const _SheetCorner({
+    required this.at,
+    required this.color,
+    required this.u,
+    required this.v,
+  });
+
+  final Vector3 at;
+  final Vector4 color;
+
+  /// How far along the lip, in metres.
+  final double u;
+
+  /// One plus how far under the lip, in metres.
+  final double v;
+}
 
 /// A puff of mist off falling water landing: where it is, how it drifts,
 /// how big it began, the water it holds and how long it has hung in the

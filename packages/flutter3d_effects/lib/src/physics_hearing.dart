@@ -104,8 +104,7 @@ final class PhysicsHearing {
   final HearingScale fireScale, fallScale, splashScale;
 
   final NativeWorld _world;
-  final List<(NativeShallowLiquid, double)> _liquids =
-      <(NativeShallowLiquid, double)>[];
+  final List<_HeardLiquid> _liquids = <_HeardLiquid>[];
 
   /// The fires burning now, one each.
   final List<Audible> fires = <Audible>[];
@@ -124,13 +123,15 @@ final class PhysicsHearing {
   /// cancelled (or [unlisten] is called): the liquid's density, from its
   /// preset — [NativeLiquidProperties.water]'s when none is given.
   Registration listen(NativeShallowLiquid liquid, {double? density}) {
-    _liquids.add((liquid, density ?? NativeLiquidProperties.water.density));
+    _liquids.add(
+      _HeardLiquid(liquid, density ?? NativeLiquidProperties.water.density),
+    );
     return Registration(() => unlisten(liquid));
   }
 
   /// Falling water of [liquid] no longer heard, for a water taken out.
   void unlisten(NativeShallowLiquid liquid) =>
-      _liquids.removeWhere((l) => l.$1.id == liquid.id);
+      _liquids.removeWhere((l) => l.liquid.id == liquid.id);
 
   /// How often the fires and the falls are heard again, s: a fire's roar
   /// changes over seconds, and reading every drop in flight each frame
@@ -180,8 +181,8 @@ final class PhysicsHearing {
     // The power falling water gives up is its weight times how fast it
     // falls: m g |v_y|, summed over a square, heard from where it is
     // weighted most.
-    final cells = <int, (double, Vector3)>{};
-    for (final (liquid, density) in _liquids) {
+    final cells = <int, _FallCell>{};
+    for (final _HeardLiquid(:liquid, :density) in _liquids) {
       final spray = _world.readSpray(of: liquid);
       for (
         var o = 0;
@@ -193,11 +194,12 @@ final class PhysicsHearing {
         final watts = density * spray[o + 6] * g * down;
         final x = spray[o], y = spray[o + 1], z = spray[o + 2];
         final key = (x / fallCell).floor() * 100003 + (z / fallCell).floor();
-        final (sum, at) = cells[key] ?? (0.0, Vector3.zero());
-        cells[key] = (sum + watts, at..add(Vector3(x, y, z) * watts));
+        final _FallCell(watts: sum, :at) =
+            cells[key] ?? _FallCell(0.0, Vector3.zero());
+        cells[key] = _FallCell(sum + watts, at..add(Vector3(x, y, z) * watts));
       }
     }
-    for (final MapEntry(:key, value: (watts, at)) in cells.entries) {
+    for (final MapEntry(:key, value: _FallCell(:watts, :at)) in cells.entries) {
       final loudness = fallScale.loudness(watts);
       if (loudness <= 0.0) continue;
       falls.add(
@@ -234,4 +236,27 @@ final class PhysicsHearing {
       );
     }
   }
+}
+
+/// A liquid whose falling water is heard, and its density.
+final class _HeardLiquid {
+  const _HeardLiquid(this.liquid, this.density);
+
+  final NativeShallowLiquid liquid;
+
+  /// The liquid's density, in kilograms per cubic metre.
+  final double density;
+}
+
+/// The falling water of one square: the power it gives up, and its points
+/// summed weighted by that power.
+final class _FallCell {
+  const _FallCell(this.watts, this.at);
+
+  /// The power, in watts.
+  final double watts;
+
+  /// The points, each times its power in watts; divided by [watts] it is
+  /// where the square is heard from.
+  final Vector3 at;
 }
