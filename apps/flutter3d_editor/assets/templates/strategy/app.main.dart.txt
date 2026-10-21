@@ -242,8 +242,9 @@ void _addParts(Level level, LoadedLevel loaded, GraphicsDevice device) {
     );
     final size = entity.vector('size') ?? Vector3.all(1.0);
     loaded.scene.add(
-      MeshNode(meshes.box(size), material, name: name)
-        ..setPositionFrom(entity.position),
+      MeshNode(meshes.box(size), material, name: name)..setPositionFrom(
+        entity.position.toVector3Relative(WorldPosition.origin),
+      ),
     );
   }
 }
