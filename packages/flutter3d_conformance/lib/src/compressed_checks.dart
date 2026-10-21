@@ -110,29 +110,48 @@ int _half(double value) {
 /// **By feature, not by asking `textureFormatSupport` alone**: the honesty
 /// check holds the two answers together, and a family listed here is one a
 /// caller was told it may upload, so it is the one that has to sample.
-List<(DeviceFeature, TextureFormat, Uint8List)> get _families =>
-    <(DeviceFeature, TextureFormat, Uint8List)>[
-      (
-        DeviceFeature.textureCompressionBC,
-        TextureFormat.bc1RGBAUNormInt,
-        _bc1Solid(),
-      ),
-      (
-        DeviceFeature.textureCompressionETC2,
-        TextureFormat.etc2RGB8UNormInt,
-        _etc2Solid(),
-      ),
-      (
-        DeviceFeature.textureCompressionASTC,
-        TextureFormat.astc4x4LDR,
-        _astc4x4Solid(),
-      ),
-      (
-        DeviceFeature.textureCompressionASTCHdr,
-        TextureFormat.astc4x4HDR,
-        _astc4x4HdrSolid(),
-      ),
-    ];
+List<_Family> get _families => <_Family>[
+  _Family(
+    DeviceFeature.textureCompressionBC,
+    TextureFormat.bc1RGBAUNormInt,
+    _bc1Solid(),
+  ),
+  _Family(
+    DeviceFeature.textureCompressionETC2,
+    TextureFormat.etc2RGB8UNormInt,
+    _etc2Solid(),
+  ),
+  _Family(
+    DeviceFeature.textureCompressionASTC,
+    TextureFormat.astc4x4LDR,
+    _astc4x4Solid(),
+  ),
+  _Family(
+    DeviceFeature.textureCompressionASTCHdr,
+    TextureFormat.astc4x4HDR,
+    _astc4x4HdrSolid(),
+  ),
+];
+
+/// One compressed family: the feature that lists it, the format, and one
+/// solid block in it.
+final class _Family {
+  const _Family(this.feature, this.format, this.block);
+
+  final DeviceFeature feature;
+  final TextureFormat format;
+  final Uint8List block;
+}
+
+/// One channel of the sampled centre: its name, what came back and what was
+/// encoded, each 0..255.
+final class _Channel {
+  const _Channel(this.name, this.got, this.want);
+
+  final String name;
+  final int got;
+  final int want;
+}
 
 /// Checks that each compressed family [device] samples (BC1, ETC2, ASTC 4x4 and
 /// ASTC 4x4 HDR) reads a solid block back within eight steps a channel.
@@ -143,11 +162,11 @@ Future<void> checkCompressedTextureSamples(GraphicsDevice device) async {
   // Not a failure: the interface says to ask, and a backend that answers
   // false is entitled to. A backend with none of the families — the software
   // rasteriser — is asked nothing here, and says so rather than passing.
-  final sampled = <(TextureFormat, Uint8List)>[
-    for (final (feature, format, block) in _families)
-      if (device.features.has(feature) &&
-          device.textureFormatSupport(format).sampled)
-        (format, block),
+  final sampled = <_Family>[
+    for (final family in _families)
+      if (device.features.has(family.feature) &&
+          device.textureFormatSupport(family.format).sampled)
+        family,
   ];
   if (sampled.isEmpty) {
     decline(
@@ -157,7 +176,7 @@ Future<void> checkCompressedTextureSamples(GraphicsDevice device) async {
     );
   }
 
-  for (final (format, block) in sampled) {
+  for (final _Family(:format, :block) in sampled) {
     final texture = device.createTextureFromPixels(
       width: 4,
       height: 4,
@@ -166,10 +185,10 @@ Future<void> checkCompressedTextureSamples(GraphicsDevice device) async {
     );
 
     final center = await _sampleCentre(device, texture);
-    for (final (channel, got, want) in <(String, int, int)>[
-      ('red', center[0], _r),
-      ('green', center[1], _g),
-      ('blue', center[2], _b),
+    for (final _Channel(name: channel, :got, :want) in <_Channel>[
+      _Channel('red', center[0], _r),
+      _Channel('green', center[1], _g),
+      _Channel('blue', center[2], _b),
     ]) {
       require(
         (got - want).abs() <= 8,

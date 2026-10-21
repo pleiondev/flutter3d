@@ -75,6 +75,13 @@ abstract final class FuzzTransform
   abstract Set<int> get involves
   const FuzzTransform()
 
+final class FuzzVertex
+  const FuzzVertex({required this.x, required this.y, required this.z, required this.rgba})
+  final List<double> rgba
+  final double x
+  final double y
+  final double z
+
 final class OwnShaderSection
   String toString()
   bool operator ==(Object other)

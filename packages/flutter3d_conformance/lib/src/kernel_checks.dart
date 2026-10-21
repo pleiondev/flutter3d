@@ -369,7 +369,9 @@ Future<void> checkKernelSkin(GraphicsDevice device) async {
   ];
   final want = <double>[];
   for (var v = 0; v < vertices; v++) {
-    final (px, py, pz) = (rest[v * 4], rest[v * 4 + 1], rest[v * 4 + 2]);
+    final px = rest[v * 4];
+    final py = rest[v * 4 + 1];
+    final pz = rest[v * 4 + 2];
     var out = <double>[0, 0, 0];
     for (var k = 0; k < 2; k++) {
       final m = which[v * 2 + k] * 12;

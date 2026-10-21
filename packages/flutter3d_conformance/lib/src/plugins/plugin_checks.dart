@@ -8,25 +8,31 @@ import 'harness.dart';
 
 /// One plugin check: a name, and what it finds — one outcome, or one per
 /// backend for the backends check.
-typedef PluginCheck = ({
-  String name,
-  List<PluginCheckOutcome> Function(PluginSession session) run,
-});
+final class PluginCheck {
+  /// A check called [name] that finds what [run] returns.
+  const PluginCheck({required this.name, required this.run});
+
+  /// The name it is reported under, `plugin.<what>`.
+  final String name;
+
+  /// What the check finds for one plugin session.
+  final List<PluginCheckOutcome> Function(PluginSession session) run;
+}
 
 /// The plugin checks, in the order they are reported.
 ///
-/// **Records like the backend suite's**, so `tool/structure.dart` counts
-/// them the way it counts those — apart from them, since a plugin check
-/// never sees a device.
+/// **Written like the backend suite's** (`name: …, run: …`), so
+/// `tool/structure.dart` counts them the way it counts those — apart from
+/// them, since a plugin check never sees a device.
 final List<PluginCheck> pluginChecks = <PluginCheck>[
-  (name: 'plugin.manifest', run: _manifest),
-  (name: 'plugin.switch', run: _switch),
-  (name: 'plugin.names', run: _names),
-  (name: 'plugin.determinism', run: _determinism),
-  (name: 'plugin.backends', run: _backends),
-  (name: 'plugin.budget', run: _budget),
-  (name: 'plugin.materials', run: _materials),
-  (name: 'plugin.render', run: _render),
+  const PluginCheck(name: 'plugin.manifest', run: _manifest),
+  const PluginCheck(name: 'plugin.switch', run: _switch),
+  const PluginCheck(name: 'plugin.names', run: _names),
+  const PluginCheck(name: 'plugin.determinism', run: _determinism),
+  const PluginCheck(name: 'plugin.backends', run: _backends),
+  const PluginCheck(name: 'plugin.budget', run: _budget),
+  const PluginCheck(name: 'plugin.materials', run: _materials),
+  const PluginCheck(name: 'plugin.render', run: _render),
 ];
 
 /// The backends a plugin that names none is installed on: no backend at all
@@ -314,7 +320,7 @@ List<PluginCheckOutcome> _names(PluginSession session) {
     final before = _named(session.build(withPlugin: false));
     final added = _named(session.build()).difference(before);
     final outside = <String>[
-      for (final (what, name) in added)
+      for (final _LoopName(:what, :name) in added)
         if (manifest.nameProblem(name, what: what) != null) '$what "$name"',
     ];
     if (outside.isNotEmpty) {
@@ -343,16 +349,36 @@ List<PluginCheckOutcome> _names(PluginSession session) {
 
 /// What [loop] holds by name: each phase, each system, each declared event,
 /// field and subsystem, with what kind of name it is.
-Set<(String, String)> _named(EngineLoop loop) => <(String, String)>{
+Set<_LoopName> _named(EngineLoop loop) => <_LoopName>{
   for (final kind in <PhaseKind>[PhaseKind.step, PhaseKind.frame])
-    for (final phase in loop.phases(kind)) ...<(String, String)>[
-      ('the phase', phase.name),
-      for (final system in loop.systemsIn(phase)) ('the system', system),
+    for (final phase in loop.phases(kind)) ...<_LoopName>[
+      _LoopName('the phase', phase.name),
+      for (final system in loop.systemsIn(phase))
+        _LoopName('the system', system),
     ],
-  for (final declared in _ownedEvents(loop)) ('the event', declared.name),
-  for (final field in loop.fields.declared) ('the field', field.id),
-  for (final solver in loop.subsystems.declared) ('the subsystem', solver.id),
+  for (final declared in _ownedEvents(loop))
+    _LoopName('the event', declared.name),
+  for (final field in loop.fields.declared) _LoopName('the field', field.id),
+  for (final solver in loop.subsystems.declared)
+    _LoopName('the subsystem', solver.id),
 };
+
+/// One name a loop holds, and what kind of name it is ("the phase", "the
+/// system", …). Compared by value: the names a plugin adds are a set
+/// difference.
+final class _LoopName {
+  const _LoopName(this.what, this.name);
+
+  final String what;
+  final String name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _LoopName && other.what == what && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(what, name);
+}
 
 List<PluginCheckOutcome> _switch(PluginSession session) {
   List<PluginCheckOutcome> fail(String says) => <PluginCheckOutcome>[
@@ -482,12 +508,13 @@ List<PluginCheckOutcome> _determinism(PluginSession session) {
     }
 
     // (b) Two fresh loops, the same steps, the same events and world.
-    List<(int, int?)> run() {
+    List<_StepDigests> run() {
       final loop = session.build();
-      final trace = <(int, int?)>[];
+      final trace = <_StepDigests>[];
       loop.onStepEnd(
-        (summary) =>
-            trace.add((summary.digest, hasWorld ? loop.digest() : null)),
+        (summary) => trace.add(
+          _StepDigests(summary.digest, hasWorld ? loop.digest() : null),
+        ),
       );
       loop.runSteps(steps);
       return trace;
@@ -496,7 +523,7 @@ List<PluginCheckOutcome> _determinism(PluginSession session) {
     final first = run();
     final second = run();
     for (var i = 0; i < first.length && i < second.length; i++) {
-      if (first[i].$1 != second[i].$1) {
+      if (first[i].events != second[i].events) {
         return <PluginCheckOutcome>[
           outcome(
             passed: false,
@@ -507,7 +534,7 @@ List<PluginCheckOutcome> _determinism(PluginSession session) {
           ),
         ];
       }
-      if (first[i].$2 != second[i].$2) {
+      if (first[i].world != second[i].world) {
         return <PluginCheckOutcome>[
           outcome(
             passed: false,
@@ -530,6 +557,15 @@ List<PluginCheckOutcome> _determinism(PluginSession session) {
       outcome(passed: false, says: 'stepping it threw: ${_describe(error)}'),
     ];
   }
+}
+
+/// What one step of a run left behind: the digest of the events it
+/// published, and of the world after it (null when there is no world).
+final class _StepDigests {
+  const _StepDigests(this.events, this.world);
+
+  final int events;
+  final int? world;
 }
 
 // ------------------------------------------------------------------ backends
@@ -886,14 +922,14 @@ List<String> materialProblemsOf(
 }) => <String>[
   if (!material.id.startsWith('$plugin.'))
     '${material.id} is not under the plugin\'s id, "$plugin.<name>"',
-  for (final (name, group) in <(String, PropertyGroup?)>[
-    ('mechanical', material.mechanical),
-    ('fluid', material.fluid),
-    ('thermal', material.thermal),
-    ('acoustic', material.acoustic),
-    ('optical', material.optical),
-    ('electrical', material.electrical),
-  ])
+  for (final MapEntry(key: name, value: group) in <String, PropertyGroup?>{
+    'mechanical': material.mechanical,
+    'fluid': material.fluid,
+    'thermal': material.thermal,
+    'acoustic': material.acoustic,
+    'optical': material.optical,
+    'electrical': material.electrical,
+  }.entries)
     if (group != null && group.source.trim().isEmpty)
       '${material.id}: its $name group names no source',
   ...material.problems(),

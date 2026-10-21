@@ -101,7 +101,8 @@ void main() {
     for (final file in source.listSync(recursive: true).whereType<File>()) {
       if (!file.path.endsWith('.dart')) continue;
       final lines = file.readAsLinesSync();
-      for (final (i, line) in lines.indexed) {
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
         final where = '${file.path}:${i + 1}';
         if (line.contains('ConformanceDeclinedException(')) {
           found.add('$where builds the exception; call decline(device, why)');

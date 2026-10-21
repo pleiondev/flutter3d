@@ -76,19 +76,19 @@ Future<void> checkLinking(GraphicsDevice device) async {
     // `M1`: not in `builtIn`, and drawn through every mesh stage all the same.
     'PbrLayered',
   ];
-  final pairs = <(String, String)>[
-    for (final vertex in meshVertices) ...<(String, String)>[
-      for (final model in lightingModels) (vertex, model),
+  final pairs = <_StagePair>[
+    for (final vertex in meshVertices) ...<_StagePair>[
+      for (final model in lightingModels) _StagePair(vertex, model),
       // Every mesh casts, through the layout it already has.
-      (vertex, 'ShadowDepth'),
-      (vertex, 'ShadowDistance'),
+      _StagePair(vertex, 'ShadowDepth'),
+      _StagePair(vertex, 'ShadowDistance'),
       // `gfx-60n`: the cut-out twins of both, which declare a sampler the
       // plain ones do not, so they are a different link.
-      (vertex, 'ShadowDepthMasked'),
-      (vertex, 'ShadowDistanceMasked'),
+      _StagePair(vertex, 'ShadowDepthMasked'),
+      _StagePair(vertex, 'ShadowDistanceMasked'),
       // `ShadowSettings.translucentCasters`: a see-through mesh into the
       // sun's atlas, reading the normal the others ignore.
-      (vertex, 'ShadowTransmittance'),
+      _StagePair(vertex, 'ShadowTransmittance'),
     ],
     // The picking pass draws every mesh again through the stage its layout
     // needs — plain, skinned or instanced; a lightmapped mesh has the plain
@@ -104,16 +104,16 @@ Future<void> checkLinking(GraphicsDevice device) async {
       'MeshVertex',
       'MeshSkinnedVertex',
       'MeshInstancedVertex',
-    ]) ...<(String, String)>[
-      (vertex, 'ObjectId'),
-      (vertex, 'Xray'),
-      (vertex, 'PlanarReflection'),
+    ]) ...<_StagePair>[
+      _StagePair(vertex, 'ObjectId'),
+      _StagePair(vertex, 'Xray'),
+      _StagePair(vertex, 'PlanarReflection'),
     ],
     // `ShadowSettings.caustics`: a refracting caster's faces into its maps,
     // through the static stage, and its photons, whose vertex stage reads
     // three textures and draws one quad per instance.
-    ('MeshVertex', 'CausticSurface'),
-    ('CausticPhotonVertex', 'CausticPhoton'),
+    _StagePair('MeshVertex', 'CausticSurface'),
+    _StagePair('CausticPhotonVertex', 'CausticPhoton'),
     // `R1`: the three stages a moved node is drawn through into the velocity
     // buffer, each with the one fragment stage that differences them.
     // `R4`: and with the stage that marks a blended surface reactive, which
@@ -123,12 +123,12 @@ Future<void> checkLinking(GraphicsDevice device) async {
       'VelocityVertex',
       'VelocitySkinnedVertex',
       'VelocityInstancedVertex',
-    ]) ...<(String, String)>[
-      (vertex, 'Velocity'),
-      (vertex, 'Reactive'),
-      (vertex, 'OutlineMask'),
+    ]) ...<_StagePair>[
+      _StagePair(vertex, 'Velocity'),
+      _StagePair(vertex, 'Reactive'),
+      _StagePair(vertex, 'OutlineMask'),
     ],
-    ('ShadowTileResetVertex', 'ShadowTileReset'),
+    _StagePair('ShadowTileResetVertex', 'ShadowTileReset'),
     // Every post stage the renderer builds a pipeline for, through the one
     // vertex stage they all share. The probe's convolution reads a cube through
     // it, which no other post pass does, and `MrtProbe` is the stage that
@@ -188,35 +188,35 @@ Future<void> checkLinking(GraphicsDevice device) async {
       // `M3`: the levels of the scene the transmissive draws read.
       'SceneColorCopy',
     ])
-      ('FullscreenVertex', post),
-    ('DebugLineVertex', 'DebugLine'),
+      _StagePair('FullscreenVertex', post),
+    _StagePair('DebugLineVertex', 'DebugLine'),
     // `gfx-86n`: the polyline stage behind the one fragment stage
     // `LightingModel.polyline` pairs it with. A stage a material brings has to
     // write every varying the fragment side reads, and this is the pair where
     // that is least likely to have been copied right — the line writes a normal
     // and a tangent it has no geometry for.
-    ('PolylineVertex', 'Unlit'),
+    _StagePair('PolylineVertex', 'Unlit'),
     // `C4`: the card and the stage that reads the atlases through it. The
     // vertex stage repacks the varyings — the eye's direction rides in the
     // colour — so this is the other pair where a copied varying could be
     // missing.
-    ('ImpostorVertex', 'Impostor'),
+    _StagePair('ImpostorVertex', 'Impostor'),
     // Both particle fragment stages, and the mesh particle's own vertex stage,
     // which is the only one in the bundle with a per-instance buffer.
-    ('ParticleVertex', 'Particle'),
-    ('ParticleVertex', 'ParticleTextured'),
+    _StagePair('ParticleVertex', 'Particle'),
+    _StagePair('ParticleVertex', 'ParticleTextured'),
     // `N6`: the six-way stage reads the same three varyings, and is the one
     // particle stage that also reads the light list.
-    ('ParticleVertex', 'ParticleSixWay'),
+    _StagePair('ParticleVertex', 'ParticleSixWay'),
     // `gfx-80n` shares that vertex stage rather than adding a third one, so
     // this pair is the check that it really does read the same three
     // attributes and the same two varyings.
-    ('ParticleVertex', 'Splat'),
+    _StagePair('ParticleVertex', 'Splat'),
     // `R4`: both of them marked reactive, through the same vertex stage.
-    ('ParticleVertex', 'ReactiveSprite'),
+    _StagePair('ParticleVertex', 'ReactiveSprite'),
     // `N5`: the unsorted splat reads what the sorted one reads.
-    ('ParticleVertex', 'SplatHashed'),
-    ('ParticleMeshVertex', 'ParticleMesh'),
+    _StagePair('ParticleVertex', 'SplatHashed'),
+    _StagePair('ParticleMeshVertex', 'ParticleMesh'),
     // The sky is the only pair where both stages are new at once, so it is the
     // one where a varying can disagree with nothing to compare against. Both
     // pairs, because only one of them is exercised by any given frame.
@@ -228,13 +228,13 @@ Future<void> checkLinking(GraphicsDevice device) async {
     // never written. A browser refuses to link exactly that, which is what this
     // check is for; nothing caught it because these tests only run in a browser
     // and nothing ran them.
-    ('SkyVertex', 'Sky'),
-    ('SkyCubeVertex', 'SkyCube'),
+    _StagePair('SkyVertex', 'Sky'),
+    _StagePair('SkyCubeVertex', 'SkyCube'),
     // `P5`: the air's pair, whose seven varyings are new on both sides.
-    ('SkyPhysicalVertex', 'SkyPhysical'),
+    _StagePair('SkyPhysicalVertex', 'SkyPhysical'),
   ];
 
-  for (final (vertexName, fragmentName) in pairs) {
+  for (final _StagePair(:vertexName, :fragmentName) in pairs) {
     final vertex = device.shaders[vertexName];
     final fragment = device.shaders[fragmentName];
     require(
@@ -266,4 +266,12 @@ Future<void> checkLinking(GraphicsDevice device) async {
       );
     }
   }
+}
+
+/// A vertex stage and a fragment stage that the renderer links, by name.
+final class _StagePair {
+  const _StagePair(this.vertexName, this.fragmentName);
+
+  final String vertexName;
+  final String fragmentName;
 }

@@ -33,14 +33,21 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import '../flutter3d_conformance.dart';
 
 /// One feature's probe: what else it needs, and the call that exercises it.
-typedef _Probe = ({
-  List<DeviceFeature> needs,
+final class _Probe {
+  const _Probe({
+    required this.needs,
+    required this.refusalOnly,
+    required this.run,
+  });
+
+  final List<DeviceFeature> needs;
 
   /// True when only the refusal half is probed: the call is made on a
   /// device without the feature, and skipped on one with it.
-  bool refusalOnly,
-  Future<void> Function(GraphicsDevice device) run,
-});
+  final bool refusalOnly;
+
+  final Future<void> Function(GraphicsDevice device) run;
+}
 
 /// Features this check cannot ask about, and why.
 const Map<String, String> unprobedFeatures = <String, String>{
@@ -170,7 +177,7 @@ void _sampledBy(GraphicsDevice device, SamplerDescriptor sampler) {
 
 /// The probe for each feature this check can ask about, by name.
 final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
-  DeviceFeature.blendConstant: (
+  DeviceFeature.blendConstant: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -178,13 +185,13 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       (CommandEncoder p) => p.setBlendColor(LinearColor.transparent),
     ),
   ),
-  DeviceFeature.wireframe: (
+  DeviceFeature.wireframe: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async =>
         _inPass(d, (CommandEncoder p) => p.setPolygonMode(PolygonMode.line)),
   ),
-  DeviceFeature.renderToMipLevel: (
+  DeviceFeature.renderToMipLevel: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.textureWrites],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -208,7 +215,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
           .submit();
     },
   ),
-  DeviceFeature.compute: (
+  DeviceFeature.compute: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -223,7 +230,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       d.releaseStorageBuffer(buffer);
     },
   ),
-  DeviceFeature.textureArrays: (
+  DeviceFeature.textureArrays: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.textureWrites],
     refusalOnly: false,
     run: (GraphicsDevice d) async => d.releaseTexture(
@@ -239,7 +246,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       ),
     ),
   ),
-  DeviceFeature.texture1D: (
+  DeviceFeature.texture1D: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.textureWrites],
     refusalOnly: false,
     run: (GraphicsDevice d) async => d.releaseTexture(
@@ -259,7 +266,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
   // The pixels of a cube, which a device without cubes refuses by name
   // since 1.0 (it answered null before); what a face holds is "a cube map
   // answers the face a direction points at".
-  DeviceFeature.cubeTextures: (
+  DeviceFeature.cubeTextures: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => d.releaseTexture(
@@ -270,7 +277,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       ),
     ),
   ),
-  DeviceFeature.texture3D: (
+  DeviceFeature.texture3D: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.textureWrites],
     refusalOnly: false,
     run: (GraphicsDevice d) async => d.releaseTexture(
@@ -286,7 +293,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       ),
     ),
   ),
-  DeviceFeature.cubeArrayTextures: (
+  DeviceFeature.cubeArrayTextures: _Probe(
     needs: const <DeviceFeature>[
       DeviceFeature.textureWrites,
       DeviceFeature.cubeTextures,
@@ -305,7 +312,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       ),
     ),
   ),
-  DeviceFeature.renderToArrayLayer: (
+  DeviceFeature.renderToArrayLayer: _Probe(
     needs: const <DeviceFeature>[
       DeviceFeature.textureWrites,
       DeviceFeature.textureArrays,
@@ -335,7 +342,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
           .submit();
     },
   ),
-  DeviceFeature.textureWrites: (
+  DeviceFeature.textureWrites: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -357,7 +364,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       _sameBytes(await d.readback(texture), pixels, 'a written texture');
     },
   ),
-  DeviceFeature.buffers: (
+  DeviceFeature.buffers: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -376,7 +383,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       d.releaseStorageBuffer(buffer);
     },
   ),
-  DeviceFeature.bufferCopy: (
+  DeviceFeature.bufferCopy: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.buffers],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -402,7 +409,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       );
     },
   ),
-  DeviceFeature.textureCopy: (
+  DeviceFeature.textureCopy: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -433,7 +440,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       _sameBytes(await d.readback(destination), pixels, 'a texture copy');
     },
   ),
-  DeviceFeature.bufferTextureCopy: (
+  DeviceFeature.bufferTextureCopy: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.buffers],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -473,7 +480,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       );
     },
   ),
-  DeviceFeature.storageTextures: (
+  DeviceFeature.storageTextures: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.textureWrites],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -494,7 +501,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       );
     },
   ),
-  DeviceFeature.renderStageStorage: (
+  DeviceFeature.renderStageStorage: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.buffers],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -509,13 +516,13 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       });
     },
   ),
-  DeviceFeature.indirectDraw: (
+  DeviceFeature.indirectDraw: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: true,
     run: (GraphicsDevice d) async =>
         _inPass(d, (CommandEncoder p) => p.drawIndirect(_foreignBuffer())),
   ),
-  DeviceFeature.multiDrawIndirect: (
+  DeviceFeature.multiDrawIndirect: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: true,
     run: (GraphicsDevice d) async => _inPass(
@@ -523,7 +530,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       (CommandEncoder p) => p.multiDrawIndirect(_foreignBuffer(), 1),
     ),
   ),
-  DeviceFeature.multiDraw: (
+  DeviceFeature.multiDraw: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: true,
     run: (GraphicsDevice d) async => _inPass(
@@ -532,13 +539,13 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
           p.multiDraw(const <IndexedDraw>[IndexedDraw(indexCount: 3)]),
     ),
   ),
-  DeviceFeature.nonIndexedDraw: (
+  DeviceFeature.nonIndexedDraw: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: true,
     run: (GraphicsDevice d) async =>
         _inPass(d, (CommandEncoder p) => p.drawNonIndexed(vertexCount: 3)),
   ),
-  DeviceFeature.baseVertexBaseInstance: (
+  DeviceFeature.baseVertexBaseInstance: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: true,
     run: (GraphicsDevice d) async => _inPass(
@@ -547,7 +554,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
           p.drawIndexed(const IndexedDraw(indexCount: 3, baseVertex: 1)),
     ),
   ),
-  DeviceFeature.indirectDispatch: (
+  DeviceFeature.indirectDispatch: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.compute],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -595,7 +602,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       );
     },
   ),
-  DeviceFeature.depthBias: (
+  DeviceFeature.depthBias: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -603,7 +610,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       (CommandEncoder p) => p.setDepthBias(const DepthBias(constant: 1)),
     ),
   ),
-  DeviceFeature.depthBiasClamp: (
+  DeviceFeature.depthBiasClamp: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.depthBias],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -612,7 +619,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
           p.setDepthBias(const DepthBias(constant: 1, clamp: 0.01)),
     ),
   ),
-  DeviceFeature.colorWriteMask: (
+  DeviceFeature.colorWriteMask: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -620,13 +627,13 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       (CommandEncoder p) => p.setColorWriteMask(ColorWriteMask.red),
     ),
   ),
-  DeviceFeature.depthClamp: (
+  DeviceFeature.depthClamp: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async =>
         _inPass(d, (CommandEncoder p) => p.setDepthClamp(enabled: true)),
   ),
-  DeviceFeature.minMaxBlend: (
+  DeviceFeature.minMaxBlend: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -635,7 +642,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
           p.setBlend(const BlendState(colorOperation: BlendOperation.max)),
     ),
   ),
-  DeviceFeature.dualSourceBlending: (
+  DeviceFeature.dualSourceBlending: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -647,7 +654,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
   ),
   // Since 1.0.0-rc.1: the capabilities every backend was assumed to have,
   // asked for the way a caller asks, from the call that names them.
-  DeviceFeature.blendConstantAlpha: (
+  DeviceFeature.blendConstantAlpha: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.blendConstant],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -657,7 +664,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       ),
     ),
   ),
-  DeviceFeature.primitiveStrips: (
+  DeviceFeature.primitiveStrips: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -667,7 +674,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
         ..setPrimitiveType(PrimitiveType.lineStrip),
     ),
   ),
-  DeviceFeature.pointPrimitives: (
+  DeviceFeature.pointPrimitives: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -675,7 +682,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       (CommandEncoder p) => p.setPrimitiveType(PrimitiveType.point),
     ),
   ),
-  DeviceFeature.indexUint32: (
+  DeviceFeature.indexUint32: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -683,7 +690,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       (CommandEncoder p) => p.bindIndexData(ByteData(12), IndexType.int32, 3),
     ),
   ),
-  DeviceFeature.fractionalViewport: (
+  DeviceFeature.fractionalViewport: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -695,7 +702,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
   // No backend binds a buffer range as a block yet; the default refuses,
   // and a backend that overrides it is held to its refusal until it lists
   // the feature.
-  DeviceFeature.uniformBuffers: (
+  DeviceFeature.uniformBuffers: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.buffers],
     refusalOnly: true,
     run: (GraphicsDevice d) async => _inPass(
@@ -710,7 +717,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
   ),
   // A back face that writes other bits than the front: a device with one
   // mask pair for both faces refuses it rather than draw with the front's.
-  DeviceFeature.separateStencilMasks: (
+  DeviceFeature.separateStencilMasks: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.stencil],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(
@@ -725,7 +732,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
   ),
   // An integer clear one past a float32's last exact integer, on a texture
   // no backend made: the refusal comes before the backend looks at it.
-  DeviceFeature.exactIntegerClear: (
+  DeviceFeature.exactIntegerClear: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: true,
     run: (GraphicsDevice d) async => d
@@ -746,19 +753,19 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
         )
         .submit(),
   ),
-  DeviceFeature.samplerCompare: (
+  DeviceFeature.samplerCompare: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async =>
         _sampledBy(d, const SamplerDescriptor(compare: CompareFunction.less)),
   ),
-  DeviceFeature.samplerLodClamp: (
+  DeviceFeature.samplerLodClamp: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async =>
         _sampledBy(d, const SamplerDescriptor(lodMaxClamp: 1)),
   ),
-  DeviceFeature.samplerBorderColor: (
+  DeviceFeature.samplerBorderColor: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     // An axis clamped to the border: a colour no axis uses needs nothing.
@@ -770,7 +777,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       ),
     ),
   ),
-  DeviceFeature.uniformBytes: (
+  DeviceFeature.uniformBytes: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async => _inPass(d, (CommandEncoder p) {
@@ -780,7 +787,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       );
     }),
   ),
-  DeviceFeature.occlusionQuery: (
+  DeviceFeature.occlusionQuery: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -803,7 +810,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       d.releaseQuerySet(set);
     },
   ),
-  DeviceFeature.timestampQuery: (
+  DeviceFeature.timestampQuery: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -828,7 +835,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       d.releaseQuerySet(set);
     },
   ),
-  DeviceFeature.pipelineStatisticsQuery: (
+  DeviceFeature.pipelineStatisticsQuery: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -847,7 +854,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       d.releaseQuerySet(set);
     },
   ),
-  DeviceFeature.mappedBuffers: (
+  DeviceFeature.mappedBuffers: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.buffers],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -859,7 +866,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       mapped.unmap();
     },
   ),
-  DeviceFeature.synchronousReadback: (
+  DeviceFeature.synchronousReadback: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.buffers],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -877,7 +884,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
       _sameBytes(d.readBufferSync(buffer), _sixteen, 'a synchronous readback');
     },
   ),
-  DeviceFeature.renderBundles: (
+  DeviceFeature.renderBundles: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: false,
     run: (GraphicsDevice d) async {
@@ -896,7 +903,7 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
   ),
   // 1.0. A pass naming two views, into the layers of an array target:
   // refused by `checkFeatures` on a device without it, drawn on one with.
-  DeviceFeature.multiview: (
+  DeviceFeature.multiview: _Probe(
     needs: const <DeviceFeature>[
       DeviceFeature.textureArrays,
       DeviceFeature.renderToArrayLayer,
@@ -926,18 +933,18 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
   // The sharing calls' positive halves need a second device or a native
   // handle to share with, which this check has neither of; their refusals
   // are what every backend here gives, and what is asked.
-  DeviceFeature.sharedTextures: (
+  DeviceFeature.sharedTextures: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: true,
     run: (GraphicsDevice d) async =>
         d.exportTexture(_target(d), kind: NativeHandleKind.metalTexture),
   ),
-  DeviceFeature.sharedBuffers: (
+  DeviceFeature.sharedBuffers: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: true,
     run: (GraphicsDevice d) async => d.exportBuffer(_foreignBuffer()),
   ),
-  DeviceFeature.sharedFences: (
+  DeviceFeature.sharedFences: _Probe(
     needs: const <DeviceFeature>[],
     refusalOnly: true,
     run: (GraphicsDevice d) async => d.createFence(),

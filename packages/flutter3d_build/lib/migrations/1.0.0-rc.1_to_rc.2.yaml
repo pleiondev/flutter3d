@@ -10533,3 +10533,18 @@ entries:
     guidance: >-
       A camera view's settings are its `settings`, a `CameraViewSettings`,
       as a view's are: the same object under the one name.
+
+  - id: conformance-FuzzVertex-class
+    package: flutter3d_conformance
+    symbol: FuzzVertex
+    kind: recordToClass
+    fields:
+      x: x
+      y: y
+      z: z
+      rgba: rgba
+    guidance: >-
+      A vertex of a `FuzzDraw` is a `FuzzVertex`, now exported, where it was
+      a record: a draw of your own writes `FuzzVertex(x: …, y: …, z: …,
+      rgba: …)` where it wrote `(x: …, y: …, z: …, rgba: …)`, and `x`, `y`,
+      `z` and `rgba` read as before.

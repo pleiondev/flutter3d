@@ -233,10 +233,8 @@ Future<void> checkRefusedPipelineSkipsDraws(GraphicsDevice device) async {
         ],
       ),
     )..setCullMode(CullMode.none);
-    for (final (pipeline, color) in <(PipelineHandle, Float32List)>[
-      (drawn, green),
-      (refused, red),
-    ]) {
+    for (final MapEntry(key: pipeline, value: color)
+        in <PipelineHandle, Float32List>{drawn: green, refused: red}.entries) {
       pass
         ..bindPipeline(pipeline)
         ..bindUniformBlock(vertex, 'LineInfo', <String, Float32List>{

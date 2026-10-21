@@ -4328,10 +4328,6 @@ final Map<String, String> thirdPartyTypeAllowed = <String, String>{
       'package is outside the 1.0 promise (SUPPORT.md)',
   // Ours and not exported, which the rule reads the same way as a type of
   // another package's: a caller is handed one and never writes its name.
-  'flutter3d_conformance:FuzzVertex':
-      'a vertex of a generated fuzz draw: the generator and the shrinker '
-      'make every one, and a caller hands `FuzzDraw.triangles` back to '
-      '`copyWith` without writing its name',
   'flutter3d_webgpu:WebGpuStage':
       'a WGSL reflection class, unexported because it changes with what '
       'reflection cannot say: `WebGpuSectionStages` carries it from '

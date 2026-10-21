@@ -54,7 +54,7 @@ const List<List<double>> _right = <List<double>>[
 ];
 
 /// The debug-line pair, or a failure naming what is missing.
-(ShaderHandle, ShaderHandle) _stages(GraphicsDevice device) {
+_DebugLineStages _stages(GraphicsDevice device) {
   final vertex = device.shaders['DebugLineVertex'];
   final fragment = device.shaders['DebugLine'];
   if (vertex == null || fragment == null) {
@@ -63,7 +63,15 @@ const List<List<double>> _right = <List<double>>[
       'has no debug-line stages yet, so nothing here can draw a flat colour',
     );
   }
-  return (vertex, fragment);
+  return _DebugLineStages(vertex, fragment);
+}
+
+/// The debug-line vertex and fragment stages, as [_stages] finds them.
+final class _DebugLineStages {
+  const _DebugLineStages(this.vertex, this.fragment);
+
+  final ShaderHandle vertex;
+  final ShaderHandle fragment;
 }
 
 TextureHandle _target(
@@ -106,7 +114,7 @@ CommandEncoder _pass(
   ClearColor clear = ClearColor.transparentBlack,
   RenderPassDescriptor Function(RenderPassDescriptor plain)? reshape,
 }) {
-  final (vertex, fragment) = _stages(device);
+  final _DebugLineStages(:vertex, :fragment) = _stages(device);
   final plain = RenderPassDescriptor(
     colors: <ColorTarget>[
       ColorTarget(
@@ -131,7 +139,7 @@ CommandEncoder _pass(
 
 /// Binds the identity matrix and [vertices] with indices `0, 1, 2, …`.
 void _bind(GraphicsDevice device, PassEncoder pass, Float32List vertices) {
-  final (vertex, _) = _stages(device);
+  final _DebugLineStages(:vertex) = _stages(device);
   final count = vertices.length ~/ 7;
   pass
     ..bindUniformBlock(vertex, 'LineInfo', <String, Float32List>{
@@ -538,7 +546,7 @@ Future<void> checkNonIndexedDrawIgnoresIndices(GraphicsDevice device) async {
   ], 'no draw goes without indices');
   final target = _target(device);
   final pass = _pass(device, target);
-  final (vertex, _) = _stages(device);
+  final _DebugLineStages(:vertex) = _stages(device);
   pass
     ..bindUniformBlock(vertex, 'LineInfo', <String, Float32List>{
       'view_projection': Float32List.fromList(Matrix4.identity().storage),
@@ -568,7 +576,7 @@ Future<void> checkBaseVertexAndFirstInstanceDraw(GraphicsDevice device) async {
   ], 'every index is read as written');
   final target = _target(device);
   final pass = _pass(device, target);
-  final (vertex, _) = _stages(device);
+  final _DebugLineStages(:vertex) = _stages(device);
   pass
     ..bindUniformBlock(vertex, 'LineInfo', <String, Float32List>{
       'view_projection': Float32List.fromList(Matrix4.identity().storage),
@@ -757,7 +765,7 @@ Future<void> checkRenderBundleReplays(GraphicsDevice device) async {
   _needs(device, <DeviceFeature>[
     DeviceFeature.renderBundles,
   ], 'nothing is recorded to replay');
-  final (vertex, fragment) = _stages(device);
+  final _DebugLineStages(:vertex, :fragment) = _stages(device);
   final recorder =
       device.createRenderBundleEncoder(
           const RenderBundleDescriptor(
@@ -805,7 +813,7 @@ Future<void> checkUint32IndicesReachFar(GraphicsDevice device) async {
     ..setAll(0, _vertices(_left, _red))
     ..setAll(far * 7, _vertices(_right, _green));
   final target = _target(device);
-  final (vertex, _) = _stages(device);
+  final _DebugLineStages(:vertex) = _stages(device);
   _pass(device, target)
     ..bindUniformBlock(vertex, 'LineInfo', <String, Float32List>{
       'view_projection': Float32List.fromList(Matrix4.identity().storage),
@@ -846,7 +854,7 @@ Future<void> _requireSqueezed(
   String how,
 ) async {
   final target = _target(device);
-  final (vertex, _) = _stages(device);
+  final _DebugLineStages(:vertex) = _stages(device);
   final pass = _pass(device, target);
   final vertices = _vertices(_whole, _green);
   bindMatrix(pass, vertex);

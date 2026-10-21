@@ -83,8 +83,17 @@ compute TolerancePow {
 const int _count = 256;
 const double _pi = 3.14159265358979;
 
+/// The two operands a function's tolerance is declared over, `_count` of
+/// each; [b] is all zeros for a function of one argument.
+final class _Operands {
+  const _Operands(this.a, this.b);
+
+  final List<double> a;
+  final List<double> b;
+}
+
 /// The inputs a function's tolerance is declared over, `_count` of each.
-(List<double>, List<double>) _inputs(String operation) {
+_Operands _inputs(String operation) {
   final a = <double>[];
   final b = <double>[];
   var seed = 0x7015;
@@ -110,7 +119,7 @@ const double _pi = 3.14159265358979;
         b.add((next() * 2 - 1) * 3);
     }
   }
-  return (a, b);
+  return _Operands(a, b);
 }
 
 ByteData _floats(List<double> values) {
@@ -140,7 +149,7 @@ Future<void> _check(GraphicsDevice device, String operation) async {
   };
   final kernels = ComputeKernel.parseAll(toleranceKernels);
   final kernel = kernels.firstWhere((ComputeKernel k) => k.name == name);
-  final (a, b) = _inputs(operation);
+  final _Operands(:a, :b) = _inputs(operation);
   final groups = (_count + 63) ~/ 64;
 
   final want = ByteData(_count * 4);
