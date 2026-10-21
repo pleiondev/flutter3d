@@ -112,9 +112,9 @@ void main() {
     // Mutation: snapshot only `order`. The glow and its blur vanish, which
     // is the question a picture of the graph is asked.
     final skipped = _compiled().snapshot().skipped;
-    expect(skipped.map((s) => (s.name, s.reason)), <(String, PassSkip)>[
-      ('glow', PassSkip.settings),
-      ('glow_blur', PassSkip.starved),
+    expect(skipped.map((s) => _Skip(s.name, s.reason)), const <_Skip>[
+      _Skip('glow', PassSkip.settings),
+      _Skip('glow_blur', PassSkip.starved),
     ]);
     expect(skipped.first.reads, <String>['color']);
     expect(skipped.first.writes, <String>['acme.glow']);
@@ -166,7 +166,8 @@ void main() {
     // Mutation: drop `plugin`. A tool grouping failures by plugin parses
     // the owner's sentence, which is worded for a person.
     expect(failed.reason, PassSkip.failed);
-    expect((failed.owner, failed.plugin), ('plugin "acme"', 'acme'));
+    expect(failed.owner, 'plugin "acme"');
+    expect(failed.plugin, 'acme');
     expect(written.last['plugin'], 'acme');
   });
 
@@ -244,4 +245,22 @@ void main() {
     );
     expect(snapshot.skipped, isNotEmpty);
   });
+}
+
+/// A skipped pass as the test expects it: its name and why.
+final class _Skip {
+  const _Skip(this.name, this.reason);
+
+  final String name;
+  final PassSkip? reason;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Skip && other.name == name && other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(name, reason);
+
+  @override
+  String toString() => '($name, $reason)';
 }

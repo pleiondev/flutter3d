@@ -65,10 +65,10 @@ final class _Program extends RenderProgram {
 
 /// A renderer on the hardware layer's fake, and the run-time shaders that
 /// compile for the software backend into it.
-({Renderer renderer, FakeBackend device, RuntimeShaders shaders}) _engine() {
+_Engine _engine() {
   final device = FakeBackend();
   final renderer = Renderer.create(device: device);
-  return (
+  return _Engine(
     renderer: renderer,
     device: device,
     shaders: RuntimeShaders(
@@ -248,4 +248,17 @@ final class _Throwing extends RenderProgram {
   @override
   void run(RenderProgramFrame frame) =>
       throw const PluginException('the module trapped');
+}
+
+/// What [_engine] builds.
+final class _Engine {
+  const _Engine({
+    required this.renderer,
+    required this.device,
+    required this.shaders,
+  });
+
+  final Renderer renderer;
+  final FakeBackend device;
+  final RuntimeShaders shaders;
 }

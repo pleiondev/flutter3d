@@ -29,7 +29,12 @@ void main() {
   test('no two levels overlap, and every one is inside the texture', () {
     // Mutation: start the column at y 0 for every level. The levels land on
     // each other.
-    for (final (w, h) in <(int, int)>[(64, 48), (37, 23), (1, 1), (2, 900)]) {
+    for (final _Size(:w, :h) in const <_Size>[
+      _Size(64, 48),
+      _Size(37, 23),
+      _Size(1, 1),
+      _Size(2, 900),
+    ]) {
       final chain = SceneColorChain(w, h);
       final rects = <ScreenRect>[
         for (var k = 0; k < chain.levels; k++) chain.rect(k),
@@ -58,4 +63,12 @@ void main() {
     expect(SceneColorChain(1, 1).levels, 1);
     expect(SceneColorChain(8, 100).levels, 4);
   });
+}
+
+/// A frame size the chain is built for, in pixels.
+final class _Size {
+  const _Size(this.w, this.h);
+
+  final int w;
+  final int h;
 }

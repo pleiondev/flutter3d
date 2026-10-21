@@ -18,7 +18,7 @@ import 'package:test/test.dart';
 
 /// Two eyes a runtime posed, side by side in one target.
 List<CameraView> _eyes(Scene scene) => <CameraView>[
-  for (final (index, x) in <(int, double)>[(0, -0.032), (1, 0.032)])
+  for (final _Eye(:index, :x) in const <_Eye>[_Eye(0, -0.032), _Eye(1, 0.032)])
     CameraView(
       camera: (CameraNode()
         ..setPosition(x, 1.6, 0.0)
@@ -31,6 +31,37 @@ List<CameraView> _eyes(Scene scene) => <CameraView>[
       viewportFraction: ViewportRect(index * 0.5, 0.0, 0.5, 1.0),
     ),
 ]..forEach((view) => scene.add(view.camera));
+
+/// One eye: its view index and how far it sits from the middle, in metres.
+final class _Eye {
+  const _Eye(this.index, this.x);
+
+  final int index;
+  final double x;
+}
+
+/// Where a copy put a layer: the source x, the destination layer and the
+/// width, in texels.
+final class _Placed {
+  const _Placed(this.sourceX, this.layer, this.width);
+
+  final int sourceX;
+  final int layer;
+  final int width;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Placed &&
+      other.sourceX == sourceX &&
+      other.layer == layer &&
+      other.width == width;
+
+  @override
+  int get hashCode => Object.hash(sourceX, layer, width);
+
+  @override
+  String toString() => '($sourceX, $layer, $width)';
+}
 
 /// What a node at the anchor before ours sees of the finished picture.
 final class _Peek extends RenderNode {
@@ -136,7 +167,7 @@ void main() {
         if (call.name == 'copyTextureToTexture') call.arguments,
     ];
     expect(copies, hasLength(2));
-    final placed = <(int, int, int)>[
+    final placed = <_Placed>[
       for (final copy in copies)
         if (copy case (
           source: final TextureCopyLocation from,
@@ -147,9 +178,9 @@ void main() {
           // ignore: avoid-misused-wildcard-pattern, a record shape names each field.
           depthOrArrayLayers: _,
         ))
-          (from.x, to.z, width),
+          _Placed(from.x, to.z, width),
     ];
-    expect(placed, <(int, int, int)>[(0, 0, 32), (32, 1, 32)]);
+    expect(placed, const <_Placed>[_Placed(0, 0, 32), _Placed(32, 1, 32)]);
     expect(layer.copied, 2);
     expect(layer.frames, 1);
     // The picture shown is the one drawn: the node gives it back.

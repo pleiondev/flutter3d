@@ -20,10 +20,10 @@ void main() {
     final second = scene.reserveTurn();
     final third = scene.reserveTurn();
     final ready = <String>[];
-    for (final (name, turn) in <(String, SceneTurn)>[
-      ('first', first),
-      ('second', second),
-      ('third', third),
+    for (final _NamedTurn(:name, :turn) in <_NamedTurn>[
+      _NamedTurn('first', first),
+      _NamedTurn('second', second),
+      _NamedTurn('third', third),
     ]) {
       turn.ready.then((_) => ready.add(name)).ignore();
     }
@@ -83,4 +83,12 @@ void main() {
     expect(second.isReady, isTrue);
     expect(third.isReady, isTrue);
   });
+}
+
+/// A reserved turn and the name the test logs it under.
+final class _NamedTurn {
+  const _NamedTurn(this.name, this.turn);
+
+  final String name;
+  final SceneTurn turn;
 }

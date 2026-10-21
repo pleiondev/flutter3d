@@ -79,14 +79,14 @@ final class _Whole extends RenderNode {
   }
 }
 
-({Renderer renderer, Scene scene, CameraNode camera}) _stage() {
+_Stage _stage() {
   final device = FakeBackend();
   final mesh = DeviceMesh.upload(device, CuboidShape().build());
   final camera = CameraNode();
   final scene = Scene()
     ..add(MeshNode(mesh, RenderMaterial())..setPosition(0.0, 0.0, -5.0))
     ..add(camera);
-  return (
+  return _Stage(
     renderer: Renderer.create(device: device),
     scene: scene,
     camera: camera,
@@ -103,10 +103,7 @@ RenderSettings get _plain => const RenderSettings().copyWith(
   motionBlur: const RenderSettings().motionBlur.copyWith(enabled: false),
 );
 
-FrameResult _draw(
-  ({Renderer renderer, Scene scene, CameraNode camera}) it,
-  RenderSettings settings,
-) => it.renderer.render(
+FrameResult _draw(_Stage it, RenderSettings settings) => it.renderer.render(
   width: 64,
   height: 48,
   scene: it.scene,
@@ -265,4 +262,17 @@ void main() {
     expect(FrameView.resourceFor(history, 0), history);
     expect(math.max(eye.index, 0), 1);
   });
+}
+
+/// A renderer, and a scene with a camera to draw through.
+final class _Stage {
+  const _Stage({
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
 }

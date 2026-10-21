@@ -196,10 +196,11 @@ void main() {
     final stage = _splice(_glow);
     final block = stage.prepared.blocks.last;
     expect(block.name, 'MaterialParams');
-    expect((block.group, block.binding), (1, 3));
+    expect(block.group, 1);
+    expect(block.binding, 3);
     expect(
-      block.members.map((m) => (m.name, m.offsetInBytes, m.sizeInBytes)),
-      <(String, int, int)>[('pulse', 0, 4), ('rim', 16, 12)],
+      block.members.map((m) => _Member(m.name, m.offsetInBytes, m.sizeInBytes)),
+      <_Member>[const _Member('pulse', 0, 4), const _Member('rim', 16, 12)],
     );
     expect(block.sizeInBytes, 32);
     expect(stage.wgsl, contains('@group(1) @binding(3)'));
@@ -288,4 +289,26 @@ material Bumpy {
       expect(shaders.statuses['Glow'], contains('webGpuHost'));
     },
   );
+}
+
+/// A uniform block member as the test expects it: name, offset and size.
+final class _Member {
+  const _Member(this.name, this.offsetInBytes, this.sizeInBytes);
+
+  final String name;
+  final int offsetInBytes;
+  final int sizeInBytes;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Member &&
+      other.name == name &&
+      other.offsetInBytes == offsetInBytes &&
+      other.sizeInBytes == sizeInBytes;
+
+  @override
+  int get hashCode => Object.hash(name, offsetInBytes, sizeInBytes);
+
+  @override
+  String toString() => '($name, $offsetInBytes, $sizeInBytes)';
 }

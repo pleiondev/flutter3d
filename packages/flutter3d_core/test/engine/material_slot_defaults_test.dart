@@ -38,9 +38,7 @@ final LightingModel _model = describeMaterial(
 
 /// Draws one plane with [material] and answers what the fragment stage of
 /// the plugin's model was handed.
-({List<RecordedUniformBlock> blocks, List<RecordedTexture> textures}) _draw(
-  RenderMaterial material,
-) {
+_Handed _draw(RenderMaterial material) {
   final device = FakeBackend();
   final camera = CameraNode()..setPosition(0.0, 3.0, 0.0);
   camera.lookAt(Vector3.zero());
@@ -60,7 +58,7 @@ final LightingModel _model = describeMaterial(
   ];
   bool ours(ShaderHandle? shader) =>
       shader?.name.startsWith('acme_hair_Hair') ?? false;
-  return (
+  return _Handed(
     blocks: <RecordedUniformBlock>[
       for (final block in commands.whereType<RecordedUniformBlock>())
         if (ours(block.shader)) block,
@@ -112,4 +110,12 @@ void main() {
       contains('gloss'),
     );
   });
+}
+
+/// The uniform blocks and textures the plugin's fragment stage was handed.
+final class _Handed {
+  const _Handed({required this.blocks, required this.textures});
+
+  final List<RecordedUniformBlock> blocks;
+  final List<RecordedTexture> textures;
 }

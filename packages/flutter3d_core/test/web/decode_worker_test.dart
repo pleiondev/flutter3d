@@ -99,14 +99,22 @@ Future<void> _compileAndRead() async {
 
 /// [key] decoded in place and through `decodeModelInIsolate`, which goes to
 /// the worker where one is running.
-Future<(ModelDocument, ModelDocument)> _bothWays(String key) async {
+Future<_BothWays> _bothWays(String key) async {
   final inPlace = await decodeModel(
     ModelLoadRequest(source: _Bytes(key, _samples)),
   );
   final viaLoader = await decodeModelInIsolate(
     ModelLoadRequest(source: _Bytes(key, _samples)),
   );
-  return (inPlace, viaLoader);
+  return _BothWays(inPlace, viaLoader);
+}
+
+/// One model decoded in place and through the loader.
+final class _BothWays {
+  const _BothWays(this.inPlace, this.viaLoader);
+
+  final ModelDocument inPlace;
+  final ModelDocument viaLoader;
 }
 
 void _expectSame(ModelDocument inPlace, ModelDocument worker) {
@@ -135,7 +143,7 @@ void main() {
   test('without a script a decode runs in place and says why', () async {
     WebDecodeWorker.stop();
     final before = WebDecodeWorker.decoded;
-    final (inPlace, viaLoader) = await _bothWays('Box.glb');
+    final _BothWays(:inPlace, :viaLoader) = await _bothWays('Box.glb');
     _expectSame(inPlace, viaLoader);
     expect(WebDecodeWorker.decoded, before);
     expect(WebDecodeWorker.inPlaceReason, contains('WebDecodeWorker.use'));
@@ -148,7 +156,9 @@ void main() {
       // Mutation: decode in place in `model_isolate_web.dart` — the count of
       // worker decodes stays where it was.
       final before = WebDecodeWorker.decoded;
-      final (inPlace, worker) = await _bothWays('BoxTextured.glb');
+      final _BothWays(:inPlace, viaLoader: worker) = await _bothWays(
+        'BoxTextured.glb',
+      );
       expect(WebDecodeWorker.decoded, before + 1);
       expect(WebDecodeWorker.inPlaceReason, isNull);
       _expectSame(inPlace, worker);
@@ -247,7 +257,7 @@ void main() {
   test('a script that is not there leaves decodes on the page', () async {
     WebDecodeWorker.use(Uri.base.resolve('../../no_such_worker.js'));
     final before = WebDecodeWorker.decoded;
-    final (inPlace, viaLoader) = await _bothWays('Box.glb');
+    final _BothWays(:inPlace, :viaLoader) = await _bothWays('Box.glb');
     _expectSame(inPlace, viaLoader);
     expect(WebDecodeWorker.decoded, before);
     expect(WebDecodeWorker.inPlaceReason, contains('no_such_worker.js'));

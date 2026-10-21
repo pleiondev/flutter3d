@@ -165,13 +165,13 @@ void main() {
     // Mutation: hold a tooling plugin to the view's rules alone. An editor
     // plugin could add to the frame a game draws without it, and the game
     // would draw differently in the editor than on its own.
-    for (final (what, add) in <(String, void Function(RendererSteps))>[
-      (
+    for (final _Addition(:what, :add) in <_Addition>[
+      _Addition(
         'the render step',
         (steps) => steps.addStep(const RenderStep('acme_glow.glow')),
       ),
-      ('the node', (steps) => steps.addNode(_Node('acme_glow.blur'))),
-      ('stages', (steps) => steps.addMaterials(FakeBackend().shaders)),
+      _Addition('the node', (steps) => steps.addNode(_Node('acme_glow.blur'))),
+      _Addition('stages', (steps) => steps.addMaterials(FakeBackend().shaders)),
     ]) {
       final renderer = _renderer();
       expect(
@@ -281,4 +281,12 @@ void main() {
     expect(renderer.lightingModels.named('acme_glow__Ink'), same(ink));
     expect(renderer.lightingModels.named('acme_glow_ink'), isNull);
   });
+}
+
+/// One thing a plugin could add to the renderer's steps, and what to call it.
+final class _Addition {
+  const _Addition(this.what, this.add);
+
+  final String what;
+  final void Function(RendererSteps) add;
 }
