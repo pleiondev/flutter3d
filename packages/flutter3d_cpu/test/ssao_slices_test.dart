@@ -107,18 +107,17 @@ Vector4 _shade({
 }
 
 void main() {
-  for (final (name, method, channel) in <(String, double, int)>[
-    ('the horizon search', 1.0, 0),
-    ('the indirect light', 2.0, 3),
+  for (final _Method(:name, :method, :channel) in const <_Method>[
+    _Method('the horizon search', 1.0, 0),
+    _Method('the indirect light', 2.0, 3),
   ]) {
     // Wide: the strip at the second step, past where a search stepped in uv
     // stops going down. Tall: at the first, short of where that search's
     // first step lands going down.
-    for (final (shape, width, height, near, far)
-        in <(String, int, int, int, int)>[
-          ('wide', 192, 64, 8, 11),
-          ('tall', 64, 192, 2, 4),
-        ]) {
+    for (final _Shape(:shape, :width, :height, :near, :far) in const <_Shape>[
+      _Shape('wide', 192, 64, 8, 11),
+      _Shape('tall', 64, 192, 2, 4),
+    ]) {
       Vector4 shade({required bool down}) => _shade(
         width: width,
         height: height,
@@ -160,4 +159,26 @@ void main() {
     // What hides the hemisphere does not depend on which way the strip faces.
     expect(away.w, closeTo(facing.w, 1e-6));
   });
+}
+
+/// One ambient method: its name, the value that selects it and the channel
+/// it writes.
+final class _Method {
+  const _Method(this.name, this.method, this.channel);
+
+  final String name;
+  final double method;
+  final int channel;
+}
+
+/// A target shape: its name, its size in pixels, and the near and far rows
+/// checked.
+final class _Shape {
+  const _Shape(this.shape, this.width, this.height, this.near, this.far);
+
+  final String shape;
+  final int width;
+  final int height;
+  final int near;
+  final int far;
 }

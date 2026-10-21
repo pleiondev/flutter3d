@@ -46,14 +46,23 @@ final class _SceneProbe extends RenderNode {
   }
 }
 
-typedef _Stage = ({
-  CpuDevice device,
-  Renderer renderer,
-  Scene scene,
-  CameraNode camera,
-  LightNode sun,
-  _SceneProbe probe,
-});
+final class _Stage {
+  const _Stage({
+    required this.device,
+    required this.renderer,
+    required this.scene,
+    required this.camera,
+    required this.sun,
+    required this.probe,
+  });
+
+  final CpuDevice device;
+  final Renderer renderer;
+  final Scene scene;
+  final CameraNode camera;
+  final LightNode sun;
+  final _SceneProbe probe;
+}
 
 /// sRGB 0.5, which the lit models take as a linear albedo of 0.214.
 final Vector4 _grey = Vector4(0.5, 0.5, 0.5, 1.0);
@@ -95,7 +104,7 @@ _Stage _stage({RenderMaterial? floor, Vector3? from, Vector3? up}) {
   scene.ambientIntensity = 0.3 * LightNode.legacyUnit;
   final probe = _SceneProbe(device);
   final renderer = Renderer.create(device: device)..renderSteps.addNode(probe);
-  return (
+  return _Stage(
     device: device,
     renderer: renderer,
     scene: scene,
@@ -315,10 +324,10 @@ void main() {
       // Mutation: a batch that stops at sixteen without starting another, or
       // a fifth picture read through a slot holding the fourth, leaves a
       // decal here the floor's colour or another's.
-      for (final (channel, on) in <(double, double)>[
-        (got.x, color.r),
-        (got.y, color.g),
-        (got.z, color.b),
+      for (final _Channel(:channel, :on) in <_Channel>[
+        _Channel(got.x, color.r),
+        _Channel(got.y, color.g),
+        _Channel(got.z, color.b),
       ]) {
         expect(
           channel,
@@ -481,3 +490,11 @@ void main() {
 
 /// A `Vector4` holding a colour sRGB-encoded, as the linear colour it names.
 LinearColor _fromSrgb(Vector4 c) => LinearColor.fromSrgb(c.x, c.y, c.z, c.w);
+
+/// One colour channel as drawn, and the decal's own value for it.
+final class _Channel {
+  const _Channel(this.channel, this.on);
+
+  final double channel;
+  final double on;
+}

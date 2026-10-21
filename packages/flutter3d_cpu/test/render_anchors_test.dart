@@ -94,7 +94,17 @@ const RenderSettings _everything = RenderSettings(
   planarReflections: PlanarReflectionSettings(enabled: true),
 );
 
-typedef _Stage = ({Renderer renderer, Scene scene, List<CameraView> views});
+final class _Stage {
+  const _Stage({
+    required this.renderer,
+    required this.scene,
+    required this.views,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final List<CameraView> views;
+}
 
 /// The scene the fixture was written against, object for object: something
 /// for every step to do, a reflection probe among it.
@@ -171,7 +181,7 @@ _Stage _stage() {
   scene.addTextureView(
     CameraView.texture(device, camera: camera, width: 8, height: 8),
   );
-  return (
+  return _Stage(
     renderer: Renderer.create(device: device),
     scene: scene,
     views: <CameraView>[CameraView(camera: camera)],
@@ -197,9 +207,9 @@ String _line(_Stage it, String label, RenderSettings settings) {
 
 /// The fixture's cases, in its order.
 List<String> _sweep(_Stage it, String prefix) => <String>[
-  for (final (label, base) in <(String, RenderSettings)>[
-    ('default', const RenderSettings()),
-    ('everything', _everything),
+  for (final _Base(:label, :base) in <_Base>[
+    const _Base('default', RenderSettings()),
+    const _Base('everything', _everything),
   ]) ...<String>[
     _line(it, '$prefix$label', base),
     for (final step in RenderStep.values) ...<String>[
@@ -676,4 +686,12 @@ final class _Presenting extends RenderNode {
 
   @override
   void execute(RenderFrame frame) {}
+}
+
+/// The settings a case starts from, and what the fixture calls them.
+final class _Base {
+  const _Base(this.label, this.base);
+
+  final String label;
+  final RenderSettings base;
 }

@@ -30,12 +30,12 @@ const double _momentsTop = 6;
 
 /// A cube of [_side] holding [value] in every channel but for [lit], the
 /// texel (face, column, row) that holds [litValue].
-CpuTexture _cube(double value, (int, int, int)? lit, double litValue) {
+CpuTexture _cube(double value, _Texel? lit, double litValue) {
   CpuTexture face(int index) {
     final texture = CpuTexture(_side, _side, TextureFormat.r32g32b32a32Float);
     for (var i = 0; i < _side * _side; i++) {
       final here =
-          lit != null && lit.$1 == index && i == lit.$3 * _side + lit.$2;
+          lit != null && lit.face == index && i == lit.row * _side + lit.column;
       texture.pixels.fillRange(i * 4, i * 4 + 4, here ? litValue : value);
     }
     return texture;
@@ -95,7 +95,12 @@ void main() {
     final surface = _cube(2.0, null, 0);
     for (var row = 0; row < _side; row++) {
       for (var column = 0; column < _side; column++) {
-        final got = _convolve(x, y, _cube(0.0, (0, column, row), 1.0), surface);
+        final got = _convolve(
+          x,
+          y,
+          _cube(0.0, _Texel(0, column, row), 1.0),
+          surface,
+        );
         // Mutation: the 64 fixed Fibonacci directions. Most texels are
         // never sampled and read exactly nothing.
         expect(got.x, greaterThan(1e-5), reason: 'texel ($column, $row)');
@@ -117,10 +122,19 @@ void main() {
           x,
           _momentsTop.toInt() + y,
           radiance,
-          _cube(2.0, (0, column, row), 1.0),
+          _cube(2.0, _Texel(0, column, row), 1.0),
         );
         expect(got.x, lessThan(far.x - 1e-7), reason: 'texel ($column, $row)');
       }
     }
   });
+}
+
+/// A cube texel: its face, column and row.
+final class _Texel {
+  const _Texel(this.face, this.column, this.row);
+
+  final int face;
+  final int column;
+  final int row;
 }

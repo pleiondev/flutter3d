@@ -99,11 +99,11 @@ const AntiAliasSettings _smaa = AntiAliasSettings(
 );
 
 void main() {
-  for (final (name, roll, tall) in <(String, double, bool)>[
-    ('a shallow edge rising', 0.07, false),
-    ('a shallow edge falling', -0.07, false),
-    ('a steep edge leaning right', 0.07, true),
-    ('a steep edge leaning left', -0.07, true),
+  for (final _Edge(:name, :roll, :tall) in const <_Edge>[
+    _Edge('a shallow edge rising', 0.07, false),
+    _Edge('a shallow edge falling', -0.07, false),
+    _Edge('a steep edge leaning right', 0.07, true),
+    _Edge('a steep edge leaning left', -0.07, true),
   ]) {
     test('$name comes out nearer its supersampled coverage', () {
       // Mutation: swap red and green in the table, or the near and far
@@ -153,4 +153,14 @@ void main() {
 
     expect(draw(_smaa), draw(const AntiAliasSettings()));
   });
+}
+
+/// An edge to resolve: what it is called, how far it rolls, and whether
+/// it stands steep.
+final class _Edge {
+  const _Edge(this.name, this.roll, this.tall);
+
+  final String name;
+  final double roll;
+  final bool tall;
 }
