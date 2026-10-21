@@ -239,20 +239,54 @@ final class Flutter3dEngine {
   /// The camera [view] looks through.
   CameraNode get camera => view.camera;
 
-  /// Draws a frame at the next display refresh, for a view that draws on
-  /// request (`FrameDemand.onRequest`): what an orbit that moved the camera
-  /// calls, or a loader whose model landed. The frame draws the scene as it
-  /// stands, as a rebuild of the view does: nothing is stepped for it.
+  /// Draws one frame at the next display refresh, for a view that draws on
+  /// request (`FrameDemand.onRequest`): what a change made once calls — a
+  /// turn of the camera by hand, a scroll of the wheel, a model that landed.
+  /// The frame draws the scene as it stands, as a rebuild of the view does:
+  /// nothing is stepped for it and no frame callback is called.
   ///
-  /// A view that draws on every refresh draws that frame anyway, and one
-  /// that has gone draws nothing; neither is an error.
+  /// **Not for motion that goes on by itself.** A fling, a clip, a camera
+  /// travelling somewhere advance only in stepped frames; what moves with
+  /// time holds [keepDrawing] until it stops instead.
+  ///
+  /// A view that draws on every refresh, or is held, draws that frame
+  /// anyway, and one that has gone draws nothing; neither is an error.
   void requestFrame() => _onRequest?.call();
 
   /// What [requestFrame] tells the view, while it is shown.
   VoidCallback? _onRequest;
 
+  /// Has a view that draws on request (`FrameDemand.onRequest`) draw and
+  /// step on every display refresh, exactly as `FrameDemand.continuous`
+  /// does, until the registration is cancelled: for whatever moves with
+  /// time and would otherwise stand still between requests — a fling
+  /// slowing down, a camera travelling to a place, a clip playing.
+  ///
+  /// **Held while it moves, cancelled when it stops.** The holds are
+  /// counted: the view draws every refresh while any is live, and when the
+  /// last is cancelled it draws one frame more, so the state the last step
+  /// left is what stays on screen, and goes back to drawing on request.
+  ///
+  /// A view drawing continuously already does all this, and a hold changes
+  /// nothing there. A hold taken on an engine whose view has gone does
+  /// nothing, and cancelling one twice is cancelling it once.
+  Registration keepDrawing() {
+    if (_holds++ == 0) _onHoldsChanged?.call();
+    return Registration(() {
+      if (--_holds == 0) _onHoldsChanged?.call();
+    });
+  }
+
+  /// How many registrations from [keepDrawing] are live.
+  int _holds = 0;
+
+  /// What the view is told when [_holds] leaves nought or comes back to
+  /// it, while it is shown.
+  VoidCallback? _onHoldsChanged;
+
   void _dispose() {
     _onRequest = null;
+    _onHoldsChanged = null;
     for (final id in loop.plugins.order.toList().reversed) {
       if (loop.plugins.isEnabled(id)) loop.plugins.disable(id);
     }
@@ -687,7 +721,9 @@ class _Flutter3dViewState extends State<Flutter3dView>
         _pendingRestore = null;
       }
       _watchDevice(engine);
-      engine._onRequest = _requested;
+      engine
+        .._onRequest = _requested
+        .._onHoldsChanged = _holdsChanged;
       if (widget.xr case final xr?) {
         final driver = XrDriver(
           settings: xr,
@@ -705,7 +741,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
         _xr = driver;
         log.info('started ${xr.session.runtimeName}', source: _source);
       }
-      if (_continuous) _startTicker();
+      if (_everyRefresh) _startTicker();
     } on Object catch (error, stack) {
       log.error(
         'the view could not start',
@@ -961,7 +997,8 @@ class _Flutter3dViewState extends State<Flutter3dView>
       );
       if (mounted) {
         setState(
-          () => _failure = Flutter3dViewFailure(error: error, stackTrace: stack),
+          () =>
+              _failure = Flutter3dViewFailure(error: error, stackTrace: stack),
         );
       }
     }
@@ -1023,10 +1060,27 @@ class _Flutter3dViewState extends State<Flutter3dView>
   /// Whether the view draws on every display refresh.
   bool get _continuous => widget.view.frames == FrameDemand.continuous;
 
+  /// Whether the view draws and steps on every display refresh: it draws
+  /// continuously, or something holds it (`Flutter3dEngine.keepDrawing`).
+  bool get _everyRefresh => _continuous || (_engine?._holds ?? 0) > 0;
+
+  /// The engine's first hold was taken or its last let go: the ticker runs
+  /// while the view draws every refresh, and the frame after the last hold
+  /// shows where the last step left the scene.
+  void _holdsChanged() {
+    if (!mounted || _engine == null) return;
+    if (_everyRefresh) {
+      _startTicker();
+      return;
+    }
+    _ticker?.stop();
+    _requested();
+  }
+
   /// A frame [Flutter3dEngine.requestFrame] asked for: the view built
   /// again, which draws it, unless the ticker draws one anyway.
   void _requested() {
-    if (!mounted || _continuous) return;
+    if (!mounted || _everyRefresh) return;
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       // Asked while a frame is laid out, where a rebuild cannot be marked:
@@ -1168,7 +1222,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
       _cadence.time = widget.time ?? const TimeSource.realTime();
     }
     if (_engine == null) return;
-    if (_continuous) {
+    if (_everyRefresh) {
       _startTicker();
     } else {
       _ticker?.stop();

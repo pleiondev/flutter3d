@@ -117,6 +117,12 @@ abstract interface class _SceneHost {
   /// null under a mount, which reports to Flutter's error handler.
   EngineLog? get log;
 
+  /// The engine drawing the scene: what a widget whose motion goes on by
+  /// itself holds ([Flutter3dEngine.keepDrawing]) and what a change made
+  /// once asks for a frame ([Flutter3dEngine.requestFrame]). The view's
+  /// under a [Scene3D]; null under a mount, whose game draws when it likes.
+  Flutter3dEngine? get engine;
+
   /// Told when [tappable] or [orbits] gained their first entry or lost
   /// their last: a [Scene3D] listens for gestures only while something
   /// answers them, so a scene with none never takes a drag from a list it
@@ -168,11 +174,15 @@ final class Scene3DController {
 /// will not are [ViewSettings.placeholder] and [ViewSettings.errorBuilder].
 ///
 /// **One frame per vsync while [ViewSettings.frames] is
-/// [FrameDemand.continuous]**, which a scene with an animation needs; with
+/// [FrameDemand.continuous]**, which a game needs; with
 /// [FrameDemand.onRequest] a frame is drawn when this widget is built again
 /// or one is requested (`Flutter3dEngine.requestFrame`), which is enough for
 /// a scene that changes only when its parent's state does, and nothing is
-/// advanced between.
+/// advanced between — except while something in it moves by itself: an
+/// [OrbitCamera3D] dragged or flung, a [Model3D] playing a clip, a
+/// [Particles3D] with particles in the air hold the view
+/// (`Flutter3dEngine.keepDrawing`), which steps them every refresh until
+/// they come to rest.
 ///
 /// **A device lost and recovered** (a browser's WebGL context) has the
 /// children built again on the device that came back, so every mesh is
@@ -346,6 +356,9 @@ class _Scene3DState extends State<Scene3D>
 
   @override
   EngineLog? get log => _controller?.engine.log;
+
+  @override
+  Flutter3dEngine? get engine => _controller?.engine;
 
   /// A fraction, nought to one: the loop's own when the simulation runs
   /// in it, one otherwise.
@@ -1104,6 +1117,28 @@ abstract interface class _Animated {
   void advance(double seconds);
 }
 
+/// A widget's hold on the view's frames ([Flutter3dEngine.keepDrawing]),
+/// taken while something of its own moves with time and let go when it
+/// stops, so a view drawing on request steps it to rest and then waits.
+final class _FrameHold {
+  Registration? _registration;
+
+  /// Holds [engine] while [moving], and lets go once it is not; with no
+  /// engine (a mount) it holds nothing.
+  void follow(Flutter3dEngine? engine, {required bool moving}) {
+    if (!moving) return release();
+    if (_registration == null && engine != null) {
+      _registration = engine.keepDrawing();
+    }
+  }
+
+  /// Lets go of the hold, if one is taken.
+  void release() {
+    _registration?.cancel();
+    _registration = null;
+  }
+}
+
 /// A model loaded from where the build hook converted [source] — or from
 /// [load], when given — and instantiated into the scene.
 ///
@@ -1171,6 +1206,11 @@ final class Model3D extends Spatial3D {
   final String? animation;
 
   /// Whether [animation] advances; false holds it where it is.
+  ///
+  /// While a clip advances it holds a view that draws on request
+  /// (`Flutter3dEngine.keepDrawing`), which then draws every refresh until
+  /// the clip stops: false here, or a clip that does not loop reaching its
+  /// end, lets the view rest again.
   final bool playing;
 
   /// How fast the clip plays, a multiplier on its own speed.
@@ -1308,6 +1348,8 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
       source: widget.source,
     );
     setState(() => _failure = failure);
+    // The placeholder goes, and what the error builder gives stands in.
+    scope.host.engine?.requestFrame();
     final onError = widget.onError;
     if (onError != null) {
       onError(failure);
@@ -1367,7 +1409,29 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     _warn(scope, asset.warnings);
     _applyAnimation();
     _applyTaps(scope.host);
+    _followClip();
+    // The model is in the scene: a view drawing on request shows it.
+    scope.host.engine?.requestFrame();
     widget.onLoaded?.call(instance);
+  }
+
+  /// The model's hold on the view while its clip plays.
+  final _FrameHold _hold = _FrameHold();
+
+  /// Holds the view while the clip advances with time — playing, not held
+  /// for reduce motion, not run to its end — and lets go otherwise.
+  void _followClip() {
+    final player = _instance?.player;
+    _hold.follow(
+      _scope?.host.engine,
+      moving:
+          mounted &&
+          player != null &&
+          player.isPlaying &&
+          widget.playing &&
+          _playingClip != null &&
+          !(widget.respectReduceMotion && _reduceMotion(context)),
+    );
   }
 
   void _applyAnimation() {
@@ -1400,12 +1464,22 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     if (player == null || !widget.playing || _playingClip == null) return;
     if (widget.respectReduceMotion && _reduceMotion(context)) return;
     player.advance(seconds);
+    // A clip that does not loop stops at its end, and lets the view go.
+    _followClip();
   }
 
   @override
   void apply(SceneNode node, _Scene3DScope scope) {
     _applyAnimation();
     _applyTaps(scope.host);
+    _followClip();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduce motion turned on or off.
+    _followClip();
   }
 
   /// Every part of the instance answers a tap while [Model3D.onTap] is set.
@@ -1428,6 +1502,7 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
         _answerTaps(host, meshes, null);
       }
     }
+    _hold.release();
     _cancel.cancel();
     for (final turn in _turns) {
       turn.release();

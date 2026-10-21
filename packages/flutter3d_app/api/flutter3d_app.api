@@ -138,6 +138,7 @@ final class Flutter3dEngine
   DeviceLoss? get loss
   GraphicsDevice get device
   Registration carryWithOrigin(ParticleSystem particles)
+  Registration keepDrawing()
   Renderer get renderer
   Scene get scene
   ValueListenable<PublishedState> get published
@@ -494,9 +495,10 @@ final class Node3D extends Spatial3D
 
 final class OrbitCamera3D extends Spatial3D
   State<OrbitCamera3D> createState()
-  const OrbitCamera3D({super.key, this.target, this.distance = 5.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.5, this.maxDistance = 100.0, this.turnSpeed = 0.008, this.zoomSpeed = 0.002, this.damping = 6.0, this.projection = const PerspectiveProjection(), super.children})
+  const OrbitCamera3D({super.key, this.target, this.distance = 5.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.5, this.maxDistance = 100.0, this.turnSpeed = 0.008, this.zoomSpeed = 0.002, this.damping = 6.0, this.projection = const PerspectiveProjection(), this.holdsFrames = true, super.children})
   final Projection projection
   final Vector3? target
+  final bool holdsFrames
   final double distance
   final double maxDistance
   final double minDistance

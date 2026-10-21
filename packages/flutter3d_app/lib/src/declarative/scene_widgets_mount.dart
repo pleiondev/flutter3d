@@ -160,6 +160,10 @@ final class _MountHost implements _SceneHost {
   @override
   EngineLog? get log => null;
 
+  // A mount has no view to hold or ask: its game advances and draws it.
+  @override
+  Flutter3dEngine? get engine => null;
+
   // A mount has no loop: a [Binding3D] under one names its simulation.
   @override
   SimulationHandle? get simulation => null;

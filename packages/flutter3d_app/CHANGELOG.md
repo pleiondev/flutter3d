@@ -2,8 +2,9 @@
 
 **Since the 2026-10-14 upload, a view says when it draws and what it
 shows.** `ViewSettings.continuous` is `frames`, a `FrameDemand` whose
-default still draws every refresh, and `Flutter3dEngine.requestFrame()`
-asks for one frame. On the web the canvas follows the layout
+default still draws every refresh, `Flutter3dEngine.requestFrame()`
+asks for one frame, and `keepDrawing()` keeps the view drawing while
+something moves. On the web the canvas follows the layout
 (`DeviceSettings.canvasSize`) and one device shows in one view. Reduce
 motion holds `Model3D` and `Particles3D` still. `capturePhotoImage` gives
 a `ui.Image` on every device, `Material3D(extensions:)` reaches clear coat
@@ -19,6 +20,16 @@ and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
   asks for a frame without rebuilding the widget. The migration writes
   `continuous: x` as `frames: x ? FrameDemand.continuous :
   FrameDemand.onRequest`.
+- **What moves keeps a view drawing on request awake.**
+  `Flutter3dEngine.keepDrawing()` returns a `Registration`; while any is
+  live the view draws and steps every refresh as `continuous` does, and
+  when the last is cancelled it draws once more and waits again. Under
+  `onRequest` nothing was stepped, so an orbit's fling never slowed, a
+  clip stood still and a dragged camera moved without a frame to show it.
+  `OrbitCamera3D` now holds while a finger is on it and while a fling
+  spins down (`holdsFrames: false` only asks for frames), a scroll asks
+  for one, a `Model3D` asks when its model lands and holds while its clip
+  plays, and `Particles3D` holds while particles are in the air.
 - **A web view's frame and canvas follow the layout.** `DeviceSettings`
   takes a `canvasSize`: `CanvasSize.layout()`, the default, draws at the
   layout's size times the pixel ratio (capped by `maxPixels` where given),

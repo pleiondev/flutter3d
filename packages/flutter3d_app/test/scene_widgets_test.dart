@@ -43,6 +43,7 @@ Widget _scene(
   List<Widget> children, {
   void Function(Scene3DController)? onCreated,
   FrameDemand frames = FrameDemand.onRequest,
+  FramePresenter presenter = _noPresenter,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
@@ -50,7 +51,7 @@ Widget _scene(
       width: _width.toDouble(),
       height: _height.toDouble(),
       child: Scene3D(
-        device: DeviceSettings(device: device, presenter: _noPresenter),
+        device: DeviceSettings(device: device, presenter: presenter),
         view: ViewSettings(
           frames: frames,
           settings: const RenderSettings(
@@ -423,6 +424,121 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(pose(), isNot(still), reason: 'a clip that means something plays');
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('under a view that draws on request', () {
+    testWidgets('a model that lands is drawn', (tester) async {
+      // Mutation: leave `requestFrame` out of `_Model3DState._place`. The
+      // model is in the scene, and the view shows the frame from before.
+      final device = _device();
+      final arrived = Completer<ModelAsset>();
+      var drawn = 0;
+      await tester.pumpWidget(
+        _scene(
+          device,
+          <Widget>[Model3D(load: (GraphicsDevice _) => arrived.future)],
+          presenter:
+              (
+                GraphicsDevice device,
+                TextureHandle frame, {
+                BoxFit fit = BoxFit.contain,
+                FilterQuality quality = FilterQuality.low,
+              }) {
+                drawn++;
+                return const SizedBox.expand();
+              },
+        ),
+      );
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final waiting = drawn;
+      arrived.complete(ModelAsset.fromMesh(device, CuboidShape().build()));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(drawn, greaterThan(waiting));
+      expect(tester.binding.hasScheduledFrame, isFalse, reason: 'resting');
+    });
+
+    testWidgets('a model\'s clip plays, and a paused one lets the view rest', (
+      tester,
+    ) async {
+      // Mutation: leave `_followClip` out of `_Model3DState.apply`. Paused,
+      // the clip still holds the view, which draws every refresh for ever.
+      final device = _device();
+      final bytes = File(
+        '../flutter3d_samples/assets/BoxAnimated.glb',
+      ).readAsBytesSync();
+      final document = (await tester.runAsync(() => GltfLoader().load(bytes)))!;
+      final asset = await tester.runAsync(
+        () => ModelAsset.fromDocument(document, device: device),
+      );
+      ModelInstance? loaded;
+      Widget model({required bool playing}) => _scene(device, <Widget>[
+        Model3D(
+          key: const ValueKey<String>('box'),
+          load: (GraphicsDevice device) async => asset!,
+          animation: document.animations.first.name,
+          playing: playing,
+          onLoaded: (instance) => loaded = instance,
+        ),
+      ]);
+      await tester.pumpWidget(model(playing: true));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(loaded, isNotNull);
+      List<double> pose() => <double>[
+        for (final mesh in loaded!.meshes) ...mesh.sceneMatrix.storage,
+      ];
+      final before = pose();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(pose(), isNot(before), reason: 'the clip held the view');
+
+      await tester.pumpWidget(model(playing: false));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.binding.hasScheduledFrame, isFalse, reason: 'resting');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('particles fly while they are in the air, and the view rests '
+        'once the last has died', (tester) async {
+      // Mutation: hold only while emitting, not while `aliveCount` says
+      // particles are still in the air; they freeze where the torch went
+      // out.
+      final device = _device();
+      final effect = ParticleEffect(
+        count: 1,
+        emitter: const SphereEmitter(speed: Range.exact(0.0)),
+        lifetime: const Range.exact(0.3),
+        size: const Range.exact(0.2),
+        color: LinearColor(1.0, 0.5, 0.2, 1.0),
+      );
+      final system = ParticleSystem(capacity: 64);
+      Widget torch(double perSecond) => _scene(device, <Widget>[
+        Particles3D(
+          key: const ValueKey<String>('torch'),
+          effect: effect,
+          perSecond: perSecond,
+          system: system,
+        ),
+      ]);
+      await tester.pumpWidget(torch(40.0));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(system.aliveCount, greaterThan(5), reason: 'emitted');
+
+      await tester.pumpWidget(torch(0.0));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(system.aliveCount, 0, reason: 'died out');
+      expect(tester.binding.hasScheduledFrame, isFalse, reason: 'resting');
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 
   testWidgets('a frame drawn from widgets is the frame built by hand', (
