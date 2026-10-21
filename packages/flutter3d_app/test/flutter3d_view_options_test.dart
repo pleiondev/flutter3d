@@ -196,6 +196,34 @@ void main() {
     expect(crashes, contains(same(thrown)));
   });
 
+  testWidgets('the camera\'s own settings override the frame\'s for its view', (
+    tester,
+  ) async {
+    // Mutation: build the engine's view from `ViewSettings.settings`, or
+    // drop `camera`. The renderer reads the first view's own settings over
+    // the frame's (`Renderer.render`), so the camera's are what draw.
+    Flutter3dEngine? engine;
+    const own = RenderSettings(renderScale: 0.5);
+    const camera = CameraViewSettings(settings: own, label: 'main');
+    await tester.pumpWidget(
+      _sized(
+        Flutter3dView(
+          device: DeviceSettings(
+            device: FakeBackend(),
+            presenter: _noPresenter,
+          ),
+          view: const ViewSettings(
+            frames: FrameDemand.onRequest,
+          ).copyWith(camera: camera),
+          onCreated: (e) => engine = e,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(engine!.view.settings, camera);
+    expect(engine!.view.settings.settings, same(own));
+  });
+
   testWidgets('the engine has a log of its own when it was handed none', (
     tester,
   ) async {

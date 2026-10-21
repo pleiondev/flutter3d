@@ -755,10 +755,10 @@ final class ViewResolution
   static const ViewResolution native = ViewResolution._(1.0, null)
 
 final class ViewSettings
-  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? render, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
+  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? camera, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
   bool operator ==(Object other)
-  const ViewSettings({this.settings = const RenderSettings(), this.render = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
-  final CameraViewSettings render
+  const ViewSettings({this.settings = const RenderSettings(), this.camera = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
+  final CameraViewSettings camera
   final FrameDemand frames
   final List<CameraView>? views
   final RenderSettings settings

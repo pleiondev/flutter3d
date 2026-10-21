@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: c0a1c77a326cc69c
+# table-stamp: 2cfd6550ee65cf2b
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -99,6 +99,35 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onBeforeDraw'
+  - title: 'flutter3d after 1.0.0-rc.1: app-ViewSettings-render-camera'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      field: 'render'
+      inClass: 'ViewSettings'
+    changes:
+      - kind: 'rename'
+        newName: 'camera'
+  - title: 'flutter3d after 1.0.0-rc.1: app-ViewSettings-new-camera'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      constructor: ''
+      inClass: 'ViewSettings'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'render'
+        newName: 'camera'
+  - title: 'flutter3d after 1.0.0-rc.1: app-ViewSettings-copyWith-camera'
+    date: 2026-10-14
+    element:
+      uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
+      method: 'copyWith'
+      inClass: 'ViewSettings'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'render'
+        newName: 'camera'
   - title: 'flutter3d after 1.0.0-rc.1: app-FrameClock-elapsed'
     date: 2026-10-14
     element:

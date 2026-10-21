@@ -12,6 +12,13 @@ and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
 `onSceneCreated` is `onCreated`, and `tick` goes. `migrate` and
 `dart fix` rewrite all of it.
 
+- **Breaking: `ViewSettings.render` is `ViewSettings.camera`.** The field
+  named `render` held the view's `CameraViewSettings`, and the one named
+  `settings` the frame's `RenderSettings`, so each read as the other. The
+  view's own settings are `camera` now, in the constructor and `copyWith`
+  too, and the doc says which wins: `camera.settings`, when given,
+  overrides `settings` for the view it belongs to. `dart fix` renames
+  every use.
 - **The software backend answers a material's debug twin.**
   `materialLanguageCompiler` builds `<name>Debug` as the material's own
   stage, the views a branch there as they always were.

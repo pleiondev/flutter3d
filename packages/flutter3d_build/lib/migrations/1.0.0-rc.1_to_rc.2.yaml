@@ -2580,7 +2580,40 @@ entries:
     reason: >-
       Its views are typed `CameraView`, which `RenderView` is now; `dart
       fix` renames the type where code names it, and code that only
-      passes the views on is unchanged.
+      passes the views on is unchanged. The view's own settings are
+      `camera`, where they were `render`; the entries below rename them.
+
+  - id: app-ViewSettings-render-camera
+    package: flutter3d_app
+    symbol: ViewSettings.render
+    kind: rename
+    to: ViewSettings.camera
+    guidance: >-
+      The settings of the view through the camera are `camera`, a
+      `CameraViewSettings`: `render` read as the frame's render settings,
+      which are `settings`. When `camera.settings` is given it overrides
+      `settings` for that view.
+
+  - id: app-ViewSettings-new-camera
+    package: flutter3d_app
+    symbol: ViewSettings.ViewSettings
+    kind: parameters
+    changes:
+      - rename: render
+        to: camera
+    guidance: >-
+      `ViewSettings(render: …)` is `ViewSettings(camera: …)`, the same
+      `CameraViewSettings`.
+
+  - id: app-ViewSettings-copyWith-camera
+    package: flutter3d_app
+    symbol: ViewSettings.copyWith
+    kind: parameters
+    changes:
+      - rename: render
+        to: camera
+    guidance: >-
+      `copyWith(render: …)` is `copyWith(camera: …)`.
 
   # 1 break(s), seen in flutter3d_app:
   #   XrDriver.views changed: List<RenderView> get views -> List<CameraView> get views
