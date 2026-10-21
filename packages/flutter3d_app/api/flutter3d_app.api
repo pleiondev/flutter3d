@@ -128,6 +128,7 @@ base class Flutter3dAppLocalizations
   const Flutter3dAppLocalizations()
   factory Flutter3dAppLocalizations.forLocale(Locale locale)
   static Flutter3dAppLocalizations of(BuildContext context)
+  static LocalizationsDelegate<Flutter3dAppLocalizations> delegateFor(Map<String, Flutter3dAppLocalizations> byLanguage)
   static const Flutter3dAppLocalizations english = Flutter3dAppLocalizations()
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('ru')]
   static const LocalizationsDelegate<Flutter3dAppLocalizations> delegate = _Delegate()
@@ -368,12 +369,13 @@ final class LoopSettings
 
 final class Material3D extends StatefulWidget
   State<Material3D> createState()
-  const Material3D({super.key, this.lighting = LightingModel.pbr, this.baseColor, this.metallic, this.roughness, this.emissive, this.emissiveStrength, this.albedo, this.normal, this.metallicRoughness, this.occlusion, this.emissiveTexture, this.alphaMode, this.alphaCutoff, this.doubleSided, this.parameters, this.name, this.onCreated, this.children = const <Widget>[]})
+  const Material3D({super.key, this.lighting = LightingModel.pbr, this.baseColor, this.metallic, this.roughness, this.emissive, this.emissiveStrength, this.albedo, this.normal, this.metallicRoughness, this.occlusion, this.emissiveTexture, this.alphaMode, this.alphaCutoff, this.doubleSided, this.extensions, this.parameters, this.name, this.onCreated, this.children = const <Widget>[]})
   final LightingModel lighting
   final LinearColor? baseColor
   final LinearColor? emissive
   final List<Widget> children
   final MaterialAlphaMode? alphaMode
+  final MaterialExtensions? extensions
   final MaterialParameters? parameters
   final String? name
   final TextureHandle? albedo
@@ -1079,6 +1081,8 @@ final class XrView
 String? applicationDirectory({required String appName, required TargetPlatform platform, required Map<String, String> environment, required String temporary})
 
 String? applicationFolder(String appName)
+
+Future<ui.Image> capturePhotoImage({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, RenderSettings settings = const RenderSettings(), LinearColor? clearColor, int tileWidth = 1024, int tileHeight = 1024})
 
 BinaryStorage defaultBinaryStorage(String appName, {IssueSink? onIssue})
 

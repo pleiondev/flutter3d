@@ -652,6 +652,8 @@ abstract base mixin class Damageable
   Damageable()
   abstract bool applyDamage(Damage damage)
 
+typedef DataSource = EduDataSource;
+
 final class DataSourceRegistry
   DataSourceRegistry(Map<String, EduDataSource> sources)
   EduDataSource? operator [](String name)

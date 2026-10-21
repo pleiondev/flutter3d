@@ -99,8 +99,10 @@ final class ModelDressed<K>
   final ModelInstance instance
 
 final class ModelInstance
-  ModelInstance({required this.root, required this.nodes, required this.meshes, required this.skeletons, required this.player, this.variants = const <String>[], List<DrawnPart> drawn = const <DrawnPart>[], Map<String, int> this._slots = const <String, int>{}, RenderMaterial Function(RenderMaterial)? materialFor, PointerTargets? pointerTargets})
+  Map<String, Object?>? extrasOf(SceneNode node)
+  ModelInstance({required this.root, required this.nodes, required this.meshes, required this.skeletons, required this.player, this.variants = const <String>[], List<DrawnPart> drawn = const <DrawnPart>[], Map<String, int> this._slots = const <String, int>{}, List<Map<String, Object?>?> this._nodeExtras = const <Map<String, Object?>?>[], RenderMaterial Function(RenderMaterial)? materialFor, PointerTargets? pointerTargets})
   ModelSwap adopt(ModelAsset next)
+  RenderMaterial? materialNamed(String name)
   String? get variant
   bool selectVariant(String? name)
   final AnimationPlayer? player
@@ -110,6 +112,7 @@ final class ModelInstance
   final List<String> variants
   final PointerTargets pointerTargets
   final SceneNode root
+  int? indexOf(SceneNode node)
   void bindLight(int index, LightNode light)
   void removeFromScene()
 

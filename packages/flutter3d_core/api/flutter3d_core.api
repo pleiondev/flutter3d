@@ -3403,14 +3403,17 @@ abstract final class ModelCameraProjection
   const ModelCameraProjection()
 
 final class ModelDecodeContext
-  const ModelDecodeContext({required this.bytes, required this.request, required this.resolveUri})
+  Future<Uint8List> read(AssetByteRange range)
+  const ModelDecodeContext({required this.bytes, required this.request, required this.resolveUri, Future<Uint8List> Function(AssetByteRange range)? readRange, void Function(double fraction)? onProgress})
   final AssetUriResolver resolveUri
   final ModelLoadRequest request
   final Uint8List bytes
+  void progress(double fraction)
 
 abstract base class ModelDecoder
   abstract Future<ModelDocument> decode(ModelDecodeContext context)
   abstract bool handles(ModelProbe probe)
+  bool get ranged
   const ModelDecoder()
 
 base class ModelDecoders extends DecoderRegistry
@@ -3523,9 +3526,10 @@ final class ModelOrthographicCamera extends ModelCameraProjection
   final double znear
 
 final class ModelPart
-  ModelPart({required this.mesh, required this.material, Matrix4? transform, this.name, this.skinIndex, this.flipWinding = false, this.morphTexture, this.morphTargetCount = 0, List<double>? morphWeights, List<Aabb3>? morphReaches, Map<int, RenderMaterial>? variantMaterials})
+  ModelPart({required this.mesh, required this.material, Matrix4? transform, this.name, this.skinIndex, this.flipWinding = false, this.morphTexture, this.morphTargetCount = 0, List<double>? morphWeights, List<Aabb3>? morphReaches, List<String?>? morphTargetNames, Map<int, RenderMaterial>? variantMaterials})
   final DeviceMesh mesh
   final List<Aabb3> morphReaches
+  final List<String?> morphTargetNames
   final List<double> morphWeights
   final Map<int, RenderMaterial> variantMaterials
   final Matrix4 transform
@@ -3629,12 +3633,16 @@ abstract base mixin class MorphSink
 final class MorphState with MorphSink
   Aabb3 get growth
   List<double> get weights
-  MorphState({required this.texture, required int targetCount, List<Aabb3>? reaches})
+  MorphState({required this.texture, required int targetCount, List<Aabb3>? reaches, List<String?>? targetNames})
   String toString()
   bool get grows
+  bool setWeight(String name, double weight)
+  final List<String?> targetNames
   final TextureHandle texture
+  int copyWeightsFrom(MorphState source)
   int get targetCount
   int get version
+  int? indexOfTarget(String name)
   void setWeights(List<double> values)
 
 final class MorphTarget
@@ -3833,19 +3841,23 @@ final class OpenPath
 
 final class OrbitController
   ClipDistances suggestedDepthRange()
-  OrbitController(this.node, {Vector3? target, this.distance = 3.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.05, this.maxDistance = 1e5, this.framingFieldOfView = math.pi / 4})
+  OrbitController(this.node, {Vector3? target, this.distance = 3.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.05, this.maxDistance = 1e5, this.minPitch = -_kMaxPitch, this.maxPitch = _kMaxPitch, this.minYaw, this.maxYaw, this.framingFieldOfView = math.pi / 4})
   SceneNode node
   bool get isTurning
   double distance
   double maxDistance
+  double maxPitch
   double minDistance
+  double minPitch
   double orthoHeight
   double pitch
   double rotateSensitivity
   double yaw
+  double? maxYaw
+  double? minYaw
   final Vector3 target
   final double framingFieldOfView
-  void animateTo({double? yaw, double? pitch, double seconds = 0.25})
+  void animateTo({double? yaw, double? pitch, Vector3? target, double? distance, double seconds = 0.25})
   void apply()
   void frameBounds(Aabb3 bounds, {double fieldOfView = math.pi / 4, double margin = 1.25})
   void pan(double deltaX, double deltaY, {double viewportHeight = 600.0})
@@ -4535,7 +4547,7 @@ final class RenderMaterial
   double occlusionStrength
   double roughness
   factory RenderMaterial.impostor({String? name, required TextureHandle albedo, required TextureHandle normalDepth})
-  factory RenderMaterial.polyline({String? name, required double viewportWidth, required double viewportHeight})
+  factory RenderMaterial.polyline({String? name, double? viewportWidth, double? viewportHeight})
   final Map<MaterialMap, TextureTransform> textureTransforms
   final Map<String, TextureHandle> extraTextures
   final MaterialParameters parameters
@@ -4559,6 +4571,7 @@ abstract base mixin class RenderServices
 
 final class RenderSettings
   RenderSettings copyWith({double? specular, double? exposure, bool? wireframe, bool? backfaceCulling, bool? batchIdenticalDraws, DebugDrawSettings? debug, List<SceneNode>? highlighted, bool? tonemap, TonemapCurve? tonemapCurve, AntiAliasSettings? antiAlias, BloomSettings? bloom, LookSettings? look, ShadowSettings? shadows, bool? surfaceBuffer, bool? showSurfaceBuffer, bool? showShadowMap, bool? showStaticShadowMap, bool? showVelocity, bool? showPointShadowDebug, ReflectionSettings? reflections, AmbientOcclusionSettings? ambientOcclusion, ContactShadowSettings? contactShadows, FogSettings? fog, SkySettings? sky, int? anisotropy, double? lightFadeBand, AutoExposureSettings? autoExposure, XraySettings? xray, double? renderScale, SpatialUpscaleSettings? spatialUpscale, LocalExposureSettings? localExposure, OutputTransform? outputTransform, Duration? frameWorkBudget, bool? energyCompensation, DiffuseModel? diffuseModel, bool? clusteredLights, bool? aliasTargets, OcclusionMode? occlusion, LightShaftSettings? lightShafts, VolumetricFogSettings? volumetricFog, DepthOfFieldSettings? depthOfField, MotionBlurSettings? motionBlur, PlanarReflectionSettings? planarReflections, DecalSettings? decals, ViewportShadingSettings? viewportShading, HighContrastSettings? highContrast, DebugViewSettings? debugView, TransparencyMode? transparency, bool? reflectionProbes, bool? renderTextures, bool? irradianceUpdates, bool? reversedDepth, Set<RenderStep>? stepsOff, PhysicalCamera? camera, bool? physicalCamera, SettingsExtensions? extensions, TelemetryLevel? telemetry, bool clearCamera = false})
+  RenderSettings dataColors()
   RenderSettings forMeasurement()
   RenderSettings forStereo()
   RenderSettings only(Set<RenderStep> steps, {Iterable<RenderStep> also = const <RenderStep>[]})
@@ -5319,6 +5332,7 @@ typedef SizedImageDecoder = Future<Rgba8Image?> Function(Uint8List encoded, {int
 final class Skeleton
   Aabb3 computeBounds({double reach = 0.0})
   Matrix4 bindPoseOf(int index)
+  Skeleton rebound(SceneNode root, {String? Function(SceneNode joint)? nameOf})
   Skeleton({required List<SceneNode> joints, required List<Matrix4> inverseBindMatrices, this.skeletonRoot, this.name})
   String toString()
   double get skinScale
@@ -7789,14 +7803,17 @@ abstract final class ModelCameraProjection
   const ModelCameraProjection()
 
 final class ModelDecodeContext
-  const ModelDecodeContext({required this.bytes, required this.request, required this.resolveUri})
+  Future<Uint8List> read(AssetByteRange range)
+  const ModelDecodeContext({required this.bytes, required this.request, required this.resolveUri, Future<Uint8List> Function(AssetByteRange range)? readRange, void Function(double fraction)? onProgress})
   final AssetUriResolver resolveUri
   final ModelLoadRequest request
   final Uint8List bytes
+  void progress(double fraction)
 
 abstract base class ModelDecoder
   abstract Future<ModelDocument> decode(ModelDecodeContext context)
   abstract bool handles(ModelProbe probe)
+  bool get ranged
   const ModelDecoder()
 
 base class ModelDecoders extends DecoderRegistry
