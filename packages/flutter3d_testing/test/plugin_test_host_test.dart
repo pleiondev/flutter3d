@@ -38,8 +38,10 @@ final class _Wind extends Flutter3dPlugin {
         system,
         phase,
         (LoopContext context) => context.publish(const _Gust(2.0)),
-        reads: const <String>['acme_wind.sail'],
-        writes: const <String>['acme_wind.sail'],
+        options: const SystemOptions(
+          reads: <String>['acme_wind.sail'],
+          writes: <String>['acme_wind.sail'],
+        ),
       );
     host.events
       ..declare<_Gust>('acme_wind.gust', channel: BusChannel.frame)

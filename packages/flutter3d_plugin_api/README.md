@@ -62,7 +62,7 @@ final class WindPlugin extends Flutter3dPlugin {
       'wind.push',
       LoopPhase.fields,
       (step) => _push(step.dt),
-      after: const <String>['heat.spread'],
+      options: const SystemOptions(after: <String>['heat.spread']),
     );
     host.events.onStep<Gust>('wind.gusts', (gust) => _record(gust.event));
   }

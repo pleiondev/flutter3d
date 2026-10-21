@@ -2508,6 +2508,39 @@ List<(String, String)> proveApiDetectorsWork() {
     Bump.minor,
     'a final class opened up',
   );
+  // Why `LoopRegistry.addSystem` takes a `SystemOptions`: a field the options
+  // gain is an addition, the same growth as a parameter of the registry's
+  // abstract method is a break, since the engine's registry is one outside
+  // code may extend. Mutation: read a constructor's new optional parameter
+  // as a change to an overridable member, and the first goes major.
+  expect(
+    'api classifier',
+    verdict(
+      'final class Opts\n'
+          '  const Opts({List<String> after = const <String>[]})\n'
+          '  final List<String> after\n',
+      'final class Opts\n'
+          '  const Opts({List<String> after = const <String>[], '
+          'bool runIf = true})\n'
+          '  final List<String> after\n'
+          '  final bool runIf\n',
+    ),
+    Bump.minor,
+    'a field added to a final options class with a const constructor',
+  );
+  expect(
+    'api classifier',
+    verdict(
+      'abstract base class Reg\n'
+          '  abstract void add(String name, {Opts options = const Opts()})\n',
+      'abstract base class Reg\n'
+          '  abstract void add(String name, {Opts options = const Opts(), '
+          'bool runIf = true})\n',
+    ),
+    Bump.major,
+    'an optional parameter added to an abstract method of a base class '
+        'outside code may extend',
+  );
 
   // Names, which every pairing of an old line with a new one rests on.
   const names = <String, String>{

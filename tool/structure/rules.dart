@@ -8921,12 +8921,13 @@ List<Finding> _edgesHaveFakes() {
 /// uses the fake [edgeFakes] names for it.
 ///
 /// **Which registries.** The plugin API's, those [hookParametersAllowed]
-/// exempts as "a registry the engine implements": their calls grow by optional named
-/// parameters in a minor, which every caller leaves out and every override
-/// must add. A double written in a test breaks at that minor, as sixteen
-/// did when `LoopRegistry.addSystem` gained `reads:` and `writes:`; the
-/// fake in `package:flutter3d_plugin_api/testing.dart` takes the parameter
-/// in the same release.
+/// exempts as "a registry the engine implements": their calls grow by
+/// optional named parameters in a minor, which every caller leaves out and
+/// every override must add. A double written in a test breaks at that minor,
+/// as sixteen did when `LoopRegistry.addSystem` gained `reads:` and
+/// `writes:` (it grows by a field of `SystemOptions` since, which breaks
+/// nobody); the fake in `package:flutter3d_plugin_api/testing.dart` takes
+/// the parameter in the same release.
 ///
 /// Mutation: write `final class _Loop extends LoopRegistry` in any test,
 /// and this names it.

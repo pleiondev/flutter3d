@@ -1184,19 +1184,16 @@ final class EngineLoop extends LoopRegistry {
     String name,
     LoopPhase phase,
     LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
+    SystemOptions options = const SystemOptions(),
   }) => _addSystem(
     name,
     phase,
     system,
-    after,
-    before,
+    options.after,
+    options.before,
     null,
-    reads: reads,
-    writes: writes,
+    reads: options.reads,
+    writes: options.writes,
   );
 
   /// Runs [assimilation] as a system of [LoopPhase.input] under [name], each
@@ -1474,10 +1471,7 @@ final class _ScopedLoop extends LoopRegistry {
     String name,
     LoopPhase phase,
     LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
+    SystemOptions options = const SystemOptions(),
   }) {
     if (_viewOnly && phase.kind == PhaseKind.step) {
       throw PluginException(
@@ -1491,11 +1485,11 @@ final class _ScopedLoop extends LoopRegistry {
       name,
       phase,
       system,
-      after,
-      before,
+      options.after,
+      options.before,
       _scope,
-      reads: reads,
-      writes: writes,
+      reads: options.reads,
+      writes: options.writes,
     );
   }
 

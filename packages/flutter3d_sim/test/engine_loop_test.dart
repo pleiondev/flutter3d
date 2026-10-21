@@ -192,8 +192,7 @@ void main() {
         name,
         LoopPhase.fields,
         (_) {},
-        after: after,
-        before: before,
+        options: SystemOptions(after: after, before: before),
       );
       add('wind');
       add('weather');
@@ -211,8 +210,18 @@ void main() {
 
     test('a cycle between systems is an error naming them', () {
       final loop = EngineLoop(input: InputState())
-        ..addSystem('a', LoopPhase.rules, (_) {}, after: const <String>['b'])
-        ..addSystem('b', LoopPhase.rules, (_) {}, after: const <String>['a'])
+        ..addSystem(
+          'a',
+          LoopPhase.rules,
+          (_) {},
+          options: const SystemOptions(after: <String>['b']),
+        )
+        ..addSystem(
+          'b',
+          LoopPhase.rules,
+          (_) {},
+          options: const SystemOptions(after: <String>['a']),
+        )
         ..addSystem('c', LoopPhase.rules, (_) {});
       expect(
         () => loop.frame(1.0 / 60.0),

@@ -2443,7 +2443,7 @@ const Map<String, String> hookParametersAllowed = <String, String>{
   'LightBehavior':
       'flutter3d_sim: a light\'s brightness as a function of time and a seed, a curve with nothing else to be handed',
   'LoopRegistry':
-      'flutter3d_plugin_api: a registry the engine implements and a plugin calls; it grows by a member with a default, and its calls by named parameters a caller may leave out',
+      'flutter3d_plugin_api: a registry the engine implements and a plugin calls; it grows by a member with a default, `addSystem` by a field of `SystemOptions`, and its other calls by named parameters a caller may leave out',
   'MaskRead':
       'flutter3d_model_core: a mask\'s value at a texel, a function of x and y',
   'NewRun':

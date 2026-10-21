@@ -189,20 +189,17 @@ final class TestLoop extends LoopRegistry {
     String name,
     LoopPhase phase,
     LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
+    SystemOptions options = const SystemOptions(),
   }) {
     _named(name, 'the system', _store.systems.keys);
     final entry = TestSystem(
       name: name,
       phase: phase,
       system: system,
-      after: after,
-      before: before,
-      reads: reads,
-      writes: writes,
+      after: options.after,
+      before: options.before,
+      reads: options.reads,
+      writes: options.writes,
       owner: _owner,
     );
     _store.systems[name] = entry;

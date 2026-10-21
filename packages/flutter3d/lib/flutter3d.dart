@@ -1058,6 +1058,7 @@ export 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
         SnapshotPart,
         SnapshotRegistry,
         SnapshotRestoreContext,
+        SystemOptions,
         VersionRange,
         VmExtensionHandler,
         VmExtensions,

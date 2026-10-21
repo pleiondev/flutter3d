@@ -148,13 +148,14 @@ final class StrategySimulation {
   /// Adds [system] to [phase], one of [StrategyPhases], under [name],
   /// returning the registration that removes it again.
   ///
-  /// Systems run in the order they were added, moved only by [after] and
-  /// [before], which name other systems of the same phase (a name nothing
-  /// registered is ignored) — the rule the engine's loop orders its own
-  /// systems by. The system is handed the loop's `LoopContext` when a loop
-  /// steps the match, with [LoopContext.phase] the genre's phase; stepped by
-  /// hand, a context of the simulation's own, which publishes onto the bus of
-  /// [publishTo] and has no `world`.
+  /// Systems run in the order they were added, moved only by [options]' `after`
+  /// and `before`, which name other systems of the same phase (a name nothing
+  /// registered is ignored) — the rule the engine's loop orders its own systems
+  /// by. The system is handed the loop's `LoopContext` when a loop steps the
+  /// match, with [LoopContext.phase] the genre's phase; stepped by hand, a
+  /// context of the simulation's own, which publishes onto the bus of
+  /// [publishTo] and has no `world`. The options' `reads` and `writes` are the
+  /// engine loop's to check; a genre's own step keeps no record of them.
   ///
   /// Throws an [ArgumentError] for a [name] already added or a [phase] that
   /// is not one of [StrategyPhases.all].
@@ -162,9 +163,14 @@ final class StrategySimulation {
     String name,
     LoopPhase phase,
     LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-  }) => _systems.add(name, phase, system, after: after, before: before);
+    SystemOptions options = const SystemOptions(),
+  }) => _systems.add(
+    name,
+    phase,
+    system,
+    after: options.after,
+    before: options.before,
+  );
 
   /// The names of [phase]'s systems, in the order they run.
   List<String> systemsIn(LoopPhase phase) => _systems.namesIn(phase);

@@ -87,10 +87,17 @@ final class StepSystemsDemo extends ShowcaseDemo {
   void _register() {
     // #region live
     final loop = EngineLoop(input: InputState());
-    loop.addSystem('scoring', LoopPhase.rules, (LoopContext step) {
-      _ran.add('scoring');
-      _score += 5;
-    }, after: scoringFirst ? const <String>[] : const <String>['input']);
+    loop.addSystem(
+      'scoring',
+      LoopPhase.rules,
+      (LoopContext step) {
+        _ran.add('scoring');
+        _score += 5;
+      },
+      options: SystemOptions(
+        after: scoringFirst ? const <String>[] : const <String>['input'],
+      ),
+    );
     loop.addSystem(
       'input',
       LoopPhase.rules,
@@ -101,7 +108,7 @@ final class StepSystemsDemo extends ShowcaseDemo {
         'logging',
         LoopPhase.rules,
         (LoopContext step) => _ran.add('logging'),
-        after: const <String>['scoring', 'input'],
+        options: const SystemOptions(after: <String>['scoring', 'input']),
       );
     }
     // #endregion live
@@ -175,7 +182,7 @@ final class StepSystemsDemo extends ShowcaseDemo {
       'logging',
       LoopPhase.rules,
       (LoopContext step) => order.add('logging'),
-      after: const <String>['scoring'],
+      options: const SystemOptions(after: <String>['scoring']),
     );
     loop.addSystem('scoring', LoopPhase.rules, (LoopContext step) {
       order.add('scoring');

@@ -267,6 +267,48 @@ abstract base class LoopContext {
 /// Work added to a phase.
 typedef LoopSystem = void Function(LoopContext context);
 
+/// How a system added by `LoopRegistry.addSystem` is ordered and what state
+/// it declares.
+///
+/// **One object rather than named parameters, so `addSystem` can grow**: the
+/// engine implements the registry, and a registry an application or a test
+/// extends breaks on every new parameter of an abstract method, while a new
+/// field here, with its default, breaks nobody. `final`, made with a `const`
+/// constructor: `SystemOptions(after: ['physics'])`.
+final class SystemOptions {
+  /// Options naming [after], [before], [reads] and [writes], each empty by
+  /// default.
+  const SystemOptions({
+    this.after = const <String>[],
+    this.before = const <String>[],
+    this.reads = const <String>[],
+    this.writes = const <String>[],
+  });
+
+  /// Systems of the same phase this one runs after. A name nothing
+  /// registered is ignored.
+  final List<String> after;
+
+  /// Systems of the same phase this one runs before. A name nothing
+  /// registered is ignored.
+  final List<String> before;
+
+  /// The state the system reads: a component's or a resource's registered
+  /// name, a field's id (`f3d.heat`), a genre's simulation
+  /// (`shooter.simulation`), any name the systems that share the state agree
+  /// on, namespaced like every other name a plugin brings. Empty declares
+  /// nothing and is never checked.
+  final List<String> reads;
+
+  /// The state the system writes, named as [reads] are.
+  final List<String> writes;
+
+  @override
+  String toString() =>
+      'SystemOptions(after: $after, before: $before, reads: $reads, '
+      'writes: $writes)';
+}
+
 /// The loop's phases and the systems in them.
 ///
 /// ## Order
@@ -301,13 +343,12 @@ abstract base class LoopRegistry extends PluginRegistry {
   });
 
   /// Adds [system] to [phase] under [name], unique in the loop, ordered
-  /// against the phase's other systems by [after]/[before].
+  /// against the phase's other systems by [options]' `after`/`before`.
   ///
-  /// [reads] and [writes] name the state the system touches: a component's
-  /// or a resource's registered name, a field's id (`f3d.heat`), a genre's
-  /// simulation (`shooter.simulation`), any name the systems that share the
-  /// state agree on, namespaced like every other name a plugin brings. Both
-  /// default to empty, which declares nothing and is never checked.
+  /// [options]' `reads` and `writes` name the state the system touches; both
+  /// default to empty, which declares nothing and is never checked. What a
+  /// later minor lets a system say arrives as a field of [SystemOptions],
+  /// never as a parameter here.
   ///
   /// **Declared so an unordered pair can be named.** A replay is bit for bit
   /// only while two systems that touch one state run in one order on every
@@ -315,8 +356,8 @@ abstract base class LoopRegistry extends PluginRegistry {
   /// decides, and an install order that differs between the run and its
   /// replay is a different picture. The engine's loop names every pair of
   /// systems in one step phase where one writes what the other reads or
-  /// writes and neither is ordered against the other, through
-  /// [after]/[before] or a chain of them.
+  /// writes and neither is ordered against the other, through `after` and
+  /// `before` or a chain of them.
   ///
   /// Throws a [NameTakenException] for a name already used, and an
   /// [ArgumentError] for a phase that does not exist.
@@ -324,10 +365,7 @@ abstract base class LoopRegistry extends PluginRegistry {
     String name,
     LoopPhase phase,
     LoopSystem system, {
-    List<String> after = const <String>[],
-    List<String> before = const <String>[],
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
+    SystemOptions options = const SystemOptions(),
   });
 
   /// Adds [assimilation] to the step under [name], unique in the loop: it
