@@ -156,7 +156,9 @@ extension _TemporalPass on Renderer {
     // The k-DOP's axes — `N4`; with none, the shader clips to its box.
     final clip = temporal.clip;
     _temporalInfo.clip[0] = clip.axisCount.toDouble();
-    for (final (i, ClipAxis(:x, :y, :z)) in clip.axes.indexed) {
+    final axes = clip.axes;
+    for (var i = 0; i < axes.length; i++) {
+      final ClipAxis(:x, :y, :z) = axes[i];
       _temporalInfo.clipAxes
         ..[i * 4] = x
         ..[i * 4 + 1] = y

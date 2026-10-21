@@ -41,17 +41,33 @@ import 'shadow_settings.dart';
 ///   far plane the distances are normalised against;
 /// * the cube resolution is the tile size, and a tile of a different size is a
 ///   different picture even of the same geometry.
-extension type const StaticBakeKey._(
-  (int faces, double padding, int resolution) it
-) {
+final class StaticBakeKey {
   /// The key of a bake drawn under [settings]: its caster faces, depth
   /// padding and cube resolution.
   StaticBakeKey.of(ShadowSettings settings)
-    : this._((
-        settings.casterFaces.index,
-        settings.depthPadding,
-        settings.cubeResolution,
-      ));
+    : faces = settings.casterFaces.index,
+      padding = settings.depthPadding,
+      resolution = settings.cubeResolution;
+
+  /// The caster faces' index in `ShadowCasterFaces.values`.
+  final int faces;
+
+  /// The depth padding, a multiplier on the scene bounds along the light's
+  /// axis.
+  final double padding;
+
+  /// The cube resolution, in texels along a face's side.
+  final int resolution;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StaticBakeKey &&
+      other.faces == faces &&
+      other.padding == padding &&
+      other.resolution == resolution;
+
+  @override
+  int get hashCode => Object.hash(faces, padding, resolution);
 }
 
 /// Whether this frame has to draw the static atlas.

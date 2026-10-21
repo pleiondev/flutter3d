@@ -122,7 +122,7 @@ Float32List? decodeFloats(Object? value) {
 
 /// [rgba] scaled down to fit [maxSide] on its longer side, each new pixel
 /// the mean of the ones it covers, or the pixels as they are when they fit.
-({int width, int height, Uint8List rgba}) shrinkRgba(
+DecodedImage shrinkRgba(
   Uint8List rgba,
   int width,
   int height,
@@ -130,7 +130,7 @@ Float32List? decodeFloats(Object? value) {
 ) {
   final longest = width > height ? width : height;
   if (longest <= maxSide || maxSide < 1) {
-    return (width: width, height: height, rgba: rgba);
+    return DecodedImage(width: width, height: height, rgba: rgba);
   }
   final outWidth = (width * maxSide / longest).round().clamp(1, maxSide);
   final outHeight = (height * maxSide / longest).round().clamp(1, maxSide);
@@ -153,7 +153,7 @@ Float32List? decodeFloats(Object? value) {
       }
     }
   }
-  return (width: outWidth, height: outHeight, rgba: out);
+  return DecodedImage(width: outWidth, height: outHeight, rgba: out);
 }
 
 /// [rgba] as a PNG, eight-bit RGBA, rows from the top, the bytes as they
@@ -198,7 +198,7 @@ Uint8List encodeCapturePng(Uint8List rgba, int width, int height) {
 
 /// A PNG back to its RGBA bytes, or null when it is not one this reader
 /// takes.
-({int width, int height, Uint8List rgba})? decodeCapturePng(Object? value) {
+DecodedImage? decodeCapturePng(Object? value) {
   if (value is! String) return null;
   final Uint8List bytes;
   try {
@@ -208,13 +208,11 @@ Uint8List encodeCapturePng(Uint8List rgba, int width, int height) {
   }
   // An image the file damaged is left out, as the capture's doc promises,
   // rather than failing the whole file.
-  final DecodedImage decoded;
   try {
-    decoded = decodePng(bytes);
+    return decodePng(bytes);
   } on ImageFormatException {
     return null;
   }
-  return (width: decoded.width, height: decoded.height, rgba: decoded.rgba);
 }
 
 final List<int> _crcTable = List<int>.generate(256, (int n) {
@@ -247,10 +245,12 @@ Uint8List _storedZlib(Uint8List data) {
       ..add(Uint8List.sublistView(data, offset, offset + length));
     offset += length;
   } while (offset < data.length);
-  final (a, b) = data.fold((1, 0), ((int, int) sums, int byte) {
-    final a = (sums.$1 + byte) % 65521;
-    return (a, (sums.$2 + a) % 65521);
-  });
+  var a = 1;
+  var b = 0;
+  for (final byte in data) {
+    a = (a + byte) % 65521;
+    b = (b + a) % 65521;
+  }
   out.add((ByteData(4)..setUint32(0, (b << 16) | a)).buffer.asUint8List());
   return out.toBytes();
 }

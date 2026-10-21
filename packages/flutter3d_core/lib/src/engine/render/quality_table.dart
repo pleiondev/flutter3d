@@ -212,9 +212,9 @@ final class QualityTable {
     return QualityTable(
       deviceClass: deviceClass,
       rows: <QualityRow>[
-        for (final (i, setting) in QualitySetting.grid.indexed)
+        for (var i = 0; i < QualitySetting.grid.length; i++)
           QualityRow(
-            setting,
+            QualitySetting.grid[i],
             cost: tables.qualityCost[row][i],
             flip: tables.qualityFlip[row][i],
           ),

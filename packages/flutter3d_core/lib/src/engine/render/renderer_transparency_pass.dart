@@ -33,7 +33,16 @@ part of 'renderer.dart';
 /// How a transparent draw blends into the weighted blended targets: the
 /// accumulation's equation on attachment zero, and the revealage's on
 /// attachment one where both are attached. See `Renderer._encodeNode`.
-typedef _OrderIndependentBlend = ({BlendState first, BlendState? second});
+final class _OrderIndependentBlend {
+  const _OrderIndependentBlend({required this.first, this.second});
+
+  /// The blend on attachment zero, the accumulation.
+  final BlendState first;
+
+  /// The blend on attachment one, the revealage, or null when it is not
+  /// attached.
+  final BlendState? second;
+}
 
 /// One view's share of the transparent half, kept by the scene pass for the
 /// passes after it. Everything [_TransparencyPasses._restoreView] needs to put
@@ -46,18 +55,49 @@ typedef _OrderIndependentBlend = ({BlendState first, BlendState? second});
 /// [rect] is the viewport the view drew through and [target] its rectangle
 /// of the target, the scissor. They differ only for a window of a larger
 /// frame (`CameraViewSettings.window`), whose viewport is the frame's.
-typedef _DeferredTransparency = ({
-  CameraView view,
-  ScreenRect rect,
-  ScreenRect target,
-  vm.Matrix4 viewProjection,
-  bool wireframe,
-  bool clustered,
-  vm.Vector3 eye,
-  vm.Vector3 forward,
-  List<MeshNode> transparent,
-  List<MeshNode> transmissive,
-});
+final class _DeferredTransparency {
+  const _DeferredTransparency({
+    required this.view,
+    required this.rect,
+    required this.target,
+    required this.viewProjection,
+    required this.wireframe,
+    required this.clustered,
+    required this.eye,
+    required this.forward,
+    required this.transparent,
+    required this.transmissive,
+  });
+
+  final CameraView view;
+  final ScreenRect rect;
+  final ScreenRect target;
+  final vm.Matrix4 viewProjection;
+  final bool wireframe;
+  final bool clustered;
+  final vm.Vector3 eye;
+  final vm.Vector3 forward;
+  final List<MeshNode> transparent;
+  final List<MeshNode> transmissive;
+}
+
+/// The weighted blended targets a frame's transparent layers are drawn into.
+final class _WeightedBlendedTargets {
+  const _WeightedBlendedTargets({
+    required this.accumulation,
+    required this.revealage,
+    required this.depth,
+  });
+
+  /// Where the layers' weighted colours are summed.
+  final TextureHandle accumulation;
+
+  /// Where the product of one minus every layer's alpha is kept.
+  final TextureHandle revealage;
+
+  /// The scene's depth, one-sample, the layers are tested against.
+  final TextureHandle depth;
+}
 
 extension _TransparencyPasses on Renderer {
   /// What the revealage target is blended with: the destination times one
@@ -87,8 +127,7 @@ extension _TransparencyPasses on Renderer {
   /// multisample while these are in use: every target of a pass must agree
   /// on its sample count, and the layers' targets are read by the resolve,
   /// so they are one-sample themselves.
-  ({TextureHandle accumulation, TextureHandle revealage, TextureHandle depth})
-  _weightedBlendedTargets() {
+  _WeightedBlendedTargets _weightedBlendedTargets() {
     TextureHandle make(TextureFormat format) => device.createTexture(
       RenderTargetDescriptor(
         width: _targetWidth,
@@ -99,7 +138,7 @@ extension _TransparencyPasses on Renderer {
     );
     final accumulation = _wboitAccumulation ??= make(hdrFormat);
     final revealage = _wboitRevealage ??= make(hdrFormat);
-    return (
+    return _WeightedBlendedTargets(
       accumulation: accumulation,
       revealage: revealage,
       depth: _storedSceneDepth(),
@@ -256,18 +295,21 @@ extension _TransparencyPasses on Renderer {
       drawLayers(
         colors: <ColorTarget>[accumulation, revealage],
         mode: 3.0,
-        blend: (first: BlendState.additive, second: _revealageBlend),
+        blend: const _OrderIndependentBlend(
+          first: BlendState.additive,
+          second: _revealageBlend,
+        ),
       );
     } else {
       drawLayers(
         colors: <ColorTarget>[accumulation],
         mode: 1.0,
-        blend: (first: BlendState.additive, second: null),
+        blend: const _OrderIndependentBlend(first: BlendState.additive),
       );
       drawLayers(
         colors: <ColorTarget>[revealage],
         mode: 2.0,
-        blend: (first: _revealageBlend, second: null),
+        blend: const _OrderIndependentBlend(first: _revealageBlend),
       );
     }
     // Nought again before anything else binds the block: the view model,

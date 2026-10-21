@@ -37,19 +37,28 @@ extension _MemoryAccount on Renderer {
         if (node is! MeshNode) return;
         final material = node.material;
         final owner = material.name ?? node.name ?? 'unnamed material';
-        for (final (map, handle) in <(String, TextureHandle?)>[
-          ('albedo', material.albedo),
-          ('normal', material.normal),
-          ('metallicRoughness', material.metallicRoughness),
-          ('occlusion', material.occlusion),
-          ('emissive', material.emissiveTexture),
-          ('lightmap', material.lightmap),
-          ('coat', material.coatMap),
-          ('sheen', material.sheenMap),
-          for (final MapEntry(:key, :value) in material.extraTextures.entries)
-            (key, value),
-        ]) {
-          texture(MemoryCategory.textures, '$owner.$map', handle);
+        texture(MemoryCategory.textures, '$owner.albedo', material.albedo);
+        texture(MemoryCategory.textures, '$owner.normal', material.normal);
+        texture(
+          MemoryCategory.textures,
+          '$owner.metallicRoughness',
+          material.metallicRoughness,
+        );
+        texture(
+          MemoryCategory.textures,
+          '$owner.occlusion',
+          material.occlusion,
+        );
+        texture(
+          MemoryCategory.textures,
+          '$owner.emissive',
+          material.emissiveTexture,
+        );
+        texture(MemoryCategory.textures, '$owner.lightmap', material.lightmap);
+        texture(MemoryCategory.textures, '$owner.coat', material.coatMap);
+        texture(MemoryCategory.textures, '$owner.sheen', material.sheenMap);
+        for (final MapEntry(:key, :value) in material.extraTextures.entries) {
+          texture(MemoryCategory.textures, '$owner.$key', value);
         }
         if (node.mesh case final DrawableGeometry geometry) {
           meshes.putIfAbsent(geometry, () => node.name ?? 'unnamed mesh');
@@ -84,44 +93,56 @@ extension _MemoryAccount on Renderer {
 
     // Render targets: the renderer's own, then the pool's.
     const target = MemoryCategory.renderTargets;
-    for (final (label, handle) in <(String, TextureHandle?)>[
-      ('hdrColor', _hdrColor),
-      ('hdrMsaa', _hdrMsaa),
-      ('reflectionColor', _reflectionColor),
-      ('surfaceColor', _surfaceColor),
-      ('albedoColor', _albedoColor),
-      ('surfaceMsaa', _surfaceMsaa),
-      ('depthStencil', _depthStencil),
-      ('depthStencilSingle', _depthStencilSingle),
-      ('wboitAccumulation', _wboitAccumulation),
-      ('wboitRevealage', _wboitRevealage),
-      ('wboitDepth', _wboitDepth),
-      ('shadow atlas', _shadowMap),
-      ('shadow atlas, static', _shadowMapStatic),
-      ('shadow atlas, static spare', _shadowMapStaticSpare),
-      ('shadow depth', _shadowDepth),
-      ('shadow moments', _shadowMoments),
-      ('shadow moments scratch', _shadowMomentsScratch),
-      ('point shadow cube', _cubeShadow),
-      ('point shadow cube, static', _cubeShadowStatic),
-      ('point shadow depth', _cubeShadowDepth),
-      ('irradiance atlas', _irradianceAtlas),
-      ('light list', _lightListTexture),
-      ('fog cells', _fogCells),
-      for (final (i, frame) in _ldrFrames.indexed) ('ldr frame $i', frame),
-      for (final (i, history) in _history.indexed) ('history $i', history),
-      for (final MapEntry(:key, :value) in _effectHistories.entries)
-        for (final (i, history) in value.textures.indexed)
-          ('${key.name} history $i', history),
-      for (final MapEntry(:key, :value) in _probeStates.entries) ...[
-        ('probe ${key.name ?? 'unnamed'} capture', value.capture),
-        ('probe ${key.name ?? 'unnamed'} filtered', value.filtered),
-      ],
-      for (final MapEntry(:key, :value) in _planarStates.entries)
-        for (final (i, picture) in value.textures.indexed)
-          ('reflector ${key.name ?? 'unnamed'} $i', picture),
-    ]) {
-      texture(target, label, handle);
+    texture(target, 'hdrColor', _hdrColor);
+    texture(target, 'hdrMsaa', _hdrMsaa);
+    texture(target, 'reflectionColor', _reflectionColor);
+    texture(target, 'surfaceColor', _surfaceColor);
+    texture(target, 'albedoColor', _albedoColor);
+    texture(target, 'surfaceMsaa', _surfaceMsaa);
+    texture(target, 'depthStencil', _depthStencil);
+    texture(target, 'depthStencilSingle', _depthStencilSingle);
+    texture(target, 'wboitAccumulation', _wboitAccumulation);
+    texture(target, 'wboitRevealage', _wboitRevealage);
+    texture(target, 'wboitDepth', _wboitDepth);
+    texture(target, 'shadow atlas', _shadowMap);
+    texture(target, 'shadow atlas, static', _shadowMapStatic);
+    texture(target, 'shadow atlas, static spare', _shadowMapStaticSpare);
+    texture(target, 'shadow depth', _shadowDepth);
+    texture(target, 'shadow moments', _shadowMoments);
+    texture(target, 'shadow moments scratch', _shadowMomentsScratch);
+    texture(target, 'point shadow cube', _cubeShadow);
+    texture(target, 'point shadow cube, static', _cubeShadowStatic);
+    texture(target, 'point shadow depth', _cubeShadowDepth);
+    texture(target, 'irradiance atlas', _irradianceAtlas);
+    texture(target, 'light list', _lightListTexture);
+    texture(target, 'fog cells', _fogCells);
+    for (var i = 0; i < _ldrFrames.length; i++) {
+      texture(target, 'ldr frame $i', _ldrFrames[i]);
+    }
+    for (var i = 0; i < _history.length; i++) {
+      texture(target, 'history $i', _history[i]);
+    }
+    for (final MapEntry(:key, :value) in _effectHistories.entries) {
+      for (var i = 0; i < value.textures.length; i++) {
+        texture(target, '${key.name} history $i', value.textures[i]);
+      }
+    }
+    for (final MapEntry(:key, :value) in _probeStates.entries) {
+      texture(target, 'probe ${key.name ?? 'unnamed'} capture', value.capture);
+      texture(
+        target,
+        'probe ${key.name ?? 'unnamed'} filtered',
+        value.filtered,
+      );
+    }
+    for (final MapEntry(:key, :value) in _planarStates.entries) {
+      for (var i = 0; i < value.textures.length; i++) {
+        texture(
+          target,
+          'reflector ${key.name ?? 'unnamed'} $i',
+          value.textures[i],
+        );
+      }
     }
     entries
       ..add(

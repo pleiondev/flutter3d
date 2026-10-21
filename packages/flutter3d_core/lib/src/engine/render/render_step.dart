@@ -200,14 +200,15 @@ final class RenderStep {
   /// one a plugin or an application defined.
   bool get isBuiltIn => _builtIn;
 
-  RenderSettings _switchOff(RenderStepContext context) =>
-      switch ((_settingsOff, _off)) {
-        (final off?, _) => off(context.settings),
-        (_, final off?) => off(context),
-        _ => context.settings.copyWith(
-          stepsOff: <RenderStep>{...context.settings.stepsOff, this},
-        ),
-      };
+  RenderSettings _switchOff(RenderStepContext context) {
+    final settingsOff = _settingsOff;
+    if (settingsOff != null) return settingsOff(context.settings);
+    final off = _off;
+    if (off != null) return off(context);
+    return context.settings.copyWith(
+      stepsOff: <RenderStep>{...context.settings.stepsOff, this},
+    );
+  }
 
   /// Whether this step's own switch is on in [context]: in its settings,
   /// and for an added step's own switch whatever else of the frame it reads.
@@ -219,11 +220,13 @@ final class RenderStep {
   /// An added step is on only while every step it [needs] is on as well; a
   /// built-in step's own switch already says so.
   bool isOn(RenderStepContext context) {
-    final own = switch ((_settingsOn, _isOn)) {
-      (final on?, _) => on(context.settings),
-      (_, final on?) => on(context),
-      _ => !context.settings.stepsOff.contains(this),
-    };
+    final settingsOn = _settingsOn;
+    final isOnHere = _isOn;
+    final own = settingsOn != null
+        ? settingsOn(context.settings)
+        : isOnHere != null
+        ? isOnHere(context)
+        : !context.settings.stepsOff.contains(this);
     return _builtIn ? own : own && needs.every((need) => need.isOn(context));
   }
 

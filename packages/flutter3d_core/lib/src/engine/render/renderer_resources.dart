@@ -105,18 +105,13 @@ extension _RendererResources on Renderer {
       key,
       () => _timedBuild(
         () {
-          final stages = _pipelineStages(
-            model,
-            skinned: skinned,
-            instanced: instanced,
-            lightmapped: lightmapped,
-            opaque: opaque,
-          );
           return device.createPipelineFrom(
-            PipelineDescriptor(
-              vertex: stages.vertex,
-              fragment: stages.fragment,
-              layout: stages.layout,
+            _pipelineStages(
+              model,
+              skinned: skinned,
+              instanced: instanced,
+              lightmapped: lightmapped,
+              opaque: opaque,
             ),
           );
         },
@@ -188,18 +183,13 @@ extension _RendererResources on Renderer {
     required bool opaque,
   }) async {
     final generation = _stageGeneration;
-    final stages = _pipelineStages(
-      model,
-      skinned: skinned,
-      instanced: instanced,
-      lightmapped: lightmapped,
-      opaque: opaque,
-    );
     final pipeline = await device.createPipelineFromAsync(
-      PipelineDescriptor(
-        vertex: stages.vertex,
-        fragment: stages.fragment,
-        layout: stages.layout,
+      _pipelineStages(
+        model,
+        skinned: skinned,
+        instanced: instanced,
+        lightmapped: lightmapped,
+        opaque: opaque,
       ),
     );
     if (generation != _stageGeneration || _pipelineCache.containsKey(key)) {
@@ -242,29 +232,27 @@ extension _RendererResources on Renderer {
   }
 
   /// The stages and the layout [_pipelineFor] links.
-  ({ShaderHandle vertex, ShaderHandle fragment, VertexLayoutDescriptor? layout})
-  _pipelineStages(
+  PipelineDescriptor _pipelineStages(
     LightingModel model, {
     required bool skinned,
     required bool instanced,
     required bool lightmapped,
     required bool opaque,
   }) => instanced
-      ? (
+      ? PipelineDescriptor(
           vertex:
               _materialVariantStage(model, VertexStageVariant.instanced) ??
               _instancedVertexShader,
           fragment: _fragmentShaderFor(model, opaque: opaque),
           layout: _kInstancedLayout,
         )
-      : (
+      : PipelineDescriptor(
           vertex: _vertexShaderFor(
             model,
             skinned: skinned,
             lightmapped: lightmapped,
           ),
           fragment: _fragmentShaderFor(model, opaque: opaque),
-          layout: null,
         );
 
   /// The vertex stage this draw goes through — `gfx-75n`.
@@ -370,13 +358,14 @@ final VertexLayoutDescriptor _kInstancedLayout = VertexLayoutDescriptor(
     BufferLayout(
       strideInBytes: VertexLayout.standard.strideInBytes,
       attributes: <InputAttribute>[
-        for (final (name, format) in <(String, VertexFormat)>[
-          ('position', VertexFormat.float32x3),
-          ('normal', VertexFormat.float32x3),
-          ('texcoord', VertexFormat.float32x2),
-          ('tangent', VertexFormat.float32x4),
-          ('color', VertexFormat.float32x4),
-        ])
+        for (final MapEntry(key: name, value: format)
+            in const <String, VertexFormat>{
+              'position': VertexFormat.float32x3,
+              'normal': VertexFormat.float32x3,
+              'texcoord': VertexFormat.float32x2,
+              'tangent': VertexFormat.float32x4,
+              'color': VertexFormat.float32x4,
+            }.entries)
           InputAttribute(
             name: name,
             format: format,

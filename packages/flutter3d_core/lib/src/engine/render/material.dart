@@ -328,7 +328,7 @@ final class RenderMaterial {
 
   /// [baseColor]'s red, green and blue sRGB-encoded, worked out once per
   /// assignment rather than once per draw.
-  ({double r, double g, double b, double a})? _baseColorEncoded;
+  SrgbColor? _baseColorEncoded;
 
   /// A 0..1 fraction.
   double metallic;
@@ -681,15 +681,8 @@ final class RenderMaterial {
 extension RenderMaterialInternals on RenderMaterial {
   /// [RenderMaterial.baseColor] with red, green and blue sRGB-encoded, the
   /// form every material shader's `toLinear(tint)` takes.
-  ({double r, double g, double b, double a}) get baseColorEncoded =>
-      _baseColorEncoded ??= switch (_baseColor.toSrgb()) {
-        SrgbColor(:final r, :final g, :final b, :final a) => (
-          r: r,
-          g: g,
-          b: b,
-          a: a,
-        ),
-      };
+  SrgbColor get baseColorEncoded =>
+      _baseColorEncoded ??= _baseColor.toSrgb();
 }
 
 /// Ready-made [RenderMaterial]s for the bundled material library.
@@ -705,13 +698,14 @@ extension BundledMaterialLooks on BundledMaterials {
   RenderMaterial material(String name, {String? materialName}) {
     final state = this.state(name);
     final blend = state.blend;
-    final compare = switch ((state.depthTest, state.depthCompare)) {
-      (false, _) => CompareFunction.always,
-      // The file's word, through the format's table: a rename of a value
-      // must not change what a `.f3dmat` says.
-      (_, final String named) => materialDepthCompareWire[named],
-      _ => null,
-    };
+    final named = state.depthCompare;
+    final compare = state.depthTest == false
+        ? CompareFunction.always
+        // The file's word, through the format's table: a rename of a value
+        // must not change what a `.f3dmat` says.
+        : named != null
+        ? materialDepthCompareWire[named]
+        : null;
     return RenderMaterial(
       name: materialName ?? name,
       lighting: this[name],

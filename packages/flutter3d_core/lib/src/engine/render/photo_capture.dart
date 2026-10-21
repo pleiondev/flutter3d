@@ -197,11 +197,20 @@ final class PhotoFilter {
     vignette: math.max(look.vignette, vignette),
     grain: math.max(look.grain, grain),
     lift: lift ?? look.lift,
-    gain: switch ((look.gain, gain)) {
-      (final a?, final b?) => LinearColor(a.r * b.r, a.g * b.g, a.b * b.b),
-      (final a, final b) => b ?? a,
-    },
+    gain: _gainOver(look.gain),
   );
+
+  /// [gain] multiplied into [lookGain] channel by channel, or whichever of
+  /// the two is there when one is missing.
+  LinearColor? _gainOver(LinearColor? lookGain) {
+    final filterGain = gain;
+    if (lookGain == null || filterGain == null) return filterGain ?? lookGain;
+    return LinearColor(
+      lookGain.r * filterGain.r,
+      lookGain.g * filterGain.g,
+      lookGain.b * filterGain.b,
+    );
+  }
 }
 
 /// The vignette and the grain, put over a finished frame at its own
@@ -573,9 +582,7 @@ Future<PhotoCaptureReport> capturePhoto({
       strip[i] = 255;
     }
     finish.apply(strip, top, rows);
-    await onRows(
-      PhotoRows(bytes: strip, top: top, count: rows, width: width),
-    );
+    await onRows(PhotoRows(bytes: strip, top: top, count: rows, width: width));
   }
   return PhotoCaptureReport(
     width: width,
