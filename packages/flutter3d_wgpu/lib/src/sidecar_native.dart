@@ -10,8 +10,12 @@ import 'wgpu_device.dart';
 Future<GraphicsDevice> openSidecar({
   WgpuBackend? backend,
   bool fallbackAdapter = false,
-}) async =>
-    openWgpuComputeDevice(backend: backend, fallbackAdapter: fallbackAdapter);
+  DeviceRequest? request,
+}) async => openWgpuComputeDevice(
+  backend: backend,
+  fallbackAdapter: fallbackAdapter,
+  request: request,
+);
 
 /// See `WgpuSidecar.metalTextureOf`.
 NativeHandle? sidecarMetalTexture(

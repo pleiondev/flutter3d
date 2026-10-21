@@ -26,8 +26,9 @@ extern "C" {
 /* Bumped whenever a signature here changes. 2: the readback that does not
  * wait (f3d_wgpu_read_begin, f3d_wgpu_read_poll). 3: the backend chosen
  * and reported (f3d_wgpu_open_on, f3d_wgpu_adapter_backend,
- * f3d_wgpu_adapter_is_fallback). */
-#define F3D_WGPU_ABI_VERSION 3
+ * f3d_wgpu_adapter_is_fallback). 4: the request reaches the adapter and
+ * a loss is told (f3d_wgpu_open_with, f3d_wgpu_lost, f3d_wgpu_lose). */
+#define F3D_WGPU_ABI_VERSION 4
 
 typedef struct F3dWgpu F3dWgpu;
 typedef struct F3dWgpuBuffer F3dWgpuBuffer;
@@ -68,6 +69,32 @@ F3D_WGPU_EXPORT F3dWgpu *f3d_wgpu_open(void);
  * which one answered is a decision this file made, not wgpu's guess.
  * [fallback] set asks for the software adapter (WARP on Direct3D 12). */
 F3D_WGPU_EXPORT F3dWgpu *f3d_wgpu_open_on(uint32_t backend, int fallback);
+
+/* Which adapter to prefer where there are two: what f3d_wgpu_open_with is
+ * asked for. f3d_wgpu_open_on asks for HIGH, as it always did. */
+enum {
+  F3D_WGPU_POWER_NONE = 0, /* the API's default */
+  F3D_WGPU_POWER_LOW = 1,
+  F3D_WGPU_POWER_HIGH = 2,
+};
+
+/* f3d_wgpu_open_on with a device request's other fields: [power] an
+ * F3D_WGPU_POWER_*, [validation] set to switch on the API's validation
+ * layer and debug labels, [label] the device's name for a GPU debugger
+ * (NULL for none). */
+F3D_WGPU_EXPORT F3dWgpu *f3d_wgpu_open_with(uint32_t backend, int fallback, uint32_t power,
+                                            int validation, const char *label);
+
+/* 1, with wgpu's words in [out] cut to [capacity], once the device is lost
+ * — a driver reset, a device removed — and 0 while it is not. Turns the
+ * device's events over once to hear it. */
+F3D_WGPU_EXPORT int f3d_wgpu_lost(F3dWgpu *gpu, char *out, uint32_t capacity);
+
+/* Destroys the device as a driver might, for a test of what a loss does:
+ * f3d_wgpu_lost answers 1 afterwards. wgpu-native v29 calls no lost
+ * callback for a destroy it was asked for, so this calls the sidecar's
+ * own as wgpu would for a driver's loss. */
+F3D_WGPU_EXPORT void f3d_wgpu_lose(F3dWgpu *gpu);
 
 /* The backend the adapter runs on, an F3D_WGPU_BACKEND_* other than
  * DEFAULT. */
