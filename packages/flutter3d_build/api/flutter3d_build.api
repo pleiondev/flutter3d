@@ -399,9 +399,9 @@ final class BuildStepsReport
 
 final class ConformanceOutcome
   const ConformanceOutcome({required this.check, this.backend, required this.passed, required this.declined, required this.says})
+  final BackendId? backend
   final String check
   final String says
-  final String? backend
   final bool declined
   final bool passed
 

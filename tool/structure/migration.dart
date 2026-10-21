@@ -277,6 +277,26 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a cast answers another type whose `fraction` is the `at` a ray\'s '
       'hit calls `distance` now: no rename tells a cast\'s `at` from a '
       'ray\'s',
+  // W1: backend identity.
+  'hardware-DeviceRegistry-addBackend-id':
+      'the display name a backend was added under is not its id: which '
+      '`BackendId` its device answers only the backend\'s author knows, so '
+      'no template turns the string into it',
+  'hardware-DeviceRegistry-open-onIssue':
+      'the callback takes an `Issue` where it took a `String`: the closure '
+      'is rewritten in its parameter and in every read of it in its body, '
+      'which no automatic kind follows',
+  'hardware-DeviceRegistry-computeExecutors-onIssue':
+      'the callback takes an `Issue` where it took a `String`, as '
+      'hardware-DeviceRegistry-open-onIssue\'s',
+  'plugin_api-PluginManifest-backends':
+      'a behaviour break with nothing to rewrite: a view enforces the '
+      'manifest\'s backends, and whether the list names every backend the '
+      'plugin is meant for is its author\'s to check',
+  'plugin_api-PluginManifest-runsOn':
+      'the argument becomes a `BackendId` from a `String?`: a null stays '
+      'null and a name is normalised, which no one template writes for a '
+      'nullable and a non-null argument alike',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

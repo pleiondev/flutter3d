@@ -1226,7 +1226,7 @@ export package:flutter3d/flutter3d.dart show AbsolutePixels, AcousticProperties,
   AtmosphereCycle from flutter3d_core
   AtmosphereKey from flutter3d_core
   AutoExposureSettings from flutter3d_core
-  BackendId from flutter3d_hardware
+  BackendId from flutter3d_foundation
   BackendOpener from flutter3d_hardware
   BakedPoses from flutter3d_core
   BindUniformBlockObject from flutter3d_hardware

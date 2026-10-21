@@ -490,15 +490,15 @@ final class PluginManager
   List<PluginStatus> get statuses
   List<String> get order
   Map<String, int> get simulationVersions
-  PluginManager({required this.loop, required this.events, Iterable<PluginRegistry> registries = const <PluginRegistry>[], this.backend, this.apiVersion = PluginApiVersion.current, this.profile = SimulationProfile.deterministic})
+  PluginManager({required this.loop, required this.events, Iterable<PluginRegistry> registries = const <PluginRegistry>[], String? backend, this.apiVersion = PluginApiVersion.current, this.profile = SimulationProfile.deterministic})
   PluginsSet stateAt(int step)
   bool get hasPending
   bool isEnabled(String id)
+  final BackendId? backend
   final EventRegistry events
   final LoopRegistry loop
   final PluginApiVersion apiVersion
   final SimulationProfile profile
-  final String? backend
   void disable(String id)
   void enable(String id)
   void installAll(Iterable<Flutter3dPlugin> plugins)
@@ -516,16 +516,16 @@ final class PluginManifest
   String? get idProblem
   String? nameProblem(String name, {required String what})
   bool get isEngine
-  bool runsOn(String? backend)
-  const PluginManifest({required this.id, required this.apiVersion, this.version = PluginVersion.none, this.simulationVersion = 1, this.dependsOn = const <String>[], this.backends = const <String>{}, this.touches = PluginTouches.simulation, this.permissions = const <PluginPermission>{}, this.description, this.extra = const <String, Object?>{}})
+  bool runsOn(BackendId? backend)
+  const PluginManifest({required this.id, required this.apiVersion, this.version = PluginVersion.none, this.simulationVersion = 1, this.dependsOn = const <String>[], Set<String> backends = const <BackendId>{}, this.touches = PluginTouches.simulation, this.permissions = const <PluginPermission>{}, this.description, this.extra = const <String, Object?>{}})
   factory PluginManifest.fromJson(Map<String, Object?> json)
   final List<String> dependsOn
   final Map<String, Object?> extra
   final PluginApiVersion apiVersion
   final PluginTouches touches
   final PluginVersion version
+  final Set<BackendId> backends
   final Set<PluginPermission> permissions
-  final Set<String> backends
   final String id
   final String? description
   final int simulationVersion
@@ -949,7 +949,8 @@ const String vmSchemaVersion = '1.0.0'
 
 const String vmVersionExtension = 'ext.flutter3d.version'
 
-export package:flutter3d_foundation/flutter3d_foundation.dart show CapabilityException, DocumentFormatException, Flutter3dException, Flutter3dFormatException, FormatDocument, FormatMigration, FormatRefusal, FormatSpec, Issue, IssueSink, LightType, LinearColor, PluginException, Quantity, Registration, ResourceException, RigidPose, Severity, Unit, WorldOffset, WorldPosition
+export package:flutter3d_foundation/flutter3d_foundation.dart show BackendId, CapabilityException, DocumentFormatException, Flutter3dException, Flutter3dFormatException, FormatDocument, FormatMigration, FormatRefusal, FormatSpec, Issue, IssueSink, LightType, LinearColor, PluginException, Quantity, Registration, ResourceException, RigidPose, Severity, Unit, WorldOffset, WorldPosition
+  BackendId
   CapabilityException
   DocumentFormatException
   Flutter3dException
