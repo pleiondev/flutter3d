@@ -21,3 +21,7 @@ int fire(Tool tool) => tool.runOn(1, 2);
 
 // 1.0's call already, which the rewrite of the old one leaves alone.
 int again(Tool tool) => tool.run(const Shift(1, 2));
+
+// A positional argument whose type changed, wrapped once however many
+// passes run.
+void fade(Fader f) => f.fadeTo(1, Duration(microseconds: (0.3 * 1e6).round()));

@@ -248,6 +248,31 @@ const Map<String, String> manualAllowlist = <String, String>{
   'effects-Elements-listener-setter':
       'an assignment becomes a call whose `Registration` has to be kept, as '
       'physics-Collider-listener-setter\'s',
+  'game-DemoRecording-detach':
+      'a call of a gone method becomes a cancel of the `Registration` an '
+      'earlier `attach` answered, which the caller has to keep, as '
+      'effects-Elements-listener-setter\'s',
+  'physics_native-CoreClothMesh':
+      'an edge was a bare `(int, int)` with no name of its own for '
+      '`recordToClass` to follow: each literal and each pattern over one is '
+      'the caller\'s to rewrite',
+  'physics_native-CoreClothSettings':
+      'gravity becomes required where it came from an optional `world:` or '
+      'the Earth\'s: which world a caller meant is theirs to say, as '
+      'physics-ClothSettings-ClothSettings-world\'s',
+  'physics_native-DebrisSettings':
+      'gravity becomes required where it came from an optional `world:` or '
+      'the Earth\'s, as physics_native-CoreClothSettings\'s',
+  'physics_native-FluidSettings':
+      'gravity becomes required where it came from an optional `world:` or '
+      'the Earth\'s, as physics_native-CoreClothSettings\'s',
+  'physics_native-ParticleForces':
+      'gravity becomes required where it came from an optional `world:` or '
+      'the Earth\'s, as physics_native-CoreClothSettings\'s',
+  'physics_native-NativeWorld-castShape-sweepHit':
+      'a cast answers another type whose `fraction` is the `at` a ray\'s '
+      'hit calls `distance` now: no rename tells a cast\'s `at` from a '
+      'ray\'s',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

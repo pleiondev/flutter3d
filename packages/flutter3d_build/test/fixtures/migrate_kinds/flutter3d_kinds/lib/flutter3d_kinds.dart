@@ -335,6 +335,12 @@ final class Tool {
   int runOn(int from, int to) => run(Shift(from, to));
 }
 
+// 0.8: `void fadeTo(double target, double seconds)`; the length is a
+// `Duration` since, and still the second positional argument.
+final class Fader {
+  void fadeTo(double target, Duration fade) {}
+}
+
 // 0.8: `Fuse.onBlow`, a field holding one handler, which the next one set
 // replaced; a method answering a subscription since.
 

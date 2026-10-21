@@ -208,8 +208,8 @@ too.
 
 ## Coming from 0.8
 
-From 0.8 to this release the API changed in 3036 places, 359 of them left
-to you; 386 are backend internals no application called. One command does the rest:
+From 0.8 to this release the API changed in 3075 places, 366 of them left
+to you; 392 are backend internals no application called. One command does the rest:
 
 ```bash
 dart pub global activate flutter3d_build 1.0.0-rc.2
