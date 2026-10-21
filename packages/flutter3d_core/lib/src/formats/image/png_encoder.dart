@@ -39,9 +39,9 @@ Uint8List encodeCompressedPng(int width, int height, Uint8List rgba) {
   var out = 0;
   for (var y = 0; y < height; y++) {
     current.setRange(0, rowBytes, rgba, y * rowBytes);
-    final (filterType, row) = _bestFilter(current, previous, bpp);
-    filtered[out++] = filterType;
-    filtered.setRange(out, out + rowBytes, row);
+    final best = _bestFilter(current, previous, bpp);
+    filtered[out++] = best.type;
+    filtered.setRange(out, out + rowBytes, best.row);
     out += rowBytes;
     previous.setRange(0, rowBytes, current);
   }
@@ -79,24 +79,33 @@ List<int> _ascii(String s) => s.codeUnits;
 /// [current], filtered five ways against [previous] (the already-written
 /// row above it, or an implicit all-zero row for `y == 0`) and scored by
 /// [_score] — the filter type and the filtered bytes that scored best.
-(int, Uint8List) _bestFilter(Uint8List current, Uint8List previous, int bpp) {
-  final candidates = <(int, Uint8List)>[
-    (0, current), // None
-    (1, _sub(current, bpp)),
-    (2, _up(current, previous)),
-    (3, _average(current, previous, bpp)),
-    (4, _paeth(current, previous, bpp)),
+_FilteredRow _bestFilter(Uint8List current, Uint8List previous, int bpp) {
+  final candidates = <_FilteredRow>[
+    _FilteredRow(0, current), // None
+    _FilteredRow(1, _sub(current, bpp)),
+    _FilteredRow(2, _up(current, previous)),
+    _FilteredRow(3, _average(current, previous, bpp)),
+    _FilteredRow(4, _paeth(current, previous, bpp)),
   ];
   var best = candidates.first;
-  var bestScore = _score(best.$2);
+  var bestScore = _score(best.row);
   for (final candidate in candidates.skip(1)) {
-    final score = _score(candidate.$2);
+    final score = _score(candidate.row);
     if (score < bestScore) {
       best = candidate;
       bestScore = score;
     }
   }
   return best;
+}
+
+/// One row's bytes after a PNG filter, with the filter-type byte that names
+/// the filter (0 None, 1 Sub, 2 Up, 3 Average, 4 Paeth).
+final class _FilteredRow {
+  const _FilteredRow(this.type, this.row);
+
+  final int type;
+  final Uint8List row;
 }
 
 /// The minimum-sum-of-absolute-differences heuristic (RFC 2083 §"Filter

@@ -597,10 +597,7 @@ DecodedImage _toRgba(int width, int height, List<_Component> components) {
             cr.plane![_planeYFor(py, cr, maxV) * cr.planeWidth +
                 _planeXFor(px, cr, maxH)];
         final out = (py * width + px) * 4;
-        final rgb = _ycbcrToRgb(yv, cbv, crv);
-        rgba[out] = rgb.$1;
-        rgba[out + 1] = rgb.$2;
-        rgba[out + 2] = rgb.$3;
+        _writeYcbcrAsRgb(rgba, out, yv, cbv, crv);
         rgba[out + 3] = 255;
       }
     }
@@ -634,13 +631,17 @@ void _writeBlock(
   }
 }
 
-(int, int, int) _ycbcrToRgb(int y, int cb, int cr) {
+/// Writes ([y], [cb], [cr]) as R, G, B into [rgba] at [at] — straight into
+/// the image, so the per-pixel conversion allocates nothing.
+void _writeYcbcrAsRgb(Uint8List rgba, int at, int y, int cb, int cr) {
   final cbShifted = cb - 128;
   final crShifted = cr - 128;
   final r = y + (1.402 * crShifted);
   final g = y - (0.344136 * cbShifted) - (0.714136 * crShifted);
   final b = y + (1.772 * cbShifted);
-  return (_clamp(r), _clamp(g), _clamp(b));
+  rgba[at] = _clamp(r);
+  rgba[at + 1] = _clamp(g);
+  rgba[at + 2] = _clamp(b);
 }
 
 int _clamp(double v) => v < 0 ? 0 : (v > 255 ? 255 : v.round());

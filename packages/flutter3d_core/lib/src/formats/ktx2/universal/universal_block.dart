@@ -229,12 +229,12 @@ Uint8List encodeUniversalBlock(List<Rgba8Texel> pixels) {
   final alpha = blockAlphaRange(pixels);
 
   final block = Uint8List(kUniversalBlockBytes);
-  block[0] = e0.$1;
-  block[1] = e0.$2;
-  block[2] = e0.$3;
-  block[3] = e1.$1;
-  block[4] = e1.$2;
-  block[5] = e1.$3;
+  block[0] = e0.r;
+  block[1] = e0.g;
+  block[2] = e0.b;
+  block[3] = e1.r;
+  block[4] = e1.g;
+  block[5] = e1.b;
   block[_kAlphaHigh] = alpha.high;
   block[_kAlphaLow] = alpha.low;
 
@@ -255,8 +255,8 @@ Uint8List encodeUniversalBlock(List<Rgba8Texel> pixels) {
 /// structural shortcut start from, and what a test compares against.
 List<Rgba8Texel> decodeUniversalBlock(Uint8List blocks, int index) {
   final at = index * kUniversalBlockBytes;
-  final e0 = (blocks[at], blocks[at + 1], blocks[at + 2]);
-  final e1 = (blocks[at + 3], blocks[at + 4], blocks[at + 5]);
+  final e0 = RgbEndpoint(blocks[at], blocks[at + 1], blocks[at + 2]);
+  final e1 = RgbEndpoint(blocks[at + 3], blocks[at + 4], blocks[at + 5]);
   final a0 = blocks[at + _kAlphaHigh];
   final a1 = blocks[at + _kAlphaLow];
   return <Rgba8Texel>[
@@ -318,22 +318,23 @@ Uint8List _toEtc2Block(Uint8List blocks, int index) =>
 /// the fit.
 Uint8List _toBc1Block(Uint8List blocks, int index) {
   final at = index * kUniversalBlockBytes;
-  final e0 = (blocks[at], blocks[at + 1], blocks[at + 2]);
-  final e1 = (blocks[at + 3], blocks[at + 4], blocks[at + 5]);
+  final e0 = RgbEndpoint(blocks[at], blocks[at + 1], blocks[at + 2]);
+  final e1 = RgbEndpoint(blocks[at + 3], blocks[at + 4], blocks[at + 5]);
   final packed = packBc1Endpoints(e0, e1);
   final palette = bc1Palette(packed.pack0, packed.pack1);
 
   var indices = 0;
   for (var i = 0; i < 16; i++) {
     final weight = _weight(blocks, at + _kColorWeights, i);
-    final r = _lerp8(e0.$1, e1.$1, weight);
-    final g = _lerp8(e0.$2, e1.$2, weight);
-    final b = _lerp8(e0.$3, e1.$3, weight);
+    final r = _lerp8(e0.r, e1.r, weight);
+    final g = _lerp8(e0.g, e1.g, weight);
+    final b = _lerp8(e0.b, e1.b, weight);
     var best = 0;
     var bestError = 1 << 30;
     for (var p = 0; p < 4; p++) {
-      final (pr, pg, pb) = palette[p];
-      final dr = r - pr, dg = g - pg, db = b - pb;
+      final dr = r - palette[3 * p];
+      final dg = g - palette[3 * p + 1];
+      final db = b - palette[3 * p + 2];
       final error = dr * dr + dg * dg + db * db;
       if (error < bestError) {
         bestError = error;
@@ -379,8 +380,8 @@ Uint8List _toBc3Block(Uint8List blocks, int index) {
 Uint8List _toAstcBlock(Uint8List blocks, int index) {
   final at = index * kUniversalBlockBytes;
   final ordered = orderAstc4x4Endpoints(
-    (blocks[at], blocks[at + 1], blocks[at + 2]),
-    (blocks[at + 3], blocks[at + 4], blocks[at + 5]),
+    RgbEndpoint(blocks[at], blocks[at + 1], blocks[at + 2]),
+    RgbEndpoint(blocks[at + 3], blocks[at + 4], blocks[at + 5]),
   );
   final weights = <int>[
     for (var i = 0; i < 16; i++)
@@ -420,16 +421,16 @@ Uint8List _toRgba8(Uint8List blocks, int count, int width, int height) {
 }
 
 Rgba8Texel _texel(
-  (int, int, int) e0,
-  (int, int, int) e1,
+  RgbEndpoint e0,
+  RgbEndpoint e1,
   int a0,
   int a1,
   int colorWeight,
   int alphaWeight,
 ) => Rgba8Texel(
-  r: _lerp8(e0.$1, e1.$1, colorWeight),
-  g: _lerp8(e0.$2, e1.$2, colorWeight),
-  b: _lerp8(e0.$3, e1.$3, colorWeight),
+  r: _lerp8(e0.r, e1.r, colorWeight),
+  g: _lerp8(e0.g, e1.g, colorWeight),
+  b: _lerp8(e0.b, e1.b, colorWeight),
   a: _lerp8(a0, a1, alphaWeight),
 );
 
@@ -444,19 +445,13 @@ Rgba8Texel _texel(
 int _lerp8(int from, int to, int weight) =>
     ((from * (_kMaxWeight - weight) + to * weight) / _kMaxWeight).round();
 
-int _nearestColorWeight(
-  int r,
-  int g,
-  int b,
-  (int, int, int) e0,
-  (int, int, int) e1,
-) {
+int _nearestColorWeight(int r, int g, int b, RgbEndpoint e0, RgbEndpoint e1) {
   var best = 0;
   var bestError = 1 << 30;
   for (var w = 0; w < kUniversalWeightLevels; w++) {
-    final dr = r - _lerp8(e0.$1, e1.$1, w);
-    final dg = g - _lerp8(e0.$2, e1.$2, w);
-    final db = b - _lerp8(e0.$3, e1.$3, w);
+    final dr = r - _lerp8(e0.r, e1.r, w);
+    final dg = g - _lerp8(e0.g, e1.g, w);
+    final db = b - _lerp8(e0.b, e1.b, w);
     final error = dr * dr + dg * dg + db * db;
     if (error < bestError) {
       bestError = error;
@@ -479,10 +474,10 @@ int _nearestAlphaWeight(int a, int a0, int a1) {
   return best;
 }
 
-(int, int, int) _round((double, double, double) rgb) => (
-  rgb.$1.round().clamp(0, 255),
-  rgb.$2.round().clamp(0, 255),
-  rgb.$3.round().clamp(0, 255),
+RgbEndpoint _round(RgbPoint rgb) => RgbEndpoint(
+  rgb.r.round().clamp(0, 255),
+  rgb.g.round().clamp(0, 255),
+  rgb.b.round().clamp(0, 255),
 );
 
 /// Texel [texel]'s weight, from the six-byte field starting at [base].

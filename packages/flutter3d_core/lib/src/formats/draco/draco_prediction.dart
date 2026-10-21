@@ -482,9 +482,9 @@ final class TexCoordsPortable {
         if (_orientations.isEmpty) {
           _fail('the orientation flags ran out before the vertices did');
         }
-        final (sumU, sumV) = _orientations.removeLast()
-            ? (xU + cxU, xV + cxV)
-            : (xU - cxU, xV - cxV);
+        final sign = _orientations.removeLast() ? 1 : -1;
+        final sumU = xU + sign * cxU;
+        final sumV = xV + sign * cxV;
         guess[0] = (sumU ~/ pnNorm2).toSigned(32);
         guess[1] = (sumV ~/ pnNorm2).toSigned(32);
         return;
