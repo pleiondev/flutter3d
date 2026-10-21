@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show LightType, Registration;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
@@ -259,12 +260,16 @@ final class Scene {
       UnmodifiableListView<CameraView>(_textureViews);
 
   /// Has [texture]'s camera draw into it every frame, before the scene — or
-  /// once, if it does not refresh every frame. Adding it twice draws it once.
-  void addTextureView(CameraView texture) {
+  /// once, if it does not refresh every frame, until the [Registration] it
+  /// answers is cancelled or [removeTextureView] is called. Adding it twice
+  /// draws it once, and either registration stops it.
+  Registration addTextureView(CameraView texture) {
     if (!_textureViews.contains(texture)) _textureViews.add(texture);
+    return Registration(() => _textureViews.remove(texture));
   }
 
-  /// Stops drawing [texture]: for a game switching a monitor off, or taking
+  /// Stops drawing [texture], as cancelling what [addTextureView] answered
+  /// does: for a game switching a monitor off, or taking
   /// a portal down, before it gives the texture back. Nothing here calls it;
   /// the texture itself is its owner's to give back.
   void removeTextureView(CameraView texture) => _textureViews.remove(texture);

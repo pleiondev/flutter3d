@@ -12,6 +12,9 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **`Scene.addTextureView` and `AssetSources.add` answer a
+  `Registration`** that takes back what they added, as their `remove…`
+  twins do; a call compiles as before.
 - **Breaking: every animation fade is a `Duration` named `fade`.**
   `AnimationGoal.fadeTo` and `AnimationGraphLayer.fadeTo` took the length
   positionally, `AnimationLayer.fadeTo` by name, and

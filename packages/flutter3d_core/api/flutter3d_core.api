@@ -592,10 +592,10 @@ final class AssetSources
   AssetSource resolve(String path, {required AssetSourceFactory fallback})
   AssetSources([Map<String, AssetSourceFactory> schemes = const {}])
   List<String> get schemes
+  Registration add(String scheme, AssetSourceFactory make)
   bool handles(String path)
   static String? schemeOf(String path)
   static const Set<String> reservedSchemes = <String>{'asset', 'blob', 'data', 'f3d', 'file', 'http', 'https', 'hub', 'package'}
-  void add(String scheme, AssetSourceFactory make)
   void remove(String scheme)
 
 typedef AssetUriResolver = Future<Uint8List> Function(AssetRequest request);
@@ -4960,6 +4960,7 @@ final class Scene
   List<MeshNode> get meshes
   List<PlanarReflectorNode> get reflectors
   List<ReflectionProbeNode> get probes
+  Registration addTextureView(CameraView texture)
   Registration onOriginShift(void Function(OriginShifted shift) handler)
   Scene({String? name})
   SceneTurn reserveTurn()
@@ -4976,7 +4977,6 @@ final class Scene
   int environmentLevels
   int get overflowingLights
   int get staticShadowGeneration
-  void addTextureView(CameraView texture)
   void clear()
   void invalidateStaticShadows()
   void remove(SceneNode node)
@@ -6865,10 +6865,10 @@ final class AssetSources
   AssetSource resolve(String path, {required AssetSourceFactory fallback})
   AssetSources([Map<String, AssetSourceFactory> schemes = const {}])
   List<String> get schemes
+  Registration add(String scheme, AssetSourceFactory make)
   bool handles(String path)
   static String? schemeOf(String path)
   static const Set<String> reservedSchemes = <String>{'asset', 'blob', 'data', 'f3d', 'file', 'http', 'https', 'hub', 'package'}
-  void add(String scheme, AssetSourceFactory make)
   void remove(String scheme)
 
 typedef AssetUriResolver = Future<Uint8List> Function(AssetRequest request);

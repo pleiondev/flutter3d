@@ -163,7 +163,7 @@ final class _HalfwayClock with StepClock {
   double get alpha => 0.5;
 
   @override
-  void follow(StepFollower follower) {}
+  Registration follow(StepFollower follower) => Registration(() {});
 
   @override
   void unfollow(StepFollower follower) {}

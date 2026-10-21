@@ -1,3 +1,6 @@
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show Registration;
+
 import 'bus_effect.dart';
 import 'mix_snapshot.dart';
 import 'units.dart';
@@ -288,10 +291,19 @@ final class Mixer {
 
   final List<_Duck> _ducks = <_Duck>[];
 
-  /// Adds [rule]. The same rule added twice ducks twice.
-  void addDucking(DuckRule rule) => _ducks.add(_Duck(rule));
+  /// Adds [rule] until the [Registration] it answers is cancelled, or
+  /// [removeDucking]. The same rule added twice ducks twice, and each
+  /// registration takes out its own.
+  Registration addDucking(DuckRule rule) {
+    final duck = _Duck(rule);
+    _ducks.add(duck);
+    return Registration(() {
+      if (_ducks.remove(duck)) _recompute();
+    });
+  }
 
-  /// Removes [rule]; its duck is let go at once.
+  /// Removes [rule], as cancelling what [addDucking] answered does; its duck
+  /// is let go at once.
   void removeDucking(DuckRule rule) {
     final at = _ducks.indexWhere((d) => identical(d.rule, rule));
     if (at >= 0) _ducks.removeAt(at);

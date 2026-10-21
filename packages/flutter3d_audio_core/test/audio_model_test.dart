@@ -558,6 +558,33 @@ void main() {
       expect(scene.mixer.levelOf(AudioBus.music), 0.0);
       expect(music.isStopped, isFalse);
     });
+
+    test('a rule ducks until its Registration is cancelled', () {
+      // Mutation: answer a Registration that leaves the duck in, and the
+      // music stays down after the cutscene that added it is gone.
+      const rule = DuckRule(
+        trigger: _dialogue,
+        target: AudioBus.music,
+        depthDecibels: -12.0,
+        attackSeconds: 0.0,
+        releaseSeconds: 0.0,
+      );
+      final backend = SilentBackend();
+      final scene = AudioScene(backend: backend);
+      final ducking = scene.mixer.addDucking(rule);
+      scene
+        ..play(_music, Vector3.zero())
+        ..play(_line, Vector3.zero());
+      final ears = AudioListener();
+      scene
+        ..update(ears, dt: 0.1)
+        ..update(ears, dt: 0.1);
+      expect(scene.mixer.levelOf(AudioBus.music), -12.0);
+
+      ducking.cancel();
+      scene.update(ears, dt: 0.1);
+      expect(scene.mixer.levelOf(AudioBus.music), 0.0);
+    });
   });
 
   group('backends that opt into more', () {

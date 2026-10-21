@@ -3,6 +3,8 @@
 library;
 
 import 'package:flame/components.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
@@ -126,7 +128,10 @@ final class ActorSystemComponent extends Component
   /// [follower] is told where its body was before each step. [ActorComponent]
   /// does this for itself when handed this component.
   @override
-  void follow(StepFollower follower) => _followers.add(follower);
+  Registration follow(StepFollower follower) {
+    _followers.add(follower);
+    return Registration(() => _followers.remove(follower));
+  }
 
   /// Stops telling [follower].
   @override

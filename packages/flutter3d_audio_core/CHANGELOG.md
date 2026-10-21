@@ -6,6 +6,8 @@ final classes, `Mixer.advance` is `update`, a backend's `dispose` is
 `close`, and `AudioListener.right` is a `final` field. `dart fix` and
 `migrate` rewrite each of them.
 
+- **`Mixer.addDucking` answers a `Registration`** that takes the rule
+  out again, as `removeDucking` does; a call compiles as before.
 - **Breaking: `Held` is a class.** It was a record typedef, so a held
   sound could never carry more than its key, place, gain and rate; it is a
   `final class` with the same fields and `==`.

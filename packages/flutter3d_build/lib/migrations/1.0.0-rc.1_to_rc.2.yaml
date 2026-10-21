@@ -11005,3 +11005,106 @@ entries:
       onIssue: f)`, imported from `package:flutter3d_audio/soloud.dart`: the
       one library that names `flutter_soloud`'s types, and follows its
       major.
+
+  # A subscription answers a `Registration`: the `add…` and `follow` calls
+  # take back what they added when it is cancelled.
+
+  - id: flame-ActorSystemComponent-follow-registration
+    package: flame_flutter3d
+    symbol: ActorSystemComponent.follow
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: flame-PhysicsStepComponent-follow-registration
+    package: flame_flutter3d
+    symbol: PhysicsStepComponent.follow
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: audio_core-Mixer-addDucking-registration
+    package: flutter3d_audio_core
+    symbol: Mixer.addDucking
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: core-AssetSources-add-registration
+    package: flutter3d_core
+    symbol: AssetSources.add
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: core-Scene-addTextureView-registration
+    package: flutter3d_core
+    symbol: Scene.addTextureView
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: flame-HasFixedStep-afterEachStep-registration
+    package: flame_flutter3d
+    symbol: HasFixedStep.afterEachStep
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before. A game
+      that overrides it in its own `HasFixedStep` game returns `super`'s
+      answer.
+
+  - id: flame-HasFixedStep-beforeEachStep-registration
+    package: flame_flutter3d
+    symbol: HasFixedStep.beforeEachStep
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before. A game
+      that overrides it in its own `HasFixedStep` game returns `super`'s
+      answer.
+
+  - id: flame-HasFixedStep-beforeSteps-registration
+    package: flame_flutter3d
+    symbol: HasFixedStep.beforeSteps
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before. A game
+      that overrides it in its own `HasFixedStep` game returns `super`'s
+      answer.
+
+  - id: flame-HasFixedStep-follow-registration
+    package: flame_flutter3d
+    symbol: HasFixedStep.follow
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before. A game
+      that overrides it in its own `HasFixedStep` game returns `super`'s
+      answer.
+
+  - id: flame-StepClock-follow-registration
+    package: flame_flutter3d
+    symbol: StepClock.follow
+    kind: manual
+    guidance: >-
+      `follow` answers a `Registration` that stops telling the follower,
+      where it answered nothing. A call compiles as before; a clock of your
+      own that overrides `follow` returns `Registration(() =>
+      unfollow(follower))` after it adds the follower.

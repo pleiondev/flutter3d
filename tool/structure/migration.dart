@@ -302,6 +302,10 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a constructor argument becomes a call of another function in another '
       'library, `adoptSoLoud`, only where the argument was passed: no kind '
       'rewrites a creation into a function call by the arguments it has',
+  'flame-StepClock-follow-registration':
+      'an override\'s return type, `void` to `Registration`, in a clock of '
+      'the game\'s own, as hardware-GraphicsDevice-backendId\'s: no kind '
+      'rewrites a declaration\'s type',
   'mesh-unwrapMesh-isCanceled-cancel':
       'a polled function becomes a signal object the caller keeps and '
       'cancels where the function would have answered true, somewhere in '

@@ -9,6 +9,13 @@ records are final classes, and the redraw hook answers a `Registration`.
 the one change by hand, because an opener now takes a `DeviceRequest`.
 New: `SpriteBillboardComponent(castsShadow:)`.
 
+- **Breaking: a step's hooks and followers answer a `Registration`.**
+  `HasFixedStep.beforeEachStep`, `afterEachStep` and `beforeSteps`, and
+  `follow` on every clock, answered nothing, so whoever added a hook had to
+  keep the closure to take it out again. Each answers the `Registration`
+  that takes it back; the `remove…` and `unfollow` twins still work. A call
+  compiles as before; a clock of your own that overrides
+  `StepClock.follow` returns the registration, with a TODO from `migrate`.
 - **Breaking: the redraw hook and the test opener answer `Registration`s.**
   `HasFlutter3d.redrawer3d` was a field the widget set and cleared by
   identity; `addRedrawer3d` takes the function and answers a
