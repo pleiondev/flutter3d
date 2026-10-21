@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show UnsupportedCapabilityException;
+    show BackendId, UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show
         LoadedShaderLibrary,
@@ -59,47 +59,40 @@ final class RuntimeShadersException extends CapabilityException {
 
 /// The backends a shader can be built for at run time, by the names a
 /// plugin manifest and [RuntimeShaders] use for them.
+///
+/// **Aliases of [BackendId], since 1.0.0-rc.2.** These were strings of
+/// their own beside the device's id, the manifest's names and a compiler's
+/// target, with their own table of spellings; each constant here is now the
+/// [BackendId] of the same name, and [normalize] is [BackendId.normalize].
+/// New code names [BackendId] directly.
 abstract final class RuntimeBackends {
   /// The software rasteriser: a material runs as its own source, evaluated
   /// in Dart, so it needs nothing compiled.
-  static const String cpu = 'cpu';
+  static const BackendId cpu = BackendId.cpu;
 
   /// WebGL2: the browser compiles GLSL ES 3.00 when the program links, and
   /// the translation to it is text in, text out.
-  static const String webgl = 'webgl';
+  static const BackendId webgl = BackendId.webgl;
 
   /// WebGPU: reads WGSL. The build makes it with glslang and naga; at run
   /// time a material is spliced into the engine's own compiled stage — see
   /// [spliceMaterialWgsl].
-  static const String webgpu = 'webgpu';
+  static const BackendId webgpu = BackendId.webgpu;
 
   /// Impeller: runs what `impellerc` compiled ahead of time.
-  static const String impeller = 'impeller';
+  static const BackendId impeller = BackendId.impeller;
 
-  /// The names, in any case, that mean one of the engine's four backends:
-  /// each id, and the `GraphicsDevice.backendName` each device gives.
-  static const Map<String, String> _aliases = <String, String>{
-    'cpu': cpu,
-    'the software rasteriser': cpu,
-    'webgl': webgl,
-    'webgl2': webgl,
-    'webgpu': webgpu,
-    'impeller': impeller,
-  };
-
-  /// [backend] as a backend id: one of the four ids above for one of the
-  /// engine's own backends, by its id or its device's name in any case
-  /// (`WebGL2`, `webgl2` and `webgl` are one backend), and any other name
-  /// exactly as written. Null stays null.
+  /// [backend] as a backend id, by [BackendId.normalize]: one of the
+  /// engine's own by its id or its device's name in any case (`WebGL2`,
+  /// `webgl2` and `webgl` are one backend), and any other name exactly as
+  /// written. Null stays null.
   ///
   /// **Exact, not by prefix.** A backend from outside is matched by its own
   /// id (`GraphicsDevice.backendId`), the one its `MaterialCompiler` gives:
   /// `webgpu-dawn` is not the engine's WebGPU, and `Vulkan` finds the
   /// compiler registered as `Vulkan`.
-  static String? normalize(String? backend) {
-    if (backend == null) return null;
-    return _aliases[backend.toLowerCase()] ?? backend;
-  }
+  static BackendId? normalize(String? backend) =>
+      backend == null ? null : BackendId.normalize(backend);
 }
 
 /// The text a [ShaderBundle] built at run time carries in its `sdk` field.
@@ -597,8 +590,8 @@ final class RuntimeShaders extends PluginRegistry {
   final PluginScope? _scope;
 
   /// The backend shaders are built for, normalised — see
-  /// [RuntimeBackends.normalize].
-  String? get backend => _store.backend;
+  /// [BackendId.normalize].
+  BackendId? get backend => _store.backend;
 
   /// Every material and step added, by name, and why each is off — null for
   /// one that is on or still loading.
@@ -1051,7 +1044,7 @@ final class _ShaderStore {
     this.prebuilt,
   );
 
-  final String? backend;
+  final BackendId? backend;
   final Future<ByteData?> Function(String material)? prebuilt;
   final Map<String, Flutter3dException> refusals =
       <String, Flutter3dException>{};

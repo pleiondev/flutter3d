@@ -38,6 +38,7 @@ library;
 // not the contract's and are not re-exported.
 export 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show
+        BackendId,
         CapabilityException,
         DocumentFormatException,
         Flutter3dException,
