@@ -936,16 +936,23 @@ default), `isSectionWrittenByBuild` (false), and
 hands a backend SPIR-V and text for a `ShaderTarget` (`spirv`, `wgsl`, `msl`,
 `hlsl`, `glsl`), with glslang and naga on the machine.
 
-**Today and in rc.2.** `RuntimeShaders` asks the registered compiler of the
-backend the game runs on. `runShaderBuild(registry:)` asks every compiler it
-holds for a backend from outside for its section of the engine's bundle and
-of each material's. In 1.0.0-rc.1 **no shipped path hands `runShaderBuild` a
-registry** (the build hook, `flutter3d shaders` and `material_build.dart` call
-it without one), so a backend from outside reaches the engine's stages by
-shipping its section in a bundle of its own, by compiling at run time, or
-through a tool of its own that calls `runShaderBuild(registry:)`. Discovering
-compilers from a marker the `--kind backend` template writes into the
-pubspec is planned for rc.3. CONTRACTS, ["A backend's material compiler"](../../docs/CONTRACTS.md#a-backends-material-compiler),
+**How a compiler from outside is found.** `RuntimeShaders` asks the
+registered compiler of the backend the game runs on. The build finds the
+rest itself: a backend package declares its compiler under
+`flutter3d_backend:` in its pubspec (`backend`, its `backendId`; `section`,
+its `bundleSection`; `compiler`, a Dart file that runs it through
+`runMaterialCompiler`), which the `--kind backend` template writes. The
+build (`runShaderBuild`, behind the build hook and `flutter3d shaders`, and
+`runMaterialBuild`) discovers those markers among the project's
+dependencies (`PluginDiscovery.backendCompilers`) and runs each compiler as
+a process against the project's package config
+(`ProcessMaterialCompiler` in `flutter3d_build`), so the build never
+imports a backend it has never heard of. Each is asked for its section of
+the engine's bundle and of every material's. `runShaderBuild(registry:)`
+still takes a registry of its own, which replaces discovery, for a tool
+that holds the compilers in process. A backend may also ship its section
+in a bundle of its own, or compile at run time (`compilesAtRunTime`).
+CONTRACTS, ["A backend's material compiler"](../../docs/CONTRACTS.md#a-backends-material-compiler),
 has the details.
 
 ### The shader ABI
@@ -1512,13 +1519,13 @@ final class VulkanDevice extends GraphicsDevice {
     required int height,
   }) async => VulkanDevice._();
 
-  static const String id = 'vulkan';
+  static const BackendId id = BackendId('vulkan');
 
   @override
   String get backendName => 'Vulkan';
 
   @override
-  String get backendId => id;
+  BackendId get backendId => id;
 
   // What the device is.
 
@@ -1790,7 +1797,7 @@ Registration registerVulkanBackend(DeviceRegistry<Object> registry) =>
       'Vulkan',
       (DeviceRequest request) =>
           VulkanDevice.open(width: request.width, height: request.height),
-      id: const BackendId('vulkan'),
+      id: VulkanDevice.id,
     );
 ```
 
