@@ -32,6 +32,7 @@ import '../pipeline_refusal.dart';
 import '../resources.dart';
 import '../sampler.dart';
 import '../shader.dart';
+import '../sharing.dart';
 import '../synchronous_readback.dart';
 import '../texture.dart';
 import '../transfer.dart';
@@ -743,6 +744,94 @@ final class RecordingDevice extends GraphicsDevice
   ) {
     _unrecorded('createRenderBundleEncoder');
     return inner.createRenderBundleEncoder(descriptor);
+  }
+
+  @override
+  void releaseRenderBundle(RenderBundle bundle) {
+    _unrecorded('releaseRenderBundle');
+    inner.releaseRenderBundle(bundle);
+  }
+
+  @override
+  void releaseComputePipeline(ComputePipelineHandle pipeline) {
+    _unrecorded('releaseComputePipeline');
+    inner.releaseComputePipeline(pipeline);
+  }
+
+  // **The rest of the contract, forwarded.** A wrapper that let these fall
+  // to `GraphicsDevice`'s defaults would answer for a device that is not
+  // there: `isSoftware` false over the software rasteriser (and compute
+  // placed off it), no sharing over a device that shares. The structure
+  // rule "a wrapper device forwards the whole contract" holds this list to
+  // the snapshot.
+
+  @override
+  bool get isSoftware => inner.isSoftware;
+
+  @override
+  Set<NativeHandleKind> get shareableKinds => inner.shareableKinds;
+
+  @override
+  NativeHandle exportTexture(TextureHandle texture, {NativeHandleKind? kind}) {
+    _unrecorded('exportTexture');
+    return inner.exportTexture(texture, kind: kind);
+  }
+
+  @override
+  TextureHandle importTexture(
+    NativeHandle handle,
+    TextureDescriptor descriptor,
+  ) {
+    _unrecorded('importTexture');
+    return inner.importTexture(handle, descriptor);
+  }
+
+  @override
+  NativeHandle exportBuffer(StorageBuffer buffer, {NativeHandleKind? kind}) {
+    _unrecorded('exportBuffer');
+    return inner.exportBuffer(buffer, kind: kind);
+  }
+
+  @override
+  StorageBuffer importBuffer(NativeHandle handle, BufferDescriptor descriptor) {
+    _unrecorded('importBuffer');
+    return inner.importBuffer(handle, descriptor);
+  }
+
+  @override
+  GpuFence createFence() {
+    _unrecorded('createFence');
+    return inner.createFence();
+  }
+
+  @override
+  void signalFence(GpuFence fence, int value) {
+    _unrecorded('signalFence');
+    inner.signalFence(fence, value);
+  }
+
+  @override
+  void waitFence(GpuFence fence, int value) {
+    _unrecorded('waitFence');
+    inner.waitFence(fence, value);
+  }
+
+  @override
+  NativeHandle exportFence(GpuFence fence, {NativeHandleKind? kind}) {
+    _unrecorded('exportFence');
+    return inner.exportFence(fence, kind: kind);
+  }
+
+  @override
+  GpuFence importFence(NativeHandle handle) {
+    _unrecorded('importFence');
+    return inner.importFence(handle);
+  }
+
+  @override
+  void releaseFence(GpuFence fence) {
+    _unrecorded('releaseFence');
+    inner.releaseFence(fence);
   }
 }
 

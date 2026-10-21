@@ -15,6 +15,14 @@ and `migrate` rewrite the rest.
   has given it since compute stopped being asked where to run; it stays,
   still listed in `values` and read by `byName`, so a `switch` written
   against 1.0.0-rc.1 compiles, and goes at 2.0.0.
+- **`RecordingDevice` forwards the whole contract.** `isSoftware`,
+  `shareableKinds`, texture and buffer export and import, every fence
+  call, `releaseComputePipeline` and `releaseRenderBundle` reach the device
+  it wraps instead of the base class's defaults, so a recorder over the
+  software rasteriser says it is software and compute is placed as it
+  would be without the recorder. The calls a trace has no event for are
+  named in `unrecorded`; a structure rule holds `MaskedDevice`,
+  `RecordingDevice` and their encoders to every member of the snapshot.
 - **Float and depth readback have their names, and `readback` stays
   RGBA8.** `DeviceFeature.floatReadback` and `depthReadback` are reserved:
   the readback by level a minor adds, taking a `TextureCopyLocation` and an

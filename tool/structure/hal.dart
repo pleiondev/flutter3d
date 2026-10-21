@@ -279,6 +279,130 @@ List<String> featuresWithoutD3d12RowIn(String snapshot, String halMd) {
   ];
 }
 
+/// The instance members the snapshot section that starts with [header]
+/// lists: getters, setters, methods and fields, by name, without the
+/// constructors and statics.
+Set<String> snapshotMembersOf(String snapshot, String header) {
+  final lines = snapshot.split('\n');
+  final start = lines.indexWhere((String l) => l.startsWith(header));
+  if (start < 0) return const <String>{};
+  final className = RegExp(
+    r'(?:class|mixin) (?!class\b)(\w+)',
+  ).firstMatch(header)?.group(1);
+  final found = <String>{};
+  for (final line in lines.skip(start + 1)) {
+    if (!line.startsWith('  ')) break;
+    final text = line.trim();
+    if (text.startsWith('static ') || text.startsWith('values:')) continue;
+    var plain = text.split(' = ').first;
+    // Type arguments first, innermost out, so `Stream<DeviceLoss> get lost`
+    // is read as `lost` and not as `Stream`.
+    for (var before = ''; before != plain;) {
+      before = plain;
+      plain = plain.replaceAll(RegExp(r'<[^<>]*>'), '');
+    }
+    final head = plain.split('(').first;
+    final name = RegExp(r'(\w+)$').firstMatch(head.trim())?.group(1);
+    if (name == null || name == className) continue;
+    found.add(name);
+  }
+  return found;
+}
+
+/// The names [source]'s class whose declaration starts with [header]
+/// overrides (each member after an `@override`), or null when no such
+/// class is declared.
+Set<String>? overridesIn(String source, String header) {
+  final at = source.indexOf(header);
+  if (at < 0) return null;
+  final open = source.indexOf('{', at);
+  var depth = 0;
+  var end = open;
+  for (; end < source.length; end++) {
+    final c = source[end];
+    if (c == '{') depth++;
+    if (c == '}' && --depth == 0) break;
+  }
+  final body = source.substring(open, end);
+  return <String>{
+    for (final m in RegExp(
+      r'@override\s+(?:[\w<>?,\s\[\]]+?\s)?(?:get |set )?(\w+)\s*(?:\(|=>|;|\{)',
+    ).allMatches(body))
+      m.group(1)!,
+  };
+}
+
+/// The members of [contract] a wrapper whose overrides are [overrides] lets
+/// fall to the base class's default, less those in [needNot].
+///
+/// **A wrapper answers for the device under it.** One that misses a member
+/// answers the base class's default instead: `isSoftware` false over the
+/// software rasteriser, no sharing over a device that shares, a refusal in
+/// the wrapper's name where the device below would have done the work.
+List<String> wrapperGapsIn(
+  Set<String> contract,
+  Set<String> overrides,
+  Set<String> needNot,
+) => <String>[
+  for (final name in contract.toList()..sort())
+    if (!overrides.contains(name) && !needNot.contains(name)) name,
+];
+
+/// Each wrapper of a device or an encoder in the HAL: its file, the start
+/// of its declaration, and the snapshot sections of what it wraps.
+const List<({String file, String header, List<String> contract})>
+wrapperContracts = <({String file, String header, List<String> contract})>[
+  (
+    file: 'lib/src/masked_device.dart',
+    header: 'final class MaskedDevice ',
+    contract: <String>['abstract base class GraphicsDevice '],
+  ),
+  (
+    file: 'lib/src/masked_device.dart',
+    header: 'final class _MaskedPass ',
+    contract: <String>[
+      'abstract base mixin class PassEncoder',
+      'base mixin CommandEncoder ',
+    ],
+  ),
+  (
+    file: 'lib/src/masked_device.dart',
+    header: 'final class _MaskedCompute ',
+    contract: <String>['abstract base class ComputeEncoder'],
+  ),
+  (
+    file: 'lib/src/masked_device.dart',
+    header: 'final class _MaskedTransfer ',
+    contract: <String>['abstract base class TransferEncoder'],
+  ),
+  (
+    file: 'lib/src/trace/recording_device.dart',
+    header: 'final class RecordingDevice ',
+    contract: <String>['abstract base class GraphicsDevice '],
+  ),
+  (
+    file: 'lib/src/trace/recording_device.dart',
+    header: 'final class _RecordingEncoder ',
+    contract: <String>[
+      'abstract base mixin class PassEncoder',
+      'base mixin CommandEncoder ',
+    ],
+  ),
+  (
+    file: 'lib/src/trace/recording_device.dart',
+    header: 'final class _RecordingComputeEncoder ',
+    contract: <String>['abstract base class ComputeEncoder'],
+  ),
+];
+
+/// Members a wrapper rightly leaves to the base class, and why.
+const Map<String, String> wrapperNeedNotForward = <String, String>{
+  'refuse':
+      'builds the refusal in the device\'s own name; a wrapper refusing for '
+      'itself names itself, and the device below names itself',
+  'refuseResource': 'the same, for a resource refusal',
+};
+
 /// What `HAL.md` must keep saying, and why (decisions 90 and 91).
 const Map<String, String> halTerms = <String, String>{
   '**It is versioned with the\nengine**':
@@ -382,6 +506,57 @@ List<Finding> halKeepsItsShapes() {
               'Direct3D 12, beside Vulkan, Metal and WebGPU',
         ),
   ];
+}
+
+/// Every wrapper device and encoder in the HAL overrides every member of
+/// what it wraps, or names it in [wrapperNeedNotForward].
+List<Finding> wrappersForwardTheContract() {
+  final dir = '${repositoryRoot.path}/packages/$halPackage';
+  final snapshot = File('$dir/api/$halPackage.api');
+  if (!snapshot.existsSync()) {
+    return <Finding>[
+      Finding('packages/$halPackage/api/$halPackage.api', 'is not there'),
+    ];
+  }
+  final api = snapshot.readAsStringSync();
+  final found = <Finding>[];
+  for (final wrapper in wrapperContracts) {
+    final where = 'packages/$halPackage/${wrapper.file}';
+    final file = File('$dir/${wrapper.file}');
+    final overrides = file.existsSync()
+        ? overridesIn(file.readAsStringSync(), wrapper.header)
+        : null;
+    if (overrides == null) {
+      found.add(Finding(where, 'declares no `${wrapper.header.trim()}`'));
+      continue;
+    }
+    final contract = <String>{
+      for (final section in wrapper.contract)
+        ...snapshotMembersOf(api, section),
+    };
+    if (contract.isEmpty) {
+      found.add(
+        Finding(where, 'the snapshot has no ${wrapper.contract.join(', ')}'),
+      );
+      continue;
+    }
+    for (final gap in wrapperGapsIn(
+      contract,
+      overrides,
+      wrapperNeedNotForward.keys.toSet(),
+    )) {
+      found.add(
+        Finding(
+          where,
+          '`${wrapper.header.trim().split(' ').last}` does not override '
+          '`$gap`, so it answers the base class\'s default instead of the '
+          'device under it: forward it (an untraced call goes into '
+          '`unrecorded`), or say why in `wrapperNeedNotForward`',
+        ),
+      );
+    }
+  }
+  return found;
 }
 
 // ---------------------------------------------------------------- proofs
@@ -593,6 +768,53 @@ abstract base mixin class PassEncoder {
     halTermsMissingFrom(halTerms.keys.join('\n')).isEmpty,
     'a HAL.md that says all of them',
     'the terms as written are no finding',
+  );
+  // Wrappers forward the contract. Mutation: read only the methods, and a
+  // getter the wrapper missed (`isSoftware`) passes; read the class past
+  // its closing brace, and the next class's override covers it.
+  const wrapped =
+      'abstract base class GraphicsDevice with TextureAllocator\n'
+      '  bool get isSoftware\n'
+      '  void dispose()\n'
+      '  DeviceError refuse(DeviceFeature feature)\n'
+      '  GraphicsDevice()\n'
+      '  static const int x = 1\n\n'
+      'final class Other\n  void y()\n';
+  final contract = snapshotMembersOf(
+    wrapped,
+    'abstract base class GraphicsDevice ',
+  );
+  fires(
+    'a wrapper that does not forward',
+    wrapperGapsIn(
+      contract,
+      overridesIn(
+            'final class W extends GraphicsDevice {\n'
+                '  @override\n  void dispose() {}\n}\n'
+                'final class V extends GraphicsDevice {\n'
+                '  @override\n  bool get isSoftware => true;\n}\n',
+            'final class W ',
+          ) ??
+          const <String>{},
+      wrapperNeedNotForward.keys.toSet(),
+    ).contains('isSoftware'),
+    'a wrapper without the getter, beside a class that has it',
+  );
+  quiet(
+    'a wrapper that does not forward',
+    wrapperGapsIn(
+      contract,
+      overridesIn(
+            'final class W extends GraphicsDevice {\n'
+                '  @override\n  bool get isSoftware => inner.isSoftware;\n'
+                '  @override\n  void dispose() => inner.dispose();\n}\n',
+            'final class W ',
+          ) ??
+          const <String>{},
+      wrapperNeedNotForward.keys.toSet(),
+    ).isEmpty,
+    'a wrapper that forwards both, with refuse left to the base',
+    'the constructor, a static and a reasoned helper are no gap',
   );
   return broken;
 }

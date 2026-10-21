@@ -94,6 +94,10 @@ List<Rule> get allRules => <Rule>[
     run: halKeepsItsShapes,
   ),
   (
+    name: 'a wrapper device forwards the whole contract',
+    run: wrappersForwardTheContract,
+  ),
+  (
     name: 'every feature added in 1.0 has a check that compares its output',
     run: everyFeatureComparesItsOutput,
   ),
