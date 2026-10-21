@@ -30,7 +30,7 @@ EditMesh translatedCuboid(Vector3 offset, {Vector3? size}) {
 /// degenerate case this file wants to test on purpose, not stumble into by
 /// accident in a test meant to check an ordinary overlap. See the group
 /// below named for exactly this case.
-const _ordinaryOffset = (0.5, 0.3, 0.2);
+Vector3 get _ordinaryOffset => Vector3(0.5, 0.3, 0.2);
 
 void main() {
   group('booleanUnion: cube ∪ cube, volume worked out analytically', () {
@@ -40,9 +40,8 @@ void main() {
       // [0, 0.5] × [-0.2, 0.5] × [-0.3, 0.5] — 0.5 × 0.7 × 0.8 = 0.28 —
       // worked out here, not by running the code under test a second time;
       // union = 1 + 1 - 0.28 = 1.72.
-      final (dx, dy, dz) = _ordinaryOffset;
       final a = EditMesh.cuboid();
-      final b = translatedCuboid(Vector3(dx, dy, dz));
+      final b = translatedCuboid(_ordinaryOffset);
 
       final result = booleanUnion(a, b);
       expect(result, isNotNull);
@@ -96,9 +95,8 @@ void main() {
 
   group('booleanIntersect', () {
     test('two cubes offset off-axis: the overlap alone', () {
-      final (dx, dy, dz) = _ordinaryOffset;
       final a = EditMesh.cuboid();
-      final b = translatedCuboid(Vector3(dx, dy, dz));
+      final b = translatedCuboid(_ordinaryOffset);
 
       final result = booleanIntersect(a, b);
       expect(result, isNotNull);
@@ -160,9 +158,8 @@ void main() {
       // this specific union's own polygon count (measured directly, not
       // guessed, and smaller than the final mesh's own fan-triangulated
       // count) lands between 36 and 100.
-      final (dx, dy, dz) = _ordinaryOffset;
       final a = EditMesh.cuboid();
-      final b = translatedCuboid(Vector3(dx, dy, dz));
+      final b = translatedCuboid(_ordinaryOffset);
 
       expect(booleanUnion(a, b, maxPolygons: 24 + 12), isNull);
       expect(booleanUnion(a, b, maxPolygons: 100), isNotNull);
@@ -171,9 +168,8 @@ void main() {
 
   group('booleanOp: the three named functions by a stored operation field', () {
     test('dispatches to the same answer each named function gives', () {
-      final (dx, dy, dz) = _ordinaryOffset;
       final a = EditMesh.cuboid();
-      final b = translatedCuboid(Vector3(dx, dy, dz));
+      final b = translatedCuboid(_ordinaryOffset);
 
       // Mutation: swap which case calls which named function, and this
       // stops matching — the three volumes (1.72, 0.28, 1.72) are distinct
