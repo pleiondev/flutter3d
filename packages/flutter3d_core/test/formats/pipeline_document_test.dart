@@ -57,9 +57,9 @@ PipelineDocument _standard({int version = pipelineVersion}) =>
       File('test/fixtures/v$version/standard.pipeline.json').readAsStringSync(),
     );
 
-({Renderer renderer, Scene scene, List<CameraView> views}) _stage() {
+_Stage _stage() {
   final camera = CameraNode();
-  return (
+  return _Stage(
     renderer: Renderer.create(device: FakeBackend()),
     scene: Scene()..add(camera),
     views: <CameraView>[CameraView(camera: camera)],
@@ -228,4 +228,17 @@ void main() {
       ],
     });
   });
+}
+
+/// A renderer, a scene with one camera, and the view through it.
+final class _Stage {
+  const _Stage({
+    required this.renderer,
+    required this.scene,
+    required this.views,
+  });
+
+  final Renderer renderer;
+  final Scene scene;
+  final List<CameraView> views;
 }

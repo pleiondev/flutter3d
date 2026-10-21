@@ -11,7 +11,7 @@ import 'package:test/test.dart';
 /// A 3D table of [size] whose entry is what [map] makes of its input.
 String _cube(
   int size,
-  (double, double, double) Function(double r, double g, double b) map, {
+  RgbTriple Function(double r, double g, double b) map, {
   String header = '',
 }) {
   final out = StringBuffer()
@@ -23,7 +23,7 @@ String _cube(
   for (var b = 0; b < size; b++) {
     for (var g = 0; g < size; g++) {
       for (var r = 0; r < size; r++) {
-        final (x, y, z) = map(r / last, g / last, b / last);
+        final RgbTriple(r: x, g: y, b: z) = map(r / last, g / last, b / last);
         out.writeln('$x $y $z');
       }
     }
@@ -35,28 +35,36 @@ void main() {
   test('the identity table is the identity strip, byte for byte', () {
     // Mutation: run green fastest instead of red in `lookup`, and the strip
     // comes out transposed.
-    final lut = CubeLut.parse(_cube(17, (r, g, b) => (r, g, b)));
+    final lut = CubeLut.parse(
+      _cube(17, (r, g, b) => RgbTriple(r: r, g: g, b: b)),
+    );
     expect(lut.title, 'test table');
     expect(lut.size, 17);
     expect(lut.toStrip(), buildIdentityLut(size: 17));
   });
 
   test('uploads as the strip the composite grades through', () {
-    final lut = CubeLut.parse(_cube(17, (r, g, b) => (r, g, b)));
+    final lut = CubeLut.parse(
+      _cube(17, (r, g, b) => RgbTriple(r: r, g: g, b: b)),
+    );
     final texture = lut.upload(FakeBackend())!;
     expect(texture.width, 17 * 17);
     expect(texture.height, 17);
   });
 
   test('a table is resampled into a strip of another size', () {
-    final lut = CubeLut.parse(_cube(9, (r, g, b) => (r, g, b)));
+    final lut = CubeLut.parse(
+      _cube(9, (r, g, b) => RgbTriple(r: r, g: g, b: b)),
+    );
     expect(lut.toStrip(stripSize: 33), buildIdentityLut());
   });
 
   test('entries are interpolated between, and red runs fastest', () {
     // Swaps red and blue: a channel-order mistake reads as this table being
     // the identity.
-    final lut = CubeLut.parse(_cube(2, (r, g, b) => (b, g, r)));
+    final lut = CubeLut.parse(
+      _cube(2, (r, g, b) => RgbTriple(r: b, g: g, b: r)),
+    );
     final RgbTriple(:r, :g, :b) = lut.lookup(0.25, 0.5, 0.75);
     expect(r, closeTo(0.75, 1e-6));
     expect(g, closeTo(0.5, 1e-6));
@@ -67,7 +75,7 @@ void main() {
     final lut = CubeLut.parse(
       _cube(
         2,
-        (r, g, b) => (r, g, b),
+        (r, g, b) => RgbTriple(r: r, g: g, b: b),
         header: 'DOMAIN_MIN 0 0 0\nDOMAIN_MAX 2 2 2\n',
       ),
     );

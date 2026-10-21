@@ -29,9 +29,27 @@ MeshData _vertex(double u, double v) => MeshData(
   indices: Uint32List(0),
 );
 
-({double u, double v}) _uvOf(MeshData mesh) {
+_Uv _uvOf(MeshData mesh) {
   final at = mesh.layout.floatOffsetOf(VertexLayout.texcoord.name);
-  return (u: mesh.vertices[at], v: mesh.vertices[at + 1]);
+  return _Uv(mesh.vertices[at], mesh.vertices[at + 1]);
+}
+
+/// A vertex's texture coordinate, compared by value.
+final class _Uv {
+  const _Uv(this.u, this.v);
+
+  final double u;
+  final double v;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Uv && other.u == u && other.v == v;
+
+  @override
+  int get hashCode => Object.hash(u, v);
+
+  @override
+  String toString() => '(u: $u, v: $v)';
 }
 
 Vector4 _tangentOf(MeshData mesh) {
@@ -89,7 +107,7 @@ void main() {
     test('leave the source alone', () {
       final source = _vertex(0.25, 0.75);
       withTextureTransform(source, TextureTransform(offset: Vector2(1.0, 1.0)));
-      expect(_uvOf(source), (u: 0.25, v: 0.75));
+      expect(_uvOf(source), const _Uv(0.25, 0.75));
     });
 
     test('a mesh with none comes back as itself', () {
