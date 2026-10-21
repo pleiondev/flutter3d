@@ -45,10 +45,16 @@ pretending otherwise.
   crossing is always relative to an origin someone names (the camera, a
   chunk): `WorldPosition.relativeTo` subtracts in doubles, and
   `toVector3Relative` beside it narrows the small difference.
-  **Not every signature carries it yet.** A scene node's position and many
-  physics and gameplay calls still take a float32 `Vector3`, read in the
-  frame of the current floating origin; those count as the local positions
-  above, and they stay exact only as far as the origin follows the camera.
+  **What a level and an editor place is a `WorldPosition`:** a brush's
+  centre, a level light's position, the point an importer drops a model at
+  (`ImportRequest.at`), and the entity and level positions in
+  `flutter3d_sim` and `flutter3d_editor_core`, as a save and a level file
+  hold them. An extent (a brush's size) is a float32 `Vector3`, being no
+  place. **A running body is placed in the shifted frame, by design for
+  the whole of 1.x:** a scene node's position and the physics and gameplay
+  calls on a live body take a float32 `Vector3`, read in the frame of the
+  current floating origin; those count as the local positions above, and
+  they stay exact only as far as the origin follows the camera.
   **It does by default:** `Flutter3dView` moves the loop's origin to the
   camera, rounded to whole metres, whenever the camera is more than
   `LoopSettings.originShift` from it (1000 m unless set; `null` turns it
@@ -1236,6 +1242,19 @@ frozen* may be read and ordered against, and what its texels hold may
 change in a minor. The structure rule *every frame resource says what it
 holds* keeps this table to `FrameResourceIds`.
 
+**An encoding that may change carries a number.**
+`FrameResourceIds.encodingOf(id)` answers each engine resource's encoding
+revision, 1 for every one in 1.0. A frozen resource stays at 1 through
+1.x. A minor that changes what an unfrozen resource holds moves its
+number by one, in the same release, with a CHANGELOG line saying what the
+texels hold now; the table above says which revision its sentence
+describes once there is more than one. A node that reads an unfrozen
+resource for its texels checks the number it was written for and
+declines, with a reason, on one it does not know, rather than reading a
+new layout as the old. A name the engine does not produce (a plugin's own
+resource) answers null. `f3d.object_ids` is the first expected to move:
+instance ids in it are planned for a 1.x minor.
+
 | Resource | What it holds |
 |---|---|
 | `f3d.hdr_color` | The scene's light, linear, unbounded and **before exposure**, in the renderer's light scale: one unit is `FrameContext.nitsPerHdrUnit` nits (1 843.2), so a stage adding light of `L` nits adds `L / nitsPerHdrUnit`. Alpha is not read. |
@@ -1489,6 +1508,16 @@ snapshots with the last 1.x release and fails while the number has not
 moved. A plugin writes the number it was written against as a literal,
 `PluginApiVersion(1, 0)`, never `current`.
 
+**The package's own number is the engine's.** `flutter3d_plugin_api` is
+released in lockstep with the engine, as every other package on the
+engine's number is: each engine package pins its siblings, this one
+included, to its own minor (`'>=1.3.0 <1.4.0'`), and a plugin constrains
+it with a caret on the oldest minor it uses (`^1.3.0`). Two numbers do two
+jobs: the package version says which release a member arrived in and is
+what pub resolves, and `PluginApiVersion` is what an engine checks a
+plugin against at install. SUPPORT.md says which packages are off the
+engine's number and why.
+
 ### What a plugin may touch
 
 - A plugin's view of the fields writes only a field that plugin declared,
@@ -1501,12 +1530,29 @@ moved. A plugin writes the number it was written against as a literal,
   exceptions, the hooks handed one value and the types declared contexts
   are named with their reasons in `tool/structure/repository.dart`
   (`hookParametersAllowed`, `hookValueParameters`, `hookContextTypes`).
-- The registries a plugin is handed and the host are the engine's to
-  implement. Their calls grow by optional named parameters in a minor,
-  which every caller may leave out and which breaks a subclass outside the
-  engine; such a subclass is not covered by semver. A test stands in for
-  them with `PluginTestHost` and its `TestLoop`, `TestEvents` and
-  `TestComponents`, which the engine keeps compiling.
+- **The registries a plugin is handed and the host are the engine's to
+  implement.** These types are implemented by the engine and only called
+  from outside: `PluginHost`, every `PluginRegistry` (among them
+  `LoopRegistry`, `EventRegistry`, `ComponentRegistry`, `SnapshotRegistry`
+  and `SimulationQueryRegistry`), `SimWorld`, `SimCommands` and
+  `SimulationHandle`. A member added to one in a minor arrives with a
+  default body. **A call that grows takes an options object**:
+  `LoopRegistry.addSystem(name, phase, system, {SystemOptions options})`,
+  where `SystemOptions` is a `final` class with a `const` constructor
+  (`after`, `before`, `reads`, `writes`), and the same shape on the calls
+  of `EventRegistry`, `ComponentRegistry` and `SimulationHandle` that grow.
+  A minor adds a field with a default to the options class, which neither
+  a caller nor an override has to change, so a later option (a run
+  condition, a set to run in) arrives without a break. A subclass outside
+  the engine is still not covered by semver, since a new member's default
+  body is written for the engine's classes. A test stands in for them with
+  `PluginTestHost` and its `TestLoop`, `TestEvents`, `TestComponents` and
+  `TestSnapshots`, which the engine keeps compiling.
+- A system's `reads` and `writes` name the state it touches, and the
+  engine's loop names every pair in one step phase where one writes what
+  the other touches and neither is ordered against the other. **A system
+  that declares no reads or writes is never checked**: an empty
+  declaration says nothing, and is read as nothing.
 - A Wasm module's saved state has one shape whichever runtime wrote it:
   memory and the exported mutable globals by name, with what only the
   interpreter reaches kept apart and out of the digest. A runtime that
