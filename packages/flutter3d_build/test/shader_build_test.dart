@@ -395,7 +395,7 @@ done
           <Object?, Object?>{
             'flutter3d_backend': <Object?, Object?>{
               'backend': 'null',
-              'section': 'null',
+              'section': _nullSection,
               'compiler': 'bin/material_compiler.dart',
             },
           },
@@ -461,6 +461,35 @@ done
           ),
         );
       }
+    });
+
+    test('names a section with a dot; one without is the engine\'s', () {
+      // Mutation: refuse only the listed names. A package's `vulkan` would
+      // be read and written, and the engine's own Vulkan writer would find
+      // the section taken.
+      BackendCompilerPackage? marker(String section) => backendCompilerOf(
+        'acme_vk',
+        <Object?, Object?>{
+          'flutter3d_backend': <Object?, Object?>{
+            'backend': 'vulkan',
+            'section': section,
+            'compiler': 'bin/material_compiler.dart',
+          },
+        },
+        root: project.path,
+        packageConfig: '${project.path}/package_config.json',
+      );
+      expect(
+        () => marker('vulkan'),
+        throwsA(
+          isA<PluginDiscoveryException>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains('"vulkan"'), contains('acme_vk.')),
+          ),
+        ),
+      );
+      expect(marker('acme_vk.vulkan')!.section, 'acme_vk.vulkan');
     });
   });
 
@@ -654,7 +683,7 @@ String? _noWgslCompilers() {
 }
 
 /// The section [_NamingCompiler] answers under, the null backend's.
-const String _nullSection = 'null';
+const String _nullSection = 'flutter3d_backend_null.null';
 
 /// What the null backend's compiler does in process, written here because
 /// that backend is an example nobody publishes: it names the stages it was

@@ -34,7 +34,7 @@ final class _Vulkan extends MaterialCompiler {
   BackendId get backend => const BackendId('vulkan');
 
   @override
-  String get bundleSection => 'vulkan';
+  String get bundleSection => 'acme_vk.vulkan';
 
   @override
   bool get compilesAtRunTime => atRunTime;
@@ -60,9 +60,9 @@ void main() {
     expect(bundle.names, <String>['Glow']);
     expect(
       bundle.sections.keys,
-      containsAll(<String>['vulkan', ShaderBundle.materialSection]),
+      containsAll(<String>['acme_vk.vulkan', ShaderBundle.materialSection]),
     );
-    final section = bundle.sections['vulkan']!;
+    final section = bundle.sections['acme_vk.vulkan']!;
     expect(
       String.fromCharCodes(
         section.buffer.asUint8List(0, section.lengthInBytes),

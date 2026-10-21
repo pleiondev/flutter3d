@@ -72,13 +72,13 @@ void main() {
   group('material compilers', () {
     test('a backend\'s compiler is found by its name, the latest first', () {
       final registry = MaterialCompilerRegistry(<MaterialCompiler>[
-        const _Compiler('vulkan', 'vulkan'),
+        const _Compiler('vulkan', 'acme_vk.vulkan'),
       ]);
       expect(registry.forBackend('vulkan'), isNotNull);
       expect(registry.forBackend('metal'), isNull);
 
       final replacing = registry.add(
-        const _Compiler('vulkan', 'vulkan', tag: 2),
+        const _Compiler('vulkan', 'acme_vk.vulkan', tag: 2),
       );
       expect((registry.forBackend('vulkan')! as _Compiler).tag, 2);
       replacing.cancel();
@@ -88,10 +88,10 @@ void main() {
 
     test('two backends cannot write one bundle section', () {
       final registry = MaterialCompilerRegistry(<MaterialCompiler>[
-        const _Compiler('vulkan', 'spirv'),
+        const _Compiler('vulkan', 'acme.spirv'),
       ]);
       expect(
-        () => registry.add(const _Compiler('metal', 'spirv')),
+        () => registry.add(const _Compiler('metal', 'acme.spirv')),
         throwsA(
           isA<NameTakenException>().having(
             (e) => e.message,
@@ -133,6 +133,31 @@ void main() {
       );
       expect(
         () => registry.add(const _Compiler('cpu', 'material')),
+        returnsNormally,
+      );
+    });
+
+    test('a section without a dot is the engine\'s; one from outside names '
+        'its package', () {
+      // Mutation: refuse only the listed names. A backend from outside
+      // ships `vulkan`, and the engine's own Vulkan writer, when it comes,
+      // finds the name taken — or `d3d12`'s fate repeats for every name the
+      // list did not foresee.
+      final registry = MaterialCompilerRegistry();
+      for (final section in <String>['vulkan', 'null', 'acme_vk']) {
+        expect(
+          () => registry.add(_Compiler('acme', section)),
+          throwsA(
+            isA<NameTakenException>()
+                .having((e) => e.name, 'name', section)
+                .having((e) => e.owner, 'owner', 'the engine')
+                .having((e) => e.message, 'message', contains('<package>.')),
+          ),
+          reason: section,
+        );
+      }
+      expect(
+        () => registry.add(const _Compiler('acme', 'acme_vk.vulkan')),
         returnsNormally,
       );
     });
