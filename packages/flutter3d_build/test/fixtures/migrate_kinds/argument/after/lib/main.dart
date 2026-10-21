@@ -36,3 +36,19 @@ Vector3 seen(Lamp lamp) {
 const Fader quick = Fader(fade: Duration(microseconds: 150000));
 
 Fader slow(double seconds) => Fader(fade: Duration(microseconds: (seconds * 1e6).round()));
+
+// A place in the world is a `WorldPosition` now: a vector passed for one is
+// widened, and one read where the project's own code takes a vector is
+// narrowed relative to the world origin.
+Post gate() => Post(at: Vector3(1.0, 2.0, 3.0).toWorldPosition());
+
+Post planted(Vector3 where) => Posts.plant(at: where.toWorldPosition());
+
+void walk(Vector3 to) {}
+
+void visit(Post post) => walk(post.at.toVector3Relative(WorldPosition.origin));
+
+Vector3 placeOf(Post post) {
+  final Vector3 p = post.at.toVector3Relative(WorldPosition.origin);
+  return p;
+}

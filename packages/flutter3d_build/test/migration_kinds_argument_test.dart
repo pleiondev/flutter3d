@@ -6,7 +6,10 @@
 // the engine hands out passed or kept where the project's own code takes a
 // vector, `shine(lamp.glow)`, converted to one; and seconds written as a
 // number, `fadeSeconds: 0.15`, a whole `Duration` constant, so a `const`
-// creation stays one.
+// creation stays one; and a place that became a `WorldPosition`, a vector
+// passed for it widened (`v.toWorldPosition()`, through a constructor and a
+// static of another class) and one read where a vector is taken narrowed
+// relative to the world origin.
 import 'package:flutter3d_build/src/migrate/guide.dart';
 import 'package:flutter3d_build/src/migrate/lints_table.dart';
 import 'package:test/test.dart';
@@ -56,6 +59,10 @@ void main() {
       'kinds-LinearColor-as-vector',
       'kinds-Fader-fadeSeconds',
       'kinds-Fader-fadeSeconds',
+      'kinds-Post-at',
+      'kinds-Posts-plant',
+      'kinds-WorldPosition-as-vector',
+      'kinds-WorldPosition-as-vector',
     ]);
     expect(manualOf(report), <String>['kinds-Lamp-glow:15']);
   });

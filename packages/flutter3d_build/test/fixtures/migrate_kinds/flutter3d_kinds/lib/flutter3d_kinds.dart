@@ -131,6 +131,38 @@ final class Lamp {
   final double beam;
 }
 
+// 0.8: `Post({Vector3? at})` with `Vector3 at` its field, and
+// `Posts.plant({Vector3? at})`, a static of another class: a place in the
+// world, held in doubles since.
+
+/// A place in the world, in doubles, as `flutter3d_foundation` has it.
+final class WorldPosition {
+  const WorldPosition(this.x, this.y, this.z);
+  final double x;
+  final double y;
+  final double z;
+  static const WorldPosition origin = WorldPosition(0, 0, 0);
+}
+
+extension WorldPositionVector on WorldPosition {
+  Vector3 toVector3Relative(WorldPosition origin) =>
+      Vector3(x - origin.x, y - origin.y, z - origin.z);
+}
+
+extension Vector3Foundation on Vector3 {
+  WorldPosition toWorldPosition() => WorldPosition(x, y, z);
+}
+
+final class Post {
+  Post({this.at = WorldPosition.origin});
+  final WorldPosition at;
+}
+
+abstract final class Posts {
+  static Post plant({WorldPosition? at}) =>
+      Post(at: at ?? WorldPosition.origin);
+}
+
 // ----------------------------------------------------------------- gone
 // 0.8: `class Shade { const Shade(); }`, renamed `KindShade`; and
 // `Board.table()`, a static that is `Board.fill(Table())` now.

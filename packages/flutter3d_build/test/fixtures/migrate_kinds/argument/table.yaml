@@ -46,3 +46,26 @@ entries:
     arguments: [fadeSeconds]
     to: fade
     template: 'Duration(microseconds: ({value} * 1e6).round())'
+  - id: kinds-Post-at
+    package: flutter3d_kinds
+    symbol: Post.at
+    kind: argument
+    arguments: [at]
+    types: [Vector3]
+    template: '{value}.toWorldPosition()'
+    imports: [package:flutter3d_kinds/flutter3d_kinds.dart]
+  - id: kinds-Posts-plant
+    package: flutter3d_kinds
+    symbol: Posts.plant
+    kind: argument
+    arguments: [at]
+    types: [Vector3]
+    template: '{value}.toWorldPosition()'
+    imports: [package:flutter3d_kinds/flutter3d_kinds.dart]
+  - id: kinds-WorldPosition-as-vector
+    package: flutter3d_kinds
+    symbol: WorldPosition
+    kind: rewrite
+    on: WorldPosition
+    types: [Vector3]
+    template: '{target}.toVector3Relative(WorldPosition.origin)'
