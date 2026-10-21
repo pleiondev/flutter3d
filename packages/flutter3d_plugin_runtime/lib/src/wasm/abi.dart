@@ -479,12 +479,34 @@ abstract base class WasmRuntime {
   /// Whether [WasmLimits.fuelPerStep] and [WasmLimits.callDepth] are held.
   bool get isMetered;
 
+  /// The highest Wasm plugin ABI this runtime links the imports of: 3, the
+  /// highest 1.0 had, unless the runtime says more.
+  ///
+  /// **What lets a runtime from outside stay right when the engine grows.**
+  /// A minor that brings ABI 4 brings imports a runtime written against 1.0
+  /// never linked; the engine refuses it a module whose `f3d_abi` is above
+  /// this, naming both, rather than let the module call what is not there.
+  /// The engine's own runtimes answer [wasmPluginAbiMax].
+  int get maxAbi => 3;
+
   /// The request's module, ready to step, with its imports behind the
   /// module's imports. Runs its start function and checks `f3d_abi`; throws
   /// [WasmException] for a module the request's limits cannot hold and
   /// [WasmTrapException] for a start function that traps.
   WasmInstance instantiate(WasmInstantiation request);
 }
+
+/// Why [runtime] may not run [instance], a module it instantiated, or null
+/// when it may: a module of an ABI above [WasmRuntime.maxAbi].
+String? wasmRuntimeAbiRefusal(
+  WasmRuntime runtime,
+  WasmInstance instance, {
+  required String what,
+}) => instance.abi <= runtime.maxAbi
+    ? null
+    : '$what was written for Wasm plugin ABI ${instance.abi}, and the '
+          '${runtime.name} runtime links ABI ${runtime.maxAbi} at most; run '
+          'it on a runtime that links its ABI, or build it for an older one';
 
 /// What [WasmRuntime.instantiate] is handed.
 ///

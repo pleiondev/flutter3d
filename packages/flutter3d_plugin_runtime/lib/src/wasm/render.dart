@@ -176,6 +176,14 @@ final class WasmRenderNode extends RenderProgram {
     _instance = runtime.instantiate(
       WasmInstantiation.render(module, render: _imports, limits: spec.limits),
     );
+    if (wasmRuntimeAbiRefusal(
+          runtime,
+          _instance,
+          what: 'plugin "$plugin"\'s render module "${spec.step}"',
+        )
+        case final refusal?) {
+      throw WasmException(refusal);
+    }
   }
 
   /// The declaration it was made from.

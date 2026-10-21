@@ -600,6 +600,14 @@ WasmSystem installWasmSystem(
   system._instance = runtime.instantiate(
     WasmInstantiation(module, imports: _Imports(system), limits: spec.limits),
   );
+  if (wasmRuntimeAbiRefusal(
+        runtime,
+        system._instance,
+        what: 'plugin "$id"\'s Wasm system "${spec.system}"',
+      )
+      case final refusal?) {
+    throw WasmException(refusal);
+  }
   final wide = spec.fields
       .where(
         (WasmFieldSpec f) =>

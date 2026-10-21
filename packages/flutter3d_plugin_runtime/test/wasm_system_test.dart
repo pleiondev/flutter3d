@@ -83,6 +83,28 @@ final class _Unmetered extends WasmRuntime {
       WasmRuntime.interpreter.instantiate(request);
 }
 
+/// A runtime from outside written against an ABI older than the module's:
+/// it links ABI 1 only, and says so.
+final class _LinksAbiOne extends WasmRuntime {
+  const _LinksAbiOne();
+
+  @override
+  String get name => 'links ABI 1';
+
+  @override
+  bool get isMetered => true;
+
+  @override
+  int get maxAbi => 1;
+
+  @override
+  WasmInstance instantiate(WasmInstantiation request) =>
+      WasmRuntime.interpreter.instantiate(request);
+}
+
+/// A module that says it was written for ABI [abi] and does nothing.
+Uint8List _idle(int abi) => (ModuleBuilder()..abi(abi: abi)).build();
+
 WasmPlugin _onRuntime(WasmRuntime runtime, PluginTouches touches) => WasmPlugin(
   manifest: PluginManifest(
     id: 'breeze',
@@ -130,6 +152,51 @@ void main() {
     expect(seen.map((e) => e.name), <String>['breeze.gust', 'breeze.gust']);
     expect(seen.last.values, <int>[Fixed16.fromDouble(2.5), 1]);
     expect(plugin.system!.trapped, isNull);
+  });
+
+  test('a runtime runs no module of an ABI above the one it links', () {
+    // Mutation: drop the runtime's ABI from the install check — a runtime
+    // written against ABI 1 is handed an ABI 2 module and calls an import
+    // it never linked.
+    WasmPlugin idle(int abi, WasmRuntime runtime) => WasmPlugin(
+      manifest: const PluginManifest(
+        id: 'idle',
+        apiVersion: PluginApiVersion.current,
+      ),
+      spec: const WasmSystemSpec(
+        module: 'idle.wasm',
+        system: 'idle',
+        phase: 'elements',
+      ),
+      bytes: _idle(abi),
+      runtime: runtime,
+    );
+    expect(
+      installRefusal(
+        EngineLoop(
+          input: InputState(),
+          registries: <PluginRegistry>[fields],
+          plugins: <Flutter3dPlugin>[idle(2, const _LinksAbiOne())],
+        ).plugins,
+      ),
+      isA<WasmException>().having(
+        (e) => e.message,
+        'message',
+        allOf(contains('ABI 2'), contains('links ABI 1')),
+      ),
+    );
+    expect(
+      installRefusal(
+        EngineLoop(
+          input: InputState(),
+          registries: <PluginRegistry>[fields],
+          plugins: <Flutter3dPlugin>[idle(1, const _LinksAbiOne())],
+        ).plugins,
+      ),
+      isNull,
+    );
+    expect(WasmRuntime.interpreter.maxAbi, wasmPluginAbiMax);
+    expect(const _Unmetered().maxAbi, 3, reason: 'what 1.0 linked');
   });
 
   test('a module declares the fields it reads and writes to the loop', () {

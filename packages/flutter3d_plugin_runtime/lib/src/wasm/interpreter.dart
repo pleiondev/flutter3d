@@ -34,6 +34,9 @@ final class WasmInterpreter extends WasmRuntime {
   bool get isMetered => true;
 
   @override
+  int get maxAbi => wasmPluginAbiMax;
+
+  @override
   WasmInstance instantiate(WasmInstantiation request) =>
       _Instance(request.module, request.imports, request.limits, request.render)
         .._begin();

@@ -54,6 +54,9 @@ final class _BrowserRuntime extends WasmRuntime {
   bool get isMetered => false;
 
   @override
+  int get maxAbi => wasmPluginAbiMax;
+
+  @override
   WasmInstance instantiate(WasmInstantiation request) {
     final WasmInstantiation(:module, :imports, :limits) = request;
     final min = module.memoryMin;

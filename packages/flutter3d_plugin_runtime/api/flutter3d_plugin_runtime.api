@@ -191,6 +191,7 @@ final class WasmInterpreter extends WasmRuntime
   WasmInstance instantiate(WasmInstantiation request)
   bool get isMetered
   const WasmInterpreter()
+  int get maxAbi
 
 final class WasmLimits
   Map<String, Object?> toJson()
@@ -284,6 +285,7 @@ abstract base class WasmRuntime
   abstract WasmInstance instantiate(WasmInstantiation request)
   abstract bool get isMetered
   const WasmRuntime()
+  int get maxAbi
   static const WasmRuntime interpreter = WasmInterpreter()
 
 final class WasmStep
@@ -370,5 +372,7 @@ const int wasmRenderAbi = 3
 const Set<String> wasmRenderImports = <String>{'param', 'param_floats', 'draw', 'time', 'view_size', 'light_code'}
 
 const String wasmRenderNodeExport = 'f3d_render_node'
+
+String? wasmRuntimeAbiRefusal(WasmRuntime runtime, WasmInstance instance, {required String what})
 
 String? wasmSha256Of(Map<String, Object?> json)
