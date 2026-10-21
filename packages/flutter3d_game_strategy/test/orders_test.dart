@@ -26,12 +26,19 @@ const double _step = 1.0 / 30.0;
 
 /// A hall, a seam a walk away, and a worker standing between them doing
 /// nothing until somebody says so.
-typedef Camp = ({
-  StrategySimulation sim,
-  Building hall,
-  ResourceNode seam,
-  StrategyUnit worker,
-});
+final class Camp {
+  const Camp({
+    required this.sim,
+    required this.hall,
+    required this.seam,
+    required this.worker,
+  });
+
+  final StrategySimulation sim;
+  final Building hall;
+  final ResourceNode seam;
+  final StrategyUnit worker;
+}
 
 Camp _camp() {
   final sim = StrategySimulation(random: GameRandom(1), ground: flat());
@@ -42,7 +49,7 @@ Camp _camp() {
     ResourceNode(at: Vector3(36.0, 0.0, 16.0), amount: 100.0),
   );
   final worker = sim.add(StrategyUnit(position: Vector3(21.0, 0.0, 16.0)));
-  return (sim: sim, hall: hall, seam: seam, worker: worker);
+  return Camp(sim: sim, hall: hall, seam: seam, worker: worker);
 }
 
 void main() {

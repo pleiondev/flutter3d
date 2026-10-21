@@ -43,10 +43,10 @@ double _walked({UnitPace? pace, int steps = 30}) {
 void main() {
   test('a walker goes at the pace the map allows it, in the step', () {
     final dry = _walked();
-    final headings = <(double, double)>[];
+    final headings = <_Heading>[];
     final wading = _walked(
       pace: (StrategyUnit unit, double x, double z) {
-        headings.add((x, z));
+        headings.add(_Heading(x, z));
         return 0.5;
       },
     );
@@ -60,9 +60,9 @@ void main() {
     // field sends it — so a current along the way can be told from one
     // against it. Mutation: the step handed over scaled by the speed — it is
     // no longer of unit length; or its parts swapped — it heads north.
-    final (x, z) = headings.first;
-    expect(x * x + z * z, closeTo(1.0, 1e-6));
-    expect(x, greaterThan(z.abs()));
+    final heading = headings.first;
+    expect(heading.x * heading.x + heading.z * heading.z, closeTo(1.0, 1e-6));
+    expect(heading.x, greaterThan(heading.z.abs()));
   });
 
   test('a step says which shots it fired, and at whom', () {
@@ -107,4 +107,12 @@ void main() {
     expect(seen.first, greaterThan(20.0));
     expect(seen.last, greaterThan(seen.first));
   });
+}
+
+/// The direction a walker was told it heads, on the ground plane.
+final class _Heading {
+  const _Heading(this.x, this.z);
+
+  final double x;
+  final double z;
 }

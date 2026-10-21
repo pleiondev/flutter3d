@@ -23,14 +23,14 @@ final class _CampKind extends EntityKind {
 }
 
 /// A loop with the plugin in it, and the kinds it was handed.
-({EngineLoop loop, EntityKinds kinds}) _loopWith(StrategyPlugin plugin) {
+_Looped _loopWith(StrategyPlugin plugin) {
   final kinds = EntityKinds();
   final loop = EngineLoop(
     input: InputState(),
     plugins: <Flutter3dPlugin>[plugin],
     registries: <PluginRegistry>[kinds],
   );
-  return (loop: loop, kinds: kinds);
+  return _Looped(loop: loop, kinds: kinds);
 }
 
 /// Two soldiers of two sides inside each other's range, nobody else: a
@@ -55,7 +55,7 @@ void main() {
   test('installs its step in physics, its events and the kinds it was '
       'handed', () {
     final plugin = StrategyPlugin(kinds: const <EntityKind>[_CampKind()]);
-    final (:loop, :kinds) = _loopWith(plugin);
+    final _Looped(:loop, :kinds) = _loopWith(plugin);
 
     expect(loop.systemsIn(LoopPhase.physics), <String>[
       StrategyPlugin.stepSystem,
@@ -76,7 +76,7 @@ void main() {
 
   test('steps a match to the same bits as StrategyMatch.step does', () {
     final plugin = StrategyPlugin();
-    final (:loop, kinds: _) = _loopWith(plugin);
+    final _Looped(:loop) = _loopWith(plugin);
     final through = mirror();
     final direct = mirror();
     plugin.simulation = through;
@@ -94,7 +94,7 @@ void main() {
   });
 
   test('a loop with no match steps nothing and says nothing', () {
-    final (:loop, kinds: _) = _loopWith(StrategyPlugin());
+    final _Looped(:loop) = _loopWith(StrategyPlugin());
     final heard = <BusEvent>[];
     loop.events.onStep<BusEvent>('test', (e) => heard.add(e.event));
 
@@ -105,7 +105,7 @@ void main() {
 
   test('publishes each shot and the decision on the step channel', () {
     final plugin = StrategyPlugin()..simulation = _duel();
-    final (:loop, kinds: _) = _loopWith(plugin);
+    final _Looped(:loop) = _loopWith(plugin);
     final fired = <UnitFired>[];
     final decided = <Delivered<MatchDecided>>[];
     loop.events
@@ -129,7 +129,7 @@ void main() {
 
   test('switched off, takes back its step, its events and its kinds', () {
     final plugin = StrategyPlugin(kinds: const <EntityKind>[_CampKind()]);
-    final (:loop, :kinds) = _loopWith(plugin);
+    final _Looped(:loop, :kinds) = _loopWith(plugin);
     final match = mirror();
     plugin.simulation = match;
 
@@ -148,4 +148,12 @@ void main() {
     );
     expect(kinds.types, isEmpty);
   });
+}
+
+/// A loop with plugins in it, and the kinds it was handed.
+final class _Looped {
+  const _Looped({required this.loop, required this.kinds});
+
+  final EngineLoop loop;
+  final EntityKinds kinds;
 }

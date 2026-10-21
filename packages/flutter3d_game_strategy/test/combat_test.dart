@@ -220,7 +220,7 @@ void main() {
 
   group('a fight', () {
     /// Two units of different sides, [apart] metres from each other.
-    ({StrategySimulation sim, StrategyUnit hunter, StrategyUnit quarry}) pair({
+    _Fight pair({
       double apart = 3.0,
       UnitType hunter = UnitType.soldier,
       UnitType quarry = UnitType.worker,
@@ -237,7 +237,7 @@ void main() {
           type: quarry,
         ),
       );
-      return (sim: sim, hunter: one, quarry: other);
+      return _Fight(sim: sim, hunter: one, quarry: other);
     }
 
     test('takes health off somebody in reach without being told to', () {
@@ -357,8 +357,7 @@ void main() {
   });
 
   group('a death', () {
-    ({StrategySimulation sim, List<StrategyUnit> crowd, StrategyUnit doomed})
-    line() {
+    _Line line() {
       final sim = _world();
       final crowd = <StrategyUnit>[
         for (var i = 0; i < 5; i++)
@@ -377,7 +376,7 @@ void main() {
           type: UnitType.soldier.copyWith(damage: 40.0),
         ),
       );
-      return (sim: sim, crowd: crowd, doomed: doomed);
+      return _Line(sim: sim, crowd: crowd, doomed: doomed);
     }
 
     test('takes the fallen out and leaves the living in their order', () {
@@ -647,9 +646,7 @@ void main() {
     /// the exhaustion rule would judge a world in which the policy has not had
     /// a single thought. It is placed away from the camp and every plan below
     /// that uses it asks for no diggers, so nothing ever takes any of it.
-    ({StrategyMatch match, StrategySimulation sim, Bot bot}) camp(
-      ArmyPlan plan,
-    ) {
+    _BotCamp camp(ArmyPlan plan) {
       final sim = _world();
       final base = sim.build(
         Building(
@@ -663,7 +660,7 @@ void main() {
       sim.addProducer(Producer(building: base, cost: 10.0, seconds: 1.0));
       sim.stock[0].amount = 200.0;
       final bot = Bot(side: 0, base: base, plan: plan);
-      return (
+      return _BotCamp(
         match: StrategyMatch(
           simulation: sim,
           bots: <Bot>[bot],
@@ -900,4 +897,31 @@ void main() {
       );
     });
   });
+}
+
+/// Two units of different sides, a hunter and its quarry.
+final class _Fight {
+  const _Fight({required this.sim, required this.hunter, required this.quarry});
+
+  final StrategySimulation sim;
+  final StrategyUnit hunter;
+  final StrategyUnit quarry;
+}
+
+/// A crowd of bystanders and the one unit about to die.
+final class _Line {
+  const _Line({required this.sim, required this.crowd, required this.doomed});
+
+  final StrategySimulation sim;
+  final List<StrategyUnit> crowd;
+  final StrategyUnit doomed;
+}
+
+/// A match with one bot playing it.
+final class _BotCamp {
+  const _BotCamp({required this.match, required this.sim, required this.bot});
+
+  final StrategyMatch match;
+  final StrategySimulation sim;
+  final Bot bot;
 }

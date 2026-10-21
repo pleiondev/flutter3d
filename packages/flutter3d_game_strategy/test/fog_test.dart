@@ -155,7 +155,7 @@ void main() {
 
   group('a bot in the dark', () {
     /// A camp with its only seam well outside anybody's sight.
-    ({StrategyMatch match, StrategyUnit worker, ResourceNode seam}) camp() {
+    _Scouted camp() {
       final sim = StrategySimulation(
         random: GameRandom(1),
         ground: _flat(samples: 21),
@@ -177,7 +177,7 @@ void main() {
           type: UnitType.worker.copyWith(sight: 7.0),
         ),
       );
-      return (
+      return _Scouted(
         match: StrategyMatch(
           simulation: sim,
           bots: <Bot>[Bot(side: 0, base: base)],
@@ -221,4 +221,17 @@ void main() {
       );
     });
   });
+}
+
+/// A match, its worker and the seam it was sent to.
+final class _Scouted {
+  const _Scouted({
+    required this.match,
+    required this.worker,
+    required this.seam,
+  });
+
+  final StrategyMatch match;
+  final StrategyUnit worker;
+  final ResourceNode seam;
 }
