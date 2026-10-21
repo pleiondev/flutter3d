@@ -57,8 +57,16 @@ List<int> decodeAstc4x4Block(Uint8List block) {
     values.add(_getBits(block, cursor, _kColorBits));
     cursor += _kColorBits;
   }
-  final (r0, g0, b0) = _expandColor(values[0], values[2], values[4]);
-  final (r1, g1, b1) = _expandColor(values[1], values[3], values[5]);
+  final _Endpoint(r: r0, g: g0, b: b0) = _expandColor(
+    values[0],
+    values[2],
+    values[4],
+  );
+  final _Endpoint(r: r1, g: g1, b: b1) = _expandColor(
+    values[1],
+    values[3],
+    values[5],
+  );
 
   // The weight stream, unfolded from the top of the block: each byte reversed
   // and taken from the other end, which undoes exactly what the encoder did.
@@ -87,9 +95,9 @@ int _reverseByte(int value) {
   return out;
 }
 
-(double, double, double) _expandColor(int r, int g, int b) {
+_Endpoint _expandColor(int r, int g, int b) {
   double e(int v) => v * 255 / _kColorMax;
-  return (e(r), e(g), e(b));
+  return _Endpoint(e(r), e(g), e(b));
 }
 
 int _getBits(Uint8List block, int bitOffset, int numBits) {
@@ -100,4 +108,13 @@ int _getBits(Uint8List block, int bitOffset, int numBits) {
     value |= bit << i;
   }
   return value;
+}
+
+/// An endpoint expanded to the 8-bit scale, unrounded: `0..255` each.
+final class _Endpoint {
+  const _Endpoint(this.r, this.g, this.b);
+
+  final double r;
+  final double g;
+  final double b;
 }

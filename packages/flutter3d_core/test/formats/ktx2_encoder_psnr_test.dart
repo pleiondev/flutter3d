@@ -80,12 +80,12 @@ void main() {
       pixels: Uint8List.fromList(_crop(large, size, size)),
     );
 
-    for (final (name, encode) in <(String, void Function())>[
-      ('BC1', () => encodeBc1(cropped)),
-      ('BC3', () => encodeBc3(cropped)),
-      ('ETC2 RGB8', () => encodeEtc2Rgb8(cropped)),
-      ('ASTC 4x4', () => encodeAstc4x4(cropped)),
-    ]) {
+    for (final MapEntry(key: name, value: encode) in <String, void Function()>{
+      'BC1': () => encodeBc1(cropped),
+      'BC3': () => encodeBc3(cropped),
+      'ETC2 RGB8': () => encodeEtc2Rgb8(cropped),
+      'ASTC 4x4': () => encodeAstc4x4(cropped),
+    }.entries) {
       final stopwatch = Stopwatch()..start();
       encode();
       stopwatch.stop();

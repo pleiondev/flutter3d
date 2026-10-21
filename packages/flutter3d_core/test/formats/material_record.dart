@@ -64,14 +64,15 @@ void _describe(MaterialProgram program, StringBuffer text) {
   if (program.lighting case final lighting?) {
     text.writeln('lighting $lighting');
   }
-  for (final (name, body) in <(String, List<MaterialStatement>?)>[
-    ('fragment', program.isStandard ? null : program.body),
-    ('surface', program.surface),
-    ('light', program.light),
-    ('vertex', program.vertex),
-    ('ambient', program.ambient),
-    ('composite', program.composite),
-  ]) {
+  for (final MapEntry(key: name, value: body)
+      in <String, List<MaterialStatement>?>{
+        'fragment': program.isStandard ? null : program.body,
+        'surface': program.surface,
+        'light': program.light,
+        'vertex': program.vertex,
+        'ambient': program.ambient,
+        'composite': program.composite,
+      }.entries) {
     if (body == null) continue;
     text.writeln('$name:');
     for (final statement in body) {

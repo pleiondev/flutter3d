@@ -42,9 +42,9 @@ MeshData _quad(double w, double h, {double z = 0.0, bool reversed = false}) {
 }
 
 /// Where a world point lands on [buffer]'s grid.
-(double, double) _project(OcclusionBuffer buffer, Vector3 p) {
+_GridPoint _project(OcclusionBuffer buffer, Vector3 p) {
   final clip = buffer.viewProjection.transformed(Vector4(p.x, p.y, p.z, 1.0));
-  return (
+  return _GridPoint(
     (clip.x / clip.w * 0.5 + 0.5) * buffer.width,
     (0.5 - clip.y / clip.w * 0.5) * buffer.height,
   );
@@ -52,16 +52,16 @@ MeshData _quad(double w, double h, {double z = 0.0, bool reversed = false}) {
 
 /// Pixels strictly inside the projection of the rectangle from [low] to
 /// [high], held a pixel away from its edges.
-Iterable<(int, int)> _inside(
+Iterable<_Pixel> _inside(
   OcclusionBuffer buffer,
   Vector3 low,
   Vector3 high,
 ) sync* {
-  final (x0, y1) = _project(buffer, low);
-  final (x1, y0) = _project(buffer, high);
+  final _GridPoint(x: x0, y: y1) = _project(buffer, low);
+  final _GridPoint(x: x1, y: y0) = _project(buffer, high);
   for (var y = y0.ceil() + 1; y < y1.floor() - 1; y++) {
     for (var x = x0.ceil() + 1; x < x1.floor() - 1; x++) {
-      yield (x, y);
+      yield _Pixel(x, y);
     }
   }
 }
@@ -89,7 +89,7 @@ void main() {
 
       final inside = _inside(buffer, Vector3(-2, -1, 0), Vector3(2, 1, 0));
       expect(inside, isNotEmpty);
-      for (final (x, y) in inside) {
+      for (final _Pixel(:x, :y) in inside) {
         expect(buffer.depthAt(x, y), lessThan(1.0), reason: 'pixel $x, $y');
       }
       // Far outside the quad, top-left and bottom-right.
@@ -99,7 +99,7 @@ void main() {
         double.infinity,
       );
       // A pixel just past the right edge: nothing of the quad reaches it.
-      final (right, _) = _project(buffer, Vector3(2, 0, 0));
+      final right = _project(buffer, Vector3(2, 0, 0)).x;
       expect(
         buffer.depthAt(right.ceil() + 1, buffer.height ~/ 2),
         double.infinity,
@@ -114,13 +114,13 @@ void main() {
       final buffer = OcclusionBuffer()
         ..begin(_camera().viewProjection(_aspect));
       buffer.draw(_quad(6, 3), Matrix4.identity());
-      final empty = <(int, int)>[
-        for (final (x, y) in _inside(
+      final empty = <_Pixel>[
+        for (final pixel in _inside(
           buffer,
           Vector3(-3, -1.5, 0),
           Vector3(3, 1.5, 0),
         ))
-          if (buffer.depthAt(x, y) == double.infinity) (x, y),
+          if (buffer.depthAt(pixel.x, pixel.y) == double.infinity) pixel,
       ];
       expect(empty, isEmpty);
     });
@@ -151,14 +151,14 @@ void main() {
 
     test('a back face hides nothing unless culling is off', () {
       final vp = _camera().viewProjection(_aspect);
-      final center = (
+      final center = _Pixel(
         OcclusionBuffer().width ~/ 2,
         OcclusionBuffer().height ~/ 2,
       );
 
       final culled = OcclusionBuffer()..begin(vp);
       culled.draw(_quad(4, 2, reversed: true), Matrix4.identity());
-      expect(culled.depthAt(center.$1, center.$2), double.infinity);
+      expect(culled.depthAt(center.x, center.y), double.infinity);
 
       final both = OcclusionBuffer()..begin(vp);
       both.draw(
@@ -166,14 +166,14 @@ void main() {
         Matrix4.identity(),
         cullBackFaces: false,
       );
-      expect(both.depthAt(center.$1, center.$2), lessThan(1.0));
+      expect(both.depthAt(center.x, center.y), lessThan(1.0));
 
       // A mirroring transform turns the front quad over on screen, and the
       // scene pass flips its winding for it: it is still a front face.
       // Mutation: ignore `mirrored` in `_raster` and this one goes empty.
       final mirrored = OcclusionBuffer()..begin(vp);
       mirrored.draw(_quad(4, 2), Matrix4.diagonal3Values(-1.0, 1.0, 1.0));
-      expect(mirrored.depthAt(center.$1, center.$2), lessThan(1.0));
+      expect(mirrored.depthAt(center.x, center.y), lessThan(1.0));
     });
 
     test(
@@ -255,7 +255,7 @@ void main() {
   });
 
   group('RenderList with a software occlusion test', () {
-    ({Scene scene, CameraNode camera}) street() {
+    _Street street() {
       final scene = Scene();
       final wall = MeshNode(
         CpuMesh(CuboidShape(size: Vector3(8, 4, 0.2)).build()),
@@ -273,7 +273,7 @@ void main() {
           .add(MeshNode(cube, RenderMaterial(), name: 'front'))
           .setPosition(0.0, 0.0, 3.0);
       final camera = scene.add(_camera());
-      return (scene: scene, camera: camera);
+      return _Street(scene: scene, camera: camera);
     }
 
     Set<String> built(
@@ -299,7 +299,7 @@ void main() {
     test(
       'what is behind a marked occluder is left out, by walk and by tree',
       () {
-        final (:scene, :camera) = street();
+        final _Street(:scene, :camera) = street();
         final vp = camera.viewProjection(_aspect);
         OcclusionTest occlusion() => SoftwareOcclusion().prepare(
           meshes: scene.meshes,
@@ -321,7 +321,7 @@ void main() {
     );
 
     test('an unmarked, transparent or skinned mesh occludes nothing', () {
-      final (:scene, :camera) = street();
+      final _Street(:scene, :camera) = street();
       final wall = scene.meshes.first;
       final vp = camera.viewProjection(_aspect);
       final software = SoftwareOcclusion();
@@ -347,7 +347,7 @@ void main() {
     });
 
     test('the triangle budget takes the largest occluders first', () {
-      final (:scene, :camera) = street();
+      final _Street(:scene, :camera) = street();
       final vp = camera.viewProjection(_aspect);
       for (final node in scene.meshes) {
         node.occluder = true;
@@ -382,12 +382,14 @@ void main() {
       double depth,
       double far, {
       int emptyBelow = 0,
-      (double, double)? Function(int x, int y)? cell,
+      _CellDepths? Function(int x, int y)? cell,
     }) {
       final bytes = ByteData(HiZOcclusion.width * HiZOcclusion.height * 4);
       for (var y = 0; y < HiZOcclusion.height; y++) {
         for (var x = 0; x < HiZOcclusion.width; x++) {
-          final (farthest, nearest) = cell?.call(x, y) ?? (depth, depth);
+          final own = cell?.call(x, y);
+          final farthest = own?.farthest ?? depth;
+          final nearest = own?.nearest ?? depth;
           final steps = (farthest / far * HiZOcclusion.depthSteps).ceil();
           final flatness = 128 + (nearest / farthest * 127 + 1e-3).floor();
           final o = (y * HiZOcclusion.width + x) * 4;
@@ -518,7 +520,8 @@ void main() {
         reading(
           10.0,
           camera.projection.far,
-          cell: (x, y) => (x - middle).abs() < 16 ? (10.0, 3.0) : null,
+          cell: (x, y) =>
+              (x - middle).abs() < 16 ? const _CellDepths(10.0, 3.0) : null,
         ),
       );
       // Still, the post covers what it covered: nothing has opened up.
@@ -567,8 +570,8 @@ void main() {
           10.0,
           camera.projection.far,
           cell: (x, y) => switch (y) {
-            62 => (15.0 / 7.0, 15.0 / 7.0),
-            64 => (5.0, 5.0),
+            62 => const _CellDepths(15.0 / 7.0, 15.0 / 7.0),
+            64 => const _CellDepths(5.0, 5.0),
             _ => null,
           },
         ),
@@ -583,4 +586,39 @@ void main() {
       expect(hiZ.buffer.depthAt(128, 65), lessThan(1.0));
     });
   });
+}
+
+/// A point on an occlusion grid, in pixels from its top-left corner.
+final class _GridPoint {
+  const _GridPoint(this.x, this.y);
+
+  final double x;
+  final double y;
+}
+
+/// One pixel of an occlusion grid.
+final class _Pixel {
+  const _Pixel(this.x, this.y);
+
+  final int x;
+  final int y;
+
+  @override
+  String toString() => '($x, $y)';
+}
+
+/// The street scene and the camera looking down it.
+final class _Street {
+  const _Street({required this.scene, required this.camera});
+
+  final Scene scene;
+  final CameraNode camera;
+}
+
+/// A Hi-Z cell's own farthest and nearest depth, in metres.
+final class _CellDepths {
+  const _CellDepths(this.farthest, this.nearest);
+
+  final double farthest;
+  final double nearest;
 }

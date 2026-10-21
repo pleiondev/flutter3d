@@ -192,10 +192,8 @@ void main() {
       play(live, 0, 80);
       final saved = jsonDecode(jsonEncode(live.save())) as Map<String, Object?>;
       expect(saved['previous'], 'move', reason: 'saved mid-fade');
-      final posed = (
-        live.pose.translations.toList(),
-        live.pose.rotations.toList(),
-      );
+      final posedTranslations = live.pose.translations.toList();
+      final posedRotations = live.pose.rotations.toList();
       final ahead = play(live, 80, 200);
       // A fresh graph with nothing fading and its head looking elsewhere, so
       // all of it has to come back from the snapshot: the pose made again
@@ -206,9 +204,9 @@ void main() {
       (again.goals.first as LookGoal).target.setValues(-5.0, 2.0, -5.0);
       again.restore(saved);
       expect(again.state, 'stand');
-      expect(again.pose.translations.toList(), posed.$1);
-      for (var i = 0; i < posed.$2.length; i++) {
-        expect(again.pose.rotations[i], closeTo(posed.$2[i], 1e-6));
+      expect(again.pose.translations.toList(), posedTranslations);
+      for (var i = 0; i < posedRotations.length; i++) {
+        expect(again.pose.rotations[i], closeTo(posedRotations[i], 1e-6));
       }
       expect(play(again, 80, 200), ahead);
     });
@@ -707,11 +705,10 @@ void main() {
     );
 
     /// The step on which each marker was passed, over [steps] steps.
-    List<(int, String)> heard(AnimationGraph graph, int steps) =>
-        <(int, String)>[
-          for (var i = 1; i <= steps; i++)
-            for (final m in (graph..evaluate(_dt)).passed) (i, m.name),
-        ];
+    List<_Heard> heard(AnimationGraph graph, int steps) => <_Heard>[
+      for (var i = 1; i <= steps; i++)
+        for (final m in (graph..evaluate(_dt)).passed) _Heard(i, m.name),
+    ];
 
     test("a state's markers are passed once a cycle, the first on entry", () {
       final graph = marked(
@@ -728,10 +725,10 @@ void main() {
         <AnimationClip>[_clip('walk', 0.0)],
       );
       // A one-second loop at 1/64 s: on entry, at half, at the turn.
-      expect(heard(graph, 66), <(int, String)>[
-        (1, 'left'),
-        (33, 'right'),
-        (65, 'left'),
+      expect(heard(graph, 66), <_Heard>[
+        const _Heard(1, 'left'),
+        const _Heard(33, 'right'),
+        const _Heard(65, 'left'),
       ]);
     });
 
@@ -758,7 +755,7 @@ void main() {
         ],
         <AnimationClip>[swing],
       );
-      expect(heard(graph, 200), <(int, String)>[(17, 'hit')]);
+      expect(heard(graph, 200), <_Heard>[const _Heard(17, 'hit')]);
     });
 
     test('a blend marks its own cycle, the mixed one', () {
@@ -777,7 +774,7 @@ void main() {
       );
       graph.parameters.setFloat('speed', 0.5);
       // The mix is three quarters of a second; its half, 24 steps in.
-      expect(heard(graph, 40), <(int, String)>[(25, 'step')]);
+      expect(heard(graph, 40), <_Heard>[const _Heard(25, 'step')]);
     });
 
     test('in a crossfade only the state entered is heard', () {
@@ -803,7 +800,7 @@ void main() {
       graph.evaluate(_dt);
       // Half a second of fade, a quarter of a second into which the walk
       // would have stepped were it heard: only the run's steps are.
-      expect(heard(graph, 64).map((h) => h.$2).toSet(), <String>{'run-step'});
+      expect(heard(graph, 64).map((h) => h.name).toSet(), <String>{'run-step'});
     });
   });
 
@@ -1440,4 +1437,22 @@ final class _Node with AnimationTarget {
 
   @override
   void setScale(double x, double y, double z) {}
+}
+
+/// A marker heard: the step it was passed on, counted from one, and its name.
+final class _Heard {
+  const _Heard(this.step, this.name);
+
+  final int step;
+  final String name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Heard && other.step == step && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(step, name);
+
+  @override
+  String toString() => '($step, $name)';
 }

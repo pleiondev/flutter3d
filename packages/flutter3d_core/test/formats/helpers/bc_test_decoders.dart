@@ -47,11 +47,15 @@ Rgba8Image _decodeBlocks(
   return Rgba8Image(width: width, height: height, pixels: out);
 }
 
-(int, int, int) _expand565(int packed) {
+_Rgb _expand565(int packed) {
   final r5 = (packed >> 11) & 0x1F;
   final g6 = (packed >> 5) & 0x3F;
   final b5 = packed & 0x1F;
-  return ((r5 << 3) | (r5 >> 2), (g6 << 2) | (g6 >> 4), (b5 << 3) | (b5 >> 2));
+  return _Rgb(
+    (r5 << 3) | (r5 >> 2),
+    (g6 << 2) | (g6 >> 4),
+    (b5 << 3) | (b5 >> 2),
+  );
 }
 
 /// Sixteen RGBA bytes, opaque — BC1 carries no alpha.
@@ -60,20 +64,20 @@ List<int> _decodeBc1Block(Uint8List block) {
   final pack0 = view.getUint16(0, Endian.little);
   final pack1 = view.getUint16(2, Endian.little);
   final indices = view.getUint32(4, Endian.little);
-  final (r0, g0, b0) = _expand565(pack0);
-  final (r1, g1, b1) = _expand565(pack1);
+  final _Rgb(r: r0, g: g0, b: b0) = _expand565(pack0);
+  final _Rgb(r: r1, g: g1, b: b1) = _expand565(pack1);
   // Four-color mode only — this port's encoder never writes the other, and a
   // test decoder for it has nothing of its own to decode.
-  final palette = <(int, int, int)>[
-    (r0, g0, b0),
-    (r1, g1, b1),
-    ((2 * r0 + r1) ~/ 3, (2 * g0 + g1) ~/ 3, (2 * b0 + b1) ~/ 3),
-    ((r0 + 2 * r1) ~/ 3, (g0 + 2 * g1) ~/ 3, (b0 + 2 * b1) ~/ 3),
+  final palette = <_Rgb>[
+    _Rgb(r0, g0, b0),
+    _Rgb(r1, g1, b1),
+    _Rgb((2 * r0 + r1) ~/ 3, (2 * g0 + g1) ~/ 3, (2 * b0 + b1) ~/ 3),
+    _Rgb((r0 + 2 * r1) ~/ 3, (g0 + 2 * g1) ~/ 3, (b0 + 2 * b1) ~/ 3),
   ];
   final out = List<int>.filled(64, 0);
   for (var i = 0; i < 16; i++) {
     final idx = (indices >> (2 * i)) & 0x3;
-    final (r, g, b) = palette[idx];
+    final _Rgb(:r, :g, :b) = palette[idx];
     out[i * 4] = r;
     out[i * 4 + 1] = g;
     out[i * 4 + 2] = b;
@@ -123,4 +127,13 @@ List<int> _decodeBc3Block(Uint8List block) {
     rgb[i * 4 + 3] = ramp[idx];
   }
   return rgb;
+}
+
+/// A colour's three 8-bit channels, `0..255` each.
+final class _Rgb {
+  const _Rgb(this.r, this.g, this.b);
+
+  final int r;
+  final int g;
+  final int b;
 }

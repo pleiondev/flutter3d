@@ -18,22 +18,41 @@ const int kGlUnsignedShort = 5123;
 /// One attribute of the primitive: its semantic, accessor type
 /// (`SCALAR`/`VEC3`/`VEC4`), component type, and the values in order —
 /// already scaled to integers for an integer [componentType].
-typedef SplatAttribute = ({
-  String semantic,
-  String type,
-  int componentType,
-  bool normalized,
-  List<num> values,
-});
+final class SplatAttribute {
+  /// An attribute of [semantic] and [type], [values] in [componentType].
+  const SplatAttribute({
+    required this.semantic,
+    required this.type,
+    required this.componentType,
+    required this.normalized,
+    required this.values,
+  });
+
+  /// The glTF attribute name, `POSITION`, `_SCALE` and so on.
+  final String semantic;
+
+  /// The accessor type: `SCALAR`, `VEC3` or `VEC4`.
+  final String type;
+
+  /// The GL component type, one of the `kGl…` constants.
+  final int componentType;
+
+  /// Whether integer components read as fractions of their range.
+  final bool normalized;
+
+  /// The components in order.
+  final List<num> values;
+}
 
 /// A float attribute.
-SplatAttribute floats(String semantic, String type, List<double> values) => (
-  semantic: semantic,
-  type: type,
-  componentType: kGlFloat,
-  normalized: false,
-  values: values,
-);
+SplatAttribute floats(String semantic, String type, List<double> values) =>
+    SplatAttribute(
+      semantic: semantic,
+      type: type,
+      componentType: kGlFloat,
+      normalized: false,
+      values: values,
+    );
 
 /// A normalized integer attribute of [componentType].
 SplatAttribute normalized(
@@ -41,7 +60,7 @@ SplatAttribute normalized(
   String type,
   int componentType,
   List<int> values,
-) => (
+) => SplatAttribute(
   semantic: semantic,
   type: type,
   componentType: componentType,

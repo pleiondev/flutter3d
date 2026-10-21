@@ -97,8 +97,8 @@ void main() {
       }
 
       lod.cut.forEach(cover);
-      for (final (k, node) in tree.nodes.indexed) {
-        if (node.isLeaf) expect(covered[k], 1, reason: 'leaf $k');
+      for (var k = 0; k < tree.nodes.length; k++) {
+        if (tree.nodes[k].isLeaf) expect(covered[k], 1, reason: 'leaf $k');
       }
     });
 
@@ -234,7 +234,8 @@ void main() {
       final back = parseSplatOctree(bytes);
       expect(back.nodes.length, tree.nodes.length);
       expect(back.leafSplatCount, cloud.count);
-      for (final (k, node) in tree.nodes.indexed) {
+      for (var k = 0; k < tree.nodes.length; k++) {
+        final node = tree.nodes[k];
         final other = back.nodes[k];
         expect(other.firstChild, node.firstChild);
         expect(other.childCount, node.childCount);
@@ -252,7 +253,7 @@ void main() {
 
     test('pages in only what a small budget draws, and all of it for a '
         'large one', () async {
-      Future<(int, SplatCloud)> settle(int budget) async {
+      Future<_Settled> settle(int budget) async {
         final paged = await PagedSplatOctree.open(
           splatBytesReader(bytes),
           maxInFlight: 2,
@@ -270,11 +271,11 @@ void main() {
           await paged.idle;
           if (paged.tree.pageVersion == version) break;
         }
-        return (paged.bytesRead, drawn);
+        return _Settled(paged.bytesRead, drawn);
       }
 
-      final (small, _) = await settle(300);
-      final (large, all) = await settle(1 << 30);
+      final small = (await settle(300)).bytesRead;
+      final _Settled(bytesRead: large, drawn: all) = await settle(1 << 30);
       expect(small, lessThan(bytes.length ~/ 2));
       expect(_keys(all), _keys(cloud));
       // Every page once, none twice.
@@ -325,4 +326,12 @@ void main() {
       expect(quads.cloud.count, 2000);
     });
   });
+}
+
+/// What a paged octree settled on: the bytes it read and the cloud it drew.
+final class _Settled {
+  const _Settled(this.bytesRead, this.drawn);
+
+  final int bytesRead;
+  final SplatCloud drawn;
 }
