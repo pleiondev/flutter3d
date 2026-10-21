@@ -65,7 +65,7 @@ final class _Tick extends BusEvent {
 final class _Good extends Flutter3dPlugin {
   _Good(
     this.world, {
-    this.backends = const <String>{},
+    this.backends = const <BackendId>{},
     this.budget = const <String, Object?>{
       'stepMicroseconds': 1000000,
       'eventsPerStep': 4,
@@ -75,7 +75,7 @@ final class _Good extends Flutter3dPlugin {
 
   final _World world;
   final String id = 'good';
-  final Set<String> backends;
+  final Set<BackendId> backends;
   final Map<String, Object?>? budget;
   final int eventsPerStep;
 
@@ -318,7 +318,7 @@ void main() {
     // plugin is then on everywhere, and the undeclared outcome fails.
     final world = _World();
     final outcomes = checkPluginConformance(
-      () => _Good(world, backends: const <String>{'cpu'}),
+      () => _Good(world, backends: const <BackendId>{BackendId.cpu}),
       harness: world.harness(),
     );
     final backends = outcomes

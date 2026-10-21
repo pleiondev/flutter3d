@@ -35,11 +35,11 @@ final class DataRenderStep
   final bool present
 
 abstract final class RuntimeBackends
-  static String? normalize(String? backend)
-  static const String cpu = 'cpu'
-  static const String impeller = 'impeller'
-  static const String webgl = 'webgl'
-  static const String webgpu = 'webgpu'
+  static BackendId? normalize(String? backend)
+  static const BackendId cpu = BackendId.cpu
+  static const BackendId impeller = BackendId.impeller
+  static const BackendId webgl = BackendId.webgl
+  static const BackendId webgpu = BackendId.webgpu
 
 final class RuntimeRenderStep
   const RuntimeRenderStep({required this.name, required this.anchor, required this.shaders, this.present = false, this.needs = const <String>[], this.after = const <String>[], this.before = const <String>[], this.program, this.lightTypes})
@@ -55,6 +55,7 @@ final class RuntimeRenderStep
   static const String materialStage = 'material'
 
 final class RuntimeShaders extends PluginRegistry
+  BackendId? get backend
   Future<void> get settled
   LightingModel? lighting(String material)
   Map<String, Flutter3dException> get refusals
@@ -63,7 +64,6 @@ final class RuntimeShaders extends PluginRegistry
   Registration addRenderStep(RuntimeRenderStep step, RendererSteps into)
   RuntimeShaders forPlugin(PluginScope scope)
   RuntimeShaders({required String? backend, required Future<LoadedShaderLibrary> Function(ByteData bundle) loadShaders, required Registration Function(ShaderLibrary library) addMaterials, Map<String, String>? engineSources, PackedStage? webGpuHost, int? webGpuFullscreenUvLocation, MaterialCompilerRegistry? compilers, Future<ByteData?> Function(String material)? prebuilt})
-  String? get backend
 
 final class RuntimeShadersException extends CapabilityException
   String toString()

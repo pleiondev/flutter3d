@@ -45,7 +45,7 @@ void main() {
       expect(site.isOnFrameDevice, isFalse);
       expect(computePlacementOf(site), ComputePlacement.sidecar);
 
-      registry.addBackend('fake', (DeviceRequest _) async {
+      registry.addBackend(const BackendId('fake'), (DeviceRequest _) async {
         return FakeBackend();
       });
       final opened = await registry.open(width: 4, height: 4);

@@ -241,7 +241,7 @@ void main() {
     // A drawing device without compute: the hardware package's fake.
     final executors = await registry.computeExecutors(
       FakeBackend(),
-      onRefused: refused.add,
+      onIssue: (issue) => refused.add(issue.message),
     );
     registration.cancel();
     if (executors.sidecar == null) {

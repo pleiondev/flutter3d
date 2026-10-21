@@ -23,11 +23,11 @@ void main() {
     final asked = <DeviceRequest>[];
     final told = <String>[];
     registry
-      ..addBackend('having', (DeviceRequest request) async {
+      ..addBackend(const BackendId('having'), (DeviceRequest request) async {
         asked.add(request);
         return having;
       }, asFallback: true)
-      ..addBackend('lacking', (DeviceRequest request) async {
+      ..addBackend(const BackendId('lacking'), (DeviceRequest request) async {
         asked.add(request);
         return lacking;
       });
@@ -38,7 +38,7 @@ void main() {
         height: 4,
         requiredFeatures: <DeviceFeature>{DeviceFeature.renderBundles},
       ),
-      onFallback: told.add,
+      onIssue: (issue) => told.add(issue.message),
     );
 
     expect(identical(opened, having), isTrue);
@@ -95,7 +95,7 @@ void main() {
     final registry = DeviceRegistry<Object>();
     final asked = <DeviceRequest>[];
     final device = FakeBackend();
-    registry.addBackend('fake', (DeviceRequest request) async {
+    registry.addBackend(const BackendId('fake'), (DeviceRequest request) async {
       asked.add(request);
       return device;
     });

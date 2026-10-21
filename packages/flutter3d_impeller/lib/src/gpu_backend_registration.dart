@@ -24,10 +24,9 @@ Registration registerGpuBackend(
   MaterialCompilerRegistry? compilers,
 }) {
   final opener = registry.addBackend(
-    'Impeller',
+    BackendId.impeller,
     (DeviceRequest request) =>
         GpuRenderBackend.open(width: request.width, height: request.height),
-    id: BackendId.impeller,
   );
   final presenter = registry.addPresenter<GpuRenderBackend>(
     (

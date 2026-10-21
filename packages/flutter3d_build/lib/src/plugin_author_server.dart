@@ -16,6 +16,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dart_mcp/server.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show BackendId;
 import 'package:flutter3d_mcp/kit.dart';
 import 'package:yaml/yaml.dart';
 
@@ -77,7 +78,9 @@ final class ConformanceOutcome {
   final String check;
 
   /// The backend it ran on, for the backends check; null for the others.
-  final String? backend;
+  /// Read through [BackendId.normalize], the word a manifest's `backends`
+  /// names it by.
+  final BackendId? backend;
 
   /// Whether it passed. A declined check did not.
   final bool passed;
@@ -162,9 +165,10 @@ final class ConformanceReportFile {
           for (final outcome in outcomes.whereType<Map<String, Object?>>())
             ConformanceOutcome(
               check: '${outcome['check']}',
-              backend: outcome['backend'] is String
-                  ? outcome['backend']! as String
-                  : null,
+              backend: switch (outcome['backend']) {
+                final String named => BackendId.normalize(named),
+                _ => null,
+              },
               passed: outcome['passed'] == true,
               declined: outcome['declined'] == true,
               says: '${outcome['says'] ?? ''}',

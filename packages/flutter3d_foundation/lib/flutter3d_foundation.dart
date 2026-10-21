@@ -18,6 +18,8 @@
 ///   [Vector3Foundation], [Vector4Foundation], [LinearColorVector]);
 /// * [Issue], [IssueSink] and [Severity], how a library reports what it
 ///   could not do and how much it matters;
+/// * [BackendId], the one name a backend is matched by, which a plugin
+///   manifest, a shader compiler's refusal and the device registry share;
 /// * [LightType], the kinds of light a scene, a level, a project and a
 ///   model file place;
 /// * [FormatSpec] and [FormatDocument], the envelope every JSON file the
@@ -36,6 +38,7 @@
 /// [Portable]).
 library;
 
+export 'src/backend_id.dart';
 export 'src/exceptions.dart';
 export 'src/expressions.dart';
 export 'src/formats.dart';

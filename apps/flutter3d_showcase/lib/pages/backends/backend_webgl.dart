@@ -46,7 +46,7 @@ final class BackendWebglDemo extends ShowcaseDemo {
   //
   //     final registry = DeviceRegistry();
   //     registerWebGlBackend(registry);
-  //     if (tryWebGpu) registry.addBackend('WebGPU', openWebGpu);
+  //     if (tryWebGpu) registry.addBackend(BackendId.webgpu, openWebGpu);
   //     return registry.open(width: width, height: height, ...);
   //
   // A build that never asked for WebGPU never carries its code at all; a

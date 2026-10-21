@@ -11,7 +11,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show ShaderCompileException, ShaderDiagnostic;
+    show BackendId, ShaderCompileException, ShaderDiagnostic;
 import 'package:flutter3d_shaders/compile.dart' show engineRevisionAt;
 import 'package:meta/meta.dart';
 
@@ -157,7 +157,7 @@ ShaderCompileException impellercRefusal(String log, {required String bundle}) {
     shader: bundle,
     backend: 'Impeller',
     log: log.trim(),
-    target: 'impeller',
+    target: BackendId.impeller,
     stage: stages.length == 1 ? stages.single : null,
     diagnostics: diagnostics,
   );

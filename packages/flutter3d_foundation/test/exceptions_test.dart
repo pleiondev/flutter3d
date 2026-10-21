@@ -43,7 +43,7 @@ void main() {
       backend: 'WebGL 2',
       log: "ERROR: 0:12: 'x' : undeclared identifier",
       stage: 'fragment',
-      target: 'webgl',
+      target: BackendId.webgl,
       line: 12,
       column: 3,
       excerpt: '  x = 1.0;',
@@ -60,7 +60,7 @@ void main() {
       shader: 'sky.wgsl',
       backend: 'WebGPU',
       log: 'two errors',
-      target: 'webgpu',
+      target: BackendId.webgpu,
       diagnostics: const <ShaderDiagnostic>[
         ShaderDiagnostic(
           'unknown type',

@@ -11,6 +11,22 @@ engine instance, and where it runs is this layer's decision. Openers of
 your own and `GraphicsDevice.backendId` are changed by hand; `dart fix`
 and `migrate` rewrite the rest.
 
+- **Breaking: a backend is added under its id alone.**
+  `addBackend(name, open, id:)` is `addBackend(id, open)`, and
+  `backendNames` is `backendIds`. The id was derived from the display name
+  when not given, so the software rasteriser, added as `the software
+  rasteriser`, was not `cpu` here and `openById(BackendId.cpu)` could not
+  find it. Each backend's registration passes its own constant now.
+- **`openById` holds a device to the id it asked for.** A device whose
+  `backendId` is not the one it was added under is disposed and counted as
+  that backend's refusal, so a tool that asked for `webgl` is never handed
+  another backend's device.
+- **Breaking: the registry reports through an `IssueSink`.** `open`,
+  `openFor`, `openById` and `adopt` take `onIssue` where they took
+  `onFallback`, and `computeExecutors` where it took `onRefused`: a
+  `void Function(String)` could not grow a severity without breaking every
+  sink. Each refusal is an `Issue` at `Severity.warning`. A closure is
+  rewritten by hand.
 - **Breaking: GPU timings are a stream.** `GraphicsDevice.gpuTimings`
   (new) carries each frame's `GpuFrameTimings` to every listener, empty by
   default; `onGpuTimings(listener)` is gone, on `RecordingDevice` and

@@ -12,6 +12,15 @@ final class AssetNotFoundException extends ResourceException
   final String key
   final String? detail
 
+extension type const BackendId(String name) implements String
+  static BackendId normalize(String name)
+  static const BackendId cpu = BackendId('cpu')
+  static const BackendId impeller = BackendId('impeller')
+  static const BackendId webgl = BackendId('webgl')
+  static const BackendId webgpu = BackendId('webgpu')
+  static const BackendId wgpu = BackendId('wgpu')
+  static const List<BackendId> values = <BackendId>[cpu, impeller, webgl, webgpu, wgpu]
+
 abstract base class Capability
   String? get askedBy
   abstract String get name
@@ -512,13 +521,13 @@ final class ShaderCompileException extends Flutter3dFormatException
   String toString()
   String? get excerpt
   const ShaderCompileException({required this.shader, required this.backend, required this.log, this.stage, this.target, int? this._line, int? this._column, String? this._excerpt, this.diagnostics = const <ShaderDiagnostic>[], this.cause})
+  final BackendId? target
   final List<ShaderDiagnostic> diagnostics
   final Object? cause
   final String backend
   final String log
   final String shader
   final String? stage
-  final String? target
   int? get column
   int? get line
 

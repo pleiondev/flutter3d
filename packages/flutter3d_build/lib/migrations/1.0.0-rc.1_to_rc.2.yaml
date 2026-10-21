@@ -10585,3 +10585,125 @@ entries:
       GLSL or `.f3dmat` that names one of them takes the new name, and a
       prebuilt plugin stage that reads the copy is rebuilt against this
       bundle; Dart code names none of them.
+
+  # W1: a backend has one identity, its `BackendId`, in the device
+  # registry, the plugin manifest, a compiler's refusal and the host.
+  - id: hardware-DeviceRegistry-addBackend-id
+    package: flutter3d_hardware
+    symbol: DeviceRegistry.addBackend
+    kind: manual
+    guidance: >-
+      A backend is added under its id alone: `addBackend(name, open)` is
+      `addBackend(id, open)`, where `id` is the `BackendId` its device
+      answers as `GraphicsDevice.backendId` (`BackendId.webgl`,
+      `BackendId.cpu`, or your own backend's `const BackendId('mine')`),
+      not the name a person reads. The name was turned into an id by
+      lower-casing it, so a backend added as `the software rasteriser` was
+      not found as `cpu`.
+
+  - id: hardware-DeviceRegistry-backendNames
+    package: flutter3d_hardware
+    symbol: DeviceRegistry.backendNames
+    kind: rename
+    to: DeviceRegistry.backendIds
+    guidance: >-
+      The registry lists the ids of the backends it would try, in the same
+      order; a `BackendId` is a `String`, so a list read as strings still
+      reads. The name a person reads is the opened device's `backendName`.
+
+  - id: hardware-DeviceRegistry-open-onIssue
+    package: flutter3d_hardware
+    symbol: DeviceRegistry.open
+    kind: manual
+    guidance: >-
+      A backend that would not start is reported through an `IssueSink`:
+      `onFallback: (String message) { … }` is
+      `onIssue: (Issue issue) { … }`, with the sentence in
+      `issue.message` and `Severity.warning` in `issue.severity`. `openFor`,
+      `openById` and `adopt` take the same `onIssue`.
+
+  - id: hardware-DeviceRegistry-computeExecutors-onIssue
+    package: flutter3d_hardware
+    symbol: DeviceRegistry.computeExecutors
+    kind: manual
+    guidance: >-
+      A compute device that would not start is reported through an
+      `IssueSink`: `onRefused: (String message) { … }` is
+      `onIssue: (Issue issue) { … }`, with the sentence in
+      `issue.message`.
+
+  - id: foundation-ShaderCompileException-target
+    package: flutter3d_foundation
+    symbol: ShaderCompileException.target
+    kind: argument
+    arguments: [target]
+    types: [String]
+    template: 'BackendId({value})'
+    imports: [package:flutter3d_foundation/flutter3d_foundation.dart]
+    guidance: >-
+      The backend's id is a `BackendId`: `target: 'webgl'` is
+      `target: BackendId.webgl`, and an outside backend writes
+      `BackendId('mine')`. A read compiles as before, since a `BackendId`
+      is a `String`; `backend` stays the name a person reads.
+
+  - id: core-RuntimeBackends-BackendId
+    package: flutter3d_core
+    symbol: RuntimeBackends
+    kind: none
+    reason: >-
+      Each constant is the `BackendId` of the same name and `normalize` is
+      `BackendId.normalize`: a `BackendId` is an extension type that
+      implements `String` and holds the same text, so every read, `switch`
+      and comparison compiles and answers as it did. New code names
+      `BackendId` directly.
+
+  - id: core-RuntimeShaders-backend
+    package: flutter3d_core
+    symbol: RuntimeShaders.backend
+    kind: none
+    reason: >-
+      `RuntimeShaders.backend` answers a `BackendId`, an extension type that
+      implements `String` and holds the same text, so every read compiles
+      and compares as it did.
+
+  - id: plugin_api-PluginManager-backend
+    package: flutter3d_plugin_api
+    symbol: PluginManager.backend
+    kind: none
+    reason: >-
+      The constructor still takes a `String?`; the field answers it as a
+      `BackendId`, normalised, which implements `String`, so every read
+      compiles as it did.
+
+  - id: plugin_api-PluginManifest-backends
+    package: flutter3d_plugin_api
+    symbol: PluginManifest.backends
+    kind: manual
+    guidance: >-
+      A manifest's backends are `BackendId`s, matched normalised: a
+      manifest file's `backends` key is read through `BackendId.normalize`,
+      so `WebGL2` and `webgl2` mean `webgl`, and a read of `backends` is a
+      `Set<BackendId>`, whose entries are strings. The view now matches
+      the key against the id of the device it draws with, with or without
+      a `RuntimeShaders`: a plugin whose `backends` leave that device out
+      is installed switched off, where an rc.1 view ran it. Check that the
+      list names every backend the plugin is meant for.
+
+  - id: plugin_api-PluginManifest-new-backends
+    package: flutter3d_plugin_api
+    symbol: PluginManifest.PluginManifest
+    kind: none
+    reason: >-
+      `backends:` still takes a `Set<String>`, as in rc.1, and holds it as
+      the `BackendId`s it is at run time; `{BackendId.webgpu}` is the
+      spelling new code writes.
+
+  - id: plugin_api-PluginManifest-runsOn
+    package: flutter3d_plugin_api
+    symbol: PluginManifest.runsOn
+    kind: manual
+    guidance: >-
+      `runsOn` takes the engine's `BackendId`: `runsOn('webgl')` is
+      `runsOn(BackendId.webgl)`, and a name from elsewhere, a setting or a
+      device's `backendName`, is `runsOn(BackendId.normalize(name))`. Both
+      sides are compared normalised.

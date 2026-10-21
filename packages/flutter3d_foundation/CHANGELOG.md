@@ -7,6 +7,16 @@ a nested object's unknown keys through a read and a write, and
 the results that were records are final classes; `dart fix` and `migrate`
 rewrite both.
 
+- **`BackendId` lives here.** The one name a backend is matched by moved
+  down from `flutter3d_hardware`, which re-exports it, so the plugin
+  manifest and a compiler's refusal can name it. `BackendId.normalize`
+  reads the engine's ids in any case and the names its devices give
+  (`WebGL2`, `the software rasteriser`), and keeps any other name as
+  written.
+- **Breaking: `ShaderCompileException.target` is a `BackendId`.** The
+  backend's id was a `String` beside `backend`, the name a person reads;
+  `target: 'webgl'` is `target: BackendId.webgl`. `migrate` writes the
+  wrapping; reads compile as before.
 - **Breaking: `FormatSpec.open` is `FormatSpec.read`.** It checks a document
   the caller already holds and lifts it to the version this build writes:
   nothing is opened and nothing waits. Same arguments and refusals; `dart

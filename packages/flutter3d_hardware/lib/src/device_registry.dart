@@ -22,7 +22,7 @@
 library;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show Registration;
+    show Issue, IssueSink, Registration, Severity;
 import 'package:meta/meta.dart';
 
 import 'backend_id.dart';
@@ -261,33 +261,34 @@ final class DeviceRegistry<P extends Object> {
   /// An empty registry: no backend until one is added.
   DeviceRegistry();
 
-  final List<({String name, BackendId id, BackendOpener open})> _preferred =
-      <({String name, BackendId id, BackendOpener open})>[];
-  final List<({String name, BackendId id, BackendOpener open})> _fallbacks =
-      <({String name, BackendId id, BackendOpener open})>[];
+  final List<({BackendId id, BackendOpener open})> _preferred =
+      <({BackendId id, BackendOpener open})>[];
+  final List<({BackendId id, BackendOpener open})> _fallbacks =
+      <({BackendId id, BackendOpener open})>[];
   final List<({bool Function(GraphicsDevice) accepts, P presenter})>
   _presenters = <({bool Function(GraphicsDevice) accepts, P presenter})>[];
 
-  /// The names of the backends [open] would try, in the order it tries them —
-  /// for an application's diagnostics screen, or a test checking what it
-  /// registered.
-  List<String> get backendNames => List<String>.unmodifiable(<String>[
-    for (final entry in _preferred.reversed) entry.name,
-    if (_fallbacks.isNotEmpty) _fallbacks.last.name,
-  ]);
-
-  /// The [BackendId] of each backend [open] would try, in [backendNames]'
-  /// order — since 1.0.0-rc.2. The id is how a compiler, a manifest and
-  /// [openById] match a backend; the name is only what a person reads.
+  /// The [BackendId] of each backend [open] would try, in the order it tries
+  /// them — for an application's diagnostics screen, or a test checking what
+  /// it registered.
+  ///
+  /// **Ids, not names, since 1.0.0-rc.2.** It was `backendNames`, the
+  /// display names the backends were added under, beside the ids; a backend
+  /// has one identity now, and the name a person reads is its device's
+  /// `GraphicsDevice.backendName`, once one is open.
   List<BackendId> get backendIds => List<BackendId>.unmodifiable(<BackendId>[
     for (final entry in _preferred.reversed) entry.id,
     if (_fallbacks.isNotEmpty) _fallbacks.last.id,
   ]);
 
-  /// Adds [open] as a backend [this.open] may try, named [name] for the line
-  /// printed if it refuses to start, and matched by [id] — the [BackendId]
-  /// its device answers, `BackendId(name.toLowerCase())` when not given, as
-  /// `GraphicsDevice.backendId`'s default is. [id] since 1.0.0-rc.2.
+  /// Adds [open] as a backend [this.open] may try, matched by [id]: the
+  /// [BackendId] its device answers as `GraphicsDevice.backendId`, and the
+  /// name the line says if it refuses to start.
+  ///
+  /// **The id alone, since 1.0.0-rc.2.** It took a display name and derived
+  /// the id from it, so the software rasteriser, added as `the software
+  /// rasteriser`, was `BackendId('the software rasteriser')` here and `cpu`
+  /// everywhere else, and [openById] could not find it.
   ///
   /// Tried before every backend already added — last added, first tried —
   /// unless [asFallback] is set, in which case [open] becomes *the* fallback:
@@ -300,29 +301,23 @@ final class DeviceRegistry<P extends Object> {
   /// The [Registration] takes it out again: an application ignores it; a
   /// test cancels it in a tear-down.
   Registration addBackend(
-    String name,
+    BackendId id,
     BackendOpener open, {
     bool asFallback = false,
-    BackendId? id,
   }) {
-    final entry = (
-      name: name,
-      id: id ?? BackendId(name.toLowerCase()),
-      open: open,
-    );
+    final entry = (id: id, open: open);
     final list = asFallback ? _fallbacks : _preferred;
     list.add(entry);
     return Registration(
       () => list.removeWhere(
-        (({String name, BackendId id, BackendOpener open}) e) =>
-            identical(e, entry),
+        (({BackendId id, BackendOpener open}) e) => identical(e, entry),
       ),
     );
   }
 
   /// Opens the first backend that starts: the preferred ones, newest first,
-  /// then the fallback. [onFallback] is told each refusal before the next
-  /// backend is tried.
+  /// then the fallback. [onIssue] is told each refusal, as a
+  /// [Severity.warning], before the next backend is tried.
   ///
   /// Throws a [DeviceUnavailableException] naming every refusal when none
   /// starts, its [DeviceUnavailableException.refusals] one line per backend
@@ -332,15 +327,17 @@ final class DeviceRegistry<P extends Object> {
   /// **The device opened takes its compute from here**, since
   /// 1.0.0-rc.1, as [adopt] says: its frames' [FrameCompute] offers the
   /// compute devices added with [addComputeDevice], opened the first time
-  /// a frame needs them, each that will not start told to [onFallback].
+  /// a frame needs them, each that will not start told to [onIssue].
+  ///
+  /// **An [IssueSink], since 1.0.0-rc.2**, where it was `onFallback`, a
+  /// `void Function(String)`: what the engine could not do reaches an
+  /// application through one type, which can grow a field without breaking
+  /// every sink written against it.
   Future<GraphicsDevice> open({
     required int width,
     required int height,
-    void Function(String message)? onFallback,
-  }) => openFor(
-    DeviceRequest(width: width, height: height),
-    onFallback: onFallback,
-  );
+    IssueSink? onIssue,
+  }) => openFor(DeviceRequest(width: width, height: height), onIssue: onIssue);
 
   /// [open], for everything [request] asks — since 1.0.0-rc.1.
   ///
@@ -350,10 +347,10 @@ final class DeviceRegistry<P extends Object> {
   /// cannot draw without a feature is never handed a device without it.
   Future<GraphicsDevice> openFor(
     DeviceRequest request, {
-    void Function(String message)? onFallback,
+    IssueSink? onIssue,
   }) async {
-    final device = await _openFirst(request, onFallback);
-    adopt(device, onRefused: onFallback);
+    final device = await _openFirst(request, onIssue);
+    adopt(device, onIssue: onIssue);
     return device;
   }
 
@@ -363,43 +360,53 @@ final class DeviceRegistry<P extends Object> {
   /// backend and a fallback with the same id are both tried, in [open]'s
   /// order.
   ///
+  /// **Held to the id it asked for.** A device whose
+  /// `GraphicsDevice.backendId` is not [id] is disposed and counted as that
+  /// backend's refusal: an opener added under the wrong id would otherwise
+  /// hand a tool that asked for `webgl` some other backend's device.
+  ///
   /// Throws a [DeviceUnavailableException] when none added under [id]
   /// starts, or none was added under it.
   Future<GraphicsDevice> openById(
     BackendId id,
     DeviceRequest request, {
-    void Function(String message)? onFallback,
+    IssueSink? onIssue,
   }) async {
-    final device = await _openFirst(request, onFallback, only: id);
-    adopt(device, onRefused: onFallback);
+    final device = await _openFirst(request, onIssue, only: id);
+    adopt(device, onIssue: onIssue);
     return device;
   }
 
   /// Makes the compute devices added here ([addComputeDevice]) the ones
   /// frames drawn on [device] may place their compute on, beside [device]
   /// itself — opened the first time a frame needs them, each that will not
-  /// start told to [onRefused] and left out — since 1.0.0-rc.1.
+  /// start told to [onIssue] and left out — since 1.0.0-rc.1.
   ///
   /// [open] does this for every device it opens. A layer that opens a
   /// device some other way, or a test that makes one directly, adopts it to
   /// give its frames the same compute. The latest adoption wins.
-  void adopt(
-    GraphicsDevice device, {
-    void Function(String message)? onRefused,
-  }) => attachCompute(
+  void adopt(GraphicsDevice device, {IssueSink? onIssue}) => attachCompute(
     device,
-    () => computeExecutors(device, onRefused: onRefused),
+    () => computeExecutors(device, onIssue: onIssue),
   );
 
   /// [open] of one entry, held to [request]: a device that falls short is
-  /// disposed, and its shortfall thrown as the entry's refusal.
+  /// disposed, and its shortfall thrown as the entry's refusal. With [only],
+  /// a device that answers another id is refused the same way.
   static Future<GraphicsDevice> _openHeld(
     BackendOpener open,
-    DeviceRequest request,
-  ) async {
+    DeviceRequest request, {
+    BackendId? only,
+  }) async {
     final device = await open(request);
     try {
       request.checkSatisfiedBy(device);
+      if (only != null && device.backendId != only) {
+        throw DeviceUnavailableException(
+          'added as $only, it opened a device that answers '
+          '${device.backendId} (${device.backendName})',
+        );
+      }
     } on DeviceUnavailableException {
       device.dispose();
       rethrow;
@@ -409,27 +416,27 @@ final class DeviceRegistry<P extends Object> {
 
   Future<GraphicsDevice> _openFirst(
     DeviceRequest request,
-    void Function(String message)? onFallback, {
+    IssueSink? onIssue, {
     BackendId? only,
   }) async {
     final refusals = <String>[];
     for (final entry in _preferred.reversed.toList()) {
       if (only != null && entry.id != only) continue;
       try {
-        return await _openHeld(entry.open, request);
+        return await _openHeld(entry.open, request, only: only);
       } catch (error) {
-        refusals.add('${entry.name}: $error');
-        onFallback?.call(
-          '${entry.name} would not start ($error), trying the next backend',
+        refusals.add('${entry.id}: $error');
+        onIssue?.call(
+          Issue('${entry.id} would not start ($error), trying the next backend'),
         );
       }
     }
     if (_fallbacks.isNotEmpty && (only == null || _fallbacks.last.id == only)) {
       final fallback = _fallbacks.last;
       try {
-        return await _openHeld(fallback.open, request);
+        return await _openHeld(fallback.open, request, only: only);
       } catch (error) {
-        refusals.add('${fallback.name}: $error');
+        refusals.add('${fallback.id}: $error');
       }
     }
     throw DeviceUnavailableException(
@@ -489,14 +496,14 @@ final class DeviceRegistry<P extends Object> {
 
   /// The executors a frame drawn on [device] may place compute on: [device]
   /// itself, and the newest sidecar and CPU device added that will start.
-  /// One that refuses to start is left out and [onRefused] told why; the
-  /// frame then places its steps on what is left.
+  /// One that refuses to start is left out and [onIssue] told why, as a
+  /// [Severity.warning]; the frame then places its steps on what is left.
   ///
   /// Each compute device is opened with [request] (no requirements by
   /// default) and held to it, as [openFor] holds a drawing device.
   Future<ComputeExecutors> computeExecutors(
     GraphicsDevice device, {
-    void Function(String message)? onRefused,
+    IssueSink? onIssue,
     DeviceRequest request = const DeviceRequest.compute(),
   }) async {
     Future<GraphicsDevice?> openFor(ComputePlacement placement) async {
@@ -505,9 +512,11 @@ final class DeviceRegistry<P extends Object> {
         try {
           return await _openHeld(entry.open, request);
         } catch (error) {
-          onRefused?.call(
-            '${entry.name} (${placement.name} compute) would not start: '
-            '$error',
+          onIssue?.call(
+            Issue(
+              '${entry.name} (${placement.name} compute) would not start: '
+              '$error',
+            ),
           );
         }
       }

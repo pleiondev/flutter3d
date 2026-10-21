@@ -44,6 +44,13 @@ abstract base class PluginHost {
 
   /// The graphics backend the engine runs on, or null when it draws nothing
   /// — a server, a test.
+  ///
+  /// **The device's id, since 1.0.0-rc.2**: the engine's own host answers
+  /// a `BackendId` (one of `BackendId.values`, or an outside backend's own),
+  /// the word a manifest's `backends` is matched by, and a view that draws
+  /// gives it whether or not the application handed it a `RuntimeShaders`.
+  /// Typed `String?` so a host written for 1.0.0-rc.1 still extends this; a
+  /// `BackendId` is a `String`.
   String? get backend;
 
   /// What the simulation the plugin is installed in promises about its

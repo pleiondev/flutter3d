@@ -31,7 +31,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show ShaderCompileException, ShaderDiagnostic;
+    show BackendId, ShaderCompileException, ShaderDiagnostic;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show DeviceError, DeviceErrorKind, DeviceResourceException;
 
@@ -139,7 +139,7 @@ final class WebGpuErrorLedger {
           shader: shaders.join(', '),
           backend: backend,
           log: said,
-          target: 'webgpu',
+          target: BackendId.webgpu,
           diagnostics: List<ShaderDiagnostic>.unmodifiable(<ShaderDiagnostic>[
             for (final complaint in taken) ?complaint.diagnostic,
           ]),

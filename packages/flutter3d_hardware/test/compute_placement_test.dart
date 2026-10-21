@@ -55,7 +55,7 @@ void main() {
     final drawing = FakeBackend();
     final executors = await registry.computeExecutors(
       drawing,
-      onRefused: refused.add,
+      onIssue: (issue) => refused.add(issue.message),
     );
     expect(executors.device, same(drawing));
     expect(executors.cpu, same(second));

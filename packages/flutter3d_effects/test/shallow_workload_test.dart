@@ -117,7 +117,10 @@ Future<_Ran> _run({
   DeviceRegistry<Object>? registry,
   void Function(String message)? onRefused,
 }) async {
-  registry?.adopt(drawing, onRefused: onRefused);
+  registry?.adopt(
+    drawing,
+    onIssue: onRefused == null ? null : (issue) => onRefused(issue.message),
+  );
   final _Reach(:world, :water) = _reach();
   addTearDown(world.dispose);
   final renderer = Renderer.create(device: drawing);
