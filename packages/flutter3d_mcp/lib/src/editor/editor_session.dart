@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter3d_core/flutter3d_core.dart' show DebugView;
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Vector3Foundation;
 import 'package:flutter3d_mcp/kit.dart' show Answer, ProjectRoot, ResolvedPath;
 import 'package:flutter3d_plugin_api/editor.dart'
     show ComponentHints, FieldHint;
@@ -659,7 +661,7 @@ final class EditorSession {
           path: source,
           bytes: file.readAsBytesSync(),
           level: editing.level,
-          at: at,
+          at: at?.toWorldPosition(),
         ),
       );
     } on Object catch (error) {

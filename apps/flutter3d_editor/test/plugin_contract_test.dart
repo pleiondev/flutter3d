@@ -11,6 +11,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter3d/flutter3d.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_editor/src/editor_cubit.dart';
 import 'package:flutter3d_editor/src/editor_inspector.dart';
 import 'package:flutter3d_editor/src/editor_panels.dart';
@@ -97,7 +99,7 @@ final class _Docks extends Flutter3dPlugin {
         place: (AssetPlacement placement) => Place(
           Piece.entity,
           'boat',
-          placement.at,
+          placement.at.toVector3Relative(WorldPosition.origin),
           properties: <String, Object?>{'hull': placement.path},
         ),
       ),

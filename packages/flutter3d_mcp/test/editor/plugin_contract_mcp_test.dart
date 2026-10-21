@@ -13,6 +13,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_mcp/editor.dart';
 import 'package:flutter3d_mcp/kit.dart';
 import 'package:flutter3d_plugin_api/editor.dart';
@@ -99,7 +101,9 @@ final class _HullImporter extends EditorImporter {
       Place(
         Piece.entity,
         'boat',
-        request.at ?? Vector3.zero(),
+        (request.at ?? WorldPosition.origin).toVector3Relative(
+          WorldPosition.origin,
+        ),
         properties: <String, Object?>{'hull': 'hulls/${request.name}'},
       ),
     ],

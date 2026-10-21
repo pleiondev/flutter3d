@@ -21,6 +21,8 @@ import 'package:flutter3d_core/formats.dart'
         TextureHint,
         readFmat;
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_plugin_api/editor.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:test/test.dart';
@@ -123,7 +125,9 @@ final class _BoatImporter extends EditorImporter {
       Place(
         Piece.entity,
         'boat',
-        request.at ?? Vector3.zero(),
+        (request.at ?? WorldPosition.origin).toVector3Relative(
+          WorldPosition.origin,
+        ),
         properties: <String, Object?>{'hull': 'hulls/${request.name}'},
       ),
     ],
@@ -518,7 +522,7 @@ void main() {
             path: '/downloads/skiff.boat',
             bytes: Uint8List.fromList(utf8.encode('hull')),
             level: editing.level,
-            at: Vector3(0.0, 0.0, 5.0),
+            at: WorldPosition(0.0, 0.0, 5.0),
           ),
         );
         expect(result.files.keys.single, 'assets/hulls/skiff.boat');
@@ -562,7 +566,7 @@ void main() {
               place: (AssetPlacement placement) => Place(
                 Piece.entity,
                 'boat',
-                placement.at,
+                placement.at.toVector3Relative(WorldPosition.origin),
                 properties: <String, Object?>{'hull': placement.path},
               ),
             ),
@@ -575,7 +579,7 @@ void main() {
       final place = entry.entry.place!(
         AssetPlacement(
           path: 'hulls/skiff.boat',
-          at: Vector3(2, 0, 2),
+          at: WorldPosition(2, 0, 2),
           level: _open().level,
         ),
       );

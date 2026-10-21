@@ -8,6 +8,14 @@ taken is a `NameTakenException`, and `LightView`, `Picked` and the other
 results that were records are final classes. `dart fix` and `migrate`
 rewrite the rest.
 
+- **Breaking: where a file was dropped is a `WorldPosition`.**
+  `ImportRequest.at` and `AssetPlacement.at` are the point in the level in
+  doubles, as the level's own places are now. An importer that hands it to
+  a command taking a `Vector3` narrows it with
+  `at.toVector3Relative(WorldPosition.origin)`; `migrate` writes that where
+  the types say so. The editor moves a piece by rebuilding its row, and
+  `Editing.moveSelectedTo` is the way to move one without the grid:
+  `where` answers a copy, and writing into it moves nothing.
 - **`ImportRequest.settings` carries a plugin's own import settings.** The
   `<pluginId>.<setting>` keys of the manifest rule that matches a file,
   without the id; empty when nothing says any. A setting added later needs
