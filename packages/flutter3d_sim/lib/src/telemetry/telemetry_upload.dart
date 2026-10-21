@@ -159,15 +159,13 @@ final class TelemetryUpload extends FormatDocument {
     if (!consent.allows(policy)) {
       return PreparedUpload(
         upload: null,
-        says: switch ((consent.wasAsked, consent.isGranted)) {
-          (false, _) =>
-            'not sent: the player has not been asked whether runs may be '
-                'sent — ask, and send once they say yes',
-          (true, false) => 'not sent: the player said no to sending runs',
-          (true, true) =>
-            'not sent: the player agreed to policy "${consent.policy}", '
-                'and runs go out under "$policy" now — ask again',
-        },
+        says: !consent.wasAsked
+            ? 'not sent: the player has not been asked whether runs may be '
+                  'sent — ask, and send once they say yes'
+            : !consent.isGranted
+            ? 'not sent: the player said no to sending runs'
+            : 'not sent: the player agreed to policy "${consent.policy}", '
+                  'and runs go out under "$policy" now — ask again',
       );
     }
     if (demo.steps == 0) {

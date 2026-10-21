@@ -561,15 +561,14 @@ final class _Check extends BehaviorLeaf {
   @override
   BehaviorStatus step(BehaviorContext context) {
     final board = context.board;
-    final holds = switch ((above, below)) {
-      (null, null) => board.flag(key),
-      _ => switch (board.number(key)) {
-        null => false,
-        final double value =>
-          (above == null || value > above!) &&
-              (below == null || value < below!),
-      },
-    };
+    final holds = above == null && below == null
+        ? board.flag(key)
+        : switch (board.number(key)) {
+            null => false,
+            final double value =>
+              (above == null || value > above!) &&
+                  (below == null || value < below!),
+          };
     return holds ? BehaviorStatus.success : BehaviorStatus.failure;
   }
 }

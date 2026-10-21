@@ -109,8 +109,8 @@ final class LightmapLayout {
     required this.width,
     required this.height,
     required this.faces,
-  }) : _byFace = <(int, int), LightmapFace>{
-         for (final face in faces) (face.brush, face.face): face,
+  }) : _byFace = <_FaceKey, LightmapFace>{
+         for (final face in faces) _FaceKey(face.brush, face.face): face,
        };
 
   /// Texels along a metre of face.
@@ -124,7 +124,7 @@ final class LightmapLayout {
 
   /// Every planned face, in the order they were planned.
   final List<LightmapFace> faces;
-  final Map<(int, int), LightmapFace> _byFace;
+  final Map<_FaceKey, LightmapFace> _byFace;
 
   /// A texel between neighbouring faces, and around the reserved corner.
   static const int padding = 1;
@@ -148,7 +148,7 @@ final class LightmapLayout {
 
   /// Where face [face] of brush [brush] is planned, or null for one that
   /// is not: a ramp's faces, or a brush the plan did not include.
-  LightmapFace? faceOf(int brush, int face) => _byFace[(brush, face)];
+  LightmapFace? faceOf(int brush, int face) => _byFace[_FaceKey(brush, face)];
 
   /// The second texture coordinate of a face's corner, where `su` and `sv`
   /// are −1 or 1 along [LightmapFace.u] and [LightmapFace.v] — the same
@@ -314,6 +314,21 @@ final class LightmapLayout {
     }
     return p;
   }
+}
+
+/// Which planned face: face [face] of brush [brush], equal by value since it
+/// keys [LightmapLayout]'s lookup.
+final class _FaceKey {
+  const _FaceKey(this.brush, this.face);
+
+  final int brush, face;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _FaceKey && other.brush == brush && other.face == face;
+
+  @override
+  int get hashCode => Object.hash(brush, face);
 }
 
 /// A face measured and waiting for a place.

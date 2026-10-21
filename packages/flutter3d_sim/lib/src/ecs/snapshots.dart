@@ -200,7 +200,7 @@ final class Snapshots extends SnapshotRegistry {
         );
       }
     }
-    final read = <(SnapshotPart, Object?, int)>[];
+    final read = <_ReadPart>[];
     for (final part in _parts) {
       final entry = snapshot.data[part.id];
       if (entry is! Map) continue;
@@ -221,7 +221,7 @@ final class Snapshots extends SnapshotRegistry {
           'registers it',
         );
       }
-      read.add((part, entry['data'], version));
+      read.add(_ReadPart(part, entry['data'], version));
     }
     if (read.isEmpty && _parts.isNotEmpty) {
       throw StateError(
@@ -234,7 +234,7 @@ final class Snapshots extends SnapshotRegistry {
     // A frame the others are relative to goes back first — a physics world's
     // origin before the bodies written in it.
     for (final first in <bool>[true, false]) {
-      for (final (part, data, version) in read) {
+      for (final _ReadPart(:part, :data, :version) in read) {
         if (part.restoresFirst == first) {
           part.restore(SnapshotRestoreContext(data, version: version));
         }
@@ -298,4 +298,13 @@ final class WorldSnapshotPart extends SnapshotPart {
     final data = context.data;
     if (data is Map) world.restore(data.cast<String, Object?>());
   }
+}
+
+/// A part a snapshot holds, its [data], and the [version] it was written at.
+final class _ReadPart {
+  const _ReadPart(this.part, this.data, this.version);
+
+  final SnapshotPart part;
+  final Object? data;
+  final int version;
 }

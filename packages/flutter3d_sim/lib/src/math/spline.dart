@@ -365,16 +365,16 @@ final class CatmullRom {
   }
 
   /// Splits the internal parameter into which segment and how far into it.
-  (int, double) _segmentAt(double u) {
+  _SegmentPoint _segmentAt(double u) {
     final wrapped = _wrapU(u);
     var index = wrapped.floor();
     if (index >= segmentCount) index = segmentCount - 1;
     if (index < 0) index = 0;
-    return (index, wrapped - index);
+    return _SegmentPoint(index, wrapped - index);
   }
 
   void _evaluate(double u, Vector3 out) {
-    final (index, t) = _segmentAt(u);
+    final _SegmentPoint(:index, :t) = _segmentAt(u);
     final p0 = _controlPoint(index - 1);
     final p1 = _controlPoint(index);
     final p2 = _controlPoint(index + 1);
@@ -404,7 +404,7 @@ final class CatmullRom {
   }
 
   void _derivative(double u, Vector3 out) {
-    final (index, t) = _segmentAt(u);
+    final _SegmentPoint(:index, :t) = _segmentAt(u);
     final p0 = _controlPoint(index - 1);
     final p1 = _controlPoint(index);
     final p2 = _controlPoint(index + 1);
@@ -433,7 +433,7 @@ final class CatmullRom {
   }
 
   void _secondDerivative(double u, Vector3 out) {
-    final (index, t) = _segmentAt(u);
+    final _SegmentPoint(:index, :t) = _segmentAt(u);
     final p0 = _controlPoint(index - 1);
     final p1 = _controlPoint(index);
     final p2 = _controlPoint(index + 1);
@@ -465,4 +465,13 @@ final class CatmullRom {
   final Vector3 _first = Vector3.zero();
   final Vector3 _second = Vector3.zero();
   final Vector3 _probe = Vector3.zero();
+}
+
+/// Where an internal parameter falls: the segment's [index] and the fraction
+/// [t] of the way through it, nought to one.
+final class _SegmentPoint {
+  const _SegmentPoint(this.index, this.t);
+
+  final int index;
+  final double t;
 }

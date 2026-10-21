@@ -365,16 +365,17 @@ final class Sequence {
 
     // Each object of the list at [value] with its index in it, so that a
     // problem further down still says which row it is in.
-    List<(int, Map<Object?, Object?>)> rows(Object? value, String where) {
-      if (value == null) return const <(int, Map<Object?, Object?>)>[];
+    List<_Row> rows(Object? value, String where) {
+      if (value == null) return const <_Row>[];
       if (value is! List) {
         problems.add('$where: a list');
-        return const <(int, Map<Object?, Object?>)>[];
+        return const <_Row>[];
       }
-      final out = <(int, Map<Object?, Object?>)>[];
-      for (final (i, row) in value.indexed) {
+      final out = <_Row>[];
+      for (var i = 0; i < value.length; i++) {
+        final row = value[i];
         if (row is Map) {
-          out.add((i, row));
+          out.add(_Row(i, row));
         } else {
           problems.add('$where[$i]: an object');
         }
@@ -408,7 +409,10 @@ final class Sequence {
         problems.add('sequence.camera: an object');
       } else {
         ease = camera['ease'] == true;
-        for (final (i, row) in rows(camera['keys'], 'camera.keys')) {
+        for (final _Row(index: i, :row) in rows(
+          camera['keys'],
+          'camera.keys',
+        )) {
           final where = 'camera.keys[$i]';
           final step = moment(row, 't', where);
           final at = vector(row, 'at', where);
@@ -434,7 +438,7 @@ final class Sequence {
     }
 
     final subtitles = <SubtitleCue>[];
-    for (final (i, row) in rows(json['subtitles'], 'subtitles')) {
+    for (final _Row(index: i, :row) in rows(json['subtitles'], 'subtitles')) {
       final where = 'subtitles[$i]';
       final from = moment(row, 'from', where);
       final to = moment(row, 'to', where);
@@ -449,7 +453,7 @@ final class Sequence {
     }
 
     final fades = <FadeKey>[];
-    for (final (i, row) in rows(json['fade'], 'fade')) {
+    for (final _Row(index: i, :row) in rows(json['fade'], 'fade')) {
       final where = 'fade[$i]';
       final step = moment(row, 't', where);
       final value = number(row, 'value', where);
@@ -466,7 +470,7 @@ final class Sequence {
     }
 
     final signals = <SignalCue>[];
-    for (final (i, row) in rows(json['signals'], 'signals')) {
+    for (final _Row(index: i, :row) in rows(json['signals'], 'signals')) {
       final where = 'signals[$i]';
       final step = moment(row, 't', where);
       final name = row['name'];
@@ -486,16 +490,17 @@ final class Sequence {
     }
     // Stable, so two signals on one step fire in the order they were written.
     final ordered = <SignalCue>[
-      for (final (_, signal)
-          in (signals.indexed.toList()..sort(
-            (a, b) =>
-                a.$2.step != b.$2.step ? a.$2.step - b.$2.step : a.$1 - b.$1,
-          )))
-        signal,
+      for (final i
+          in List<int>.generate(signals.length, (i) => i)..sort(
+            (a, b) => signals[a].step != signals[b].step
+                ? signals[a].step - signals[b].step
+                : a - b,
+          ))
+        signals[i],
     ];
 
     final cues = <ActorCue>[];
-    for (final (i, row) in rows(json['actors'], 'actors')) {
+    for (final _Row(index: i, :row) in rows(json['actors'], 'actors')) {
       final where = 'actors[$i]';
       final step = moment(row, 't', where);
       final actor = row['actor'];
@@ -538,12 +543,13 @@ final class Sequence {
     }
     // Stable, as the signals are.
     final orderedCues = <ActorCue>[
-      for (final (_, cue)
-          in (cues.indexed.toList()..sort(
-            (a, b) =>
-                a.$2.step != b.$2.step ? a.$2.step - b.$2.step : a.$1 - b.$1,
-          )))
-        cue,
+      for (final i
+          in List<int>.generate(cues.length, (i) => i)..sort(
+            (a, b) => cues[a].step != cues[b].step
+                ? cues[a].step - cues[b].step
+                : a - b,
+          ))
+        cues[i],
     ];
 
     if (problems.isNotEmpty) {
@@ -577,4 +583,13 @@ final class Sequence {
 
   /// Whether the cutscene says where the camera is.
   bool get hasCamera => cameraKeys.isNotEmpty;
+}
+
+/// An object of a list in a sequence document, with its [index] in the list
+/// so a problem further down still says which row it is in.
+final class _Row {
+  const _Row(this.index, this.row);
+
+  final int index;
+  final Map<Object?, Object?> row;
 }

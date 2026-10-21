@@ -63,11 +63,11 @@ List<int>? collapse({
     for (var side = 0; side < 4; side++)
       <int>[
         for (final tile in tiles)
-          tiles.indexed.fold(
+          Iterable<int>.generate(tiles.length).fold(
             0,
-            (int mask, (int, WfcTile) other) =>
-                other.$2.sockets[(side + 2) % 4] == tile.sockets[side]
-                ? mask | (1 << other.$1)
+            (int mask, int other) =>
+                tiles[other].sockets[(side + 2) % 4] == tile.sockets[side]
+                ? mask | (1 << other)
                 : mask,
           ),
       ],

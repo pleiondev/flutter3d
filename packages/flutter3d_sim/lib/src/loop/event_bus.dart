@@ -109,7 +109,7 @@ final class EventBus extends EventRegistry {
     return taken;
   }
 
-  final List<(BusEvent, int)> _framePublished = <(BusEvent, int)>[];
+  final List<_FrameEvent> _framePublished = <_FrameEvent>[];
   final Map<int, List<_Shown>> _shown = <int, List<_Shown>>{};
 
   @override
@@ -225,7 +225,8 @@ final class EventBus extends EventRegistry {
       _inStep ? _publishStep(event) : publishFrame(event);
 
   /// Publishes [event] onto the frame channel, whatever is running.
-  void publishFrame(BusEvent event) => _framePublished.add((event, _step));
+  void publishFrame(BusEvent event) =>
+      _framePublished.add(_FrameEvent(event, _step));
 
   void _publishStep(BusEvent event) {
     assert(
@@ -362,10 +363,10 @@ final class EventBus extends EventRegistry {
       }
       _shown.removeWhere((at, _) => at < step.step - reconcileWindow);
     }
-    final published = List<(BusEvent, int)>.of(_framePublished);
+    final published = List<_FrameEvent>.of(_framePublished);
     _framePublished.clear();
     for (var i = 0; i < published.length; i++) {
-      final (event, step) = published[i];
+      final _FrameEvent(:event, :step) = published[i];
       _fan(_frameSubscribers, event, step, i, false);
     }
   }
@@ -552,6 +553,14 @@ final class _Shown {
 
   final BusEvent event;
   final int digest;
+}
+
+/// A frame-channel [event] and the [step] it was published during.
+final class _FrameEvent {
+  const _FrameEvent(this.event, this.step);
+
+  final BusEvent event;
+  final int step;
 }
 
 abstract base class _Subscriber {

@@ -24,7 +24,7 @@ Future<IsolateLink> openIsolateLink(
   final inbox = ReceivePort();
   final errors = ReceivePort();
   final exits = ReceivePort();
-  final ready = Completer<(SendPort, SimulationVersion, PublishedState)>();
+  final ready = Completer<_Ready>();
   final link = _NativeLink(<ReceivePort>[inbox, errors, exits]);
 
   inbox.listen((Object? message) {
@@ -38,11 +38,15 @@ Future<IsolateLink> openIsolateLink(
           final Object? state,
         ]:
           try {
-            ready.complete((
-              port,
-              SimulationVersion.fromJson(version.cast<String, Object?>()),
-              PublishedState.fromWire(state),
-            ));
+            ready.complete(
+              _Ready(
+                port,
+                LinkGreeting(
+                  SimulationVersion.fromJson(version.cast<String, Object?>()),
+                  PublishedState.fromWire(state),
+                ),
+              ),
+            );
           } on Object catch (error, stack) {
             ready.completeError(error, stack);
           }
@@ -81,7 +85,7 @@ Future<IsolateLink> openIsolateLink(
   try {
     isolate = await Isolate.spawn<_Start>(
       _work,
-      (inbox.sendPort, factory, arguments, ownsClock),
+      _Start(inbox.sendPort, factory, arguments, ownsClock: ownsClock),
       debugName: debugName,
       onError: errors.sendPort,
       onExit: exits.sendPort,
@@ -91,11 +95,11 @@ Future<IsolateLink> openIsolateLink(
     rethrow;
   }
   try {
-    final (port, version, state) = await ready.future;
+    final _Ready(:port, :greeting) = await ready.future;
     return link
       .._isolate = isolate
       .._port = port
-      ..first = (version, state);
+      ..first = greeting;
   } on Object {
     isolate.kill(priority: Isolate.immediate);
     link._closePorts();
@@ -114,7 +118,7 @@ final class _NativeLink extends IsolateLink {
   void Function(List<Object?> message)? _onMessage;
 
   @override
-  late final (SimulationVersion, PublishedState) first;
+  late final LinkGreeting first;
 
   @override
   void listen(void Function(List<Object?> message) onMessage) {
@@ -167,12 +171,33 @@ final class _NativeLink extends IsolateLink {
 
 /// What the spawned isolate is handed: where to answer, how to build the
 /// simulation and from what, and whether it keeps its own clock.
-typedef _Start = (SendPort, SimulationFactory, Object?, bool);
+final class _Start {
+  const _Start(
+    this.reply,
+    this.factory,
+    this.arguments, {
+    required this.ownsClock,
+  });
+
+  final SendPort reply;
+  final SimulationFactory factory;
+  final Object? arguments;
+  final bool ownsClock;
+}
+
+/// The simulation's ready message: the [port] to talk to it on, and what it
+/// said first.
+final class _Ready {
+  const _Ready(this.port, this.greeting);
+
+  final SendPort port;
+  final LinkGreeting greeting;
+}
 
 /// The simulation's side: builds it, then answers the view's messages until
 /// it is told to close.
 void _work(_Start start) {
-  final (reply, factory, arguments, ownsClock) = start;
+  final _Start(:reply, :factory, :arguments, :ownsClock) = start;
   final setup = factory(arguments);
   final loop = setup.loop;
   final handle = setup.local();

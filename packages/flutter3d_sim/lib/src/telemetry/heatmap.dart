@@ -147,11 +147,11 @@ final class Heatmap {
     Iterable<String> outcomeNames = const <String>[],
   }) {
     final listed = trails.toList();
-    final samples = <(int, int), int>{};
-    final runsThrough = <(int, int), Set<int>>{};
+    final samples = <_Cell, int>{};
+    final runsThrough = <_Cell, Set<int>>{};
     for (final trail in listed) {
       for (final TrailPoint(:x, :z) in trail.positions) {
-        final cell = ((x / cellSize).floor(), (z / cellSize).floor());
+        final cell = _Cell((x / cellSize).floor(), (z / cellSize).floor());
         samples[cell] = (samples[cell] ?? 0) + 1;
         (runsThrough[cell] ??= <int>{}).add(trail.run);
       }
@@ -159,12 +159,12 @@ final class Heatmap {
     return Heatmap(
       cellSize: cellSize,
       cells: <HeatmapCell>[
-        for (final MapEntry(key: (x, z), value: count) in samples.entries)
+        for (final MapEntry(key: cell, value: count) in samples.entries)
           HeatmapCell(
-            x: x,
-            z: z,
+            x: cell.x,
+            z: cell.z,
             samples: count,
-            runs: runsThrough[(x, z)]!.length,
+            runs: runsThrough[cell]!.length,
           ),
       ],
       ends: <HeatmapEnd>[
@@ -276,4 +276,19 @@ final class Heatmap {
     ],
     'outcomes': outcomes,
   };
+}
+
+/// A square of a [Heatmap] while it is binned: column [x], row [z]. Equal
+/// by value, since it keys the bin maps.
+final class _Cell {
+  const _Cell(this.x, this.z);
+
+  final int x, z;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Cell && other.x == x && other.z == z;
+
+  @override
+  int get hashCode => Object.hash(x, z);
 }

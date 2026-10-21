@@ -935,7 +935,7 @@ final class EngineLoop extends LoopRegistry {
     final StepDivergence? divergence;
     final StepEventSummary summary;
     if (checked) {
-      (summary, divergence) = _checkedStep(check);
+      _CheckedStep(:summary, :divergence) = _checkedStep(check);
     } else {
       events._beginStep(_step, resimulated: resimulated);
       _runStepPhases(resimulated, null);
@@ -995,7 +995,7 @@ final class EngineLoop extends LoopRegistry {
 
   /// One step run twice from the same state — see [DeterminismCheck]. The
   /// second run is the real one; the first is put back before it.
-  (StepEventSummary, StepDivergence?) _checkedStep(DeterminismCheck check) {
+  _CheckedStep _checkedStep(DeterminismCheck check) {
     if (check.capture == null && snapshots.holdsNothing) {
       // Refused rather than passed: a check of a world with nothing in it
       // agrees with itself whatever the systems do, and a green check that
@@ -1035,7 +1035,7 @@ final class EngineLoop extends LoopRegistry {
     final secondEnd = digestState();
 
     if (restored != start) {
-      return (
+      return _CheckedStep(
         summary,
         StepDivergence(
           step: _step,
@@ -1048,14 +1048,14 @@ final class EngineLoop extends LoopRegistry {
         ),
       );
     }
-    final systems = <(LoopPhase, _System)>[
+    final systems = <_PhasedSystem>[
       for (final run in _stepRuns)
-        for (final system in run.systems) (run.phase, system),
+        for (final system in run.systems) _PhasedSystem(run.phase, system),
     ];
     for (var i = 0; i < systems.length && i < first.length; i++) {
       if (first[i] == second[i]) continue;
-      final (phase, system) = systems[i];
-      return (
+      final _PhasedSystem(:phase, :system) = systems[i];
+      return _CheckedStep(
         summary,
         StepDivergence(
           step: _step,
@@ -1072,7 +1072,7 @@ final class EngineLoop extends LoopRegistry {
       );
     }
     if (firstEvents != summary.digest) {
-      return (
+      return _CheckedStep(
         summary,
         StepDivergence(
           step: _step,
@@ -1084,7 +1084,7 @@ final class EngineLoop extends LoopRegistry {
       );
     }
     if (firstEnd != secondEnd) {
-      return (
+      return _CheckedStep(
         summary,
         StepDivergence(
           step: _step,
@@ -1095,7 +1095,7 @@ final class EngineLoop extends LoopRegistry {
         ),
       );
     }
-    return (summary, null);
+    return _CheckedStep(summary, null);
   }
 
   /// Applies what is due before step [_step]: a replay's scheduled changes,
@@ -1580,6 +1580,23 @@ final class _Phase extends _Entry {
   final LoopPhase phase;
   final List<String> after;
   final List<String> before;
+}
+
+/// What a checked step hands back: the step's events, and where its two runs
+/// parted, or null when they agreed.
+final class _CheckedStep {
+  const _CheckedStep(this.summary, this.divergence);
+
+  final StepEventSummary summary;
+  final StepDivergence? divergence;
+}
+
+/// A step system with the phase it runs in.
+final class _PhasedSystem {
+  const _PhasedSystem(this.phase, this.system);
+
+  final LoopPhase phase;
+  final _System system;
 }
 
 final class _System extends _Entry {

@@ -412,7 +412,8 @@ final class LevelVisibility extends FormatDocument {
     final slotCount = countX * countY * countZ;
     final cells = Int32List(slotCount)..fillRange(0, slotCount, -1);
     final samples = <List<Vector3>>[];
-    final coords = <(int, int, int)>[];
+    // Each open cell's column, row and layer, by its index in [samples].
+    final cellX = <int>[], cellY = <int>[], cellZ = <int>[];
     for (var z = 0; z < countZ; z++) {
       for (var y = 0; y < countY; y++) {
         for (var x = 0; x < countX; x++) {
@@ -437,7 +438,9 @@ final class LevelVisibility extends FormatDocument {
           if (points.isEmpty) continue;
           cells[x + countX * (y + countY * z)] = samples.length;
           samples.add(points);
-          coords.add((x, y, z));
+          cellX.add(x);
+          cellY.add(y);
+          cellZ.add(z);
         }
       }
     }
@@ -460,12 +463,10 @@ final class LevelVisibility extends FormatDocument {
     final direction = Vector3.zero();
     for (var a = 0; a < samples.length; a++) {
       see(a, a);
-      final (ax, ay, az) = coords[a];
       for (var b = a + 1; b < samples.length; b++) {
-        final (bx, by, bz) = coords[b];
-        if ((ax - bx).abs() <= 1 &&
-            (ay - by).abs() <= 1 &&
-            (az - bz).abs() <= 1) {
+        if ((cellX[a] - cellX[b]).abs() <= 1 &&
+            (cellY[a] - cellY[b]).abs() <= 1 &&
+            (cellZ[a] - cellZ[b]).abs() <= 1) {
           see(a, b);
           continue;
         }

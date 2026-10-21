@@ -374,15 +374,12 @@ Level? _attempt(LevelRules rules, int seed) {
       if (exits(cell) & (1 << side) == 0) continue;
       final half = rules.room / 2.0;
       final there = center(next);
-      final (from, to) = side == 1
-          ? (
-              <num>[at[0] + half, 0.0, at[2]],
-              <num>[there[0] - half, 0.0, at[2]],
-            )
-          : (
-              <num>[at[0], 0.0, at[2] + half],
-              <num>[at[0], 0.0, there[2] - half],
-            );
+      final from = side == 1
+          ? <num>[at[0] + half, 0.0, at[2]]
+          : <num>[at[0], 0.0, at[2] + half];
+      final to = side == 1
+          ? <num>[there[0] - half, 0.0, at[2]]
+          : <num>[at[0], 0.0, there[2] - half];
       recipes.add(<String, Object?>{
         'kind': 'corridor',
         'seed': seed * 1000 + count + cell * 2 + side,
@@ -411,7 +408,8 @@ Level? _attempt(LevelRules rules, int seed) {
     if (cell == start) {
       entities.add(<String, Object?>{'type': 'player_spawn', 'at': at});
     } else {
-      for (final (index, row) in rules.perRoom.indexed) {
+      for (var index = 0; index < rules.perRoom.length; index++) {
+        final row = rules.perRoom[index];
         recipes.add(<String, Object?>{
           'kind': 'scatter',
           'seed': seed * 1000 + 3 * count + cell * 16 + index,

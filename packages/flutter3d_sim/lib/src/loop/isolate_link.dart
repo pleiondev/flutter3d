@@ -44,6 +44,19 @@ abstract final class LinkWords {
   static const String exited = 'exited';
 }
 
+/// What a simulation says first over the link: its version and the state it
+/// published first. Not exported.
+final class LinkGreeting {
+  /// The [simulation]'s version and its [published] state.
+  const LinkGreeting(this.simulation, this.published);
+
+  /// The simulation's version.
+  final SimulationVersion simulation;
+
+  /// The state the simulation published first.
+  final PublishedState published;
+}
+
 /// The view's end of the link to a simulation's isolate. Not exported: made
 /// by `openIsolateLink`, held by `IsolateSimulation`.
 abstract base class IsolateLink {
@@ -52,7 +65,7 @@ abstract base class IsolateLink {
 
   /// The simulation's version and the state it published first, as its
   /// [LinkWords.ready] message said.
-  (SimulationVersion, PublishedState) get first;
+  LinkGreeting get first;
 
   /// Starts handing every message after [LinkWords.ready] to [onMessage],
   /// those that arrived before this first.

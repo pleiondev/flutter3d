@@ -17,7 +17,7 @@ Future<Generated> generateOffThread(
       seed: seed,
       attempts: attempts,
     );
-    return (level: level?.toJson(), seed: made, says: says);
+    return _GeneratedDocument(level: level?.toJson(), seed: made, says: says);
   });
   return Generated(
     level: switch (made.level) {
@@ -27,4 +27,17 @@ Future<Generated> generateOffThread(
     seed: made.seed,
     says: made.says,
   );
+}
+
+/// A [Generated] as an isolate carries it back: the level as its document.
+final class _GeneratedDocument {
+  const _GeneratedDocument({
+    required this.level,
+    required this.seed,
+    required this.says,
+  });
+
+  final Map<String, Object?>? level;
+  final int seed;
+  final String says;
 }

@@ -203,11 +203,11 @@ String? _placeOf(
 ) {
   final template = prefabs[prefab];
   if (template == null || stack.contains(prefab)) return null;
-  final hit = template.entities.indexed
-      .where(((int, EntityDef) it) => it.$2.id == segments.first)
-      .firstOrNull;
-  if (hit == null) return null;
-  final (index, entity) = hit;
+  final index = template.entities.indexWhere(
+    (EntityDef it) => it.id == segments.first,
+  );
+  if (index < 0) return null;
+  final entity = template.entities[index];
   if (segments.length == 1) return '#$index';
   final nested = entity.properties['prefab'];
   if (nested is! String) return null;

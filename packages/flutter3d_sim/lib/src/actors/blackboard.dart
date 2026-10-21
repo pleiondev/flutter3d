@@ -251,16 +251,20 @@ final class Blackboard {
       final names = <String, BehaviorStatus>{
         for (final status in BehaviorStatus.values) status.name: status,
       };
-      final read = <(int, BehaviorStatus)>[
-        for (var i = 0; i < path.length; i++)
-          if (path[i] case final num index)
-            if (names[statuses[i]] case final BehaviorStatus status)
-              (index.toInt(), status),
-      ];
+      final readPath = <int>[];
+      final readStatuses = <BehaviorStatus>[];
+      for (var i = 0; i < path.length; i++) {
+        if (path[i] case final num index) {
+          if (names[statuses[i]] case final BehaviorStatus status) {
+            readPath.add(index.toInt());
+            readStatuses.add(status);
+          }
+        }
+      }
       // All or nothing: half a path would act on a leaf the tree never chose.
-      if (read.length == path.length) {
-        board.path.addAll(read.map((entry) => entry.$1));
-        board.statuses.addAll(read.map((entry) => entry.$2));
+      if (readPath.length == path.length) {
+        board.path.addAll(readPath);
+        board.statuses.addAll(readStatuses);
       }
     }
     return board;

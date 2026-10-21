@@ -507,11 +507,11 @@ final class Demo {
     }
     // A reserved list's entries this build can read become its own types;
     // the rest, a later build's shape, are kept as they were written.
-    final (externalInputs, unreadInputs) = _split(
+    final _Split(taken: externalInputs, kept: unreadInputs) = _split(
       json['externalInputs'],
       ExternalStateInput.fromJson,
     );
-    final (probeEntries, unreadProbes) = _split(
+    final _Split(taken: probeEntries, kept: unreadProbes) = _split(
       json['probes'],
       ProbeReading.fromJson,
     );
@@ -598,11 +598,10 @@ final class Demo {
 
   /// The entries of a reserved list [raw] that [read] takes, and the ones
   /// it refuses, each as written. Shape is [_checkSteps]'s to refuse.
-  static (List<Object?>, List<Object?>) _split(
-    Object? raw,
-    Object Function(Object? json) read,
-  ) {
-    if (raw is! List) return (const <Object?>[], const <Object?>[]);
+  static _Split _split(Object? raw, Object Function(Object? json) read) {
+    if (raw is! List) {
+      return const _Split(taken: <Object?>[], kept: <Object?>[]);
+    }
     final taken = <Object?>[];
     final kept = <Object?>[];
     for (final entry in raw) {
@@ -613,7 +612,7 @@ final class Demo {
         kept.add(entry);
       }
     }
-    return (taken, kept);
+    return _Split(taken: taken, kept: kept);
   }
 
   /// A reserved field ([formatVersion] 5), when there: a list of objects
@@ -719,6 +718,18 @@ final class Demo {
     }
     return List<DemoLevelSwap>.unmodifiable(swaps);
   }
+}
+
+/// A reserved list split by [Demo._split]: what this build reads and what it
+/// keeps for a later one.
+final class _Split {
+  const _Split({required this.taken, required this.kept});
+
+  /// The entries this build reads, each as written.
+  final List<Object?> taken;
+
+  /// The entries it refuses, kept for a later build.
+  final List<Object?> kept;
 }
 
 /// One level put under a recorded run: [level] took effect before step

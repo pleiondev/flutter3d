@@ -894,7 +894,7 @@ final class ActorSystem {
   ) {
     final here = body.position;
     final reach = avoid.neighborDistance * avoid.neighborDistance;
-    final near = <(double, int, AvoidanceNeighbor)>[];
+    final near = <_Near>[];
     for (final other in actors) {
       final them = other.body;
       if (identical(other, actor) || them == null || !other.isAlive) continue;
@@ -902,20 +902,26 @@ final class ActorSystem {
       final dz = them.position.z - here.z;
       final d = dx * dx + dz * dz;
       if (d > reach) continue;
-      near.add((
-        d,
-        other.ordinal,
-        AvoidanceNeighbor(
-          x: them.position.x,
-          z: them.position.z,
-          vx: them.velocity.x,
-          vz: them.velocity.z,
-          radius: them.shape.boundsHalfExtents.x,
+      near.add(
+        _Near(
+          d,
+          other.ordinal,
+          AvoidanceNeighbor(
+            x: them.position.x,
+            z: them.position.z,
+            vx: them.velocity.x,
+            vz: them.velocity.z,
+            radius: them.shape.boundsHalfExtents.x,
+          ),
         ),
-      ));
+      );
     }
     if (near.isEmpty) return;
-    near.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2 - b.$2);
+    near.sort(
+      (a, b) => a.distance2 != b.distance2
+          ? a.distance2.compareTo(b.distance2)
+          : a.ordinal - b.ordinal,
+    );
     final speed = body.settings.walkSpeed;
     final AvoidanceVelocity(x: vx, z: vz) = avoid.velocity(
       x: here.x,
@@ -927,7 +933,7 @@ final class ActorSystem {
       prefX: _wish.x * speed,
       prefZ: _wish.z * speed,
       neighbors: <AvoidanceNeighbor>[
-        for (final n in near.take(avoid.maxNeighbors)) n.$3,
+        for (final n in near.take(avoid.maxNeighbors)) n.neighbor,
       ],
       dt: dt,
     );
@@ -1156,4 +1162,14 @@ abstract base mixin class ActorDirector {
 
   /// Steers a directed actor through [it], as a brain's `act` would.
   void steer(Mind it);
+}
+
+/// Another actor near enough to steer round: its squared [distance2] in
+/// square metres, its [ordinal] to break ties, and how the avoidance sees it.
+final class _Near {
+  const _Near(this.distance2, this.ordinal, this.neighbor);
+
+  final double distance2;
+  final int ordinal;
+  final AvoidanceNeighbor neighbor;
 }

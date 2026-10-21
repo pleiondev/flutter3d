@@ -45,11 +45,11 @@ abstract final class LevelIds {
     required T Function(T item, String id) withId,
     required Set<String> taken,
   }) => <T>[
-    for (final (index, item) in items.indexed)
-      if (taken.add(idOf(item)))
-        item
+    for (var index = 0; index < items.length; index++)
+      if (taken.add(idOf(items[index])))
+        items[index]
       else
-        withId(item, _salted(idOf(item), index, taken)),
+        withId(items[index], _salted(idOf(items[index]), index, taken)),
   ];
 
   static String _salted(String id, int index, Set<String> taken) {

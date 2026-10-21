@@ -97,6 +97,30 @@ final class BrushFace {
       'halfU: $halfU, halfV: $halfV)';
 }
 
+/// Where a face reads its baked light — null for none — and whether it has
+/// to measure its corners rather than count them off its own rectangle.
+final class _Placement {
+  const _Placement(this.placed, {required this.measured});
+
+  final LightmapFace? placed;
+  final bool measured;
+}
+
+/// A corner of a face's rectangle, as signs along its u and v axes.
+final class _Corner {
+  const _Corner(this.su, this.sv);
+
+  final double su, sv;
+}
+
+/// A face's four corners, wound round it.
+const List<_Corner> _corners = <_Corner>[
+  _Corner(-1.0, -1.0),
+  _Corner(1.0, -1.0),
+  _Corner(1.0, 1.0),
+  _Corner(-1.0, 1.0),
+];
+
 /// Turns a level's brushes into drawable triangles.
 ///
 /// ## UVs come from world space
@@ -241,20 +265,25 @@ final class BrushGeometry {
     // level built without a hole in it does and what every recorded picture
     // was drawn with; a piece of a cut brush is a smaller rectangle somewhere
     // inside a planned one, so it measures.
-    (LightmapFace?, bool) placeOf(BrushFace face) {
+    _Placement placeOf(BrushFace face) {
       final layout = lightmap;
-      if (layout == null) return (null, false);
-      if (origins == null) return (layout.faceOf(face.brush, face.face), false);
+      if (layout == null) return const _Placement(null, measured: false);
+      if (origins == null) {
+        return _Placement(
+          layout.faceOf(face.brush, face.face),
+          measured: false,
+        );
+      }
       final planned = layout.faceOf(origins[face.brush], face.face);
       final kept =
           planned != null &&
           layout.isOnPlane(planned, face.centerX, face.centerY, face.centerZ);
-      return (kept ? planned : null, true);
+      return _Placement(kept ? planned : null, measured: true);
     }
 
     for (final face in blockFaces(level)) {
       final brush = level.brushes[face.brush];
-      final (placed, measured) = placeOf(face);
+      final _Placement(:placed, :measured) = placeOf(face);
       _emitFace(
         face,
         level.materialFor(brush),
@@ -350,21 +379,18 @@ final class BrushGeometry {
     final halfV = face.halfV;
 
     final first = out.vertexCount;
-    for (final (su, sv) in const <(double, double)>[
-      (-1.0, -1.0),
-      (1.0, -1.0),
-      (1.0, 1.0),
-      (-1.0, 1.0),
-    ]) {
+    for (final _Corner(:su, :sv) in _corners) {
       final x = centerX + u.x * halfU * su + v.x * halfV * sv;
       final y = centerY + u.y * halfU * su + v.y * halfV * sv;
       final z = centerZ + u.z * halfU * su + v.z * halfV * sv;
-      final LightmapUv(u: lu, v: lv) = switch ((lightmap, placed)) {
-        (final layout?, final at?) =>
-          measured ? layout.uvOfPoint(at, x, y, z) : layout.uvAt(at, su, sv),
-        (final layout?, null) => layout.neutralUv,
-        _ => const LightmapUv(u: 0.0, v: 0.0),
-      };
+      final layout = lightmap, at = placed;
+      final LightmapUv(u: lu, v: lv) = layout == null
+          ? const LightmapUv(u: 0.0, v: 0.0)
+          : at == null
+          ? layout.neutralUv
+          : measured
+          ? layout.uvOfPoint(at, x, y, z)
+          : layout.uvAt(at, su, sv);
 
       out.addVertex(
         x,
@@ -428,12 +454,7 @@ final class BrushGeometry {
     final halfV = math.sqrt(half[axis] * half[axis] + half.y * half.y);
 
     final first = out.vertexCount;
-    for (final (su, sv) in const <(double, double)>[
-      (-1.0, -1.0),
-      (1.0, -1.0),
-      (1.0, 1.0),
-      (-1.0, 1.0),
-    ]) {
+    for (final _Corner(:su, :sv) in _corners) {
       final x = center.x + u.x * halfU * su + v.x * halfV * sv;
       final y = center.y + u.y * halfU * su + v.y * halfV * sv;
       final z = center.z + u.z * halfU * su + v.z * halfV * sv;

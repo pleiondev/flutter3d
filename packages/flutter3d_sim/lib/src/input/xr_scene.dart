@@ -157,15 +157,15 @@ final class XrPlane {
     final center = pose.position;
     final min = Vector3.all(double.infinity);
     final max = Vector3.all(double.negativeInfinity);
-    for (final (x, y, z) in <(double, double, double)>[
-      for (final sx in const <double>[-0.5, 0.5])
-        for (final sz in const <double>[-0.5, 0.5])
-          for (final sy in <double>[0.0, -thickness])
-            (sx * width, sy, sz * depth),
-    ]) {
-      final corner = turn.transformed(Vector3(x, y, z))..add(center);
-      Vector3.min(min, corner, min);
-      Vector3.max(max, corner, max);
+    for (final sx in const <double>[-0.5, 0.5]) {
+      for (final sz in const <double>[-0.5, 0.5]) {
+        for (final sy in <double>[0.0, -thickness]) {
+          final corner = turn.transformed(Vector3(sx * width, sy, sz * depth))
+            ..add(center);
+          Vector3.min(min, corner, min);
+          Vector3.max(max, corner, max);
+        }
+      }
     }
     return Collider(
       shape: CollisionBox.size(max - min),

@@ -313,14 +313,14 @@ final class EcsWorld extends SimWorld {
         final encoded = codec.encode(value.value);
         // What a later build wrote into the row and this one did not read
         // goes back out, under the codec's own keys.
-        rows['${value.key}'] = switch ((encoded, store.unread[value.key])) {
-          (final Map<Object?, Object?> own, final Map<String, Object?> kept) =>
-            <String, Object?>{
-              ...kept,
-              for (final e in own.entries) '${e.key}': e.value,
-            },
-          _ => encoded,
-        };
+        final kept = store.unread[value.key];
+        rows['${value.key}'] =
+            encoded is Map<Object?, Object?> && kept is Map<String, Object?>
+            ? <String, Object?>{
+                ...kept,
+                for (final e in encoded.entries) '${e.key}': e.value,
+              }
+            : encoded;
       }
       components[codec.id] = rows;
       if (codec.version != 1) versions[codec.id] = codec.version;
@@ -661,13 +661,22 @@ final class _Commands extends SimCommands {
       _world._commands.add(() => change(_world));
 }
 
+/// A query's condition that a component of [type] changed at or after step
+/// [since], or the world's change step when null.
+final class _Changed {
+  const _Changed(this.type, this.since);
+
+  final Type type;
+  final int? since;
+}
+
 final class _Query extends SimQuery {
   _Query(this._world);
 
   final EcsWorld _world;
   final List<Type> _having = <Type>[];
   final List<Type> _without = <Type>[];
-  final List<(Type, int?)> _changed = <(Type, int?)>[];
+  final List<_Changed> _changed = <_Changed>[];
 
   @override
   SimQuery having<T extends Object>() {
@@ -683,7 +692,7 @@ final class _Query extends SimQuery {
 
   @override
   SimQuery changed<T extends Object>({int? since}) {
-    _changed.add((T, since));
+    _changed.add(_Changed(T, since));
     return this;
   }
 
@@ -700,7 +709,7 @@ final class _Query extends SimQuery {
       final store =
           world._stores[i < _having.length
               ? _having[i]
-              : _changed[i - _having.length].$1];
+              : _changed[i - _having.length].type];
       if (store == null) return const <Entity>[];
       if (smallest == null || store.values.length < smallest.values.length) {
         smallest = store;
@@ -743,7 +752,7 @@ final class _Query extends SimQuery {
       }
     }
     for (var i = 0; i < _changed.length; i++) {
-      final (type, since) = _changed[i];
+      final _Changed(:type, :since) = _changed[i];
       final at = world._stores[type]!.changedAt[index];
       if (at == null || at < (since ?? world._changeStep)) return false;
     }

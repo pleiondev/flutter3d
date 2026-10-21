@@ -28,7 +28,12 @@ Heightfield erodeThermally(
   final h = field.rows;
   final heights = field.copyOfSamples();
   final moved = Float32List(w * h);
-  const offsets = <(int, int)>[(1, 0), (-1, 0), (0, 1), (0, -1)];
+  const offsets = <_Offset>[
+    _Offset(1, 0),
+    _Offset(-1, 0),
+    _Offset(0, 1),
+    _Offset(0, -1),
+  ];
   for (var pass = 0; pass < passes; pass++) {
     moved.fillRange(0, moved.length, 0.0);
     for (var z = 0; z < h; z++) {
@@ -38,7 +43,7 @@ Heightfield erodeThermally(
         // talus, shared out in proportion to each one's.
         var total = 0.0;
         var steepest = 0.0;
-        for (final (dx, dz) in offsets) {
+        for (final _Offset(:dx, :dz) in offsets) {
           final nx = x + dx, nz = z + dz;
           if (nx < 0 || nx >= w || nz < 0 || nz >= h) continue;
           final drop = here - heights[nz * w + nx];
@@ -50,7 +55,7 @@ Heightfield erodeThermally(
         if (total <= 0.0) continue;
         final away = rate * steepest / 2.0;
         moved[z * w + x] -= away;
-        for (final (dx, dz) in offsets) {
+        for (final _Offset(:dx, :dz) in offsets) {
           final nx = x + dx, nz = z + dz;
           if (nx < 0 || nx >= w || nz < 0 || nz >= h) continue;
           final drop = here - heights[nz * w + nx];
@@ -112,13 +117,13 @@ Heightfield erodeHydraulically(
   final random = GameRandom(seed);
 
   // Height and slope at a point between samples, bilinearly.
-  ({double height, double gx, double gz}) at(double px, double pz) {
+  _Slope at(double px, double pz) {
     final x = px.floor().clamp(0, w - 2);
     final z = pz.floor().clamp(0, h - 2);
     final u = px - x, v = pz - z;
     final a = heights[z * w + x], b = heights[z * w + x + 1];
     final c = heights[(z + 1) * w + x], d = heights[(z + 1) * w + x + 1];
-    return (
+    return _Slope(
       height:
           a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v,
       gx: (b - a) * (1 - v) + (d - c) * v,
@@ -175,6 +180,21 @@ Heightfield erodeHydraulically(
     add(px.clamp(0.0, w - 1.0), pz.clamp(0.0, h - 1.0), carried);
   }
   return _like(field, heights);
+}
+
+/// A step from a sample to a neighbour: [dx] columns and [dz] rows.
+final class _Offset {
+  const _Offset(this.dx, this.dz);
+
+  final int dx, dz;
+}
+
+/// The field's [height] at a point between samples, and its slope there,
+/// [gx] and [gz] metres of height per sample along x and z.
+final class _Slope {
+  const _Slope({required this.height, required this.gx, required this.gz});
+
+  final double height, gx, gz;
 }
 
 Heightfield _like(Heightfield field, Float32List heights) => Heightfield(

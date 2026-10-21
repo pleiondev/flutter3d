@@ -238,15 +238,16 @@ PrefabOverrides legacyOverridesToIds(
   String? resolve(String prefab, List<String> segments, List<String> stack) {
     final template = prefabs[prefab];
     if (template == null || stack.contains(prefab)) return null;
-    final hit = template.entities.indexed
+    final entities = template.entities;
+    final hit = Iterable<int>.generate(entities.length)
         .where(
-          ((int, EntityDef) it) =>
-              _legacySegment(it.$2, it.$1) == segments.first ||
-              it.$2.id == segments.first,
+          (int i) =>
+              _legacySegment(entities[i], i) == segments.first ||
+              entities[i].id == segments.first,
         )
         .firstOrNull;
     if (hit == null) return null;
-    final entity = hit.$2;
+    final entity = entities[hit];
     if (segments.length == 1) return entity.id;
     final nested = entity.properties['prefab'];
     if (entity.type != EntityTypes.prefab || nested is! String) return null;
@@ -427,10 +428,8 @@ EntityDef _placed(EntityDef entity, EntityDef parent) {
     local.y,
     cos * local.z - sin * local.x,
   );
-  final name = switch ((parent.name, entity.name)) {
-    (final String outer, final String inner) => '$outer/$inner',
-    (_, final inner) => inner,
-  };
+  final outer = parent.name, inner = entity.name;
+  final name = outer != null && inner != null ? '$outer/$inner' : inner;
   final row = entity.toJson();
   // The instance's own attributes reach every row it expands to, its keys
   // winning, as the nearer word does in an override: a pump placed as
@@ -551,7 +550,8 @@ List<LevelIssue> prefabIssues(Level level) {
     }
   }
 
-  for (final (index, entity) in level.entities.indexed) {
+  for (var index = 0; index < level.entities.length; index++) {
+    final entity = level.entities[index];
     final instance = _instanceOrNull(entity);
     if (instance == null) continue;
     look(

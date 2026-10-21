@@ -142,17 +142,19 @@ final class MaterialStateComponent {
   @override
   int get hashCode => Object.hash(state, Object.hashAllUnordered(unread.keys));
 
-  static bool _sameJson(Object? a, Object? b) => switch ((a, b)) {
-    (final Map<Object?, Object?> x, final Map<Object?, Object?> y) =>
-      x.length == y.length &&
-          x.keys.every((k) => y.containsKey(k) && _sameJson(x[k], y[k])),
-    (final List<Object?> x, final List<Object?> y) =>
-      x.length == y.length &&
+  static bool _sameJson(Object? a, Object? b) {
+    if (a is Map<Object?, Object?> && b is Map<Object?, Object?>) {
+      return a.length == b.length &&
+          a.keys.every((k) => b.containsKey(k) && _sameJson(a[k], b[k]));
+    }
+    if (a is List<Object?> && b is List<Object?>) {
+      return a.length == b.length &&
           <int>[
-            for (var i = 0; i < x.length; i++) i,
-          ].every((i) => _sameJson(x[i], y[i])),
-    _ => a == b,
-  };
+            for (var i = 0; i < a.length; i++) i,
+          ].every((i) => _sameJson(a[i], b[i]));
+    }
+    return a == b;
+  }
 
   @override
   String toString() => unread.isEmpty
