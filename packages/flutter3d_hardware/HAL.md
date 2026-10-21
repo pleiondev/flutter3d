@@ -172,7 +172,7 @@ These members have no body. A backend does not compile until each is there.
 | `TextureHandle createCubeTextureFromPixels({required int size, required TextureFormat format, required List<ByteData> faces, List<List<ByteData>>? mipLevels})` | Six faces in the order +X, −X, +Y, −Y, +Z, −Z. |
 | `TextureHandle createCubeRenderTarget({required int size, required TextureFormat format, int mipLevels = 1})` | A cube a pass draws into, face by face and level by level. |
 | `Future<void> overwriteTexture(TextureHandle target, ByteData rgba, {ScreenRect? region, int mipLevel = 0})` | RGBA8 into the base level of a texture in `readbackFormats`. |
-| `Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})` | The pixels as the passes submitted before the call left them, RGBA8, rows from the top. `readbackFormats` are the formats every device reads back, unchanged in 1.x; a device reads back more where it reports a feature for it (`floatReadback`, `depthReadback`). |
+| `Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})` | The pixels as the passes submitted before the call left them, RGBA8, rows from the top. `readbackFormats` are the formats every device reads back, unchanged in 1.x, and this member answers RGBA8 for every format. Other formats arrive as a new member with a refusing default (a readback by level, taking a `TextureCopyLocation` and an extent), gated by `floatReadback` and `depthReadback`, both reserved since 1.0.0-rc.2. |
 | `void beginFrame()` | A new frame starts; rotate whatever has to rotate. Never throws what the device said about an earlier frame (that goes to `errors` or `lost`). |
 | `void onFrameComplete(void Function() whenDone)` | Runs `whenDone` once the GPU has finished the frame being encoded. |
 | `CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)` | Opens a pass. |
@@ -281,10 +281,12 @@ otherwise; `askedBy` answers `` `GraphicsDevice.features` ``. Each carries a
   `asyncCompute`, `bindlessResources`, `conservativeRasterization`,
   `depthBounds`, `depthResolve`, `immediateData`, `meshShaders`,
   `presenterColorSpaces`, `rayQuery`, `samplerFeedback`, `shaderInt64`,
-  `variableRateShading`, `workGraphs`. `samplerFeedback` and `workGraphs`
-  are Direct3D 12's, which the other three standards lack (since
-  1.0.0-rc.1): named before the freeze so a minor can give each its
-  calls.
+  `variableRateShading`, `workGraphs`, `floatReadback`, `depthReadback`.
+  `samplerFeedback` and `workGraphs` are Direct3D 12's, which the other
+  three standards lack (since 1.0.0-rc.1): named before the freeze so a
+  minor can give each its calls. `floatReadback` and `depthReadback` (since
+  1.0.0-rc.2) gate the readback by level a minor adds; `readback` itself
+  stays RGBA8.
 
 Compare features by identity or by `name`. `DeviceFeature.values` lists all
 of them; `byName` reads a name a report wrote.
@@ -1397,6 +1399,8 @@ the backend's and the shape is unchanged: an Agility SDK build exports
 | `presenterColorSpaces` (reserved) | a presenter's swap chain with `SetColorSpace1` (scRGB, HDR10) |
 | `workGraphs` (reserved) | work graphs, `OPTIONS21.WorkGraphsTier`, a state object and `DispatchGraph` |
 | `samplerFeedback` (reserved) | `OPTIONS7.SamplerFeedbackTier`, `WriteSamplerFeedback` into a MinMip or MipRegionUsed map |
+| `floatReadback` (reserved) | always: `CopyTextureRegion` of a float texture into a readback heap, rows at 256-byte pitch |
+| `depthReadback` (reserved) | always: `CopyTextureRegion` of the depth plane of a typeless depth resource into a readback heap |
 
 ## Coverage and growth
 

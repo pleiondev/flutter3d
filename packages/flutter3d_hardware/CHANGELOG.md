@@ -15,6 +15,12 @@ and `migrate` rewrite the rest.
   has given it since compute stopped being asked where to run; it stays,
   still listed in `values` and read by `byName`, so a `switch` written
   against 1.0.0-rc.1 compiles, and goes at 2.0.0.
+- **Float and depth readback have their names, and `readback` stays
+  RGBA8.** `DeviceFeature.floatReadback` and `depthReadback` are reserved:
+  the readback by level a minor adds, taking a `TextureCopyLocation` and an
+  extent and refusing by default, is gated by them. The docs had promised
+  more formats through `readback` itself, which converts every format to
+  RGBA8 and always will in 1.x.
 - **A compute pass names its parameters as a render pass does.**
   `ComputeEncoder`'s binding methods take `shader`, `slot` (for
   `bindTexture`) and `blockName` where they took `stage`, `name` and

@@ -814,6 +814,28 @@ final class DeviceFeature extends Capability {
     FeatureStability.reserved,
   );
 
+  // 1.0.0-rc.2: the readback formats past RGBA8, named before the freeze so
+  // the readback by level that a minor adds can be gated by them.
+
+  /// Reading a float colour texture (`r16Float`, `r32Float`, `rgba16Float`
+  /// and their kin) back to the host as its own texels, not converted to
+  /// RGBA8 as `GraphicsDevice.readback` converts every format. Arrives with
+  /// a new member that takes a `TextureCopyLocation` and an extent and
+  /// refuses by default; `readback` itself stays RGBA8.
+  static const floatReadback = DeviceFeature._(
+    'float-readback',
+    FeatureStability.reserved,
+  );
+
+  /// Reading a depth texture back to the host as depth values, for picking
+  /// and occlusion tools. WebGL2 cannot read depth at all, and WebGPU copies
+  /// only `depth32float` and `depth16unorm` out of a texture. Arrives with
+  /// the same new member as [floatReadback].
+  static const depthReadback = DeviceFeature._(
+    'depth-readback',
+    FeatureStability.reserved,
+  );
+
   /// Every feature this version of the contract names, in declaration order.
   ///
   /// What a capability report lists and what the conformance honesty check
@@ -904,6 +926,8 @@ final class DeviceFeature extends Capability {
     exactIntegerClear,
     workGraphs,
     samplerFeedback,
+    floatReadback,
+    depthReadback,
   ];
 
   /// The feature called [name], or null for a name this version does not

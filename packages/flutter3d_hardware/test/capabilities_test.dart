@@ -41,16 +41,21 @@ void main() {
           // Direct3D 12's, named before the freeze.
           'work-graphs',
           'sampler-feedback',
+          // The readback formats past RGBA8, named before the freeze.
+          'float-readback',
+          'depth-readback',
         ]),
       );
     });
 
-    test('the Direct3D 12 names are reserved and cannot be reported', () {
+    test('the names taken before the freeze are reserved and cannot be reported', () {
       // Mutation: make either stable without a call behind it, and a
       // backend could list a capability no member delivers.
       for (final feature in <DeviceFeature>[
         DeviceFeature.workGraphs,
         DeviceFeature.samplerFeedback,
+        DeviceFeature.floatReadback,
+        DeviceFeature.depthReadback,
       ]) {
         expect(feature.stability, FeatureStability.reserved);
         expect(DeviceFeature.byName(feature.name), same(feature));
