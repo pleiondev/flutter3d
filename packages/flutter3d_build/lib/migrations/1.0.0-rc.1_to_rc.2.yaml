@@ -449,6 +449,15 @@ entries:
     reason: >-
       The version the modelling server announces follows the package's.
 
+  - id: mcp-modelMcpSchemaVersion
+    package: flutter3d_mcp
+    symbol: modelMcpSchemaVersion
+    kind: none
+    reason: >-
+      The modelling server's tools are schema 1.2.0, a minor past rc.1's
+      1.1.0, for `material.setField` taking `occlusionAffects`; a host that
+      reads 1.1.0 calls every tool as before.
+
   - id: mcp-projectMcpVersion
     package: flutter3d_mcp
     symbol: projectMcpVersion

@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3038 places,
+only in a major version. To get there, and on to this release, the API changed in 3039 places,
 358 of them left to you; 386 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 943 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 51 by hand: 395 `dart fix`, 282 `migrate`, 51 by hand, 203 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 944 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 51 by hand: 395 `dart fix`, 282 `migrate`, 51 by hand, 204 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -947,6 +947,7 @@ carried out:
 - <a id="mcp-ToolTableServer-shutdown"></a>**`ToolTableServer.shutdown`** (`dart fix`). `ToolTableServer.shutdown` is `ToolTableServer.close`. A server ends with `close`, as a connection does. Same behaviour: it stops answering and closes the channel.
 - <a id="mcp-editorMcpSchemaVersion"></a>**`editorMcpSchemaVersion`** (nothing to do). The editor server's tools are schema 1.3.0, a minor past rc.1's 1.2.0, for `render.graph`; a host that reads 1.2.0 calls every tool as before.
 - <a id="mcp-editorMcpVersion"></a>**`editorMcpVersion`** (nothing to do). The version the editor server announces follows the package's.
+- <a id="mcp-modelMcpSchemaVersion"></a>**`modelMcpSchemaVersion`** (nothing to do). The modelling server's tools are schema 1.2.0, a minor past rc.1's 1.1.0, for `material.setField` taking `occlusionAffects`; a host that reads 1.1.0 calls every tool as before.
 - <a id="mcp-modelMcpVersion"></a>**`modelMcpVersion`** (nothing to do). The version the modelling server announces follows the package's.
 - <a id="mcp-projectMcpVersion"></a>**`projectMcpVersion`** (nothing to do). The version the project server announces follows the package's.
 

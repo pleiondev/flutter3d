@@ -464,7 +464,7 @@ List<EditorTool> get editorTools
 
 const Map<String, Object?> modelAnswerSchema = …
 
-const String modelMcpSchemaVersion = '1.1.0'
+const String modelMcpSchemaVersion = '1.2.0'
 
 const String modelMcpUsage = …
 
@@ -749,7 +749,7 @@ String describeType({required String family, String? kind})
 
 const Map<String, Object?> modelAnswerSchema = …
 
-const String modelMcpSchemaVersion = '1.1.0'
+const String modelMcpSchemaVersion = '1.2.0'
 
 const String modelMcpUsage = …
 
