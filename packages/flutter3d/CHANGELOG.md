@@ -9,6 +9,9 @@ and `loadMaterial` report through `onIssue`, `FrameGraphError` is
 types are no longer re-exported. `dart fix` and `migrate` rewrite every
 one.
 
+- **Breaking: `SceneRegistry` is no longer re-exported.** It is the
+  core's own bookkeeping, through which a node joins its scene on attach;
+  add a node with `Scene.add` or `SceneNode.add`.
 - **`OcclusionAffects` is exported**, for `RenderMaterial.occlusionAffects`:
   an occlusion map baked as the sun's visibility takes `direct` and
   leaves the ambient, the environment and the lightmap alone. A material

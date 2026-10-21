@@ -10585,3 +10585,27 @@ entries:
       GLSL or `.f3dmat` that names one of them takes the new name, and a
       prebuilt plugin stage that reads the copy is rebuilt against this
       bundle; Dart code names none of them.
+
+  # W3: the public surface says what it means, in one shape per idea, and
+  # the facades carry what an application writes.
+
+  - id: core-SceneRegistry-internal
+    package: flutter3d_core
+    symbol: SceneRegistry
+    kind: internal
+    instead: >-
+      `Scene.add` and `SceneNode.add`: a node registers itself with its
+      scene on attach and leaves on detach, and the lists follow. The
+      extension was public only through the scene graph's re-export, which
+      now hides it as `flutter3d_core.dart` always meant to.
+
+  - id: core-Ktx2Texture-formats-Ktx2Container
+    package: flutter3d_core
+    symbol: Ktx2Texture
+    kind: manual
+    guidance: >-
+      The KTX2 container reader of `package:flutter3d_core/formats.dart`,
+      the one with `vkFormat`, is `Ktx2Container`: where a file imports
+      `formats.dart` for it, write `Ktx2Container` and drop any `hide
+      Ktx2Texture`. The engine's `Ktx2Texture` from `flutter3d_core.dart`
+      and `flutter3d`, with a `TextureFormat`, keeps its name.

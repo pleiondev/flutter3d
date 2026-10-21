@@ -10,6 +10,9 @@ is listened to, and `tick` goes. The cloud-saves channel is
 match. `dart fix` and `migrate` rewrite the Dart; reading a save's or a
 demo's answer is by hand, with a TODO.
 
+- **Breaking: `SceneRegistry` is no longer re-exported.** It is the
+  core's own bookkeeping, through which a node joins its scene on attach;
+  add a node with `Scene.add` or `SceneNode.add`.
 - **`OcclusionAffects` is exported**, so a game sets
   `RenderMaterial.occlusionAffects` without importing the core package.
 - **Breaking: `GamePadButton` and `GamePadAxis` are `GamepadButton` and

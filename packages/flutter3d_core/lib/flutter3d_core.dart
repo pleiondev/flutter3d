@@ -36,9 +36,9 @@ library;
 // a caller that spells a `GraphicsDevice`, a `LinearColor` or a
 // `RenderAnchor` depends on the package that declares it, or on
 // `flutter3d`, whose barrel names what an application spells. The formats
-// library's `Ktx2Texture` is hidden: the engine's own, below, carries a
-// `TextureFormat` rather than a raw `vkFormat`.
-export 'formats.dart' hide Ktx2Texture;
+// library's KTX2 reader is `Ktx2Container`, with a raw `vkFormat`; the
+// engine's `Ktx2Texture`, below, carries a `TextureFormat`.
+export 'formats.dart';
 export 'geometry.dart';
 // The formats this package writes, for an engine's `FormatRegistry`.
 export 'src/core_formats.dart';
@@ -174,7 +174,8 @@ export 'src/engine/scene/raycaster.dart';
 export 'src/engine/scene/reflection_probe_node.dart';
 export 'src/engine/scene/scene.dart' hide SceneRegistry;
 export 'src/engine/scene/scene_binding.dart';
-export 'src/engine/scene/scene_graph.dart' hide LightBuffer, ShaderLightType;
+export 'src/engine/scene/scene_graph.dart'
+    hide LightBuffer, SceneRegistry, ShaderLightType;
 export 'src/engine/scene/scene_node.dart'
     hide
         SceneNodeInternals,

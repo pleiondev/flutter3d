@@ -16,7 +16,7 @@
 /// intensity-adjusted colours), then a bitstream that assigns each 4x4 block
 /// one codebook entry of each kind. Global codebooks (files that reference
 /// another file's palette) and video (inter-frame prediction) are refused by
-/// [Ktx2Texture] before this is reached.
+/// [Ktx2Container] before this is reached.
 library;
 
 import 'dart:typed_data';

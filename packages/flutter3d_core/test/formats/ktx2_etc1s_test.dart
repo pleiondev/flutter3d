@@ -40,7 +40,7 @@ Uint8List _readFixture(String name) =>
     File('test/formats/fixtures/ktx2/$name').readAsBytesSync();
 
 /// One packed `0xAABBGGRR` per pixel, matching how [transcodeEtc1sSliceToRgba8]
-/// (reached through [Ktx2Texture.parse]) writes `Endian.little` uint32s — so
+/// (reached through [Ktx2Container.parse]) writes `Endian.little` uint32s — so
 /// comparing four bytes at a time here is comparing exactly what a
 /// `createTextureFromPixels` call would receive.
 int _rgba(int r, int g, int b, int a) => r | (g << 8) | (b << 16) | (a << 24);
@@ -50,7 +50,7 @@ void main() {
     'a real basisu ETC1S file transcodes to the same pixels basisu unpacks',
     () {
       final bytes = _readFixture('etc1s_gradient_quadrants.ktx2');
-      final texture = Ktx2Texture.parse(bytes);
+      final texture = Ktx2Container.parse(bytes);
 
       expect(texture.pixelWidth, 8);
       expect(texture.pixelHeight, 8);
@@ -105,7 +105,7 @@ void main() {
     test(
       '$name transcodes every level and its alpha as basisu unpacks them',
       () {
-        final texture = Ktx2Texture.parse(_readFixture('$name.ktx2'));
+        final texture = Ktx2Container.parse(_readFixture('$name.ktx2'));
 
         expect(texture.pixelWidth, width);
         expect(texture.pixelHeight, height);

@@ -26,6 +26,60 @@ Map<String, Set<String>> publicNameHomes(Map<String, String> snapshots) {
   return homes;
 }
 
+/// The names [source], one of a package's top-level libraries, takes out of
+/// an `export` with `hide`, which [library] (that library's part of the
+/// package's snapshot) still declares.
+///
+/// **A `hide` is a decision, and a second path undoes it silently.**
+/// `flutter3d_core.dart` hid `SceneRegistry` from `scene.dart`, and the
+/// scene-graph barrel it also exported re-exported `scene.dart` whole, so
+/// the extension the doc called unexported shipped in rc.1 and in both
+/// facades. The snapshot is what a caller sees: a hidden name in it is a
+/// name the hide did not hide.
+Set<String> hiddenNamesStillExportedIn(String source, ApiLibrary library) {
+  final hidden = <String>{
+    for (final match in RegExp(
+      r"""^\s*export\s+['"][^'"]+['"]([^;]*);""",
+      multiLine: true,
+    ).allMatches(source))
+      if (RegExp(r'\bhide\b([^;]*)').firstMatch(match.group(1)!)
+          case final hide?)
+        for (final name
+            in hide.group(1)!.split(RegExp(r'\bshow\b')).first.split(','))
+          if (name.trim().isNotEmpty) name.trim(),
+  };
+  return hidden.intersection(library.declarations.keys.toSet());
+}
+
+/// The names declared twice with different declarations across the
+/// libraries of one package's snapshot [text], each with the libraries.
+///
+/// **Two types under one name in one package is a `hide` waiting to be
+/// forgotten.** `flutter3d_core` had a decoded `Ktx2Texture` in its main
+/// library and a parsed container of the same name in `formats.dart`, kept
+/// apart by four `hide` clauses; a file importing both libraries met an
+/// ambiguity it had to `hide` its way out of too. A type re-exported by a
+/// second library of its own package is the same declaration twice, which
+/// is fine.
+List<(String, List<String>)> namesDeclaredTwiceIn(String text) {
+  final seen = <String, Map<String, String>>{};
+  for (final library in parseApi(text).values) {
+    for (final MapEntry(key: name, value: block)
+        in library.declarations.entries) {
+      (seen[name] ??= <String, String>{})[library.uri] =
+          '${block.header}\n${block.members.join('\n')}';
+    }
+  }
+  return <(String, List<String>)>[
+    for (final MapEntry(key: name, value: byLibrary) in seen.entries)
+      if (byLibrary.values.toSet().length > 1)
+        (name, byLibrary.keys.toList()..sort()),
+  ]..sort(
+    ((String, List<String>) a, (String, List<String>) b) =>
+        a.$1.compareTo(b.$1),
+  );
+}
+
 /// The names of [homes] declared by more than one package, each with its
 /// packages in order, leaving out those [allowed] names.
 ///

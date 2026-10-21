@@ -3665,6 +3665,7 @@ const List<String> _coreFormatInternals = <String>[
   'GltfFilters',
   'GltfPrimitiveMode',
   'Ktx2ColorModel',
+  'Ktx2Container',
   'Ktx2GlobalDataField',
   'Ktx2HeaderField',
   'Ktx2ImageDescField',

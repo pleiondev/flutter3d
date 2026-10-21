@@ -275,7 +275,7 @@ abstract final class Ktx2HeaderField {
 ///
 /// Khronos reserves everything up to `0xFFFF` for itself and leaves the rest
 /// to vendors, so a number between [zlib] and `0xFFFF` is a scheme this build
-/// predates rather than somebody's extension. [Ktx2Texture.parse] reports the
+/// predates rather than somebody's extension. [Ktx2Container.parse] reports the
 /// raw number either way, and says which of the two it is.
 abstract final class Ktx2SupercompressionScheme {
   /// The levels are stored as they are.

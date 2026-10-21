@@ -28,7 +28,7 @@ void main() {
     'a single-level BC7 texture reads its dimensions, vkFormat and bytes',
     () {
       final level = List<int>.generate(16, (i) => i);
-      final texture = Ktx2Texture.parse(
+      final texture = Ktx2Container.parse(
         buildKtx2(
           vkFormat: VkFormat.bc7UNormBlock,
           pixelWidth: 4,
@@ -55,8 +55,8 @@ void main() {
     // Two textures parsed over the same bytes; a write through one is visible
     // in the other only if both alias the file rather than having copied it.
     final encoded = buildKtx2();
-    final first = Ktx2Texture.parse(encoded);
-    final second = Ktx2Texture.parse(encoded);
+    final first = Ktx2Container.parse(encoded);
+    final second = Ktx2Container.parse(encoded);
 
     first.levels.single.setUint8(0, 0xFF);
     expect(
@@ -72,7 +72,7 @@ void main() {
       List<int>.filled(4, 0xBB), // level 1
       List<int>.filled(4, 0xCC), // level 2, smallest
     ];
-    final texture = Ktx2Texture.parse(
+    final texture = Ktx2Container.parse(
       buildKtx2(vkFormat: VkFormat.r8g8b8a8UNorm, levels: levels),
     );
 
@@ -86,14 +86,17 @@ void main() {
   test('a wrong magic is refused', () {
     final bytes = buildKtx2();
     bytes[0] = 0x00;
-    expect(() => Ktx2Texture.parse(bytes), throwsA(isA<Ktx2FormatException>()));
+    expect(
+      () => Ktx2Container.parse(bytes),
+      throwsA(isA<Ktx2FormatException>()),
+    );
   });
 
   test('a file truncated inside its last level is refused', () {
     final bytes = buildKtx2();
     final truncated = Uint8List.sublistView(bytes, 0, bytes.length - 4);
     expect(
-      () => Ktx2Texture.parse(truncated),
+      () => Ktx2Container.parse(truncated),
       throwsA(isA<Ktx2FormatException>()),
     );
   });
@@ -103,7 +106,7 @@ void main() {
       supercompressionScheme: Ktx2SupercompressionScheme.zstandard,
     );
     expect(
-      () => Ktx2Texture.parse(bytes),
+      () => Ktx2Container.parse(bytes),
       throwsA(
         isA<Ktx2FormatException>().having(
           (e) => e.message,
@@ -130,7 +133,7 @@ void main() {
       supercompressionScheme: Ktx2SupercompressionScheme.none,
     );
     expect(
-      () => Ktx2Texture.parse(bytes),
+      () => Ktx2Container.parse(bytes),
       throwsA(
         isA<Ktx2FormatException>()
             .having((e) => e.message, 'message', contains('Basis Universal'))
@@ -148,36 +151,48 @@ void main() {
   test(
     'an unrecognised vkFormat is accepted; interpreting it is a caller\'s job',
     () {
-      final texture = Ktx2Texture.parse(buildKtx2(vkFormat: 999999));
+      final texture = Ktx2Container.parse(buildKtx2(vkFormat: 999999));
       expect(texture.vkFormat, 999999);
     },
   );
 
   test('a texture array (layerCount > 0) is refused', () {
     final bytes = buildKtx2(layerCount: 2);
-    expect(() => Ktx2Texture.parse(bytes), throwsA(isA<Ktx2FormatException>()));
+    expect(
+      () => Ktx2Container.parse(bytes),
+      throwsA(isA<Ktx2FormatException>()),
+    );
   });
 
   test('a cube map (faceCount == 6) is refused', () {
     final bytes = buildKtx2(faceCount: 6);
-    expect(() => Ktx2Texture.parse(bytes), throwsA(isA<Ktx2FormatException>()));
+    expect(
+      () => Ktx2Container.parse(bytes),
+      throwsA(isA<Ktx2FormatException>()),
+    );
   });
 
   test('a 3D texture (pixelDepth > 0) is refused', () {
     final bytes = buildKtx2(pixelDepth: 2);
-    expect(() => Ktx2Texture.parse(bytes), throwsA(isA<Ktx2FormatException>()));
+    expect(
+      () => Ktx2Container.parse(bytes),
+      throwsA(isA<Ktx2FormatException>()),
+    );
   });
 
   test('levelCount == 0 (runtime mip generation) is refused', () {
     final bytes = buildKtx2(levels: const []);
-    expect(() => Ktx2Texture.parse(bytes), throwsA(isA<Ktx2FormatException>()));
+    expect(
+      () => Ktx2Container.parse(bytes),
+      throwsA(isA<Ktx2FormatException>()),
+    );
   });
 
   // The key/value section was read by nothing at all, so each of these three
   // used to load and then draw wrong — upside down, channel-shuffled, or
   // darkened at every translucent texel — with no message anywhere.
   // Mutation for the group: deleting the `_checkKeyValues(bytes, view)` call
-  // in `Ktx2Texture.parse` makes all four parse without complaint, and the
+  // in `Ktx2Container.parse` makes all four parse without complaint, and the
   // three refusals report false.
   group('key/value data', () {
     // A section with two entries in it, so this also pins the walk itself and
@@ -188,7 +203,7 @@ void main() {
     // reports false.
     test('the default orientation, and only it, is accepted', () {
       expect(
-        Ktx2Texture.parse(
+        Ktx2Container.parse(
           buildKtx2(
             keyValues: const <String, String>{
               'KTXorientation': 'rd',
@@ -202,7 +217,7 @@ void main() {
 
     test('a bottom-up orientation is refused by name', () {
       expect(
-        () => Ktx2Texture.parse(
+        () => Ktx2Container.parse(
           buildKtx2(keyValues: const <String, String>{'KTXorientation': 'ru'}),
         ),
         throwsA(
@@ -217,7 +232,7 @@ void main() {
 
     test('a swizzle is refused by name', () {
       expect(
-        () => Ktx2Texture.parse(
+        () => Ktx2Container.parse(
           buildKtx2(keyValues: const <String, String>{'KTXswizzle': 'bgra'}),
         ),
         throwsA(
@@ -232,7 +247,7 @@ void main() {
 
     test('premultiplied alpha is refused by name', () {
       expect(
-        () => Ktx2Texture.parse(
+        () => Ktx2Container.parse(
           buildKtx2(
             keyValues: const <String, String>{'KTXpremultipliedAlpha': ''},
           ),

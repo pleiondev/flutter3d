@@ -30,7 +30,7 @@ void main() {
     final chain = buildMipChain(source);
     final bytes = writeKtx2WithMips(source);
 
-    final texture = Ktx2Texture.parse(bytes);
+    final texture = Ktx2Container.parse(bytes);
     expect(texture.pixelWidth, source.width);
     expect(texture.pixelHeight, source.height);
     expect(texture.vkFormat, VkFormat.r8g8b8a8UNorm);
@@ -54,7 +54,7 @@ void main() {
       // actually threads `srgb` into the chain it builds, not only into the
       // header field.
       final bytes = writeKtx2WithMips(_checkerboard(size: 16), srgb: true);
-      final texture = Ktx2Texture.parse(bytes);
+      final texture = Ktx2Container.parse(bytes);
       expect(texture.vkFormat, VkFormat.r8g8b8a8Srgb);
 
       final small = texture.levels[texture.levels.length - 3];
@@ -81,7 +81,7 @@ void main() {
       Rgba8Image(width: size, height: size, pixels: pixels),
       isNormalMap: true,
     );
-    final texture = Ktx2Texture.parse(bytes);
+    final texture = Ktx2Container.parse(bytes);
 
     for (final level in texture.levels) {
       final bytesPerLevel = level.lengthInBytes ~/ 4;

@@ -5585,6 +5585,55 @@ dev_dependencies:
         'declaration, and an allowed name is allowed',
   );
 
+  // A hidden name exported anyway by a second path is the finding; a hide
+  // that holds, and a name only shown, are not.
+  final hiding = parseApi(
+    'library package:core/core.dart\n\nextension SceneRegistry on Scene\n\n'
+    'final class Scene\n',
+  )['package:core/core.dart']!;
+  fires(
+    'hidden names stay hidden',
+    hiddenNamesStillExportedIn(
+      "export 'src/scene.dart' hide SceneRegistry;\n"
+      "export 'src/scene_graph.dart'\n    hide LightBuffer, ShaderLightType;",
+      hiding,
+    ).contains('SceneRegistry'),
+    'SceneRegistry hidden from scene.dart and in the snapshot',
+  );
+  quiet(
+    'hidden names stay hidden',
+    hiddenNamesStillExportedIn(
+      "export 'src/scene.dart' hide Other;\n"
+      "export 'src/view.dart' show Scene;\n"
+      '/// export elsewhere hide Scene; is prose\n',
+      hiding,
+    ).isEmpty,
+    'a hide of a name the snapshot lacks, and a shown name',
+    'only a name both hidden and declared is a leak',
+  );
+
+  // Two different declarations under one name in one package; the same
+  // declaration in two of its libraries is not.
+  fires(
+    'one type per name in a package',
+    namesDeclaredTwiceIn(
+      'library package:core/core.dart\n\nfinal class Ktx2Texture\n'
+      '  final TextureFormat format\n\n'
+      'library package:core/formats.dart\n\nfinal class Ktx2Texture\n'
+      '  final int vkFormat\n',
+    ).any(((String, List<String>) d) => d.$1 == 'Ktx2Texture'),
+    'two Ktx2Texture classes in core.dart and formats.dart',
+  );
+  quiet(
+    'one type per name in a package',
+    namesDeclaredTwiceIn(
+      'library package:core/core.dart\n\nfinal class Mesh\n  int get n\n\n'
+      'library package:core/formats.dart\n\nfinal class Mesh\n  int get n\n',
+    ).isEmpty,
+    'one Mesh exported by two libraries',
+    'a re-export of the same declaration is one type',
+  );
+
   // The restricted libraries. A game reaching a backend's `testing.dart`
   // from its `lib/` is the finding; a doc comment showing the import, a
   // package's own, and an allowed user are not.

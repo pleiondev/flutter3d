@@ -277,6 +277,11 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a cast answers another type whose `fraction` is the `at` a ray\'s '
       'hit calls `distance` now: no rename tells a cast\'s `at` from a '
       'ray\'s',
+  // W3: the public surface.
+  'core-Ktx2Texture-formats-Ktx2Container':
+      'one name stood for two classes, told apart only by which library a '
+      'file imported it from: a rename would rename the engine\'s '
+      '`Ktx2Texture` too, and which one a use means is the import\'s',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

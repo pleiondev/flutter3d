@@ -751,7 +751,6 @@ export 'package:flutter3d/flutter3d.dart'
         SceneEncodeRequest,
         SceneNode,
         SceneNodeKind,
-        SceneRegistry,
         SceneTurn,
         ScreenBounds,
         ScreenPoint,

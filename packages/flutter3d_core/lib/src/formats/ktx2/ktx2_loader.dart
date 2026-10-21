@@ -26,7 +26,7 @@ Uint8List? _inflateLevel(Uint8List bytes, {int? sizeHint}) =>
 /// and knowing which pixel formats a specific GPU backend accepts are two
 /// different questions; this answers only the first, honestly, in the
 /// container's own vocabulary — the Khronos [VkFormat] numbers, not an
-/// engine's. `flutter3d`'s own `Ktx2Texture` wraps this one and does the
+/// engine's. The engine's `Ktx2Texture` wraps this one and does the
 /// second: see its own doc comment for why the exact same wrapping act,
 /// with the exact same reasoning, is not new to this session.
 ///
@@ -36,8 +36,8 @@ Uint8List? _inflateLevel(Uint8List bytes, {int? sizeHint}) =>
 /// [levels] are views over the bytes passed to [parse] — `ByteData.view` has
 /// no alignment requirement, unlike `Uint32List.view`/`Float32List.view`, so
 /// unlike `.f3d`'s loader this needs no copying fallback for an odd offset.
-final class Ktx2Texture {
-  const Ktx2Texture._(
+final class Ktx2Container {
+  const Ktx2Container._(
     this.pixelWidth,
     this.pixelHeight,
     this.vkFormat,
@@ -56,7 +56,7 @@ final class Ktx2Texture {
   /// package cannot see one: [universalBlockFormat] answers whether a file
   /// needs it, and the engine's own wrapper picks the target from what the
   /// device says it samples.
-  factory Ktx2Texture.parse(
+  factory Ktx2Container.parse(
     Uint8List bytes, {
     UniversalTarget? universalTarget,
   }) {
@@ -187,7 +187,7 @@ final class Ktx2Texture {
       return _parseBasisEtc1s(bytes, view, pixelWidth, pixelHeight, levelCount);
     }
 
-    return Ktx2Texture._(
+    return Ktx2Container._(
       pixelWidth,
       pixelHeight,
       vkFormat,
@@ -342,7 +342,7 @@ int? _colorModelOf(Uint8List bytes, ByteData view) {
 /// No global data and no slices — a UASTC level is nothing but its blocks,
 /// which is why this is a fraction of [_parseBasisEtc1s]. What it shares with
 /// the plain formats is the supercompression, and that is [_readLevels].
-Ktx2Texture _parseUastc(
+Ktx2Container _parseUastc(
   Uint8List bytes,
   ByteData view,
   int pixelWidth,
@@ -352,7 +352,7 @@ Ktx2Texture _parseUastc(
 ) {
   final stored = _readLevels(bytes, view, levelCount, supercompressionScheme);
   int extent(int size, int level) => size >> level < 1 ? 1 : size >> level;
-  return Ktx2Texture._(
+  return Ktx2Container._(
     pixelWidth,
     pixelHeight,
     VkFormat.r8g8b8a8UNorm,
@@ -381,12 +381,12 @@ Ktx2Texture _parseUastc(
 /// one and its green channel is the alpha, which is what the reference
 /// transcoder's `cA32` branch does with it.
 ///
-/// Split out of [Ktx2Texture.parse] because it reads a second, unrelated
+/// Split out of [Ktx2Container.parse] because it reads a second, unrelated
 /// section of the container (the global data, not the per-level index) and
 /// hands off to a whole other codec (`etc1s_transcoder.dart`) once it has —
 /// keeping it here would make the plain-format path harder to read for a
 /// case most call sites never take.
-Ktx2Texture _parseBasisEtc1s(
+Ktx2Container _parseBasisEtc1s(
   Uint8List bytes,
   ByteData view,
   int pixelWidth,
@@ -545,7 +545,12 @@ Ktx2Texture _parseBasisEtc1s(
     levels.add(ByteData.view(rgba8.buffer, 0, rgba8.lengthInBytes));
   }
 
-  return Ktx2Texture._(pixelWidth, pixelHeight, VkFormat.r8g8b8a8UNorm, levels);
+  return Ktx2Container._(
+    pixelWidth,
+    pixelHeight,
+    VkFormat.r8g8b8a8UNorm,
+    levels,
+  );
 }
 
 /// The universal-block path — `gfx-83n`: every level's blocks turned into
@@ -556,7 +561,7 @@ Ktx2Texture _parseBasisEtc1s(
 /// taking on the dependency `ap-01` moved out of it, so the choice arrives
 /// from the engine's own wrapper and the refusal for a missing one names that
 /// rather than guessing a format.
-Ktx2Texture _parseUniversal(
+Ktx2Container _parseUniversal(
   Uint8List bytes,
   ByteData view,
   int pixelWidth,
@@ -637,7 +642,7 @@ Ktx2Texture _parseUniversal(
     levels.add(ByteData.sublistView(transcoded));
   }
 
-  return Ktx2Texture._(pixelWidth, pixelHeight, target.vkFormat, levels);
+  return Ktx2Container._(pixelWidth, pixelHeight, target.vkFormat, levels);
 }
 
 /// What [universalBlockFormat] says of a universal-block file: whether it
@@ -653,7 +658,7 @@ final class UniversalBlockFormat {
 /// Whether [bytes] is a universal-block file and whether it carries alpha, or
 /// null when it is an ordinary KTX2.
 ///
-/// Asked before [Ktx2Texture.parse] by a caller that has to pick a target: on
+/// Asked before [Ktx2Container.parse] by a caller that has to pick a target: on
 /// the engine's side the device knows what it samples and the isolate the
 /// transcode runs on does not, so the choice is made here and carried in.
 UniversalBlockFormat? universalBlockFormat(Uint8List bytes) {
@@ -812,7 +817,7 @@ String _supercompressionName(int scheme) => switch (scheme) {
 /// True when [bytes] is a KTX2 file whose `vkFormat` is undefined — a Basis
 /// Universal file, whose pixels are a transcode rather than a copy.
 ///
-/// Asked before [Ktx2Texture.parse] by a caller deciding where to run it: a
+/// Asked before [Ktx2Container.parse] by a caller deciding where to run it: a
 /// plain file's parse is a handful of reads and belongs on the calling
 /// isolate, a transcode is a pass over every block and does not.
 bool isBasisUniversalKtx2(Uint8List bytes) {

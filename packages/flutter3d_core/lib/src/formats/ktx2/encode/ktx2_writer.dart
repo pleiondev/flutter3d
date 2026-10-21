@@ -24,7 +24,7 @@ import '../ktx2_format.dart';
 /// the header therefore cannot say it. Entries are written in the order given.
 ///
 /// [levels] is level 0 (the base, largest image) first, matching
-/// `Ktx2Texture.levels`' own order — a caller with an encoder's single-level
+/// `Ktx2Container.levels`' own order — a caller with an encoder's single-level
 /// output and a caller with `ap-08`'s future mip chain call this the same
 /// way.
 Uint8List writeKtx2({

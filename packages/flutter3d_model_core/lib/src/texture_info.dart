@@ -8,7 +8,7 @@
 /// showing "256×128" also wants to show a format badge and "170 KB" before
 /// anything uploads a pixel.
 ///
-/// **Why this does not call `flutter3d_formats`'s own `Ktx2Texture.parse`,**
+/// **Why this does not call `formats.dart`'s own `Ktx2Container.parse`,**
 /// even though this package already depends on it for `ModelDocument`. That
 /// loader throws on anything a texture upload could not honour — an array, a
 /// cube map, an orientation it will not flip, a supercompression scheme

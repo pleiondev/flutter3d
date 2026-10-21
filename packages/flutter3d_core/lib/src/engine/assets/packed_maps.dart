@@ -11,7 +11,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter3d_core/formats.dart' hide Ktx2Texture;
+import 'package:flutter3d_core/formats.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 import 'texture_upload.dart';

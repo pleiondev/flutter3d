@@ -12,6 +12,18 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **Breaking: the KTX2 container reader is `Ktx2Container`.** Two classes
+  were called `Ktx2Texture`: the engine's, with a `TextureFormat`, and the
+  container `formats.dart` reads, with a raw `vkFormat`, kept apart by four
+  `hide` clauses. The container takes the name that says what it is, the
+  engine's keeps its own, and a structure rule refuses one package
+  declaring two types under one name.
+- **Breaking: `SceneRegistry` is the package's own.** The extension a node
+  registers itself through on attach was documented as unexported and
+  shipped anyway, through `scene_graph.dart`'s re-export of `scene.dart`;
+  `flutter3d_core.dart` hides it on that path too. A node joins its scene
+  with `Scene.add` or `SceneNode.add`, and a structure rule now refuses a
+  hidden name that another export puts back.
 - **A debug view draws through a debug twin, and only then.** The renderer
   picks the twin of the stage a draw would use, `<stage>Debug` — the plain
   stage's or the opaque variant's — while a view is on for it, the frame's

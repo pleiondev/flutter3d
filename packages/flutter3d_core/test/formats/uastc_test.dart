@@ -99,7 +99,7 @@ Iterable<Uint8List> _blocksOf(Uint8List ktx2) sync* {
 void main() {
   for (final _Fixture(:name, :width, :height, :levels) in _files) {
     test('$name unpacks to what basisu unpacks, byte for byte', () {
-      final texture = Ktx2Texture.parse(_fixture('$name.ktx2'));
+      final texture = Ktx2Container.parse(_fixture('$name.ktx2'));
       expect(texture.pixelWidth, width);
       expect(texture.pixelHeight, height);
       expect(texture.vkFormat, VkFormat.r8g8b8a8UNorm);
@@ -193,7 +193,7 @@ void main() {
     expect(binding, isNotNull);
     final image = asset.images[binding!.imageIndex];
 
-    final texture = Ktx2Texture.parse(image.bytes);
+    final texture = Ktx2Container.parse(image.bytes);
     expect(texture.levels, hasLength(7));
     expect(
       Uint8List.sublistView(texture.levels.first),
@@ -212,7 +212,7 @@ void main() {
       ).getUint32(ktx2LevelIndexOffset, Endian.little);
       bytes[firstBlock] = 0x45;
       expect(
-        () => Ktx2Texture.parse(bytes),
+        () => Ktx2Container.parse(bytes),
         throwsA(
           isA<Ktx2FormatException>().having(
             (e) => e.message,
@@ -232,7 +232,7 @@ void main() {
         Endian.little,
       );
       expect(
-        () => Ktx2Texture.parse(bytes),
+        () => Ktx2Container.parse(bytes),
         throwsA(
           isA<Ktx2FormatException>().having(
             (e) => e.message,
@@ -255,7 +255,7 @@ void main() {
       expect(bytes[dfd + 12], Ktx2ColorModel.uastc);
       bytes[dfd + 12] = 167;
       expect(
-        () => Ktx2Texture.parse(bytes),
+        () => Ktx2Container.parse(bytes),
         throwsA(
           isA<Ktx2FormatException>().having(
             (e) => e.message,

@@ -2,7 +2,7 @@
 ///
 ///     dart test test/formats/ktx2_supercompression_test.dart
 ///
-/// **What was refused and why it mattered.** `Ktx2Texture.parse` accepted
+/// **What was refused and why it mattered.** `Ktx2Container.parse` accepted
 /// exactly one supercompression scheme, Basis-LZ, and refused the other two by
 /// number. `toktx --zcmp` writes Zstandard; that is not an exotic option, it is
 /// what a toolchain reaches for when it wants a KTX2 smaller than its pixels,
@@ -47,7 +47,7 @@ void main() {
       uncompressedLengths: <int>[plain.length],
     );
 
-    final texture = Ktx2Texture.parse(file);
+    final texture = Ktx2Container.parse(file);
     expect(texture.levels, hasLength(1));
     expect(
       Uint8List.view(
@@ -76,7 +76,7 @@ void main() {
       uncompressedLengths: <int>[plain.length],
     );
 
-    final texture = Ktx2Texture.parse(file);
+    final texture = Ktx2Container.parse(file);
     expect(
       Uint8List.view(
         texture.levels[0].buffer,
@@ -102,7 +102,7 @@ void main() {
     );
 
     expect(
-      () => Ktx2Texture.parse(file),
+      () => Ktx2Container.parse(file),
       throwsA(
         isA<Ktx2FormatException>().having(
           (e) => e.message,
@@ -124,7 +124,7 @@ void main() {
     );
 
     expect(
-      () => Ktx2Texture.parse(file),
+      () => Ktx2Container.parse(file),
       throwsA(
         isA<Ktx2FormatException>().having(
           (e) => e.message,
@@ -145,7 +145,7 @@ void main() {
     );
 
     expect(
-      () => Ktx2Texture.parse(file),
+      () => Ktx2Container.parse(file),
       throwsA(
         isA<Ktx2FormatException>().having(
           (e) => e.message,
@@ -166,7 +166,7 @@ void main() {
         <int>[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
       ],
     );
-    final texture = Ktx2Texture.parse(file);
+    final texture = Ktx2Container.parse(file);
     expect(texture.levels[0].lengthInBytes, 16);
     expect(texture.levels[0].getUint8(0), 1);
     expect(texture.levels[0].getUint8(15), 16);

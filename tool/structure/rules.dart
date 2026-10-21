@@ -179,6 +179,14 @@ List<Rule> get allRules => <Rule>[
     run: _oneHomePerName,
   ),
   (
+    name: 'a name a library hides is not exported by another path',
+    run: _hiddenNamesStayHidden,
+  ),
+  (
+    name: 'a package declares one type under each name',
+    run: _oneTypePerNameInAPackage,
+  ),
+  (
     name: 'internal, builtin and testing libraries are reached only on purpose',
     run: _restrictedLibraries,
   ),
@@ -10718,6 +10726,60 @@ List<Finding> _oneHomePerName() {
         ),
   ];
 }
+
+/// A name a top-level library of a published package hides from one of its
+/// exports is not in that library's snapshot by another path
+/// (`tool/structure/boundaries.dart`, [hiddenNamesStillExportedIn]).
+///
+/// Mutation: take `SceneRegistry` out of the hide on `scene_graph.dart` in
+/// `flutter3d_core.dart`, regenerate the snapshot, and this names it.
+List<Finding> _hiddenNamesStayHidden() {
+  final found = <Finding>[];
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries) {
+    final snapshot = File('${dir.path}/api/$package.api');
+    final lib = Directory('${dir.path}/lib');
+    if (!snapshot.existsSync() || !lib.existsSync()) continue;
+    final libraries = parseApi(snapshot.readAsStringSync());
+    for (final file in lib.listSync().whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      final name = file.path.split(Platform.pathSeparator).last;
+      final library = libraries['package:$package/$name'];
+      if (library == null) continue;
+      for (final hidden in hiddenNamesStillExportedIn(
+        file.readAsStringSync(),
+        library,
+      )) {
+        found.add(
+          Finding(
+            'packages/$package/lib/$name',
+            'hides `$hidden`, and the library exports it anyway by another '
+                'path: hide it there too, or stop hiding it',
+          ),
+        );
+      }
+    }
+  }
+  return found;
+}
+
+/// No published package declares two different types under one name across
+/// its libraries (`tool/structure/boundaries.dart`, [namesDeclaredTwiceIn]).
+///
+/// Mutation: name `Ktx2Container` in `formats.dart` back `Ktx2Texture`,
+/// regenerate the snapshot, and this names it.
+List<Finding> _oneTypePerNameInAPackage() => <Finding>[
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries)
+    if (File('${dir.path}/api/$package.api') case final f when f.existsSync())
+      for (final (name, libraries) in namesDeclaredTwiceIn(
+        f.readAsStringSync(),
+      ))
+        Finding(
+          '$package/api/$package.api',
+          '`$name` is two different declarations, in '
+              '${libraries.join(' and ')}: the more specific one takes a name '
+              'that says what it is',
+        ),
+];
 
 /// Shipped code — `lib/` and `bin/` of every package and application —
 /// reaches another package's `internal.dart`, `builtin.dart` or

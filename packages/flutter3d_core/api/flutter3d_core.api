@@ -2487,6 +2487,13 @@ abstract final class Ktx2ColorModel
   static const int etc1s = 163
   static const int uastc = 166
 
+final class Ktx2Container
+  factory Ktx2Container.parse(Uint8List bytes, {UniversalTarget? universalTarget})
+  final List<ByteData> levels
+  final int pixelHeight
+  final int pixelWidth
+  final int vkFormat
+
 final class Ktx2FormatException extends Flutter3dFormatException
   String toString()
   const Ktx2FormatException(this.message)
@@ -5082,22 +5089,6 @@ abstract base class SceneNodeKind
   const SceneNodeKind()
   void update(SceneBindingContext context)
 
-extension SceneRegistry on Scene
-  void registerCamera(CameraNode node)
-  void registerDecal(DecalNode node)
-  void registerLight(LightNode node)
-  void registerLodGroup(LodGroup node)
-  void registerMesh(MeshNode node)
-  void registerProbe(ReflectionProbeNode node)
-  void registerReflector(PlanarReflectorNode node)
-  void unregisterCamera(CameraNode node)
-  void unregisterDecal(DecalNode node)
-  void unregisterLight(LightNode node)
-  void unregisterLodGroup(LodGroup node)
-  void unregisterMesh(MeshNode node)
-  void unregisterProbe(ReflectionProbeNode node)
-  void unregisterReflector(PlanarReflectorNode node)
-
 final class SceneShadows
   const SceneShadows({this.directional, this.directionalMoments, this.point, this.pointStatic, this.casterIndex = -1})
   final TextureHandle? directional
@@ -7353,6 +7344,13 @@ abstract final class Ktx2ColorModel
   static const int etc1s = 163
   static const int uastc = 166
 
+final class Ktx2Container
+  factory Ktx2Container.parse(Uint8List bytes, {UniversalTarget? universalTarget})
+  final List<ByteData> levels
+  final int pixelHeight
+  final int pixelWidth
+  final int vkFormat
+
 final class Ktx2FormatException extends Flutter3dFormatException
   String toString()
   const Ktx2FormatException(this.message)
@@ -7399,13 +7397,6 @@ abstract final class Ktx2SupercompressionScheme
   static const int none = 0
   static const int zlib = 3
   static const int zstandard = 2
-
-final class Ktx2Texture
-  factory Ktx2Texture.parse(Uint8List bytes, {UniversalTarget? universalTarget})
-  final List<ByteData> levels
-  final int pixelHeight
-  final int pixelWidth
-  final int vkFormat
 
 final class LightingModel
   LightingModel withLayers(MaterialExtensions? layers, {bool textureTransforms = false})
