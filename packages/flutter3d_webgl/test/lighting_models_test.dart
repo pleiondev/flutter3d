@@ -28,7 +28,7 @@ const int _width = 128;
 const int _height = 96;
 
 /// A lit sphere filling most of the view, and a light to see it by.
-({Scene scene, CameraNode camera}) _sphere(
+_Staged _sphere(
   GraphicsDevice device,
   LightingModel model,
 ) {
@@ -59,7 +59,15 @@ const int _height = 96;
   final camera = CameraNode(name: 'eye')..setPosition(0.0, 0.0, 3.2);
   camera.lookAt(Vector3.zero());
   scene.root.add(camera);
-  return (scene: scene, camera: camera);
+  return _Staged(scene, camera);
+}
+
+/// A scene to draw and the camera to draw it from.
+final class _Staged {
+  const _Staged(this.scene, this.camera);
+
+  final Scene scene;
+  final CameraNode camera;
 }
 
 void main() {

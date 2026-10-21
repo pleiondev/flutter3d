@@ -47,7 +47,7 @@ const int _height = 128;
 /// the bind pose all at the identity, the skinned box occupies exactly the
 /// space the unskinned one does, and a difference between the two runs is a
 /// difference in the path through the renderer.
-({Scene scene, CameraNode camera}) _scene(
+_Staged _scene(
   WebGlDevice device, {
   required bool skinned,
   required bool casts,
@@ -111,7 +111,15 @@ const int _height = 128;
     ..lookAt(Vector3(0.0, -1.0, 0.0));
   scene.root.add(camera);
 
-  return (scene: scene, camera: camera);
+  return _Staged(scene, camera);
+}
+
+/// A scene to draw and the camera to draw it from.
+final class _Staged {
+  const _Staged(this.scene, this.camera);
+
+  final Scene scene;
+  final CameraNode camera;
 }
 
 Renderer _renderer(WebGlDevice device) {

@@ -171,10 +171,16 @@ void main() {
 
     final left = await _sampleAt(device, texture, 0.25, 0.5);
     final right = await _sampleAt(device, texture, 0.75, 0.5);
-    for (final (channel, l, r, wantL, wantR) in <(String, int, int, int, int)>[
-      ('red', left[0], right[0], source.red(0, 0), source.red(4, 0)),
-      ('green', left[1], right[1], source.green(0, 0), source.green(4, 0)),
-      ('blue', left[2], right[2], source.blue(0, 0), source.blue(4, 0)),
+    for (final _Channel(:channel, :l, :r, :wantL, :wantR) in <_Channel>[
+      _Channel('red', left[0], right[0], source.red(0, 0), source.red(4, 0)),
+      _Channel(
+        'green',
+        left[1],
+        right[1],
+        source.green(0, 0),
+        source.green(4, 0),
+      ),
+      _Channel('blue', left[2], right[2], source.blue(0, 0), source.blue(4, 0)),
     ]) {
       expect(
         (l - wantL).abs(),
@@ -213,4 +219,15 @@ void main() {
       );
     },
   );
+}
+
+/// One channel of both sampled blocks: what came back and what was encoded.
+final class _Channel {
+  const _Channel(this.channel, this.l, this.r, this.wantL, this.wantR);
+
+  final String channel;
+  final int l;
+  final int r;
+  final int wantL;
+  final int wantR;
 }

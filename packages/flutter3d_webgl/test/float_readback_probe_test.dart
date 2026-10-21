@@ -54,14 +54,13 @@ void main() {
     // catch a division, and a fourth channel of zero because that is where a
     // premultiplied reading cannot even pretend — and because in XPBD an
     // inverse mass of zero is a pinned particle rather than an edge case.
-    const List<(double, double, double, double)> clears =
-        <(double, double, double, double)>[
-          (2.5, -1.25, 1000.5, 0.5),
-          (0.75, -0.5, 3.25, 0.0),
-          (0.25, 0.5, 0.75, 1.0),
-        ];
+    const List<_Rgba> clears = <_Rgba>[
+      _Rgba(2.5, -1.25, 1000.5, 0.5),
+      _Rgba(0.75, -0.5, 3.25, 0.0),
+      _Rgba(0.25, 0.5, 0.75, 1.0),
+    ];
 
-    for (final (double r, double g, double b, double a) in clears) {
+    for (final _Rgba(:r, :g, :b, :a) in clears) {
       final texture = gl.createTexture();
       gl.bindTexture(web.WebGL2RenderingContext.TEXTURE_2D, texture);
       gl.texStorage2D(
@@ -115,4 +114,21 @@ void main() {
       gl.deleteTexture(texture);
     }
   });
+}
+
+/// A clear colour, each channel in linear light (outside 0 to 1 on purpose).
+final class _Rgba {
+  const _Rgba(this.r, this.g, this.b, this.a);
+
+  /// Red, linear.
+  final double r;
+
+  /// Green, linear.
+  final double g;
+
+  /// Blue, linear.
+  final double b;
+
+  /// Alpha, linear.
+  final double a;
 }

@@ -24,18 +24,35 @@ import 'webgl_formats.dart';
 import 'webgl_resources.dart';
 import 'webgl_types.dart';
 
+/// The size of one mip level of a texture, as [webglLevelExtent] works it
+/// out.
+final class WebGlLevelExtent {
+  /// A level [width] by [height] texels holding [layers] layers.
+  const WebGlLevelExtent({
+    required this.width,
+    required this.height,
+    required this.layers,
+  });
+
+  /// Width in texels.
+  final int width;
+
+  /// Height in texels.
+  final int height;
+
+  /// The array layers, 3D slices or six cube faces the level holds.
+  final int layers;
+}
+
 /// The size of level [mipLevel] of [texture]: width, height, and the layers
 /// (or 3D slices, which halve with the level; or six cube faces) it holds.
-({int width, int height, int layers}) webglLevelExtent(
-  TextureHandle texture,
-  int mipLevel,
-) {
+WebGlLevelExtent webglLevelExtent(TextureHandle texture, int mipLevel) {
   int at(int base) {
     final size = base >> mipLevel;
     return size < 1 ? 1 : size;
   }
 
-  return (
+  return WebGlLevelExtent(
     width: at(texture.width),
     height: at(texture.height),
     layers: switch (texture.dimension) {
@@ -349,7 +366,7 @@ void _writeCompressed(
   ByteData data,
   TextureRegion box, {
   required int mipLevel,
-  required ({int width, int height, int layers}) extent,
+  required WebGlLevelExtent extent,
   required int? bytesPerRow,
 }) {
   final layout = target.format.blockLayout;

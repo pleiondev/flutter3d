@@ -76,23 +76,35 @@ final class WebGlShader {
   /// fragment stage declares is false on Impeller and WebGPU, and was a quiet
   /// success here. GL has no per-stage reflection, so the declarations are read
   /// off the source the stage was compiled from, once per compile.
-  ({Set<String> blocks, Set<String> samplers}) declaredIn(
-    web.WebGL2RenderingContext gl,
-  ) => _declared ??= declarationsOf(gl.getShaderSource(_shader) ?? '');
+  ShaderDeclarations declaredIn(web.WebGL2RenderingContext gl) =>
+      _declared ??= declarationsOf(gl.getShaderSource(_shader) ?? '');
 
-  ({Set<String> blocks, Set<String> samplers})? _declared;
+  ShaderDeclarations? _declared;
+}
+
+/// The uniform block type names and sampler names one GLSL ES source
+/// declares.
+final class ShaderDeclarations {
+  /// The declared uniform [blocks] and [samplers].
+  const ShaderDeclarations({required this.blocks, required this.samplers});
+
+  /// The uniform block type names.
+  final Set<String> blocks;
+
+  /// The sampler uniform names.
+  final Set<String> samplers;
 }
 
 /// The uniform block type names and sampler names a GLSL ES source declares.
 ///
 /// Public for the test that holds it to the engine's own generated sources.
-({Set<String> blocks, Set<String> samplers}) declarationsOf(String source) {
+ShaderDeclarations declarationsOf(String source) {
   // Comments first: the generated sources carry the GLSL's own, and those
   // talk about uniform blocks in prose.
   final code = source
       .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '')
       .replaceAll(RegExp(r'//[^\n]*'), '');
-  return (
+  return ShaderDeclarations(
     blocks: <String>{
       for (final m in _blockDeclaration.allMatches(code)) m.group(1)!,
     },
@@ -335,7 +347,7 @@ final class WebGlShaderLibrary with ShaderLibrary {
       owner: owner,
     );
     _holders[linked] = (_holders[linked] ?? 0) + 1;
-    _linkedFor[handle] = (vertex: vertex, fragment: fragment, linked: linked);
+    _linkedFor[handle] = _LinkedPair(vertex, fragment, linked);
     return handle;
   }
 
@@ -504,10 +516,7 @@ final class WebGlShaderLibrary with ShaderLibrary {
   final Map<WebGlProgram, int> _holders = Map<WebGlProgram, int>.identity();
 
   /// The pair and the cached program behind each handle [link] gave out.
-  final Expando<
-    ({ShaderHandle vertex, ShaderHandle fragment, WebGlProgram linked})
-  >
-  _linkedFor = Expando('linked program');
+  final Expando<_LinkedPair> _linkedFor = Expando('linked program');
 
   /// Gives back a handle [link] made: `GraphicsDevice.releasePipeline`.
   ///
@@ -526,7 +535,7 @@ final class WebGlShaderLibrary with ShaderLibrary {
     final entry = _linkedFor[handle];
     if (entry == null) return;
     _linkedFor[handle] = null;
-    final (:vertex, :fragment, :linked) = entry;
+    final _LinkedPair(:vertex, :fragment, :linked) = entry;
     final left = (_holders[linked] ?? 1) - 1;
     if (left > 0) {
       _holders[linked] = left;
@@ -877,7 +886,7 @@ final class WebGlShaderLibrary with ShaderLibrary {
       // bind read the unit another slot now held: a morph texture sampling
       // the base colour, or a cube and a 2D texture on one unit and the draw
       // dropped. The ordinal among the program's samplers never collides.
-      samplers[info.name] = (unit: samplers.length, target: target);
+      samplers[info.name] = WebGlSampler(unit: samplers.length, target: target);
     }
     return samplers;
   }
@@ -956,4 +965,14 @@ final class _PendingLink {
       target: ShaderBundle.webglSection,
     );
   }
+}
+
+/// The pair of stages behind a handle [WebGlShaderLibrary.link] gave out,
+/// and the cached program they linked to.
+final class _LinkedPair {
+  const _LinkedPair(this.vertex, this.fragment, this.linked);
+
+  final ShaderHandle vertex;
+  final ShaderHandle fragment;
+  final WebGlProgram linked;
 }

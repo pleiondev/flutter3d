@@ -25,7 +25,20 @@ const int webglTimeElapsed =
     web.EXT_disjoint_timer_query_webgl2.TIME_ELAPSED_EXT;
 
 /// One labelled pass's query.
-typedef _Timed = ({String label, web.WebGLQuery query});
+final class _Timed {
+  const _Timed(this.label, this.query);
+
+  final String label;
+  final web.WebGLQuery query;
+}
+
+/// One closed frame's timed passes, waiting for their answers.
+final class _PendingFrame {
+  const _PendingFrame(this.frame, this.passes);
+
+  final int frame;
+  final List<_Timed> passes;
+}
 
 /// The frame timer behind `WebGlDevice.gpuTimings`.
 final class WebGlFrameTimer {
@@ -42,8 +55,7 @@ final class WebGlFrameTimer {
   static const int maxFramesInFlight = 4;
 
   final List<_Timed> _current = <_Timed>[];
-  final List<({int frame, List<_Timed> passes})> _pending =
-      <({int frame, List<_Timed> passes})>[];
+  final List<_PendingFrame> _pending = <_PendingFrame>[];
   bool _open = false;
   int _frame = 0;
 
@@ -54,7 +66,7 @@ final class WebGlFrameTimer {
     final query = _gl.createQuery();
     if (query == null) return false;
     _gl.beginQuery(webglTimeElapsed, query);
-    _current.add((label: label, query: query));
+    _current.add(_Timed(label, query));
     _open = true;
     return true;
   }
@@ -71,7 +83,7 @@ final class WebGlFrameTimer {
   void endFrame(void Function(GpuFrameTimings timings)? listener) {
     end();
     if (_current.isNotEmpty) {
-      _pending.add((frame: _frame, passes: List<_Timed>.of(_current)));
+      _pending.add(_PendingFrame(_frame, List<_Timed>.of(_current)));
       _current.clear();
     }
     _frame++;
@@ -81,7 +93,7 @@ final class WebGlFrameTimer {
       _gl.getParameter(web.EXT_disjoint_timer_query_webgl2.GPU_DISJOINT_EXT),
     );
     while (_pending.isNotEmpty && _answered(_pending.first.passes.last.query)) {
-      final (:frame, :passes) = _pending.removeAt(0);
+      final _PendingFrame(:frame, :passes) = _pending.removeAt(0);
       if (listener != null && !disjoint) {
         listener(
           GpuFrameTimings(

@@ -3132,66 +3132,66 @@ void _linkTests() {
   // mesh-particle stages went unlinked here from the day this file was written.
   // `lighting-unlit` draws an empty frame on this backend, and nothing between
   // the shader and the golden set was in a position to say so.
-  const pairs = <(String, String)>[
-    ('MeshVertex', 'Unlit'),
-    ('MeshVertex', 'Xray'),
-    ('MeshVertex', 'Lambert'),
-    ('MeshVertex', 'BlinnPhong'),
-    ('MeshVertex', 'Pbr'),
-    ('MeshVertex', 'Toon'),
-    ('MeshVertex', 'Normals'),
-    ('MeshVertex', 'ShadowDepth'),
-    ('MeshVertex', 'ShadowDistance'),
+  const pairs = <_StagePair>[
+    _StagePair('MeshVertex', 'Unlit'),
+    _StagePair('MeshVertex', 'Xray'),
+    _StagePair('MeshVertex', 'Lambert'),
+    _StagePair('MeshVertex', 'BlinnPhong'),
+    _StagePair('MeshVertex', 'Pbr'),
+    _StagePair('MeshVertex', 'Toon'),
+    _StagePair('MeshVertex', 'Normals'),
+    _StagePair('MeshVertex', 'ShadowDepth'),
+    _StagePair('MeshVertex', 'ShadowDistance'),
     // The skinned stage draws the same models from a second vertex layout, so
     // every one of them is a pair here too.
-    ('MeshSkinnedVertex', 'Unlit'),
-    ('MeshSkinnedVertex', 'Xray'),
-    ('MeshSkinnedVertex', 'Lambert'),
-    ('MeshSkinnedVertex', 'BlinnPhong'),
-    ('MeshSkinnedVertex', 'Pbr'),
-    ('MeshSkinnedVertex', 'Toon'),
-    ('MeshSkinnedVertex', 'Normals'),
-    ('MeshSkinnedVertex', 'ShadowDepth'),
-    ('MeshSkinnedVertex', 'ShadowDistance'),
+    _StagePair('MeshSkinnedVertex', 'Unlit'),
+    _StagePair('MeshSkinnedVertex', 'Xray'),
+    _StagePair('MeshSkinnedVertex', 'Lambert'),
+    _StagePair('MeshSkinnedVertex', 'BlinnPhong'),
+    _StagePair('MeshSkinnedVertex', 'Pbr'),
+    _StagePair('MeshSkinnedVertex', 'Toon'),
+    _StagePair('MeshSkinnedVertex', 'Normals'),
+    _StagePair('MeshSkinnedVertex', 'ShadowDepth'),
+    _StagePair('MeshSkinnedVertex', 'ShadowDistance'),
     // The instanced stage is the third vertex layout the same fragment
     // shaders are drawn from.
-    ('MeshInstancedVertex', 'Unlit'),
-    ('MeshInstancedVertex', 'Xray'),
-    ('MeshInstancedVertex', 'Lambert'),
-    ('MeshInstancedVertex', 'BlinnPhong'),
-    ('MeshInstancedVertex', 'Pbr'),
-    ('MeshInstancedVertex', 'Toon'),
-    ('MeshInstancedVertex', 'Normals'),
-    ('MeshInstancedVertex', 'ShadowDepth'),
-    ('MeshInstancedVertex', 'ShadowDistance'),
+    _StagePair('MeshInstancedVertex', 'Unlit'),
+    _StagePair('MeshInstancedVertex', 'Xray'),
+    _StagePair('MeshInstancedVertex', 'Lambert'),
+    _StagePair('MeshInstancedVertex', 'BlinnPhong'),
+    _StagePair('MeshInstancedVertex', 'Pbr'),
+    _StagePair('MeshInstancedVertex', 'Toon'),
+    _StagePair('MeshInstancedVertex', 'Normals'),
+    _StagePair('MeshInstancedVertex', 'ShadowDepth'),
+    _StagePair('MeshInstancedVertex', 'ShadowDistance'),
     // The lightmapped stage is the fourth: the same layout read with the
     // colour as a coordinate.
-    ('MeshLightmappedVertex', 'Unlit'),
-    ('MeshLightmappedVertex', 'Lambert'),
-    ('MeshLightmappedVertex', 'BlinnPhong'),
-    ('MeshLightmappedVertex', 'Pbr'),
-    ('MeshLightmappedVertex', 'Toon'),
-    ('MeshLightmappedVertex', 'Normals'),
-    ('MeshLightmappedVertex', 'ShadowDepth'),
-    ('MeshLightmappedVertex', 'ShadowDistance'),
-    ('ShadowTileResetVertex', 'ShadowTileReset'),
-    ('FullscreenVertex', 'Composite'),
-    ('FullscreenVertex', 'BloomThreshold'),
-    ('FullscreenVertex', 'BloomDownsample'),
-    ('FullscreenVertex', 'BloomUpsample'),
-    ('FullscreenVertex', 'Reflections'),
-    ('FullscreenVertex', 'Ssao'),
-    ('DebugLineVertex', 'DebugLine'),
-    ('ParticleVertex', 'Particle'),
-    ('ParticleVertex', 'ParticleTextured'),
-    ('ParticleVertex', 'ParticleSixWay'),
-    ('ParticleMeshVertex', 'ParticleMesh'),
-    ('SkyVertex', 'Sky'),
-    ('SkyCubeVertex', 'SkyCube'),
-    ('SkyPhysicalVertex', 'SkyPhysical'),
+    _StagePair('MeshLightmappedVertex', 'Unlit'),
+    _StagePair('MeshLightmappedVertex', 'Lambert'),
+    _StagePair('MeshLightmappedVertex', 'BlinnPhong'),
+    _StagePair('MeshLightmappedVertex', 'Pbr'),
+    _StagePair('MeshLightmappedVertex', 'Toon'),
+    _StagePair('MeshLightmappedVertex', 'Normals'),
+    _StagePair('MeshLightmappedVertex', 'ShadowDepth'),
+    _StagePair('MeshLightmappedVertex', 'ShadowDistance'),
+    _StagePair('ShadowTileResetVertex', 'ShadowTileReset'),
+    _StagePair('FullscreenVertex', 'Composite'),
+    _StagePair('FullscreenVertex', 'BloomThreshold'),
+    _StagePair('FullscreenVertex', 'BloomDownsample'),
+    _StagePair('FullscreenVertex', 'BloomUpsample'),
+    _StagePair('FullscreenVertex', 'Reflections'),
+    _StagePair('FullscreenVertex', 'Ssao'),
+    _StagePair('DebugLineVertex', 'DebugLine'),
+    _StagePair('ParticleVertex', 'Particle'),
+    _StagePair('ParticleVertex', 'ParticleTextured'),
+    _StagePair('ParticleVertex', 'ParticleSixWay'),
+    _StagePair('ParticleMeshVertex', 'ParticleMesh'),
+    _StagePair('SkyVertex', 'Sky'),
+    _StagePair('SkyCubeVertex', 'SkyCube'),
+    _StagePair('SkyPhysicalVertex', 'SkyPhysical'),
   ];
 
-  for (final (vertex, fragment) in pairs) {
+  for (final _StagePair(:vertex, :fragment) in pairs) {
     test('$vertex + $fragment links', () async {
       final device = await WebGlDevice.open(
         width: 64,
@@ -3205,4 +3205,12 @@ void _linkTests() {
       expect(() => device.createPipeline(v!, f!), returnsNormally);
     });
   }
+}
+
+/// A vertex stage and the fragment stage linked with it, by name.
+final class _StagePair {
+  const _StagePair(this.vertex, this.fragment);
+
+  final String vertex;
+  final String fragment;
 }
