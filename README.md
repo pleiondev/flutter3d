@@ -52,7 +52,7 @@ The documentation at <https://flutter3d.pleion.dev> has the
 [quickstart](https://flutter3d.pleion.dev/quickstart/), guides, tutorials
 for three of the four genres, a page for
 [laboratories and lessons](https://flutter3d.pleion.dev/education/), and the
-generated API reference. [`examples/cookbook`](examples/cookbook) is twenty
+generated API reference. [`examples/cookbook`](examples/cookbook) is twenty-six
 tasks, one file each. The model editor runs in a browser at
 <https://models.pleion.dev>, with its own
 [tutorial](https://models.pleion.dev/learn/modeler/).
