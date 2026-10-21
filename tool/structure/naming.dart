@@ -345,6 +345,14 @@ bool _endsLife(String line, String short) {
 }
 
 /// The two of [teardownVerbs] a type may keep.
+///
+/// **Which of the two is the reader's, and this checks only the verb.**
+/// CONTRACTS ("One teardown verb per type"): `dispose()` ends an object's
+/// life, and `close()` is for a connection or a stream (a socket, a feed, a
+/// writer of rows, an HTTP client), answering a `Future` when IO must
+/// finish before it returns. Whether a type is a connection is a meaning a
+/// snapshot does not carry, so a `close` on a type that holds no
+/// connection is a review finding, not one of this rule's.
 const Set<String> standardTeardownVerbs = <String>{'dispose', 'close'};
 
 /// The type-level problems with verbs in [snapshot]: a type with two
