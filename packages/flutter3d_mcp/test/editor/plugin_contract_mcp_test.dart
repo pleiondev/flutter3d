@@ -267,6 +267,46 @@ void main() {
     expect(tools.named('sails.trim')!.spec.hints, ToolHints.writes);
   });
 
+  test('command.run holds a plugin\'s command to the tools permission and '
+      'to its hints', () async {
+    // Mutation: run whatever name the editor knows, as before — a plugin
+    // that never asked for `tools` is driven by an agent anyway, and a
+    // command nobody said is safe runs under `command.run`'s `writes`.
+    pieces
+        .forPlugin(_Scope('quiet', tools: false))
+        .addCommand('hush', _Raise.read, hints: ToolHints.writes);
+    final quiet = await call('command.run', <String, Object?>{
+      'name': 'quiet.hush',
+      'arguments': <String, Object?>{'type': 'boat'},
+    });
+    expect(quiet.did, isFalse);
+    expect(quiet.says, allOf(contains('quiet'), contains('`tools`')));
+    expect(session.editing.level.entities.single.position.y, 0.0);
+
+    // No hints: destructive, so the agent is sent to the command's own
+    // tool, whose hints make its host ask first.
+    final unsaid = await call('command.run', <String, Object?>{
+      'name': 'boats.raise',
+      'arguments': <String, Object?>{'type': 'boat'},
+    });
+    expect(unsaid.did, isFalse);
+    expect(
+      unsaid.says,
+      allOf(contains('boats.raise'), contains('destructive')),
+    );
+    expect(session.editing.level.entities.single.position.y, 0.0);
+
+    pieces
+        .forPlugin(_Scope('sails'))
+        .addCommand('trim', _Raise.read, hints: ToolHints.writes);
+    final trimmed = await call('command.run', <String, Object?>{
+      'name': 'sails.trim',
+      'arguments': <String, Object?>{'type': 'boat', 'by': 3},
+    });
+    expect(trimmed.did, isTrue, reason: trimmed.says);
+    expect(session.editing.level.entities.single.position.y, 3.0);
+  });
+
   test('plugin.list says what the plugins brought', () async {
     final answer = await call('plugin.list', const <String, Object?>{});
     // Mutation: leave the commands out of the listing.

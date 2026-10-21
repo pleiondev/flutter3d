@@ -69,7 +69,8 @@ final class EditorSession {
   /// The commands this editor reads: its own, and those the project's
   /// plugins added, each published as `<namespace>.<name>`. What the
   /// `command.run` tool reads a name through, so an agent reaches a plugin's
-  /// command by the same door as a built-in one.
+  /// command by the same door as a built-in one — when the plugin offers
+  /// tools and the command is not destructive.
   final EditorPieces pieces;
 
   /// The experiment document open beside the level, or null for none: what

@@ -222,10 +222,11 @@ Work in this order: call `level.list` to see what is there and what index
 each thing has, `selection.set` one of them, then the verbs that change it.
 `level.place`, `brush.add` and `light.add` do not need a selection;
 everything else does. Deleting renumbers what follows it, so call
-`level.list` again afterwards rather than counting. `command.run` runs any
-command the editor knows by name, a plugin's (`<namespace>.<name>`)
-included; `plugin.list` says what the project's plugins brought, and each
-plugin command is a tool of its own too.
+`level.list` again afterwards rather than counting. `command.run` runs a
+command the editor knows by name; a plugin's (`<namespace>.<name>`) only
+when the plugin offers tools and the command is not destructive.
+`plugin.list` says what the project's plugins brought, and each command of
+a plugin that offers tools is a tool of its own, with its hints.
 
 An experiment (`.f3d.experiment`: a level, substances, parameters, probes
 and a scenario of steps with expected readings) is edited beside the
