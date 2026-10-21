@@ -17,9 +17,7 @@ import 'package:vector_math/vector_math.dart';
 
 const double _dt = 1.0 / 60.0;
 
-({Runner runner, Water pool}) _pool({
-  SwimSettings tuning = const SwimSettings(),
-}) {
+_Pool _pool({SwimSettings tuning = const SwimSettings()}) {
   final world = CollisionWorld(properties: platformerWorld)
     ..addBox(Vector3(0.0, -0.5, 0.0), Vector3(40.0, 1.0, 40.0))
     ..update();
@@ -32,7 +30,7 @@ const double _dt = 1.0 / 60.0;
     ),
     settings: tuning,
   );
-  return (
+  return _Pool(
     runner: Runner(
       body: CharacterController(
         world: world,
@@ -149,4 +147,12 @@ void main() {
   test('and the quarter of the run\'s gravity is the 6 m/s² it always was', () {
     expect(const SwimSettings().buoyancyRatio * Runner.runGravity, 6.0);
   });
+}
+
+/// A runner high above a pool, and the pool.
+final class _Pool {
+  const _Pool({required this.runner, required this.pool});
+
+  final Runner runner;
+  final Water pool;
 }

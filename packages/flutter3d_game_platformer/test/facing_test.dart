@@ -30,10 +30,23 @@ const double _dt = 1.0 / 60.0;
 double _error(double from, double to) =>
     math.atan2(math.sin(to - from), math.cos(to - from));
 
-({CollisionWorld world, Runner runner, InputState input}) _field() {
+/// A floor, a runner standing on it and the input that steers it.
+final class _Field {
+  const _Field({
+    required this.world,
+    required this.runner,
+    required this.input,
+  });
+
+  final CollisionWorld world;
+  final Runner runner;
+  final InputState input;
+}
+
+_Field _field() {
   final world = CollisionWorld(properties: platformerWorld)
     ..addBox(Vector3(0.0, -0.5, 0.0), Vector3(120.0, 1.0, 120.0));
-  return (
+  return _Field(
     world: world,
     runner: Runner(
       body: CharacterController(world: world, position: Vector3(0.0, 0.9, 0.0)),
@@ -44,11 +57,7 @@ double _error(double from, double to) =>
 
 /// Walks in [heading] for one step and answers where the runner ended up
 /// looking.
-double _faceTowards(
-  ({CollisionWorld world, Runner runner, InputState input}) it,
-  Vector3 heading, {
-  int steps = 1,
-}) {
+double _faceTowards(_Field it, Vector3 heading, {int steps = 1}) {
   for (var i = 0; i < steps; i++) {
     it.input.beginStep();
     it.input.setStickAxis(heading.x, heading.z);

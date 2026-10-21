@@ -39,14 +39,14 @@ Level _floor() => Level.fromJson(<String, Object?>{
   ],
 });
 
-({PlatformerStaged staged, InputState input}) _stage() {
+PlatformerStaged _stage() {
   final level = _floor();
   final world = CollisionWorld();
   level.addTo(world);
   final input = InputState();
   final staged = stagePlatformer(level, world, input: input);
   world.update();
-  return (staged: staged, input: input);
+  return staged;
 }
 
 /// A counter beside the run, saved as one of its parts.
@@ -121,7 +121,7 @@ void main() {
         input: InputState(),
         plugins: <Flutter3dPlugin>[plugin],
       );
-      final (:staged, input: _) = _stage();
+      final staged = _stage();
       final heard = <String>[];
       loop.events.onStep<GameEvent>('test', (d) => heard.add(d.event.name));
 
@@ -167,7 +167,7 @@ void main() {
         registries: <PluginRegistry>[kinds],
         plugins: <Flutter3dPlugin>[plugin],
       );
-      final (:staged, input: _) = _stage();
+      final staged = _stage();
       plugin.simulation = staged.sim;
 
       loop.plugins.disable(PlatformerPlugin.id);
@@ -186,7 +186,7 @@ void main() {
     test('a part is saved with the run and handed its own back', () {
       // Mutation: write the parts and not read them, and the count stays
       // where it was moved to.
-      final (:staged, input: _) = _stage();
+      final staged = _stage();
       final tally = _Tally()..count = 7;
       staged.sim.parts['tally'] = tally.part;
       final saved = staged.sim.save();
@@ -201,7 +201,7 @@ void main() {
       //
       // Mutation: hand the whole map to the dynamics, and the part is given
       // null.
-      final (:staged, input: _) = _stage();
+      final staged = _stage();
       final tally = _Tally();
       staged.sim.parts['elements'] = tally.part;
       final now = staged.sim.save().data;
@@ -221,7 +221,7 @@ void main() {
     test('movedThisStep says whether the world moved', () {
       // Mutation: set it before the early returns, and a finished run says
       // it moved.
-      final (:staged, input: _) = _stage();
+      final staged = _stage();
       staged.sim.step(_dt);
       expect(staged.sim.didMoveThisStep, isTrue);
       staged.sim.state = RunState.finished;

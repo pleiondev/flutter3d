@@ -93,25 +93,22 @@ CollisionWorld _room() {
 /// Held for a stretch rather than rerolled every step, the way a keyboard
 /// produces edges and not noise: a direction and a jump held or not, changed
 /// on a rhythm and read as `press`/`release` rather than every-step state.
-List<({bool forward, bool jump})> _tape({
-  required int seed,
-  required int steps,
-}) {
+List<_Held> _tape({required int seed, required int steps}) {
   final dice = GameRandom(seed);
-  final tape = <({bool forward, bool jump})>[];
+  final tape = <_Held>[];
   var forward = false;
   var jump = false;
   for (var i = 0; i < steps; i++) {
     if (i % 17 == 0) forward = dice.nextDouble() < 0.8;
     if (i % 11 == 0) jump = dice.nextDouble() < 0.4;
-    tape.add((forward: forward, jump: jump));
+    tape.add(_Held(forward: forward, jump: jump));
   }
   return tape;
 }
 
 /// Plays [tape] through `PlatformerSimulation` and digests the world every
 /// twenty-five steps.
-DigestTrace _play(List<({bool forward, bool jump})> tape, {int every = 25}) {
+DigestTrace _play(List<_Held> tape, {int every = 25}) {
   final world = _room();
   final input = InputState();
   final runner = Runner(
@@ -199,3 +196,11 @@ const List<String> _recorded = <String>[
   '32b38257',
   '0fc5f034',
 ];
+
+/// What one step of the tape holds down: forward, jump, or both.
+final class _Held {
+  const _Held({required this.forward, required this.jump});
+
+  final bool forward;
+  final bool jump;
+}
