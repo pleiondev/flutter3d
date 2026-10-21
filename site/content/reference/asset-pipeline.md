@@ -85,6 +85,9 @@ size comes from its section, so records can grow at the end. Kinds from
 | 33 | Material language programs (`.f3dmat` source) by name | `F3dDocument.programs` |
 | 34 | Level and prefab documents (`"format": "f3d.level"`) by name | `F3dDocument.prefabs` |
 | 35 | Files carried whole (models, `.fmat`, textures) by path | `F3dDocument.files` |
+| 36 | Physical materials the engine's catalog does not ship, by id (`"format": "f3d.physicalMaterial"`) | `F3dDocument.physicalMaterials` |
+| 37 | What each material is made of and the program version it was written for, sparse | `SurfaceMaterial.physicalMaterial`, `materialVersion` |
+| 38 | Who made the model and on what terms | `DocumentAsset.copyright`, `author`, `license` |
 | 39 | Which light each material's occlusion map darkens, for a material that darkens only the direct or only the indirect light; a reader without it darkens both | `SurfaceMaterial.occlusionAffects` |
 
 Sections 29–35 make a `.f3d` a whole asset, which is what `flutter3d convert`
