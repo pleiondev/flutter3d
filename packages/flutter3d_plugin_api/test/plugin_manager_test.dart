@@ -318,7 +318,7 @@ void main() {
       final plugins = manager(backend: 'webgl')
         ..installAll(<Flutter3dPlugin>[
           _Plugin('compute', backends: <String>{'webgpu'}),
-          _Plugin('needs-compute', dependsOn: <String>['compute']),
+          _Plugin('needs_compute', dependsOn: <String>['compute']),
         ]);
       expect(loop.systems, isEmpty);
       expect(plugins.statuses.map((s) => s.reason), <Matcher>[

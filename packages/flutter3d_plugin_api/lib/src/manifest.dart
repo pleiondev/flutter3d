@@ -194,7 +194,8 @@ final class PluginManifest {
   });
 
   /// Reads a manifest, or throws a [PluginFormatException] saying why not. Keys
-  /// it does not know go to [extra].
+  /// it does not know go to [extra], except the [reservedKeys], which it
+  /// refuses.
   factory PluginManifest.fromJson(Map<String, Object?> json) {
     List<String> names(String key) => switch (json[key]) {
       null => const <String>[],
@@ -212,6 +213,16 @@ final class PluginManifest {
         'the manifest of "$id" names no plugin API version',
         json,
       );
+    }
+    for (final key in reservedKeys) {
+      if (json.containsKey(key)) {
+        throw PluginFormatException(
+          'the manifest of "$id" carries "$key", a key a later version of '
+          'the plugin API gives a meaning to; this one refuses it rather '
+          'than keep it unread',
+          json,
+        );
+      }
     }
     final touches = json['touches'];
     final description = json['description'];
@@ -258,7 +269,10 @@ final class PluginManifest {
   }
 
   /// The plugin's name, unique among the plugins of one engine: lower case
-  /// letters, digits, `_`, `.` and `-`, starting with a letter.
+  /// letters, digits, `_` and `.`, starting with a letter. No `-`: the part
+  /// before the first dot is a package name, and the id is spelled into
+  /// shader identifiers and asset schemes, where `acme-ink` is no name and
+  /// would meet `acme_ink`.
   ///
   /// Up to its first dot, also the [namespace] everything it registers is
   /// filed under, its MCP tools and editor pieces included, so it should be
@@ -308,7 +322,7 @@ final class PluginManifest {
   /// Keys this build does not know, kept as they were read.
   final Map<String, Object?> extra;
 
-  static final RegExp _idPattern = RegExp(r'^[a-z][a-z0-9_.\-]*$');
+  static final RegExp _idPattern = RegExp(r'^[a-z][a-z0-9_.]*$');
 
   /// The namespaces of the engine's own plugins: every package this
   /// repository publishes on pub.dev, today or under the name it had at
@@ -440,6 +454,22 @@ final class PluginManifest {
   /// engine may register a name in.
   static const String reservedNamespace = 'f3d';
 
+  /// Keys a later minor of the plugin API is expected to give a meaning to,
+  /// which [fromJson] refuses rather than keeping in [extra].
+  ///
+  /// **Why refuse what is only kept elsewhere.** A key kept in [extra] by a
+  /// 1.0 reader and given a meaning by 1.x would change what an installed
+  /// plugin does the day the engine is upgraded: a `conflicts` list that
+  /// meant nothing would start switching plugins off. Refusing it now keeps
+  /// the meaning for the minor that brings it, which takes the key out of
+  /// this set as it starts reading it.
+  static const Set<String> reservedKeys = <String>{
+    'optionalDependsOn',
+    'conflicts',
+    'requires',
+    'permissionReasons',
+  };
+
   static const Set<String> _known = <String>{
     'id',
     'apiVersion',
@@ -469,10 +499,10 @@ final class PluginManifest {
       backend == null || backends.isEmpty || backends.contains(backend);
 
   /// Why [id] is not a usable name, or null when it is: an id that is not
-  /// lower case letters, digits, `_`, `.` and `-`, one with `__` in it, or,
-  /// when the plugin is not the engine's own, whose [namespace] is one of
-  /// the engine's [reservedAreas], or the namespace of a 0.8 add-on whose
-  /// plugins' ids readers lift to the engine's.
+  /// lower case letters, digits, `_` and `.`, one with `__` in it, or, when
+  /// the plugin is not the engine's own, whose [namespace] is the engine's
+  /// [reservedNamespace] or one of its [reservedAreas], or the namespace of
+  /// a 0.8 add-on whose plugins' ids readers lift to the engine's.
   ///
   /// **`__` is the dot of a shader's name.** A lighting model `acme.Ink` is
   /// compiled as the stage `acme__Ink`, and an id with `__` in it could
@@ -480,14 +510,20 @@ final class PluginManifest {
   /// `ink__Glow`).
   String? get idProblem {
     if (!_idPattern.hasMatch(id)) {
-      return 'a plugin id is lower case letters, digits, "_", "." and "-", '
-          'starting with a letter; "$id" is not one';
+      return 'a plugin id is lower case letters, digits, "_" and ".", '
+          'starting with a letter, its namespace a package name; "$id" is '
+          'not one';
     }
     if (id.contains('__')) {
       return 'a plugin id has no "__", which is how a shader spells the dot '
           'of a name in the plugin\'s namespace; "$id" has one';
     }
     if (isEngine) return null;
+    if (namespace == reservedNamespace) {
+      return 'plugin "$id" takes the namespace "$reservedNamespace", the '
+          'engine\'s own, where the areas a later minor brings go; a plugin '
+          'names itself after its package';
+    }
     if (reservedAreas.contains(namespace)) {
       return 'plugin "$id" takes the namespace "$namespace", which names one '
           'of the engine\'s own areas (its MCP tools, VM extensions and '
