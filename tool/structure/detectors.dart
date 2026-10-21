@@ -2273,6 +2273,33 @@ List<String> shaderAbiShapeProblems(String abi) {
   return problems;
 }
 
+/// The facts of the shader ABI [base] that [current] no longer holds, less
+/// the ones [accepted] lets a release candidate drop.
+///
+/// **A sampler line from before kinds is held by the same line with one.**
+/// The file began writing each sampler's kind (`sampler2D`) after the rc.1
+/// tag, so a base from that tag says `stage X sampler y` where the file now
+/// says `stage X sampler y sampler2D`: the same binding, one fact more, not
+/// a fact lost. Any other difference is a line gone.
+List<String> abiLinesLost({
+  required String base,
+  required String current,
+  Iterable<String> accepted = const <String>[],
+}) {
+  final now = factLines(current);
+  final have = now.toSet();
+  final kindless = RegExp(r'^stage \w+ sampler \w+$');
+  final allowed = accepted.toSet();
+  return <String>[
+    for (final line in factLines(base))
+      if (!have.contains(line) &&
+          !allowed.contains(line) &&
+          !(kindless.hasMatch(line) &&
+              now.any((String n) => n.startsWith('$line '))))
+        line,
+  ];
+}
+
 /// `<language> version <N>`: the newest version of a language a build
 /// reads, the one line of a vocabulary that is not a word.
 final RegExp _vocabularyVersion = RegExp(r'^\w+ version (\d+)$');
@@ -6415,6 +6442,44 @@ fragment Pbr out 0 vec4 frag_color
       ),
     ).contains('stage Pbr block FragInfo member light_color 128 128 8 Vector4'),
     'eight lights grown to sixteen',
+  );
+  // A base from before sampler kinds: its kind-less line is held by the
+  // line with a kind, and by nothing else; an accepted line is let go.
+  final kindlessBase = abi.replaceFirst(
+    ' environment_texture samplerCube',
+    ' environment_texture',
+  );
+  quiet(
+    'shader ABI only grows',
+    abiLinesLost(base: kindlessBase, current: abi).isEmpty,
+    'a base sampler line without its kind',
+    'the same line with a kind holds it',
+  );
+  fires(
+    'shader ABI only grows',
+    abiLinesLost(
+      base: kindlessBase,
+      current: abi.replaceFirst(' environment_texture ', ' sky_texture '),
+    ).isNotEmpty,
+    'a kind-less sampler line whose sampler was renamed',
+  );
+  fires(
+    'shader ABI only grows',
+    abiLinesLost(
+      base: abi,
+      current: abi.replaceFirst('entry MeshVertex vertex\n', ''),
+    ).isNotEmpty,
+    'an entry point gone',
+  );
+  quiet(
+    'shader ABI only grows',
+    abiLinesLost(
+      base: abi,
+      current: abi.replaceFirst('entry MeshVertex vertex\n', ''),
+      accepted: <String>['entry MeshVertex vertex'],
+    ).isEmpty,
+    'an entry point gone that a candidate may drop',
+    'the accepted line is let go',
   );
 
   // The vocabularies. The base reads up to version 2; the current file adds

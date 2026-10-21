@@ -5,8 +5,8 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3045 places,
-358 of them left to you; 386 are backend internals no application called.
+only in a major version. To get there, and on to this release, the API changed in 3046 places,
+360 of them left to you; 386 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
 `flutter3d_build/lib/migrations/`, so they agree about what
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 950 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 51 by hand: 401 `dart fix`, 282 `migrate`, 51 by hand, 204 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 951 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 52 by hand: 401 `dart fix`, 282 `migrate`, 52 by hand, 204 nothing to do, 6 gone internal, 6 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -1184,6 +1184,7 @@ carried out:
 - <a id="x3-shaders-PreparedBlock-class"></a>**`PreparedBlock`** (`migrate`). `PreparedBlock` is a class: `.name` is `.name`, `.group` is `.group`, `.binding` is `.binding`, `.sizeInBytes` is `.sizeInBytes`, `.members` is `.members`; a destructuring pattern is yours to rewrite. `PreparedBlock` is a final class with the same fields and `==`. A literal `(name: …, group: …, binding: …, sizeInBytes: …, members: …)` becomes `PreparedBlock(name: …, group: …, binding: …, sizeInBytes: …, members: …)`; only a destructuring pattern names the class.
 - <a id="x3-shaders-PreparedMember-class"></a>**`PreparedMember`** (`migrate`). `PreparedMember` is a class: `.name` is `.name`, `.offsetInBytes` is `.offsetInBytes`, `.sizeInBytes` is `.sizeInBytes`; a destructuring pattern is yours to rewrite. `PreparedMember` is a final class with the same fields and `==`. A literal `(name: …, offsetInBytes: …, sizeInBytes: …)` becomes `PreparedMember(name: …, offsetInBytes: …, sizeInBytes: …)`; only a destructuring pattern names the class.
 - <a id="x3-shaders-PreparedSampler-class"></a>**`PreparedSampler`** (`migrate`). `PreparedSampler` is a class: `.name` is `.name`, `.group` is `.group`, `.textureBinding` is `.textureBinding`, `.samplerBinding` is `.samplerBinding`, `.dimension` is `.dimension`; a destructuring pattern is yours to rewrite. `PreparedSampler` is a final class with the same fields and `==`. A literal `(name: …, group: …, textureBinding: …, samplerBinding: …, dimension: …)` becomes `PreparedSampler(name: …, group: …, textureBinding: …, samplerBinding: …, dimension: …)`; only a destructuring pattern names the class.
+- <a id="shaders-SceneColourCopy"></a>**`SceneColourCopy`** (by hand). The shader ABI spells the scene's colour copy in American: the entry point `SceneColourCopy` is `SceneColorCopy`, the `LayerInfo` member `scene_colour` is `scene_color` and the sampler `scene_colour_texture` is `scene_color_texture`, at the same offsets and bindings. A plugin's GLSL or `.f3dmat` that names one of them takes the new name, and a prebuilt plugin stage that reads the copy is rebuilt against this bundle; Dart code names none of them.
 - <a id="shaders-ShaderSet-record"></a>**`ShaderSet`** (`migrate`). `ShaderSet` is a class: `.root` is `.root`, `.sources` is `.sources`, `.stages` is `.stages`; a destructuring pattern is yours to rewrite. `ShaderSet` is a class: write `ShaderSet(root: …, sources: …, stages: …)` where a record literal was. Each value of `.stages` is a `ManifestStage`: write `ManifestStage(file: …, fragment: …)` where `(file: …, fragment: …)` was; `.file` and `.fragment` read as before.
 - <a id="x3-shaders-ShaderStageNeed-stagesFor"></a>**`ShaderStageNeed.stagesFor`** (`migrate`). `ShaderStageNeed.stagesFor` becomes `<String>{...ShaderStageNeed.base.stages, for (final need in {0}) ...need.stages}.toList()`. The engine's own build collects the stages; the collection is a set of the base's stages and each need's, which a caller writes where it wants it.
 - <a id="shaders-WebGlSectionSources-record"></a>**`WebGlSectionSources`** (`migrate`). `WebGlSectionSources` is a class: `.vertex` is `.vertex`, `.fragment` is `.fragment`; a destructuring pattern is yours to rewrite. `WebGlSectionSources` is a class: write `WebGlSectionSources(vertex: …, fragment: …)` where a record literal was; `decodeWebGlSection` reads as before.

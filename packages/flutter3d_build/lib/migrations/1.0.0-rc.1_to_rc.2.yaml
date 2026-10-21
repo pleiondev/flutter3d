@@ -10045,3 +10045,16 @@ entries:
       `viewportWidth` and `viewportHeight` are optional now; every call
       that gave them compiles and draws unchanged. Omitted, the line
       follows the size of the view it is drawn into.
+
+  - id: shaders-SceneColourCopy
+    package: flutter3d_shaders
+    symbol: SceneColourCopy
+    kind: manual
+    guidance: >-
+      The shader ABI spells the scene's colour copy in American: the entry
+      point `SceneColourCopy` is `SceneColorCopy`, the `LayerInfo` member
+      `scene_colour` is `scene_color` and the sampler `scene_colour_texture`
+      is `scene_color_texture`, at the same offsets and bindings. A plugin's
+      GLSL or `.f3dmat` that names one of them takes the new name, and a
+      prebuilt plugin stage that reads the copy is rebuilt against this
+      bundle; Dart code names none of them.

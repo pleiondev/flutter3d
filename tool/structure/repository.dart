@@ -29,6 +29,41 @@ import 'dart:io';
 /// table for `to:` this number.
 const String? nextPublication = null;
 
+/// Lines of the shader ABI a release candidate may drop from the base
+/// recorded at a tag, by that tag, each list with the reason it may.
+///
+/// **A candidate is not yet the promise, a stable release is.** Between two
+/// candidates a stage name can still be fixed, and the base the rule holds
+/// the ABI to is the published candidate's; without a way to say "this
+/// changed, on purpose, labelled and migrated", the only way past such a
+/// change would be to record the base from the working tree, which would
+/// leave every other line of the candidate unguarded. The list is keyed by
+/// the tag the base names, so recording the next base retires it.
+const Map<String, ({List<String> lines, String reason})>
+abiCandidateBreaks = <String, ({List<String> lines, String reason})>{
+  'v1.0.0-rc.1': (
+    lines: <String>[
+      'entry SceneColourCopy fragment',
+      'stage PbrLayered block LayerInfo member scene_colour 272 16 1 Vector4',
+      'stage PbrLayeredOpaque block LayerInfo member scene_colour 272 16 1 '
+          'Vector4',
+      'stage SceneColourCopy block SceneCopyInfo',
+      'stage SceneColourCopy block SceneCopyInfo member params 0 16 1 '
+          'Vector4',
+      'stage SceneColourCopy sampler source_texture',
+      'stage PbrLayered sampler scene_colour_texture',
+      'stage PbrLayeredOpaque sampler scene_colour_texture',
+    ],
+    reason:
+        'the scene\'s colour copy is spelled `SceneColorCopy`, the '
+        '`LayerInfo` member `scene_color` and the sampler '
+        '`scene_color_texture`, as the shader ABI spells every name in '
+        'American; the same offsets, sizes and bindings. Labelled in '
+        'flutter3d_shaders\' CHANGELOG and migrated by '
+        '`shaders-SceneColourCopy`',
+  ),
+};
+
 /// Every package that holds one genre's vocabulary.
 ///
 /// Two of them did not exist when the list was written. They are named anyway,
