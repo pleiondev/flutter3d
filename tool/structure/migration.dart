@@ -298,6 +298,10 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a polled function becomes a signal object the caller keeps and '
       'cancels where the function would have answered true, somewhere in '
       'the caller\'s code no kind can find',
+  'audio-SoLoudBackend-soloud-adoptSoLoud':
+      'a constructor argument becomes a call of another function in another '
+      'library, `adoptSoLoud`, only where the argument was passed: no kind '
+      'rewrites a creation into a function call by the arguments it has',
   'mesh-unwrapMesh-isCanceled-cancel':
       'a polled function becomes a signal object the caller keeps and '
       'cancels where the function would have answered true, somewhere in '

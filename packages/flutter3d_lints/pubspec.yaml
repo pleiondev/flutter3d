@@ -1,5 +1,5 @@
 name: flutter3d_lints
-description: "Analyzer rules for code inside a flutter3d fixed step: no wall clock, no unseeded Random, no dart:math transcendental where Portable gives one answer everywhere."
+description: "Outside the 1.0 semver promise. Analyzer rules for a flutter3d fixed step: no wall clock, no unseeded Random, no dart:math transcendental where Portable gives one answer."
 version: 1.0.0-rc.1
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev

@@ -1,5 +1,7 @@
 # flutter3d_lints
 
+*Outside the 1.0 semver promise, but for its `migrate` command line and the names of its rules. It carries the engine's number to say which engine it goes with, and a release of the analyzer may break its Dart API in a minor, labelled in its CHANGELOG (SUPPORT.md says which).*
+
 Analyzer rules for code that runs inside a flutter3d fixed step. A plugin's
 simulation code is held to what the engine's own is: no wall clock, no dice
 the machine seeds, no transcendental whose answer is the platform's libm.

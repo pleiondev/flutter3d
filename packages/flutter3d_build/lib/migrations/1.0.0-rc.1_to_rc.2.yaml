@@ -10990,3 +10990,18 @@ entries:
       `isCanceled` function: keep an `AssetCancel`, call its `cancel()`
       where your function would have answered true, and pass it. A call
       that passed no `isCanceled` needs nothing.
+
+  # The SoLoud adapter names `flutter_soloud`'s types in one library, which
+  # follows that package's major.
+
+  - id: audio-SoLoudBackend-soloud-adoptSoLoud
+    package: flutter3d_audio
+    symbol: SoLoudBackend.SoLoudBackend
+    kind: manual
+    guidance: >-
+      `SoLoudBackend()` opens `SoLoud.instance` as before and needs nothing.
+      A backend over a SoLoud engine the game holds itself,
+      `SoLoudBackend(soloud: engine, onIssue: f)`, is `adoptSoLoud(engine,
+      onIssue: f)`, imported from `package:flutter3d_audio/soloud.dart`: the
+      one library that names `flutter_soloud`'s types, and follows its
+      major.

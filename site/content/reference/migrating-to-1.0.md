@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 1038 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 65 by hand: 439 `dart fix`, 292 `migrate`, 65 by hand, 222 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 1039 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 66 by hand: 439 `dart fix`, 292 `migrate`, 66 by hand, 222 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -313,6 +313,7 @@ carried out:
 
 ### `flutter3d_audio`
 
+- <a id="audio-SoLoudBackend-soloud-adoptSoLoud"></a>**`SoLoudBackend.SoLoudBackend`** (by hand). `SoLoudBackend()` opens `SoLoud.instance` as before and needs nothing. A backend over a SoLoud engine the game holds itself, `SoLoudBackend(soloud: engine, onIssue: f)`, is `adoptSoLoud(engine, onIssue: f)`, imported from `package:flutter3d_audio/soloud.dart`: the one library that names `flutter_soloud`'s types, and follows its major.
 - <a id="audio-SoLoudBackend-dispose-close"></a>**`SoLoudBackend.dispose`** (`dart fix`). `SoLoudBackend.dispose` is `SoLoudBackend.close`. An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
 - <a id="audio-Speakers-dispose-close"></a>**`Speakers.dispose`** (`dart fix`). `Speakers.dispose` is `Speakers.close`. An end that has to be waited for is `close()`, and `dispose()` is synchronous, as Flutter's is: the same `Future` under the new name, awaited where it was.
 

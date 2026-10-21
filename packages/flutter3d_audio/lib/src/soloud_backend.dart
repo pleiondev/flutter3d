@@ -24,11 +24,14 @@ import 'cutoff.dart';
 /// What it could not do it says through [onIssue], in the engine's one
 /// [Issue] type, which `flutter3d_app` reports through as well.
 final class SoLoudBackend extends AudioBackend {
-  /// A backend over [soloud], `SoLoud.instance` when null, reporting through
-  /// [onIssue], or to `debugPrint` when null. Nothing opens until `open`.
-  SoLoudBackend({SoLoud? soloud, IssueSink? onIssue})
-    : _soloud = soloud ?? SoLoud.instance,
-      onIssue = onIssue ?? _printIssue;
+  /// A backend over `SoLoud.instance`, reporting through [onIssue], or to
+  /// `debugPrint` when null. Nothing opens until `open`. A game that holds
+  /// a SoLoud engine of its own hands it over with [adoptSoLoud], from
+  /// `package:flutter3d_audio/soloud.dart`.
+  SoLoudBackend({IssueSink? onIssue}) : this._(SoLoud.instance, onIssue);
+
+  SoLoudBackend._(this._soloud, IssueSink? onIssue)
+    : onIssue = onIssue ?? _printIssue;
 
   final SoLoud _soloud;
 
@@ -308,3 +311,13 @@ final class SoLoudBackend extends AudioBackend {
     }
   }
 }
+
+/// A backend over [soloud], a SoLoud engine the game already holds,
+/// reporting through [onIssue] as [SoLoudBackend.new] does.
+///
+/// **In a library of its own, `package:flutter3d_audio/soloud.dart`**,
+/// because it names `flutter_soloud`'s `SoLoud`: a major of that package
+/// changes this signature, so the library follows `flutter_soloud`'s major
+/// (SUPPORT.md) while the rest of the package keeps the engine's promise.
+SoLoudBackend adoptSoLoud(SoLoud soloud, {IssueSink? onIssue}) =>
+    SoLoudBackend._(soloud, onIssue);

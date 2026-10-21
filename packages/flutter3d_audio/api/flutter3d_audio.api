@@ -14,7 +14,7 @@ final class SoLoudBackend extends AudioBackend
   Future<void> open()
   Future<void> preload(String asset)
   List<String> get failedAssets
-  SoLoudBackend({SoLoud? soloud, IssueSink? onIssue})
+  SoLoudBackend({IssueSink? onIssue})
   VoiceId? start(VoiceStart voice)
   bool get isPaused
   bool isAlive(VoiceId voice)
@@ -79,3 +79,7 @@ export package:flutter3d_audio_core/flutter3d_audio_core.dart show Attenuation, 
   gainToDecibels
   silenceDecibels
   speedOfSoundInAir
+
+library package:flutter3d_audio/soloud.dart
+
+SoLoudBackend adoptSoLoud(SoLoud soloud, {IssueSink? onIssue})

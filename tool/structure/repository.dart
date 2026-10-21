@@ -4369,7 +4369,9 @@ final Map<String, String> thirdPartyTypeAllowed = <String, String>{
       'test of a frame clock overrides; a 1.x major of it is not expected',
   'flutter3d_audio:SoLoud':
       'the engine instance of `flutter_soloud` a game already holds, handed '
-      'to the backend that is the adapter over it; the default opens its own',
+      'to `adoptSoLoud` in `package:flutter3d_audio/soloud.dart` alone, the '
+      'library that follows `flutter_soloud`\'s major (SUPPORT.md); the main '
+      'library names no `flutter_soloud` type',
   'flutter3d_build:BuildInput':
       'the build hook\'s input, `package:hooks`\' type: a build hook is '
       'written against the SDK\'s hook protocol, which defines it',

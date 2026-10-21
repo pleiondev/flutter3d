@@ -1,5 +1,7 @@
 # flutter3d_education_lti
 
+*Outside the 1.0 semver promise. It carries the engine's number to say which engine it goes with, and a release of a package its signatures name may break it in a minor, labelled in its CHANGELOG (SUPPORT.md says which).*
+
 LTI 1.3 launch, grade passback and xAPI reporting for flutter3d's lessons and laboratories, in plain Dart. `cloud/lti` serves a lesson viewer over it once a launch verifies.
 
 *Until 1.0.0-rc.1, `flutter3d_lti`, and for a while the `lti.dart` library of [`flutter3d_education`](https://pub.dev/packages/flutter3d_education).* It is a package of its own so that what reads an experiment (the editor, a lesson, the build tool) does not resolve `pointycastle`, `dart_jsonwebtoken` and `http`; it depends on `flutter3d_education` for the experiment a `CheckReporter` reports on.

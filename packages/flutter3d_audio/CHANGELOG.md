@@ -4,6 +4,13 @@
 and `Speakers.dispose` are `close`, which `dart fix` renames, and
 `PanGains` is exported with the panner that answers it.
 
+- **Breaking: a game's own SoLoud engine is handed over with
+  `adoptSoLoud`.** `SoLoudBackend(soloud:)` named `flutter_soloud`'s
+  `SoLoud` in the package's main library, so a major of `flutter_soloud`
+  would have been a major of this package. `SoLoudBackend()` opens
+  `SoLoud.instance` as before; a backend over an engine the game holds is
+  `adoptSoLoud(engine)`, from `package:flutter3d_audio/soloud.dart`, the one
+  library that names `flutter_soloud`'s types and follows its major.
 - **Breaking: `SoLoudBackend.dispose` and `Speakers.dispose` are `close`.**
   `dispose()` is synchronous, as Flutter's is, and an end that has to be
   waited for is `Future<void> close()`: a `Future` from `dispose` was left
