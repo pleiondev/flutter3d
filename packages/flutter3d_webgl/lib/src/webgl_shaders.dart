@@ -202,7 +202,7 @@ web.WebGLShader compileWebGlShader(
       backend: webglBackendName,
       log: log,
       stage: stage,
-      target: ShaderBundle.webglSection,
+      target: BackendId.webgl,
       diagnostics: ShaderDiagnostic.parseLog(log, stage: stage, source: source),
     );
   }
@@ -488,7 +488,7 @@ final class WebGlShaderLibrary with ShaderLibrary {
         shader: 'a program with $views views',
         backend: webglBackendName,
         log: log?.trim() ?? '',
-        target: ShaderBundle.webglSection,
+        target: BackendId.webgl,
       );
     }
     return WebGlProgram(
@@ -639,7 +639,7 @@ final class WebGlShaderLibrary with ShaderLibrary {
         shader: '${vertex.name} with ${fragment.name}',
         backend: webglBackendName,
         log: log?.trim() ?? '',
-        target: ShaderBundle.webglSection,
+        target: BackendId.webgl,
       );
     }
 
@@ -962,7 +962,7 @@ final class _PendingLink {
       shader: 'a pipeline',
       backend: webglBackendName,
       log: 'the device was disposed while the link was out',
-      target: ShaderBundle.webglSection,
+      target: BackendId.webgl,
     );
   }
 }

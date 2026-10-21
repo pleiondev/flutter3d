@@ -21,6 +21,7 @@
 /// underneath when there was something.
 library;
 
+import 'backend_id.dart';
 import 'formats.dart' show DocumentFormatException;
 
 /// The root of every exception flutter3d throws.
@@ -222,7 +223,11 @@ final class ShaderCompileException extends Flutter3dFormatException {
   /// The backend's id, as a shader bundle names its section (`webgl`,
   /// `webgpu`, `impeller`), for a tool that groups refusals by target; null
   /// when the backend did not say.
-  final String? target;
+  ///
+  /// **A [BackendId], since 1.0.0-rc.2**, where it was a `String`: the one
+  /// word a manifest, a compiler and the device registry match a backend
+  /// by. [backend] stays the name a person reads (`WebGL2`).
+  final BackendId? target;
 
   /// Every error the compiler gave, each with its own place, in the order
   /// it gave them; empty when only the [log] was read.
