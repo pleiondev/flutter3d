@@ -462,6 +462,10 @@ final class ModelAsset {
           flipWinding: surface.flipWinding,
           morphTexture: morph.texture,
           morphTargetCount: morph.count,
+          morphTargetNames: <String?>[
+            for (final target in surface.mesh.morphTargets.take(morph.count))
+              target.name,
+          ],
           morphWeights: surface.morphWeights,
           morphReaches: morph.reaches,
           variantMaterials: variantMaterials,

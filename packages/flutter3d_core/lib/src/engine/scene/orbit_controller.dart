@@ -16,6 +16,10 @@ import 'scene_node.dart';
 final class OrbitController {
   /// An orbit placing [node] [distance] metres from [target] (the origin when
   /// null) at [yaw] and [pitch] radians, applied at once.
+  ///
+  /// [minPitch], [maxPitch], [minYaw] and [maxYaw] bound what [rotate],
+  /// [animateTo] and [frameBounds] may turn the view to; the angles given
+  /// here are placed as they are.
   OrbitController(
     this.node, {
     Vector3? target,
@@ -24,6 +28,10 @@ final class OrbitController {
     this.pitch = 0.35,
     this.minDistance = 0.05,
     this.maxDistance = 1e5,
+    this.minPitch = -_kMaxPitch,
+    this.maxPitch = _kMaxPitch,
+    this.minYaw,
+    this.maxYaw,
     this.framingFieldOfView = math.pi / 4,
   }) : target = target ?? Vector3.zero(),
        orthoHeight = 2.0 * distance * math.tan(framingFieldOfView * 0.5) {
@@ -77,21 +85,52 @@ final class OrbitController {
 
   static const double _kMaxPitch = math.pi / 2 - 0.01;
 
+  /// The lowest [pitch] the view turns to, in radians; just short of
+  /// straight up from below by default.
+  ///
+  /// **For a viewer that must not show what is under the model** — a car's
+  /// underside, the inside of a floor — set it to nought or a little above.
+  /// Kept within the poles whatever it is set to, for the reason [pitch]
+  /// gives.
+  double minPitch;
+
+  /// The highest [pitch] the view turns to, in radians; just short of
+  /// straight down from above by default, and never past it.
+  double maxPitch;
+
+  /// The least [yaw] the view turns to, in radians, or null for none.
+  ///
+  /// With either yaw limit set the turn no longer wraps: [animateTo] goes
+  /// the direct way to a yaw within the limits rather than the short way
+  /// round the circle, which could cross out of them.
+  double? minYaw;
+
+  /// The greatest [yaw] the view turns to, in radians, or null for none.
+  double? maxYaw;
+
+  double _clampPitch(double value) => value.clamp(
+    math.max(minPitch, -_kMaxPitch),
+    math.min(maxPitch, _kMaxPitch),
+  );
+
+  double _clampYaw(double value) =>
+      value.clamp(minYaw ?? double.negativeInfinity, maxYaw ?? double.infinity);
+
+  bool get _yawLimited => minYaw != null || maxYaw != null;
+
   /// Radians per pixel of drag.
   double rotateSensitivity = 0.008;
 
   /// Turns the orbit by a drag of [deltaYaw] and [deltaPitch] pixels, scaled
-  /// by [rotateSensitivity], with the pitch clamped short of straight up and
-  /// down. Cancels a turn that is still playing.
+  /// by [rotateSensitivity], with the pitch clamped to [minPitch]..[maxPitch]
+  /// and the yaw to [minYaw]..[maxYaw]. Cancels a turn that is still
+  /// playing.
   void rotate(double deltaYaw, double deltaPitch) {
     // A hand on the mouse outranks a turn that is still playing: an animation
     // that kept running would drag the view out from under the drag.
     _turnLength = 0.0;
-    yaw -= deltaYaw * rotateSensitivity;
-    pitch = (pitch + deltaPitch * rotateSensitivity).clamp(
-      -_kMaxPitch,
-      _kMaxPitch,
-    );
+    yaw = _clampYaw(yaw - deltaYaw * rotateSensitivity);
+    pitch = _clampPitch(pitch + deltaPitch * rotateSensitivity);
     apply();
   }
 
@@ -100,6 +139,9 @@ final class OrbitController {
   /// Multiplicative rather than additive so a step feels the same whether the
   /// camera is a centimetre or a kilometre out.
   void zoom(double factor) {
+    // The wheel outranks a distance still travelling, as a drag outranks a
+    // turn; the turn itself plays on.
+    _movesDistance = false;
     final before = distance;
     distance = (distance * factor).clamp(minDistance, maxDistance);
     // By what the distance actually moved rather than by [factor], so that a
@@ -116,6 +158,7 @@ final class OrbitController {
   /// Scaled by distance so a drag moves the same apparent amount regardless of
   /// how far out the camera is.
   void pan(double deltaX, double deltaY, {double viewportHeight = 600.0}) {
+    _movesTarget = false;
     final scale = distance / math.max(viewportHeight, 1.0) * 2.0;
     final right = Vector3(math.cos(yaw), 0.0, -math.sin(yaw));
     final up = _upVector();
@@ -134,6 +177,12 @@ final class OrbitController {
     double fieldOfView = math.pi / 4,
     double margin = 1.25,
   }) {
+    // A framing places the target and the distance, so it ends their
+    // travel; a turn plays on.
+    _movesTarget = false;
+    _movesDistance = false;
+    yaw = _clampYaw(yaw);
+    pitch = _clampPitch(pitch);
     target
       ..setFrom(bounds.min)
       ..add(bounds.max)
@@ -244,10 +293,20 @@ final class OrbitController {
   double _turnAt = 0.0;
   double _turnLength = 0.0;
 
+  /// Where the target and the distance travel from and by, when the turn
+  /// carries them; [pan] and [zoom] each let go of their own.
+  final Vector3 _fromTarget = Vector3.zero();
+  final Vector3 _moveTarget = Vector3.zero();
+  bool _movesTarget = false;
+  double _fromDistance = 0.0;
+  double _moveDistance = 0.0;
+  bool _movesDistance = false;
+
   /// Whether a turn asked for by [animateTo] is still playing.
   bool get isTurning => _turnLength > 0.0;
 
-  /// Swings the view round to [yaw] and [pitch] over [seconds].
+  /// Swings the view round to [yaw] and [pitch] over [seconds], and carries
+  /// the orbit to [target] at [distance] on the same ease.
   ///
   /// **What the orientation gizmo clicks into.** A view that jumps to −X leaves
   /// the person to work out which way the model just turned; a quarter of a
@@ -258,26 +317,60 @@ final class OrbitController {
   /// The yaw takes the short way round: asked to go from just under a half turn
   /// to just over one, it crosses the seam rather than unwinding the long way,
   /// which is the difference between a nudge and a full spin of the model.
-  void animateTo({double? yaw, double? pitch, double seconds = 0.25}) {
-    final double wantYaw = yaw ?? this.yaw;
-    final double wantPitch = (pitch ?? this.pitch).clamp(
-      -_kMaxPitch,
-      _kMaxPitch,
+  /// With [minYaw] or [maxYaw] set it goes the direct way instead, to a yaw
+  /// within them; the pitch lands within [minPitch]..[maxPitch].
+  ///
+  /// **A fly-to is the same call** with [target] and [distance]: a part
+  /// picked in a model, a site on a map. Both move on the turn's ease, so the
+  /// view leaves and arrives as one movement; [distance] is clamped to
+  /// [minDistance]..[maxDistance], and [orthoHeight] follows it as [zoom]
+  /// keeps it. A drag cancels the whole travel; a [pan] cancels the target's
+  /// part and a [zoom] the distance's.
+  void animateTo({
+    double? yaw,
+    double? pitch,
+    Vector3? target,
+    double? distance,
+    double seconds = 0.25,
+  }) {
+    final double wantYaw = _clampYaw(yaw ?? this.yaw);
+    final double wantPitch = _clampPitch(pitch ?? this.pitch);
+    final double wantDistance = (distance ?? this.distance).clamp(
+      minDistance,
+      maxDistance,
     );
     if (seconds <= 0.0) {
       _turnLength = 0.0;
+      _movesTarget = false;
+      _movesDistance = false;
       this.yaw = wantYaw;
       this.pitch = wantPitch;
+      if (target != null) this.target.setFrom(target);
+      _placeDistance(wantDistance);
       apply();
       return;
     }
     _fromYaw = this.yaw;
     _fromPitch = this.pitch;
     final turn = wantYaw - this.yaw;
-    _turnYaw = math.atan2(math.sin(turn), math.cos(turn));
+    _turnYaw = _yawLimited ? turn : math.atan2(math.sin(turn), math.cos(turn));
     _turnPitch = wantPitch - this.pitch;
+    _movesTarget = target != null;
+    _fromTarget.setFrom(this.target);
+    if (target != null) _moveTarget.setFrom(target - this.target);
+    _movesDistance = distance != null;
+    _fromDistance = this.distance;
+    _moveDistance = wantDistance - this.distance;
     _turnAt = 0.0;
     _turnLength = seconds;
+  }
+
+  /// Sets [distance] to [value], keeping [orthoHeight] in step as [zoom]
+  /// does.
+  void _placeDistance(double value) {
+    final before = distance;
+    distance = value;
+    orthoHeight *= before == 0.0 ? 1.0 : distance / before;
   }
 
   /// Advances a turn by [seconds] of wall clock. Does nothing when none is
@@ -291,8 +384,18 @@ final class OrbitController {
     // yanked rather than moved.
     final double eased = t * t * (3.0 - 2.0 * t);
     yaw = _fromYaw + _turnYaw * eased;
-    pitch = (_fromPitch + _turnPitch * eased).clamp(-_kMaxPitch, _kMaxPitch);
-    if (t >= 1.0) _turnLength = 0.0;
+    pitch = _clampPitch(_fromPitch + _turnPitch * eased);
+    if (_movesTarget) {
+      target
+        ..setFrom(_fromTarget)
+        ..addScaled(_moveTarget, eased);
+    }
+    if (_movesDistance) _placeDistance(_fromDistance + _moveDistance * eased);
+    if (t >= 1.0) {
+      _turnLength = 0.0;
+      _movesTarget = false;
+      _movesDistance = false;
+    }
     apply();
   }
 }

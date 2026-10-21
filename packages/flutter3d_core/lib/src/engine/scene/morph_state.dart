@@ -21,12 +21,20 @@ import 'scene_node.dart';
 /// of a face holding an expression is the same as the cost of one at rest.
 final class MorphState with MorphSink {
   /// The state of [targetCount] morph targets packed in [texture], every
-  /// weight at nought, with each target's [reaches] when known.
+  /// weight at nought, with each target's [reaches] and [targetNames] when
+  /// known.
   MorphState({
     required this.texture,
     required int targetCount,
     List<Aabb3>? reaches,
-  }) : _reaches = reaches ?? const <Aabb3>[] {
+    List<String?>? targetNames,
+  }) : _reaches = reaches ?? const <Aabb3>[],
+       targetNames = List<String?>.unmodifiable(<String?>[
+         for (var i = 0; i < targetCount; i++)
+           targetNames != null && i < targetNames.length
+               ? targetNames[i]
+               : null,
+       ]) {
     _weights = _MorphWeights(targetCount, this);
   }
 
@@ -49,6 +57,52 @@ final class MorphState with MorphSink {
 
   /// How many morph targets the mesh has, a count.
   int get targetCount => weights.length;
+
+  /// What the file called each target, index-aligned with [weights]; null
+  /// for a target it did not name.
+  ///
+  /// glTF keeps the names in `mesh.extras.targetNames`, a convention every
+  /// exporter follows rather than part of the format, so a model may answer
+  /// null throughout and still be driven by index.
+  final List<String?> targetNames;
+
+  /// The index of the target called [name], or null when none is.
+  int? indexOfTarget(String name) {
+    final index = targetNames.indexOf(name);
+    return index < 0 ? null : index;
+  }
+
+  /// Sets the weight of the target called [name]; false, changing nothing,
+  /// when the mesh has no such target.
+  ///
+  /// **False rather than an error**, because the common caller drives a
+  /// whole table of names — a face-tracking rig's fifty-two — at heads that
+  /// carry some of them.
+  bool setWeight(String name, double weight) {
+    final index = indexOfTarget(name);
+    if (index == null) return false;
+    weights[index] = weight;
+    return true;
+  }
+
+  /// Copies the weight of every target of [source] this state has a target
+  /// of the same name for, and answers how many it copied.
+  ///
+  /// **For a garment following the body it is worn over.** The two meshes
+  /// are separate files with separate target lists — the body has `chest`
+  /// and the shirt does not — so the weights are matched by name rather
+  /// than by index. A target only one side has keeps its weight.
+  int copyWeightsFrom(MorphState source) {
+    var copied = 0;
+    for (final (i, name) in source.targetNames.indexed) {
+      if (name == null) continue;
+      if (indexOfTarget(name) case final int index) {
+        weights[index] = source.weights[i];
+        copied++;
+      }
+    }
+    return copied;
+  }
 
   /// The box each target's deltas span, in the mesh's own space,
   /// index-aligned with [weights]. Empty when the caller did not say.

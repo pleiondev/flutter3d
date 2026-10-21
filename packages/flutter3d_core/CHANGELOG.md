@@ -4,6 +4,20 @@
   null backend, an example that is not published, made `dart pub get`
   in the package fail anywhere but this repository; the corpus test
   that needed it runs in the example now.
+- **A garment's skeleton is moved onto the body by name.**
+  `Skeleton.rebound(root, nameOf:)` keeps the inverse binds and takes the
+  nodes under `root` that carry the joints' names, and throws an
+  `ArgumentError` naming every joint it does not find.
+- **Morph targets are known by name.** `MorphState` takes
+  `targetNames:` and answers `targetNames`, `indexOfTarget`,
+  `setWeight(name, weight)` (false for a target the mesh lacks) and
+  `copyWeightsFrom(source)`, which matches a garment's shapes to a body's
+  by name. `ModelPart.morphTargetNames` carries the file's names to it.
+- **An orbit flies to a point and keeps to its limits.**
+  `OrbitController.animateTo` takes `target:` and `distance:`, moved on
+  the turn's ease; `minPitch`, `maxPitch`, `minYaw` and `maxYaw` bound
+  `rotate`, `animateTo` and `frameBounds`, the pitch defaulting to the
+  limit it always had.
 - **Breaking: the scene graph's own counters are the package's.**
   `noteSceneChange`, `sceneChangeEpoch` and `sceneAncestorWalks` were
   public through `scene_graph.dart`'s re-export of the scene node, though
