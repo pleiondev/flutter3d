@@ -48,22 +48,21 @@ abstract final class AnimationGraphJson {
     final map = at.map(json);
     final parameters = at.key('parameters').list(map['parameters']);
     final states = at.key('states').list(map['states']);
+    final transitions = at
+        .key('transitions')
+        .list(map['transitions'] ?? const <Object?>[]);
     return AnimationStateMachine(
       parameters: AnimationParameterSchema(<AnimationParameter>[
-        for (final (i, p) in parameters.indexed)
-          _decodeParameter(at.key('parameters').index(i), p),
+        for (var i = 0; i < parameters.length; i++)
+          _decodeParameter(at.key('parameters').index(i), parameters[i]),
       ]),
       states: <AnimationState>[
-        for (final (i, s) in states.indexed)
-          _decodeState(at.key('states').index(i), s),
+        for (var i = 0; i < states.length; i++)
+          _decodeState(at.key('states').index(i), states[i]),
       ],
       transitions: <AnimationTransition>[
-        for (final (i, t)
-            in at
-                .key('transitions')
-                .list(map['transitions'] ?? const <Object?>[])
-                .indexed)
-          _decodeTransition(at.key('transitions').index(i), t),
+        for (var i = 0; i < transitions.length; i++)
+          _decodeTransition(at.key('transitions').index(i), transitions[i]),
       ],
       entry: at.key('entry').stringOr(map['entry'], null),
     );
@@ -209,6 +208,7 @@ abstract final class AnimationGraphJson {
   static AnimationState _decodeState(_At at, Object? json) {
     final map = at.map(json);
     final blend = map['blend'];
+    final markers = at.key('markers').list(map['markers'] ?? const <Object?>[]);
     return AnimationState(
       name: at.key('name').string(map['name']),
       clip: at.key('clip').stringOr(map['clip'], '') ?? '',
@@ -216,12 +216,8 @@ abstract final class AnimationGraphJson {
       speed: at.key('speed').numberOr(map['speed'], 1.0),
       wrap: at.key('wrap').oneOf(map['wrap'] ?? 'loop', _wraps),
       markers: <AnimationMarker>[
-        for (final (i, m)
-            in at
-                .key('markers')
-                .list(map['markers'] ?? const <Object?>[])
-                .indexed)
-          _decodeMarker(at.key('markers').index(i), m),
+        for (var i = 0; i < markers.length; i++)
+          _decodeMarker(at.key('markers').index(i), markers[i]),
       ],
     );
   }
@@ -240,8 +236,8 @@ abstract final class AnimationGraphJson {
     return AnimationBlendSpace(
       at.key('parameter').string(map['parameter']),
       <BlendPoint>[
-        for (final (i, p) in points.indexed)
-          _decodePoint(at.key('points').index(i), p),
+        for (var i = 0; i < points.length; i++)
+          _decodePoint(at.key('points').index(i), points[i]),
       ],
       across: at.key('across').stringOr(map['across'], null),
     );
@@ -259,16 +255,15 @@ abstract final class AnimationGraphJson {
   static AnimationTransition _decodeTransition(_At at, Object? json) {
     final map = at.map(json);
     final exitTime = map['exitTime'];
+    final conditions = at
+        .key('conditions')
+        .list(map['conditions'] ?? const <Object?>[]);
     return AnimationTransition(
       from: at.key('from').string(map['from']),
       to: at.key('to').string(map['to']),
       conditions: <AnimationCondition>[
-        for (final (i, c)
-            in at
-                .key('conditions')
-                .list(map['conditions'] ?? const <Object?>[])
-                .indexed)
-          _decodeCondition(at.key('conditions').index(i), c),
+        for (var i = 0; i < conditions.length; i++)
+          _decodeCondition(at.key('conditions').index(i), conditions[i]),
       ],
       durationSeconds: at.key('duration').numberOr(map['duration'], 0.0),
       priority: at.key('priority').numberOr(map['priority'], 0.0).round(),

@@ -89,14 +89,14 @@ final class AnimationGraph {
   ) : _from = pose.restCopy(),
       _scratch = pose.restCopy(),
       _rest = pose.restCopy(),
-      _marks = <List<(double, String)>>[
-        for (final (i, state) in machine.states.indexed)
-          <(double, String)>[
-            for (final m in state.markers) (m.at, m.name),
+      _marks = <List<_Mark>>[
+        for (var i = 0; i < machine.states.length; i++)
+          <_Mark>[
+            for (final m in machine.states[i].markers) _Mark(m.at, m.name),
             if (!_clips[i].blend && _clips[i].clips.first.durationSeconds > 0.0)
               for (final m in _clips[i].clips.first.markers)
-                (m.at / _clips[i].clips.first.durationSeconds, m.name),
-          ]..sort((a, b) => a.$1.compareTo(b.$1)),
+                _Mark(m.at / _clips[i].clips.first.durationSeconds, m.name),
+          ]..sort((a, b) => a.share.compareTo(b.share)),
       ],
       _current = machine.indexOfState(machine.entry) {
     _sample();
@@ -177,7 +177,7 @@ final class AnimationGraph {
 
   /// Each state's markers, as shares of its cycle, earliest first: its own
   /// and, for a state that plays one clip, the clip's.
-  final List<List<(double, String)>> _marks;
+  final List<List<_Mark>> _marks;
 
   int _current;
   _Playhead _head = _Playhead.start;
@@ -277,19 +277,21 @@ final class AnimationGraph {
   /// [root]'s parent's world matrix at rest — identity for a root with no
   /// parent — and its inverse; made once, the rest not moving.
   Matrix4 _parentAtRest(int root) =>
-      (_restParents[root] ??= _restParent(root)).$1;
-  final Map<int, (Matrix4, Matrix4)> _restParents = <int, (Matrix4, Matrix4)>{};
+      (_restParents[root] ??= _restParent(root)).parent;
+  final Map<int, _RestParent> _restParents = <int, _RestParent>{};
 
-  (Matrix4, Matrix4) _restParent(int root) {
+  _RestParent _restParent(int root) {
     final parent = pose.parents[root];
     final at = parent < 0 ? Matrix4.identity() : _rest.modelMatrices()[parent];
-    return (at, Matrix4.inverted(at));
+    return _RestParent(at, Matrix4.inverted(at));
   }
 
   /// [root] held over where it stands at rest along the pose's floor, its
   /// height in the pose's space as the clip put it.
   void _holdOverRest(int root) {
-    final (parent, inverse) = _restParents[root] ??= _restParent(root);
+    final _RestParent(:parent, :inverse) = _restParents[root] ??= _restParent(
+      root,
+    );
     final t = pose.translations, r = _rest.translations;
     final now = parent.transform3(
       Vector3(t[root * 3], t[root * 3 + 1], t[root * 3 + 2]),
@@ -323,8 +325,8 @@ final class AnimationGraph {
     // By name, as the states are: a snapshot outlives a definition that
     // reorders them.
     'parameters': <String, Object?>{
-      for (final (i, p) in parameters.schema.parameters.indexed)
-        p.name: parameters.values[i],
+      for (var i = 0; i < parameters.schema.parameters.length; i++)
+        parameters.schema.parameters[i].name: parameters.values[i],
     },
     'layers': <Object?>[
       for (final layer in layers)
@@ -600,7 +602,7 @@ final class AnimationGraph {
     final once = machine.states[state].wrap == AnimationWrap.once;
     final last = once ? 0 : to.floor();
     for (var n = from.floor(); n <= last; n++) {
-      for (final (share, name) in marks) {
+      for (final _Mark(:share, :name) in marks) {
         final at = n + share;
         if (from <= at && at < to) {
           _passed.add(
@@ -655,20 +657,23 @@ final class AnimationGraph {
     AnimationStateMachine machine,
     String from,
   ) {
-    final declared = <(int, AnimationTransition)>[
-      for (final (i, t) in machine.transitions.indexed)
-        if (t.from == from) (i, t),
+    final transitions = machine.transitions;
+    // By declaration index, so the order can be part of the sort key.
+    final declared = <int>[
+      for (var i = 0; i < transitions.length; i++)
+        if (transitions[i].from == from) i,
     ];
     // `List.sort` is not stable, so declaration order is made part of the key
     // rather than hoped for.
     declared.sort(
-      (a, b) => switch (b.$2.priority.compareTo(a.$2.priority)) {
-        0 => a.$1.compareTo(b.$1),
-        final order => order,
-      },
+      (a, b) =>
+          switch (transitions[b].priority.compareTo(transitions[a].priority)) {
+            0 => a.compareTo(b),
+            final order => order,
+          },
     );
     return <_Transition>[
-      for (final (_, t) in declared)
+      for (final t in declared.map((int i) => transitions[i]))
         _Transition(
           to: machine.indexOfState(t.to),
           duration: t.durationSeconds,
@@ -928,4 +933,21 @@ final class PassedMarker {
 
   @override
   String toString() => 'PassedMarker($state, $name)';
+}
+
+/// A marker of a state, by the share of the state's cycle it sits at.
+final class _Mark {
+  const _Mark(this.share, this.name);
+
+  /// Where in the cycle, a fraction of it (0 to 1 for one cycle).
+  final double share;
+  final String name;
+}
+
+/// A root's parent's world matrix at rest, and its inverse.
+final class _RestParent {
+  const _RestParent(this.parent, this.inverse);
+
+  final Matrix4 parent;
+  final Matrix4 inverse;
 }

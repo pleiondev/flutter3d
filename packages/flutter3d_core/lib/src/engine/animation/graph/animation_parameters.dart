@@ -118,7 +118,7 @@ final class AnimationParameterSchema {
       _index = <String, int>{
         // Reversed so the first of two same-named parameters wins; the
         // duplicate itself is one of `AnimationStateMachine.problems`.
-        for (final (i, p) in parameters.indexed.toList().reversed) p.name: i,
+        for (var i = parameters.length - 1; i >= 0; i--) parameters[i].name: i,
       };
 
   /// Every parameter, in the order their values are stored.
@@ -225,15 +225,17 @@ final class AnimationParameters {
   /// lacks are ignored and parameters not named keep their value, so a
   /// snapshot outlives a schema that reordered or grew.
   void loadByName(Map<String, double> saved) {
-    for (final (i, p) in schema.parameters.indexed) {
-      if (saved[p.name] case final double value) _values[i] = value;
+    for (var i = 0; i < schema.parameters.length; i++) {
+      if (saved[schema.parameters[i].name] case final double value) {
+        _values[i] = value;
+      }
     }
   }
 
   /// Every parameter back to its schema's initial value.
   void reset() {
-    for (final (i, p) in schema.parameters.indexed) {
-      _values[i] = p.initial;
+    for (var i = 0; i < schema.parameters.length; i++) {
+      _values[i] = schema.parameters[i].initial;
     }
   }
 

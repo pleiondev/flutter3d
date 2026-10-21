@@ -138,7 +138,9 @@ final class ReachGoal extends AnimationGoal {
       pole: pole,
     );
     if (weight >= 1.0) return;
-    for (final (i, joint) in <int>[root, mid].indexed) {
+    final joints = <int>[root, mid];
+    for (var i = 0; i < joints.length; i++) {
+      final joint = joints[i];
       _setRotation(
         pose,
         joint,
@@ -312,7 +314,8 @@ final class FootPlantGoal extends AnimationGoal {
     // Where the clip had each ankle, before the hips move them.
     final ankles = <Vector3>[for (final leg in legs) at(leg.tip)];
     if (drop < 0.0) _moveWorld(pose, hips, Vector3(0.0, drop, 0.0), _world);
-    for (final (i, leg) in legs.indexed) {
+    for (var i = 0; i < legs.length; i++) {
+      final leg = legs[i];
       final target = ankles[i]..y += leg.ground * weight;
       final pole = switch (leg.poleJoint) {
         final int joint => at(joint),
