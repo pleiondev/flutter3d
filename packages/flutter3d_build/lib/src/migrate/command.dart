@@ -140,7 +140,10 @@ Future<int> runMigrateCommand(List<String> args) async {
     );
     return CliExit.ok;
   }
-  final table = MigrationTable.merge(tables);
+  final table = MigrationTable.merge(
+    tables,
+    crossed: chain.sublist(0, chain.length - tables.length),
+  );
 
   // A dry run works on a copy at the same depth, so relative path
   // dependencies still resolve.

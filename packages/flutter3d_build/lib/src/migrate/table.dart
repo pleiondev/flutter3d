@@ -254,7 +254,40 @@ final class MigrationTable {
   /// release and stale since; a package that has come back to the engine's
   /// number (`pad_input`, at 0.5 at 0.8) moves with [constraint], not to
   /// the version a closed table gave it.
-  static MigrationTable merge(List<MigrationTable> chain) {
+  ///
+  /// [crossed] are the tables before [chain] that the project is past: a
+  /// package one of them named off the engine's number is still ours, and
+  /// moves with [constraint] (`pad_input`, at 0.5 at 1.0.0-rc.1 too, which
+  /// the rc.1 table alone does not name).
+  static MigrationTable merge(
+    List<MigrationTable> chain, {
+    List<MigrationTable> crossed = const <MigrationTable>[],
+  }) {
+    final table = _merged(chain);
+    final back = <String, String>{
+      for (final earlier in crossed)
+        for (final package in earlier.versions.keys)
+          if (!table.versions.containsKey(package) &&
+              !table.renamedPackages.containsKey(package) &&
+              !table.removedPackages.containsKey(package))
+            package: table.constraint,
+    };
+    if (back.isEmpty) return table;
+    return MigrationTable(
+      format: table.format,
+      from: table.from,
+      to: table.to,
+      guide: table.guide,
+      date: table.date,
+      constraint: table.constraint,
+      versions: <String, String>{...back, ...table.versions},
+      renamedPackages: table.renamedPackages,
+      removedPackages: table.removedPackages,
+      entries: table.entries,
+    );
+  }
+
+  static MigrationTable _merged(List<MigrationTable> chain) {
     if (chain.length == 1) return chain.single;
     final renamed = <String, String>{
       for (final table in chain) ...table.renamedPackages,

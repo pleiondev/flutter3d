@@ -194,6 +194,15 @@ sdks:
         'name: app\ndependencies:\n  pad_input: ^1.0.0-rc.2\n',
       );
     }
+    // A project past the first table crosses the second alone, and its
+    // `pad_input` is still ours. Mutation: merge the tables it crosses
+    // without the ones before, and `pad_input: ^0.5.0` stays.
+    final fromRc1 = MigrationTable.merge(
+      <MigrationTable>[onNumber],
+      crossed: <MigrationTable>[_a],
+    );
+    expect(fromRc1.owns('pad_input'), isTrue);
+    expect(fromRc1.constraintFor('pad_input'), '^1.0.0-rc.2');
   });
 
   test('the guide lists the tables newest first', () {
