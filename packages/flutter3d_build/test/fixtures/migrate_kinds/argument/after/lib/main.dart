@@ -2,6 +2,7 @@
 // What the migration writes, compared byte for byte: not reformatted.
 import 'package:flutter3d_kinds/flutter3d_kinds.dart';
 import 'dart:math' show pi;
+import 'package:flutter3d_kinds/world.dart';
 
 final Vector4 warm = Vector4(1.0, 0.8, 0.6, 1.0);
 
@@ -52,3 +53,15 @@ Vector3 placeOf(Post post) {
   final Vector3 p = post.at.toVector3Relative(WorldPosition.origin);
   return p;
 }
+
+Vector3 lifted(Post post) => post.at.toVector3Relative(WorldPosition.origin) + Vector3(0.0, 1.0, 0.0);
+
+Vector3 startOf(Post? post) => post?.at.toVector3Relative(WorldPosition.origin) ?? Vector3(0.0, 0.0, 0.0);
+
+Vector3 named(Post post) {
+  return post.at.toVector3Relative(WorldPosition.origin);
+}
+
+List<(String, Vector3)> labelled(Post post) => <(String, Vector3)>[('gate', post.at.toVector3Relative(WorldPosition.origin))];
+
+Vector3 begin(Vector3? given, Post? post) => given ?? post?.at.toVector3Relative(WorldPosition.origin) ?? Vector3(0.0, 0.0, 0.0);

@@ -53,7 +53,7 @@ entries:
     arguments: [at]
     types: [Vector3]
     template: '{value}.toWorldPosition()'
-    imports: [package:flutter3d_kinds/flutter3d_kinds.dart]
+    imports: [package:flutter3d_kinds/world.dart]
   - id: kinds-Posts-plant
     package: flutter3d_kinds
     symbol: Posts.plant
@@ -61,7 +61,7 @@ entries:
     arguments: [at]
     types: [Vector3]
     template: '{value}.toWorldPosition()'
-    imports: [package:flutter3d_kinds/flutter3d_kinds.dart]
+    imports: [package:flutter3d_kinds/world.dart]
   - id: kinds-WorldPosition-as-vector
     package: flutter3d_kinds
     symbol: WorldPosition
@@ -69,3 +69,4 @@ entries:
     on: WorldPosition
     types: [Vector3]
     template: '{target}.toVector3Relative(WorldPosition.origin)'
+    imports: [package:flutter3d_kinds/world.dart]

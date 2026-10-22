@@ -50,3 +50,15 @@ Vector3 placeOf(Post post) {
   final Vector3 p = post.at;
   return p;
 }
+
+Vector3 lifted(Post post) => post.at + Vector3(0.0, 1.0, 0.0);
+
+Vector3 startOf(Post? post) => post?.at ?? Vector3(0.0, 0.0, 0.0);
+
+Vector3 named(Post post) {
+  return post.at;
+}
+
+List<(String, Vector3)> labelled(Post post) => <(String, Vector3)>[('gate', post.at)];
+
+Vector3 begin(Vector3? given, Post? post) => given ?? post?.at ?? Vector3(0.0, 0.0, 0.0);

@@ -9,7 +9,8 @@
 // creation stays one; and a place that became a `WorldPosition`, a vector
 // passed for it widened (`v.toWorldPosition()`, through a constructor and a
 // static of another class) and one read where a vector is taken narrowed
-// relative to the world origin.
+// relative to the world origin: passed, kept, returned, added to a vector,
+// coalesced through `?.` and put in a record.
 import 'package:flutter3d_build/src/migrate/guide.dart';
 import 'package:flutter3d_build/src/migrate/lints_table.dart';
 import 'package:test/test.dart';
@@ -61,6 +62,11 @@ void main() {
       'kinds-Fader-fadeSeconds',
       'kinds-Post-at',
       'kinds-Posts-plant',
+      'kinds-WorldPosition-as-vector',
+      'kinds-WorldPosition-as-vector',
+      'kinds-WorldPosition-as-vector',
+      'kinds-WorldPosition-as-vector',
+      'kinds-WorldPosition-as-vector',
       'kinds-WorldPosition-as-vector',
       'kinds-WorldPosition-as-vector',
     ]);

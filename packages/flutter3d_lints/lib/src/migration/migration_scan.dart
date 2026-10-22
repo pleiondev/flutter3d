@@ -1386,6 +1386,7 @@ final class _Scan extends RecursiveAstVisitor<void> {
   @override
   void visitBinaryExpression(BinaryExpression node) {
     final type = node.leftOperand.staticType;
+    if (valueConversions.isNotEmpty) _convertOperand(node);
     if (node.element == null && type is InterfaceType) {
       final op = node.operator.lexeme;
       for (final rule in <MigrationRule>[
@@ -1746,7 +1747,58 @@ final class _Scan extends RecursiveAstVisitor<void> {
         }
       }
     }
+    if (valueConversions.isNotEmpty) {
+      if (_expectedType(node) case final RecordType expected) {
+        _convertFields(node, expected);
+      }
+    }
     super.visitRecordLiteral(node);
+  }
+
+  /// The left operand of [node] converted where its type is one a
+  /// conversion rule turns into the right operand's: `p + Vector3(…)` of a
+  /// `WorldPosition` that was a vector, which has no `+`; and the left of
+  /// a `??` reached through `?.` whose right is the old type
+  /// (`start?.position ?? Vector3.zero()`), the conversion joining the
+  /// null-aware chain.
+  void _convertOperand(BinaryExpression node) {
+    final left = node.leftOperand;
+    final right = node.rightOperand.staticType;
+    final nullAware = left is PropertyAccess && left.isNullAware;
+    // A `??` whose place takes the new type is the argument kind's to
+    // rewrite on its right, not this one's on its left.
+    final wanted = _expectedType(node);
+    final keepsOld =
+        wanted is! InterfaceType ||
+        (right is InterfaceType && wanted.element == right.element);
+    final coalesces = node.operator.type == TokenType.QUESTION_QUESTION;
+    if (coalesces ? nullAware && keepsOld : node.element == null) {
+      _convertValue(left, right);
+    }
+    // And the right of a `??` whose left is the old type already:
+    // `startAt ?? level.playerStart?.position`.
+    if (coalesces && keepsOld) {
+      _convertValue(node.rightOperand, left.staticType);
+    }
+  }
+
+  /// Each field of [node] converted to the type the record [expected] gives
+  /// it: `(name, entity.position)` for a `(String, Vector3)`.
+  void _convertFields(RecordLiteral node, RecordType expected) {
+    var positional = 0;
+    for (final field in node.fields) {
+      if (field is RecordLiteralNamedField) {
+        final name = field.name.lexeme;
+        for (final f in expected.namedFields) {
+          if (f.name == name) _convertValue(field.fieldExpression, f.type);
+        }
+      } else if (positional < expected.positionalFields.length) {
+        _convertValue(
+          field.fieldExpression,
+          expected.positionalFields[positional++].type,
+        );
+      }
+    }
   }
 
   /// The edits that make [node], a record with the fields [names], a
@@ -1911,6 +1963,9 @@ final class _Scan extends RecursiveAstVisitor<void> {
   void visitReturnStatement(ReturnStatement node) {
     if (node.expression case final value?) {
       _recordShapeMeetsClass(value, _expectedType(value));
+      if (valueConversions.isNotEmpty) {
+        _convertValue(value, _expectedType(value));
+      }
     }
     super.visitReturnStatement(node);
   }
@@ -1918,6 +1973,9 @@ final class _Scan extends RecursiveAstVisitor<void> {
   @override
   void visitExpressionFunctionBody(ExpressionFunctionBody node) {
     _recordShapeMeetsClass(node.expression, _expectedType(node.expression));
+    if (valueConversions.isNotEmpty) {
+      _convertValue(node.expression, _expectedType(node.expression));
+    }
     super.visitExpressionFunctionBody(node);
   }
 
@@ -2441,6 +2499,9 @@ final class _Scan extends RecursiveAstVisitor<void> {
                 .replaceAll('{target}', _operand(value))
                 .replaceAll('{type}', name),
           ),
+          // A conversion that names a type (`WorldPosition.origin`) brings
+          // its import where the library cannot see it yet.
+          ..._importsFor(rule),
         ],
       );
       return;
