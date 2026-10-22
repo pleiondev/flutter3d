@@ -139,9 +139,10 @@ final class LevelLight {
   /// 63.7 cd for a point lamp). A plugin's own type takes its base's.
   static double defaultIntensityFor(LightType type) => switch (type.base) {
     LightType.directional => sunIlluminance,
-    // The quarter-turn cone a level's spot light is drawn with.
-    LightType.spot =>
-      lampLumens / (2.0 * math.pi * (1.0 - math.cos(math.pi / 4.0))),
+    // The solid angle of the quarter-turn cone a level's spot light is
+    // drawn with, `2π(1 − cos π/4)`, written out: a step asks no machine's
+    // libm for a cosine.
+    LightType.spot => lampLumens / 1.84030236902122,
     // One face, Lambertian: the flux is π times the axial candela.
     LightType.area => lampLumens / math.pi,
     _ => lampIntensity,

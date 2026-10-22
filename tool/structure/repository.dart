@@ -4687,6 +4687,9 @@ const Map<String, String> verbAllowed = <String, String>{
 /// Amounts of light outside the core's light and camera types, each with
 /// the photometric unit it is in (`lightValuesIn`).
 const Map<String, String> lightUnitsAllowed = <String, String>{
+  'LevelLight.sunIlluminance':
+      'lux: what a directional level light made without an intensity '
+      'shines with, as `LightNode.sunIlluminance`',
   'Daylight.sunIntensity':
       'lux: the sun at noon before the air takes its share',
   'SceneLighting.exposure':

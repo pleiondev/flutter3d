@@ -5,6 +5,9 @@ one spelling.** `BakeSample`, `DisplacementMap`, `UvSpan` and the other
 results that were records are final classes, and `PlacedMesh.turn` is
 `rotation`. `dart fix` and `migrate` rewrite every use.
 
+- **Breaking: `VertexFrames.into` names its vector `point`.** It was
+  `world`, for a vector in the mesh's own frame. Only a positional name
+  changed: a call reads as before.
 - **Breaking: a long mesh operation reports a `MeshWorkProgress` and is
   called off with an `AssetCancel`.** `simplifyMesh`,
   `simplifyMeshWithAttributes`, `simplifyMeshWithAttributesMeasured` and

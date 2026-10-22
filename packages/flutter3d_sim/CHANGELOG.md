@@ -10,6 +10,10 @@ its codec did not read. `InputState.value` is `magnitude`,
 and an outside feed is a `DataSource`. `dart fix` and `migrate` rewrite
 the rest.
 
+- **Breaking: `NavGrid.cellAt` and `FlowField.walkingDistanceTo` name
+  their argument `point`.** It was `world`, which is the doubles' word,
+  for a position in the level's float32 frame. Only a positional name
+  changed: a call reads as before.
 - **Breaking: a `LevelLight` made with no intensity is as bright as its
   type.** The constructor defaulted every light to one pre-1.0 unit,
   5 790.6, lux for a sun and candela for a lamp: a point light made in code

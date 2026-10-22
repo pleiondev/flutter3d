@@ -15,7 +15,7 @@ default and the placement hooks are by hand, each with a TODO.
 - **A frame graph snapshot that cannot be read throws a
   `FrameGraphSnapshotFormatException`**, a `Flutter3dFormatException` and so
   still a `FormatException`, where it threw the SDK's bare one.
-- **`Scene.addTextureView` and `AssetSources.add` answer a
+- **Breaking: `Scene.addTextureView` and `AssetSources.add` answer a
   `Registration`** that takes back what they added, as their `remove…`
   twins do; a call compiles as before.
 - **Breaking: every animation fade is a `Duration` named `fade`.**
@@ -31,7 +31,7 @@ default and the placement hooks are by hand, each with a TODO.
   `BakedPoses.of` is `meshToScene:`, and `selectVisibleClusters(world:)`
   takes `sceneMatrix:`. The positional names that said world
   (`Skeleton.update`, `OcclusionBuffer.draw`,
-  `AnimationGraph.rootDeltaIn`) say scene too. The naming rule now sees a
+  `AnimationGraph.rootDeltaIn`, `clusterEye`) say scene too. The naming rule now sees a
   bare `world`, a `…World` suffix and a top-level function's parameters.
   `dart fix` renames every use.
 - **Breaking: the KTX2 container reader is `Ktx2Container`.** Two classes
