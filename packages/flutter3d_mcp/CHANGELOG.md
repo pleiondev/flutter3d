@@ -1,5 +1,9 @@
 ## 1.0.0-rc.2
 
+- **Breaking: the three servers say the version they are.**
+  `editorMcpVersion`, `modelMcpVersion` and `projectMcpVersion` are
+  `'1.0.0-rc.2'`, the pubspec's, where they said `'1.0.0-rc.1'`; a client
+  that compared one with a literal reads the new number.
 - **Breaking: `command.run` holds a plugin's command to what its own tool
   is held to.** It ran any command the editor knew, so an agent drove the
   commands of a plugin that never asked for the `tools` permission, and a

@@ -27,6 +27,8 @@ import 'dart:io';
 /// says `to: unchosen`. Set on the day of the publication, and both rules
 /// ask again for a version past the tag, held against this number, and the
 /// table for `to:` this number.
+// Null again once the number is published; the type is for that day.
+// ignore: unnecessary_nullable_for_final_variable_declarations
 const String? nextPublication = '1.0.0-rc.2';
 
 /// Lines of the shader ABI a release candidate may drop from the base

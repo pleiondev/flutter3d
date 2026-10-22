@@ -183,7 +183,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
         'Rooms and corridors laid out from a seed and a few rules, the player '
         'in one room and the exit in the farthest, and refused unless the '
         'exit can be walked to.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'Levels from a seed and some rules (N11).',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
     keywords: <String>['generateLevel', 'ExitReachable'],
@@ -202,7 +202,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
         'Ground of blocks drawn from a seed, dug into and built on, each edit '
         'meshing its chunk again and replacing its collision boxes, and a '
         'save that holds only the edits.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'A world of blocks, kept as a seed and the edits since.',
     evidenceFile: 'packages/flutter3d_voxel/CHANGELOG.md',
     keywords: <String>['VoxelWorld'],
@@ -450,7 +450,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     category: Category.simAudioXr,
     summary:
         'A recorded run played back with no screen, its digests checked at the steps it took them, so a change to the game fails at the step it first shows.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'turns a recorded run into a test that needs no GPU',
     evidenceFile: 'packages/flutter3d_testing/CHANGELOG.md',
     packages: <String>['flutter3d_sim'],
@@ -461,7 +461,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     category: Category.simAudioXr,
     summary:
         'A level baked into convex polygons, a route round a wall pulled tight by the funnel, a jump onto a ledge, a broken wall baked again by its tiles, and a crowd that never touches.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'A level bakes into a navigation mesh as well as a grid.',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
     keywords: <String>['NavMesh', 'Avoidance'],
@@ -479,7 +479,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     category: Category.simAudioXr,
     summary:
         'A guard\'s mind read from JSON: patrol until the target comes into sight, then chase, with the path the tree took drawn over it.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'Behaviour trees and utility choices as data.',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
     keywords: <String>['BehaviourTree', 'Blackboard', 'BehaviourOverlay'],
@@ -497,7 +497,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     category: Category.simAudioXr,
     summary:
         'A scene written as a document: a camera on a curve, subtitles, a fade and signals the game answers, played in the fixed step and skipped to the same end.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'A cutscene is a document played in the fixed step.',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
     keywords: <String>['SequencePlayer', 'SequenceView'],
@@ -514,7 +514,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     category: Category.simAudioXr,
     summary:
         'A level and a run through it filed behind a short code, refused when the run is for another version of the level, and played again as a ghost to race.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'A level can be shared behind a short code.',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
     keywords: <String>['ShareBundle', 'RunService'],
@@ -530,7 +530,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     category: Category.simAudioXr,
     summary:
         'One hill before and after scree has slid off it and rain has run down it, with none of the ground lost.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence:
         '`erodeThermally` and `erodeHydraulically` shape a `Heightfield`.',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
@@ -546,7 +546,7 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     category: Category.simAudioXr,
     summary:
         'Recorded runs played again through the same simulation, and where they went and where they were lost drawn over the level.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'bins trails into cells, counting samples and distinct runs',
     evidenceFile: 'packages/flutter3d_sim/CHANGELOG.md',
     keywords: <String>['resimulate', 'Heatmap'],

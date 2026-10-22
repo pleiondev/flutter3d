@@ -1,5 +1,9 @@
 ## 1.0.0-rc.2
 
+- **Breaking: the plugin author's server says the version it is.**
+  `pluginAuthorMcpVersion` is `'1.0.0-rc.2'`, the pubspec's, where it said
+  `'1.0.0-rc.1'`; a client that compared it with a literal reads the new
+  number.
 - **Breaking (for outside backends): `flutter3d_backend: section:` has a
   dot.** Discovery refused only the sections the engine lists; it now
   refuses every section without a dot, which is the engine's to name, and

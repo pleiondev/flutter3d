@@ -217,7 +217,7 @@ const List<Feature> sceneFeatures = <Feature>[
     ],
     changes: <Change>[
       Change(
-        version: '1.0.0-rc.1',
+        version: '1.0.0-rc.2',
         note:
             'On WebGPU the cloud is sorted on the GPU, in two radix passes that write the draw\'s indices; every other device keeps the CPU sort, which gives the same picture to the byte.',
         evidence:
@@ -369,7 +369,7 @@ const List<Feature> sceneFeatures = <Feature>[
     summary:
         'A box that paints a colour onto whatever stands inside it, a stain '
         'on a floor or a sign on a wall, under the light already there.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'Projected box decals.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
     keywords: <String>['DecalNode'],
@@ -386,7 +386,7 @@ const List<Feature> sceneFeatures = <Feature>[
     summary:
         'A second camera draws the room into a texture, and a monitor in the '
         'room shows it in the same frame.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'A public camera into a texture',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
     keywords: <String>['RenderTexture'],
@@ -402,7 +402,7 @@ const List<Feature> sceneFeatures = <Feature>[
     category: Category.scene,
     summary:
         'Which of two meshes in one place is drawn first, a masked edge smoothed by coverage, and a draw of part of an index buffer.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence:
         '**`MeshNode.drawOrder`** puts nodes that share a material in an order',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',

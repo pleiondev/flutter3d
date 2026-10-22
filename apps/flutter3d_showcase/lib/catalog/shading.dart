@@ -446,7 +446,7 @@ const List<Feature> shadingFeatures = <Feature>[
     category: Category.shading,
     summary:
         'A .f3dmat with a uniform, a lighting hook and per-copy numbers, compiled into a bundle and drawn on one instanced batch.',
-    since: '1.0.0-rc.1',
+    since: '1.0.0-rc.2',
     evidence: 'Lighting hooks in the material language',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
     packages: <String>['flutter3d_core', 'flutter3d_app'],
