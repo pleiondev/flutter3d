@@ -281,7 +281,7 @@ Widget labelled(CameraNode camera, Size size, Vector3 point, String text) {
 
 Build it again when the camera moves, from the view's `onFrame` or a listenable it updates. The label does not know what is in front of the point, so one that should hide behind the model casts a ray from the camera to the point first (`Raycaster`, above) and hides when something nearer answers. The marker itself is ordinary geometry: a `DiscShape` for the dot, a ring of [lines a given number of pixels wide](/core/geometry/#lines-a-given-number-of-pixels-wide) for the accuracy, a `ConeShape` turned to the heading. `Anchored3D`, a widget that follows a node, hides behind geometry and draws its callout line on its own, comes in rc.3, and so does `TextNode` for text drawn in the scene itself.
 
-The viewer kit comes in rc.3 as well: clip planes and section boxes, measurements, a transform gizmo, a navigation cube, snapping, and saved views. A clip plane's cap fill is 1.x. [What 1.0 is](/reference/what-1.0-is/) lists the rest that comes later.
+The viewer kit comes in rc.3 as well: clip planes and section boxes, measurements, a transform gizmo, a navigation cube, snapping, and saved views. A clip plane's cap fill is 1.x. [What 1.0 is](/reference/what-1.0-is/#not-yet) lists the rest that comes later.
 
 ### LOD groups
 

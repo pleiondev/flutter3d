@@ -250,7 +250,7 @@ To try the level format before making anything, the [playground](/playground/) d
 ## Where to go next
 
 - [The playground](/playground/): a level or a prefab document, drawn in this browser as you edit it
-- [The cookbook](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook): twenty-six tasks, one file each
+- [The cookbook](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook): thirty tasks, one file each
 - [Tutorial: first scene](/core/tutorial/): lights, shadows, a clip, picking, particles and the settings, step by step on the same widgets
 - [Your first project](/first-project/): a game scaffolded from a template, with a level and a body that walks
 - [Glossary](/reference/glossary/): what each word here names

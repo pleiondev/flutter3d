@@ -336,7 +336,7 @@ A holder has no immersive mode, no anchors and no swapchain, and refuses each wi
 - AR on a phone through ARKit and ARCore (planes, face and body tracking, the camera's intrinsics in the frame) is 1.x.
 - Showing a configured variant of a model in AR needs `ModelInstance.toDocument`, which comes in rc.3.
 
-[What 1.0 is](/reference/what-1.0-is/) lists the rest of what comes after rc.2.
+[What 1.0 is](/reference/what-1.0-is/#not-yet) lists the rest of what comes after rc.2.
 
 ## One import for all of it
 

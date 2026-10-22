@@ -578,7 +578,7 @@ done
 # reference backend, `flutter3d_backend_null`, which passes the conformance
 # suite on published libraries alone and is what `flutter3d create plugin
 # --kind backend` copies; and the cookbook, whose test builds each of its
-# twenty-six recipes and draws a frame of it on the software rasteriser. The
+# thirty recipes and draws a frame of it on the software rasteriser. The
 # structure rule "the repository lists agree with the workspace" holds every
 # one of them to the workspace and to this loop, and the `analyze` step
 # above reads them as it reads every member.
