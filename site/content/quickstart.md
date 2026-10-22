@@ -158,6 +158,7 @@ There are widgets for groups (`Node3D`), shapes (`Mesh3D`, with `onTap`), models
 
 <div class="note">
 <p><strong>The viewer widget arrives in rc.3.</strong> A model viewer in one widget, with its own camera, lights and loading state, is part of <code>1.0.0-rc.3</code>. Until then the four lines above are the viewer.</p>
+<p><strong>A configured model is set up in code for now.</strong> <code>Model3D(variant:, parts:, time:, animationGraph:)</code>, a material variant, parts shown and hidden, a clip held at a time and an animation graph all as widget arguments, comes in rc.3 too. Today <code>onLoaded</code> hands the <code>ModelInstance</code>, and the same changes are a few lines on it: <code>materialNamed</code> for a colour, <code>root.findByName</code> and the node's <code>isVisible</code> for a part, <code>selectVariant</code> for one of the file's <a href="/core/assets/#variants">material variants</a>.</p>
 </div>
 
 ## Without widgets {.step}
