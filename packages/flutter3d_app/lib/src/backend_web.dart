@@ -97,8 +97,11 @@ DeviceRegistry<FramePresenter> platformDevices() {
     registry
       ..addBackend(
         BackendId.webgpu,
-        (DeviceRequest request) =>
-            WebGpuDevice.open(width: request.width, height: request.height),
+        (DeviceRequest request) => WebGpuDevice.open(
+          width: request.width,
+          height: request.height,
+          request: request,
+        ),
       )
       ..addPresenter<WebGpuDevice>(
         (

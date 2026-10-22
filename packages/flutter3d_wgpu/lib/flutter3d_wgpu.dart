@@ -89,5 +89,5 @@ Registration registerWgpuSidecar(DeviceRegistry registry) =>
     registry.addComputeDevice(
       ComputePlacement.sidecar,
       'the wgpu sidecar',
-      (DeviceRequest _) => WgpuSidecar.open(),
+      (DeviceRequest request) => WgpuSidecar.open(request: request),
     );

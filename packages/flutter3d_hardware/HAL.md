@@ -62,8 +62,9 @@ What is deliberately absent:
 
 - **Device enumeration, swapchains and windows.** An application opens a
   backend and hands it over. Each engine owns a `DeviceRegistry`
-  (`addBackend`, `open`, `openFor`; `openById` and `backendIds` match a
-  backend by its `BackendId`, the name only says it), and what shows a
+  (`addBackend(id, open)`, `open`, `openFor`; `openById` and `backendIds`
+  match a backend by its `BackendId`, and `openById` holds the device it
+  opens to that id), and what shows a
   finished frame is a presenter added with `addPresenter<T>` and found
   with `presenterFor`. A device never presents. A presenter is a function
   type, `FramePresenter`, that takes the device and the frame's
@@ -254,12 +255,21 @@ directly: every texture in the engine is created by one rule.
 ### `backendName` and `backendId`
 
 `backendName` is for people: refusals carry it ("WebGL2", "the software
-rasteriser"). `backendId` is for matching: a `MaterialCompiler`'s `backend`,
-a plugin manifest and `RuntimeShaders` compare it exactly. It is short, lower
-case and fixed for good once a backend ships: `cpu`, `webgl`, `webgpu`,
-`impeller`, and `wgpu` for the compute sidecar. The default follows
-`backendName`, so a backend that rewords its name for people would silently
-change its id; override `backendId` with a constant.
+rasteriser"). `backendId` is for matching, and a backend has no other
+identity: a `MaterialCompiler`'s `backend`, a plugin manifest's `backends`,
+`RuntimeShaders`, `ShaderCompileException.target` and the `DeviceRegistry`
+(`addBackend`, `backendIds`, `openById`) all use it. It is a `BackendId`,
+declared in `flutter3d_foundation` and re-exported here: short, lower case
+and fixed for good once a backend ships. The engine's own are
+`BackendId.values`: `cpu`, `impeller`, `webgl`, `webgpu`, and `wgpu` for the
+compute sidecar. What a person writes (a manifest file, a setting) goes
+through `BackendId.normalize`, which reads those five in any case and the
+names their devices give (`WebGL2`, `the software rasteriser`, `the wgpu
+sidecar`), and keeps any other name exactly as written. The default
+`backendId` follows `backendName`, so a backend that rewords its name for
+people would silently change its id; override `backendId` with a constant,
+and add the backend under that same constant: `openById` refuses a device
+whose `backendId` is not the id it was added under.
 
 **What grows in a minor**: members with bodies. **What is frozen**: every
 member in the first table and its signature, and the meaning of every
@@ -1822,10 +1832,9 @@ final class VulkanPass extends PassEncoder with CommandEncoder {
 /// What an application calls to add the backend to an engine.
 Registration registerVulkanBackend(DeviceRegistry<Object> registry) =>
     registry.addBackend(
-      'Vulkan',
+      VulkanDevice.id,
       (DeviceRequest request) =>
           VulkanDevice.open(width: request.width, height: request.height),
-      id: VulkanDevice.id,
     );
 ```
 
