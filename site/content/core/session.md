@@ -12,6 +12,7 @@ description: The device, the frame surface and the level lifecycle every shipped
 <li><code>SceneSurface</code>: the widget that hands a frame to Flutter, and why its settings are a function rather than a value</li>
 <li><code>RunSession&lt;L&gt;</code>: the five questions a game answers to get loading, restarting, saving and moving on for free</li>
 <li>Where the settings screens, the engine's own words and the input packages fit in, how <code>flutter3d_app</code> puts all of it behind one import, and where one of the six applications has not caught up to any of this yet</li>
+<li>Two views of one scene, a view that runs for weeks on a memory budget, what a screen reader meets in a view today, and the XR session a view can drive</li>
 </ul>
 </div>
 
@@ -33,7 +34,36 @@ What it does not decide is the size of a frame. A `Flutter3dView` draws at the l
 
 A device on the web is one canvas, and a canvas is one element of the page, so it shows in one widget: a second live `Flutter3dView` borrowing a device another one shows is refused with a `DeviceUnavailableException` saying so, where it would otherwise take the canvas from the first and leave it blank. Two views on a web page each open a device of their own, and a page holds only as many live WebGL or WebGPU contexts as the browser allows (Chrome keeps sixteen and drops the oldest).
 
-**On the web a device shows in one widget.** The web presenters blit into the device's own canvas and hand Flutter one `HtmlElementView` of it, so a page with three views opens three devices, each with its GPU context, and the browser caps how many live contexts a page may hold (Chrome drops the oldest past sixteen). A page that wants several pictures of one scene draws them with one device for now, as `RenderTexture`s shown inside one view. A later minor may add a scope that shares a device, a renderer and assets across views; until then each `Flutter3dView` on the web is a context of its own.
+**On the web a device shows in one widget.** The web presenters blit into the device's own canvas and hand Flutter one `HtmlElementView` of it, so a page with three views opens three devices, each with its GPU context, and the browser caps how many live contexts a page may hold (Chrome drops the oldest past sixteen). A page that wants several pictures of one scene draws them with one device for now, as `RenderTexture`s shown inside one view. `Flutter3dScope`, a scope that shares a device, a renderer, assets and one ticker across views (and with them many live views on one web page), comes in rc.3; until then each `Flutter3dView` on the web is a context of its own.
+
+**Natively, two live views may share a renderer and a scene.** A floor plan beside the perspective, a front view beside a side view: hand both views the same `Scene` and a camera each, and they may borrow one device and one `Renderer` as well. Each view draws through its own `CameraView`, and the frame the renderer answers belongs to that view until its next frame, so neither shows the other's picture:
+
+```dart
+// One building, seen from above and from where a person stands.
+final plan = CameraNode(
+  projection: const OrthographicProjection(height: 30.0),
+)
+  ..setPosition(0.0, 40.0, 0.0)
+  ..setRotationYawPitchRoll(0.0, -math.pi / 2, 0.0);
+final eye = CameraNode()
+  ..setPosition(6.0, 1.7, 9.0)
+  ..lookAt(Vector3(0.0, 1.0, 0.0));
+
+final views = Row(
+  children: <Widget>[
+    for (final camera in <CameraNode>[plan, eye])
+      Expanded(
+        child: Flutter3dView(
+          scene: building,
+          camera: camera,
+          device: DeviceSettings(device: device, renderer: renderer),
+        ),
+      ),
+  ],
+);
+```
+
+Views of the same size share a renderer well. Views of different sizes make one renderer resize its targets on every frame, so give each its own `Renderer.create(device: device)` over the shared device. `packages/flutter3d_app/test/view_sharing_test.dart` holds both cases, and the refusal on the web.
 
 <div class="note">
 <p>The backend choice lives in <code>flutter3d_app</code>, which every application stands on, <code>apps/flutter3d_editor</code> included, even though the editor is desktop only and resolves the WebGL backend anyway; the conditional import is what keeps a native build from compiling it. It was its own package once, until most of its consumers turned out to already reach it through that same barrel and the few that didn't cost nothing to repoint.</p>
@@ -64,6 +94,22 @@ SceneSurface(
 `renderer`, `scene` and `view` are unsurprising, and `presentFrame` is the same backend choice `openDevice` made, handing the finished frame to Flutter. `settings` is not a `RenderSettings` value. It is a **function called once per frame, immediately after `onBeforeFrame`**. That ordering is the whole reason it's a function: the racing game's fog colour is the colour of the air along the current view, which only exists once the camera has moved for this frame, and `onBeforeFrame` is where the camera moves. A stored `RenderSettings` would describe last frame's air.
 
 `SceneSurface` clamps the render target to at least one pixel in each dimension, because a panel mid-animation or a window dragged to nothing is a real, zero-sized layout, and a render target of zero pixels is not a state the renderer has to tolerate.
+
+### In the background, and on a battery
+
+`SceneSurface` leaves the clock to its caller; `Flutter3dView` and `Scene3D` keep one, and stop it on their own. While the application is not in the foreground (any `AppLifecycleState` other than `resumed`), or the view is not shown (a route pushed over it, an offstage subtree, anything that turns `TickerMode` off), nothing is drawn and the loop does not step. The time away is handed to nobody, so the simulation does not lurch forward by the minutes the phone spent in a pocket. `onPausedChanged` is told both ways, which is where an audio engine is paused, since this package does not depend on one.
+
+A frame budget is `ViewSettings.frameRateCap`. A cap is a whole number of display refreshes, so 30 on a 60 Hz screen is every other refresh and 30 on a 120 Hz screen every fourth, each frame on screen for the same time. A cap that skipped refreshes at random would judder at its own rate. The loop's fixed step does not change with it; a drawn frame brings all the time since the last one.
+
+```dart
+Flutter3dView(
+  // `onBattery` is the application's: Flutter itself does not say.
+  view: ViewSettings(frameRateCap: onBattery ? 30.0 : null),
+  onPausedChanged: (bool paused) => paused ? music.pause() : music.resume(),
+)
+```
+
+A scene that only changes when somebody touches it does better with `FrameDemand.onRequest` (see [the quickstart](/quickstart/)), which draws nothing at all between changes. The two combine: a cap holds what `keepDrawing` draws while a model turns.
 
 ## The run
 
@@ -162,6 +208,58 @@ Without a delegate the widgets speak English, so a test or an app that never tho
 
 It was extracted when the second game wanted rebinding, which mattered for accessibility more than for convenience: the alternative was four hundred lines of panel copied into the second game, and the racing game's copy had already drifted: it told its own panel there was no controller connected while the other two asked the pad.
 
+## Accessibility
+
+To a screen reader a 3D view is one rectangle of pixels. `Flutter3dView` and `Scene3D` publish no semantics of their own in rc.2, so VoiceOver or TalkBack arriving at one finds nothing to read, and a person exploring by touch finds no target. Describing the scene from its own nodes, as `Scene3D(semantics: ...)` will, comes in rc.3. What works today is the following, and an application that uses it is not waiting on anything.
+
+**A label for the view.** Wrap the view in Flutter's own `Semantics`, saying what it shows and what a gesture does there, the way a chart or an image is labelled. That is the alt text, and it is most of what a product picture or a decorative scene needs.
+
+**The objects that matter, where they are on the glass.** `SceneSemantics` from `flutter3d_app` lays one semantics node over each object you name, at the rectangle the object projects to, so a screen reader can list the parts, read their names, put its focus ring around each and activate it. `semanticObjectsFor` does the projection from a camera and the view's size; the label is yours, a name such as "left wheel", not "3D object":
+
+```dart
+import 'package:flutter/semantics.dart' show SemanticsService;
+
+Widget described(BuildContext context, Scene scene, CameraNode camera,
+        SceneNode crank, SceneNode pump) =>
+    Semantics(
+      container: true,
+      label: 'Engine block. Drag to turn it.',
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) => SceneSemantics(
+          objects: semanticObjectsFor(
+            <SceneAnnouncement>[
+              SceneAnnouncement(
+                id: 'crank',
+                label: 'Crankshaft',
+                node: crank,
+                // What a tap on the part does, said back to the reader.
+                onTap: () => SemanticsService.sendAnnouncement(
+                  View.of(context),
+                  'Crankshaft selected',
+                  TextDirection.ltr,
+                ),
+              ),
+              SceneAnnouncement(id: 'pump', label: 'Oil pump', node: pump),
+            ],
+            camera: camera,
+            size: box.biggest,
+          ),
+          child: Flutter3dView(scene: scene, camera: camera),
+        ),
+      ),
+    );
+```
+
+The rectangles are worked out when this builds, so build it again when the camera comes to rest after a drag; a focus ring that chases a turning model helps nobody. It needs a camera you hold, which is why the example is a `Flutter3dView`. Hand it the few objects a person would ask about, not every mesh: a reader handed a thousand nodes is a reader nobody can use. The modeler's viewport (`apps/flutter3d_modeler/lib/src/modeler_viewport.dart`) announces its objects this way.
+
+**Say what happened.** A tap that selects a part, a measurement that finished, a simulation that reached its end: `SemanticsService.sendAnnouncement` reads a sentence in the reader's own voice, and goes nowhere when no reader is on.
+
+**Motion and flashes.** While the platform asks for less motion (`MediaQuery.disableAnimations`), a `Model3D`'s clip and a `Particles3D` hold still, as [described above](#settings-and-saves); `respectReduceMotion: false` is for motion that carries meaning. A camera you move yourself, a fly-to or an auto-rotate, should check the same flag. A full-screen change of brightness (a fade to white, a hit, lightning) can go through `FlashLimit` from `flutter3d_game_ui/access.dart`, which holds it to three flashes in any second (WCAG 2.3.1). It is a plain class with one method, so an application that is not a game uses it the same way.
+
+**A path without the pointer.** `OrbitCamera3D` answers a drag, a pinch and the wheel, not the keyboard, and a click on a view on the web takes the keyboard focus from Flutter's widgets ([see above](#picking-a-device)). Give every camera move that matters (reset, the next part, zoom) a Flutter button beside the view; a button already has semantics and a keyboard path.
+
+**Games.** `flutter3d_game_ui`'s `access.dart` goes further for a game: `SpokenEvents` says the game's events aloud through the same announcements, `RoleRings` and `RolesApart` keep colours apart for the player's colour vision, and the settings screens carry the accessibility sliders. Its [README](https://pub.dev/packages/flutter3d_game_ui) has the details.
+
 ## Input
 
 A game rarely calls `pad_input` or `flutter3d_pointer_lock` directly. `flutter3d_game`'s `DesktopInput` and pad-action layer already wrap both, and that is what `_devices.isCaptured` and `_devices.captureMouse()` in an app's `main.dart` reach. The two packages underneath matter because they're where a fifth platform gets implemented:
@@ -186,6 +284,59 @@ final delta = lock.drainDelta();                       // synchronous, drained o
 ```
 
 `PointerLock` fills a gap Flutter leaves on every desktop platform: no pointer lock, which an FPS-style camera needs, since without it the cursor reaches the window edge and the view stops turning. `drainDelta()` is synchronous on purpose. It is called from inside the simulation step, where awaiting anything would mean the step no longer sees a consistent snapshot of its inputs. Two kinds of backend: a method channel to native code on macOS, Windows, Linux, Android and iPadOS, and the browser's own `requestPointerLock` through static interop. The choice is a conditional export, so nothing registers a plugin on the web and `flutter test --platform chrome` can exercise it. A phone or a tablet captures only while a mouse is connected and says so on `supportChanges`; without one `isSupported` is false, so a game falls back to touch controls instead of to a camera that does not turn. Losing focus drops the capture automatically, which a game should treat as a reason to pause rather than as an error; in a browser the capture also has to be asked for inside the handler of the press that prompted it, because `requestPointerLock` is refused without a user gesture behind it.
+
+## A view that runs for weeks
+
+A kiosk, a control-room wall, a twin on a screen in a plant: the view opens once and is expected to stay up. The longest run we measure is `tool/soak.sh`, two hours of the platformer's tape on a device with its resident memory read once a second, and nothing has been run for weeks yet. What the engine gives such an application is the following.
+
+**Give back what you took.** Every `add`, `register` and `on…` that returns a `Registration` is undone with `cancel()`, and a listener left behind keeps its object alive for the life of the process. A model the screen no longer shows is released through its `ResourceCache` handle, and `evictUnused()` frees what nobody holds ([the resource cache](/core/assets/#the-resource-cache)). A `ResourceCache` given a `MemoryBudget` does that on its own: past a limit it evicts what nobody holds, least wanted first, and `onCrossed` tells you once when a limit is crossed and once when it is back under, which is the moment to lower texture quality or stop streaming.
+
+**Know what the view holds.** `Renderer.memoryReport` is an account of what the renderer holds on the device, by category: textures, buffers, render targets, meshes, and shaders, counted but not weighed. Pass the scene to add what it draws. It counts the bytes the data needs, the floor under every driver's padding, so it is the number to set a budget against rather than a measurement of the process. It reads nothing back from the device, and is cheap enough to call every second:
+
+```dart
+Flutter3dView(
+  onFrame: (EngineFrame frame) {
+    final report = frame.engine.renderer.memoryReport(scene: frame.engine.scene);
+    if (report.totalBytes > 600 * 1024 * 1024) dropToLowerQuality();
+    debugPrint('textures ${report.bytesOf(MemoryCategory.textures)} B');
+  },
+)
+```
+
+The report is per renderer. Views that share one renderer report together, and a view with its own renderer reports alone, so a page of several views that needs a figure per view gives each one a renderer of its own. The render-target pool keeps one texture of every shape a frame has ever needed; `MemoryPressureRelease(renderer: renderer, child: ...)` gives the spare ones back when the platform warns about memory, and `Renderer.releaseTransientTargets()` does it on your own signal.
+
+**A lost device comes back.** A WebGL context lost, a WebGPU device lost, a GPU reset: `DeviceSettings.onDeviceLost` is told first, nothing is drawn while the loop goes on stepping, and `onDeviceRestored` is told when the view draws again on the restored device or a new one. What the application uploaded went with the old device, so `onDeviceRestored` is where meshes and textures are uploaded again, on `engine.device`. A loss the view cannot recover from shows its `errorBuilder`.
+
+## XR
+
+A view can be driven by an XR session instead of the display. `Flutter3dView.xr` (and `Scene3D(xr:)`) takes `XrSettings`: the `XrSession`, a runtime's side of the contract, and an `XrSessionRequest` for the mode, the reference space and the capabilities required and wanted. Once a session starts, the runtime paces the frames, its poses enter the loop's input as external state (so a recorded session replays), the eyes are placed under the camera by the runtime's poses and angles, and the screen shows them side by side.
+
+**rc.2 ships the contract and one runtime.** `HolderXrSession` in `flutter3d_stereo` is a phone in a holder, or held up in the hands, as an inline session. The head comes from a `HeadTracker` (Android's rotation sensor through `SensorHeadTracker`), and each eye's frustum from the holder's lenses:
+
+```dart
+import 'package:flutter3d_stereo/flutter3d_stereo.dart';
+
+final room = Scene3D(
+  xr: XrSettings(
+    session: HolderXrSession(
+      tracker: SensorHeadTracker(),
+      viewer: StereoViewer.cardboardV2,
+    ),
+    request: const XrSessionRequest(mode: XrCapability.inline),
+  ),
+  children: const <Widget>[Light3D.sun()],
+);
+```
+
+A holder has no immersive mode, no anchors and no swapchain, and refuses each with an `UnsupportedCapabilityException` that names it, as every runtime refuses what it lacks. `package:flutter3d_app/xr_testing.dart` has `FakeXrSession` for tests.
+
+**What the contract names for runtimes that come later.** `XrSession.placeAnchor` fixes a point to the real world. An `XrAnchor` keeps its id across sessions and is kept in a level as an entity, and an outdoor one carries a `GeoOrigin`, so a bench placed on a real table, or a marker placed at a real address, is there when the level opens again. `XrCapability.lightEstimation` brings the room's light in `XrFrame.light`, and `planes`, `hands`, `depthOcclusion` and `passthrough` are named too. None of them has a runtime behind it in rc.2:
+
+- WebXR (immersive sessions in a browser, hit tests against the floor) comes in rc.3, and so does launching a model into the platform's own viewer (Quick Look on iOS, Scene Viewer on Android).
+- AR on a phone through ARKit and ARCore (planes, face and body tracking, the camera's intrinsics in the frame) is 1.x.
+- Showing a configured variant of a model in AR needs `ModelInstance.toDocument`, which comes in rc.3.
+
+[What 1.0 is](/reference/what-1.0-is/) lists the rest of what comes after rc.2.
 
 ## One import for all of it
 
