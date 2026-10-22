@@ -129,7 +129,11 @@ void main() {
         _pose('wave', <int, double>{1: 9.0, 2: 9.0}),
       ]);
       rig.player.play(index: 0);
-      rig.player.playLayer(1, mask: AnimationMask(<int>[1]), fade: Duration.zero);
+      rig.player.playLayer(
+        1,
+        mask: AnimationMask(<int>[1]),
+        fade: Duration.zero,
+      );
       rig.player.advance(0.0);
 
       expect(rig.nodes[1].position.x, closeTo(9.0, 1e-6), reason: 'masked');
@@ -279,7 +283,8 @@ void main() {
     });
 
     test('a ramp to nothing is how a layer leaves', () {
-      final layer = AnimationLayer(clip: 0)..fadeTo(0.0, fade: const Duration(milliseconds: 100));
+      final layer = AnimationLayer(clip: 0)
+        ..fadeTo(0.0, fade: const Duration(milliseconds: 100));
       layer.advance(0.05, 1.0);
       expect(layer.weight, closeTo(0.5, 1e-6));
       layer.advance(0.05, 1.0);

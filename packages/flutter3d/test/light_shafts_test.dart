@@ -51,10 +51,7 @@ Future<List<int>> _frame({
       )..setPosition(-0.6, 0.0, 0.0),
     )
     ..add(
-      LightNode(
-          intensity: 8.0 * LightNode.legacyUnit,
-          castsShadow: shadows,
-        )
+      LightNode(intensity: 8.0 * LightNode.legacyUnit, castsShadow: shadows)
         ..setPosition(3.0, 3.0, 3.0)
         ..lookAt(Vector3.zero()),
     )

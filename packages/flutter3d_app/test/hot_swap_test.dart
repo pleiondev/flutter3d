@@ -14,7 +14,8 @@ import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
-import 'package:flutter3d_hardware/flutter3d_hardware.dart' show encodeMaterialSection;
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show encodeMaterialSection;
 import 'package:flutter3d_hardware/trace.dart'
     show RecordingDevice, TraceReleaseTexture;
 import 'package:flutter_test/flutter_test.dart';

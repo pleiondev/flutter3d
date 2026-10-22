@@ -5,7 +5,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
-import 'package:flutter3d_core/flutter3d_core.dart' show averageCacheMissRatio, optimizeTriangleOrder, optimizeVertexFetch;
+import 'package:flutter3d_core/flutter3d_core.dart'
+    show averageCacheMissRatio, optimizeTriangleOrder, optimizeVertexFetch;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `vertex-cache` page: a sphere whose triangles were scrambled and then

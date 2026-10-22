@@ -1303,11 +1303,9 @@ class _SpikePageState extends State<_SpikePage>
                     onExposure: (v) => setState(() => _exposure = v),
                     // The slider is a share of the old unit; the scene's
                     // ambient is lux.
-                    ambient:
-                        _scene.ambientIntensity / LightNode.legacyUnit,
+                    ambient: _scene.ambientIntensity / LightNode.legacyUnit,
                     onAmbient: (v) => setState(
-                      () => _scene.ambientIntensity =
-                          v * LightNode.legacyUnit,
+                      () => _scene.ambientIntensity = v * LightNode.legacyUnit,
                     ),
                     wireframe: _wireframe,
                     onWireframe: (v) => setState(() => _wireframe = v),

@@ -55,8 +55,7 @@ const int _height = 48;
 /// off the shoulder of the tone curve — two bands that are both saturated agree
 /// with each other whatever the ambient did.
 ({Scene scene, CameraNode camera}) _ball({double ambient = 0.5}) {
-  final scene = Scene()
-    ..ambientIntensity = ambient * LightNode.legacyUnit;
+  final scene = Scene()..ambientIntensity = ambient * LightNode.legacyUnit;
   final device = CpuDevice(
     width: 4,
     height: 4,

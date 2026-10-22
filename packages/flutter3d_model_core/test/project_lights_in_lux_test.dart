@@ -48,10 +48,7 @@ void main() {
     final bytes = writeProject(_withLight(2.5));
     ByteData.sublistView(bytes).setUint32(4, 1, Endian.little);
     final read = _opened(bytes);
-    expect(
-      read.lighting.lights.single.intensity,
-      2.5 * LightNode.legacyUnit,
-    );
+    expect(read.lighting.lights.single.intensity, 2.5 * LightNode.legacyUnit);
   });
 
   test('a new light is the default light, in its own unit', () {

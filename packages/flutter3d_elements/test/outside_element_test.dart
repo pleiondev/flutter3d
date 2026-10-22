@@ -87,10 +87,9 @@ void main() {
     final loop = (PluginTestHost(
       registries: <PluginRegistry>[switches, kinds],
     )..install(<Flutter3dPlugin>[plugin])).loop;
-    expect(
-      loop.phases.map((added) => added.phase.name),
-      <String>['acme_frost.frost'],
-    );
+    expect(loop.phases.map((added) => added.phase.name), <String>[
+      'acme_frost.frost',
+    ]);
     expect(loop.systems.keys, <String>['acme_frost.frost.step']);
     expect(switches['acme_frost.frost'], isNotNull);
     expect(kinds.named('acme_frost.frozen'), _Frost.frozen);

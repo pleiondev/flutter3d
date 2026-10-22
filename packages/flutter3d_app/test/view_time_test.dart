@@ -109,7 +109,12 @@ void main() {
     final reached = log.position;
     expect(reached, greaterThan(5));
     await tester.pumpWidget(
-      _view(time: log, steps: steps, seconds: seconds, frames: FrameDemand.onRequest),
+      _view(
+        time: log,
+        steps: steps,
+        seconds: seconds,
+        frames: FrameDemand.onRequest,
+      ),
     );
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(_view(time: log, steps: steps, seconds: seconds));

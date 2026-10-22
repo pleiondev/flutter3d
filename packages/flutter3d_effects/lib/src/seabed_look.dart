@@ -97,9 +97,7 @@ final class SeabedLook {
   }) {
     _params
       ..toSun = (-along).normalized()
-      ..sunColor = color
-          .scaled(illuminance / LightNode.legacyUnit)
-          .toVector3();
+      ..sunColor = color.scaled(illuminance / LightNode.legacyUnit).toVector3();
   }
 
   /// What the water over it does to light, as [LiquidLook.optics]: pure

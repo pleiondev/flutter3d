@@ -494,10 +494,8 @@ abstract final class GoldenStages {
           Vector3(0.0, 1.0, -1.0),
           lambert(Vector4(0.9, 0.1, 0.08, 1.0)),
         ),
-        LightNode(
-          intensity: 1.0 * LightNode.legacyUnit,
-          castsShadow: false,
-        )..setRotationYawPitchRoll(0.0, -0.6, 0.0),
+        LightNode(intensity: 1.0 * LightNode.legacyUnit, castsShadow: false)
+          ..setRotationYawPitchRoll(0.0, -0.6, 0.0),
       ],
       everyFrame: (_, _) =>
           _look(stage.camera, Vector3(0.0, 2.5, 3.0), Vector3(0.0, 0.0, -0.5)),
@@ -1939,10 +1937,8 @@ abstract final class GoldenStages {
             },
           ),
         ),
-        LightNode(
-          intensity: 3.0 * LightNode.legacyUnit,
-          castsShadow: false,
-        )..setRotationYawPitchRoll(0.4, -1.0, 0.0),
+        LightNode(intensity: 3.0 * LightNode.legacyUnit, castsShadow: false)
+          ..setRotationYawPitchRoll(0.4, -1.0, 0.0),
       ],
       everyFrame: (_, _) => _look(
         stage.camera,
@@ -2002,10 +1998,8 @@ abstract final class GoldenStages {
           Vector3(-0.9, 0.0, 1.4),
           RenderMaterial(baseColor: LinearColor.fromSrgb(0.3, 0.35, 0.4, 1.0)),
         )..occluder = true,
-        LightNode(
-          intensity: 1.2 * LightNode.legacyUnit,
-          castsShadow: false,
-        )..setRotationYawPitchRoll(0.4, -0.7, 0.0),
+        LightNode(intensity: 1.2 * LightNode.legacyUnit, castsShadow: false)
+          ..setRotationYawPitchRoll(0.4, -0.7, 0.0),
       ],
       // The test's first eye, drawn back a little: the slab hides the
       // scan's left half and the frame crops its top and bottom, so both

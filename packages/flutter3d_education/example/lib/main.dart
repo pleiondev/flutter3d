@@ -180,13 +180,16 @@ class _BenchScreenState extends State<BenchScreen> {
                 onFrame: _step,
                 view: ViewSettings(
                   settings: bench?.settings ?? const RenderSettings(),
-                  frames: _moving ? FrameDemand.continuous : FrameDemand.onRequest,
+                  frames: _moving
+                      ? FrameDemand.continuous
+                      : FrameDemand.onRequest,
                   placeholder: const Center(child: CircularProgressIndicator()),
-                  errorBuilder: (_, Flutter3dViewFailure failure) => DidNotStart(
-                    failure.error,
-                    background: const Color(0xFF14161A),
-                    foreground: const Color(0xFFFF8A80),
-                  ),
+                  errorBuilder: (_, Flutter3dViewFailure failure) =>
+                      DidNotStart(
+                        failure.error,
+                        background: const Color(0xFF14161A),
+                        foreground: const Color(0xFFFF8A80),
+                      ),
                 ),
               ),
             ),

@@ -381,28 +381,25 @@ void main() {
       expect(ready.issues, isEmpty);
     });
 
-    test(
-      'more rows than the profile allows is a warning, not a refusal',
-      () {
-        // 3000 vertices at a 64 limit are 47 rows a stream and 141 rows in
-        // all, past 64.
-        final ready = ExportReadiness.check(
-          projectOf(<Geometry>[
-            morphing(3000),
-          ], profile: const ProjectProfile(maxTextureSize: 64)),
-        );
+    test('more rows than the profile allows is a warning, not a refusal', () {
+      // 3000 vertices at a 64 limit are 47 rows a stream and 141 rows in
+      // all, past 64.
+      final ready = ExportReadiness.check(
+        projectOf(<Geometry>[
+          morphing(3000),
+        ], profile: const ProjectProfile(maxTextureSize: 64)),
+      );
 
-        // A warning: the base shape still uploads and draws. Only its morphing
-        // is what a device with this limit cannot build a texture for.
-        // Mutation: make this an error. `canExport` would come back false for a
-        // shape whose triangles are perfectly fine geometry.
-        expect(ready.issues, hasLength(1));
-        expect(ready.issues.single.severity, Severity.warning);
-        expect(ready.issues.single.message, contains('141 rows'));
-        expect(ready.issues.single.object?.name, 'a');
-        expect(ready.canExport, isTrue);
-      },
-    );
+      // A warning: the base shape still uploads and draws. Only its morphing
+      // is what a device with this limit cannot build a texture for.
+      // Mutation: make this an error. `canExport` would come back false for a
+      // shape whose triangles are perfectly fine geometry.
+      expect(ready.issues, hasLength(1));
+      expect(ready.issues.single.severity, Severity.warning);
+      expect(ready.issues.single.message, contains('141 rows'));
+      expect(ready.issues.single.object?.name, 'a');
+      expect(ready.canExport, isTrue);
+    });
 
     test(
       'an imported mesh with no morph targets is never flagged for this',

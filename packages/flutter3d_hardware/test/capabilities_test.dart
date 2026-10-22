@@ -48,24 +48,27 @@ void main() {
       );
     });
 
-    test('the names taken before the freeze are reserved and cannot be reported', () {
-      // Mutation: make either stable without a call behind it, and a
-      // backend could list a capability no member delivers.
-      for (final feature in <DeviceFeature>[
-        DeviceFeature.workGraphs,
-        DeviceFeature.samplerFeedback,
-        DeviceFeature.floatReadback,
-        DeviceFeature.depthReadback,
-      ]) {
-        expect(feature.stability, FeatureStability.reserved);
-        expect(DeviceFeature.byName(feature.name), same(feature));
-        expect(
-          () => DeviceFeatures(<DeviceFeature>[feature]),
-          throwsArgumentError,
-        );
-        expect(DeviceFeatures.none.missing, contains(feature));
-      }
-    });
+    test(
+      'the names taken before the freeze are reserved and cannot be reported',
+      () {
+        // Mutation: make either stable without a call behind it, and a
+        // backend could list a capability no member delivers.
+        for (final feature in <DeviceFeature>[
+          DeviceFeature.workGraphs,
+          DeviceFeature.samplerFeedback,
+          DeviceFeature.floatReadback,
+          DeviceFeature.depthReadback,
+        ]) {
+          expect(feature.stability, FeatureStability.reserved);
+          expect(DeviceFeature.byName(feature.name), same(feature));
+          expect(
+            () => DeviceFeatures(<DeviceFeature>[feature]),
+            throwsArgumentError,
+          );
+          expect(DeviceFeatures.none.missing, contains(feature));
+        }
+      },
+    );
 
     test('multiview and sharing are stable, with calls behind them', () {
       // Mutation: reserve one of them, and no backend could ever report

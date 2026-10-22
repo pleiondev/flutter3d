@@ -337,7 +337,10 @@ final class DeviceRegistry<P extends Object> {
     required int width,
     required int height,
     IssueSink? onIssue,
-  }) => openFor(DeviceRequest(width: width, height: height), onIssue: onIssue);
+  }) => openFor(
+    DeviceRequest(width: width, height: height),
+    onIssue: onIssue,
+  );
 
   /// [open], for everything [request] asks — since 1.0.0-rc.1.
   ///
@@ -385,10 +388,8 @@ final class DeviceRegistry<P extends Object> {
   /// [open] does this for every device it opens. A layer that opens a
   /// device some other way, or a test that makes one directly, adopts it to
   /// give its frames the same compute. The latest adoption wins.
-  void adopt(GraphicsDevice device, {IssueSink? onIssue}) => attachCompute(
-    device,
-    () => computeExecutors(device, onIssue: onIssue),
-  );
+  void adopt(GraphicsDevice device, {IssueSink? onIssue}) =>
+      attachCompute(device, () => computeExecutors(device, onIssue: onIssue));
 
   /// [open] of one entry, held to [request]: a device that falls short is
   /// disposed, and its shortfall thrown as the entry's refusal. With [only],
@@ -427,7 +428,9 @@ final class DeviceRegistry<P extends Object> {
       } catch (error) {
         refusals.add('${entry.id}: $error');
         onIssue?.call(
-          Issue('${entry.id} would not start ($error), trying the next backend'),
+          Issue(
+            '${entry.id} would not start ($error), trying the next backend',
+          ),
         );
       }
     }

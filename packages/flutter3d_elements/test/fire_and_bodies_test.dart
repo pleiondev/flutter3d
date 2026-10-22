@@ -73,7 +73,10 @@ void main() {
       )!;
       expect(hit.body, stander);
       expect(flux, greaterThan(0.0));
-      expect(flux, closeTo(FireExposure.fluxFrom(fire, hit.distance * hit.distance), 1e-6));
+      expect(
+        flux,
+        closeTo(FireExposure.fluxFrom(fire, hit.distance * hit.distance), 1e-6),
+      );
       expect(
         flux,
         greaterThan(FireExposure.fluxAt(<NativeFire>[fire], hit.point) - 1e-9),
@@ -185,7 +188,10 @@ void main() {
         elements.world,
       ).radiantFluxOn(ElementBody.of(stander));
       expect(flux, greaterThan(0.0));
-      expect(flux, closeTo(FireExposure.fluxFrom(fire, hit.distance * hit.distance), 1e-6));
+      expect(
+        flux,
+        closeTo(FireExposure.fluxFrom(fire, hit.distance * hit.distance), 1e-6),
+      );
     });
 
     test('and a backend that has no fires refuses it by name', () {

@@ -146,7 +146,10 @@ void main() {
       // Mutation: show the banner whenever a registry has a fallback.
       Flutter3dEngine? engine;
       final registry = DeviceRegistry()
-        ..addBackend(const BackendId('fake'), (DeviceRequest _) async => FakeBackend());
+        ..addBackend(
+          const BackendId('fake'),
+          (DeviceRequest _) async => FakeBackend(),
+        );
       await tester.pumpWidget(
         _sized(
           Flutter3dView(

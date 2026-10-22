@@ -40,58 +40,61 @@ const int _frame = 16;
 const int _small = 4;
 
 void main() {
-  test('presenting covers the canvas even when the last pass was smaller', () async {
-    final device = await WebGlDevice.open(
-      width: 64,
-      height: 64,
-      sources: webGlEngineShaders,
-    );
-    addTearDown(device.dispose);
+  test(
+    'presenting covers the canvas even when the last pass was smaller',
+    () async {
+      final device = await WebGlDevice.open(
+        width: 64,
+        height: 64,
+        sources: webGlEngineShaders,
+      );
+      addTearDown(device.dispose);
 
-    TextureHandle target(int size) => device.createTexture(
-      RenderTargetDescriptor(
-        width: size,
-        height: size,
-        format: TextureFormat.r8g8b8a8UNormInt,
-      ),
-    );
-    void clear(TextureHandle texture, ClearColor colour) => device
-        .beginRenderPass(
-          RenderPassDescriptor(
-            colors: <ColorTarget>[
-              ColorTarget(texture: texture, clearValue: colour),
-            ],
-          ),
-        )
-        .submit();
+      TextureHandle target(int size) => device.createTexture(
+        RenderTargetDescriptor(
+          width: size,
+          height: size,
+          format: TextureFormat.r8g8b8a8UNormInt,
+        ),
+      );
+      void clear(TextureHandle texture, ClearColor colour) => device
+          .beginRenderPass(
+            RenderPassDescriptor(
+              colors: <ColorTarget>[
+                ColorTarget(texture: texture, clearValue: colour),
+              ],
+            ),
+          )
+          .submit();
 
-    final frame = target(_frame);
-    clear(frame, ClearColor(0.0, 1.0, 0.0, 1.0));
-    // A pass over the small target, which is what leaves the scissor set to
-    // four by four. Clearing is enough — what is being tested is the state
-    // the pass leaves behind, not what it drew.
-    clear(target(_small), ClearColor(0.0, 0.0, 0.0, 1.0));
+      final frame = target(_frame);
+      clear(frame, ClearColor(0.0, 1.0, 0.0, 1.0));
+      // A pass over the small target, which is what leaves the scissor set to
+      // four by four. Clearing is enough — what is being tested is the state
+      // the pass leaves behind, not what it drew.
+      clear(target(_small), ClearColor(0.0, 0.0, 0.0, 1.0));
 
-    device.blitToCanvas(frame);
+      device.blitToCanvas(frame);
 
-    // The far corner from GL's origin, and the one the clipped blit missed.
-    final List<int> farCorner = device.debugCanvasPixelAt(
-      _frame - 1,
-      _frame - 1,
-    );
-    final List<int> nearCorner = device.debugCanvasPixelAt(0, 0);
+      // The far corner from GL's origin, and the one the clipped blit missed.
+      final List<int> farCorner = device.debugCanvasPixelAt(
+        _frame - 1,
+        _frame - 1,
+      );
+      final List<int> nearCorner = device.debugCanvasPixelAt(0, 0);
 
-    expect(
-      nearCorner[1],
-      greaterThan(200),
-      reason: 'the blit did not happen at all',
-    );
-    expect(
-      farCorner[1],
-      greaterThan(200),
-      reason:
-          'the far corner of the canvas is black: the presenting blit was '
-          'clipped by the scissor the last pass left enabled',
-    );
-  });
+      expect(
+        nearCorner[1],
+        greaterThan(200),
+        reason: 'the blit did not happen at all',
+      );
+      expect(
+        farCorner[1],
+        greaterThan(200),
+        reason:
+            'the far corner of the canvas is black: the presenting blit was '
+            'clipped by the scissor the last pass left enabled',
+      );
+    },
+  );
 }

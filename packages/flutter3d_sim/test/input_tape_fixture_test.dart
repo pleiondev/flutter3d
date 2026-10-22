@@ -5,6 +5,7 @@
 /// `test/fixtures/v<N>/input.tape.json` is minted once at each version and
 /// never re-minted: when this goes red, the tape on somebody's disk has
 /// stopped replaying.
+@TestOn('vm')
 library;
 
 import 'dart:convert';

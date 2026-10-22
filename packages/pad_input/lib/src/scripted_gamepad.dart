@@ -62,8 +62,7 @@ final class ScriptedGamepad extends GamepadPlatform {
   }
 
   @override
-  void read(PadSnapshot out) =>
-      readPad(PadReadContext(index: 0, out: out));
+  void read(PadSnapshot out) => readPad(PadReadContext(index: 0, out: out));
 
   @override
   void readPad(PadReadContext context) {

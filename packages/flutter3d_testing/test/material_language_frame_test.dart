@@ -20,7 +20,8 @@ import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/software.dart' show MaterialProgramStage;
-import 'package:flutter3d_core/flutter3d_core.dart' show MaterialVariant, describeMaterial, parseMaterial, specializeMaterial;
+import 'package:flutter3d_core/flutter3d_core.dart'
+    show MaterialVariant, describeMaterial, parseMaterial, specializeMaterial;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_cpu/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,10 +96,8 @@ Future<Uint8List> _render(
     // catch it, so the shadow is drawn through the stage under test too.
     scene
       ..add(
-        LightNode(
-          intensity: 2.0 * LightNode.legacyUnit,
-          castsShadow: true,
-        )..setLocalForward(Vector3(0.5, -1.0, 0.6).normalized()),
+        LightNode(intensity: 2.0 * LightNode.legacyUnit, castsShadow: true)
+          ..setLocalForward(Vector3(0.5, -1.0, 0.6).normalized()),
       )
       ..add(
         MeshNode(

@@ -772,10 +772,15 @@ class _RaceScreenState extends State<_RaceScreen>
         _elementsFrame,
         settings: const SystemSettings(after: <String>['racing_app.place']),
       )
-      ..addSystem('racing_app.listen', LoopPhase.camera, (LoopContext frame) {
-        final race = _race;
-        if (race != null) _listen(race);
-      }, settings: const SystemSettings(after: <String>['racing_app.elements']));
+      ..addSystem(
+        'racing_app.listen',
+        LoopPhase.camera,
+        (LoopContext frame) {
+          final race = _race;
+          if (race != null) _listen(race);
+        },
+        settings: const SystemSettings(after: <String>['racing_app.elements']),
+      );
     return loop;
   }
 

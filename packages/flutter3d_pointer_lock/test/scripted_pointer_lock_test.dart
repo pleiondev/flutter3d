@@ -7,17 +7,20 @@ import 'package:flutter3d_pointer_lock/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('motion while held reaches the lock; motion before it does not', () async {
-    // Mutation: report motion in `move` while free — the cursor's travel
-    // before the capture turns the camera.
-    final platform = ScriptedPointerLock()..move(const Offset(9, 9));
-    final lock = PointerLock(platform: platform);
-    await lock.capture();
-    platform.move(const Offset(2, 3));
-    expect(lock.isCaptured, isTrue);
-    expect(lock.drainDelta(), const Offset(2, 3));
-    await lock.close();
-  });
+  test(
+    'motion while held reaches the lock; motion before it does not',
+    () async {
+      // Mutation: report motion in `move` while free — the cursor's travel
+      // before the capture turns the camera.
+      final platform = ScriptedPointerLock()..move(const Offset(9, 9));
+      final lock = PointerLock(platform: platform);
+      await lock.capture();
+      platform.move(const Offset(2, 3));
+      expect(lock.isCaptured, isTrue);
+      expect(lock.drainDelta(), const Offset(2, 3));
+      await lock.close();
+    },
+  );
 
   test('a lost focus is a release nobody asked for', () async {
     final platform = ScriptedPointerLock();

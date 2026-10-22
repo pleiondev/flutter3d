@@ -28,10 +28,7 @@ const int _width = 128;
 const int _height = 96;
 
 /// A lit sphere filling most of the view, and a light to see it by.
-_Staged _sphere(
-  GraphicsDevice device,
-  LightingModel model,
-) {
+_Staged _sphere(GraphicsDevice device, LightingModel model) {
   final scene = Scene(name: 'one sphere');
   scene.root.add(
     MeshNode(

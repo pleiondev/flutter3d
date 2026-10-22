@@ -167,13 +167,15 @@ List<_Corner> _walk(
       final px = x + (dir == 1 || dir == 2 ? 1 : 0);
       final pz = z + (dir == 0 || dir == 1 ? 1 : 0);
       final n = field.neighbour(s, dir);
-      corners.add(_Corner(
-        x: px,
-        y: _cornerHeight(field, s, dir),
-        z: pz,
-        beyond: n >= 0 ? region[n] : 0,
-        areaBorder: n >= 0 && field.area[n] != area,
-      ));
+      corners.add(
+        _Corner(
+          x: px,
+          y: _cornerHeight(field, s, dir),
+          z: pz,
+          beyond: n >= 0 ? region[n] : 0,
+          areaBorder: n >= 0 && field.area[n] != area,
+        ),
+      );
       sides[s] &= ~(1 << dir);
       dir = (dir + 1) & 3;
     } else {

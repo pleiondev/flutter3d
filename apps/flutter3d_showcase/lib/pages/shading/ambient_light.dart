@@ -83,8 +83,7 @@ final class AmbientLightDemo extends ShowcaseDemo {
   @override
   void verify(Scene scene, FrameResult frame) {
     // #region check
-    if (scene.ambientIntensity !=
-        ambientIntensity * LightNode.legacyUnit) {
+    if (scene.ambientIntensity != ambientIntensity * LightNode.legacyUnit) {
       throw StateError('the scene ambient did not track the slider');
     }
     if (scene.lights.length != 1) {

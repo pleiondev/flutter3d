@@ -65,6 +65,4 @@ Pin pinAt((double, double) at) => Pin(at: at);
 int counted() => pinned(<int, (double, double)>{1: (0.0, 0.0)});
 
 (double, double) placed(Map<int, (double, double)> mine, int id) =>
-    mine[id] ??
-    spotNear(id) ??
-    (0.0, 0.0);
+    mine[id] ?? spotNear(id) ?? (0.0, 0.0);

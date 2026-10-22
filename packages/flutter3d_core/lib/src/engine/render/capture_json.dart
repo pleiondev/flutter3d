@@ -122,12 +122,7 @@ Float32List? decodeFloats(Object? value) {
 
 /// [rgba] scaled down to fit [maxSide] on its longer side, each new pixel
 /// the mean of the ones it covers, or the pixels as they are when they fit.
-DecodedImage shrinkRgba(
-  Uint8List rgba,
-  int width,
-  int height,
-  int maxSide,
-) {
+DecodedImage shrinkRgba(Uint8List rgba, int width, int height, int maxSide) {
   final longest = width > height ? width : height;
   if (longest <= maxSide || maxSide < 1) {
     return DecodedImage(width: width, height: height, rgba: rgba);

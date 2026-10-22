@@ -15,6 +15,7 @@ library;
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_models/src/config.dart';
 import 'package:flutter3d_models/src/http/share_routes.dart';
 import 'package:flutter3d_models/src/shares/share_service.dart';
@@ -33,7 +34,7 @@ Level _level({String name = 'strip'}) => Level(
   materials: <String, LevelMaterial>{'stone': LevelMaterial()},
   brushes: <Brush>[
     Brush(
-      center: Vector3(0.0, -0.5, 0.0),
+      center: WorldPosition(0.0, -0.5, 0.0),
       size: Vector3(20.0, 1.0, 4.0),
       material: 'stone',
     ),

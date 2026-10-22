@@ -49,8 +49,7 @@ final class LightFixturesDemo extends ShowcaseDemo {
   @override
   void update(DemoContext context, double dt) {
     _fixture.step(dt);
-    _torchLight.intensity =
-        4.0 * _fixture.brightness * LightNode.legacyUnit;
+    _torchLight.intensity = 4.0 * _fixture.brightness * LightNode.legacyUnit;
     _torchMaterial.emissive = LinearColor(
       _fixture.brightness,
       _fixture.brightness * 0.6,

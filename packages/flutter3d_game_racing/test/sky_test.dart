@@ -278,10 +278,7 @@ void main() {
         'ambientIntensity': 0.1,
       });
 
-      expect(
-        preset.sunIlluminance,
-        closeTo(2.0 * LightNode.legacyUnit, 1e-6),
-      );
+      expect(preset.sunIlluminance, closeTo(2.0 * LightNode.legacyUnit, 1e-6));
       expect(
         preset.ambientIlluminance,
         closeTo(0.1 * LightNode.legacyUnit, 1e-6),

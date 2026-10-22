@@ -149,9 +149,7 @@ final class LiquidLook {
   }) {
     _params
       ..toSun = (-along).normalized()
-      ..sunColor = color
-          .scaled(illuminance / LightNode.legacyUnit)
-          .toVector3();
+      ..sunColor = color.scaled(illuminance / LightNode.legacyUnit).toVector3();
   }
 
   /// What the liquid does to light: pure water's at first.

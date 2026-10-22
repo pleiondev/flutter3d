@@ -156,9 +156,7 @@ mixin HasFixedStep<W extends World> on FlameGame<W> implements StepClock {
         'flame.components',
         LoopPhase.rules,
         _stepComponents,
-        settings: const SystemSettings(
-          after: <String>['flame.fixedUpdate'],
-        ),
+        settings: const SystemSettings(after: <String>['flame.fixedUpdate']),
       )
       ..addSystem('flame.stepEnds', LoopPhase.publish, _endStep);
   }

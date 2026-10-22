@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter3d_core/flutter3d_core.dart' show LightNode, RenderMaterial;
+import 'package:flutter3d_core/flutter3d_core.dart'
+    show LightNode, RenderMaterial;
 import 'package:flutter3d_core/formats.dart' show parseMaterial;
 import 'package:flutter3d_effects/flutter3d_effects.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'

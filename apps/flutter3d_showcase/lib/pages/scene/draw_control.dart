@@ -12,7 +12,8 @@ import 'package:flutter3d/flutter3d.dart';
 // The page shows the engine's own draw list, which is not its API.
 // ignore: implementation_imports
 import 'package:flutter3d_core/src/engine/render/render_list.dart';
-import 'package:flutter3d_hardware/flutter3d_hardware.dart' show IndexWindow, indexWindow;
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show IndexWindow, indexWindow;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `draw-control` page: two panels in one place drawn in a set order, a

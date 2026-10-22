@@ -29,7 +29,10 @@ final engine.RenderMaterial _grey = engine.RenderMaterial(
 );
 
 /// No warm-up and no frame per vsync: the claims are about the graph.
-const ViewSettings _view = ViewSettings(frames: FrameDemand.onRequest, warmUp: false);
+const ViewSettings _view = ViewSettings(
+  frames: FrameDemand.onRequest,
+  warmUp: false,
+);
 
 /// The world 1.5 km out along X, where a twin's far building stands.
 const double _far = 1500.0;

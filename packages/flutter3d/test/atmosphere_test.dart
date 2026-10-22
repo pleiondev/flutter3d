@@ -80,10 +80,7 @@ void main() {
     );
     final view = CameraView(camera: CameraNode());
     _night().applyTo(scene, sun: sun, view: view);
-    expect(
-      scene.ambientIntensity,
-      closeTo(0.05 * LightNode.legacyUnit, 1e-6),
-    );
+    expect(scene.ambientIntensity, closeTo(0.05 * LightNode.legacyUnit, 1e-6));
     expect(sun.intensity, closeTo(0.2 * LightNode.legacyUnit, 1e-6));
     // The sky and the clear colour are both linear light, so the sky goes
     // over as it is, opaque.

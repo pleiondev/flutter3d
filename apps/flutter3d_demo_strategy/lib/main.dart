@@ -334,9 +334,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
         'strategy_demo.prune',
         LoopPhase.publish,
         (_) => _command?.prune(),
-        settings: const SystemSettings(
-          after: <String>['strategy_demo.record'],
-        ),
+        settings: const SystemSettings(after: <String>['strategy_demo.record']),
       )
       // Once the steps have run and never between two of them: a save taken
       // mid-frame would describe a match half a frame old, and the outcome the

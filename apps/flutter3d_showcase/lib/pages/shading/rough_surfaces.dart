@@ -35,8 +35,7 @@ final class RoughSurfacesDemo extends ShowcaseDemo {
       context.device,
       SphereShape(radius: 0.5, segments: 48, rings: 24).build(),
     );
-    final Scene scene = Scene()
-      ..ambientIntensity = 0.1 * LightNode.legacyUnit;
+    final Scene scene = Scene()..ambientIntensity = 0.1 * LightNode.legacyUnit;
 
     // #region metals
     for (var i = 0; i < _metalRoughness.length; i++) {

@@ -44,16 +44,19 @@ void main() {
     expect((game.state.value as PlayStopped).reason, isNotNull);
   });
 
-  test('events are numbered on across runs, and the console is capped', () async {
-    final game = ScriptedPlayedGame()..post('level.up');
-    await game.stop();
-    await game.start();
-    game.post('player.died', data: <String, Object?>{'at': 3});
-    expect(game.events.value.map((PostedEvent e) => e.sequence), <int>[1, 2]);
-    for (var i = 0; i <= ScriptedPlayedGame.consoleLimit; i++) {
-      game.print('line $i');
-    }
-    expect(game.console.value, hasLength(ScriptedPlayedGame.consoleLimit));
-    expect(game.console.value.first, 'line 1');
-  });
+  test(
+    'events are numbered on across runs, and the console is capped',
+    () async {
+      final game = ScriptedPlayedGame()..post('level.up');
+      await game.stop();
+      await game.start();
+      game.post('player.died', data: <String, Object?>{'at': 3});
+      expect(game.events.value.map((PostedEvent e) => e.sequence), <int>[1, 2]);
+      for (var i = 0; i <= ScriptedPlayedGame.consoleLimit; i++) {
+        game.print('line $i');
+      }
+      expect(game.console.value, hasLength(ScriptedPlayedGame.consoleLimit));
+      expect(game.console.value.first, 'line 1');
+    },
+  );
 }

@@ -681,8 +681,7 @@ final class RenderMaterial {
 extension RenderMaterialInternals on RenderMaterial {
   /// [RenderMaterial.baseColor] with red, green and blue sRGB-encoded, the
   /// form every material shader's `toLinear(tint)` takes.
-  SrgbColor get baseColorEncoded =>
-      _baseColorEncoded ??= _baseColor.toSrgb();
+  SrgbColor get baseColorEncoded => _baseColorEncoded ??= _baseColor.toSrgb();
 }
 
 /// Ready-made [RenderMaterial]s for the bundled material library.

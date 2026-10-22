@@ -621,10 +621,7 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     source: 'Teapot',
     ground: false,
     bloom: false,
-    sky: SkySettings(
-      enabled: true,
-      sunIntensity: 6.0 * LightNode.legacyUnit,
-    ),
+    sky: SkySettings(enabled: true, sunIntensity: 6.0 * LightNode.legacyUnit),
   ),
 
   // A look the engine never shipped, drawn through a bundle loaded from

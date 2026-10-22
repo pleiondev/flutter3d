@@ -249,7 +249,9 @@ void main() {
     expect(device.limits.maxTextureDimension2D, 8192);
     final rest = await _draw(_one(wide: true));
     final morphed = await _draw(_one(wide: true, weight: 1.0));
-    final blended = await _draw(_one(wide: true, weight: 1.0, preBlended: true));
+    final blended = await _draw(
+      _one(wide: true, weight: 1.0, preBlended: true),
+    );
 
     expect(_differing(rest, morphed) / total * 100.0, greaterThan(2.0));
     expect(_differing(morphed, blended) / total * 100.0, lessThan(0.5));

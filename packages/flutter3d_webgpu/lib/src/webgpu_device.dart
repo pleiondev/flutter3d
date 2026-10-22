@@ -877,16 +877,14 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     );
     final gpu = gpuNavigator.gpu;
     if (gpu == null) throw unavailable;
-    final adapter = await gpu
-        .requestAdapter(
-          switch (webgpuPowerPreference(request)) {
-            null => GPURequestAdapterOptions(),
-            final String preference => GPURequestAdapterOptions(
-              powerPreference: preference,
-            ),
-          },
-        )
-        .toDart;
+    final adapter = await gpu.requestAdapter(switch (webgpuPowerPreference(
+      request,
+    )) {
+      null => GPURequestAdapterOptions(),
+      final String preference => GPURequestAdapterOptions(
+        powerPreference: preference,
+      ),
+    }).toDart;
     if (adapter == null) throw unavailable;
     final wanted = <String>[
       for (final feature in GpuFeature.requested)

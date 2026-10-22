@@ -73,7 +73,11 @@ void main() {
       parent.add(child);
 
       final before = child.matrixVersion;
-      expect(child.matrixVersion, before, reason: 'reading must not invalidate');
+      expect(
+        child.matrixVersion,
+        before,
+        reason: 'reading must not invalidate',
+      );
 
       parent.setPosition(1.0, 0.0, 0.0);
       expect(child.matrixVersion, isNot(before));

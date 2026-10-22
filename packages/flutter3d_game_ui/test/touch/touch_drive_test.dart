@@ -24,7 +24,8 @@ const GameAction _brake = GameAction('brake');
 const GameAction _tireSet = GameAction('tyres');
 
 /// The steering a game would ask the vehicle for, given what the devices said.
-double _steer(InputState input) => input.magnitude(_right) - input.magnitude(_left);
+double _steer(InputState input) =>
+    input.magnitude(_right) - input.magnitude(_left);
 
 Widget _drive(InputState input, {GameAction? handbrake}) => Directionality(
   textDirection: TextDirection.ltr,

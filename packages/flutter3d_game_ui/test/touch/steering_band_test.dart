@@ -16,7 +16,8 @@ const GameAction _left = GameAction('steerLeft');
 const GameAction _right = GameAction('steerRight');
 
 /// The steering the game would ask the car for, given what the devices said.
-double _steer(InputState input) => input.magnitude(_right) - input.magnitude(_left);
+double _steer(InputState input) =>
+    input.magnitude(_right) - input.magnitude(_left);
 
 void main() {
   testWidgets('the wheel is analogue, which is the whole point of it', (

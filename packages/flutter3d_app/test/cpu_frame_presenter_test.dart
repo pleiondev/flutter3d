@@ -133,8 +133,10 @@ void main() {
       image.dispose();
       return data;
     }))!;
-    List<int> at(int x, int y) =>
-        bytes.buffer.asUint8List().sublist((y * 4 + x) * 4, (y * 4 + x) * 4 + 4);
+    List<int> at(int x, int y) => bytes.buffer.asUint8List().sublist(
+      (y * 4 + x) * 4,
+      (y * 4 + x) * 4 + 4,
+    );
 
     expect(at(1, 0), <int>[255, 0, 0, 255], reason: 'transparent shows red');
     // Premultiplied over red: (0, 0, 0.5) + 0.5 × (1, 0, 0). Read straight,
