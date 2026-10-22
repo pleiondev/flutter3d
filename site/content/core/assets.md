@@ -75,6 +75,50 @@ final player = instance.player;          // null when the file has no clips
 |---|---|
 | `BundleAssetSource` | The Flutter asset bundle |
 | `FileAssetSource` | The filesystem. Unavailable on web, which is why it is a separate type instead of a flag |
+| Your own `AssetSource` | Anywhere else: bytes already in memory, an archive, your own download code ([below](#bytes)) |
+
+### Bytes you already hold {#bytes}
+
+A model the app downloaded with its own HTTP client, a file the user picked, a GLB a server generated for this order: in each case the bytes are already in a `Uint8List`, and the engine only needs to be told where to find them. `AssetSource` is open for this. A subclass owes a `key`, a `read` and a `resolveUri` for the files the model refers to, and a GLB carries its buffers and images inside, so a source over one file is ten lines:
+
+```dart
+final class BytesSource extends AssetSource {
+  const BytesSource(this.name, this.bytes);
+
+  final String name; // 'sticker-4711.glb': the extension helps pick the decoder
+  final Uint8List bytes;
+
+  @override
+  String get key => 'bytes:$name';
+
+  @override
+  Future<Uint8List> read(AssetRead request) async => bytes;
+
+  @override
+  AssetUriResolver get resolveUri => (AssetRequest request) async {
+    if (request.uri.startsWith('data:')) return decodeDataUri(request.uri);
+    throw StateError('$name refers to ${request.uri}, which is not in memory');
+  };
+}
+```
+
+`Model3D` takes such a model through `load`, which hands you the device and wants the asset back; skinning, morph targets and clips come along as they do from the bundle:
+
+```dart
+Model3D(
+  load: (device) async => ModelAsset.fromDocument(
+    await decodeModelInIsolate(
+      ModelLoadRequest(source: BytesSource('sticker-4711.glb', downloaded)),
+    ),
+    device: device,
+  ),
+  animation: 'wave',
+)
+```
+
+The key is the cache key, so two different files must not share a name: put the download's id or hash into it. A `.gltf` with separate `.bin` and image files needs a `resolveUri` that answers those names too, from a map of the files you hold. The source travels with the request to the decoding isolate, so it holds plain data and nothing that closes over widgets or the device.
+
+**A plain `https:` path is not fetched by the engine in rc.2.** `Model3D(source: 'https://…')` and `loadModelAsset` treat a path whose scheme nobody registered as a file of the project, so a URL fails as a file that is not there. Download the file yourself and use a source like the one above, or register your own source for the scheme with `addSource` on the application's `ModelDecoders`; `Model3D` reads through the engine's registered sources, so `source: 'https://…'` then works as written. The application may take any scheme, `https` included, and plugins may not. A network source with an offline cache, and the client behind `HubAssetSource`, come in rc.3; until then `HubAssetSource` refuses with `HubRefusal.offline`. The `flutter3d_testing` package has a `MemoryAssetSource` built the same way, with sibling files by name and a log of every read, but it is meant for tests.
 
 <div class="warn">
 <p><strong>File reads stay on the UI isolate.</strong> <code>BackgroundIsolateBinaryMessenger.ensureInitialized(token)</code> grants a background isolate a working channel but creates no <code>ServicesBinding</code>, and <code>rootBundle</code> resolves through <code>ServicesBinding.instance</code>. Routing <code>flutter/assets</code> by hand fails deeper still: Flutter's own reply handler throws on a cast. So sibling files are requested back over a port, and the decode is what runs on the isolate.</p>
@@ -99,7 +143,7 @@ unawaited(_dressRunner(device, scene, runner));   // swaps it in later
 | Containers | `.glb` (chunk parser with padding, unknown chunks ignored) and `.gltf` |
 | Buffers | The GLB `BIN` chunk, base64 `data:` URIs, external files through a resolver |
 | Accessors | Every `componentType`, `byteStride` (interleaved), `normalized` with the symmetric clamp for signed types, sparse, and accessors with no bufferView |
-| Topologies | TRIANGLES; STRIP and FAN are rewritten as lists, so no pipeline permutation per topology |
+| Topologies | TRIANGLES; STRIP and FAN are rewritten as lists, so no pipeline permutation per topology. A LINES, LINE_STRIP, LINE_LOOP or POINTS primitive is skipped with a warning naming it (a splat primitive is the exception, [below](#splats)); line sets and point clouds from a file come in rc.3, and until then [pixel-wide lines](/core/geometry/#lines) are built from your own points |
 | Attributes | POSITION, NORMAL, TEXCOORD_0, TANGENT, COLOR_0; only those the target layout declares are read |
 | Normals | An absent NORMAL produces **flat** normals, as the spec requires, which de-indexes the mesh |
 | Tangents | TANGENT when present, otherwise generated with Lengyel's method |
@@ -193,6 +237,8 @@ cache.evictUnused();
 ```
 
 A cache belongs to whoever built it, normally one level load. A GPU resource that outlives the level owning it is a leak nobody notices.
+
+`Model3D` does not go through a shared cache in rc.2: two widgets showing the same file decode and upload it twice. To share one upload between widgets today, load the asset once yourself and hand it to each through `load`. A model cache shared by widgets, with `Model3D(asset:)`, comes in rc.3.
 
 ## Animation
 
