@@ -24,10 +24,12 @@ actually have, a pose that comes from outside, and the handful of numbers that
 describe a holder. None of it mentions OpenXR, and none of it needs a device to
 be right. All of it can be got wrong long before there is a runtime to blame.
 
-Three things wait until a headset has answered: the swapchain, the frame's
-timing, and a pose predicted by a compositor rather than reported by a sensor.
-Those change *who drives the frame*, and an interface guessed before the
-device exists would describe the wrong machine.
+Who drives the frame is `flutter3d_app`'s XR contract (`XrSession`), which a
+headset's runtime implements with a swapchain, its own timing and a pose
+predicted by a compositor rather than reported by a sensor. This package's
+`HolderXrSession` is the one runtime behind it in rc.2: a phone, with no
+swapchain and the phone's own clock. A headset runtime is not in rc.2; WebXR
+comes in rc.3.
 
 Lens distortion is missing for a plainer reason. A lens bends straight lines
 outward. Undoing that means drawing the frame into a texture and sampling it
@@ -44,6 +46,33 @@ below is right; the rim is not.
 | `StereoSurface` | `SceneSurface` for a pair. It renders two views into one frame and applies `RenderSettings.forStereo` itself instead of relying on the caller to remember. |
 | `StereoViewer` | the holder, described by the numbers holders differ in: how far apart the lenses are, how far the screen sits from them, how high the lens axis is above the tray, and how wide a window the lens allows. `cardboardV1` and `cardboardV2` are the published profiles; a holder that states its own figures is written out instead. |
 | `HeadTracker` | where the head is. `SensorHeadTracker` reads the phone's rotation vector; a headset's runtime replaces it without the other two noticing. |
+| `HolderXrSession` | the same phone as a runtime behind `flutter3d_app`'s `XrSession`: an inline session whose head is a `HeadTracker` and whose eyes are the holder's, so a view driven through `Flutter3dView.xr` / `Scene3D(xr:)` meets a phone in a holder the way it would meet a headset. It refuses an immersive mode, anchors and a swapchain by name. |
+| `LessonPlayer`, `LessonStereoView` | a lesson's steps (`flutter3d_education`'s `orderedSteps`) played back through a rig's stage or a flat camera, stepped by a button, since a phone in a holder has no keyboard. |
+
+## One camera, no rig
+
+A tracker is not only for a pair of eyes. `HeadTracker.pose` is a plain
+`ValueListenable`, so a mono view (a sky map held up to the stars, a room the
+phone is turned around in) points its one `CameraNode` from it with a
+listener, and no `StereoRig` is involved:
+
+```dart
+final tracker = SensorHeadTracker();
+void follow() => camera.setRotation(tracker.pose.value.orientation);
+tracker.pose.addListener(follow);
+await tracker.start();
+// ... and when the view goes:
+tracker.pose.removeListener(follow);
+tracker.dispose();
+```
+
+The orientation is already in the engine's frame (Y up, a camera looking
+down its −Z), so it goes into the camera as it is; a view with its own north
+multiplies a fixed turn in front of it. Draw the camera with an ordinary
+`Flutter3dView(camera: camera)`, and draw the sky behind a see-through view
+(`examples/cookbook/lib/see_through_view.dart`) when the picture should sit
+over the phone's own camera feed. That feed, as a texture inside the scene,
+comes in rc.3.
 
 ## The holder, and why a centred pair is wrong in one
 
@@ -94,7 +123,10 @@ that disagree while the head turns.
 
 `SensorHeadTracker` is an Android plugin. On desktop, on the web and on iOS
 there is nothing behind its channel, so it reports that once and leaves the
-head where it is. The rig and the surface do not depend on it. A scene still
+head where it is. No iOS tracker ships with rc.2: `HeadTracker` is a base
+class meant to be extended outside this package, so an application that needs
+one writes a subclass over Core Motion's attitude and hands it wherever a
+`SensorHeadTracker` would go. The rig and the surface do not depend on it. A scene still
 draws in stereo, and an application that points the head itself (a replay, a
 test, a camera on rails) has no use for the sensor anyway.
 

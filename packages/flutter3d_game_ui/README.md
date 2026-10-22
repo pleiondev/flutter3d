@@ -196,6 +196,7 @@ already do.
 | `RoleRings` | The high-contrast look's ring colour for a role (`'threat'`, `'pickup'`, `'key.brass'`), the one the player chose, read every frame | the dungeon's `high_contrast_rings.dart` |
 | `RolesApart` | Which palette colour each colliding role should take so the roles seen together stay apart for the player's colour vision | new |
 | `SpokenEvents`, `Spoken` | A view plugin that says a table of bus events aloud through Flutter's semantics, rate-limited by step | new (B6.23) |
+| `FlashLimit` | A full-screen brightness held to three flashes in any one second, the gate a fade, a hit or lightning goes through | new |
 
 **What it builds on.** `flutter3d_game` already corrects the whole picture
 for a colour-vision deficiency (`ColorVisionLook`), lets a player pick each
@@ -226,6 +227,36 @@ so the limit needs no clock and is the same on a replay.
 
 The pubspec has **no `flutter3d_plugins:` marker**: discovery builds a plugin
 with no arguments, and a spoken table is the game's own, handed in code.
+
+### `FlashLimit`
+
+A full-screen change of brightness is a flash whoever asked for it: a
+cutscene's fade, a hit that whitens the screen, lightning. Set to one and back
+faster than three times a second, it can bring on a seizure in a player with
+photosensitive epilepsy (WCAG 2.3.1). `FlashLimit` is the gate such a number
+goes through, from nought to one, frame by frame, before it is drawn:
+
+```dart
+final flashes = FlashLimit();
+
+Widget whiteOut(double hit, Duration now) => ColoredBox(
+  color: const Color(0xFFFFFFFF).withValues(alpha: flashes.limit(hit, at: now)),
+);
+```
+
+A flash is a pair of opposing changes, each at least a tenth of the range
+(`Wcag.flashLuminanceChange`). A change the same way as the last one, or a
+smaller one, always goes through, so a fade is never touched. An opposing
+change that would make the seventh edge inside a second is held at the value
+last shown until the oldest edge is a second old. `reset()` forgets the past
+for a new scene. `CutsceneOverlay` puts its fade through one already.
+
+It sits beside the engine's own reduce-motion behaviour, which is not this
+package's: while the platform asks for less motion, a `Model3D`'s clip and a
+`Particles3D` hold still unless told `respectReduceMotion: false`, and
+`Accommodations` in `flutter3d_game` gives the accessibility sliders their
+defaults from the same flag. `FlashLimit` is plain Dart with one method, so an
+application that is not a game puts its own fades through it the same way.
 
 ### Example
 

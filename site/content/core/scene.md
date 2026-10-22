@@ -52,7 +52,29 @@ final camera = CameraNode(
   ..lookAt(target);
 ```
 
-`Projection` is sealed: `PerspectiveProjection` and `OrthographicProjection`, both with `copyWith`. A `CameraView` reads `camera.viewProjection(aspect)`.
+A camera's `Projection` is a `PerspectiveProjection` or an `OrthographicProjection` for an ordinary view, both with `copyWith`, or an `OffAxisProjection` for a frustum whose four sides are given separately. Three more wrap another projection: `TiledProjection` and `CropProjection` for a still drawn in tiles, and `JitteredProjection` for the sub-pixel shift temporal anti-aliasing needs. A `CameraView` reads `camera.viewProjection(aspect)`.
+
+**A camera calibrated to a photograph** is an `OffAxisProjection`. A calibration gives the focal lengths `fx`, `fy` and the principal point `cx`, `cy` in pixels of an image `width` by `height`, and the principal point is rarely in the middle, which no field of view reproduces. The four sides are tangents of the angles from the view axis, negative to the left and below:
+
+```dart
+Projection fromIntrinsics({
+  required double fx,
+  required double fy,
+  required double cx,
+  required double cy,
+  required double width,
+  required double height,
+}) => OffAxisProjection(
+  tanLeft: -cx / fx,
+  tanRight: (width - cx) / fx,
+  tanUp: cy / fy,             // cy is measured down from the top
+  tanDown: -(height - cy) / fy,
+  near: 0.05,
+  far: 200.0,
+);
+```
+
+The frustum states its own shape, so it ignores the aspect the view asks with: show it in a view of the image's aspect (an `AspectRatio(aspectRatio: width / height)` around the view), or the picture is stretched by the difference. The camera then stands where the calibration's extrinsics put it, looking down its own −Z.
 
 <div class="warn">
 <p>Two conventions bite here, and both produce a picture rather than an error.</p>
@@ -63,7 +85,7 @@ final camera = CameraNode(
 
 ```dart
 final orbit = OrbitController(camera, distance: 6.0)
-  ..rotate(dx * 0.005, dy * 0.005)
+  ..rotate(dx, dy)                   // pixels, times rotateSensitivity
   ..zoom(1.1)
   ..pan(dx, dy, viewportHeight: size.height)
   ..frameBounds(scene.computeBounds())
@@ -77,6 +99,36 @@ orbit.syncProjectionDepth(camera);   // near/far to fit what is framed
 final viewer = OrbitController(camera, distance: 4.0, minPitch: 0.05);
 viewer.animateTo(target: Vector3(0.4, 1.1, 0.0), distance: 1.5);
 ```
+
+**What the widget answers, and what it does not yet.** `OrbitCamera3D` in a `Scene3D` is this controller with gestures: one finger or a mouse drag turns it, a pinch or the wheel moves it in and out, and a fling spins on and slows. It does not pan, and a two-finger twist does nothing. It also has no controller you can hold in rc.2, so a "reset view" button or a fly-to on a tap cannot reach it. An application that needs either holds an `OrbitController` over its own camera in a `Flutter3dView` and writes its own gestures, which is a dozen lines:
+
+```dart
+var twist = 0.0;
+final view = GestureDetector(
+  onScaleStart: (ScaleStartDetails d) => twist = 0.0,
+  onScaleUpdate: (ScaleUpdateDetails d) {
+    if (d.pointerCount < 2) {
+      orbit.rotate(d.focalPointDelta.dx, d.focalPointDelta.dy);
+    } else {
+      // Two fingers: turned about the target by the angle they turned,
+      // and slid across the view by the way their middle moved.
+      orbit
+        ..rotate((twist - d.rotation) / orbit.rotateSensitivity, 0.0)
+        ..pan(d.focalPointDelta.dx, d.focalPointDelta.dy,
+            viewportHeight: size.height);
+      twist = d.rotation;
+    }
+  },
+  child: Flutter3dView(
+    scene: scene,
+    camera: camera,
+    onFrame: (EngineFrame frame) => orbit.update(frame.seconds),
+  ),
+);
+// A button anywhere: orbit.animateTo(yaw: 0.0, pitch: 0.35);
+```
+
+The declarative versions come in rc.3: an `OrbitCamera3DController` for reset, framing, auto-rotate and fly-to from a button, `Scene3D(gestures: ...)` to choose which gestures the view takes (a view inside a scrolling page that should leave one-finger drags to the page), `onHover`, `Camera3D(viewport: ...)`, and `Flutter3dView(onTap: ...)`.
 
 ## Lights
 
@@ -185,6 +237,51 @@ void describe(ModelInstance model, MeshNode picked) {
 ```
 
 The index is the one in the file, so it is also the key into a table the application built from the document. A node of another instance or of the scene answers null.
+
+**A hover is a pick on every pointer move.** `Mesh3D.onTap` and `Model3D.onTap` hand a `Tap3D`, and only for a tap: a hover arrives through a callback of its own (`onHover`, rc.3) and never reaches `onTap`. Until then a view with a camera you hold casts the same ray under a `MouseRegion`; it costs one BVH walk a move, which a mouse at 120 Hz affords:
+
+```dart
+import 'package:flutter/gestures.dart' show PointerHoverEvent;
+
+MouseRegion(
+  onHover: (PointerHoverEvent event) {
+    final hit = Raycaster()
+        .setFromScreen(camera, event.localPosition.dx, event.localPosition.dy,
+            width: size.width, height: size.height)
+        .intersectScene(scene);
+    hovered.value = hit?.node; // a ValueNotifier the tooltip listens to
+  },
+  child: Flutter3dView(scene: scene, camera: camera),
+)
+```
+
+**Where a tap is in the world.** `hit.point` is in scene space, float32 and relative to the scene's origin, which a large world moves to stay near the camera ([a floating origin](/core/rendering/#render-views)). `scene.toWorld(hit.point)` brings it back to a `WorldPosition` in doubles, the same wherever the origin has moved to. A world tied to the Earth through a `GeoOrigin` (a site, a twin, a map) turns that into a latitude, a longitude and a height with `geoOrigin.geodeticOf(...)`, on the east-north-up plane the origin stands on. A whole globe (Earth-fixed coordinates, 3D Tiles, elevation models) is 1.x.
+
+### A Flutter widget over a point in the scene
+
+A measurement beside a model, a price tag over a part, a blue dot with a heading over a floor plan: a Flutter widget placed where a point of the scene lands on the glass. `projectPoint` does the projection, from the camera's own matrix for the view's aspect, and answers null for a point behind the eye:
+
+```dart
+Widget labelled(CameraNode camera, Size size, Vector3 point, String text) {
+  final at = projectPoint(
+    camera.viewProjection(size.width / size.height),
+    point,
+    width: size.width,
+    height: size.height,
+  );
+  return Stack(
+    children: <Widget>[
+      Flutter3dView(camera: camera),
+      if (at != null)
+        Positioned(left: at.x, top: at.y, child: Text(text)),
+    ],
+  );
+}
+```
+
+Build it again when the camera moves, from the view's `onFrame` or a listenable it updates. The label does not know what is in front of the point, so one that should hide behind the model casts a ray from the camera to the point first (`Raycaster`, above) and hides when something nearer answers. The marker itself is ordinary geometry: a `DiscShape` for the dot, a ring of [lines a given number of pixels wide](/core/geometry/#lines-a-given-number-of-pixels-wide) for the accuracy, a `ConeShape` turned to the heading. `Anchored3D`, a widget that follows a node, hides behind geometry and draws its callout line on its own, comes in rc.3, and so does `TextNode` for text drawn in the scene itself.
+
+The viewer kit comes in rc.3 as well: clip planes and section boxes, measurements, a transform gizmo, a navigation cube, snapping, and saved views. A clip plane's cap fill is 1.x. [What 1.0 is](/reference/what-1.0-is/) lists the rest that comes later.
 
 ### LOD groups
 
