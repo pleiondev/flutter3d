@@ -48,8 +48,8 @@ final class BakedVisibilityDemo extends ShowcaseDemo {
     final level = Level(
       name: 'corridor',
       brushes: <Brush>[
-        Brush(center: Vector3(5, -2, 2), size: Vector3(14, 4, 4)),
-        Brush(center: Vector3(5, 1, 2), size: Vector3(1.0, 8, 4)),
+        Brush(center: WorldPosition(5, -2, 2), size: Vector3(14, 4, 4)),
+        Brush(center: WorldPosition(5, 1, 2), size: Vector3(1.0, 8, 4)),
       ],
     );
     // #endregion level

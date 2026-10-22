@@ -10,12 +10,14 @@
 /// different places are two batches, because a batch draws as one.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 Brush _wall(double x, {int drawOrder = 0}) => Brush(
-  center: Vector3(x, 2.0, 0.0),
+  center: WorldPosition(x, 2.0, 0.0),
   size: Vector3(4.0, 4.0, 1.0),
   material: 'wall',
   drawOrder: drawOrder,

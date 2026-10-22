@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -123,7 +125,7 @@ void main() {
       expect(plan.before, hasLength(3));
       expect(plan.after, hasLength(1));
       expect(plan.after.single.intensity, closeTo(9.0 * _unit, 0.05 * _unit));
-      expect(plan.after.single.position, Vector3(0.0, 2.5, 0.0));
+      expect(plan.after.single.position, const WorldPosition(0.0, 2.5, 0.0));
       expect(plan.difference, lessThan(optimizer.maxDifference));
       expect(plan.underLit, lessThanOrEqualTo(optimizer.maxUnderLit));
       expect(plan.costAfter, closeTo(plan.costBefore / 3.0, 1.0));

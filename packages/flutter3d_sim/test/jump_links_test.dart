@@ -9,12 +9,14 @@
 /// everything else is only as right as it is.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 Brush _slab(double x0, double x1, double top, {double z = 0.0}) => Brush(
-  center: Vector3((x0 + x1) / 2, top - 0.5, z),
+  center: WorldPosition((x0 + x1) / 2, top - 0.5, z),
   size: Vector3(x1 - x0, 1.0, 6.0),
 );
 

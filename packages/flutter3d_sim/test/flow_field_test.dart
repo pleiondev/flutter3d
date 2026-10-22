@@ -14,6 +14,8 @@
 /// whatever the last caller left in that vector.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/src/level/level.dart';
 import 'package:flutter3d_sim/src/nav/flow_field.dart';
 import 'package:flutter3d_sim/src/nav/nav_grid.dart';
@@ -21,8 +23,10 @@ import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// Twenty metres square, its top face at y = 0.
-Brush _floor() =>
-    Brush(center: Vector3(0.0, -0.5, 0.0), size: Vector3(20.0, 1.0, 20.0));
+Brush _floor() => Brush(
+  center: WorldPosition(0.0, -0.5, 0.0),
+  size: Vector3(20.0, 1.0, 20.0),
+);
 
 void main() {
   test('before a sweep there is no direction anywhere', () {
@@ -78,7 +82,10 @@ void main() {
       final walled = FlowField(
         NavGrid.bake(<Brush>[
           _floor(),
-          Brush(center: Vector3(0.0, 1.5, 0.0), size: Vector3(1.0, 3.0, 20.0)),
+          Brush(
+            center: WorldPosition(0.0, 1.5, 0.0),
+            size: Vector3(1.0, 3.0, 20.0),
+          ),
         ]),
       )..rebuild(Vector3(8.0, 0.0, 0.0));
       final out = Vector3(9.0, 9.0, 9.0);

@@ -7,6 +7,8 @@ library;
 import 'dart:convert';
 
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -56,16 +58,19 @@ void main() {
 
     expect(editing.level.entities, hasLength(1));
     expect(editing.instance?.prefab, 'post');
-    expect(editing.level.entities.single.position, Vector3(2, 0, 2));
+    expect(
+      editing.level.entities.single.position,
+      const WorldPosition(2, 0, 2),
+    );
     expect(
       editing.level.prefabs['post']!.entities.map((EntityDef e) => e.position),
-      <Vector3>[Vector3.zero(), Vector3(0, 3, 0)],
+      <WorldPosition>[WorldPosition.origin, const WorldPosition(0, 3, 0)],
     );
     // The level plays as it did before: the same two things in the same
     // places. Mutation: forget to subtract the origin in `createPrefab`.
-    expect(_played(editing).map((EntityDef e) => e.position), <Vector3>[
-      Vector3(2, 0, 2),
-      Vector3(2, 3, 2),
+    expect(_played(editing).map((EntityDef e) => e.position), <WorldPosition>[
+      const WorldPosition(2, 0, 2),
+      const WorldPosition(2, 3, 2),
     ]);
     expect(editing.level.toJson()['version'], Level.formatVersion);
 

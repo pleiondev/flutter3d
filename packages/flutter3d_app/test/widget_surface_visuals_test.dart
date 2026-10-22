@@ -66,7 +66,7 @@ void main() {
     final entity = EntityDef(
       type: 'widget_surface',
       name: 'panel-1',
-      position: Vector3(0.0, 1.0, 0.0),
+      position: WorldPosition(0.0, 1.0, 0.0),
       properties: const {
         'widget': 'counter-panel',
         'width': 2.0,

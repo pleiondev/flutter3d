@@ -1,3 +1,5 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show LinearColor;
 import 'package:vector_math/vector_math.dart';
@@ -35,6 +37,28 @@ extension JsonObjectReader on Map<String, Object?> {
       throw LevelFormatException('"$key" must be three numbers');
     }
     return Vector3(
+      _number(value[0], key),
+      _number(value[1], key),
+      _number(value[2], key),
+    );
+  }
+
+  /// A required world position, or [fallback] when the key is absent.
+  ///
+  /// **Read at double precision**, from the same `[x, y, z]` a [vector3]
+  /// reads: the encoding never changed, only what holds it. A brush ten
+  /// kilometres out read through a `Vector3` came back to the nearest
+  /// millimetre at best.
+  WorldPosition worldPosition(String key, {WorldPosition? fallback}) {
+    final value = this[key];
+    if (value == null) {
+      if (fallback != null) return fallback;
+      throw LevelFormatException('"$key" is required');
+    }
+    if (value is! List || value.length < 3) {
+      throw LevelFormatException('"$key" must be three numbers');
+    }
+    return WorldPosition(
       _number(value[0], key),
       _number(value[1], key),
       _number(value[2], key),

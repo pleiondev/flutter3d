@@ -58,10 +58,10 @@ final class AssetBrowserEntry
   final String? icon
 
 final class AssetPlacement
-  AssetPlacement({required this.path, required Vector3 at, required this.level})
+  const AssetPlacement({required this.path, required this.at, required this.level})
   final Level level
   final String path
-  final Vector3 at
+  final WorldPosition at
 
 final class Brighten extends EditorCommand
   Map<String, Object?> get arguments
@@ -169,6 +169,7 @@ final class Editing
   void brighten(double by)
   void duplicate()
   void grow(Vector3 by)
+  void moveSelectedTo(Vector3 at)
   void nudge(Vector3 by)
   void nudgeAll(Vector3 by)
   void place(Placeable it, Vector3 at)
@@ -442,13 +443,13 @@ final class Handle
   final int index
 
 final class ImportRequest
-  ImportRequest({required this.path, required this.bytes, required this.level, Vector3? at, Map<String, Object?> settings = const <String, Object?>{}})
+  ImportRequest({required this.path, required this.bytes, required this.level, this.at, Map<String, Object?> settings = const <String, Object?>{}})
   String get name
   final Level level
   final Map<String, Object?> settings
   final String path
   final Uint8List bytes
-  final Vector3? at
+  final WorldPosition? at
 
 final class ImportResult
   const ImportResult({this.files = const <String, Uint8List>{}, this.commands = const <DocumentCommand>[], this.notes = const <String>[]})

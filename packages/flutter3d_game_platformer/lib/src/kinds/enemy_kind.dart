@@ -1,4 +1,5 @@
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Severity;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Severity, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
@@ -91,7 +92,9 @@ final class EnemyKind extends EntityKind {
     // Read defensively even so: `validate` is what names a bad row to the
     // author, and this is what stops a document that skipped validation from
     // taking the level down with a cast error instead.
-    final route = <Vector3>[entity.position.clone()];
+    final route = <Vector3>[
+      entity.position.toVector3Relative(WorldPosition.origin),
+    ];
     if (rows is List) {
       for (final row in rows) {
         if (row is! List || row.length < 3) continue;
@@ -109,7 +112,9 @@ final class EnemyKind extends EntityKind {
       world: context.world,
       shape: CollisionBox(size / 2.0),
       // The document points at the floor, as it does for everything else.
-      position: entity.position + Vector3(0.0, size.y / 2.0, 0.0),
+      position:
+          entity.position.toVector3Relative(WorldPosition.origin) +
+          Vector3(0.0, size.y / 2.0, 0.0),
       layer: CollisionLayers.actor,
     );
 

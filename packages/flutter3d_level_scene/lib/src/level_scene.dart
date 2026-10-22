@@ -505,12 +505,15 @@ final class LevelScene {
       // level has never been one in the scene.
       castsShadow: light.castsShadow,
       name: light.name,
-    )..setPositionFrom(light.position);
+    )..setPositionFrom(light.position.toVector3Relative(WorldPosition.origin));
 
     if (light.type != LightType.point) {
       // A light aims along its node's local -Z, the same forward axis a camera
       // uses, so it is pointed rather than given a vector.
-      node.lookAt(light.position + light.direction);
+      node.lookAt(
+        light.position.toVector3Relative(WorldPosition.origin) +
+            light.direction,
+      );
     }
     return node;
   }
@@ -532,7 +535,7 @@ final class LevelScene {
         color: source == null ? LinearColor.white : source.baseColor,
         order: entity.integer('order') ?? 0,
       )
-      ..setPositionFrom(entity.position)
+      ..setPositionFrom(entity.position.toVector3Relative(WorldPosition.origin))
       ..setRotation(
         Quaternion.axisAngle(Vector3(0.0, 1.0, 0.0), entity.yaw) *
             Quaternion.axisAngle(Vector3(1.0, 0.0, 0.0), pitch),
@@ -556,7 +559,7 @@ final class LevelScene {
       reflectance: entity.number('reflectance') ?? 1.0,
       strength: entity.number('strength') ?? 1.0,
       resolution: entity.number('resolution') ?? 0.5,
-    )..setPositionFrom(entity.position);
+    )..setPositionFrom(entity.position.toVector3Relative(WorldPosition.origin));
   }
 
   /// The camera [entity] asks for, drawing into a texture every batch of
@@ -567,7 +570,10 @@ final class LevelScene {
     List<LevelBatch> batches, {
     required GraphicsDevice device,
   }) {
-    final look = entity.vector('look') ?? entity.position + Vector3(0, 0, -1);
+    final look =
+        entity.vector('look') ??
+        entity.position.toVector3Relative(WorldPosition.origin) +
+            Vector3(0, 0, -1);
     final camera =
         CameraNode(
             name: entity.name,
@@ -575,7 +581,9 @@ final class LevelScene {
               fieldOfView: (entity.number('fov') ?? 60.0) * math.pi / 180.0,
             ),
           )
-          ..setPositionFrom(entity.position)
+          ..setPositionFrom(
+            entity.position.toVector3Relative(WorldPosition.origin),
+          )
           ..lookAt(look, up: Vector3(0.0, 1.0, 0.0));
     final screen = CameraView.texture(
       device,
@@ -616,7 +624,7 @@ final class LevelScene {
     levels: entity.integer('levels') ?? 4,
     near: entity.number('near') ?? 0.05,
     far: entity.number('far') ?? 200.0,
-  )..setPositionFrom(entity.position);
+  )..setPositionFrom(entity.position.toVector3Relative(WorldPosition.origin));
 }
 
 /// Interleaves the level package's plain arrays into the engine's layout.

@@ -68,7 +68,7 @@ Level _track({double length = 16.0}) => Level(
   materials: <String, LevelMaterial>{'stone': LevelMaterial()},
   brushes: <Brush>[
     Brush(
-      center: Vector3(length / 2, -0.25, 0.0),
+      center: WorldPosition(length / 2, -0.25, 0.0),
       size: Vector3(length, 0.5, 4.0),
       material: 'stone',
     ),
@@ -319,7 +319,9 @@ final class SharingGhostsDemo extends ShowcaseDemo {
             baseColor: LinearColor.fromSrgb(0.4, 0.42, 0.45, 1.0),
           ),
           name: 'track',
-        )..setPositionFrom(strip.center),
+        )..setPositionFrom(
+          strip.center.toVector3Relative(WorldPosition.origin),
+        ),
       )
       ..add(
         MeshNode(

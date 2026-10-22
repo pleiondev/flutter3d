@@ -1,5 +1,5 @@
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show Registration;
+    show Registration, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -40,7 +40,7 @@ List<Brush> subtractBox(Brush brush, Aabb3 hole) {
     if (x1 - x0 <= 1e-3 || y1 - y0 <= 1e-3 || z1 - z0 <= 1e-3) return;
     out.add(
       Brush(
-        center: Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
+        center: WorldPosition((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
         size: Vector3(x1 - x0, y1 - y0, z1 - z0),
         material: brush.material,
         solid: brush.solid,
@@ -267,7 +267,7 @@ final class Breaches {
         _colliders[piece] = world.add(
           Collider(
             shape: CollisionBox(piece.halfExtents),
-            position: piece.center,
+            position: piece.center.toVector3Relative(world.origin),
             layer: piece.layer ?? CollisionLayers.world,
             userData: piece,
           ),
@@ -313,7 +313,7 @@ final class Breaches {
           shape: ramp == null
               ? CollisionBox(brush.halfExtents)
               : CollisionWedge(brush.halfExtents, uphill: ramp),
-          position: brush.center,
+          position: brush.center.toVector3Relative(world.origin),
           layer: brush.layer ?? CollisionLayers.world,
           userData: brush,
         ),

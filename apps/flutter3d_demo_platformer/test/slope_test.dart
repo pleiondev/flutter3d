@@ -20,6 +20,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -48,7 +50,9 @@ Level _shipped([String path = 'assets/levels/first_steps.json']) =>
   final half = uphill.axis == 0 ? ramp.size.x / 2.0 : ramp.size.z / 2.0;
   return (
     foot:
-        ramp.center - along.scaled(half) - Vector3(0.0, ramp.size.y / 2.0, 0.0),
+        ramp.center.toVector3Relative(WorldPosition.origin) -
+        along.scaled(half) -
+        Vector3(0.0, ramp.size.y / 2.0, 0.0),
     towards: along,
   );
 }
@@ -62,7 +66,8 @@ final class _Walk {
     // would put a crate or a patrolling enemy in the way of the geometry the
     // test is about. The narrowing is the point, not an oversight.
     level.addTo(world);
-    final start = level.playerStart?.position ?? Vector3.zero();
+    final start = (level.playerStart?.position ?? WorldPosition.origin)
+        .toVector3Relative(WorldPosition.origin);
     runner = Runner(
       body: CharacterController(
         world: world,
@@ -239,7 +244,10 @@ void main() {
       if (!brush.isRamp) continue;
       final wedge = CollisionWedge(brush.halfExtents, uphill: brush.ramp!);
       expect(
-        wedge.containsPoint(brush.center, coin.position),
+        wedge.containsPoint(
+          brush.center.toVector3Relative(WorldPosition.origin),
+          coin.position.toVector3Relative(WorldPosition.origin),
+        ),
         isFalse,
         reason: 'the coin is inside the slope',
       );

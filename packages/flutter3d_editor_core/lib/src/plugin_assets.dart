@@ -5,8 +5,9 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
-import 'package:vector_math/vector_math.dart';
 
 import 'editor_command.dart';
 
@@ -14,16 +15,15 @@ import 'editor_command.dart';
 ///
 /// Made by the editor, never by a plugin. **One object, so it can grow.**
 final class ImportRequest {
-  /// A request for the file at [path]; [at] is copied, and null for an
-  /// import from a menu.
+  /// A request for the file at [path]; [at] is null for an import from a
+  /// menu.
   ImportRequest({
     required this.path,
     required this.bytes,
     required this.level,
-    Vector3? at,
+    this.at,
     Map<String, Object?> settings = const <String, Object?>{},
-  }) : at = at?.clone(),
-       settings = Map<String, Object?>.unmodifiable(settings);
+  }) : settings = Map<String, Object?>.unmodifiable(settings);
 
   /// Where the file was picked from, outside the project.
   final String path;
@@ -34,9 +34,9 @@ final class ImportRequest {
   /// The level open in the editor.
   final Level level;
 
-  /// Where in the level the person dropped it, or null for an import from a
-  /// menu.
-  final Vector3? at;
+  /// Where in the level the person dropped it, in world space, or null for
+  /// an import from a menu.
+  final WorldPosition? at;
 
   /// The plugin's own settings for this file, by setting name, copied:
   /// the `<pluginId>.<setting>` keys of the `flutter3d_assets.yaml` rule
@@ -109,15 +109,18 @@ final class AddedImporter {
 ///
 /// Made by the editor, never by a plugin.
 final class AssetPlacement {
-  /// A drop of [path] at [at], which is copied.
-  AssetPlacement({required this.path, required Vector3 at, required this.level})
-    : at = at.clone();
+  /// A drop of [path] at [at].
+  const AssetPlacement({
+    required this.path,
+    required this.at,
+    required this.level,
+  });
 
   /// The file's path, relative to the project's assets.
   final String path;
 
-  /// The point in the level it was dropped on, in metres.
-  final Vector3 at;
+  /// The point in the level it was dropped on, in world space.
+  final WorldPosition at;
 
   /// The level open in the editor.
   final Level level;

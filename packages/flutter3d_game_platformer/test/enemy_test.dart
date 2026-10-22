@@ -11,6 +11,8 @@
 /// The asymmetry is the design: from above you win, from the side you lose.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Vector3Foundation, WorldPosition;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -33,14 +35,17 @@ final class _Run {
       materials: <String, LevelMaterial>{'rock': LevelMaterial()},
       brushes: <Brush>[
         Brush(
-          center: Vector3(0.0, -0.5, 0.0),
+          center: WorldPosition(0.0, -0.5, 0.0),
           size: Vector3(floorWidth, 1.0, 24.0),
           material: 'rock',
         ),
         ...extraBrushes,
       ],
       entities: <EntityDef>[
-        EntityDef(type: EntityTypes.playerSpawn, position: Vector3.zero()),
+        EntityDef(
+          type: EntityTypes.playerSpawn,
+          position: WorldPosition.origin,
+        ),
         ...extras,
       ],
     );
@@ -121,7 +126,7 @@ EntityDef _patrol({
 }) => EntityDef(
   type: PlatformerEntities.enemy,
   name: name,
-  position: at ?? Vector3(-6.0, 0.0, 0.0),
+  position: (at ?? Vector3(-6.0, 0.0, 0.0)).toWorldPosition(),
   properties: <String, Object?>{
     'kind': kind,
     'route':
@@ -252,7 +257,7 @@ void main() {
             name: 'the bridge',
             // Top flush with the floor, so it can be walked on to rather than
             // stepped up on to — this is about seeing it, not about climbing.
-            position: Vector3(11.0, -0.15, 0.0),
+            position: WorldPosition(11.0, -0.15, 0.0),
             properties: <String, Object?>{
               'size': <double>[6.0, 0.3, 6.0],
             },
@@ -297,7 +302,7 @@ void main() {
       // becomes a patrol.
       final gap = <Brush>[
         Brush(
-          center: Vector3(9.0, -0.5, 0.0),
+          center: WorldPosition(9.0, -0.5, 0.0),
           size: Vector3(6.0, 1.0, 24.0),
           material: 'rock',
         ),
@@ -305,7 +310,7 @@ void main() {
       // The floor above stops at x = 3 (60 wide about the origin is -30..30, so
       // a hole has to be cut instead): use a narrow floor and a far island.
       final near = Brush(
-        center: Vector3(-3.0, -0.5, 0.0),
+        center: WorldPosition(-3.0, -0.5, 0.0),
         size: Vector3(12.0, 1.0, 24.0),
         material: 'rock',
       );
@@ -470,7 +475,7 @@ void main() {
           EntityDef(
             type: PlatformerEntities.checkpoint,
             name: 'the post',
-            position: Vector3(0.0, 1.0, -4.0),
+            position: WorldPosition(0.0, 1.0, -4.0),
             properties: <String, Object?>{
               'order': 1,
               'respawn': <double>[0.0, 0.0, -6.0],

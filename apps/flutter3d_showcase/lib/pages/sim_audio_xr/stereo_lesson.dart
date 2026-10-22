@@ -23,14 +23,14 @@ final class StereoLessonDemo extends ShowcaseDemo {
   late final LessonPlayer _player = LessonPlayer(<EntityDef>[
     EntityDef(
       type: 'edu_step',
-      position: Vector3(0, 0, 0),
+      position: WorldPosition(0, 0, 0),
       properties: const <String, Object?>{
         'hidden': <String>['detail'],
       },
     ),
     EntityDef(
       type: 'edu_step',
-      position: Vector3(0.5, 0, 0),
+      position: WorldPosition(0.5, 0, 0),
       properties: const <String, Object?>{
         'visible': <String>['detail'],
       },

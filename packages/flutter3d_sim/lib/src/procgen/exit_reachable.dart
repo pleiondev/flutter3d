@@ -1,4 +1,5 @@
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Severity;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Severity, WorldPosition, WorldPositionVector;
 
 import '../level/entity_types.dart';
 import '../level/level_issue.dart';
@@ -34,9 +35,14 @@ final class ExitReachable extends LevelRule {
     final exits = level.ofType(EntityTypes.exit);
     if (starts.isEmpty || exits.isEmpty) return;
     final mesh = NavMesh.bakeLevel(level, settings: settings);
-    final from = starts.first.position;
+    // The mesh is baked in the level's float32 frame, relative to the world
+    // origin.
+    final from = starts.first.position.toVector3Relative(WorldPosition.origin);
     for (final exit in exits) {
-      final route = mesh.route(from, exit.position);
+      final route = mesh.route(
+        from,
+        exit.position.toVector3Relative(WorldPosition.origin),
+      );
       if (route != null && route.complete) return;
     }
     out.add(

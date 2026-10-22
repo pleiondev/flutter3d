@@ -1,5 +1,5 @@
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show Portable, Severity, SinCos;
+    show Portable, Severity, SinCos, WorldPosition, WorldPositionVector;
 import 'package:vector_math/vector_math.dart';
 
 import 'entity_types.dart';
@@ -137,7 +137,7 @@ final class PrefabInstance {
   /// An instance row of [prefab], ready for a level's entities.
   static EntityDef create(
     String prefab, {
-    Vector3? at,
+    WorldPosition? at,
     double yaw = 0.0,
     String? name,
     PrefabOverrides overrides = const <String, Map<String, Object?>>{},
@@ -422,12 +422,16 @@ EntityDef _placed(EntityDef entity, EntityDef parent) {
   // asks libm: a yawed instance expanded to other bits in a browser than in
   // the VM, from step 0, under the same `SimulationVersion`.
   final SinCos(:sin, :cos) = Portable.sinCos(parent.yaw);
-  final local = entity.position;
+  // A template's places are relative to the instance. Turned and added in
+  // float32, as they were when a place was a `Vector3`: an instance expands
+  // to the same bits under the same `SimulationVersion`.
+  final local = entity.position.toVector3Relative(WorldPosition.origin);
   final turned = Vector3(
     cos * local.x + sin * local.z,
     local.y,
     cos * local.z - sin * local.x,
   );
+  final at = parent.position.toVector3Relative(WorldPosition.origin) + turned;
   final outer = parent.name, inner = entity.name;
   final name = outer != null && inner != null ? '$outer/$inner' : inner;
   final row = entity.toJson();
@@ -447,7 +451,7 @@ EntityDef _placed(EntityDef entity, EntityDef parent) {
     <String, Object?>{
       ...row,
       'id': '${parent.id}/${entity.id}',
-      'at': (parent.position + turned).toJson(),
+      'at': at.toJson(),
       'yaw': parent.yaw + entity.yaw,
       'name': ?name,
     }..removeWhere((String key, Object? value) => key == 'yaw' && value == 0.0),

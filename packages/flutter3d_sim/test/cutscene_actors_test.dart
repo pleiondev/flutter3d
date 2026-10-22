@@ -16,7 +16,7 @@ const double _dt = 1.0 / 60.0;
 
 Brush _box(double x0, double y0, double z0, double x1, double y1, double z1) =>
     Brush(
-      center: Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
+      center: WorldPosition((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
       size: Vector3(x1 - x0, y1 - y0, z1 - z0),
     );
 
@@ -59,7 +59,10 @@ const Map<String, Object?> _scene = <String, Object?>{
 final class _Stage {
   _Stage({required bool directed}) {
     for (final brush in _rooms()) {
-      world.addBox(brush.center, brush.size);
+      world.addBox(
+        brush.center.toVector3Relative(WorldPosition.origin),
+        brush.size,
+      );
     }
     world.update();
     system.navMeshes = <NavMesh>[

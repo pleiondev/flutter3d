@@ -10,6 +10,8 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
@@ -57,10 +59,13 @@ void main() {
         name: 'walled',
         brushes: <Brush>[
           Brush(
-            center: Vector3(0.0, -0.5, 0.0),
+            center: WorldPosition(0.0, -0.5, 0.0),
             size: Vector3(20.0, 1.0, 20.0),
           ),
-          Brush(center: Vector3(0.0, 1.5, 0.0), size: Vector3(1.0, 3.0, 20.0)),
+          Brush(
+            center: WorldPosition(0.0, 1.5, 0.0),
+            size: Vector3(1.0, 3.0, 20.0),
+          ),
         ],
       );
       final hole = Aabb3.minMax(

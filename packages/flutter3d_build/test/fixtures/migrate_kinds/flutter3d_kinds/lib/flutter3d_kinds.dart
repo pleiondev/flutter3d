@@ -4,6 +4,8 @@
 /// give.
 library;
 
+import 'world.dart';
+
 // ------------------------------------------------------------- internal
 // 0.8 also exported `OldStage` and `oldHelper`, the package's own since.
 
@@ -119,6 +121,7 @@ final class Vector3 {
   final double x;
   final double y;
   final double z;
+  Vector3 operator +(Vector3 o) => Vector3(x + o.x, y + o.y, z + o.z);
 }
 
 final class Vector4 {
@@ -150,6 +153,20 @@ final class Lamp {
   Lamp.tinted(LinearColor color) : glow = color, beam = 0.5;
   LinearColor glow;
   final double beam;
+}
+
+// 0.8: `Post({Vector3? at})` with `Vector3 at` its field, and
+// `Posts.plant({Vector3? at})`, a static of another class: a place in the
+// world, held in doubles since.
+
+final class Post {
+  Post({this.at = WorldPosition.origin});
+  final WorldPosition at;
+}
+
+abstract final class Posts {
+  static Post plant({WorldPosition? at}) =>
+      Post(at: at ?? WorldPosition.origin);
 }
 
 // ----------------------------------------------------------------- gone

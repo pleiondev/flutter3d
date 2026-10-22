@@ -858,7 +858,12 @@ class _GameScreenState extends State<_GameScreen>
     if (loaded == null || _soloud == null) return;
     _ambienceStarted = true;
     for (final torch in loaded.level.ofType(SampleEntities.torch)) {
-      _ambience.add(_audio.play(Sounds.torch, torch.position));
+      _ambience.add(
+        _audio.play(
+          Sounds.torch,
+          torch.position.toVector3Relative(WorldPosition.origin),
+        ),
+      );
     }
   }
 

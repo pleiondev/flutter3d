@@ -55,7 +55,11 @@ final class LevelWalk {
         .where((EntityDef it) => it.type.contains('spawn'))
         .firstOrNull;
     return SpawnPoint(
-      at: (spawn?.position ?? Vector3.zero()) + Vector3(0.0, lift, 0.0),
+      at:
+          (spawn?.position ?? WorldPosition.origin).toVector3Relative(
+            WorldPosition.origin,
+          ) +
+          Vector3(0.0, lift, 0.0),
       yaw: spawn?.yaw ?? 0.0,
     );
   }

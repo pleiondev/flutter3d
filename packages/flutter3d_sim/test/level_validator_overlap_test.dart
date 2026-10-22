@@ -13,6 +13,8 @@
 /// reported overlapping its own volume by its own volume.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -23,7 +25,7 @@ void main() {
     // 8-metre cell, so it spans cells -1 and 0 on both axes — the same
     // shape as the showcase's `LevelLoaderDemo` document.
     final brush = Brush(
-      center: Vector3(0.0, -0.5, 0.0),
+      center: WorldPosition(0.0, -0.5, 0.0),
       size: Vector3(4, 1, 4),
     );
     final level = Level(name: 'straddles', brushes: <Brush>[brush]);

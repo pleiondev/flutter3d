@@ -28,6 +28,7 @@ import 'dart:typed_data';
 import 'brush.dart';
 import 'brush_surface.dart';
 import 'heightfield.dart';
+import 'json_write_through.dart' show asFloat32;
 
 /// Turns a field of heights into the triangles that draw it.
 final class HeightfieldGeometry {
@@ -58,8 +59,8 @@ final class HeightfieldGeometry {
     for (var row = 0; row < rows; row++) {
       for (var column = 0; column < columns; column++) {
         final int v = row * columns + column;
-        final double x = field.origin.x + column * cell;
-        final double z = field.origin.z + row * cell;
+        final double x = asFloat32(field.origin.x) + column * cell;
+        final double z = asFloat32(field.origin.z) + row * cell;
         final double y = field.sample(column, row);
 
         positions[v * 3] = x;

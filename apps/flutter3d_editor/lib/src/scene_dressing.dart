@@ -240,7 +240,9 @@ final class SceneDressing {
                 Handle(
                   kind: handle.kind,
                   index: handle.index,
-                  center: piece.position,
+                  center: piece.position.toVector3Relative(
+                    WorldPosition.origin,
+                  ),
                   size: handle.size,
                   tint: handle.tint,
                 ),
@@ -801,7 +803,7 @@ final class AxisDrag {
 
     final wanted = _snapped(from + line * travelled, editing.grid);
     if ((wanted - at).length2 < 1e-12) return false;
-    at.setFrom(wanted);
+    editing.moveSelectedTo(wanted);
     return true;
   }
 
@@ -819,7 +821,7 @@ final class AxisDrag {
     // Back where it started, so the snapshot the transaction takes on its way
     // in is the document as it was before the drag rather than after it. The
     // move is then made once, through the same command the arrow keys use.
-    at.setFrom(from);
+    editing.moveSelectedTo(from);
     return editing.history.transaction(
       'drag by ${_meters(total)}',
       () => MoveSelectionBy(total).apply(editing),

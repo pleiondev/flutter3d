@@ -85,8 +85,11 @@ final class PropVisuals {
     );
 
     final mesh = DeviceMesh.upload(device, shape.build());
-    final node = MeshNode(mesh, material, name: entity.name)
-      ..setPositionFrom(entity.position);
+    final node = MeshNode(
+      mesh,
+      material,
+      name: entity.name,
+    )..setPositionFrom(entity.position.toVector3Relative(WorldPosition.origin));
     node.setRotationYawPitchRoll(entity.yaw, 0.0, 0.0);
 
     scene.add(node);

@@ -10,6 +10,8 @@
 /// baked without any reach, which is what every level had before.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -19,7 +21,7 @@ import 'package:vector_math/vector_math.dart';
 const double _dt = 1.0 / 60.0;
 
 Brush _slab(double x0, double x1) => Brush(
-  center: Vector3((x0 + x1) / 2, -0.5, 0.0),
+  center: WorldPosition((x0 + x1) / 2, -0.5, 0.0),
   size: Vector3(x1 - x0, 1.0, 8.0),
 );
 
@@ -118,7 +120,10 @@ void main() {
       brushes: <Brush>[
         _slab(-10.0, 10.0),
         // A wall between them.
-        Brush(center: Vector3(0.0, 1.5, 0.0), size: Vector3(0.5, 3.0, 8.0)),
+        Brush(
+          center: WorldPosition(0.0, 1.5, 0.0),
+          size: Vector3(0.5, 3.0, 8.0),
+        ),
       ],
     )..addTo(world);
     final actors = ActorSystem(world: world, random: GameRandom(1))

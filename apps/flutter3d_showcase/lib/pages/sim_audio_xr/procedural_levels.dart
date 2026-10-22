@@ -88,15 +88,27 @@ final class ProceduralLevelsDemo extends ShowcaseDemo {
             ),
             name: brush.material,
           )
-          ..setPositionFrom(brush.center)
+          ..setPositionFrom(
+            brush.center.toVector3Relative(WorldPosition.origin),
+          )
           ..setScale(brush.size.x, brush.size.y, brush.size.z),
       );
     }
     _player.setPositionFrom(
-      level.ofType('player_spawn').first.position + Vector3(0, 1.2, 0),
+      level
+              .ofType('player_spawn')
+              .first
+              .position
+              .toVector3Relative(WorldPosition.origin) +
+          Vector3(0, 1.2, 0),
     );
     _exit.setPositionFrom(
-      level.ofType('exit').first.position + Vector3(0, 1.2, 0),
+      level
+              .ofType('exit')
+              .first
+              .position
+              .toVector3Relative(WorldPosition.origin) +
+          Vector3(0, 1.2, 0),
     );
     // #endregion draw
   }

@@ -49,7 +49,7 @@ void main() {
           EntityDef(
             type: 'model',
             name: 'crate',
-            position: Vector3(0.0, 0.6, 0.0),
+            position: WorldPosition(0.0, 0.6, 0.0),
             properties: const <String, Object?>{
               'asset': '../../packages/flutter3d_samples/assets/Box.glb',
             },
@@ -61,13 +61,13 @@ void main() {
         EntityDef(
           type: 'edu_step',
           name: 'step-1',
-          position: Vector3(2.5, 1.6, 2.5),
+          position: WorldPosition(2.5, 1.6, 2.5),
           properties: const <String, Object?>{'caption': 'Whole engine'},
         ),
         EntityDef(
           type: 'edu_step',
           name: 'step-2',
-          position: Vector3(1.6, 1.8, -0.6),
+          position: WorldPosition(1.6, 1.8, -0.6),
           properties: <String, Object?>{
             'caption': 'Cover removed',
             'offsets': <String, Object?>{

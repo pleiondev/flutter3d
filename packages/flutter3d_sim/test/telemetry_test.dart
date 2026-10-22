@@ -87,7 +87,7 @@ Level _level({double width = 20.0}) => Level(
   materials: <String, LevelMaterial>{'stone': LevelMaterial()},
   brushes: <Brush>[
     Brush(
-      center: Vector3(0.0, -0.5, 0.0),
+      center: WorldPosition(0.0, -0.5, 0.0),
       size: Vector3(width, 1.0, 4.0),
       material: 'stone',
     ),

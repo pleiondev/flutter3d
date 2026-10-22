@@ -9,6 +9,8 @@
 /// rest of the suite, which passes a `focus:` exactly as before.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/src/actors/actor.dart';
 import 'package:flutter3d_sim/src/actors/actor_system.dart';
@@ -24,14 +26,16 @@ import 'package:vector_math/vector_math.dart';
 const double _dt = 1.0 / 60.0;
 
 /// Twenty metres square, its top face at y = 0.
-Brush _floor() =>
-    Brush(center: Vector3(0.0, -0.5, 0.0), size: Vector3(20.0, 1.0, 20.0));
+Brush _floor() => Brush(
+  center: WorldPosition(0.0, -0.5, 0.0),
+  size: Vector3(20.0, 1.0, 20.0),
+);
 
 /// A wall along x = 0 from the south edge to z = 8, leaving a gap at the
 /// north end: the two halves of the room are two metres apart through it and
 /// thirty round it.
 Brush _wall() =>
-    Brush(center: Vector3(0.0, 1.5, -1.0), size: Vector3(0.4, 3.0, 18.0));
+    Brush(center: WorldPosition(0.0, 1.5, -1.0), size: Vector3(0.4, 3.0, 18.0));
 
 /// Remembers which focus it was given, and walks to it.
 final class _Chaser extends Brain {
@@ -52,7 +56,10 @@ final class _Chaser extends Brain {
   final brushes = <Brush>[_floor(), if (wall) _wall()];
   final world = CollisionWorld();
   for (final brush in brushes) {
-    world.addBox(brush.center, brush.size);
+    world.addBox(
+      brush.center.toVector3Relative(WorldPosition.origin),
+      brush.size,
+    );
   }
   world.update();
   return (

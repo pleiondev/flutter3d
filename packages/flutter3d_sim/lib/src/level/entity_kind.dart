@@ -1,4 +1,5 @@
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Severity;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Severity, WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -89,7 +90,7 @@ abstract base class EntityKind {
     return context.world.add(
       Collider(
         shape: CollisionBox(size / 2.0),
-        position: entity.position,
+        position: entity.position.toVector3Relative(context.world.origin),
         kind: kind,
         layer: layer,
         mask: mask,

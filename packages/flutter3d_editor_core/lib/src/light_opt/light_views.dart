@@ -84,7 +84,12 @@ List<LightView> defaultLightViews(
 }) {
   final spawns = level.ofType(EntityTypes.playerSpawn).toList();
   final Iterable<({Vector3 at, double yaw})> stands = spawns.isNotEmpty
-      ? spawns.map((EntityDef it) => (at: it.position, yaw: it.yaw))
+      ? spawns.map(
+          (EntityDef it) => (
+            at: it.position.toVector3Relative(WorldPosition.origin),
+            yaw: it.yaw,
+          ),
+        )
       : level.brushes.isEmpty
       ? const <({Vector3 at, double yaw})>[]
       : <({Vector3 at, double yaw})>[(at: _floorMiddle(level), yaw: 0.0)];

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show LightType, WorldPosition;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show LinearColor;
 import 'package:vector_math/vector_math.dart';
@@ -10,18 +11,16 @@ import 'json_write_through.dart';
 import 'level_format_exception.dart';
 import 'level_ids.dart';
 
-final Vector3 _origin = Vector3.zero();
-
 /// A light placed by the level rather than by the renderer.
 final class LevelLight {
-  /// A light of [type] (point by default) at [position], pointing along
-  /// [direction] (down by default); both are copied. [intensity] null is
-  /// [defaultIntensityFor] the type, [castsShadow] null casts for a
-  /// directional light only, and a null [id] is derived.
+  /// A light of [type] (point by default) at [position] (the world origin
+  /// when null), pointing along [direction] (down by default, copied).
+  /// [intensity] null is [defaultIntensityFor] the type, [castsShadow] null
+  /// casts for a directional light only, and a null [id] is derived.
   LevelLight({
     String? id,
     this.type = LightType.point,
-    Vector3? position,
+    WorldPosition? position,
     Vector3? direction,
     this.color = LinearColor.white,
     double? intensity,
@@ -31,7 +30,7 @@ final class LevelLight {
     Map<String, Object?> source = const <String, Object?>{},
   }) : intensity = intensity ?? defaultIntensityFor(type),
        castsShadow = castsShadow ?? type == LightType.directional,
-       position = position?.clone() ?? Vector3.zero(),
+       position = position ?? WorldPosition.origin,
        direction = direction?.clone() ?? Vector3(0.0, -1.0, 0.0),
        // ignore: prefer_initializing_formals
        _source = source,
@@ -41,9 +40,9 @@ final class LevelLight {
              'light',
              type.base.name,
              name,
-             position?.x ?? 0.0,
-             position?.y ?? 0.0,
-             position?.z ?? 0.0,
+             asFloat32(position?.x ?? 0.0),
+             asFloat32(position?.y ?? 0.0),
+             asFloat32(position?.z ?? 0.0),
            ]);
 
   /// Reads a light from its level row, keeping the row for [toJson].
@@ -65,7 +64,7 @@ final class LevelLight {
     return LevelLight(
       id: id as String?,
       type: type,
-      position: json.vector3('at', fallback: Vector3.zero()),
+      position: json.worldPosition('at', fallback: WorldPosition.origin),
       direction: json.vector3('direction', fallback: Vector3(0.0, -1.0, 0.0)),
       color: json.linearColor('color', fallback: LinearColor.white),
       intensity: json.numberOr('intensity', absentIntensity),
@@ -89,8 +88,9 @@ final class LevelLight {
   /// kind written as the built-in shape it is lit as.
   final LightType type;
 
-  /// Where a point or spot light stands, in metres in the level's frame.
-  final Vector3 position;
+  /// Where a point or spot light stands, in world space: a [WorldPosition],
+  /// in doubles, as the level file holds it.
+  final WorldPosition position;
 
   /// Which way a spot or directional light points, in the level's frame;
   /// down unless the document says otherwise.
@@ -182,7 +182,12 @@ final class LevelLight {
       type.base.name,
       whenAbsent: type != LightType.point,
     ),
-    WriteThroughField('at', position.toJson(), whenAbsent: position != _origin),
+    WriteThroughField(
+      'at',
+      position.toJson(),
+      whenAbsent: position != WorldPosition.origin,
+      exact: true,
+    ),
     WriteThroughField(
       'direction',
       direction.toJson(),

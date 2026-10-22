@@ -47,6 +47,8 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter3d_demo_content/shooter_sample.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -59,14 +61,14 @@ const double _room = 8.0;
 const double _door = 2.0;
 
 Brush _box(double cx, double cz, double sx, double sz) =>
-    Brush(center: Vector3(cx, 1.5, cz), size: Vector3(sx, 3.0, sz));
+    Brush(center: WorldPosition(cx, 1.5, cz), size: Vector3(sx, 3.0, sz));
 
 /// Six rooms by six, each wall broken by a door in its middle.
 List<Brush> _maze() {
   final segment = (_room - _door) / 2.0;
   return <Brush>[
     Brush(
-      center: Vector3(0.0, -0.5, 0.0),
+      center: WorldPosition(0.0, -0.5, 0.0),
       size: Vector3(_half * 2.0, 1.0, _half * 2.0),
     ),
     // The outer walls, whole.
@@ -118,7 +120,10 @@ _measure(int count, {int steps = 600, int warmup = 60}) {
   final brushes = _maze();
   final world = CollisionWorld();
   for (final brush in brushes) {
-    world.addBox(brush.center, brush.size);
+    world.addBox(
+      brush.center.toVector3Relative(WorldPosition.origin),
+      brush.size,
+    );
   }
   final at = Vector3(12.0, 0.9, 0.0);
   final player = world.add(

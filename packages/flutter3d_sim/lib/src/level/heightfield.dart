@@ -40,6 +40,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:vector_math/vector_math.dart';
 
 import 'json_reader.dart';
+import 'json_write_through.dart' show asFloat32;
 import 'level_format_exception.dart';
 
 /// Ground as a grid of sampled heights.
@@ -53,7 +54,7 @@ final class Heightfield {
     required this.rows,
     required this.cellSize,
     required Float32List heights,
-    Vector3? origin,
+    WorldPosition? origin,
   }) : assert(columns > 1 && rows > 1, 'a field of one sample has no surface'),
        assert(cellSize > 0.0, 'a cell of no width has no place to stand'),
        assert(
@@ -61,7 +62,9 @@ final class Heightfield {
          'the field is columns * rows samples and nothing else',
        ),
        _heights = heights,
-       origin = origin ?? Vector3.zero();
+       origin = origin ?? WorldPosition.origin,
+       _cornerX = asFloat32(origin?.x ?? 0.0),
+       _cornerZ = asFloat32(origin?.z ?? 0.0);
 
   /// Reads a field from a level document's `heightfield` section.
   ///
@@ -106,7 +109,7 @@ final class Heightfield {
       rows: rows,
       cellSize: json.numberOr('cellSize', 1.0),
       heights: Float32List.view(Uint8List.fromList(bytes).buffer),
-      origin: json['origin'] == null ? null : json.vector3('origin'),
+      origin: json['origin'] == null ? null : json.worldPosition('origin'),
     );
   }
 
@@ -129,8 +132,14 @@ final class Heightfield {
   /// Metres between neighbouring samples, the same along both axes.
   final double cellSize;
 
-  /// Where sample `(0, 0)` is, in world space.
-  final Vector3 origin;
+  /// Where sample `(0, 0)` is, in world space: a [WorldPosition], in
+  /// doubles, as the level file holds it.
+  final WorldPosition origin;
+
+  /// [origin]'s X and Z in float32, as the field has always placed its
+  /// samples: a field answers the heights it answered when its corner was a
+  /// `Vector3`, and its geometry and collider use the same two numbers.
+  final double _cornerX, _cornerZ;
 
   final Float32List _heights;
 
@@ -153,8 +162,8 @@ final class Heightfield {
 
   /// Whether `(x, z)` is over the field at all.
   bool contains(double x, double z) {
-    final double u = x - origin.x;
-    final double v = z - origin.z;
+    final double u = x - _cornerX;
+    final double v = z - _cornerZ;
     return u >= 0.0 && v >= 0.0 && u <= width && v <= depth;
   }
 
@@ -252,8 +261,8 @@ final class Heightfield {
   /// below the edge it was supposed to meet. Small, permanent, and exactly the
   /// kind of thing that is read as noise in a profile rather than as a bug.
   _Cell _cellAt(double x, double z) {
-    final double u = (x - origin.x) / cellSize;
-    final double v = (z - origin.z) / cellSize;
+    final double u = (x - _cornerX) / cellSize;
+    final double v = (z - _cornerZ) / cellSize;
     final int column = u.floor().clamp(0, columns - 2);
     final int row = v.floor().clamp(0, rows - 2);
     return _Cell(

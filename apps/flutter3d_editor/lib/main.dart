@@ -1262,7 +1262,8 @@ class _EditorScreenState extends State<EditorScreen>
           run(
             PlacePrefab(
               instance.prefab,
-              instance.entity.position + Vector3(editing.grid * 8, 0.0, 0.0),
+              instance.entity.position.toVector3Relative(WorldPosition.origin) +
+                  Vector3(editing.grid * 8, 0.0, 0.0),
               yaw: instance.entity.yaw,
             ),
           );
@@ -1499,7 +1500,7 @@ class _EditorScreenState extends State<EditorScreen>
     final command = place(
       AssetPlacement(
         path: path,
-        at: _fly.position + _fly.forward * 6.0,
+        at: (_fly.position + _fly.forward * 6.0).toWorldPosition(),
         level: editing.level,
       ),
     );

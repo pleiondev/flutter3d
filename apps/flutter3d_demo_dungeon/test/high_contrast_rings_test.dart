@@ -11,6 +11,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter3d_demo_dungeon/src/high_contrast_rings.dart';
 import 'package:flutter3d_demo_dungeon/src/hud.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_game/flutter3d_game.dart'
     show ColorRoles, GameSettings, LinearColor, outlineColorOf;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
@@ -32,7 +34,7 @@ Actor _monster({bool dead = false}) {
 Fixture _lying(Gift gift, {String? detail, Mechanism? instead}) {
   final world = CollisionWorld();
   return Fixture(
-    entity: EntityDef(type: 'pickup', position: Vector3.zero()),
+    entity: EntityDef(type: 'pickup', position: WorldPosition.origin),
     size: Vector3.all(0.3),
     material: 'brass',
     at: Vector3.zero(),

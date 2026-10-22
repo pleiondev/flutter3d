@@ -15,6 +15,8 @@
 /// does not share one with a solid pillar of the same stone.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -133,7 +135,7 @@ void main() {
       // Mutation: `whenAbsent: false` on the `shadowCasting` field. The
       // editor saves a level and the mode is gone from the document.
       final written = Brush(
-        center: Vector3.zero(),
+        center: WorldPosition.origin,
         size: Vector3.all(1.0),
         shadowCasting: ShadowCasting.doubleSided,
       ).toJson();
@@ -163,12 +165,12 @@ void main() {
     Level walls(ShadowCasting other) => Level(
       brushes: <Brush>[
         Brush(
-          center: Vector3(0.0, 2.0, 0.0),
+          center: WorldPosition(0.0, 2.0, 0.0),
           size: Vector3(4.0, 4.0, 1.0),
           material: 'wall',
         ),
         Brush(
-          center: Vector3(20.0, 2.0, 0.0),
+          center: WorldPosition(20.0, 2.0, 0.0),
           size: Vector3(4.0, 4.0, 1.0),
           material: 'wall',
           shadowCasting: other,

@@ -25,7 +25,7 @@ description: Four independent golden sets, mutation-checking every new test, det
 | `flutter3d_webgpu` | 283 | | `flutter3d_physics_native` | 250 |
 | `flutter3d_effects` | 71 | | `flutter3d_game_strategy` | 153 |
 | `apps/flutter3d_demo_river` | 58 | | `flutter3d_testing` | 84 |
-| `flutter3d_editor_core` | 211 | | `flutter3d_editor_widgets` | 116 |
+| `flutter3d_editor_core` | 212 | | `flutter3d_editor_widgets` | 116 |
 | `apps/flutter3d_demo_dungeon` | 175 | | `flutter3d_app` | 311 |
 | `flutter3d_game` | 372 | | `flutter3d_shaders` | 90 |
 | `flutter3d_particles` | 134 | | `flutter3d_stereo` | 58 |

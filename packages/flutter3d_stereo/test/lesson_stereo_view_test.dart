@@ -22,7 +22,7 @@ List<EntityDef> _steps() => <EntityDef>[
   EntityDef(
     type: 'edu_step',
     name: 'step-1',
-    position: Vector3(0.0, 1.6, 3.0),
+    position: WorldPosition(0.0, 1.6, 3.0),
     properties: <String, Object?>{
       'visible': <String>['part'],
     },
@@ -30,7 +30,7 @@ List<EntityDef> _steps() => <EntityDef>[
   EntityDef(
     type: 'edu_step',
     name: 'step-2',
-    position: Vector3(1.0, 1.6, 3.0),
+    position: WorldPosition(1.0, 1.6, 3.0),
     properties: <String, Object?>{
       'hidden': <String>['part'],
     },

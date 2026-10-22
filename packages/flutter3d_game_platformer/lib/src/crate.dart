@@ -1,4 +1,5 @@
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Severity;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Severity, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
@@ -96,7 +97,9 @@ final class CrateKind extends EntityKind {
       world: context.world,
       // The document points at the floor, as it does for a spawn and a
       // checkpoint; a body is a box about its middle.
-      at: entity.position + Vector3(0.0, size.y / 2.0, 0.0),
+      at:
+          entity.position.toVector3Relative(WorldPosition.origin) +
+          Vector3(0.0, size.y / 2.0, 0.0),
       size: size,
       mass: entity.number('mass') ?? 30.0,
     );

@@ -16,6 +16,8 @@
 /// under it at all — a basin nothing walks into and nothing paths out of.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/src/level/level.dart';
 import 'package:flutter3d_sim/src/nav/nav_grid.dart';
 import 'package:test/test.dart';
@@ -27,8 +29,14 @@ void main() {
     // five metres over it. The only two candidate surfaces in any column are
     // the floor and the top of the roof.
     final grid = NavGrid.bake(<Brush>[
-      Brush(center: Vector3(0.0, -1.7, 0.0), size: Vector3(20.0, 1.0, 20.0)),
-      Brush(center: Vector3(0.0, 5.5, 0.0), size: Vector3(20.0, 1.0, 20.0)),
+      Brush(
+        center: WorldPosition(0.0, -1.7, 0.0),
+        size: Vector3(20.0, 1.0, 20.0),
+      ),
+      Brush(
+        center: WorldPosition(0.0, 5.5, 0.0),
+        size: Vector3(20.0, 1.0, 20.0),
+      ),
     ]);
     final cell = grid.cellAt(Vector3(0.0, 0.0, 0.0));
 

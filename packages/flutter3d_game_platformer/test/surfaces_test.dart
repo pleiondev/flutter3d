@@ -9,6 +9,8 @@
 /// opinion about what they mean is here.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -32,19 +34,22 @@ final class _Run {
       materials: <String, LevelMaterial>{'rock': LevelMaterial()},
       brushes: <Brush>[
         Brush(
-          center: Vector3(0.0, -0.5, 0.0),
+          center: WorldPosition(0.0, -0.5, 0.0),
           size: Vector3(60.0, 1.0, 60.0),
           material: 'rock',
           surface: floor,
         ),
       ],
       entities: <EntityDef>[
-        EntityDef(type: EntityTypes.playerSpawn, position: Vector3.zero()),
+        EntityDef(
+          type: EntityTypes.playerSpawn,
+          position: WorldPosition.origin,
+        ),
         if (oneWay)
           EntityDef(
             type: PlatformerEntities.oneWay,
             name: 'the gantry',
-            position: Vector3(0.0, 4.0, 0.0),
+            position: WorldPosition(0.0, 4.0, 0.0),
             properties: <String, Object?>{
               'size': <double>[6.0, 0.3, 6.0],
             },
@@ -53,7 +58,7 @@ final class _Run {
           EntityDef(
             type: PlatformerEntities.conveyor,
             name: 'the belt',
-            position: Vector3(0.0, 0.2, 0.0),
+            position: WorldPosition(0.0, 0.2, 0.0),
             properties: <String, Object?>{
               'size': <double>[8.0, 0.4, 20.0],
               'flow': <double>[conveyor.x, conveyor.y, conveyor.z],

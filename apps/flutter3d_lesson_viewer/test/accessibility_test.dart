@@ -29,7 +29,7 @@ List<EntityDef> _steps() => <EntityDef>[
   EntityDef(
     type: 'edu_step',
     name: 'quiz',
-    position: Vector3(0.0, 1.6, 3.0),
+    position: WorldPosition(0.0, 1.6, 3.0),
     properties: <String, Object?>{
       'caption': 'The housing comes off first',
       'check': <String, Object?>{
@@ -42,7 +42,7 @@ List<EntityDef> _steps() => <EntityDef>[
   EntityDef(
     type: 'edu_step',
     name: 'inside',
-    position: Vector3(1.0, 1.6, 3.0),
+    position: WorldPosition(1.0, 1.6, 3.0),
     properties: <String, Object?>{'caption': 'Inside'},
   ),
 ];

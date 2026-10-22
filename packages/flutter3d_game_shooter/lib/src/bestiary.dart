@@ -1,5 +1,6 @@
 import 'dart:math' as math;
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Severity;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Severity, WorldPosition, WorldPositionVector;
 
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -121,7 +122,8 @@ final class MonsterKind extends EntityKind {
       def,
       // Authored where the feet go, which is the only place an author can see;
       // the body is positioned by its centre.
-      entity.position + Vector3(0.0, def.height / 2.0, 0.0),
+      entity.position.toVector3Relative(WorldPosition.origin) +
+          Vector3(0.0, def.height / 2.0, 0.0),
       yaw: entity.yaw,
       name: entity.name,
     );

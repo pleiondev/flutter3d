@@ -23,6 +23,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter3d_demo_platformer/src/staging.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition, WorldPositionVector;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -127,7 +129,7 @@ final class Climb {
         if (entity.name == name) entity,
     ];
     if (found.isEmpty) fail('$asset has nothing called "$name"');
-    return found.first.position;
+    return found.first.position.toVector3Relative(WorldPosition.origin);
   }
 
   /// Walks [route] in order, and says where it stopped and what it had already

@@ -2,7 +2,7 @@
 library;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show RigidPose, WorldPosition;
+    show RigidPose, Vector3Foundation, WorldPosition, WorldPositionVector;
 import 'package:flutter3d_matter/flutter3d_matter.dart'
     show GeoOrigin, WorldProperties;
 import 'package:flutter3d_sim/flutter3d_sim.dart' show EntityDef;
@@ -75,7 +75,9 @@ final class XrAnchor {
     return XrAnchor(
       id: entity.id,
       pose: RigidPose(
-        position: Vector3.copy(entity.position),
+        position: Vector3.copy(
+          entity.position.toVector3Relative(WorldPosition.origin),
+        ),
         orientation: turn,
       ),
       space: switch (entity.properties['space']) {
@@ -126,7 +128,7 @@ final class XrAnchor {
     return EntityDef(
       type: entityType,
       id: id,
-      position: pose.position,
+      position: pose.position.toWorldPosition(),
       properties: <String, Object?>{
         'orientation': <double>[turn.x, turn.y, turn.z, turn.w],
         'space': space.name,

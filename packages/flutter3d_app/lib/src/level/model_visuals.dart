@@ -162,7 +162,9 @@ final class ModelVisuals {
     _assets.add(asset);
 
     final instance = asset.instantiate(scene, name: entity.name);
-    instance.root.setPositionFrom(entity.position);
+    instance.root.setPositionFrom(
+      entity.position.toVector3Relative(WorldPosition.origin),
+    );
     // `tilt` is the rest of a rotation after `yaw`, applied first, and
     // `scale` the row's own: what `flutter3d convert` writes for a model a
     // scene placed at an angle a yaw cannot say. Both absent is every

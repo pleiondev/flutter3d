@@ -557,7 +557,11 @@ final class CryptWorld {
       world.removeBody(body);
     }
     _stone = <NativeBody>[
-      for (final brush in brushes) _fixedBox(brush.center, brush.size / 2),
+      for (final brush in brushes)
+        _fixedBox(
+          brush.center.toVector3Relative(WorldPosition.origin),
+          brush.size / 2,
+        ),
     ];
   }
 
@@ -774,7 +778,8 @@ final class CryptWorld {
     final keepOff = <Vector3>[
       player,
       for (final e in entities)
-        if (_keptClearOf.contains(e.type)) e.position,
+        if (_keptClearOf.contains(e.type))
+          e.position.toVector3Relative(WorldPosition.origin),
     ];
     final taken = <Vector3>[];
     bool clearOf(Vector3 at, double near) =>
@@ -812,8 +817,8 @@ final class CryptWorld {
     final corners = <(Vector3, Vector3, Vector3)>[];
     final lo = Vector3.all(1e9), hi = Vector3.all(-1e9);
     for (final e in entities) {
-      Vector3.min(lo, e.position, lo);
-      Vector3.max(hi, e.position, hi);
+      Vector3.min(lo, e.position.toVector3Relative(WorldPosition.origin), lo);
+      Vector3.max(hi, e.position.toVector3Relative(WorldPosition.origin), hi);
     }
     for (var x = lo.x - 6.0; x <= hi.x + 6.0; x += 1.0) {
       for (var z = lo.z - 6.0; z <= hi.z + 6.0; z += 1.0) {
@@ -822,7 +827,11 @@ final class CryptWorld {
         for (final y in <double>{
           for (final e in entities)
             if (_standsOnFloor.contains(e.type) &&
-                _flat(e.position, Vector3(x, 0, z)) < 14.0)
+                _flat(
+                      e.position.toVector3Relative(WorldPosition.origin),
+                      Vector3(x, 0, z),
+                    ) <
+                    14.0)
               e.position.y.floorToDouble(),
         }) {
           final floor = _floor(Vector3(x, y + 1.2, z));

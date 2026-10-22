@@ -9,7 +9,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show Portable, SinCos;
+    show Portable, SinCos, WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -23,8 +23,8 @@ Map<String, Object?> _fixture(int version) =>
 EntityDef _named(Level level, String name) =>
     level.entities.firstWhere((EntityDef e) => e.name == name);
 
-Matcher _near(double x, double y, double z) => predicate<Vector3>(
-  (Vector3 v) => (v - Vector3(x, y, z)).length < 1e-6,
+Matcher _near(double x, double y, double z) => predicate<WorldPosition>(
+  (WorldPosition p) => p.distanceTo(WorldPosition(x, y, z)) < 1e-6,
   'near ($x, $y, $z)',
 );
 
@@ -85,6 +85,8 @@ void main() {
         }),
       );
       final SinCos(:sin, :cos) = Portable.sinCos(yaw);
+      // In float32, as the expansion has always turned and added: the same
+      // bits under the same `SimulationVersion`.
       final local = Vector3(3.1, 0.5, 7.3);
       final expected =
           Vector3(1.0, 0.0, -2.0) +
@@ -94,8 +96,8 @@ void main() {
             cos * local.z - sin * local.x,
           );
       expect(
-        _named(level, 'it/m').position.storage,
-        expected.storage,
+        _named(level, 'it/m').position,
+        WorldPosition(expected.x, expected.y, expected.z),
         reason: 'at yaw $yaw',
       );
     }

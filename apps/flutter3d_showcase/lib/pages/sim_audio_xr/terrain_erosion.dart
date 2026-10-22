@@ -64,7 +64,7 @@ final class TerrainErosionDemo extends ShowcaseDemo {
       rows: _side,
       cellSize: 1.0,
       heights: heights,
-      origin: Vector3(-16.0, 0.0, -16.0),
+      origin: WorldPosition(-16.0, 0.0, -16.0),
     );
   }
   // #endregion hill

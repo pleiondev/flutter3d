@@ -9,6 +9,8 @@
 /// and nothing to bind to them.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -30,14 +32,17 @@ final class _Run {
       materials: <String, LevelMaterial>{'rock': LevelMaterial()},
       brushes: <Brush>[
         Brush(
-          center: Vector3(0.0, -0.5, 0.0),
+          center: WorldPosition(0.0, -0.5, 0.0),
           size: Vector3(80.0, 1.0, 80.0),
           material: 'rock',
         ),
         ...walls,
       ],
       entities: <EntityDef>[
-        EntityDef(type: EntityTypes.playerSpawn, position: Vector3.zero()),
+        EntityDef(
+          type: EntityTypes.playerSpawn,
+          position: WorldPosition.origin,
+        ),
         ...extras,
       ],
     );
@@ -109,7 +114,7 @@ final class _Run {
 
 /// A roof a standing runner does not fit under and a crouched one does.
 Brush _lowRoof({double z = 6.0}) => Brush(
-  center: Vector3(0.0, 1.6, z),
+  center: WorldPosition(0.0, 1.6, z),
   size: Vector3(8.0, 0.6, 6.0),
   material: 'rock',
 );
@@ -414,7 +419,7 @@ void main() {
           EntityDef(
             type: PlatformerEntities.breakable,
             name: 'the block',
-            position: Vector3(0.0, 1.0, 0.0),
+            position: WorldPosition(0.0, 1.0, 0.0),
             properties: <String, Object?>{
               'size': <double>[2.0, 2.0, 2.0],
             },
@@ -422,7 +427,7 @@ void main() {
           EntityDef(
             type: PlatformerEntities.breakable,
             name: 'the other block',
-            position: Vector3(3.0, 1.0, 0.0),
+            position: WorldPosition(3.0, 1.0, 0.0),
             properties: <String, Object?>{
               'size': <double>[2.0, 2.0, 2.0],
             },
@@ -447,7 +452,7 @@ void main() {
           EntityDef(
             type: PlatformerEntities.breakable,
             name: 'the block',
-            position: Vector3(0.0, 1.0, 0.0),
+            position: WorldPosition(0.0, 1.0, 0.0),
             properties: <String, Object?>{
               'size': <double>[2.0, 2.0, 2.0],
             },
@@ -473,7 +478,7 @@ void main() {
           EntityDef(
             type: PlatformerEntities.breakable,
             name: 'the block',
-            position: Vector3(0.0, 1.0, 0.0),
+            position: WorldPosition(0.0, 1.0, 0.0),
             properties: <String, Object?>{
               'size': <double>[2.0, 2.0, 2.0],
             },
@@ -510,7 +515,7 @@ void main() {
     EntityDef aShelf() => EntityDef(
       type: PlatformerEntities.crumbling,
       name: 'the shelf',
-      position: Vector3(0.0, 3.0, 0.0),
+      position: WorldPosition(0.0, 3.0, 0.0),
       properties: <String, Object?>{
         'size': <double>[4.0, 0.4, 4.0],
         'delay': 0.4,
@@ -594,7 +599,7 @@ void main() {
           EntityDef(
             type: PlatformerEntities.hazard,
             name: 'the spikes',
-            position: Vector3(0.0, 0.4, 0.0),
+            position: WorldPosition(0.0, 0.4, 0.0),
             properties: <String, Object?>{
               'size': <double>[6.0, 0.8, 6.0],
               'damage': 30.0,
@@ -622,7 +627,7 @@ void main() {
           EntityDef(
             type: PlatformerEntities.hazard,
             name: 'the pit',
-            position: Vector3(0.0, 0.4, 0.0),
+            position: WorldPosition(0.0, 0.4, 0.0),
             properties: <String, Object?>{
               'size': <double>[6.0, 0.8, 6.0],
               'instant': true,
@@ -645,7 +650,7 @@ void main() {
           EntityDef(
             type: EntityTypes.platform,
             name: 'the arm',
-            position: Vector3(0.0, 3.0, 10.0),
+            position: WorldPosition(0.0, 3.0, 10.0),
             properties: <String, Object?>{
               'size': <double>[2.0, 0.4, 2.0],
               'travel': <double>[10.0, 0.0, 0.0],
@@ -656,7 +661,7 @@ void main() {
           EntityDef(
             type: PlatformerEntities.hazard,
             name: 'the saw',
-            position: Vector3(0.0, 4.0, 10.0),
+            position: WorldPosition(0.0, 4.0, 10.0),
             properties: <String, Object?>{
               'size': <double>[1.6, 1.6, 1.6],
               'damage': 60.0,
@@ -690,7 +695,7 @@ void main() {
     EntityDef ladder({double swing = 0.0}) => EntityDef(
       type: PlatformerEntities.climbable,
       name: 'the ladder',
-      position: Vector3(0.0, 4.0, 6.0),
+      position: WorldPosition(0.0, 4.0, 6.0),
       properties: <String, Object?>{
         'size': <double>[1.2, 8.0, 1.2],
         'swing': swing,
