@@ -1485,6 +1485,10 @@ const Map<String, String> worldLiteralCatalogues = <String, String>{
       'the material catalogue, generated from its data: f3d.air\'s density, '
       'f3d.seawater\'s, a law\'s points at 20 °C and the sources quoting '
       'them are what the rule sends a reader to',
+  'flutter3d_lints/lib/src/migration/table.g.dart':
+      'the migration table, generated from lib/migrations/*.yaml: a '
+      'required parameter added since a release carries the value an old '
+      'call got by default, which migrate writes into that call',
 };
 
 /// Where a world's or a substance's number may be written as a literal, by
