@@ -11,6 +11,7 @@ import 'package:flutter/material.dart' hide Matrix4;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_cookbook/arrows_from_a_field.dart';
 import 'package:flutter3d_cookbook/buy_button.dart';
 import 'package:flutter3d_cookbook/campfire.dart';
 import 'package:flutter3d_cookbook/clothing_on_a_body.dart';
@@ -24,6 +25,7 @@ import 'package:flutter3d_cookbook/level_from_a_file.dart';
 import 'package:flutter3d_cookbook/load_and_orbit.dart';
 import 'package:flutter3d_cookbook/many_lamps.dart';
 import 'package:flutter3d_cookbook/material_ladder.dart';
+import 'package:flutter3d_cookbook/measure_between_taps.dart';
 import 'package:flutter3d_cookbook/pendulum_slider.dart';
 import 'package:flutter3d_cookbook/placeholder_while_loading.dart';
 import 'package:flutter3d_cookbook/play_a_clip.dart';
@@ -33,6 +35,8 @@ import 'package:flutter3d_cookbook/runner_at_60.dart';
 import 'package:flutter3d_cookbook/scene_without_widgets.dart';
 import 'package:flutter3d_cookbook/scenes_in_a_list.dart';
 import 'package:flutter3d_cookbook/see_through_view.dart';
+import 'package:flutter3d_cookbook/show_one_floor.dart' as floor;
+import 'package:flutter3d_cookbook/skeleton_as_lines.dart';
 import 'package:flutter3d_cookbook/sun_and_shadow.dart';
 import 'package:flutter3d_cookbook/tap_to_pick.dart';
 import 'package:flutter3d_cookbook/ten_times_faster.dart';
@@ -42,6 +46,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Each recipe by its file's name, as the widget its `main` runs.
 final Map<String, Widget Function()> recipes = <String, Widget Function()>{
+  'arrows_from_a_field': ArrowsFromAField.new,
   'buy_button': BuyButton.new,
   'campfire': Campfire.new,
   'clothing_on_a_body': ClothingOnABody.new,
@@ -55,6 +60,7 @@ final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'load_and_orbit': LoadAndOrbit.new,
   'many_lamps': ManyLamps.new,
   'material_ladder': MaterialLadder.new,
+  'measure_between_taps': MeasureBetweenTaps.new,
   'pendulum_slider': PendulumSlider.new,
   'placeholder_while_loading': PlaceholderWhileLoading.new,
   'play_a_clip': PlayAClip.new,
@@ -64,6 +70,8 @@ final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'scene_without_widgets': SceneWithoutWidgets.new,
   'scenes_in_a_list': ScenesInAList.new,
   'see_through_view': SeeThroughView.new,
+  'show_one_floor': floor.ShowOneFloor.new,
+  'skeleton_as_lines': SkeletonAsLines.new,
   'sun_and_shadow': SunAndShadow.new,
   'tap_to_pick': TapToPick.new,
   'ten_times_faster': TenTimesFaster.new,
@@ -133,14 +141,14 @@ List<int> rgbAt((ByteData, int) frame, int x, int y) {
 }
 
 void main() {
-  test('the cookbook is twenty-six recipes, each one listed here', () {
+  test('the cookbook is thirty recipes, each one listed here', () {
     final files = Directory('lib')
         .listSync()
         .whereType<File>()
         .map((file) => file.uri.pathSegments.last.replaceAll('.dart', ''))
         .toSet();
     expect(files, recipes.keys.toSet());
-    expect(files, hasLength(26));
+    expect(files, hasLength(30));
   });
 
   test('the README lists every recipe and no other', () {
@@ -289,6 +297,73 @@ void main() {
     for (final mesh in wearer.meshes) {
       expect(mesh.isVisible, mesh.skeleton == null);
     }
+    await leave(tester);
+  });
+
+  test('arrows_from_a_field points each arrow along its field', () {
+    final device = CpuDevice(
+      width: 1,
+      height: 1,
+      shaders: CpuShaderLibrary(builtinCpuShaders()),
+    );
+    final arrows = InstancedMeshNode(
+      DeviceMesh.upload(device, const ConeShape().build()),
+      RenderMaterial(),
+      capacity: side * side,
+    )..count = side * side;
+    aim(arrows);
+    final placed = Matrix4.zero();
+    for (final i in <int>[0, 37, side * side - 1]) {
+      arrows.readTransform(i, placed);
+      final at = gridPoint(i);
+      expect(placed.getTranslation().distanceTo(at), lessThan(1e-5));
+      // The cone's tip, its +Y, turned onto the field's direction there.
+      final tip = placed.getRotation().transformed(Vector3(0, 1, 0));
+      final want = flow(at.x, at.z).normalized();
+      expect(tip.normalized().distanceTo(want), lessThan(1e-4));
+    }
+  });
+
+  testWidgets('skeleton_as_lines draws a line from each joint to its parent', (
+    tester,
+  ) async {
+    await show(tester, const SkeletonAsLines());
+    for (var i = 0; i < 20 && bones.isEmpty; i++) {
+      await settle(tester);
+    }
+    expect(bones, isNotEmpty);
+    await settle(tester);
+    for (final (joint, line) in bones) {
+      final ends = line.points;
+      expect(ends, hasLength(2));
+      final parent = joint.parent!.sceneMatrix.getTranslation();
+      expect(ends.first.distanceTo(parent), lessThan(1e-4));
+      expect(
+        ends.last.distanceTo(joint.sceneMatrix.getTranslation()),
+        lessThan(1e-4),
+      );
+    }
+    await leave(tester);
+  });
+
+  testWidgets('show_one_floor shows one storey alone, then all of them', (
+    tester,
+  ) async {
+    floor.robot = null;
+    await show(tester, const floor.ShowOneFloor());
+    for (var i = 0; i < 20 && floor.robot == null; i++) {
+      await settle(tester);
+    }
+    final meshes = floor.robot!.meshes;
+    floor.show('Head');
+    final shown = meshes.where((mesh) => mesh.isVisible).toList();
+    expect(shown, isNotEmpty);
+    expect(shown.length, lessThan(meshes.length));
+    for (final mesh in shown) {
+      expect(mesh.name, startsWith('Head'));
+    }
+    floor.show('All');
+    expect(meshes.every((mesh) => mesh.isVisible), isTrue);
     await leave(tester);
   });
 
