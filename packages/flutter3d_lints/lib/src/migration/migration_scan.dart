@@ -436,7 +436,8 @@ final class _Scan extends RecursiveAstVisitor<void> {
           // A function still there whose answer or parameters changed
           // (`replayAfterHotSwap` answers a `Registration`): its call, and
           // each read of what it answered that the new type does not fit.
-          if (_ownedAs(element, rule)) {
+          // Not a name in an import's `show` or `hide`, which is no use.
+          if (_ownedAs(element, rule) && node.parent is! Combinator) {
             _add(rule, node);
             _readsOfHeldAnswer(node, rule);
           }
