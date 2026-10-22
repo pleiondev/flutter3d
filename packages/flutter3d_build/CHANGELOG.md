@@ -29,7 +29,9 @@
   on rc.1 had the 0.8 rules run over it too (an `await` before
   `DemoFile.write`, `EnumHint` renamed to the `ChoiceHint` 0.8 meant). It
   is handed the rules of the tables after the project's release
-  (`--rules`) wherever those are not all of them. And
+  (`--rules`) wherever those are not all of them, and a package an
+  earlier table named off the engine's number (`pad_input: ^0.5.0`) is
+  still moved to the engine's constraint. And
   `tool/migrate_corpus.sh` passes `--from` with its tag's release, since
   a project copied out of the workspace has no lock to say it.
 - **`migrate` moves every package of the engine's family to its pin.** A
