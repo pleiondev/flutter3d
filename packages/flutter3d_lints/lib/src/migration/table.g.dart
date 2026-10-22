@@ -8303,10 +8303,9 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_core',
     type: 'ImpostorNode',
-    member: 'ImpostorNode.withCard',
+    member: 'withCard',
     fields: <String, String>{'centre': 'center'},
-    message:
-        '`centre:` is `center:` of `ImpostorNode.ImpostorNode.withCard` in 1.0.0-rc.1.',
+    message: '`centre:` is `center:` of `ImpostorNode.withCard` in 1.0.0-rc.1.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#4a-core-ImpostorNode-ImpostorNode-withCard',
   ),
@@ -9819,10 +9818,10 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_core',
     type: 'OffAxisProjection',
-    member: 'OffAxisProjection.symmetric',
+    member: 'symmetric',
     fields: <String, String>{'fovYRadians': 'fovY'},
     message:
-        '`fovYRadians:` is `fovY:` of `OffAxisProjection.OffAxisProjection.symmetric` in 1.0.0-rc.1.',
+        '`fovYRadians:` is `fovY:` of `OffAxisProjection.symmetric` in 1.0.0-rc.1.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#4a-core-OffAxisProjection-OffAxisProjection-symmetric',
   ),
@@ -9977,10 +9976,10 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_model_core',
     type: 'ImpostorCard',
-    member: 'ImpostorCard.framing',
+    member: 'framing',
     fields: <String, String>{'fovYRadians': 'fovY'},
     message:
-        '`fovYRadians:` is `fovY:` of `ImpostorCard.ImpostorCard.framing` in 1.0.0-rc.1.',
+        '`fovYRadians:` is `fovY:` of `ImpostorCard.framing` in 1.0.0-rc.1.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#4a-model_core-ImpostorCard-ImpostorCard-framing',
   ),
@@ -10682,12 +10681,12 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_model_core',
     type: 'ModelHistory',
-    member: 'ModelHistory.withSteps',
+    member: 'withSteps',
     fields: <String, String>{
       'kHistoryBudgetBytes': 'defaultHistoryBudgetBytes',
     },
     message:
-        '`kHistoryBudgetBytes:` is `defaultHistoryBudgetBytes:` of `ModelHistory.ModelHistory.withSteps` in 1.0.0-rc.1.',
+        '`kHistoryBudgetBytes:` is `defaultHistoryBudgetBytes:` of `ModelHistory.withSteps` in 1.0.0-rc.1.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#4a-model_core-ModelHistory-ModelHistory-withSteps',
   ),
@@ -13416,6 +13415,18 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
         'One call makes every buffer: a storage buffer is `createBuffer` with `BufferUsage.standardStorage` and the bytes as `contents`, plus `BufferUsage.hostReadable` or `BufferUsage.index` where you asked for them by name.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#2a-cpu-CpuDevice-createStorageBuffer',
+  ),
+  MigrationRule(
+    id: '2a-impeller-GpuRenderBackend-create-size',
+    kind: MigrationKind.parameters,
+    package: 'flutter3d_impeller',
+    type: 'GpuRenderBackend',
+    member: 'create',
+    fields: <String, String>{'+width': '1280', '+height': '720'},
+    message:
+        '`width:`, `height:` of `GpuRenderBackend.create` are required in 1.0.0-rc.1.',
+    link:
+        'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#2a-impeller-GpuRenderBackend-create-size',
   ),
   MigrationRule(
     id: 'sim-StepSystems',
@@ -17970,6 +17981,16 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     message: '`atLeast` takes and gives a `LinearColor`.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#fixr-editor_core-atLeast-color',
+  ),
+  MigrationRule(
+    id: 'fixr-core-MaterialInput-since',
+    kind: MigrationKind.parameters,
+    package: 'flutter3d_core',
+    type: 'MaterialInput',
+    fields: <String, String>{'+since': '1'},
+    message: '`since:` of `MaterialInput` is required in 1.0.0-rc.1.',
+    link:
+        'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#fixr-core-MaterialInput-since',
   ),
   MigrationRule(
     id: 'flame_flutter3d_audio-AudioSceneComponent-base',
@@ -22847,13 +22868,13 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_plugin_api',
     type: 'ExternalStateInput',
-    member: 'ExternalStateInput.quantity',
+    member: 'quantity',
     fields: <String, String>{
       'receivedTime': 'receivedSeconds',
       'sourceTime': 'sourceSeconds',
     },
     message:
-        '`receivedTime:` is `receivedSeconds:`, `sourceTime:` is `sourceSeconds:` of `ExternalStateInput.ExternalStateInput.quantity` in 1.0.0-rc.2.',
+        '`receivedTime:` is `receivedSeconds:`, `sourceTime:` is `sourceSeconds:` of `ExternalStateInput.quantity` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#plugin_api-ExternalStateInput-ExternalStateInput-quantity',
   ),
@@ -23956,6 +23977,26 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#particles-ParticleSpin-turnsPerSecond',
   ),
   MigrationRule(
+    id: 'education-PendulumLabRun-PendulumLabRun-gravity',
+    kind: MigrationKind.parameters,
+    package: 'flutter3d_education',
+    type: 'PendulumLabRun',
+    fields: <String, String>{'+gravity': '9.81'},
+    message: '`gravity:` of `PendulumLabRun` is required in 1.0.0-rc.2.',
+    link:
+        'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#education-PendulumLabRun-PendulumLabRun-gravity',
+  ),
+  MigrationRule(
+    id: 'education-PendulumSimulation-gravity-required',
+    kind: MigrationKind.parameters,
+    package: 'flutter3d_education',
+    type: 'PendulumSimulation',
+    fields: <String, String>{'+gravity': '9.80665'},
+    message: '`gravity:` of `PendulumSimulation` is required in 1.0.0-rc.2.',
+    link:
+        'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#education-PendulumSimulation-gravity-required',
+  ),
+  MigrationRule(
     id: 'physics-ClothSettings-ClothSettings-world',
     kind: MigrationKind.manual,
     package: 'flutter3d_physics',
@@ -23994,7 +24035,7 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     package: 'flutter3d_effects',
     type: 'Elements',
     member: 'sun',
-    fields: <String, String>{'light': 'color'},
+    fields: <String, String>{'light': 'color', '+illuminance': '5790.583578'},
     message: '`light:` is `color:` of `Elements.sun` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#effects-Elements-sun-lux',
@@ -24005,7 +24046,7 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     package: 'flutter3d_effects',
     type: 'LiquidLook',
     member: 'sun',
-    fields: <String, String>{'light': 'color'},
+    fields: <String, String>{'light': 'color', '+illuminance': '5790.583578'},
     message: '`light:` is `color:` of `LiquidLook.sun` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#effects-LiquidLook-sun-lux',
@@ -24016,7 +24057,7 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     package: 'flutter3d_effects',
     type: 'SeabedLook',
     member: 'sun',
-    fields: <String, String>{'light': 'color'},
+    fields: <String, String>{'light': 'color', '+illuminance': '5790.583578'},
     message: '`light:` is `color:` of `SeabedLook.sun` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#effects-SeabedLook-sun-lux',
@@ -24654,10 +24695,9 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_sim',
     type: 'NavLattice',
-    member: 'NavLattice.of',
+    member: 'of',
     fields: <String, String>{'config': 'settings'},
-    message:
-        '`config:` is `settings:` of `NavLattice.NavLattice.of` in 1.0.0-rc.2.',
+    message: '`config:` is `settings:` of `NavLattice.of` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#sim-NavLattice-NavLattice-of-settings',
   ),
@@ -25049,10 +25089,10 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_core',
     type: 'OffAxisProjection',
-    member: 'OffAxisProjection.symmetric',
+    member: 'symmetric',
     fields: <String, String>{'fovY': 'fieldOfView'},
     message:
-        '`fovY:` is `fieldOfView:` of `OffAxisProjection.OffAxisProjection.symmetric` in 1.0.0-rc.2.',
+        '`fovY:` is `fieldOfView:` of `OffAxisProjection.symmetric` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#core-OffAxisProjection-OffAxisProjection-symmetric-spelling',
   ),
@@ -25107,10 +25147,10 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_core',
     type: 'PerspectiveProjection',
-    member: 'PerspectiveProjection.infinite',
+    member: 'infinite',
     fields: <String, String>{'fovY': 'fieldOfView'},
     message:
-        '`fovY:` is `fieldOfView:` of `PerspectiveProjection.PerspectiveProjection.infinite` in 1.0.0-rc.2.',
+        '`fovY:` is `fieldOfView:` of `PerspectiveProjection.infinite` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#core-PerspectiveProjection-PerspectiveProjection-infinite-spelling',
   ),
@@ -25345,10 +25385,10 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_model_core',
     type: 'ImpostorCard',
-    member: 'ImpostorCard.framing',
+    member: 'framing',
     fields: <String, String>{'fovY': 'fieldOfView'},
     message:
-        '`fovY:` is `fieldOfView:` of `ImpostorCard.ImpostorCard.framing` in 1.0.0-rc.2.',
+        '`fovY:` is `fieldOfView:` of `ImpostorCard.framing` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#model_core-ImpostorCard-ImpostorCard-framing-spelling',
   ),
@@ -28445,10 +28485,10 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_physics_native',
     type: 'NativeCompoundPart',
-    member: 'NativeCompoundPart.hull',
+    member: 'hull',
     fields: <String, String>{'turn': 'orientation'},
     message:
-        '`turn:` is `orientation:` of `NativeCompoundPart.NativeCompoundPart.hull` in 1.0.0-rc.2.',
+        '`turn:` is `orientation:` of `NativeCompoundPart.hull` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#physics_native-NativeCompoundPart-hull-orientation',
   ),
@@ -28600,6 +28640,30 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#physics_native-NativeWorld-castShape-sweepHit',
   ),
   MigrationRule(
+    id: 'physics_native-NativeLiquidHeat-of-temperature',
+    kind: MigrationKind.parameters,
+    package: 'flutter3d_physics_native',
+    type: 'NativeLiquidHeat',
+    member: 'of',
+    fields: <String, String>{'+temperature': '293.15'},
+    message:
+        '`temperature:` of `NativeLiquidHeat.of` is required in 1.0.0-rc.2.',
+    link:
+        'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#physics_native-NativeLiquidHeat-of-temperature',
+  ),
+  MigrationRule(
+    id: 'physics_native-NativeLiquidHeat-water-temperature',
+    kind: MigrationKind.parameters,
+    package: 'flutter3d_physics_native',
+    type: 'NativeLiquidHeat',
+    member: 'water',
+    fields: <String, String>{'+temperature': '293.15'},
+    message:
+        '`temperature:` of `NativeLiquidHeat.water` is required in 1.0.0-rc.2.',
+    link:
+        'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#physics_native-NativeLiquidHeat-water-temperature',
+  ),
+  MigrationRule(
     id: 'app-XrDriver-dispose-close',
     kind: MigrationKind.rename,
     package: 'flutter3d_app',
@@ -28707,11 +28771,10 @@ const List<MigrationRule> migrationRules = <MigrationRule>[
     kind: MigrationKind.parameters,
     package: 'flutter3d_core',
     type: 'RenderView',
-    member: 'RenderView.texture',
+    member: 'texture',
     fields: <String, String>{'options': 'settings'},
     renamedTo: 'CameraView',
-    message:
-        '`options:` is `settings:` of `RenderView.RenderView.texture` in 1.0.0-rc.2.',
+    message: '`options:` is `settings:` of `RenderView.texture` in 1.0.0-rc.2.',
     link:
         'https://flutter3d.pleion.dev/reference/migrating-to-1.0/#core-RenderView-texture-settings',
   ),

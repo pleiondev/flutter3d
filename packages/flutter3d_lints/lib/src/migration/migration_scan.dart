@@ -1705,7 +1705,38 @@ final class _Scan extends RecursiveAstVisitor<void> {
   /// more whose parameter [rule] renamed (its [MigrationRule.fields] by
   /// name): `Brush(centre: c)` is `Brush(center: c)` where `dart fix` did
   /// not reach the call.
+  ///
+  /// And a required named parameter the call lacks that [rule] added with
+  /// the value old calls get (its `+name` field): passed with it.
   void _renameArguments(ArgumentList arguments, MigrationRule rule) {
+    final passed = <String>{
+      for (final a in arguments.arguments)
+        if (a is NamedArgument) a.name.lexeme,
+    };
+    final required = <String>{
+      for (final p
+          in switch (arguments.parent) {
+                InstanceCreationExpression(:final constructorName) =>
+                  constructorName.element?.formalParameters,
+                MethodInvocation(:final methodName) =>
+                  switch (methodName.element) {
+                    final ExecutableElement e => e.formalParameters,
+                    _ => null,
+                  },
+                _ => null,
+              } ??
+              const <FormalParameterElement>[])
+        if (p.isRequiredNamed) ?p.name,
+    };
+    final added = <String>[
+      for (final MapEntry(:key, :value) in rule.fields.entries)
+        if (key.startsWith('+') &&
+            required.contains(key.substring(1)) &&
+            !passed.contains(key.substring(1)))
+          '${key.substring(1)}: $value',
+    ];
+    final trailing =
+        arguments.rightParenthesis.previous?.type == TokenType.COMMA;
     final edits = <MigrationEdit>[
       for (final a in arguments.arguments)
         if (a is NamedArgument && a.correspondingParameter == null)
@@ -1713,6 +1744,14 @@ final class _Scan extends RecursiveAstVisitor<void> {
             to.isEmpty
                 ? _removal(a)
                 : MigrationEdit(a.name.offset, a.name.length, to),
+      if (added.isNotEmpty)
+        MigrationEdit(
+          arguments.rightParenthesis.offset,
+          0,
+          trailing
+              ? '${added.join(', ')},'
+              : '${arguments.arguments.isEmpty ? '' : ', '}${added.join(', ')}',
+        ),
     ];
     if (edits.isNotEmpty) _add(rule, arguments, edits: edits);
   }

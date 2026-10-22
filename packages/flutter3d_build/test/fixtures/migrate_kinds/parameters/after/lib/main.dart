@@ -14,3 +14,5 @@ const Tap tap = Tap(center: 2);
 const Tap slow = Tap(
   center: 1,
 );
+final Kettle tea = Kettle.water(temperature: 293.15);
+final Kettle hot = Kettle.water(temperature: 350.0);

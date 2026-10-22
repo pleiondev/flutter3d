@@ -3,7 +3,8 @@
 // carries it as `dart fix`'s add-then-remove, and the batch migrator writes
 // the name, since `dart fix` offers no fix for an extra positional argument.
 // A renamed or removed named parameter is `dart fix`'s, and the batch
-// migrator's too where `dart fix` does not reach the call.
+// migrator's too where `dart fix` does not reach the call, as is a
+// required named one added with the value old calls get.
 import 'package:flutter3d_build/src/migrate/fix_data.dart';
 import 'package:flutter3d_build/src/migrate/guide.dart';
 import 'package:flutter3d_build/src/migrate/lints_table.dart';
@@ -11,7 +12,7 @@ import 'package:test/test.dart';
 
 import 'migration_kinds_support.dart';
 
-/// The 0.8 side of the fixture's three classes, as `tool/api` writes it.
+/// The 0.8 side of the fixture's four classes, as `tool/api` writes it.
 const String _released = '''
 library package:flutter3d_kinds/flutter3d_kinds.dart
 final class Gauge
@@ -26,6 +27,9 @@ final class Tap
   const Tap({this.centre = 0, this.speed = 0})
   final int centre
   final int speed
+final class Kettle
+  const Kettle.water({this.temperature = 293.15})
+  final double temperature
 ''';
 
 void main() {
@@ -72,6 +76,11 @@ void main() {
     expect(lints, contains('kind: MigrationKind.parameters'));
     expect(lints, contains("fields: <String, String>{'0': 'coarse', "));
     expect(lints, isNot(contains("member: 'Gauge'")));
+    expect(lints, contains("member: 'water'"));
+    expect(
+      lints,
+      contains("fields: <String, String>{'+temperature': '293.15'}"),
+    );
     final guide = generateGuideTable([table]);
     expect(
       guide,
@@ -95,6 +104,9 @@ void main() {
       'kinds-Sieve-named',
       'kinds-Tap-center',
       'kinds-Tap-center',
+      // A required one added, which `dart fix` does not write into a call
+      // of a named constructor.
+      'kinds-Kettle-water-temperature',
     ]);
     expect(manualOf(report), <String>['kinds-Gauge-named:11']);
   }, timeout: const Timeout(Duration(minutes: 3)));

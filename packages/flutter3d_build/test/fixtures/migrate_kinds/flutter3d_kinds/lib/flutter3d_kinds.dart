@@ -498,3 +498,12 @@ final class Bench {
   Bench();
   Subscription attach() => Subscription(() {});
 }
+
+// ---------------------------------------------------- added, required
+// 0.8: `Kettle.water({double temperature = 293.15})`; the temperature is
+// required since.
+
+final class Kettle {
+  const Kettle.water({required this.temperature});
+  final double temperature;
+}

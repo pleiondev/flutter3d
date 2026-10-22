@@ -28,3 +28,12 @@ entries:
       - rename: centre
         to: center
       - remove: speed
+  - id: kinds-Kettle-water-temperature
+    package: flutter3d_kinds
+    symbol: Kettle.Kettle.water
+    kind: parameters
+    changes:
+      - add: temperature
+        named: true
+        required: true
+        value: 293.15

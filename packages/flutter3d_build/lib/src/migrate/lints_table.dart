@@ -87,11 +87,24 @@ Map<String, String> renamedParametersOf(MigrationEntry e) => <String, String>{
       gone: '',
 };
 
+/// A `parameters` entry's required named parameters added with the value
+/// old calls get, each as `+name` to the value's text: what the scan
+/// writes where a call lacks it, since `dart fix` does not add one to a
+/// call of a named constructor (`NativeLiquidHeat.water()`).
+Map<String, String> addedArgumentsOf(MigrationEntry e) => <String, String>{
+  for (final c in e.changes)
+    if ((c['add'], c['value']) case (
+      final String name,
+      final Object value,
+    ) when c['named'] == true && c['required'] == true)
+      '+$name': '$value',
+};
+
 /// Whether [e] is one the plugin's table carries: a `rename` only when it
 /// renames a class, which is all the scan does with one, and a `parameters`
 /// entry only for its positional arguments that became named, which
 /// `dart fix` does not reach (it offers no data-driven fix for an extra
-/// positional argument).
+/// positional argument), its renamed ones and its required ones added.
 bool _carried(MigrationEntry e) =>
     lintsKinds.contains(e.kind) &&
     (e.kind != 'rename' ||
@@ -102,7 +115,8 @@ bool _carried(MigrationEntry e) =>
                 : renamedMember(e) != null))) &&
     (e.kind != 'parameters' ||
         toNamedOf(e).isNotEmpty ||
-        renamedParametersOf(e).isNotEmpty) &&
+        renamedParametersOf(e).isNotEmpty ||
+        addedArgumentsOf(e).isNotEmpty) &&
     (e.kind != 'moved' || (e.member == null && !e.symbol.contains(':')));
 
 /// A member `rename`'s new name, where it stays on its class (`to: name`
@@ -125,9 +139,15 @@ String internalAnchor(String package) => 'internal-$package';
 String _flat(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// The member of a `parameters` entry's type the scan matches a call to:
-/// null for the unnamed constructor, which the table writes `Type.Type`.
-String? _calledMember(MigrationEntry e) =>
-    e.member == e.topName ? null : e.member;
+/// null for the unnamed constructor, which the table writes `Type.Type`,
+/// and the name alone of a named one, `Type.Type.name`.
+String? _calledMember(MigrationEntry e) => switch (e.member) {
+  final member? when member == e.topName => null,
+  final member? when member.startsWith('${e.topName}.') => member.substring(
+    e.topName.length + 1,
+  ),
+  final member => member,
+};
 
 /// What a call of a `parameters` entry is written as: `Type` for the
 /// unnamed constructor, `Type.member` for the rest.
@@ -179,6 +199,10 @@ String _message(MigrationEntry e, MigrationTable table) {
     'rename' when e.member != null =>
       '`${e.symbol}` is `${e.topName}.${renamedMember(e)}` in ${table.toName}.',
     'rename' => '`${e.topName}` is `${e.to}` in ${table.toName}.',
+    'parameters' when toNamedOf(e).isEmpty && renamedParametersOf(e).isEmpty =>
+      '${addedArgumentsOf(e).keys.map((String a) => '`${a.substring(1)}:`').join(', ')} '
+          'of `${_callable(e)}` ${addedArgumentsOf(e).length == 1 ? 'is' : 'are'} '
+          'required in ${table.toName}.',
     'parameters' when toNamedOf(e).isEmpty =>
       '${renamedParametersOf(e).entries.map((MapEntry<String, String> r) => r.value.isEmpty ? '`${r.key}:` is gone' : '`${r.key}:` is `${r.value}:`').join(', ')} '
           'of `${_callable(e)}` in ${table.toName}.',
@@ -281,7 +305,11 @@ Map<String, Object?> _rule(
     if (e.kind == 'recordToClass' || e.kind == 'hookContext')
       'fields': e.fieldMap,
     if (e.kind == 'parameters')
-      'fields': <String, String>{...toNamedOf(e), ...renamedParametersOf(e)},
+      'fields': <String, String>{
+        ...toNamedOf(e),
+        ...renamedParametersOf(e),
+        ...addedArgumentsOf(e),
+      },
     if (e.kind == 'argument' && e.reads.isNotEmpty) 'fields': e.reads,
     // An extension's member: matched on the type it extends, since once
     // its old name resolves to nothing only the receiver says whose it was.

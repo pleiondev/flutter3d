@@ -62,7 +62,10 @@ enum MigrationKind {
   /// [MigrationRule.member]) still passes by place where they became named:
   /// [MigrationRule.fields] maps each old index to the parameter's name.
   /// `dart fix` has the same change and offers no fix for an extra
-  /// positional argument, so this is what carries it out.
+  /// positional argument, so this is what carries it out. A `+name` field
+  /// is a required named parameter added since, with the value an old call
+  /// gets: written where a call lacks it, which `dart fix` does not do for
+  /// a named constructor.
   parameters,
 
   /// The hook [MigrationRule.member] of [MigrationRule.type] takes one
