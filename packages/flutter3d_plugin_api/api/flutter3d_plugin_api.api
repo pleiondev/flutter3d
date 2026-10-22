@@ -998,6 +998,7 @@ final class PluginTestHost
   final TestComponents components
   final TestEvents events
   final TestLoop loop
+  final TestSnapshots snapshots
 
 final class TestComponents extends ComponentRegistry
   ComponentCodec<Object>? codecNamed(String id)
@@ -1040,6 +1041,15 @@ final class TestPhase
   final List<String> before
   final LoopPhase phase
   final String? owner
+
+final class TestSnapshots extends SnapshotRegistry
+  List<String> get parts
+  Map<String, Object?> capture()
+  Registration add(SnapshotPart part)
+  SnapshotRegistry forPlugin(PluginScope scope)
+  TestSnapshots()
+  int digest()
+  void restore(Object state)
 
 final class TestSubscription
   final BusChannel channel

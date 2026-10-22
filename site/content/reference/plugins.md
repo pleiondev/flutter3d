@@ -43,6 +43,6 @@ The suite is the only judge. Once its checks have run, `runPluginConformance` wr
 dart run flutter3d_build:create plugin --kind render-step --name soft_glow
 ```
 
-`--kind` is one of `render-step`, `effect`, `genre`, `element`, `tool` or `backend` (a graphics backend started from the null backend, opened rather than installed). Each writes a package with the pubspec block above, a plugin class with its manifest, and a test that runs the conformance suite, so the badge is something a new plugin starts out able to earn.
+`--kind` is one of `render-step`, `effect`, `genre`, `element`, `tool`, `material` (also `lit-model`), `compute`, `codec`, `editor`, `data` (also `wasm`) or `backend` (a graphics backend started from the null backend, opened rather than installed); `flutter3d create --list` says what each writes. Each writes a package with the pubspec block above, a plugin class with its manifest, a test that runs the conformance suite, so the badge is something a new plugin starts out able to earn, and an `analysis_options.yaml` that lists `flutter3d_lints`: the rules against importing the engine's `src/` and `internal.dart` for every kind, and the determinism rules for the kinds that step.
 
 {{plugin-catalogue}}

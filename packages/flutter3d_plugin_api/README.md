@@ -230,11 +230,17 @@ since `NativeJointType` stays closed in the C core.
 
 ## Versions
 
-The plugin API has a version of its own, now 1.0. A plugin names the version
-it was written for, and the host refuses it with a sentence when the major
-differs or the minor is newer than the engine's. The package moves rarely and
-breaks only in a major. Every registry and the host are `base` classes, so
-a member added later arrives with a default.
+The plugin contract has a version of its own, `PluginApiVersion`, now 1.0.
+A plugin names the version it was written for, and the host refuses it with
+a sentence when the major differs or the minor is newer than the engine's.
+Every registry and the host are `base` classes, so a member added later
+arrives with a default.
+
+The package itself carries the engine's number and is released with it:
+each engine package pins it to its own minor, so 1.3 of the engine is 1.3
+of this package. Depend on it with a caret on the oldest minor whose API
+you use (`flutter3d_plugin_api: ^1.3.0`) and the plugin resolves on every
+later 1.x engine. It breaks only in a major.
 
 ## Switching at run time
 

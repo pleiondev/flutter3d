@@ -45,10 +45,16 @@ pretending otherwise.
   crossing is always relative to an origin someone names (the camera, a
   chunk): `WorldPosition.relativeTo` subtracts in doubles, and
   `toVector3Relative` beside it narrows the small difference.
-  **Not every signature carries it yet.** A scene node's position and many
-  physics and gameplay calls still take a float32 `Vector3`, read in the
-  frame of the current floating origin; those count as the local positions
-  above, and they stay exact only as far as the origin follows the camera.
+  **What a level and an editor place is a `WorldPosition`:** a brush's
+  centre, a level light's position, the point an importer drops a model at
+  (`ImportRequest.at`), and the entity and level positions in
+  `flutter3d_sim` and `flutter3d_editor_core`, as a save and a level file
+  hold them. An extent (a brush's size) is a float32 `Vector3`, being no
+  place. **A running body is placed in the shifted frame, by design for
+  the whole of 1.x:** a scene node's position and the physics and gameplay
+  calls on a live body take a float32 `Vector3`, read in the frame of the
+  current floating origin; those count as the local positions above, and
+  they stay exact only as far as the origin follows the camera.
   **It does by default:** `Flutter3dView` moves the loop's origin to the
   camera, rounded to whole metres, whenever the camera is more than
   `LoopSettings.originShift` from it (1000 m unless set; `null` turns it
@@ -667,6 +673,10 @@ for 1.x:
   the declaration** (`parameters`, `lights`), as a step module's fields
   are. A render module drives one render step of its own document, written
   in the material language, through the plugin API's `RenderProgram`.
+- **An import's signature is part of its name**: the ABI vocabulary
+  (`packages/flutter3d_plugin_runtime/api/wasm_abi.vocabulary`) records
+  every import and export with its signature, `field_get (i32,i32)->i32`,
+  and a changed signature is a dropped word, refused as one.
 - **Its memory is held to one rule on every runtime**, the one a browser
   can keep: a render module that imports `param_floats` exports its
   memory, and a render module with a memory declares its maximum, within
@@ -805,7 +815,9 @@ A backend's bundle answers to every name in `requiredShaders`
 19 vertex stages and 86 fragment stages at the time of writing. A backend
 that computes answers to `computeShaders` too (`PrefixSum` and the three
 `SplatSort*` stages, which it may leave out). The names are stable within a
-major; a minor may add one, never rename or drop one.
+major; a minor may add one, never rename or drop one, and the renderer
+takes a stage a minor adds as optional ("A stage the engine adds in a
+minor", below).
 
 - Vertex: `MeshVertex`, `MeshSkinnedVertex`, `MeshInstancedVertex`,
   `MeshLightmappedVertex`, `FullscreenVertex`, the three `Velocity*Vertex`,
@@ -846,16 +858,19 @@ line of the base that is gone: a dropped stage, a removed or reordered
 member, a moved offset, a renumbered vertex input, a varying inserted
 before another, a sampler turned from a 2D texture into a cube. It also
 fails on a file that lacks one of those kinds of fact, since a fact the
-file never had cannot be lost. Adding lines is a minor; a base is recorded
-again only at a major.
+file never had cannot be lost. Adding lines is a minor. A base is recorded
+again at each tag; only a major may drop one of its lines.
 
 **The base is the tag's.** Tagging a release records the base from the
 tagged commit, as one step of the tag beside the API baseline
 (`dart run api_snapshot:abi_base v1.0.0-rc.1` in `tool/api`, committed after
 the tag); its first line names the tag and commit, and the rule *the ABI
 and vocabulary bases are the tag's* holds it to that tag's files, so a base
-edited by hand afterwards is caught. Before a tag exists the base is
-recorded from the working tree (`--working-tree`). The bases are rc.1's
+edited by hand afterwards is caught. A base is recorded from the working
+tree (`--working-tree`) only before the first `v1.*` tag: once one exists,
+the rule refuses a working-tree base, and a base naming a tag that had no
+such file says so on its first line ("which has no vocabulary file"). The
+bases are rc.1's
 now: the shader ABI is the tag's file, whose sampler lines predate the
 kind at their end and are held by the same line with any kind; the three
 vocabularies, which arrived after the tag, are written from the tag's own
@@ -911,6 +926,18 @@ no twin draws as itself and shows no view. A material lit by the standard
 model is compiled with its twin, `<name>Debug`, by the build and at run
 time alike; a material that writes its own lighting shows no view and has
 none.
+
+**A stage the engine adds in a minor is optional at `Renderer.create`.**
+The renderer requires a frozen set, the engine stages a 1.0 bundle
+carries (`_rendererStages10` in `renderer.dart`; a test holds every stage
+the renderer requires to it), and refuses a library without one of those
+with `MissingShaderStageException`. A stage added in 1.x is resolved as
+optional: a library built against an earlier 1.x answers null, the
+feature that stage draws is off, and a warning names it. The debug twins
+(`<stage>Debug`) were the first such stages. A backend whose compiler the
+build hands the engine's GLSL, or that compiles at run time, carries a new
+stage without a release; one that ships a prebuilt bundle draws without
+the feature until it is rebuilt.
 
 ### A material's own blocks and textures
 
@@ -1159,10 +1186,10 @@ section, says whether it compiles while a game runs, and takes one
 wrote as GLSL, the engine's headers, and backend options by name) to a
 `MaterialCompileResult`, or refuses with a `MaterialCompileException` saying
 why. A `MaterialCompilerRegistry` finds it by backend id, exactly: the
-compiler's `backend` is its device's `GraphicsDevice.backendId` (`cpu`,
-`webgl`, `webgpu`, `impeller` for the engine's four; a backend from outside
-gives its own, which it should say as a constant), and
-`RuntimeBackends.normalize` maps only the engine's own names to theirs.
+compiler's `backend` is its device's `GraphicsDevice.backendId` (a
+`BackendId`: `BackendId.values` for the engine's own five; a backend from
+outside gives its own, as a constant), and `BackendId.normalize` maps only
+the engine's own spellings to theirs.
 `RuntimeShaders` asks the compiler of the backend the game runs on, before
 the engine's own three run-time paths. The project's shader build
 (`runShaderBuild`, handed the registry) asks every compiler it holds for a
@@ -1183,15 +1210,21 @@ Direct3D 12 writer. The registry refuses a compiler of any other backend
 naming one with a `NameTakenException`, and the build refuses a
 `flutter3d_backend:` marker naming one with a `PluginDiscoveryException`
 naming the package, so a backend from outside writes a section of its
-own and never loses it to the engine. **In 1.0.0-rc.1 no shipped path hands
-`runShaderBuild` a registry**: the build hook, `flutter3d shaders` and
-`material_build.dart` call it without one, because the build cannot load a
-package's compiler without importing it. So a backend from outside reaches
-its engine stages by shipping its section in a bundle of its own, or by
-compiling at run time (`compilesAtRunTime`), or through a tool of its own
-that calls `runShaderBuild(registry:)`. Discovering compilers from a
-marker in the backend's pubspec, which the `--kind backend` template
-writes, is planned for rc.3.
+own and never loses it to the engine.
+
+**The build finds a compiler from outside by itself.** A backend package
+declares it under `flutter3d_backend:` in its pubspec (`backend`, its
+`backendId`; `section`, its `bundleSection`; `compiler`, a Dart file that
+runs it through `runMaterialCompiler`), which the `--kind backend`
+template writes. `runShaderBuild` (behind the build hook and
+`flutter3d shaders`) and `runMaterialBuild` discover those markers among
+the project's dependencies (`PluginDiscovery.backendCompilers`) and run
+each compiler as a process against the project's package config
+(`ProcessMaterialCompiler`), so the build never imports a backend it has
+not heard of. `runShaderBuild(registry:)` still takes a registry, which
+replaces discovery, for a tool holding compilers in process. A backend may
+also ship its section in a bundle of its own, or compile at run time
+(`compilesAtRunTime`).
 
 `compileStage` (`package:flutter3d_shaders/compile.dart`, with glslang and
 naga on the machine) hands a backend a stage's SPIR-V and its text in a
@@ -1235,6 +1268,19 @@ channels of a frozen one hold. A resource marked *readable, encoding not
 frozen* may be read and ordered against, and what its texels hold may
 change in a minor. The structure rule *every frame resource says what it
 holds* keeps this table to `FrameResourceIds`.
+
+**An encoding that may change carries a number.**
+`FrameResourceIds.encodingOf(id)` answers each engine resource's encoding
+revision, 1 for every one in 1.0. A frozen resource stays at 1 through
+1.x. A minor that changes what an unfrozen resource holds moves its
+number by one, in the same release, with a CHANGELOG line saying what the
+texels hold now; the table above says which revision its sentence
+describes once there is more than one. A node that reads an unfrozen
+resource for its texels checks the number it was written for and
+declines, with a reason, on one it does not know, rather than reading a
+new layout as the old. A name the engine does not produce (a plugin's own
+resource) answers null. `f3d.object_ids` is the first expected to move:
+instance ids in it are planned for a 1.x minor.
 
 | Resource | What it holds |
 |---|---|
@@ -1321,6 +1367,12 @@ what it shows, and what two of them may share.
   `maxPixels`), and a browser's canvas takes the frame's size, so a resize
   is a frame of the new size; `CanvasSize.fixed` holds a size of the
   application's, stretched to the layout.
+- **Which settings a frame is drawn with.** A view's
+  `ViewSettings.settings` is what every frame is drawn with;
+  `ViewSettings.camera` is the settings of the view through the camera.
+  When `camera.settings` is given it overrides `settings` for that view
+  drawn alone (the first view of a `render` call decides the frame's
+  settings).
 
 ## Names
 
@@ -1483,11 +1535,23 @@ needs a newer minor than the engine provides. Its minor moves in the
 release that adds anything a plugin can call: a member of
 `flutter3d_plugin_api`, `flutter3d_fields` or `flutter3d_plugin_runtime`,
 or of a registry another package hands a plugin (`RendererSteps`,
-`ModelDecoders`); `McpTools` and the tool values are the plugin API's own,
+`ModelDecoders`), or of a hook a plugin implements or a context object one
+is handed (the hook table of `flutter3d_plugin_api`'s API.md and the types
+`hookContextTypes` lists in `tool/structure/repository.dart`); `McpTools` and the tool values are the plugin API's own,
 in `tools.dart`, beside no server. A structure rule compares those
 snapshots with the last 1.x release and fails while the number has not
 moved. A plugin writes the number it was written against as a literal,
 `PluginApiVersion(1, 0)`, never `current`.
+
+**The package's own number is the engine's.** `flutter3d_plugin_api` is
+released in lockstep with the engine, as every other package on the
+engine's number is: each engine package pins its siblings, this one
+included, to its own minor (`'>=1.3.0 <1.4.0'`), and a plugin constrains
+it with a caret on the oldest minor it uses (`^1.3.0`). Two numbers do two
+jobs: the package version says which release a member arrived in and is
+what pub resolves, and `PluginApiVersion` is what an engine checks a
+plugin against at install. SUPPORT.md says which packages are off the
+engine's number and why.
 
 ### What a plugin may touch
 
@@ -1502,15 +1566,57 @@ moved. A plugin writes the number it was written against as a literal,
   are named with their reasons in `tool/structure/repository.dart`
   (`hookParametersAllowed`, `hookValueParameters`, `hookContextTypes`).
 - The registries a plugin is handed and the host are the engine's to
-  implement. Their calls grow by optional named parameters in a minor,
-  which every caller may leave out and which breaks a subclass outside the
-  engine; such a subclass is not covered by semver. A test stands in for
-  them with `PluginTestHost` and its `TestLoop`, `TestEvents` and
-  `TestComponents`, which the engine keeps compiling.
+  implement; the section "Implemented by the engine only" names them. A
+  subclass outside the engine is not covered by semver. A test stands in
+  for them with `PluginTestHost` and its `TestLoop`, `TestEvents`,
+  `TestComponents` and `TestSnapshots`, which the engine keeps compiling.
+- A system's `reads` and `writes` name the state it touches, and the
+  engine's loop names every pair in one step phase where one writes what
+  the other touches and neither is ordered against the other. **A system
+  that declares no reads or writes is never checked**: an empty
+  declaration says nothing, and is read as nothing.
 - A Wasm module's saved state has one shape whichever runtime wrote it:
   memory and the exported mutable globals by name, with what only the
   interpreter reaches kept apart and out of the digest. A runtime that
   counts no fuel is refused a simulating module under a bit-exact profile.
+- **A manifest's `backends` are `BackendId`s**: the meaning of each entry
+  is the backend whose device answers that `GraphicsDevice.backendId`.
+  The engine's own are `cpu`, `impeller`, `webgl`, `webgpu`, `wgpu`
+  (`BackendId.values`); an outside backend's is its own constant. The key
+  is read through `BackendId.normalize`, so `WebGL2`, `webgl2` and `webgl`
+  are one backend, and `runsOn` compares both sides normalised. A view
+  that draws tells its plugins the device's id as `PluginHost.backend` and
+  installs a plugin whose `backends` leave that device out switched off,
+  with the reason.
+
+### Implemented by the engine only
+
+These types are `base` classes the engine implements and a plugin, a
+system or a view calls. A member they gain in a minor arrives with a
+default body. A call grows by a field of a settings object where it takes
+one, and otherwise by an optional named parameter a caller may leave out.
+Every call written against 1.0 keeps compiling. A class outside the engine
+that extends one of them is not covered by semver: a new parameter of an
+abstract method is one its override must add.
+
+- `flutter3d_plugin_api`: `LoopRegistry` (`addSystem` grows by a field of
+  `SystemSettings`; `addPhase` and `addAssimilation` by named parameters),
+  `EventRegistry`, `ComponentRegistry`, `SnapshotRegistry`,
+  `DataSectionRegistry`, `SceneBindingRegistry`, `EditorHintRegistry`,
+  `PluginHost`, `PluginScope`, `SimWorld`, `SimCommands`, `SimQuery`,
+  `LoopContext`, `AssimilationContext`, `RenderProgramFrame`,
+  `EventDigestSink`.
+- `flutter3d_fields`: `FieldRegistry`, `SubsystemRegistry`.
+- `flutter3d_sim`: `SimulationQueryRegistry`, `SimulationHandle` (the
+  engine implements it in this isolate or in another).
+- `flutter3d_elements`: `ElementFields`.
+
+The contexts in this list (`LoopContext`, `AssimilationContext`,
+`RenderProgramFrame`) only gain members; the engine makes them and hands
+them to a system, which never implements one. `addSystem` is the call
+rc.3 grows (`runIf`, `inSet`): it takes `SystemSettings` from rc.2 on, a
+`final` class with a `const` constructor (`after`, `before`, `reads`,
+`writes`), so that growth is a field and breaks nobody.
 
 ## Where the surface grows in 1.x
 
@@ -1553,8 +1659,11 @@ the surface buffer's depth say theirs in the sections above.
   globe) as an instance member and the document's `frame` key, which a
   1.0 reader already refuses by name.
 - **Readback.** `readbackFormats` are the formats every device reads
-  back, unchanged in 1.x; a device reads back more where it reports a
-  feature for it (`floatReadback`, `depthReadback`).
+  back, unchanged in 1.x, and `GraphicsDevice.readback` answers RGBA8 for
+  all of them. Other formats arrive as a new member with a refusing
+  default (a readback by level, taking a `TextureCopyLocation` and an
+  extent), gated by `DeviceFeature.floatReadback` and `depthReadback`,
+  both reserved since 1.0.0-rc.2.
 
 ## A bridge to a package at 0.x
 

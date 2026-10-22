@@ -1,7 +1,7 @@
 # The flutter3d plugin and extension API
 
 This is everything a plugin can name, register and rely on in flutter3d
-1.0.0-rc.1: the contract in `flutter3d_plugin_api`, the fields and
+1.0.0-rc.2: the contract in `flutter3d_plugin_api`, the fields and
 subsystems in `flutter3d_fields`, the run-time plugins in
 `flutter3d_plugin_runtime`, and every registry another package hands a
 plugin. For each extension point it says how to register, what the hook is
@@ -46,7 +46,7 @@ Contents:
 
 | Package | What it holds | Import it for |
 |---|---|---|
-| `flutter3d_plugin_api` | `Flutter3dPlugin`, `PluginManifest`, `PluginHost`, the loop, the bus, components, snapshots, profiles, `SimulationVersion`, `PublishedState`, render anchors, scene binding specs, data sections, the editor hints (`editor.dart`). Re-exports the foundation types its signatures name (`Flutter3dException` and its families, `Quantity`, `Unit`, `WorldPosition`, `LinearColor`, `LightType`, `FormatSpec`, `Registration`) | Every plugin |
+| `flutter3d_plugin_api` | `Flutter3dPlugin`, `PluginManifest`, `PluginHost`, the loop, the bus, components, snapshots, profiles, `SimulationVersion`, `PublishedState`, render anchors, scene binding specs, data sections, the editor hints (`editor.dart`). Re-exports the foundation types its signatures name (`Flutter3dException` and its families, `Quantity`, `Unit`, `WorldPosition`, `LinearColor`, `LightType`, `FormatSpec`, `Registration`, `BackendId`) | Every plugin |
 | `flutter3d_fields` | `FieldDeclaration`, `FieldRegistry`, `HostField`, `Subsystem`, `SubsystemRegistry` | A plugin that keeps a grid of values or a solver |
 | `flutter3d_plugin_runtime` | Data plugins (`.f3dplugin`), Wasm systems, permissions | Loading plugins while the game runs |
 | The package that fills a registry | `flutter3d_core` (`RendererSteps`, `LightTypes`, `ModelDecoders`, `SceneBindings`, `RenderHooks`), `flutter3d_sim` (`EntityKinds`, `SimQueries`, `ContactEvent`, `ProbeSamplers`), `flutter3d_matter` (`MaterialCatalog`), `flutter3d_editor_core` (`EditorPieces`), `flutter3d_editor_widgets` (`EditorPanels`), `flutter3d_mcp` (`McpTools`) | What the plugin registers into |
@@ -56,6 +56,17 @@ type is declared by the package that implements it, so a plugin that only
 simulates resolves no renderer, and a server replaying a run with a data
 plugin resolves no render core. A plugin imports these libraries, never a
 facade and never a `src/` library.
+
+**One version line with the engine.** `flutter3d_plugin_api` carries the
+engine's number and is released with it: 1.3.0 of the engine is 1.3.0 of
+the plugin API, and each engine package pins its siblings, this one
+included, to its own minor (`'>=1.3.0 <1.4.0'`). A plugin constrains the
+packages it imports with a caret on the oldest minor whose API it uses
+(`flutter3d_plugin_api: ^1.3.0`), and so resolves on every later 1.x
+engine. Within 1.x, what a plugin may rely on is held by
+`PluginApiVersion` below, not by the package's number; the number only
+says which engine release a member arrived in. SUPPORT.md gives the policy
+for every package.
 
 ## A plugin and its manifest
 
@@ -124,7 +135,7 @@ final class WindPlugin extends Flutter3dPlugin {
 | `version` | `PluginVersion` | `PluginVersion.none` | The plugin's own version, which a dependency's range checks |
 | `simulationVersion` | `int` | 1 | Joins `SimulationVersion.plugins` when the plugin touches the simulation; move it when what the plugin computes changes |
 | `dependsOn` | `List<String>` | empty | Plugin ids, each optionally with a range (`"heat >=1.2.0 <2.0.0"`), read as `dependencies` (`PluginDependency`, `VersionRange`) |
-| `backends` | `Set<String>` | empty (every backend) | The backends it runs on; `runsOn(backend)` |
+| `backends` | `Set<BackendId>` | empty (every backend) | The backends it runs on, by `BackendId` (`cpu`, `impeller`, `webgl`, `webgpu`, `wgpu`, or an outside backend's own), read through `BackendId.normalize`; `runsOn(backend)` compares normalised |
 | `touches` | `PluginTouches` | `simulation` | What it changes (below) |
 | `permissions` | `Set<PluginPermission>` | empty | `files`, `network`, `tools`, `replace`: checked for plugins loaded at run time; `tools` also by `McpTools.addTool` and before the editor's MCP server offers a plugin's commands, `replace` by the renderer before a plugin takes over a built-in step or stage |
 | `description` | `String?` | | For a list of plugins |
@@ -156,7 +167,9 @@ throws a `PluginException` for the first that fails; then it installs in
 dependency order. A plugin whose backend does not match, whose dependency
 is off, or whose `install` throws is left off with a `PluginStatus.reason`
 (and the throw in `PluginStatus.error`), what it registered withdrawn; the
-rest install.
+rest install. A view enforces the backend half since rc.2: it hands the
+host its device's `BackendId`, so a plugin whose `backends` leave that
+device out is installed switched off, with the reason.
 
 `install` is synchronous, and so is every registration: each returns its
 `Registration` at once, and what has to load behind one (a compute step's
@@ -222,7 +235,8 @@ The rules of D23 ([namespaces](../../docs/CONTRACTS.md#namespaces-d23)):
   `-<name>` (`acme-frost` and `acme-frost-pak` for `acme_frost`), never one
   of `AssetSources.reservedSchemes` (`http`, `https`, `file`, `asset`,
   `data`, `blob`, `package`, `hub`, `f3d`), a set frozen at 1.0.0.
-- **A VM extension is `ext.flutter3d.<namespace>.<verb>`**:
+- **A VM extension is `ext.flutter3d.<id>.<verb>`**, under the plugin's
+  whole id (which is its namespace when the id has no dot):
   `VmExtensions.add(verb, handler)` through the plugin's view puts the
   id in front (`nameOf(verb)`).
 
@@ -241,10 +255,16 @@ The rules of D23 ([namespaces](../../docs/CONTRACTS.md#namespaces-d23)):
 is what the engine provides. The minor moves in the release that adds
 anything a plugin can call: a member of `flutter3d_plugin_api`,
 `flutter3d_fields` or `flutter3d_plugin_runtime`, or of a registry another
-package hands a plugin (`McpTools`, `RendererSteps`, `ModelDecoders`). A
-structure rule compares those snapshots with the last 1.x release and fails
-while the number has not moved
+package hands a plugin (`McpTools`, `RendererSteps`, `ModelDecoders`), or
+of a hook or a context in the table under
+[Hooks and the objects they are handed](#hooks-and-the-objects-they-are-handed).
+A structure rule compares those snapshots with the last 1.x release and
+fails while the number has not moved
 ([the plugin API's number](../../docs/CONTRACTS.md#the-plugin-apis-number)).
+
+For a Dart plugin, its pub constraints already keep it off an engine
+without what it calls; the number matters chiefly for a data plugin
+(`.f3dplugin`) and a Wasm module, which no pub solve sees.
 
 **A plugin writes the number it was written against as a literal**,
 `PluginApiVersion(1, 0)`, never `current`: `current` is whatever the engine
@@ -259,7 +279,7 @@ it is compiled with provides, so it always passes and says nothing.
 | `manifest` | The plugin's manifest |
 | `apiVersion` | The plugin API the engine provides |
 | `profile` | The run's `SimulationProfile`; ask `isBitExact`, `usesDoublePrecision`, `allowsAdaptiveSteps` |
-| `backend` | The backend the engine draws with, or `null` with no renderer |
+| `backend` | The `BackendId` of the device the engine draws with, or `null` when it draws nothing (a server, a test). A view gives it with or without a `RuntimeShaders` |
 | `loop` | The `LoopRegistry`, scoped to the plugin |
 | `events` | The `EventRegistry`, scoped to the plugin |
 | `registry<R>()` | The registry of type `R`, scoped to the plugin; a `StateError` naming `R` and the plugin when the engine has none |
@@ -304,14 +324,21 @@ engine was given, so a package may define a registry of its own and a plugin
 reaches it the same way.
 
 Every registry and the host are `base` classes, **implemented by the
-engine**: a member added in a minor arrives with a default body, and a call
-grows by optional named parameters a caller may leave out. Growing a call
-breaks a subclass outside the engine, which has to add the parameter to its
-override, so such a subclass is not covered by the plugin API's versioning.
-A test uses `PluginTestHost` instead (`package:flutter3d_plugin_api/testing.dart`,
-exported by `flutter3d_testing`): a host over `TestLoop`, `TestEvents` and
-`TestComponents`, which write down what a plugin registers and which the
-engine keeps compiling in the release that grows a call.
+engine**: a member added in a minor arrives with a default body. The calls
+expected to grow take a settings object instead of growing by named
+parameters: `addSystem` takes a `SystemSettings` (`after`, `before`,
+`reads`, `writes`), and a minor adds a field to it with a default, which
+neither a caller nor an override has to change. Even so, a subclass outside
+the engine is not covered by the plugin API's versioning, since a new
+member's default body is the engine's guess about the engine's own
+classes; `docs/CONTRACTS.md` lists the types that are the engine's to
+implement. A test uses `PluginTestHost` instead
+(`package:flutter3d_plugin_api/testing.dart`, exported by
+`flutter3d_testing`): a host over `TestLoop`, `TestEvents`,
+`TestComponents` and `TestSnapshots`, which write down what a plugin
+registers and which the engine keeps compiling in the release that grows
+a call. `registry<SnapshotRegistry>()` finds `TestSnapshots` unless the
+test hands a registry of its own.
 
 ```dart
 import 'package:flutter3d_plugin_api/testing.dart';
@@ -398,7 +425,7 @@ author meets:
 for a fixed shape no minor will grow (the HAL's encoder calls, the physics
 queries per pair, `VmExtensionHandler`'s `(method, parameters)`, the Wasm
 imports mirrored one to one). `hookParametersPending`, the list of debts,
-is empty at 1.0.0-rc.1.
+has been empty since 1.0.0-rc.1.
 
 ## The loop
 
@@ -407,7 +434,7 @@ is empty at 1.0.0-rc.1.
 | Member | What it does | Refused |
 |---|---|---|
 | `addPhase(phase, {after, before})` | A phase of the plugin's own, `LoopPhase.step(name)` or `LoopPhase.frame(name)` | A name outside the namespace; a step phase from a `view` or `tooling` plugin |
-| `addSystem(name, phase, system, {after, before})` | A `LoopSystem` in a phase, ordered by system names | A step-phase system from a `view` or `tooling` plugin |
+| `addSystem(name, phase, system, {settings})` | A `LoopSystem` in a phase. `settings` is a `SystemSettings(after:, before:, reads:, writes:)`: `after` and `before` order it by system names, `reads` and `writes` name the state it touches (a component's or resource's registered name, a field's id, any name the systems sharing the state agree on), and the engine's loop names every pair in one step phase where one writes what the other touches and neither is ordered against the other. A system that declares no reads or writes is never checked | A step-phase system from a `view` or `tooling` plugin |
 | `addAssimilation(name, assimilation, {after, before})` | A stage that turns the step's external readings into world state, in the `input` phase | As a step system |
 
 The engine's step phases run inside every fixed step, in
@@ -430,7 +457,7 @@ naming every member of it.
 | `alpha` | `double` | How far the frame is between two steps, for interpolation |
 | `phase` | `LoopPhase` | The phase running |
 | `isResimulated` | `bool` | The step is being run again (rollback, scrub): solve as usual, repeat no effect outside the world |
-| `world` | `SimWorld` | The simulation's world |
+| `world` | `SimWorld` | The simulation's world, in a step phase only: the engine's loop throws a `StateError` for it in a frame phase, where a system reads `published` |
 | `published` | `PublishedState` | What the last step published |
 | `publish(event)` | | Publishes a `BusEvent` on the current channel |
 
@@ -1359,7 +1386,7 @@ in a debug build and names the plugin whose system made them differ.
 `package:flutter3d_conformance/plugins.dart` runs the plugin suite
 (`checkPluginConformance`, `pluginCheckNames`: `plugin.manifest`,
 `plugin.switch`, `plugin.names`, `plugin.determinism`, `plugin.backends`,
-`plugin.budget`, `plugin.materials`), and
+`plugin.budget`, `plugin.materials`, `plugin.render`), and
 `earnsBadge` says whether a plugin may show the conformance badge: every
 check passed on every declared backend, with a world given to the
 determinism check and a budget declared.
@@ -1425,6 +1452,11 @@ or `flutter3d create plugin --kind <kind> --name <name> [--target <dir>]`;
 | `genre` | A step phase of its own between physics and fields, with a rule that scores and an event it publishes | simulation |
 | `element` | A field of the world and a subsystem that steps it in the `fields` phase with `Portable` arithmetic, saved and restored with the run | simulation |
 | `tool` | An MCP tool published under the plugin's id | tooling |
+| `material` (also `lit-model`) | A material injecting into the engine's standard model, in the material language, compiled by the build and at run time | view |
+| `compute` | A compute step in the frame, one kernel placed where the hardware layer chooses and refused with a reason where nothing computes it | view |
+| `codec` | An image format of its own, read wherever the engine loads a texture | view |
+| `editor` | An editor plugin: a command, a menu entry with a key, a toolbar button and a tool mode; a dependency of an editor, never of a game | tooling |
+| `data` (also `wasm`) | A data plugin: a `.f3dplugin` document and the Wasm step module it names, loaded while the game runs | simulation |
 | `backend` | A graphics backend from `examples/flutter3d_backend_null`; not a `Flutter3dPlugin`, opened rather than installed | |
 
 Each plugin template writes a package with the `flutter3d_plugins:` marker
@@ -1450,9 +1482,14 @@ flutter3d_plugins:
 - **Frozen within 1.x:** the namespace rules and the reserved areas,
   namespaces and schemes; the meaning of a manifest field; the shape of
   every hook (a context object, or the one value `hookValueParameters`
-  allows); the frame resources' encodings; the shader ABI's recorded
-  lines; the reserved block names and the material share of the binding
-  budget; the light row and the plugin light codes; the Wasm imports of
-  ABI 1 and 2 and the saved-state shape.
+  allows); the encodings of the frame resources CONTRACTS marks frozen;
+  the shader ABI's recorded lines; the reserved block names and the
+  material share of the binding budget; the light row and the plugin light
+  codes; the Wasm imports of ABIs 1 to 3 and the saved-state shape.
+- **Moved with a number in a minor:** the encoding of a frame resource
+  CONTRACTS marks not frozen. Each such resource carries an encoding
+  revision, starting at 1, and a minor that changes what the resource
+  holds moves it; a node that reads one checks the revision and declines
+  on one it does not know, rather than reading the new layout as the old.
 - **A plugin written against `PluginApiVersion(1, 0)` installs on every
   1.x engine.**

@@ -12,6 +12,14 @@
 - **`plugin.conformance` no longer says it only reads.** It runs the
   plugin's tests, which write `<package>.conformance.json` and run the
   plugin's own code, so it is hinted `openWorld` and not `readOnly`.
+- **Every plugin template lists `flutter3d_lints`.** Only the genre,
+  element and data templates did, so a render step, a compute step, a
+  codec, a material or an effect, all of which depend on `flutter3d_core`,
+  could import its `src/` or `internal.dart` with nothing said, and break
+  on the minor that moves the file. Every kind, the backend included, now
+  gets `avoid_engine_internal_imports` and `hide_flutter_matrix4`; the
+  determinism rules stay on only for the kinds that step. The constraint
+  comes from `templateConstraints` like every other one a template writes.
 - **`migrate` moves every package of the engine's family to its pin.** A
   package an older table named off the engine's number and the newest
   does not (`pad_input`, at 0.5 at 0.8) is moved to the engine's

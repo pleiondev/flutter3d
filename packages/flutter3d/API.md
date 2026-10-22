@@ -492,7 +492,7 @@ you; a server or a test makes one by hand.
 | Member | What it does |
 |---|---|
 | `EngineLoop({input, world, timing, plugins, registries, materials, backend, profile, determinismCheck, catchUp, longestFrameSeconds, ...})` | Makes the loop and installs its plugins |
-| `addSystem(name, phase, system, {after, before})` | A system (`LoopSystem`, handed a `LoopContext`) in a phase, ordered by name |
+| `addSystem(name, phase, system, {settings})` | A system (`LoopSystem`, handed a `LoopContext`) in a phase; `settings` is a `SystemSettings` (`after`, `before` by system name, and the `reads` and `writes` the unordered-pair check reads) |
 | `addPhase(phase, {after, before})`, `addAssimilation(...)` | A phase of your own; a stage that turns external readings into world state |
 | `frame(dt)`, `frameAtVsync(vsync)` | One displayed frame: runs the steps the time source says are due, then the frame phases |
 | `runSteps(count)` | Steps without a clock |

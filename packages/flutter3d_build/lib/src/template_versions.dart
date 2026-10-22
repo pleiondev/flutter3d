@@ -23,6 +23,9 @@ const Map<String, String> templateConstraints = <String, String>{
   'flutter3d_fields': '^1.0.0-rc.1',
   'flutter3d_foundation': '^1.0.0-rc.1',
   'flutter3d_hardware': '^1.0.0-rc.1',
+  // The analysis server plugin a plugin template lists in its
+  // analysis_options.yaml, rather than a dependency in its pubspec.
+  'flutter3d_lints': '^1.0.0-rc.1',
   'flutter3d_plugin_api': '^1.0.0-rc.1',
   'flutter3d_plugin_runtime': '^1.0.0-rc.1',
   'flutter3d_shaders': '^1.0.0-rc.1',

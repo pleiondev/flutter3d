@@ -13,9 +13,34 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter3d_build/flutter3d_build.dart';
+import 'package:flutter3d_build/src/template_versions.dart';
 import 'package:test/test.dart';
 
 const String _name = 'my_glow';
+
+/// The `flutter3d_lints` rules about code a fixed step runs.
+const List<String> _stepRules = <String>[
+  'step_reads_no_clock',
+  'step_takes_seeded_random',
+  'step_uses_portable_math',
+  'step_prefixes_dart_math',
+];
+
+/// Holds a template's [options] to the lints plugin at the table's
+/// constraint, with the step rules on only where the package [steps].
+void _expectLints(String options, {required bool steps}) {
+  // Mutation: give the lints only to the kinds that step. A render step
+  // importing `flutter3d_core`'s `src/` goes unreported, and the minor that
+  // moves the file breaks it.
+  expect(options, contains('flutter3d_lints'));
+  // Mutation: write the constraint as a literal again.
+  expect(options, contains(templateConstraints['flutter3d_lints']));
+  // Mutation: leave the step rules on everywhere. A view plugin would be
+  // held to rules about a step it never runs in.
+  for (final rule in _stepRules) {
+    expect(options.contains('$rule: false'), !steps, reason: rule);
+  }
+}
 
 /// Writes [files] as a package beside an application depending on it, with
 /// a package config naming both, and runs discovery from the application.
@@ -123,14 +148,12 @@ void main() {
         expect(library, contains("'budget'"));
       });
 
-      test('$kind carries the lints plugin only where it steps', () {
-        // Mutation: add the `plugins:` block to every kind. A view plugin
-        // would be held to rules about a step it never runs in.
-        final options = pluginTemplate(
-          name: _name,
-          kind: kind,
-        )['analysis_options.yaml']!;
-        expect(options.contains('flutter3d_lints'), kind.simulates);
+      test('$kind carries the lints plugin, with the step rules only where '
+          'it steps', () {
+        _expectLints(
+          pluginTemplate(name: _name, kind: kind)['analysis_options.yaml']!,
+          steps: kind.simulates,
+        );
       });
 
       test('$kind puts no tool into the game that ships it', () {
@@ -314,6 +337,16 @@ void main() {
               'null as {{label}} and nullSection as {{lowerStem}}Section',
         );
       }
+    });
+
+    test('carries the lints plugin without the step rules', () {
+      _expectLints(
+        pluginTemplate(
+          name: 'my_vulkan',
+          kind: PluginKind.backend,
+        )['analysis_options.yaml']!,
+        steps: false,
+      );
     });
 
     test('names its classes and files after the package', () {
