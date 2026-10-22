@@ -51,6 +51,8 @@ An update is `rename a -> b`, `scale a <factor>` or `remove a`, under the versio
 
 ## What a source holds
 
+**Not in the language yet.** Four inputs that effects often ask for come in rc.3: a built-in `time` (today a `uniform float time` that the application sets each frame, as `Kelp` above does), the camera's position and direction in the vertex block, uniform arrays, and `sampleDepth` for reading the scene's depth at a point other than the fragment's own. Writing depth from a fragment (`out depth`) and loops come in 1.x. A stage that needs a loop today is a [computed texture](#computed-textures) lowered to the kernel language, which has them, on the backends that run compute.
+
 A source is one of three kinds, each named by the word it opens with:
 
 | Kind | Opens with | Bodies | Becomes |
@@ -68,6 +70,23 @@ Every kind takes declarations:
 ## Surfaces
 
 The `fragment` body returns a `vec4`: the light the surface gives off in rgb, and its opacity in a. It reads the surface as `ReadSurface` left it: `albedo`, `alpha`, `normal`, `view`, `nDotV`, `metallic`, `roughness`, `occlusion`, `emissive`, `ambient`, `uv`, `world` and `instance`. `normal` and `view` are unit vectors in scene space, whose axes are the world's (it is offset from the world by `Scene.origin` and never turned): `normal` points out of the side being drawn, so a back face reads it turned round, and `view` points from the surface to the camera. `world` is the fragment's position in the same space, so `normal.y` is how much a surface faces up whatever the camera does.
+
+That is enough for a 3D-printing preview that marks overhangs: faces that point down more steeply than the printer can bridge without supports. The test is one comparison against the normal, and the mark is drawn over the lit surface:
+
+```f3dmat
+f3dmat 2
+material Overhang {
+  uniform vec3 mark = vec3(0.9, 0.15, 0.1);
+  uniform float limit = 0.7071;
+  light { return albedo * nDotL; }
+  fragment {
+    let facingDown = step(limit, 0.0 - normal.y);
+    return vec4(mix(lit, mark, facingDown), alpha);
+  }
+}
+```
+
+`limit` is the cosine of the steepest overhang allowed, measured from straight down: 0.7071 is 45 degrees, the usual figure for plastic. Set the model's up axis to the printer's Z before drawing, since `normal` is in scene space. The bed itself faces down too, so lift the model a little or exclude faces at its lowest height in your own check. A smooth band rather than a hard edge is `smoothstep(limit - 0.05, limit + 0.05, 0.0 - normal.y)`.
 
 ### The light hooks
 

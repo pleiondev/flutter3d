@@ -92,9 +92,79 @@ rebuilding rather than rewiring, and report what that cost: faces that stopped
 being polygons, walls between two solids that have become one, and edges that
 came out with a third face on them.
 
-What comes next is in `doc/model-editor-plan.md`: selections, loop cuts,
-dissolves, modifiers, and the operations that edit in place rather than
-rebuilding.
+## Booleans
+
+`booleanUnion`, `booleanSubtract` and `booleanIntersect` combine two closed
+meshes, and `booleanOp` takes the operation as a `CsgOperation` value when it
+comes from a saved setting. They split each solid's polygons against a binary
+space partition of the other and keep what lands on the right side, which is
+the classic BSP recipe.
+
+```dart
+final block = EditMesh.cuboid(size: Vector3(2, 1, 1));
+final hole = EditMesh.cuboid(size: Vector3(0.4, 2, 0.4));
+
+final result = booleanSubtract(block, hole);
+if (result != null) {
+  print(result.mesh.signedVolume); // 2 − 0.16 = 1.84 cubic metres
+  result.warnings.forEach(print);
+}
+```
+
+A few things are worth knowing before you hand one a real model:
+
+- **Null means "no answer", not an error.** A boolean returns null when the
+  two inputs together have more than `maxPolygons` triangles (200 000 by
+  default), when the split pieces grow past that, or when nothing is left,
+  as with an intersection of two solids that do not touch.
+- **The tolerance is worked out for you.** A vertex within a millionth of
+  the two meshes' combined size of a cutting plane counts as lying on it.
+  Faces flush with the other solid's surface are kept or dropped by which
+  way they face, and `CsgResult.warnings` says how many there were, because
+  such a face has two defensible answers.
+- **The volume is right, the mesh is not always watertight.** Where a cut
+  splits one of two triangles sharing an edge, the result has a T-junction,
+  so `eulerCharacteristic` may not be 2 even though `signedVolume` is
+  correct. The block above comes out at 1.84 with an Euler characteristic
+  of −6, and `MeshChecks` lists the cut edges as boundary edges. Closing
+  them is still open work, so do not hand a boolean's result straight to a
+  printer that expects a closed shell.
+- **Open or inside-out input gives a wrong answer, not a refusal.** The BSP
+  decides inside and outside by face direction, so run `MeshChecks` on both
+  inputs first if they came from a file.
+
+The same operation as a step that is evaluated again whenever its inputs
+change is `BooleanModifier`, one of the modifiers next to `ArrayModifier`,
+`MirrorModifier`, `SmoothModifier` and `SubdivisionModifier`. A
+`ModifierStack` folds them over a base mesh and keeps the last result while
+the base and the operands are the same objects. The boolean's second mesh
+belongs to another object, so it is passed in by id through
+`ModifierContext.operands`, together with the matrix that places it in the
+base mesh's space:
+
+```dart
+final stack = ModifierStack(<Modifier>[
+  BooleanModifier(
+    operation: CsgOperation.subtract,
+    operandId: 7,
+    operandTransform: Matrix4.translationValues(0.5, 0, 0),
+  ),
+]);
+final shown = stack.evaluate(block, ModifierContext(operands: {7: hole}));
+```
+
+An id with no entry passes the base through unchanged, so an application
+that finds two objects cutting each other breaks the cycle by leaving one
+out. A boolean on a big mesh takes long enough to drop frames, so run it
+through `editInIsolate`. On the web there are no isolates, so it runs on the
+UI thread and says so. Moving that work off the UI thread on the web is
+planned for 1.x.
+
+## What comes next
+
+What comes next is in `doc/model-editor-plan.md`: the operations that edit
+in place rather than rebuilding, and closing the T-junctions a boolean
+leaves.
 
 ## Licence
 

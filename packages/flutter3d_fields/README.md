@@ -56,6 +56,15 @@ A `FieldDeclaration` says, before anything writes a value:
 - **who writes it and who reads it**: one writer and any number of readers,
   each a step on a `FieldSide` (`simulation`, `frame`, `audio`) by name.
 
+The grid is axis-aligned and its cells are cubes: `cellSize` is the spacing
+on all three axes. A scan with 0.7 mm pixels and 2.5 mm slices, or a grid
+turned to follow a building, does not fit that yet. Per-axis spacing and an
+orientation come with volumes in 1.x, as additions to `FieldTransform`. A
+transform that uses them will throw from `cellSize`, so code written
+against 1.0 fails loudly on such a field instead of sampling it in the
+wrong place. Until then, resample anisotropic data to cubic cells when you
+fill the field, or keep the real spacing beside it in your own code.
+
 A host field is the simulation's: the loop makes its values, puts it in
 its snapshots once a running subsystem writes it, and publishes a copy at
 the end of every step for the frame and for audio. A field on a device is

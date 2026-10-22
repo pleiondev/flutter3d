@@ -196,6 +196,25 @@ attributes and say where they went.
 | `ArrayMesh` data inside a Godot scene, CSG | Save the mesh as glTF, bake the CSG. |
 | Unity's capsule, plane and quad | Drawn as a cylinder and thin boxes. |
 
+## Formats the engine does not read {#not-read}
+
+Neither the converter nor the loader reads the formats below in 1.0, and readers for them are not planned inside the engine. Each belongs to one field, has a specification the size of a book, or both, so readers for them are planned as extension packages outside the engine, as the education and physics pieces already are. Until one exists, you have two routes: convert to glTF with the field's own tool, or write a decoder.
+
+| Format | Field | Today |
+|---|---|---|
+| 3MF | 3D printing | Export STL or glTF from the slicer. STL is read and written ([assets](/core/assets/#stl)) |
+| IFC, STEP | Building and CAD | Tessellate to glTF with IfcOpenShell or the CAD tool's exporter. Element ids can travel as glTF `extras`, which `ModelInstance.extrasOf` reads |
+| PDB, mmCIF | Molecules | Parse the atoms in Dart and draw them with [instancing](/core/rendering/#instancing); bonds and ribbons are [tubes](/core/geometry/#a-tube-along-a-curve) |
+| DICOM | Medical imaging | Decode slices with a DICOM library and fill a [field](https://pub.dev/packages/flutter3d_fields) or a texture. Volume rendering comes in 1.x |
+| URDF, COLLADA | Robotics | Convert the meshes to glTF and build the joint tree as scene nodes from the URDF's XML |
+| VTK, EnSight, CGNS | Simulation results | Export the surface with values per vertex and colour it by data ([colours that are data](/core/rendering/#colours-that-are-data)) |
+| LAZ, E57, COPC | Point clouds and scans | Point clouds are not drawn in rc.2; a point cloud node comes in rc.3. A splat capture is read ([splats](/core/assets/#splats)) |
+| 3D Tiles, terrain DEMs | Geospatial | Globes, tiles and elevation models come in 1.x. Today, a local area in metres around a `GeoOrigin` |
+
+**Writing a decoder is the supported way in.** A `ModelDecoder` turns bytes into the same `ModelDocument` every built-in format produces, so a model in your format goes through the cache, instancing, picking and the converter's report like any other. It can page through a file too large to read at once ([a format of your own](/core/assets/#a-format-of-your-own)), and a plugin registers it with `addModelDecoder` so every load in the app finds it. An extension package for one of the formats above will be exactly that: a decoder in a package of its own.
+
+Two outputs people ask about are not in the engine either: animated GIF or WebP export of a turntable (capture frames with `capturePhoto` and encode them with an image package), and 3D text extruded from a font (build the outline into a mesh yourself, or model the lettering and load it). Flat text and labels that face the camera come in rc.3.
+
 ## External tools
 
 | Tool | For | Install |

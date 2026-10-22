@@ -94,6 +94,77 @@ final MeshData data = builder.build();
 
 Attributes absent from the layout are silently ignored, which lets one piece of generator code build for several layouts. Attributes the layout *declares* but the caller does not supply get a **neutral** value instead of zero, because a zero vertex colour multiplies the surface to black and a zero tangent yields a degenerate TBN full of NaN.
 
+### Walls from a floor plan
+
+A room planner has an outline, not a model. The walls are one quad per edge of the outline, raised to the ceiling height, and `MeshBuilder` makes them in a dozen lines:
+
+```dart
+MeshData wallsFromPlan(List<Vector2> outline, {double height = 2.7}) {
+  final builder = MeshBuilder(VertexLayout.standard);
+  var along = 0.0; // metres of wall so far, so the texture runs on round corners
+  for (var i = 0; i < outline.length; i++) {
+    final p = outline[i];
+    final q = outline[(i + 1) % outline.length];
+    final length = p.distanceTo(q);
+    final normal = Vector3(-(q.y - p.y), 0, q.x - p.x).normalized();
+    Vector3 at(Vector2 point, double y) => Vector3(point.x, y, point.y);
+    final a = builder.addVertex(position: at(p, 0), normal: normal, texcoord: Vector2(along, 0));
+    final b = builder.addVertex(position: at(q, 0), normal: normal, texcoord: Vector2(along + length, 0));
+    final c = builder.addVertex(position: at(q, height), normal: normal, texcoord: Vector2(along + length, height));
+    final d = builder.addVertex(position: at(p, height), normal: normal, texcoord: Vector2(along, height));
+    builder
+      ..addTriangle(a, b, c)
+      ..addTriangle(a, c, d);
+    along += length;
+  }
+  return builder.build();
+}
+```
+
+The plan's `x` is the scene's X and its `y` is the scene's Z. Walk the outline so the room is on your right, standing on the floor, and the walls face into it, which is what a camera inside the room needs. Walk it the other way for a building seen from outside, or give the material `doubleSided: true` for both. Each wall has its own four vertices, so the corners stay sharp. A door or a window is a gap: split that wall's quad around the opening, or cut a box out of the wall with the booleans in [`flutter3d_mesh`](https://pub.dev/packages/flutter3d_mesh). For a solid block per floor, as in a dollhouse view, `EditMesh.fromFaces` with the outline as one face and `extrudeFaces` gives the floor, the walls and the ceiling as one closed mesh.
+
+### A tube along a curve
+
+There is no sweep helper in 1.0. A tube along a path (a molecule's backbone, a cable, a pipe) is a ring of vertices at each point of the path, turned to follow it, with the rings joined by quads. The one subtle part is the ring's orientation. Carry one normal along the path and straighten it at each point, instead of building a fresh frame from the curve, or the tube twists where the curve straightens out:
+
+```dart
+import 'dart:math' as math;
+
+MeshData tube(List<Vector3> path, {double radius = 0.1, int sides = 12}) {
+  final builder = MeshBuilder(VertexLayout.standard);
+  final first = path[1] - path[0];
+  var normal = first.cross(first.x.abs() < 0.9 ? Vector3(1, 0, 0) : Vector3(0, 1, 0)).normalized();
+  for (var i = 0; i < path.length; i++) {
+    final ahead = path[math.min(i + 1, path.length - 1)];
+    final behind = path[math.max(i - 1, 0)];
+    final tangent = (ahead - behind).normalized();
+    normal = (normal - tangent * normal.dot(tangent)).normalized();
+    final binormal = tangent.cross(normal);
+    for (var s = 0; s <= sides; s++) {
+      final angle = 2 * math.pi * s / sides;
+      final out = normal * math.cos(angle) + binormal * math.sin(angle);
+      builder.addVertex(
+        position: path[i] + out * radius,
+        normal: out,
+        texcoord: Vector2(s / sides, i / (path.length - 1)),
+      );
+    }
+  }
+  final ring = sides + 1;
+  for (var i = 0; i + 1 < path.length; i++) {
+    for (var s = 0; s < sides; s++) {
+      final a = i * ring + s;
+      builder
+        ..addTriangle(a, a + ring + 1, a + ring)
+        ..addTriangle(a, a + 1, a + ring + 1);
+    }
+  }
+  return builder.build();
+}
+```
+
+The ring repeats its first vertex at the end, so the texture wraps without a seam of stretched texels. A flat ribbon, the cartoon view of a protein, is the same loop with two vertices across the path instead of a ring, offset along `binormal`, and a radius that varies along the path is one more parameter. A path with few points looks faceted; resample it along a spline first. A path that doubles back on itself in one step has no tangent there, so drop repeated points.
+
 ## MeshData and the GPU
 
 ```dart
@@ -174,7 +245,7 @@ A material with no normal map is bound the engine's flat-normal texture; one wit
 <p><code>setDepthWrite(false)</code> did nothing until Flutter 3.47, so additive particles occluded each other on two backends out of three. The software backend mirrored the bug on purpose to stay comparable; the full account is in <a href="/core/backends/#semantics">the backend contract</a>.</p>
 </div>
 
-### Lines a given number of pixels wide
+### Lines a given number of pixels wide {#lines}
 
 A route on a map, a ship's track or a graph's curve is a band the vertex stage widens on screen, so it stays the same width in pixels however far away it is. `buildPolyline` makes the mesh, one draw for the whole line with the elbows joined, and `RenderMaterial.polyline()` draws it:
 
@@ -193,6 +264,39 @@ final route = MeshNode(
 ```
 
 Made without a size, the material widens the line against the pixel size of the view it is drawn into at each draw, so a resize or a second view of another size keeps the width with nothing written. `viewportWidth` and `viewportHeight`, both or neither, hold it to a target of the application's instead, and `polylineViewport` is where a new size goes then. The material is double-sided, because half of any route faces away from the camera, and has no depth bias: lift a line laid exactly on the ground a little, or the ground hides it in patches.
+
+**Many separate lines are still one draw.** One polyline is one connected band, so a grid of separate lines is many polylines merged into one mesh with `MeshData.merge`:
+
+```dart
+final gray = LinearColor(0.35, 0.35, 0.35);
+final grid = MeshData.merge(<MeshData>[
+  for (var i = -10; i <= 10; i++) ...<MeshData>[
+    buildPolyline(<Vector3>[Vector3(i.toDouble(), 0.002, -10), Vector3(i.toDouble(), 0.002, 10)], width: 1, color: gray),
+    buildPolyline(<Vector3>[Vector3(-10, 0.002, i.toDouble()), Vector3(10, 0.002, i.toDouble())], width: 1, color: gray),
+  ],
+]);
+final floorGrid = MeshNode(DeviceMesh.upload(device, grid), RenderMaterial.polyline());
+```
+
+The same goes for axis guides (three lines in red, green and blue from a point) or a snapping guide along an edge. A `closed: true` polyline makes a ring. These lines sit in the scene, are hidden by what stands in front of them and stay where they are until you change them.
+
+**Lines that change every frame, drawn over everything.** A guide that follows the pointer, a measuring line while it is dragged, or a skeleton drawn as bones does not need a mesh. `renderer.addDebugLines` is called every frame and draws one-pixel lines after tone mapping, on top of the picture. They show through the model, which is what a skeleton inside a body needs, and they cost nothing while nothing is registered. Despite the name, it is not limited to debug builds:
+
+```dart
+final skeleton = instance.skeletons.first;
+final bones = renderer.addDebugLines((lines) {
+  for (final joint in skeleton.joints) {
+    final parent = joint.parent;
+    if (parent == null || !skeleton.joints.contains(parent)) continue;
+    lines.addLine(parent.readScenePosition(), joint.readScenePosition(), LinearColor.white);
+  }
+});
+// bones.cancel() when the view goes, or the lines stay
+```
+
+The joints are scene nodes that the clip moves, so the lines follow the animation without extra work. `RenderSettings(debug: DebugDrawSettings(skeletons: true))` draws the built-in version, an octahedron per bone, for every skinned mesh in the scene. Handles you drag, rather than lines you look at, are in `flutter3d_editor_core`.
+
+**What lines do not do yet.** A line set from a file (glTF `LINES`), drawing part of a line by range (`drawRange`), outlining a mesh's hard edges (`EdgeSettings`), and built-in dashes or a colour map with a legend along a line all come in rc.3. Until then, a dashed route is a merged list of short polylines, and a line coloured by data uses `colors` with the table from [Colours that are data](/core/rendering/#colours-that-are-data).
 
 ### Procedural textures
 

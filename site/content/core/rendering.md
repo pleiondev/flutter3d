@@ -94,6 +94,8 @@ final view = CameraView(camera: camera)
 <p><code>Viewport</code> and <code>Scissor</code> default to a <strong>zero-sized</strong> rect and the API does not complain about drawing into one. The symptom is a black viewport with no errors at all. Both are set explicitly every frame.</p>
 </div>
 
+**A view can be see-through.** Where the frame's alpha is below one, the widget behind the view shows through: a product over a page, a model over a camera preview or a map. The frame is presented premultiplied on every presenter (Impeller, WebGL2, WebGPU and the software one), so a transparent background is a clear colour of nought in all four channels, `LinearColor(0, 0, 0, 0)` on the view or on `Scene3D(clearColor:)`, and an antialiased edge blends with what is behind it without a dark fringe. A translucent clear colour is written as given, so give it premultiplied. The cookbook's [`see_through_view.dart`](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook/lib/see_through_view.dart) puts a box over a coloured page that stands in for a camera picture. A capture is opaque either way ([below](#exporting-beside-a-live-preview)).
+
 ## Sorting, and why the pipeline is the high-order key
 
 Every shader is a separate `RenderPipeline`, and switching pipelines is the most expensive state change in a pass. So the render list sorts on the pipeline first and the material second, and depth only inside those.
@@ -264,6 +266,70 @@ final plotView = ViewSettings(settings: const RenderSettings().dataColors());
 
 The material has to say the colour without lighting it: `LightingModel.unlit`, or the cookbook's [`colour_by_data.dart`](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook/lib/colour_by_data.dart), which writes each vertex's value as a coordinate into a two-texel table and holds the read-back colours to the table's ends.
 
+**Window and level are the table's input range.** A CT or an MRI viewer shows a slab of values, not all of them: the *level* is the value at the middle of the table and the *window* is how wide a range the table spreads over. Everything below the window is the table's first colour, and everything above is its last. In the recipe that is the coordinate written for each value:
+
+```dart
+double tableCoordinate(double value, {required double level, required double window}) {
+  final t = ((value - level) / window + 0.5).clamp(0.0, 1.0);
+  return 0.25 + 0.5 * t; // the centres of a two-texel table; for n texels, (0.5 + t * (n - 1)) / n
+}
+```
+
+A soft-tissue window on a CT is about level 40, window 400 Hounsfield units, and a bone window about 400 and 1800. Changing either means writing the coordinates again and handing them to the mesh with `overwriteVertices`. That is fine for a slider someone lets go of. For a drag that moves the window every frame, keep the raw value in the vertex and do the mapping in a material of your own, with the level and the window as two uniforms ([the material language](/reference/material-language/)). A grey ramp in 8-bit texels has 256 steps across the window, which is what a display shows anyway, and narrowing the window spends those steps on fewer values.
+
+**Print colour is converted outside the engine.** The engine draws RGB: linear light inside, sRGB bytes out of `capturePhoto`. It has no CMYK target and reads no ICC profile. A packaging or print workflow renders the still at print size and converts the rows to CMYK with the printer's profile, in the app (LittleCMS through FFI, for example) or on the server that sends the job. Where a printed colour must match a swatch, draw that part unlit and capture with `dataColors()`, so the tone curve and the exposure do not move it:
+
+```dart
+await capturePhoto(
+  renderer: exporter,
+  scene: scene,
+  camera: shot,
+  width: 3508, // A4 landscape at 300 dpi
+  height: 2480,
+  settings: const RenderSettings().dataColors(),
+  onRows: (rows) => toCmyk.add(rows.bytes), // your ICC conversion, strip by strip
+);
+```
+
+For a proof on screen, go the other way: convert the brand's CMYK values to sRGB with the same profile once, and give those to the materials. A colour outside the printer's gamut still shows on screen, so a proof that must warn about that has to check the converted values itself.
+
+### Colour for every reader
+
+**Light and dark.** The view's background is the clear colour, so follow the platform's brightness with it the way the rest of the app does. Remember that it is linear light, so convert from the sRGB value a designer gives you:
+
+```dart
+final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+final background = dark
+    ? LinearColor.fromSrgb(0.07, 0.07, 0.08)
+    : LinearColor.fromSrgb(0.96, 0.96, 0.97);
+// Scene3D(clearColor: background, children: ...)
+```
+
+**High contrast.** `RenderSettings.highContrast` is not limited to games. It flattens texture inside surfaces, drains the picture toward grey, pushes the tones apart and outlines every edge, and it rings each node that has a `MeshNode.outlineColor` in that colour, so the colour left in the frame is the colour you marked. Read the platform's own setting for it:
+
+```dart
+final contrast = RenderSettings(
+  highContrast: HighContrastSettings(enabled: MediaQuery.highContrastOf(context)),
+);
+```
+
+It costs the frame its multisampling, and because it drains colour it works against a heat map. Use it for a model viewer or a configurator. For a data plot, keep the plot's colours and make the table itself readable instead.
+
+**Colour vision.** About one man in twelve does not tell red from green. `ColorVision.confusions` checks a palette before anybody sees it: it answers the pairs that someone missing a cone would see as nearly the same colour, which belongs in a test beside the legend:
+
+```dart
+final clashes = ColorVision.confusions(<String, RgbTriple>{
+  'normal': const RgbTriple(r: 0.20, g: 0.65, b: 0.30),
+  'warning': const RgbTriple(r: 0.90, g: 0.60, b: 0.10),
+  'fault': const RgbTriple(r: 0.85, g: 0.20, b: 0.15),
+});
+for (final clash in clashes) {
+  print('${clash.a} and ${clash.b} look alike to ${clash.by}');
+}
+```
+
+The fix for a clash is a second cue, such as a pattern, a letter or a brightness step, or a table made to be read by everyone (viridis or cividis rather than a rainbow). `ColorVision.correct(ColorVisionDeficiency.deutan).upload(device)` makes a colour table that corrects the whole picture after the tone map, through `LookSettings(lut:)`; `ColorVision.simulate` shows you the picture as someone with that deficiency sees it. A correction moves every colour, the data colours included, so on a plot the legend no longer matches unless it is corrected too. In a game, `flutter3d_game` keeps the player's choice in its settings (`colorVisionOf`) and hands the table to the look through `ColorVisionLook`.
+
 ### Auto exposure
 
 The frame can set its own exposure. With it on, a small pass writes the lit scene's log luminance into a 64×64 eight-bit target, the device reads the bytes back without waiting for the GPU, and the composite exposes the *next* frame with what the meter answered, adapted at a rate rather than at once.
@@ -342,6 +408,8 @@ const BloomSettings(
 ## Shadows
 
 The shadow pass is a render view whose camera is the light, with an orthographic volume fitted to the scene. Depth goes into a **colour** target, because depth textures cannot be sampled on this platform. The sun records both faces of every caster (`directionalCasterFaces`, since 0.8.2), so a room's inside corners do not leak light and a one-sided wall still casts; a lamp's cube map records the back faces (`casterFaces`). The lookup is PCF 3×3 with both a depth bias and a normal offset.
+
+The sun, spot lights and point lights cast. A rectangle (area) light lights its panel's whole shape but casts no shadow in rc.2; soft shadows from area lights come in rc.3. Until then, a point light at the panel's centre with `castsShadow` on and its own intensity turned down stands in for the shadow.
 
 ### Cascades
 
@@ -456,6 +524,8 @@ RenderSettings(
 
 The alpha is a **depth along the view axis in world metres**, not a window depth, and the difference shows on screen. The attachment is `r16g16b16a16Float` on every backend, and a window depth spends almost the whole of its `[0, 1]` on the first few metres: past twenty, its half-float steps are wider than half a metre, so a wall at twenty and one at twenty and a half store the same number. Both passes that read this buffer decide occlusion by subtracting two of them, and the rounding decided whole bands of the picture at once: vertical stripes along the lines of equal depth, in every scene with a wall in it. Metres are uniform: half a metre at twenty and half a metre at one look the same to the format. Both numbers are measured in `flutter3d/test/surface_depth_test.dart`.
 
+**Half-float metres have a ceiling.** The largest half float is 65 504, so the buffer's depth stops at about 65 km, and at 10 km it steps by about eight metres. The picture itself is not limited by this, since the depth test uses the depth buffer. What it limits is everything that reads this buffer: ambient occlusion, screen-space reflections, depth of field, fog, outlines, Hi-Z culling and a material's `sceneDepth`. A terrain seen from an aircraft or a planet seen from orbit draws correctly, but those effects get coarse or flat in the distance. Keep them for the near scene, or bring the far scene closer with a scale of your own. A 32-bit depth in this buffer comes in rc.3. A floating origin (`originShift`, [above](#render-views)) keeps vertex positions precise, but it does not change this ceiling, because the distance is measured from the camera.
+
 Reconstructing a point from that depth is a ray crossing a plane rather than a matrix multiply, so the reading passes are handed the camera position and the direction it looks alongside the inverse matrix. **Both ends of the pixel's ray are unprojected**, rather than starting it at the camera: an orthographic camera's rays are parallel and meet nowhere, so a reconstruction anchored at the camera position is right on a perspective camera and wrong on an isometric scene, with nothing reported. `viewAxisOf` reads the same axis out of a matrix for the places that have one and no camera: a frame graph contributor, a reflection probe's faces.
 
 The shaders write it either way, a pipeline may declare more outputs than its target has attachments, so the flag is purely whether anybody is listening. Whether it is *needed* is answered by the compiled frame graph instead of by a setting, because a setting cannot see what nodes an application registered: `CompiledFrameGraph.isConsumed(FrameResourceIds.surfaceBuffer)`.
@@ -561,6 +631,8 @@ One full-screen triangle, encoded inside the scene pass between the opaque half 
 
 The painted alternative is `SkyDome` with a `SkyGradient`, an inside-out sphere with the colours baked into its vertices. It needs no shader and, unlike a frame-wide setting, can differ per `CameraView`; what it cannot do is a sun disc, and fog eats it unless it stays small and follows the camera.
 
+**Photographed environments come in rc.3.** rc.2 does not read an `.hdr` or `.exr` panorama, so a studio HDRI is not yet one line. Also missing for now: turning the environment around the model, an equirectangular photo as the background, a video behind the scene, and named environment presets. What rc.2 has is the physical sky, the gradient, a cube texture you upload yourself as `cubemap`, a `ReflectionProbeNode` that captures the scene you built, and a see-through view ([above](#render-views)) for a photo or a video that Flutter draws behind the model.
+
 ## Reflection probes
 
 A metal reflects what is around it, and a sky is only what is around it outdoors. A `ReflectionProbeNode` is the scene seen from a point: six views drawn into the faces of a cube, convolved into a roughness chain on the device, and read by the physical model of every mesh near enough.
@@ -581,6 +653,8 @@ scene.add(probe);
 {{golden probe-car | A mirror ball and a brushed one over four coloured walls, reflecting them through a probe at the mirror: the walls captured into six cube faces, the chain filtered level by level on the device, the brushed ball reading a level and a half down.}}
 
 Two ways of keeping one current. Left alone, the six faces are captured together the first frame the probe is seen and then kept until `invalidate()` says the room changed: one per room at load, which is what a dungeon wants. One probe does that per frame and the rest wait their turn, so a crypt with four rooms stands over four frames instead of drawing twenty-four views of an unculled level in one; a probe still waiting binds nothing rather than an allocation nobody has drawn into, and the level goes on drawing every batch until the last of them stands. With `refreshFaceEveryFrame` one face is re-captured each frame, so the cube is six frames behind at worst and a frame costs one view of the scene plus the filter. That suits a car body reflecting the track going past, which is what the racing demo's player car does. A mesh takes the nearest probe whose `radius` reaches its centre, one per object and no blending, and falls back to the scene's environment where none does.
+
+A probe is read as though the room were infinitely far away, which is right for a car in the open and slightly off for a mirror close to a wall: the reflection does not shift as the surface moves across the room. Box-projected probes, which correct this for a room of known size, come in rc.3. Until then, a probe at the middle of the room and a modest `radius` keep the error small, and a flat mirror is better served by [planar reflections](#planar-reflections).
 
 A level asks for one with a `reflection_probe` entity (the [format's own word](/core/simulation/#the-level-format), which a game puts in its vocabulary with `ReflectionProbeKind`), and `LevelLoader` builds a kept probe where the entity stands; the dungeon's generators put one at the middle of every room. `isCaptured` says when every face stands, and a level with a visibility table applies it through `LoadedLevel.cull`, which holds the culler until then: a kept probe captured after the culler had hidden every room but the player's would be a picture of walls with nothing beyond them.
 
@@ -630,6 +704,8 @@ monitor.material = RenderMaterial(lighting: LightingModel.unlit, albedo: feed.te
 {{golden render-texture | The same props on the same floor, and a monitor on a stand showing what a second camera off to the left sees of them, drawn earlier in the same frame.}}
 
 It is drawn before the scene, so a material shows the picture in the frame it was taken. The texture holds sRGB bytes with the top of the picture in its first row on every backend, the way an uploaded image does, so it goes into an albedo or emissive slot like any picture: unlit, it shows what the camera saw; lit, it is lit again, like a printed photograph. The light is exposed as the screen's is and clipped, and tone mapping is left to the frame that shows it: `CameraViewSettings.exposure` left null takes the exposure of the view's own `settings`, or the frame's where it has none (`exposureIn(frame)` answers which), so a monitor shows the room as bright as the screen does. A number there replaces it. A texture view does not meter, so auto exposure does not reach it. `CameraViewSettings(refreshEveryFrame: false)` draws it once and then only after `invalidate()`. No post chain runs on it.
+
+**A dome or fisheye is not a built-in projection.** A camera is perspective or orthographic in 1.0. A planetarium's dome master, or any projection wider than about 120 degrees, is drawn the way dome software usually does it: five or six `CameraView.texture` views at 90 degrees, each a face of a cube around the eye, combined into the circle in a pass of your own, either a plugin's render step or offline from captured stills. That combining step is yours to write in rc.2. A panorama node that does it comes in 1.x.
 
 ## The look
 
@@ -852,6 +928,10 @@ RenderSettings(frameWorkBudget: Duration(milliseconds: 2)) // Duration.zero, the
 
 Each piece of work asks before it starts, and is allowed when what the frame has spent plus what a piece has lately been costing still fits, so the piece that would tip the allowance waits. The first piece of a frame always runs, so every queue drains even on a device too slow to fit one item. `Renderer.frameWorkBudget` reports what was spent, how many pieces ran and how many were told to wait.
 
+### How many lights a draw takes
+
+One draw is lit by eight lights (`LightNode.maxLights`), and up to 24 more are carried in the slots the clustered path reads (`LightNode.maxExtraLights`). A light past those 32 is dropped. `Scene.overflowingLights` counts every light past the first eight before a frame is drawn, the carried ones among them, so an answer above 24 means a scene is losing lights; an editor or a test warns on it. A building with forty lamps does not need forty lights: let every lamp's glass glow with an emissive material, which costs no light at all, and move a handful of real lights to the lamps nearest the camera as it moves. The cookbook's [`many_lamps.dart`](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook/lib/many_lamps.dart) does that with sixty lamps and eight lights, and keeps the overflow at zero.
+
 ### Adaptive quality
 
 `AdaptiveQuality` picks, every frame, the best-looking row of a `QualityTable` that fits a frame time. A row is a render scale (1, 0.85, 0.7, 0.6 or 0.5 of the application's own) and an effect tier (nought to three): each tier keeps three quarters, a half or a quarter of the samples and steps of the screen-space effects, the fog and the shafts, steps the temporal clip down one k-DOP size per tier and shrinks a nonzero `frameWorkBudget` the same way, and tiers two and three halve and quarter the shadow maps. A lever only reduces what the application set; it never switches on an effect that was off.
@@ -912,7 +992,7 @@ The parts to reach for when a frame looks wrong.
 | Tool | What it gives |
 |---|---|
 | `DebugDrawSettings` | Bounds, vertex normals, light gizmos, world axes and camera frusta, all drawn in **one** call |
-| `RenderSettings.highlighted` | Outlines a list of nodes, typically whatever picking last selected |
+| `RenderSettings.highlighted` | Outlines a list of nodes, typically whatever picking last selected. An instanced batch is one node, so it is outlined whole; picking and outlining one instance come in rc.3, and until then `setColor` on the chosen instance is the way to mark it |
 | `RenderSettings.wireframe` | Geometry without shading. Impeller only: neither the WebGL nor the software backend has a polygon mode, and a frame that asked for it comes back with `FrameResult.wireframeDeclined` set rather than filled triangles |
 | `showShadowMap` / `showSurfaceBuffer` | Composites a buffer instead of the scene |
 | `showVelocity` | The velocity buffer instead of the lit image, while the temporal resolve or motion blur is on. Only motion down and to the right shows, since a negative channel has nothing to light |
@@ -977,6 +1057,8 @@ Future<void> exportStill(Flutter3dEngine engine, CameraNode shot, IOSink sink) a
 The two renderers draw one `Scene` through two cameras, which is the arrangement the view-sharing test holds (`flutter3d_app/test/view_sharing_test.dart`: one scene under two views, each drawn through its own camera on one device). Give the export its own `CameraNode` rather than the view's, so the preview's orbit moving in the middle of a capture does not move the still. What the second renderer costs is its own targets at the tile size and its own pipelines, not a second device. Two captures on one renderer at once, or a capture sharing the view's renderer while the view draws, are not supported in 1.0.
 
 **The rows arrive as a `PhotoRows`**: `bytes`, RGBA with eight bits a channel, finished and opaque, `count` rows of the photo's `width` starting at row `top`, top to bottom. One value rather than three arguments so a minor can hand a block of rows more (a format, an alpha mode, a frame index) as fields, and a sink written against 1.0 reads the ones it did. The bytes are the sink's once handed over. A sink that writes them to a file strip by strip, as above or as `savePhoto` does onto a `PhotoShelf`, never holds the whole picture.
+
+**What a capture does not do yet.** Rows are opaque in rc.2, so a product shot with a transparent background for a web shop or a sticker needs a plain backdrop that you cut out afterwards; `PhotoAlpha.keep` for transparent stills comes in rc.3. There is no video or image-sequence export either. Calling `capturePhoto` once per frame of a clip, with the world stepped by a fixed time between calls, gives you numbered frames for an encoder of your choice, slowly. A `FrameSequence` exporter (with motion blur across a frame's exposure) comes in rc.3. A wider row format (16-bit or float rows for an HDR master) and two captures at once on one renderer are planned for 1.x.
 
 **A still for the screen is `capturePhotoImage`.** A thumbnail grid, a sticker picker or a share sheet wants a `ui.Image`, and a device's own frame image is Impeller's alone. This draws through `capturePhoto` on any device, the software rasteriser and WebGPU included, gathers the rows and decodes them once:
 
