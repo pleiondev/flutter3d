@@ -39,3 +39,9 @@ final class Board {
     breaker.onTrip = log;
   }
 }
+
+// A value that may be null, which cancelled where it was: the handler is
+// the method's to take, and the null a person's to turn into a cancel.
+void maybe(Fuse fuse, bool on, void Function(int amps) log) {
+  fuse.onBlow = on ? log : null;
+}

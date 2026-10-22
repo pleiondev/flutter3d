@@ -2,6 +2,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 
 import 'migration_rule.dart';
@@ -2309,7 +2310,12 @@ final class _Scan extends RecursiveAstVisitor<void> {
         assignment.leftHandSide == slot &&
         assignment.operator.type == TokenType.EQ) {
       final value = assignment.rightHandSide;
-      if (value is NullLiteral) {
+      // A null, or a value that may be one (`on ? draw : null`), cancelled:
+      // the method takes a handler, and what cancels is the `Registration`
+      // it answered, which a person keeps.
+      if (value is NullLiteral ||
+          _branchesOf(value).any((Expression b) => b is NullLiteral) ||
+          value.staticType?.nullabilitySuffix == NullabilitySuffix.question) {
         _add(rule, assignment);
         return;
       }

@@ -40,3 +40,10 @@ final class Board {
     breaker.listen(log);
   }
 }
+
+// A value that may be null, which cancelled where it was: the handler is
+// the method's to take, and the null a person's to turn into a cancel.
+void maybe(Fuse fuse, bool on, void Function(int amps) log) {
+  // TODO(flutter3d-1.0): `Fuse.onBlow` is the method `onBlow` in 1.0.0-rc.1, which takes the handler and answers a `Registration`. See https://flutter3d.pleion.dev/reference/migrating-to-1.0/#kinds-Fuse-onBlow
+  fuse.onBlow = on ? log : null;
+}
