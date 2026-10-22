@@ -337,10 +337,11 @@ List<String> unownedBreaks({
       // no library of the release exported (it reaches types through the
       // signatures that use them), a member whose line reads as it did, and
       // a member added with a body to a class an outsider can only extend.
-      if (member == null &&
-          !released.containsKey(change.subject) &&
+      // A type neither snapshot declares is one no library exports, on
+      // either side, whatever dart_apitool says of it or of its members.
+      if (!released.containsKey(change.subject) &&
           !declarations.containsKey(change.subject) &&
-          change.what.endsWith(' removed')) {
+          (member != null || change.what.endsWith(' removed'))) {
         continue;
       }
       if (member != null) {

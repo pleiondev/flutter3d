@@ -294,9 +294,18 @@ void main() {
     // A member added with a body to a base class, a type that reads the
     // same on both sides, a subtype's field a supertype's new getter widens
     // in dart_apitool's eyes only, a type no library of the release
-    // exported. Mutation: drop any of the four, and its subject is named.
+    // exported, and a member of a type no library exports on either side.
+    // Mutation: drop any of the five, and its subject is named.
     expect(
       _owedSince(<Map<String, Object?>>[
+        _node('Class RasterScratch', <Map<String, Object?>>[
+          _node('Method derivativesFor', <Map<String, Object?>>[
+            _change(
+              'Return type changed. (Float32List, Float32List) -> '
+              'ScreenDerivatives',
+            ),
+          ]),
+        ]),
         _node('Class RenderNode', <Map<String, Object?>>[
           _change('Field "isReady" added (required)'),
         ]),
