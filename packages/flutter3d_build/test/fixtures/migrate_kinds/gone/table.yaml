@@ -130,3 +130,17 @@ entries:
     kind: rewrite
     template: '{target}.settle()'
     imports: [package:flutter3d_kinds/stepping.dart]
+  - id: kinds-ringOnce
+    package: flutter3d_kinds
+    symbol: ringOnce
+    kind: manual
+    guidance: >-
+      It answers a `Subscription` where it answered a function: call its
+      `cancel` where the function was called.
+  - id: kinds-Bench-attach
+    package: flutter3d_kinds
+    symbol: Bench.attach
+    kind: manual
+    guidance: >-
+      It answers the `Subscription` that detaches the bench, where it
+      answered the bench.

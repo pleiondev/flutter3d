@@ -31,7 +31,9 @@
 //   gone function or a gone library's names, at each override of a type
 //   whose implementers have something to do, and at a creation of a
 //   constructor whose shape changed and each argument it lost or now takes
-//   in another type.
+//   in another type; at a call of a function or a method still there whose
+//   answer changed type, and at each read of the variable holding it that
+//   the new type does not fit where it goes (a record returned whole).
 import 'package:flutter3d_build/src/migrate/lints_table.dart';
 import 'package:test/test.dart';
 
@@ -86,6 +88,12 @@ void main() {
       'kinds-TankReading-level',
     ]);
     expect(manualOf(report), <String>[
+      // Mutation: leave a function still there out of the manual uses, or
+      // judge a read inside a record by itself, and the call or the
+      // record returned carries no word of what to write.
+      'kinds-ringOnce:7',
+      'kinds-Bench-attach:10',
+      'kinds-Bench-attach:11',
       'kinds-roster:5',
       'kinds-oldHelperGone:24',
       'kinds-roster:25',

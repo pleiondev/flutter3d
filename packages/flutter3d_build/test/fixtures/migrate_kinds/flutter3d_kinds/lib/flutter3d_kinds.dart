@@ -485,3 +485,16 @@ Spot? spotNear(int id) => null;
 Spot spotAt(int id) => Spot(x: id.toDouble(), y: 0);
 
 int frameArea(Frame frame) => frame.width * frame.height;
+
+// ------------------------------------------------------- held answers
+// 0.8: `void Function() ringOnce()`, which answered the function that
+// stopped the ringing; a `Subscription` since. And `Bench attach()` of a
+// `Bench`, which answered the bench; the `Subscription` that detaches it
+// since.
+
+Subscription ringOnce() => Subscription(() {});
+
+final class Bench {
+  Bench();
+  Subscription attach() => Subscription(() {});
+}

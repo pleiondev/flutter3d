@@ -431,6 +431,14 @@ final class _Scan extends RecursiveAstVisitor<void> {
         }
         if (element is InterfaceElement || element is TypeAliasElement) {
           if (_ownedAs(element, rule)) _add(rule, node);
+        } else if (element is TopLevelFunctionElement) {
+          // A function still there whose answer or parameters changed
+          // (`replayAfterHotSwap` answers a `Registration`): its call, and
+          // each read of what it answered that the new type does not fit.
+          if (_ownedAs(element, rule)) {
+            _add(rule, node);
+            _readsOfHeldAnswer(node, rule);
+          }
         } else if (element == null && !_isQualifiedMember(node)) {
           // Gone: a function or a class nothing declares any more, named
           // where a value is.
@@ -597,7 +605,11 @@ final class _Scan extends RecursiveAstVisitor<void> {
             if (todo || keptNothing) _addTodo(rule, node);
           case null:
             _add(rule, node);
-            if (rule.awaits) _readsOfHeldFuture(node, rule);
+            if (rule.awaits) {
+              _readsOfHeldFuture(node, rule);
+            } else {
+              _readsOfHeldAnswer(node, rule);
+            }
         }
         if (keptNothing) _readsOfHeldFuture(node, rule);
       }
@@ -901,6 +913,46 @@ final class _Scan extends RecursiveAstVisitor<void> {
     final body = variable.thisOrAncestorOfType<FunctionBody>();
     if (element == null || body == null) return;
     body.accept(_ReadsOf(element, (SimpleIdentifier read) => _add(rule, read)));
+  }
+
+  /// A call whose answer changed type, held in a local: each read of the
+  /// local the new type does not fit where it goes carries the TODO too,
+  /// since the error stands on the read (`return (overlay: overlay, …)` of
+  /// a record typed by the old answer), not on the call. A read inside a
+  /// record is judged by the record as a whole.
+  void _readsOfHeldAnswer(SimpleIdentifier node, MigrationRule rule) {
+    final call = node.parent;
+    final variable = _variableHolding(call);
+    if (call is! MethodInvocation || variable == null) return;
+    final element = variable.declaredFragment?.element;
+    final body = variable.thisOrAncestorOfType<FunctionBody>();
+    final typeSystem = unit.declaredFragment?.element.library.typeSystem;
+    if (element == null || body == null || typeSystem == null) return;
+    body.accept(
+      _ReadsOf(element, (SimpleIdentifier read) {
+        Expression whole = read;
+        for (var at = whole.parent; ; at = whole.parent) {
+          if (at case final Expression e
+              when e is ParenthesizedExpression || e is RecordLiteral) {
+            whole = e;
+          } else if (at?.parent case final RecordLiteral record) {
+            whole = record;
+          } else {
+            break;
+          }
+        }
+        final given = whole.staticType;
+        final wanted = _expectedType(whole);
+        if (given == null ||
+            wanted == null ||
+            given is InvalidType ||
+            given is DynamicType ||
+            typeSystem.isAssignableTo(given, wanted)) {
+          return;
+        }
+        _add(rule, whole);
+      }),
+    );
   }
 
   /// Whether [body] is a block of a closure passed straight to `test`,
