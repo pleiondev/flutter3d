@@ -12,6 +12,8 @@ library;
 import 'dart:convert';
 
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show LinearColor;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -192,7 +194,7 @@ void main() {
 
       expect(editing.level.lights.length, 2);
       expect(editing.kind, Piece.light);
-      expect(editing.light!.position, Vector3(1.0, 2.0, 3.0));
+      expect(editing.light!.position, const WorldPosition(1.0, 2.0, 3.0));
     });
 
     test('and brightens by a factor rather than by an amount', () {

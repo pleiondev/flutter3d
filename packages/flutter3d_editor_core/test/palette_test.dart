@@ -14,7 +14,7 @@ import 'dart:convert';
 
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show LinearColor;
+    show LinearColor, WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -152,7 +152,7 @@ void main() {
       final placed = editing.entity!;
       expect(placed.type, 'monster');
       expect(placed.properties['patrol'], <Object?>['a', 'b']);
-      expect(placed.position, Vector3(6.0, 1.0, 6.0));
+      expect(placed.position, const WorldPosition(6.0, 1.0, 6.0));
     });
 
     test(
@@ -289,7 +289,7 @@ void main() {
       expect(placed.type, 'part');
       expect(placed.vector('size'), Vector3(0.9, 0.3, 0.9));
       expect(placed.string('material'), 'cover');
-      expect(placed.position, Vector3(2.0, 1.75, 0.0));
+      expect(placed.position, const WorldPosition(2.0, 1.75, 0.0));
     });
   });
 }

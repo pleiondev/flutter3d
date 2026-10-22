@@ -11,6 +11,8 @@ library;
 import 'dart:convert';
 
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -110,13 +112,19 @@ void main() {
 
     editing.history.run(MoveSelectionBy(Vector3(0.0, 1.0, 0.0)));
 
-    expect(editing.level.brushes[1].center, Vector3(4.0, 1.0, 0.0));
-    expect(editing.level.lights[0].position, Vector3(0.0, 4.0, 0.0));
-    expect(editing.level.brushes[0].center, Vector3(0.0, 0.0, 0.0));
+    expect(editing.level.brushes[1].center, const WorldPosition(4.0, 1.0, 0.0));
+    expect(
+      editing.level.lights[0].position,
+      const WorldPosition(0.0, 4.0, 0.0),
+    );
+    expect(editing.level.brushes[0].center, const WorldPosition(0.0, 0.0, 0.0));
 
     editing.history.undo();
-    expect(editing.level.brushes[1].center, Vector3(4.0, 0.0, 0.0));
-    expect(editing.level.lights[0].position, Vector3(0.0, 3.0, 0.0));
+    expect(editing.level.brushes[1].center, const WorldPosition(4.0, 0.0, 0.0));
+    expect(
+      editing.level.lights[0].position,
+      const WorldPosition(0.0, 3.0, 0.0),
+    );
   });
 
   test('a delete takes all of them, and the right ones', () {
