@@ -507,3 +507,16 @@ final class Kettle {
   const Kettle.water({required this.temperature});
   final double temperature;
 }
+
+// 0.8: `Chime({void Function(int strikes)? onStrike})`; one `Strike` since,
+// which a closure that names no type for its parameter takes as it is now.
+
+final class Strike {
+  const Strike(this.count);
+  final int count;
+}
+
+final class Chime {
+  const Chime({this.onStrike});
+  final void Function(Strike strike)? onStrike;
+}

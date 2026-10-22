@@ -3295,7 +3295,32 @@ final class _Scan extends RecursiveAstVisitor<void> {
     final typeSystem = unit.declaredFragment?.element.library.typeSystem;
     if (given == null || wanted == null || typeSystem == null) return false;
     if (given is DynamicType || given is InvalidType) return false;
+    // A closure whose parameters name no type takes them from the
+    // parameter as it is now, and so fits whatever its body was written
+    // for (`(frames) => step(frames)` handed a `PartyStep`): only the
+    // rule's own result is taken for one that fits.
+    final value = argument.argumentExpression;
+    final template = rule.template;
+    if (value is FunctionExpression &&
+        template != null &&
+        template.contains('{value}') &&
+        (value.parameters?.parameters.any(
+              (FormalParameter p) => !p.isExplicitlyTyped,
+            ) ??
+            false)) {
+      return _madeBy(template, _text(value));
+    }
     return typeSystem.isAssignableTo(given, wanted);
+  }
+
+  /// Whether [text] is what [template] writes around some value, spaces
+  /// aside.
+  static bool _madeBy(String template, String text) {
+    String bare(String s) => s.replaceAll(RegExp(r'\s+'), '');
+    final pattern = bare(
+      template,
+    ).split('{value}').map(RegExp.escape).join(r'[\s\S]*');
+    return RegExp('^$pattern\$').hasMatch(bare(text));
   }
 
   /// The parts of [value] [rule] rewrites: [value] itself when it is of an

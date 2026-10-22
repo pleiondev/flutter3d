@@ -42,3 +42,7 @@ void dim(Dimmer d) => d.fadeTo(1, fade: Duration(microseconds: 300000));
 void reset(Meter meter) => meter.zero();
 
 double framed(Lens lens) => lens.toMatrix(LensRequest(aspect: 16 / 9));
+
+// A closure that names no type for its parameter, which takes the new one
+// and so fits it whatever its body was written for: wrapped once.
+Chime chime() => Chime(onStrike: (strike) => ((strikes) => print(strikes + 1))(strike.count));

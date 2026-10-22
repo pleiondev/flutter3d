@@ -22,7 +22,10 @@ void main() {
     // import only the names a rewrite's template spells, and `zero()`,
     // which an extension of another library holds now, never resolves;
     // rewrite a call the template writes again whatever its arguments, and
-    // `lens.toMatrix(16 / 9)` is wrapped in a `LensRequest` once a pass.
+    // `lens.toMatrix(16 / 9)` is wrapped in a `LensRequest` once a pass;
+    // take a closure that names no type for its parameter as fitting, and
+    // `chime`'s body reads a `Strike` as the count it was written for, or
+    // take only the closure as written for it, and it is wrapped twice.
     final report = await migrateKindFixture('passes', passes: 2);
     expect(manualOf(report), isEmpty);
     // Two passes of the migrator, each analysing the fixture in a process of

@@ -71,3 +71,9 @@ entries:
     symbol: Lens.toMatrix
     kind: rewrite
     template: '{target}.toMatrix(LensRequest(aspect: {0}))'
+  - id: kinds-Chime-onStrike
+    package: flutter3d_kinds
+    symbol: Chime
+    kind: argument
+    arguments: [onStrike]
+    template: '(strike) => ({value})(strike.count)'
