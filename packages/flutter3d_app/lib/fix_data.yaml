@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -61,7 +61,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'LevelDocumentText'
-  - title: 'flutter3d after 1.0.0-rc.1: app-Scene3D-onSceneCreated'
+  - title: 'flutter3d 1.0.0-rc.2: app-Scene3D-onSceneCreated'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart']
@@ -71,7 +71,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'onSceneCreated'
         newName: 'onCreated'
-  - title: 'flutter3d after 1.0.0-rc.1: app-Scene3D-onSceneCreated-field'
+  - title: 'flutter3d 1.0.0-rc.2: app-Scene3D-onSceneCreated-field'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart']
@@ -80,7 +80,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onCreated'
-  - title: 'flutter3d after 1.0.0-rc.1: app-SceneSurface-SceneSurface-onBeforeDraw'
+  - title: 'flutter3d 1.0.0-rc.2: app-SceneSurface-SceneSurface-onBeforeDraw'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart']
@@ -90,7 +90,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'onBeforeFrame'
         newName: 'onBeforeDraw'
-  - title: 'flutter3d after 1.0.0-rc.1: app-SceneSurface-onBeforeFrame'
+  - title: 'flutter3d 1.0.0-rc.2: app-SceneSurface-onBeforeFrame'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart']
@@ -99,7 +99,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onBeforeDraw'
-  - title: 'flutter3d after 1.0.0-rc.1: app-ViewSettings-render-camera'
+  - title: 'flutter3d 1.0.0-rc.2: app-ViewSettings-render-camera'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -108,7 +108,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'camera'
-  - title: 'flutter3d after 1.0.0-rc.1: app-ViewSettings-new-camera'
+  - title: 'flutter3d 1.0.0-rc.2: app-ViewSettings-new-camera'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -118,7 +118,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'render'
         newName: 'camera'
-  - title: 'flutter3d after 1.0.0-rc.1: app-ViewSettings-copyWith-camera'
+  - title: 'flutter3d 1.0.0-rc.2: app-ViewSettings-copyWith-camera'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -128,7 +128,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'render'
         newName: 'camera'
-  - title: 'flutter3d after 1.0.0-rc.1: app-FrameClock-elapsed'
+  - title: 'flutter3d 1.0.0-rc.2: app-FrameClock-elapsed'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart']
@@ -137,7 +137,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'elapsedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: app-FrameClock-tick'
+  - title: 'flutter3d 1.0.0-rc.2: app-FrameClock-tick'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart']
@@ -146,7 +146,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'nextFrameSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: app-WidgetSurface-tick'
+  - title: 'flutter3d 1.0.0-rc.2: app-WidgetSurface-tick'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart']
@@ -155,7 +155,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'update'
-  - title: 'flutter3d after 1.0.0-rc.1: app-XrFrame-XrFrame'
+  - title: 'flutter3d 1.0.0-rc.2: app-XrFrame-XrFrame'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -168,7 +168,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'predictedDisplayTime'
         newName: 'predictedDisplaySeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: app-XrFrame-predictedDisplayPeriod'
+  - title: 'flutter3d 1.0.0-rc.2: app-XrFrame-predictedDisplayPeriod'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -177,7 +177,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'predictedDisplayPeriodSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: app-XrFrame-predictedDisplayTime'
+  - title: 'flutter3d 1.0.0-rc.2: app-XrFrame-predictedDisplayTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -186,7 +186,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'predictedDisplaySeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: app-FakeXrSession-FakeXrSession'
+  - title: 'flutter3d 1.0.0-rc.2: app-FakeXrSession-FakeXrSession'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/xr_testing.dart']
@@ -199,7 +199,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'startTime'
         newName: 'startSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: app-FakeXrSession-period'
+  - title: 'flutter3d 1.0.0-rc.2: app-FakeXrSession-period'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/xr_testing.dart']
@@ -208,7 +208,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'periodSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: app-FakeXrSession-startTime'
+  - title: 'flutter3d 1.0.0-rc.2: app-FakeXrSession-startTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/xr_testing.dart']
@@ -217,7 +217,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'startSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: app-XrView-XrView-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: app-XrView-XrView-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -227,7 +227,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fov'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: app-XrView-fov-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: app-XrView-fov-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -236,7 +236,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-app-Flutter3dEngine-followOrigin'
+  - title: 'flutter3d 1.0.0-rc.2: x4-app-Flutter3dEngine-followOrigin'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -245,7 +245,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'carryWithOrigin'
-  - title: 'flutter3d after 1.0.0-rc.1: app-ViewSettings-copyWith-clearFailure'
+  - title: 'flutter3d 1.0.0-rc.2: app-ViewSettings-copyWith-clearFailure'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -255,7 +255,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'clearFailure'
         newName: 'clearErrorBuilder'
-  - title: 'flutter3d after 1.0.0-rc.1: app-XrDriver-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: app-XrDriver-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart']

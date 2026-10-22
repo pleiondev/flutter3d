@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -145,7 +145,7 @@ transforms:
               value: 'arguments[1]'
       - kind: 'removeParameter'
         index: 1
-  - title: 'flutter3d after 1.0.0-rc.1: editor_core-Picking-through-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: editor_core-Picking-through-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_editor_core/flutter3d_editor_core.dart']

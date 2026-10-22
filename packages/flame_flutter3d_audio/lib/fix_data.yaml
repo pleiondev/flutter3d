@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -34,7 +34,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'dispose'
-  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d_audio-AudioSceneComponent-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: flame_flutter3d_audio-AudioSceneComponent-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d_audio/flame_flutter3d_audio.dart']

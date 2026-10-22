@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, nothing in the API moved.** The wire's
 constructor and connection are documented, and the entry below says why

@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **Breaking: `Ballistics.aim(step:)` is `aim(dt:)`.** The length of the
   step a throw is flown at is `dt`, as every loop names it; a number called

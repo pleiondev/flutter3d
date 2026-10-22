@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -22,7 +22,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'IssueSink'
-  - title: 'flutter3d after 1.0.0-rc.1: audio-SoLoudBackend-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: audio-SoLoudBackend-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_audio/flutter3d_audio.dart']
@@ -31,7 +31,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'close'
-  - title: 'flutter3d after 1.0.0-rc.1: audio-Speakers-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: audio-Speakers-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_audio/flutter3d_audio.dart']

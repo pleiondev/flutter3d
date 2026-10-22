@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, one rename.** `SubsystemRegistry.register`
 is `add`, as in every other registry, and `dart fix` renames the calls

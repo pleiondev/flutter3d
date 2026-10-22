@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, nothing in the API moved.** A resolve
 answer that names no model is refused with the stack trace of the format

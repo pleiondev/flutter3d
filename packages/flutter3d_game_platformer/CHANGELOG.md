@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the kit's times and settings have one
 shape.** A setting's time is a `Duration` (coyote time among them), a time

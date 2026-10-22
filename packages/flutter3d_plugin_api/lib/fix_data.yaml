@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -16,7 +16,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
           class: 'Entity'
-  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-ExternalStateInput-ExternalStateInput'
+  - title: 'flutter3d 1.0.0-rc.2: plugin_api-ExternalStateInput-ExternalStateInput'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
@@ -29,7 +29,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'sourceTime'
         newName: 'sourceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-ExternalStateInput-ExternalStateInput-quantity'
+  - title: 'flutter3d 1.0.0-rc.2: plugin_api-ExternalStateInput-ExternalStateInput-quantity'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
@@ -42,7 +42,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'sourceTime'
         newName: 'sourceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-ExternalStateInput-receivedTime'
+  - title: 'flutter3d 1.0.0-rc.2: plugin_api-ExternalStateInput-receivedTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
@@ -51,7 +51,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'receivedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-ExternalStateInput-sourceTime'
+  - title: 'flutter3d 1.0.0-rc.2: plugin_api-ExternalStateInput-sourceTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
@@ -60,7 +60,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sourceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-DataSectionRegistry-register-add'
+  - title: 'flutter3d 1.0.0-rc.2: plugin_api-DataSectionRegistry-register-add'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
@@ -69,7 +69,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'add'
-  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-VmExtensions-register-add'
+  - title: 'flutter3d 1.0.0-rc.2: plugin_api-VmExtensions-register-add'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
@@ -78,7 +78,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'add'
-  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-ComponentRegistry-register-add'
+  - title: 'flutter3d 1.0.0-rc.2: plugin_api-ComponentRegistry-register-add'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
@@ -87,7 +87,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'add'
-  - title: 'flutter3d after 1.0.0-rc.1: plugin_api-registerFlutter3dExtension (registerFlutter3dExtension)'
+  - title: 'flutter3d 1.0.0-rc.2: plugin_api-registerFlutter3dExtension (registerFlutter3dExtension)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_plugin_api/flutter3d_plugin_api.dart']

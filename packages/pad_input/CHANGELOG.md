@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **The stand-in lives in `testing.dart`.** `ScriptedGamepad`, new since the
   2026-10-14 upload, is exported by the new `package:pad_input/testing.dart`,

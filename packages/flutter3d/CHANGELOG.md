@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a pick leads back to the file.**
 `ModelInstance.indexOf`, `extrasOf` and `materialNamed` are new, and the

@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **Breaking: results that were records are final classes.**
   `DiagnosticFrame` and `PlaytestRun` answered or held a record, which can

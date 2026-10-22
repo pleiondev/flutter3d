@@ -1,12 +1,12 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
 version: 1
 transforms:
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsSimulation-addBody-orientation'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsSimulation-addBody-orientation'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -19,7 +19,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'spin'
         newName: 'angularVelocity'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-ElementsListener-on'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-ElementsListener-on'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -53,7 +53,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'lost'
         newName: 'onFireLost'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-caught'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-caught'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -62,7 +62,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onCaught'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-out'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-out'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -71,7 +71,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onOut'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-burntOut'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-burntOut'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -80,7 +80,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onBurntOut'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-wetted'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-wetted'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -89,7 +89,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onWetted'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-burnerOut'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-burnerOut'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -98,7 +98,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onBurnerOut'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-exploded'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-exploded'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -107,7 +107,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onExploded'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-budget'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-budget'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -116,7 +116,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onOverBudget'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-seen'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-seen'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -125,7 +125,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onFireSeen'
-  - title: 'flutter3d after 1.0.0-rc.1: elements-ElementsListener-lost'
+  - title: 'flutter3d 1.0.0-rc.2: elements-ElementsListener-lost'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']
@@ -134,7 +134,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onFireLost'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-elements-Ballistics-aim-dt'
+  - title: 'flutter3d 1.0.0-rc.2: x4-elements-Ballistics-aim-dt'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_elements/flutter3d_elements.dart']

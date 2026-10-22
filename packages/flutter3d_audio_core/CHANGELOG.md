@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the records are classes and the verbs
 are the engine's.** `Held` and the other results that were records are

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -78,7 +78,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'captureRest'
-  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-RigidBodyComponent'
+  - title: 'flutter3d 1.0.0-rc.2: flame_flutter3d-RigidBodyComponent'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']
@@ -86,7 +86,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'FlameRigidBody'
-  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-Flutter3dFlameWidget-Flutter3dFlameWidget-onCreated'
+  - title: 'flutter3d 1.0.0-rc.2: flame_flutter3d-Flutter3dFlameWidget-Flutter3dFlameWidget-onCreated'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']
@@ -96,7 +96,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'onRendererReady'
         newName: 'onCreated'
-  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-Flutter3dFlameWidget-onRendererReady'
+  - title: 'flutter3d 1.0.0-rc.2: flame_flutter3d-Flutter3dFlameWidget-onRendererReady'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']
@@ -105,7 +105,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onCreated'
-  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-ColliderRegistry-register-add'
+  - title: 'flutter3d 1.0.0-rc.2: flame_flutter3d-ColliderRegistry-register-add'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']
@@ -114,7 +114,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'add'
-  - title: 'flutter3d after 1.0.0-rc.1: flame_flutter3d-ColliderRegistry-unregister-remove'
+  - title: 'flutter3d 1.0.0-rc.2: flame_flutter3d-ColliderRegistry-unregister-remove'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']
@@ -123,7 +123,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'remove'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-ModelAnimationComponent-crossFade-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-flame_flutter3d-ModelAnimationComponent-crossFade-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']
@@ -132,7 +132,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'crossFadeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-ModelAnimationComponent-ModelAnimationComponent-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-flame_flutter3d-ModelAnimationComponent-ModelAnimationComponent-names'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']
@@ -142,7 +142,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'crossFade'
         newName: 'crossFadeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-CameraSyncController-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-flame_flutter3d-CameraSyncController-advance'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']
@@ -151,7 +151,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'update'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-FlameChaseCamera-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-flame_flutter3d-FlameChaseCamera-advance'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']
@@ -160,7 +160,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'update'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_flutter3d-ViewCamera-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-flame_flutter3d-ViewCamera-advance'
     date: 2026-10-14
     element:
       uris: ['package:flame_flutter3d/flame_flutter3d.dart']

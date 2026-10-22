@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -24,7 +24,7 @@ transforms:
               value: 'arguments[2]'
       - kind: 'removeParameter'
         index: 2
-  - title: 'flutter3d after 1.0.0-rc.1: net-LoopbackParty-tick'
+  - title: 'flutter3d 1.0.0-rc.2: net-LoopbackParty-tick'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
@@ -33,7 +33,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: net-LoopbackWire-tick'
+  - title: 'flutter3d 1.0.0-rc.2: net-LoopbackWire-tick'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
@@ -42,7 +42,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-SimulationObserver-on'
+  - title: 'flutter3d 1.0.0-rc.2: net-SimulationObserver-SimulationObserver-on'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
@@ -61,7 +61,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'readings'
         newName: 'onReadings'
-  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-restore'
+  - title: 'flutter3d 1.0.0-rc.2: net-SimulationObserver-restore'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
@@ -70,7 +70,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onRestore'
-  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-replay'
+  - title: 'flutter3d 1.0.0-rc.2: net-SimulationObserver-replay'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
@@ -79,7 +79,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onReplay'
-  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-show'
+  - title: 'flutter3d 1.0.0-rc.2: net-SimulationObserver-show'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
@@ -88,7 +88,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onShow'
-  - title: 'flutter3d after 1.0.0-rc.1: net-SimulationObserver-readings'
+  - title: 'flutter3d 1.0.0-rc.2: net-SimulationObserver-readings'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']
@@ -97,7 +97,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onReadings'
-  - title: 'flutter3d after 1.0.0-rc.1: net-findParty-onLeft'
+  - title: 'flutter3d 1.0.0-rc.2: net-findParty-onLeft'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_net/flutter3d_net.dart']
@@ -106,7 +106,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'left'
         newName: 'onLeft'
-  - title: 'flutter3d after 1.0.0-rc.1: net-joinParty-onLeft'
+  - title: 'flutter3d 1.0.0-rc.2: net-joinParty-onLeft'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_net/flutter3d_net.dart']
@@ -115,7 +115,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'left'
         newName: 'onLeft'
-  - title: 'flutter3d after 1.0.0-rc.1: net-observeParty-onLeft'
+  - title: 'flutter3d 1.0.0-rc.2: net-observeParty-onLeft'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_net/flutter3d_net.dart']
@@ -124,7 +124,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'left'
         newName: 'onLeft'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-net-EngineRollback-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-net-EngineRollback-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_net/flutter3d_net.dart']
@@ -133,7 +133,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-net-RollbackSession-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-net-RollbackSession-advance'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart', 'package:flutter3d_net/flutter3d_net.dart']

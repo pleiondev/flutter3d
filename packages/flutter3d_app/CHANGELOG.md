@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a view says when it draws and what it
 shows.** `ViewSettings.continuous` is `frames`, a `FrameDemand` whose

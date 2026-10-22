@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the kernel language is at version 2, with
 atomic buffers.** Every word of it says the version it arrived in, and

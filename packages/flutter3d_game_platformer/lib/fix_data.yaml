@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -114,7 +114,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'SwimSettings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Climbable-Climbable'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Climbable-Climbable'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -124,7 +124,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'period'
         newName: 'periodSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Climbable-period'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Climbable-period'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -133,7 +133,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'periodSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Crumbling-Crumbling'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Crumbling-Crumbling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -143,7 +143,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'delay'
         newName: 'delaySeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Crumbling-Crumbling-goneSeconds'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Crumbling-Crumbling-goneSeconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -153,7 +153,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'gone'
         newName: 'goneSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Crumbling-delay'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Crumbling-delay'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -162,7 +162,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'delaySeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-PlatformerSimulation-PlatformerSimulation'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-PlatformerSimulation-PlatformerSimulation'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -172,7 +172,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'elapsed'
         newName: 'elapsedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-PlatformerSimulation-elapsed'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-PlatformerSimulation-elapsed'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -181,7 +181,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'elapsedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Runner-dashCooldown'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Runner-dashCooldown'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -190,7 +190,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'dashCooldownSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-stagePlatformer'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-stagePlatformer'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -199,7 +199,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'elapsed'
         newName: 'elapsedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-FollowCamera-FollowCamera-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-FollowCamera-FollowCamera-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -209,7 +209,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'tuning'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-FollowCamera-tuning-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-FollowCamera-tuning-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -218,7 +218,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Runner-Runner-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Runner-Runner-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -228,7 +228,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'tuning'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Runner-tuning-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Runner-tuning-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -237,7 +237,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Water-Water-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Water-Water-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -247,7 +247,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'tuning'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-Water-tuning-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-Water-tuning-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -256,7 +256,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_platformer-FollowCamera-extraFovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: game_platformer-FollowCamera-extraFovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -265,7 +265,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'extraFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Crumbling-gone-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_platformer-Crumbling-gone-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -274,7 +274,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'goneSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Crumbling-sinceTouched-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_platformer-Crumbling-sinceTouched-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -283,7 +283,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sinceTouchedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Hunter-patience-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_platformer-Hunter-patience-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -292,7 +292,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'patienceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Patrol-pause-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_platformer-Patrol-pause-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -301,7 +301,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'pauseSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Hunter-Hunter-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_platformer-Hunter-Hunter-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -311,7 +311,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'patience'
         newName: 'patienceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Patrol-Patrol-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_platformer-Patrol-Patrol-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']
@@ -321,7 +321,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'pause'
         newName: 'pauseSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_platformer-Leaper-Leaper-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_platformer-Leaper-Leaper-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_platformer/flutter3d_game_platformer.dart']

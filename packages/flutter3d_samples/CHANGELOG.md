@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, nothing in the API moved.** The fix data
 `dart fix` reads is regenerated from the current migration tables. This

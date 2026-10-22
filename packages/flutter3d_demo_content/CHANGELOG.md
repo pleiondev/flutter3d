@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **The crypt is furnished the same on the web.** `CryptWorld.seedOf`
   multiplies in 16-bit halves, so a JavaScript build no longer rounds the

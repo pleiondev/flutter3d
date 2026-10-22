@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -177,7 +177,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'ArmorGift'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-ChaseBrain-attackCooldown'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-ChaseBrain-attackCooldown'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -186,7 +186,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'attackCooldownSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-ChaseBrain-painCooldown'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-ChaseBrain-painCooldown'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -195,7 +195,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'painCooldownSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-ChaseBrain-stateTime'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-ChaseBrain-stateTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -204,7 +204,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'stateSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-MonsterDef-MonsterDef'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-MonsterDef-MonsterDef'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -220,7 +220,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'painCooldown'
         newName: 'painCooldownSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-MonsterDef-alertDuration'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-MonsterDef-alertDuration'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -229,7 +229,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'alertSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-MonsterDef-hurtDuration'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-MonsterDef-hurtDuration'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -238,7 +238,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'hurtSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-MonsterDef-painCooldown'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-MonsterDef-painCooldown'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -247,7 +247,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'painCooldownSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-WeaponDef-cooldown'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-WeaponDef-cooldown'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -256,7 +256,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'cooldownSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-FirstPersonCamera-FirstPersonCamera-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-FirstPersonCamera-FirstPersonCamera-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -266,7 +266,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: game_shooter-FirstPersonCamera-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: game_shooter-FirstPersonCamera-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -275,7 +275,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_shooter-Arsenal-reloading-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_shooter-Arsenal-reloading-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -284,7 +284,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'reloadingSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_shooter-PatrolBrain-waited-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_shooter-PatrolBrain-waited-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -293,7 +293,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'waitedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_shooter-Wave-after-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_shooter-Wave-after-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']
@@ -302,7 +302,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'afterSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_shooter-Wave-Wave-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_shooter-Wave-Wave-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_shooter/flutter3d_game_shooter.dart']

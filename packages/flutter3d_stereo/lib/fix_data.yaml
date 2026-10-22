@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -72,7 +72,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'rotation'
         newName: 'orientation'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-HolderXrSession-HolderXrSession'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-HolderXrSession-HolderXrSession'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
@@ -82,7 +82,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'period'
         newName: 'periodSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-HolderXrSession-HolderXrSession-fieldOfView'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-HolderXrSession-HolderXrSession-fieldOfView'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
@@ -92,7 +92,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-HolderXrSession-period'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-HolderXrSession-period'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
@@ -101,7 +101,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'periodSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-StereoSurface-StereoSurface-onBeforeDraw'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-StereoSurface-StereoSurface-onBeforeDraw'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
@@ -111,7 +111,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'onBeforeFrame'
         newName: 'onBeforeDraw'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-StereoSurface-StereoSurface-fieldOfView'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-StereoSurface-StereoSurface-fieldOfView'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
@@ -121,7 +121,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-StereoSurface-onBeforeFrame'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-StereoSurface-onBeforeFrame'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
@@ -130,7 +130,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onBeforeDraw'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-HolderXrSession-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-HolderXrSession-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
@@ -139,7 +139,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-StereoSurface-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-StereoSurface-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
@@ -148,7 +148,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-StereoRig-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-StereoRig-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']
@@ -157,7 +157,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: stereo-StereoRig-fitToViewport-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: stereo-StereoRig-fitToViewport-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_stereo/flutter3d_stereo.dart']

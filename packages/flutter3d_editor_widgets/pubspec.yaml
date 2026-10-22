@@ -1,6 +1,6 @@
 name: flutter3d_editor_widgets
 description: "Shared editor controls over EditorWidgetsTheme: number, colour and texture fields, sliders, dropdowns and the FieldRow they make, so the modeller and level editor share them."
-version: 1.0.0-rc.1
+version: 1.0.0-rc.2
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -34,12 +34,12 @@ dependencies:
   # `ColorSwatchField` and `FieldRow` read `TextureHint`/`ColorHint`/
   # `MaterialHint` off the same package, `ui-27`'s own P2 — no second
   # dependency joined to get there.
-  flutter3d_core: '>=1.0.0-rc.1 <1.1.0'
+  flutter3d_core: '>=1.0.0-rc.2 <1.1.0'
 
   # `EditorPanels`, the registry a plugin's panel is added through, is a
   # `PluginRegistry` and tracks a plugin's `Registration`s. The contract is
   # plain Dart over the foundation, so nothing of the editor arrives with it.
-  flutter3d_plugin_api: '>=1.0.0-rc.1 <1.1.0'
+  flutter3d_plugin_api: '>=1.0.0-rc.2 <1.1.0'
 
 dev_dependencies:
   flutter_test:

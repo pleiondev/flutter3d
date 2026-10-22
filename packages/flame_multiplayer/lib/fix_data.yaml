@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -33,7 +33,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'isHolding'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_multiplayer-AuthorityServer-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-flame_multiplayer-AuthorityServer-advance'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart']
@@ -42,7 +42,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'stepOnce'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_multiplayer-PartyTapeWatcher-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-flame_multiplayer-PartyTapeWatcher-advance'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart']
@@ -51,7 +51,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-flame_multiplayer-PredictingClient-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-flame_multiplayer-PredictingClient-advance'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart']
@@ -60,7 +60,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: flame_multiplayer-BatonStream-onFrame-onBatonFrame'
+  - title: 'flutter3d 1.0.0-rc.2: flame_multiplayer-BatonStream-onFrame-onBatonFrame'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart']
@@ -69,7 +69,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onBatonFrame'
-  - title: 'flutter3d after 1.0.0-rc.1: flame_multiplayer-BatonStream-new-onBatonFrame'
+  - title: 'flutter3d 1.0.0-rc.2: flame_multiplayer-BatonStream-new-onBatonFrame'
     date: 2026-10-14
     element:
       uris: ['package:flame_multiplayer/flame_multiplayer.dart']

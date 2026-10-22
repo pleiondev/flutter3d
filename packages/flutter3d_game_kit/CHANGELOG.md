@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **Breaking: `CueSheet.listen` is `cuesFor`.** It looks up what events
   sound like, as `ImpulseTable.impulsesFor` looks up a shake; `listen`

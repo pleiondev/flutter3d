@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a project keeps what it does not know.**
 The project format is version 3, `.f3d`'s flagged directory: a section

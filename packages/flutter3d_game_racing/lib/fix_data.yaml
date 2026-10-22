@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -234,7 +234,7 @@ transforms:
     changes:
       - kind: 'removeParameter'
         name: 'gravity'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-GhostDocument-lapTime'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-GhostDocument-lapTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -243,7 +243,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'lapSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-RaceState-elapsed'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-RaceState-elapsed'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -252,7 +252,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'elapsedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-RacerProgress-lapTime'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-RacerProgress-lapTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -261,7 +261,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'lapSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-RacerProgress-totalTime'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-RacerProgress-totalTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -270,7 +270,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'totalSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-SectorCompleted-time'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-SectorCompleted-time'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -279,7 +279,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-GhostPlayer'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-GhostPlayer'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -287,7 +287,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GhostPlayback'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-VehicleController-rpm'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-VehicleController-rpm'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -296,7 +296,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'engineSpeed'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-SphereVehicle-rpm'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-SphereVehicle-rpm'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -305,7 +305,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'engineSpeed'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-AiDriver-AiDriver-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-AiDriver-AiDriver-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -315,7 +315,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'tuning'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-AiDriver-tuning-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-AiDriver-tuning-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -324,7 +324,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-ChaseCamera-ChaseCamera-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-ChaseCamera-ChaseCamera-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -334,7 +334,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'tuning'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-ChaseCamera-tuning-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-ChaseCamera-tuning-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -343,7 +343,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-SphereVehicle-SphereVehicle-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-SphereVehicle-SphereVehicle-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -353,7 +353,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'tuning'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-SphereVehicle-tuning-settings'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-SphereVehicle-tuning-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -362,7 +362,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-ChaseCamera-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-ChaseCamera-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -371,7 +371,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-ChaseSettings-ChaseSettings-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-ChaseSettings-ChaseSettings-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -387,7 +387,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'baseFovY'
         newName: 'baseFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-ChaseSettings-baseFovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-ChaseSettings-baseFovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -396,7 +396,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'baseFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-ChaseSettings-copyWith-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-ChaseSettings-copyWith-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -412,7 +412,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'baseFovY'
         newName: 'baseFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-ChaseSettings-fovYPerSpeed-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-ChaseSettings-fovYPerSpeed-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -421,7 +421,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfViewPerSpeed'
-  - title: 'flutter3d after 1.0.0-rc.1: game_racing-ChaseSettings-maxFov-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: game_racing-ChaseSettings-maxFov-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -430,7 +430,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'maxFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_racing-RacerProgress-driftFor-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_racing-RacerProgress-driftFor-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -439,7 +439,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'driftForSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_racing-RacingSimulation-offRoadPatience-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_racing-RacingSimulation-offRoadPatience-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -448,7 +448,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'offRoadPatienceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_racing-RacingSimulation-RacingSimulation-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_racing-RacingSimulation-RacingSimulation-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/flutter3d_game_racing.dart']
@@ -458,7 +458,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'offRoadPatience'
         newName: 'offRoadPatienceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-game_racing-trackOutline-spacing'
+  - title: 'flutter3d 1.0.0-rc.2: x4-game_racing-trackOutline-spacing'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game_racing/bridge.dart']

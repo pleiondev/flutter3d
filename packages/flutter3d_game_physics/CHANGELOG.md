@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **Breaking: `SkeletonRagdoll(meshWorld:)` is `meshToScene:`.** The
   matrix is the skinned mesh's node in scene space, not a world position.

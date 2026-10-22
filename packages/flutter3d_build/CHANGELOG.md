@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **Breaking (for outside backends): `flutter3d_backend: section:` has a
   dot.** Discovery refused only the sections the engine lists; it now

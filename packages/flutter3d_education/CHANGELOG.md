@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a lab's numbers carry their units.** A
 pendulum requires the gravity it swings in, where it defaulted to the

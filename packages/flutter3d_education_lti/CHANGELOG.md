@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **The engine's number, outside the 1.0 promise.** Its signatures carry
   types of a package before 1.0 or of one that takes a major a year, so a

@@ -1,6 +1,6 @@
 name: flutter3d_editor_play
 description: "Outside the 1.0 semver promise. Play from a level editor: the game a level belongs to run with `flutter run --machine`, reloaded, stopped, and handed a saved level."
-version: 1.0.0-rc.1
+version: 1.0.0-rc.2
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -24,7 +24,7 @@ platforms:
 
 dependencies:
   # `Level.digestHex`, which the game checks a level it is sent against.
-  flutter3d_sim: '>=1.0.0-rc.1 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.2 <1.1.0'
 
   # The running game's VM service, where `ext.flutter3d.level.apply` is.
   vm_service: ^15.3.0

@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **Breaking: every file a data plugin fetches is pinned, and plain http
   is refused.** Only Wasm modules from a URL were pinned by their hash; a

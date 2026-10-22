@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a recorded run checks the simulation it is
 played on.** `InputTapePlayback(demo, simulation:)` refuses a run recorded

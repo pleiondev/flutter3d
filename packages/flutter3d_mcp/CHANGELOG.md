@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **Breaking: `command.run` holds a plugin's command to what its own tool
   is held to.** It ran any command the editor knew, so an agent drove the

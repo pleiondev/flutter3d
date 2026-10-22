@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **`FireView.dispose` takes the fires' particles out of the frame, and
   `Elements.dispose` calls it.** A view's smoke, flames and embers were

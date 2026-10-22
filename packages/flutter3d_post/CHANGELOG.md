@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **Breaking: the sky and the outlines are steps in this package's
   namespace.** `outlinesStep` and `skyStep` are `flutter3d_post.sky` and

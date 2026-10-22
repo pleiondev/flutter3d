@@ -1,12 +1,12 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
 version: 1
 transforms:
-  - title: 'flutter3d after 1.0.0-rc.1: editor_play-AttachedRun-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: editor_play-AttachedRun-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_editor_play/attach.dart', 'package:flutter3d_editor_play/flutter3d_editor_play.dart']
@@ -15,7 +15,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'close'
-  - title: 'flutter3d after 1.0.0-rc.1: editor_play-FlutterRun-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: editor_play-FlutterRun-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_editor_play/flutter3d_editor_play.dart']
@@ -24,7 +24,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'close'
-  - title: 'flutter3d after 1.0.0-rc.1: editor_play-PlayedGame-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: editor_play-PlayedGame-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_editor_play/attach.dart', 'package:flutter3d_editor_play/flutter3d_editor_play.dart']

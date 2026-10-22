@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a game's edges come with their fakes.**
 A plugin's tests have a host, a replay refuses a run on another physics

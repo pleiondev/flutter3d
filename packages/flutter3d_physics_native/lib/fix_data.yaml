@@ -1,12 +1,12 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
 version: 1
 transforms:
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeCompoundPart-NativeCompoundPart-orientation'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeCompoundPart-NativeCompoundPart-orientation'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -16,7 +16,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'turn'
         newName: 'orientation'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeCompoundPart-hull-orientation'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeCompoundPart-hull-orientation'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -26,7 +26,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'turn'
         newName: 'orientation'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeCompoundPart-turn'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeCompoundPart-turn'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -35,7 +35,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'orientation'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeRagdoll-NativeRagdoll-angularVelocity'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeRagdoll-NativeRagdoll-angularVelocity'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -45,7 +45,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'spin'
         newName: 'angularVelocity'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeRagdoll-place-angularVelocity'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeRagdoll-place-angularVelocity'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -55,7 +55,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'spin'
         newName: 'angularVelocity'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeWheelState-NativeWheelState-angularVelocity'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeWheelState-NativeWheelState-angularVelocity'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -65,7 +65,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'spin'
         newName: 'angularVelocity'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeWheelState-spin'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeWheelState-spin'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -74,7 +74,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'angularVelocity'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeParticle-NativeParticle-lifeSeconds'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeParticle-NativeParticle-lifeSeconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -84,7 +84,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'life'
         newName: 'lifeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeParticle-life'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeParticle-life'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -93,7 +93,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'lifeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeWorld-setSleep-timeSeconds'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeWorld-setSleep-timeSeconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -103,7 +103,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeWorld-moveOriginTo'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeWorld-moveOriginTo'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -112,7 +112,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'shiftOrigin'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeWorldRays-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeWorldRays-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -121,7 +121,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeHit-NativeHit-distance'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeHit-NativeHit-distance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -131,7 +131,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'at'
         newName: 'distance'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeHit-at'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeHit-at'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -140,7 +140,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'distance'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeLiquidHeat-of-temperature'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeLiquidHeat-of-temperature'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']
@@ -153,7 +153,7 @@ transforms:
         style: required_named
         argumentValue:
           expression: '293.15'
-  - title: 'flutter3d after 1.0.0-rc.1: physics_native-NativeLiquidHeat-water-temperature'
+  - title: 'flutter3d 1.0.0-rc.2: physics_native-NativeLiquidHeat-water-temperature'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics_native/flutter3d_physics_native.dart']

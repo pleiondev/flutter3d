@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -106,7 +106,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_foundation/flutter3d_foundation.dart']
           class: 'RigidPose'
-  - title: 'flutter3d after 1.0.0-rc.1: foundation-FormatSpec-open'
+  - title: 'flutter3d 1.0.0-rc.2: foundation-FormatSpec-open'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_foundation/flutter3d_foundation.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart']
@@ -115,7 +115,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'read'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-ExpressionCodec-moved (ExpressionCodec)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-ExpressionCodec-moved (ExpressionCodec)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -125,7 +125,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_foundation/flutter3d_foundation.dart']
           class: 'ExpressionCodec'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-ExpressionSyntax-moved (ExpressionSyntax)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-ExpressionSyntax-moved (ExpressionSyntax)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -135,7 +135,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_foundation/flutter3d_foundation.dart']
           class: 'ExpressionSyntax'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-parseExpression-moved (parseExpression)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-parseExpression-moved (parseExpression)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']

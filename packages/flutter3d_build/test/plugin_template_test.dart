@@ -409,7 +409,10 @@ void main() {
         'flutter3d_conformance',
         'flutter3d_core',
       ]) {
-        expect(pubspec, contains('  $package: ^1.0.0-rc.1'));
+        expect(
+          pubspec,
+          contains('  $package: ${templateConstraints[package]}'),
+        );
       }
     });
   });

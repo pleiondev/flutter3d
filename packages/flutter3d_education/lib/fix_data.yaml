@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -16,7 +16,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_education/lesson.dart']
           function: 'orderedSteps'
-  - title: 'flutter3d after 1.0.0-rc.1: education-PendulumSimulation-PendulumSimulation-length'
+  - title: 'flutter3d 1.0.0-rc.2: education-PendulumSimulation-PendulumSimulation-length'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_education/flutter3d_education.dart', 'package:flutter3d_education/lab.dart']
@@ -26,7 +26,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'lengthMeters'
         newName: 'length'
-  - title: 'flutter3d after 1.0.0-rc.1: education-PendulumSimulation-lengthMeters'
+  - title: 'flutter3d 1.0.0-rc.2: education-PendulumSimulation-lengthMeters'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_education/flutter3d_education.dart', 'package:flutter3d_education/lab.dart']
@@ -35,7 +35,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'length'
-  - title: 'flutter3d after 1.0.0-rc.1: education-PendulumLabRun-PendulumLabRun-gravity'
+  - title: 'flutter3d 1.0.0-rc.2: education-PendulumLabRun-PendulumLabRun-gravity'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_education/flutter3d_education.dart', 'package:flutter3d_education/lab.dart']
@@ -48,7 +48,7 @@ transforms:
         style: required_named
         argumentValue:
           expression: '9.81'
-  - title: 'flutter3d after 1.0.0-rc.1: education-PendulumSimulation-gravity-required'
+  - title: 'flutter3d 1.0.0-rc.2: education-PendulumSimulation-gravity-required'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_education/flutter3d_education.dart', 'package:flutter3d_education/lab.dart']
@@ -61,7 +61,7 @@ transforms:
         style: required_named
         argumentValue:
           expression: '9.80665'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-education-LabClock-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-education-LabClock-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_education/flutter3d_education.dart', 'package:flutter3d_education/lab.dart']

@@ -1,6 +1,6 @@
 # Roadmap
 
-Revised 2026-10-19, for the 1.0.0-rc.1 tree.
+Revised 2026-10-22, for the 1.0.0-rc.2 tree.
 
 This file is rewritten at every candidate and at every release, and a
 structure rule fails when the version it names is not the one the packages
@@ -16,17 +16,21 @@ the plan disagree, the plan was revised later and this file is wrong.
 ## Where it stands
 
 61 packages are to be published. In the tree, all 61 are at
-`1.0.0-rc.1`, the two platform plugins `pad_input` and
-`flutter3d_pointer_lock` included. On 2026-10-14, 45 of them went to
-pub.dev as `1.0.0-rc.1` (the `v1.0.0-rc.1` tag); the other 16 are not on
-pub.dev at that version. The tree has moved on since that publication, so
-the finished candidate goes out as `1.0.0-rc.2`, all 61 packages in one
+`1.0.0-rc.2`, the two platform plugins `pad_input` and
+`flutter3d_pointer_lock` included, and every sibling constraint starts
+there. On 2026-10-14, 45 of them went to pub.dev as `1.0.0-rc.1` (the
+`v1.0.0-rc.1` tag); the other 16 are not on pub.dev at that version. The
+finished candidate goes out as `1.0.0-rc.2`, all 61 packages in one
 publication, and the breadth release after it is `1.0.0-rc.3` (both
 decided 2026-10-19). Nothing of rc.2, rc.3 or 1.0.0 is published, and until 1.0.0 a
 prerelease is never pub.dev's default, so a constraint asks for it by name.
 The API shape,
 the materials catalog, the hot-path work, the seams for 1.x and the
-contracts rc.3 fills are in. What is left for rc.2 is release work: every
+contracts rc.3 fills are in, and so are the breaks rc.2 makes against rc.1,
+each with its entry in the migration table that `dart fix` and `migrate`
+apply. What the site describes and rc.2 does not do yet is listed area by
+area on the site's "What 1.0 is" page, under "What rc.2 does not do yet".
+What is left for rc.2 is release work: every
 suite green on a clean checkout, the proof on hardware, the publishing, the
 documents, and the adoption work that has to be there on the day people
 first try it.

@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a frame's alpha shows the page behind it.**
 `1.0.0-rc.1+1` of the same day already asked for the adapter's limits on

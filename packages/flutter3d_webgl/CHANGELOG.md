@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the canvas takes the frame's size.** It
 kept the size the device was opened at, so a large window showed a

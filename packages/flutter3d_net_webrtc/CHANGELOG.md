@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a reliable message arrives in order
 again.** The transport opens an ordered channel beside the unordered one,

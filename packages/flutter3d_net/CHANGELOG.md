@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the wire is protocol 3.1, and 3.0 is
 refused.** The relay and the party speak under the reserved `f3d` key,

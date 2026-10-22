@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a recorded match checks it is played on
 the same simulation.** `OrderTapePlayback(match, simulation:)` refuses a

@@ -11,25 +11,25 @@ library;
 
 /// Each package a template depends on, with the constraint it writes.
 const Map<String, String> templateConstraints = <String, String>{
-  'flame_flutter3d': '^1.0.0-rc.1',
-  'flutter3d': '^1.0.0-rc.1',
-  'flutter3d_app': '^1.0.0-rc.1',
-  'flutter3d_build': '^1.0.0-rc.1',
-  'flutter3d_conformance': '^1.0.0-rc.1',
-  'flutter3d_conformance_render': '^1.0.0-rc.1',
-  'flutter3d_core': '^1.0.0-rc.1',
-  'flutter3d_cpu': '^1.0.0-rc.1',
-  'flutter3d_editor_core': '^1.0.0-rc.1',
-  'flutter3d_fields': '^1.0.0-rc.1',
-  'flutter3d_foundation': '^1.0.0-rc.1',
-  'flutter3d_hardware': '^1.0.0-rc.1',
+  'flame_flutter3d': '^1.0.0-rc.2',
+  'flutter3d': '^1.0.0-rc.2',
+  'flutter3d_app': '^1.0.0-rc.2',
+  'flutter3d_build': '^1.0.0-rc.2',
+  'flutter3d_conformance': '^1.0.0-rc.2',
+  'flutter3d_conformance_render': '^1.0.0-rc.2',
+  'flutter3d_core': '^1.0.0-rc.2',
+  'flutter3d_cpu': '^1.0.0-rc.2',
+  'flutter3d_editor_core': '^1.0.0-rc.2',
+  'flutter3d_fields': '^1.0.0-rc.2',
+  'flutter3d_foundation': '^1.0.0-rc.2',
+  'flutter3d_hardware': '^1.0.0-rc.2',
   // The analysis server plugin a plugin template lists in its
   // analysis_options.yaml, rather than a dependency in its pubspec.
-  'flutter3d_lints': '^1.0.0-rc.1',
-  'flutter3d_plugin_api': '^1.0.0-rc.1',
-  'flutter3d_plugin_runtime': '^1.0.0-rc.1',
-  'flutter3d_shaders': '^1.0.0-rc.1',
-  'flutter3d_sim': '^1.0.0-rc.1',
+  'flutter3d_lints': '^1.0.0-rc.2',
+  'flutter3d_plugin_api': '^1.0.0-rc.2',
+  'flutter3d_plugin_runtime': '^1.0.0-rc.2',
+  'flutter3d_shaders': '^1.0.0-rc.2',
+  'flutter3d_sim': '^1.0.0-rc.2',
 };
 
 /// `  <package>: <constraint>`, the pubspec line a template writes for

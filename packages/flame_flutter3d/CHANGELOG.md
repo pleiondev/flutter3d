@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the bridge speaks the engine's new
 names.** `RenderView` is `CameraView`, `RigidBodyComponent` is

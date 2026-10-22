@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, one rename.** `AudioSceneComponent.dispose`
 is `close`, the word every handle that holds no GPU memory ends with now.

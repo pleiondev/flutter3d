@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a feature is checked by what it draws.**
 Every feature the hardware layer gained in 1.0 is held by its output,

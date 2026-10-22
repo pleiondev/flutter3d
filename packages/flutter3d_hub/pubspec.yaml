@@ -3,7 +3,7 @@ description: >-
   The model hub's client contract for flutter3d: the `<uuid>@<n>`
   reference, the refusals, the cache policy and the versioned server
   protocol. Plain Dart, no engine.
-version: 1.0.0-rc.1
+version: 1.0.0-rc.2
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -33,7 +33,7 @@ platforms:
 # package needs. No engine package, so the renderer's core can name a hub
 # reference without taking a network client with it.
 dependencies:
-  flutter3d_foundation: '>=1.0.0-rc.1 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.2 <1.1.0'
 
 dev_dependencies:
   test: ^1.25.0

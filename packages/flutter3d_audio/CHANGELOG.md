@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a backend closes.** `SoLoudBackend.dispose`
 and `Speakers.dispose` are `close`, which `dart fix` renames, and

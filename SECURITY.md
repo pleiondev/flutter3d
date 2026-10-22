@@ -1,6 +1,6 @@
 # Security policy
 
-Revised 2026-10-20, for the `1.0.0-rc.1` tree.
+Revised 2026-10-22, for the `1.0.0-rc.2` tree.
 
 ## Reporting a vulnerability
 
@@ -108,10 +108,12 @@ talk to a network or load code come after it.
   package's own interpreter, which meters fuel per step, call depth and
   memory pages; the browser's own WebAssembly runtime holds the memory
   limit but cannot count fuel. A data plugin gets only the permissions its
-  manifest declares and the application grants. In scope: a module that
-  escapes the interpreter, outruns a limit the runtime says it enforces, or
-  reaches anything an import does not hand it; and a plugin that uses a
-  permission it was not granted.
+  manifest declares and the application grants, and a file it fetches from
+  a URL is read only as the bytes its SHA-256 pin names. In scope: a module
+  that escapes the interpreter, outruns a limit the runtime says it
+  enforces, or reaches anything an import does not hand it; a plugin that
+  uses a permission it was not granted; and a remote file that is read
+  without a pin, or for bytes other than the ones pinned.
 - **The hosted services** built from `cloud/` (the model library at
   [models.pleion.dev](https://models.pleion.dev)) and the documentation
   site. Report them the same way.

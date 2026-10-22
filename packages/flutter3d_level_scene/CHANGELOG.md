@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, one rename.** `RenderView` is
 `CameraView`, and `dart fix` renames every use.

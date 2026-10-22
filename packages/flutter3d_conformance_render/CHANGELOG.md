@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **Five more render checks.** `render.drawList`, `render.lod`,
   `render.skinning`, `render.compute` and `render.codec`, each set through

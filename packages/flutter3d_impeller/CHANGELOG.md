@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a stale shader bundle is refused and says
 how to cure it.** `1.0.0-rc.1+1` of the same day already carried the

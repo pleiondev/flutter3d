@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 - **The core builds warning-free for x86-64 in doubles.** clang on
   x86-64 without AVX warned that the wide solve's four-double vectors

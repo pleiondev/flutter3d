@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the Play panel can be tested.**
 `ScriptedPlayedGame` is a run a test drives. A run's `dispose` is

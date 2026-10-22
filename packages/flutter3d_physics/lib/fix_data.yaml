@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -401,7 +401,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_physics/flutter3d_physics.dart']
           function: 'stepCloth'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-BodyForceContext-time'
+  - title: 'flutter3d 1.0.0-rc.2: physics-BodyForceContext-time'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -410,7 +410,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-FluidWorld-time'
+  - title: 'flutter3d 1.0.0-rc.2: physics-FluidWorld-time'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics/flutter3d_physics.dart']
@@ -419,7 +419,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-LiquidBody-place'
+  - title: 'flutter3d 1.0.0-rc.2: physics-LiquidBody-place'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -429,7 +429,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-ParticleFluid-capillaryTime'
+  - title: 'flutter3d 1.0.0-rc.2: physics-ParticleFluid-capillaryTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics/flutter3d_physics.dart']
@@ -438,7 +438,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'capillarySeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CharacterController-1-settings'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CharacterController-1-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -448,7 +448,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'tuning'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CharacterController-tuning-settings'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CharacterController-tuning-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -457,7 +457,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionWorld-moveOriginTo'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionWorld-moveOriginTo'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -466,7 +466,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'shiftOrigin'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionWorld-shiftsWithOrigin'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionWorld-shiftsWithOrigin'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -475,7 +475,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'carryWithOrigin'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionBox-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionBox-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -484,7 +484,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionCapsule-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionCapsule-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -493,7 +493,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionHeightfield-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionHeightfield-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -502,7 +502,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionShape-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionShape-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -511,7 +511,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionShape-raycastBounds-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionShape-raycastBounds-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -520,7 +520,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCastBounds'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionSphere-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionSphere-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -529,7 +529,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionWedge-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionWedge-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -538,7 +538,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-CollisionWorld-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics-CollisionWorld-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -547,7 +547,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-WorldRays-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: physics-WorldRays-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -556,7 +556,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-FluidWorld-step'
+  - title: 'flutter3d 1.0.0-rc.2: x4-physics-FluidWorld-step'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics/flutter3d_physics.dart']
@@ -565,7 +565,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'dt'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-FluidWorld-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-physics-FluidWorld-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_physics/flutter3d_physics.dart']
@@ -574,7 +574,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'update'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-LiquidBody-rotation'
+  - title: 'flutter3d 1.0.0-rc.2: x4-physics-LiquidBody-rotation'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -583,7 +583,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'orientation'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-LiquidBody-clock'
+  - title: 'flutter3d 1.0.0-rc.2: x4-physics-LiquidBody-clock'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -592,7 +592,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-Dynamics-sleepAfter-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-physics-Dynamics-sleepAfter-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -601,7 +601,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sleepAfterSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-BodyForceContext-BodyForceContext-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-physics-BodyForceContext-BodyForceContext-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -611,7 +611,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'step'
         newName: 'dt'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-physics-BodyForceContext-step'
+  - title: 'flutter3d 1.0.0-rc.2: x4-physics-BodyForceContext-step'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']
@@ -620,7 +620,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'dt'
-  - title: 'flutter3d after 1.0.0-rc.1: physics-RigidBody-inverseInertiaWorld-Oriented'
+  - title: 'flutter3d 1.0.0-rc.2: physics-RigidBody-inverseInertiaWorld-Oriented'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_physics/flutter3d_physics.dart']

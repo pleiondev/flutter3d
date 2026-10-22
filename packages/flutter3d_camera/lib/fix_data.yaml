@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -26,7 +26,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_camera/flutter3d_camera.dart']
           class: 'CameraRig'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-ImpulseShake-time'
+  - title: 'flutter3d 1.0.0-rc.2: camera-ImpulseShake-time'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart']
@@ -35,7 +35,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-CameraRig-extraFovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-CameraRig-extraFovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -44,7 +44,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'extraFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-CameraShot-CameraShot-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-CameraShot-CameraShot-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -54,7 +54,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-CameraShot-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-CameraShot-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -63,7 +63,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-ChaseFraming-ChaseFraming-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-ChaseFraming-ChaseFraming-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -79,7 +79,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'baseFovY'
         newName: 'baseFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-ChaseFraming-baseFovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-ChaseFraming-baseFovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -88,7 +88,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'baseFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-ChaseFraming-fovYPerSpeed-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-ChaseFraming-fovYPerSpeed-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -97,7 +97,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfViewPerSpeed'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-ChaseFraming-maxFov-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-ChaseFraming-maxFov-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -106,7 +106,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'maxFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-FirstPersonFraming-FirstPersonFraming-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-FirstPersonFraming-FirstPersonFraming-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -116,7 +116,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-FirstPersonFraming-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-FirstPersonFraming-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -125,7 +125,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-FollowFraming-FollowFraming-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-FollowFraming-FollowFraming-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -135,7 +135,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-FollowFraming-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-FollowFraming-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -144,7 +144,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-GroupFraming-GroupFraming-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-GroupFraming-GroupFraming-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -154,7 +154,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-GroupFraming-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-GroupFraming-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -163,7 +163,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-LookAtFraming-LookAtFraming-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-LookAtFraming-LookAtFraming-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -173,7 +173,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-LookAtFraming-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-LookAtFraming-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -182,7 +182,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-OrbitFraming-OrbitFraming-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-OrbitFraming-OrbitFraming-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -192,7 +192,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-OrbitFraming-OrbitFraming-lookAheadSeconds'
+  - title: 'flutter3d 1.0.0-rc.2: camera-OrbitFraming-OrbitFraming-lookAheadSeconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -202,7 +202,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'lookAhead'
         newName: 'lookAheadSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-OrbitFraming-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-OrbitFraming-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -211,7 +211,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-OverheadFraming-OverheadFraming-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-OverheadFraming-OverheadFraming-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -221,7 +221,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: camera-OverheadFraming-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: camera-OverheadFraming-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -230,7 +230,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-camera-OrbitFraming-lookAhead-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-camera-OrbitFraming-lookAhead-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -239,7 +239,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'lookAheadSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-camera-ImpulseShake-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-camera-ImpulseShake-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_camera/flutter3d_camera.dart']

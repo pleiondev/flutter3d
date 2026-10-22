@@ -15,8 +15,8 @@ dependencies:
   flutter:
     sdk: flutter
 
-  flutter3d: ^1.0.0-rc.1
-  flutter3d_app: ^1.0.0-rc.1
+  flutter3d: ^1.0.0-rc.2
+  flutter3d_app: ^1.0.0-rc.2
 ```
 
 The compiled shader bundle rides inside `flutter3d_impeller`, which

@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -2178,7 +2178,7 @@ transforms:
               value: 'arguments[0]'
       - kind: 'removeParameter'
         index: 0
-  - title: 'flutter3d after 1.0.0-rc.1: core-ComputeStep-executor'
+  - title: 'flutter3d 1.0.0-rc.2: core-ComputeStep-executor'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2187,7 +2187,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'site'
-  - title: 'flutter3d after 1.0.0-rc.1: core-ComputeContext-executor'
+  - title: 'flutter3d 1.0.0-rc.2: core-ComputeContext-executor'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2196,7 +2196,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'site'
-  - title: 'flutter3d after 1.0.0-rc.1: core-BufferField-executor'
+  - title: 'flutter3d 1.0.0-rc.2: core-BufferField-executor'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_core/flutter3d_core.dart']
@@ -2205,7 +2205,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'site'
-  - title: 'flutter3d after 1.0.0-rc.1: core-FieldUpload-executor'
+  - title: 'flutter3d 1.0.0-rc.2: core-FieldUpload-executor'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2214,7 +2214,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'site'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RendererSteps-addComputeStep'
+  - title: 'flutter3d 1.0.0-rc.2: core-RendererSteps-addComputeStep'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2223,7 +2223,7 @@ transforms:
     changes:
       - kind: 'removeParameter'
         name: 'executors'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RendererSteps-addFieldUpload'
+  - title: 'flutter3d 1.0.0-rc.2: core-RendererSteps-addFieldUpload'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2232,7 +2232,7 @@ transforms:
     changes:
       - kind: 'removeParameter'
         name: 'executors'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RendererSteps-placeSkinningHook'
+  - title: 'flutter3d 1.0.0-rc.2: core-RendererSteps-placeSkinningHook'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2241,7 +2241,7 @@ transforms:
     changes:
       - kind: 'removeParameter'
         name: 'executors'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderView-CameraView'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderView-CameraView'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2249,7 +2249,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'CameraView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderViewSettings-CameraViewSettings'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderViewSettings-CameraViewSettings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2257,7 +2257,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'CameraViewSettings'
-  - title: 'flutter3d after 1.0.0-rc.1: core-FrameView-ofRenderView'
+  - title: 'flutter3d 1.0.0-rc.2: core-FrameView-ofRenderView'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2266,7 +2266,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'ofCameraView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-EnvironmentDepthNode-release'
+  - title: 'flutter3d 1.0.0-rc.2: core-EnvironmentDepthNode-release'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2275,7 +2275,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'dispose'
-  - title: 'flutter3d after 1.0.0-rc.1: core-FieldUpload-release'
+  - title: 'flutter3d 1.0.0-rc.2: core-FieldUpload-release'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2284,7 +2284,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'dispose'
-  - title: 'flutter3d after 1.0.0-rc.1: core-SplatGpuSort-release'
+  - title: 'flutter3d 1.0.0-rc.2: core-SplatGpuSort-release'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2293,7 +2293,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'dispose'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationClip-AnimationClip'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationClip-AnimationClip'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2303,7 +2303,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'referenceTime'
         newName: 'referenceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationClip-duration'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationClip-duration'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2312,7 +2312,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'durationSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationClip-referenceTime'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationClip-referenceTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2321,7 +2321,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'referenceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationGraph-stateTime'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationGraph-stateTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2330,7 +2330,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'stateSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationLayer-time'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationLayer-time'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2339,7 +2339,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPlayer-crossFadeTo'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationPlayer-crossFadeTo'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2349,7 +2349,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'duration'
         newName: 'durationSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPlayer-crossFadeToNamed'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationPlayer-crossFadeToNamed'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2359,7 +2359,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'duration'
         newName: 'durationSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPlayer-duration'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationPlayer-duration'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2368,7 +2368,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'durationSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPlayer-rootMotionDelta'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationPlayer-rootMotionDelta'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2381,7 +2381,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'toTime'
         newName: 'toSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPlayer-time'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationPlayer-time'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2390,7 +2390,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationTrack-endTime'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationTrack-endTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2399,7 +2399,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'endSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationTrack-startTime'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationTrack-startTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2408,7 +2408,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'startSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-ContributorFrame-ContributorFrame'
+  - title: 'flutter3d 1.0.0-rc.2: core-ContributorFrame-ContributorFrame'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2418,7 +2418,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-PlayheadStep-PlayheadStep'
+  - title: 'flutter3d 1.0.0-rc.2: core-PlayheadStep-PlayheadStep'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart']
@@ -2428,7 +2428,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-PlayheadStep-time'
+  - title: 'flutter3d 1.0.0-rc.2: core-PlayheadStep-time'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart']
@@ -2437,7 +2437,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderFrame-RenderFrame'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderFrame-RenderFrame'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2447,7 +2447,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-advanceTime'
+  - title: 'flutter3d 1.0.0-rc.2: core-advanceTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2456,7 +2456,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'seconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-RenderListener-on'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderListener-RenderListener-on'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2481,7 +2481,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'stalled'
         newName: 'onStalled'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-drawn'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderListener-drawn'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2490,7 +2490,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onDrawn'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-skipped'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderListener-skipped'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2499,7 +2499,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onSkipped'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-overTime'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderListener-overTime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2508,7 +2508,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onOverTime'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-held'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderListener-held'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2517,7 +2517,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onHeld'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-refused'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderListener-refused'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2526,7 +2526,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onRefused'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderListener-stalled'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderListener-stalled'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2535,7 +2535,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'onStalled'
-  - title: 'flutter3d after 1.0.0-rc.1: core-EnvironmentDepth-EnvironmentDepth-distances'
+  - title: 'flutter3d 1.0.0-rc.2: core-EnvironmentDepth-EnvironmentDepth-distances'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2545,7 +2545,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'meters'
         newName: 'distances'
-  - title: 'flutter3d after 1.0.0-rc.1: core-EnvironmentDepth-meters'
+  - title: 'flutter3d 1.0.0-rc.2: core-EnvironmentDepth-meters'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2554,7 +2554,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'distances'
-  - title: 'flutter3d after 1.0.0-rc.1: core-LightTypes-register-add'
+  - title: 'flutter3d 1.0.0-rc.2: core-LightTypes-register-add'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2563,7 +2563,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'add'
-  - title: 'flutter3d after 1.0.0-rc.1: core-LightingModels-register-add'
+  - title: 'flutter3d 1.0.0-rc.2: core-LightingModels-register-add'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2572,7 +2572,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'add'
-  - title: 'flutter3d after 1.0.0-rc.1: core-ModelPerspectiveCamera-ModelPerspectiveCamera-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-ModelPerspectiveCamera-ModelPerspectiveCamera-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2582,7 +2582,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'yfov'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-ModelPerspectiveCamera-yfov-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-ModelPerspectiveCamera-yfov-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2591,7 +2591,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-OffAxisProjection-OffAxisProjection-symmetric-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-OffAxisProjection-OffAxisProjection-symmetric-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2601,7 +2601,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-OrbitController-OrbitController-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-OrbitController-OrbitController-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2611,7 +2611,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'framingFovY'
         newName: 'framingFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-OrbitController-frameBounds-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-OrbitController-frameBounds-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2621,7 +2621,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-OrbitController-framingFovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-OrbitController-framingFovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2630,7 +2630,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'framingFieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-PerspectiveProjection-PerspectiveProjection-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-PerspectiveProjection-PerspectiveProjection-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2640,7 +2640,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-PerspectiveProjection-PerspectiveProjection-infinite-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-PerspectiveProjection-PerspectiveProjection-infinite-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2650,7 +2650,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-PerspectiveProjection-copyWith-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-PerspectiveProjection-copyWith-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2660,7 +2660,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-PerspectiveProjection-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-PerspectiveProjection-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2669,7 +2669,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: core-TriangleBvh-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-TriangleBvh-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/geometry.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2678,7 +2678,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: core-mergeSplats-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: core-mergeSplats-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_core/formats.dart']
@@ -2687,7 +2687,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'half'
         newName: 'halfExtent'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-core-OrbitController-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-core-OrbitController-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2696,7 +2696,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'update'
-  - title: 'flutter3d after 1.0.0-rc.1: core-FrameGraphError-exception'
+  - title: 'flutter3d 1.0.0-rc.2: core-FrameGraphError-exception'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2704,7 +2704,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'FrameGraphException'
-  - title: 'flutter3d after 1.0.0-rc.1: core-SceneNode-readWorldPosition-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-SceneNode-readWorldPosition-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2713,7 +2713,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'readScenePosition'
-  - title: 'flutter3d after 1.0.0-rc.1: core-SceneNode-worldMatrix-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-SceneNode-worldMatrix-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2722,7 +2722,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sceneMatrix'
-  - title: 'flutter3d after 1.0.0-rc.1: core-SceneNode-inverseWorldMatrix-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-SceneNode-inverseWorldMatrix-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2731,7 +2731,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'inverseSceneMatrix'
-  - title: 'flutter3d after 1.0.0-rc.1: core-SceneNode-worldVersion-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-SceneNode-worldVersion-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2740,7 +2740,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'matrixVersion'
-  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-worldBounds-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-MeshNode-worldBounds-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2749,7 +2749,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sceneBounds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-worldBoundsCenter-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-MeshNode-worldBoundsCenter-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2758,7 +2758,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sceneBoundsCenter'
-  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-worldBoundsRadius-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-MeshNode-worldBoundsRadius-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2767,7 +2767,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sceneBoundsRadius'
-  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-worldNormalMatrix-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-MeshNode-worldNormalMatrix-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2776,7 +2776,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sceneNormalMatrix'
-  - title: 'flutter3d after 1.0.0-rc.1: core-MeshNode-isWorldMirrored-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-MeshNode-isWorldMirrored-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2785,7 +2785,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'isSceneMirrored'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPose-worldMatrices-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationPose-worldMatrices-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2794,7 +2794,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'modelMatrices'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPose-worldMatrixOf-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationPose-worldMatrixOf-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2803,7 +2803,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'modelMatrixOf'
-  - title: 'flutter3d after 1.0.0-rc.1: core-MeshOverlay-worldSize-scene'
+  - title: 'flutter3d 1.0.0-rc.2: core-MeshOverlay-worldSize-scene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2812,7 +2812,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sceneSize'
-  - title: 'flutter3d after 1.0.0-rc.1: core-LightNode-defaultIntensity-legacyUnit'
+  - title: 'flutter3d 1.0.0-rc.2: core-LightNode-defaultIntensity-legacyUnit'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2821,7 +2821,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'legacyUnit'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPlayer-update-advance'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationPlayer-update-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2830,7 +2830,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'advance'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationGoal-fadeTo-named'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationGoal-fadeTo-named'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2849,7 +2849,7 @@ transforms:
               value: 'arguments[1]'
       - kind: 'removeParameter'
         index: 1
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationGraphLayer-fadeTo-named'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationGraphLayer-fadeTo-named'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2868,7 +2868,7 @@ transforms:
               value: 'arguments[1]'
       - kind: 'removeParameter'
         index: 1
-  - title: 'flutter3d after 1.0.0-rc.1: core-RendererSteps-addComputeStep-step'
+  - title: 'flutter3d 1.0.0-rc.2: core-RendererSteps-addComputeStep-step'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2878,7 +2878,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'owner'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RendererSteps-addFieldUpload-step'
+  - title: 'flutter3d 1.0.0-rc.2: core-RendererSteps-addFieldUpload-step'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2888,7 +2888,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'owner'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: core-FrameContext-FrameContext-timeSeconds'
+  - title: 'flutter3d 1.0.0-rc.2: core-FrameContext-FrameContext-timeSeconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2898,7 +2898,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-FrameContext-time'
+  - title: 'flutter3d 1.0.0-rc.2: core-FrameContext-time'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2907,7 +2907,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderView-options-settings'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderView-options-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2916,7 +2916,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderView-RenderView-settings'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderView-RenderView-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2926,7 +2926,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'options'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: core-RenderView-texture-settings'
+  - title: 'flutter3d 1.0.0-rc.2: core-RenderView-texture-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2936,7 +2936,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'options'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: core-NodeHistory-world-sceneMatrix'
+  - title: 'flutter3d 1.0.0-rc.2: core-NodeHistory-world-sceneMatrix'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2945,7 +2945,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sceneMatrix'
-  - title: 'flutter3d after 1.0.0-rc.1: core-AnimationPose-jointMatrices-meshToScene'
+  - title: 'flutter3d 1.0.0-rc.2: core-AnimationPose-jointMatrices-meshToScene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2955,7 +2955,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'meshWorld'
         newName: 'meshToScene'
-  - title: 'flutter3d after 1.0.0-rc.1: core-BakedPoses-of-meshToScene'
+  - title: 'flutter3d 1.0.0-rc.2: core-BakedPoses-of-meshToScene'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_core/flutter3d_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2965,7 +2965,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'meshWorld'
         newName: 'meshToScene'
-  - title: 'flutter3d after 1.0.0-rc.1: core-selectVisibleClusters-sceneMatrix'
+  - title: 'flutter3d 1.0.0-rc.2: core-selectVisibleClusters-sceneMatrix'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_core/flutter3d_core.dart']
@@ -2974,7 +2974,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'world'
         newName: 'sceneMatrix'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-averageCacheMissRatio-moved (averageCacheMissRatio)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-averageCacheMissRatio-moved (averageCacheMissRatio)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2984,7 +2984,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'averageCacheMissRatio'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-buildIdentityLut-moved (buildIdentityLut)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-buildIdentityLut-moved (buildIdentityLut)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -2994,7 +2994,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'buildIdentityLut'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-defaultVertexCacheSize-moved (defaultVertexCacheSize)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-defaultVertexCacheSize-moved (defaultVertexCacheSize)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3004,7 +3004,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           variable: 'defaultVertexCacheSize'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-describeMaterial-moved (describeMaterial)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-describeMaterial-moved (describeMaterial)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3014,7 +3014,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'describeMaterial'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-emitMaterialFragment-moved (emitMaterialFragment)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-emitMaterialFragment-moved (emitMaterialFragment)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3024,7 +3024,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'emitMaterialFragment'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeAstc4x4-moved (encodeAstc4x4)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-encodeAstc4x4-moved (encodeAstc4x4)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3034,7 +3034,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'encodeAstc4x4'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeBc1-moved (encodeBc1)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-encodeBc1-moved (encodeBc1)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3044,7 +3044,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'encodeBc1'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeBc3-moved (encodeBc3)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-encodeBc3-moved (encodeBc3)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3054,7 +3054,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'encodeBc3'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeCompressedPng-moved (encodeCompressedPng)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-encodeCompressedPng-moved (encodeCompressedPng)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3064,7 +3064,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'encodeCompressedPng'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-encodeEtc2Rgb8-moved (encodeEtc2Rgb8)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-encodeEtc2Rgb8-moved (encodeEtc2Rgb8)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3074,7 +3074,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'encodeEtc2Rgb8'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-evaluateMaterial-moved (evaluateMaterial)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-evaluateMaterial-moved (evaluateMaterial)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3084,7 +3084,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'evaluateMaterial'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-inflate-moved (inflate)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-inflate-moved (inflate)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3094,7 +3094,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'inflate'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-lowerMaterialCompute-moved (lowerMaterialCompute)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-lowerMaterialCompute-moved (lowerMaterialCompute)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3104,7 +3104,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'lowerMaterialCompute'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialComputeKernel-moved (MaterialComputeKernel)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-MaterialComputeKernel-moved (MaterialComputeKernel)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3114,7 +3114,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           class: 'MaterialComputeKernel'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialSortIds-moved (MaterialSortIds)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-MaterialSortIds-moved (MaterialSortIds)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3124,7 +3124,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           class: 'MaterialSortIds'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialSurfaceValues-moved (MaterialSurfaceValues)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-MaterialSurfaceValues-moved (MaterialSurfaceValues)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3134,7 +3134,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           class: 'MaterialSurfaceValues'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialSyntaxException-moved (MaterialSyntaxException)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-MaterialSyntaxException-moved (MaterialSyntaxException)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3144,7 +3144,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           class: 'MaterialSyntaxException'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialVariant-moved (MaterialVariant)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-MaterialVariant-moved (MaterialVariant)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3154,7 +3154,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           class: 'MaterialVariant'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-MaterialVersionException-moved (MaterialVersionException)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-MaterialVersionException-moved (MaterialVersionException)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3164,7 +3164,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           class: 'MaterialVersionException'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-optimizeTriangleOrder-moved (optimizeTriangleOrder)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-optimizeTriangleOrder-moved (optimizeTriangleOrder)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3174,7 +3174,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'optimizeTriangleOrder'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-optimizeVertexCache-moved (optimizeVertexCache)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-optimizeVertexCache-moved (optimizeVertexCache)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3184,7 +3184,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'optimizeVertexCache'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-optimizeVertexFetch-moved (optimizeVertexFetch)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-optimizeVertexFetch-moved (optimizeVertexFetch)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3194,7 +3194,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'optimizeVertexFetch'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-parseMaterial-moved (parseMaterial)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-parseMaterial-moved (parseMaterial)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3204,7 +3204,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'parseMaterial'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-payloadBits-moved (payloadBits)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-payloadBits-moved (payloadBits)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3214,7 +3214,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           variable: 'payloadBits'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-sortPackedKeys-moved (sortPackedKeys)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-sortPackedKeys-moved (sortPackedKeys)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3224,7 +3224,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'sortPackedKeys'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-specializeMaterial-moved (specializeMaterial)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-specializeMaterial-moved (specializeMaterial)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3234,7 +3234,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'specializeMaterial'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-splatGpuSortLimit-moved (splatGpuSortLimit)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-splatGpuSortLimit-moved (splatGpuSortLimit)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3244,7 +3244,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           variable: 'splatGpuSortLimit'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-splatShC0-moved (splatShC0)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-splatShC0-moved (splatShC0)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3254,7 +3254,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           variable: 'splatShC0'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-splatVerticesPerSplat-moved (splatVerticesPerSplat)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-splatVerticesPerSplat-moved (splatVerticesPerSplat)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3264,7 +3264,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           variable: 'splatVerticesPerSplat'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-textureBytes-moved (textureBytes)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-textureBytes-moved (textureBytes)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3274,7 +3274,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'textureBytes'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-VkFormat-moved (VkFormat)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-VkFormat-moved (VkFormat)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3284,7 +3284,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           class: 'VkFormat'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-writeKtx2-moved (writeKtx2)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-writeKtx2-moved (writeKtx2)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -3294,7 +3294,7 @@ transforms:
         newElement:
           uris: ['package:flutter3d_core/flutter3d_core.dart']
           function: 'writeKtx2'
-  - title: 'flutter3d after 1.0.0-rc.1: facade-writeKtx2WithMips-moved (writeKtx2WithMips)'
+  - title: 'flutter3d 1.0.0-rc.2: facade-writeKtx2WithMips-moved (writeKtx2WithMips)'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d/flutter3d.dart', 'package:flutter3d_game/flutter3d_game.dart']

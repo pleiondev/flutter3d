@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a save and a replay say what they found.**
 `SaveFile.read` answers a `SaveRead` that tells a broken or newer save

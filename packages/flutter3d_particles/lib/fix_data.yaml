@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -129,7 +129,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'linearRgba'
-  - title: 'flutter3d after 1.0.0-rc.1: particles-Particle-age'
+  - title: 'flutter3d 1.0.0-rc.2: particles-Particle-age'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_particles/flutter3d_particles.dart']
@@ -138,7 +138,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'ageSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: particles-Particle-lifetime'
+  - title: 'flutter3d 1.0.0-rc.2: particles-Particle-lifetime'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_particles/flutter3d_particles.dart']
@@ -147,7 +147,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'lifetimeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-particles-Emission-remaining-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-particles-Emission-remaining-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_particles/flutter3d_particles.dart']
@@ -156,7 +156,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'remainingSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-particles-Emission-Emission-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-particles-Emission-Emission-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_particles/flutter3d_particles.dart']
@@ -166,7 +166,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'remaining'
         newName: 'remainingSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-particles-ParticleSystem-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-particles-ParticleSystem-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_particles/flutter3d_particles.dart']

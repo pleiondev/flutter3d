@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -200,7 +200,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'isCancelled'
         newName: 'isCanceled'
-  - title: 'flutter3d after 1.0.0-rc.1: mesh-PlacedMesh-PlacedMesh-rotation'
+  - title: 'flutter3d 1.0.0-rc.2: mesh-PlacedMesh-PlacedMesh-rotation'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_mesh/flutter3d_mesh.dart']
@@ -210,7 +210,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'turn'
         newName: 'rotation'
-  - title: 'flutter3d after 1.0.0-rc.1: mesh-PlacedMesh-turn'
+  - title: 'flutter3d 1.0.0-rc.2: mesh-PlacedMesh-turn'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_mesh/flutter3d_mesh.dart']
@@ -219,7 +219,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rotation'
-  - title: 'flutter3d after 1.0.0-rc.1: mesh-MeshBvh-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: mesh-MeshBvh-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_mesh/flutter3d_mesh.dart']
@@ -228,7 +228,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'rayCast'
-  - title: 'flutter3d after 1.0.0-rc.1: mesh-SculptMeshBvh-raycast-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: mesh-SculptMeshBvh-raycast-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_mesh/flutter3d_mesh.dart']

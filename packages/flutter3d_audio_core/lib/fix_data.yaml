@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -42,7 +42,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'isAlive'
-  - title: 'flutter3d after 1.0.0-rc.1: audio_core-AudioBackend-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: audio_core-AudioBackend-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_audio/flutter3d_audio.dart', 'package:flutter3d_audio_core/flutter3d_audio_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -51,7 +51,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'close'
-  - title: 'flutter3d after 1.0.0-rc.1: audio_core-SilentBackend-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: audio_core-SilentBackend-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_audio/flutter3d_audio.dart', 'package:flutter3d_audio_core/flutter3d_audio_core.dart', 'package:flutter3d_game/flutter3d_game.dart']
@@ -60,7 +60,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'close'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-audio_core-Mixer-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-audio_core-Mixer-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_audio/flutter3d_audio.dart', 'package:flutter3d_audio_core/flutter3d_audio_core.dart', 'package:flutter3d_game/flutter3d_game.dart']

@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, an editor plugin gets menus and
 commands.** A plugin adds menus, toolbar entries and tool modes, a

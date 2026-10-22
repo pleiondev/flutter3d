@@ -1,12 +1,12 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
 version: 1
 transforms:
-  - title: 'flutter3d after 1.0.0-rc.1: effects-Elements-addBody-orientation'
+  - title: 'flutter3d 1.0.0-rc.2: effects-Elements-addBody-orientation'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_effects/flutter3d_effects.dart']
@@ -19,7 +19,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'spin'
         newName: 'angularVelocity'
-  - title: 'flutter3d after 1.0.0-rc.1: effects-FireView-watts'
+  - title: 'flutter3d 1.0.0-rc.2: effects-FireView-watts'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_effects/flutter3d_effects.dart']
@@ -28,7 +28,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'power'
-  - title: 'flutter3d after 1.0.0-rc.1: effects-Elements-sun-lux'
+  - title: 'flutter3d 1.0.0-rc.2: effects-Elements-sun-lux'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_effects/flutter3d_effects.dart']
@@ -44,7 +44,7 @@ transforms:
         style: required_named
         argumentValue:
           expression: '5790.583578'
-  - title: 'flutter3d after 1.0.0-rc.1: effects-LiquidLook-sun-lux'
+  - title: 'flutter3d 1.0.0-rc.2: effects-LiquidLook-sun-lux'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_effects/flutter3d_effects.dart']
@@ -60,7 +60,7 @@ transforms:
         style: required_named
         argumentValue:
           expression: '5790.583578'
-  - title: 'flutter3d after 1.0.0-rc.1: effects-SeabedLook-sun-lux'
+  - title: 'flutter3d 1.0.0-rc.2: effects-SeabedLook-sun-lux'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_effects/flutter3d_effects.dart']

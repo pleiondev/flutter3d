@@ -1,6 +1,6 @@
 # Generated from flutter3d_build/lib/migrations/*.yaml by
 # `dart run tool/generate_migrations.dart` in flutter3d_build. Do not edit.
-# table-stamp: b9d43f919ecf6e06
+# table-stamp: d0aae9d60615b7f8
 #
 # Read by `dart fix` and the IDE: see "A break comes with its migration"
 # in CONTRIBUTING.md.
@@ -458,7 +458,7 @@ transforms:
               value: 'arguments[1]'
       - kind: 'removeParameter'
         index: 1
-  - title: 'flutter3d after 1.0.0-rc.1: sim-BehaviorChildren-tick'
+  - title: 'flutter3d 1.0.0-rc.2: sim-BehaviorChildren-tick'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -467,7 +467,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-BehaviorComposite-tick'
+  - title: 'flutter3d 1.0.0-rc.2: sim-BehaviorComposite-tick'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -476,7 +476,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-BehaviorLeaf-tick'
+  - title: 'flutter3d 1.0.0-rc.2: sim-BehaviorLeaf-tick'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -485,7 +485,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-BehaviorTree-tick'
+  - title: 'flutter3d 1.0.0-rc.2: sim-BehaviorTree-tick'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -494,7 +494,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-GhostFrame-GhostFrame'
+  - title: 'flutter3d 1.0.0-rc.2: sim-GhostFrame-GhostFrame'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -504,7 +504,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'time'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-GhostFrame-time'
+  - title: 'flutter3d 1.0.0-rc.2: sim-GhostFrame-time'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -513,7 +513,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-PulseLight-PulseLight'
+  - title: 'flutter3d 1.0.0-rc.2: sim-PulseLight-PulseLight'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -523,7 +523,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'period'
         newName: 'periodSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-PulseLight-period'
+  - title: 'flutter3d 1.0.0-rc.2: sim-PulseLight-period'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -532,7 +532,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'periodSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-Recorder-tick'
+  - title: 'flutter3d 1.0.0-rc.2: sim-Recorder-tick'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -541,7 +541,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'record'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-RunStats-elapsed'
+  - title: 'flutter3d 1.0.0-rc.2: sim-RunStats-elapsed'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -550,7 +550,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'elapsedSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-XrPlane-lost'
+  - title: 'flutter3d 1.0.0-rc.2: sim-XrPlane-lost'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -560,7 +560,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'displayTime'
         newName: 'displaySeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-XrPlane-toInput'
+  - title: 'flutter3d 1.0.0-rc.2: sim-XrPlane-toInput'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -570,7 +570,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'displayTime'
         newName: 'displaySeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-XrPoseInput-toInput'
+  - title: 'flutter3d 1.0.0-rc.2: sim-XrPoseInput-toInput'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -580,7 +580,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'displayTime'
         newName: 'displaySeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-XrSceneMesh-toInput'
+  - title: 'flutter3d 1.0.0-rc.2: sim-XrSceneMesh-toInput'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -590,7 +590,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'displayTime'
         newName: 'displaySeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-Recorder'
+  - title: 'flutter3d 1.0.0-rc.2: sim-Recorder'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -598,7 +598,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GhostRecorder'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-Tape'
+  - title: 'flutter3d 1.0.0-rc.2: sim-Tape'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -606,7 +606,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GhostTape'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-Playback'
+  - title: 'flutter3d 1.0.0-rc.2: sim-Playback'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -614,7 +614,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GhostPlayback'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-Body'
+  - title: 'flutter3d 1.0.0-rc.2: sim-Body'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -622,7 +622,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'CharacterBody'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-Physical'
+  - title: 'flutter3d 1.0.0-rc.2: sim-Physical'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -630,7 +630,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'RigidBodyComponent'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-IsolateSimulation-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: sim-IsolateSimulation-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -639,7 +639,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'close'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-LocalSimulation-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: sim-LocalSimulation-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -648,7 +648,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'close'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-SimulationHandle-dispose-close'
+  - title: 'flutter3d 1.0.0-rc.2: sim-SimulationHandle-dispose-close'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -657,7 +657,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'close'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-ExitReachable-ExitReachable-settings'
+  - title: 'flutter3d 1.0.0-rc.2: sim-ExitReachable-ExitReachable-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -667,7 +667,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'config'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-ExitReachable-config-settings'
+  - title: 'flutter3d 1.0.0-rc.2: sim-ExitReachable-config-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -676,7 +676,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-NavLattice-NavLattice-of-settings'
+  - title: 'flutter3d 1.0.0-rc.2: sim-NavLattice-NavLattice-of-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -686,7 +686,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'config'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-NavMesh-bake-settings'
+  - title: 'flutter3d 1.0.0-rc.2: sim-NavMesh-bake-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -696,7 +696,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'config'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-NavMesh-bakeLevel-settings'
+  - title: 'flutter3d 1.0.0-rc.2: sim-NavMesh-bakeLevel-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -706,7 +706,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'config'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-NavMesh-bakeLevelFor-settings'
+  - title: 'flutter3d 1.0.0-rc.2: sim-NavMesh-bakeLevelFor-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -716,7 +716,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'config'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-NavMesh-config-settings'
+  - title: 'flutter3d 1.0.0-rc.2: sim-NavMesh-config-settings'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -725,7 +725,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'settings'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-EngineLoop-shiftsPhysics'
+  - title: 'flutter3d 1.0.0-rc.2: sim-EngineLoop-shiftsPhysics'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -734,7 +734,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'carryWithOrigin'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-CameraKey-CameraKey-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: sim-CameraKey-CameraKey-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -744,7 +744,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'fovY'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-CameraKey-fovY-spelling'
+  - title: 'flutter3d 1.0.0-rc.2: sim-CameraKey-fovY-spelling'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -753,7 +753,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'fieldOfView'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-BodyPose-rotation'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-BodyPose-rotation'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -762,7 +762,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'orientation'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Avoidance-timeHorizon-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Avoidance-timeHorizon-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -771,7 +771,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'timeHorizonSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-EngineLoop-longestFrame-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-EngineLoop-longestFrame-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -780,7 +780,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'longestFrameSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Pace-window-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Pace-window-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -789,7 +789,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'windowSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Pace-tolerance-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Pace-tolerance-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -798,7 +798,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'toleranceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Pace-lost-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Pace-lost-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -807,7 +807,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'lostSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-window-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Scoring-window-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -816,7 +816,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'windowSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-remaining-seconds'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Scoring-remaining-seconds'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -825,7 +825,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'remainingSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Avoidance-Avoidance-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Avoidance-Avoidance-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -835,7 +835,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'timeHorizon'
         newName: 'timeHorizonSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-EngineLoop-EngineLoop-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-EngineLoop-EngineLoop-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -845,7 +845,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'longestFrame'
         newName: 'longestFrameSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Pace-Pace-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Pace-Pace-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -858,7 +858,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'tolerance'
         newName: 'toleranceSeconds'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-Scoring-names'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Scoring-Scoring-names'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -871,7 +871,7 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'step'
         newName: 'growth'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-step'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Scoring-step'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -880,7 +880,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'growth'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-IsolateSimulation-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-IsolateSimulation-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -889,7 +889,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'update'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-RunStats-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-RunStats-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_sim/flutter3d_sim.dart']
@@ -898,7 +898,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: x4-sim-Scoring-advance'
+  - title: 'flutter3d 1.0.0-rc.2: x4-sim-Scoring-advance'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -907,7 +907,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'step'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-InputState-value-magnitude'
+  - title: 'flutter3d 1.0.0-rc.2: sim-InputState-value-magnitude'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -916,7 +916,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'magnitude'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-InputState-analogValues-magnitudes'
+  - title: 'flutter3d 1.0.0-rc.2: sim-InputState-analogValues-magnitudes'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -925,7 +925,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'magnitudes'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-InputState-setActionValue-setMagnitude'
+  - title: 'flutter3d 1.0.0-rc.2: sim-InputState-setActionValue-setMagnitude'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -934,7 +934,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'setMagnitude'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-InputState-clearActionValue-clearMagnitude'
+  - title: 'flutter3d 1.0.0-rc.2: sim-InputState-clearActionValue-clearMagnitude'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']
@@ -943,7 +943,7 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'clearMagnitude'
-  - title: 'flutter3d after 1.0.0-rc.1: sim-LevelLight-defaultIntensity-absentIntensity'
+  - title: 'flutter3d 1.0.0-rc.2: sim-LevelLight-defaultIntensity-absentIntensity'
     date: 2026-10-14
     element:
       uris: ['package:flutter3d_app/flutter3d_app.dart', 'package:flutter3d_game/flutter3d_game.dart', 'package:flutter3d_sim/flutter3d_sim.dart']

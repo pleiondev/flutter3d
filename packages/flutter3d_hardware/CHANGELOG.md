@@ -1,4 +1,4 @@
-## 1.0.0-rc.1
+## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the layer answers to Direct3D 12 as well,
 and says what each device lacks.** A back face's stencil masks, an exact
