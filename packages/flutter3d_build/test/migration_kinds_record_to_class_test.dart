@@ -54,15 +54,15 @@ void main() {
     // Mutation: leave the project's own `(double, double)` meeting a `Spot`
     // unmarked, and three errors carry no word of what to write.
     expect(manualOf(report), <String>[
-      'kinds-Span-class:11',
-      'kinds-Spot-class:63',
+      'kinds-Span-class:13',
       'kinds-Spot-class:65',
-      'kinds-Spot-class:68',
+      'kinds-Spot-class:67',
+      'kinds-Spot-class:70',
       // Mutation: judge a pattern by its matched type alone, or leave a
       // list's elements unchecked, and the conditional that meets as
       // `Object` and the list typed by the record's shape carry no TODO.
-      'kinds-Spot-class:73',
-      'kinds-Spot-class:79',
+      'kinds-Spot-class:75',
+      'kinds-Spot-class:81',
     ]);
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

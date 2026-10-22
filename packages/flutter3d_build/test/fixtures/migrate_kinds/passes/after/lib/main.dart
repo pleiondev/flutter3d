@@ -1,3 +1,5 @@
+// dart format off
+// What the migration writes, compared byte for byte: not reformatted.
 import 'package:flutter3d_kinds/flutter3d_kinds.dart';
 import 'package:flutter3d_kinds_board/flutter3d_kinds_board.dart';
 import 'package:flutter3d_kinds/tools.dart' show MeterStepping;
