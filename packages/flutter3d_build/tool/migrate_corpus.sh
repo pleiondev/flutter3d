@@ -38,6 +38,11 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/../../.." && pwd)"
 scratch="${1:?usage: migrate_corpus.sh <empty scratch dir> [tag]}"
 tag="${2:-v0.8.5}"
+# The release the projects are on, for `migrate --from`: a project out of
+# the workspace has no `pubspec.lock` to say it, and without one `migrate`
+# starts at the oldest table, which would run the 0.8 renames over code
+# written against a later release.
+from="${tag#v}"
 # Which projects to migrate, as a glob over their names: `site_*` for the
 # pages alone. Everything by default.
 only="${CORPUS_ONLY:-*}"
@@ -145,9 +150,14 @@ versions = {}
 for pubspec in pathlib.Path(sys.argv[2]).glob('*/pubspec.yaml'):
     spec = pubspec.read_text()
     name = re.search(r'^name:\s*(\S+)', spec, flags=re.M)
-    version = re.search(r'^version:\s*(\d+)\.(\d+)\.', spec, flags=re.M)
+    version = re.search(r'^version:\s*((\d+)\.(\d+)\.\d+(-[0-9A-Za-z.]+)?)',
+                        spec, flags=re.M)
     if name and version:
-        versions[name.group(1)] = f"^{version.group(1)}.{version.group(2)}.0"
+        # A prerelease is asked for by its own number: `^1.0.0` would not
+        # admit `1.0.0-rc.1`.
+        versions[name.group(1)] = (
+            f"^{version.group(1)}" if version.group(4)
+            else f"^{version.group(2)}.{version.group(3)}.0")
 text = path.read_text()
 text = re.sub(r'^resolution: workspace\n', '', text, flags=re.M)
 owned = re.compile(r'^(flutter3d.*|flame_flutter3d.*|flame_multiplayer.*|pad_input|pointer_lock)$')
@@ -165,7 +175,7 @@ for project in "$corpus"/$only/; do
   name="$(basename "$project")"
   cp "$project/pubspec.yaml" "$reports/$name.pubspec.before.yaml"
   (cd "$repo/packages/flutter3d_build" &&
-    dart run flutter3d_build:migrate --lints-from "$repo" "$project") \
+    dart run flutter3d_build:migrate --from "$from" --lints-from "$repo" "$project") \
     > "$reports/$name.migrate.txt" 2>&1 || true
   (cd "$project" && flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings) \
     > "$reports/$name.analyze.txt" 2>&1 || true
