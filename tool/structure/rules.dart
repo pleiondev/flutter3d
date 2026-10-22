@@ -4505,7 +4505,61 @@ List<Finding> _conformanceCheckCount() {
       }
     }
   }
+  found.addAll(_pluginCheckNamesInApiDoc(lib));
   return found;
+}
+
+/// The plugin API's own page lists the plugin checks by name, after
+/// `pluginCheckNames`: in "What an outside plugin may and may not do". A
+/// plugin author reads which checks earn the badge there, so the list is
+/// held to `pluginCheckNames` in `lib/plugins.dart`, name for name and in
+/// order. Shown to fire by dropping `plugin.render` from API.md.
+List<Finding> _pluginCheckNamesInApiDoc(Directory lib) {
+  final plugins = File('${lib.path}/plugins.dart');
+  final api = File(
+    '${repositoryRoot.path}/packages/flutter3d_plugin_api/API.md',
+  );
+  if (!plugins.existsSync() || !api.existsSync()) return const <Finding>[];
+  final source = plugins.readAsStringSync();
+  final listAt = source.indexOf('const List<String> pluginCheckNames');
+  if (listAt < 0) {
+    return const <Finding>[
+      Finding(
+        'flutter3d_conformance/lib/plugins.dart',
+        'has no pluginCheckNames',
+      ),
+    ];
+  }
+  final names = <String>[
+    for (final m in RegExp(
+      r"'(plugin\.[a-z_]+)'",
+    ).allMatches(source.substring(listAt, source.indexOf('];', listAt))))
+      m[1]!,
+  ];
+  final text = api.readAsStringSync();
+  final claimAt = text.indexOf('`pluginCheckNames`:');
+  if (claimAt < 0) {
+    return const <Finding>[
+      Finding(
+        'packages/flutter3d_plugin_api/API.md',
+        'does not list the plugin checks after `pluginCheckNames`:',
+      ),
+    ];
+  }
+  final listed = <String>[
+    for (final m in RegExp(
+      r'`(plugin\.[a-z_]+)`',
+    ).allMatches(text.substring(claimAt, text.indexOf(')', claimAt))))
+      m[1]!,
+  ];
+  return <Finding>[
+    if (listed.join(',') != names.join(','))
+      Finding(
+        'packages/flutter3d_plugin_api/API.md',
+        'lists the plugin checks as ${listed.join(', ')}; '
+            '`pluginCheckNames` is ${names.join(', ')}',
+      ),
+  ];
 }
 
 /// Numbers as a sentence would spell them, kept only to catch a count written

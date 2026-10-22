@@ -2501,7 +2501,8 @@ List<({String subject, String what})> messageCallbacksIn(String snapshot) {
 /// What breaks "every frame resource says what it holds": a resource
 /// [framePlan] declares (`FrameResourceIds`) with no row in the table of
 /// [contracts]' "Frame resources a stage reads", a row naming no resource,
-/// or a row that says nothing.
+/// a row that says nothing, or a resource with no encoding revision in
+/// `FrameResourceIds._encodings` (what `encodingOf` answers from).
 ///
 /// **A plugin reads every one of them by name**, so each is a contract the
 /// day it is readable, and the table says which encodings are frozen and
@@ -2536,9 +2537,29 @@ List<String> frameResourceRowProblems({
   String unsaid(String id) =>
       '`$id` is a frame resource a plugin may read, and the table does not '
       'say what it holds';
+  String unencoded(String id) =>
+      '`$id` has no encoding revision in `FrameResourceIds._encodings`, so '
+      '`encodingOf` answers null for an engine resource';
+  // `FrameResourceIds.encodingOf` answers from this map: a resource without
+  // a key answers null, as a plugin's own name does.
+  final encodingsAt = framePlan.indexOf('_encodings = <String, int>{');
+  final encodingsEnd = encodingsAt < 0
+      ? -1
+      : framePlan.indexOf('};', encodingsAt);
+  final encodings = encodingsAt < 0 || encodingsEnd < 0
+      ? const <String>{}
+      : <String>{
+          for (final m in RegExp(
+            r"^\s*(?:'(f3d\.[a-z_]+)'|(_reflectionProbePrefix)):\s*\d+,",
+            multiLine: true,
+          ).allMatches(framePlan.substring(encodingsAt, encodingsEnd)))
+            m[1] ?? 'f3d.reflection_probe_<n>',
+        };
   return <String>[
     for (final id in ids)
       if (!rows.containsKey(id)) unsaid(id),
+    for (final id in ids)
+      if (!encodings.contains(id)) unencoded(id),
     for (final MapEntry(key: id, value: text) in rows.entries) ...<String>[
       if (!ids.contains(id)) '`$id` has a row and is no frame resource',
       if (text.isEmpty) '`$id` has a row that says nothing',
@@ -6909,6 +6930,12 @@ abstract final class FrameResourceIds {
   );
   static ResourceId reflectionProbe(int index) =>
       ResourceId('f3d.reflection_probe_\$index');
+  static const String _reflectionProbePrefix = 'f3d.reflection_probe_';
+  static const Map<String, int> _encodings = <String, int>{
+    'f3d.hdr_color': 1,
+    'f3d.cube_shadow_static': 1,
+    _reflectionProbePrefix: 1,
+  };
 }
 ''';
   const contracts = '''
@@ -6952,6 +6979,14 @@ abstract final class FrameResourceIds {
       ),
     ).isNotEmpty,
     'a row under the name from before the rename',
+  );
+  fires(
+    'frame resource rows',
+    frameResourceRowProblems(
+      framePlan: framePlan.replaceFirst("    'f3d.hdr_color': 1,\n", ''),
+      contracts: contracts,
+    ).isNotEmpty,
+    'a resource without an encoding revision',
   );
 
   // Platform channel names. The negative is the name the cloud saves had.

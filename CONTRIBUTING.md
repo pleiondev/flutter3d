@@ -421,7 +421,10 @@ every one of them. Since 1.0.0 both follow the same semver as the Dart API
   with the parameters its handler reads and the type it parses each as, a
   `->` line with the keys it answers, and each `postToolEvent` kind as
   `flutter3d.<kind>`. An engine extension registers through
-  `registerFlutter3dExtension`, so `ext.flutter3d.version` lists it; a
+  `registerFlutter3dExtension`, from
+  `package:flutter3d_plugin_api/internal.dart`, the engine's own library
+  outside semver (nothing outside the engine can reach that door), so
+  `ext.flutter3d.version` lists it; a
   plugin's goes through `VmExtensions` and is `ext.flutter3d.<pluginId>.*`.
 
 **Tools are named `area.verb`**: what is acted on, a dot, what is done to

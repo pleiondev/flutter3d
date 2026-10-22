@@ -945,7 +945,7 @@ a rebuild.
 | `kernel` | every device with compute | each kernel's source, in the kernel language |
 | `flutter3d.stamp` | the build and `doctor` | the `EngineBundleStamp` |
 | `d3d12` (`ShaderBundle.d3d12Section`) | nothing yet: reserved for a Direct3D 12 backend | DXIL or HLSL with each name's register and space, when it has a writer; none today |
-| a backend's own | that backend | whatever its `MaterialCompiler` writes; no two backends share one |
+| `<package>.<name>` | a backend from outside | its compiler's own bytes, whatever its `MaterialCompiler` writes; no two backends share one, and any undotted name is the engine's |
 
 **`sdk` and `compiledFor` are the Impeller toolchain's.** `sdk` is the
 Dart token of the `impellerc` that wrote the `impeller` section, and

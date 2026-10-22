@@ -12,6 +12,12 @@ namespaced, and the material language is at version 4. Fixed: a mesh past
 `dart fix` and `migrate` carry most of it; the photo rows, the light's
 default and the placement hooks are by hand, each with a TODO.
 
+- **Each frame resource says which encoding it holds.**
+  `FrameResourceIds.encodingOf(id)` answers 1 for every engine resource
+  and null for a name the engine does not produce. A minor that changes
+  what an unfrozen resource holds moves its number, so a node that reads
+  one can decline on a layout it was not written for instead of
+  misreading it.
 - **Breaking: `RuntimeBackends` is a set of `BackendId` aliases.** Each
   constant is the `BackendId` of the same name and `normalize` is
   `BackendId.normalize`, which now knows `wgpu` too; `RuntimeShaders`'s

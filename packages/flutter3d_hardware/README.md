@@ -21,8 +21,8 @@ engine never learns which one it got.
 
 Each engine owns a `DeviceRegistry`. A backend package adds itself to the one
 it is handed: `registerGpuBackend(registry)`, `registerWebGlBackend` and
-`registerCpuBackend` each call `registry.addBackend(name, open, asFallback:
-...)`. Then `registry.open(width:, height:)` opens the first backend that
+`registerCpuBackend` each call `registry.addBackend(id, open, asFallback:
+...)` under the `BackendId` their device answers. Then `registry.open(width:, height:)` opens the first backend that
 starts, newest first, then the fallback. What shows a finished frame is added the same way,
 `registry.addPresenter<MyDevice>(presenter)`, and found with
 `registry.presenterFor(device)`. Every addition is a `Registration` that

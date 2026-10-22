@@ -55,11 +55,11 @@ An edge is a seam the engine leaves open to the outside world, and every one of 
 | `Storage`, `BinaryStorage` | `MemoryStorage`, `MemoryBinaryStorage` | `flutter3d_app` |
 | `PhotoShelf`, where photo mode puts a picture | `MemoryPhotoShelf` | `flutter3d_app` |
 | `XrSession`, `XrSwapchain` | `FakeXrSession`, `FakeXrSwapchain` | `flutter3d_app` |
-| `CloudSaveStore` | `MemoryCloudSaves` | `flutter3d_game` |
-| `MouseCapture` | `ScriptedMouseCapture` | `flutter3d_game` |
-| `GamepadPlatform` | `ScriptedGamepad` | `pad_input` |
-| `PointerLockPlatform` | `ScriptedPointerLock` | `flutter3d_pointer_lock` |
-| `HeadTracker` | `ScriptedHeadTracker` | `flutter3d_stereo` |
+| `CloudSaveStore` | `MemoryCloudSaves` | `flutter3d_game` (`testing.dart`) |
+| `MouseCapture` | `ScriptedMouseCapture` | `flutter3d_game` (`testing.dart`) |
+| `GamepadPlatform` | `ScriptedGamepad` | `pad_input` (`testing.dart`) |
+| `PointerLockPlatform` | `ScriptedPointerLock` | `flutter3d_pointer_lock` (`testing.dart`) |
+| `HeadTracker` | `ScriptedHeadTracker` | `flutter3d_stereo` (`testing.dart`) |
 | `AudioBackend` | `SilentBackend` | `flutter3d_audio_core` |
 | `GraphicsDevice` | `FakeBackend`, or `cpuTestDevice` to draw for real | `flutter3d_hardware`, `flutter3d_cpu` |
 | `PeerWire` | `LoopbackWire`, `LoopbackPair` | `flutter3d_net` |

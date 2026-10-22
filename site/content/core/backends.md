@@ -77,7 +77,7 @@ Registration registerVulkanBackend(
   MaterialCompilerRegistry? compilers,
 }) {
   final backend = registry.addBackend(
-    'Vulkan',
+    const BackendId('vulkan'),
     (DeviceRequest request) =>
         VulkanDevice.open(width: request.width, height: request.height),
   );

@@ -2034,6 +2034,7 @@ abstract final class FrameResourceIds
   static const ResourceId surfaceBuffer = ResourceId('f3d.surface_buffer')
   static const ResourceId temporalHistory = ResourceId('f3d.temporal_history')
   static const ResourceId velocity = ResourceId('f3d.velocity')
+  static int? encodingOf(ResourceId id)
 
 final class FrameResourceUse
   String toString()

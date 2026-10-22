@@ -45,16 +45,30 @@ pretending otherwise.
   crossing is always relative to an origin someone names (the camera, a
   chunk): `WorldPosition.relativeTo` subtracts in doubles, and
   `toVector3Relative` beside it narrows the small difference.
-  **What a level and an editor place is a `WorldPosition`:** a brush's
-  centre, a level light's position, the point an importer drops a model at
-  (`ImportRequest.at`), and the entity and level positions in
-  `flutter3d_sim` and `flutter3d_editor_core`, as a save and a level file
-  hold them. An extent (a brush's size) is a float32 `Vector3`, being no
-  place. **A running body is placed in the shifted frame, by design for
-  the whole of 1.x:** a scene node's position and the physics and gameplay
-  calls on a live body take a float32 `Vector3`, read in the frame of the
-  current floating origin; those count as the local positions above, and
-  they stay exact only as far as the origin follows the camera.
+  **Which signatures carry it.** What a level, a save or a network message
+  holds a place in is a `WorldPosition`: `Brush.center`,
+  `EntityDef.position`, `LevelLight.position`, `Heightfield.origin`,
+  `PlayerStart.position`, `PrefabInstance.create`'s `at`, the editor's
+  `ImportRequest.at` and `AssetPlacement.at`, and the loop's and the
+  physics world's `origin` (`EngineLoop.origin`, `CollisionWorld.origin`,
+  `WorldOrigin.at`, `EcsWorld.publishedPositions`, `HeadlessRun.position`
+  and `eye`, `PublishedActor.origin`, the probe regions). Everything a level
+  is *built into* at load, and everything that moves while the simulation
+  runs, is float32 `Vector3` relative to the floating origin, for all of
+  1.x: a brush's `min`, `max` and `halfExtents` (relative to
+  `WorldPosition.origin`, the frame a level's geometry, nav meshes and
+  visibility cells are built in), a prefab instance's expanded parts, the
+  heights a `Heightfield` answers, a scene node's position, a collider's and
+  a body's position, an actor's, a mechanism's and a fixture's, a nav query's
+  points, a ray's origin, the editor's gizmo and picking vectors
+  (`Editing.where`, `Handle`, `ListedPiece.at`), a lightmap's texels. A size
+  or an extent (`Brush.size`, a fixture's `size`) and a direction
+  (`LevelLight.direction`) are not positions and stay `Vector3` wherever
+  they are: they do not grow with the distance from the origin. A doubles
+  entry point for a runtime position arrives beside the float32 one as a
+  new member, not as a change of type. The runtime positions count as the
+  local positions above, and they stay exact only as far as the origin
+  follows the camera.
   **It does by default:** `Flutter3dView` moves the loop's origin to the
   camera, rounded to whole metres, whenever the camera is more than
   `LoopSettings.originShift` from it (1000 m unless set; `null` turns it
@@ -62,6 +76,16 @@ pretending otherwise.
   that kilometre float32 places a point to about a tenth of a millimetre.
   The shift happens between steps, so a recording replays it only when
   the run makes the same move itself.
+  **The crossing names its origin.** A `WorldPosition` becomes a `Vector3`
+  only through `toVector3Relative(origin)`, with the origin of the frame the
+  vector is for: a collider or a body takes the collision world's `origin`
+  (`brush.center.toVector3Relative(world.origin)`, which is what
+  `Level.addTo` does), the level's own geometry and its bakes take
+  `WorldPosition.origin`, and the view takes `Scene.origin` through
+  `Scene.toScene`. A result comes back with `toWorldPosition(origin:)`. A
+  level's places are immutable: an editor or a tool that moves one puts a
+  new row in the list (`Editing.moveSelectedTo`, `Brush.fromJson` of the
+  row with a new `at`).
   **The precision a twin gets: ± 0.02 mm at 5 km from the site origin,
   physics in float32 relative to the shifted origin.** A crate dropped
   until it rests, beside a bob on a hinge in the C core or a crate sliding
@@ -137,8 +161,10 @@ A position is in one of three spaces, and a signature that takes or gives
 one says which, in its parameter's name or its doc.
 
 - **World space** is the level's own frame, in `WorldPosition`'s doubles. It
-  does not move when the camera does, and it is what a save, a level file, a
-  network message and a gameplay rule hold a place in.
+  does not move when the camera does, and it is what a save, a level file
+  and a network message hold a place in: the level types' places listed
+  under **World positions are `WorldPosition`**. A gameplay rule reads them
+  there and runs, like physics, in float32 relative to the floating origin.
 - **Scene space** is float32, relative to `Scene.origin`: the space every
   node's `sceneMatrix` is in, the camera's view is built in, and the GPU
   draws in. `Scene.toScene(position)` takes a world position there,
@@ -190,6 +216,10 @@ and do not take a `WorldPosition`.
   in, and nothing a step runs reads one: `RunnerSettings.coyote` is a
   `Duration`, and the runner holds it as seconds from its constructor on.
   What a document or a tape writes stays as it is, and its reader converts.
+- **An animation fade is a `Duration` named `fade`.** `AnimationGoal.fadeTo`,
+  `AnimationGraphLayer.fadeTo`, `AnimationLayer.fadeTo` and
+  `AnimationTransition.fade` all take one. An animation graph file keeps
+  the crossfade in seconds under `duration`, and its reader converts.
 - **One verb per clock.** `step(dt)` is the fixed simulation step (or one
   step of a session that steps), `update(dt)` the variable frame, and
   `advance(seconds)` playback: an animation, a sequence or a manual time
@@ -683,11 +713,24 @@ for 1.x:
   its limits' `memoryPages`. The first two are refused at decode and the
   third when its node is made, by name, on the interpreter as in the
   browser, so a module that runs on one runs on the other.
-- A render node has no I/O and needs no permission of its own; a module
-  fetched from a URL, of either kind, runs only with the `sha256` of the
-  bytes its declaration pins, and is refused without one or with bytes
-  that hash to something else. A module of the plugin's own directory is
-  not checked.
+- A render node has no I/O and needs no permission of its own. A file of
+  the plugin's own directory is not checked.
+- **A file from a URL is pinned.** Every file a `.f3dplugin` fetches over
+  the network is read only as the bytes its document pins: a Wasm module or
+  an expression system by its own `sha256`, any other file (a material, an
+  effect's source) under the document's `integrity` map, path to SHA-256,
+  64 lowercase hex digits. An unpinned remote file, and one whose bytes
+  hash to something else, refuses the plugin at load. Plain `http:` is
+  refused except from localhost.
+- **A key is read from the version that brought it.** A top-level key the
+  format introduces in version N is read only from documents of version N
+  or later (`DataSections.runtimeKeysSince`); an older document's copy
+  stays in `extra` and is written back, so junk an old file carried cannot
+  gain a meaning.
+- **`WasmRuntime.maxAbi` is the highest ABI a runtime links**, 3 unless it
+  says more; a module above it is refused at install, naming both. A
+  runtime from outside written against 1.0 stays right when the engine
+  brings ABI 4.
 
 ### Tools and the command line
 
@@ -1212,6 +1255,13 @@ naming one with a `NameTakenException`, and the build refuses a
 naming the package, so a backend from outside writes a section of its
 own and never loses it to the engine.
 
+**A section without a dot is the engine's.** The seven names above are
+the ones it writes today; every other undotted name is kept for it too.
+A material compiler from outside names its section `<package>.<name>`
+(`flutter3d_backend_null.null`, `acme_vk.vulkan`), and
+`MaterialCompilerRegistry.add` and the build's `flutter3d_backend:`
+discovery refuse an undotted one.
+
 **The build finds a compiler from outside by itself.** A backend package
 declares it under `flutter3d_backend:` in its pubspec (`backend`, its
 `backendId`; `section`, its `bundleSection`; `compiler`, a Dart file that
@@ -1423,7 +1473,11 @@ rules hold them over every published API snapshot (`tool/structure/naming.dart`)
   handed what that widget made (`Flutter3dView`'s engine, `Scene3D`'s
   controller).
 - **One teardown verb per type.** `dispose()` ends an object's life, and
-  `close()` is for a connection or a stream. A handle a graphics device
+  `close()` is for a connection or a stream (a socket, a feed, a writer of
+  rows, an HTTP client); a `close()` answers a `Future` when IO must finish
+  before it returns (`AudioBackend.close`, `DesktopInput.close`). The
+  structure rule checks only the verb; which of the two a type means is
+  read in review. A handle a graphics device
   made has one owner, who disposes it once: a second `dispose` asserts in a
   debug build, a disposed handle used again is named by `debugCheckLive` in
   a debug build, and the device's own `dispose` ends every handle it made
@@ -1469,6 +1523,19 @@ rules hold them over every published API snapshot (`tool/structure/naming.dart`)
   `0xFFFFFFFF`; a bit above 31 is no layer. No public default is `~0`,
   which is 64 bits on the VM and 32 on the web: the rule `a mask is 32
   bits, and no public default is ~0` reads every snapshot for it.
+- **The compile-time defines a build may set are part of the contract.**
+  They are `FLUTTER3D_PHYSICS` (which physics backend a build asks for,
+  read as `askedPhysics` in `flutter3d_physics_native`), and
+  `FLUTTER3D_TIMINGS` and `FLUTTER3D_TIMINGS_WINDOW` (the frame timing log
+  and its window). A define keeps its name and meaning for all of 1.x.
+- **Five singletons are process-wide, and only five.** `Gamepad.instance`,
+  `GamepadPlatform.instance`, `PointerLock.instance`,
+  `PointerLockPlatform.instance` and `HotSwap.instance` hold what there is
+  one of per process (a platform channel, a federated plugin's platform
+  interface, hot reload); the engine reads each through a reference a test
+  replaces. `HotSwap.instance.deviceClass` is set once at start. The
+  structure rule's list, `processWideSingletons`, names each with its
+  reason.
 
 ## Plugins
 
@@ -1481,6 +1548,13 @@ units and the files above.
   being its id up to the first dot: a component, an event, a phase, a
   snapshot part, a field, a subsystem, a quantity, an MCP tool, a render
   step, a lighting model. Bare names and `f3d.` names are the engine's.
+- **A plugin's namespace is the name of the package that ships it.** A
+  plugin id is lower case letters, digits, `_` and `.`, starting with a
+  letter; the part before the first dot, its namespace, is the name of the
+  package that ships it. `f3d` is refused as a namespace to every plugin
+  from outside the engine (`PluginManifest.idProblem`), as the engine's
+  areas are. Ids have no `-`: `acme-ink` is no package name, spells no
+  shader identifier and would share an asset scheme with `acme_ink`.
 - **The engine's own anchors, frame resources and render steps are
   `f3d.<name>`** (`f3d.after_bloom`, `f3d.scene_color`, `f3d.color_grade`),
   lower case with underscores, since `f3d.pipeline` version 2. A file
@@ -1510,7 +1584,12 @@ units and the files above.
   `flutter3d_addon_*` plugins are read as the ids of today
   (`flutter3d_addon_light.bloom` as `flutter3d_post.bloom`), and no plugin
   from outside may take one of those namespaces. A data or Wasm plugin is
-  never the engine's, whatever its document says.
+  never the engine's, whatever its document says. The list is checked
+  against who ships the plugin: the generated `plugins.g.dart` names the
+  package that marks each plugin (`PluginGroup.marked`), and
+  `PluginManager.installAll` refuses an id in one of
+  `PluginManifest.engineNamespaces` that another package marks.
+  Conformance holds the same when `PluginHarness.package` is given.
 - **The engine's areas are frozen at 1.0.0.** `PluginManifest.reservedAreas`
   (`light`, `level`, `physics` and the rest) cannot be a plugin's
   namespace, and the set does not grow in a 1.x minor: an area added later
@@ -1527,6 +1606,11 @@ units and the files above.
   `-<name>` (`acme-frost-pak`), and never one of
   `AssetSources.reservedSchemes` (`http`, `https`, `file`, `asset`, `data`,
   `blob`, `package`, `hub`, `f3d`), a set frozen at 1.0.0.
+- **A manifest key a later minor will read is refused now.**
+  `PluginManifest.reservedKeys` (`optionalDependsOn`, `conflicts`,
+  `requires`, `permissionReasons`) are refused by `fromJson` rather than
+  kept in `extra`: the minor that gives one a meaning takes it out of the
+  set.
 
 ### The plugin API's number
 
@@ -1575,6 +1659,17 @@ engine's number and why.
   the other touches and neither is ordered against the other. **A system
   that declares no reads or writes is never checked**: an empty
   declaration says nothing, and is read as nothing.
+- **A system that throws.** A step-phase system that throws fails the step
+  loudly: the exception leaves `EngineLoop.step`, and the step is not
+  carried on as if nothing happened, because a step a replay cannot
+  reproduce is worse than one that stops. From rc.3 a frame-phase system
+  that throws is reported and quarantined: left out of every frame after
+  the first throw, with its plugin named, while the step goes on.
+  Switching plugins at a step boundary never loses the boundary to a
+  throw: an `uninstall` that throws switches its plugin off anyway (its
+  registrations are withdrawn after `uninstall` returns or throws),
+  `PluginStatus.reason` and `error` say what it threw, and the rest of the
+  batch is applied and journalled.
 - A Wasm module's saved state has one shape whichever runtime wrote it:
   memory and the exported mutable globals by name, with what only the
   interpreter reaches kept apart and out of the digest. A runtime that

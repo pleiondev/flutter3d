@@ -183,4 +183,56 @@ abstract final class FrameResourceIds {
   static const ResourceId planarReflections = ResourceId(
     'f3d.planar_reflections',
   );
+
+  /// The encoding revision of [id]: which layout its texels or its buffer
+  /// hold, as "Frame resources a stage reads" in `docs/CONTRACTS.md`
+  /// describes it. Null for a name the engine does not produce, such as a
+  /// plugin's own resource.
+  ///
+  /// **1 for every resource in 1.0.** A frozen resource (`hdr_color`,
+  /// `surface_buffer`, `velocity`, `frame`, `skinned_vertices`) stays at 1
+  /// through 1.x. A minor that changes what an unfrozen one holds moves its
+  /// number by one in the same release, so a node written against the old
+  /// layout can check the number and decline, with a reason, rather than
+  /// read the new layout as the old.
+  static int? encodingOf(ResourceId id) {
+    final name = id.name;
+    if (name.startsWith(_reflectionProbePrefix) &&
+        int.tryParse(name.substring(_reflectionProbePrefix.length)) != null) {
+      return _encodings[_reflectionProbePrefix];
+    }
+    return _encodings[name];
+  }
+
+  static const String _reflectionProbePrefix = 'f3d.reflection_probe_';
+
+  /// Each engine resource's encoding revision, by name; the reflection
+  /// probes share one entry under their prefix.
+  static const Map<String, int> _encodings = <String, int>{
+    'f3d.hdr_color': 1,
+    'f3d.surface_buffer': 1,
+    'f3d.velocity': 1,
+    'f3d.frame': 1,
+    'f3d.skinned_vertices': 1,
+    'f3d.albedo_buffer': 1,
+    'f3d.ao': 1,
+    'f3d.bloom': 1,
+    'f3d.computed_vertices': 1,
+    'f3d.contact_shadow': 1,
+    'f3d.cube_shadow': 1,
+    'f3d.cube_shadow_static': 1,
+    'f3d.depth_pyramid': 1,
+    'f3d.irradiance_atlas': 1,
+    'f3d.local_exposure': 1,
+    'f3d.luminance': 1,
+    'f3d.object_ids': 1,
+    'f3d.outline_mask': 1,
+    'f3d.planar_reflections': 1,
+    _reflectionProbePrefix: 1,
+    'f3d.render_textures': 1,
+    'f3d.scene_color': 1,
+    'f3d.shadow_map': 1,
+    'f3d.shadow_moments': 1,
+    'f3d.temporal_history': 1,
+  };
 }

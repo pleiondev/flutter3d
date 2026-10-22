@@ -130,7 +130,7 @@ final class WindPlugin extends Flutter3dPlugin {
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `id` | `String` | required | The plugin's id; its namespace is the id up to the first dot (`namespace`). `idProblem` says why an id is not one |
+| `id` | `String` | required | The plugin's id: lower case letters, digits, `_` and `.`, starting with a letter, with no `-` and no `__`. Its namespace is the id up to the first dot (`namespace`), and that is the name of the package that ships it. `idProblem` says why an id is not one |
 | `apiVersion` | `PluginApiVersion` | required | The plugin API it was written against, as a literal |
 | `version` | `PluginVersion` | `PluginVersion.none` | The plugin's own version, which a dependency's range checks |
 | `simulationVersion` | `int` | 1 | Joins `SimulationVersion.plugins` when the plugin touches the simulation; move it when what the plugin computes changes |
@@ -145,6 +145,17 @@ final class WindPlugin extends Flutter3dPlugin {
 the keys it does not know. `qualify(name, what:)` puts a bare name in the
 namespace, and `nameProblem(name, what:)` says why a name is not the
 plugin's.
+
+**Some keys are refused, not kept.** `PluginManifest.reservedKeys`
+(`optionalDependsOn`, `conflicts`, `requires`, `permissionReasons`) are
+refused by `fromJson` rather than kept in `extra`: the minor that gives one
+a meaning takes it out of the set.
+
+**A manifest that lists `permissions` cannot be `const`.**
+`PluginPermission` compares by name, and a constant set cannot hold a value
+with an `==` of its own. Return it from the `manifest` getter without
+`const`:
+`PluginManifest(id: …, apiVersion: …, permissions: {PluginPermission.tools})`.
 
 ### `PluginTouches`
 
@@ -204,6 +215,9 @@ The rules of D23 ([namespaces](../../docs/CONTRACTS.md#namespaces-d23)):
 - **Bare names and `f3d.` names are the engine's.**
   `PluginManifest.reservedNamespace` is `f3d`, and no outside plugin's id
   may use it.
+- **A plugin's namespace is the name of the package that ships it.** An
+  id has no `-`: `acme-ink` is no package name, spells no shader identifier
+  and would share an asset scheme with `acme_ink`.
 - **The engine's rights go by list, never by prefix.**
   `PluginManifest.engineNamespaces` is the packages this repository
   publishes or published at 0.8.5, and `isEngine` is true for a plugin in
@@ -238,7 +252,11 @@ The rules of D23 ([namespaces](../../docs/CONTRACTS.md#namespaces-d23)):
 - **A VM extension is `ext.flutter3d.<id>.<verb>`**, under the plugin's
   whole id (which is its namespace when the id has no dot):
   `VmExtensions.add(verb, handler)` through the plugin's view puts the
-  id in front (`nameOf(verb)`).
+  id in front (`nameOf(verb)`). A plugin's extensions are registered
+  through the `VmExtensions` its host hands it. An application registers
+  through `VmExtensions()`, naming its extensions in full under an area of
+  its own: the engine's areas (`PluginManifest.reservedAreas`), `f3d` and
+  the engine's package names are refused there.
 
 ## The plugin API version
 
@@ -1114,6 +1132,14 @@ own, one another owner registered, naming it. `EditorPanels.addPanel(EditorPanel
 `EditorPanelContext`: `context`, `document`, `selection`, `path`,
 `run(command)`, `say(sentence)`.
 
+**`command.run` reaches a plugin's command only when it destroys
+nothing.** `command.run` on the editor's MCP server runs a built-in or
+application command by name, and a plugin's only when the plugin declares
+`PluginPermission.tools` and the command's hints are not destructive (a
+command with no hints counts as destructive). A destructive plugin command
+is reached through its own tool, `<namespace>.<name>`, whose hints make
+the host ask first.
+
 ```dart
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
 import 'package:flutter3d_plugin_api/editor.dart';
@@ -1230,7 +1256,8 @@ A data plugin is a `.f3dplugin` JSON document (`f3d.plugin`,
 | `events` | the runtime | `DataEventDeclaration`s, declared as `<id>.<name>` and published as `PluginDataEvent` |
 | `wasm` | the runtime | `WasmSystemSpec`s (below) |
 | `wasmRender` | the runtime | `WasmRenderSpec`s: render modules of ABI 3, each driving one of the document's `renderSteps` (below) |
-| `expressions` | the runtime | `ExpressionSystemSpec`s in the expression language; read and kept, and a plugin that brings one is refused at install, naming the systems, until this build evaluates the language |
+| `expressions` | the runtime | `ExpressionSystemSpec`s in the expression language; read and kept, and a plugin that brings one is refused at install, naming the systems, until this build evaluates the language. A system fetched over the network is pinned by its own `expressions[].sha256` |
+| `integrity` | the runtime (format 4) | A map from a path the document names to the SHA-256 of its bytes, 64 lowercase hex digits: how a remote file no declaration of its own pins (a material, an effect's source) is pinned |
 | `entityKinds` | `flutter3d_sim`'s `entityKindsSection` | Entity kinds as `DataEntityKind` |
 | `materials`, `renderSteps`, `bindings`, `pipeline` | `flutter3d_core`'s `renderDataSections` | Materials in the material language, render steps (`DataRenderStep`, `"shaders": {"material": "fog.f3dmat"}`), scene bindings, pipeline nodes |
 | `lightTypes`, `lodTables` | `flutter3d_core`'s `renderDataSections` | Light types of the plugin's own (`DataLightType`: `name`, `base`, up to four `params` in the row's last `vec4`), levels of detail by distance for the groups named `<id>.<table>` (`DataLodTable`) |
@@ -1356,6 +1383,9 @@ globals by name), and `internal` for what only the interpreter reaches,
 kept out of the digest. `WasmRuntime` and `WasmInstance` are `abstract
 base`: a runtime from outside implements `instantiate(WasmInstantiation)`,
 `step(WasmStep)`, `save`, `restore`, `fuelUsed`, `isMetered`.
+**`WasmRuntime.maxAbi` is the highest ABI a runtime links**, 3 unless it
+says more; a module above it is refused at install, naming both. A runtime
+from outside written against 1.0 stays right when the engine brings ABI 4.
 
 `WorldFields` (`ListWorldField`, `WorldField`) are the named arrays a
 module's fields resolve to; `Fixed16` and `FixedPoint` convert.

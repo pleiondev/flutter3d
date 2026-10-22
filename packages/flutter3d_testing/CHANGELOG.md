@@ -6,6 +6,9 @@ backend, `replayGolden` and `replayPacing` take the simulation to check,
 and a missing golden fails on CI. A quality scene builds a `QualityShot`
 and `RenderView` is `CameraView`, which `migrate` and `dart fix` rewrite.
 
+- **`TestSnapshots` is exported beside the other plugin fakes.** A test
+  that reads what a plugin snapshots reaches the host's registry by its
+  type from this library, as it reaches `TestLoop` and `TestEvents`.
 - **A plugin's tests have a host.** The library exports
   `package:flutter3d_plugin_api/testing.dart`: `PluginTestHost`, over a
   `TestLoop`, `TestEvents` and `TestComponents` the engine keeps compiling,

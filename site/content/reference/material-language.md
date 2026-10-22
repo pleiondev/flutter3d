@@ -243,6 +243,9 @@ A `compute` stage computes a texture texel by texel. Its kernel runs once per te
 The material receives the result as an input. The texture the stage writes is an ordinary texture, bound to a surface's own `texture` slot like any other.
 
 ```dart
+import 'package:flutter3d_core/flutter3d_core.dart'
+    show lowerMaterialCompute, parseMaterial;
+
 final ripples = lowerMaterialCompute(parseMaterial(source));
 final stage = await ripples.load(device); // bind target, params; dispatch
 ```
