@@ -2,9 +2,11 @@
 // are the class's getters; a record built where the class is expected (a
 // return, a closure's return, a variable, an argument, a list's element),
 // with its fields, is a creation of it (a positional one by the names its
-// `$1`, `$2` map to); a destructuring pattern, and the project's own record
-// type meeting the class (a parameter, a return type, a map's type
-// argument), are left to a person with a TODO.
+// `$1`, `$2` map to, and the class added to an import's `show` that leaves
+// it out); a destructuring pattern (one over a conditional whose branch is
+// the class too), and the project's own record type meeting the class (a
+// parameter, a return type, a map's type argument, a list's element), are
+// left to a person with a TODO.
 import 'package:flutter3d_build/src/migrate/guide.dart';
 import 'package:flutter3d_build/src/migrate/lints_table.dart';
 import 'package:test/test.dart';
@@ -46,6 +48,8 @@ void main() {
       'kinds-Ruler-measure-class',
       // A positional record, made the class by name.
       'kinds-Spot-class',
+      // Where the import shows other names only, shown there too.
+      'kinds-Frame-class',
     ]);
     // Mutation: leave the project's own `(double, double)` meeting a `Spot`
     // unmarked, and three errors carry no word of what to write.
@@ -54,6 +58,11 @@ void main() {
       'kinds-Spot-class:63',
       'kinds-Spot-class:65',
       'kinds-Spot-class:68',
+      // Mutation: judge a pattern by its matched type alone, or leave a
+      // list's elements unchecked, and the conditional that meets as
+      // `Object` and the list typed by the record's shape carry no TODO.
+      'kinds-Spot-class:73',
+      'kinds-Spot-class:79',
     ]);
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

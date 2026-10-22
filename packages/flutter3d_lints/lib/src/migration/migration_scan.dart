@@ -980,6 +980,12 @@ final class _Scan extends RecursiveAstVisitor<void> {
       for (final d in unit.directives.whereType<ImportDirective>())
         if (d.prefix == null) d.uri.stringValue,
     };
+    // A name an import of the file brings but its `show` leaves out: shown
+    // there, since a second import of the same library would add nothing.
+    final showing = <MigrationEdit>[
+      for (final n in names)
+        if (scope.lookup(n).getter == null) ...?_showOn(n),
+    ];
     final directives = unit.directives;
     // After the last import or export: an import after a `part` is an error.
     final before = directives.where(
@@ -987,6 +993,7 @@ final class _Scan extends RecursiveAstVisitor<void> {
     );
     final at = before.isEmpty ? 0 : before.last.end;
     return <MigrationEdit>[
+      ...showing,
       for (final spec in rule.imports)
         if (!already.contains(spec.split(' ').first))
           MigrationEdit(
@@ -996,6 +1003,31 @@ final class _Scan extends RecursiveAstVisitor<void> {
             "${before.isEmpty ? '\n' : ''}",
           ),
     ];
+  }
+
+  /// The edit that adds [name] to the `show` of an import of this file
+  /// whose library exports it, where none brings it as the file stands
+  /// (`flutter3d_sim.dart show ActionDeclaration` for a `ButtonPair` the
+  /// migration writes); null where no import without a prefix and with a
+  /// `show` exports it, or one hides it, or the file is a part, whose
+  /// imports are its library's.
+  List<MigrationEdit>? _showOn(String name) {
+    for (final d in unit.directives.whereType<ImportDirective>()) {
+      final library = d.libraryImport?.importedLibrary;
+      if (d.prefix != null ||
+          library == null ||
+          library.exportNamespace.get2(name) == null) {
+        continue;
+      }
+      final hides = d.combinators.whereType<HideCombinator>().any(
+        (HideCombinator c) =>
+            c.hiddenNames.any((SimpleIdentifier n) => n.name == name),
+      );
+      final show = d.combinators.whereType<ShowCombinator>().lastOrNull;
+      if (hides || show == null) continue;
+      return <MigrationEdit>[MigrationEdit(show.end, 0, ', $name')];
+    }
+    return null;
   }
 
   /// `import '<uri>';` for [spec], a URI with an optional `show` list.
@@ -1737,13 +1769,22 @@ final class _Scan extends RecursiveAstVisitor<void> {
       final expected = _expectedType(node);
       if (expected is RecordType) _renameRecordLabels(node, expected);
       if (expected is InterfaceType) {
-        for (final rule
-            in records[expected.element.name] ?? const <MigrationRule>[]) {
-          final edits = _creationOf(node, names, expected.element, rule);
-          if (edits != null && _ownedAs(expected.element, rule)) {
-            _add(rule, node, edits: edits);
-            break;
-          }
+        final owned = <MigrationRule>[
+          for (final rule
+              in records[expected.element.name] ?? const <MigrationRule>[])
+            if (_ownedAs(expected.element, rule)) rule,
+        ];
+        final made = <(MigrationRule, List<MigrationEdit>)>[
+          for (final rule in owned)
+            if (_creationOf(node, names, expected.element, rule)
+                case final edits?)
+              (rule, edits),
+        ];
+        if (made.firstOrNull case (final rule, final edits)) {
+          _add(rule, node, edits: edits);
+        } else if (owned.firstOrNull case final rule?) {
+          // A record no creation can stand for is a person's to write.
+          _add(rule, node);
         }
       }
     }
@@ -1828,9 +1869,17 @@ final class _Scan extends RecursiveAstVisitor<void> {
     if (!passed.every(named.contains) || !required.every(passed.contains)) {
       return null;
     }
+    // The class named where the file's imports leave it out: added to the
+    // `show` of the one that brings its library, or no creation at all.
+    final name = type.name ?? '';
+    final scope = unit.declaredFragment?.scope;
+    final visible = scope == null || scope.lookup(name).getter == type;
+    final shown = visible ? const <MigrationEdit>[] : _showOn(name);
+    if (shown == null) return null;
     final positional = _positionalStartsOf(node);
     return <MigrationEdit>[
-      MigrationEdit(node.leftParenthesis.offset, 0, type.name ?? ''),
+      ...shown,
+      MigrationEdit(node.leftParenthesis.offset, 0, name),
       for (final (label, at) in _labelsOf(node))
         if (rule.fields[label] case final to? when to != label)
           MigrationEdit(at, label.length, to),
@@ -1979,6 +2028,34 @@ final class _Scan extends RecursiveAstVisitor<void> {
     super.visitExpressionFunctionBody(node);
   }
 
+  /// An element of a list or a set the project typed by a record shape
+  /// that is the class now: `<({int first, int count})>[indexWindow(…)]`.
+  @override
+  void visitListLiteral(ListLiteral node) {
+    if (records.isNotEmpty) _elementsMeetClass(node.elements);
+    super.visitListLiteral(node);
+  }
+
+  @override
+  void visitSetOrMapLiteral(SetOrMapLiteral node) {
+    if (records.isNotEmpty && node.isSet) _elementsMeetClass(node.elements);
+    super.visitSetOrMapLiteral(node);
+  }
+
+  void _elementsMeetClass(List<CollectionElement> elements) {
+    for (final element in elements) {
+      switch (element) {
+        case final Expression value:
+          _recordShapeMeetsClass(value, _expectedType(value));
+        case ForElement(:final body):
+          _elementsMeetClass(<CollectionElement>[body]);
+        case IfElement(:final thenElement, :final elseElement):
+          _elementsMeetClass(<CollectionElement>[thenElement, ?elseElement]);
+        default:
+      }
+    }
+  }
+
   /// The type the first read of [variable] that is passed somewhere asks
   /// for, within the function it is declared in.
   DartType? _expectedOfReads(Element variable, AstNode at) {
@@ -2117,8 +2194,48 @@ final class _Scan extends RecursiveAstVisitor<void> {
         if (_ownedAs(type.element, rule)) _add(rule, node);
       }
     }
+    // A value whose branches meet as `Object` because one of them is the
+    // class now: `final (r, g, b) = fix ? vision.applyEncoded(…) : (…)`.
+    if (type is! InterfaceType || type.isDartCoreObject) {
+      final value = switch (node.parent) {
+        PatternVariableDeclaration(:final expression) ||
+        PatternAssignment(:final expression) => expression,
+        _ => null,
+      };
+      if (value != null) {
+        for (final branch in _branchesOf(value)) {
+          if (branch.staticType case final InterfaceType made) {
+            final rule = (records[made.element.name] ?? const <MigrationRule>[])
+                .where((MigrationRule r) => _ownedAs(made.element, r))
+                .firstOrNull;
+            if (rule != null) {
+              _add(rule, node);
+              break;
+            }
+          }
+        }
+      }
+    }
     super.visitRecordPattern(node);
   }
+
+  /// The values [value] may be: each branch of a conditional or a `??`,
+  /// through parentheses.
+  static List<Expression> _branchesOf(Expression value) => switch (value) {
+    ParenthesizedExpression(:final expression) => _branchesOf(expression),
+    ConditionalExpression(:final thenExpression, :final elseExpression) =>
+      <Expression>[
+        ..._branchesOf(thenExpression),
+        ..._branchesOf(elseExpression),
+      ],
+    BinaryExpression(
+      operator: Token(type: TokenType.QUESTION_QUESTION),
+      :final leftOperand,
+      :final rightOperand,
+    ) =>
+      <Expression>[..._branchesOf(leftOperand), ..._branchesOf(rightOperand)],
+    _ => <Expression>[value],
+  };
 
   // --------------------------------------------------------- subscription
 

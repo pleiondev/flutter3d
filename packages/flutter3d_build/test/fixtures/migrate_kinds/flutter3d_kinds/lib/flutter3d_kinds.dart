@@ -481,3 +481,7 @@ final class Pin {
 int pinned(Map<int, Spot> spots) => spots.length;
 
 Spot? spotNear(int id) => null;
+
+Spot spotAt(int id) => Spot(x: id.toDouble(), y: 0);
+
+int frameArea(Frame frame) => frame.width * frame.height;

@@ -69,6 +69,10 @@ void main() {
       'kinds-WorldPosition-as-vector',
       'kinds-WorldPosition-as-vector',
       'kinds-WorldPosition-as-vector',
+      // Mutation: leave a name the import's `show` lacks to a second import
+      // of the same library, which adds nothing, and `LinearColor` stays
+      // undefined in `shown.dart`.
+      'kinds-Lamp-tinted',
     ]);
     expect(manualOf(report), <String>['kinds-Lamp-glow:15']);
   });

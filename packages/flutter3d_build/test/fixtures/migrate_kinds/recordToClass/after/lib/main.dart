@@ -70,3 +70,17 @@ int counted() => pinned(<int, (double, double)>{1: (0.0, 0.0)});
 (double, double) placed(Map<int, (double, double)> mine, int id) =>
     // TODO(flutter3d-1.0): `Spot` is a class in 1.0.0-rc.1, not a record: `.$1` is `.x`, `.$2` is `.y`. See https://flutter3d.pleion.dev/reference/migrating-to-1.0/#kinds-Spot-class
     mine[id] ?? spotNear(id) ?? (0.0, 0.0);
+
+// A value whose branches meet as `Object`, one of them the class now, and a
+// list the project typed by the record's shape.
+double spotSum(bool near) {
+  // TODO(flutter3d-1.0): `Spot` is a class in 1.0.0-rc.1, not a record: `.$1` is `.x`, `.$2` is `.y`. See https://flutter3d.pleion.dev/reference/migrating-to-1.0/#kinds-Spot-class
+  final (double x, double y) = near ? spotAt(1) : (0.0, 0.0);
+  return x + y;
+}
+
+final List<(double, double)> spots = <(double, double)>[
+  for (var i = 0; i < 2; i++)
+    // TODO(flutter3d-1.0): `Spot` is a class in 1.0.0-rc.1, not a record: `.$1` is `.x`, `.$2` is `.y`. See https://flutter3d.pleion.dev/reference/migrating-to-1.0/#kinds-Spot-class
+    spotAt(i),
+];
