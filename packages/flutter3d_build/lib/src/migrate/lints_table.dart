@@ -222,6 +222,22 @@ List<Map<String, Object?>> lintsRules(List<MigrationTable> tables) {
   ];
 }
 
+/// The rules `flutter3d_lints:migrate` is handed for a project on
+/// [release]: those of the tables of [chain] after it alone, or null where
+/// that is the whole chain, which the migrator's own table holds already.
+///
+/// **Its own table is every table's.** A project on 1.0.0-rc.1 handed it
+/// had the 0.8 rules run over code written against rc.1: an `await` put
+/// before a call that was asynchronous already, a class renamed to the one
+/// 0.8 code meant by its old name.
+List<Map<String, Object?>>? lintsRulesAfter(
+  String release,
+  List<MigrationTable> chain,
+) {
+  final tables = MigrationTable.after(release, chain);
+  return tables.length == chain.length ? null : lintsRules(tables);
+}
+
 Map<String, Object?> _rule(
   MigrationEntry e,
   MigrationTable table,

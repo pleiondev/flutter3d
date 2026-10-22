@@ -9,6 +9,8 @@ library;
 
 import 'package:flutter3d_build/src/migrate/fix_data.dart';
 import 'package:flutter3d_build/src/migrate/guide.dart';
+import 'package:flutter3d_build/src/migrate/lints_table.dart'
+    show lintsRulesAfter;
 import 'package:flutter3d_build/src/migrate/project.dart' show migratePubspec;
 import 'package:flutter3d_build/src/migrate/table.dart';
 import 'package:test/test.dart';
@@ -103,6 +105,14 @@ void main() {
     expect(MigrationTable.after('0.8', chain), <MigrationTable>[_a, _b]);
     expect(MigrationTable.after('1.0.0-rc.1', chain), <MigrationTable>[_b]);
     expect(MigrationTable.after('1.0.0-rc.2', chain), isEmpty);
+    // And the lints are handed those tables' rules alone: their own table
+    // is every table's. Mutation: hand them nothing past the first table,
+    // and a project on rc.1 has `Old` renamed over its own `Old`.
+    expect(lintsRulesAfter('0.8.3', chain), isNull);
+    expect(
+      <Object?>[for (final r in lintsRulesAfter('1.0.0-rc.1', chain)!) r['id']],
+      <String>['core-Middle'],
+    );
   });
 
   test('the release a project is on is the oldest engine package its lock '

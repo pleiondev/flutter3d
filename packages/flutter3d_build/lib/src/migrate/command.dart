@@ -29,7 +29,9 @@
 /// the fix data and the plugin's rules. They are a chain, `0.8_to_1.0.yaml`
 /// then `1.0.0-rc.1_to_rc.2.yaml` and on: the project's `pubspec.lock` says
 /// which release it is on, and every table after that release is applied
-/// in one run, read as one table (`MigrationTable.merge`).
+/// in one run, read as one table (`MigrationTable.merge`). The lints are
+/// handed those tables' rules alone (`--rules`) where the project is past
+/// the first table: their own table is every table's.
 ///
 /// `--data` does something else: it lifts the project's data files (levels,
 /// effects, data plugins, captures…) to the version this build writes, in
@@ -51,11 +53,13 @@
 /// ```
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import '../cli_contract.dart'
     show CliExit, cliOptions, migrateUsage, unknownOption;
 import 'data.dart';
+import 'lints_table.dart' show lintsRulesAfter;
 import 'project.dart';
 import 'table.dart';
 
@@ -144,7 +148,14 @@ Future<int> runMigrateCommand(List<String> args) async {
   final report = MigrationReport();
   try {
     final before = _snapshot(work);
-    await _migrate(work, table, report, pubGet: pubGet, lintsFrom: lintsFrom);
+    await _migrate(
+      work,
+      table,
+      report,
+      pubGet: pubGet,
+      lintsFrom: lintsFrom,
+      rules: lintsRulesAfter(from, chain),
+    );
     final after = _snapshot(work);
     report.changed.addAll(<String>[
       for (final path in <String>{
@@ -166,6 +177,7 @@ Future<void> _migrate(
   MigrationReport report, {
   required bool pubGet,
   required String? lintsFrom,
+  List<Map<String, Object?>>? rules,
 }) async {
   final pubspecFile = File('${project.path}/pubspec.yaml');
   final pubspec = pubspecFile.readAsStringSync();
@@ -212,6 +224,31 @@ Future<void> _migrate(
     'get',
   ], project);
   if (got.exitCode != 0) return;
+  // The rules of the tables after the project's release, where those are
+  // not all of them: the migrator's own table is every table's.
+  final scratch = rules == null
+      ? null
+      : Directory.systemTemp.createTempSync('flutter3d_migrate_');
+  final rulesFile = scratch == null
+      ? null
+      : (File('${scratch.path}/rules.json')
+          ..writeAsStringSync(jsonEncode(rules)));
+  try {
+    await _fix(report, project, lintsFrom, rulesFile);
+  } finally {
+    scratch?.deleteSync(recursive: true);
+  }
+  await _addNewDependencies(report, project, pubspecFile, table, pub, self);
+}
+
+/// Steps 4–5: the lints' rewrites, `dart fix`, and the lints again for what
+/// needs the resolved code.
+Future<void> _fix(
+  MigrationReport report,
+  Directory project,
+  String? lintsFrom,
+  File? rulesFile,
+) async {
   Future<ProcessResult> lintsPass({bool automaticOnly = false}) =>
       lintsFrom == null
       ? runStep(report, 'flutter3d_lints:migrate', 'dart', <String>[
@@ -221,6 +258,7 @@ Future<void> _migrate(
           'flutter3d_lints:migrate',
           '--json',
           if (automaticOnly) '--automatic',
+          if (rulesFile != null) '--rules=${rulesFile.path}',
           project.path,
         ], project)
       : runStep(report, 'flutter3d_lints:migrate', 'dart', <String>[
@@ -228,6 +266,7 @@ Future<void> _migrate(
           'flutter3d_lints:migrate',
           '--json',
           if (automaticOnly) '--automatic',
+          if (rulesFile != null) '--rules=${rulesFile.path}',
           project.path,
         ], Directory(lintsFrom));
 
@@ -291,7 +330,16 @@ Future<void> _migrate(
     }
     if (reports == null || !rewrote || lints.exitCode != 0) break;
   }
+}
 
+Future<void> _addNewDependencies(
+  MigrationReport report,
+  Directory project,
+  File pubspecFile,
+  MigrationTable table,
+  String pub,
+  String? self,
+) async {
   // 6. Dependencies the new imports need. `dart fix` may have added some
   // already, as `any` (its fix for `depend_on_referenced_packages`): those
   // move to the release's constraint like the rest.
