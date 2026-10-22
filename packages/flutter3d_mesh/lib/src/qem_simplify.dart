@@ -1604,7 +1604,8 @@ class _AttributedSimplifier {
       if (toCorner < 0) continue;
       final wedge = _wedgeTriangles[fromCorner];
       final partner = _wedgeTriangles[toCorner];
-      if ((targets[wedge] ??= partner) != partner) return null;
+      final paired = targets.putIfAbsent(wedge, () => partner);
+      if (paired != partner) return null;
     }
     for (final t in _vertexTriangles[from]) {
       if (!targets.containsKey(_wedgeTriangles[_cornerOf(t, from)])) {

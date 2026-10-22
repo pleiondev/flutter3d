@@ -159,12 +159,20 @@ class TolerantGoldens extends LocalFileComparator {
     // `failures/` beside the test: a percentage alone says something moved
     // and not what.
     await generateFailureOutput(result, golden, basedir);
+    // The references are the Linux runner's. Anywhere else Roboto's glyph
+    // edges alone are 0.5 to 3.4 per cent of the frame, so `--update-goldens`
+    // here would record pictures `render-apps` then fails on.
+    final String regenerate = Platform.isLinux
+        ? 'Regenerate with --update-goldens'
+        : 'The references are drawn on the Linux runner, whose glyph edges '
+              'differ from this platform; compare and record with '
+              'tool/goldens_linux.sh';
     throw FlutterError(
       'The screenshot ${golden.pathSegments.last} differs from its reference '
       'in ${(result.diffPercent * 100).toStringAsFixed(2)}% of its pixels, '
       'past the ${(budget * 100).toStringAsFixed(2)}% a live status line and '
-      "the rasteriser's own edges are allowed. Regenerate with "
-      '--update-goldens once the change is the intended one.',
+      "the rasteriser's own edges are allowed. $regenerate once the change "
+      'is the intended one.',
     );
   }
 }

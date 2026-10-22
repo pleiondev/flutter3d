@@ -266,11 +266,13 @@ final class WebGpuSectionStages {
   /// Each fragment stage, by stage name.
   final Map<String, WebGpuStage> fragment;
 
+  /// The same maps, not equal ones: a stage table is decoded once per bundle
+  /// and handed on by reference, and a map's `==` was identity all along.
   @override
   bool operator ==(Object other) =>
       other is WebGpuSectionStages &&
-      other.vertex == vertex &&
-      other.fragment == fragment;
+      identical(other.vertex, vertex) &&
+      identical(other.fragment, fragment);
 
   @override
   int get hashCode => Object.hash(vertex, fragment);
