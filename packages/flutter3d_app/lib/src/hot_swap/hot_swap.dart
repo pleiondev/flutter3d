@@ -7,7 +7,8 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter3d/flutter3d.dart';
-import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/internal.dart'
+    show registerFlutter3dExtension;
 
 /// Reads the current bytes of a shader bundle an application loaded itself,
 /// or null when they cannot be read now.

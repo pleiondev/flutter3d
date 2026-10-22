@@ -103,7 +103,7 @@ tool capture.open
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
 tool command.run
-  says Run any command the editor knows by its name, with its own arguments: the built-in ones (moveBy, addBrush, …) and every one the project's plugins added, named `<namespace>.<name>`.
+  says Run a command the editor knows by its name, with its own arguments: the built-in ones (moveBy, addBrush, …), the application's, and a plugin's (`<namespace>.<name>`) when the plugin offers tools and the command says it destroys nothing.
   hints writes
   arg arguments {"properties":{},"type":"object"}
   arg name required {"type":"string"}

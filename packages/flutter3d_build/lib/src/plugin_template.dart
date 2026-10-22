@@ -1153,7 +1153,7 @@ dependencies:
 # compiler for this backend's section, as it runs impellerc for Impeller's.
 flutter3d_backend:
   backend: '{{label}}'
-  section: '{{label}}'
+  section: '{{name}}.{{label}}'
   compiler: bin/material_compiler.dart
 
 dev_dependencies:
@@ -1871,8 +1871,10 @@ final class {{stem}}LoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary 
   }
 }
 
-/// The id of the {{label}} backend's section of a shader bundle.
-const String {{lowerStem}}Section = '{{label}}';
+/// The id of the {{label}} backend's section of a shader bundle: the package's
+/// name and a dot before its own, since a name without a dot is the
+/// engine's.
+const String {{lowerStem}}Section = '{{name}}.{{label}}';
 ''';
 
 const String _backendPass = r'''

@@ -157,6 +157,12 @@ abstract base class MaterialCompiler {
 
   /// The key of the section this compiler writes in a `ShaderBundle`, and
   /// that the backend's device reads back.
+  ///
+  /// **A name without a dot is the engine's** — `impeller`, `webgpu`,
+  /// `material`, and every one it may add, as `flutter3d.stamp` shows the
+  /// engine's own dotted kind. A backend from outside names its section
+  /// `<package>.<name>` (`acme_vk.vulkan`), which
+  /// [MaterialCompilerRegistry.add] holds it to.
   String get bundleSection;
 
   /// Whether [compile] can run while a game runs, with no toolchain beside
@@ -204,7 +210,8 @@ final class MaterialCompilerRegistry {
   /// outside never ships a format of its own under a name the engine
   /// writes, or will: when the engine's writer arrives, neither it nor
   /// that backend loses the section. A backend of a plugin's own names a
-  /// section of its own.
+  /// section of its own, `<package>.<name>`: every name without a dot is
+  /// the engine's, listed here or not.
   static const Map<String, BackendId?> reservedSections = <String, BackendId?>{
     ShaderBundle.impellerSection: BackendId.impeller,
     ShaderBundle.webglSection: BackendId.webgl,
@@ -240,8 +247,10 @@ final class MaterialCompilerRegistry {
   ///
   /// Throws a [NameTakenException] when another compiler for another
   /// backend already writes the same [MaterialCompiler.bundleSection]: two
-  /// backends reading one section would read each other's bytes; and for
-  /// a section in [reservedSections] that is not the compiler's backend's.
+  /// backends reading one section would read each other's bytes; for a
+  /// section in [reservedSections] that is not the compiler's backend's;
+  /// and for any other section without a dot, which is the engine's to
+  /// name later: a compiler from outside writes `<package>.<name>`.
   Registration add(MaterialCompiler compiler) {
     final section = compiler.bundleSection;
     if (reservedSections.containsKey(section) &&
@@ -253,6 +262,16 @@ final class MaterialCompilerRegistry {
         detail:
             '${compiler.backend} names a section of its own; the engine '
             'keeps ${reservedSections.keys.join(', ')}',
+      );
+    }
+    if (!reservedSections.containsKey(section) && !section.contains('.')) {
+      throw NameTakenException(
+        section,
+        what: 'the bundle section',
+        owner: 'the engine',
+        detail:
+            'a section without a dot is the engine\'s, now or in a later '
+            'minor; ${compiler.backend} names its own <package>.<name>',
       );
     }
     for (final other in _compilers) {

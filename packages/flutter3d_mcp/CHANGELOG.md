@@ -1,5 +1,14 @@
 ## 1.0.0-rc.1
 
+- **Breaking: `command.run` holds a plugin's command to what its own tool
+  is held to.** It ran any command the editor knew, so an agent drove the
+  commands of a plugin that never asked for the `tools` permission, and a
+  command its plugin said nothing about ran under `command.run`'s
+  `writes` although its own tool is offered as destructive. Now a plugin
+  without `tools` keeps its commands in the editor, and a destructive
+  plugin command is refused there and run through its own tool, whose
+  hints make the host ask first. Built-in and application commands run
+  as before.
 - **Breaking: `editorMcpSchemaVersion` is `'1.3.0'` and
   `modelMcpSchemaVersion` `'1.2.0'`.** The level editor's server grew a
   tool since rc.1 (`render.graph`) and the modeller's a field

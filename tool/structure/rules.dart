@@ -9224,6 +9224,12 @@ List<Finding> _pluginApiVersionMoves() {
 /// type; a type [hookParametersAllowed] names whole is allowed here too, for
 /// its reason. One that names nothing a snapshot declares fails.
 ///
+/// **A hook an outside author extends is allowed member by member.** `Type`
+/// alone for a hook type (`abstract base class`, a mixin) would wave through
+/// every member a minor adds to it, unread; so such an entry fails unless
+/// its reason is that the engine implements the type and nobody outside
+/// does. Mutation: key `DataSection` whole again, and this names it.
+///
 /// Mutation: make `ProjectToolRun` take `Map<String, Object?> arguments`
 /// again, or `ShadowTechnique.kernelFor` take `ShadowSettings`, regenerate
 /// the snapshot, and this names it.
@@ -9264,6 +9270,26 @@ List<Finding> _hooksTakeNoBareValue() {
     for (final w in hooks.value) {
       seen.add(w.type);
     }
+  }
+  final extended = <String>{
+    for (final snapshot in _publishedSnapshots.values)
+      for (final library in parseApi(snapshot).values)
+        for (final MapEntry(key: name, value: block)
+            in library.declarations.entries)
+          if (isHookHeader(block.header)) name,
+  };
+  for (final MapEntry(key: name, value: reason)
+      in hookValueParameters.entries) {
+    if (name.contains('.') || !extended.contains(name)) continue;
+    if (reason.contains(hookValueEngineImplements)) continue;
+    found.add(
+      Finding(
+        'tool/structure/repository.dart',
+        '`hookValueParameters` names `$name` whole, a hook an outside author '
+            'extends, so every member a minor adds to it would pass unread. '
+            'Name each member it allows (`$name.<member>`)',
+      ),
+    );
   }
   for (final name in hookValueParameters.keys) {
     if (seen.contains(name)) continue;

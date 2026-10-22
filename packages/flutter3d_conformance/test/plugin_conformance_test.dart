@@ -241,6 +241,26 @@ final class _NeedsEngineEvent extends _Good {
   }
 }
 
+/// A view plugin that registers nothing and asks for [permissions], under
+/// [id].
+final class _Asks extends Flutter3dPlugin {
+  _Asks({this.id = 'asks', this.permissions = const <PluginPermission>{}});
+
+  final String id;
+  final Set<PluginPermission> permissions;
+
+  @override
+  PluginManifest get manifest => PluginManifest(
+    id: id,
+    apiVersion: PluginApiVersion.current,
+    touches: PluginTouches.view,
+    permissions: permissions,
+  );
+
+  @override
+  void install(PluginHost host) {}
+}
+
 PluginCheckOutcome _only(List<PluginCheckOutcome> outcomes, String check) =>
     outcomes.singleWhere((o) => o.check == check);
 
@@ -294,6 +314,54 @@ void main() {
     expect(manifest.passed, isFalse);
     expect(manifest.says, contains('touches only the view'));
     expect(_only(outcomes, 'plugin.switch').passed, isFalse);
+  });
+
+  test('every permission the engine names passes the manifest; one it does '
+      'not know fails, with the list', () {
+    // Mutation: go back to a hand-kept list of network, files and tools —
+    // a `RenderStepAddon` that `replaces` a step asks for `replace` and can
+    // never earn the badge.
+    for (final permission in PluginPermission.values) {
+      final outcomes = checkPluginConformance(
+        () => _Asks(permissions: <PluginPermission>{permission}),
+      );
+      expect(
+        _only(outcomes, 'plugin.manifest').passed,
+        isTrue,
+        reason: permission.name,
+      );
+    }
+    final unknown = _only(
+      checkPluginConformance(
+        () => _Asks(
+          permissions: <PluginPermission>{const PluginPermission('simulation')},
+        ),
+      ),
+      'plugin.manifest',
+    );
+    expect(unknown.passed, isFalse);
+    expect(unknown.says, allOf(contains('"simulation"'), contains('replace')));
+  });
+
+  test('a plugin named after another package fails the manifest when the '
+      'harness names its own', () {
+    // Mutation: drop the package comparison — `flutter3d_post.glow` from a
+    // package called `acme_post` is taken for the engine's own.
+    PluginCheckOutcome manifest(String id, String? package) => _only(
+      checkPluginConformance(
+        () => _Asks(id: id),
+        harness: PluginHarness(package: package),
+      ),
+      'plugin.manifest',
+    );
+    final squatter = manifest('flutter3d_post.glow', 'acme_post');
+    expect(squatter.passed, isFalse);
+    expect(
+      squatter.says,
+      allOf(contains('flutter3d_post'), contains('acme_post')),
+    );
+    expect(manifest('acme_post.glow', 'acme_post').passed, isTrue);
+    expect(manifest('acme_post.glow', null).passed, isTrue);
   });
 
   test('a plugin that registers around its host fails the switch', () {

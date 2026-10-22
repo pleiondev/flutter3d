@@ -8,6 +8,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 
+import 'manifest.dart';
 import 'registration.dart';
 
 /// What answers a VM service extension: the method's name and its
@@ -84,6 +85,13 @@ void _checkName(String name, String argument) {
 /// held to the `ext.flutter3d.` prefix, and the first call registers
 /// [vmVersionExtension], so a tool attached to a running game asks one
 /// extension what the others are and which schema they speak.
+///
+/// **The engine's alone.** Exported from
+/// `package:flutter3d_plugin_api/internal.dart`, not from the public
+/// library: it takes any name under `ext.flutter3d.`, the areas a minor
+/// adds to included, and the VM service cannot forget a name. A plugin and
+/// an application register through [VmExtensions], which keeps them out of
+/// the engine's areas.
 ///
 /// Registering a name twice, or an alias another extension has, throws a
 /// [NameTakenException]. Returns the [Registration] that switches it off: the VM service
@@ -168,7 +176,10 @@ VmExtensionHandler _dispatchTo(String name) =>
 /// engine may want in a later minor, and switching the plugin off switches
 /// its extensions off.
 base class VmExtensions extends PluginRegistry {
-  /// The application's view: it names its extensions in full.
+  /// The application's view: it names its extensions in full, under an
+  /// area of its own — `ext.flutter3d.<area>.<verb>`, where the area is
+  /// none of the engine's (its [PluginManifest.reservedAreas], `f3d`, or
+  /// one of its package namespaces), which [add] refuses.
   VmExtensions() : _scope = null;
 
   VmExtensions._scoped(this._scope);
@@ -193,6 +204,11 @@ base class VmExtensions extends PluginRegistry {
     List<String> aliases = const <String>[],
   }) {
     final scope = _scope;
+    if (scope == null) {
+      for (final name in <String>[verb, ...aliases]) {
+        _checkOutsideEngineAreas(name);
+      }
+    }
     for (final word in <String>[verb, ...aliases]) {
       if (scope != null && !RegExp(r'^[A-Za-z][A-Za-z0-9_]*$').hasMatch(word)) {
         throw ArgumentError.value(
@@ -215,4 +231,27 @@ base class VmExtensions extends PluginRegistry {
 
   @override
   VmExtensions forPlugin(PluginScope scope) => VmExtensions._scoped(scope);
+
+  /// Refuses [name] through the application's view when its area — the
+  /// segment after `ext.flutter3d.` — is the engine's: one of
+  /// `PluginManifest.reservedAreas`, `f3d`, or one of the engine's package
+  /// namespaces, which its own plugins' extensions sit under.
+  static void _checkOutsideEngineAreas(String name) {
+    const prefix = 'ext.flutter3d.';
+    if (!name.startsWith(prefix)) return;
+    final rest = name.substring(prefix.length);
+    final dot = rest.indexOf('.');
+    final area = dot < 0 ? rest : rest.substring(0, dot);
+    if (area == PluginManifest.reservedNamespace ||
+        PluginManifest.reservedAreas.contains(area) ||
+        PluginManifest.engineNamespaces.contains(area)) {
+      throw ArgumentError.value(
+        name,
+        'verb',
+        'the area "$area" is the engine\'s, and a minor may add an extension '
+            'there; an application names its extensions '
+            'ext.flutter3d.<its own area>.<verb>',
+      );
+    }
+  }
 }

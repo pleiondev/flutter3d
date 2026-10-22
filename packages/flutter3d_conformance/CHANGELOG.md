@@ -8,6 +8,14 @@ earns its badge with the render checks, `runPluginConformance` writes its
 report, and `PluginBudget.stepLimit` is a `Duration`. `dart fix` and
 `migrate` carry the renames.
 
+- **`plugin.manifest` knows every permission the engine names.** It held
+  permissions to network, files and tools, so a `RenderStepAddon` asking
+  for `replace` could never earn the badge, and its refusal offered the
+  old `simulation`. It takes `PluginPermission.values` now and lists them.
+- **`PluginHarness.package` names the package under test.** Given,
+  `plugin.manifest` fails a plugin whose namespace is not it, so a plugin
+  that names itself after one of the engine's packages is caught before
+  it is believed to be the engine's own.
 - **Breaking: a fuzz draw's vertex is a `FuzzVertex`.** `FuzzDraw.triangles`
   holds exported `FuzzVertex` objects where it held records; a draw built
   by hand writes `FuzzVertex(x: …, y: …, z: …, rgba: …)`, and the fields

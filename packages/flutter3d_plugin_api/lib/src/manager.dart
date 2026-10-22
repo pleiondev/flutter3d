@@ -30,12 +30,13 @@ final class PluginStatus {
 
   /// Why it is off when the engine switched it off itself — a backend it
   /// does not run on, a dependency that is off, an `install` or a `ready`
-  /// that threw. Null when it is on, or when it was switched off by
-  /// request.
+  /// that threw — or what went wrong as it was switched off: an `uninstall`
+  /// that threw. Null when it is on, or when it was switched off by request
+  /// and went quietly.
   final String? reason;
 
-  /// What its `install` or `ready` threw, when that is why it is off; null
-  /// otherwise.
+  /// What its `install`, `ready` or `uninstall` threw, when [reason] says
+  /// so; null otherwise.
   final Object? error;
 
   /// The plugin's id, from its [manifest].
@@ -180,7 +181,9 @@ final class PluginManager {
   /// order. Once, before the first step.
   ///
   /// **One plugin that throws does not stop the rest.** The checks come
-  /// first and refuse the whole set — an id that is not one, two plugins
+  /// first and refuse the whole set — an id that is not one, an id in one of
+  /// the engine's namespaces from a plugin [PluginGroup.marked] says
+  /// another package marks ([PluginGroup.packageOf]), two plugins
   /// with one id (a [NameTakenException]), an API version or a dependency's
   /// version this engine cannot meet — since nothing is installed yet and
   /// the set itself is wrong. Then each plugin installs in turn; one whose
@@ -196,6 +199,16 @@ final class PluginManager {
       final manifest = plugin.manifest;
       final problem = manifest.idProblem;
       if (problem != null) throw PluginException(problem);
+      final package = PluginGroup.packageOf(plugin);
+      if (package != null &&
+          manifest.isEngine &&
+          manifest.namespace != package) {
+        throw PluginException(
+          'plugin "${manifest.id}" takes the namespace "${manifest.namespace}", '
+          'one of the engine\'s own packages, and is marked by the package '
+          '$package; a plugin names itself after the package that ships it',
+        );
+      }
       final earlier = _entries[manifest.id];
       if (earlier != null) {
         throw NameTakenException(
@@ -427,6 +440,10 @@ final class PluginManager {
   /// A scheduled change whose step has already passed is applied now rather
   /// than dropped: late is a divergence the replay will report, dropped
   /// would be one nobody could explain.
+  ///
+  /// A plugin's `uninstall` that throws does not leave here: the plugin is
+  /// switched off regardless, its [PluginStatus] says what was thrown, and
+  /// the rest of the batch is applied and journalled.
   List<PluginChange> applyPending(int step) {
     if (!hasPending) return const <PluginChange>[];
     final applied = <PluginChange>[];
@@ -449,7 +466,7 @@ final class PluginManager {
         if (!entry.enabled) _installUnlessBroken(entry);
       case PluginDisabled(:final plugin):
         final entry = _entry(plugin);
-        if (entry.enabled) entry.uninstall();
+        if (entry.enabled) _uninstallReporting(entry);
       case PluginsReordered(:final order):
         _setOrder(order);
       case PluginsSet(:final order, :final enabled):
@@ -459,7 +476,7 @@ final class PluginManager {
         // install order, so a dependency is up before what needs it.
         for (final id in _order.reversed) {
           final entry = _entries[id]!;
-          if (entry.enabled && !on.contains(id)) entry.uninstall();
+          if (entry.enabled && !on.contains(id)) _uninstallReporting(entry);
         }
         for (final id in _order) {
           final entry = _entries[id]!;
@@ -467,6 +484,25 @@ final class PluginManager {
         }
     }
     return change.step == step ? change : change.at(step);
+  }
+
+  /// Switches [entry] off at a boundary, and keeps what its `uninstall`
+  /// threw as the plugin's [PluginStatus.reason] and [PluginStatus.error]
+  /// rather than letting it leave [applyPending].
+  ///
+  /// **A throw does not stop the batch.** The plugin is off either way —
+  /// its registrations are withdrawn after `uninstall`, thrown or not — so
+  /// the change happened, and is journalled like the rest; a throw that
+  /// escaped would lose the changes after it, already taken off the pending
+  /// list, and the journal a replay is built from.
+  void _uninstallReporting(_Entry entry) {
+    try {
+      entry.uninstall();
+    } on Object catch (error) {
+      entry
+        ..reason = 'its uninstall threw: $error'
+        ..error = error;
+    }
   }
 
   void _setOrder(List<String> preferred) {

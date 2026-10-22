@@ -10707,3 +10707,63 @@ entries:
       `runsOn(BackendId.webgl)`, and a name from elsewhere, a setting or a
       device's `backendName`, is `runsOn(BackendId.normalize(name))`. Both
       sides are compared normalised.
+
+  # W2: plugin namespaces and permissions. A plugin id keeps out of `f3d`
+  # and spells a package; the engine's VM extension door and an engine
+  # namespace are the engine's own; remote data-plugin files are pinned;
+  # an outside compiler's bundle section has a dot.
+  - id: plugin_api-PluginManifest-idProblem
+    package: flutter3d_plugin_api
+    symbol: PluginManifest.idProblem
+    kind: manual
+    guidance: >-
+      A plugin id may no longer take the engine's namespace `f3d` (`f3d`,
+      `f3d.render`), nor carry a `-`: the part before the first dot is the
+      package that ships the plugin. Rename such a plugin after its package
+      (`acme-ink` becomes `acme_ink`), in its manifest and wherever a
+      `dependsOn`, a recorded run or a project file names it.
+
+  - id: plugin_api-registerFlutter3dExtension
+    package: flutter3d_plugin_api
+    symbol: registerFlutter3dExtension
+    kind: moved
+    to: package:flutter3d_plugin_api/internal.dart
+    guidance: >-
+      The door to `ext.flutter3d.*` is the engine's alone and lives in
+      `internal.dart`, outside semver. A plugin registers its extensions
+      through the `VmExtensions` its host hands it, under its own id; an
+      application through `VmExtensions()`, under an area of its own: the
+      engine's areas, `f3d` and the engine's package names are refused
+      there.
+
+  - id: plugin_api-PluginManifest-isEngine
+    package: flutter3d_plugin_api
+    symbol: PluginManifest.isEngine
+    kind: manual
+    guidance: >-
+      A plugin whose id is in one of the engine's package namespaces
+      (`flutter3d_post.glow`) is refused at install when the generated
+      `plugins.g.dart` says another package marks it. Name the plugin after
+      the package that ships it, and run `flutter3d plugins` (or a build)
+      so `plugins.g.dart` is written with `PluginGroup.marked`.
+
+  - id: plugin_runtime-DataPluginLoader-pins
+    package: flutter3d_plugin_runtime
+    symbol: DataPluginLoader
+    kind: manual
+    guidance: >-
+      Every file a data plugin fetches from a URL needs its SHA-256: a Wasm
+      module or an expression system under its own `sha256`, any other file
+      under the document's new `integrity` map, path to hash, in a document
+      of format 4. Plain `http:` is refused except from localhost; fetch
+      over `https:`.
+
+  - id: shaders-MaterialCompiler-bundleSection
+    package: flutter3d_shaders
+    symbol: MaterialCompiler.bundleSection
+    kind: manual
+    guidance: >-
+      A material compiler from outside the engine names its bundle section
+      `<package>.<name>` (`acme_vk.vulkan`): every section without a dot is
+      the engine's. Change the override, the device that reads the section,
+      and `flutter3d_backend: section:` in the backend's pubspec together.

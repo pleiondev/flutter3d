@@ -27,6 +27,7 @@ final class ExpressionSystemSpec {
     this.reads = const <String>[],
     this.writes = const <String>[],
     this.events = const <String>[],
+    this.sha256,
     this.unknown = const <String, Object?>{},
   }) : assert(
          (source == null) != (text == null),
@@ -66,6 +67,14 @@ final class ExpressionSystemSpec {
         'of the two',
       );
     }
+    final pinned = switch (json['sha256']) {
+      null => null,
+      final String hash when RegExp(r'^[0-9a-f]{64}$').hasMatch(hash) => hash,
+      final Object? other => throw DocumentFormatException(
+        'expression system "$system" gives "sha256" as "$other", not its '
+        'source\'s SHA-256 as 64 lowercase hexadecimal digits',
+      ),
+    };
     return ExpressionSystemSpec(
       system: system,
       phase: text('phase'),
@@ -76,9 +85,16 @@ final class ExpressionSystemSpec {
       reads: names('reads'),
       writes: names('writes'),
       events: names('events'),
+      sha256: pinned,
       unknown: FormatDocument.nestedUnknownIn(json, known: keys),
     );
   }
+
+  /// The SHA-256 of [source]'s bytes, as 64 lowercase hexadecimal digits,
+  /// or null. Required for a [source] fetched from a URL, which the loader
+  /// refuses unless the bytes hash to it, so the server cannot change the
+  /// rule under the plugin; not checked for a file of the plugin's own.
+  final String? sha256;
 
   /// The file the expressions are in, relative to the plugin's own
   /// directory; null when they are written in place as [text].
@@ -120,6 +136,7 @@ final class ExpressionSystemSpec {
     'reads',
     'writes',
     'events',
+    'sha256',
   };
 
   /// The keys this build does not read, as the document had them: written
@@ -140,5 +157,6 @@ final class ExpressionSystemSpec {
     if (reads.isNotEmpty) 'reads': reads,
     if (writes.isNotEmpty) 'writes': writes,
     if (events.isNotEmpty) 'events': events,
+    'sha256': ?sha256,
   }, unknown);
 }

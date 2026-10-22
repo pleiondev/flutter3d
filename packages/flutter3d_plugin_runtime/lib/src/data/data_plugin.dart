@@ -5,6 +5,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
 import '../data_event.dart';
 import '../permissions.dart';
+import '../sha256.dart';
 import '../wasm/wasm.dart';
 import '../world_fields.dart' show Fixed16;
 import 'data_sections.dart';
@@ -192,8 +193,21 @@ final class DataPluginDocument {
     this.wasmRender = const <WasmRenderSpec>[],
     this.expressions = const <ExpressionSystemSpec>[],
     this.sections = const <String, DataPluginSection>{},
+    this.integrity = const <String, String>{},
     this.extra = const <String, Object?>{},
   });
+
+  /// The SHA-256 of each file the document fetches from a URL, by the path
+  /// it names it with, as 64 lowercase hexadecimal digits: under
+  /// `integrity`, for a file no declaration of its own pins — a section's
+  /// material, an effect's source. A Wasm module or an expression system
+  /// pins its own with `sha256`.
+  ///
+  /// **A file from a URL is read only as the bytes it was pinned to.** The
+  /// server can change it after the plugin was written and granted, so
+  /// `DataPluginLoader` refuses a remote file nothing pins and one whose
+  /// bytes hash to something else ([pinOf]).
+  final Map<String, String> integrity;
 
   /// Reads [text] as a document, or throws a [DataPluginFormatException].
   /// [sections] read what their subsystems own; a section none of them
@@ -230,16 +244,26 @@ final class DataPluginDocument {
         '1\'s "f3dplugin"',
       );
     }
+    // A key the format introduced after this document's version is not the
+    // key it means now: the document kept it unread, and it stays in
+    // [extra] (`DataSections.runtimeKeysSince`).
+    final held = <String, Object?>{
+      for (final MapEntry(:key, :value) in document.entries)
+        if ((DataSections.runtimeKeysSince[key] ?? 0) > version) key: value,
+    };
     // A newer document, another format's or a `requires` this build does
     // not know is refused by the spec; every older one is lifted through
     // [_migrations] before a key is read (decision 8 of
     // `tasks/1.0-stability.md`).
     final json = format.read(
-      _withoutUnderstood(document, sections),
+      _withoutUnderstood(<String, Object?>{
+        for (final MapEntry(:key, :value) in document.entries)
+          if (!held.containsKey(key)) key: value,
+      }, sections),
       refuse: DataPluginFormatException.new,
     );
     try {
-      return _read(json, sections);
+      return _read(json, sections, held);
     } on DataPluginFormatException {
       rethrow;
     } on Flutter3dFormatException catch (error, stackTrace) {
@@ -453,6 +477,7 @@ final class DataPluginDocument {
   static DataPluginDocument _read(
     Map<String, Object?> json,
     DataSectionRegistry? registry,
+    Map<String, Object?> held,
   ) {
     final rawManifest = json['manifest'];
     if (rawManifest is! Map<String, Object?>) {
@@ -587,6 +612,22 @@ final class DataPluginDocument {
         );
       }
     }
+    final integrity = switch (json['integrity']) {
+      null => const <String, String>{},
+      final Map<String, Object?> pins => <String, String>{
+        for (final MapEntry(:key, :value) in pins.entries)
+          key: value is String && RegExp(r'^[0-9a-f]{64}$').hasMatch(value)
+              ? value
+              : throw DataPluginFormatException(
+                  '"integrity" gives "$key" as "$value", not the SHA-256 of '
+                  'its bytes as 64 lowercase hexadecimal digits',
+                ),
+      },
+      final Object? other => throw DataPluginFormatException(
+        '"integrity" is a map from a path the document names to its '
+        'SHA-256, not "$other"',
+      ),
+    };
     final context = DataSectionContext(plugin: id);
     final sections = <String, DataPluginSection>{
       for (final key in json.keys)
@@ -608,15 +649,31 @@ final class DataPluginDocument {
       wasmRender: List<WasmRenderSpec>.unmodifiable(wasmRender),
       expressions: List<ExpressionSystemSpec>.unmodifiable(expressions),
       sections: Map<String, DataPluginSection>.unmodifiable(sections),
-      extra: Map<String, Object?>.unmodifiable(
-        FormatDocument.unknownIn(
+      integrity: Map<String, String>.unmodifiable(integrity),
+      extra: Map<String, Object?>.unmodifiable(<String, Object?>{
+        ...held,
+        ...FormatDocument.unknownIn(
           json,
           known: <String>{...DataSections.runtimeKeys, ...sections.keys},
           spec: format,
         ),
-      ),
+      }),
     );
   }
+
+  /// The SHA-256 a fetched [path] must hash to, as the document pins it:
+  /// its Wasm module's or expression system's own `sha256`, else the
+  /// [integrity] entry for it; null when nothing pins it.
+  String? pinOf(String path) =>
+      <String?>[
+        for (final system in wasm)
+          if (system.module == path) system.sha256,
+        for (final node in wasmRender)
+          if (node.module == path) node.sha256,
+        for (final system in expressions)
+          if (system.source == path) system.sha256,
+      ].nonNulls.firstOrNull ??
+      integrity[path];
 
   /// The document as a `.f3dplugin` file writes it: the envelope, with a
   /// `requires` for each read section that asks for one, then [extra], then
@@ -641,6 +698,7 @@ final class DataPluginDocument {
       'wasmRender': <Object?>[for (final r in wasmRender) r.toJson()],
     if (expressions.isNotEmpty)
       'expressions': <Object?>[for (final e in expressions) e.toJson()],
+    if (integrity.isNotEmpty) 'integrity': integrity,
     for (final MapEntry(key: name, value: DataPluginSection(:reader, :section))
         in sections.entries)
       name: reader.write(section),
@@ -751,22 +809,32 @@ final class DataPluginLoader {
       for (final path in document.resources)
         path: await _read(manifest, path, source),
     };
-    // A module from a URL runs only as the bytes its declaration pinned.
-    void pinned(String module, String? sha256) {
-      final refusal = wasmIntegrityRefusal(
-        module,
-        sha256,
-        files[module]!,
+    // A file from a URL is read only as the bytes the document pinned: a
+    // module by its declaration's `sha256`, anything else by its own or by
+    // the document's `integrity`.
+    final modules = <String>{
+      for (final system in document.wasm) system.module,
+      for (final node in document.wasmRender) node.module,
+    };
+    for (final path in document.resources) {
+      final pin = document.pinOf(path);
+      if (modules.contains(path)) {
+        final refusal = wasmIntegrityRefusal(
+          path,
+          pin,
+          files[path]!,
+          plugin: manifest.id,
+        );
+        if (refusal != null) throw WasmException(refusal);
+        continue;
+      }
+      final refusal = _remoteIntegrityRefusal(
+        path,
+        pin,
+        files[path]!,
         plugin: manifest.id,
       );
-      if (refusal != null) throw WasmException(refusal);
-    }
-
-    for (final system in document.wasm) {
-      pinned(system.module, system.sha256);
-    }
-    for (final node in document.wasmRender) {
-      pinned(node.module, node.sha256);
+      if (refusal != null) throw DataPluginFormatException(refusal);
     }
     String textOf(String path) => utf8.decode(files[path]!);
 
@@ -812,6 +880,37 @@ final class DataPluginLoader {
     );
   }
 
+  /// Whether [host] is this machine, which a plugin being written may fetch
+  /// from over plain http.
+  static bool _loopback(String host) =>
+      host == 'localhost' || host == '127.0.0.1' || host == '::1';
+
+  /// Why the [bytes] fetched for [path] may not be read, or null when they
+  /// may: a file from a URL that nothing pins, or whose bytes hash to
+  /// something else than [sha256]. A file of the plugin's own is not
+  /// checked: it came with the plugin.
+  static String? _remoteIntegrityRefusal(
+    String path,
+    String? sha256,
+    Uint8List bytes, {
+    required String plugin,
+  }) {
+    if (!wasmModuleIsRemote(path)) return null;
+    if (sha256 == null) {
+      return 'plugin "$plugin" fetches $path and pins no SHA-256 for it: a '
+          'file from a URL is read only as the bytes it was written against, '
+          'named under the document\'s "integrity" (or the declaration\'s '
+          '"sha256"), so the server cannot change it under the plugin';
+    }
+    final found = sha256Hex(bytes);
+    if (found != sha256) {
+      return 'plugin "$plugin" fetched $path, and the bytes hash to $found '
+          'where the document pins $sha256: the file is not the one the '
+          'plugin was written against';
+    }
+    return null;
+  }
+
   Future<Uint8List> _read(
     PluginManifest manifest,
     String path,
@@ -819,6 +918,13 @@ final class DataPluginLoader {
   ) {
     final uri = Uri.tryParse(path);
     final scheme = uri?.scheme ?? '';
+    if (scheme == 'http' && !_loopback(uri!.host)) {
+      throw PermissionException(
+        'plugin "${manifest.id}" names $path over plain http, which anybody '
+        'on the way can read and answer; a plugin fetches over https, or '
+        'from this machine (localhost) while it is being written',
+      );
+    }
     if (scheme == 'http' || scheme == 'https') {
       grants.require(
         manifest,

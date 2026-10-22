@@ -550,5 +550,7 @@ final class NullLoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary {
   }
 }
 
-/// The id of the null backend's section of a shader bundle.
-const String nullSection = 'null';
+/// The id of the null backend's section of a shader bundle: the package's
+/// name and a dot before its own, since a name without a dot is the
+/// engine's.
+const String nullSection = 'flutter3d_backend_null.null';

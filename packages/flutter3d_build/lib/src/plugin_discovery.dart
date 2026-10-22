@@ -137,9 +137,12 @@ const String pluginMarkerKey = 'flutter3d_plugins';
 /// ```yaml
 /// flutter3d_backend:
 ///   backend: acme_vk          # the device's backendId
-///   section: acme_vk          # its compiler's bundleSection
+///   section: acme_vk.vulkan   # its compiler's bundleSection
 ///   compiler: bin/material_compiler.dart
 /// ```
+///
+/// The section has a dot, `<package>.<name>`: a name without one is the
+/// engine's (`MaterialCompiler.bundleSection`).
 ///
 /// `compiler` is a Dart file in the package that runs the compiler with
 /// `runMaterialCompiler` from `package:flutter3d_shaders/compile.dart`;
@@ -185,8 +188,9 @@ final class BackendCompilerPackage {
 
 /// What [pubspec], of [package] at [root], says under [backendMarkerKey],
 /// or null when it says nothing. Throws a [PluginDiscoveryException] naming
-/// the package for a marker without its three strings, and for a section
-/// the engine keeps (`MaterialCompilerRegistry.reservedSections`).
+/// the package for a marker without its three strings, for a section the
+/// engine keeps (`MaterialCompilerRegistry.reservedSections`), and for any
+/// other section without a dot, which is the engine's to name.
 BackendCompilerPackage? backendCompilerOf(
   String package,
   Map<Object?, Object?> pubspec, {
@@ -200,6 +204,12 @@ BackendCompilerPackage? backendCompilerOf(
       '$package: `$backendMarkerKey: section: "$section"` names a section '
       'the engine keeps (${MaterialCompilerRegistry.reservedSections.keys.join(', ')}); '
       'a backend from outside writes a section of its own',
+    ),
+  {'section': final String section} when !section.contains('.') =>
+    throw PluginDiscoveryException(
+      '$package: `$backendMarkerKey: section: "$section"` names a section '
+      'without a dot, which is the engine\'s to name, now or in a later '
+      'minor; a backend from outside writes `$package.<name>`',
     ),
   {
     'backend': final String backend,
@@ -871,6 +881,9 @@ DiscoveredPlugin _parseMarker(String package, Object? entry) {
 /// (`installedPlugins.without<FogAddon>()`), and a getter, so each engine
 /// gets plugins of its own: two engines in one process — an editor and the
 /// game it plays — must not share a plugin's state.
+///
+/// Each plugin is noted as marked by its package (`PluginGroup.marked`), so the `PluginManager` refuses a plugin that
+/// takes one of the engine's namespaces from a package that is not it.
 String renderPluginsFile(List<DiscoveredPlugin> plugins) {
   final imports = <String>[];
   for (final plugin in plugins) {
@@ -897,8 +910,9 @@ String renderPluginsFile(List<DiscoveredPlugin> plugins) {
     );
   for (final plugin in plugins) {
     buffer.writeln(
-      '  p${imports.indexOf(plugin.import)}.${plugin.className}'
-      '(${plugin.arguments}),',
+      "  PluginGroup.marked('${plugin.package}', "
+      'p${imports.indexOf(plugin.import)}.${plugin.className}'
+      '(${plugin.arguments})),',
     );
   }
   buffer.writeln(']);');

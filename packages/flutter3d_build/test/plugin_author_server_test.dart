@@ -156,6 +156,16 @@ void main() {
     expect(server.schemaVersion, pluginAuthorMcpSchemaVersion);
   });
 
+  test('plugin.conformance says it writes and reaches past the server', () {
+    // Mutation: hint it `reads` again. It runs the plugin's tests, which
+    // write `<package>.conformance.json` and run the plugin's own code, and
+    // a host that trusts `readOnly` would run it without asking.
+    final hints = pluginAuthorToolNames['plugin.conformance']!.hints;
+    expect(hints.readOnly, isFalse);
+    expect(hints.openWorld, isTrue);
+    expect(pluginAuthorToolNames['plugin.report']!.hints.readOnly, isTrue);
+  });
+
   test('the version it announces is the pubspec\'s', () {
     // Mutation: bump the pubspec and not the constant.
     final pubspec = File('pubspec.yaml').readAsStringSync();

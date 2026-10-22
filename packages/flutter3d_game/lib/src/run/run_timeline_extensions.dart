@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/internal.dart'
+    show registerFlutter3dExtension;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
 import 'run_timeline.dart';

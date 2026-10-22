@@ -60,7 +60,7 @@ CompiledStage _fakeWgsl(
 /// own backends, it is that backend, since a section the engine keeps is
 /// refused to every other (`MaterialCompilerRegistry.reservedSections`).
 final class _Fifth extends MaterialCompiler {
-  _Fifth({this.section = 'fifth', this.refusal, this.buildWrites = false});
+  _Fifth({this.section = 'acme.fifth', this.refusal, this.buildWrites = false});
 
   final String section;
   final Exception? refusal;
@@ -136,7 +136,7 @@ done
     final bundle = build(
       registry: MaterialCompilerRegistry(<MaterialCompiler>[fifth]),
     );
-    expect(_text(bundle.section('fifth')!), 'acme_sample_Hair');
+    expect(_text(bundle.section('acme.fifth')!), 'acme_sample_Hair');
     final request = fifth.asked.single;
     expect(request.from, 'assets_src/hair.f3dmat');
     expect(request.atRunTime, isFalse);

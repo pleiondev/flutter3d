@@ -157,7 +157,7 @@ final class McpTools extends McpToolRegistry {
 
   /// What a namespace the application names may be: a plugin id's own
   /// shape, so the two read alike in a list.
-  static final RegExp _namespacePattern = RegExp(r'^[a-z][a-z0-9_.\-]*$');
+  static final RegExp _namespacePattern = RegExp(r'^[a-z][a-z0-9_.]*$');
 
   /// The longest published name; MCP hosts are told to expect no more.
   static const int maxNameLength = 128;
@@ -224,7 +224,7 @@ final class McpTools extends McpToolRegistry {
         throw ArgumentError.value(
           namespace,
           'namespace',
-          'a namespace is lower case letters, digits, "_", "." and "-", '
+          'a namespace is lower case letters, digits, "_" and ".", '
               'starting with a letter, as a plugin id is',
         );
       }

@@ -59,7 +59,8 @@ EditorMcpServer serveEditorMcp(
   }
 
   // The plugins' commands as well as their tools: `command.run` reads a
-  // plugin's command through the same pieces the editor application fills.
+  // plugin's command through the same pieces the editor application fills,
+  // and `shareCommands` offers each of a plugin with `tools` as its own.
   final tools = McpTools();
   final pieces = EditorPieces();
   EngineLoop(

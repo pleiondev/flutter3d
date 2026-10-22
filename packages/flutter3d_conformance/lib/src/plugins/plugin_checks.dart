@@ -46,13 +46,6 @@ const List<String?> everyBackend = <String?>[
   'impeller',
 ];
 
-/// The permissions this engine knows how to grant and refuse.
-final Set<PluginPermission> _knownPermissions = <PluginPermission>{
-  PluginPermission.network,
-  PluginPermission.files,
-  PluginPermission.tools,
-};
-
 /// How many steps a backend's run takes: enough to step every system a few
 /// times, few enough that five backends cost less than one determinism run.
 const int _backendSteps = 30;
@@ -226,12 +219,20 @@ List<PluginCheckOutcome> _manifest(PluginSession session) {
   if (idProblem != null) problems.add(idProblem);
   final refusal = manifest.apiVersion.refusalOn(PluginApiVersion.current);
   if (refusal != null) problems.add(refusal);
+  final package = session.harness.package;
+  if (package != null && manifest.namespace != package) {
+    problems.add(
+      'its id "${manifest.id}" is in the namespace "${manifest.namespace}", '
+      'and the package that ships it is $package; a plugin names itself '
+      'after its package',
+    );
+  }
   for (final permission in manifest.permissions) {
-    if (_knownPermissions.contains(permission)) continue;
+    if (PluginPermission.values.contains(permission)) continue;
     problems.add(
       'it asks for the permission "${permission.name}", which this engine '
-      'does not know and so can neither grant nor refuse; ask for network, '
-      'files or simulation',
+      'does not know and so can neither grant nor refuse; ask for '
+      '${PluginPermission.values.map((p) => p.name).join(', ')}',
     );
   }
   final budget = budgetProblemOf(manifest);

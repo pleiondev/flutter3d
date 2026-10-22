@@ -29,9 +29,9 @@ final class DataSections extends DataSectionRegistry {
   /// The keys of a `.f3dplugin` document the runtime reads itself, which no
   /// section may take: the envelope of version 1, the manifest, and what
   /// every engine has, a replaying server included (the loop's phases, the
-  /// bus, and the step systems in Wasm and in the expression language), and
-  /// the render modules in Wasm, which it decodes and runs for the section
-  /// that draws.
+  /// bus, and the step systems in Wasm and in the expression language), the
+  /// render modules in Wasm, which it decodes and runs for the section that
+  /// draws, and the `integrity` its loader pins remote files by.
   static const Set<String> runtimeKeys = <String>{
     'f3dplugin',
     'manifest',
@@ -40,6 +40,28 @@ final class DataSections extends DataSectionRegistry {
     'wasm',
     'wasmRender',
     'expressions',
+    'integrity',
+  };
+
+  /// The format version each of [runtimeKeys] was introduced in: a key is
+  /// read only from a document whose version is at least its number.
+  ///
+  /// **What keeps an old document's junk from gaining a meaning.** A
+  /// document of version 2 that happened to carry an `expressions` key
+  /// kept it unread, as it keeps every key it does not know; read as the
+  /// key version 3 introduced, it would start running rules nobody wrote
+  /// for it. So the copy in a document older than the key stays in
+  /// `DataPluginDocument.extra`, written back as it was. A key a later
+  /// version introduces is added here with that version.
+  static const Map<String, int> runtimeKeysSince = <String, int>{
+    'f3dplugin': 1,
+    'manifest': 1,
+    'phases': 1,
+    'events': 1,
+    'wasm': 1,
+    'expressions': 3,
+    'wasmRender': 4,
+    'integrity': 4,
   };
 
   /// The keys of a `.f3dplugin` document reserved for a later minor, which

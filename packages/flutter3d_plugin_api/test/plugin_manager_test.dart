@@ -46,6 +46,23 @@ final class _Plugin extends Flutter3dPlugin {
   void uninstall(PluginHost host) => uninstalled++;
 }
 
+/// A plugin whose `uninstall` throws, after its system is registered.
+final class _Stubborn extends Flutter3dPlugin {
+  @override
+  PluginManifest get manifest => const PluginManifest(
+    id: 'stubborn',
+    apiVersion: PluginApiVersion.current,
+  );
+
+  @override
+  void install(PluginHost host) {
+    host.loop.addSystem('stubborn.system', LoopPhase.rules, (_) {});
+  }
+
+  @override
+  void uninstall(PluginHost host) => throw StateError('still holding on');
+}
+
 void main() {
   late TestLoop loop;
   PluginManager manager({String? backend}) {
@@ -355,7 +372,7 @@ void main() {
       final plugins = manager(backend: 'webgl')
         ..installAll(<Flutter3dPlugin>[
           _Plugin('compute', backends: <BackendId>{BackendId.webgpu}),
-          _Plugin('needs-compute', dependsOn: <String>['compute']),
+          _Plugin('needs_compute', dependsOn: <String>['compute']),
         ]);
       expect(loop.systems, isEmpty);
       expect(plugins.statuses.map((s) => s.reason), <Matcher>[
@@ -401,6 +418,39 @@ void main() {
         'disable heat at step 12',
         'enable heat at step 20',
       ]);
+    });
+
+    test('an uninstall that throws loses neither the batch nor the '
+        'journal', () {
+      // Mutation: let the throw leave `applyPending` — the second change of
+      // the batch is never made, the pending list is already cleared, and
+      // the journal a replay is built from misses both.
+      final heat = _Plugin('heat');
+      final plugins = manager()
+        ..installAll(<Flutter3dPlugin>[_Stubborn(), heat]);
+      plugins
+        ..disable('stubborn')
+        ..disable('heat');
+      final applied = plugins.applyPending(7);
+      expect(applied.map((c) => c.toString()), <String>[
+        'disable stubborn at step 7',
+        'disable heat at step 7',
+      ]);
+      expect(plugins.journal, applied);
+      expect(plugins.hasPending, isFalse);
+      expect(heat.uninstalled, 1);
+      expect(loop.systems, isEmpty, reason: 'registrations withdrawn anyway');
+      final status = plugins.statuses.firstWhere((s) => s.id == 'stubborn');
+      expect(status.enabled, isFalse);
+      expect(status.reason, contains('still holding on'));
+      expect(status.error, isA<StateError>());
+      // Switched back on, it is whole again, and the reason is gone.
+      plugins
+        ..enable('stubborn')
+        ..applyPending(8);
+      final again = plugins.statuses.firstWhere((s) => s.id == 'stubborn');
+      expect(again.enabled, isTrue);
+      expect(again.reason, isNull);
     });
 
     test('a dependency cannot be switched off under an enabled dependent', () {
@@ -502,6 +552,33 @@ void main() {
     );
     expect(plugins.order, <String>['wind', 'rain']);
     expect(loop.systems.keys, <String>['wind.system', 'rain.system']);
+  });
+
+  test('an engine namespace is refused from a package that is not it', () {
+    // Mutation: drop the package check from `installAll` — a package called
+    // `acme_post` marks a plugin `flutter3d_post.evil`, which `isEngine`
+    // then believes, and it takes over the engine's steps without `replace`.
+    expect(
+      () => manager().installAll(<Flutter3dPlugin>[
+        PluginGroup.marked('acme_post', _Plugin('flutter3d_post.evil')),
+      ]),
+      throwsA(
+        isA<PluginException>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('"flutter3d_post.evil"'), contains('acme_post')),
+        ),
+      ),
+    );
+    expect(loop.systems, isEmpty);
+    // The engine's own package, and a plugin nobody marked, pass.
+    final plugins = manager()
+      ..installAll(<Flutter3dPlugin>[
+        PluginGroup.marked('flutter3d_post', _Plugin('flutter3d_post.bloom')),
+        PluginGroup.marked('acme_rain', _Plugin('acme_rain')),
+        _Plugin('flutter3d_fields.wind'),
+      ]);
+    expect(plugins.order, hasLength(3));
   });
 
   test('a plugin is told the promise its simulation makes', () {

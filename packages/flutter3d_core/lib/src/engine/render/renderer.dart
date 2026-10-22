@@ -2654,6 +2654,7 @@ final class Renderer with RenderServices {
       contributor.relinkShaders();
     }
     _forgetPendingLinks();
+    _placements.forget();
     _pipelineCache.clear();
     _fullscreenPipelines.clear();
     _fragmentShaders.clear();

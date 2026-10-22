@@ -5,8 +5,8 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3106 places,
-372 of them left to you; 392 are backend internals no application called.
+only in a major version. To get there, and on to this release, the API changed in 3111 places,
+376 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
 `flutter3d_build/lib/migrations/`, so they agree about what
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 1011 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 64 by hand: 427 `dart fix`, 286 `migrate`, 64 by hand, 215 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 1016 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 68 by hand: 428 `dart fix`, 286 `migrate`, 68 by hand, 215 nothing to do, 12 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -1203,12 +1203,16 @@ carried out:
 - <a id="plugin_api-PluginManager-backend"></a>**`PluginManager.backend`** (nothing to do). The constructor still takes a `String?`; the field answers it as a `BackendId`, normalised, which implements `String`, so every read compiles as it did.
 - <a id="plugin_api-PluginManifest-new-backends"></a>**`PluginManifest.PluginManifest`** (nothing to do). `backends:` still takes a `Set<String>`, as in rc.1, and holds it as the `BackendId`s it is at run time; `{BackendId.webgpu}` is the spelling new code writes.
 - <a id="plugin_api-PluginManifest-backends"></a>**`PluginManifest.backends`** (by hand). A manifest's backends are `BackendId`s, matched normalised: a manifest file's `backends` key is read through `BackendId.normalize`, so `WebGL2` and `webgl2` mean `webgl`, and a read of `backends` is a `Set<BackendId>`, whose entries are strings. The view now matches the key against the id of the device it draws with, with or without a `RuntimeShaders`: a plugin whose `backends` leave that device out is installed switched off, where an rc.1 view ran it. Check that the list names every backend the plugin is meant for.
+- <a id="plugin_api-PluginManifest-idProblem"></a>**`PluginManifest.idProblem`** (by hand). A plugin id may no longer take the engine's namespace `f3d` (`f3d`, `f3d.render`), nor carry a `-`: the part before the first dot is the package that ships the plugin. Rename such a plugin after its package (`acme-ink` becomes `acme_ink`), in its manifest and wherever a `dependsOn`, a recorded run or a project file names it.
+- <a id="plugin_api-PluginManifest-isEngine"></a>**`PluginManifest.isEngine`** (by hand). A plugin whose id is in one of the engine's package namespaces (`flutter3d_post.glow`) is refused at install when the generated `plugins.g.dart` says another package marks it. Name the plugin after the package that ships it, and run `flutter3d plugins` (or a build) so `plugins.g.dart` is written with `PluginGroup.marked`.
 - <a id="plugin_api-PluginManifest-runsOn"></a>**`PluginManifest.runsOn`** (by hand). `runsOn` takes the engine's `BackendId`: `runsOn('webgl')` is `runsOn(BackendId.webgl)`, and a name from elsewhere, a setting or a device's `backendName`, is `runsOn(BackendId.normalize(name))`. Both sides are compared normalised.
 - <a id="plugin_api-RenderAnchor-f3d"></a>**`RenderAnchor`** (nothing to do). Each engine anchor is named `f3d.<name>` (`f3d.after_bloom` where it was `after bloom`); `RenderAnchor.named` still finds one by its old word. Code that compared an anchor's name with a string uses the new word.
 - <a id="plugin_api-VmExtensions-register-add"></a>**`VmExtensions.register`** (`dart fix`). `VmExtensions.register` is `VmExtensions.add`. A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
+- <a id="plugin_api-registerFlutter3dExtension"></a>**`registerFlutter3dExtension`** (`dart fix`). `registerFlutter3dExtension` is imported from `package:flutter3d_plugin_api/internal.dart`. The door to `ext.flutter3d.*` is the engine's alone and lives in `internal.dart`, outside semver. A plugin registers its extensions through the `VmExtensions` its host hands it, under its own id; an application through `VmExtensions()`, under an area of its own: the engine's areas, `f3d` and the engine's package names are refused there.
 
 ### `flutter3d_plugin_runtime`
 
+- <a id="plugin_runtime-DataPluginLoader-pins"></a>**`DataPluginLoader`** (by hand). Every file a data plugin fetches from a URL needs its SHA-256: a Wasm module or an expression system under its own `sha256`, any other file under the document's new `integrity` map, path to hash, in a document of format 4. Plain `http:` is refused except from localhost; fetch over `https:`.
 - <a id="plugin_runtime-DataSections-register-add"></a>**`DataSections.register`** (`dart fix`). `DataSections.register` is `DataSections.add`. A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
 - <a id="plugin_runtime-DataSections-runtimeKeys"></a>**`DataSections.runtimeKeys`** (nothing to do). The runtime reads `wasmRender` itself, so a section registered under that name is refused as one under `wasm` is.
 - <a id="plugin_runtime-wasmPluginAbiMax"></a>**`wasmPluginAbiMax`** (nothing to do). The newest Wasm plugin ABI is 3, the one render modules arrive in; a step module of ABI 1 or 2 runs as it did.
@@ -1231,6 +1235,7 @@ carried out:
 - <a id="x3-shaders-BundleStageSource-class"></a>**`BundleStageSource`** (`migrate`). `BundleStageSource` is a class: `.file` is `.file`, `.fragment` is `.fragment`, `.resolved` is `.resolved`; a destructuring pattern is yours to rewrite. `BundleStageSource` is a final class with the same fields and `==`. A literal `(file: …, fragment: …, resolved: …)` becomes `BundleStageSource(file: …, fragment: …, resolved: …)`; only a destructuring pattern names the class.
 - <a id="shaders-DartKernel-runWorkgroup-record"></a>**`DartKernel.runWorkgroup`** (`migrate`). `WorkgroupId` is a class: `.$1` is `.x`, `.$2` is `.y`, `.$3` is `.z`; a destructuring pattern is yours to rewrite. `DartKernel.runWorkgroup` takes a `WorkgroupId`: write `WorkgroupId(x: gx, y: gy, z: gz)` where `(gx, gy, gz)` was.
 - <a id="shaders-MaterialCompiler-backend"></a>**`MaterialCompiler.backend`** (by hand). A compiler of your own overrides `backend` with the `BackendId` type: `BackendId get backend => const BackendId('mybackend');`, with the same string its device's `backendId` gives. Code that reads it keeps compiling: a `BackendId` is a `String`.
+- <a id="shaders-MaterialCompiler-bundleSection"></a>**`MaterialCompiler.bundleSection`** (by hand). A material compiler from outside the engine names its bundle section `<package>.<name>` (`acme_vk.vulkan`): every section without a dot is the engine's. Change the override, the device that reads the section, and `flutter3d_backend: section:` in the backend's pubspec together.
 - <a id="shaders-MaterialCompilerRegistry-register-add"></a>**`MaterialCompilerRegistry.register`** (`dart fix`). `MaterialCompilerRegistry.register` is `MaterialCompilerRegistry.add`. A registry's verb is `add`, as every other registry's is, and its answer is the same `Registration`: the same call under the new name.
 - <a id="x3-shaders-PackedStage-class"></a>**`PackedStage`** (`migrate`). `PackedStage` is a class: `.wgsl` is `.wgsl`, `.prepared` is `.prepared`; a destructuring pattern is yours to rewrite. `PackedStage` is a final class with the same fields and `==`. A literal `(wgsl: …, prepared: …)` becomes `PackedStage(wgsl: …, prepared: …)`; only a destructuring pattern names the class.
 - <a id="x3-shaders-PreparedAttribute-class"></a>**`PreparedAttribute`** (`migrate`). `PreparedAttribute` is a class: `.name` is `.name`, `.location` is `.location`, `.format` is `.format`; a destructuring pattern is yours to rewrite. `PreparedAttribute` is a final class with the same fields and `==`. A literal `(name: …, location: …, format: …)` becomes `PreparedAttribute(name: …, location: …, format: …)`; only a destructuring pattern names the class.

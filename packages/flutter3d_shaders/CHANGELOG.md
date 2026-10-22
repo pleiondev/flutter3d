@@ -9,6 +9,13 @@ is a `BackendId`, which a compiler of your own overrides by hand; the
 registry's `register` is `add`, and a prepared stage's rows are classes,
 which `dart fix` and `migrate` rewrite.
 
+- **Breaking (for outside backends): a bundle section without a dot is the
+  engine's.** `MaterialCompilerRegistry.add` refused seven listed names
+  and took any other, so a backend from outside could ship `vulkan` and
+  leave the engine's own writer, when it came, without its name. A
+  compiler from outside names its section `<package>.<name>`
+  (`acme_vk.vulkan`); an undotted one is refused with a
+  `NameTakenException`. `migrate` marks every override to check.
 - **The debug views are a stage of their own.** `WriteDebugView` and its
   call compile only under `F3D_DEBUG_VIEWS`, which thirteen new twins
   define: `<stage>Debug` for each lit model and each opaque variant

@@ -48,7 +48,8 @@ import 'dart:developer' as developer;
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart' show CpuDevice;
-import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
+import 'package:flutter3d_plugin_api/internal.dart'
+    show registerFlutter3dExtension;
 
 import 'render_inspection.dart';
 

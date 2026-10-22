@@ -1050,9 +1050,12 @@ List<EditorTool> get editorTools => <EditorTool>[
     mcpTool(
       name: 'command.run',
       description:
-          'Run any command the editor knows by its name, with its own '
-          'arguments: the built-in ones (moveBy, addBrush, …) and every one '
-          'the project\'s plugins added, named `<namespace>.<name>`.',
+          'Run a command the editor knows by its name, with its own '
+          'arguments: the built-in ones (moveBy, addBrush, …), the '
+          'application\'s, and a plugin\'s (`<namespace>.<name>`) when the '
+          'plugin offers tools and the command says it destroys nothing. A '
+          'destructive plugin command is a tool of its own, with its hints; '
+          'one of a plugin without the tools permission stays in the editor.',
       inputSchema: ObjectSchema(
         properties: <String, Schema>{
           'name': StringSchema(
@@ -1079,6 +1082,30 @@ List<EditorTool> get editorTools => <EditorTool>[
           says:
               'no command is called "$name": the editor knows '
               '${session.pieces.commandNames.join(', ')}',
+        );
+      }
+      // A plugin's command is held to what `shareCommands` holds it to: its
+      // plugin's `tools` permission, and its own hints, which this tool's
+      // `writes` must not understate.
+      final info = session.pieces.pluginCommands
+          .where((PluginCommandInfo c) => c.name == name && c.plugin != null)
+          .firstOrNull;
+      if (info != null && !info.offersTools) {
+        return Answer(
+          did: false,
+          says:
+              '$name is the ${info.plugin} plugin\'s command, and that plugin '
+              'does not ask for the `tools` permission: its commands stay in '
+              'the editor, for a person to run',
+        );
+      }
+      if (info != null && info.toolHints.destructive) {
+        return Answer(
+          did: false,
+          says:
+              '$name is destructive by its plugin\'s word (or says nothing '
+              'safer), so it is not run through command.run: call the tool '
+              '$name itself, which carries its hints',
         );
       }
       final command = session.pieces.readCommand(<String, Object?>{

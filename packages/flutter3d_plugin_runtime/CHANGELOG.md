@@ -1,5 +1,24 @@
 ## 1.0.0-rc.1
 
+- **Breaking: every file a data plugin fetches is pinned, and plain http
+  is refused.** Only Wasm modules from a URL were pinned by their hash; a
+  material, a section's file or an expression source was read as
+  whatever the server answered. Each remote file now needs its SHA-256,
+  under its declaration's `sha256` (`ExpressionSystemSpec.sha256` is new)
+  or the document's new `integrity` map (`DataPluginDocument.integrity`),
+  and `http:` is refused except from localhost.
+- **A key the format brought later is not read from an older document.**
+  `DataSections.runtimeKeysSince` says the version each runtime key came
+  in; a document older than a key keeps its copy in `extra`, written back
+  as it was, so junk an old file carried cannot gain a meaning.
+- **A Wasm runtime says the highest ABI it links.** `WasmRuntime.maxAbi`
+  answers 3 unless a runtime says more, the engine's two answer
+  `wasmPluginAbiMax`, and a module above a runtime's number is refused at
+  install, naming both: a runtime from outside stays right when the
+  engine brings ABI 4.
+- **A Wasm plugin is held to the id rules when it is made.** `WasmPlugin`
+  checks `PluginManifest.idProblem`, `f3d` included, before it is
+  installed.
 - **A Wasm system declares the fields it touches.** It was added to the
   loop with no `reads:` or `writes:`, so two modules writing one field
   with nothing ordering them were never named. It now reads each field it

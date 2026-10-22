@@ -2747,7 +2747,9 @@ const Map<String, String> hookValueParameters = <String, String>{
   'AssimilationContext': 'flutter3d_plugin_api: $_engineImplements',
   'RenderProgramFrame.lightCode':
       'flutter3d_plugin_api: a light type\'s code looked up by its name; $_engineImplements',
-  'Attenuation':
+  'Attenuation.carriesTo':
+      'flutter3d_audio_core: gain as a function of distance, $_ofItsInput',
+  'Attenuation.gainAt':
       'flutter3d_audio_core: gain as a function of distance, $_ofItsInput',
   'AuthorityServer.encode': 'flame_multiplayer: $_codec',
   'AudioBackend.preload':
@@ -2761,19 +2763,22 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_app: a material looked up by its id, $_ofItsInput',
   'BlendCurve': 'flutter3d_camera: a blend\'s weight at a time, $_ofItsInput',
   'BridgeClock.onTick': 'flame_flutter3d: $_stepLength',
-  'BusEffect': 'flutter3d_audio_core: an effect at a mix weight, $_ofItsInput',
+  'BusEffect.atWeight':
+      'flutter3d_audio_core: an effect at a mix weight, $_ofItsInput',
   'CharacterBodyComponent.drive': 'flame_flutter3d: $_stepLength',
   'ChunkStreamer.build':
       'flame_flutter3d: a chunk made for its index, $_ofItsInput',
   'ClothSystem': 'flutter3d_physics_native: $_engineImplements',
   'ColorSwatchField.onWrite': 'flutter3d_editor_widgets: $_valueChanged',
   'CommandReader': 'flutter3d_editor_core: $_codec',
-  'ComponentCodec': 'flutter3d_plugin_api: $_codec',
+  'ComponentCodec.encode': 'flutter3d_plugin_api: $_codec',
   'ConnectVmService':
       'flutter3d_editor_play: a VM service at its URI, $_ioSeam',
   'DataPluginLoader': 'flutter3d_plugin_runtime: $_ioSeam',
-  'DataSection':
-      'flutter3d_plugin_api: a section\'s own body, written back or asked for its resources; $_codec',
+  'DataSection.resources':
+      'flutter3d_plugin_api: a section\'s own body, asked for the files it names; $_codec',
+  'DataSection.write':
+      'flutter3d_plugin_api: a section\'s own body, written back; $_codec',
   'DataSectionContext':
       'flutter3d_plugin_api: the reads a section is handed, filled in by the engine that builds the context; $_engineImplements',
   'DebrisSystem': 'flutter3d_physics_native: $_engineImplements',
@@ -2793,13 +2798,14 @@ const Map<String, String> hookValueParameters = <String, String>{
   'EnumField.unknownLabel':
       'flutter3d_editor_widgets: a label for a name, $_ofItsInput',
   'EnvironmentBuild': 'flutter3d_app: an asset built from its bytes, $_codec',
-  'EventCodec': 'flutter3d_plugin_api: $_codec',
+  'EventCodec.encode': 'flutter3d_plugin_api: $_codec',
+  'EventCodec.encodeAny': 'flutter3d_plugin_api: $_codec',
   'EventDigestSink': 'flutter3d_plugin_api: $_engineImplements',
   'ExpressionBuiltin':
       'flutter3d_foundation: a builtin\'s value of its arguments, $_ofItsInput',
   'FieldRegistry': 'flutter3d_fields: $_engineImplements',
   'FieldRow': 'flutter3d_editor_widgets: $_valueChanged',
-  'FixedStepUpdate': 'flame_flutter3d: $_stepLength',
+  'FixedStepUpdate.fixedUpdate': 'flame_flutter3d: $_stepLength',
   'Flutter3dFlameWidget.onTick': 'flame_flutter3d: $_stepLength',
   'Flutter3dView.onPausedChanged': 'flutter3d_app: $_valueChanged',
   'Flutter3dView.restoreState': 'flutter3d_app: $_ownState',
@@ -2807,16 +2813,33 @@ const Map<String, String> hookValueParameters = <String, String>{
   'FormatMigration': 'flutter3d_foundation: $_codec',
   'FormatRefusal':
       'flutter3d_foundation: a format\'s own exception made from its sentence, $_codec',
-  'GeneratorSource': 'flutter3d_editor_core: $_ioSeam',
-  'GenrePlugin':
+  'GeneratorSource.list': 'flutter3d_editor_core: $_ioSeam',
+  'GeneratorSource.read': 'flutter3d_editor_core: $_ioSeam',
+  'GenrePlugin.captureSimulation':
       'flutter3d_sim: the genre\'s own simulation captured, digested or published, $_ownState',
-  'HasFixedStep': 'flame_flutter3d: $_stepLength',
-  'HeadlessRun':
+  'GenrePlugin.declareEvents':
+      'flutter3d_sim: the genre\'s own simulation captured, digested or published, $_ownState',
+  'GenrePlugin.digestSimulation':
+      'flutter3d_sim: the genre\'s own simulation captured, digested or published, $_ownState',
+  'GenrePlugin.loopStateOf':
+      'flutter3d_sim: the genre\'s own simulation captured, digested or published, $_ownState',
+  'GenrePlugin.publishedWorldOf':
+      'flutter3d_sim: the genre\'s own simulation captured, digested or published, $_ownState',
+  'GenrePlugin.runStateOf':
+      'flutter3d_sim: the genre\'s own simulation captured, digested or published, $_ownState',
+  'HasFixedStep.fixedUpdate': 'flame_flutter3d: $_stepLength',
+  'HasFixedStep.follow': 'flame_flutter3d: $_stepLength',
+  'HasFixedStep.installStepSystems': 'flame_flutter3d: $_stepLength',
+  'HasFixedStep.unfollow': 'flame_flutter3d: $_stepLength',
+  'HasFixedStep.update': 'flame_flutter3d: $_stepLength',
+  'HeadlessRun.aim':
+      'flutter3d_sim: a run stepped by a length or aimed at a point, the driver a test calls; $_stepLength',
+  'HeadlessRun.step':
       'flutter3d_sim: a run stepped by a length or aimed at a point, the driver a test calls; $_stepLength',
   'HintTextBox.onWrite': 'flutter3d_editor_widgets: $_valueChanged',
   'ImageDecoder': 'flutter3d_core: $_codec',
   'ImpulseRule': 'flutter3d_camera: a shake for an event, $_ofItsInput',
-  'InPlaceCodec': 'flutter3d_plugin_api: $_codec',
+  'InPlaceCodec.of': 'flutter3d_plugin_api: $_codec',
   'InstancedPoseComponent.place':
       'flame_flutter3d: a pose at a point, $_ofItsInput',
   'KeyEase': 'flutter3d_particles: an easing curve, $_ofItsInput',
@@ -2832,19 +2855,30 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_app: the look delta a frame gathered, as EngineLoop.drainLook',
   'MaterialUpdate.apply':
       'flutter3d_core: a material\'s parameters by name, the shape its document writes; $_codec',
-  'Mechanism':
+  'Mechanism.activate':
+      'flutter3d_sim: stepped by a length and restored from its own state; $_stepLength',
+  'Mechanism.collect':
+      'flutter3d_sim: stepped by a length and restored from its own state; $_stepLength',
+  'Mechanism.restore':
+      'flutter3d_sim: stepped by a length and restored from its own state; $_stepLength',
+  'Mechanism.step':
       'flutter3d_sim: stepped by a length and restored from its own state; $_stepLength',
   'ModelBuild': 'flutter3d_app: an asset built from its bytes, $_codec',
-  'ModelDocument':
+  'ModelDocument.maskUnder':
+      'flutter3d_core: a mask looked up by name or index, $_ofItsInput',
+  'ModelDocument.maskUnderIndex':
       'flutter3d_core: a mask looked up by name or index, $_ofItsInput',
   'ModelMcpServer.onInitialize': 'flutter3d_mcp: $_serverEmbedding',
   'ModelProjectView.holds':
       'flutter3d_model_core: a test of an object id, $_ofItsInput',
   'ModelVisuals.source': 'flutter3d_app: a source for a path, $_ioSeam',
   'MomentHint.when': 'flutter3d_game_ui: a test of an event, $_ofItsInput',
-  'MorphSink':
+  'MorphSink.setWeights':
       'flutter3d_core: a frame\'s morph weights, set per frame, for AnimationTarget\'s reason',
-  'Mover': 'flutter3d_sim: for Mechanism\'s reason',
+  'Mover.collect': 'flutter3d_sim: for Mechanism\'s reason',
+  'Mover.restore': 'flutter3d_sim: for Mechanism\'s reason',
+  'Mover.schedule': 'flutter3d_sim: for Mechanism\'s reason',
+  'Mover.step': 'flutter3d_sim: for Mechanism\'s reason',
   'NativeForceField.restoreState': 'flutter3d_physics_native: $_ownState',
   'NativeParticleCloud.emit': 'flutter3d_physics_native: $_engineImplements',
   'NumbersRow.onWrite': 'flutter3d_editor_widgets: $_valueChanged',
@@ -2876,12 +2910,44 @@ const Map<String, String> hookValueParameters = <String, String>{
   'PropertyGroup.writeGroup': 'flutter3d_matter: $_codec',
   'ResourceCache':
       'flutter3d_core: a cache\'s key and value types, its load, size and dispose a function of one; $_ofItsInput',
-  'RigidDynamics':
+  'RigidDynamics.add':
+      'flutter3d_physics: stepped by a length and restored from its own state; $_stepLength',
+  'RigidDynamics.bodyOf':
+      'flutter3d_physics: stepped by a length and restored from its own state; $_stepLength',
+  'RigidDynamics.bodyOfId':
+      'flutter3d_physics: stepped by a length and restored from its own state; $_stepLength',
+  'RigidDynamics.push':
+      'flutter3d_physics: stepped by a length and restored from its own state; $_stepLength',
+  'RigidDynamics.remove':
+      'flutter3d_physics: stepped by a length and restored from its own state; $_stepLength',
+  'RigidDynamics.restoreState':
+      'flutter3d_physics: stepped by a length and restored from its own state; $_stepLength',
+  'RigidDynamics.step':
       'flutter3d_physics: stepped by a length and restored from its own state; $_stepLength',
   'RollbackSession':
       'flutter3d_net: the game\'s own state handed back to `restore`; $_ownState',
   'RunFlutter': 'flutter3d_editor_play: `flutter run`\'s arguments, $_ioSeam',
-  'RunSession':
+  'RunSession.RunSession':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.beforeNext':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.disposeLevel':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.listen':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.loadLevel':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.nextOf':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.onLost':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.outcomeOf':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.replaceLevel':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.snapshotOf':
+      'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
+  'RunSession.stepOf':
       'flutter3d_game: a session over a level type it is generic in, each member a function of the level or its name; $_ofItsInput',
   'RuntimeShaders': 'flutter3d_core: shaders from bytes or by name, $_codec',
   'SamplerDataSource.sample':
@@ -2892,7 +2958,8 @@ const Map<String, String> hookValueParameters = <String, String>{
   'SceneBindingRegistry': 'flutter3d_plugin_api: $_engineImplements',
   'SettingsSlot': 'flutter3d_core: $_codec',
   'ShareStrip.onOpen': 'flutter3d_game_ui: a link opened, $_valueChanged',
-  'Signal': 'flutter3d_sim: $_ownState',
+  'Signal.fire': 'flutter3d_sim: $_ownState',
+  'Signal.restore': 'flutter3d_sim: $_ownState',
   'SimQuery': 'flutter3d_plugin_api: $_engineImplements',
   'SimulationFactory':
       'flutter3d_sim: a simulation made from its configuration document, $_codec',
@@ -2902,16 +2969,29 @@ const Map<String, String> hookValueParameters = <String, String>{
   'Spoken': 'flutter3d_game_ui: a sentence for an event, $_ofItsInput',
   'StrategySimulation': 'flutter3d_game_strategy: $_stepLength',
   'SubsystemContext': 'flutter3d_fields: $_engineImplements',
-  'Takeable':
+  'Takeable.activate':
       'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
-  'Tap3dCallbacks':
+  'Takeable.collect':
+      'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
+  'Takeable.offerTo':
+      'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
+  'Takeable.restore':
+      'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
+  'Takeable.step':
+      'flutter3d_sim: stepped by a length, offered to a taker and restored from its own state; for Mechanism\'s reason',
+  'Tap3dCallbacks.onLongTap3d':
+      'flame_flutter3d: Flame\'s tap callbacks hand the point in the canvas; `hitAt3d` takes the Tap3dProbe that grows',
+  'Tap3dCallbacks.onTap3d':
+      'flame_flutter3d: Flame\'s tap callbacks hand the point in the canvas; `hitAt3d` takes the Tap3dProbe that grows',
+  'Tap3dCallbacks.onTapUp3d':
       'flame_flutter3d: Flame\'s tap callbacks hand the point in the canvas; `hitAt3d` takes the Tap3dProbe that grows',
   'TextureBuild': 'flutter3d_app: an asset built from its bytes, $_codec',
   'TextureCodec.sniff':
       'flutter3d_core: whether bytes are this codec\'s, $_codec',
   'TexturePathField.onWrite': 'flutter3d_editor_widgets: $_valueChanged',
   'ToolTableServer': 'flutter3d_mcp: $_serverEmbedding',
-  'UpdatesAtRoot': 'flame_flutter3d: $_stepLength',
+  'UpdatesAtRoot.rootUpdate': 'flame_flutter3d: $_stepLength',
+  'UpdatesAtRoot.update': 'flame_flutter3d: $_stepLength',
   'VehicleController.restore': 'flutter3d_game_racing: $_ownState',
   'ViewSettings':
       'flutter3d_app: a warm-up\'s progress and a failure heard by the view, $_valueChanged',
@@ -3015,7 +3095,28 @@ const Map<String, String> hookValueParameters = <String, String>{
   'WorldStep.raise': 'flutter3d_sim: $_publishes',
   'XrSession.refusal': 'flutter3d_app: $_aRecord',
   'XrSwapchain.acquire': 'flutter3d_app: $_onTheDevice',
+  // W2: the members the type-wide entries of the hooks outsiders extend
+  // used to excuse, keyed one by one (the one-context rule refuses a hook
+  // type named whole).
+  'ComponentCodec.of':
+      'flutter3d_plugin_api: the encode callback of a codec made from functions; $_codec',
+  'EventCodec.of':
+      'flutter3d_plugin_api: the encode callback of a codec made from functions; $_codec',
+  'DataSection.read': 'flutter3d_plugin_api: $_dataSectionStep',
+  'DataSection.load': 'flutter3d_plugin_api: $_dataSectionStep',
+  'DataSection.install': 'flutter3d_plugin_api: $_dataSectionStep',
 };
+
+const String _dataSectionStep =
+    'the step object the engine makes for the call (`DataSectionRead`, '
+    '`DataSectionLoad`, `DataSectionInstall`), a final class that grows by '
+    'members as a context does, named for what the section is asked to do';
+
+/// The reason that lets a hook type stand in [hookValueParameters] whole:
+/// the engine implements it and nobody outside does, so a member a minor
+/// adds to it is the engine's own. Every other hook type is keyed there
+/// member by member.
+const String hookValueEngineImplements = _engineImplements;
 
 // The reasons a type is the object a hook is handed, shared below.
 const String _madeEvent =
@@ -3898,7 +3999,6 @@ const List<String> _foundationBeneath = <String>[
 
 const List<String> _pluginApiPlumbing = <String>[
   'orderByConstraints',
-  'registerFlutter3dExtension',
   'vmSchemaVersion',
   'vmVersionExtension',
 ];

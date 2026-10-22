@@ -105,6 +105,25 @@ void main() {
     expect(_ids(standard.without<_Glow>()), <String>['fog']);
     expect(standard.plugins, hasLength(2));
   });
+
+  test('a marked plugin keeps the package that marks it, through every '
+      'adjustment and out of the group', () {
+    // Mutation: keep the packages in the group alone — `set` and the
+    // `plugins` list a host hands its loop drop them, and the manager can
+    // no longer tell an engine namespace taken by another package.
+    final glow = _Glow();
+    final fog = _Fog();
+    final group = PluginGroup(<Flutter3dPlugin>[
+      PluginGroup.marked('acme_glow', glow),
+      PluginGroup.marked('acme_fog', fog),
+    ]);
+    expect(_ids(group), <String>['glow', 'fog']);
+    final adjusted = group.without<_Fog>().add(_Named('more'));
+    expect(PluginGroup.packageOf(adjusted.plugins.first), 'acme_glow');
+    expect(PluginGroup.packageOf(adjusted.plugins.last), isNull);
+    expect(PluginGroup.packageOf(fog), 'acme_fog');
+    expect(PluginGroup.packageOf(_Glow()), isNull);
+  });
 }
 
 /// What a package's own group looks like: `StandardPlugins` and the rest

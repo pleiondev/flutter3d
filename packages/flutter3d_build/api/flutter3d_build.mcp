@@ -12,7 +12,7 @@ tool flutter3d.schema
 
 tool plugin.conformance
   says Run the plugin's conformance suite (test/conformance_test.dart) and say, test by test, what passed, failed or was declined.
-  hints readOnly
+  hints openWorld
   arg directory required {"type":"string"}
 
 tool plugin.create

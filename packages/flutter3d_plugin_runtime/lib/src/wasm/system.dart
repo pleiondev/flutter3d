@@ -600,6 +600,14 @@ WasmSystem installWasmSystem(
   system._instance = runtime.instantiate(
     WasmInstantiation(module, imports: _Imports(system), limits: spec.limits),
   );
+  if (wasmRuntimeAbiRefusal(
+        runtime,
+        system._instance,
+        what: 'plugin "$id"\'s Wasm system "${spec.system}"',
+      )
+      case final refusal?) {
+    throw WasmException(refusal);
+  }
   final wide = spec.fields
       .where(
         (WasmFieldSpec f) =>
@@ -666,13 +674,18 @@ final class WasmPlugin extends Flutter3dPlugin {
   /// [runtime], the interpreter by default.
   ///
   /// Throws a [WasmException] for bytes that are not a step module, and a
-  /// [PluginException] for a [manifest] in one of the engine's namespaces.
+  /// [PluginException] for a [manifest] whose id is not one
+  /// (`PluginManifest.idProblem`: `f3d`, an engine area) or is in one of the
+  /// engine's namespaces.
   WasmPlugin({
     required this.manifest,
     required this.spec,
     required Uint8List bytes,
     this.runtime = WasmRuntime.interpreter,
   }) : module = WasmModule.decode(bytes) {
+    if (manifest.idProblem case final problem?) {
+      throw PluginException(problem);
+    }
     if (manifest.isEngine) {
       throw PluginException(
         'the Wasm plugin "${manifest.id}" is in the engine\'s own namespace '

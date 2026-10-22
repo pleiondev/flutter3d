@@ -372,6 +372,62 @@ void main() {
     expect(PluginManifest.reservedAreas, unorderedEquals(shipped));
   });
 
+  test('an id may not take the engine\'s namespace f3d', () {
+    // Mutation: drop the reserved-namespace check from `idProblem` — `f3d`
+    // installs, and its VM extensions land at `ext.flutter3d.f3d.…`, where
+    // the engine's next areas go.
+    for (final id in <String>['f3d', 'f3d.render', 'f3d.x']) {
+      expect(_manifest(id).idProblem, contains('"f3d"'));
+    }
+    expect(_manifest('f3dx').idProblem, isNull);
+    expect(_manifest('acme_f3d.render').idProblem, isNull);
+  });
+
+  test('an id has no "-": it is a package name', () {
+    // `acme-ink` and `acme_ink` would share an asset scheme, and `acme-ink`
+    // is no shader identifier. Mutation: put `\-` back in the id pattern.
+    expect(_manifest('acme-ink').idProblem, contains('"acme-ink"'));
+    expect(_manifest('acme_ink.glow-x').idProblem, isNotNull);
+    expect(_manifest('acme_ink.glow').idProblem, isNull);
+  });
+
+  test('a manifest refuses the keys a later minor gives meaning to', () {
+    // Mutation: drop the reserved-key check from `fromJson` — a 1.0 reader
+    // keeps `conflicts` in `extra`, and the minor that reads it changes what
+    // an installed plugin does.
+    for (final key in PluginManifest.reservedKeys) {
+      expect(
+        () => PluginManifest.fromJson(<String, Object?>{
+          'id': 'acme_ink',
+          'apiVersion': PluginApiVersion.current.toString(),
+          key: <String>['x'],
+        }),
+        throwsA(
+          isA<PluginFormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('"$key"'),
+          ),
+        ),
+      );
+    }
+    expect(
+      PluginManifest.reservedKeys,
+      containsAll(<String>[
+        'optionalDependsOn',
+        'conflicts',
+        'requires',
+        'permissionReasons',
+      ]),
+    );
+    final kept = PluginManifest.fromJson(<String, Object?>{
+      'id': 'acme_ink',
+      'apiVersion': PluginApiVersion.current.toString(),
+      'acmeColour': 'red',
+    });
+    expect(kept.extra, <String, Object?>{'acmeColour': 'red'});
+  });
+
   test('no plugin from outside takes the engine\'s namespace', () {
     final squatter = _manifest('f3d.lamps');
     expect(squatter.isEngine, isFalse);
