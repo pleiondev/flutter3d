@@ -8,6 +8,19 @@ document in the `f3d.cli` envelope. That last one breaks a script that
 read a JSON object a line. The entry below says why this package stays
 outside the 1.0 promise.
 
+- **`migrate` reaches what the apps of 1.0.0-rc.1 left behind.** A class a
+  record became is added to the `show` of the import that brings its
+  library, where a creation or a rewrite writes it (`ButtonPair`,
+  `ClearColor`); a required named parameter added with the value old
+  calls get is passed in a call of a named constructor, which `dart fix`
+  does not reach (`NativeLiquidHeat.water()`); a call of a function still
+  there whose answer changed gets its TODO, and so does each read of the
+  local holding such an answer that the new type does not fit; a handler
+  that may be null keeps its assignment and a TODO rather than being
+  subscribed; a closure that names no type for its parameter is wrapped
+  for the old callback's shape; and a destructuring pattern over a
+  conditional, or a list typed by a record's shape, gets a TODO where one
+  of its values is the class now.
 - **`migrate` follows a break onto the project's own subclass, and runs
   twice without writing twice.** A slot gone from an engine class is
   subscribed on a project's subclass of it too (`run.onChanged = emit` on

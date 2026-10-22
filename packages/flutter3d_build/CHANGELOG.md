@@ -24,6 +24,14 @@
   gets `avoid_engine_internal_imports` and `hide_flutter_matrix4`; the
   determinism rules stay on only for the kinds that step. The constraint
   comes from `templateConstraints` like every other one a template writes.
+- **`migrate` from 1.0.0-rc.1 runs the rc.1 rules alone.** The lints'
+  migrator checks a project against every table it carries, so a project
+  on rc.1 had the 0.8 rules run over it too (an `await` before
+  `DemoFile.write`, `EnumHint` renamed to the `ChoiceHint` 0.8 meant). It
+  is handed the rules of the tables after the project's release
+  (`--rules`) wherever those are not all of them. And
+  `tool/migrate_corpus.sh` passes `--from` with its tag's release, since
+  a project copied out of the workspace has no lock to say it.
 - **`migrate` moves every package of the engine's family to its pin.** A
   package an older table named off the engine's number and the newest
   does not (`pad_input`, at 0.5 at 0.8) is moved to the engine's
