@@ -75,5 +75,6 @@ double spotSum(bool near) {
 }
 
 final List<(double, double)> spots = <(double, double)>[
-  for (var i = 0; i < 2; i++) spotAt(i),
+  for (var i = 0; i < 2; i++)
+    spotAt(i),
 ];
