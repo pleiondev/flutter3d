@@ -30,7 +30,7 @@ GameLoop loopFor(InputState input) =>
     GameLoop(input: input, onStep: (double dt) {});
 
 /// The new name in the facade, against the project's own.
-String label() => textureBytes('fixture');
+String label() => capturePhoto('fixture');
 
 /// A name the facade still exports, so its import stays.
 Scene emptyScene() => Scene();

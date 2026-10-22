@@ -3,7 +3,7 @@
 // A project written against flutter3d 0.8.5, one use of each kind of
 // change the 1.0 migration carries out. `after/` is what
 // `dart run flutter3d_build:migrate` leaves of it.
-import 'package:flutter3d/flutter3d.dart' hide textureBytes;
+import 'package:flutter3d/flutter3d.dart' hide capturePhoto;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
@@ -33,7 +33,7 @@ GameLoop loopFor(InputState input) =>
     GameLoop(input: input, onStep: (double dt) {});
 
 /// The new name in the facade, against the project's own.
-String label() => textureBytes('fixture');
+String label() => capturePhoto('fixture');
 
 /// A name the facade still exports, so its import stays.
 Scene emptyScene() => Scene();

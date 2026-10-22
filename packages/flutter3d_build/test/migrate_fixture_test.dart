@@ -49,7 +49,7 @@ void main() {
       expect(report, contains('hardware-supportsWireframe'));
       expect(report, contains('sim-Rider'));
       expect(report, contains('sim-GameLoop'));
-      expect(report, contains('textureBytes'));
+      expect(report, contains('capturePhoto'));
 
       final expected = Directory('${fixture.path}/after');
       for (final file in expected.listSync(recursive: true).whereType<File>()) {

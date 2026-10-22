@@ -39,7 +39,9 @@ const Map<DeviceFeature, List<DeviceFeature>> _carries =
     };
 
 Future<void> _honest(GraphicsDevice device) async {
-  final check = capabilityChecks.single;
+  final check = capabilityChecks.singleWhere(
+    (check) => check.name == 'every capability a device reports is honest',
+  );
   try {
     await check.run(device);
   } on ConformanceDeclinedException catch (declined) {
