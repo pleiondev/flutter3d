@@ -1427,7 +1427,7 @@ class _GameScreenState extends State<_GameScreen>
       ..addSystem('dungeon.before', LoopPhase.input, _beforeStep)
       ..addSystem('dungeon.time.start', LoopPhase.physics, (LoopContext step) {
         if (!step.isResimulated) _stepWatch.start();
-      }, before: <String>[ShooterPlugin.stepSystem])
+      }, settings: SystemSettings(before: <String>[ShooterPlugin.stepSystem]))
       ..addSystem('dungeon.time.stop', LoopPhase.physics, (LoopContext step) {
         if (step.isResimulated || !_stepWatch.isRunning) return;
         _stepWatch.stop();
@@ -1436,7 +1436,7 @@ class _GameScreenState extends State<_GameScreen>
           _stepWatch.elapsedMicroseconds / 1e6,
         );
         _stepWatch.reset();
-      }, after: <String>[ShooterPlugin.stepSystem])
+      }, settings: SystemSettings(after: <String>[ShooterPlugin.stepSystem]))
       ..addSystem('dungeon.reactions', LoopPhase.animate, (LoopContext frame) {
         // What the reactions plugin decided from the frame's events, on the
         // frame they happened in.

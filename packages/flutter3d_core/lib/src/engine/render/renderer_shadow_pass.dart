@@ -286,7 +286,7 @@ extension _ShadowPasses on Renderer {
         ),
       );
       pass.bindVertexBuffer(_fullscreenTriangle, 3);
-      pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+      pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
       pass.draw();
       _frameCounters?.drawCalls++;
       // A spot's idle column: blanked, and nothing casts into it.
@@ -1596,7 +1596,7 @@ extension _ShadowPasses on Renderer {
         ),
       );
       pass.bindVertexBuffer(_fullscreenTriangle, 3);
-      pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+      pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
       pass.draw();
       _frameCounters?.drawCalls++;
     }
@@ -1690,7 +1690,7 @@ extension _ShadowPasses on Renderer {
           sampler: SamplerDescriptor.nearestClamp,
         )
         ..bindVertexBuffer(_fullscreenTriangle, 3)
-        ..bindIndexBuffer(_identityIndices(3), IndexType.int32, 3)
+        ..bindIndexBuffer(_identityIndices(3), IndexType.int16, 3)
         ..draw();
       _frameCounters?.drawCalls++;
     }
@@ -1773,7 +1773,7 @@ extension _ShadowPasses on Renderer {
           sampler: SamplerDescriptor.nearestClamp,
         )
         ..bindVertexBuffer(_fullscreenTriangle, 3)
-        ..bindIndexBuffer(_identityIndices(3), IndexType.int32, 3)
+        ..bindIndexBuffer(_identityIndices(3), IndexType.int16, 3)
         ..draw();
       copyPass.submit();
       _frameCounters?.drawCalls++;
@@ -1918,7 +1918,7 @@ extension _ShadowPasses on Renderer {
           ),
         )
         ..bindVertexBuffer(quad, 6)
-        ..bindIndexBuffer(_identityIndices(6), IndexType.int32, 6);
+        ..bindIndexBuffer(_identityIndices(6), IndexType.int16, 6);
       final texel = 2.0 / resolution;
       for (final map in maps) {
         final material = map.node.material;

@@ -112,7 +112,7 @@ void main() {
         'test.after',
         LoopPhase.rules,
         (_) => game.log.add('after'),
-        after: const <String>['flame.components'],
+        settings: const SystemSettings(after: <String>['flame.components']),
       );
 
       game.update(2 / 60);

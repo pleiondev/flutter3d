@@ -25,6 +25,22 @@ default and the placement hooks are by hand, each with a TODO.
   device was never asked for the kernels the lost one held. Placements
   are kept per registration now, dropped when it is cancelled and when the
   renderer recovers from a loss.
+- **A frame draws on a device without 32-bit indices.** The fullscreen,
+  sky, shadow, post and decal passes, the debug overlay, `MeshOverlay`
+  and the CPU-sorted splats bound their identity index lists as 32-bit
+  whatever their length, so a device without `indexUint32` refused the
+  first fullscreen triangle. The lists are 16-bit while they fit; only
+  the GPU-sorted splat order, which a compute kernel writes, stays
+  32-bit.
+
+- **The renderer requires the 1.0 stages, and only those.** The engine
+  stages `Renderer.create` refuses a library without are a frozen set,
+  the one a 1.0 bundle carries, and a test holds every stage the renderer
+  requires to it. A stage the engine adds in a 1.x minor is resolved as
+  optional: a library built against an earlier 1.x answers null for it,
+  its feature is off and a warning names it, so a backend with a prebuilt
+  bundle keeps opening, as the debug twins already do.
+
 - **A debug view draws through a debug twin, and only then.** The renderer
   picks the twin of the stage a draw would use, `<stage>Debug` — the plain
   stage's or the opaque variant's — while a view is on for it, the frame's

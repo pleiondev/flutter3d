@@ -145,7 +145,7 @@ mixin HasFixedStep<W extends World> on FlameGame<W> implements StepClock {
         'flame.stepStarts',
         LoopPhase.input,
         _startStep,
-        after: const <String>['flame.followers'],
+        settings: const SystemSettings(after: <String>['flame.followers']),
       )
       ..addSystem(
         'flame.fixedUpdate',
@@ -156,7 +156,9 @@ mixin HasFixedStep<W extends World> on FlameGame<W> implements StepClock {
         'flame.components',
         LoopPhase.rules,
         _stepComponents,
-        after: const <String>['flame.fixedUpdate'],
+        settings: const SystemSettings(
+          after: <String>['flame.fixedUpdate'],
+        ),
       )
       ..addSystem('flame.stepEnds', LoopPhase.publish, _endStep);
   }
@@ -303,7 +305,7 @@ mixin HasFixedStepCollisions<W extends World>
       'flame.collisions',
       LoopPhase.rules,
       (LoopContext step) => _stepped.runInStep(),
-      after: const <String>['flame.components'],
+      settings: const SystemSettings(after: <String>['flame.components']),
     );
   }
 }

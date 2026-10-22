@@ -10,6 +10,7 @@ import 'wgpu_adapter.dart';
 Future<GraphicsDevice> openSidecar({
   WgpuBackend? backend,
   bool fallbackAdapter = false,
+  DeviceRequest? request,
 }) async => throw const DeviceUnavailableException(
   'there is no wgpu sidecar in the browser: WebGPU computes on the '
   'device itself, and a frame without it places its compute on the CPU',

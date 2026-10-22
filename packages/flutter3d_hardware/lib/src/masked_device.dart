@@ -886,6 +886,7 @@ final class _MaskedPass extends PassEncoder with CommandEncoder {
 
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_features, backend: _backend);
     if (draw.usesBaseVertexOrInstance) {
       _require(DeviceFeature.baseVertexBaseInstance);
     }
@@ -894,6 +895,9 @@ final class _MaskedPass extends PassEncoder with CommandEncoder {
 
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_features, backend: _backend);
+    }
     _require(DeviceFeature.multiDraw);
     if (draws.any((IndexedDraw d) => d.usesBaseVertexOrInstance)) {
       _require(DeviceFeature.baseVertexBaseInstance);
@@ -1081,7 +1085,7 @@ final class _MaskedCompute extends ComputeEncoder {
 
   @override
   bool bindStorageBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     StorageBuffer buffer, {
     int offsetInBytes = 0,
@@ -1095,7 +1099,7 @@ final class _MaskedCompute extends ComputeEncoder {
       sizeInBytes: sizeInBytes,
     );
     return _inner.bindStorageBuffer(
-      stage,
+      shader,
       name,
       buffer,
       offsetInBytes: offsetInBytes,
@@ -1105,18 +1109,18 @@ final class _MaskedCompute extends ComputeEncoder {
 
   @override
   bool bindTexture(
-    ShaderHandle stage,
-    String name,
+    ShaderHandle shader,
+    String slot,
     TextureHandle texture, {
     SamplerDescriptor? sampler,
   }) {
     sampler?.checkFeatures(_device.features, backend: _device.backendName);
-    return _inner.bindTexture(stage, name, texture, sampler: sampler);
+    return _inner.bindTexture(shader, slot, texture, sampler: sampler);
   }
 
   @override
   bool bindStorageTexture(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     TextureHandle texture, {
     int mipLevel = 0,
@@ -1127,7 +1131,7 @@ final class _MaskedCompute extends ComputeEncoder {
       _require(DeviceFeature.readWriteStorageTextures);
     }
     return _inner.bindStorageTexture(
-      stage,
+      shader,
       name,
       texture,
       mipLevel: mipLevel,
@@ -1136,17 +1140,17 @@ final class _MaskedCompute extends ComputeEncoder {
   }
 
   @override
-  bool bindUniformBytes(ShaderHandle stage, String block, ByteData bytes) {
+  bool bindUniformBytes(ShaderHandle shader, String blockName, ByteData bytes) {
     _require(DeviceFeature.uniformBytes);
-    return _inner.bindUniformBytes(stage, block, bytes);
+    return _inner.bindUniformBytes(shader, blockName, bytes);
   }
 
   @override
   bool bindUniformBlock(
-    ShaderHandle stage,
-    String block,
+    ShaderHandle shader,
+    String blockName,
     Map<String, Float32List> members,
-  ) => _inner.bindUniformBlock(stage, block, members);
+  ) => _inner.bindUniformBlock(shader, blockName, members);
 
   @override
   void dispatch(int x, [int y = 1, int z = 1]) {
@@ -1234,6 +1238,8 @@ final class _MaskedTransfer extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_device.features, backend: _device.backendName);
+    destination.checkFeatures(_device.features, backend: _device.backendName);
     _require(DeviceFeature.textureCopy);
     _inner.copyTextureToTexture(
       source,
@@ -1253,6 +1259,7 @@ final class _MaskedTransfer extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    destination.checkFeatures(_device.features, backend: _device.backendName);
     _require(DeviceFeature.bufferTextureCopy);
     _inner.copyBufferToTexture(
       source,
@@ -1273,6 +1280,7 @@ final class _MaskedTransfer extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_device.features, backend: _device.backendName);
     _require(DeviceFeature.bufferTextureCopy);
     _inner.copyTextureToBuffer(
       source,

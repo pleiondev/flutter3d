@@ -144,8 +144,9 @@ final class ComputeRefusalReason {
   );
 
   /// A placement asked for is missing or has no compute. Nothing asks for
-  /// one since 1.0.0-rc.1, so no refusal gives this reason; it stays so a
-  /// `switch` written against 1.0.0-rc.1 compiles.
+  /// one since 1.0.0-rc.1, so no refusal gives this reason; it is kept for
+  /// old switches through 1.x, so a `switch` written against 1.0.0-rc.1
+  /// compiles. A 1.x release deprecates it; 2.0.0 removes it.
   static const ComputeRefusalReason placementUnavailable =
       ComputeRefusalReason._('placementUnavailable');
 

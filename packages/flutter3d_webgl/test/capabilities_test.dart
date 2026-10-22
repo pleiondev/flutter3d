@@ -180,8 +180,15 @@ void main() {
         DeviceFeature.occlusionQuery,
         DeviceFeature.renderBundles,
         DeviceFeature.synchronousReadback,
+        // A uniform buffer is a UBO, bound by range.
+        DeviceFeature.uniformBuffers,
       ]) {
         expect(features.has(always), isTrue, reason: always.name);
+      }
+      // "No multiview" is zero views, as `DeviceLimits` spells it, not one.
+      // Mutation: report one view without `OVR_multiview2`.
+      if (!features.has(DeviceFeature.multiview)) {
+        expect(device.limits.maxMultiviewViews, 0);
       }
       expect(
         () => device.createTexture(

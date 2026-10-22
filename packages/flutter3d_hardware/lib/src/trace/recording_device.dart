@@ -32,6 +32,7 @@ import '../pipeline_refusal.dart';
 import '../resources.dart';
 import '../sampler.dart';
 import '../shader.dart';
+import '../sharing.dart';
 import '../synchronous_readback.dart';
 import '../texture.dart';
 import '../transfer.dart';
@@ -744,6 +745,94 @@ final class RecordingDevice extends GraphicsDevice
     _unrecorded('createRenderBundleEncoder');
     return inner.createRenderBundleEncoder(descriptor);
   }
+
+  @override
+  void releaseRenderBundle(RenderBundle bundle) {
+    _unrecorded('releaseRenderBundle');
+    inner.releaseRenderBundle(bundle);
+  }
+
+  @override
+  void releaseComputePipeline(ComputePipelineHandle pipeline) {
+    _unrecorded('releaseComputePipeline');
+    inner.releaseComputePipeline(pipeline);
+  }
+
+  // **The rest of the contract, forwarded.** A wrapper that let these fall
+  // to `GraphicsDevice`'s defaults would answer for a device that is not
+  // there: `isSoftware` false over the software rasteriser (and compute
+  // placed off it), no sharing over a device that shares. The structure
+  // rule "a wrapper device forwards the whole contract" holds this list to
+  // the snapshot.
+
+  @override
+  bool get isSoftware => inner.isSoftware;
+
+  @override
+  Set<NativeHandleKind> get shareableKinds => inner.shareableKinds;
+
+  @override
+  NativeHandle exportTexture(TextureHandle texture, {NativeHandleKind? kind}) {
+    _unrecorded('exportTexture');
+    return inner.exportTexture(texture, kind: kind);
+  }
+
+  @override
+  TextureHandle importTexture(
+    NativeHandle handle,
+    TextureDescriptor descriptor,
+  ) {
+    _unrecorded('importTexture');
+    return inner.importTexture(handle, descriptor);
+  }
+
+  @override
+  NativeHandle exportBuffer(StorageBuffer buffer, {NativeHandleKind? kind}) {
+    _unrecorded('exportBuffer');
+    return inner.exportBuffer(buffer, kind: kind);
+  }
+
+  @override
+  StorageBuffer importBuffer(NativeHandle handle, BufferDescriptor descriptor) {
+    _unrecorded('importBuffer');
+    return inner.importBuffer(handle, descriptor);
+  }
+
+  @override
+  GpuFence createFence() {
+    _unrecorded('createFence');
+    return inner.createFence();
+  }
+
+  @override
+  void signalFence(GpuFence fence, int value) {
+    _unrecorded('signalFence');
+    inner.signalFence(fence, value);
+  }
+
+  @override
+  void waitFence(GpuFence fence, int value) {
+    _unrecorded('waitFence');
+    inner.waitFence(fence, value);
+  }
+
+  @override
+  NativeHandle exportFence(GpuFence fence, {NativeHandleKind? kind}) {
+    _unrecorded('exportFence');
+    return inner.exportFence(fence, kind: kind);
+  }
+
+  @override
+  GpuFence importFence(NativeHandle handle) {
+    _unrecorded('importFence');
+    return inner.importFence(handle);
+  }
+
+  @override
+  void releaseFence(GpuFence fence) {
+    _unrecorded('releaseFence');
+    inner.releaseFence(fence);
+  }
 }
 
 final class _RecordingEncoder extends PassEncoder with CommandEncoder {
@@ -1184,7 +1273,7 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindStorageBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     StorageBuffer buffer, {
     int offsetInBytes = 0,
@@ -1198,13 +1287,13 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
     _device.events.add(
       TraceComputeBindStorageBuffer(
         pass: _pass,
-        shader: stage.name,
+        shader: shader.name,
         name: name,
         buffer: _device._name(_device._storageIds, buffer),
       ),
     );
     return _inner.bindStorageBuffer(
-      stage,
+      shader,
       name,
       buffer,
       offsetInBytes: offsetInBytes,
@@ -1214,19 +1303,19 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindUniformBlock(
-    ShaderHandle stage,
-    String block,
+    ShaderHandle shader,
+    String blockName,
     Map<String, Float32List> members,
   ) {
     _device.events.add(
       TraceComputeBindUniformBlock(
         pass: _pass,
-        shader: stage.name,
-        block: block,
+        shader: shader.name,
+        block: blockName,
         members: RecordingDevice._copyMembers(members),
       ),
     );
-    return _inner.bindUniformBlock(stage, block, members);
+    return _inner.bindUniformBlock(shader, blockName, members);
   }
 
   @override
@@ -1245,18 +1334,18 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindTexture(
-    ShaderHandle stage,
-    String name,
+    ShaderHandle shader,
+    String slot,
     TextureHandle texture, {
     SamplerDescriptor? sampler,
   }) {
     _device._unrecorded('ComputeEncoder.bindTexture');
-    return _inner.bindTexture(stage, name, texture, sampler: sampler);
+    return _inner.bindTexture(shader, slot, texture, sampler: sampler);
   }
 
   @override
   bool bindStorageTexture(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     TextureHandle texture, {
     int mipLevel = 0,
@@ -1264,7 +1353,7 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
   }) {
     _device._unrecorded('ComputeEncoder.bindStorageTexture');
     return _inner.bindStorageTexture(
-      stage,
+      shader,
       name,
       texture,
       mipLevel: mipLevel,
@@ -1273,9 +1362,9 @@ final class _RecordingComputeEncoder extends ComputeEncoder {
   }
 
   @override
-  bool bindUniformBytes(ShaderHandle stage, String block, ByteData bytes) {
+  bool bindUniformBytes(ShaderHandle shader, String blockName, ByteData bytes) {
     _device._unrecorded('ComputeEncoder.bindUniformBytes');
-    return _inner.bindUniformBytes(stage, block, bytes);
+    return _inner.bindUniformBytes(shader, blockName, bytes);
   }
 
   @override

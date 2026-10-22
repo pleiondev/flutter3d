@@ -79,7 +79,6 @@ StorageBuffer webglCreateBuffer(
   return wrapStorageBuffer(
     backend: WebGlBuffer(buffer, elementArray: elementArray),
     lengthInBytes: length,
-    hostReadable: usage.contains(BufferUsage.hostReadable),
     asIndices: view(BufferUsage.index),
     asVertices: view(BufferUsage.vertex),
     usage: usage,
@@ -96,6 +95,35 @@ WebGlBuffer webglBufferOf(StorageBuffer buffer) {
     'buffer',
     'was not made by a WebGL2 device',
   );
+}
+
+/// The bytes `bindUniformBuffer` binds, as [webglCheckRange] answers them,
+/// after the refusals the contract names: a buffer not made with
+/// `BufferUsage.uniform`, one a mapping holds, and an offset that is not a
+/// multiple of [alignment] (`minUniformBufferOffsetAlignment`).
+int webglUniformRange(
+  StorageBuffer buffer,
+  int offset,
+  int? size,
+  int alignment,
+) {
+  if (!buffer.usage.contains(BufferUsage.uniform)) {
+    throw ArgumentError.value(
+      buffer.usage,
+      'buffer',
+      'was not made with BufferUsage.uniform',
+    );
+  }
+  webglRefuseMapped(webglBufferOf(buffer), 'bindUniformBuffer');
+  final length = webglCheckRange(buffer, offset, size);
+  if (offset % alignment != 0) {
+    throw ArgumentError.value(
+      offset,
+      'offsetInBytes',
+      'is not a multiple of minUniformBufferOffsetAlignment ($alignment)',
+    );
+  }
+  return length;
 }
 
 /// A [RangeError] unless [offset] and [size] lie inside [buffer]; the size

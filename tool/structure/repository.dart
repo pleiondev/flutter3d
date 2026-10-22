@@ -1932,7 +1932,10 @@ const Map<String, String> notAVersionedFormat = <String, String>{
       'the kernel language, which is source text inside a bundle\'s kernel '
       'section and no file a reader opens: the section has its own version '
       '(`kernelSectionVersion`, with its fixture), and a source of a newer '
-      'language is refused by `ComputeKernel.parse`, which a test holds',
+      'language is refused by `ComputeKernel.parse`, which a test holds. '
+      'Sources of every version it reads are under '
+      'packages/flutter3d_shaders/test/fixtures/kernel/v<N>/, and '
+      'test/kernel_version_fixtures_test.dart runs each as it ran',
   'packages/flutter3d_shaders/lib/src/kernel_version.dart#kernelLanguageFirstVersion':
       'the kernel language version a source without a `kernel` line is, '
       'for the reason `kernelLanguageVersion` gives',
@@ -2440,7 +2443,7 @@ const Map<String, String> hookParametersAllowed = <String, String>{
   'LightBehavior':
       'flutter3d_sim: a light\'s brightness as a function of time and a seed, a curve with nothing else to be handed',
   'LoopRegistry':
-      'flutter3d_plugin_api: a registry the engine implements and a plugin calls; it grows by a member with a default, and its calls by named parameters a caller may leave out',
+      'flutter3d_plugin_api: a registry the engine implements and a plugin calls; it grows by a member with a default, `addSystem` by a field of `SystemSettings`, and its other calls by named parameters a caller may leave out',
   'MaskRead':
       'flutter3d_model_core: a mask\'s value at a texel, a function of x and y',
   'NewRun':
@@ -5160,3 +5163,27 @@ const Map<String, String> slowTestsPending = <String, String>{
   'packages/flutter3d_testing/test/flip_test.dart':
       'runs only with FLIP_IMAGES set: FLIP over full reference images',
 };
+
+// ------------------------------------------------- 1.0: problems are Issues
+
+/// The `on…` callbacks handed one `String` that the rule "a problem is
+/// handed over as an `Issue`, not a string" lets stand, by `Type.name`,
+/// each with why.
+const Map<String, String> messageCallbackAllowed = <String, String>{
+  'DeviceRegistry.onFallback': _movingToIssueSink,
+  'DeviceRegistry.onRefused': _movingToIssueSink,
+  'HintTextBox.onWrite':
+      'the text the person typed, which is the value the box exists to '
+      'hand back, not a message about a problem',
+  'ModelHttpServer.onInitialize': _clientName,
+  'ModelMcpServer.onInitialize': _clientName,
+  'ToolTableServer.onInitialize': _clientName,
+};
+
+const String _movingToIssueSink =
+    'a fallback or refusal while opening a device, moving to an '
+    '`IssueSink? onIssue` in this release candidate: the entry goes with it';
+
+const String _clientName =
+    'the name the MCP client gave in its `initialize` request, a value '
+    'the caller shows or logs, not a message about a problem';

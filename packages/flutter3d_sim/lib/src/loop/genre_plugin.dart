@@ -234,7 +234,7 @@ abstract base class GenrePlugin<S extends Object> extends Flutter3dPlugin {
           ..simulation = run
           ..context = context,
       );
-    }, writes: <String>[simulationState]);
+    }, settings: SystemSettings(writes: <String>[simulationState]));
     host.maybeRegistry<SnapshotRegistry>()?.add(_GenrePart<S>(this));
     _publishedWorlds = host.maybeRegistry<PublishedWorlds>();
     declareSimulationEvents(host.events);

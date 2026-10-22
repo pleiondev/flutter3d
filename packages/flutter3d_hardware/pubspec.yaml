@@ -38,15 +38,17 @@ platforms:
 
 dependencies:
   # `Flutter3dException` and its families, which `UnsupportedCapabilityException` and
-  # `ShaderBundleException` extend. Plain Dart over `vector_math` alone, so
-  # the hardware layer still names no graphics API and no Flutter, and no
-  # longer needs the plugin contract to throw.
+  # `ShaderBundleException` extend. Foundation is plain Dart (over
+  # `vector_math`, which this package does not import), so the hardware
+  # layer still names no graphics API and no Flutter, and no longer needs
+  # the plugin contract to throw.
   flutter3d_foundation: '>=1.0.0-rc.1 <1.1.0'
   # `@experimental` and `@immutable`. The first is how the 0.9 surface says
   # which of its members may still change: a caller outside this package that
   # uses one gets an `experimental_member_use` warning and opts in by name.
   meta: ^1.15.0
-  vector_math: ^2.2.0
+  # No `vector_math`: no type of it is in the contract (a `ClearColor` is
+  # doubles), so its major is not ours. Foundation still depends on it.
 
 dev_dependencies:
   test: ^1.25.0

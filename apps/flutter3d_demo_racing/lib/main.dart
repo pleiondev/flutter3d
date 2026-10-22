@@ -759,7 +759,7 @@ class _RaceScreenState extends State<_RaceScreen>
         'racing_app.particles',
         LoopPhase.animate,
         (LoopContext frame) => _particles.update(frame.dt),
-        after: <String>['racing_app.clocks'],
+        settings: const SystemSettings(after: <String>['racing_app.clocks']),
       )
       ..addSystem(
         'racing_app.place',
@@ -770,12 +770,12 @@ class _RaceScreenState extends State<_RaceScreen>
         'racing_app.elements',
         LoopPhase.camera,
         _elementsFrame,
-        after: <String>['racing_app.place'],
+        settings: const SystemSettings(after: <String>['racing_app.place']),
       )
       ..addSystem('racing_app.listen', LoopPhase.camera, (LoopContext frame) {
         final race = _race;
         if (race != null) _listen(race);
-      }, after: <String>['racing_app.elements']);
+      }, settings: const SystemSettings(after: <String>['racing_app.elements']));
     return loop;
   }
 

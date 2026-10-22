@@ -11,7 +11,17 @@ library;
 import 'dart:ffi';
 
 /// `F3D_WGPU_ABI_VERSION` this file was written against.
-const int wgpuAbiVersion = 3;
+const int wgpuAbiVersion = 4;
+
+/// Power preferences, as `f3d_wgpu.h` numbers them. `F3D_WGPU_POWER_NONE`:
+/// the API's default.
+const int wgpuPowerNone = 0;
+
+/// `F3D_WGPU_POWER_LOW`: the integrated GPU, where there are two.
+const int wgpuPowerLow = 1;
+
+/// `F3D_WGPU_POWER_HIGH`: the discrete GPU, where there are two.
+const int wgpuPowerHigh = 2;
 
 /// Backends, as `f3d_wgpu.h` numbers them. `F3D_WGPU_BACKEND_DEFAULT`, only
 /// asked for: the platform's own backends, tried in order.
@@ -81,6 +91,33 @@ external Pointer<F3dWgpu> f3d_wgpu_open();
 /// with an adapter. [fallback] non-zero asks for the software adapter.
 @Native<Pointer<F3dWgpu> Function(Uint32, Int32)>()
 external Pointer<F3dWgpu> f3d_wgpu_open_on(int backend, int fallback);
+
+/// [f3d_wgpu_open_on] with the request's other fields: [power] a
+/// `wgpuPower*`, [validation] non-zero for the API's validation layer and
+/// debug labels, [label] the device's name (`nullptr` for none).
+@Native<
+  Pointer<F3dWgpu> Function(Uint32, Int32, Uint32, Int32, Pointer<Uint8>)
+>()
+external Pointer<F3dWgpu> f3d_wgpu_open_with(
+  int backend,
+  int fallback,
+  int power,
+  int validation,
+  Pointer<Uint8> label,
+);
+
+/// One, with wgpu's words in [out] cut to [capacity] bytes, once the device
+/// is lost; zero while it is not. Turns the device's events over once.
+@Native<Int32 Function(Pointer<F3dWgpu>, Pointer<Uint8>, Uint32)>()
+external int f3d_wgpu_lost(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Uint8> out,
+  int capacity,
+);
+
+/// Destroys the device as a driver might, for a test of what a loss does.
+@Native<Void Function(Pointer<F3dWgpu>)>()
+external void f3d_wgpu_lose(Pointer<F3dWgpu> gpu);
 
 /// The backend the adapter runs on, a `wgpuBackend*` other than
 /// [wgpuBackendDefault].

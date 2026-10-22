@@ -844,6 +844,7 @@ export 'package:flutter3d/flutter3d.dart'
         SubsystemRegistry,
         SurfaceAlphaMode,
         SurfaceMaterial,
+        SystemSettings,
         TableLaw,
         TangentMethod,
         TelemetryLevel,

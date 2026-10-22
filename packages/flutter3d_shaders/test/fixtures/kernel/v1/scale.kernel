@@ -1,0 +1,15 @@
+kernel 1
+compute Scale {
+  workgroup 4;
+  buffer values: u32[] read_write;
+  kernel {
+    let i = id.x;
+    if i >= len(values) { return; }
+    var total = 0u;
+    for k in 0u .. 3u {
+      if k == 1u { continue; }
+      total += values[i];
+    }
+    values[i] = total + i;
+  }
+}

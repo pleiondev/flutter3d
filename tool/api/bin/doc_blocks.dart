@@ -6,7 +6,7 @@
 /// ```
 ///
 /// The pages are `site/content/**`, the root README and each package's
-/// README and API.md. Each block is read with the imports it shows, the
+/// README, API.md and HAL.md. Each block is read with the imports it shows, the
 /// ones an earlier block of its page showed, and the main libraries of the
 /// packages its page lists under `dependencies:` (on a page that lists
 /// none, of the packages that page is about). A block that is not meant to
@@ -83,6 +83,8 @@ Future<void> main(List<String> args) async {
           for (final dir in packages.values) ...<File>[
             File('${dir.path}/README.md'),
             File('${dir.path}/API.md'),
+            // The HAL's outside-backend skeleton, which must compile.
+            File('${dir.path}/HAL.md'),
           ],
         ].where((File f) => f.existsSync() && only(f)).toList()
         ..sort((File a, File b) => a.path.compareTo(b.path));

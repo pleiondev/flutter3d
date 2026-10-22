@@ -124,7 +124,7 @@ extension _SkyPass on Renderer {
         _skyVertexBytes(inverse, sky, textured: true, depth: depth),
         3,
       );
-      pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+      pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
       pass.bindTexture(
         fragment,
         'sky_texture',
@@ -142,7 +142,7 @@ extension _SkyPass on Renderer {
           : _skyVertexBytes(inverse, sky, textured: false, depth: depth),
       3,
     );
-    pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+    pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
 
     pass.draw();
     state.drawCalls++;

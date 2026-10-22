@@ -85,7 +85,8 @@ final class StorageBuffer {
   /// allocation from one that cannot, on every API that has either.
   ///
   /// Read from [usage], the one source of truth: whether it has
-  /// [BufferUsage.hostReadable].
+  /// [BufferUsage.hostReadable]. Set from it and nothing else, so it cannot
+  /// disagree with [usage].
   final bool hostReadable;
 
   /// The same memory as an index buffer a draw can bind, when it was asked
@@ -151,8 +152,8 @@ abstract base class ComputeEncoder {
   /// binding.
   void bindPipeline(ComputePipelineHandle pipeline);
 
-  /// Binds [buffer] to the storage binding [name] of [stage]. False when the
-  /// stage declares no such binding.
+  /// Binds [buffer] to the storage binding [name] of [shader]. False when
+  /// the stage declares no such binding.
   ///
   /// [offsetInBytes] and [sizeInBytes] bind a range of it — a multiple of
   /// `DeviceLimits.minStorageBufferOffsetAlignment` from the start, to the end
@@ -160,25 +161,25 @@ abstract base class ComputeEncoder {
   /// the range, and refuses one that does not lie inside the buffer with a
   /// [RangeError].
   bool bindStorageBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     StorageBuffer buffer, {
     int offsetInBytes = 0,
     int? sizeInBytes,
   });
 
-  /// Binds [texture] to the sampled-texture binding [name] of [stage], with
+  /// Binds [texture] to the sampled-texture binding [slot] of [shader], with
   /// [sampler] (null meaning `SamplerDescriptor.linearRepeat`, as for a render
   /// pass). False when the stage declares no such binding.
   bool bindTexture(
-    ShaderHandle stage,
-    String name,
+    ShaderHandle shader,
+    String slot,
     TextureHandle texture, {
     SamplerDescriptor? sampler,
   });
 
   /// Binds level [mipLevel] of [texture] as the storage texture [name] of
-  /// [stage]. False when the stage declares no such binding.
+  /// [shader]. False when the stage declares no such binding.
   ///
   /// `DeviceFeature.storageTextures`, and `readWriteStorageTextures` for
   /// [StorageTextureAccess.readWrite]; the texture's format must answer
@@ -186,19 +187,22 @@ abstract base class ComputeEncoder {
   /// have been made with [TextureUsage.storage]. A backend without the
   /// feature throws `UnsupportedCapabilityException`.
   bool bindStorageTexture(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     TextureHandle texture, {
     int mipLevel = 0,
     StorageTextureAccess access = StorageTextureAccess.writeOnly,
   }) => refuseByDefault(this, DeviceFeature.storageTextures);
 
-  /// Fills the uniform block [block] of [stage] from [bytes], laid out the
+  /// Fills the uniform block [blockName] of [shader] from [bytes], laid out the
   /// way the compiled stage lays the block out (std140 for the engine's
   /// bundles). For integer and packed members a float map cannot carry.
   /// False when the stage declares no such block. `DeviceFeature.uniformBytes`.
-  bool bindUniformBytes(ShaderHandle stage, String block, ByteData bytes) =>
-      refuseByDefault(this, DeviceFeature.uniformBytes);
+  bool bindUniformBytes(
+    ShaderHandle shader,
+    String blockName,
+    ByteData bytes,
+  ) => refuseByDefault(this, DeviceFeature.uniformBytes);
 
   /// Runs the bound pipeline over the grid [arguments] holds at
   /// [offsetInBytes] — see `dispatchIndirectArguments` for the twelve bytes.
@@ -218,12 +222,12 @@ abstract base class ComputeEncoder {
   void endPipelineStatisticsQuery() =>
       refuseByDefault(this, DeviceFeature.pipelineStatisticsQuery);
 
-  /// Binds the uniform block [block] of [stage], by member name, exactly as
+  /// Binds the uniform block [blockName] of [shader], by member name, exactly as
   /// `PassEncoder.bindUniformBlock` does. False when the stage declares no
   /// such block.
   bool bindUniformBlock(
-    ShaderHandle stage,
-    String block,
+    ShaderHandle shader,
+    String blockName,
     Map<String, Float32List> members,
   );
 
@@ -256,10 +260,11 @@ abstract base class ComputeEncoder {
 /// `releaseStorageBuffer` is what the handle's `dispose` calls.
 ///
 /// **Say what it is for with [usage].** [hostReadable] is the pre-1.0 way to
-/// say one bit of it, still read when [usage] is absent: the buffer is then
-/// [BufferUsage.standardStorage], with [BufferUsage.hostReadable] when it is
-/// true. When both are given they must agree, or this throws an
-/// [ArgumentError] rather than make a handle whose two fields disagree.
+/// say one bit of it, kept for 1.x and still read when [usage] is absent
+/// (no backend here passes it): the buffer is then [BufferUsage.standardStorage], with
+/// [BufferUsage.hostReadable] when it is true. When both are given they must
+/// agree, or this throws an [ArgumentError] rather than make a handle whose
+/// usage says something else.
 StorageBuffer wrapStorageBuffer({
   required Object backend,
   required int lengthInBytes,

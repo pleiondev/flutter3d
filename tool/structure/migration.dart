@@ -310,6 +310,10 @@ const Map<String, String> manualAllowlist = <String, String>{
   'shaders-MaterialCompiler-bundleSection':
       'the section is a string an override returns, a device reads and a '
       'pubspec names; the dotted name is the backend author\'s choice',
+  'plugin_api-LoopRegistry-subclass-SystemSettings':
+      'an override\'s parameter list changes, and its body reads '
+      '`options.after` where it read `after`: no kind rewrites a '
+      'declaration\'s parameters and every read of them in its body',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

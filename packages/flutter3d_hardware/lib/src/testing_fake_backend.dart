@@ -614,7 +614,6 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
         owner: this,
         backend: 'fake buffer $serial',
         lengthInBytes: descriptor.lengthInBytes,
-        hostReadable: descriptor.usage.contains(BufferUsage.hostReadable),
         asIndices: view(BufferUsage.index),
         asVertices: view(BufferUsage.vertex),
         usage: descriptor.usage,

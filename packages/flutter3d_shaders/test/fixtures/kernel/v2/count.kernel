@@ -1,0 +1,12 @@
+kernel 2
+compute Count {
+  workgroup 4;
+  buffer values: u32[] read_write;
+  buffer count: u32[] atomic;
+  kernel {
+    let i = id.x;
+    if i >= len(values) { return; }
+    atomicAdd(count, values[i] % 2u, 1u);
+    values[i] = values[i] + 1u;
+  }
+}

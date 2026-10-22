@@ -21,6 +21,7 @@ import 'package:flutter3d_hardware/backend.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:web/web.dart' as web;
 
+import 'webgl_buffers.dart';
 import 'webgl_device.dart';
 import 'webgl_shaders.dart';
 
@@ -237,6 +238,41 @@ final class WebGlRenderBundleEncoder extends PassEncoder
     return true;
   }
 
+  /// Recorded by reference, not copied: the replay binds the buffer's range,
+  /// so the draw reads what the buffer holds when the bundle executes. The
+  /// range is checked here, where the caller can still be told.
+  @override
+  bool bindUniformBuffer(
+    ShaderHandle shader,
+    String blockName,
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) {
+    _device.features.require(
+      DeviceFeature.uniformBuffers,
+      backend: webglBackendName,
+    );
+    webglUniformRange(
+      buffer,
+      offsetInBytes,
+      sizeInBytes,
+      _device.limits.minUniformBufferOffsetAlignment,
+    );
+    _open();
+    if (!_declaresBlock(shader, blockName)) return false;
+    _record(
+      (PassEncoder p) => p.bindUniformBuffer(
+        shader,
+        blockName,
+        buffer,
+        offsetInBytes: offsetInBytes,
+        sizeInBytes: sizeInBytes,
+      ),
+    );
+    return true;
+  }
+
   @override
   bool bindTexture(
     ShaderHandle shader,
@@ -294,12 +330,16 @@ final class WebGlRenderBundleEncoder extends PassEncoder
 
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_device.features, backend: webglBackendName);
     webglGateIndexedDraw(_device, draw);
     _record((PassEncoder p) => p.drawIndexed(draw));
   }
 
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_device.features, backend: webglBackendName);
+    }
     _device.features.require(
       DeviceFeature.multiDraw,
       backend: webglBackendName,

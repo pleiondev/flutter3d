@@ -629,15 +629,17 @@ WasmSystem installWasmSystem(
     system.name,
     LoopPhase.step(spec.phase),
     system._run,
-    after: spec.after,
-    before: spec.before,
-    reads: <String>[
-      for (final field in spec.fields) WorldFields.stateOf(field.name),
-    ],
-    writes: <String>[
-      for (final field in spec.fields)
-        if (field.writable) WorldFields.stateOf(field.name),
-    ],
+    settings: SystemSettings(
+      after: spec.after,
+      before: spec.before,
+      reads: <String>[
+        for (final field in spec.fields) WorldFields.stateOf(field.name),
+      ],
+      writes: <String>[
+        for (final field in spec.fields)
+          if (field.writable) WorldFields.stateOf(field.name),
+      ],
+    ),
   );
   return system;
 }

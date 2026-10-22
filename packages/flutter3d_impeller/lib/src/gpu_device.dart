@@ -1558,7 +1558,6 @@ final class GpuRenderBackend extends GraphicsDevice
       owner: this,
       backend: buffer,
       lengthInBytes: length,
-      hostReadable: usage.contains(BufferUsage.hostReadable),
       asVertices: view(BufferUsage.vertex),
       asIndices: view(BufferUsage.index),
       usage: usage,

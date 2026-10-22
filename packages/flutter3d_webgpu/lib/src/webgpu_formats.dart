@@ -233,6 +233,21 @@ DeviceResourceException webgpuRefusal(String operation, String reason) =>
       reason: reason,
     );
 
+/// The `powerPreference` `WebGpuDevice.open` hands `requestAdapter` for
+/// [request]: its `PowerPreference` by wire name, which is WebGPU's own
+/// spelling, or null — the browser's default — for
+/// [PowerPreference.none] and for no request at all.
+String? webgpuPowerPreference(DeviceRequest? request) =>
+    switch (request?.powerPreference) {
+      null || PowerPreference.none => null,
+      final PowerPreference other => other.name,
+    };
+
+/// The label `WebGpuDevice.open` gives the `GPUDevice` for [request]:
+/// the request's own, or `flutter3d` where it names none.
+String webgpuDeviceLabel(DeviceRequest? request) =>
+    request?.label ?? 'flutter3d';
+
 /// The features a WebGPU device has, given the optional ones [granted]
 /// answers true for.
 ///
@@ -305,6 +320,9 @@ DeviceFeatures webgpuDeviceFeatures({
   if (granted('subgroups')) DeviceFeature.subgroups,
   if (granted('clip-distances')) DeviceFeature.clipDistances,
   DeviceFeature.uniformBytes,
+  // A buffer's range as a block: the bind group names the buffer, and the
+  // offset rides on `setBindGroup` as the block's dynamic offset.
+  DeviceFeature.uniformBuffers,
   DeviceFeature.mappedBuffers,
   DeviceFeature.renderBundles,
   // Looped: one `drawIndexed` per entry, which costs calls and not

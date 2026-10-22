@@ -27,6 +27,46 @@ and `migrate` rewrite the rest.
   `void Function(String)` could not grow a severity without breaking every
   sink. Each refusal is an `Issue` at `Severity.warning`. A closure is
   rewritten by hand.
+- **`ComputeRefusalReason.placementUnavailable` is kept for old switches,
+  and nothing gives it.** It stays in `values` and `byName` through 1.x, so
+  a `switch` written against 1.0.0-rc.1 compiles.
+- **A copy location, an indexed draw and a buffer layout can be asked
+  for features.** `TextureCopyLocation`, `IndexedDraw` and `BufferLayout`
+  gain `checkFeatures(features, backend:)`, empty at 1.0, which every
+  backend here calls where it takes one (the copies, `drawIndexed`,
+  `multiDraw`, and `PipelineDescriptor.checkFeatures` for each buffer of
+  its layout); a structure rule holds them to it. A field a minor adds
+  with its feature (an aspect on a copy, a half-float vertex format) is
+  then refused by a backend written before it rather than ignored. An
+  outside backend owes the same calls.
+- **`RecordingDevice` forwards the whole contract.** `isSoftware`,
+  `shareableKinds`, texture and buffer export and import, every fence
+  call, `releaseComputePipeline` and `releaseRenderBundle` reach the device
+  it wraps instead of the base class's defaults, so a recorder over the
+  software rasteriser says it is software and compute is placed as it
+  would be without the recorder. The calls a trace has no event for are
+  named in `unrecorded`; a structure rule holds `MaskedDevice`,
+  `RecordingDevice` and their encoders to every member of the snapshot.
+- **Float and depth readback have their names, and `readback` stays
+  RGBA8.** `DeviceFeature.floatReadback` and `depthReadback` are reserved:
+  the readback by level a minor adds, taking a `TextureCopyLocation` and an
+  extent and refusing by default, is gated by them. The docs had promised
+  more formats through `readback` itself, which converts every format to
+  RGBA8 and always will in 1.x.
+- **A compute pass names its parameters as a render pass does.**
+  `ComputeEncoder`'s binding methods take `shader`, `slot` (for
+  `bindTexture`) and `blockName` where they took `stage`, `name` and
+  `block`, the spelling `PassEncoder` uses. They are positional, so callers
+  and overriders compile unchanged; an override that keeps the old names
+  meets only the `avoid_renaming_method_parameters` lint.
+- **A backend says a storage buffer's host access with `usage:` alone.**
+  Every backend here stopped passing `wrapStorageBuffer(hostReadable:)`
+  beside the usage; the bool stays for 1.x, read only when `usage` is
+  absent, and `StorageBuffer.hostReadable` is still read from the usage.
+- **The layer no longer depends on `vector_math`.** No type of it has been
+  in the contract since `ClearColor` became doubles, and the dependency
+  outlived the last import. A package that reached `vector_math` only
+  through this one declares its own.
 - **Breaking: GPU timings are a stream.** `GraphicsDevice.gpuTimings`
   (new) carries each frame's `GpuFrameTimings` to every listener, empty by
   default; `onGpuTimings(listener)` is gone, on `RecordingDevice` and

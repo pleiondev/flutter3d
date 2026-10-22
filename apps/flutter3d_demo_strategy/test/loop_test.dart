@@ -58,7 +58,7 @@ EngineLoop _loopFor(
       'prune',
       LoopPhase.publish,
       (_) => command.prune(),
-      after: const <String>['record'],
+      settings: const SystemSettings(after: <String>['record']),
     );
 }
 

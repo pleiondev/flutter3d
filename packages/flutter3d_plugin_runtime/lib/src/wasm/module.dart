@@ -240,6 +240,37 @@ final class FunctionType {
 
 String _typeName(int type) => type == typeF32 ? 'f32' : 'i32';
 
+/// The signature of each export the host calls, by its name: what
+/// [WasmModule] refuses a module for exporting any other way.
+const Map<String, FunctionType> _exportTypes = <String, FunctionType>{
+  'f3d_abi': FunctionType.i32(0, 1),
+  'f3d_step': FunctionType.i32(2, 0),
+  wasmRenderNodeExport: FunctionType.i32(2, 0),
+};
+
+/// The signature of every host function a module may import and of every
+/// export the host calls, by name, written `(i32,i32)->i32` (`->()` for no
+/// result).
+///
+/// **A signature is as much the ABI as a name**: a module built against an
+/// import of two parameters fails to link against one of three. So
+/// `tool/wasm_vocabulary.dart` records it on each line, and a changed
+/// signature is a line the vocabulary dropped. Not exported: the tool
+/// reads it from this library.
+Map<String, String> get wasmSignatures {
+  String written(FunctionType type) =>
+      '(${type.paramTypes.map(_typeName).join(',')})->'
+      '${type.resultTypes.isEmpty ? '()' : _typeName(type.resultTypes.single)}';
+  return <String, String>{
+    for (final MapEntry(:key, :value) in _stepImports.entries)
+      key: written(value.type),
+    for (final MapEntry(:key, :value) in _renderImports.entries)
+      key: written(value.type),
+    for (final MapEntry(:key, :value) in _exportTypes.entries)
+      key: written(value),
+  };
+}
+
 /// One function body, validated and flattened into jumps.
 ///
 /// [ops] holds an instruction per slot; [a] and [b] its immediates. A branch
@@ -925,7 +956,7 @@ final class _Decoder {
         '$wasmPluginAbi',
       );
     }
-    if (_functionTypes[abi] != const FunctionType.i32(0, 1)) {
+    if (_functionTypes[abi] != _exportTypes['f3d_abi']) {
       _refuse('f3d_abi must take nothing and return an i32');
     }
     if (floats) {
@@ -937,7 +968,7 @@ final class _Decoder {
           'to call each frame',
         );
       }
-      if (_functionTypes[node] != const FunctionType.i32(2, 0)) {
+      if (_functionTypes[node] != _exportTypes[wasmRenderNodeExport]) {
         _refuse(
           '$wasmRenderNodeExport must take two i32 — the frame and the '
           'view — and return nothing',
@@ -969,7 +1000,7 @@ final class _Decoder {
         'is nothing to run each step',
       );
     }
-    if (_functionTypes[step] != const FunctionType.i32(2, 0)) {
+    if (_functionTypes[step] != _exportTypes['f3d_step']) {
       _refuse(
         'f3d_step must take two i32 — the step and dt in Q16.16 — and '
         'return nothing',

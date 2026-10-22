@@ -2307,6 +2307,10 @@ List<String> abiLinesLost({
 /// reads, the one line of a vocabulary that is not a word.
 final RegExp _vocabularyVersion = RegExp(r'^\w+ version (\d+)$');
 
+/// A word's signature on a vocabulary line, ` (i32,f32)->i32` before the
+/// version: what a Wasm module links an import or an export by.
+final RegExp _vocabularySignature = RegExp(r' \([a-z0-9,]*\)->\S+(?= \d+$)');
+
 /// What breaks "a language's vocabulary grows only with its version",
 /// given the [base] recorded at the tag and the package's [current] file.
 ///
@@ -2343,22 +2347,40 @@ List<String> vocabularyProblems({
       'says no "<language> version <N>", the newest version it reads',
     ];
   }
+  // A line may carry a word's signature before its version (the Wasm ABI's
+  // `(i32,i32)->i32`). A base recorded before signatures were written holds
+  // only the word, and a line with the signature is the same word to it;
+  // a base that holds a signature holds that signature.
+  String unsigned(String line) => line.replaceFirst(_vocabularySignature, '');
   final have = now.toSet();
+  final haveUnsigned = <String, String>{
+    for (final line in now) unsigned(line): line,
+  };
   final had = was.toSet();
-  String gone(String line) =>
+  bool kept(String line) =>
+      have.contains(line) ||
+      (unsigned(line) == line && haveUnsigned.containsKey(line));
+  String gone(String line) => switch (haveUnsigned[unsigned(line)]) {
+    final now? when unsigned(line) != line =>
+      '`$line`, which the base recorded, is now `$now`: a changed signature '
+          'is a dropped word, since a module built against the old one no '
+          'longer links',
+    _ =>
       '`$line`, which the base recorded, is gone: a word a 1.0 source may '
-      'use is one every 1.x reads as it did';
+          'use is one every 1.x reads as it did',
+  };
   return <String?>[
     if (currentNewest < baseNewest)
       'reads up to version $currentNewest, and the base read $baseNewest',
     for (final line in was)
       if (!_vocabularyVersion.hasMatch(line) &&
-          !have.contains(line) &&
+          !kept(line) &&
           !breaks.contains(line))
         gone(line),
     for (final line in now)
       if (!_vocabularyVersion.hasMatch(line) &&
           !had.contains(line) &&
+          !had.contains(unsigned(line)) &&
           !breaks.contains(line))
         switch (int.tryParse(line.split(' ').last)) {
           null => '`$line` does not end in the version it arrived in',
@@ -2388,9 +2410,18 @@ String? abiBaseTag(String base) =>
 /// a release that made it. Recorded by `api_snapshot:abi_base`, it says
 /// where it came from on its first line, and a base from a tag is that
 /// tag's file, fact for fact.
+///
+/// [tags] are the `v1.*` tags this clone has. **A base from the working
+/// tree is one only until the first of them**: after it, a base holds a
+/// published tag's facts, so one recorded from the working tree is
+/// refused. A base naming a tag this clone has, whose file at the tag is
+/// missing, says so in its header (`which has no vocabulary file`, as the
+/// vocabularies recorded from rc.1 do) or is refused; a tag this clone
+/// lacks (a shallow checkout) says nothing.
 List<String> abiBaseProblems({
   required String base,
   required String? Function(String tag) atTag,
+  Set<String> tags = const <String>{},
 }) {
   if (!base.startsWith('# Recorded from ')) {
     const unrecorded =
@@ -2399,8 +2430,26 @@ List<String> abiBaseProblems({
     return const <String>[unrecorded];
   }
   final tag = abiBaseTag(base);
-  final tagged = tag == null ? null : atTag(tag);
-  if (tag == null || tagged == null) return const <String>[];
+  if (tag == null) {
+    final newest = (tags.toList()..sort()).lastOrNull;
+    if (newest == null) return const <String>[];
+    final untagged =
+        'was recorded from the working tree, and $newest is tagged: a base '
+        'is a published tag\'s, so record it with `dart run '
+        'api_snapshot:abi_base <tag>` from the newest one';
+    return <String>[untagged];
+  }
+  final tagged = atTag(tag);
+  if (tagged == null) {
+    if (!tags.contains(tag) || base.contains('which has no vocabulary file')) {
+      return const <String>[];
+    }
+    final unsaid =
+        'names $tag, whose file at the tag is missing, and does not say the '
+        'tag had none: say so in its header ("which has no vocabulary '
+        'file") with what it was written from, or record it again';
+    return <String>[unsaid];
+  }
   final (was, now) = (factLines(tagged), factLines(base));
   if (was.length == now.length &&
       Iterable<int>.generate(was.length).every((int i) => was[i] == now[i])) {
@@ -2414,6 +2463,39 @@ List<String> abiBaseProblems({
       'is not what $tag holds (${now.length} facts against ${was.length}'
       '$from): record it again with `dart run api_snapshot:abi_base $tag`';
   return <String>[differs];
+}
+
+/// Each public `on…` parameter or field of [snapshot] typed
+/// `void Function(String …)`, by `Declaration.name` (a top-level
+/// function's declaration is the function): a problem reported as a bare
+/// sentence.
+///
+/// **A non-fatal problem is an `Issue`, handed to an `IssueSink`.** A
+/// string loses the severity, the code a tool filters by and the subject
+/// it is about, and a closure written for one cannot be handed the
+/// project's one sink. A callback whose string is a value, not a message
+/// (a name, the text typed), is listed in `messageCallbackAllowed` with
+/// why.
+List<({String subject, String what})> messageCallbacksIn(String snapshot) {
+  final callback = RegExp(
+    r'void Function\(String(?: [\w$]+)?\)\??\s+(on[A-Z][\w$]*)\b',
+  );
+  final seen = <String>{};
+  return <({String subject, String what})>[
+    for (final library in parseApi(snapshot).values)
+      for (final MapEntry(key: type, value: block)
+          in library.declarations.entries)
+        for (final line in <String>[block.header, ...block.members])
+          for (final m in callback.allMatches(line))
+            if (seen.add('$type.${m[1]}'))
+              (
+                subject: '$type.${m[1]}',
+                what:
+                    'hands its caller a bare `String`: a problem that does '
+                    'not stop the call is an `Issue` handed to an '
+                    '`IssueSink? onIssue`, with its severity and code',
+              ),
+  ];
 }
 
 /// What breaks "every frame resource says what it holds": a resource
@@ -2794,15 +2876,29 @@ const List<String> descriptorCreators = <String>[
   'createRenderBundleEncoder',
 ];
 
-/// The overrides of [descriptorCreators] in [source] that do not call
-/// `checkFeatures`, as `Class.member`. An override whose body is only a
-/// `throw` refuses every descriptor already, and is not one.
-List<String> uncheckedDescriptorOverridesIn(String source) {
+/// The encoder members that take a value with a `checkFeatures` hook
+/// (`TextureCopyLocation`, `IndexedDraw`), whose overrides call it — since
+/// 1.0.0-rc.2, for the same reason as [descriptorCreators].
+const List<String> descriptorTakers = <String>[
+  'copyTextureToTexture',
+  'copyBufferToTexture',
+  'copyTextureToBuffer',
+  'drawIndexed',
+  'multiDraw',
+];
+
+/// The overrides of [members] ([descriptorCreators] by default) in [source]
+/// that do not call `checkFeatures`, as `Class.member`. An override whose
+/// body is only a `throw` refuses every descriptor already, and is not one.
+List<String> uncheckedDescriptorOverridesIn(
+  String source, {
+  List<String> members = descriptorCreators,
+}) {
   final code = codeOf(source);
   final found = <String>[];
   final classes = RegExp(r'class\s+(\w+)').allMatches(code).toList();
   for (final m in RegExp(
-    '@override\\s+[\\w<>?, ]+\\s+(${descriptorCreators.join('|')})\\s*\\(',
+    '@override\\s+[\\w<>?, ]+\\s+(${members.join('|')})\\s*\\(',
   ).allMatches(code)) {
     final close = _matching(code, m.end - 1);
     final arrow = RegExp(
@@ -6569,6 +6665,43 @@ kernel word atomicAdd 2
     ).isNotEmpty,
     'the newest version going down',
   );
+  // Signatures: a base without them holds the word only; one with them
+  // holds the signature, and a changed one is a word dropped.
+  const signedBase = '''
+wasm version 1
+wasm import f3d field_get (i32,i32)->i32 1
+''';
+  quiet(
+    'vocabulary',
+    vocabularyProblems(
+      base: 'wasm version 1\nwasm import f3d field_get 1\n',
+      current: signedBase,
+    ).isEmpty,
+    'a signature on a line a base before signatures recorded',
+    'the base holds the word, and the word is there',
+  );
+  quiet(
+    'vocabulary',
+    vocabularyProblems(base: signedBase, current: signedBase).isEmpty,
+    'a signed vocabulary as its base recorded it',
+    'nothing changed',
+  );
+  fires(
+    'vocabulary',
+    vocabularyProblems(
+      base: signedBase,
+      current: signedBase.replaceFirst('(i32,i32)', '(i32,i32,i32)'),
+    ).isNotEmpty,
+    'an import whose arity changed under the same name',
+  );
+  fires(
+    'vocabulary',
+    vocabularyProblems(
+      base: signedBase,
+      current: signedBase.replaceFirst('->i32', '->f32'),
+    ).isNotEmpty,
+    'an import whose result type changed under the same name',
+  );
 
   // Where a base came from.
   const recorded = '# Recorded from v1.0.0-rc.1 (abcdef012345) by the tool.\n';
@@ -6589,6 +6722,77 @@ kernel word atomicAdd 2
     ).isEmpty,
     'a base recorded before the tag',
     'before the tag there is nothing to hold it to',
+  );
+  fires(
+    'abi base',
+    abiBaseProblems(
+      base: '# Recorded from the working tree.\n$vocabularyBase',
+      atTag: (_) => throw StateError('no tag to read'),
+      tags: const <String>{'v1.0.0-rc.1'},
+    ).isNotEmpty,
+    'a base recorded from the working tree after a v1 tag',
+  );
+  const untagged = '# Recorded from v1.0.0-rc.1 (abcdef012345)';
+  quiet(
+    'abi base',
+    abiBaseProblems(
+      base: '$untagged, which has no vocabulary file:\n$vocabularyBase',
+      atTag: (_) => null,
+      tags: const <String>{'v1.0.0-rc.1'},
+    ).isEmpty,
+    'a base naming a tag that had no such file, and saying so',
+    'there is no tag file to hold it to',
+  );
+  fires(
+    'abi base',
+    abiBaseProblems(
+      base: '$untagged by the tool.\n$vocabularyBase',
+      atTag: (_) => null,
+      tags: const <String>{'v1.0.0-rc.1'},
+    ).isNotEmpty,
+    'a base naming a tag that lacks its file, and not saying so',
+  );
+  quiet(
+    'abi base',
+    abiBaseProblems(
+      base: '$untagged by the tool.\n$vocabularyBase',
+      atTag: (_) => null,
+    ).isEmpty,
+    'a base naming a tag this clone lacks',
+    'a shallow clone has no witness',
+  );
+
+  // A problem handed over as a bare string.
+  const callbackLib = 'library package:p/p.dart\n\n';
+  final messages = messageCallbacksIn(
+    '${callbackLib}final class Registry\n'
+    '  Future<int> open({required int width, void Function(String message)? '
+    'onFallback})\n'
+    '  void adopt(int d, {void Function(String)? onRefused})\n'
+    '  final void Function(String text) onWrite\n'
+    '  void listen({void Function(Issue issue)? onIssue, '
+    'void Function(String message, int code)? onPair, '
+    'void Function(String message)? report})\n',
+  ).map((p) => p.subject).toSet();
+  fires(
+    'message callbacks',
+    messages.containsAll(<String>{
+      'Registry.onFallback',
+      'Registry.onRefused',
+      'Registry.onWrite',
+    }),
+    'void Function(String message)? onFallback',
+  );
+  quiet(
+    'message callbacks',
+    !messages.any(
+      (String s) =>
+          s.endsWith('.onIssue') ||
+          s.endsWith('.onPair') ||
+          s.endsWith('.report'),
+    ),
+    'an IssueSink, a string with more beside it, a name not on…',
+    'only an on… callback handed one string is a bare message',
   );
   fires(
     'abi base',
@@ -6874,6 +7078,50 @@ abstract final class FrameResourceIds {
     'a checked compute pipeline, a bundle refused outright, and a creator '
         'that takes no descriptor',
     'an override that checks or refuses everything is the rule kept',
+  );
+  // The encoder members that take a copy location or an indexed draw.
+  // Mutation: keep reading `descriptorCreators` alone, and a backend's copy
+  // that never asks its locations passes.
+  fires(
+    'unchecked descriptor takers',
+    uncheckedDescriptorOverridesIn(
+      'final class T extends TransferEncoder {\n'
+      '  @override\n'
+      '  void copyTextureToTexture(\n'
+      '    TextureCopyLocation a,\n'
+      '    TextureCopyLocation b, {\n'
+      '    required int width,\n'
+      '    required int height,\n'
+      '  }) {\n'
+      '    _copy(a, b);\n'
+      '  }\n'
+      '  @override\n'
+      '  void drawIndexed(IndexedDraw draw) => _draw(draw);\n'
+      '}',
+      members: descriptorTakers,
+    ).toSet().containsAll(<String>{'T.copyTextureToTexture', 'T.drawIndexed'}),
+    'a copy and a draw that never ask their values',
+  );
+  quiet(
+    'unchecked descriptor takers',
+    uncheckedDescriptorOverridesIn(
+      'final class T extends TransferEncoder {\n'
+      '  @override\n'
+      '  void copyTextureToBuffer(\n'
+      '    TextureCopyLocation a,\n'
+      '    StorageBuffer b,\n'
+      '    BufferTextureLayout l, {\n'
+      '    required int width,\n'
+      '    required int height,\n'
+      '  }) {\n'
+      '    a.checkFeatures(_features, backend: n);\n'
+      '    _copy(a, b);\n'
+      '  }\n'
+      '}',
+      members: descriptorTakers,
+    ).isEmpty,
+    'a copy that asks its location',
+    'an override that checks is the rule kept',
   );
   fires(
     'test knobs in the API',

@@ -57,6 +57,14 @@ final class _Kernel {
   Pointer<w.F3dWgpuKernel> pointer;
 }
 
+/// The C side's number for [preference]: `F3D_WGPU_POWER_NONE`, the API's
+/// default, for [PowerPreference.none] and for null.
+int wgpuPowerCode(PowerPreference? preference) => switch (preference) {
+  PowerPreference.lowPower => w.wgpuPowerLow,
+  PowerPreference.highPerformance => w.wgpuPowerHigh,
+  _ => w.wgpuPowerNone,
+};
+
 /// The C side's number for [backend]; the platform's own order for null.
 int _backendCode(WgpuBackend? backend) => switch (backend) {
   null => w.wgpuBackendDefault,
@@ -92,9 +100,15 @@ String _platformOrder() => Platform.isWindows
 /// and on its software adapter when [fallbackAdapter], or throws
 /// [DeviceUnavailableException] saying why: no library in this build, a
 /// library of another ABI, or no adapter on what was asked.
+///
+/// [request] reaches the adapter: its power preference (the API's default
+/// for none and for no request; before 1.0.0-rc.2 the sidecar asked for the
+/// discrete GPU whatever was wanted), `validation` as the instance's
+/// validation and debug flags, and `label` as the device's name.
 WgpuComputeDevice openWgpuComputeDevice({
   WgpuBackend? backend,
   bool fallbackAdapter = false,
+  DeviceRequest? request,
 }) {
   final int abi;
   try {
@@ -116,10 +130,22 @@ WgpuComputeDevice openWgpuComputeDevice({
       backend: wgpuBackendName,
     );
   }
-  final gpu = w.f3d_wgpu_open_on(
-    _backendCode(backend),
-    fallbackAdapter ? 1 : 0,
-  );
+  final label = request?.label;
+  final labelBytes = label == null
+      ? nullptr
+      : label.toNativeUtf8().cast<Uint8>();
+  final Pointer<w.F3dWgpu> gpu;
+  try {
+    gpu = w.f3d_wgpu_open_with(
+      _backendCode(backend),
+      fallbackAdapter ? 1 : 0,
+      wgpuPowerCode(request?.powerPreference),
+      (request?.validation ?? false) ? 1 : 0,
+      labelBytes,
+    );
+  } finally {
+    if (labelBytes != nullptr) calloc.free(labelBytes);
+  }
   if (gpu == nullptr) {
     throw DeviceUnavailableException(
       'wgpu-native found no '
@@ -308,8 +334,9 @@ final class WgpuComputeDevice extends GraphicsDevice
     reason: 'the sidecar makes 2D RGBA8 textures only',
   );
 
+  /// Hears a loss wgpu reported since the last frame; see [lost].
   @override
-  void beginFrame() {}
+  void beginFrame() => _hearLoss();
 
   @override
   void onFrameComplete(void Function() whenDone) => whenDone();
@@ -529,7 +556,6 @@ final class WgpuComputeDevice extends GraphicsDevice
     final handle = wrapStorageBuffer(
       backend: buffer,
       lengthInBytes: descriptor.lengthInBytes,
-      hostReadable: descriptor.usage.contains(BufferUsage.hostReadable),
       usage: descriptor.usage,
       owner: this,
     );
@@ -627,6 +653,7 @@ final class WgpuComputeDevice extends GraphicsDevice
         if (state != 0) {
           _reads.remove(read);
           if (state < 0) {
+            _hearLoss();
             throw refuseResource('readBuffer', 'wgpu would not map the buffer');
           }
           return ByteData.sublistView(Uint8List.fromList(out.asTypedList(n)));
@@ -844,6 +871,7 @@ final class WgpuComputeDevice extends GraphicsDevice
     }
     final submitted = w.f3d_wgpu_pass_submit(pass) != 0;
     if (!ok || !submitted) {
+      _hearLoss();
       throw refuseResource('submit', 'wgpu refused the pass: ${_takeError()}');
     }
   }
@@ -854,15 +882,50 @@ final class WgpuComputeDevice extends GraphicsDevice
   final StreamController<DeviceLoss> _lost =
       StreamController<DeviceLoss>.broadcast();
 
-  /// One [DeviceLossReason.destroyed], when [dispose] runs — since
-  /// 1.0.0-rc.1. The C side reports no loss of its own to listen to; the
-  /// one this device causes itself it owes every caller, as every backend
-  /// does.
+  /// wgpu-native's own device-lost callback, as one
+  /// [DeviceLossReason.unknown] with wgpu's words — since 1.0.0-rc.2: a
+  /// driver reset or a device removed, heard at [beginFrame], at a failed
+  /// read and at a failed submit, the places the sidecar turns wgpu's
+  /// events over anyway. And one [DeviceLossReason.destroyed] when
+  /// [dispose] runs, since 1.0.0-rc.1, the loss this device causes itself
+  /// and owes every caller, as every backend does.
   @override
   Stream<DeviceLoss> get lost => _lost.stream;
 
+  /// Whether wgpu has said the device is gone; told on [lost] once.
+  bool _lostTold = false;
+
   @override
-  bool get isLost => _gpu == nullptr;
+  bool get isLost => _gpu == nullptr || _lostTold;
+
+  /// Asks the C side whether wgpu lost the device, and tells [lost] the
+  /// first time it did.
+  void _hearLoss() {
+    if (_gpu == nullptr || _lostTold) return;
+    final out = calloc<Uint8>(512);
+    try {
+      if (w.f3d_wgpu_lost(_gpu, out, 512) == 0) return;
+      _lostTold = true;
+      final message = out.cast<Utf8>().toDartString();
+      _lost.add(
+        DeviceLoss(
+          reason: DeviceLossReason.unknown,
+          message: message.isEmpty
+              ? 'wgpu lost the sidecar\'s device'
+              : message,
+        ),
+      );
+    } finally {
+      calloc.free(out);
+    }
+  }
+
+  /// Destroys the device under the sidecar as a driver might, and hears it:
+  /// what a test of a loss calls.
+  void debugLose() {
+    w.f3d_wgpu_lose(_live);
+    _hearLoss();
+  }
 
   /// Releases everything, then says so on [lost], once, and closes it.
   @override
@@ -1009,7 +1072,7 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindStorageBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     StorageBuffer buffer, {
     int offsetInBytes = 0,
@@ -1034,8 +1097,8 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindTexture(
-    ShaderHandle stage,
-    String name,
+    ShaderHandle shader,
+    String slot,
     TextureHandle texture, {
     SamplerDescriptor? sampler,
   }) {
@@ -1043,7 +1106,7 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
     // A kernel loads texels and samples nothing, but a sampler naming state
     // this device has no feature for is refused by it, as on every backend.
     sampler?.checkFeatures(_device.features, backend: _device.backendName);
-    final binding = _binding(name, KernelBindingKind.texture);
+    final binding = _binding(slot, KernelBindingKind.texture);
     if (binding == null) return false;
     _bound[binding.index] = _Bound(texture.backend);
     return true;
@@ -1051,7 +1114,7 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindStorageTexture(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     TextureHandle texture, {
     int mipLevel = 0,
@@ -1074,8 +1137,8 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
   /// False: a kernel declares no uniform block in this version.
   @override
   bool bindUniformBlock(
-    ShaderHandle stage,
-    String block,
+    ShaderHandle shader,
+    String blockName,
     Map<String, Float32List> members,
   ) => false;
 

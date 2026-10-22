@@ -131,6 +131,8 @@ final class WebGlTransferEncoder extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_device.features, backend: webglBackendName);
+    destination.checkFeatures(_device.features, backend: webglBackendName);
     _open(
       DeviceFeature.textureCopy,
       'copyTexSubImage and blitFramebuffer are WebGL2 core',
@@ -415,6 +417,7 @@ final class WebGlTransferEncoder extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    destination.checkFeatures(_device.features, backend: webglBackendName);
     _open(
       DeviceFeature.bufferTextureCopy,
       'PIXEL_UNPACK_BUFFER is WebGL2 core',
@@ -656,6 +659,7 @@ final class WebGlTransferEncoder extends TransferEncoder {
     required int height,
     int depthOrArrayLayers = 1,
   }) {
+    source.checkFeatures(_device.features, backend: webglBackendName);
     _open(DeviceFeature.bufferTextureCopy, 'PIXEL_PACK_BUFFER is WebGL2 core');
     final to = _unpackable(destination, 'copyTextureToBuffer');
     final texture = source.texture;

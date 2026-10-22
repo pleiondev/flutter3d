@@ -75,7 +75,7 @@ final class CpuComputeEncoder extends ComputeEncoder {
   /// exactly those bytes, still the buffer's own.
   @override
   bool bindStorageBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     StorageBuffer buffer, {
     int offsetInBytes = 0,
@@ -92,20 +92,20 @@ final class CpuComputeEncoder extends ComputeEncoder {
       offsetInBytes: offsetInBytes,
       sizeInBytes: sizeInBytes,
     );
-    if (!declaresStorage(stage, name, undeclared: true)) return false;
+    if (!declaresStorage(shader, name, undeclared: true)) return false;
     _storage[name] = range;
     return true;
   }
 
   @override
   bool bindTexture(
-    ShaderHandle stage,
-    String name,
+    ShaderHandle shader,
+    String slot,
     TextureHandle texture, {
     SamplerDescriptor? sampler,
   }) {
     checkSampler(sampler, _features);
-    _textures[name] = BoundTexture(
+    _textures[slot] = BoundTexture(
       texture.backend as CpuTexture,
       sampler ?? SamplerDescriptor.linearRepeat,
     );
@@ -114,7 +114,7 @@ final class CpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindStorageTexture(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     TextureHandle texture, {
     int mipLevel = 0,
@@ -128,23 +128,26 @@ final class CpuComputeEncoder extends ComputeEncoder {
       support: _support(texture.format),
       backend: cpuBackendName,
     );
-    if (!declaresStorage(stage, name, undeclared: true)) return false;
+    if (!declaresStorage(shader, name, undeclared: true)) return false;
     _storageTextures[name] = bound;
     return true;
   }
 
   /// Refused — see `uniformBytesRefusal` for what would unblock it.
   @override
-  bool bindUniformBytes(ShaderHandle stage, String block, ByteData bytes) =>
-      throw uniformBytesRefusal();
+  bool bindUniformBytes(
+    ShaderHandle shader,
+    String blockName,
+    ByteData bytes,
+  ) => throw uniformBytesRefusal();
 
   @override
   bool bindUniformBlock(
-    ShaderHandle stage,
-    String block,
+    ShaderHandle shader,
+    String blockName,
     Map<String, Float32List> members,
   ) {
-    _blocks[block] = members;
+    _blocks[blockName] = members;
     return true;
   }
 

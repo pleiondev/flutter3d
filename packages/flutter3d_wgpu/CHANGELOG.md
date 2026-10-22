@@ -6,6 +6,19 @@ kept, the encoder checks ranges and dispatches as every backend's does,
 and what it cannot draw is refused in the hardware layer's words. Nothing
 that went up on 2026-10-14 broke.
 
+- **A device wgpu loses is told on `lost`.** wgpu-native's device-lost
+  callback is wired through the C surface, and the sidecar hears it at
+  `beginFrame`, at a failed read and at a failed submit: one
+  `DeviceLoss` with reason `unknown` and wgpu's words, and `isLost`
+  turns true. Before, only the sidecar's own `dispose` was told.
+
+- **The device request reaches the adapter.** `WgpuSidecar.open` takes
+  a `DeviceRequest`: its power preference picks the adapter,
+  `validation` switches on the API's validation layer and `label` names
+  the device. With no request, or `PowerPreference.none`, the API's
+  default adapter is asked for; the sidecar asked for the discrete GPU
+  whatever was wanted. The C surface is at ABI 4.
+
 - **The sidecar decides its backend and says which.** It opened wgpu with
   every backend enabled, so a Windows machine computed on Direct3D 12 or
   on Vulkan depending on its drivers, and nothing recorded which. Now the

@@ -39,6 +39,11 @@ struct F3dWgpu {
   int fallback;
   char name[256];
   char error[1024];
+  /* Set once wgpu says the device is gone, with its words; [closing] set
+   * by f3d_wgpu_close, so the callbacks its releases cancel tell nothing. */
+  int lost;
+  int closing;
+  char lost_message[512];
   /* Every resource's id, never reused: what a kept bind group is keyed
    * by, so a buffer freed and another made at its address never matches. */
   uint64_t next_id;
@@ -154,6 +159,23 @@ static void uncaptured(WGPUDevice const *device, WGPUErrorType type, WGPUStringV
   copy_message(gpu->error, sizeof gpu->error, message);
 }
 
+/* wgpu's device-lost callback, fired from wgpuInstanceProcessEvents: kept
+ * for f3d_wgpu_lost. The sidecar destroys its device only in
+ * f3d_wgpu_close (and in f3d_wgpu_lose, which stands for a driver doing
+ * it), so every loss seen while open is one the caller did not cause. */
+static void device_lost(WGPUDevice const *device, WGPUDeviceLostReason reason,
+                        WGPUStringView message, void *userdata1, void *userdata2) {
+  (void)device;
+  (void)userdata2;
+  F3dWgpu *gpu = (F3dWgpu *)userdata1;
+  if (gpu->closing || reason == WGPUDeviceLostReason_CallbackCancelled ||
+      reason == WGPUDeviceLostReason_FailedCreation) {
+    return;
+  }
+  gpu->lost = 1;
+  copy_message(gpu->lost_message, sizeof gpu->lost_message, message);
+}
+
 /* Turns the instance's events over until [done] is set, or gives up. */
 static void wait_for(WGPUInstance instance, const int *done) {
   for (int i = 0; i < 100000 && !*done; i++) wgpuInstanceProcessEvents(instance);
@@ -184,11 +206,16 @@ static uint32_t reported_backend(WGPUBackendType type) {
 
 /* An instance with [backend] alone enabled, and its best adapter, into
  * [gpu]; 1 when there is one. Leaves nothing behind when there is not. */
-static int open_adapter(F3dWgpu *gpu, uint32_t backend, int fallback) {
+static int open_adapter(F3dWgpu *gpu, uint32_t backend, int fallback, uint32_t power,
+                        int validation) {
   WGPUInstanceExtras extras;
   memset(&extras, 0, sizeof extras);
   extras.chain.sType = (WGPUSType)WGPUSType_InstanceExtras;
   extras.backends = instance_backend(backend);
+  /* The API's validation layer and debug labels where the request wants
+   * them; wgpu itself validates every call either way. */
+  extras.flags = validation ? (WGPUInstanceFlag_Validation | WGPUInstanceFlag_Debug)
+                            : WGPUInstanceFlag_Empty;
   WGPUInstanceDescriptor instance_descriptor;
   memset(&instance_descriptor, 0, sizeof instance_descriptor);
   instance_descriptor.nextInChain = &extras.chain;
@@ -196,7 +223,9 @@ static int open_adapter(F3dWgpu *gpu, uint32_t backend, int fallback) {
   if (gpu->instance == NULL) return 0;
   WGPURequestAdapterOptions options;
   memset(&options, 0, sizeof options);
-  options.powerPreference = WGPUPowerPreference_HighPerformance;
+  options.powerPreference = power == F3D_WGPU_POWER_LOW    ? WGPUPowerPreference_LowPower
+                            : power == F3D_WGPU_POWER_HIGH ? WGPUPowerPreference_HighPerformance
+                                                           : WGPUPowerPreference_Undefined;
   options.forceFallbackAdapter = fallback ? 1u : 0u;
   WGPURequestAdapterCallbackInfo adapter_info;
   memset(&adapter_info, 0, sizeof adapter_info);
@@ -218,6 +247,11 @@ static int open_adapter(F3dWgpu *gpu, uint32_t backend, int fallback) {
 F3dWgpu *f3d_wgpu_open(void) { return f3d_wgpu_open_on(F3D_WGPU_BACKEND_DEFAULT, 0); }
 
 F3dWgpu *f3d_wgpu_open_on(uint32_t backend, int fallback) {
+  return f3d_wgpu_open_with(backend, fallback, F3D_WGPU_POWER_HIGH, 0, NULL);
+}
+
+F3dWgpu *f3d_wgpu_open_with(uint32_t backend, int fallback, uint32_t power, int validation,
+                            const char *label) {
   F3dWgpu *gpu = (F3dWgpu *)calloc(1, sizeof(F3dWgpu));
   if (gpu == NULL) return NULL;
   /* The platform's own backends, in order, each alone: wgpu given all of
@@ -234,7 +268,9 @@ F3dWgpu *f3d_wgpu_open_on(uint32_t backend, int fallback) {
   const size_t count =
       backend == F3D_WGPU_BACKEND_DEFAULT ? sizeof platform / sizeof platform[0] : 1u;
   int found = 0;
-  for (size_t i = 0; i < count && !found; i++) found = open_adapter(gpu, order[i], fallback);
+  for (size_t i = 0; i < count && !found; i++) {
+    found = open_adapter(gpu, order[i], fallback, power, validation);
+  }
   if (!found) {
     free(gpu);
     return NULL;
@@ -243,6 +279,10 @@ F3dWgpu *f3d_wgpu_open_on(uint32_t backend, int fallback) {
   memset(&descriptor, 0, sizeof descriptor);
   descriptor.uncapturedErrorCallbackInfo.callback = uncaptured;
   descriptor.uncapturedErrorCallbackInfo.userdata1 = gpu;
+  descriptor.deviceLostCallbackInfo.mode = WGPUCallbackMode_AllowProcessEvents;
+  descriptor.deviceLostCallbackInfo.callback = device_lost;
+  descriptor.deviceLostCallbackInfo.userdata1 = gpu;
+  if (label != NULL) descriptor.label = view_of(label);
   WGPURequestDeviceCallbackInfo device_info;
   memset(&device_info, 0, sizeof device_info);
   Waiting wd = {0, NULL};
@@ -273,8 +313,39 @@ uint32_t f3d_wgpu_adapter_backend(const F3dWgpu *gpu) { return gpu->backend; }
 
 int f3d_wgpu_adapter_is_fallback(const F3dWgpu *gpu) { return gpu->fallback; }
 
+/* Turns the device's events over once without waiting: wgpu delivers the
+ * lost callback from the device's maintenance, which a poll runs. */
+static void hear_loss(F3dWgpu *gpu) {
+  wgpuDevicePoll(gpu->device, 0, NULL);
+  wgpuInstanceProcessEvents(gpu->instance);
+}
+
+int f3d_wgpu_lost(F3dWgpu *gpu, char *out, uint32_t capacity) {
+  if (!gpu->lost) hear_loss(gpu);
+  if (!gpu->lost) return 0;
+  if (capacity > 0) {
+    const size_t n = strlen(gpu->lost_message);
+    const size_t k = n < capacity - 1u ? n : capacity - 1u;
+    memcpy(out, gpu->lost_message, k);
+    out[k] = '\0';
+  }
+  return 1;
+}
+
+void f3d_wgpu_lose(F3dWgpu *gpu) {
+  wgpuDeviceDestroy(gpu->device);
+  for (int i = 0; i < 100 && !gpu->lost; i++) hear_loss(gpu);
+  /* wgpu-native v29 delivers no lost callback for a destroy it was asked
+   * for, so the callback is called here as wgpu calls it for a driver's. */
+  if (!gpu->lost) {
+    device_lost(NULL, WGPUDeviceLostReason_Unknown,
+                view_of("the device was destroyed under the sidecar"), gpu, NULL);
+  }
+}
+
 void f3d_wgpu_close(F3dWgpu *gpu) {
   if (gpu == NULL) return;
+  gpu->closing = 1;
   for (uint32_t i = 0; i < F3D_WGPU_STAGING; i++) {
     if (gpu->staging[i].buffer != NULL) wgpuBufferRelease(gpu->staging[i].buffer);
   }

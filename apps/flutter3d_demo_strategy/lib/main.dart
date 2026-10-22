@@ -334,7 +334,9 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
         'strategy_demo.prune',
         LoopPhase.publish,
         (_) => _command?.prune(),
-        after: const <String>['strategy_demo.record'],
+        settings: const SystemSettings(
+          after: <String>['strategy_demo.record'],
+        ),
       )
       // Once the steps have run and never between two of them: a save taken
       // mid-frame would describe a match half a frame old, and the outcome the
@@ -351,7 +353,9 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
         'strategy_demo.visuals',
         LoopPhase.animate,
         (_) => _staged?.visuals.sync(),
-        after: const <String>['strategy_demo.session'],
+        settings: const SystemSettings(
+          after: <String>['strategy_demo.session'],
+        ),
       )
       // The camera eases in real time — the frame's, clamped — rather than in
       // steps. The effects and the sound go with it because they read the eye

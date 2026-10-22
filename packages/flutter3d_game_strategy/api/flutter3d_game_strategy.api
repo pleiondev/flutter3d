@@ -354,7 +354,7 @@ final class StrategySimulation
   List<String> systemsIn(LoopPhase phase)
   List<UnitShot> get shots
   Producer addProducer(Producer producer)
-  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {List<String> after = const <String>[], List<String> before = const <String>[]})
+  Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemSettings settings = const SystemSettings()})
   Registration publishTo(EventRegistry bus)
   ResourceNode addResource(ResourceNode node)
   Snapshot save()

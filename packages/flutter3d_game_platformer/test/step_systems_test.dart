@@ -72,13 +72,13 @@ void main() {
         'first',
         PlatformerPhases.begin,
         (_) => order.add('first'),
-        before: <String>['b'],
+        settings: const SystemSettings(before: <String>['b']),
       )
       ..addSystem(
         'last',
         PlatformerPhases.begin,
         (_) => order.add('last'),
-        after: <String>['a', 'not registered'],
+        settings: const SystemSettings(after: <String>['a', 'not registered']),
       );
     sim.step(_dt);
     expect(order, <String>['first', 'b', 'a', 'last']);

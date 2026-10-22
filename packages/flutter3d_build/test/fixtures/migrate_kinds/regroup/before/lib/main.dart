@@ -13,3 +13,10 @@ View3d close() => View3d(
 View3d plain() => const View3d(title: 'plain');
 
 View3d already() => View3d(view: ViewOptions(fov: 1), near: 2);
+
+void steps(Steps steps, EngineSteps engine) {
+  steps.add('a', after: <String>['b']);
+  engine
+    ..add('c')
+    ..add('d', after: <String>['c']);
+}

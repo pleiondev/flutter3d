@@ -599,6 +599,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
 
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_features, backend: cpuBackendName);
     checkIndexedDraw(draw, _features);
     _drawIndexed(draw);
   }
@@ -607,6 +608,9 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
   /// Each is checked before any is drawn, so a refused entry draws nothing.
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_features, backend: cpuBackendName);
+    }
     _features.require(DeviceFeature.multiDraw, backend: cpuBackendName);
     for (final draw in draws) {
       checkIndexedDraw(draw, _features);

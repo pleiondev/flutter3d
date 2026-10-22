@@ -326,7 +326,11 @@ const Set<String> pluginContractRoots = <String>{
 /// what a render program sets a parameter with, where the frame took a
 /// parameter's index, a component and a value one by one; a write can gain
 /// members, three scalars cannot.
-const int pluginApiTypeBudget = 82;
+/// One more with `SystemSettings`, what `LoopRegistry.addSystem` is told
+/// about a system's order and state: the registry is the engine's to
+/// implement, so its call grows by a field of this, never by a parameter
+/// that breaks every subclass.
+const int pluginApiTypeBudget = 83;
 
 /// The packages of the simulation stack: what steps a run, which a server
 /// replays with no window and no GPU.

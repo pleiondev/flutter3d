@@ -1035,6 +1035,50 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
     return true;
   }
 
+  /// [buffer]'s range on the block's own binding point by `bindBufferRange`,
+  /// with no copy: the draw reads what the buffer holds when it executes. GL
+  /// refuses a draw whose range is shorter than the block, so that is refused
+  /// here instead, with the block's size in the message.
+  @override
+  bool bindUniformBuffer(
+    ShaderHandle shader,
+    String blockName,
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) {
+    _device.features.require(
+      DeviceFeature.uniformBuffers,
+      backend: webglBackendName,
+    );
+    debugCheckLive(buffer, 'bindUniformBuffer');
+    final size = webglUniformRange(
+      buffer,
+      offsetInBytes,
+      sizeInBytes,
+      _device.limits.minUniformBufferOffsetAlignment,
+    );
+    final block = _declaredBlock(shader, blockName);
+    if (block == null) return false;
+    if (size < block.sizeInBytes) {
+      throw ArgumentError.value(
+        size,
+        'sizeInBytes',
+        'does not cover the ${block.sizeInBytes}-byte block "$blockName"',
+      );
+    }
+    _gl.uniformBlockBinding(_program!.program, block.index, block.index);
+    _gl.bindBufferRange(
+      web.WebGL2RenderingContext.UNIFORM_BUFFER,
+      block.index,
+      webglBufferOf(buffer).buffer,
+      offsetInBytes,
+      size,
+    );
+    _boundBlocks.add(blockName);
+    return true;
+  }
+
   /// False for a slot the program lacks or this stage does not declare, as
   /// the contract says.
   @override
@@ -1538,6 +1582,7 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
   /// `package:web` has no binding for it.
   @override
   void drawIndexed(IndexedDraw draw) {
+    draw.checkFeatures(_device.features, backend: webglBackendName);
     webglGateIndexedDraw(_device, draw);
     if (!draw.usesBaseVertexOrInstance) {
       this.draw(
@@ -1574,6 +1619,9 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
   /// [drawIndexed] otherwise, which the contract allows.
   @override
   void multiDraw(List<IndexedDraw> draws) {
+    for (final entry in draws) {
+      entry.checkFeatures(_device.features, backend: webglBackendName);
+    }
     _device.features.require(
       DeviceFeature.multiDraw,
       backend: webglBackendName,

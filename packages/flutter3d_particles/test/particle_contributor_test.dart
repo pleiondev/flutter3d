@@ -108,7 +108,13 @@ void main() {
       );
       final indices = pass.recordedOf<RecordedIndices>().single;
       expect(indices.count, vertices.count ~/ 4 * 6);
-      expect(indices.type, IndexType.int32);
+      expect(
+        indices.type,
+        IndexType.int16,
+        reason:
+            'a few quads fit 16 bits, which a device without indexUint32 '
+            'draws',
+      );
     });
 
     test('clears the bindings the mesh draws left behind', () {

@@ -27,6 +27,27 @@ final class View3d {
   final String title;
 }
 
+// 0.8: `Steps.add(String name, {List<String> after = const <String>[]})`,
+// abstract on a registry the engine implements.
+
+final class StepOptions {
+  const StepOptions({this.after = const <String>[]});
+  final List<String> after;
+}
+
+abstract base class Steps {
+  const Steps();
+  void add(String name, {StepOptions options = const StepOptions()});
+}
+
+final class EngineSteps extends Steps {
+  EngineSteps();
+  final List<String> added = <String>[];
+  @override
+  void add(String name, {StepOptions options = const StepOptions()}) =>
+      added.add(name);
+}
+
 // ---------------------------------------------------------- enumToClass
 // 0.8: `enum Weather { sun, rain }`.
 

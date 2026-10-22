@@ -92,7 +92,13 @@ it through a caret range** (`flutter3d_hardware: ^1.0.0`), the engine's own
 five as well as one from outside, and a structure rule holds the in-repo
 pubspecs to it: this package has no `internal.dart`, everything it exports is
 promised, so nothing a backend reads changes within a major and a 1.x minor
-never needs a backend republished. (A sibling with internal libraries is
+never needs a backend republished for this package's sake. Its shaders are
+another matter: a minor may add an engine stage, and a backend whose
+compiler the build hands the engine's GLSL, or that compiles at run time,
+carries it without a release; a backend that ships a prebuilt bundle draws
+without the feature that stage brings until it is rebuilt, because
+`Renderer.create` requires the 1.0 stages only, and a later one the
+library lacks is off rather than refused. (A sibling with internal libraries is
 asked for within its minor instead; the HAL is the one exception, because
 outside backends are written against it.)
 
@@ -127,6 +133,13 @@ claims more than it has.
 (the shape of `DeviceFeature`). A `switch` over one ends with a wildcard that
 refuses the value by name or answers something it can name. CONTRIBUTING has
 the rule and the classifier that enforces it.
+
+**Two spellings of wire names, both frozen.** `DeviceFeature` and
+`PowerPreference` names follow WebGPU's strings, kebab-case
+(`'depth-clip-control'`, `'high-performance'`), because reports and
+requests are read beside WebGPU's; every other open class's `name` is its
+constant's own, camelCase (`PrimitiveType` `'triangleStrip'`). Traces and
+reports carry both, so neither changes in 1.x.
 
 `package:flutter3d_hardware/backend.dart` (the handle constructors and
 `debugCheckLive`) and `package:flutter3d_hardware/testing.dart` are in the
@@ -166,7 +179,7 @@ These members have no body. A backend does not compile until each is there.
 | `TextureHandle createCubeTextureFromPixels({required int size, required TextureFormat format, required List<ByteData> faces, List<List<ByteData>>? mipLevels})` | Six faces in the order +X, −X, +Y, −Y, +Z, −Z. |
 | `TextureHandle createCubeRenderTarget({required int size, required TextureFormat format, int mipLevels = 1})` | A cube a pass draws into, face by face and level by level. |
 | `Future<void> overwriteTexture(TextureHandle target, ByteData rgba, {ScreenRect? region, int mipLevel = 0})` | RGBA8 into the base level of a texture in `readbackFormats`. |
-| `Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})` | The pixels as the passes submitted before the call left them, RGBA8, rows from the top. `readbackFormats` are the formats every device reads back, unchanged in 1.x; a device reads back more where it reports a feature for it (`floatReadback`, `depthReadback`). |
+| `Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})` | The pixels as the passes submitted before the call left them, RGBA8, rows from the top. `readbackFormats` are the formats every device reads back, unchanged in 1.x, and this member answers RGBA8 for every format. Other formats arrive as a new member with a refusing default (a readback by level, taking a `TextureCopyLocation` and an extent), gated by `floatReadback` and `depthReadback`, both reserved since 1.0.0-rc.2. |
 | `void beginFrame()` | A new frame starts; rotate whatever has to rotate. Never throws what the device said about an earlier frame (that goes to `errors` or `lost`). |
 | `void onFrameComplete(void Function() whenDone)` | Runs `whenDone` once the GPU has finished the frame being encoded. |
 | `CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)` | Opens a pass. |
@@ -275,10 +288,12 @@ otherwise; `askedBy` answers `` `GraphicsDevice.features` ``. Each carries a
   `asyncCompute`, `bindlessResources`, `conservativeRasterization`,
   `depthBounds`, `depthResolve`, `immediateData`, `meshShaders`,
   `presenterColorSpaces`, `rayQuery`, `samplerFeedback`, `shaderInt64`,
-  `variableRateShading`, `workGraphs`. `samplerFeedback` and `workGraphs`
-  are Direct3D 12's, which the other three standards lack (since
-  1.0.0-rc.1): named before the freeze so a minor can give each its
-  calls.
+  `variableRateShading`, `workGraphs`, `floatReadback`, `depthReadback`.
+  `samplerFeedback` and `workGraphs` are Direct3D 12's, which the other
+  three standards lack (since 1.0.0-rc.1): named before the freeze so a
+  minor can give each its calls. `floatReadback` and `depthReadback` (since
+  1.0.0-rc.2) gate the readback by level a minor adds; `readback` itself
+  stays RGBA8.
 
 Compare features by identity or by `name`. `DeviceFeature.values` lists all
 of them; `byName` reads a name a report wrote.
@@ -403,8 +418,10 @@ or a cube array, otherwise what the backend named, `texture2D` unless it said
 `textureExternalOES`) and `sliceCount` (6 for a cube or cube array, 1
 otherwise). `wrapTexture` reads the shape from `dimension`; the pre-1.0
 `type:` alone still works, and an `ArgumentError` refuses a `type` and a
-`dimension` that disagree. Multisampling is said by `sampleCount`, never by
-`type`. `estimatedBytes` counts every level, layer and sample.
+`dimension` that disagree. **`type:` stays for `textureExternalOES`
+alone**, which no `dimension` can say (a camera or video frame sampled
+through an external image); every other shape is said by `dimension`.
+Multisampling is said by `sampleCount`, never by `type`. `estimatedBytes` counts every level, layer and sample.
 
 ### Buffers
 
@@ -415,7 +432,7 @@ its target permanently), sliceable with `slice`. `StorageBuffer` is what
 
 | `BufferUsage` bit | Needs |
 |---|---|
-| `vertex`, `index` | `buffers`; reachable as `StorageBuffer.asVertices` / `asIndices` |
+| `vertex`, `index` | `buffers`; reachable as `StorageBuffer.asVertices` / `asIndices`. `index` with `vertex` or `uniform` in one buffer may be refused with a `DeviceResourceException` (WebGL2 types a buffer as index data for life, and will not copy pixels through one), never with anything else; conformance accepts the buffer or that refusal |
 | `uniform` | `buffers`; bound as a block by `PassEncoder.bindUniformBuffer` (`uniformBuffers`) |
 | `storage` | `compute` or `renderStageStorage` |
 | `indirect` | `indirectDraw` or `indirectDispatch` |
@@ -533,8 +550,11 @@ its feature is refused by a backend written before it rather than ignored.
 | `PassViewport.checkFeatures` | `setViewport` | `fractionalViewport` for a rectangle off whole pixels |
 | `StencilState.checkFaces` | `setStencil` | `separateStencilMasks` for a back face whose read or write mask differs from the front's in the eight bits an attachment has |
 | `PrimitiveTypeFeatures.checkFeatures` | `setPrimitiveType` | `primitiveStrips` for a strip, `pointPrimitives` for points |
-| `IndexTypeFeatures.checkFeatures` | `bindIndexBuffer`, `bindIndexData` | `indexUint32` for 32-bit indices |
-| `PipelineDescriptor.checkFeatures` | `createPipelineFrom`, `createPipelineFromAsync` | nothing yet: the hook a later pipeline field's feature is asked through |
+| `IndexTypeFeatures.checkFeatures` | `bindIndexBuffer`, `bindIndexData` | `indexUint32` for 32-bit indices (`IndexType.int16` and `int32` are unsigned, as every API reads them; the names stay for 1.x, and so do their trace wire names) |
+| `PipelineDescriptor.checkFeatures` | `createPipelineFrom`, `createPipelineFromAsync` | each `BufferLayout` of its layout; nothing of its own yet: the hook a later pipeline field's feature is asked through |
+| `BufferLayout.checkFeatures` | `PipelineDescriptor.checkFeatures`, for each buffer | nothing yet: the hook a half or packed `VertexFormat` a minor adds is asked through |
+| `TextureCopyLocation.checkFeatures` | `copyTextureToTexture` (both), `copyBufferToTexture`, `copyTextureToBuffer` | nothing yet: the hook a later location field (an aspect) is asked through |
+| `IndexedDraw.checkFeatures` | `drawIndexed`, and `multiDraw` for each draw | nothing yet: a later draw field's feature; the base vertex and first instance stay the encoder's question |
 | `ComputePipelineDescriptor.checkFeatures` | `createComputePipelineFrom`, `createComputePipelineFromAsync` | nothing yet, for the same reason |
 | `RenderBundleDescriptor.checkFeatures` | `createRenderBundleEncoder`, once `renderBundles` is granted | nothing yet; a bundle's view mask, when it comes, asks `multiview` |
 | `RenderPassDescriptor.checkFeatures` | `beginRenderPass` | `renderToArrayLayer`, `renderToMipLevel`, `occlusionQuery`, `timestampQuery`, `multiview` for a `viewMask`, `exactIntegerClear` for an integer clear with a channel past 2^24; and an `ArgumentError` for a clear whose `ClearColorKind` is not its target format's |
@@ -544,7 +564,7 @@ last one and throws a `DeviceResourceException`, since a limit is not a
 feature. What a descriptor cannot know (which formats a device holds,
 whether it creates general textures at all) is the device's to refuse.
 
-The three with nothing to ask yet are there since 1.0.0-rc.2 because a
+The hooks with nothing to ask yet are there since 1.0.0-rc.2 because a
 backend that overrides `createPipelineFrom` or `createRenderBundleEncoder`
 calls nothing else of the HAL a minor could teach about a new field: without
 the call, a 1.0 backend would build a pipeline without specialisation
@@ -650,6 +670,13 @@ split is a type-level guard: a contributor drawing into somebody else's pass
 is handed a `PassEncoder` and cannot submit it. Passes execute in submission
 order.
 
+**The provoking vertex is unstated.** Which vertex of a primitive supplies
+a `flat` varying is undefined in 1.0 unless the primitive's vertices agree
+on it (WebGPU and Metal take the first, WebGL2 and Vulkan's default the
+last). A shader that writes one value per primitive writes it on every
+vertex of the primitive. A later guarantee arrives with a feature and a
+`PassState` field, as the growth table says.
+
 ### `PassEncoder`
 
 Members without a body: the setters `setViewport` (a `PassViewport`: a
@@ -675,7 +702,7 @@ Members with a body, and the feature their default refuses with:
 | `executeBundles(List<RenderBundle>)` | `renderBundles` |
 | `bindStorageBuffer`, `bindStorageTexture` | `renderStageStorage` |
 | `bindUniformBytes(ShaderHandle, String, ByteData)` | `uniformBytes` |
-| `bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})` | `uniformBuffers`; a null size is the rest of the buffer, and the range covers at least the block's declared size, rounded up by the backend where its API needs it; no backend overrides it yet |
+| `bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})` | `uniformBuffers`; a null size is the rest of the buffer, and the range covers at least the block's declared size, rounded up by the backend where its API needs it; WebGPU binds the buffer with the offset as the block's dynamic offset (a material's own blocks packed into one binding are refused there, filled by `bindUniformBytes` instead), WebGL2 by `bindBufferRange` |
 | `setBlendColor(LinearColor)` | `blendConstant` (the alpha pair the constant feeds is `blendConstantAlpha`) |
 | `setColorWriteMask(ColorWriteMask, {attachment})` | `colorWriteMask` |
 | `setDepthBias(DepthBias)` | `depthBias` |
@@ -827,7 +854,7 @@ layer and the backends. `place(step:, accepts:)` goes to the first executor
 with compute that `accepts` the step, or refuses with
 `ComputePlacementException` (`ComputeRefusalReason`: `noExecutor`,
 `kernelRefused`, `notPlaced`; `placementUnavailable` is kept for old
-switches and no longer given). `DeviceRegistry.addComputeDevice(placement,
+switches through 1.x and no longer given). `DeviceRegistry.addComputeDevice(placement,
 name, open)` registers a sidecar or CPU device; `DeviceRegistry.open`
 attaches the registry's compute to every device it opens, and
 `DeviceRegistry.adopt(device)` to one opened another way, each opened the
@@ -888,7 +915,9 @@ structures) arrives as one more defaulted field.
 
 A `ShaderBundle` is a name, the `sdk` a compiled section was built with, the
 `stages` it claims (`ShaderBundleStage`: name and kind) and one section per
-backend that needs one. `encode` writes, `decode` reads, little-endian
+backend that needs one. `ShaderBundleStage(fragment:)` and its `fragment`
+field are the form from before kinds existed, kept for 1.x beside `kind`
+(which they agree with); new code passes `kind:`. `encode` writes, `decode` reads, little-endian
 throughout: the magic `F3SB`, the version word, the header strings, each
 stage as a string and its kind's code, and each section as a string id, a
 length and the bytes. Version 2 writes a stage's kind as its code; version 1
@@ -907,6 +936,14 @@ a rebuild.
 | `flutter3d.stamp` | the build and `doctor` | the `EngineBundleStamp` |
 | `d3d12` (`ShaderBundle.d3d12Section`) | nothing yet: reserved for a Direct3D 12 backend | DXIL or HLSL with each name's register and space, when it has a writer; none today |
 | a backend's own | that backend | whatever its `MaterialCompiler` writes; no two backends share one |
+
+**`sdk` and `compiledFor` are the Impeller toolchain's.** `sdk` is the
+Dart token of the `impellerc` that wrote the `impeller` section, and
+`compiledFor` compares that alone; no other section is checked against it.
+Every other section carries its own toolchain and version inside its
+payload, as `webgpu` versions its document, and a `d3d12` writer, when it
+comes, does the same. The engine's revision is the `flutter3d.stamp`
+section's, not the header's.
 
 `EngineBundleStamp` (in `flutter3d_shaders`) is what the engine's own bundle
 carries besides its compiled sections: the Dart (`dart`) and the Flutter
@@ -927,16 +964,23 @@ default), `isSectionWrittenByBuild` (false), and
 hands a backend SPIR-V and text for a `ShaderTarget` (`spirv`, `wgsl`, `msl`,
 `hlsl`, `glsl`), with glslang and naga on the machine.
 
-**Today and in rc.2.** `RuntimeShaders` asks the registered compiler of the
-backend the game runs on. `runShaderBuild(registry:)` asks every compiler it
-holds for a backend from outside for its section of the engine's bundle and
-of each material's. In 1.0.0-rc.1 **no shipped path hands `runShaderBuild` a
-registry** (the build hook, `flutter3d shaders` and `material_build.dart` call
-it without one), so a backend from outside reaches the engine's stages by
-shipping its section in a bundle of its own, by compiling at run time, or
-through a tool of its own that calls `runShaderBuild(registry:)`. Discovering
-compilers from a marker the `--kind backend` template writes into the
-pubspec is planned for rc.3. CONTRACTS, ["A backend's material compiler"](../../docs/CONTRACTS.md#a-backends-material-compiler),
+**How a compiler from outside is found.** `RuntimeShaders` asks the
+registered compiler of the backend the game runs on. The build finds the
+rest itself: a backend package declares its compiler under
+`flutter3d_backend:` in its pubspec (`backend`, its `backendId`; `section`,
+its `bundleSection`; `compiler`, a Dart file that runs it through
+`runMaterialCompiler`), which the `--kind backend` template writes. The
+build (`runShaderBuild`, behind the build hook and `flutter3d shaders`, and
+`runMaterialBuild`) discovers those markers among the project's
+dependencies (`PluginDiscovery.backendCompilers`) and runs each compiler as
+a process against the project's package config
+(`ProcessMaterialCompiler` in `flutter3d_build`), so the build never
+imports a backend it has never heard of. Each is asked for its section of
+the engine's bundle and of every material's. `runShaderBuild(registry:)`
+still takes a registry of its own, which replaces discovery, for a tool
+that holds the compilers in process. A backend may also ship its section
+in a bundle of its own, or compile at run time (`compilesAtRunTime`).
+CONTRACTS, ["A backend's material compiler"](../../docs/CONTRACTS.md#a-backends-material-compiler),
 has the details.
 
 ### The shader ABI
@@ -1206,7 +1250,7 @@ What each reports, at this commit. "if …" is decided when the device opens;
 | `textureCopy` | yes | yes | yes | no | no |
 | `textureWrites` | yes | yes | yes | yes | no |
 | `timestampQuery` | yes | if the timer extension counts timestamps | if adapter | no | no |
-| `uniformBuffers` | no | no | no | no | no |
+| `uniformBuffers` | no | yes | yes | no | no |
 | `uniformBytes` | no | yes | yes | yes | no |
 | `viewportBeyondTarget` | yes | yes | no | no | no |
 | `wireframe` | no | no | no | on Metal and Vulkan, not OpenGL ES | no |
@@ -1339,7 +1383,7 @@ the backend's and the shape is unchanged: an Agility SDK build exports
 | `depthBias` | the rasteriser state's bias (a PSO field), or `RSSetDepthBias` where `OPTIONS16.DynamicDepthBiasSupported` |
 | `depthBiasClamp` | always: `DepthBiasClamp` |
 | `colorWriteMask` | always: `RenderTargetWriteMask` |
-| `depthClamp` | always: `DepthClipEnable` false clamps to the viewport's depth range |
+| `depthClamp` | always: `DepthClipEnable` false clamps to the viewport's depth range. The constant names the effect, clamping depth instead of clipping it; its wire name, `depth-clip-control`, is WebGPU's feature that grants it. Both stay for 1.x |
 | `minMaxBlend` | always: `D3D12_BLEND_OP_MIN` and `_MAX` |
 | `dualSourceBlending` | always: the `SRC1` factors, on target zero |
 | `samplerCompare` | always: a comparison filter and `SampleCmp` |
@@ -1390,6 +1434,8 @@ the backend's and the shape is unchanged: an Agility SDK build exports
 | `presenterColorSpaces` (reserved) | a presenter's swap chain with `SetColorSpace1` (scRGB, HDR10) |
 | `workGraphs` (reserved) | work graphs, `OPTIONS21.WorkGraphsTier`, a state object and `DispatchGraph` |
 | `samplerFeedback` (reserved) | `OPTIONS7.SamplerFeedbackTier`, `WriteSamplerFeedback` into a MinMip or MipRegionUsed map |
+| `floatReadback` (reserved) | always: `CopyTextureRegion` of a float texture into a readback heap, rows at 256-byte pitch |
+| `depthReadback` (reserved) | always: `CopyTextureRegion` of the depth plane of a typeless depth resource into a readback heap |
 
 ## Coverage and growth
 
@@ -1405,11 +1451,11 @@ declaration.
 | Multisampling | sample counts, resolve targets, `StoreAction.multisampleResolve`, `resolveTexture` in a transfer pass, alpha to coverage | depth and stencil resolve (`depthResolve` is reserved): a `DepthTarget` field with a default | none |
 | Transient and tile memory | `StorageMode.deviceTransient`, load and store actions per attachment | subpasses and input attachments: descriptor fields and a feature | none |
 | Sparse, aliased and heap memory | none; allocation is the backend's | new members with refusing defaults, a `TextureUsage` bit and a feature | none |
-| Formats | eight-bit, half and full float, integer, packed, BC1, BC3, BC5, BC7, ETC2, ASTC 4x4 and 8x8 (LDR and HDR), depth and stencil; `textureFormatSupport` per format | 16-bit normalised and small integer formats, BC4, BC6H, EAC and other ASTC block sizes: `TextureFormat` constants with new indices; half and packed vertex formats: `VertexFormat` constants; 8-bit indices: an `IndexType` constant | none |
+| Formats | eight-bit, half and full float, integer, packed, BC1, BC3, BC5, BC7, ETC2, ASTC 4x4 and 8x8 (LDR and HDR), depth and stencil; `textureFormatSupport` per format | 16-bit normalised and small integer formats, BC4, BC6H, EAC and other ASTC block sizes: `TextureFormat` constants with new indices; half and packed vertex formats: `VertexFormat` constants, each with a `DeviceFeature` naming it (or its family) that `PipelineDescriptor.checkFeatures` asks, since a 1.0 backend cannot be assumed to read one; 8-bit indices: an `IndexType` constant | none |
 | Samplers | filters, address modes, anisotropy (clamped), comparison, level clamps, a border colour per axis (`clampToBorder`) | a level-of-detail bias, a min or max reduction, a mirrored clamp: `SamplerDescriptor` fields with defaults, `SamplerAddressMode` constants, features; a sampler bound apart from its texture: an encoder member with a default and a `StageBindings` field | none |
 | Pipeline state | a stage pair and a vertex layout per pipeline; raster, depth, stencil and blend state set on the pass; `PassState`, with a field for every setter, for a backend that builds state objects | a sample mask, a provoking vertex: setters with defaults and `PassState` fields | none: the colour write mask, depth bias, depth clamp and alpha to coverage joined `PassState` before the freeze |
 | Pipeline compilation | `createPipelineFrom` and `createComputePipelineFrom` with their descriptors, the async twins, `pipelineRefusals` | a pipeline cache to save and load, a warm-up hint of the pass state: `PipelineDescriptor` fields with defaults, and members with defaults where the cache is the device's | none |
-| Specialisation and constants | uniform blocks by member name, uniform bytes (`uniformBytes`), a buffer range bound as a block (`bindUniformBuffer`, `uniformBuffers`, refused by every backend so far) | specialisation constants: a `PipelineDescriptor` field whose default body refuses a non-empty set by a feature; dynamic offsets: a `bindUniformBuffer` override; immediate data (`immediateData` is reserved) with `maxImmediateDataSize` already in `DeviceLimits` | none |
+| Specialisation and constants | uniform blocks by member name, uniform bytes (`uniformBytes`), a buffer range bound as a block (`bindUniformBuffer`, `uniformBuffers`, on WebGPU and WebGL2) | specialisation constants: a `PipelineDescriptor` field whose default body refuses a non-empty set by a feature; dynamic offsets: a `bindUniformBuffer` override; immediate data (`immediateData` is reserved) with `maxImmediateDataSize` already in `DeviceLimits` | none |
 | Binding model | by name per stage (`bindTexture`, `bindUniformBlock`, `bindStorageBuffer`, `bindStorageTexture`), reflected in `StageBindings` and `UniformMemberLayout` | bindless resources (`bindlessResources` is reserved) and binding kinds: `StageBindings` fields and encoder members with defaults | none |
 | Render passes | load and store actions, several colour targets, a depth-stencil target, read-only depth, rendering into a face, level or layer, multiview by `viewMask` with a fallback, render bundles; a viewport in doubles with a depth range (`PassViewport`); a clear colour of float, unsigned or signed integers (`ClearColor`) | variable rate shading (reserved), depth bounds (reserved) | none: the viewport and the clear colour took their shapes before the freeze |
 | Compute | dispatch, indirect dispatch, storage buffers and textures, workgroup limits, `subgroups`, `shaderF16`, three placements | a second queue (`asyncCompute` is reserved) as a `ComputePlacement` | none |
@@ -1501,13 +1547,13 @@ final class VulkanDevice extends GraphicsDevice {
     required int height,
   }) async => VulkanDevice._();
 
-  static const String id = 'vulkan';
+  static const BackendId id = BackendId('vulkan');
 
   @override
   String get backendName => 'Vulkan';
 
   @override
-  String get backendId => id;
+  BackendId get backendId => id;
 
   // What the device is.
 
@@ -1779,7 +1825,7 @@ Registration registerVulkanBackend(DeviceRegistry<Object> registry) =>
       'Vulkan',
       (DeviceRequest request) =>
           VulkanDevice.open(width: request.width, height: request.height),
-      id: const BackendId('vulkan'),
+      id: VulkanDevice.id,
     );
 ```
 

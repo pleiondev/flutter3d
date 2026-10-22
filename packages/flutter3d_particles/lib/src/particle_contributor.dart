@@ -339,11 +339,27 @@ final class ParticleContributor extends PassContributor {
       ),
       vertexCount,
     );
-    encoder.bindIndexData(
-      ByteData.sublistView(_indices!, 0, indexCount),
-      IndexType.int32,
-      indexCount,
-    );
+    // 16-bit while the quads' vertices fit, so a device without
+    // `indexUint32` draws particles; the system writes 32-bit indices, and
+    // they are narrowed into a scratch of the same length.
+    final wide = _indices!;
+    if (vertexCount <= 0xFFFF) {
+      final narrow = _shortIndices ??= Uint16List(wide.length);
+      for (var i = 0; i < indexCount; i++) {
+        narrow[i] = wide[i];
+      }
+      encoder.bindIndexData(
+        ByteData.sublistView(narrow, 0, indexCount),
+        IndexType.int16,
+        indexCount,
+      );
+    } else {
+      encoder.bindIndexData(
+        ByteData.sublistView(wide, 0, indexCount),
+        IndexType.int32,
+        indexCount,
+      );
+    }
     encoder.bindUniformBlock(vertexShader, _infoBlock, <String, Float32List>{
       'view_projection': viewProjection.storage,
     });
@@ -540,6 +556,9 @@ final class ParticleContributor extends PassContributor {
   final vm.Vector3 _eye = vm.Vector3.zero();
   Float32List? _vertices;
   Uint32List? _indices;
+
+  /// [_indices] narrowed to 16 bits for a draw whose vertices fit them.
+  Uint16List? _shortIndices;
   final vm.Vector3 _right = vm.Vector3.zero();
   final vm.Vector3 _up = vm.Vector3.zero();
   final vm.Vector3 _forward = vm.Vector3.zero();

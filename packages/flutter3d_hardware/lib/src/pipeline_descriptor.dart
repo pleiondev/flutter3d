@@ -62,7 +62,15 @@ final class PipelineDescriptor {
   /// structure rule holds them to it), so that a field a minor adds with its
   /// feature is refused by a backend written before it rather than ignored.
   /// [backend] names the backend as a person would.
-  void checkFeatures(DeviceFeatures features, {required String backend}) {}
+  ///
+  /// Asks each buffer of [layout] through `BufferLayout.checkFeatures`
+  /// (since 1.0.0-rc.2), so a vertex format a minor adds with its feature is
+  /// refused here too.
+  void checkFeatures(DeviceFeatures features, {required String backend}) {
+    for (final buffer in layout?.buffers ?? const <BufferLayout>[]) {
+      buffer.checkFeatures(features, backend: backend);
+    }
+  }
 
   /// Equal when every field is: the same stages, the same layout object and
   /// the same label. A layout compares by identity, as the engine's caches

@@ -94,6 +94,10 @@ List<Rule> get allRules => <Rule>[
     run: halKeepsItsShapes,
   ),
   (
+    name: 'a wrapper device forwards the whole contract',
+    run: wrappersForwardTheContract,
+  ),
+  (
     name: 'every feature added in 1.0 has a check that compares its output',
     run: everyFeatureComparesItsOutput,
   ),
@@ -620,6 +624,10 @@ List<Rule> get allRules => <Rule>[
     ),
   ),
   (name: 'a callback name has one shape', run: _callbackShapes),
+  (
+    name: 'a problem is handed over as an Issue, not a string',
+    run: _messageCallbacks,
+  ),
   (
     name: 'an amount of light names its photometric unit',
     run: () => _namingRule(
@@ -5419,8 +5427,9 @@ List<Finding> _computeEncodersCheck() {
   return found;
 }
 
-/// The overrides of [descriptorCreators] that hand the descriptor to
-/// another device which checks it, keyed `path Class.member`, with why.
+/// The overrides of [descriptorCreators] and [descriptorTakers] that hand
+/// the descriptor to another device or encoder which checks it, keyed
+/// `path Class.member`, with why.
 const Map<String, String> delegatingDescriptorCreators = <String, String>{
   'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createPipelineFrom':
       'records the call and hands the descriptor to the inner device, which '
@@ -5437,6 +5446,28 @@ const Map<String, String> delegatingDescriptorCreators = <String, String>{
   'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createRenderBundleEncoder':
       'records the call and hands the descriptor to the inner device, which '
       'checks it',
+  // W4 (1.0.0-rc.2): the encoder members that take a copy location or an
+  // indexed draw, `descriptorTakers`.
+  'flutter3d_hardware/lib/src/trace/recording_device.dart _RecordingEncoder.drawIndexed':
+      'records the draw, or hands one with a base vertex to the inner '
+      'encoder, which checks it; either way the inner encoder draws it',
+  'flutter3d_hardware/lib/src/trace/recording_device.dart _RecordingEncoder.multiDraw':
+      'hands the draws to the inner encoder, which checks them',
+  'flutter3d_core/lib/src/engine/render/depth_turn.dart DepthTurningEncoder.drawIndexed':
+      'a renderer wrapper that hands the draw to the backend pass, which '
+      'checks it',
+  'flutter3d_core/lib/src/engine/render/depth_turn.dart DepthTurningEncoder.multiDraw':
+      'a renderer wrapper that hands the draws to the backend pass, which '
+      'checks them',
+  'flutter3d_impeller/lib/src/gpu_transfer_encoder.dart GpuTransferEncoder.copyTextureToTexture':
+      'refuses every copy by its feature, which Impeller never lists; reads '
+      'no location',
+  'flutter3d_impeller/lib/src/gpu_transfer_encoder.dart GpuTransferEncoder.copyBufferToTexture':
+      'refuses every copy by its feature, which Impeller never lists; reads '
+      'no location',
+  'flutter3d_impeller/lib/src/gpu_transfer_encoder.dart GpuTransferEncoder.copyTextureToBuffer':
+      'refuses every copy by its feature, which Impeller never lists; reads '
+      'no location',
 };
 
 /// **A backend that creates from a pipeline or bundle descriptor checks
@@ -5446,7 +5477,9 @@ const Map<String, String> delegatingDescriptorCreators = <String, String>{
 /// its feature reaches a backend written before it, which otherwise builds
 /// the pipeline or records the bundle without it. An override that only
 /// throws refuses every descriptor already; [delegatingDescriptorCreators]
-/// lists the ones that hand the descriptor on, with why.
+/// lists the ones that hand the descriptor on, with why. Since 1.0.0-rc.2
+/// the same holds for the encoder members in [descriptorTakers]: a copy
+/// asks each `TextureCopyLocation`, an indexed draw each `IndexedDraw`.
 ///
 /// Mutation: take `checkFeatures` out of the CPU device's
 /// `createRenderBundleEncoder`, and this names
@@ -5459,9 +5492,11 @@ List<Finding> _descriptorCreatorsCheck() {
     if (!lib.existsSync()) continue;
     for (final file in dartFilesIn(lib)) {
       final path = '$name/lib/${relative(file, lib)}';
-      for (final member in uncheckedDescriptorOverridesIn(
-        file.readAsStringSync(),
-      )) {
+      final source = file.readAsStringSync();
+      for (final member in <String>[
+        ...uncheckedDescriptorOverridesIn(source),
+        ...uncheckedDescriptorOverridesIn(source, members: descriptorTakers),
+      ]) {
         final key = '$path $member';
         if (delegatingDescriptorCreators.containsKey(key)) {
           listed.add(key);
@@ -7147,14 +7182,17 @@ List<Finding> _vocabulariesGrowWithVersion() {
 ///
 /// **Tagging a release records the base**
 /// (`dart run api_snapshot:abi_base v1.0.0-rc.1`), so the promise starts where the release
-/// does. A base recorded from the working tree is the release candidate's
-/// before its tag, and holds nothing here; once it names a tag, a base
-/// edited by hand afterwards is caught. A clone without the tag says
-/// nothing: the tag is the one witness.
+/// does. A base recorded from the working tree holds only before the
+/// first `v1.*` tag; once one exists it is refused, since a base is a
+/// published tag's. Once it names a tag, a base edited by hand afterwards
+/// is caught. A clone without the tag says nothing: the tag is the one
+/// witness.
 ///
 /// A file the tag never had (the vocabularies, which arrived after rc.1)
 /// is written from the tag's own parser in a checkout of it, and its base
-/// says so on its first line; there is no tag file to hold it to.
+/// says so on its first line ("which has no vocabulary file"); there is no
+/// tag file to hold it to, and a base naming a tag that lacks the file
+/// without saying so is refused.
 ///
 /// **A break named in `abiBaseBreaks` is still a difference.** An entry
 /// whose line the base and the package's file now agree on, or that
@@ -7178,6 +7216,23 @@ List<Finding> _abiBasesAreTheTags() {
     }
   }
 
+  final Set<String> tags;
+  try {
+    final listed = Process.runSync('git', <String>[
+      'tag',
+      '--list',
+      'v1.*',
+    ], workingDirectory: root);
+    tags = listed.exitCode == 0
+        ? (listed.stdout as String)
+              .split('\n')
+              .where((String t) => t.isNotEmpty)
+              .toSet()
+        : const <String>{};
+  } on ProcessException {
+    return const <Finding>[];
+  }
+
   return <Finding>[
     for (final MapEntry(key: path, value: name) in _abiBaseFiles.entries)
       if (File('$root/tool/api/abi_base/$name') case final base
@@ -7185,6 +7240,7 @@ List<Finding> _abiBasesAreTheTags() {
         for (final problem in abiBaseProblems(
           base: base.readAsStringSync(),
           atTag: (String tag) => atTag(tag, path),
+          tags: tags,
         ))
           Finding('tool/api/abi_base/$name', problem),
     for (final MapEntry(key: path, value: name) in _abiBaseFiles.entries)
@@ -8896,12 +8952,13 @@ List<Finding> _edgesHaveFakes() {
 /// uses the fake [edgeFakes] names for it.
 ///
 /// **Which registries.** The plugin API's, those [hookParametersAllowed]
-/// exempts as "a registry the engine implements": their calls grow by optional named
-/// parameters in a minor, which every caller leaves out and every override
-/// must add. A double written in a test breaks at that minor, as sixteen
-/// did when `LoopRegistry.addSystem` gained `reads:` and `writes:`; the
-/// fake in `package:flutter3d_plugin_api/testing.dart` takes the parameter
-/// in the same release.
+/// exempts as "a registry the engine implements": their calls grow by
+/// optional named parameters in a minor, which every caller leaves out and
+/// every override must add. A double written in a test breaks at that minor,
+/// as sixteen did when `LoopRegistry.addSystem` gained `reads:` and
+/// `writes:` (it grows by a field of `SystemSettings` since, which breaks
+/// nobody); the fake in `package:flutter3d_plugin_api/testing.dart` takes
+/// the parameter in the same release.
 ///
 /// Mutation: write `final class _Loop extends LoopRegistry` in any test,
 /// and this names it.
@@ -9135,8 +9192,10 @@ List<Finding> _hooksTakeSomething() {
 
 /// `PluginApiVersion.current` moved since the last 1.x release when the
 /// surface a plugin is written against grew or broke: the packages
-/// [pluginApiPackages] names whole, and every registry a plugin is handed
-/// elsewhere.
+/// [pluginApiPackages] names whole, every registry a plugin is handed
+/// elsewhere, and every hook and context object elsewhere: the types
+/// `hookContextTypes` lists and the hook table of the plugin API's API.md
+/// names (`RenderNode`, `FrameGraphBuilder`, `ModelDecodeContext`, …).
 ///
 /// **What the number is for.** A plugin declares the plugin API it was
 /// written against, and `PluginApiVersion.refusalOn` refuses it where the
@@ -9179,10 +9238,15 @@ List<Finding> _pluginApiVersionMoves() {
   final was = pluginApiVersionIn(released['flutter3d_plugin_api'] ?? '');
   final now = pluginApiVersionIn(current['flutter3d_plugin_api'] ?? '');
   if (was == null || now == null || was != now) return const <Finding>[];
+  final apiMd = File('${root.path}/packages/flutter3d_plugin_api/API.md');
   final changes = pluginApiChanges(
     released: released,
     current: current,
     whole: pluginApiPackages,
+    hooks: <String>{
+      ...hookContextTypes.keys,
+      if (apiMd.existsSync()) ...pluginHookTableTypes(apiMd.readAsStringSync()),
+    },
   );
   if (changes.isEmpty) return const <Finding>[];
   return <Finding>[
@@ -9487,6 +9551,51 @@ List<Finding> _callbackShapes() {
           'tool/structure/repository.dart',
           '`callbackShapeAllowed` names `$name`, which has one shape now: '
               'take the entry out',
+        ),
+      );
+    }
+  }
+  return found;
+}
+
+/// No published `on…` parameter or field is a `void Function(String …)`,
+/// less what [messageCallbackAllowed] excuses with its reason
+/// ([messageCallbacksIn]); an excuse nothing needs is a finding too.
+///
+/// **One way to hand over a problem that does not stop the call.** The
+/// decision for 1.0 is that a non-fatal warning goes through `IssueSink`
+/// alone; the device registry's openers still handed a fallback over as a
+/// string, so a host's one sink could not take it, and a string frozen in
+/// a signature at 1.0 stays one for 1.x.
+///
+/// Mutation: give `DeviceRegistry.open` an `onWarning` typed
+/// `void Function(String message)?`, regenerate the snapshot, and the rule
+/// names it.
+List<Finding> _messageCallbacks() {
+  final found = <Finding>[];
+  final used = <String>{};
+  for (final MapEntry(key: package, value: snapshot)
+      in _publishedSnapshots.entries) {
+    for (final problem in messageCallbacksIn(snapshot)) {
+      if (messageCallbackAllowed.containsKey(problem.subject)) {
+        used.add(problem.subject);
+        continue;
+      }
+      found.add(
+        Finding(
+          'packages/$package/api/$package.api',
+          '`${problem.subject}` ${problem.what}',
+        ),
+      );
+    }
+  }
+  for (final name in messageCallbackAllowed.keys) {
+    if (!used.contains(name)) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          '`messageCallbackAllowed` names `$name`, which no published '
+              'callback hands a string any more: take the entry out',
         ),
       );
     }

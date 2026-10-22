@@ -374,7 +374,7 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindStorageBuffer(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     StorageBuffer buffer, {
     int offsetInBytes = 0,
@@ -422,8 +422,8 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindTexture(
-    ShaderHandle stage,
-    String name,
+    ShaderHandle shader,
+    String slot,
     TextureHandle texture, {
     SamplerDescriptor? sampler,
   }) {
@@ -432,7 +432,7 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
     if (pipeline == null) return false;
     // A kernel's texture has no sampler slot: the view alone is bound.
     for (final loaded in pipeline.shader.stage.loadedTextures) {
-      if (loaded.name != name) continue;
+      if (loaded.name != slot) continue;
       _keys.remove(WebGpuBindingSlot(loaded.group, loaded.binding));
       _bound[WebGpuBindingSlot(
         loaded.group,
@@ -444,26 +444,26 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
       return true;
     }
     final declared = pipeline.shader.stage.textures.where(
-      (WebGpuSampler t) => t.name == name,
+      (WebGpuSampler t) => t.name == slot,
     );
     if (declared.isEmpty) return false;
-    final slot = declared.first;
-    final options = webgpuSamplerForSlot(slot, sampler);
+    final sampled = declared.first;
+    final options = webgpuSamplerForSlot(sampled, sampler);
     final backend = texture.backend as WebGpuTexture;
-    _keys.remove(WebGpuBindingSlot(slot.group, slot.textureBinding));
+    _keys.remove(WebGpuBindingSlot(sampled.group, sampled.textureBinding));
     _bound[WebGpuBindingSlot(
-      slot.group,
-      slot.textureBinding,
+      sampled.group,
+      sampled.textureBinding,
     )] = GPUBindGroupEntry.textureView(
-      binding: slot.textureBinding,
+      binding: sampled.textureBinding,
       resource: backend.sampledView,
     );
-    _keys.remove(WebGpuBindingSlot(slot.group, slot.samplerBinding));
+    _keys.remove(WebGpuBindingSlot(sampled.group, sampled.samplerBinding));
     _bound[WebGpuBindingSlot(
-      slot.group,
-      slot.samplerBinding,
+      sampled.group,
+      sampled.samplerBinding,
     )] = GPUBindGroupEntry.sampler(
-      binding: slot.samplerBinding,
+      binding: sampled.samplerBinding,
       resource: _samplerFor(options),
     );
     return true;
@@ -471,7 +471,7 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindStorageTexture(
-    ShaderHandle stage,
+    ShaderHandle shader,
     String name,
     TextureHandle texture, {
     int mipLevel = 0,
@@ -516,13 +516,15 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
 
   @override
   bool bindUniformBlock(
-    ShaderHandle stage,
-    String block,
+    ShaderHandle shader,
+    String blockName,
     Map<String, Float32List> members,
   ) {
     final pipeline = _pipeline;
     if (pipeline == null) return false;
-    final declared = pipeline.shader.stage.blocks.where((b) => b.name == block);
+    final declared = pipeline.shader.stage.blocks.where(
+      (b) => b.name == blockName,
+    );
     if (declared.isEmpty) return false;
     final b = declared.first;
     final data = Float32List(b.sizeInBytes ~/ 4);
@@ -530,7 +532,7 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
       final member = b.members.where((m) => m.name == name);
       if (member.isEmpty) {
         throw StateError(
-          'uniform block "$block" has no member "$name" in compute stage '
+          'uniform block "$blockName" has no member "$name" in compute stage '
           '"${pipeline.shader.name}"',
         );
       }
@@ -545,18 +547,20 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
   }
 
   @override
-  bool bindUniformBytes(ShaderHandle stage, String block, ByteData bytes) {
+  bool bindUniformBytes(ShaderHandle shader, String blockName, ByteData bytes) {
     _features.require(DeviceFeature.uniformBytes, backend: _backend);
     final pipeline = _pipeline;
     if (pipeline == null) return false;
-    final declared = pipeline.shader.stage.blocks.where((b) => b.name == block);
+    final declared = pipeline.shader.stage.blocks.where(
+      (b) => b.name == blockName,
+    );
     if (declared.isEmpty) return false;
     final b = declared.first;
     if (bytes.lengthInBytes > b.sizeInBytes) {
       throw ArgumentError.value(
         bytes.lengthInBytes,
         'bytes',
-        'is longer than the ${b.sizeInBytes}-byte block "$block"',
+        'is longer than the ${b.sizeInBytes}-byte block "$blockName"',
       );
     }
     // Zero-padded to the block's size, which is the binding's minimum.

@@ -25,7 +25,7 @@ final class WgpuBackend
   static const WgpuBackend vulkan = WgpuBackend._('vulkan')
 
 abstract final class WgpuSidecar
-  static Future<GraphicsDevice> open({WgpuBackend? backend, bool fallbackAdapter = false})
+  static Future<GraphicsDevice> open({WgpuBackend? backend, bool fallbackAdapter = false, DeviceRequest? request})
   static NativeHandle? metalTextureOf(GraphicsDevice device, TextureHandle texture)
   static String? adapterName(GraphicsDevice device)
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device)

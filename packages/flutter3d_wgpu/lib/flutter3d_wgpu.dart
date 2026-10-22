@@ -43,10 +43,20 @@ abstract final class WgpuSidecar {
   /// Throws [DeviceUnavailableException] saying why where there is none:
   /// the browser, a build without wgpu-native, no adapter on what was
   /// asked. Throws an [ArgumentError] for [WgpuBackend.other].
+  ///
+  /// [request] reaches wgpu-native: its power preference picks the adapter
+  /// (the API's default for none and for no request; before 1.0.0-rc.2 the
+  /// discrete GPU was asked for whatever was wanted), `validation` switches
+  /// on the API's validation layer, and `label` names the device.
   static Future<GraphicsDevice> open({
     WgpuBackend? backend,
     bool fallbackAdapter = false,
-  }) => openSidecar(backend: backend, fallbackAdapter: fallbackAdapter);
+    DeviceRequest? request,
+  }) => openSidecar(
+    backend: backend,
+    fallbackAdapter: fallbackAdapter,
+    request: request,
+  );
 
   /// The `MTLTexture` behind [texture], a texture the sidecar [device] made,
   /// as a [NativeHandle] another Metal device could import; null off Metal

@@ -7,7 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter3d_core/formats.dart';
 import 'package:flutter3d_core/geometry.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show LightType, MaterialParameters;
+    show Issue, IssueSink, LightType, MaterialParameters, Severity;
 import 'package:flutter3d_hardware/backend.dart' show SynchronousBufferReadback;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
@@ -176,6 +176,87 @@ const String _kAoTextureSlot = 'ao_texture';
 const String _kLutTextureSlot = 'lut_texture';
 const String _kContactShadowTextureSlot = 'contact_shadow_texture';
 
+/// The engine stages [Renderer.create] requires: the set a 1.0 bundle
+/// carries, frozen for 1.x.
+///
+/// **A stage the engine adds in a minor is not in it, and never will be.**
+/// The HAL promises a backend built against 1.0 keeps working through every
+/// 1.x minor, and that backend's bundle has the 1.0 stages and no later
+/// one. So a later stage is resolved through [_rendererStage] as optional:
+/// a library without it gets null, the feature that stage draws is off, and
+/// one warning names it — the pattern the debug twins (`<stage>Debug`)
+/// already follow. `renderer_stage_growth_test.dart` holds every
+/// `require` in this file to this set.
+const Set<String> _rendererStages10 = <String>{
+  'MeshVertex',
+  'MeshSkinnedVertex',
+  'MeshInstancedVertex',
+  'MeshLightmappedVertex',
+  'DebugLineVertex',
+  'DebugLine',
+  'FullscreenVertex',
+  'BloomThreshold',
+  'BloomDownsample',
+  'BloomUpsample',
+  'Composite',
+  'Fxaa',
+  'Reflections',
+  'Ssao',
+  'ContactShadow',
+  'ContactShadowResolve',
+  'CameraVelocity',
+  'Velocity',
+  'VelocityVertex',
+  'VelocitySkinnedVertex',
+  'VelocityInstancedVertex',
+  'Reactive',
+  'TemporalResolve',
+  'TemporalAccumulate',
+  'SsaoBlur',
+  'LightShafts',
+  'VolumetricFog',
+  'VolumetricFogUpsample',
+  'DepthOfField',
+  'VelocityTileMax',
+  'VelocityNeighborMax',
+  'MotionBlur',
+  'ViewportShade',
+  'OutlineMask',
+  'HighContrast',
+  'Decal',
+  'WboitResolve',
+  'SceneColorCopy',
+};
+
+/// Stage [name] from [library] for [Renderer.create], or null.
+///
+/// A stage of [_rendererStages10] the library lacks is refused with a
+/// [MissingShaderStageException] (D15: every 1.0 bundle carries it, so the
+/// library was not built by this flutter3d). Any later stage the library
+/// lacks answers null and is told to [onIssue] as one [Severity.warning]
+/// naming it, so the feature that stage draws is off and the rest of the
+/// frame draws.
+ShaderHandle? _rendererStage(
+  ShaderLibrary library,
+  String name, {
+  required String backend,
+  IssueSink? onIssue,
+}) {
+  final shader = library[name];
+  if (shader != null) return shader;
+  if (_rendererStages10.contains(name)) {
+    throw MissingShaderStageException.forStage(name, backend: backend);
+  }
+  onIssue?.call(
+    Issue(
+      'The shader library of $backend has no stage "$name", which the engine '
+      'added after 1.0; what it draws is off. Rebuild the bundle with this '
+      'flutter3d to turn it on.',
+    ),
+  );
+  return null;
+}
+
 /// Draws a [Scene] through one or more [CameraView]s.
 ///
 /// **A frame graph, compiled once per frame.** Every pass is a node that
@@ -306,18 +387,14 @@ final class Renderer with RenderServices {
         ? on.shaders
         : LayeredShaderLibrary(materials, on.shaders);
     final library = libraryOn(device);
-    ShaderHandle stage(GraphicsDevice on, String name) {
-      final shader = (identical(on, device) ? library : libraryOn(on))[name];
-      if (shader == null) {
-        // D15: every stage asked for here is one every bundle carries, so
-        // the refusal says the bundle was not built by this flutter3d.
-        throw MissingShaderStageException.forStage(
-          name,
-          backend: on.backendName,
-        );
-      }
-      return shader;
-    }
+    // Every stage asked for here is a 1.0 stage, which `_rendererStage`
+    // refuses a library without; a stage added in a minor is asked for
+    // through it as optional instead, and is null where it is missing.
+    ShaderHandle stage(GraphicsDevice on, String name) => _rendererStage(
+      identical(on, device) ? library : libraryOn(on),
+      name,
+      backend: on.backendName,
+    )!;
 
     // Each stage and each fallback with how to make it again, so a restored
     // device is answered by `recoverFromLoss` rather than a new renderer.
@@ -4892,7 +4969,7 @@ final class Renderer with RenderServices {
       ),
     );
     pass.bindVertexBuffer(_fullscreenTriangle, 3);
-    pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+    pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
 
     draw.textures.forEach((slot, texture) {
       pass.bindTexture(
@@ -6978,7 +7055,7 @@ final class Renderer with RenderServices {
         ),
       );
       pass.bindVertexBuffer(_fullscreenTriangle, 3);
-      pass.bindIndexBuffer(_identityIndices(3), IndexType.int32, 3);
+      pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
       pass.draw();
       pass.submit();
 
@@ -7233,7 +7310,7 @@ final class Renderer with RenderServices {
     encoder.bindVertexData(debugDraw.vertexBytes, vertexCount);
     encoder.bindIndexBuffer(
       _identityIndices(vertexCount),
-      IndexType.int32,
+      IdentityIndices.typeFor(vertexCount),
       vertexCount,
     );
     _lineInfo.viewProjection.setAll(0, viewProjection.storage);
@@ -7256,6 +7333,18 @@ final class Renderer with RenderServices {
 /// extension), so none of it is the renderer's API; a test imports
 /// `package:flutter3d_core/src/engine/render/renderer.dart` to reach it.
 extension RendererInternals on Renderer {
+  /// The engine stages a 1.0 bundle carries, which [Renderer.create]
+  /// refuses a library without; see [_rendererStages10].
+  static Set<String> get stages10 => _rendererStages10;
+
+  /// How [Renderer.create] resolves a stage; see [_rendererStage].
+  static ShaderHandle? stage(
+    ShaderLibrary library,
+    String name, {
+    required String backend,
+    IssueSink? onIssue,
+  }) => _rendererStage(library, name, backend: backend, onIssue: onIssue);
+
   /// The lights the last frame gathered and packed.
   LightBuffer get lights => _frameLights;
 

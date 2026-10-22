@@ -16,6 +16,10 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_shaders/kernel.dart';
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
+import 'package:flutter3d_wgpu/src/wgpu_bindings.dart'
+    show wgpuPowerHigh, wgpuPowerLow, wgpuPowerNone;
+import 'package:flutter3d_wgpu/src/wgpu_device.dart'
+    show WgpuComputeDevice, wgpuPowerCode;
 import 'package:test/test.dart';
 
 /// The backend a run asks for, by `F3D_WGPU_BACKEND` (`dx12`, `vulkan`,
@@ -250,5 +254,55 @@ void main() {
     }
     expect(executors.place(step: 'blur').placement, ComputePlacement.sidecar);
     executors.sidecar!.dispose();
+  });
+
+  test('a device wgpu loses is told on lost as unknown, once', () async {
+    // Mutation: drop the `_hearLoss` at `beginFrame` and in `debugLose`, or
+    // have f3d_wgpu_lost answer 0. The loss then reaches nobody, and a frame
+    // computes on a device that is gone. (wgpu-native v29 calls no lost
+    // callback for a destroy it was asked for; f3d_wgpu_lose calls the
+    // sidecar's as wgpu calls it for a driver's.)
+    final device = await _open();
+    if (device == null) return;
+    final losses = <DeviceLoss>[];
+    final heard = device.lost.listen(losses.add);
+    (device as WgpuComputeDevice).debugLose();
+    device.beginFrame();
+    await Future<void>.delayed(Duration.zero);
+    expect(losses.map((DeviceLoss l) => l.reason), <DeviceLossReason>[
+      DeviceLossReason.unknown,
+    ]);
+    expect(device.isLost, isTrue);
+    device.dispose();
+    await Future<void>.delayed(Duration.zero);
+    expect(losses.last.reason, DeviceLossReason.destroyed);
+    await heard.cancel();
+  });
+
+  test('a device request reaches the adapter', () async {
+    // Mutation: hand f3d_wgpu_open_on's high-performance again whatever the
+    // request says. The code then answers high for none.
+    expect(wgpuPowerCode(null), wgpuPowerNone);
+    expect(wgpuPowerCode(PowerPreference.none), wgpuPowerNone);
+    expect(wgpuPowerCode(PowerPreference.lowPower), wgpuPowerLow);
+    expect(wgpuPowerCode(PowerPreference.highPerformance), wgpuPowerHigh);
+    final GraphicsDevice device;
+    try {
+      device = await WgpuSidecar.open(
+        backend: _asked,
+        fallbackAdapter: _fallback,
+        request: const DeviceRequest.compute(
+          powerPreference: PowerPreference.lowPower,
+          validation: true,
+          label: 'sidecar under test',
+        ),
+      );
+    } on DeviceUnavailableException catch (refused) {
+      if (_asked != null) rethrow;
+      markTestSkipped('no wgpu sidecar here: ${refused.message}');
+      return;
+    }
+    expect(device.features.has(DeviceFeature.compute), isTrue);
+    device.dispose();
   });
 }

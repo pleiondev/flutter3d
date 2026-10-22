@@ -46,9 +46,12 @@ import 'texture.dart';
 /// format of a backend that has one, and because a swizzle is a layout rather
 /// than a conversion: the same four bytes in a different order.
 ///
-/// These are the formats every device reads back, unchanged in 1.x; a device
-/// reads back more where it reports a feature for it (`floatReadback`,
-/// `depthReadback`).
+/// These are the formats every device reads back, unchanged in 1.x, and
+/// `GraphicsDevice.readback` always answers RGBA8. Other formats do not
+/// arrive through it: they come with a new member taking a
+/// `TextureCopyLocation` and an extent, whose default body refuses, gated
+/// by `DeviceFeature.floatReadback` and `DeviceFeature.depthReadback`
+/// (reserved since 1.0.0-rc.2).
 const Set<TextureFormat> readbackFormats = <TextureFormat>{
   TextureFormat.r8g8b8a8UNormInt,
   TextureFormat.b8g8r8a8UNormInt,
@@ -58,9 +61,10 @@ const Set<TextureFormat> readbackFormats = <TextureFormat>{
 ///
 /// A separate message because the caller's next move is different: a caller
 /// with a half-float target has to draw it into an eight-bit one, and a caller
-/// with an sRGB target has the bytes already and only needs a view of the same
-/// texture in the `UNormInt` layout — a different mistake and a different fix,
-/// which the one message could not say.
+/// with an sRGB target has to decide which bytes it wants (the encoded ones or
+/// the linear values) and draw into a `UNormInt` target that holds them; the HAL has no texture views to reinterpret one in place — a
+/// different mistake and a different fix, which the one message could not
+/// say.
 const Set<TextureFormat> _srgbReadbackFormats = <TextureFormat>{
   TextureFormat.r8g8b8a8UNormIntSRGB,
   TextureFormat.b8g8r8a8UNormIntSRGB,
@@ -97,9 +101,9 @@ ScreenRect readbackRegionOf(TextureHandle texture, ScreenRect? region) {
       'texture',
       'is ${texture.format.name}, and a readback of an sRGB texture is not '
           'the same bytes on every backend: one hands back what is stored and '
-          'another is entitled to decode it to linear on the way out. Read '
-          'the texture back through its r8g8b8a8UNormInt or b8g8r8a8UNormInt '
-          'layout, and decode the bytes yourself if that is what you want',
+          'another is entitled to decode it to linear on the way out. Draw '
+          'it into an r8g8b8a8UNormInt or b8g8r8a8UNormInt target holding '
+          'the bytes you want, and read that back',
     );
   }
   if (!readbackFormats.contains(texture.format)) {

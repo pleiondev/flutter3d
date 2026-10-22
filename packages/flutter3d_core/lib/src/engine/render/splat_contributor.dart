@@ -834,7 +834,15 @@ final class SplatContributor extends PassContributor {
     frame.encoder
       ..setState(hashed ? _kHashedState : _kSplatState)
       ..bindVertexData(bytes, quads.vertexCount)
-      ..bindIndexBuffer(indices, IndexType.int32, quads.vertexCount)
+      ..bindIndexBuffer(
+        indices,
+        // The GPU sort writes 32-bit indices; the identity order is as wide
+        // as the cloud needs.
+        gpu != null
+            ? IndexType.int32
+            : IdentityIndices.typeFor(quads.vertexCount),
+        quads.vertexCount,
+      )
       ..bindBlock(vertexShader, _particleInfo);
 
     // **Fog, which both splat stages read and nothing bound.** An unbound
@@ -935,7 +943,9 @@ final class SplatContributor extends PassContributor {
         // The scene pass's own order, already marked drawn this frame.
         (_drewGpuOrder ? _gpu?.indices : null) ??
             _identityIndices.view(frame.device, quads.vertexCount),
-        IndexType.int32,
+        _drewGpuOrder && _gpu?.indices != null
+            ? IndexType.int32
+            : IdentityIndices.typeFor(quads.vertexCount),
         quads.vertexCount,
       )
       ..bindBlock(vertexShader, _particleInfo);

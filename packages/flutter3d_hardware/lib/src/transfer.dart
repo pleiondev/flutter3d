@@ -48,6 +48,18 @@ final class TextureCopyLocation {
 
   /// The layer, cube face or 3D slice.
   final int z;
+
+  /// Throws `UnsupportedCapabilityException` when a field needs a feature
+  /// [features] lacks. Nothing does at 1.0.0, so it throws nothing yet.
+  ///
+  /// **The hook a later field's feature is asked through** (since
+  /// 1.0.0-rc.2), as `PipelineDescriptor.checkFeatures` is: every backend in
+  /// the repository calls it for each location a copy takes, a structure
+  /// rule holds them to it, and an outside backend owes the same call, so a
+  /// field a minor adds with its feature (an aspect, say) is refused by a
+  /// backend written before it rather than ignored. [backend] names the
+  /// backend as a person would.
+  void checkFeatures(DeviceFeatures features, {required String backend}) {}
 }
 
 /// Records copies; [submit] hands them to the queue.

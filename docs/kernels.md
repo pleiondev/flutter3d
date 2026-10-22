@@ -26,9 +26,9 @@ compute Scale {
 }
 ```
 
-- `kernel 1` is the language version. Leave it out and the source is read as
-  the current version; a source newer than the build reading it is refused
-  with both numbers.
+- `kernel 1` is the language version. Leave it out and the source is version
+  1, whatever the build reading it is; a source newer than the build reading
+  it is refused with both numbers.
 - `workgroup x, y, z;` is how many invocations a workgroup runs. A dispatch of
   `n` workgroups along x runs `64 × n` invocations here, so every kernel
   checks its index against the data (`if i >= len(values) { return; }`).
