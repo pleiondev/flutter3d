@@ -5,8 +5,8 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3196 places,
-375 of them left to you; 393 are backend internals no application called.
+only in a major version. To get there, and on to this release, the API changed in 3195 places,
+376 of them left to you; 393 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
 `flutter3d_build/lib/migrations/`, so they agree about what
@@ -225,7 +225,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 1101 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 67 by hand: 491 `dart fix`, 292 `migrate`, 67 by hand, 231 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
+*Generated from `flutter3d_build/lib/migrations/` — 1100 entries from 1.0.0-rc.1 to the release after 1.0.0-rc.1, 68 by hand: 489 `dart fix`, 292 `migrate`, 68 by hand, 231 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`
 
@@ -298,9 +298,8 @@ carried out:
 - <a id="app-Scene3D-onSceneCreated-field"></a>**`Scene3D.onSceneCreated`** (`dart fix`). `Scene3D.onSceneCreated` is `Scene3D.onCreated`.
 - <a id="app-SceneSurface"></a>**`SceneSurface`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged. Its hook before a draw is renamed by the two entries after this one.
 - <a id="app-SceneSurface-SceneSurface-onBeforeDraw"></a>**`SceneSurface.SceneSurface`** (`dart fix`). A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
-- <a id="app-SceneSurface-new-onFrameDrawn"></a>**`SceneSurface.SceneSurface`** (`dart fix`). `SceneSurface(onFrame: …)` is `SceneSurface(onFrameDrawn: …)`, the same callback.
 - <a id="app-SceneSurface-onBeforeFrame"></a>**`SceneSurface.onBeforeFrame`** (`dart fix`). `SceneSurface.onBeforeFrame` is `SceneSurface.onBeforeDraw`. A surface's hook before each draw is `onBeforeDraw`: `onBeforeFrame` is the views' and is handed the engine's frame. The same callback, called at the same moment.
-- <a id="app-SceneSurface-onFrame-onFrameDrawn"></a>**`SceneSurface.onFrame`** (`dart fix`). `SceneSurface.onFrame` is `SceneSurface.onFrameDrawn`. A surface's callback after each frame it draws is `onFrameDrawn`, handed the same `FrameInfo`: `onFrame` is a view's, handed the engine's `EngineFrame`.
+- <a id="app-SceneSurface-onFrame-onFrameDrawn"></a>**`SceneSurface.onFrame`** (by hand). A surface's callback after each frame it draws is `onFrameDrawn`, handed the same `FrameInfo`: write `onFrameDrawn:` where you wrote `onFrame:`, and read `surface.onFrameDrawn`. `onFrame` is a view's, handed the engine's `EngineFrame`. A class of your own named `SceneSurface` needs nothing.
 - <a id="app-ViewSettings"></a>**`ViewSettings`** (nothing to do). Its views are typed `CameraView`, which `RenderView` is now; `dart fix` renames the type where code names it, and code that only passes the views on is unchanged. The view's own settings are `camera`, where they were `render`; the entries below rename them.
 - <a id="app-ViewSettings-new-camera"></a>**`ViewSettings.ViewSettings`** (`dart fix`). `ViewSettings(render: …)` is `ViewSettings(camera: …)`, the same `CameraViewSettings`.
 - <a id="app-ViewSettings-continuous"></a>**`ViewSettings.continuous`** (`migrate`). `continuous: bool(x)` of `ViewSettings.continuous` is `frames: bool(x) ? FrameDemand.continuous : FrameDemand.onRequest`. When a view draws is a `FrameDemand`, an open class a minor may add policies to, where it was a bool: `continuous: true` is `frames: FrameDemand.continuous`, `continuous: false` is `frames: FrameDemand.onRequest`. A view that draws on request draws when it is built again, as before, and when `Flutter3dEngine.requestFrame` is called; a read of `settings.continuous` is `settings.frames == FrameDemand.continuous`.

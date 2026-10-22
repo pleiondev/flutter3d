@@ -302,6 +302,10 @@ const Map<String, String> manualAllowlist = <String, String>{
       'a constructor argument becomes a call of another function in another '
       'library, `adoptSoLoud`, only where the argument was passed: no kind '
       'rewrites a creation into a function call by the arguments it has',
+  'app-SceneSurface-onFrame-onFrameDrawn':
+      'a rename by name also rewrote a project\'s own class called '
+      '`SceneSurface` (the 0.8 example\'s spike has one, with an `onFrame` '
+      'of its own), which the tools cannot tell from the engine\'s',
   'flame-StepClock-follow-registration':
       'an override\'s return type, `void` to `Registration`, in a clock of '
       'the game\'s own, as hardware-GraphicsDevice-backendId\'s: no kind '

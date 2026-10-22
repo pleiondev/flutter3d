@@ -10865,23 +10865,13 @@ entries:
   - id: app-SceneSurface-onFrame-onFrameDrawn
     package: flutter3d_app
     symbol: SceneSurface.onFrame
-    kind: rename
-    to: SceneSurface.onFrameDrawn
+    kind: manual
     guidance: >-
       A surface's callback after each frame it draws is `onFrameDrawn`,
-      handed the same `FrameInfo`: `onFrame` is a view's, handed the
-      engine's `EngineFrame`.
-
-  - id: app-SceneSurface-new-onFrameDrawn
-    package: flutter3d_app
-    symbol: SceneSurface.SceneSurface
-    kind: parameters
-    changes:
-      - rename: onFrame
-        to: onFrameDrawn
-    guidance: >-
-      `SceneSurface(onFrame: …)` is `SceneSurface(onFrameDrawn: …)`, the
-      same callback.
+      handed the same `FrameInfo`: write `onFrameDrawn:` where you wrote
+      `onFrame:`, and read `surface.onFrameDrawn`. `onFrame` is a view's,
+      handed the engine's `EngineFrame`. A class of your own named
+      `SceneSurface` needs nothing.
 
   - id: flame_multiplayer-BatonStream-onFrame-onBatonFrame
     package: flame_multiplayer
