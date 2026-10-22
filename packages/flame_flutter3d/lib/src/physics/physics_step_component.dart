@@ -3,6 +3,8 @@
 library;
 
 import 'package:flame/components.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart' show CatchUp, WorldTiming;
 
@@ -101,7 +103,10 @@ final class PhysicsStepComponent extends Component
   /// between that and where the step put it. [FlameRigidBody] does
   /// this for itself when handed this component.
   @override
-  void follow(StepFollower body) => _followers.add(body);
+  Registration follow(StepFollower body) {
+    _followers.add(body);
+    return Registration(() => _followers.remove(body));
+  }
 
   /// Stops telling [body]; it is removed, or no longer interpolates.
   @override

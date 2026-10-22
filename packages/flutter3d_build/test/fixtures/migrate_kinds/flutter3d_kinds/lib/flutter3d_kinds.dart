@@ -320,6 +320,17 @@ final class Bell {
   final void Function(Ring ring)? onRing;
 }
 
+// 0.8: `void tally(int target, {void Function(int done, int total)?
+// onStep})`, a top-level function whose callback is handed one object since.
+
+final class Step {
+  const Step(this.done, this.total);
+  final int done;
+  final int total;
+}
+
+void tally(int target, {void Function(Step step)? onStep}) {}
+
 // 0.8: `abstract base class Judge` whose `judge(Match match, int score)`
 // an outside class overrides, `Match` renamed since.
 
@@ -418,6 +429,13 @@ final class Fader {
   const Fader({this.fade = Duration.zero});
   final Duration fade;
   void fadeTo(double target, Duration fade) {}
+}
+
+// 0.8: `void fadeTo(double target, double seconds)`; the length is a
+// `Duration` since, and a named argument, `fade:`.
+final class Dimmer {
+  const Dimmer();
+  void fadeTo(double target, {required Duration fade}) {}
 }
 
 // 0.8: `Meter.settle()`, a method of the class; an extension in

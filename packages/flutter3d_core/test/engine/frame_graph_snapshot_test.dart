@@ -186,6 +186,14 @@ void main() {
       }),
       throwsFormatException,
     );
+    // Mutation: throw a bare `FormatException` again, and a caller that
+    // catches the engine's family misses it.
+    expect(
+      () => FrameGraphSnapshot.fromJson(const <String, Object?>{
+        'format': 'f3d.pipeline',
+      }),
+      throwsA(isA<FrameGraphSnapshotFormatException>()),
+    );
   });
 
   test('the Mermaid text draws versions, edges and dashed skipped passes', () {

@@ -1161,7 +1161,7 @@ final class ToolSpec
   Map<String, Object?> get properties
   Map<String, Object?> toJson()
   String toString()
-  ToolSpec copyWith({String? name, String? description, Map<String, Object?>? inputSchema, Map<String, Object?>? outputSchema, ToolHints? hints, Map<String, Object?>? meta})
+  ToolSpec copyWith({String? name, String? description, bool clearDescription = false, Map<String, Object?>? inputSchema, Map<String, Object?>? outputSchema, bool clearOutputSchema = false, ToolHints? hints, Map<String, Object?>? meta})
   ToolSpec({required this.name, this.description, Map<String, Object?> inputSchema = const <String, Object?>{'type': 'object'}, Map<String, Object?>? outputSchema, this.hints = ToolHints.writes, Map<String, Object?> meta = const <String, Object?>{}})
   factory ToolSpec.fromJson(Map<String, Object?> json)
   final Map<String, Object?> inputSchema

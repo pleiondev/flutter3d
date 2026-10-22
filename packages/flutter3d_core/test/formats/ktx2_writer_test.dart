@@ -1,4 +1,4 @@
-/// Proves `writeKtx2` against `Ktx2Texture.parse` — the same file this
+/// Proves `writeKtx2` against `Ktx2Container.parse` — the same file this
 /// package's own loader reads back, not a hand-built one.
 library;
 
@@ -17,7 +17,7 @@ void main() {
       levels: [level],
     );
 
-    final texture = Ktx2Texture.parse(bytes);
+    final texture = Ktx2Container.parse(bytes);
     expect(texture.pixelWidth, 16);
     expect(texture.pixelHeight, 4);
     expect(texture.vkFormat, VkFormat.bc1RgbaUNormBlock);
@@ -44,7 +44,7 @@ void main() {
       levels: levels,
     );
 
-    final texture = Ktx2Texture.parse(bytes);
+    final texture = Ktx2Container.parse(bytes);
     expect(texture.levels, hasLength(3));
     for (var i = 0; i < 3; i++) {
       expect(texture.levels[i].getUint8(0), levels[i][0]);
@@ -52,7 +52,7 @@ void main() {
   });
 
   test(
-    'encodeBc1 into writeKtx2 into Ktx2Texture.parse round-trips a real texture',
+    'encodeBc1 into writeKtx2 into Ktx2Container.parse round-trips a real texture',
     () {
       final source = Rgba8Image(
         width: 8,
@@ -69,7 +69,7 @@ void main() {
         levels: [encoded],
       );
 
-      final texture = Ktx2Texture.parse(bytes);
+      final texture = Ktx2Container.parse(bytes);
       expect(texture.vkFormat, VkFormat.bc1RgbaUNormBlock);
       expect(texture.pixelWidth, 8);
       expect(texture.pixelHeight, 8);
@@ -84,7 +84,7 @@ void main() {
   );
 
   test(
-    'encodeAstc4x4 into writeKtx2 into Ktx2Texture.parse round-trips a real texture',
+    'encodeAstc4x4 into writeKtx2 into Ktx2Container.parse round-trips a real texture',
     () {
       final source = Rgba8Image(
         width: 8,
@@ -101,7 +101,7 @@ void main() {
         levels: [encoded],
       );
 
-      final texture = Ktx2Texture.parse(bytes);
+      final texture = Ktx2Container.parse(bytes);
       expect(texture.vkFormat, VkFormat.astc4x4UNormBlock);
       expect(texture.pixelWidth, 8);
       expect(texture.pixelHeight, 8);
@@ -134,7 +134,7 @@ void main() {
       },
     );
 
-    final texture = Ktx2Texture.parse(bytes);
+    final texture = Ktx2Container.parse(bytes);
     expect(
       Uint8List.sublistView(
         texture.levels.single.buffer.asUint8List(),
@@ -150,7 +150,7 @@ void main() {
     // and this is the one pairing that proves the bytes it writes are the
     // bytes that reader reads.
     expect(
-      () => Ktx2Texture.parse(
+      () => Ktx2Container.parse(
         writeKtx2(
           vkFormat: VkFormat.bc1RgbaUNormBlock,
           pixelWidth: 4,

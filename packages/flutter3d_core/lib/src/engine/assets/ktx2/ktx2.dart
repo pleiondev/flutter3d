@@ -3,7 +3,7 @@
 /// cannot answer without a window — which `TextureFormat` a `vkFormat`
 /// number is.
 ///
-/// **This wraps `flutter3d_formats`'s `Ktx2Texture` rather than reading the
+/// **This wraps `formats.dart`'s `Ktx2Container` rather than reading the
 /// container itself.** `ap-01` in `doc/asset-pipeline-plan.md` moved the
 /// header, the level index and the ETC1S transcoder below this package
 /// because none of them need `flutter3d_hardware`'s `TextureFormat` or the
@@ -56,13 +56,13 @@ final class Ktx2Texture {
   /// Throws [formats.Ktx2FormatException] rather than returning null: a
   /// caller that picked this decoder has already decided the bytes are a
   /// `.ktx2`, and a silent null would surface later as a missing texture with
-  /// no reason. The container itself is `flutter3d_formats.Ktx2Texture.parse`
+  /// no reason. The container itself is `formats.Ktx2Container.parse`
   /// — everything this factory adds is [_engineFormat].
   factory Ktx2Texture.parse(
     Uint8List bytes, {
     formats.UniversalTarget? universalTarget,
   }) {
-    final texture = formats.Ktx2Texture.parse(
+    final texture = formats.Ktx2Container.parse(
       bytes,
       universalTarget: universalTarget,
     );

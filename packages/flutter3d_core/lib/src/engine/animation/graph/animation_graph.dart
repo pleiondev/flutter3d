@@ -144,11 +144,11 @@ final class AnimationGraph {
   /// by a blend's weights, and through a crossfade by the fade's.
   final Vector3 rootDelta = Vector3.zero();
 
-  /// [rootDelta] in the world, for a model whose pose space [poseToWorld]
+  /// [rootDelta] in the world, for a model whose pose space [poseToScene]
   /// carries there — the model root's world matrix — turned and scaled by
   /// it and laid flat: what a character controller is handed to move by.
-  Vector3 rootDeltaIn(Matrix4 poseToWorld) {
-    final out = poseToWorld.rotate3(rootDelta.clone());
+  Vector3 rootDeltaIn(Matrix4 poseToScene) {
+    final out = poseToScene.rotate3(rootDelta.clone());
     return out..y = 0.0;
   }
 
@@ -676,7 +676,7 @@ final class AnimationGraph {
       for (final t in declared.map((int i) => transitions[i]))
         _Transition(
           to: machine.indexOfState(t.to),
-          duration: t.durationSeconds,
+          duration: t.fade.inMicroseconds / Duration.microsecondsPerSecond,
           exitTime: t.exitTime,
           checks: <_Check>[
             for (final c in t.conditions)
@@ -741,7 +741,7 @@ final class AnimationGraphLayer {
   }
 
   /// Moves [weight] to [target] over [fade] of steps; at once for none.
-  void fadeTo(double target, Duration fade) {
+  void fadeTo(double target, {required Duration fade}) {
     _target = target.clamp(0.0, 1.0);
     final seconds = fade.inMicroseconds / Duration.microsecondsPerSecond;
     if (seconds <= 0.0) {

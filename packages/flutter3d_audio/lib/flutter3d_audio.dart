@@ -58,5 +58,5 @@ export 'package:flutter3d_audio_core/flutter3d_audio_core.dart'
         silenceDecibels,
         speedOfSoundInAir;
 
-export 'src/soloud_backend.dart';
+export 'src/soloud_backend.dart' hide adoptSoLoud;
 export 'src/speakers.dart';

@@ -79,7 +79,7 @@ final class LightmapBakeDemo extends ShowcaseDemo {
       lights: <LevelLight>[
         LevelLight(
           position: Vector3(lightX, 3, 2),
-          intensity: 6.0 * LevelLight.defaultIntensity,
+          intensity: 6.0 * LevelLight.absentIntensity,
         ),
       ],
     );
@@ -227,7 +227,7 @@ final class LightmapBakeDemo extends ShowcaseDemo {
       lights: <LevelLight>[
         LevelLight(
           position: Vector3(2, 3, 2),
-          intensity: 6.0 * LevelLight.defaultIntensity,
+          intensity: 6.0 * LevelLight.absentIntensity,
         ),
       ],
     );

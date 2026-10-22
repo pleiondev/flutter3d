@@ -7,7 +7,7 @@
 /// inertia integrate an odd function over a symmetric body and vanish. So a
 /// tensor in body space is three principal moments, carried as a [Vector3],
 /// and a full matrix appears only once the body is turned — see
-/// `RigidBody.inverseInertiaWorld`.
+/// `RigidBody.inverseInertiaOriented`.
 ///
 /// ## Two of the five are approximations, and say so
 ///

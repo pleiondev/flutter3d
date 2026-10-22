@@ -175,7 +175,10 @@ mixin HasFixedStep<W extends World> on FlameGame<W> implements StepClock {
   final Set<StepFollower> _followers = <StepFollower>{};
 
   @override
-  void follow(StepFollower follower) => _followers.add(follower);
+  Registration follow(StepFollower follower) {
+    _followers.add(follower);
+    return Registration(() => _followers.remove(follower));
+  }
 
   @override
   void unfollow(StepFollower follower) => _followers.remove(follower);
@@ -184,15 +187,20 @@ mixin HasFixedStep<W extends World> on FlameGame<W> implements StepClock {
 
   /// Calls [start] at the start of every step, before the game's own
   /// [fixedUpdate]: where a step's reports are forgotten, so that what the
-  /// game does in its logic is still there to be read after the step.
+  /// game does in its logic is still there to be read after the step. Until
+  /// the [Registration] it answers is cancelled, or [removeBeforeEachStep].
   ///
   /// `ActorSystemComponent` opens its system's step here. It used to open it
   /// just before stepping the actors, after the game's own logic had run: a
   /// shot fired there killed a monster, and the death was wiped before
   /// anything could read it.
-  void beforeEachStep(void Function() start) => _stepStarts.add(start);
+  Registration beforeEachStep(void Function() start) {
+    _stepStarts.add(start);
+    return Registration(() => _stepStarts.remove(start));
+  }
 
-  /// Stops calling [start].
+  /// Stops calling [start], as cancelling what [beforeEachStep] answered
+  /// does.
   void removeBeforeEachStep(void Function() start) => _stepStarts.remove(start);
 
   /// The game's own logic for one step of [step] seconds.
@@ -201,10 +209,14 @@ mixin HasFixedStep<W extends World> on FlameGame<W> implements StepClock {
   final List<void Function()> _stepEnds = <void Function()>[];
 
   /// Calls [end] after every step, once everything in it has run: where the
-  /// input step is closed.
-  void afterEachStep(void Function() end) => _stepEnds.add(end);
+  /// input step is closed. Until the [Registration] it answers is
+  /// cancelled, or [removeAfterEachStep].
+  Registration afterEachStep(void Function() end) {
+    _stepEnds.add(end);
+    return Registration(() => _stepEnds.remove(end));
+  }
 
-  /// Stops calling [end].
+  /// Stops calling [end], as cancelling what [afterEachStep] answered does.
   void removeAfterEachStep(void Function() end) => _stepEnds.remove(end);
 
   final List<void Function()> _frameStarts = <void Function()>[];
@@ -214,10 +226,14 @@ mixin HasFixedStep<W extends World> on FlameGame<W> implements StepClock {
   ///
   /// **The steps run before any component updates.** A stick read in its
   /// own component's update, the way a frame-by-frame game reads it, reached
-  /// the steps a frame after it was read, two after the finger moved.
-  void beforeSteps(void Function() start) => _frameStarts.add(start);
+  /// the steps a frame after it was read, two after the finger moved. Until
+  /// the [Registration] it answers is cancelled, or [removeBeforeSteps].
+  Registration beforeSteps(void Function() start) {
+    _frameStarts.add(start);
+    return Registration(() => _frameStarts.remove(start));
+  }
 
-  /// Stops calling [start].
+  /// Stops calling [start], as cancelling what [beforeSteps] answered does.
   void removeBeforeSteps(void Function() start) => _frameStarts.remove(start);
 
   /// The components that step, in tree order: walked out of the tree only

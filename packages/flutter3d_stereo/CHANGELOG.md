@@ -6,6 +6,9 @@ handed the frame being drawn, which is changed by hand; `RenderView` is
 `CameraView` and a time in a `double` ends in `Seconds`, which `dart fix`
 renames.
 
+- **The stand-in lives in `testing.dart`.** `ScriptedHeadTracker`, new since the
+  2026-10-14 upload, is exported by the new `package:flutter3d_stereo/testing.dart`,
+  not the main library, so an app does not carry its tests' fake.
 - **`ScriptedHeadTracker`, a head a test turns.** A pose is seen only while
   the tracker follows it, as a sensor nobody listens to reports nothing.
 - **Breaking: one concept has one spelling.** A field of view is

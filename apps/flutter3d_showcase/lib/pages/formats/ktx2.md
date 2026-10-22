@@ -18,7 +18,7 @@ ETC1S under Basis-LZ here.
 
 ## Step 2: Parse it
 
-`Ktx2Texture.parse` transcodes the ETC1S data to plain RGBA8, checked
+`Ktx2Container.parse` transcodes the ETC1S data to plain RGBA8, checked
 against a real `basisu -unpack` decode of the same file rather than only
 against this reader's own understanding of the format.
 

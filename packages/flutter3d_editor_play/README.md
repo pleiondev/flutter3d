@@ -1,5 +1,7 @@
 # flutter3d_editor_play
 
+*Outside the 1.0 semver promise. It carries the engine's number to say which engine it goes with, and a release of a package its signatures name may break it in a minor, labelled in its CHANGELOG (SUPPORT.md says which).*
+
 Play from a level editor. The game a level belongs to is run with
 `flutter run --machine`, reloaded, restarted and stopped from the editor, and
 a level saved while it runs is sent to it and taken without the game starting

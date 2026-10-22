@@ -453,7 +453,7 @@ final class ConvertUsageException extends Flutter3dFormatException
   final bool isHelp
 
 final class DeviceClassBudget
-  DeviceClassBudget copyWith({DeviceClass? deviceClass, List<double>? lods, bool? impostor, int? impostorCell, TextureBudget? textures, int? maxTextureSide, double? lightDifference})
+  DeviceClassBudget copyWith({DeviceClass? deviceClass, List<double>? lods, bool clearLods = false, bool? impostor, bool clearImpostor = false, int? impostorCell, TextureBudget? textures, int? maxTextureSide, double? lightDifference})
   String get stamp
   const DeviceClassBudget({required this.deviceClass, required this.textures, this.lods, this.impostor, this.impostorCell = 64, this.lightDifference = 0.01})
   final DeviceClass deviceClass

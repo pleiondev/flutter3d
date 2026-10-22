@@ -7,18 +7,18 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter3d/flutter3d.dart' hide Ktx2Texture;
+import 'package:flutter3d/flutter3d.dart';
 // The engine's own `Ktx2Texture` (from `flutter3d/flutter3d.dart`) answers
 // a `TextureFormat`, already resolved against a device. This page reads
 // the container itself, which answers the file's own `vkFormat`.
-import 'package:flutter3d_core/formats.dart' show Ktx2Texture, VkFormat;
+import 'package:flutter3d_core/formats.dart' show Ktx2Container, VkFormat;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `ktx2` page: a cube wearing an 8 by 8 Basis texture transcoded to
 /// RGBA8. Its check is the size, the format, and a top-left quadrant close to
 /// red.
 final class Ktx2Demo extends ShowcaseDemo {
-  late final Ktx2Texture _texture;
+  late final Ktx2Container _texture;
 
   // #region bitstream
   // An 8x8 image, four flat-coloured quadrants, encoded by a real build of
@@ -39,7 +39,7 @@ final class Ktx2Demo extends ShowcaseDemo {
   Scene build(DemoContext context) {
     // #region parse
     final bytes = base64Decode(_fixtureBase64.replaceAll('\n', ''));
-    _texture = Ktx2Texture.parse(bytes);
+    _texture = Ktx2Container.parse(bytes);
     // #endregion parse
 
     // #region upload

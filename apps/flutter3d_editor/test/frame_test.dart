@@ -178,7 +178,7 @@ void main() {
     final before = await shown.draw(editing);
     editing.addLight(
       Vector3(0.0, 2.0, -4.0),
-      intensity: 40.0 * LevelLight.defaultIntensity,
+      intensity: 40.0 * LevelLight.absentIntensity,
       range: 20.0,
     );
     final after = await shown.draw(editing);

@@ -156,7 +156,7 @@ final class Skeleton {
 
   /// The pose and the mesh transform [matrices] was last computed for.
   int _posedVersion = -1;
-  final Matrix4 _posedMeshWorld = Matrix4.zero();
+  final Matrix4 _posedMeshToScene = Matrix4.zero();
 
   int _updates = 0;
 
@@ -199,17 +199,17 @@ final class Skeleton {
 
   /// Recomputes [matrices] for the current pose.
   ///
-  /// [meshWorld] is the world transform of the node the skinned mesh hangs
+  /// [meshToScene] is the scene transform of the node the skinned mesh hangs
   /// from. The glTF formula is
   ///
   /// ```
-  /// jointMatrix = inverse(meshWorld) * jointWorld * inverseBind
+  /// jointMatrix = inverse(meshToScene) * jointWorld * inverseBind
   /// ```
   ///
   /// and every term earns its place. `inverseBind` takes a vertex from model
   /// space into the joint's local space as it was when the model was bound;
   /// `jointWorld` puts it back out into the world through wherever the joint has
-  /// since moved; `inverse(meshWorld)` returns it to the mesh's own space,
+  /// since moved; `inverse(meshToScene)` returns it to the mesh's own space,
   /// because the renderer is about to apply that transform again. Drop the last
   /// term and a skinned model is placed twice.
   /// **Once per skeleton per frame — `gfx-64n`.** The call is reached from mesh
@@ -222,14 +222,14 @@ final class Skeleton {
   ///
   /// Two skinned nodes sharing one skeleton at different transforms will fall
   /// through it in turn, which is correct and no worse than before.
-  void update(Matrix4 meshWorld) {
+  void update(Matrix4 meshToScene) {
     final version = poseVersion;
-    if (version == _posedVersion && _posedMeshWorld == meshWorld) return;
+    if (version == _posedVersion && _posedMeshToScene == meshToScene) return;
     _posedVersion = version;
-    _posedMeshWorld.setFrom(meshWorld);
+    _posedMeshToScene.setFrom(meshToScene);
     _updates++;
 
-    _scratch.setFrom(meshWorld);
+    _scratch.setFrom(meshToScene);
     _scratch.invert();
 
     for (var i = 0; i < joints.length; i++) {

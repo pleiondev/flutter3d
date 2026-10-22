@@ -12,6 +12,12 @@ void heard(String what, int times) {}
 
 Bell bell() => Bell(onRing: heard);
 
+// A top-level function's callback handed one object where it was handed
+// two numbers.
+void heardStep(int done, int total) {}
+
+void count() => tally(3, onStep: heardStep);
+
 // The board's `Unit`, which `flutter3d_kinds`'s unit of measurement shadows.
 bool ours(Unit unit) => unit.side == 0;
 
@@ -23,6 +29,10 @@ int again(Tool tool) => tool.run(const Shift(1, 2));
 // A positional argument whose type changed, wrapped once however many
 // passes run.
 void fade(Fader f) => f.fadeTo(1, 0.3);
+
+// A positional argument whose type changed and that became named: both,
+// once.
+void dim(Dimmer d) => d.fadeTo(1, 0.3);
 
 // A member that moved into an extension of another library: the same call,
 // once the extension is imported.

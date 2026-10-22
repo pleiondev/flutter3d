@@ -8,6 +8,10 @@ taken is a `NameTakenException`, and `LightView`, `Picked` and the other
 results that were records are final classes. `dart fix` and `migrate`
 rewrite the rest.
 
+- **A light the editor puts down is a lamp.** `AddLevelLight` and
+  `Editing.addLight` default to `LevelLight.lampIntensity`, about 63.7 cd,
+  where they put down four pre-1.0 units, some 23 000 cd; `brighten`'s
+  bounds follow.
 - **`ImportRequest.settings` carries a plugin's own import settings.** The
   `<pluginId>.<setting>` keys of the manifest rule that matches a file,
   without the id; empty when nothing says any. A setting added later needs

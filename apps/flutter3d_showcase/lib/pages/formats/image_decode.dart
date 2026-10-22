@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/flutter3d_core.dart' show encodeCompressedPng;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `image-decode` page: a block textured from images decoded in Dart.

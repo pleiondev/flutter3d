@@ -13,7 +13,7 @@
 library;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show PluginException;
+    show Flutter3dFormatException, PluginException;
 
 import 'resource_desc.dart';
 

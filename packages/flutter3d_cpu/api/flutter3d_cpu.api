@@ -420,7 +420,7 @@ final class SsaoShader extends CpuFragmentShader
   const SsaoShader()
 
 final class Surface
-  Surface(this.albedo, this.alpha, this.normal, this.world, this.ambient, this.metallic, this.roughness, this.view, this.nDotV, this.tangent)
+  Surface(this.albedo, this.alpha, this.normal, this.scenePosition, this.ambient, this.metallic, this.roughness, this.view, this.nDotV, this.tangent)
   Vector3 albedo
   Vector3 emissive
   Vector3 normal
@@ -430,8 +430,8 @@ final class Surface
   double occlusion
   double roughness
   final Vector3 ambient
+  final Vector3 scenePosition
   final Vector3 view
-  final Vector3 world
   final Vector4 tangent
 
 final class TemporalAccumulateShader extends CpuFragmentShader

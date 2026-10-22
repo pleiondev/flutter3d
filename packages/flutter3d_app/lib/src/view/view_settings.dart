@@ -272,7 +272,7 @@ final class ViewSettings {
   /// the default render settings and a warm-up, unless said otherwise.
   const ViewSettings({
     this.settings = const RenderSettings(),
-    this.render = const CameraViewSettings(),
+    this.camera = const CameraViewSettings(),
     this.resolution = ViewResolution.native,
     this.views,
     this.frames = FrameDemand.continuous,
@@ -283,11 +283,17 @@ final class ViewSettings {
     this.onWarmUpProgress,
   });
 
-  /// What every frame is drawn with.
+  /// What every frame is drawn with, unless [camera] carries settings of
+  /// its own.
   final RenderSettings settings;
 
-  /// The view's own settings: a visibility hook, a label.
-  final CameraViewSettings render;
+  /// The settings of the view through the camera: a visibility hook, an
+  /// exposure, a label.
+  ///
+  /// When `camera.settings` is given it overrides [settings] for the view
+  /// it belongs to, drawn alone as the view is when [views] is null; null,
+  /// the default, draws with [settings].
+  final CameraViewSettings camera;
 
   /// How many device pixels the view draws per logical pixel.
   final ViewResolution resolution;
@@ -346,7 +352,7 @@ final class ViewSettings {
   /// back to null.
   ViewSettings copyWith({
     RenderSettings? settings,
-    CameraViewSettings? render,
+    CameraViewSettings? camera,
     ViewResolution? resolution,
     List<CameraView>? views,
     FrameDemand? frames,
@@ -362,7 +368,7 @@ final class ViewSettings {
     bool clearOnWarmUpProgress = false,
   }) => ViewSettings(
     settings: settings ?? this.settings,
-    render: render ?? this.render,
+    camera: camera ?? this.camera,
     resolution: resolution ?? this.resolution,
     views: clearViews ? null : views ?? this.views,
     frames: frames ?? this.frames,
@@ -380,7 +386,7 @@ final class ViewSettings {
       identical(this, other) ||
       other is ViewSettings &&
           other.settings == settings &&
-          other.render == render &&
+          other.camera == camera &&
           other.resolution == resolution &&
           _sameList(other.views, views) &&
           other.frames == frames &&
@@ -391,7 +397,7 @@ final class ViewSettings {
   @override
   int get hashCode => Object.hash(
     settings,
-    render,
+    camera,
     resolution,
     views == null ? null : Object.hashAll(views!),
     frames,

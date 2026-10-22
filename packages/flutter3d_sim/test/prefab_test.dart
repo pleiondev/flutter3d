@@ -119,7 +119,7 @@ void main() {
       final v3 = _fixture(3)..remove('version');
       final lamp = (v3['lights']! as List<Object?>).single! as Map;
       lamp['intensity'] =
-          (lamp['intensity']! as num) * LevelLight.defaultIntensity;
+          (lamp['intensity']! as num) * LevelLight.absentIntensity;
       expect(
         jsonEncode(<String, Object?>{...lifted}..remove('version')),
         jsonEncode(v3),

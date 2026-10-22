@@ -10,6 +10,10 @@ setting's time is a `Duration`, and every `tuning` is `settings`.
 `FluidWorld`, the cloth settings and a collider's listener are changed by
 hand; `dart fix` and `migrate` rewrite the rest.
 
+- **Breaking: `RigidBody.inverseInertiaWorld` is
+  `inverseInertiaOriented`.** The tensor is turned by the body's
+  orientation in the physics frame relative to the floating origin, not
+  in world space, which is doubles. `dart fix` renames every use.
 - **Breaking: the step's bookkeeping leaves the types a game holds.**
   `RigidBody.drainForces`, `integrateOrientation` and `updateSleep`,
   `CollisionWorld.refreshReporter` and `SweptContact.set` were the

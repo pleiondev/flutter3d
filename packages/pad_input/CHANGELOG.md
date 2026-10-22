@@ -1,5 +1,8 @@
 ## 1.0.0-rc.1
 
+- **The stand-in lives in `testing.dart`.** `ScriptedGamepad`, new since the
+  2026-10-14 upload, is exported by the new `package:pad_input/testing.dart`,
+  not the main library, so an app does not carry its tests' fake.
 - **Breaking: a pad ends with `close()`.** `Gamepad.close`,
   `GamepadPlatform.close` and `Gamepad.closeInstance` are what `dispose`
   and `disposeInstance` were: an awaited teardown is `close` across the

@@ -168,8 +168,8 @@ final class NavGrid {
     return cz * columns + cx;
   }
 
-  /// The cell under [world], by its X and Z, or `-1` off the grid.
-  int cellAt(Vector3 world) => cellAtPoint(world.x, world.z);
+  /// The cell under [point], by its X and Z, or `-1` off the grid.
+  int cellAt(Vector3 point) => cellAtPoint(point.x, point.z);
 
   /// The height of the surface in a cell. Meaningless where [isWalkable] is
   /// false.

@@ -183,6 +183,22 @@ List<Rule> get allRules => <Rule>[
     run: _oneHomePerName,
   ),
   (
+    name: 'a name a library hides is not exported by another path',
+    run: _hiddenNamesStayHidden,
+  ),
+  (
+    name: 'a package declares one type under each name',
+    run: _oneTypePerNameInAPackage,
+  ),
+  (
+    name: 'a stand-in lives in testing.dart, not in the main library',
+    run: _standInsLiveInTesting,
+  ),
+  (
+    name: 'the engine refuses bytes with its own format exceptions',
+    run: _noBareFormatThrows,
+  ),
+  (
     name: 'internal, builtin and testing libraries are reached only on purpose',
     run: _restrictedLibraries,
   ),
@@ -9766,7 +9782,7 @@ List<Finding> _facadesAreClosed() {
 /// shipped; the facade exported none of them, and no rule saw it, because
 /// no exported signature names them.
 ///
-/// Mutation: take `lowerMaterialCompute` off `flutter3d`'s show list,
+/// Mutation: take `RenderStepAddon` off `flutter3d`'s show list,
 /// regenerate the snapshot, and this names it.
 List<Finding> _facadeShowListsAreDecided() {
   final snapshots = _publishedSnapshots;
@@ -10852,6 +10868,147 @@ List<Finding> _oneHomePerName() {
           'is no longer declared by two packages: take it off',
         ),
   ];
+}
+
+/// A name a top-level library of a published package hides from one of its
+/// exports is not in that library's snapshot by another path
+/// (`tool/structure/boundaries.dart`, [hiddenNamesStillExportedIn]).
+///
+/// Mutation: take `SceneRegistry` out of the hide on `scene_graph.dart` in
+/// `flutter3d_core.dart`, regenerate the snapshot, and this names it.
+List<Finding> _hiddenNamesStayHidden() {
+  final found = <Finding>[];
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries) {
+    final snapshot = File('${dir.path}/api/$package.api');
+    final lib = Directory('${dir.path}/lib');
+    if (!snapshot.existsSync() || !lib.existsSync()) continue;
+    final libraries = parseApi(snapshot.readAsStringSync());
+    for (final file in lib.listSync().whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      final name = file.path.split(Platform.pathSeparator).last;
+      final library = libraries['package:$package/$name'];
+      if (library == null) continue;
+      for (final hidden in hiddenNamesStillExportedIn(
+        file.readAsStringSync(),
+        library,
+      )) {
+        found.add(
+          Finding(
+            'packages/$package/lib/$name',
+            'hides `$hidden`, and the library exports it anyway by another '
+                'path: hide it there too, or stop hiding it',
+          ),
+        );
+      }
+    }
+  }
+  return found;
+}
+
+/// No published package declares two different types under one name across
+/// its libraries (`tool/structure/boundaries.dart`, [namesDeclaredTwiceIn]).
+///
+/// Mutation: name `Ktx2Container` in `formats.dart` back `Ktx2Texture`,
+/// regenerate the snapshot, and this names it.
+List<Finding> _oneTypePerNameInAPackage() => <Finding>[
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries)
+    if (File('${dir.path}/api/$package.api') case final f when f.existsSync())
+      for (final (name, libraries) in namesDeclaredTwiceIn(
+        f.readAsStringSync(),
+      ))
+        Finding(
+          '$package/api/$package.api',
+          '`$name` is two different declarations, in '
+              '${libraries.join(' and ')}: the more specific one takes a name '
+              'that says what it is',
+        ),
+];
+
+/// No published package's `lib/` throws a bare `FormatException`
+/// (`tool/structure/boundaries.dart`, [bareFormatThrowsIn]), but for the
+/// packages [bareFormatThrowsAllowed] names with their reason.
+///
+/// Mutation: throw `FormatException` in `FrameGraphSnapshot.fromJson`
+/// again, and this names the line.
+List<Finding> _noBareFormatThrows() {
+  final found = <Finding>[];
+  final used = <String>{};
+  for (final MapEntry(key: package, value: dir) in _publishedPackages.entries) {
+    final lib = Directory('${dir.path}/lib');
+    if (!lib.existsSync()) continue;
+    for (final file in dartFilesIn(lib)) {
+      final lines = bareFormatThrowsIn(file.readAsStringSync());
+      if (lines.isEmpty) continue;
+      if (bareFormatThrowsAllowed.containsKey(package)) {
+        used.add(package);
+        continue;
+      }
+      for (final line in lines) {
+        found.add(
+          Finding(
+            '${_inRepository(file)}:$line',
+            'throws a bare `FormatException`: throw a leaf of '
+                '`Flutter3dFormatException`, which a caller catching either '
+                'still catches',
+          ),
+        );
+      }
+    }
+  }
+  for (final package in bareFormatThrowsAllowed.keys) {
+    if (!used.contains(package)) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          '`bareFormatThrowsAllowed` names `$package`, which throws no bare '
+              '`FormatException`: take the entry out',
+        ),
+      );
+    }
+  }
+  return found;
+}
+
+/// No published package's main library declares a `Scripted…` or `Fake…`
+/// class (`tool/structure/boundaries.dart`, [standInsInMainLibraryIn]),
+/// but for what [standInInMainLibraryAllowed] names, by package or as
+/// `package:Name`, with its reason.
+///
+/// Mutation: export `ScriptedGamepad` from `pad_input.dart` again,
+/// regenerate the snapshot, and this names it.
+List<Finding> _standInsLiveInTesting() {
+  final found = <Finding>[];
+  final used = <String>{};
+  for (final MapEntry(key: package, value: snapshot)
+      in _publishedSnapshots.entries) {
+    for (final name in standInsInMainLibraryIn(snapshot, package)) {
+      final key = standInInMainLibraryAllowed.containsKey(package)
+          ? package
+          : '$package:$name';
+      if (standInInMainLibraryAllowed.containsKey(key)) {
+        used.add(key);
+        continue;
+      }
+      found.add(
+        Finding(
+          '$package/api/$package.api',
+          '`$name` is a stand-in in the package\'s main library: export it '
+              'from `package:$package/testing.dart` instead',
+        ),
+      );
+    }
+  }
+  for (final key in standInInMainLibraryAllowed.keys) {
+    if (used.contains(key)) continue;
+    found.add(
+      Finding(
+        'tool/structure/repository.dart',
+        '`standInInMainLibraryAllowed` names `$key`, which no main library '
+            'declares a stand-in for: take the entry out',
+      ),
+    );
+  }
+  return found;
 }
 
 /// Shipped code — `lib/` and `bin/` of every package and application —

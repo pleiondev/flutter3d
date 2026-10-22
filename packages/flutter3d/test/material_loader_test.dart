@@ -23,6 +23,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/flutter3d_core.dart' show VkFormat, parseMaterial;
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 

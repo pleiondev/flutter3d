@@ -258,11 +258,11 @@ void main() {
         isTrue,
         reason: 'the option should have replaced the PNG with a KTX2 file',
       );
-      // `Ktx2Texture.parse` throws `Ktx2FormatException` on anything it
+      // `Ktx2Container.parse` throws `Ktx2FormatException` on anything it
       // cannot make sense of — this not throwing, and reporting the
       // checkerboard's own (pre-padding) size back, is the literal
       // "loads without warnings" acceptance mat-30's row asks for.
-      final texture = Ktx2Texture.parse(imageBytes);
+      final texture = Ktx2Container.parse(imageBytes);
       expect(texture.pixelWidth, 8);
       expect(texture.pixelHeight, 8);
       // Fully opaque source: BC1, not BC3.

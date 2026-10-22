@@ -7,6 +7,9 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/flutter3d_core.dart' show parseMaterial;
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show decodeMaterialSection;
 import 'package:flutter3d_plugin_api/internal.dart'
     show registerFlutter3dExtension;
 
@@ -195,9 +198,13 @@ final class HotSwap {
   }
 
   /// The device class [loadModel] reads a model's file for — `N7`; null
-  /// reads the single file a build without classes writes. The application
-  /// sets it once, from the class it loads everything else as (it was the
-  /// process-wide `assetDeviceClass` before 1.0).
+  /// reads the single file a build without classes writes.
+  ///
+  /// **Process-wide on [instance]**, as hot reload is: the application sets
+  /// it once, at start, from the class it loads everything else as, and
+  /// every widget that loads through [instance] reads that one (it was the
+  /// process-wide `assetDeviceClass` before 1.0). A test or a second engine
+  /// sets it on a [HotSwap] of its own instead.
   DeviceClass? deviceClass;
 
   /// Loads the model the build hook converted [sourcePath] into, as

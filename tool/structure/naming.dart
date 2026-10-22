@@ -345,6 +345,14 @@ bool _endsLife(String line, String short) {
 }
 
 /// The two of [teardownVerbs] a type may keep.
+///
+/// **Which of the two is the reader's, and this checks only the verb.**
+/// CONTRACTS ("One teardown verb per type"): `dispose()` ends an object's
+/// life, and `close()` is for a connection or a stream (a socket, a feed, a
+/// writer of rows, an HTTP client), answering a `Future` when IO must
+/// finish before it returns. Whether a type is a connection is a meaning a
+/// snapshot does not carry, so a `close` on a type that holds no
+/// connection is a review finding, not one of this rule's.
 const Set<String> standardTeardownVerbs = <String>{'dispose', 'close'};
 
 /// The type-level problems with verbs in [snapshot]: a type with two
@@ -750,9 +758,10 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
 
 // ------------------------------------------------------------- world names
 
-/// A member or a named parameter whose name says world: `world…`, or a
-/// verb or a word before it (`readWorld…`, `inverseWorld…`, `isWorld…`).
-final RegExp _worldName = RegExp(r'^(?:[a-z]+World|world)[A-Z0-9]');
+/// A member or a named parameter whose name says world: bare `world`,
+/// `world…`, a word before it (`readWorld…`, `inverseWorld…`, `isWorld…`)
+/// or after it (`meshWorld`, `inverseInertiaWorld`, `poseToWorld`).
+final RegExp _worldName = RegExp(r'^(?:world|[a-z]\w*World)(?:[A-Z0-9]|$)');
 
 /// Every member and named parameter in [snapshot] named for the world
 /// ([_worldName]) that neither takes nor answers one of the world's types
@@ -772,6 +781,26 @@ List<NamingProblem> worldNamesIn(String snapshot) {
   for (final library in parseApi(snapshot).values) {
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries) {
+      // A `this.world` parameter has the type of the field it sets.
+      final fields = <String, String>{
+        for (final line in block.members)
+          if (RegExp(r'^(?:late\s+)?final\s').hasMatch(line))
+            memberName(line): line,
+      };
+      // A top-level function is a declaration whose header is the
+      // signature: its named parameters are API as a member's are.
+      if (block.members.isEmpty) {
+        for (final p in parametersOf(block.header)) {
+          if (!p.named || !_worldName.hasMatch(p.name)) continue;
+          if (worldType.hasMatch(p.type)) continue;
+          out.add((
+            subject: '$type(${p.name})',
+            what:
+                'takes a value named for the world that is no '
+                '`WorldPosition`: a scene node\'s space is `scene…`',
+          ));
+        }
+      }
       for (final line in block.members) {
         final bare = splitAnnotations(line).rest;
         // A re-export line names a type, not a member.
@@ -787,9 +816,13 @@ List<NamingProblem> worldNamesIn(String snapshot) {
                 'model\'s `model…`',
           ));
         }
+        // A positional parameter's name is not API: a caller never writes
+        // it, so renaming it breaks nobody, and it is held by review (the
+        // engine's own are `sceneMatrix`, `meshToScene`, `point`).
         for (final p in parametersOf(line)) {
           if (!p.named || !_worldName.hasMatch(p.name)) continue;
-          if (worldType.hasMatch(p.type)) continue;
+          final declared = p.type.isEmpty ? fields[p.name] ?? '' : p.type;
+          if (worldType.hasMatch(declared)) continue;
           out.add((
             subject: '$type.$short(${p.name})',
             what:
@@ -979,63 +1012,112 @@ List<NamingProblem> hiddenTypedefTargetsIn(
 
 // --------------------------------------------------------------- callbacks
 
-/// The number of parameters a callback field's [type] hands its caller:
-/// `VoidCallback` none, `ValueChanged<T>` one, `R Function(A, B)` two;
-/// null for a type that is not a function.
-int? callbackArity(String type) {
+/// What a callback's [type] hands its caller, as the types of its
+/// parameters by name, without their type arguments, library prefixes or
+/// nullability: `VoidCallback` is `()`, `ValueChanged<T>` and `void
+/// Function(T value)` are both `(T)`, and `void Function(engine.Frame?
+/// f)` is `(Frame)`; null for a type that is not a function.
+String? callbackShape(String type) {
   final t = type.trim().replaceFirst(RegExp(r'\?$'), '');
-  if (t == 'VoidCallback') return 0;
-  if (RegExp(r'^ValueChanged<').hasMatch(t)) return 1;
+  if (t == 'VoidCallback') return '()';
+  String bare(String parameter) {
+    var text = parameter.trim().replaceAll(RegExp(r'^[\[{]|[\]}]$'), '');
+    text = text.trim().replaceFirst(RegExp(r'^(?:required|covariant)\s+'), '');
+    // `Type name`, or a bare `Type`.
+    final typed = RegExp(r'^(.*\S)\s+[A-Za-z_$][\w$]*$').firstMatch(text);
+    final of = (typed?.group(1) ?? text).trim();
+    // A function-typed parameter is one shape whatever it is handed.
+    if (of.contains('Function(')) return 'Function';
+    return of
+        .replaceAll(RegExp(r'<.*>'), '')
+        .replaceAll('?', '')
+        .split('.')
+        .last
+        .trim();
+  }
+
+  final value = RegExp(r'^ValueChanged<(.*)>$').firstMatch(t);
+  if (value != null) return '(${bare(value.group(1)!)})';
   final m = RegExp(r'Function\((.*)\)$').firstMatch(t);
   if (m == null) return null;
   final inner = m.group(1)!.trim();
-  if (inner.isEmpty) return 0;
+  if (inner.isEmpty) return '()';
+  final parts = <String>[];
   var depth = 0;
-  var count = 1;
+  var current = StringBuffer();
   for (final c in inner.split('')) {
-    if ('(<{['.contains(c)) depth++;
-    if (')>}]'.contains(c)) depth--;
-    if (c == ',' && depth == 0) count++;
+    if ('(<'.contains(c)) depth++;
+    if (')>'.contains(c)) depth--;
+    if (c == ',' && depth == 0) {
+      parts.add(current.toString());
+      current = StringBuffer();
+    } else {
+      current.write(c);
+    }
   }
-  return count;
+  parts.add(current.toString());
+  return '(${parts.where((String p) => p.trim().isNotEmpty).map(bare).join(', ')})';
 }
 
-/// Each `on…` callback name the [snapshots] (package to text) declare as a
-/// field with more than one shape — handed nothing in one place and a value
-/// in another — as the name, with its shapes and where each is declared.
+/// Each `on…` callback name the [snapshots] (package to text) declare, as a
+/// field or as a named parameter of a member or a function, with more than
+/// one shape ([callbackShape]) — handed nothing in one place and a value in
+/// another, or two different values — as the name, with its shapes and
+/// where each is declared.
 ///
 /// **One name, one meaning.** `onBeforeFrame` was handed the engine's frame
 /// on the views and nothing on the surfaces, `onTick` the step's seconds on
-/// Flame and nothing on the stereo view: a reader who learnt one guessed
-/// the other wrong, and a closure written for one did not compile for the
-/// other. A value type may differ by what the widget holds (`onCreated`
-/// hands what was created); the shape may not.
+/// Flame and nothing on the stereo view, and `onFrame` an `EngineFrame` on
+/// the view, a surface's `FrameInfo` on the surface and a JSON map on a
+/// relay: a reader who learnt one guessed the other wrong, and a closure
+/// written for one did not compile for the other. A name whose value is
+/// what the widget holds (`onChanged`, `onCreated`) is excused by name,
+/// with its reason, in the allowlist the rule reads.
 List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
-  final shapes = <String, Map<int, Set<String>>>{};
+  final shapes = <String, Map<String, Set<String>>>{};
+  void add(String name, String type, String where) {
+    final shape = callbackShape(type);
+    if (shape == null) return;
+    ((shapes[name] ??= <String, Set<String>>{})[shape] ??= <String>{}).add(
+      where,
+    );
+  }
+
   for (final MapEntry(key: package, value: snapshot) in snapshots.entries) {
     for (final library in parseApi(snapshot).values) {
       for (final MapEntry(key: type, value: block)
           in library.declarations.entries) {
-        for (final member in block.members) {
+        // A top-level function is a declaration whose header is the
+        // signature.
+        for (final line in <String>[
+          if (block.members.isEmpty) block.header,
+          ...block.members,
+        ]) {
+          final bare = splitAnnotations(line).rest;
           final m = RegExp(
             r'^final\s+(.+)\s+(on[A-Z][\w$]*)$',
-          ).firstMatch(splitAnnotations(member).rest);
-          if (m == null) continue;
-          final arity = callbackArity(m.group(1)!);
-          if (arity == null) continue;
-          ((shapes[m.group(2)!] ??= <int, Set<String>>{})[arity] ??= <String>{})
-              .add('$package:$type');
+          ).firstMatch(bare);
+          if (m != null) {
+            add(m.group(2)!, m.group(1)!, '$package:$type');
+            continue;
+          }
+          for (final p in parametersOf(line)) {
+            // A `this.onX` parameter is the field, already counted.
+            if (!p.named || p.type.isEmpty) continue;
+            if (!RegExp(r'^on[A-Z]').hasMatch(p.name)) continue;
+            add(p.name, p.type, '$package:$type');
+          }
         }
       }
     }
   }
   return <NamingProblem>[
-    for (final MapEntry(key: name, value: byArity) in shapes.entries)
-      if (byArity.length > 1)
+    for (final MapEntry(key: name, value: byShape) in shapes.entries)
+      if (byShape.length > 1)
         (
           subject: name,
           what:
-              'has ${byArity.length} shapes: ${[for (final MapEntry(key: n, value: where) in byArity.entries) '$n parameter${n == 1 ? '' : 's'} on ${(where.toList()..sort()).join(', ')}'].join('; ')}. One name is one callback: rename the one that '
+              'has ${byShape.length} shapes: ${[for (final MapEntry(key: shape, value: where) in byShape.entries) '$shape on ${(where.toList()..sort()).join(', ')}'].join('; ')}. One name is one callback: rename the one that '
               'means something else',
         ),
   ];
@@ -2277,7 +2359,21 @@ List<NamingProblem> settingsProblemsIn(String snapshot, String package) {
           ));
         }
       }
-      if (!type.endsWith('Settings')) continue;
+      if (!type.endsWith('Settings')) {
+        // Any other class with a `copyWith` is held to the half that is
+        // about values: a nullable field it copies takes a `clear…` flag.
+        final unclearable = _unclearableIn(type, block);
+        if (unclearable.isNotEmpty) {
+          out.add((
+            subject: '$type.copyWith',
+            what:
+                'cannot reset ${unclearable.map((String f) => '`$f`').join(', ')} '
+                'to null: a nullable field takes a `clear…` flag '
+                '(docs/CONTRACTS.md, "Names")',
+          ));
+        }
+        continue;
+      }
       final modifiers = bare.substring(0, bare.indexOf('class ')).trim();
       if (!RegExp(r'\b(final|base|sealed)\b').hasMatch(modifiers)) {
         out.add((
@@ -2342,6 +2438,47 @@ List<NamingProblem> settingsProblemsIn(String snapshot, String package) {
     }
   }
   return out;
+}
+
+/// The nullable fields [type]'s constructor sets by name and its
+/// `copyWith` takes, but with no `clear…` flag to set back to null; empty
+/// for a class without a `copyWith` or a constructor.
+List<String> _unclearableIn(String type, ApiBlock block) {
+  final constructor = block.members.where(
+    (String m) =>
+        RegExp('^(const\\s+)?$type\\(').hasMatch(splitAnnotations(m).rest),
+  );
+  final copy = block.members.where((String m) => memberName(m) == 'copyWith');
+  if (constructor.isEmpty || copy.isEmpty) return const <String>[];
+  final fieldTypes = <String, String>{
+    for (final m in block.members)
+      if (RegExp(
+            r'^(?:late\s+)?final\s+(.+)\s+([\w$]+)$',
+          ).firstMatch(splitAnnotations(m).rest)
+          case final f?)
+        f.group(2)!: f.group(1)!,
+  };
+  // A parameter typed `Object?` with a sentinel default (`PassState.blend`)
+  // already tells null from absent, so it needs no flag.
+  final takes = <String>{
+    for (final p in parametersOf(copy.first))
+      if (p.type != 'Object?') p.name,
+  };
+  final sentinels = <String>{
+    for (final p in parametersOf(copy.first))
+      if (p.type == 'Object?') p.name,
+  };
+  return <String>[
+    for (final p in parametersOf(constructor.first))
+      if (p.named &&
+          (fieldTypes[p.name]?.endsWith('?') ?? false) &&
+          takes.contains(p.name) &&
+          !sentinels.contains(p.name) &&
+          !takes.contains(
+            'clear${p.name[0].toUpperCase()}${p.name.substring(1)}',
+          ))
+        p.name,
+  ];
 }
 
 // ----------------------------------------------------------- units in docs
@@ -3371,24 +3508,31 @@ List<(String, String)> proveNamingDetectorsWork() {
         '  final void Function(Flutter3dEngine engine)? onCreated\n\n'
         'final class SceneSurface extends StatefulWidget\n'
         '  final VoidCallback onBeforeFrame\n'
-        '  final void Function(engine.RenderMaterial material)? onCreated\n'
-        '  final ValueChanged<double>? onSlide\n',
+        '  final void Function(engine.FrameInfo? frame)? onFrame\n'
+        '  final ValueChanged<double>? onSlide\n'
+        '  final void Function(Settled<int> step)? onSettled\n',
     'flutter3d_stereo':
         '${lib}final class Slider extends StatelessWidget\n'
         '  final void Function(double value) onSlide\n'
-        '  final int onCount\n',
+        '  final int onCount\n'
+        '  Slider({void Function(EngineFrame frame)? onFrame, '
+        'void Function(Settled<S> step)? onSettled})\n\n'
+        'void simplify(Mesh mesh, {void Function(int done, int total)? '
+        'onSlide})\n',
   }).map((NamingProblem p) => p.subject).toSet();
   fires(
     'callback shapes',
-    shapes.contains('onBeforeFrame'),
-    'one name handed a frame on a view and nothing on a surface',
+    shapes.containsAll(<String>{'onBeforeFrame', 'onFrame', 'onSlide'}),
+    'one name handed a frame on a view and nothing on a surface, one '
+        'handed two kinds of frame (a field and a named parameter), and a '
+        'top-level function\'s two numbers against one',
   );
   quiet(
     'callback shapes',
-    shapes.length == 1,
-    'a creation callback handed two kinds of created thing, a value '
-        'callback written two ways, and a field that is no function',
-    'the shape is one parameter in each, whatever its type',
+    shapes.length == 3,
+    'a value callback written two ways, a field that is no function, and '
+        'one generic type with two arguments',
+    'the shape is the types handed, by name, whatever the spelling',
   );
 
   // Listener slots and callbacks without on.
@@ -3659,7 +3803,12 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  WorldPosition get worldPosition\n'
     '  void setWorldPosition(WorldPosition position)\n'
     '  Matrix4 get sceneMatrix\n'
-    '  void place({Vector3? worldAt, WorldPosition? worldTo})\n',
+    '  void place({Vector3? worldAt, WorldPosition? worldTo})\n'
+    '  final Vector3 world\n'
+    '  final Matrix3 inverseInertiaWorld\n'
+    '  void pose({Matrix4? meshWorld})\n'
+    '  void walk(Vector3 world)\n\n'
+    'Rig buildRig(Bounds bounds, {Matrix4? meshWorld})\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
     'world names',
@@ -3667,12 +3816,18 @@ List<(String, String)> proveNamingDetectorsWork() {
       'SceneNode.worldMatrix',
       'SceneNode.readWorldPosition',
       'SceneNode.place(worldAt)',
+      'SceneNode.world',
+      'SceneNode.inverseInertiaWorld',
+      'SceneNode.pose(meshWorld)',
+      'buildRig(meshWorld)',
     }),
-    'a scene matrix, a scene position and a float32 parameter named world',
+    'a scene matrix, a scene position, a float32 parameter named world, a '
+        'bare world field, a …World suffix and a named meshWorld, on a '
+        'member and on a top-level function',
   );
   quiet(
     'world names',
-    world.length == 3,
+    world.length == 7,
     'worldPosition, setWorldPosition, sceneMatrix and a WorldPosition '
         'parameter',
     'world names the doubles, and scene space is said',
@@ -3824,7 +3979,12 @@ List<(String, String)> proveNamingDetectorsWork() {
         'final class ViewportRect\n'
         '  const ViewportRect(this.x, this.y)\n  final double x\n'
         '  final double y\n\n'
-        'final class AiTuning\n\nfinal class BufferDescriptor\n',
+        'final class AiTuning\n\nfinal class BufferDescriptor\n\n'
+        'final class Credit\n'
+        '  Credit copyWith({String? author, String? title, Object? mark = _unset, '
+        'bool clearTitle = false})\n'
+        '  const Credit({this.author, this.title, this.mark})\n'
+        '  final Object? mark\n  final String? author\n  final String? title\n',
     'p',
   ).map((NamingProblem p) => '${p.subject}: ${p.what}').toList();
   bool says(String subject, String words) => settings.any(
@@ -3839,14 +3999,18 @@ List<(String, String)> proveNamingDetectorsWork() {
         says('AiTuning', 'suffix') &&
         says('BufferDescriptor', 'outside the HAL') &&
         says('FogSettings', '`==` and `hashCode`') &&
-        says('ViewportRect', '`==` and `hashCode`'),
+        says('ViewportRect', '`==` and `hashCode`') &&
+        says('Credit.copyWith', '`author` to null'),
     'a copyWith missing fields, a loose class, a Tuning, a Descriptor outside '
         'the HAL, a settings class and a rectangle without equality',
   );
   quiet(
     'settings',
-    !settings.any((String s) => s.startsWith('GoodSettings')),
-    'a final const class whose copyWith clears its nullable field',
+    !settings.any((String s) => s.startsWith('GoodSettings')) &&
+        !settings.any((String s) => s.contains('`title`')) &&
+        !settings.any((String s) => s.contains('`mark`')),
+    'a final const class whose copyWith clears its nullable field, and a '
+        'copyWith that clears one field by flag and one by a sentinel',
     'it is what the rule asks for',
   );
 

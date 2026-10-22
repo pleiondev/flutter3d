@@ -215,7 +215,7 @@ void main() {
             UniversalTarget.etc2Rgb8: VkFormat.etc2R8g8b8UNormBlock,
             UniversalTarget.rgba8: VkFormat.r8g8b8a8UNorm,
           }.entries) {
-        final texture = Ktx2Texture.parse(
+        final texture = Ktx2Container.parse(
           file(hasAlpha: false),
           universalTarget: target,
         );
@@ -227,7 +227,7 @@ void main() {
 
     test('a parse with no target is refused by name', () {
       expect(
-        () => Ktx2Texture.parse(file(hasAlpha: false)),
+        () => Ktx2Container.parse(file(hasAlpha: false)),
         throwsA(
           isA<Ktx2FormatException>().having(
             (e) => e.message,
@@ -240,7 +240,7 @@ void main() {
 
     test('a target that would drop alpha is refused rather than taken', () {
       expect(
-        () => Ktx2Texture.parse(
+        () => Ktx2Container.parse(
           file(hasAlpha: true),
           universalTarget: UniversalTarget.etc2Rgb8,
         ),

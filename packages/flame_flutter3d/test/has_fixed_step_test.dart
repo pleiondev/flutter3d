@@ -27,7 +27,42 @@ final class _Ticker extends Component with FixedStepUpdate {
   void fixedUpdate(double step) => steps++;
 }
 
+final class _Follower with StepFollower {
+  int told = 0;
+
+  @override
+  void rememberPlace() => told++;
+}
+
 void main() {
+  testWithGame<_Stepped>(
+    'what a step tells is told until its Registration is cancelled',
+    _Stepped.new,
+    (game) async {
+      // Mutation: answer a Registration that does nothing on cancel, and
+      // the hooks keep running after it.
+      await game.ready();
+      final heard = <String>[];
+      final follower = _Follower();
+      final before = game.beforeEachStep(() => heard.add('before'));
+      final after = game.afterEachStep(() => heard.add('after'));
+      final frame = game.beforeSteps(() => heard.add('frame'));
+      final following = game.follow(follower);
+
+      game.update(1 / 60);
+      expect(heard, <String>['frame', 'before', 'after']);
+      expect(follower.told, 1);
+
+      before.cancel();
+      after.cancel();
+      frame.cancel();
+      following.cancel();
+      game.update(1 / 60);
+      expect(heard, hasLength(3), reason: 'nothing heard once cancelled');
+      expect(follower.told, 1);
+    },
+  );
+
   testWithGame<_Stepped>(
     'the game and its stepped components run once per step, not per frame',
     _Stepped.new,

@@ -145,14 +145,14 @@ void main() {
     final host = BatonStream(
       wireA,
       holding: true,
-      onFrame: (_) {},
+      onBatonFrame: (_) {},
       onEvent: (_) {},
       onBaton: (_) {},
     );
     final guest = BatonStream(
       wireB,
       holding: false,
-      onFrame: (f) => shown.add(f['n']),
+      onBatonFrame: (f) => shown.add(f['n']),
       onEvent: (e) => shown.add(e['what']),
       onBaton: (s) => handed = s,
     );

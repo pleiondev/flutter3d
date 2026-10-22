@@ -54,7 +54,7 @@ final class _HairStage extends CpuFragmentShader {
     final gloss = b.read('MaterialParams', 'gloss')?.first ?? 0.0;
     final fur = b.textures['material_fur']?.pixels ?? Float32List(4);
     final light = Vector3.zero();
-    for (var i = 0; i < lightCount(b, s.world); i++) {
+    for (var i = 0; i < lightCount(b, s.scenePosition); i++) {
       if (i >= CpuMeshLayout.maxLights) break;
       final color = b.vec4('FragInfo', 'light_color', Vector4.zero(), at: i);
       light.add(Vector3(color.x, color.y, color.z)..scale(color.w));

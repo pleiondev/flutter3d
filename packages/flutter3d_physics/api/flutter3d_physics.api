@@ -1044,7 +1044,7 @@ final class RigidBody
   double angularDamping
   double friction
   double restitution
-  final Matrix3 inverseInertiaWorld
+  final Matrix3 inverseInertiaOriented
   final Vector3 angularVelocity
   final Vector3 inertiaLocal
   final Vector3 inverseInertiaLocal

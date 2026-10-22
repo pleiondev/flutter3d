@@ -124,4 +124,14 @@ void main() {
     expect(a == const DocumentAsset(license: 'CC-BY-4.0'), isFalse);
     expect(a == const DocumentAsset(author: 'x', license: 'CC0-1.0'), isFalse);
   });
+
+  test('a copy can take a right away', () {
+    // Mutation: drop `clearLicense`, or read it after `license ??`, and a
+    // model re-exported without its licence keeps the old one.
+    const a = DocumentAsset(author: 'Ada', license: 'CC0-1.0');
+    final b = a.copyWith(clearLicense: true);
+    expect(b.license, isNull);
+    expect(b.author, 'Ada');
+    expect(a.copyWith(clearAuthor: true, license: 'MIT').author, isNull);
+  });
 }

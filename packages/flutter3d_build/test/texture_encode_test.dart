@@ -52,7 +52,7 @@ void main() {
 
     final bytes = result.images.single.bytes;
     expect(isKtx2File(bytes), isTrue);
-    final texture = Ktx2Texture.parse(bytes);
+    final texture = Ktx2Container.parse(bytes);
     expect(texture.vkFormat, VkFormat.bc1RgbaUNormBlock);
     expect(texture.pixelWidth, 8);
     expect(texture.pixelHeight, 8);
@@ -62,7 +62,7 @@ void main() {
     final document = PlainModelDocument(images: [_image(_pngOf(alpha: true))]);
     final result = await encodeDocumentTextures(document, TextureFamily.bc);
 
-    final texture = Ktx2Texture.parse(result.images.single.bytes);
+    final texture = Ktx2Container.parse(result.images.single.bytes);
     expect(texture.vkFormat, VkFormat.bc3UNormBlock);
   });
 
@@ -70,7 +70,7 @@ void main() {
     final document = PlainModelDocument(images: [_image(_pngOf(alpha: false))]);
     final result = await encodeDocumentTextures(document, TextureFamily.etc2);
 
-    final texture = Ktx2Texture.parse(result.images.single.bytes);
+    final texture = Ktx2Container.parse(result.images.single.bytes);
     expect(texture.vkFormat, VkFormat.etc2R8g8b8UNormBlock);
   });
 
@@ -128,7 +128,7 @@ void main() {
       images: [_image(_pngOf(alpha: false, size: 64))],
     );
     final result = await encodeDocumentTextures(document, TextureFamily.bc);
-    final texture = Ktx2Texture.parse(result.images.single.bytes);
+    final texture = Ktx2Container.parse(result.images.single.bytes);
 
     expect(texture.levels.length, 5);
     expect(texture.pixelWidth, 64);
@@ -167,7 +167,7 @@ void main() {
       );
       // A target is what a universal file cannot be parsed without, and what
       // any other is parsed without noticing.
-      final texture = Ktx2Texture.parse(
+      final texture = Ktx2Container.parse(
         result.images.single.bytes,
         universalTarget: UniversalTarget.bc1,
       );
@@ -183,7 +183,7 @@ void main() {
       images: [_image(_pngOf(alpha: false, size: 12))],
     );
     final result = await encodeDocumentTextures(document, TextureFamily.bc);
-    final texture = Ktx2Texture.parse(result.images.single.bytes);
+    final texture = Ktx2Container.parse(result.images.single.bytes);
 
     expect(texture.levels.length, 1);
     expect(texture.pixelWidth, 12);
@@ -206,7 +206,7 @@ void main() {
       images: [_image(Uint8List.fromList(img.encodePng(image)))],
     );
     final result = await encodeDocumentTextures(document, TextureFamily.bc);
-    final texture = Ktx2Texture.parse(result.images.single.bytes);
+    final texture = Ktx2Container.parse(result.images.single.bytes);
 
     expect(texture.levels.length, 2);
 
@@ -242,7 +242,10 @@ void main() {
       // the key is what a loader reads instead.
       expect(universalBlockFormat(bytes)?.hasAlpha, isFalse);
       expect(
-        Ktx2Texture.parse(bytes, universalTarget: UniversalTarget.bc1).vkFormat,
+        Ktx2Container.parse(
+          bytes,
+          universalTarget: UniversalTarget.bc1,
+        ).vkFormat,
         VkFormat.bc1RgbaUNormBlock,
       );
     });
@@ -282,7 +285,7 @@ void main() {
         (UniversalTarget.astc4x4, VkFormat.astc4x4UNormBlock),
         (UniversalTarget.etc2Rgb8, VkFormat.etc2R8g8b8UNormBlock),
       ]) {
-        final texture = Ktx2Texture.parse(bytes, universalTarget: target);
+        final texture = Ktx2Container.parse(bytes, universalTarget: target);
         expect(texture.vkFormat, vkFormat, reason: target.name);
         expect(texture.pixelWidth, 16);
         expect(texture.levels, hasLength(3));

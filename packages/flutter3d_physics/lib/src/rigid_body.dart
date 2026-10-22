@@ -154,7 +154,7 @@ final class RigidBody {
   /// For a body that does not [rotates], whatever it was built or set with,
   /// and nothing a step does changes it. **A copy the caller owns; assign
   /// to turn the body:** the setter normalises and refreshes
-  /// [inverseInertiaWorld], which an edit in place could not.
+  /// [inverseInertiaOriented], which an edit in place could not.
   Quaternion get orientation => _orientation.clone();
   set orientation(Quaternion value) {
     _setUnit(value);
@@ -188,27 +188,29 @@ final class RigidBody {
   /// reaches the arithmetic.
   final Vector3 inverseInertiaLocal;
 
-  /// The inverse tensor in world axes: `R · diag(inverseInertiaLocal) · Rᵀ`.
+  /// The inverse tensor turned by the body's orientation, in the physics
+  /// frame relative to the floating origin (not world space, which is
+  /// doubles): `R · diag(inverseInertiaLocal) · Rᵀ`.
   ///
   /// What a solver multiplies a torque by. Refreshed whenever [orientation] is
   /// assigned, restored or stepped, rather than computed per use: a contact
   /// solver asks for it twenty times a step for every pair. Symmetric, so
   /// reading it by rows or by columns is the same.
-  final Matrix3 inverseInertiaWorld = Matrix3.zero();
+  final Matrix3 inverseInertiaOriented = Matrix3.zero();
 
-  /// [inverseInertiaWorld] at full precision, which is what the arithmetic
+  /// [inverseInertiaOriented] at full precision, which is what the arithmetic
   /// reads. The matrix above is for a caller; `vector_math` stores it in
   /// single precision.
   _Symmetric _inverseWorld = _Symmetric.zero;
 
-  /// Brings [inverseInertiaWorld] up to date with [orientation].
+  /// Brings [inverseInertiaOriented] up to date with [orientation].
   ///
   /// Called by the setter, by [restore] and by the step. A caller that turned
   /// the quaternion in place rather than assigning it calls this.
   void refreshInertia() {
     _inverseWorld = _Symmetric.turned(_orientation, inverseInertiaLocal);
     final m = _inverseWorld;
-    inverseInertiaWorld.setValues(
+    inverseInertiaOriented.setValues(
       m.xx,
       m.xy,
       m.xz,

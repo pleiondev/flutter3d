@@ -252,7 +252,7 @@ final class ImpostorShader extends CpuFragmentShader {
       albedo,
       1.0,
       normal,
-      read.world,
+      read.scenePosition,
       ambient,
       read.metallic,
       read.roughness,

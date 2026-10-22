@@ -59,15 +59,21 @@ final class SettingsState {
   SettingsState copyWith({
     bool? isOpen,
     InputAction<Object>? waitingFor,
+    bool clearWaitingFor = false,
     CompositePart? waitingPart,
+    bool clearWaitingPart = false,
     bool clearWaiting = false,
     int? revision,
     bool? lastWriteFailed,
     List<BindingConflict>? conflicts,
   }) => SettingsState(
     isOpen: isOpen ?? this.isOpen,
-    waitingFor: clearWaiting ? null : (waitingFor ?? this.waitingFor),
-    waitingPart: clearWaiting ? null : (waitingPart ?? this.waitingPart),
+    waitingFor: clearWaitingFor || clearWaiting
+        ? null
+        : (waitingFor ?? this.waitingFor),
+    waitingPart: clearWaitingPart || clearWaiting
+        ? null
+        : (waitingPart ?? this.waitingPart),
     revision: revision ?? this.revision,
     lastWriteFailed: lastWriteFailed ?? this.lastWriteFailed,
     conflicts: conflicts ?? this.conflicts,

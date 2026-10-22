@@ -2580,7 +2580,40 @@ entries:
     reason: >-
       Its views are typed `CameraView`, which `RenderView` is now; `dart
       fix` renames the type where code names it, and code that only
-      passes the views on is unchanged.
+      passes the views on is unchanged. The view's own settings are
+      `camera`, where they were `render`; the entries below rename them.
+
+  - id: app-ViewSettings-render-camera
+    package: flutter3d_app
+    symbol: ViewSettings.render
+    kind: rename
+    to: ViewSettings.camera
+    guidance: >-
+      The settings of the view through the camera are `camera`, a
+      `CameraViewSettings`: `render` read as the frame's render settings,
+      which are `settings`. When `camera.settings` is given it overrides
+      `settings` for that view.
+
+  - id: app-ViewSettings-new-camera
+    package: flutter3d_app
+    symbol: ViewSettings.ViewSettings
+    kind: parameters
+    changes:
+      - rename: render
+        to: camera
+    guidance: >-
+      `ViewSettings(render: …)` is `ViewSettings(camera: …)`, the same
+      `CameraViewSettings`.
+
+  - id: app-ViewSettings-copyWith-camera
+    package: flutter3d_app
+    symbol: ViewSettings.copyWith
+    kind: parameters
+    changes:
+      - rename: render
+        to: camera
+    guidance: >-
+      `copyWith(render: …)` is `copyWith(camera: …)`.
 
   # 1 break(s), seen in flutter3d_app:
   #   XrDriver.views changed: List<RenderView> get views -> List<CameraView> get views
@@ -3587,22 +3620,26 @@ entries:
   - id: core-AnimationTransition-AnimationTransition
     package: flutter3d_core
     symbol: AnimationTransition.AnimationTransition
-    kind: parameters
-    changes:
-      - rename: duration
-        to: durationSeconds
-    guidance: >-
-      A time in a `double` is seconds and its name says so: the named
-      arguments are renamed, with the same value and unit.
+    kind: none
+    reason: >-
+      The constructor changed only in its crossfade, `fade:`, a `Duration`
+      now; the entry for `AnimationTransition.duration` rewrites the
+      argument.
 
   - id: core-AnimationTransition-duration
     package: flutter3d_core
     symbol: AnimationTransition.duration
-    kind: rename
-    to: AnimationTransition.durationSeconds
+    kind: argument
+    arguments: [duration]
+    to: fade
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
     guidance: >-
-      A time held in a `double` is seconds and its name says so. Same value,
-      same unit, under the new name.
+      A transition's crossfade is `fade`, a `Duration`, as every animation
+      fade is: `duration: 0.2` is `fade: Duration(milliseconds: 200)`, and a
+      read that wants seconds is `.inMicroseconds /
+      Duration.microsecondsPerSecond`. A graph file keeps it in seconds, as
+      `duration`, and reads as before.
 
   - id: core-ContributorFrame-ContributorFrame
     package: flutter3d_core
@@ -8549,6 +8586,18 @@ entries:
       A fade's length is a `Duration` on every animation call; the goal
       still fades over the graph's steps.
 
+  - id: core-AnimationGoal-fadeTo-named
+    package: flutter3d_core
+    symbol: AnimationGoal.fadeTo
+    kind: parameters
+    changes:
+      - toNamed: fade
+        index: 1
+    guidance: >-
+      The fade is named on every animation call: `fadeTo(1.0, d)` is
+      `fadeTo(1.0, fade: d)`, as `AnimationLayer.fadeTo` and
+      `AnimationPlayer.crossFadeTo` write it.
+
   - id: core-AnimationGraphLayer-fadeTo-Duration
     package: flutter3d_core
     symbol: AnimationGraphLayer.fadeTo
@@ -8559,6 +8608,18 @@ entries:
     guidance: >-
       A fade's length is a `Duration` on every animation call; the layer
       still fades over the graph's steps.
+
+  - id: core-AnimationGraphLayer-fadeTo-named
+    package: flutter3d_core
+    symbol: AnimationGraphLayer.fadeTo
+    kind: parameters
+    changes:
+      - toNamed: fade
+        index: 1
+    guidance: >-
+      The fade is named on every animation call: `fadeTo(1.0, d)` is
+      `fadeTo(1.0, fade: d)`, as `AnimationLayer.fadeTo` and
+      `AnimationPlayer.crossFadeTo` write it.
 
   - id: core-AnimationLayer-advance-clipSeconds
     package: flutter3d_core
@@ -10885,3 +10946,929 @@ entries:
       place, so every call compiles unchanged, and an override that keeps
       the old names meets only the `avoid_renaming_method_parameters`
       lint.
+
+  # W3: the public surface says what it means, in one shape per idea, and
+  # the facades carry what an application writes.
+
+  - id: core-SceneRegistry-internal
+    package: flutter3d_core
+    symbol: SceneRegistry
+    kind: internal
+    instead: >-
+      `Scene.add` and `SceneNode.add`: a node registers itself with its
+      scene on attach and leaves on detach, and the lists follow. The
+      extension was public only through the scene graph's re-export, which
+      now hides it as `flutter3d_core.dart` always meant to.
+
+  - id: core-Ktx2Texture-formats-Ktx2Container
+    package: flutter3d_core
+    symbol: Ktx2Texture
+    kind: manual
+    guidance: >-
+      The KTX2 container reader of `package:flutter3d_core/formats.dart`,
+      the one with `vkFormat`, is `Ktx2Container`: where a file imports
+      `formats.dart` for it, write `Ktx2Container` and drop any `hide
+      Ktx2Texture`. The engine's `Ktx2Texture` from `flutter3d_core.dart`
+      and `flutter3d`, with a `TextureFormat`, keeps its name.
+
+  # A member named for the world answers a `WorldPosition`: a scene-space
+  # value says scene, a body's frame says what it is.
+
+  - id: core-NodeHistory-world-sceneMatrix
+    package: flutter3d_core
+    symbol: NodeHistory.world
+    kind: rename
+    to: NodeHistory.sceneMatrix
+    guidance: >-
+      The node's matrix last frame is `sceneMatrix`, the name a node's own
+      has: it is in the scene's float32 space relative to the floating
+      origin, not the world's doubles.
+
+  - id: core-AnimationPose-jointMatrices-meshToScene
+    package: flutter3d_core
+    symbol: AnimationPose.jointMatrices
+    kind: parameters
+    changes:
+      - rename: meshWorld
+        to: meshToScene
+    guidance: >-
+      `meshWorld:` is `meshToScene:`, the same matrix: the skinned mesh's
+      node in scene space.
+
+  - id: core-BakedPoses-of-meshToScene
+    package: flutter3d_core
+    symbol: BakedPoses.of
+    kind: parameters
+    changes:
+      - rename: meshWorld
+        to: meshToScene
+    guidance: >-
+      `meshWorld:` is `meshToScene:`, the same matrix: the skinned mesh's
+      node in scene space.
+
+  - id: core-selectVisibleClusters-sceneMatrix
+    package: flutter3d_core
+    symbol: selectVisibleClusters
+    kind: parameters
+    changes:
+      - rename: world
+        to: sceneMatrix
+    guidance: >-
+      `world:` is `sceneMatrix:`, the same matrix: the node's, in scene
+      space.
+
+  - id: game_physics-SkeletonRagdoll-meshToScene
+    package: flutter3d_game_physics
+    symbol: SkeletonRagdoll.SkeletonRagdoll
+    kind: parameters
+    changes:
+      - rename: meshWorld
+        to: meshToScene
+    guidance: >-
+      `meshWorld:` is `meshToScene:`, the same matrix: the skinned mesh's
+      node in scene space.
+
+  - id: physics-RigidBody-inverseInertiaWorld-Oriented
+    package: flutter3d_physics
+    symbol: RigidBody.inverseInertiaWorld
+    kind: rename
+    to: RigidBody.inverseInertiaOriented
+    guidance: >-
+      The inverse inertia turned by the body's orientation is
+      `inverseInertiaOriented`, the same matrix: it is in the physics frame
+      relative to the floating origin, not in world space.
+
+  - id: cpu-Surface-world-scenePosition
+    package: flutter3d_cpu
+    symbol: Surface.world
+    kind: rename
+    to: Surface.scenePosition
+    guidance: >-
+      A fragment's position is `scenePosition`, the same vector: it is in
+      scene space relative to the floating origin, not in the world's
+      doubles.
+
+  # Positional parameters that said world: a caller never writes the name,
+  # so nothing changes for one.
+
+  - id: audio_core-AudioListener-placeFrom-positional-name
+    package: flutter3d_audio_core
+    symbol: AudioListener.placeFrom
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: core-AnimationGraph-rootDeltaIn-positional-name
+    package: flutter3d_core
+    symbol: AnimationGraph.rootDeltaIn
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: core-OcclusionBuffer-draw-positional-name
+    package: flutter3d_core
+    symbol: OcclusionBuffer.draw
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: core-Skeleton-update-positional-name
+    package: flutter3d_core
+    symbol: Skeleton.update
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: core-clusterEye-positional-name
+    package: flutter3d_core
+    symbol: clusterEye
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: mesh-VertexFrames-into-positional-name
+    package: flutter3d_mesh
+    symbol: VertexFrames.into
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: sim-FlowField-walkingDistanceTo-positional-name
+    package: flutter3d_sim
+    symbol: FlowField.walkingDistanceTo
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  - id: sim-NavGrid-cellAt-positional-name
+    package: flutter3d_sim
+    symbol: NavGrid.cellAt
+    kind: none
+    reason: >-
+      Only a positional parameter's name changed, from one that said world
+      to one that says the space it is in; a call reads as before.
+
+  # A level light made with no intensity is as bright as its type, as a
+  # `LightNode` is; the file's constant keeps its meaning under its own name.
+
+  - id: sim-LevelLight-defaultIntensity-absentIntensity
+    package: flutter3d_sim
+    symbol: LevelLight.defaultIntensity
+    kind: rename
+    to: LevelLight.absentIntensity
+    guidance: >-
+      The 5 790.6 a level row without `intensity` means is
+      `absentIntensity`, the format's constant: it is not what a light made
+      in code defaults to any more. As a factor that lifts a pre-1.0
+      strength it is unchanged.
+
+  - id: sim-LevelLight-default-by-type
+    package: flutter3d_sim
+    symbol: LevelLight.LevelLight
+    kind: manual
+    guidance: >-
+      A `LevelLight` made with no `intensity` is 15 000 lux for a
+      directional light and an 800-lumen bulb for any other
+      (`LevelLight.defaultIntensityFor`), as a `LightNode` is; it was
+      5 790.6 whatever its type. Where the light should keep its old
+      brightness, pass `intensity: LevelLight.absentIntensity`; a light
+      read from a file is unchanged.
+
+  - id: editor_core-AddLevelLight-defaultIntensity-lamp
+    package: flutter3d_editor_core
+    symbol: AddLevelLight.defaultIntensity
+    kind: none
+    reason: >-
+      A light the editor puts down without a strength is a point lamp's
+      `LevelLight.lampIntensity`, about 63.7 cd, where it was four pre-1.0
+      units; a caller that named the constant gets the new value, and one
+      that passed its own strength is unchanged.
+
+  - id: editor_core-Editing-addLight-default
+    package: flutter3d_editor_core
+    symbol: Editing.addLight
+    kind: none
+    reason: >-
+      Its default strength is `LevelLight.lampIntensity`, as
+      `AddLevelLight`'s; a call that passed `intensity:` is unchanged.
+
+  # One callback name, one shape: what a callback is handed is the same
+  # wherever its name is written.
+
+  - id: app-SceneSurface-onFrame-onFrameDrawn
+    package: flutter3d_app
+    symbol: SceneSurface.onFrame
+    kind: manual
+    guidance: >-
+      A surface's callback after each frame it draws is `onFrameDrawn`,
+      handed the same `FrameInfo`: write `onFrameDrawn:` where you wrote
+      `onFrame:`, and read `surface.onFrameDrawn`. `onFrame` is a view's,
+      handed the engine's `EngineFrame`. A class of your own named
+      `SceneSurface` needs nothing.
+
+  - id: flame_multiplayer-BatonStream-onFrame-onBatonFrame
+    package: flame_multiplayer
+    symbol: BatonStream.onFrame
+    kind: rename
+    to: BatonStream.onBatonFrame
+    guidance: >-
+      The other machine's frame of a turn reaches `onBatonFrame`, the same
+      map: `onFrame` is a view's, handed the engine's frame.
+
+  - id: flame_multiplayer-BatonStream-new-onBatonFrame
+    package: flame_multiplayer
+    symbol: BatonStream.BatonStream
+    kind: parameters
+    changes:
+      - rename: onFrame
+        to: onBatonFrame
+    guidance: >-
+      `BatonStream(onFrame: …)` is `BatonStream(onBatonFrame: …)`, the same
+      callback.
+
+  - id: mesh-simplifyMesh-onProgress-MeshWorkProgress
+    package: flutter3d_mesh
+    symbol: simplifyMesh
+    kind: argument
+    arguments: [onProgress]
+    template: '(progress) => ({value})(progress.done, progress.total)'
+    guidance: >-
+      `onProgress` is handed one `MeshWorkProgress`, with `done` and
+      `total`, where it was handed the two numbers: `(done, total) => …` is
+      `(progress) => …` reading `progress.done` and `progress.total`.
+
+  - id: mesh-simplifyMesh-isCanceled-cancel
+    package: flutter3d_mesh
+    symbol: simplifyMesh
+    kind: manual
+    guidance: >-
+      A long mesh operation is called off through an `AssetCancel`, the
+      engine's cancellation signal, passed as `cancel:`, where it polled an
+      `isCanceled` function: keep an `AssetCancel`, call its `cancel()`
+      where your function would have answered true, and pass it. A call
+      that passed no `isCanceled` needs nothing.
+
+  - id: mesh-simplifyMeshWithAttributes-onProgress-MeshWorkProgress
+    package: flutter3d_mesh
+    symbol: simplifyMeshWithAttributes
+    kind: argument
+    arguments: [onProgress]
+    template: '(progress) => ({value})(progress.done, progress.total)'
+    guidance: >-
+      `onProgress` is handed one `MeshWorkProgress`, with `done` and
+      `total`, where it was handed the two numbers: `(done, total) => …` is
+      `(progress) => …` reading `progress.done` and `progress.total`.
+
+  - id: mesh-simplifyMeshWithAttributes-isCanceled-cancel
+    package: flutter3d_mesh
+    symbol: simplifyMeshWithAttributes
+    kind: manual
+    guidance: >-
+      A long mesh operation is called off through an `AssetCancel`, the
+      engine's cancellation signal, passed as `cancel:`, where it polled an
+      `isCanceled` function: keep an `AssetCancel`, call its `cancel()`
+      where your function would have answered true, and pass it. A call
+      that passed no `isCanceled` needs nothing.
+
+  - id: mesh-simplifyMeshWithAttributesMeasured-onProgress-MeshWorkProgress
+    package: flutter3d_mesh
+    symbol: simplifyMeshWithAttributesMeasured
+    kind: argument
+    arguments: [onProgress]
+    template: '(progress) => ({value})(progress.done, progress.total)'
+    guidance: >-
+      `onProgress` is handed one `MeshWorkProgress`, with `done` and
+      `total`, where it was handed the two numbers: `(done, total) => …` is
+      `(progress) => …` reading `progress.done` and `progress.total`.
+
+  - id: mesh-simplifyMeshWithAttributesMeasured-isCanceled-cancel
+    package: flutter3d_mesh
+    symbol: simplifyMeshWithAttributesMeasured
+    kind: manual
+    guidance: >-
+      A long mesh operation is called off through an `AssetCancel`, the
+      engine's cancellation signal, passed as `cancel:`, where it polled an
+      `isCanceled` function: keep an `AssetCancel`, call its `cancel()`
+      where your function would have answered true, and pass it. A call
+      that passed no `isCanceled` needs nothing.
+
+  - id: mesh-unwrapMesh-onProgress-MeshWorkProgress
+    package: flutter3d_mesh
+    symbol: unwrapMesh
+    kind: argument
+    arguments: [onProgress]
+    template: '(progress) => ({value})(progress.done, progress.total)'
+    guidance: >-
+      `onProgress` is handed one `MeshWorkProgress`, with `done` and
+      `total`, where it was handed the two numbers: `(done, total) => …` is
+      `(progress) => …` reading `progress.done` and `progress.total`.
+
+  - id: mesh-unwrapMesh-isCanceled-cancel
+    package: flutter3d_mesh
+    symbol: unwrapMesh
+    kind: manual
+    guidance: >-
+      A long mesh operation is called off through an `AssetCancel`, the
+      engine's cancellation signal, passed as `cancel:`, where it polled an
+      `isCanceled` function: keep an `AssetCancel`, call its `cancel()`
+      where your function would have answered true, and pass it. A call
+      that passed no `isCanceled` needs nothing.
+
+  # The SoLoud adapter names `flutter_soloud`'s types in one library, which
+  # follows that package's major.
+
+  - id: audio-SoLoudBackend-soloud-adoptSoLoud
+    package: flutter3d_audio
+    symbol: SoLoudBackend.SoLoudBackend
+    kind: manual
+    guidance: >-
+      `SoLoudBackend()` opens `SoLoud.instance` as before and needs nothing.
+      A backend over a SoLoud engine the game holds itself,
+      `SoLoudBackend(soloud: engine, onIssue: f)`, is `adoptSoLoud(engine,
+      onIssue: f)`, imported from `package:flutter3d_audio/soloud.dart`: the
+      one library that names `flutter_soloud`'s types, and follows its
+      major.
+
+  # A subscription answers a `Registration`: the `add…` and `follow` calls
+  # take back what they added when it is cancelled.
+
+  - id: flame-ActorSystemComponent-follow-registration
+    package: flame_flutter3d
+    symbol: ActorSystemComponent.follow
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: flame-PhysicsStepComponent-follow-registration
+    package: flame_flutter3d
+    symbol: PhysicsStepComponent.follow
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: audio_core-Mixer-addDucking-registration
+    package: flutter3d_audio_core
+    symbol: Mixer.addDucking
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: core-AssetSources-add-registration
+    package: flutter3d_core
+    symbol: AssetSources.add
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: core-Scene-addTextureView-registration
+    package: flutter3d_core
+    symbol: Scene.addTextureView
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before, and the
+      class is final, so nothing overrides it. The `remove…` twin still
+      works.
+
+  - id: flame-HasFixedStep-afterEachStep-registration
+    package: flame_flutter3d
+    symbol: HasFixedStep.afterEachStep
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before. A game
+      that overrides it in its own `HasFixedStep` game returns `super`'s
+      answer.
+
+  - id: flame-HasFixedStep-beforeEachStep-registration
+    package: flame_flutter3d
+    symbol: HasFixedStep.beforeEachStep
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before. A game
+      that overrides it in its own `HasFixedStep` game returns `super`'s
+      answer.
+
+  - id: flame-HasFixedStep-beforeSteps-registration
+    package: flame_flutter3d
+    symbol: HasFixedStep.beforeSteps
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before. A game
+      that overrides it in its own `HasFixedStep` game returns `super`'s
+      answer.
+
+  - id: flame-HasFixedStep-follow-registration
+    package: flame_flutter3d
+    symbol: HasFixedStep.follow
+    kind: none
+    reason: >-
+      It answers the `Registration` that takes back what it added, where
+      it answered nothing; a call compiles and runs as before. A game
+      that overrides it in its own `HasFixedStep` game returns `super`'s
+      answer.
+
+  - id: flame-StepClock-follow-registration
+    package: flame_flutter3d
+    symbol: StepClock.follow
+    kind: manual
+    guidance: >-
+      `follow` answers a `Registration` that stops telling the follower,
+      where it answered nothing. A call compiles as before; a clock of your
+      own that overrides `follow` returns `Registration(() =>
+      unfollow(follower))` after it adds the follower.
+
+  # The facades are the application's surface: what a renderer extension, a
+  # backend or a build tool writes is imported from the package that
+  # declares it. `migrate` adds the import and the dependency.
+
+  - id: facade-averageCacheMissRatio-moved
+    package: flutter3d_core
+    symbol: averageCacheMissRatio
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-buildIdentityLut-moved
+    package: flutter3d_core
+    symbol: buildIdentityLut
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-decodeMaterialSection-moved
+    package: flutter3d_hardware
+    symbol: decodeMaterialSection
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-defaultVertexCacheSize-moved
+    package: flutter3d_core
+    symbol: defaultVertexCacheSize
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-describeMaterial-moved
+    package: flutter3d_core
+    symbol: describeMaterial
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-dispatchIndirectArguments-moved
+    package: flutter3d_hardware
+    symbol: dispatchIndirectArguments
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-drawIndexedIndirectArguments-moved
+    package: flutter3d_hardware
+    symbol: drawIndexedIndirectArguments
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-emitMaterialFragment-moved
+    package: flutter3d_core
+    symbol: emitMaterialFragment
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeAstc4x4-moved
+    package: flutter3d_core
+    symbol: encodeAstc4x4
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeBc1-moved
+    package: flutter3d_core
+    symbol: encodeBc1
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeBc3-moved
+    package: flutter3d_core
+    symbol: encodeBc3
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeCompressedPng-moved
+    package: flutter3d_core
+    symbol: encodeCompressedPng
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeEtc2Rgb8-moved
+    package: flutter3d_core
+    symbol: encodeEtc2Rgb8
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-encodeMaterialSection-moved
+    package: flutter3d_hardware
+    symbol: encodeMaterialSection
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-evaluateMaterial-moved
+    package: flutter3d_core
+    symbol: evaluateMaterial
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-ExpressionCodec-moved
+    package: flutter3d_foundation
+    symbol: ExpressionCodec
+    kind: moved
+    to: package:flutter3d_foundation/flutter3d_foundation.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_foundation/flutter3d_foundation.dart`.
+
+  - id: facade-ExpressionSyntax-moved
+    package: flutter3d_foundation
+    symbol: ExpressionSyntax
+    kind: moved
+    to: package:flutter3d_foundation/flutter3d_foundation.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_foundation/flutter3d_foundation.dart`.
+
+  - id: facade-hardwareFormats-moved
+    package: flutter3d_hardware
+    symbol: hardwareFormats
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-indexWindow-moved
+    package: flutter3d_hardware
+    symbol: indexWindow
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+
+  - id: facade-inflate-moved
+    package: flutter3d_core
+    symbol: inflate
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-lowerMaterialCompute-moved
+    package: flutter3d_core
+    symbol: lowerMaterialCompute
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialComputeKernel-moved
+    package: flutter3d_core
+    symbol: MaterialComputeKernel
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+
+  - id: facade-MaterialSortIds-moved
+    package: flutter3d_core
+    symbol: MaterialSortIds
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialSurfaceValues-moved
+    package: flutter3d_core
+    symbol: MaterialSurfaceValues
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialSyntaxException-moved
+    package: flutter3d_core
+    symbol: MaterialSyntaxException
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialVariant-moved
+    package: flutter3d_core
+    symbol: MaterialVariant
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MaterialVersionException-moved
+    package: flutter3d_core
+    symbol: MaterialVersionException
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-MipChain-moved
+    package: flutter3d_hardware
+    symbol: MipChain
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-optimizeTriangleOrder-moved
+    package: flutter3d_core
+    symbol: optimizeTriangleOrder
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-optimizeVertexCache-moved
+    package: flutter3d_core
+    symbol: optimizeVertexCache
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-optimizeVertexFetch-moved
+    package: flutter3d_core
+    symbol: optimizeVertexFetch
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-parseExpression-moved
+    package: flutter3d_foundation
+    symbol: parseExpression
+    kind: moved
+    to: package:flutter3d_foundation/flutter3d_foundation.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_foundation/flutter3d_foundation.dart`.
+
+  - id: facade-parseMaterial-moved
+    package: flutter3d_core
+    symbol: parseMaterial
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-payloadBits-moved
+    package: flutter3d_core
+    symbol: payloadBits
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-PipelineStatistic-moved
+    package: flutter3d_hardware
+    symbol: PipelineStatistic
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-readbackFormats-moved
+    package: flutter3d_hardware
+    symbol: readbackFormats
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-readbackRegionOf-moved
+    package: flutter3d_hardware
+    symbol: readbackRegionOf
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-SharedBuffer-moved
+    package: flutter3d_hardware
+    symbol: SharedBuffer
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-SharedTexture-moved
+    package: flutter3d_hardware
+    symbol: SharedTexture
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-SharingException-moved
+    package: flutter3d_hardware
+    symbol: SharingException
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-SharingMode-moved
+    package: flutter3d_hardware
+    symbol: SharingMode
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-sortPackedKeys-moved
+    package: flutter3d_core
+    symbol: sortPackedKeys
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-specializeMaterial-moved
+    package: flutter3d_core
+    symbol: specializeMaterial
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the material language's, for a tool that parses or lowers it. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-splatGpuSortLimit-moved
+    package: flutter3d_core
+    symbol: splatGpuSortLimit
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-splatShC0-moved
+    package: flutter3d_core
+    symbol: splatShC0
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-splatVerticesPerSplat-moved
+    package: flutter3d_core
+    symbol: splatVerticesPerSplat
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-textureBytes-moved
+    package: flutter3d_core
+    symbol: textureBytes
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-ViewPass-moved
+    package: flutter3d_hardware
+    symbol: ViewPass
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-ViewPasses-moved
+    package: flutter3d_hardware
+    symbol: ViewPasses
+    kind: moved
+    to: package:flutter3d_hardware/flutter3d_hardware.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      the hardware layer's, for a renderer extension or a backend. Import it from `package:flutter3d_hardware/flutter3d_hardware.dart`.
+
+  - id: facade-VkFormat-moved
+    package: flutter3d_core
+    symbol: VkFormat
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-writeKtx2-moved
+    package: flutter3d_core
+    symbol: writeKtx2
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.
+
+  - id: facade-writeKtx2WithMips-moved
+    package: flutter3d_core
+    symbol: writeKtx2WithMips
+    kind: moved
+    to: package:flutter3d_core/flutter3d_core.dart
+    guidance: >-
+      `flutter3d` and `flutter3d_game` no longer re-export it: it is
+      an offline encoder's, for a build tool. Import it from `package:flutter3d_core/flutter3d_core.dart`.

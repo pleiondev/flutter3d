@@ -5,7 +5,7 @@
 library package:flutter3d_hub/flutter3d_hub.dart
 
 final class HubCachePolicy
-  HubCachePolicy copyWith({bool? readCache, bool? useNetwork, bool? writeCache, int? maxBytes})
+  HubCachePolicy copyWith({bool? readCache, bool? useNetwork, bool? writeCache, int? maxBytes, bool clearMaxBytes = false})
   HubCachePolicy get unlimited
   String toString()
   bool operator ==(Object other)

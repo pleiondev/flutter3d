@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_app/software.dart';
+import 'package:flutter3d_core/flutter3d_core.dart' show MaterialVariant, parseMaterial, specializeMaterial;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_level_scene/flutter3d_level_scene.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';

@@ -7,6 +7,8 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
 
 import 'src/run/game_events.dart';
 
+export 'src/cloud/cloud_save_store.dart' show MemoryCloudSaves;
+export 'src/input/mouse_capture.dart' show ScriptedMouseCapture;
 export 'src/run/game_events.dart' show ToolEventPoster;
 
 /// Sends everything [postToolEvent] posts to [heard] instead of the VM

@@ -40,6 +40,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart' show MipChain;
 import 'package:flutter_test/flutter_test.dart';
 
 const int _width = 160;

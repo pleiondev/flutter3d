@@ -127,11 +127,11 @@ final class OcclusionBuffer with OcclusionTest {
     }
   }
 
-  /// Rasterises [mesh] placed by [world]. Returns the triangles drawn.
+  /// Rasterises [mesh] placed by [sceneMatrix]. Returns the triangles drawn.
   ///
   /// [cullBackFaces] follows the material: a single-sided wall seen from
   /// behind is not drawn by the scene pass, so it hides nothing either.
-  int draw(MeshData mesh, Matrix4 world, {bool cullBackFaces = true}) {
+  int draw(MeshData mesh, Matrix4 sceneMatrix, {bool cullBackFaces = true}) {
     final layout = mesh.layout;
     final offset = layout.floatOffsetOf('position');
     if (offset < 0) return 0;
@@ -141,7 +141,7 @@ final class OcclusionBuffer with OcclusionTest {
 
     _clipFromLocal
       ..setFrom(viewProjection)
-      ..multiply(world);
+      ..multiply(sceneMatrix);
     if (_clip.length < count * 4) _clip = Float64List(count * 4);
     final m = _clipFromLocal.storage;
     for (var v = 0; v < count; v++) {
@@ -154,7 +154,7 @@ final class OcclusionBuffer with OcclusionTest {
 
     // A mirroring transform turns every triangle over on screen; the scene
     // pass flips its winding for the same node for the same reason.
-    final mirrored = world.determinant() < 0.0;
+    final mirrored = sceneMatrix.determinant() < 0.0;
     final indices = mesh.indices;
     _rx0 = width + 1;
     _ry0 = height + 1;

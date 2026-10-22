@@ -165,45 +165,68 @@ final class PassState {
   /// unset is a different constant, and naming it is better than clearing one.
   PassState copyWith({
     PassViewport? viewport,
+    bool clearViewport = false,
     ScreenRect? scissor,
+    bool clearScissor = false,
     PrimitiveType? primitiveType,
+    bool clearPrimitiveType = false,
     PolygonMode? polygonMode,
+    bool clearPolygonMode = false,
     CullMode? cullMode,
+    bool clearCullMode = false,
     WindingOrder? windingOrder,
+    bool clearWindingOrder = false,
     Object? blend = _unsetBlend,
     int? blendAttachment,
     bool? depthWrite,
+    bool clearDepthWrite = false,
     CompareFunction? depthCompare,
+    bool clearDepthCompare = false,
     StencilState? stencil,
+    bool clearStencil = false,
     StencilState? stencilBack,
+    bool clearStencilBack = false,
     int? stencilReference,
+    bool clearStencilReference = false,
     ColorWriteMask? colorWriteMask,
+    bool clearColorWriteMask = false,
     int? colorWriteMaskAttachment,
     DepthBias? depthBias,
+    bool clearDepthBias = false,
     bool? depthClamp,
+    bool clearDepthClamp = false,
     bool? alphaToCoverage,
+    bool clearAlphaToCoverage = false,
   }) => PassState(
-    viewport: viewport ?? this.viewport,
-    scissor: scissor ?? this.scissor,
-    primitiveType: primitiveType ?? this.primitiveType,
-    polygonMode: polygonMode ?? this.polygonMode,
-    cullMode: cullMode ?? this.cullMode,
-    windingOrder: windingOrder ?? this.windingOrder,
+    viewport: clearViewport ? null : viewport ?? this.viewport,
+    scissor: clearScissor ? null : scissor ?? this.scissor,
+    primitiveType: clearPrimitiveType
+        ? null
+        : primitiveType ?? this.primitiveType,
+    polygonMode: clearPolygonMode ? null : polygonMode ?? this.polygonMode,
+    cullMode: clearCullMode ? null : cullMode ?? this.cullMode,
+    windingOrder: clearWindingOrder ? null : windingOrder ?? this.windingOrder,
     blend: identical(blend, _unsetBlend)
         ? (setsBlend ? this.blend : _unsetBlend)
         : blend,
     blendAttachment: blendAttachment ?? this.blendAttachment,
-    depthWrite: depthWrite ?? this.depthWrite,
-    depthCompare: depthCompare ?? this.depthCompare,
-    stencil: stencil ?? this.stencil,
-    stencilBack: stencilBack ?? this.stencilBack,
-    stencilReference: stencilReference ?? this.stencilReference,
-    colorWriteMask: colorWriteMask ?? this.colorWriteMask,
+    depthWrite: clearDepthWrite ? null : depthWrite ?? this.depthWrite,
+    depthCompare: clearDepthCompare ? null : depthCompare ?? this.depthCompare,
+    stencil: clearStencil ? null : stencil ?? this.stencil,
+    stencilBack: clearStencilBack ? null : stencilBack ?? this.stencilBack,
+    stencilReference: clearStencilReference
+        ? null
+        : stencilReference ?? this.stencilReference,
+    colorWriteMask: clearColorWriteMask
+        ? null
+        : colorWriteMask ?? this.colorWriteMask,
     colorWriteMaskAttachment:
         colorWriteMaskAttachment ?? this.colorWriteMaskAttachment,
-    depthBias: depthBias ?? this.depthBias,
-    depthClamp: depthClamp ?? this.depthClamp,
-    alphaToCoverage: alphaToCoverage ?? this.alphaToCoverage,
+    depthBias: clearDepthBias ? null : depthBias ?? this.depthBias,
+    depthClamp: clearDepthClamp ? null : depthClamp ?? this.depthClamp,
+    alphaToCoverage: clearAlphaToCoverage
+        ? null
+        : alphaToCoverage ?? this.alphaToCoverage,
   );
 
   @override

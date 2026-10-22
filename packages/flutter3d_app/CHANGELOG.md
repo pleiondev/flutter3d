@@ -19,6 +19,19 @@ and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
   switched off, with the reason, where an rc.1 view ran it; a data plugin
   that brings materials without a `RuntimeShaders` is refused by name,
   where it was skipped as if nothing were drawn.
+- **Breaking: `SceneSurface.onFrame` is `onFrameDrawn`.** `onFrame` was
+  handed the engine's `EngineFrame` on a view and a surface's `FrameInfo`
+  on the surface: one name, two callbacks. The surface's keeps its
+  `FrameInfo` under its own name, and the one-shape rule now compares the
+  types a callback is handed, in fields and named parameters alike.
+  `dart fix` renames every use.
+- **Breaking: `ViewSettings.render` is `ViewSettings.camera`.** The field
+  named `render` held the view's `CameraViewSettings`, and the one named
+  `settings` the frame's `RenderSettings`, so each read as the other. The
+  view's own settings are `camera` now, in the constructor and `copyWith`
+  too, and the doc says which wins: `camera.settings`, when given,
+  overrides `settings` for the view it belongs to. `dart fix` renames
+  every use.
 - **The software backend answers a material's debug twin.**
   `materialLanguageCompiler` builds `<name>Debug` as the material's own
   stage, the views a branch there as they always were.

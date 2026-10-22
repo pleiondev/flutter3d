@@ -318,7 +318,7 @@ void main() {
       final a = BatonStream(
         wireA,
         holding: true,
-        onFrame: (f) => fail('the one playing is shown no frames'),
+        onBatonFrame: (f) => fail('the one playing is shown no frames'),
         onEvent: (e) => watched.add('A heard ${e['what']}'),
         onBaton: (s) => handedA = s,
       );
@@ -326,7 +326,7 @@ void main() {
       final b = BatonStream(
         wireB,
         holding: false,
-        onFrame: (f) => watched.add('frame ${f['n']}'),
+        onBatonFrame: (f) => watched.add('frame ${f['n']}'),
         onEvent: (e) => watched.add('event ${e['what']}'),
         onBaton: (s) => handedB = s,
       );
@@ -380,14 +380,14 @@ void main() {
       final a = BatonStream(
         wireA,
         holding: true,
-        onFrame: (_) {},
+        onBatonFrame: (_) {},
         onEvent: (_) {},
         onBaton: (_) {},
       );
       final b = BatonStream(
         wireB,
         holding: false,
-        onFrame: (f) => shown.add(f['n']),
+        onBatonFrame: (f) => shown.add(f['n']),
         onEvent: (_) {},
         onBaton: (_) {},
         catchUpAfter: 4,
@@ -441,7 +441,7 @@ void main() {
       final baton = BatonStream(
         wireB,
         holding: true,
-        onFrame: turns.add,
+        onBatonFrame: turns.add,
         onEvent: turns.add,
         onBaton: turns.add,
       );
@@ -459,7 +459,7 @@ void main() {
       BatonStream(
         wireA,
         holding: true,
-        onFrame: (_) {},
+        onBatonFrame: (_) {},
         onEvent: (_) {},
         onBaton: (_) {},
       ).tellEvent(<String, Object?>{'went': 'down'});
@@ -484,14 +484,14 @@ void main() {
     final host = BatonStream(
       wire.a,
       holding: true,
-      onFrame: (_) {},
+      onBatonFrame: (_) {},
       onEvent: (_) {},
       onBaton: (_) {},
     );
     final guest = BatonStream(
       wire.b,
       holding: false,
-      onFrame: (f) => shown.add(f['n']),
+      onBatonFrame: (f) => shown.add(f['n']),
       onEvent: (e) => shown.add(e['what']),
       onBaton: (_) {},
       catchUpAfter: 100,

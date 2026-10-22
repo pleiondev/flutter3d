@@ -5681,6 +5681,98 @@ dev_dependencies:
         'declaration, and an allowed name is allowed',
   );
 
+  // A hidden name exported anyway by a second path is the finding; a hide
+  // that holds, and a name only shown, are not.
+  final hiding = parseApi(
+    'library package:core/core.dart\n\nextension SceneRegistry on Scene\n\n'
+    'final class Scene\n',
+  )['package:core/core.dart']!;
+  fires(
+    'hidden names stay hidden',
+    hiddenNamesStillExportedIn(
+      "export 'src/scene.dart' hide SceneRegistry;\n"
+      "export 'src/scene_graph.dart'\n    hide LightBuffer, ShaderLightType;",
+      hiding,
+    ).contains('SceneRegistry'),
+    'SceneRegistry hidden from scene.dart and in the snapshot',
+  );
+  quiet(
+    'hidden names stay hidden',
+    hiddenNamesStillExportedIn(
+      "export 'src/scene.dart' hide Other;\n"
+      "export 'src/view.dart' show Scene;\n"
+      '/// export elsewhere hide Scene; is prose\n',
+      hiding,
+    ).isEmpty,
+    'a hide of a name the snapshot lacks, and a shown name',
+    'only a name both hidden and declared is a leak',
+  );
+
+  // Two different declarations under one name in one package; the same
+  // declaration in two of its libraries is not.
+  fires(
+    'one type per name in a package',
+    namesDeclaredTwiceIn(
+      'library package:core/core.dart\n\nfinal class Ktx2Texture\n'
+      '  final TextureFormat format\n\n'
+      'library package:core/formats.dart\n\nfinal class Ktx2Texture\n'
+      '  final int vkFormat\n',
+    ).any(((String, List<String>) d) => d.$1 == 'Ktx2Texture'),
+    'two Ktx2Texture classes in core.dart and formats.dart',
+  );
+  quiet(
+    'one type per name in a package',
+    namesDeclaredTwiceIn(
+      'library package:core/core.dart\n\nfinal class Mesh\n  int get n\n\n'
+      'library package:core/formats.dart\n\nfinal class Mesh\n  int get n\n',
+    ).isEmpty,
+    'one Mesh exported by two libraries',
+    'a re-export of the same declaration is one type',
+  );
+
+  // A bare FormatException thrown; a leaf thrown, and a comment, are not.
+  fires(
+    'bare format throws',
+    bareFormatThrowsIn(
+          "  if (x) throw FormatException('bad');\n"
+          "  _ => throw const FormatException('worse'),\n",
+        ).length ==
+        2,
+    'a throw and a const throw of FormatException',
+  );
+  quiet(
+    'bare format throws',
+    bareFormatThrowsIn(
+      "  throw GltfFormatException('bad');\n"
+      "  // throw FormatException('shown');\n"
+      '  on FormatException catch (e) {}\n',
+    ).isEmpty,
+    'a leaf, a comment and a catch',
+    'only a throw of the SDK\'s own is one',
+  );
+
+  // A stand-in in a main library; one in `testing.dart`, and a class whose
+  // name only starts the same, are not.
+  final standIns = standInsInMainLibraryIn(
+    'library package:pad/pad.dart\n\nfinal class ScriptedGamepad extends '
+        'GamepadPlatform\n\nfinal class Scriptedness\n\n'
+        'final class FakeLoopKind\n\n'
+        'const int FakeCount = 1\n\n'
+        'library package:pad/testing.dart\n\nfinal class FakePad\n',
+    'pad',
+  );
+  fires(
+    'stand-ins in main libraries',
+    standIns.contains('ScriptedGamepad') && standIns.contains('FakeLoopKind'),
+    'ScriptedGamepad and FakeLoopKind in pad.dart',
+  );
+  quiet(
+    'stand-ins in main libraries',
+    standIns.length == 2,
+    'Scriptedness, a constant named Fake…, and FakePad in testing.dart',
+    'a stand-in is a class named Scripted… or Fake… in the main library',
+  );
+
   // The restricted libraries. A game reaching a backend's `testing.dart`
   // from its `lib/` is the finding; a doc comment showing the import, a
   // package's own, and an allowed user are not.

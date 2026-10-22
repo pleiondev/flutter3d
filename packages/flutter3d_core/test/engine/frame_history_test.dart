@@ -53,9 +53,12 @@ void main() {
     moving.setPosition(1.0, 0.0, -5.0);
     expect(renderer.frameHistory.moved(moving, viewOf(scene)), isTrue);
     expect(renderer.frameHistory.moved(still, viewOf(scene)), isFalse);
-    expect(renderer.frameHistory.of(moving, viewOf(scene))!.world, before);
     expect(
-      renderer.frameHistory.of(moving, viewOf(scene))!.world,
+      renderer.frameHistory.of(moving, viewOf(scene))!.sceneMatrix,
+      before,
+    );
+    expect(
+      renderer.frameHistory.of(moving, viewOf(scene))!.sceneMatrix,
       isNot(moving.sceneMatrix),
     );
 
@@ -63,7 +66,7 @@ void main() {
     // Recorded again, so the new place is now the past.
     expect(renderer.frameHistory.moved(moving, viewOf(scene)), isFalse);
     expect(
-      renderer.frameHistory.of(moving, viewOf(scene))!.world,
+      renderer.frameHistory.of(moving, viewOf(scene))!.sceneMatrix,
       moving.sceneMatrix,
     );
     expect(renderer.frameHistory.of(moving, viewOf(scene))!.frame, 1);
@@ -139,7 +142,7 @@ void main() {
     renderer.render(width: 64, height: 48, scene: scene, views: [right]);
     expect(renderer.frameHistory.viewProjection(left), leftBefore);
     expect(renderer.frameHistory.moved(moving, left), isTrue);
-    expect(renderer.frameHistory.of(moving, left)!.world, worldBefore);
+    expect(renderer.frameHistory.of(moving, left)!.sceneMatrix, worldBefore);
     expect(renderer.frameHistory.moved(moving, right), isFalse);
   });
 
@@ -162,7 +165,7 @@ void main() {
     // the new space.
     scene.shiftOrigin(const WorldPosition(10.0, 0.0, 0.0));
     renderer.render(width: 64, height: 48, scene: scene, views: [other]);
-    final past = renderer.frameHistory.of(moving, view)!.world;
+    final past = renderer.frameHistory.of(moving, view)!.sceneMatrix;
     expect(
       past.getTranslation().x,
       closeTo(world.getTranslation().x - 10.0, 1e-4),

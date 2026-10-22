@@ -104,7 +104,7 @@ final class BakedPoses {
 
   /// Samples every clip [player] holds into one table.
   ///
-  /// [meshWorld] is the world transform of the node the skinned mesh hangs
+  /// [meshToScene] is the world transform of the node the skinned mesh hangs
   /// from, exactly as [Skeleton.update] means it: the matrices come out in the
   /// mesh's own space, which is what makes them independent of where any
   /// instance of the crowd stands.
@@ -120,7 +120,7 @@ final class BakedPoses {
   static BakedPoses of(
     AnimationPlayer player, {
     required Skeleton skeleton,
-    required Matrix4 meshWorld,
+    required Matrix4 meshToScene,
     int framesPerClip = 32,
   }) {
     if (framesPerClip < 1) {
@@ -158,7 +158,7 @@ final class BakedPoses {
         // first. Sampling to the very end instead repeats the opening pose and
         // makes a walk cycle hitch once a lap.
         player.seek(duration * frame / framesPerClip);
-        skeleton.update(meshWorld);
+        skeleton.update(meshToScene);
         for (var joint = 0; joint < joints; joint++) {
           final int from = joint * 16;
           for (var e = 0; e < 16; e++) {

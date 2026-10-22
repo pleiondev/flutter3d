@@ -1,6 +1,6 @@
 /// [zstdDecode]: a Zstandard (RFC 8878) decompressor, in Dart — `gfx-78n`.
 ///
-/// **Why this is here rather than reached for.** `Ktx2Texture.parse` refused
+/// **Why this is here rather than reached for.** `Ktx2Container.parse` refused
 /// every supercompression scheme but Basis-LZ, and `toktx --zcmp` — the way a
 /// modern toolchain writes a KTX2 — produces exactly one of the refused ones.
 /// Nothing in this package's dependency list decompresses it: `flutter3d_core`

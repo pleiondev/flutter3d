@@ -186,7 +186,7 @@ void main() {
             view: it.view,
             onBeforeDraw: () {},
             settings: () => const RenderSettings(),
-            onFrame: (FrameInfo frame) => kept = frame.result,
+            onFrameDrawn: (FrameInfo frame) => kept = frame.result,
             presentFrame:
                 (
                   GraphicsDevice device,

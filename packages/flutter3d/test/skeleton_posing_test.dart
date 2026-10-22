@@ -47,13 +47,13 @@ import 'package:vector_math/vector_math.dart';
 void main() {
   test('a new pose reaches the palette', () {
     final it = chain(Skeleton.maxJoints);
-    final meshWorld = Matrix4.identity();
+    final meshToScene = Matrix4.identity();
 
-    it.skeleton.update(meshWorld);
+    it.skeleton.update(meshToScene);
     final before = Float32List.fromList(it.skeleton.matrices);
 
     it.root.setRotation(Quaternion.axisAngle(Vector3(0, 1, 0), 0.4));
-    it.skeleton.update(meshWorld);
+    it.skeleton.update(meshToScene);
 
     expect(
       it.skeleton.matrices,
@@ -66,11 +66,11 @@ void main() {
     'posing 64 joints a thousand times',
     () {
       final it = chain(Skeleton.maxJoints);
-      final meshWorld = Matrix4.identity();
+      final meshToScene = Matrix4.identity();
 
       // Warm, because the first call through a JIT measures the compiler.
       for (var i = 0; i < 100; i++) {
-        it.skeleton.update(meshWorld);
+        it.skeleton.update(meshToScene);
       }
 
       final stopwatch = Stopwatch()..start();
@@ -78,7 +78,7 @@ void main() {
       for (var i = 0; i < 1000; i++) {
         angle += 0.001;
         it.root.setRotation(Quaternion.axisAngle(Vector3(0, 1, 0), angle));
-        it.skeleton.update(meshWorld);
+        it.skeleton.update(meshToScene);
       }
       stopwatch.stop();
 

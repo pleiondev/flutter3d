@@ -67,7 +67,7 @@ final class BakedCrowdDemo extends ShowcaseDemo {
     _table = BakedPoses.of(
       player,
       skeleton: skeleton,
-      meshWorld: Matrix4.identity(),
+      meshToScene: Matrix4.identity(),
       framesPerClip: _framesPerClip,
     );
     // #endregion bake

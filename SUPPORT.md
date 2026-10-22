@@ -250,7 +250,16 @@ held to its promise. One part of `flutter3d_lints` is held to it all the
 same: the command line of `dart run flutter3d_lints:migrate`, its options,
 exit codes and `--json` document, which `flutter3d migrate` runs in a
 project and reads (`api/flutter3d_lints.cli`, CONTRACTS "Tools and the
-command line"), and the names of its rules.
+command line"), and the names of its rules. Each of the four says it is
+outside the promise in the first sentence of its pubspec description and
+its README.
+
+**One library follows another package's major:**
+`package:flutter3d_audio/soloud.dart`, whose `adoptSoLoud` takes
+`flutter_soloud`'s `SoLoud` engine. A major of `flutter_soloud` changes
+that signature, so the library changes with it, in a minor of
+`flutter3d_audio` that its CHANGELOG labels; the package's main library
+names no `flutter_soloud` type and keeps the engine's promise.
 
 **Which releases get fixes:**
 

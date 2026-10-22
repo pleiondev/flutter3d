@@ -1,5 +1,21 @@
 part of 'frame_graph.dart';
 
+/// A frame graph snapshot that cannot be read: a document of another format,
+/// or of a version newer than this build reads.
+///
+/// **A `FormatException` too**, through [Flutter3dFormatException], so code
+/// that caught the bare one keeps catching it.
+final class FrameGraphSnapshotFormatException extends Flutter3dFormatException {
+  /// A refusal whose [message] says what is wrong with the document.
+  const FrameGraphSnapshotFormatException(this.message);
+
+  @override
+  final String message;
+
+  @override
+  String toString() => 'FrameGraphSnapshotFormatException: $message';
+}
+
 /// A compiled frame graph written down: every pass that ran, in order, with
 /// the version of each resource it read and wrote; every pass that did not,
 /// with why and what it declared; and what the frame was asked for.
@@ -25,17 +41,17 @@ final class FrameGraphSnapshot {
 
   /// [json] read back, as [toJson] writes it.
   ///
-  /// Throws a [FormatException] for a document of another format or of a
-  /// version newer than [version].
+  /// Throws a [FrameGraphSnapshotFormatException] for a document of another
+  /// format or of a version newer than [version].
   factory FrameGraphSnapshot.fromJson(Map<String, Object?> json) {
     if (json['format'] != format) {
-      throw FormatException(
+      throw FrameGraphSnapshotFormatException(
         'not a frame graph snapshot: format is ${json['format']}, not $format',
       );
     }
     final at = json['version'];
     if (at is! int || at > version) {
-      throw FormatException(
+      throw FrameGraphSnapshotFormatException(
         'a frame graph snapshot of version $at; this reads up to $version',
       );
     }

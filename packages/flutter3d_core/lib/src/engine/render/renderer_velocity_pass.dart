@@ -203,7 +203,7 @@ extension _VelocityPass on Renderer {
     _prevFrameInfo.currentMvp.setAll(0, mvp.storage);
     mvp
       ..setFrom(previous)
-      ..multiply(past?.world ?? model);
+      ..multiply(past?.sceneMatrix ?? model);
     _prevFrameInfo.previousMvp.setAll(0, mvp.storage);
     final weights = past == null ? node.morph?.weights : past.morphWeights;
     for (var i = 0; i < _prevFrameInfo.previousMorphWeights.length; i++) {

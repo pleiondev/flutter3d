@@ -50,7 +50,7 @@ final class BatonStream {
   BatonStream(
     this.transport, {
     required bool holding,
-    required this.onFrame,
+    required this.onBatonFrame,
     required this.onEvent,
     required this.onBaton,
     this.catchUpAfter = 4,
@@ -66,7 +66,7 @@ final class BatonStream {
   final PeerWire transport;
 
   /// A frame of the other machine's turn, to draw.
-  final void Function(Map<String, Object?> frame) onFrame;
+  final void Function(Map<String, Object?> frame) onBatonFrame;
 
   /// Something the other machine decided or asked, in the order it was
   /// sent among the frames.
@@ -165,7 +165,7 @@ final class BatonStream {
           // A frame left over from a turn this machine has since taken is
           // a turn that is over.
           if (_holding) continue;
-          onFrame(said);
+          onBatonFrame(said);
           if (--frames <= 0) return;
       }
     }

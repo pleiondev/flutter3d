@@ -13,9 +13,8 @@
 ///
 /// **The line is drawn at bytes.** This library turns bytes into a document.
 /// The KTX2 reader stops at `vkFormat`, a Khronos number; mapping it to the
-/// hardware's own `TextureFormat` is the engine's `Ktx2Texture`, which is why
-/// `flutter3d_core.dart` exports this library with this one's `Ktx2Texture`
-/// hidden. What fetches the bytes — the asset bundle, the isolate — and what
+/// hardware's own `TextureFormat` is the engine's `Ktx2Texture`, which wraps
+/// this library's `Ktx2Container`. What fetches the bytes — the asset bundle, the isolate — and what
 /// uploads the result is the renderer's.
 library;
 

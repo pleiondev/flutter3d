@@ -1,9 +1,6 @@
 import 'dart:typed_data';
 
-// `Ktx2Texture` hidden: this package's own thin wrapper of the same name,
-// imported below from `ktx2/ktx2.dart`, is the one that maps to a
-// `TextureFormat` — see that file's doc comment for why the two exist.
-import 'package:flutter3d_core/formats.dart' hide Ktx2Texture;
+import 'package:flutter3d_core/formats.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Flutter3dException, IssueSink;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';

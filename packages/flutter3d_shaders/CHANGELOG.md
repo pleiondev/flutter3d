@@ -16,6 +16,9 @@ which `dart fix` and `migrate` rewrite.
   compiler from outside names its section `<package>.<name>`
   (`acme_vk.vulkan`); an undotted one is refused with a
   `NameTakenException`. `migrate` marks every override to check.
+- **A material compile request that cannot be read throws a
+  `MaterialCompileRequestException`**, a `Flutter3dFormatException` and so
+  still a `FormatException`, where it threw the SDK's bare one.
 - **The debug views are a stage of their own.** `WriteDebugView` and its
   call compile only under `F3D_DEBUG_VIEWS`, which thirteen new twins
   define: `<stage>Debug` for each lit model and each opaque variant

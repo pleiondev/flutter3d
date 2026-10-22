@@ -193,7 +193,7 @@ map_Kd textured.png
       // Mutation: stop handing `options.mips` to `convertOne` — the second file
       // comes out with two levels as well.
       final objPath = writeTexturedObj();
-      Future<Ktx2Texture> convert(String name, List<String> extra) async {
+      Future<Ktx2Container> convert(String name, List<String> extra) async {
         final outPath = '${scratch.path}/$name.f3d';
         final code = await runConvert(<String>[
           objPath,
@@ -204,7 +204,7 @@ map_Kd textured.png
           ...extra,
         ]);
         expect(code, 0);
-        return Ktx2Texture.parse(
+        return Ktx2Container.parse(
           F3dDocument.parse(
             File(outPath).readAsBytesSync(),
           ).images.single.bytes,
@@ -237,7 +237,7 @@ map_Kd textured.png
     expect(document.images, hasLength(1));
     final bytes = document.images.single.bytes;
     expect(isKtx2File(bytes), isTrue);
-    final texture = Ktx2Texture.parse(bytes);
+    final texture = Ktx2Container.parse(bytes);
     expect(texture.vkFormat, VkFormat.bc1RgbaUNormBlock);
     expect(texture.pixelWidth, 8);
     expect(texture.pixelHeight, 8);

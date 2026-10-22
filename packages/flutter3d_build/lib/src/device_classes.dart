@@ -108,7 +108,9 @@ final class DeviceClassBudget {
   DeviceClassBudget copyWith({
     DeviceClass? deviceClass,
     List<double>? lods,
+    bool clearLods = false,
     bool? impostor,
+    bool clearImpostor = false,
     int? impostorCell,
     TextureBudget? textures,
     int? maxTextureSide,
@@ -117,8 +119,8 @@ final class DeviceClassBudget {
     final base = textures ?? this.textures;
     return DeviceClassBudget(
       deviceClass: deviceClass ?? this.deviceClass,
-      lods: lods ?? this.lods,
-      impostor: impostor ?? this.impostor,
+      lods: clearLods ? null : lods ?? this.lods,
+      impostor: clearImpostor ? null : impostor ?? this.impostor,
       impostorCell: impostorCell ?? this.impostorCell,
       textures: maxTextureSide == null
           ? base

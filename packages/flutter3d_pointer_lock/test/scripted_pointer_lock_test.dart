@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter3d_pointer_lock/flutter3d_pointer_lock.dart';
+import 'package:flutter3d_pointer_lock/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

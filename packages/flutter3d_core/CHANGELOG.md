@@ -41,6 +41,40 @@ default and the placement hooks are by hand, each with a TODO.
   its feature is off and a warning names it, so a backend with a prebuilt
   bundle keeps opening, as the debug twins already do.
 
+- **A frame graph snapshot that cannot be read throws a
+  `FrameGraphSnapshotFormatException`**, a `Flutter3dFormatException` and so
+  still a `FormatException`, where it threw the SDK's bare one.
+- **Breaking: `Scene.addTextureView` and `AssetSources.add` answer a
+  `Registration`** that takes back what they added, as their `remove…`
+  twins do; a call compiles as before.
+- **Breaking: every animation fade is a `Duration` named `fade`.**
+  `AnimationGoal.fadeTo` and `AnimationGraphLayer.fadeTo` took the length
+  positionally, `AnimationLayer.fadeTo` by name, and
+  `AnimationTransition` as a `double` of seconds: three shapes for one
+  idea. Each takes `fade:` now, and a transition's crossfade is
+  `AnimationTransition.fade`; a graph file keeps seconds, as `duration`,
+  and reads as before. `dart fix` and `migrate` rewrite the calls.
+- **Breaking: a scene-space value no longer says world.** World space is
+  the doubles a `WorldPosition` holds; `NodeHistory.world` is
+  `sceneMatrix`, `meshWorld:` on `AnimationPose.jointMatrices` and
+  `BakedPoses.of` is `meshToScene:`, and `selectVisibleClusters(world:)`
+  takes `sceneMatrix:`. The positional names that said world
+  (`Skeleton.update`, `OcclusionBuffer.draw`,
+  `AnimationGraph.rootDeltaIn`, `clusterEye`) say scene too. The naming rule now sees a
+  bare `world`, a `…World` suffix and a top-level function's parameters.
+  `dart fix` renames every use.
+- **Breaking: the KTX2 container reader is `Ktx2Container`.** Two classes
+  were called `Ktx2Texture`: the engine's, with a `TextureFormat`, and the
+  container `formats.dart` reads, with a raw `vkFormat`, kept apart by four
+  `hide` clauses. The container takes the name that says what it is, the
+  engine's keeps its own, and a structure rule refuses one package
+  declaring two types under one name.
+- **Breaking: `SceneRegistry` is the package's own.** The extension a node
+  registers itself through on attach was documented as unexported and
+  shipped anyway, through `scene_graph.dart`'s re-export of `scene.dart`;
+  `flutter3d_core.dart` hides it on that path too. A node joins its scene
+  with `Scene.add` or `SceneNode.add`, and a structure rule now refuses a
+  hidden name that another export puts back.
 - **A debug view draws through a debug twin, and only then.** The renderer
   picks the twin of the stage a draw would use, `<stage>Debug` — the plain
   stage's or the opaque variant's — while a view is on for it, the frame's

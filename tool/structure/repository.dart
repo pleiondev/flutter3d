@@ -2065,6 +2065,32 @@ const Map<String, String> edgeFakes = <String, String>{
   'ComponentRegistry': 'flutter3d_plugin_api:TestComponents',
 };
 
+/// Published packages whose `lib/` may throw a bare `FormatException` (the
+/// rule `the engine refuses bytes with its own format exceptions`), each
+/// with why.
+const Map<String, String> bareFormatThrowsAllowed = <String, String>{
+  'flutter3d_build':
+      'the command-line tool: a bad option, a define or a report file is '
+      'refused with a sentence the command prints, and no caller catches it '
+      'by type',
+  'flutter3d_conformance':
+      'the conformance harness reading its own report files in a test run, '
+      'where the failure is the test\'s',
+};
+
+/// Packages, or `package:Name`, whose main library may declare a
+/// `Scripted…` or `Fake…` class (the rule `a stand-in lives in
+/// testing.dart, not in the main library`), each with why.
+const Map<String, String> standInInMainLibraryAllowed = <String, String>{
+  'flutter3d_testing':
+      'the test kit itself: every class it ships is a stand-in, and a game '
+      'takes it as a dev dependency',
+  'flutter3d_editor_play:ScriptedPlayedGame':
+      're-exported from `attach.dart`, the library with no `dart:io` a '
+      'browser test imports; `testing.dart` imports `dart:io`, and the '
+      'package is outside the 1.0 promise',
+};
+
 /// Seams `edgeSeamsIn` finds by shape that ship no fake, each with why a
 /// test needs none.
 ///
@@ -3730,7 +3756,7 @@ final Map<String, String> facadeLeavesOut = <String, String>{
         'a file format\'s internals (record layouts, magic numbers, versions, block codecs and sniffers) that the readers and writers this facade exports apply (`F3dDecoder`, `GltfLoader`, `writeKtx2`, `readFmat`, `parseSplatPly`); a tool that reads the bytes itself imports `flutter3d_core`',
   for (final name in _coreMaterialLanguage)
     'flutter3d:$name':
-        'the material language\'s tables, expression tree, emitters and evaluators, which a compiler of the language reads (the build hook, a backend, `flutter3d_app/software.dart`); a material author writes source, and the facade gives `parseMaterial`, `specializeMaterial`, `describeMaterial` and `lowerMaterialCompute` over it',
+        'the material language\'s tables, expression tree, emitters and evaluators, which a compiler of the language reads (the build hook, a backend, `flutter3d_app/software.dart`); a material author writes source, and an application loads it through `loadMaterial` and `bindMaterial`; a tool that parses or lowers it imports `flutter3d_core`',
   for (final name in _coreRendererInternals)
     'flutter3d:$name':
         'the renderer\'s own bookkeeping (cluster and shadow slots, sort keys, splat and probe constants, packed maps, field uploads, the scene\'s change epoch), public so the engine\'s other packages and tests reach it; an application drives the frame through `Renderer` and never writes these',
@@ -3755,7 +3781,83 @@ final Map<String, String> facadeLeavesOut = <String, String>{
   for (final name in _hubProtocol)
     'flutter3d:$name':
         'the model hub\'s wire protocol, for a server and the client\'s own reader: an application loads a model through `HubAssetSource` with a `HubReference`, and meets the protocol only as a `HubRefusal`',
+  // W3: the facade is the application's surface. What a renderer extension,
+  // a backend or a tool writes is imported from the package that declares
+  // it; what a kept signature names stays (the rule `a facade exports every
+  // type its API names` put those back).
+  for (final name in _hardwareExtensionSide)
+    'flutter3d:$name':
+        'the hardware layer\'s for a renderer extension or a backend (shared and indirect buffers, mip chains, readback tables, a material section\'s codec, view passes, pipeline statistics) that no kept signature names: an application never writes them, and an extension imports `flutter3d_hardware`',
+  for (final name in _materialLanguageTools)
+    'flutter3d:$name':
+        'the material language\'s parser, specializer, lowering, evaluator and its exceptions, which the build hook, a backend and an editor call; an application loads a material through `loadMaterial` and `bindMaterial`, and a tool that parses source imports `flutter3d_core`',
+  for (final name in _offlineEncoders)
+    'flutter3d:$name':
+        'an offline encoder or optimiser the build tools run (block compression, KTX2 and PNG writing, vertex-cache ordering, splat packing): an application loads what they wrote, and a tool imports `flutter3d_core`',
 };
+
+const List<String> _hardwareExtensionSide = <String>[
+  'IndexWindow',
+  'MipChain',
+  'PipelineStatistic',
+  'SharedBuffer',
+  'SharedTexture',
+  'SharingException',
+  'SharingMode',
+  'ViewPass',
+  'ViewPasses',
+  'decodeMaterialSection',
+  'dispatchIndirectArguments',
+  'drawIndexedIndirectArguments',
+  'encodeMaterialSection',
+  'hardwareFormats',
+  'indexWindow',
+  'readbackFormats',
+  'readbackRegionOf',
+];
+
+const List<String> _materialLanguageTools = <String>[
+  'ExpressionCodec',
+  'ExpressionSyntax',
+  'MaterialComputeKernel',
+  'MaterialComputePlacement',
+  'MaterialSortIds',
+  'MaterialSurfaceValues',
+  'MaterialSyntaxException',
+  'MaterialVariant',
+  'MaterialVersionException',
+  'describeMaterial',
+  'emitMaterialFragment',
+  'evaluateMaterial',
+  'lowerMaterialCompute',
+  'parseExpression',
+  'parseMaterial',
+  'specializeMaterial',
+];
+
+const List<String> _offlineEncoders = <String>[
+  'VkFormat',
+  'averageCacheMissRatio',
+  'buildIdentityLut',
+  'defaultVertexCacheSize',
+  'encodeAstc4x4',
+  'encodeBc1',
+  'encodeBc3',
+  'encodeCompressedPng',
+  'encodeEtc2Rgb8',
+  'inflate',
+  'optimizeTriangleOrder',
+  'optimizeVertexCache',
+  'optimizeVertexFetch',
+  'payloadBits',
+  'sortPackedKeys',
+  'splatGpuSortLimit',
+  'splatShC0',
+  'splatVerticesPerSplat',
+  'textureBytes',
+  'writeKtx2',
+  'writeKtx2WithMips',
+];
 
 const List<String> _coreFormatInternals = <String>[
   'F3dAttributeFlags',
@@ -3769,6 +3871,7 @@ const List<String> _coreFormatInternals = <String>[
   'GltfFilters',
   'GltfPrimitiveMode',
   'Ktx2ColorModel',
+  'Ktx2Container',
   'Ktx2GlobalDataField',
   'Ktx2HeaderField',
   'Ktx2ImageDescField',
@@ -4399,7 +4502,6 @@ const List<String> _kernelLanguage = <String>[
   'KernelBindingKind',
   'KernelImage',
   'KernelInputs',
-  'KernelPixels',
   'KernelTexture',
   'WgslKernel',
   'WorkgroupId',
@@ -4471,7 +4573,9 @@ final Map<String, String> thirdPartyTypeAllowed = <String, String>{
       'test of a frame clock overrides; a 1.x major of it is not expected',
   'flutter3d_audio:SoLoud':
       'the engine instance of `flutter_soloud` a game already holds, handed '
-      'to the backend that is the adapter over it; the default opens its own',
+      'to `adoptSoLoud` in `package:flutter3d_audio/soloud.dart` alone, the '
+      'library that follows `flutter_soloud`\'s major (SUPPORT.md); the main '
+      'library names no `flutter_soloud` type',
   'flutter3d_build:BuildInput':
       'the build hook\'s input, `package:hooks`\' type: a build hook is '
       'written against the SDK\'s hook protocol, which defines it',
@@ -4686,6 +4790,9 @@ const Map<String, String> verbAllowed = <String, String>{
 /// Amounts of light outside the core's light and camera types, each with
 /// the photometric unit it is in (`lightValuesIn`).
 const Map<String, String> lightUnitsAllowed = <String, String>{
+  'LevelLight.sunIlluminance':
+      'lux: what a directional level light made without an intensity '
+      'shines with, as `LightNode.sunIlluminance`',
   'Daylight.sunIntensity':
       'lux: the sun at noon before the air takes its share',
   'SceneLighting.exposure':
@@ -4749,6 +4856,30 @@ const Map<String, String> callbackShapeAllowed = <String, String>{
       'Flutter\'s own: a button\'s `onTap` is a `VoidCallback`, and a tap on '
       'a 3D object hands where it landed (`Tap3D`); both are "it was '
       'tapped", the second with the point a 2D tap has no need of',
+  // W3: the rule compares the types handed, by name, and reads named
+  // parameters as well as fields. The names below hand the value of what
+  // the widget or the call holds, which is one meaning whatever its type.
+  'onChanged':
+      'Flutter\'s own: a field hands the value it edits (a number, a '
+      'colour\'s channels, a layout), as a `TextField`\'s hands its text',
+  'onCreated':
+      'hands what was created, which is what the widget makes: an engine, '
+      'a material, a scene\'s controller, a Flame game\'s renderer',
+  'onWrite': 'an editor field hands the value it writes, of the type it edits',
+  'onPreview':
+      'an editor field hands the value it previews, of the type it edits',
+  'onProgress':
+      'hands how far the work is in the unit it counts: bytes as an '
+      '`AssetProgress` for a read, steps as a `MeshWorkProgress` for a mesh '
+      'operation, a share from nought to one for a photo\'s tiles or a '
+      'warm-up; each is one value',
+  'onError':
+      'hands what failed: a model widget\'s one `Model3DFailure`, and a '
+      'wardrobe that loads many models the key that failed beside the error',
+  'onRefused':
+      'hands what was refused: a renderer\'s pipeline as a '
+      '`PipelineRefusedException`, a device registry\'s compute device as '
+      'its message',
 };
 
 /// Listener-typed and function-typed fields and setters the event-style
@@ -4840,6 +4971,35 @@ const Map<String, String> worldNameAllowed = <String, String>{
       'the model editor\'s journal command, in the model\'s frame, which the '
       'editor calls world; its name is the journal\'s wire key',
   'SetRestPose.SetRestPose(worldTransform)': 'as SetRestPose.worldTransform',
+  // W3: the names the widened rule (bare `world`, `…World` suffixes, a
+  // top-level function's parameters) found that do not name a position.
+  'ParticleGravity.world':
+      'a constructor that takes the world\'s gravity, the one the particle '
+      'system is handed; it names no space',
+  'ToolHints.openWorld':
+      'the Model Context Protocol\'s `openWorldHint` annotation: a tool that '
+      'reaches outside the server, not a space',
+  'ToolHints.ToolHints(openWorld)': 'as ToolHints.openWorld',
+  'CollisionLayers.world':
+      'the collision layer of the level\'s static geometry, a bit mask, not '
+      'a space',
+  'ShooterPhases.afterWorld':
+      'the loop phase after the level\'s triggers and doors have answered; '
+      'it names a phase, not a space',
+  'CausticInfoBlock.mapToWorld': 'as CausticInfoBlock.worldToClip',
+  'CpuMeshLayout.varyingWorld':
+      'a varying slot of the CPU backend, named for the shaders\' '
+      '`v_world_position` varying it mirrors by index',
+  'NativeDynamics.mirrorWorld':
+      'a verb: mirrors the native physics world object into Dart; it names '
+      'no space',
+  'buildSkeleton(meshWorld)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(rootWorldPosition)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(midWorldPosition)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(tipWorldPosition)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(rootParentWorldRotation)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(rootWorldRotation)': 'as SetRestPose.worldTransform',
+  'solveTwoBoneIk(midWorldRotation)': 'as SetRestPose.worldTransform',
 };
 
 /// Unit-suffixed names the units rule lets stand.

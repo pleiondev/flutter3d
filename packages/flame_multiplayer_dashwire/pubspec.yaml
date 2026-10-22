@@ -1,5 +1,5 @@
 name: flame_multiplayer_dashwire
-description: "A dashwire connection as a flame_multiplayer wire: rooms, rollback, turns and ghosts over WebSocket, loopback or a simulated network, reliable and unreliable kept apart."
+description: "Outside the 1.0 semver promise. A dashwire connection as a flame_multiplayer wire: rooms, rollback, turns and ghosts over WebSocket, loopback or a simulated network."
 version: 1.0.0-rc.1
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev

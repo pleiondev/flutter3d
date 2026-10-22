@@ -93,7 +93,7 @@ final class LevelElements {
       // its lights were in lux.
       final color = light.color;
       final sunlight = Vector3(color.r, color.g, color.b)
-        ..scale(light.intensity / LevelLight.defaultIntensity);
+        ..scale(light.intensity / LevelLight.absentIntensity);
       _sun = (along: light.direction, light: sunlight);
       elements.sun(
         along: light.direction,

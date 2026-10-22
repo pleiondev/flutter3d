@@ -10,6 +10,35 @@ is listened to, and `tick` goes. The cloud-saves channel is
 match. `dart fix` and `migrate` rewrite the Dart; reading a save's or a
 demo's answer is by hand, with a TODO.
 
+- **Breaking: the facade carries what a game writes.** What `flutter3d` no
+  longer re-exports leaves this facade too, imported from
+  `flutter3d_hardware`: `decodeMaterialSection`,
+  `dispatchIndirectArguments`, `drawIndexedIndirectArguments`,
+  `encodeMaterialSection`, `hardwareFormats`, `indexWindow`,
+  `IndexWindow`, `MipChain`, `PipelineStatistic`, `readbackFormats`,
+  `readbackRegionOf`, `SharedBuffer`, `SharedTexture`, `SharingException`,
+  `SharingMode`, `ViewPass`, `ViewPasses`; from `flutter3d_core` or
+  `flutter3d_foundation`: `describeMaterial`, `emitMaterialFragment`,
+  `evaluateMaterial`, `ExpressionCodec`, `ExpressionSyntax`,
+  `lowerMaterialCompute`, `MaterialComputeKernel`,
+  `MaterialComputePlacement`, `MaterialSortIds`, `MaterialSurfaceValues`,
+  `MaterialSyntaxException`, `MaterialVariant`,
+  `MaterialVersionException`, `parseExpression`, `parseMaterial`,
+  `specializeMaterial`; and the offline encoders `averageCacheMissRatio`,
+  `buildIdentityLut`, `defaultVertexCacheSize`, `encodeAstc4x4`,
+  `encodeBc1`, `encodeBc3`, `encodeCompressedPng`, `encodeEtc2Rgb8`,
+  `inflate`, `optimizeTriangleOrder`, `optimizeVertexCache`,
+  `optimizeVertexFetch`, `payloadBits`, `sortPackedKeys`,
+  `splatGpuSortLimit`, `splatShC0`, `splatVerticesPerSplat`,
+  `textureBytes`, `VkFormat`, `writeKtx2`, `writeKtx2WithMips`. `migrate`
+  adds the import and the dependency.
+- **The stand-ins live in `testing.dart`.** `ScriptedMouseCapture` and
+  `MemoryCloudSaves`, new since the 2026-10-14 upload, are exported by
+  `package:flutter3d_game/testing.dart`, not the main library, so a game's
+  release build does not carry its tests' fakes.
+- **Breaking: `SceneRegistry` is no longer re-exported.** It is the
+  core's own bookkeeping, through which a node joins its scene on attach;
+  add a node with `Scene.add` or `SceneNode.add`.
 - **`OcclusionAffects` is exported**, so a game sets
   `RenderMaterial.occlusionAffects` without importing the core package.
 - **Breaking: `GamePadButton` and `GamePadAxis` are `GamepadButton` and

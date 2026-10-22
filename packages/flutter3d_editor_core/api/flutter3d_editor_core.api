@@ -29,7 +29,7 @@ final class AddLevelLight extends EditorCommand
   final Vector3 at
   final double intensity
   final double range
-  static const double defaultIntensity = 4.0 * LevelLight.defaultIntensity
+  static const double defaultIntensity = LevelLight.lampIntensity
 
 final class AddedAssetEntry
   const AddedAssetEntry(this.name, this.entry)
@@ -165,7 +165,7 @@ final class Editing
   set selected(int? value)
   static const double minimumSize = 0.25
   void add(Vector3 at, {Vector3? size, String? material})
-  void addLight(Vector3 at, {double intensity = 4.0 * LevelLight.defaultIntensity, double range = 8.0})
+  void addLight(Vector3 at, {double intensity = LevelLight.lampIntensity, double range = 8.0})
   void brighten(double by)
   void duplicate()
   void grow(Vector3 by)

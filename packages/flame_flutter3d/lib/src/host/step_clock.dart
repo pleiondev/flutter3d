@@ -1,6 +1,9 @@
 /// What a thing drawn between two steps needs from whatever steps it.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
+
 /// Something drawn between its last two steps: told, before each step, to
 /// keep where it is as where it was.
 ///
@@ -41,14 +44,16 @@ abstract mixin class StepClock {
   /// 1 by default, the newest step.
   double get alpha => 1.0;
 
-  /// Tells [follower] before each step. Refused by default: a clock that
+  /// Tells [follower] before each step, until the [Registration] it answers
+  /// is cancelled or [unfollow] is called. Refused by default: a clock that
   /// takes followers overrides it and [unfollow].
-  void follow(StepFollower follower) => throw UnsupportedError(
+  Registration follow(StepFollower follower) => throw UnsupportedError(
     '$runtimeType does not tell followers before its steps; override '
     'StepClock.follow and StepClock.unfollow to take them',
   );
 
-  /// Stops telling [follower]. Refused by default, as [follow] is.
+  /// Stops telling [follower], as cancelling what [follow] answered does.
+  /// Refused by default, as [follow] is.
   void unfollow(StepFollower follower) => throw UnsupportedError(
     '$runtimeType does not tell followers before its steps; override '
     'StepClock.follow and StepClock.unfollow to take them',

@@ -1,5 +1,7 @@
 # flame_multiplayer_dashwire
 
+*Outside the 1.0 semver promise. It carries the engine's number to say which engine it goes with, and a release of a package its signatures name may break it in a minor, labelled in its CHANGELOG (SUPPORT.md says which).*
+
 A [dashwire](https://pub.dev/packages/dashwire) connection as a
 [`flame_multiplayer`](https://pub.dev/packages/flame_multiplayer) wire.
 

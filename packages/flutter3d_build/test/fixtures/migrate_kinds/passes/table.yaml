@@ -10,6 +10,12 @@ entries:
     kind: argument
     arguments: [onRing]
     template: '(ring) => ({value})(ring.what, ring.times)'
+  - id: kinds-tally-onStep
+    package: flutter3d_kinds
+    symbol: tally
+    kind: argument
+    arguments: [onStep]
+    template: '(step) => ({value})(step.done, step.total)'
   - id: kinds-Judge-judge
     package: flutter3d_kinds
     symbol: Judge.judge
@@ -46,6 +52,20 @@ entries:
     arguments: [fade]
     types: [double, int, num]
     template: 'Duration(microseconds: ({value} * 1e6).round())'
+  - id: kinds-Dimmer-fadeTo
+    package: flutter3d_kinds
+    symbol: Dimmer.fadeTo
+    kind: argument
+    arguments: [fade]
+    types: [double, int, num]
+    template: 'Duration(microseconds: ({value} * 1e6).round())'
+  - id: kinds-Dimmer-fadeTo-named
+    package: flutter3d_kinds
+    symbol: Dimmer.fadeTo
+    kind: parameters
+    changes:
+      - toNamed: fade
+        index: 1
   - id: kinds-Lens-toMatrix
     package: flutter3d_kinds
     symbol: Lens.toMatrix

@@ -7,6 +7,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_core/formats.dart' show AssetCancel;
 import 'package:flutter3d_core/geometry.dart';
 import 'package:flutter3d_mesh/flutter3d_mesh.dart';
 import 'package:test/test.dart';
@@ -262,7 +263,8 @@ void main() {
         simplifyMesh(
           sphere,
           targetTriangleCount: 500,
-          onProgress: (done, total) => calls.add(_Progress(done, total)),
+          onProgress: (progress) =>
+              calls.add(_Progress(progress.done, progress.total)),
         );
 
         expect(calls, isNotEmpty);
@@ -274,15 +276,15 @@ void main() {
     );
 
     test(
-      'isCancelled stops early with a valid, still-larger-than-target mesh',
+      'a cancel stops early with a valid, still-larger-than-target mesh',
       () {
         final sphere = _sphere(radius: 1.0, segments: 60, rings: 60);
-        var progressCalls = 0;
+        final cancel = AssetCancel();
         final simplified = simplifyMesh(
           sphere,
           targetTriangleCount: 10,
-          onProgress: (_, _) => progressCalls++,
-          isCanceled: () => progressCalls >= 1,
+          onProgress: (_) => cancel.cancel(),
+          cancel: cancel,
         );
 
         expect(simplified.triangleCount, greaterThan(10));
@@ -433,26 +435,27 @@ void main() {
       },
     );
 
-    test(
-      'onProgress and isCancelled behave the same as the position-only pass',
-      () {
-        // Enough segments that the collapse count clears the 1000-collapse
-        // cadence `onProgress`/`isCanceled` are polled at — the same reason
-        // `simplifyMesh`'s own version of this test uses a 60x60 sphere rather
-        // than a handful of triangles, where the loop would finish before the
-        // first checkpoint and never give cancellation a chance to bite.
-        final sphere = _sphere(radius: 1.0, segments: 60, rings: 60);
-        var progressCalls = 0;
-        final simplified = simplifyMeshWithAttributes(
-          sphere,
-          targetTriangleCount: 10,
-          onProgress: (_, _) => progressCalls++,
-          isCanceled: () => progressCalls >= 1,
-        );
-        expect(progressCalls, greaterThanOrEqualTo(1));
-        expect(simplified.triangleCount, greaterThan(10));
-      },
-    );
+    test('onProgress and a cancel behave the same as the position-only pass', () {
+      // Enough segments that the collapse count clears the 1000-collapse
+      // cadence `onProgress` is called and `cancel` polled at — the same reason
+      // `simplifyMesh`'s own version of this test uses a 60x60 sphere rather
+      // than a handful of triangles, where the loop would finish before the
+      // first checkpoint and never give cancellation a chance to bite.
+      final sphere = _sphere(radius: 1.0, segments: 60, rings: 60);
+      var progressCalls = 0;
+      final cancel = AssetCancel();
+      final simplified = simplifyMeshWithAttributes(
+        sphere,
+        targetTriangleCount: 10,
+        onProgress: (_) {
+          progressCalls++;
+          cancel.cancel();
+        },
+        cancel: cancel,
+      );
+      expect(progressCalls, greaterThanOrEqualTo(1));
+      expect(simplified.triangleCount, greaterThan(10));
+    });
 
     test('the error reached grows as the target falls', () {
       final sphere = _sphere(radius: 1.0, segments: 40, rings: 40);

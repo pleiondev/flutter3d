@@ -68,7 +68,7 @@ final class AudioListener
   void aimAt(Vector3 at, double yaw)
   void follow(PoseSource? pose)
   void placeAt(WorldPosition at, Vector3 forward, {required WorldPosition origin, Vector3? up, Vector3? velocity, bool teleport = false})
-  void placeFrom(Matrix4 world)
+  void placeFrom(Matrix4 sceneMatrix)
   void syncPose(double seconds)
 
 final class AudioPlugin extends Flutter3dPlugin
@@ -214,6 +214,7 @@ final class Mixer
   List<String> get snapshots
   Map<String, Object?> toJson()
   Mixer([Map<AudioBus, double>? volumes])
+  Registration addDucking(DuckRule rule)
   bool routesThrough(AudioBus bus, AudioBus through)
   double duckingOf(DuckRule rule)
   double gainFor(AudioBus bus)
@@ -224,7 +225,6 @@ final class Mixer
   double volumeOf(AudioBus bus)
   factory Mixer.fromJson(Map<String, Object?> json)
   static const int effectSlots = 4
-  void addDucking(DuckRule rule)
   void enterSnapshot(MixSnapshot snapshot)
   void leaveSnapshot(String name)
   void removeDucking(DuckRule rule)

@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pad_input/pad_input.dart';
+import 'package:pad_input/testing.dart';
 
 void main() {
   test('a pad plugged in is read in its slot, and nowhere else', () {

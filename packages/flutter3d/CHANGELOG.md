@@ -9,6 +9,32 @@ and `loadMaterial` report through `onIssue`, `FrameGraphError` is
 types are no longer re-exported. `dart fix` and `migrate` rewrite every
 one.
 
+- **Breaking: the facade is the application's surface.** It re-exported
+  the renderer-extension, backend and build-tool side too. These are
+  imported from `flutter3d_hardware`: `decodeMaterialSection`,
+  `dispatchIndirectArguments`, `drawIndexedIndirectArguments`,
+  `encodeMaterialSection`, `hardwareFormats`, `indexWindow`,
+  `IndexWindow`, `MipChain`, `PipelineStatistic`, `readbackFormats`,
+  `readbackRegionOf`, `SharedBuffer`, `SharedTexture`, `SharingException`,
+  `SharingMode`, `ViewPass`, `ViewPasses`. These from `flutter3d_core` (or
+  `flutter3d_foundation` for the expression syntax): `describeMaterial`,
+  `emitMaterialFragment`, `evaluateMaterial`, `ExpressionCodec`,
+  `ExpressionSyntax`, `lowerMaterialCompute`, `MaterialComputeKernel`,
+  `MaterialComputePlacement`, `MaterialSortIds`, `MaterialSurfaceValues`,
+  `MaterialSyntaxException`, `MaterialVariant`,
+  `MaterialVersionException`, `parseExpression`, `parseMaterial`,
+  `specializeMaterial`; and the offline encoders `averageCacheMissRatio`,
+  `buildIdentityLut`, `defaultVertexCacheSize`, `encodeAstc4x4`,
+  `encodeBc1`, `encodeBc3`, `encodeCompressedPng`, `encodeEtc2Rgb8`,
+  `inflate`, `optimizeTriangleOrder`, `optimizeVertexCache`,
+  `optimizeVertexFetch`, `payloadBits`, `sortPackedKeys`,
+  `splatGpuSortLimit`, `splatShC0`, `splatVerticesPerSplat`,
+  `textureBytes`, `VkFormat`, `writeKtx2`, `writeKtx2WithMips`. Every type
+  a kept signature names stays, `GraphicsDevice`'s whole vocabulary among
+  them. `migrate` adds the import and the dependency.
+- **Breaking: `SceneRegistry` is no longer re-exported.** It is the
+  core's own bookkeeping, through which a node joins its scene on attach;
+  add a node with `Scene.add` or `SceneNode.add`.
 - **`OcclusionAffects` is exported**, for `RenderMaterial.occlusionAffects`:
   an occlusion map baked as the sun's visibility takes `direct` and
   leaves the ambient, the environment and the lightmap alone. A material

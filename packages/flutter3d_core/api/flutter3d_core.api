@@ -223,7 +223,7 @@ abstract final class AnimationGoal
   double get fadingTo
   double get weight
   set weight(double value)
-  void fadeTo(double target, Duration fade)
+  void fadeTo(double target, {required Duration fade})
   void restore(Map<String, Object?> from)
   void step(double dt)
 
@@ -233,7 +233,7 @@ final class AnimationGraph
   Map<String, Object?> save()
   String get state
   String? get fadingFrom
-  Vector3 rootDeltaIn(Matrix4 poseToWorld)
+  Vector3 rootDeltaIn(Matrix4 poseToScene)
   double get fadeWeight
   double get normalizedTime
   double get stateSeconds
@@ -266,7 +266,7 @@ final class AnimationGraphLayer
   double get weight
   final AnimationGraph graph
   set weight(double value)
-  void fadeTo(double target, Duration fade)
+  void fadeTo(double target, {required Duration fade})
 
 final class AnimationInterpolation
   String toGltf()
@@ -295,7 +295,7 @@ final class AnimationLayer
   int clip
   static const Duration defaultFade = Duration(milliseconds: 150)
   void advance(double deltaSeconds, double clipSeconds)
-  void fadeTo(double to, {Duration fade = defaultFade})
+  void fadeTo(double target, {Duration fade = defaultFade})
   void restart()
 
 final class AnimationMarker
@@ -450,7 +450,7 @@ final class AnimationPointerTarget
 final class AnimationPose
   AnimationPose restCopy()
   AnimationPose({required List<int> parents, required Float32List restTranslations, required Float32List restRotations, required Float32List restScales})
-  Float32List jointMatrices({required List<int> joints, required List<Matrix4> inverseBindMatrices, required Matrix4 meshWorld, int? maxJoints})
+  Float32List jointMatrices({required List<int> joints, required List<Matrix4> inverseBindMatrices, required Matrix4 meshToScene, int? maxJoints})
   List<Matrix4> modelMatrices()
   Matrix4 localMatrix(int index)
   Matrix4 modelMatrixOf(int index, [Matrix4? into])
@@ -508,11 +508,11 @@ final class AnimationTrack
   void sample(double time, Float32List out)
 
 final class AnimationTransition
-  AnimationTransition({required this.from, required this.to, List<AnimationCondition> conditions = const <AnimationCondition>[], this.durationSeconds = 0.0, this.priority = 0, this.exitTime})
+  AnimationTransition({required this.from, required this.to, List<AnimationCondition> conditions = const <AnimationCondition>[], this.fade = Duration.zero, this.priority = 0, this.exitTime})
+  final Duration fade
   final List<AnimationCondition> conditions
   final String from
   final String to
-  final double durationSeconds
   final double? exitTime
   final int priority
 
@@ -592,10 +592,10 @@ final class AssetSources
   AssetSource resolve(String path, {required AssetSourceFactory fallback})
   AssetSources([Map<String, AssetSourceFactory> schemes = const {}])
   List<String> get schemes
+  Registration add(String scheme, AssetSourceFactory make)
   bool handles(String path)
   static String? schemeOf(String path)
   static const Set<String> reservedSchemes = <String>{'asset', 'blob', 'data', 'f3d', 'file', 'http', 'https', 'hub', 'package'}
-  void add(String scheme, AssetSourceFactory make)
   void remove(String scheme)
 
 typedef AssetUriResolver = Future<Uint8List> Function(AssetRequest request);
@@ -654,7 +654,7 @@ final class BakedPoses
   int get height
   int get width
   int rowOf(int clip, int frame)
-  static BakedPoses of(AnimationPlayer player, {required Skeleton skeleton, required Matrix4 meshWorld, int framesPerClip = 32})
+  static BakedPoses of(AnimationPlayer player, {required Skeleton skeleton, required Matrix4 meshToScene, int framesPerClip = 32})
 
 final class BlendPoint
   const BlendPoint(this.at, this.clip, {this.y = 0.0})
@@ -1361,7 +1361,7 @@ final class DisplayTransform
   final int size
 
 final class DocumentAsset
-  DocumentAsset copyWith({String? generator, Map<String, Object?>? extras, String? copyright, String? author, String? license, Map<String, Object?>? xmp})
+  DocumentAsset copyWith({String? generator, bool clearGenerator = false, Map<String, Object?>? extras, bool clearExtras = false, String? copyright, bool clearCopyright = false, String? author, bool clearAuthor = false, String? license, bool clearLicense = false, Map<String, Object?>? xmp, bool clearXmp = false})
   String toString()
   bool operator ==(Object other)
   const DocumentAsset({this.generator, this.extras, this.copyright, this.author, this.license, this.xmp})
@@ -1931,6 +1931,11 @@ final class FrameGraphSnapshot
   static const String format = 'f3d.frameGraph'
   static const int version = 1
 
+final class FrameGraphSnapshotFormatException extends Flutter3dFormatException
+  String toString()
+  const FrameGraphSnapshotFormatException(this.message)
+  final String message
+
 final class FrameHeld extends BusEvent
   String get name
   const FrameHeld(this.result)
@@ -2486,6 +2491,13 @@ abstract final class Ktx2ColorModel
   static String nameOf(int model)
   static const int etc1s = 163
   static const int uastc = 166
+
+final class Ktx2Container
+  factory Ktx2Container.parse(Uint8List bytes, {UniversalTarget? universalTarget})
+  final List<ByteData> levels
+  final int pixelHeight
+  final int pixelWidth
+  final int vkFormat
 
 final class Ktx2FormatException extends Flutter3dFormatException
   String toString()
@@ -3715,7 +3727,7 @@ final class NodeHistory
   Float32List? instances
   Float32List? joints
   Float32List? morphWeights
-  final vm.Matrix4 world
+  final vm.Matrix4 sceneMatrix
   int frame
   int instanceCount
 
@@ -3793,7 +3805,7 @@ final class OcclusionBuffer with OcclusionTest
   final Matrix4 viewProjection
   final int height
   final int width
-  int draw(MeshData mesh, Matrix4 world, {bool cullBackFaces = true})
+  int draw(MeshData mesh, Matrix4 sceneMatrix, {bool cullBackFaces = true})
   int get triangles
   static const double depthTolerance = 1e-6
   static const int defaultHeight = 128
@@ -4109,7 +4121,7 @@ final class PhysicalCamera
   static double shutterFor(double ev100, {double aperture = referenceAperture, double iso = referenceIso})
 
 final class PhysicalSky
-  PhysicalSky copyWith({Vector3? rayleigh, double? rayleighScaleHeight, double? mie, double? mieAbsorption, double? mieScaleHeight, double? mieAnisotropy, double? ozone, double? planetRadius, double? atmosphereHeight, double? altitude, double? sunIlluminance, double? groundAlbedo, double? starBrightness, double? starDensity, int? starCells})
+  PhysicalSky copyWith({Vector3? rayleigh, bool clearRayleigh = false, double? rayleighScaleHeight, double? mie, double? mieAbsorption, double? mieScaleHeight, double? mieAnisotropy, double? ozone, double? planetRadius, double? atmosphereHeight, double? altitude, double? sunIlluminance, double? groundAlbedo, double? starBrightness, double? starDensity, int? starCells})
   PhysicalSkyRay look(Vector3 direction, Vector3 toSun)
   Vector3 get resolvedRayleigh
   Vector3 radiance(Vector3 direction, Vector3 toSun)
@@ -4953,6 +4965,7 @@ final class Scene
   List<MeshNode> get meshes
   List<PlanarReflectorNode> get reflectors
   List<ReflectionProbeNode> get probes
+  Registration addTextureView(CameraView texture)
   Registration onOriginShift(void Function(OriginShifted shift) handler)
   Scene({String? name})
   SceneTurn reserveTurn()
@@ -4969,7 +4982,6 @@ final class Scene
   int environmentLevels
   int get overflowingLights
   int get staticShadowGeneration
-  void addTextureView(CameraView texture)
   void clear()
   void invalidateStaticShadows()
   void remove(SceneNode node)
@@ -5081,22 +5093,6 @@ abstract base class SceneNodeKind
   abstract String get name
   const SceneNodeKind()
   void update(SceneBindingContext context)
-
-extension SceneRegistry on Scene
-  void registerCamera(CameraNode node)
-  void registerDecal(DecalNode node)
-  void registerLight(LightNode node)
-  void registerLodGroup(LodGroup node)
-  void registerMesh(MeshNode node)
-  void registerProbe(ReflectionProbeNode node)
-  void registerReflector(PlanarReflectorNode node)
-  void unregisterCamera(CameraNode node)
-  void unregisterDecal(DecalNode node)
-  void unregisterLight(LightNode node)
-  void unregisterLodGroup(LodGroup node)
-  void unregisterMesh(MeshNode node)
-  void unregisterProbe(ReflectionProbeNode node)
-  void unregisterReflector(PlanarReflectorNode node)
 
 final class SceneShadows
   const SceneShadows({this.directional, this.directionalMoments, this.point, this.pointStatic, this.casterIndex = -1})
@@ -5367,7 +5363,7 @@ final class Skeleton
   int get poseVersion
   int get updateCount
   static int get maxJoints
-  void update(Matrix4 meshWorld)
+  void update(Matrix4 meshToScene)
 
 final class SkinBlend
   Float32List get vertices
@@ -6202,7 +6198,7 @@ void checkMaterialSurface(Map<String, List<double>> inputs)
 
 formats.UniversalTarget? chooseUniversalTarget(GraphicsDevice device, {required bool hasAlpha})
 
-Vector3? clusterEye(Matrix4 viewProjection, Matrix4 world)
+Vector3? clusterEye(Matrix4 viewProjection, Matrix4 sceneMatrix)
 
 List<DocumentDifference> compareModelDocuments(ModelDocument source, ModelDocument readBack, {double tolerance = 0.0, bool allowVertexReorder = false})
 
@@ -6582,7 +6578,7 @@ ScreenBounds? screenBoundsOfBox(Matrix4 viewProjection, Aabb3 box, {required dou
 
 double screenMotion(vm.Matrix4 previous, vm.Matrix4 current)
 
-int selectVisibleClusters({required MeshClusters clusters, required Matrix4 world, required Frustum frustum, required Uint8List visible, Vector3? eye, OcclusionTest? occlusion, CameraView? view, int viewIndex = 0, Aabb3? scratch})
+int selectVisibleClusters({required MeshClusters clusters, required Matrix4 sceneMatrix, required Frustum frustum, required Uint8List visible, Vector3? eye, OcclusionTest? occlusion, CameraView? view, int viewIndex = 0, Aabb3? scratch})
 
 TextureTransform? sharedTextureTransform(SurfaceMaterial material)
 
@@ -6874,10 +6870,10 @@ final class AssetSources
   AssetSource resolve(String path, {required AssetSourceFactory fallback})
   AssetSources([Map<String, AssetSourceFactory> schemes = const {}])
   List<String> get schemes
+  Registration add(String scheme, AssetSourceFactory make)
   bool handles(String path)
   static String? schemeOf(String path)
   static const Set<String> reservedSchemes = <String>{'asset', 'blob', 'data', 'f3d', 'file', 'http', 'https', 'hub', 'package'}
-  void add(String scheme, AssetSourceFactory make)
   void remove(String scheme)
 
 typedef AssetUriResolver = Future<Uint8List> Function(AssetRequest request);
@@ -6960,7 +6956,7 @@ abstract base class DecoderRegistry extends PluginRegistry
   const DecoderRegistry()
 
 final class DocumentAsset
-  DocumentAsset copyWith({String? generator, Map<String, Object?>? extras, String? copyright, String? author, String? license, Map<String, Object?>? xmp})
+  DocumentAsset copyWith({String? generator, bool clearGenerator = false, Map<String, Object?>? extras, bool clearExtras = false, String? copyright, bool clearCopyright = false, String? author, bool clearAuthor = false, String? license, bool clearLicense = false, Map<String, Object?>? xmp, bool clearXmp = false})
   String toString()
   bool operator ==(Object other)
   const DocumentAsset({this.generator, this.extras, this.copyright, this.author, this.license, this.xmp})
@@ -7353,6 +7349,13 @@ abstract final class Ktx2ColorModel
   static const int etc1s = 163
   static const int uastc = 166
 
+final class Ktx2Container
+  factory Ktx2Container.parse(Uint8List bytes, {UniversalTarget? universalTarget})
+  final List<ByteData> levels
+  final int pixelHeight
+  final int pixelWidth
+  final int vkFormat
+
 final class Ktx2FormatException extends Flutter3dFormatException
   String toString()
   const Ktx2FormatException(this.message)
@@ -7399,13 +7402,6 @@ abstract final class Ktx2SupercompressionScheme
   static const int none = 0
   static const int zlib = 3
   static const int zstandard = 2
-
-final class Ktx2Texture
-  factory Ktx2Texture.parse(Uint8List bytes, {UniversalTarget? universalTarget})
-  final List<ByteData> levels
-  final int pixelHeight
-  final int pixelWidth
-  final int vkFormat
 
 final class LightingModel
   LightingModel withLayers(MaterialExtensions? layers, {bool textureTransforms = false})

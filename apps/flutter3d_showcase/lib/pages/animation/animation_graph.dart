@@ -120,7 +120,7 @@ final class AnimationGraphDemo extends ShowcaseDemo {
         conditions: const <AnimationCondition>[
           CompareCondition('speed', AnimationComparison.greater, 0.5),
         ],
-        durationSeconds: 0.3,
+        fade: const Duration(milliseconds: 300),
       ),
       AnimationTransition(
         from: 'move',
@@ -128,21 +128,21 @@ final class AnimationGraphDemo extends ShowcaseDemo {
         conditions: const <AnimationCondition>[
           CompareCondition('speed', AnimationComparison.less, 0.3),
         ],
-        durationSeconds: 0.3,
+        fade: const Duration(milliseconds: 300),
       ),
       for (final from in <String>['idle', 'move'])
         AnimationTransition(
           from: from,
           to: 'jump',
           conditions: const <AnimationCondition>[TriggerCondition('jump')],
-          durationSeconds: 0.1,
+          fade: const Duration(milliseconds: 100),
           priority: 1,
         ),
       AnimationTransition(
         from: 'jump',
         to: 'idle',
         exitTime: 1.0,
-        durationSeconds: 0.2,
+        fade: const Duration(milliseconds: 200),
       ),
     ],
   );
@@ -285,8 +285,8 @@ final class AnimationGraphDemo extends ShowcaseDemo {
     // #region drive
     // The game writes the parameters between steps; the graph decides.
     _graph.parameters.setFloat('speed', speed);
-    _wave.fadeTo(waving ? 1.0 : 0.0, const Duration(milliseconds: 300));
-    _look.fadeTo(watching ? 1.0 : 0.0, const Duration(milliseconds: 300));
+    _wave.fadeTo(waving ? 1.0 : 0.0, fade: const Duration(milliseconds: 300));
+    _look.fadeTo(watching ? 1.0 : 0.0, fade: const Duration(milliseconds: 300));
     final Matrix4 toPose = Matrix4.inverted(_model.root.sceneMatrix);
     _look.target.setFrom(
       toPose.transformed3(context.camera.readScenePosition()),

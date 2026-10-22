@@ -2261,7 +2261,7 @@ class _EditorScreenState extends State<EditorScreen>
           presentFrame: presentEditorFrame,
           // The editor sees what every frame was: the render-graph
           // view's passes and counts.
-          onFrame: _keepFrame,
+          onFrameDrawn: _keepFrame,
         ),
       );
     },

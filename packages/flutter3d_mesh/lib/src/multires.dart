@@ -215,19 +215,19 @@ final class VertexFrames {
       _values[vertex * 9 + 8],
     );
 
-  /// [world] written into [vertex]'s own frame: `(along tangent, along
+  /// [point] written into [vertex]'s own frame: `(along tangent, along
   /// bitangent, along normal)`.
-  Vector3 into(int vertex, Vector3 world, [Vector3? out]) =>
+  Vector3 into(int vertex, Vector3 point, [Vector3? out]) =>
       (out ?? Vector3.zero())..setValues(
-        world.x * _values[vertex * 9] +
-            world.y * _values[vertex * 9 + 1] +
-            world.z * _values[vertex * 9 + 2],
-        world.x * _values[vertex * 9 + 3] +
-            world.y * _values[vertex * 9 + 4] +
-            world.z * _values[vertex * 9 + 5],
-        world.x * _values[vertex * 9 + 6] +
-            world.y * _values[vertex * 9 + 7] +
-            world.z * _values[vertex * 9 + 8],
+        point.x * _values[vertex * 9] +
+            point.y * _values[vertex * 9 + 1] +
+            point.z * _values[vertex * 9 + 2],
+        point.x * _values[vertex * 9 + 3] +
+            point.y * _values[vertex * 9 + 4] +
+            point.z * _values[vertex * 9 + 5],
+        point.x * _values[vertex * 9 + 6] +
+            point.y * _values[vertex * 9 + 7] +
+            point.z * _values[vertex * 9 + 8],
       );
 
   /// [local] read back out of [vertex]'s own frame, into world space.

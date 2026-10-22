@@ -106,7 +106,7 @@ void main() {
       final json = _json('first.level.json', 5);
       final level = Level.fromJson(json);
       final lamp = level.lights.single;
-      expect(lamp.intensity, closeTo(9.0 * LevelLight.defaultIntensity, 1e-6));
+      expect(lamp.intensity, closeTo(9.0 * LevelLight.absentIntensity, 1e-6));
       expect(lamp.color, const LinearColor(1.0, 0.92, 0.78));
       expect(level.fogColor, const LinearColor(0.05, 0.04, 0.06));
       expect(level.materials['floor']!.texelsPerMeter, 2.0);
@@ -157,7 +157,7 @@ void main() {
           <String, Object?>{'type': 'point'},
         ],
       });
-      expect(quiet.lights.single.intensity, LevelLight.defaultIntensity);
+      expect(quiet.lights.single.intensity, LevelLight.absentIntensity);
       final row = (quiet.toJson()['lights']! as List<Object?>).single! as Map;
       expect(row.containsKey('intensity'), isFalse);
     });

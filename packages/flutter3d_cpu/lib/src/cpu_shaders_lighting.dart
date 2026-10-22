@@ -354,7 +354,7 @@ LightSample? sampleLight(
   final row = !fromList
       ? -1
       : fromCell
-      ? clusterRow(bindings, s.world, slot)
+      ? clusterRow(bindings, s.scenePosition, slot)
       : lightListRow(bindings, slot).round();
 
   final position = fromList
@@ -395,7 +395,8 @@ LightSample? sampleLight(
     final cone = coneOf();
     final halfWidth = Vector3(direction.x, direction.y, direction.z);
     final halfHeight = Vector3(cone.x, cone.y, cone.z);
-    final toCentre = Vector3(position.x, position.y, position.z) - s.world;
+    final toCentre =
+        Vector3(position.x, position.y, position.z) - s.scenePosition;
 
     final corners = <Vector3>[
       toCentre - halfWidth - halfHeight,
@@ -425,10 +426,10 @@ LightSample? sampleLight(
       Vector3(position.x, position.y, position.z),
       halfWidth,
       halfHeight,
-      s.world,
+      s.scenePosition,
       mirror,
     );
-    final toPoint = representative - s.world;
+    final toPoint = representative - s.scenePosition;
     final pointDistance = toPoint.length;
     final l = pointDistance > 1e-6
         ? (toPoint..scale(1.0 / pointDistance))
@@ -466,7 +467,7 @@ LightSample? sampleLight(
     // points.
     toLight = -aim;
   } else {
-    toLight = Vector3(position.x, position.y, position.z) - s.world;
+    toLight = Vector3(position.x, position.y, position.z) - s.scenePosition;
     final distance = toLight.length;
     if (distance < 1e-6) return null;
     toLight.scale(1.0 / distance);
@@ -516,7 +517,7 @@ Vector3 accumulateLights(
   bool Function(double code, Vector4 params)? lightType,
 }) {
   var total = Vector3.zero();
-  final count = lightCount(b, s.world);
+  final count = lightCount(b, s.scenePosition);
   for (var i = 0; i < count; i++) {
     final light = sampleLight(b, i, s, lightType: lightType);
     if (light == null) continue;
@@ -527,7 +528,7 @@ Vector3 accumulateLights(
     shadowTransmittance.setValues(1.0, 1.0, 1.0);
     if (i < kMaxLights) {
       visibility = shadowed ? shadowFactor(s, b, i, light.nDotL, c) : 1.0;
-      visibility *= pointShadowFactor(b, s.world, s.normal, i, c);
+      visibility *= pointShadowFactor(b, s.scenePosition, s.normal, i, c);
     }
     if (visibility <= 0.0) continue;
     final response = shade(s, light);

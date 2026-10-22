@@ -173,15 +173,17 @@ final class ToolSpec {
   ToolSpec copyWith({
     String? name,
     String? description,
+    bool clearDescription = false,
     Map<String, Object?>? inputSchema,
     Map<String, Object?>? outputSchema,
+    bool clearOutputSchema = false,
     ToolHints? hints,
     Map<String, Object?>? meta,
   }) => ToolSpec(
     name: name ?? this.name,
-    description: description ?? this.description,
+    description: clearDescription ? null : description ?? this.description,
     inputSchema: inputSchema ?? this.inputSchema,
-    outputSchema: outputSchema ?? this.outputSchema,
+    outputSchema: clearOutputSchema ? null : outputSchema ?? this.outputSchema,
     hints: hints ?? this.hints,
     meta: <String, Object?>{...this.meta, ...?meta},
   );

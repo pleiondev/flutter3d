@@ -94,6 +94,14 @@ final class PadSnapshot
   void setAxis(PadAxis axis, double value)
   void setDown(PadButton button, {required bool down, double? pressure})
 
+final class UnsupportedGamepad extends GamepadPlatform
+  Stream<PadConnection> get connectionChanges
+  UnsupportedGamepad()
+  bool get isSupported
+  void read(PadSnapshot out)
+
+library package:pad_input/testing.dart
+
 final class ScriptedGamepad extends GamepadPlatform
   PadSnapshot plug({int slot = 0})
   PadSnapshot? pad({int slot = 0})
@@ -104,9 +112,3 @@ final class ScriptedGamepad extends GamepadPlatform
   void read(PadSnapshot out)
   void readPad(PadReadContext context)
   void unplug({int slot = 0})
-
-final class UnsupportedGamepad extends GamepadPlatform
-  Stream<PadConnection> get connectionChanges
-  UnsupportedGamepad()
-  bool get isSupported
-  void read(PadSnapshot out)

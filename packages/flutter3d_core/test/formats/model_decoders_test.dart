@@ -201,6 +201,24 @@ void main() {
     expect(sources.handles('pak:a.glb'), isTrue);
     expect(sources.handles('zip:a.glb'), isFalse);
   });
+
+  test('a scheme answers until its Registration is cancelled', () {
+    // Mutation: answer a Registration that leaves the scheme in, and a mod
+    // unloaded keeps answering for its archive.
+    final sources = AssetSources();
+    final pak = sources.add('pak', _pak);
+    expect(sources.handles('pak:a.glb'), isTrue);
+    pak.cancel();
+    expect(sources.handles('pak:a.glb'), isFalse);
+    // A scheme taken out and taken again by someone else is theirs: the
+    // first registration, cancelled late, leaves it alone.
+    final first = sources.add('pak', _pak);
+    sources
+      ..remove('pak')
+      ..add('pak', (String path) => _Source('mod', path));
+    first.cancel();
+    expect(sources.handles('pak:a.glb'), isTrue);
+  });
 }
 
 AssetSource _pak(String path) => _Source('pak', path);

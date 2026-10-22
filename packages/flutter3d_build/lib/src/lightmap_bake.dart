@@ -41,7 +41,7 @@ import 'package:vector_math/vector_math.dart';
 /// default strength. The lightmap's texels and its staleness hash are in
 /// that unit, so every lightmap baked before stays its level's; the level
 /// format freezes the same number for its own lift.
-const double _legacyLightUnit = LevelLight.defaultIntensity;
+const double _legacyLightUnit = LevelLight.absentIntensity;
 
 /// Bakes a level's [Lightmap] from its brushes, offline: what
 /// `dart run flutter3d_build:lightmap` runs before a level ships.

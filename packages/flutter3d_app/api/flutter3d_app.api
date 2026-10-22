@@ -636,7 +636,7 @@ final class SceneSemantics extends StatelessWidget
 
 final class SceneSurface extends StatefulWidget
   State<SceneSurface> createState()
-  const SceneSurface({super.key, required this.renderer, required this.scene, required this.view, required this.settings, required this.onBeforeDraw, required this.presentFrame, this.moreViews = const <CameraView>[], this.onFrame, this.cadence, this.pixelRatio, this.canvasSize = const CanvasSize.layout()})
+  const SceneSurface({super.key, required this.renderer, required this.scene, required this.view, required this.settings, required this.onBeforeDraw, required this.presentFrame, this.moreViews = const <CameraView>[], this.onFrameDrawn, this.cadence, this.pixelRatio, this.canvasSize = const CanvasSize.layout()})
   final CameraView view
   final CanvasSize canvasSize
   final FrameCadence? cadence
@@ -647,7 +647,7 @@ final class SceneSurface extends StatefulWidget
   final Scene scene
   final VoidCallback onBeforeDraw
   final double? pixelRatio
-  final void Function(FrameInfo frame)? onFrame
+  final void Function(FrameInfo frame)? onFrameDrawn
 
 abstract final class SceneWidgets
   static SceneWidgetsMount mount({required Scene scene, required Renderer renderer, required GraphicsDevice device, List<Widget> children = const <Widget>[]})
@@ -755,10 +755,10 @@ final class ViewResolution
   static const ViewResolution native = ViewResolution._(1.0, null)
 
 final class ViewSettings
-  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? render, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
+  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? camera, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
   bool operator ==(Object other)
-  const ViewSettings({this.settings = const RenderSettings(), this.render = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
-  final CameraViewSettings render
+  const ViewSettings({this.settings = const RenderSettings(), this.camera = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
+  final CameraViewSettings camera
   final FrameDemand frames
   final List<CameraView>? views
   final RenderSettings settings

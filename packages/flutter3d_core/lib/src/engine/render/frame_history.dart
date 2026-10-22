@@ -43,9 +43,9 @@ import 'render_view.dart';
 final class NodeHistory {
   NodeHistory._();
 
-  /// The world matrix, in the scene's space as it is now (see [FrameHistory]
-  /// on the floating origin).
-  final vm.Matrix4 world = vm.Matrix4.zero();
+  /// The node's scene matrix, in the scene's space as it is now (see
+  /// [FrameHistory] on the floating origin).
+  final vm.Matrix4 sceneMatrix = vm.Matrix4.zero();
 
   /// The joint palette, `Skeleton.matrices` as it was; null for a mesh with
   /// no skeleton.
@@ -240,7 +240,7 @@ final class FrameHistory {
       .._originY = _origin.y
       .._originZ = _origin.z;
     _copies++;
-    entry.world.setFrom(node.sceneMatrix);
+    entry.sceneMatrix.setFrom(node.sceneMatrix);
 
     if (node.skeleton case final skeleton?) {
       entry.joints = _copied(entry.joints, skeleton.matrices);
@@ -272,7 +272,7 @@ final class FrameHistory {
     final dx = entry._originX - _origin.x;
     final dy = entry._originY - _origin.y;
     final dz = entry._originZ - _origin.z;
-    final m = entry.world.storage;
+    final m = entry.sceneMatrix.storage;
     // `T(d) · W`: each column's w carries the translation in.
     for (var column = 0; column < 4; column++) {
       final w = m[column * 4 + 3];

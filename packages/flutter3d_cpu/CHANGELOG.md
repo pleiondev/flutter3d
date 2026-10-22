@@ -13,6 +13,10 @@ and standing in for a GPU moved to `testing.dart`
   32-bit integer one, which `textureFormatSupport` answers `none` for,
   throws a `DeviceResourceException` instead of making a texture nothing
   here can draw into or sample.
+- **Breaking: `Surface.world` is `Surface.scenePosition`.** A fragment's
+  position is in scene space relative to the floating origin, which a
+  member named world, the doubles' word, misstated. `dart fix` renames
+  every use.
 - **The debug twins are answered.** `PbrDebug`, `PbrOpaqueDebug` and the
   rest of the lit stages' twins run the same transcriptions, the views
   still a branch in `writeDebugView`, which costs a rasteriser in Dart

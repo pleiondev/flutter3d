@@ -314,6 +314,43 @@ const Map<String, String> manualAllowlist = <String, String>{
       'an override\'s parameter list changes, and its body reads '
       '`options.after` where it read `after`: no kind rewrites a '
       'declaration\'s parameters and every read of them in its body',
+  // W3: the public surface.
+  'core-Ktx2Texture-formats-Ktx2Container':
+      'one name stood for two classes, told apart only by which library a '
+      'file imported it from: a rename would rename the engine\'s '
+      '`Ktx2Texture` too, and which one a use means is the import\'s',
+  'sim-LevelLight-default-by-type':
+      'a default that changed for a light made without the argument, as '
+      'core-LightNode-default-by-type\'s: the call compiles and runs as '
+      'written, and whether the old brightness was meant is the caller\'s',
+  'mesh-simplifyMesh-isCanceled-cancel':
+      'a polled function becomes a signal object the caller keeps and '
+      'cancels where the function would have answered true, somewhere in '
+      'the caller\'s code no kind can find',
+  'mesh-simplifyMeshWithAttributes-isCanceled-cancel':
+      'a polled function becomes a signal object the caller keeps and '
+      'cancels where the function would have answered true, somewhere in '
+      'the caller\'s code no kind can find',
+  'mesh-simplifyMeshWithAttributesMeasured-isCanceled-cancel':
+      'a polled function becomes a signal object the caller keeps and '
+      'cancels where the function would have answered true, somewhere in '
+      'the caller\'s code no kind can find',
+  'audio-SoLoudBackend-soloud-adoptSoLoud':
+      'a constructor argument becomes a call of another function in another '
+      'library, `adoptSoLoud`, only where the argument was passed: no kind '
+      'rewrites a creation into a function call by the arguments it has',
+  'app-SceneSurface-onFrame-onFrameDrawn':
+      'a rename by name also rewrote a project\'s own class called '
+      '`SceneSurface` (the 0.8 example\'s spike has one, with an `onFrame` '
+      'of its own), which the tools cannot tell from the engine\'s',
+  'flame-StepClock-follow-registration':
+      'an override\'s return type, `void` to `Registration`, in a clock of '
+      'the game\'s own, as hardware-GraphicsDevice-backendId\'s: no kind '
+      'rewrites a declaration\'s type',
+  'mesh-unwrapMesh-isCanceled-cancel':
+      'a polled function becomes a signal object the caller keeps and '
+      'cancels where the function would have answered true, somewhere in '
+      'the caller\'s code no kind can find',
 };
 
 /// Words in what a person reads that belong to the work behind the release,

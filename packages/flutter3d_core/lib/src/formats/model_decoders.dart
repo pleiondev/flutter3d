@@ -65,10 +65,10 @@ final class AssetSources {
   /// The scheme of [path], or null when it has none.
   static String? schemeOf(String path) => _scheme.firstMatch(path)?.group(1);
 
-  /// Makes [make] answer for [scheme]. Throws an [ArgumentError] for a
-  /// scheme that is not one, and a [NameTakenException] for one already
-  /// taken.
-  void add(String scheme, AssetSourceFactory make) {
+  /// Makes [make] answer for [scheme] until the [Registration] it answers
+  /// is cancelled, or [remove]. Throws an [ArgumentError] for a scheme that
+  /// is not one, and a [NameTakenException] for one already taken.
+  Registration add(String scheme, AssetSourceFactory make) {
     if (schemeOf('$scheme:') != scheme) {
       throw ArgumentError.value(
         scheme,
@@ -81,9 +81,13 @@ final class AssetSources {
       throw NameTakenException(scheme, what: 'the asset scheme');
     }
     _byScheme[scheme] = make;
+    return Registration(() {
+      if (identical(_byScheme[scheme], make)) _byScheme.remove(scheme);
+    });
   }
 
-  /// Takes [scheme] out again. Nothing for a scheme nobody added.
+  /// Takes [scheme] out again, as cancelling what [add] answered does.
+  /// Nothing for a scheme nobody added.
   void remove(String scheme) => _byScheme.remove(scheme);
 
   /// Whether [path]'s scheme has a source here.

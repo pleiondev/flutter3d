@@ -523,6 +523,15 @@ final class MeshQualityStats
 
 typedef MeshWork = EditMesh Function(EditMesh mesh);
 
+final class MeshWorkProgress
+  String toString()
+  bool operator ==(Object other)
+  const MeshWorkProgress({required this.done, required this.total})
+  double get fraction
+  final int done
+  final int total
+  int get hashCode
+
 final class MirrorModifier extends Modifier
   EditMesh apply(EditMesh base, ModifierContext context)
   Map<String, Object?> toJson()
@@ -848,7 +857,7 @@ final class VertexAttributes
   static VertexAttributes lerp(VertexAttributes a, VertexAttributes b, double t)
 
 final class VertexFrames
-  Vector3 into(int vertex, Vector3 world, [Vector3? out])
+  Vector3 into(int vertex, Vector3 point, [Vector3? out])
   Vector3 normalOf(int vertex, [Vector3? out])
   Vector3 outOf(int vertex, Vector3 local, [Vector3? out])
   factory VertexFrames.of(EditMesh mesh)
@@ -1012,11 +1021,11 @@ List<MorphTarget> shapeKeyMorphTargets(MeshLayoutPlan plan, EditMesh mesh, List<
 
 EditMesh shelfUnit({double width = 0.8, double height = 1.8, double depth = 0.32, int shelves = 4})
 
-MeshData simplifyMesh(MeshData mesh, {required int targetTriangleCount, double flipThreshold = 0.0, void Function(int collapsesDone, int collapsesTotal)? onProgress, bool Function()? isCanceled})
+MeshData simplifyMesh(MeshData mesh, {required int targetTriangleCount, double flipThreshold = 0.0, void Function(MeshWorkProgress progress)? onProgress, AssetCancel? cancel})
 
-MeshData simplifyMeshWithAttributes(MeshData mesh, {required int targetTriangleCount, double? targetError, double flipThreshold = 0.0, double boundaryWeight = 1000.0, void Function(int collapsesDone, int collapsesTotal)? onProgress, bool Function()? isCanceled})
+MeshData simplifyMeshWithAttributes(MeshData mesh, {required int targetTriangleCount, double? targetError, double flipThreshold = 0.0, double boundaryWeight = 1000.0, void Function(MeshWorkProgress progress)? onProgress, AssetCancel? cancel})
 
-SimplifiedMesh simplifyMeshWithAttributesMeasured(MeshData mesh, {required int targetTriangleCount, double? targetError, double flipThreshold = 0.0, double boundaryWeight = 1000.0, void Function(int collapsesDone, int collapsesTotal)? onProgress, bool Function()? isCanceled})
+SimplifiedMesh simplifyMeshWithAttributesMeasured(MeshData mesh, {required int targetTriangleCount, double? targetError, double flipThreshold = 0.0, double boundaryWeight = 1000.0, void Function(MeshWorkProgress progress)? onProgress, AssetCancel? cancel})
 
 OpResult slideEdges(EditMesh mesh, Selection selection, {required double amount})
 
@@ -1056,7 +1065,7 @@ double triangleAspectRatio(Vector3 p0, Vector3 p1, Vector3 p2)
 
 OpResult triangulateFaces(EditMesh mesh, Selection selection)
 
-void unwrapMesh(EditMesh mesh, {void Function(int islandsDone, int islandsTotal)? onProgress, bool Function()? isCanceled})
+void unwrapMesh(EditMesh mesh, {void Function(MeshWorkProgress progress)? onProgress, AssetCancel? cancel})
 
 EditMesh vase({double height = 0.28})
 

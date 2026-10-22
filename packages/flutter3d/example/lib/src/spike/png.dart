@@ -19,7 +19,8 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter3d/flutter3d.dart' show decodePng, encodeCompressedPng;
+import 'package:flutter3d/flutter3d.dart' show decodePng;
+import 'package:flutter3d_core/flutter3d_core.dart' show encodeCompressedPng;
 
 /// Encodes [rgba] — RGBA8, row-major from the top-left, as
 /// `GraphicsDevice.readback` returns it — as an 8-bit RGBA PNG holding

@@ -14,6 +14,18 @@ the rest.
   follows `LoopRegistry.addSystem`: `after:` and `before:`, and the new
   `reads:` and `writes:`, are fields of `settings: SystemSettings(…)`.
   `migrate` moves the arguments.
+- **Breaking: `NavGrid.cellAt` and `FlowField.walkingDistanceTo` name
+  their argument `point`.** It was `world`, which is the doubles' word,
+  for a position in the level's float32 frame. Only a positional name
+  changed: a call reads as before.
+- **Breaking: a `LevelLight` made with no intensity is as bright as its
+  type.** The constructor defaulted every light to one pre-1.0 unit,
+  5 790.6, lux for a sun and candela for a lamp: a point light made in code
+  shone like ninety bulbs. It takes `defaultIntensityFor` its type now,
+  15 000 lux for a directional light and an 800-lumen bulb for the others,
+  as `LightNode` does. The number a level row without `intensity` means is
+  `absentIntensity`, renamed from `defaultIntensity`, and a file reads as
+  it did.
 - **An outside feed has a general name, `DataSource`.** A twin's
   telemetry or a dashboard's sensors extended `EduDataSource`, a lesson's
   word for it. `DataSource` is the same class under the name a feed is

@@ -173,7 +173,7 @@ final class MonsterGraphs with ActorGraphs {
                   0.3,
                 ),
               ],
-              durationSeconds: 0.2,
+              fade: const Duration(milliseconds: 200),
             ),
           AnimationTransition(
             from: 'move',
@@ -182,7 +182,7 @@ final class MonsterGraphs with ActorGraphs {
               isNot(MonsterState.chase),
               isNot(patrolling),
             ],
-            durationSeconds: 0.25,
+            fade: const Duration(milliseconds: 250),
           ),
           AnimationTransition(
             from: 'move',
@@ -190,7 +190,7 @@ final class MonsterGraphs with ActorGraphs {
             conditions: <AnimationCondition>[
               const CompareCondition('speed', AnimationComparison.less, 0.1),
             ],
-            durationSeconds: 0.25,
+            fade: const Duration(milliseconds: 250),
           ),
         ],
         if (attack != null) ...<AnimationTransition>[
@@ -199,14 +199,14 @@ final class MonsterGraphs with ActorGraphs {
               from: from,
               to: 'attack',
               conditions: <AnimationCondition>[isIn(MonsterState.attack)],
-              durationSeconds: 0.1,
+              fade: const Duration(milliseconds: 100),
               priority: 1,
             ),
           AnimationTransition(
             from: 'attack',
             to: 'idle',
             conditions: <AnimationCondition>[isNot(MonsterState.attack)],
-            durationSeconds: 0.2,
+            fade: const Duration(milliseconds: 200),
           ),
         ],
         if (hurt != null) ...<AnimationTransition>[
@@ -215,14 +215,14 @@ final class MonsterGraphs with ActorGraphs {
               from: from,
               to: 'hurt',
               conditions: <AnimationCondition>[isIn(MonsterState.hurt)],
-              durationSeconds: 0.08,
+              fade: const Duration(milliseconds: 80),
               priority: 5,
             ),
           AnimationTransition(
             from: 'hurt',
             to: 'idle',
             conditions: <AnimationCondition>[isNot(MonsterState.hurt)],
-            durationSeconds: 0.15,
+            fade: const Duration(milliseconds: 150),
           ),
         ],
         for (final clip in cues) ...<AnimationTransition>[
@@ -231,14 +231,14 @@ final class MonsterGraphs with ActorGraphs {
               from: from,
               to: 'cue:$clip',
               conditions: <AnimationCondition>[TriggerCondition('cue:$clip')],
-              durationSeconds: 0.15,
+              fade: const Duration(milliseconds: 150),
               priority: 2,
             ),
           AnimationTransition(
             from: 'cue:$clip',
             to: 'idle',
             exitTime: 1.0,
-            durationSeconds: 0.2,
+            fade: const Duration(milliseconds: 200),
           ),
         ],
         if (death != null)
@@ -247,7 +247,7 @@ final class MonsterGraphs with ActorGraphs {
               from: from,
               to: 'death',
               conditions: <AnimationCondition>[isIn(MonsterState.dead)],
-              durationSeconds: 0.15,
+              fade: const Duration(milliseconds: 150),
               priority: 10,
             ),
       ],
@@ -404,7 +404,10 @@ final class MonsterGraphs with ActorGraphs {
     final target = lookAt?.call();
     final watch = target != null && shouldWatch(actor);
     if (look.fadingTo != (watch ? 1.0 : 0.0)) {
-      look.fadeTo(watch ? 1.0 : 0.0, Duration(microseconds: (lookSeconds * 1e6).round()));
+      look.fadeTo(
+        watch ? 1.0 : 0.0,
+        fade: Duration(microseconds: (lookSeconds * 1e6).round()),
+      );
     }
     if (target != null) look.target.setFrom(toPose.transform3(target.clone()));
   }
@@ -423,7 +426,10 @@ final class MonsterGraphs with ActorGraphs {
     if (plant == null || ground == null) return;
     final on = actor.isAlive && (actor.body?.isGrounded ?? false);
     if (plant.fadingTo != (on ? 1.0 : 0.0)) {
-      plant.fadeTo(on ? 1.0 : 0.0, Duration(microseconds: (plantSeconds * 1e6).round()));
+      plant.fadeTo(
+        on ? 1.0 : 0.0,
+        fade: Duration(microseconds: (plantSeconds * 1e6).round()),
+      );
     }
     // Let go and fading no more: nothing to aim, so no rays.
     if (!on && plant.weight == 0.0) return;

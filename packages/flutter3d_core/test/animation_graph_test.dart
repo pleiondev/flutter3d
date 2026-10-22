@@ -135,7 +135,7 @@ void main() {
               from: 'move',
               to: 'stand',
               conditions: const <AnimationCondition>[TriggerCondition('stop')],
-              durationSeconds: 0.4,
+              fade: const Duration(milliseconds: 400),
             ),
           ],
         ),
@@ -160,7 +160,7 @@ void main() {
           ),
           blend: AnimationBlend.additive,
           weight: 0.0,
-        )..fadeTo(1.0, const Duration(milliseconds: 2000)),
+        )..fadeTo(1.0, fade: const Duration(milliseconds: 2000)),
       );
       graph.goals.add(
         LookGoal(
@@ -168,7 +168,7 @@ void main() {
           forward: Vector3(0, 0, 1),
           target: Vector3(3, 0, 1),
           weight: 0.0,
-        )..fadeTo(1.0, const Duration(milliseconds: 500)),
+        )..fadeTo(1.0, fade: const Duration(milliseconds: 500)),
       );
       return graph;
     }
@@ -490,7 +490,7 @@ void main() {
             from: 'walk',
             to: 'stand',
             conditions: const <AnimationCondition>[TriggerCondition('stop')],
-            durationSeconds: 0.5,
+            fade: const Duration(milliseconds: 500),
           ),
         ],
       );
@@ -675,7 +675,7 @@ void main() {
         limit: 2.0,
         target: Vector3(5, 1, 0),
         weight: 0.0,
-      )..fadeTo(1.0, const Duration(milliseconds: 250));
+      )..fadeTo(1.0, fade: const Duration(milliseconds: 250));
       graph.goals.add(look);
       for (var i = 0; i < 8; i++) {
         graph.evaluate(_dt);
@@ -791,7 +791,7 @@ void main() {
             from: 'walk',
             to: 'run',
             conditions: const <AnimationCondition>[TriggerCondition('go')],
-            durationSeconds: 0.5,
+            fade: const Duration(milliseconds: 500),
           ),
         ],
       );
@@ -904,7 +904,7 @@ void main() {
       final layer = AnimationGraphLayer(
         graph: playing(holding('wave', 1, 8.0)),
         weight: 0.0,
-      )..fadeTo(1.0, const Duration(milliseconds: 250));
+      )..fadeTo(1.0, fade: const Duration(milliseconds: 250));
       base.layers.add(layer);
       for (var i = 0; i < 8; i++) {
         base.evaluate(_dt);
@@ -1222,7 +1222,7 @@ void main() {
         AnimationTransition(
           from: 'idle',
           to: 'walk',
-          durationSeconds: 0.25,
+          fade: const Duration(milliseconds: 250),
           conditions: const <AnimationCondition>[
             CompareCondition('speed', AnimationComparison.greater, 0.5),
           ],
@@ -1251,7 +1251,7 @@ void main() {
       AnimationTransition(
         from: 'idle',
         to: 'walk',
-        durationSeconds: 0.25,
+        fade: const Duration(milliseconds: 250),
         conditions: const <AnimationCondition>[
           CompareCondition('speed', AnimationComparison.greater, 0.5),
         ],
@@ -1331,7 +1331,7 @@ void main() {
         AnimationTransition(
           from: 'idle',
           to: 'walk',
-          durationSeconds: 0.125,
+          fade: const Duration(milliseconds: 125),
           conditions: const <AnimationCondition>[
             CompareCondition('speed', AnimationComparison.greater, 0.5),
           ],
@@ -1339,13 +1339,13 @@ void main() {
         AnimationTransition(
           from: 'walk',
           to: 'attack',
-          durationSeconds: 0.0625,
+          fade: const Duration(microseconds: 62500),
           conditions: const <AnimationCondition>[TriggerCondition('attack')],
         ),
         AnimationTransition(
           from: 'attack',
           to: 'idle',
-          durationSeconds: 0.25,
+          fade: const Duration(milliseconds: 250),
           exitTime: 1.0,
         ),
       ]);

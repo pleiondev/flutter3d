@@ -17,13 +17,13 @@ final class ActorComponent extends Object3dComponent with CollisionCallbacks, St
 
 final class ActorSystemComponent extends Component with FixedStepUpdate, StepClock
   ActorSystemComponent({required this.system, this.focus, this.focusBody, this.foci, WorldTiming timing = const WorldTiming(), CatchUp catchUp = const CatchUp.announce(), super.priority = BridgePriority.actors})
+  Registration follow(StepFollower follower)
   double get alpha
   final ActorSystem system
   final Collider? Function()? focusBody
   final List<FocusPoint> Function()? foci
   final Vector3 Function()? focus
   void fixedUpdate(double seconds)
-  void follow(StepFollower follower)
   void onMount()
   void onRemove()
   void unfollow(StepFollower follower)
@@ -347,15 +347,15 @@ base class GridMover extends Component with FixedStepUpdate
 mixin HasFixedStep<W extends World> on FlameGame<W> implements StepClock
   @mustCallSuper void installStepSystems(EngineLoop loop)
   EngineLoop createEngineLoop()
+  Registration afterEachStep(void Function() end)
+  Registration beforeEachStep(void Function() start)
+  Registration beforeSteps(void Function() start)
+  Registration follow(StepFollower follower)
   double get alpha
   double get frameSeconds
   int get stepsThisFrame
   late final EngineLoop engineLoop
-  void afterEachStep(void Function() end)
-  void beforeEachStep(void Function() start)
-  void beforeSteps(void Function() start)
   void fixedUpdate(double step)
-  void follow(StepFollower follower)
   void removeAfterEachStep(void Function() end)
   void removeBeforeEachStep(void Function() start)
   void removeBeforeSteps(void Function() start)
@@ -537,13 +537,13 @@ base class Particles3dComponent extends Component
 
 final class PhysicsStepComponent extends Component with FixedStepUpdate, StepClock
   PhysicsStepComponent({required this.dynamics, required this.world, this.afterStep, WorldTiming timing = const WorldTiming(), CatchUp catchUp = const CatchUp.announce(), super.priority = BridgePriority.physics})
+  Registration follow(StepFollower body)
   double get alpha
   final CollisionWorld world
   final RigidDynamics dynamics
   final void Function()? afterStep
   int get frame
   void fixedUpdate(double seconds)
-  void follow(StepFollower body)
   void onMount()
   void unfollow(StepFollower body)
   void update(double dt)
@@ -624,9 +624,9 @@ base class SpriteBillboardComponent extends Object3dComponent
   void updateTree(double dt)
 
 abstract mixin class StepClock
+  Registration follow(StepFollower follower)
   StepClock()
   double get alpha
-  void follow(StepFollower follower)
   void unfollow(StepFollower follower)
 
 abstract base mixin class StepFollower
