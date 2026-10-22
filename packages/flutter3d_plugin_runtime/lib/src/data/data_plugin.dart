@@ -197,18 +197,6 @@ final class DataPluginDocument {
     this.extra = const <String, Object?>{},
   });
 
-  /// The SHA-256 of each file the document fetches from a URL, by the path
-  /// it names it with, as 64 lowercase hexadecimal digits: under
-  /// `integrity`, for a file no declaration of its own pins — a section's
-  /// material, an effect's source. A Wasm module or an expression system
-  /// pins its own with `sha256`.
-  ///
-  /// **A file from a URL is read only as the bytes it was pinned to.** The
-  /// server can change it after the plugin was written and granted, so
-  /// `DataPluginLoader` refuses a remote file nothing pins and one whose
-  /// bytes hash to something else ([pinOf]).
-  final Map<String, String> integrity;
-
   /// Reads [text] as a document, or throws a [DataPluginFormatException].
   /// [sections] read what their subsystems own; a section none of them
   /// reads is kept in [extra].
@@ -357,6 +345,18 @@ final class DataPluginDocument {
   /// The sections a registered reader read, by name: each with the
   /// [DataSection] that read it and what its [DataSection.read] returned.
   final Map<String, DataPluginSection> sections;
+
+  /// The SHA-256 of each file the document fetches from a URL, by the path
+  /// it names it with, as 64 lowercase hexadecimal digits: under
+  /// `integrity`, for a file no declaration of its own pins — a section's
+  /// material, an effect's source. A Wasm module or an expression system
+  /// pins its own with `sha256`.
+  ///
+  /// **A file from a URL is read only as the bytes it was pinned to.** The
+  /// server can change it after the plugin was written and granted, so
+  /// `DataPluginLoader` refuses a remote file nothing pins and one whose
+  /// bytes hash to something else ([pinOf]).
+  final Map<String, String> integrity;
 
   /// Top-level keys this build does not know, kept as they were read.
   final Map<String, Object?> extra;
