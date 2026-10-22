@@ -124,6 +124,26 @@ backend, but it is native code: CI tests it on Linux, on Windows under MSVC,
 and in Chrome as WebAssembly under both dart2js and dart2wasm, with and
 without threads.
 
+### Not measured yet
+
+Some numbers an application team asks for before choosing an engine have
+not been taken for rc.2. Nothing here claims them, and each is planned
+with the hardware runs of rc.3:
+
+- **Long runs.** No soak has been recorded: not two hours on a phone, not
+  a kiosk-like scene left for a working day on Windows or in Chrome. A view
+  meant to run for weeks should be watched through `Renderer.memoryReport()`
+  until those graphs exist.
+- **The size of an iOS build.** The IPA of `flutter3d_app/example` has not
+  been measured; the target is 25 MB or less.
+- **Time to the first frame.** Cold start to the first presented frame, on
+  a phone, an iPhone and in Chrome, with and without `warmUp`, is not
+  recorded.
+- **Heat.** How quality holds up as a phone warms has not been measured,
+  and the quality policy does not read the device's thermal headroom yet.
+- **Chromebooks.** No low-end Chromebook has run a scene; WebGL2 there is
+  Best effort like any other browser.
+
 ## Packages and platforms
 
 What each published package declares in its pubspec. Packages without `web`

@@ -14,6 +14,8 @@ void main() => runApp(const MaterialApp(home: ReadAProbe()));
 /// A temperature read off the simulation the way an application should read
 /// one: a probe on an entity, a sampler answering it, and a text widget built
 /// from the published copy rather than from the world the loop is stepping.
+/// The same builder can hand each reading to a Flutter chart beside the view
+/// instead of a text: the series is the application's to keep and draw.
 class ReadAProbe extends StatefulWidget {
   /// Takes nothing: the probe and its sampler are installed once the view has
   /// opened its engine.

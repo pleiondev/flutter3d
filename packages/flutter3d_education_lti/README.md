@@ -34,6 +34,18 @@ grade does not have to carry any of them.
   clients: each answer becomes an xAPI statement, and each question settled
   updates the score in the platform's gradebook.
 
+## What is not here yet
+
+- **Deep Linking** (a teacher picking a lesson inside the LMS and placing it
+  in a course) and **Names and Role Provisioning** (reading a course's
+  roster) are not implemented. A launch of another message type is verified
+  all the same and arrives as `LtiMessageType.other`, for the route to turn
+  away; the type is open, so both arrive in a 1.x minor without a break.
+- **SCORM and cmi5** are not LTI and will not be in this package. They
+  belong to a separate LMS extension package, and none is published yet.
+  An LMS with a Learning Record Store can take a lesson's results through
+  `XapiClient` in the meantime.
+
 ## Tests
 
 ```bash
