@@ -729,6 +729,15 @@ The XR contract is in `flutter3d_app`. A runtime (OpenXR, WebXR, a
 platform's own) implements `XrSession`; the view drives it through an
 `XrDriver` when `Flutter3dView.xr` is set.
 
+**What ships in rc.2.** The contract below, and one runtime behind it:
+`HolderXrSession` in `flutter3d_stereo`, a phone in a holder (or held
+up) as an inline session, its head from a `HeadTracker`. There is no
+WebXR runtime yet (it comes in rc.3, with hit tests and the floor), no
+ARKit or ARCore session for phone AR (planes, image and face tracking,
+the camera image: 1.x, as packages of their own), and no headset
+runtime (OpenXR on a headset is planned for rc.3). An application that needs one of those today implements
+`XrSession` itself; the shapes are open for it.
+
 | Type | What it is |
 |---|---|
 | `XrSession` (`abstract base`) | `start(request)`, `waitFrame()`, `endFrame(end)`, `end()`, `capabilities`, `state`, `states`, `createSwapchain`, `placeAnchor`, `restoreAnchor`, `vibrate`, `refusal(capability)` |
