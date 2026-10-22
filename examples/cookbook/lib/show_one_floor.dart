@@ -47,7 +47,7 @@ class ShowOneFloor extends StatelessWidget {
         ),
       ],
     ),
-    bottomNavigationBar: Row(
+    bottomNavigationBar: Wrap(
       children: <Widget>[
         for (final floor in <String>['All', ...floors.keys])
           TextButton(onPressed: () => show(floor), child: Text(floor)),

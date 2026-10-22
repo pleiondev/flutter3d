@@ -289,7 +289,9 @@ final body = CharacterController(
   world: collision,
   // A spawn is authored where the feet go, which is the only place an author
   // can see. Lift it by half the body height.
-  position: (level.playerStart?.position ?? Vector3.zero()) + Vector3(0, 0.9, 0),
+  position: (level.playerStart?.position ?? WorldPosition.origin)
+          .toVector3Relative(collision.origin) +
+      Vector3(0, 0.9, 0),
 );
 
 // Who the collider *is*, rather than what it happens to be carrying. A locked
