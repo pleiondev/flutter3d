@@ -4876,10 +4876,6 @@ const Map<String, String> callbackShapeAllowed = <String, String>{
   'onError':
       'hands what failed: a model widget\'s one `Model3DFailure`, and a '
       'wardrobe that loads many models the key that failed beside the error',
-  'onRefused':
-      'hands what was refused: a renderer\'s pipeline as a '
-      '`PipelineRefusedException`, a device registry\'s compute device as '
-      'its message',
 };
 
 /// Listener-typed and function-typed fields and setters the event-style
