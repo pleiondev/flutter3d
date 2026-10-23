@@ -54,12 +54,11 @@ pipeline:
       when: { branch: [main, 1.0.0, 4.3Z] }
       jobs:
         # The Linux runner takes a suite in about twice a developer
-        # machine's time, so the two long jobs get the hours they take
-        # there: `fast` alone was 83 minutes, and goldens-cpu renders a
-        # scene in two to seven.
+        # machine's time, so the two long jobs get the forge's ceiling of six
+        # hours: `fast` alone was 83 minutes there.
         full:
           os: [linux]
-          timeout: 600
+          timeout: 360
           steps: [tool/refchain_ci.sh full]
           screenshots: ["**/test/**/failures/*.png"]
         # The `benchmark` tag, out of `full`: some of it holds wall-clock
@@ -73,7 +72,7 @@ pipeline:
           expire_days: 90
         goldens-cpu:
           os: [linux]
-          timeout: 420
+          timeout: 360
           steps: [tool/refchain_ci.sh goldens-cpu]
           screenshots: [packages/flutter3d_cpu/test/goldens/*.actual.png]
         windows-native:

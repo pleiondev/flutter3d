@@ -123,16 +123,30 @@ fi
 #
 # The build directory carries the architecture, which this reads rather than
 # assumes — a runner may be x64 or arm64 and neither is this script's business.
+#
+# **Profile, not debug.** The scene, the direction and the directory arrive in
+# the environment, which every build mode reads, and nothing the runner does
+# leans on asserts. Debug was what `flutter run` defaulted to when this script
+# drove it by hand, and it stayed: the software rasteriser under the JIT took
+# two to seven minutes a scene on the Linux runner. `GOLDEN_MODE=debug` brings
+# it back where an assert is the point.
+MODE="${GOLDEN_MODE:-profile}"
+case "$MODE" in
+  debug) MODE_DIR='Debug' ;;
+  profile) MODE_DIR='Profile' ;;
+  release) MODE_DIR='Release' ;;
+  *) echo "GOLDEN_MODE is debug, profile or release, not $MODE" >&2; exit 2 ;;
+esac
 case "$(uname -s)" in
   Linux)
     HOST='Linux'
-    BUILD_ARGS=(linux --debug)
-    APP_BIN="$(echo "$EXAMPLE_DIR"/build/linux/*/debug/bundle/flutter3d)"
+    BUILD_ARGS=(linux "--$MODE")
+    APP_BIN="$(echo "$EXAMPLE_DIR"/build/linux/*/"$MODE"/bundle/flutter3d)"
     ;;
   *)
     HOST='macOS'
-    BUILD_ARGS=(macos --debug)
-    APP_BIN="$EXAMPLE_DIR/build/macos/Build/Products/Debug/flutter3d.app/Contents/MacOS/flutter3d"
+    BUILD_ARGS=(macos "--$MODE")
+    APP_BIN="$EXAMPLE_DIR/build/macos/Build/Products/$MODE_DIR/flutter3d.app/Contents/MacOS/flutter3d"
     ;;
 esac
 
@@ -146,7 +160,7 @@ if [[ "$BUILD" == true ]]; then
   # Re-read it: the glob above ran before the build existed, so on a first
   # Linux build it matched nothing and stayed as the pattern.
   if [[ "$HOST" == 'Linux' ]]; then
-    APP_BIN="$(echo "$EXAMPLE_DIR"/build/linux/*/debug/bundle/flutter3d)"
+    APP_BIN="$(echo "$EXAMPLE_DIR"/build/linux/*/"$MODE"/bundle/flutter3d)"
   fi
 fi
 
