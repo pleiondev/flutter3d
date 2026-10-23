@@ -4,40 +4,16 @@
 ///
 ///     dart test test/party_relay_test.dart
 ///
-/// The relay is `flutter3d_net`'s, started from that package's directory.
+/// The relay is `flutter3d_net`'s, compiled once and started for each test.
 @TestOn('vm')
 library;
-
-import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flame_multiplayer/flame_multiplayer.dart';
 import 'package:flutter3d_net/flutter3d_net.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:test/test.dart';
 
-Future<({Process process, int port})> _startRelay() async {
-  final process = await Process.start('dart', <String>[
-    'run',
-    'bin/relay.dart',
-    '0',
-  ], workingDirectory: '../flutter3d_net');
-  final port = Completer<int>();
-  process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(
-    (String line) {
-      final match = RegExp(r'relay listening on (\d+)').firstMatch(line);
-      if (match != null && !port.isCompleted) {
-        port.complete(int.parse(match.group(1)!));
-      }
-    },
-  );
-  unawaited(process.stderr.drain<void>());
-  return (
-    process: process,
-    port: await port.future.timeout(const Duration(minutes: 2)),
-  );
-}
+import '../../flutter3d_net/test/relay_process.dart';
 
 List<int> _step(List<int> at, Map<int, Map<String, Object?>> frames) {
   final next = List<int>.of(at);
@@ -50,10 +26,25 @@ List<int> _step(List<int> at, Map<int, Map<String, Object?>> frames) {
 
 int _input(int slot, int n) => ((n * 7 + slot * 13) % 5) - 2;
 
+/// Waits until [ready], failing with [what] if it is not within [limit].
+Future<void> _until(
+  bool Function() ready,
+  String Function() what, {
+  Duration limit = const Duration(seconds: 30),
+}) async {
+  final waited = Stopwatch()..start();
+  while (!ready()) {
+    if (waited.elapsed > limit) fail('waited $limit for ${what()}');
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
+}
+
 void main() {
+  setUpAll(compileRelay);
+
   test('a party of four rolls back into agreement over the relay, a spectator '
       'watches it, and a machine leaving is said', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final base = Uri.parse('ws://127.0.0.1:${relay.port}/');
     final code = 'party-${DateTime.now().microsecondsSinceEpoch}';
@@ -135,7 +126,43 @@ void main() {
       applyAndStep: (step) => watched = _step(watched, step.frames),
     );
 
+    // The latest step each machine has heard a frame for, by sender.
+    final heard = List<Map<int, int>>.generate(players, (_) => <int, int>{});
+    for (final seat in seats) {
+      seat.wire.listenFrom((PeerMessage message) {
+        if (message.message[PeerWire.engineKey] !=
+            RollbackSession.messageKind) {
+          return;
+        }
+        final frames = message.message['frames']! as Map;
+        final latest = frames.keys
+            .map((key) => int.parse('$key'))
+            .fold(
+              heard[seat.slot][message.from] ?? -1,
+              (int most, int at) => at > most ? at : most,
+            );
+        heard[seat.slot][message.from] = latest;
+      });
+    }
+    // Whether every machine has the frames of the step its next tick takes
+    // out of the window. A step leaves the window settled on whatever it
+    // ran on, a guess included, and a guess settled differs between
+    // machines by design ([RollbackStats.settledOnGuess]); so the party
+    // waits for the relay rather than assuming it is quicker than eight
+    // ticks, which a loaded machine's relay is not.
+    bool windowHeard() => <bool>[
+      for (final (slot, machine) in machines.indexed)
+        for (var other = 0; other < players; other++)
+          if (other != slot)
+            (heard[slot][other] ?? -1) >=
+                machine.step - machine.maxRollbackFrames,
+    ].every((bool it) => it);
+
     for (var tick = 0; tick < 240; tick++) {
+      await _until(
+        windowHeard,
+        () => 'the frames of step ${machines[0].step - 8}: heard $heard',
+      );
       for (final machine in machines) {
         machine.stepOnce();
       }
@@ -156,13 +183,24 @@ void main() {
         }
       }
     }
+    // Mutation: tick on without waiting for the relay — on a loaded
+    // machine a step settles on a guess about a frame still on its way.
+    // Only the first steps, before any machine's hands can reach them, run
+    // on a guess, the same empty one everywhere.
+    for (final machine in machines) {
+      expect(
+        machine.stats.settledOnGuess,
+        (players - 1) * machine.inputDelay,
+        reason: 'slot ${machine.localSlot}: ${machine.stats}',
+      );
+      expect(machine.droppedCorrections, 0);
+    }
     expect(watcher.next, isNotNull);
     expect(watched, settled[0][watcher.next!]);
 
     // One goes; the others are told which.
     await seats[2].socket.close();
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    expect(left, contains(2));
+    await _until(() => left.contains(2), () => 'slot 2 said gone: $left');
     for (final seat in seats) {
       await seat.socket.close();
     }
@@ -171,7 +209,7 @@ void main() {
 
   test('strangers asking for a race of four meet in one party, the fifth '
       'starts the next, and two games never mix', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final base = Uri.parse('ws://127.0.0.1:${relay.port}/');
 
@@ -212,7 +250,7 @@ void main() {
 
   test('a party is held to the terms its first player asked for, and '
       'matchmaking never seats strangers on other terms together', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final base = Uri.parse('ws://127.0.0.1:${relay.port}/');
     final code = 'terms-${DateTime.now().microsecondsSinceEpoch}';
@@ -256,7 +294,7 @@ void main() {
 
   test('a party runs one simulation version: a machine on another is told '
       'which to update to, and matchmaking keeps the versions apart', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final base = Uri.parse('ws://127.0.0.1:${relay.port}/');
     final code = 'simulation-${DateTime.now().microsecondsSinceEpoch}';
