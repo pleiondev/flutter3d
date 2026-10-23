@@ -21,6 +21,12 @@
 #    prepared the same way and left where it is: a path dependency on its
 #    parent, inside the corpus, stays a path. Its errors are counted on its
 #    own line and not again in its parent's.
+#
+#    A relative import that leaves the project (a platformer test reaching
+#    `../../../packages/flutter3d_effects/hook/` for the build hook's code)
+#    named a file of the repo at the tag, beside the project. It is pointed
+#    at that file in the archive, so the URI resolves where the project now
+#    stands, and the file counts as a library outside the 1.0 promise.
 # 3. `dart run flutter3d_build:migrate --lints-from <this repo>` on each.
 # 4. `flutter analyze` on each. The line per project says how many errors are
 #    left; the release needs zero. Warnings and infos (a TODO the migration
@@ -77,13 +83,41 @@ reports="$scratch/reports"
 mkdir -p "$archive" "$corpus" "$reports"
 
 git -C "$repo" archive "$tag" apps packages site/content | tar -x -C "$archive"
+
+# Each relative import of project $2 (copied from $1 in the archive) that
+# leaves it, pointed at the file it named in the archive.
+reroot() {
+  python3 -I - "$1" "$2" "$archive" <<'PY'
+import os, re, sys, pathlib
+source, project, archive = (pathlib.Path(p).resolve() for p in sys.argv[1:])
+directive = re.compile(r'''^(\s*(?:import|export|part)\s+)(['"])([^'"]+)\2''', re.M)
+for path in sorted(project.rglob('*.dart')):
+    origin = source / path.relative_to(project)
+    text = path.read_text(encoding='utf-8', errors='surrogateescape')
+    def point(m):
+        uri = m.group(3)
+        if ':' in uri or uri.startswith('/'):
+            return m.group(0)
+        target = pathlib.Path(os.path.normpath(origin.parent / uri))
+        if target.is_relative_to(source) or not target.is_relative_to(archive):
+            return m.group(0)
+        q = m.group(2)
+        return f"{m.group(1)}{q}{os.path.relpath(target, path.parent)}{q}"
+    moved = directive.sub(point, text)
+    if moved != text:
+        path.write_text(moved, encoding='utf-8', errors='surrogateescape')
+PY
+}
+
 # No trailing slash on a source: BSD cp would copy what is inside it.
 for app in "$archive"/apps/*/; do
   cp -R "${app%/}" "$corpus/"
+  reroot "${app%/}" "$corpus/$(basename "$app")"
 done
 for example in "$archive"/packages/*/example/; do
   name="$(basename "$(dirname "$example")")_example"
   cp -R "${example%/}" "$corpus/$name"
+  reroot "${example%/}" "$corpus/$name"
 done
 python3 -I "$repo/packages/flutter3d_build/tool/site_pages.py" \
   "$archive/site/content" "$archive/packages" "$corpus"
