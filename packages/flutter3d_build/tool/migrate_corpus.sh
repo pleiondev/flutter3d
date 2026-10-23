@@ -15,6 +15,12 @@
 #    the first-project page, each tutorial and any cookbook page) become a
 #    project each too, `site_<page>`, built by `site_pages.py`: the code a
 #    user copied from the site is migrated like the apps are.
+#
+#    A directory under a project with a pubspec of its own (the plugin
+#    runtime example's `gpu/`) is a project of its own, `<project>_<dir>`,
+#    prepared the same way and left where it is: a path dependency on its
+#    parent, inside the corpus, stays a path. Its errors are counted on its
+#    own line and not again in its parent's.
 # 3. `dart run flutter3d_build:migrate --lints-from <this repo>` on each.
 # 4. `flutter analyze` on each. The line per project says how many errors are
 #    left; the release needs zero. Warnings and infos (a TODO the migration
@@ -154,11 +160,30 @@ overrides="$scratch/pubspec_overrides.yaml"
   done
 } > "$overrides"
 
+# Every project, each followed by the packages nested in it.
+projects=()
 for project in "$corpus"/$only/; do
+  [ -d "$project" ] || continue
+  projects+=("${project%/}")
+  while IFS= read -r pubspec; do
+    projects+=("$(dirname "$pubspec")")
+  done < <(find "${project%/}" -mindepth 2 -name pubspec.yaml \
+    -not -path '*/.dart_tool/*' -not -path '*/build/*' | sort)
+done
+
+# A project's name: its path in the corpus, `gpu/` under the plugin runtime
+# example's being `flutter3d_plugin_runtime_example_gpu`.
+name_of() {
+  local path="${1#"$corpus"/}"
+  echo "${path//\//_}"
+}
+
+for project in "${projects[@]}"; do
   cp "$overrides" "$project/pubspec_overrides.yaml"
-  python3 -I - "$project/pubspec.yaml" "$archive/packages" <<'PY'
+  python3 -I - "$project/pubspec.yaml" "$archive/packages" "$corpus" <<'PY'
 import re, sys, pathlib
 path = pathlib.Path(sys.argv[1])
+corpus = pathlib.Path(sys.argv[3]).resolve()
 # Each package's version at the tag: a project on pub.dev asks for the
 # minor it was built against, `^0.5.0` for `pad_input` beside the engine's
 # `^0.8.0`.
@@ -180,22 +205,38 @@ owned = re.compile(r'^(flutter3d.*|flame_flutter3d.*|flame_multiplayer.*|pad_inp
 def plain(m):
     if not owned.match(m.group(2)):
         return m.group(0)
+    # A path into the corpus is a nested package's on its parent, which
+    # stays where it is.
+    target = (path.parent / m.group(3).strip('\'"')).resolve()
+    if target.is_relative_to(corpus):
+        return m.group(0)
     return f"{m.group(1)}{m.group(2)}: {versions.get(m.group(2), '^0.8.0')}\n"
-text = re.sub(r'^(\s+)([a-z0-9_]+):\s*\n\s+path:[^\n]*\n', plain, text, flags=re.M)
+text = re.sub(r'^(\s+)([a-z0-9_]+):\s*\n\s+path:[ \t]*([^\n]*?)[ \t]*\n', plain,
+              text, flags=re.M)
 path.write_text(text)
 PY
 done
 
 total=0
 outside_total=0
-for project in "$corpus"/$only/; do
-  name="$(basename "$project")"
+for project in "${projects[@]}"; do
+  name="$(name_of "$project")"
   cp "$project/pubspec.yaml" "$reports/$name.pubspec.before.yaml"
   (cd "$repo/packages/flutter3d_build" &&
     dart run flutter3d_build:migrate --from "$from" --lints-from "$repo" "$project") \
     > "$reports/$name.migrate.txt" 2>&1 || true
   (cd "$project" && flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings) \
     > "$reports/$name.analyze.txt" 2>&1 || true
+  # A nested package's errors are its own project's, counted on its line.
+  for inner in "${projects[@]}"; do
+    case "$inner" in
+      "$project"/*)
+        grep -F -v " • ${inner#"$project"/}/" "$reports/$name.analyze.txt" \
+          > "$reports/$name.analyze.own.txt" || true
+        mv "$reports/$name.analyze.own.txt" "$reports/$name.analyze.txt"
+        ;;
+    esac
+  done
   changed="$(grep -m1 'files changed\|files would change' "$reports/$name.migrate.txt" || echo 'migrate failed')"
   { unanswered_of "$reports/$name.analyze.txt" "$project" "$reports/$name.outside.txt"
     unmoved_of "$reports/$name.pubspec.before.yaml" "$project/pubspec.yaml"
