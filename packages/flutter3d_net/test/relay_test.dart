@@ -19,14 +19,14 @@ library;
 /// `@TestOn('vm')`: spawns a real process and opens real sockets, neither
 /// of which exists on the web.
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter3d_net/flutter3d_net.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
+
+import 'relay_process.dart';
 
 final class _Toy {
   _Toy(int seed) : dice = GameRandom(seed);
@@ -68,41 +68,14 @@ Map<String, Object?> _sideB(int step) => <String, Object?>{
   'fire': step % 9 == 0,
 };
 
-Future<({Process process, int port})> _startRelay() async {
-  final process = await Process.start('dart', <String>[
-    'run',
-    'bin/relay.dart',
-    '0',
-  ], workingDirectory: Directory.current.path);
-  final portFound = Completer<int>();
-  final subscription = process.stdout
-      .transform(utf8.decoder)
-      .transform(const LineSplitter())
-      .listen((line) {
-        final match = RegExp(
-          r'flutter3d_net relay listening on (\d+)',
-        ).firstMatch(line);
-        if (match != null && !portFound.isCompleted) {
-          portFound.complete(int.parse(match.group(1)!));
-        }
-      });
-  final port = await portFound.future.timeout(
-    const Duration(seconds: 15),
-    onTimeout: () {
-      process.kill();
-      throw StateError('the relay never printed the port it bound to');
-    },
-  );
-  await subscription.cancel();
-  return (process: process, port: port);
-}
-
 void main() {
+  setUpAll(compileRelay);
+
   test(
     'two rollback sessions over a real relay and real sockets converge on the '
     'same digests',
     () async {
-      final relay = await _startRelay();
+      final relay = await startRelay();
       addTearDown(() => relay.process.kill());
 
       final room = 'test-room-${DateTime.now().microsecondsSinceEpoch}';
@@ -175,7 +148,7 @@ void main() {
   test(
     'a third socket asking for a room that already has two is refused',
     () async {
-      final relay = await _startRelay();
+      final relay = await startRelay();
       addTearDown(() => relay.process.kill());
       final room = 'crowded-${DateTime.now().microsecondsSinceEpoch}';
       final roomUri = Uri.parse('ws://127.0.0.1:${relay.port}/room/$room');
@@ -204,7 +177,7 @@ void main() {
 
   test('a room is held to the terms its first socket asked for, and one '
       'asking for others is told why', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final room = 'terms-${DateTime.now().microsecondsSinceEpoch}';
     Uri asking(String terms) =>
@@ -233,7 +206,7 @@ void main() {
 
   test('a room runs one simulation version, and a machine on another is '
       'told which to update to', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final room = 'simulation-${DateTime.now().microsecondsSinceEpoch}';
     final base = Uri.parse('ws://127.0.0.1:${relay.port}/');
@@ -265,7 +238,7 @@ void main() {
 
   test('the relay turns away another protocol major with the major to '
       'update to, and lets a higher minor in', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final room = 'protocol-${DateTime.now().microsecondsSinceEpoch}';
     Uri asking(String protocol) =>
@@ -312,7 +285,7 @@ void main() {
 
   test('a party holds a bounded number of watchers, each let in by the '
       'owner\'s token', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final base = Uri.parse('ws://127.0.0.1:${relay.port}/');
     final code = 'watched-${DateTime.now().microsecondsSinceEpoch}';
@@ -344,7 +317,7 @@ void main() {
 
   test('an observer speaks to the authority alone, is let in on another '
       'simulation, and hears what is addressed to it', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final base = Uri.parse('ws://127.0.0.1:${relay.port}/');
     final code = 'observed-${DateTime.now().microsecondsSinceEpoch}';

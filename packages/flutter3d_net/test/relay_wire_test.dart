@@ -20,29 +20,8 @@ import 'package:flutter3d_net/flutter3d_net.dart';
 import 'package:test/test.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'relay_process.dart';
 import 'wire_contract.dart';
-
-Future<({Process process, int port})> _startRelay() async {
-  final process = await Process.start('dart', <String>[
-    'run',
-    'bin/relay.dart',
-    '0',
-  ], workingDirectory: Directory.current.path);
-  final port = Completer<int>();
-  process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(
-    (String line) {
-      final match = RegExp(r'relay listening on (\d+)').firstMatch(line);
-      if (match != null && !port.isCompleted) {
-        port.complete(int.parse(match.group(1)!));
-      }
-    },
-  );
-  unawaited(process.stderr.drain<void>());
-  return (
-    process: process,
-    port: await port.future.timeout(const Duration(seconds: 20)),
-  );
-}
 
 /// A relay that welcomes every socket with [welcome] and nothing else.
 Future<HttpServer> _standIn(Map<String, Object?> welcome) async {
@@ -79,9 +58,11 @@ Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 300));
 
 void main() {
+  setUpAll(compileRelay);
+
   test('the relay speaks under the reserved key and signs what it forwards '
       'with the slot it gave', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final base = Uri.parse('ws://127.0.0.1:${relay.port}/');
     final code = 'signed-${DateTime.now().microsecondsSinceEpoch}';
@@ -162,7 +143,7 @@ void main() {
 
   test('a party wire hears the slot the relay signed, and a route reaches '
       'one slot while a game\'s `to` reaches everybody', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final base = Uri.parse('ws://127.0.0.1:${relay.port}/');
     final code = 'routed-${DateTime.now().microsecondsSinceEpoch}';
