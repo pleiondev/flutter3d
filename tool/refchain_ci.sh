@@ -39,9 +39,12 @@
 # Windows the step user's own home). The home directory is read only or not
 # there at all, the runner's PATH has no Flutter, and `.git` is read only. So
 # the SDK is cloned into CARGO_TARGET_DIR at the version `.mise.toml` pins,
-# once per version, and HOME, PUB_CACHE and TMPDIR live beside it. Nothing
-# here reads the machine's own Flutter: a runner that needed it would pass on
-# one machine and fail on the next.
+# once per version, and HOME, PUB_CACHE, TMPDIR and XDG_CONFIG_HOME live
+# beside it. The last one matters on its own: the Mac runner's sandbox points
+# XDG_CONFIG_HOME at a directory the step cannot write, and Flutter keeps its
+# tool_state there, so the gpu job stopped at "Flutter failed to write to a
+# file". Nothing here reads the machine's own Flutter: a runner that needed
+# it would pass on one machine and fail on the next.
 #
 # **The tools the jobs need come the same way**: Chrome for Testing, glslang,
 # naga, DXC, the glTF validator, Godot, a JDK and the Android SDK are
@@ -351,9 +354,10 @@ export FLUTTER_ROOT="$SDK"
 export HOME="$STATE/home"
 export PUB_CACHE="$STATE/pub-cache"
 export TMPDIR="$STATE/tmp"
+export XDG_CONFIG_HOME="$STATE/config"
 export GRADLE_USER_HOME="$STATE/gradle"
 export PATH="$SDK/bin:$SDK/bin/cache/dart-sdk/bin:$PATH"
-mkdir -p "$HOME" "$PUB_CACHE" "$TMPDIR"
+mkdir -p "$HOME" "$PUB_CACHE" "$TMPDIR" "$XDG_CONFIG_HOME"
 flutter config --no-analytics >/dev/null
 dart --disable-analytics >/dev/null
 flutter --version
