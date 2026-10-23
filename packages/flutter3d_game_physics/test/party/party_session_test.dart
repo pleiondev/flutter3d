@@ -6,7 +6,6 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -15,32 +14,12 @@ import 'package:flutter3d_net/flutter3d_net.dart' show PartySeat, joinParty;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:test/test.dart';
 
+import '../../../flutter3d_net/test/relay_process.dart';
+
 const SimulationVersion _game = SimulationVersion(
   genre: 'party_test',
   genreVersion: 3,
 );
-
-Future<_Server> _startRelay() async {
-  final process = await Process.start('dart', <String>[
-    'run',
-    'bin/relay.dart',
-    '0',
-  ], workingDirectory: '${Directory.current.path}/../flutter3d_net');
-  final port = Completer<int>();
-  process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(
-    (String line) {
-      final match = RegExp(r'relay listening on (\d+)').firstMatch(line);
-      if (match != null && !port.isCompleted) {
-        port.complete(int.parse(match.group(1)!));
-      }
-    },
-  );
-  unawaited(process.stderr.drain<void>());
-  return _Server(
-    process: process,
-    port: await port.future.timeout(const Duration(minutes: 2)),
-  );
-}
 
 Future<PartySession<int>> _open(
   Uri base, {
@@ -60,10 +39,11 @@ Future<PartySession<int>> _open(
 );
 
 void main() {
-  late _Server relay;
+  late ({Process process, int port}) relay;
   late Uri base;
   setUpAll(() async {
-    relay = await _startRelay();
+    await compileRelay();
+    relay = await startRelay();
     base = Uri.parse('ws://127.0.0.1:${relay.port}/');
   });
   tearDownAll(() => relay.process.kill());
@@ -123,12 +103,4 @@ void main() {
       throwsA(isA<StateError>()),
     );
   });
-}
-
-/// The server process and the port it listens on.
-final class _Server {
-  const _Server({required this.process, required this.port});
-
-  final Process process;
-  final int port;
 }

@@ -55,6 +55,8 @@ Future<PartyRaceSession> _open(
 }
 
 void main() {
+  setUpAll(compileRelay);
+
   test('one code seats three machines in three cars, and each hears the '
       'other two', () async {
     final relayPort = await startRelay();

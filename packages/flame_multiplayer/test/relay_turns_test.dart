@@ -6,47 +6,18 @@
 @TestOn('vm')
 library;
 
-import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flame_multiplayer/flame_multiplayer.dart';
 import 'package:flutter3d_net/flutter3d_net.dart';
 import 'package:test/test.dart';
 
-Future<({Process process, int port})> _startRelay() async {
-  final process = await Process.start('dart', <String>[
-    'run',
-    'bin/relay.dart',
-    '0',
-  ], workingDirectory: '../flutter3d_net');
-  final portFound = Completer<int>();
-  final subscription = process.stdout
-      .transform(utf8.decoder)
-      .transform(const LineSplitter())
-      .listen((line) {
-        final match = RegExp(
-          r'flutter3d_net relay listening on (\d+)',
-        ).firstMatch(line);
-        if (match != null && !portFound.isCompleted) {
-          portFound.complete(int.parse(match.group(1)!));
-        }
-      });
-  final port = await portFound.future.timeout(
-    const Duration(seconds: 15),
-    onTimeout: () {
-      process.kill();
-      throw StateError('the relay never printed the port it bound to');
-    },
-  );
-  await subscription.cancel();
-  return (process: process, port: port);
-}
+import '../../flutter3d_net/test/relay_process.dart';
 
 void main() {
+  setUpAll(compileRelay);
+
   test('flame_multiplayer\'s room and turns work over the relay through '
       'its WebSocket transport', () async {
-    final relay = await _startRelay();
+    final relay = await startRelay();
     addTearDown(() => relay.process.kill());
     final room = 'turns-${DateTime.now().microsecondsSinceEpoch}';
     final roomUri = Uri.parse('ws://127.0.0.1:${relay.port}/room/$room');

@@ -1,5 +1,9 @@
 /// `bin/relay.dart` as a real second process, for the tests that hold the
-/// relay to its wire.
+/// relay to its wire — this package's, and every package and app in the
+/// repository whose tests meet over the relay. They import this file by its
+/// path, as `../../flutter3d_net/test/relay_process.dart` from a package
+/// beside this one; it reaches nothing but `dart:` libraries, so it needs
+/// no dependency on `flutter3d_net` to be imported.
 ///
 /// **Compiled once, then started from the kernel.** Each test used to start
 /// `dart run bin/relay.dart`, which resolves the workspace, runs its build
@@ -16,10 +20,38 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-/// Where the kernel goes, under `.dart_tool/`, which is not committed.
+/// Where the kernel goes, under the running package's `.dart_tool/`, which
+/// is not committed.
 const String _kernelDirectory = '.dart_tool/flutter3d_net';
 
+/// The relay's source, from the root of the repository.
+const String _relaySource = 'packages/flutter3d_net/bin/relay.dart';
+
 String? _kernel;
+
+/// `bin/relay.dart`, found by walking up from the directory the tests run
+/// in — this package, a package beside it or an app under `apps/` — to the
+/// repository that holds it.
+String _relay() {
+  for (var dir = Directory.current.absolute; ; dir = dir.parent) {
+    final relay = File('${dir.path}/$_relaySource');
+    if (relay.existsSync()) return relay.path;
+    if (dir.parent.path == dir.path) {
+      throw StateError(
+        'no $_relaySource above ${Directory.current.path}: the relay tests '
+        'run inside the flutter3d repository',
+      );
+    }
+  }
+}
+
+/// The Dart VM: the one running this test under `dart test`, and the `dart`
+/// on the path under `flutter test`, whose executable is the Flutter tester.
+String get _dart {
+  final running = Platform.resolvedExecutable;
+  final name = running.split(Platform.pathSeparator).last;
+  return name == 'dart' || name == 'dart.exe' ? running : 'dart';
+}
 
 /// Compiles `bin/relay.dart` to a kernel for [startRelay]. Written beside
 /// its final name and renamed into place, so two test files compiling at
@@ -29,10 +61,10 @@ Future<void> compileRelay() async {
   final scratch = dir.createTempSync('relay.');
   try {
     final partial = '${scratch.path}/relay.dill';
-    final compiled = await Process.run(Platform.resolvedExecutable, <String>[
+    final compiled = await Process.run(_dart, <String>[
       'compile',
       'kernel',
-      'bin/relay.dart',
+      _relay(),
       '-o',
       partial,
     ]);
@@ -59,10 +91,7 @@ Future<({Process process, int port})> startRelay({
   if (kernel == null) {
     throw StateError('compileRelay() did not run: call it in setUpAll');
   }
-  final process = await Process.start(Platform.resolvedExecutable, <String>[
-    kernel,
-    '0',
-  ]);
+  final process = await Process.start(_dart, <String>[kernel, '0']);
   final port = Completer<int>();
   final said = StringBuffer();
   process.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(

@@ -67,6 +67,8 @@ void _drive(InputState input, int step, {int offset = 0}) {
 }
 
 void main() {
+  setUpAll(compileRelay);
+
   test('two devices racing each other over a real relay end the race agreeing '
       'on every settled checkpoint', () async {
     final relayPort = await startRelay();

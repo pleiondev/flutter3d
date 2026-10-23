@@ -11,7 +11,6 @@ library;
 /// sockets.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dashwire/dashwire.dart';
@@ -19,6 +18,8 @@ import 'package:flame_multiplayer/flame_multiplayer.dart';
 import 'package:flame_multiplayer_dashwire/flame_multiplayer_dashwire.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:test/test.dart';
+
+import '../../flutter3d_net/test/relay_process.dart';
 
 /// Two dashwire ends as degraded as a bad connection: 15 ms each way, up to
 /// 10 ms of jitter, one unreliable message in eight lost and one in twenty
@@ -41,6 +42,8 @@ import 'package:test/test.dart';
 Future<void> _pause() => Future<void>.delayed(const Duration(milliseconds: 2));
 
 void main() {
+  setUpAll(compileRelay);
+
   test('a room is met and a rollback settles the same on both over a bad '
       'connection', () async {
     final (wireA, wireB) = _badConnection();
@@ -177,23 +180,10 @@ void main() {
 
   test('two games meet in a room of flutter3d_net\'s relay through dashwire\'s '
       'WebSocket', () async {
-    final relay = await Process.start('dart', <String>[
-      'run',
-      'bin/relay.dart',
-      '0',
-    ], workingDirectory: '../flutter3d_net');
-    addTearDown(relay.kill);
-    final port = Completer<int>();
-    relay.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(
-      (line) {
-        final match = RegExp(r'listening on (\d+)').firstMatch(line);
-        if (match != null && !port.isCompleted) {
-          port.complete(int.parse(match.group(1)!));
-        }
-      },
-    );
+    final relay = await startRelay();
+    addTearDown(relay.process.kill);
     final uri = Uri.parse(
-      'ws://127.0.0.1:${await port.future.timeout(const Duration(seconds: 20))}'
+      'ws://127.0.0.1:${relay.port}'
       '/room/dash-${DateTime.now().microsecondsSinceEpoch}',
     );
     final wireA = DashwireWire(await connectWebSocket(uri));

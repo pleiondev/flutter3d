@@ -45,6 +45,8 @@ void _drive(InputState input, int step, {int offset = 0}) {
 }
 
 void main() {
+  setUpAll(compileRelay);
+
   test('randomRoomCode never uses a character that reads ambiguously', () {
     final dice = Random(7);
     for (var i = 0; i < 200; i++) {
