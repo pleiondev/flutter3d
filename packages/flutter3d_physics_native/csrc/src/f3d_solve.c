@@ -441,9 +441,14 @@ static void restitute(F3dWorld *world, SolverContact *contacts,
  * function that takes or returns one is static, in this file, built with
  * its callers' flags: there is no boundary for two builds to disagree
  * across. Silenced here rather than avoided by passing pointers, which
- * would change the code the parity tapes and digests hold to. */
+ * would change the code the parity tapes and digests hold to.
+ *
+ * To the end of the file, not popped after the wide solve: GCC decides a
+ * function's return ABI when it emits the function, after the whole file
+ * is read, and asks the diagnostic state at the file's last line. A pop
+ * here left `w_add` failing `-Werror` under GCC on x86-64 in doubles, with
+ * the error pointing at the file's closing brace. */
 #if defined(__GNUC__)
-#pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wpsabi"
 #endif
 
@@ -824,10 +829,6 @@ static void wide_restitute(WideBatch *w, Motion *motion) {
   }
   wide_save(w, &m, motion);
 }
-
-#if defined(__GNUC__)
-#pragma GCC diagnostic pop
-#endif
 
 /* ------------------------------------------------------------ fast mode */
 
