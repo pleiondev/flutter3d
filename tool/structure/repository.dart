@@ -5238,6 +5238,12 @@ const Map<String, String> slowTestsAllowed = <String, String>{
       'sidecar: 8 s on an M3 Pro through Metal and 21 s in an x86-64 Linux '
       'container on lavapipe on 2026-10-23, past the minute on the Linux '
       'runner with no GPU under a `fast` run',
+  'packages/flutter3d_physics_native/test/c_unit_test.dart':
+      'the fast mode\'s bits with and without vectors: the core compiled '
+      'once more without them and the fast scene run twice under the '
+      'sanitisers, 18 s on an M3 Pro and about two minutes in an x86-64 '
+      'Linux container on 2026-10-23, past the minute on the Linux runner '
+      'under a `fast` run',
 };
 
 /// The widget test that checks `test/flutter_test_config.dart` still does what

@@ -178,19 +178,33 @@ void main() {
     },
   );
 
-  test('the fast mode lands on the same bits on vectors as without', () async {
-    // The fast mode solves a colour's contacts in lanes of a vector where
-    // the compiler has them, and a lane at a time where it does not
-    // (MSVC); every lane must do what one contact alone does.
-    Future<String> hash(List<String> defines) async =>
-        RegExp(r'fast snapshot ([0-9a-f]{16})')
-            .firstMatch(await _buildAndRun('csrc/tests/test_fast.c', defines))!
-            .group(1)!;
-    expect(
-      await hash(const <String>['-DF3D_NO_SIMD']),
-      await hash(const <String>[]),
-    );
-  });
+  test(
+    'the fast mode lands on the same bits on vectors as without',
+    () async {
+      // The fast mode solves a colour's contacts in lanes of a vector where
+      // the compiler has them, and a lane at a time where it does not
+      // (MSVC); every lane must do what one contact alone does.
+      Future<String> hash(List<String> defines) async =>
+          RegExp(r'fast snapshot ([0-9a-f]{16})')
+              .firstMatch(
+                await _buildAndRun('csrc/tests/test_fast.c', defines),
+              )!
+              .group(1)!;
+      // Side by side: the core without vectors is a build of its own, and
+      // each run is the whole fast scene under the sanitisers.
+      final [scalar, vector] = await Future.wait(<Future<String>>[
+        hash(const <String>['-DF3D_NO_SIMD']),
+        hash(const <String>[]),
+      ]);
+      expect(scalar, vector);
+    },
+    // The core compiled once more, without vectors, and the fast scene
+    // run twice under the address and undefined-behaviour sanitisers:
+    // 18 s on an M3 Pro; in an x86-64 Linux container the scalar core
+    // took 43 s to compile and its run 54 s, the vector run 25 s; and the
+    // Linux runner passed the minute under a `fast` run's load.
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 }
 
 /// A source compiled at a precision, and how the compiler answered.
