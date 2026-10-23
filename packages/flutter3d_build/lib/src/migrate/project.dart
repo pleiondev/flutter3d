@@ -240,6 +240,46 @@ String addDependencies(
   return pubspec.replaceRange(header.end, header.end, lines);
 }
 
+/// [pubspec] with the one-line entries of [names] in [section] put in name
+/// order, each into a line one of them held.
+///
+/// `dart fix` adds a dependency an import needs as it meets the file, and
+/// the order it meets files in is the file system's: APFS lists them one
+/// way, ext4 another. Sorting what it added keeps the migrated pubspec the
+/// same on every machine. An entry over several lines stays where it is.
+String sortDependencyEntries(
+  String pubspec,
+  Set<String> names, {
+  String section = 'dependencies',
+}) {
+  if (names.length < 2) return pubspec;
+  final doc = loadYaml(pubspec);
+  if (doc is! YamlMap || doc.nodes[section] is! YamlMap) return pubspec;
+  final deps = doc.nodes[section]! as YamlMap;
+  final slots = <({int start, int end, String name})>[
+    for (final key in deps.nodes.keys.cast<YamlNode>())
+      if (names.contains('${key.value}'))
+        if ((
+              start: pubspec.lastIndexOf('\n', key.span.start.offset) + 1,
+              end: pubspec.indexOf('\n', key.span.end.offset),
+            )
+            case (:final start, :final end)
+            when end > 0 &&
+                deps.nodes[key]!.span.end.offset <= end &&
+                pubspec.substring(start, key.span.start.offset).trim().isEmpty)
+          (start: start, end: end, name: '${key.value}'),
+  ]..sort((a, b) => a.start.compareTo(b.start));
+  final sorted = slots.toList()..sort((a, b) => a.name.compareTo(b.name));
+  return _apply(pubspec, <TextEdit>[
+    for (final (i, slot) in slots.indexed)
+      (
+        offset: slot.start,
+        length: slot.end - slot.start,
+        text: pubspec.substring(sorted[i].start, sorted[i].end),
+      ),
+  ]);
+}
+
 /// [source] with its import and export URIs moved: whole URIs in [uris],
 /// then the longest prefix of [uris] that ends in `/` (a directory that
 /// moved, `package:old/src/` to `package:new/src/old/`), then

@@ -241,7 +241,15 @@ Future<void> _migrate(
   } finally {
     scratch?.deleteSync(recursive: true);
   }
-  await _addNewDependencies(report, project, pubspecFile, table, pub, self);
+  await _addNewDependencies(
+    report,
+    project,
+    pubspecFile,
+    table,
+    pub,
+    self,
+    declaredDependencies(moved),
+  );
 }
 
 /// Steps 4–5: the lints' rewrites, `dart fix`, and the lints again for what
@@ -342,12 +350,22 @@ Future<void> _addNewDependencies(
   MigrationTable table,
   String pub,
   String? self,
+  ({Set<String> main, Set<String> dev}) beforeFix,
 ) async {
   // 6. Dependencies the new imports need. `dart fix` may have added some
   // already, as `any` (its fix for `depend_on_referenced_packages`): those
-  // move to the release's constraint like the rest.
+  // move to the release's constraint like the rest, in name order rather
+  // than the order `dart fix` met the files in.
   final fixed = pubspecFile.readAsStringSync();
-  final pinned = migratePubspec(fixed, table, notes: <String>[]);
+  final byFix = declaredDependencies(fixed);
+  final pinned = sortDependencyEntries(
+    sortDependencyEntries(
+      migratePubspec(fixed, table, notes: <String>[]),
+      byFix.main.difference(beforeFix.main),
+    ),
+    byFix.dev.difference(beforeFix.dev),
+    section: 'dev_dependencies',
+  );
   if (pinned != fixed) pubspecFile.writeAsStringSync(pinned);
   final declared = declaredDependencies(pubspecFile.readAsStringSync());
   final main = <String, String>{};

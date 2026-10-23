@@ -330,6 +330,44 @@ dev_dependencies:
         'name: game\n\ndev_dependencies:\n  flutter3d_cpu: ^1.0.0\n',
       );
     });
+
+    test('puts what dart fix added in name order, whatever order it met '
+        'the files in', () {
+      const pubspec = '''
+name: game
+dependencies:
+  flame: ^1.0.0
+
+  flutter3d_physics: any
+  flutter3d_core:
+    path: ../core
+  flutter3d_particles: any # a comment goes with its line
+  flutter3d_audio: any
+''';
+      expect(
+        sortDependencyEntries(pubspec, <String>{
+          'flutter3d_physics',
+          'flutter3d_core',
+          'flutter3d_particles',
+          'flutter3d_audio',
+        }),
+        '''
+name: game
+dependencies:
+  flame: ^1.0.0
+
+  flutter3d_audio: any
+  flutter3d_core:
+    path: ../core
+  flutter3d_particles: any # a comment goes with its line
+  flutter3d_physics: any
+''',
+      );
+      expect(
+        sortDependencyEntries(pubspec, <String>{'flutter3d_physics'}),
+        pubspec,
+      );
+    });
   });
 
   group('imports', () {
