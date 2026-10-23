@@ -26,6 +26,20 @@
 #    the fixture to). Such a use is the migration's report to its reader,
 #    who has something to write there; the count beside it says how many.
 #
+#    Nor is an error outside the 1.0 promise, which the release keeps for
+#    the published API (`outsidePromise` in `corpus_errors.dart`, held by
+#    `corpus_errors_test`): one in a file that imports a library of a
+#    package this repo never published (`publish_to: none`, like
+#    `flutter3d_demo_content`), a `package:<repo package>/src/…` library no
+#    public one exports, or a file a relative import reaches outside the
+#    project, when the error names a type or function only such a library
+#    declares, or follows from such an error (the body of the `for` loop
+#    whose pattern it is, a use of the local whose declaration it is in or
+#    that the declaration calls it for). They are listed on a line of their
+#    own under the project and in `<name>.outside.txt`, and counted beside
+#    the total, not in it: the migration owes nothing to code that reached
+#    past the published API.
+#
 #    A page's blocks are fragments: they name a `world` or a `device` an
 #    earlier block made, so they have errors before any migration. A page
 #    project is analysed first against the tag's own packages, and only the
@@ -102,9 +116,11 @@ errors_of() {
   grep '^ *error ' "$1" | sed -E 's/:[0-9]+:[0-9]+ •/ •/' | sort -u || true
 }
 
-# The errors of project $2's report $1 the migration left no TODO at.
+# The errors of project $2's report $1 the migration left no TODO at, less
+# those outside the 1.0 promise, which go to the file $3.
 unanswered_of() {
-  dart "$repo/packages/flutter3d_build/tool/corpus_errors.dart" "$1" "$2"
+  dart "$repo/packages/flutter3d_build/tool/corpus_errors.dart" "$1" "$2" \
+    "$repo" "$3"
 }
 
 # Each dependency on an engine package that the migration left on the
@@ -171,6 +187,7 @@ PY
 done
 
 total=0
+outside_total=0
 for project in "$corpus"/$only/; do
   name="$(basename "$project")"
   cp "$project/pubspec.yaml" "$reports/$name.pubspec.before.yaml"
@@ -180,27 +197,29 @@ for project in "$corpus"/$only/; do
   (cd "$project" && flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings) \
     > "$reports/$name.analyze.txt" 2>&1 || true
   changed="$(grep -m1 'files changed\|files would change' "$reports/$name.migrate.txt" || echo 'migrate failed')"
+  { unanswered_of "$reports/$name.analyze.txt" "$project" "$reports/$name.outside.txt"
+    unmoved_of "$reports/$name.pubspec.before.yaml" "$project/pubspec.yaml"
+  } > "$reports/$name.unanswered.txt"
+  outside="$(wc -l < "$reports/$name.outside.txt" | tr -d ' ')"
   if [ -f "$reports/$name.baseline.txt" ]; then
     # Only what the migration added: an error the page had at the tag is
     # the page's own, and stays in <name>.baseline.txt.
-    { unanswered_of "$reports/$name.analyze.txt" "$project"
-      unmoved_of "$reports/$name.pubspec.before.yaml" "$project/pubspec.yaml"
-    } > "$reports/$name.unanswered.txt"
     comm -13 <(errors_of "$reports/$name.baseline.txt") \
       <(errors_of "$reports/$name.unanswered.txt") > "$reports/$name.new-errors.txt"
     errors="$(wc -l < "$reports/$name.new-errors.txt" | tr -d ' ')"
     before="$(errors_of "$reports/$name.baseline.txt" | wc -l | tr -d ' ')"
     echo "$name: $errors errors the migration added ($before at $tag); $changed"
   else
-    { unanswered_of "$reports/$name.analyze.txt" "$project"
-      unmoved_of "$reports/$name.pubspec.before.yaml" "$project/pubspec.yaml"
-    } > "$reports/$name.unanswered.txt"
     errors="$(wc -l < "$reports/$name.unanswered.txt" | tr -d ' ')"
     unmoved="$(grep -c 'unmoved_dependency$' "$reports/$name.unanswered.txt" || true)"
-    todo="$(( $(grep -c '^ *error ' "$reports/$name.analyze.txt" || true) - errors + unmoved ))"
+    todo="$(( $(grep -c '^ *error ' "$reports/$name.analyze.txt" || true) - errors - outside + unmoved ))"
     echo "$name: $errors errors ($todo more under a TODO the migration wrote); $changed"
   fi
+  if [ "$outside" -gt 0 ]; then
+    echo "  $outside more outside the 1.0 promise, in $name.outside.txt"
+  fi
   total=$((total + errors))
+  outside_total=$((outside_total + outside))
 done
-echo "corpus: $total errors after migration"
+echo "corpus: $total errors after migration ($outside_total more outside the 1.0 promise)"
 [ "$total" -eq 0 ]
