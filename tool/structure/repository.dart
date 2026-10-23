@@ -5233,6 +5233,11 @@ const Map<String, String> slowTestsAllowed = <String, String>{
       'starts the MCP server once, in `setUpAll`, as a `flutter test` of its '
       'own that compiles every genre: 45 s for the file alone on an M3 Pro '
       'on 2026-10-13, and past the minute in `setUpAll` under a full CI run',
+  'packages/flutter3d_effects/test/visual_workloads_test.dart':
+      'a thousand balls poured for 240 steps by the core and by the wgpu '
+      'sidecar: 8 s on an M3 Pro through Metal and 21 s in an x86-64 Linux '
+      'container on lavapipe on 2026-10-23, past the minute on the Linux '
+      'runner with no GPU under a `fast` run',
 };
 
 /// The widget test that checks `test/flutter_test_config.dart` still does what

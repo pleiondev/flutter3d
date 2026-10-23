@@ -636,9 +636,19 @@ void main() {
       await _pourInto(_standIn, 60, 90);
     });
 
-    test('pours the heap the core pours on the wgpu sidecar', () async {
-      await _pourInto(_sidecar, 1000, 240);
-    });
+    test(
+      'pours the heap the core pours on the wgpu sidecar',
+      () async {
+        await _pourInto(_sidecar, 1000, 240);
+      },
+      // A thousand balls for 240 steps, twice: by the core on the CPU and
+      // by the kernels on whatever adapter the sidecar finds. 8 s on an M3
+      // Pro through Metal; 21 s in an x86-64 Linux container on lavapipe
+      // (10 s the core, 10 s the frames); past the minute on the Linux
+      // runner with no GPU, under a `fast` run's load, where the minute ran
+      // out mid-pour and the teardown disposed the core under the loop.
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
   });
 
   group('cloth', () {
