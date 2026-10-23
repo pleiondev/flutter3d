@@ -202,8 +202,9 @@ void main() {
     // run twice under the address and undefined-behaviour sanitisers:
     // 18 s on an M3 Pro; in an x86-64 Linux container the scalar core
     // took 43 s to compile and its run 54 s, the vector run 25 s; and the
-    // Linux runner passed the minute under a `fast` run's load.
-    timeout: const Timeout(Duration(minutes: 3)),
+    // Linux runner, which takes this whole suite in 23 minutes where the
+    // container takes 12, passed three minutes under a `fast` run's load.
+    timeout: const Timeout(Duration(minutes: 10)),
   );
 }
 
