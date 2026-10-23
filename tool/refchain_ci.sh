@@ -80,6 +80,12 @@ case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*) HOST=windows ;;
   *) die "unknown host $(uname -s)" ;;
 esac
+# The Windows runner hands a `C:\…` path, whose colon splits every PATH
+# entry built from it: the SDK's bin went missing behind `C` and flutter was
+# "command not found" with the clone in place. Git bash's own form has none.
+if [[ "$HOST" == windows ]]; then
+  STATE="$(cygpath -u "$STATE")"
+fi
 
 case "$KIND" in
   windows-native | desktop-windows) WANT=windows ;;
