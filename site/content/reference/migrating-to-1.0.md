@@ -72,6 +72,14 @@ Afterwards, run `flutter analyze`. What is left is either on the report or
 is a change in behaviour the analyzer cannot see. The table below says which
 entries change behaviour.
 
+One thing to look at in the diff: `dart fix` matches a rename to an
+identifier it cannot resolve by its name alone. A local that was already an
+error before the migration, because a type it came from stopped matching,
+can be renamed along with a member of the same name: a broken `at` next to
+the `NativeHit.at` rename comes out as `distance`. Nothing that compiled is
+touched this way, so it shows up among the errors `flutter analyze` reports,
+and the fix is to put the name back.
+
 ## In the editor
 
 `flutter3d_lints` is also an analysis server plugin. Listed in
