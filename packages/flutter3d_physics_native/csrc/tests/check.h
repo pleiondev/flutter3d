@@ -5,10 +5,19 @@
 #ifndef F3D_CHECK_H_
 #define F3D_CHECK_H_
 
+#include <math.h>
 #include <stdio.h>
 
 #include "f3d_internal.h"
 #include "f3d_physics.h"
+
+/* π for the tests that turn by it. M_PI is POSIX, not C: glibc's math.h
+ * hides it under -std=c11, which the tests are built with, while Apple's
+ * and MSVC's (with _USE_MATH_DEFINES) declare it. The core itself never
+ * names it. */
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 static int g_failures = 0;
 static int g_checks = 0;
