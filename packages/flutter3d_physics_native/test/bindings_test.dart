@@ -82,6 +82,24 @@ void main() {
     expect(header, contains('F3D_BODY_KINEMATIC = ${c.BodyType.kinematic},'));
   });
 
+  test('the combine rules are the header\'s numbers', () {
+    expect(header, contains('F3D_COMBINE_DEFAULT = ${c.CombineRules.none},'));
+    expect(
+      header,
+      contains('F3D_COMBINE_GEOMETRIC_MEAN = ${c.CombineRules.geometricMean},'),
+    );
+    expect(
+      header,
+      contains('F3D_COMBINE_AVERAGE = ${c.CombineRules.average},'),
+    );
+    expect(header, contains('F3D_COMBINE_MIN = ${c.CombineRules.min},'));
+    expect(
+      header,
+      contains('F3D_COMBINE_MULTIPLY = ${c.CombineRules.multiply},'),
+    );
+    expect(header, contains('F3D_COMBINE_MAX = ${c.CombineRules.max},'));
+  });
+
   test('a compound is the header\'s shape and parts', () {
     // Mutation: a part of ten floats here, or a compound numbered seven.
     expect(header, contains('F3D_SHAPE_COMPOUND = ${c.ShapeKind.compound},'));

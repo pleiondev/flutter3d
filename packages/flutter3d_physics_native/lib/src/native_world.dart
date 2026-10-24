@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show WorldPosition;
 import 'package:flutter3d_matter/flutter3d_matter.dart';
+import 'package:flutter3d_physics/flutter3d_physics.dart'
+    show CombineRule, JointMotor;
 import 'package:vector_math/vector_math.dart';
 
 import 'core/core.dart' as c;
@@ -1288,25 +1290,6 @@ final class JointSoftness {
 
   @override
   int get hashCode => Object.hash(stiffness, ratio);
-}
-
-/// A motor driving a hinge or a slider — [NativeWorld.setJointMotor].
-final class JointMotor {
-  /// A motor at [speed] with at most [maxForce].
-  const JointMotor({required this.speed, required this.maxForce});
-
-  /// rad/s on a hinge, m/s on a slider.
-  final double speed;
-
-  /// N·m on a hinge, N on a slider, nought or more.
-  final double maxForce;
-
-  @override
-  bool operator ==(Object other) =>
-      other is JointMotor && other.speed == speed && other.maxForce == maxForce;
-
-  @override
-  int get hashCode => Object.hash(speed, maxForce);
 }
 
 /// A spring pulling a hinge or a slider back to where it started, or a
@@ -3783,6 +3766,31 @@ final class NativeWorld {
     }
   }
 
+  /// Switches [body] between [NativeBodyType.dynamic] and
+  /// [NativeBodyType.kinematic], and wakes it — the rule `RigidBody.kinematic`
+  /// states: made kinematic it stops, its velocities zeroed and the pushes
+  /// gathered for the next step dropped; made dynamic it keeps the velocity
+  /// it was driven at, and its spin where it may turn. Nothing, for the
+  /// type it has. Its type is in a [snapshot], as every body's is.
+  ///
+  /// Throws an [ArgumentError] for a body not in the world, a fixed body or
+  /// a mesh, [NativeBodyType.fixed], or a body of no mass made dynamic.
+  void setType(NativeBody body, NativeBodyType type) {
+    if (c.f3d_body_set_type(_live, body.raw, type.code) == 0) {
+      throw ArgumentError(
+        '$body: not a dynamic or kinematic body in this world, $type asked '
+        'for, or a body of no mass made dynamic',
+      );
+    }
+  }
+
+  /// What [body] is: dynamic, fixed or kinematic.
+  NativeBodyType typeOf(NativeBody body) {
+    _check(c.f3d_body_get_type(_live, body.raw, _outInt), body);
+    final code = _outInt[0];
+    return NativeBodyType.values.firstWhere((type) => type.code == code);
+  }
+
   /// Sets [body]'s velocity to [value], m/s, and wakes it. Throws an
   /// [ArgumentError] for a body not in the world or a value not finite.
   void setVelocity(NativeBody body, Vector3 value) => _check(
@@ -5030,6 +5038,44 @@ final class NativeWorld {
     body,
     lossFactor,
   );
+
+  /// The rules [body]'s contacts combine friction and restitution by, null
+  /// for none of its own, as [CombineRule] says: one named wins over none,
+  /// the later in [CombineRule.values] of two that differ, and a pair where
+  /// neither names one slides on the geometric mean and bounces with the
+  /// larger, as ever.
+  ///
+  /// **Set up, not state**, as a loss factor is: not in a [snapshot], kept
+  /// across a [restore], and a world that sets none steps to the bits it did
+  /// before.
+  void setCombineRules(
+    NativeBody body, {
+    CombineRule? friction,
+    CombineRule? restitution,
+  }) => _check(
+    c.f3d_body_set_combine(
+      _live,
+      body.raw,
+      _combineCode(friction),
+      _combineCode(restitution),
+    ),
+    body,
+  );
+
+  /// The core's number for [rule]: `F3dCombineRule`.
+  static int _combineCode(CombineRule? rule) => switch (rule) {
+    null => c.CombineRules.none,
+    CombineRule.geometricMean => c.CombineRules.geometricMean,
+    CombineRule.average => c.CombineRules.average,
+    CombineRule.min => c.CombineRules.min,
+    CombineRule.multiply => c.CombineRules.multiply,
+    CombineRule.max => c.CombineRules.max,
+    _ => throw ArgumentError.value(
+      rule,
+      'rule',
+      'a rule this core does not know',
+    ),
+  };
 
   /// Whether [body] sleeps. Bodies sleep and wake by islands: those joined
   /// by their contacts sleep when all have been still for the sleep time,

@@ -1,3 +1,26 @@
+## 1.0.0-rc.3
+
+- **One `QueryFilter` drives every query.** A mask, an ignored collider,
+  whether triggers count and an `allow` predicate, taken as `filter:` by
+  `rayCast`, `sweep`, `depenetrate` and `overlap` beside their own
+  parameters, a query meeting what both allow. Each query's default for
+  triggers is in its doc: a ray, a sweep and a depenetration meet only what
+  blocks, an overlap meets triggers too.
+- **A body is frozen kinematic and let go.** `RigidBody.kinematic` is a
+  setter and a constructor parameter. Made kinematic a body stops and drops
+  the push it had gathered; released, it keeps the velocity it was driven
+  at. The save writes `kinematic` only while it is on, so every save and
+  digest of a body that never switched is what it was.
+- **A body names how its contacts combine.** `CombineRule` (the geometric
+  mean, the average, the smaller, the product, the larger) as
+  `RigidBody.frictionCombine` and `restitutionCombine`; one named wins over
+  none, the later of two over the earlier, and with none a pair combines as
+  it always did.
+- **A joint takes a motor through the backend.** `JointRequest(motor:)`,
+  `JointPhysics.motorTypes` and `JointPhysics.setMotor`, which refuses by
+  default. `JointMotor` lives here now, so the one a game builds goes to any
+  backend; `flutter3d_physics_native` still exports it.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the liquids live in their world.**

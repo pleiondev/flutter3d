@@ -906,6 +906,15 @@ typedef struct F3dBodyLoss {
   f3d_real bounce_most;
 } F3dBodyLoss;
 
+/* A body's combine rules as its contacts read them (f3d_solve.c): an
+ * F3dCombineRule for its friction and one for its restitution, either
+ * F3D_COMBINE_DEFAULT for none of its own. */
+typedef struct F3dBodyMix {
+  F3dBody body;
+  uint8_t friction;
+  uint8_t restitution;
+} F3dBodyMix;
+
 struct F3dWorld {
   F3dWorldState s;
   F3dSlot *slots;
@@ -1032,10 +1041,19 @@ struct F3dWorld {
   F3dBodyLoss *losses;
   uint32_t loss_count;
   uint32_t loss_capacity;
+  /* The bodies given a combine rule of their own (f3d_body_set_combine).
+   * Set up, as a loss factor is, and not in a snapshot; none in a world
+   * that set none, whose contacts combine as they always did. */
+  F3dBodyMix *mixes;
+  uint32_t mix_count;
+  uint32_t mix_capacity;
 };
 
 /* Frees every loss factor the world holds (f3d_solve.c). */
 void f3d_clear_losses(F3dWorld *world);
+
+/* Frees every combine rule the world holds (f3d_solve.c). */
+void f3d_clear_mixes(F3dWorld *world);
 
 /* Writes every law's value at its body's temperature into that body's
  * material, and at its liquid's into that liquid (f3d_expr.c). */
@@ -1208,6 +1226,10 @@ typedef struct F3dSolverBody {
   /* The most share of its approach a contact of it gives back, from its
    * loss factor: read only in a world that set one. */
   f3d_real bounce_most;
+  /* Its combine rules for friction and restitution, F3D_COMBINE_DEFAULT
+   * for none: read only in a world that set one. */
+  uint8_t friction_rule;
+  uint8_t restitution_rule;
 } F3dSolverBody;
 
 /* The joints' part of the solver, in each substep: warm-started, then

@@ -8,6 +8,11 @@
 /// the fallback where it cannot run.
 library;
 
+// The motor `NativeWorld.setJointMotor` takes is the one a backend's
+// `JointRequest` carries: one type, so a game holding one hands it to
+// either.
+export 'package:flutter3d_physics/flutter3d_physics.dart' show JointMotor;
+
 export 'src/background/background_shapes.dart';
 export 'src/core/load.dart';
 export 'src/fire_exposure.dart';

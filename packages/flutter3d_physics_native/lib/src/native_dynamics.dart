@@ -308,6 +308,7 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
     final turn = body.orientation;
     final handle = native.addBody(
       position: body.collider.position + _turned(turn, offset),
+      type: body.kinematic ? NativeBodyType.kinematic : NativeBodyType.dynamic,
       mass: body.mass,
     );
     shape(handle);
@@ -324,6 +325,13 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
         layer: body.collider.layer & Layers.all,
         mask: body.collider.mask & Layers.all,
       );
+    if (body.frictionCombine != null || body.restitutionCombine != null) {
+      native.setCombineRules(
+        handle,
+        friction: body.frictionCombine,
+        restitution: body.restitutionCombine,
+      );
+    }
     _owners[handle] = body.collider;
     _giveLoss(handle, body.collider);
     return _Mirror(handle, offset)..take(body);
@@ -677,6 +685,19 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
     for (final body in native.readTransforms().bodies) {
       if (!named.contains(body)) native.removeBody(body);
     }
+    // Whether each is driven is the body's, as its own restore put it back
+    // and as the snapshot has it when the two were saved together; a core
+    // restored from another save is brought to its bodies.
+    for (final body in bodies) {
+      final handle = _mirrors[body]!.handle;
+      final kinematic = native.typeOf(handle) == NativeBodyType.kinematic;
+      if (kinematic != body.kinematic) {
+        native.setType(
+          handle,
+          body.kinematic ? NativeBodyType.kinematic : NativeBodyType.dynamic,
+        );
+      }
+    }
     for (final body in bodies) {
       _mirrors[body]!.fetch(native, body);
     }
@@ -937,6 +958,8 @@ final class _Mirror {
   final Vector3 _spin = Vector3.zero();
   final Quaternion _turn = Quaternion.identity();
   bool _asleep = false;
+  bool _kinematic = false;
+  CombineRule? _friction, _restitution;
 
   /// Remembers [body] as it is now.
   void take(RigidBody body) {
@@ -945,10 +968,29 @@ final class _Mirror {
     _spin.setFrom(body.angularVelocity);
     _turn.setFrom(body.orientation);
     _asleep = body.isAsleep;
+    _kinematic = body.kinematic;
+    _friction = body.frictionCombine;
+    _restitution = body.restitutionCombine;
   }
 
   /// Whatever changed in [body] since [take], into the core.
   void give(NativeWorld native, RigidBody body) {
+    // The switch first: the core keeps the rule for the velocity the body
+    // keeps, and whatever velocity the body has now is written after it.
+    if (_kinematic != body.kinematic) {
+      native.setType(
+        handle,
+        body.kinematic ? NativeBodyType.kinematic : NativeBodyType.dynamic,
+      );
+    }
+    if (!identical(_friction, body.frictionCombine) ||
+        !identical(_restitution, body.restitutionCombine)) {
+      native.setCombineRules(
+        handle,
+        friction: body.frictionCombine,
+        restitution: body.restitutionCombine,
+      );
+    }
     final turn = body.orientation;
     final turned = !_same(_turn, turn);
     if (turned) native.setOrientation(handle, turn);

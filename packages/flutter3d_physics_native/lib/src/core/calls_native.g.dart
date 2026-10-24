@@ -3967,6 +3967,40 @@ int f3d_body_move_kinematic(
   dt,
 );
 
+@Native<Int32 Function(Pointer<Void>, Uint64, Int32)>(
+  symbol: 'f3d_body_set_type',
+  isLeaf: true,
+)
+external int _f3d_body_set_type(Pointer<Void> world, int body, int type);
+
+/// Switches [body] between dynamic and kinematic, and wakes it. Made kinematic
+/// it stops: its velocity and spin are zeroed and the forces and torques
+/// gathered for the next step dropped, so a body frozen stays where it was
+/// until it is driven. Made dynamic it keeps the velocity it was driven at, and
+/// its spin where it may turn. 1, nothing changed, for the type it has; 0 for a
+/// handle not valid, a type other than dynamic or kinematic, a body that is
+/// neither (a fixed one, a mesh), or a body of no mass made dynamic. Its type
+/// is in a snapshot, as every body's is.
+int f3d_body_set_type(int world, int body, int type) =>
+    _f3d_body_set_type(Pointer.fromAddress(world), body, type);
+
+@Native<Int32 Function(Pointer<Void>, Uint64, Pointer<Void>)>(
+  symbol: 'f3d_body_get_type',
+  isLeaf: true,
+)
+external int _f3d_body_get_type(
+  Pointer<Void> world,
+  int body,
+  Pointer<Void> out,
+);
+
+/// The body's type into out`0`. 0 for a handle not valid.
+int f3d_body_get_type(int world, int body, int out) => _f3d_body_get_type(
+  Pointer.fromAddress(world),
+  body,
+  Pointer.fromAddress(out),
+);
+
 @Native<Int32 Function(Pointer<Void>, Uint64, Float, Float, Float)>(
   symbol: 'f3d_body_set_velocity',
   isLeaf: true,
@@ -4476,6 +4510,37 @@ external int _f3d_body_set_loss_factor(
 /// finite or below nought.
 int f3d_body_set_loss_factor(int world, int body, double lossFactor) =>
     _f3d_body_set_loss_factor(Pointer.fromAddress(world), body, lossFactor);
+
+@Native<Int32 Function(Pointer<Void>, Uint64, Uint32, Uint32)>(
+  symbol: 'f3d_body_set_combine',
+  isLeaf: true,
+)
+external int _f3d_body_set_combine(
+  Pointer<Void> world,
+  int body,
+  int frictionRule,
+  int restitutionRule,
+);
+
+/// The rules [body]'s contacts combine friction and restitution by, each an
+/// `F3dCombineRule`: a body that names one beside a body that names none
+/// combines by it, and two that name different ones by whichever comes later in
+/// the enum: the larger over the product over the smaller over the average over
+/// the geometric mean. Set up rather than state, as a loss factor is: not in a
+/// snapshot, kept across a restore, and a world that sets none steps to the
+/// bits it did before. 1, or 0 for a stale handle or a rule past
+/// `F3D_COMBINE_MAX`.
+int f3d_body_set_combine(
+  int world,
+  int body,
+  int frictionRule,
+  int restitutionRule,
+) => _f3d_body_set_combine(
+  Pointer.fromAddress(world),
+  body,
+  frictionRule,
+  restitutionRule,
+);
 
 @Native<Int32 Function(Pointer<Void>, Uint64, Uint32, Uint32)>(
   symbol: 'f3d_body_set_collision_filter',

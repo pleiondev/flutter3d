@@ -1093,6 +1093,20 @@ extension type _Exports(JSObject _) implements JSObject {
     JSNumber qw,
     JSNumber dt,
   );
+  @JS('f3d_body_set_type__w')
+  external JSNumber f3d_body_set_type(
+    JSNumber world,
+    JSNumber bodyLow,
+    JSNumber bodyHigh,
+    JSNumber type,
+  );
+  @JS('f3d_body_get_type__w')
+  external JSNumber f3d_body_get_type(
+    JSNumber world,
+    JSNumber bodyLow,
+    JSNumber bodyHigh,
+    JSNumber out,
+  );
   @JS('f3d_body_set_velocity__w')
   external JSNumber f3d_body_set_velocity(
     JSNumber world,
@@ -1312,6 +1326,14 @@ extension type _Exports(JSObject _) implements JSObject {
     JSNumber bodyLow,
     JSNumber bodyHigh,
     JSNumber lossFactor,
+  );
+  @JS('f3d_body_set_combine__w')
+  external JSNumber f3d_body_set_combine(
+    JSNumber world,
+    JSNumber bodyLow,
+    JSNumber bodyHigh,
+    JSNumber frictionRule,
+    JSNumber restitutionRule,
   );
   @JS('f3d_body_set_collision_filter__w')
   external JSNumber f3d_body_set_collision_filter(
@@ -3716,6 +3738,33 @@ int f3d_body_move_kinematic(
     )
     .toDartInt;
 
+/// Switches [body] between dynamic and kinematic, and wakes it. Made kinematic
+/// it stops: its velocity and spin are zeroed and the forces and torques
+/// gathered for the next step dropped, so a body frozen stays where it was
+/// until it is driven. Made dynamic it keeps the velocity it was driven at, and
+/// its spin where it may turn. 1, nothing changed, for the type it has; 0 for a
+/// handle not valid, a type other than dynamic or kinematic, a body that is
+/// neither (a fixed one, a mesh), or a body of no mass made dynamic. Its type
+/// is in a snapshot, as every body's is.
+int f3d_body_set_type(int world, int body, int type) => _x
+    .f3d_body_set_type(
+      world.toJS,
+      lowHalf(body).toJS,
+      highHalf(body).toJS,
+      type.toJS,
+    )
+    .toDartInt;
+
+/// The body's type into out`0`. 0 for a handle not valid.
+int f3d_body_get_type(int world, int body, int out) => _x
+    .f3d_body_get_type(
+      world.toJS,
+      lowHalf(body).toJS,
+      highHalf(body).toJS,
+      out.toJS,
+    )
+    .toDartInt;
+
 /// Sets the body's velocity to (x, y, z), m/s, and wakes it. 0 for a handle not
 /// valid or a value not finite.
 int f3d_body_set_velocity(int world, int body, double x, double y, double z) =>
@@ -4088,6 +4137,29 @@ int f3d_body_set_loss_factor(int world, int body, double lossFactor) => _x
       lowHalf(body).toJS,
       highHalf(body).toJS,
       lossFactor.toJS,
+    )
+    .toDartInt;
+
+/// The rules [body]'s contacts combine friction and restitution by, each an
+/// `F3dCombineRule`: a body that names one beside a body that names none
+/// combines by it, and two that name different ones by whichever comes later in
+/// the enum: the larger over the product over the smaller over the average over
+/// the geometric mean. Set up rather than state, as a loss factor is: not in a
+/// snapshot, kept across a restore, and a world that sets none steps to the
+/// bits it did before. 1, or 0 for a stale handle or a rule past
+/// `F3D_COMBINE_MAX`.
+int f3d_body_set_combine(
+  int world,
+  int body,
+  int frictionRule,
+  int restitutionRule,
+) => _x
+    .f3d_body_set_combine(
+      world.toJS,
+      lowHalf(body).toJS,
+      highHalf(body).toJS,
+      frictionRule.toJS,
+      restitutionRule.toJS,
     )
     .toDartInt;
 

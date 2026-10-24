@@ -155,6 +155,14 @@ F3D_API int f3d_body_move_kinematic__w(void * world, uint32_t body_low, uint32_t
   return f3d_body_move_kinematic((void *)world, ((uint64_t)body_high << 32) | body_low, x, y, z, qx, qy, qz, qw, dt);
 }
 
+F3D_API int f3d_body_set_type__w(void * world, uint32_t body_low, uint32_t body_high, int type) {
+  return f3d_body_set_type((void *)world, ((uint64_t)body_high << 32) | body_low, type);
+}
+
+F3D_API int f3d_body_get_type__w(void * world, uint32_t body_low, uint32_t body_high, void * out) {
+  return f3d_body_get_type((void *)world, ((uint64_t)body_high << 32) | body_low, (void *)out);
+}
+
 F3D_API int f3d_body_set_velocity__w(void * world, uint32_t body_low, uint32_t body_high, f3d_real x, f3d_real y, f3d_real z) {
   return f3d_body_set_velocity((void *)world, ((uint64_t)body_high << 32) | body_low, x, y, z);
 }
@@ -265,6 +273,10 @@ F3D_API int f3d_body_set_restitution__w(void * world, uint32_t body_low, uint32_
 
 F3D_API int f3d_body_set_loss_factor__w(void * world, uint32_t body_low, uint32_t body_high, f3d_real loss_factor) {
   return f3d_body_set_loss_factor((void *)world, ((uint64_t)body_high << 32) | body_low, loss_factor);
+}
+
+F3D_API int f3d_body_set_combine__w(void * world, uint32_t body_low, uint32_t body_high, uint32_t friction_rule, uint32_t restitution_rule) {
+  return f3d_body_set_combine((void *)world, ((uint64_t)body_high << 32) | body_low, friction_rule, restitution_rule);
 }
 
 F3D_API int f3d_body_set_collision_filter__w(void * world, uint32_t body_low, uint32_t body_high, uint32_t layer, uint32_t mask) {

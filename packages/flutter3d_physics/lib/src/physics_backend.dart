@@ -184,12 +184,74 @@ abstract base mixin class JointPhysics {
   /// The joint kinds this backend solves.
   Set<JointType> get jointTypes;
 
+  /// The joint kinds this backend drives with a [JointMotor]: none by
+  /// default. A backend that drives some says which here, takes a
+  /// [JointRequest.motor] for them in [join] and overrides [setMotor].
+  Set<JointType> get motorTypes => const <JointType>{};
+
   /// The joint the request asks for. Throws an [ArgumentError] for a type
-  /// not in [jointTypes].
+  /// not in [jointTypes], and for a [JointRequest.motor] on a type not in
+  /// [motorTypes].
   JointHandle join(JointRequest request);
 
   /// Takes the request's joint apart.
   void unjoin(JointRelease request);
+
+  /// Puts the request's motor on its joint, or takes the joint's off when
+  /// the motor is null.
+  ///
+  /// **Refused by default**: an [UnsupportedError], for a backend whose
+  /// joints have no motors, so a caller asks [motorTypes] first. A backend
+  /// that drives joints throws an [ArgumentError] for a joint of a type not
+  /// in [motorTypes].
+  void setMotor(JointMotorChange request) {
+    throw UnsupportedError('$runtimeType drives no joint with a motor');
+  }
+}
+
+/// A motor driving a hinge about its axis or a slider along it: toward
+/// [speed], with no more than [maxForce].
+///
+/// A motor of speed nought strong enough for its load holds the joint
+/// where it is — a brake, or a servo's hold.
+final class JointMotor {
+  /// A motor at [speed] with at most [maxForce].
+  const JointMotor({required this.speed, required this.maxForce});
+
+  /// rad/s on a hinge, m/s on a slider.
+  final double speed;
+
+  /// N·m on a hinge, N on a slider, nought or more.
+  final double maxForce;
+
+  @override
+  bool operator ==(Object other) =>
+      other is JointMotor && other.speed == speed && other.maxForce == maxForce;
+
+  @override
+  int get hashCode => Object.hash(speed, maxForce);
+
+  @override
+  String toString() => 'JointMotor(speed: $speed, maxForce: $maxForce)';
+}
+
+/// What [JointPhysics.setMotor] is handed: [motor] on [joint], made by
+/// [dynamics], or none when [motor] is null.
+///
+/// One object, for the reason [JointRequest] gives.
+final class JointMotorChange {
+  /// A request to drive [joint] of [dynamics] by [motor], or to stop
+  /// driving it when [motor] is null.
+  const JointMotorChange(this.joint, this.motor, {required this.dynamics});
+
+  /// The joint to drive.
+  final JointHandle joint;
+
+  /// The motor, or null to take it off.
+  final JointMotor? motor;
+
+  /// The dynamics that made the joint.
+  final RigidDynamics dynamics;
 }
 
 /// What [JointPhysics.join] is handed: a joint of [type] between [a] and [b]
@@ -204,7 +266,8 @@ abstract base mixin class JointPhysics {
 /// `WorldPosition` narrows it with `toVector3Relative(world.origin)`.
 final class JointRequest {
   /// A request for a [type] joint holding [b] against [a] at [anchor],
-  /// along [axis] for a hinge or a slider (null for the others).
+  /// along [axis] for a hinge or a slider (null for the others), driven by
+  /// [motor] from the start when given.
   const JointRequest(
     this.type,
     this.a,
@@ -212,6 +275,7 @@ final class JointRequest {
     required this.dynamics,
     required this.anchor,
     this.axis,
+    this.motor,
   });
 
   /// The kind of joint.
@@ -231,6 +295,11 @@ final class JointRequest {
 
   /// The axis of a hinge or a slider.
   final Vector3? axis;
+
+  /// The motor driving the joint from its first step, or null for none: a
+  /// hinge or a slider on a backend whose [JointPhysics.motorTypes] has its
+  /// type. [JointPhysics.setMotor] changes it later.
+  final JointMotor? motor;
 }
 
 /// What [JointPhysics.unjoin] is handed, for the reason [JointRequest]

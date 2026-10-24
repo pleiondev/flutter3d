@@ -42,6 +42,7 @@ import 'package:vector_math/vector_math.dart';
 import 'collider.dart';
 import 'collision_shape.dart';
 import 'collision_world.dart';
+import 'combine_rule.dart';
 import 'inertia.dart';
 import 'snapshot.dart';
 
@@ -54,7 +55,8 @@ final class RigidBody {
   /// [mass] is in kilograms, one by default; zero or less makes it
   /// immovable. Restitution and friction come from [material] where not
   /// given, else nought and `MaterialCatalog.defaultFriction`. It does not
-  /// turn unless [canRotate].
+  /// turn unless [canRotate], and is driven rather than pushed while
+  /// [kinematic].
   RigidBody({
     required CollisionWorld world,
     required CollisionShape shape,
@@ -69,13 +71,19 @@ final class RigidBody {
     int layer = 1 << 0,
     int mask = Layers.all,
     Object? userData,
+    bool kinematic = false,
+    this.frictionCombine,
+    this.restitutionCombine,
   }) : restitution =
            restitution ?? material?.mechanical?.restitution?.value ?? 0.0,
        friction =
            friction ??
            material?.mechanical?.friction?.value ??
            MaterialCatalog.defaultFriction,
-       inverseMass = mass <= 0.0 ? 0.0 : 1.0 / mass,
+       _inverseMass = mass <= 0.0 ? 0.0 : 1.0 / mass,
+       // The parameter is public, the field behind a setter with a rule.
+       // ignore: prefer_initializing_formals
+       _kinematic = kinematic,
        inertiaLocal = inertiaFor(shape, mass),
        inverseInertiaLocal = _inverted(
          inertiaFor(shape, mass),
@@ -121,9 +129,45 @@ final class RigidBody {
   /// crate bolted to the floor is.
   final double mass;
 
-  /// 1/mass, or zero for immovable. Kept because every line of the solver wants
-  /// it and none of them wants the division.
-  final double inverseMass;
+  /// 1/mass, or zero for immovable — and zero while [kinematic], which is how
+  /// a driven body's infinite mass reaches the solver. Kept because every
+  /// line of the solver wants it and none of them wants the division.
+  double get inverseMass => _kinematic ? 0.0 : _inverseMass;
+  final double _inverseMass;
+
+  /// Whether the body is driven rather than pushed: it moves at the
+  /// [velocity] and turns at the [angularVelocity] a game gives it, and
+  /// nothing else moves it — no gravity, force, impulse or contact — while it
+  /// pushes what it meets as something of infinite mass does. A door, a
+  /// lift, a ragdoll held in an animated pose.
+  ///
+  /// **Switched at any time, with a stated rule for the velocity.** Made
+  /// kinematic, the body stops: both velocities are zeroed and any push
+  /// gathered for the next step is dropped, so a ragdoll frozen stays where
+  /// it was frozen until its game drives it. Released, it keeps the
+  /// velocity it was being driven at — a body thrown from an animation flies
+  /// on as it was moving — its spin too where it [canRotate]. Either way it
+  /// is woken. A body of no [mass] is immovable whichever this is.
+  ///
+  /// Kept in [save] as an optional field, written only while true, so the
+  /// save of a body that never switched is what it always was.
+  bool get kinematic => _kinematic;
+  set kinematic(bool value) {
+    if (value == _kinematic) return;
+    _kinematic = value;
+    if (value) {
+      velocity.setZero();
+      angularVelocity.setZero();
+      _force.setZero();
+      _torque.setZero();
+      _pending = false;
+    } else if (!rotates) {
+      angularVelocity.setZero();
+    }
+    wake();
+  }
+
+  bool _kinematic;
 
   /// How much of the approach speed comes back. Zero is a crate, which is what
   /// most things are; the material's (`Collider.material`) when the body was
@@ -137,6 +181,21 @@ final class RigidBody {
   /// with one and no number of its own, [MaterialCatalog.defaultFriction]
   /// otherwise.
   double friction;
+
+  /// How a contact of this body combines its [friction] with the other
+  /// side's, or null for none of its own: the other side's rule then, and
+  /// with neither the geometric mean against another body — the number
+  /// alone against the level — as it always was. [CombineRule] says how two
+  /// rules are decided between. Against a collider of no body the other
+  /// side's number is its material's, else `MaterialCatalog.defaultFriction`.
+  CombineRule? frictionCombine;
+
+  /// How a contact of this body combines its [restitution] with the other
+  /// side's, or null for none of its own: the larger against another body,
+  /// the number alone against the level, as it always was, unless the other
+  /// side names one. Against a collider of no body the other side's number
+  /// is its material's, else nought.
+  CombineRule? restitutionCombine;
 
   /// Whether anything may turn this body. Fixed at construction, because the
   /// inverse tensor below is.
@@ -259,8 +318,8 @@ final class RigidBody {
   /// Seconds spent below the sleep threshold.
   double _still = 0.0;
 
-  /// Whether anything can move it: its mass is positive. An immovable body
-  /// ignores impulses and is never woken.
+  /// Whether anything can move it: its mass is positive and it is not
+  /// [kinematic]. An immovable body ignores impulses and is never woken.
   bool get isMovable => inverseMass > 0.0;
 
   /// Wakes it, and resets the clock that would put it back to sleep.
@@ -360,11 +419,15 @@ final class RigidBody {
   /// cannot has no spin and an orientation no step changes, and writing them
   /// anyway would change the digest of every saved level that holds a crate —
   /// the simulation's run digests fold these maps in — for no information.
+  ///
+  /// **[kinematic] only while it is**, for the same reason: a save of a body
+  /// that never switched is what it always was.
   Map<String, Object?> save() => <String, Object?>{
     'at': <double>[position.x, position.y, position.z],
     'velocity': <double>[velocity.x, velocity.y, velocity.z],
     'asleep': _asleep,
     'still': _still,
+    if (_kinematic) 'kinematic': true,
     if (canRotate) ...<String, Object?>{
       'orientation': <double>[
         _orientation.x,
@@ -381,8 +444,17 @@ final class RigidBody {
   /// Throws nothing: a missing or malformed vector leaves that vector as it
   /// was, and a missing stillness clock starts at nought. For a body that
   /// [canRotate], a missing orientation and spin mean the identity and no
-  /// spin, and an unreadable one leaves the body as it is.
+  /// spin, and an unreadable one leaves the body as it is. A missing
+  /// `kinematic` means a body pushed as any other; it is put back as it was
+  /// saved, without the rule the setter applies, since the save holds the
+  /// velocities too.
   void restore(Map<String, Object?> from) {
+    _kinematic = from['kinematic'] == true;
+    if (_kinematic) {
+      _force.setZero();
+      _torque.setZero();
+      _pending = false;
+    }
     readVector(from['at'], collider.position);
     readVector(from['velocity'], velocity);
     collider.refreshBounds();
@@ -515,6 +587,16 @@ extension RigidBodyIntegration on RigidBody {
       inertiaLocal,
     ).times(wx, wy, wz);
 
+    _turnThrough(dt, wx, wy, wz);
+
+    final keep = 1.0 / (1.0 + dt * angularDamping);
+    final _Triple(x: ox, y: oy, z: oz) = _inverseWorld.times(lx, ly, lz);
+    angularVelocity.setValues(ox * keep, oy * keep, oz * keep);
+  }
+
+  /// `q += ½·dt·(ω ⊗ q)` and a normalisation, for a spin of ([wx], [wy],
+  /// [wz]) radians per second, with [inverseInertiaOriented] brought along.
+  void _turnThrough(double dt, double wx, double wy, double wz) {
     final x = _orientation.x;
     final y = _orientation.y;
     final z = _orientation.z;
@@ -527,10 +609,24 @@ extension RigidBodyIntegration on RigidBody {
     final length = math.sqrt(nx * nx + ny * ny + nz * nz + ns * ns);
     _orientation.setValues(nx / length, ny / length, nz / length, ns / length);
     refreshInertia();
+  }
 
-    final keep = 1.0 / (1.0 + dt * angularDamping);
-    final _Triple(x: ox, y: oy, z: oz) = _inverseWorld.times(lx, ly, lz);
-    angularVelocity.setValues(ox * keep, oy * keep, oz * keep);
+  /// Carries a [kinematic] body through one step at its velocity, and turns
+  /// it at its spin where it [canRotate]: all that moves a driven body.
+  /// Into [moved], how far it went. Called by `Dynamics`, not by a game.
+  void carry(double dt, Vector3 moved) {
+    moved
+      ..setFrom(velocity)
+      ..scale(dt);
+    if (moved.x != 0.0 || moved.y != 0.0 || moved.z != 0.0) {
+      collider.moveTo(collider.position + moved);
+    }
+    if (!canRotate) return;
+    final wx = angularVelocity.x;
+    final wy = angularVelocity.y;
+    final wz = angularVelocity.z;
+    if (wx == 0.0 && wy == 0.0 && wz == 0.0) return;
+    _turnThrough(dt, wx, wy, wz);
   }
 
   /// Advances the sleep clock. Called by the world, not by a game.
