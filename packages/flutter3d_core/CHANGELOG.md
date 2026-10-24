@@ -60,6 +60,12 @@
   `ValueRange`; the engine's scene colour, bloom and occlusion have
   theirs. Debug builds only unless asked, and only where floats can be
   read back: a resource that cannot be is listed as unchecked, with why.
+- **The two surfaces that flicker are named.** `DepthConflictProbe.find`
+  takes a scene and a camera and answers every pair of nodes whose faces
+  lie in one plane, closer than a few of the depth buffer's steps at their
+  distance (`DepthPrecision`), and overlap: the nodes, the area they share,
+  the gap and where. Nodes on different `depthLayer`s are left out.
+  `CoplanarOverlapFinder` asks the same of any triangle soups.
 
 ## 1.0.0-rc.2
 

@@ -80,7 +80,9 @@ export 'src/engine/assets/pointer_targets.dart';
 export 'src/engine/assets/resource_cache.dart';
 export 'src/engine/assets/texture_upload.dart';
 export 'src/engine/assets/web_decode_worker.dart' show WebDecodeWorker;
-// Debugging: what a stage takes, and which pass first wrote a bad value.
+// Debugging: which surfaces fight in depth, what a stage takes, and which
+// pass first wrote a bad value.
+export 'src/engine/debug/depth_conflicts.dart';
 export 'src/engine/debug/shader_reflection.dart';
 export 'src/engine/debug/value_trace.dart' hide ValueTracerInternals;
 // `device_mesh.dart` holds the two types that have met a device —
