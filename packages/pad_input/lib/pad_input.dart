@@ -34,8 +34,15 @@
 /// and so on up to [GamepadPlatform.maxPads]. Every [Gamepad] of a process
 /// reads through one platform, which tells the controllers apart.
 ///
-/// Deliberately absent: rumble, motion sensors and battery level. Each would
-/// widen every signature here for a caller that does not exist.
+/// ## Rumble
+///
+/// `pad.rumble(const PadRumble(strong: 0.8, duration: Duration(milliseconds:
+/// 300)))` runs the controller's motors and answers whether the platform took
+/// the request: Android, macOS and iOS, and the browser's `vibrationActuator`.
+/// Windows and Linux answer false for now, and so does a pad with no motors.
+///
+/// Deliberately absent: motion sensors and battery level. Each would widen
+/// every signature here for a caller that does not exist.
 library;
 
 import 'src/deadzone.dart';
@@ -45,7 +52,13 @@ import 'src/pad_snapshot.dart';
 
 export 'src/deadzone.dart';
 export 'src/gamepad_platform_interface.dart'
-    show GamepadPlatform, PadConnection, PadReadContext, UnsupportedGamepad;
+    show
+        GamepadPlatform,
+        PadConnection,
+        PadReadContext,
+        PadRumble,
+        PadRumbleContext,
+        UnsupportedGamepad;
 export 'src/pad_button.dart';
 export 'src/pad_snapshot.dart';
 
@@ -159,6 +172,15 @@ final class Gamepad {
       }
     }
   }
+
+  /// Runs this controller's motors as [rumble] says, or stops them for
+  /// [PadRumble.stop]; true when the platform took the request, false where
+  /// there are no motors to run (see [GamepadPlatform.rumble]).
+  ///
+  /// The strengths are held between nought and one on the way down, so a
+  /// game's arithmetic cannot ask a motor for more than it has.
+  Future<bool> rumble(PadRumble rumble) =>
+      _platform.rumble(PadRumbleContext(index: index, rumble: rumble.clamped));
 
   /// Releases the platform's listeners. The platform is every [Gamepad]'s
   /// in the process, so a second player's pad is let go of with the game,

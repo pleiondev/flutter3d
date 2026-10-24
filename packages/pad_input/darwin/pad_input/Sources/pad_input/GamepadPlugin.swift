@@ -1,3 +1,4 @@
+import CoreHaptics
 import GameController
 
 #if os(macOS)
@@ -39,6 +40,7 @@ import UIKit
 /// controller says which player holds it, and every message carries it.
 public class GamepadPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   private static let eventChannelName = "dev.flutter3d/gamepad/events"
+  private static let rumbleChannelName = "dev.flutter3d/gamepad/rumble"
 
   /// Six axes and seventeen buttons — see the class doc on the order.
   private static let axisCount = 6
@@ -51,6 +53,11 @@ public class GamepadPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   private var controllers: [GCController?] = Array(repeating: nil, count: slotCount)
   private var observers: [NSObjectProtocol] = []
 
+  /// Each controller's haptic engine, made on its first rumble and kept, and
+  /// the pattern it is playing now.
+  private var engines: [ObjectIdentifier: CHHapticEngine] = [:]
+  private var players: [ObjectIdentifier: CHHapticPatternPlayer] = [:]
+
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = GamepadPlugin()
     #if os(macOS)
@@ -60,6 +67,8 @@ public class GamepadPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     #endif
     let channel = FlutterEventChannel(name: eventChannelName, binaryMessenger: messenger)
     channel.setStreamHandler(instance)
+    let rumble = FlutterMethodChannel(name: rumbleChannelName, binaryMessenger: messenger)
+    registrar.addMethodCallDelegate(instance, channel: rumble)
   }
 
   // MARK: - Listening
@@ -108,6 +117,7 @@ public class GamepadPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
           let slot = self.controllers.firstIndex(where: { $0 === gone })
         else { return }
         self.controllers[slot] = nil
+        self.release(gone)
         // The Dart side zeroes before it passes the news on, so a controller
         // whose battery dies mid-corner cannot leave the throttle where it was.
         self.sink?(["event": "disconnected", "slot": slot])
@@ -132,6 +142,85 @@ public class GamepadPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       centre.addObserver(forName: away, object: nil, queue: .main) { [weak self] _ in
         self?.sink?(["event": "relaxed"])
       })
+  }
+
+  // MARK: - Rumble
+
+  /// `rumble` with the `slot`, the `strong` and `weak` strengths from nought
+  /// to one and the `millis` to run, nought to stop: answered true when the
+  /// controller's haptics took it.
+  public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "rumble" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    let arguments = call.arguments as? [String: Any] ?? [:]
+    let slot = arguments["slot"] as? Int ?? -1
+    guard slot >= 0, slot < controllers.count, let controller = controllers[slot] else {
+      result(false)
+      return
+    }
+    result(
+      rumble(
+        controller,
+        strong: arguments["strong"] as? Double ?? 0.0,
+        weak: arguments["weak"] as? Double ?? 0.0,
+        millis: arguments["millis"] as? Int ?? 0))
+  }
+
+  /// One continuous haptic event for the time asked: as strong as the
+  /// stronger motor, and as sharp as the light motor's share, since Core
+  /// Haptics speaks in intensity and sharpness rather than in two motors.
+  /// What the strengths mean stays the Dart side's; this only says them in
+  /// the framework's words.
+  private func rumble(_ controller: GCController, strong: Double, weak: Double, millis: Int)
+    -> Bool
+  {
+    guard let haptics = controller.haptics else { return false }
+    let key = ObjectIdentifier(controller)
+    try? players[key]?.stop(atTime: CHHapticTimeImmediate)
+    players[key] = nil
+    if millis <= 0 || (strong <= 0.0 && weak <= 0.0) { return true }
+    do {
+      let engine: CHHapticEngine
+      if let held = engines[key] {
+        engine = held
+      } else {
+        guard let made = haptics.createEngine(withLocality: .default) else { return false }
+        engines[key] = made
+        engine = made
+      }
+      // Started every time: an engine the system stopped while the
+      // application was away starts again, and a running one is left be.
+      try engine.start()
+      let total = strong + weak
+      let event = CHHapticEvent(
+        eventType: .hapticContinuous,
+        parameters: [
+          CHHapticEventParameter(
+            parameterID: .hapticIntensity, value: Float(min(1.0, max(strong, weak)))),
+          CHHapticEventParameter(
+            parameterID: .hapticSharpness, value: Float(total > 0.0 ? weak / total : 0.0)),
+        ],
+        relativeTime: 0,
+        duration: Double(millis) / 1000.0)
+      let player = try engine.makePlayer(with: CHHapticPattern(events: [event], parameters: []))
+      try player.start(atTime: CHHapticTimeImmediate)
+      players[key] = player
+      return true
+    } catch {
+      engines[key] = nil
+      return false
+    }
+  }
+
+  /// Lets go of a controller's haptics when it goes.
+  private func release(_ controller: GCController) {
+    let key = ObjectIdentifier(controller)
+    try? players[key]?.stop(atTime: CHHapticTimeImmediate)
+    players[key] = nil
+    engines[key]?.stop(completionHandler: nil)
+    engines[key] = nil
   }
 
   // MARK: - The controller

@@ -3,7 +3,11 @@ package dev.flutter3d.gamepad
 import android.app.Activity
 import android.app.Application
 import android.hardware.input.InputManager
+import android.os.Build
 import android.os.Bundle
+import android.os.CombinedVibration
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -14,6 +18,8 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
 
 /**
  * Forwards a gamepad's stick and trigger motion, and says which pad is attached.
@@ -54,10 +60,12 @@ class GamepadPlugin :
     FlutterPlugin,
     ActivityAware,
     EventChannel.StreamHandler,
+    MethodChannel.MethodCallHandler,
     InputManager.InputDeviceListener {
 
   private companion object {
     const val EVENT_CHANNEL = "dev.flutter3d/gamepad/events"
+    const val RUMBLE_CHANNEL = "dev.flutter3d/gamepad/rumble"
 
     /**
      * The axes Dart asks about, in the order it will read them.
@@ -82,6 +90,7 @@ class GamepadPlugin :
   }
 
   private var eventChannel: EventChannel? = null
+  private var rumbleChannel: MethodChannel? = null
   private var sink: EventChannel.EventSink? = null
   private var activity: Activity? = null
   private var inputManager: InputManager? = null
@@ -97,6 +106,9 @@ class GamepadPlugin :
   override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     eventChannel = EventChannel(binding.binaryMessenger, EVENT_CHANNEL).also {
       it.setStreamHandler(this)
+    }
+    rumbleChannel = MethodChannel(binding.binaryMessenger, RUMBLE_CHANNEL).also {
+      it.setMethodCallHandler(this)
     }
     inputManager =
       binding.applicationContext.getSystemService(Application.INPUT_SERVICE)
@@ -115,6 +127,8 @@ class GamepadPlugin :
     sink = null
     eventChannel?.setStreamHandler(null)
     eventChannel = null
+    rumbleChannel?.setMethodCallHandler(null)
+    rumbleChannel = null
     inputManager = null
   }
 
@@ -193,6 +207,86 @@ class GamepadPlugin :
         "axes" to axes.toList(),
       )
     )
+  }
+
+  // MARK: - Rumble
+
+  /**
+   * Runs a controller's motors: `rumble` with the `device` Dart's slot holds,
+   * the `strong` and `weak` strengths from nought to one, and the `millis` to
+   * run, nought to stop. Answers true when a vibrator took it.
+   *
+   * Android 12 and later name each motor (`VibratorManager`), and a pad with
+   * two gets the heavy strength on the first and the light on the second; one
+   * motor, or an older system's single `Vibrator`, runs at the greater.
+   */
+  override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+    if (call.method != "rumble") return result.notImplemented()
+    val id = call.argument<Int>("device")
+    val device = id?.let { InputDevice.getDevice(it) }
+    if (device == null) return result.success(false)
+    val strong = call.argument<Double>("strong") ?: 0.0
+    val weak = call.argument<Double>("weak") ?: 0.0
+    val millis = (call.argument<Int>("millis") ?: 0).toLong()
+    result.success(
+      try {
+        rumble(device, strong, weak, millis)
+      } catch (_: RuntimeException) {
+        // A device that went between the lookup and the call, or a vibrator
+        // the system will not lend: no motors, not an error.
+        false
+      }
+    )
+  }
+
+  private fun rumble(device: InputDevice, strong: Double, weak: Double, millis: Long): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      val manager = device.vibratorManager
+      val ids = manager.vibratorIds
+      if (ids.isEmpty()) return false
+      if (millis <= 0L || (strong <= 0.0 && weak <= 0.0)) {
+        manager.cancel()
+        return true
+      }
+      val combined = if (ids.size >= 2) {
+        CombinedVibration.startParallel()
+          .addVibrator(ids[0], oneShot(millis, strong))
+          .addVibrator(ids[1], oneShot(millis, weak))
+          .combine()
+      } else {
+        CombinedVibration.createParallel(oneShot(millis, maxOf(strong, weak)))
+      }
+      manager.vibrate(combined)
+      return true
+    }
+    @Suppress("DEPRECATION")
+    val vibrator: Vibrator = device.vibrator
+    if (!vibrator.hasVibrator()) return false
+    if (millis <= 0L || (strong <= 0.0 && weak <= 0.0)) {
+      vibrator.cancel()
+      return true
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      vibrator.vibrate(oneShot(millis, maxOf(strong, weak)))
+    } else {
+      // Android 7 has no amplitude: the motor runs at its own strength.
+      @Suppress("DEPRECATION")
+      vibrator.vibrate(millis)
+    }
+    return true
+  }
+
+  /**
+   * One motor for [millis] at [strength]: an amplitude of one to 255, or
+   * nought for a motor told to rest while its twin runs.
+   */
+  private fun oneShot(millis: Long, strength: Double): VibrationEffect {
+    val amplitude = (strength.coerceIn(0.0, 1.0) * 255.0).toInt()
+    return if (amplitude <= 0) {
+      VibrationEffect.createWaveform(longArrayOf(millis), intArrayOf(0), -1)
+    } else {
+      VibrationEffect.createOneShot(millis, amplitude.coerceAtLeast(1))
+    }
   }
 
   // MARK: - Buttons

@@ -114,6 +114,35 @@ final class WebGamepad extends GamepadPlatform {
     );
   }
 
+  /// The [context]'s pad's `vibrationActuator`, played as `dual-rumble`:
+  /// Chrome and Edge for every standard pad with motors, Firefox and Safari
+  /// not yet. A pad without one, or a browser that refuses, answers false.
+  @override
+  Future<bool> rumble(PadRumbleContext context) async {
+    final actuator = _current(context.index)?.vibrationActuator;
+    if (actuator == null) return false;
+    final rumble = context.rumble;
+    try {
+      if (rumble.isStop) {
+        await actuator.reset().toDart;
+      } else {
+        await actuator
+            .playEffect(
+              'dual-rumble',
+              web.GamepadEffectParameters(
+                duration: rumble.duration.inMilliseconds,
+                strongMagnitude: rumble.strong,
+                weakMagnitude: rumble.weak,
+              ),
+            )
+            .toDart;
+      }
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
   @override
   Future<void> close() async {
     for (final listener in _listeners) {
@@ -162,4 +191,9 @@ final class _Listener {
 
   final String type;
   final web.EventListener callback;
+}
+
+/// `Gamepad.vibrationActuator`, which `package:web` does not bind yet.
+extension on web.Gamepad {
+  external web.GamepadHapticActuator? get vibrationActuator;
 }

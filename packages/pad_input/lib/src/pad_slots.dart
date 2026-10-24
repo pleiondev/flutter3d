@@ -126,6 +126,15 @@ final class AndroidPads implements PadSlots {
 
   int? _slotFor(Object? device) => device is int ? _slotOf[device] : null;
 
+  /// The Android device id of the controller in [slot], or null for an
+  /// empty one: what a rumble is addressed to, since the slots are Dart's.
+  int? deviceOf(int slot) {
+    for (final MapEntry(key: device, value: held) in _slotOf.entries) {
+      if (held == slot) return device;
+    }
+    return null;
+  }
+
   @override
   void note(Object? event) {
     if (event is Float64List) {

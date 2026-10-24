@@ -1,3 +1,16 @@
+## 1.0.0-rc.3
+
+- **A pad can rumble.** `Gamepad.rumble(PadRumble(strong:, weak:,
+  duration:))` runs the controller's two motors, or stops them for
+  `PadRumble.stop`, and answers whether the platform took it: Android
+  (each motor on 12 and later), macOS and iOS through Core Haptics, and
+  the browser's `vibrationActuator`. Windows, Linux and a pad without
+  motors answer false. A backend overrides `GamepadPlatform.rumble`,
+  which is handed a `PadRumbleContext` and answers false by default, so
+  one written against rc.2 compiles. `ScriptedGamepad.rumbles` lists what
+  a test's pads were asked. The Android plugin now asks for the `VIBRATE`
+  permission, which is granted at install.
+
 ## 1.0.0-rc.2
 
 - **The stand-in lives in `testing.dart`.** `ScriptedGamepad`, new since the

@@ -92,8 +92,91 @@ abstract base class GamepadPlatform extends PlatformInterface {
     }
   }
 
+  /// Runs the motors of the controller in the context's slot, or stops them
+  /// for [PadRumble.stop]: true when the platform took the request, false
+  /// where the pad, the platform or this backend has no motors to run.
+  ///
+  /// **Never throws, never waits for the rumble to end.** The future answers
+  /// once the request is handed over; the motors stop on their own after
+  /// [PadRumble.duration]. This default has no motors and answers false, so
+  /// a backend written against 1.0 compiles and stays silent.
+  Future<bool> rumble(PadRumbleContext context) async => false;
+
   /// Stops listening. Called when the last owner goes away.
   Future<void> close() async {}
+}
+
+/// How hard a controller's two motors run, and for how long: what
+/// `Gamepad.rumble` asks for.
+///
+/// The two motors of every pad since the DualShock: [strong] is the heavy,
+/// low-frequency one in the left grip (an engine, a crash), [weak] the
+/// light, high-frequency one in the right (gravel, a heartbeat). A pad with
+/// one motor runs it at the greater of the two.
+final class PadRumble {
+  /// Both motors at [strong] and [weak], each from nought to one, for
+  /// [duration].
+  const PadRumble({
+    this.strong = 0.0,
+    this.weak = 0.0,
+    this.duration = const Duration(milliseconds: 200),
+  });
+
+  /// Both motors off, now.
+  static const PadRumble stop = PadRumble(duration: Duration.zero);
+
+  /// The heavy motor, nought to one.
+  final double strong;
+
+  /// The light motor, nought to one.
+  final double weak;
+
+  /// How long the motors run before they stop on their own.
+  final Duration duration;
+
+  /// This rumble with each strength held between nought and one (a value
+  /// that is not a number is nought) and a negative duration made nought:
+  /// what a backend is handed.
+  PadRumble get clamped => PadRumble(
+    strong: _unit(strong),
+    weak: _unit(weak),
+    duration: duration.isNegative ? Duration.zero : duration,
+  );
+
+  /// Whether this runs no motor: both strengths nought, or no time to run.
+  bool get isStop =>
+      (strong <= 0.0 && weak <= 0.0) || duration <= Duration.zero;
+
+  static double _unit(double value) =>
+      value.isNaN ? 0.0 : value.clamp(0.0, 1.0).toDouble();
+
+  @override
+  bool operator ==(Object other) =>
+      other is PadRumble &&
+      other.strong == strong &&
+      other.weak == weak &&
+      other.duration == duration;
+
+  @override
+  int get hashCode => Object.hash(strong, weak, duration);
+
+  @override
+  String toString() =>
+      'PadRumble(strong: $strong, weak: $weak, duration: $duration)';
+}
+
+/// What [GamepadPlatform.rumble] is handed: the slot whose motors run and
+/// how. One object, as [PadReadContext] is, so a minor can hand a backend
+/// more (the triggers' own motors) without breaking one written against 1.0.
+final class PadRumbleContext {
+  /// A request to run slot [index]'s motors as [rumble] says.
+  const PadRumbleContext({required this.index, required this.rumble});
+
+  /// The slot: 0 for the first controller to connect.
+  final int index;
+
+  /// The motors' strengths and time, already [PadRumble.clamped].
+  final PadRumble rumble;
 }
 
 /// What [GamepadPlatform.readPad] is handed: the slot to read and the

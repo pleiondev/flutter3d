@@ -177,14 +177,27 @@ code that turns `face.south` into "jump" belongs beside the keyboard's
 equivalent in the game layer, for the same reason `flutter3d_pointer_lock` reports deltas
 and lets its caller decide what they mean.
 
+## Rumble
+
+```dart
+await pad.rumble(const PadRumble(strong: 0.8, weak: 0.2,
+    duration: Duration(milliseconds: 300)));
+await pad.rumble(PadRumble.stop);
+```
+
+`strong` is the heavy motor in the left grip, `weak` the light one in the
+right, each from nought to one. The answer says whether the platform took
+the request: Android (each motor on Android 12 and later, the stronger of
+the two before), macOS and iOS through Core Haptics, and Chrome's
+`vibrationActuator` on the web. Windows, Linux and a pad without motors
+answer false. Whether to rumble at all is a setting the game owes its
+players.
+
 The following are deliberately absent. None has a consumer, and each would
 widen every signature here:
 
 * more than one pad at a time. A player index spreads into every method it
   touches and cannot be removed afterwards. This package is "the current pad";
-* rumble and haptics. That means three unrelated platform APIs, nothing
-  testable without a device, and a settings toggle owed from the moment it
-  exists;
 * motion, touchpad, battery, LED colour, adaptive triggers;
 * a mapping database in the style of SDL, when `GCExtendedGamepad` and the
   Standard Gamepad mapping already normalise the pads anyone will plug in;
