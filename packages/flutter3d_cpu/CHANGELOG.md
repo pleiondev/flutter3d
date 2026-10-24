@@ -9,6 +9,13 @@
   shadow row (its share of a tile, bias, normal offset and radius), an
   area light's shadow and a colour slot's linear flags read as the GPU
   stages read them.
+- **The depth of field reads the iris.** `DepthOfFieldShader.apertureReach`
+  is the shader's polygon, public so a test holds it against its geometry.
+- **The reflections read the fade, the gloss and the debug views** as the
+  GPU stage does.
+- **The composite and the upscale read the grain's frame.**
+- **SMAA's search reads its length from the frame**; `kSmaaMaxSearch` is
+  what nought means.
 
 ## 1.0.0-rc.2
 

@@ -42,17 +42,22 @@ uniform ReflectionInfo {
   /// [UvFromNdc] — so neither is the camera's own matrix on every backend.
   mat4 view_projection;
   mat4 inverse_view_projection;
-  /// xyz: camera position. w: unused.
+  /// xyz: camera position. w: the depth, in metres, at which reflections
+  /// start to fade out.
   vec4 camera;
-  /// xyz: the direction the camera looks, a unit vector in world space.
-  /// w: unused. With [camera] it names the planes the buffer's depths measure
-  /// against; see [WorldAt].
+  /// xyz: the direction the camera looks, a unit vector in world space. With
+  /// [camera] it names the planes the buffer's depths measure against; see
+  /// [WorldAt]. w: the depth by which they are gone, no fade unless it is
+  /// beyond [camera]'s w.
   vec4 forward;
   /// x: steps. y: stride in world metres. z: thickness in world metres.
   /// w: intensity.
   vec4 params;
-  /// x: 1/width, y: 1/height, z: unused, w: 1 to show only what the march
-  /// found, which is the only way to see whether it found anything.
+  /// x: 1/width, y: 1/height. z: the roughness by which a glossy
+  /// reflection is gone, read blurred by its lobe; nought for the sharp
+  /// reflection that is gone by 0.25. w: the debug view: nought the picture,
+  /// 1 only what the march found, which is the only way to see whether it
+  /// found anything, 2 how much of it is trusted, 3 how far the ray went.
   vec4 screen;
   /// The environment the lit pass reflected, so that a hit can take its place
   /// — see the end of [main]. x: its levels, nought when the lit pass read
@@ -140,7 +145,8 @@ void main() {
 
   // Nothing was drawn here: the buffer is cleared to zero and a zero alpha is
   // the sky, not a surface at the near plane.
-  bool debugOnly = reflection_info.screen.w > 0.5;
+  float debugView = reflection_info.screen.w;
+  bool debugOnly = debugView > 0.5;
   vec3 background = debugOnly ? vec3(0.0) : scene;
 
   if (surface.a <= 0.0) {
@@ -158,7 +164,21 @@ void main() {
   // centimetres of blur three metres out — and this pass has no blur: the old
   // window left such a floor a sharp mirror at 58% weight, which is where the
   // ghostly copies of objects standing on it came from.
-  float polish = 1.0 - smoothstep(0.05, 0.25, roughness);
+  //
+  // **Unless the reflection is glossy.** Then it reaches as far as the
+  // roughness given, and the hit is read through a disc as wide as the lobe
+  // is where the ray lands, which is the blur the paragraph above says this
+  // pass otherwise lacks.
+  float glossyLimit = reflection_info.screen.z;
+  float polish =
+      1.0 - smoothstep(0.05, glossyLimit > 0.0 ? glossyLimit : 0.25, roughness);
+  // Faded out with depth where asked: a reflection a long way off is a few
+  // pixels the march spends its whole budget on.
+  float fadeStart = reflection_info.camera.w;
+  float fadeEnd = reflection_info.forward.w;
+  if (fadeEnd > fadeStart) {
+    polish *= 1.0 - smoothstep(fadeStart, fadeEnd, surface.a);
+  }
   if (polish <= 0.0) {
     frag_color = vec4(background, 1.0);
     return;
@@ -273,6 +293,30 @@ void main() {
         vec2 hitUv = UvOf(hi);
         if (hitUv.x < -0.5) hitUv = uv;
         hitColor = textureLod(scene_texture, hitUv, 0.0).rgb;
+        if (glossyLimit > 0.0 && roughness > 0.05) {
+          // The lobe's width where the ray lands: GGX's alpha, the square of
+          // the perceptual roughness, is near enough the tangent of the cone
+          // that holds most of it, so a ray that went `travelled` metres
+          // spreads over that many times alpha. Measured on screen across
+          // the ray, and bounded at thirty-two texels for the gather's sake.
+          vec3 across = cross(reflection_info.forward.xyz, ray);
+          float acrossLength = length(across);
+          across = acrossLength > 1e-4 ? across / acrossLength
+                                       : vec3(1.0, 0.0, 0.0);
+          vec2 edgeUv = UvOf(hi + across * (travelled * roughness * roughness));
+          float spread = edgeUv.x < -0.5 ? 0.0 : distance(edgeUv, hitUv);
+          spread = min(spread, 32.0 * reflection_info.screen.x);
+          // Eight taps on the golden-angle spiral the depth of field uses,
+          // with the hit itself in the middle.
+          vec3 blurred = hitColor;
+          for (int k = 1; k <= 8; k++) {
+            float r = sqrt((float(k) - 0.5) / 8.0) * spread;
+            float a = float(k) * 2.39996323;
+            vec2 tapUv = clamp(hitUv + vec2(cos(a), sin(a)) * r, 0.0, 1.0);
+            blurred += textureLod(scene_texture, tapUv, 0.0).rgb;
+          }
+          hitColor = blurred / 9.0;
+        }
         // Fade at the edges of the frame, and with the length of the ray: a
         // hit at the far end of the march weighs nothing, so the reflection
         // thins out instead of stopping where the march does (a quadratic
@@ -327,5 +371,15 @@ void main() {
   vec3 replaced = environment * confidence * fresnel;
   vec3 composed = levels > 0.0 ? max(scene + reflection - replaced, vec3(0.0))
                                : scene + reflection;
-  frag_color = vec4(debugOnly ? reflection : composed, 1.0);
+  vec3 shown = composed;
+  if (debugView > 2.5) {
+    // How far the ray went before it hit, a share of the march's reach;
+    // black where it found nothing.
+    shown = vec3(hit > 0.0 ? travelled / reach : 0.0);
+  } else if (debugView > 1.5) {
+    shown = vec3(confidence);
+  } else if (debugOnly) {
+    shown = reflection;
+  }
+  frag_color = vec4(shown, 1.0);
 }

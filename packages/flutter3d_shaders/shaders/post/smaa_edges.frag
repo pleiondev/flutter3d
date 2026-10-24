@@ -55,6 +55,8 @@ uniform SmaaInfo {
   /// many times smaller than the largest step beside it a step may be and
   /// still count.
   vec4 params;
+  /// The second pass's, unread here.
+  vec4 search;
 }
 smaa_info;
 

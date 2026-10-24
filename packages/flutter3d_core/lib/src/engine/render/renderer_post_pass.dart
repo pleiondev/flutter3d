@@ -261,12 +261,14 @@ extension _PostPasses on Renderer {
   /// a pixel a fraction of a texel and how the table interpolates between
   /// the square roots of two distances.
   ///
-  /// The thresholds are SMAA's own presets, not settings: a luma step of a
-  /// tenth, and a step half the largest beside it.
+  /// The thresholds and the reach are [settings]', whose default is SMAA's
+  /// ultra preset: a luma step of a tenth, a step half the largest beside
+  /// it, and thirty-two pixels of search.
   void _encodeSmaa({
     required TextureHandle target,
     required TextureHandle source,
     required FrameResources resources,
+    SmaaSettings settings = const SmaaSettings(),
   }) {
     TextureHandle scratch() => resources.transient(
       RenderTargetDescriptor(
@@ -278,8 +280,9 @@ extension _PostPasses on Renderer {
     _smaaInfo.params
       ..[0] = 1.0 / math.max(source.width, 1)
       ..[1] = 1.0 / math.max(source.height, 1)
-      ..[2] = 0.1
-      ..[3] = 2.0;
+      ..[2] = settings.threshold.clamp(0.0, 1.0)
+      ..[3] = math.max(settings.localContrast, 1.0);
+    _smaaInfo.search[0] = settings.searchSteps.clamp(1, 64).toDouble();
     final uniforms = <String, Map<String, Float32List>>{
       _smaaInfo.name: _smaaInfo.members,
     };
@@ -421,6 +424,13 @@ extension _PostPasses on Renderer {
     blur(across, target, down: true);
   }
 
+  /// Which of sixty-one patterns the grain takes this frame, one to
+  /// sixty-one, or nought when [LookSettings.animatedGrain] is off: the
+  /// shaders offset the pixel they hash by it, and nought is the pixel
+  /// itself, the static grain every recorded frame holds.
+  double _grainFrame(LookSettings look) =>
+      look.animatedGrain ? (_frameIndex % 61 + 1).toDouble() : 0.0;
+
   /// `R5`: [source], the composited picture at the scene's size, into
   /// [target] at the output's, by the edge-adaptive filter in `easu.frag`,
   /// with the [grain] the composite left out.
@@ -436,7 +446,9 @@ extension _PostPasses on Renderer {
       ..[3] = 1.0 / math.max(source.height, 1);
     _easuInfo.params
       ..[0] = grain
-      ..[1] = 0.0
+      // The composite that drew [source] this frame chose the grain's
+      // pattern; the grain it left out moves with it.
+      ..[1] = _compositeOutputEncode[3]
       ..[2] = 0.0
       ..[3] = 0.0;
     drawFullscreen(
@@ -964,6 +976,14 @@ extension _PostPasses on Renderer {
     // spend less on the same photograph, not to take a different one.
     _dofParams[3] = rect.width / math.max(lens.sensorWidth, 1e-4);
 
+    // The iris. Below three blades is the round aperture, which the shader
+    // reads as nought; above sixteen a polygon is a circle to the pixel.
+    final blades = settings.blades;
+    _dofInfo.shape
+      ..[0] = blades < 3 ? 0.0 : math.min(blades, 16).toDouble()
+      ..[1] = settings.bladeRotation
+      ..[2] = settings.bladeCurvature.clamp(0.0, 1.0);
+
     final tiles = _encodeCircleTiles(
       surface: surface,
       width: scene.width,
@@ -1405,17 +1425,23 @@ extension _PostPasses on Renderer {
     _reflectionParams[3] = options.intensity;
     _reflectionScreen[0] = 1.0 / width;
     _reflectionScreen[1] = 1.0 / height;
-    _reflectionScreen[3] = options.debugOnly ? 1.0 : 0.0;
+    // Glossy past 0.25 only when asked: nought keeps the sharp window.
+    _reflectionScreen[2] = math.max(options.glossyRoughness, 0.0);
+    _reflectionScreen[3] = options.resolvedDebugView.code.toDouble();
 
     _reflectionCameraData[0] = _reflectionCamera.x;
     _reflectionCameraData[1] = _reflectionCamera.y;
     _reflectionCameraData[2] = _reflectionCamera.z;
+    // The fade with depth, in the two spare lanes; no fade unless its end is
+    // beyond its start.
+    _reflectionCameraData[3] = options.fadeStart;
     // With the position, the axis the buffer measures its depths along; see
     // `WorldAt`.
     view.camera.readForward(_reflectionForward);
     _reflectionForwardData[0] = _reflectionForward.x;
     _reflectionForwardData[1] = _reflectionForward.y;
     _reflectionForwardData[2] = _reflectionForward.z;
+    _reflectionForwardData[3] = options.fadeEnd;
 
     // The cube the lit pass reflected, and the strength it read it at — the
     // same choice `_encodeNode` makes for a draw with no probe. **No levels
@@ -1889,6 +1915,8 @@ extension _PostPasses on Renderer {
         : math.max(look.dither, 0.0);
     _compositeOutputEncode[1] = look.whiteBalance.clamp(-1.0, 1.0);
     _compositeOutputEncode[2] = look.tint.clamp(-1.0, 1.0);
+    // The grain's frame, one to sixty-one, or nought for grain that stays.
+    _compositeOutputEncode[3] = _grainFrame(look);
 
     // `gfx-27n`. Written every frame rather than only when set, because the
     // buffers are reused across frames and a grade left in one would apply to

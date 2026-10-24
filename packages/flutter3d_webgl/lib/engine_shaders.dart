@@ -85646,7 +85646,8 @@ layout(std140) uniform CompositeInfo {
 
   /// x: dither amount, in display units — 1/255 is one 8-bit step, and 0 is
   /// off exactly. y: white balance, warm above zero. z: tint, green against
-  /// magenta. w: unclaimed.
+  /// magenta. w: which of sixty-one patterns the grain takes this frame,
+  /// nought for grain that stays put (`LookSettings.animatedGrain`).
   ///
   /// **A fifth block rather than a spare component of a fourth**, because the
   /// other four are full and because a number that means "one output step"
@@ -85714,7 +85715,9 @@ float Luma(vec3 color) { return dot(color, vec3(0.2126, 0.7152, 0.0722)); }
 /// A value in [0, 1) from a screen position, with no state and no frame count.
 ///
 /// Static by construction: a shader that read a frame counter would produce a
-/// different golden on every run, so the grain is fixed to the pixel. See
+/// different golden on every run, so the grain is fixed to the pixel. Moving
+/// grain offsets the pixel instead, by a pattern the renderer takes from its
+/// frame number, so a frame is still the same frame on every run. See
 /// `LookSettings.grain`, which says the same thing from the other side.
 float Hash(vec2 at) {
   return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453);
@@ -86231,7 +86234,11 @@ void main() {
   // percent of the output range rather than of the light, which is what a
   // film grain control has always meant on every other tool.
   float grain = composite_info.look_more.z;
-  if (grain > 0.0) encoded += vec3((Hash(TargetFragCoord()) - 0.5) * grain);
+  // Moved by the frame's pattern when the grain is animated: the pixel it
+  // hashes is offset, and an offset of nought is the static grain.
+  vec2 grainAt = TargetFragCoord() +
+                 composite_info.output_encode.w * vec2(17.0, 31.0);
+  if (grain > 0.0) encoded += vec3((Hash(grainAt) - 0.5) * grain);
 
   // Dither last, because it is the one aimed at the quantiser itself.
   // **Centred exactly.** The cells run from -1/2 to 7/16, whose mean is
@@ -86358,7 +86365,9 @@ uniform sampler2D source_texture;
 layout(std140) uniform EasuInfo {
   /// xy: the source's size in pixels. zw: one over it.
   vec4 source;
-  /// x: the grain the composite left out, as `LookSettings.grain`. yzw unused.
+  /// x: the grain the composite left out, as `LookSettings.grain`. y: which
+  /// of sixty-one patterns it takes this frame, nought for static grain, as
+  /// the composite's. zw unused.
   vec4 params;
 }
 easu_info;
@@ -86473,7 +86482,9 @@ void main() {
   vec3 color = clamp(sum / max(weight, 1e-6), lo, hi);
 
   float grain = easu_info.params.x;
-  color += vec3((Hash(TargetFragCoord()) - 0.5) * grain);
+  color += vec3(
+      (Hash(TargetFragCoord() + easu_info.params.y * vec2(17.0, 31.0)) - 0.5) *
+      grain);
   frag_color = vec4(color, 1.0);
 }
 
@@ -86929,6 +86940,8 @@ layout(std140) uniform SmaaInfo {
   /// many times smaller than the largest step beside it a step may be and
   /// still count.
   vec4 params;
+  /// The second pass's, unread here.
+  vec4 search;
 }
 smaa_info;
 
@@ -87003,11 +87016,22 @@ uniform sampler2D area_texture;
 layout(std140) uniform SmaaInfo {
   /// x, y: one texel. z, w: the first pass's, unread here.
   vec4 params;
+  /// x: the most pixels the second pass's search walks either way, one to
+  /// sixty-four, nought for thirty-two. yzw: unclaimed.
+  vec4 search;
 }
 smaa_info;
 
-/// The most pixels a search walks from the one it starts at, either way.
-const int kSmaaMaxSearch = 32;
+/// The most pixels a search may walk from the one it starts at, either way:
+/// the loops' constant bound, which `search.x` stops short of.
+const int kSmaaSearchBound = 64;
+
+/// How far this frame's searches walk: `search.x`, or thirty-two, SMAA's
+/// ultra preset and what this pass always walked, when it is nought.
+int MaxSearch() {
+  float steps = smaa_info.search.x;
+  return steps < 0.5 ? 32 : clamp(int(steps + 0.5), 1, kSmaaSearchBound);
+}
 
 vec4 Edges(vec2 offset) {
   return textureLod(edges_texture, v_uv + offset * smaa_info.params.xy, 0.0);
@@ -87024,20 +87048,23 @@ vec2 Area(float first, float last, float codeFirst, float codeLast) {
 void main() {
   vec4 here = Edges(vec2(0.0));
   vec4 weights = vec4(0.0);
+  int maxSearch = MaxSearch();
 
   if (here.g > 0.5) {
     // Along a top edge, to the left: an end where this pixel's own left
     // side is crossed, or where the next one has no top edge.
-    int first = kSmaaMaxSearch;
-    for (int i = 0; i < kSmaaMaxSearch; i++) {
+    int first = maxSearch;
+    for (int i = 0; i < kSmaaSearchBound; i++) {
+      if (i >= maxSearch) break;
       if (Edges(vec2(-float(i), 0.0)).r > 0.5 ||
           Edges(vec2(-float(i) - 1.0, 0.0)).g < 0.5) {
         first = i;
         break;
       }
     }
-    int last = kSmaaMaxSearch;
-    for (int i = 0; i < kSmaaMaxSearch; i++) {
+    int last = maxSearch;
+    for (int i = 0; i < kSmaaSearchBound; i++) {
+      if (i >= maxSearch) break;
       vec4 next = Edges(vec2(float(i) + 1.0, 0.0));
       if (next.r > 0.5 || next.g < 0.5) {
         last = i;
@@ -87048,11 +87075,11 @@ void main() {
     // side one: the codes the bilinear fetch of the reference gives.
     float f = float(first);
     float l = float(last);
-    float codeFirst = first == kSmaaMaxSearch
+    float codeFirst = first == maxSearch
                           ? 0.0
                           : 3.0 * Edges(vec2(-f, 0.0)).r +
                                 Edges(vec2(-f, -1.0)).r;
-    float codeLast = last == kSmaaMaxSearch
+    float codeLast = last == maxSearch
                          ? 0.0
                          : 3.0 * Edges(vec2(l + 1.0, 0.0)).r +
                                Edges(vec2(l + 1.0, -1.0)).r;
@@ -87061,16 +87088,18 @@ void main() {
 
   if (here.r > 0.5) {
     // Along a left edge, upwards and then down.
-    int first = kSmaaMaxSearch;
-    for (int i = 0; i < kSmaaMaxSearch; i++) {
+    int first = maxSearch;
+    for (int i = 0; i < kSmaaSearchBound; i++) {
+      if (i >= maxSearch) break;
       if (Edges(vec2(0.0, -float(i))).g > 0.5 ||
           Edges(vec2(0.0, -float(i) - 1.0)).r < 0.5) {
         first = i;
         break;
       }
     }
-    int last = kSmaaMaxSearch;
-    for (int i = 0; i < kSmaaMaxSearch; i++) {
+    int last = maxSearch;
+    for (int i = 0; i < kSmaaSearchBound; i++) {
+      if (i >= maxSearch) break;
       vec4 next = Edges(vec2(0.0, float(i) + 1.0));
       if (next.g > 0.5 || next.r < 0.5) {
         last = i;
@@ -87079,11 +87108,11 @@ void main() {
     }
     float f = float(first);
     float l = float(last);
-    float codeFirst = first == kSmaaMaxSearch
+    float codeFirst = first == maxSearch
                           ? 0.0
                           : 3.0 * Edges(vec2(0.0, -f)).g +
                                 Edges(vec2(-1.0, -f)).g;
-    float codeLast = last == kSmaaMaxSearch
+    float codeLast = last == maxSearch
                          ? 0.0
                          : 3.0 * Edges(vec2(0.0, l + 1.0)).g +
                                Edges(vec2(-1.0, l + 1.0)).g;
@@ -87129,6 +87158,9 @@ uniform sampler2D blend_texture;
 layout(std140) uniform SmaaInfo {
   /// x, y: one texel. z, w: the first pass's, unread here.
   vec4 params;
+  /// x: the most pixels the second pass's search walks either way, one to
+  /// sixty-four, nought for thirty-two. yzw: unclaimed.
+  vec4 search;
 }
 smaa_info;
 
@@ -90562,17 +90594,22 @@ layout(std140) uniform ReflectionInfo {
   /// [UvFromNdc] — so neither is the camera's own matrix on every backend.
   mat4 view_projection;
   mat4 inverse_view_projection;
-  /// xyz: camera position. w: unused.
+  /// xyz: camera position. w: the depth, in metres, at which reflections
+  /// start to fade out.
   vec4 camera;
-  /// xyz: the direction the camera looks, a unit vector in world space.
-  /// w: unused. With [camera] it names the planes the buffer's depths measure
-  /// against; see [WorldAt].
+  /// xyz: the direction the camera looks, a unit vector in world space. With
+  /// [camera] it names the planes the buffer's depths measure against; see
+  /// [WorldAt]. w: the depth by which they are gone, no fade unless it is
+  /// beyond [camera]'s w.
   vec4 forward;
   /// x: steps. y: stride in world metres. z: thickness in world metres.
   /// w: intensity.
   vec4 params;
-  /// x: 1/width, y: 1/height, z: unused, w: 1 to show only what the march
-  /// found, which is the only way to see whether it found anything.
+  /// x: 1/width, y: 1/height. z: the roughness by which a glossy
+  /// reflection is gone, read blurred by its lobe; nought for the sharp
+  /// reflection that is gone by 0.25. w: the debug view: nought the picture,
+  /// 1 only what the march found, which is the only way to see whether it
+  /// found anything, 2 how much of it is trusted, 3 how far the ray went.
   vec4 screen;
   /// The environment the lit pass reflected, so that a hit can take its place
   /// — see the end of [main]. x: its levels, nought when the lit pass read
@@ -90660,7 +90697,8 @@ void main() {
 
   // Nothing was drawn here: the buffer is cleared to zero and a zero alpha is
   // the sky, not a surface at the near plane.
-  bool debugOnly = reflection_info.screen.w > 0.5;
+  float debugView = reflection_info.screen.w;
+  bool debugOnly = debugView > 0.5;
   vec3 background = debugOnly ? vec3(0.0) : scene;
 
   if (surface.a <= 0.0) {
@@ -90678,7 +90716,21 @@ void main() {
   // centimetres of blur three metres out — and this pass has no blur: the old
   // window left such a floor a sharp mirror at 58% weight, which is where the
   // ghostly copies of objects standing on it came from.
-  float polish = 1.0 - smoothstep(0.05, 0.25, roughness);
+  //
+  // **Unless the reflection is glossy.** Then it reaches as far as the
+  // roughness given, and the hit is read through a disc as wide as the lobe
+  // is where the ray lands, which is the blur the paragraph above says this
+  // pass otherwise lacks.
+  float glossyLimit = reflection_info.screen.z;
+  float polish =
+      1.0 - smoothstep(0.05, glossyLimit > 0.0 ? glossyLimit : 0.25, roughness);
+  // Faded out with depth where asked: a reflection a long way off is a few
+  // pixels the march spends its whole budget on.
+  float fadeStart = reflection_info.camera.w;
+  float fadeEnd = reflection_info.forward.w;
+  if (fadeEnd > fadeStart) {
+    polish *= 1.0 - smoothstep(fadeStart, fadeEnd, surface.a);
+  }
   if (polish <= 0.0) {
     frag_color = vec4(background, 1.0);
     return;
@@ -90793,6 +90845,30 @@ void main() {
         vec2 hitUv = UvOf(hi);
         if (hitUv.x < -0.5) hitUv = uv;
         hitColor = textureLod(scene_texture, hitUv, 0.0).rgb;
+        if (glossyLimit > 0.0 && roughness > 0.05) {
+          // The lobe's width where the ray lands: GGX's alpha, the square of
+          // the perceptual roughness, is near enough the tangent of the cone
+          // that holds most of it, so a ray that went `travelled` metres
+          // spreads over that many times alpha. Measured on screen across
+          // the ray, and bounded at thirty-two texels for the gather's sake.
+          vec3 across = cross(reflection_info.forward.xyz, ray);
+          float acrossLength = length(across);
+          across = acrossLength > 1e-4 ? across / acrossLength
+                                       : vec3(1.0, 0.0, 0.0);
+          vec2 edgeUv = UvOf(hi + across * (travelled * roughness * roughness));
+          float spread = edgeUv.x < -0.5 ? 0.0 : distance(edgeUv, hitUv);
+          spread = min(spread, 32.0 * reflection_info.screen.x);
+          // Eight taps on the golden-angle spiral the depth of field uses,
+          // with the hit itself in the middle.
+          vec3 blurred = hitColor;
+          for (int k = 1; k <= 8; k++) {
+            float r = sqrt((float(k) - 0.5) / 8.0) * spread;
+            float a = float(k) * 2.39996323;
+            vec2 tapUv = clamp(hitUv + vec2(cos(a), sin(a)) * r, 0.0, 1.0);
+            blurred += textureLod(scene_texture, tapUv, 0.0).rgb;
+          }
+          hitColor = blurred / 9.0;
+        }
         // Fade at the edges of the frame, and with the length of the ray: a
         // hit at the far end of the march weighs nothing, so the reflection
         // thins out instead of stopping where the march does (a quadratic
@@ -90847,7 +90923,17 @@ void main() {
   vec3 replaced = environment * confidence * fresnel;
   vec3 composed = levels > 0.0 ? max(scene + reflection - replaced, vec3(0.0))
                                : scene + reflection;
-  frag_color = vec4(debugOnly ? reflection : composed, 1.0);
+  vec3 shown = composed;
+  if (debugView > 2.5) {
+    // How far the ray went before it hit, a share of the march's reach;
+    // black where it found nothing.
+    shown = vec3(hit > 0.0 ? travelled / reach : 0.0);
+  } else if (debugView > 1.5) {
+    shown = vec3(confidence);
+  } else if (debugOnly) {
+    shown = reflection;
+  }
+  frag_color = vec4(shown, 1.0);
 }
 
 ''',
@@ -93929,6 +94015,10 @@ layout(std140) uniform DofInfo {
   // w: texels per metre across the sensor, which is the frame's width in
   // texels over the sensor's width in metres.
   vec4 params;
+
+  // The iris. x: how many blades, below three for a round aperture. y: how
+  // far it is turned, in radians. z: how round the blades are, nought to one.
+  vec4 shape;
 }
 dof_info;
 
@@ -93961,6 +94051,19 @@ float BayerCell(vec2 at) {
 // The circle of confusion at [depth], as a radius in texels.
 float CircleAt(float depth) {
   return CircleOfConfusion(depth, dof_info.lens, dof_info.params);
+}
+
+// How far the iris reaches in the direction [angle], as a share of the circle
+// that holds it: one everywhere for a round aperture, and down to the cosine
+// of half a sector across the middle of a straight blade. `mod` rather than a
+// remainder so a negative angle lands in the same sector on every backend.
+float ApertureReach(float angle) {
+  float blades = dof_info.shape.x;
+  if (blades < 2.5) return 1.0;
+  float sector = 6.2831853 / blades;
+  float local = mod(angle - dof_info.shape.y, sector) - 0.5 * sector;
+  float polygon = cos(0.5 * sector) / cos(local);
+  return mix(polygon, 1.0, clamp(dof_info.shape.z, 0.0, 1.0));
 }
 
 void main() {
@@ -94017,6 +94120,13 @@ void main() {
     // bunching at the middle, which would leave the rim of a bokeh thin.
     float r = sqrt(t) * gather;
     float angle = float(i) * kGolden + turn;
+    // Inside the iris: the tap moved in to its edge in this direction, and
+    // the reach below asked of the iris around the tap, which looks back at
+    // here the opposite way. Both are one for a round aperture, so its
+    // arithmetic is what it was.
+    float outReach = ApertureReach(angle);
+    float backReach = ApertureReach(angle + 3.14159265);
+    r *= outReach;
     vec2 at = v_uv + vec2(cos(angle), sin(angle)) * r * dof_info.params.xy;
 
     vec4 tap = textureLod(scene_texture, at, 0.0);
@@ -94031,7 +94141,7 @@ void main() {
     // reaches no further than this pixel's own disc either. Half a texel of
     // soft edge, so the reach does not step.
     float tapReach = tapFar > centreFar ? min(tapRadius, radius) : tapRadius;
-    float reach = clamp(tapReach - r + 0.5, 0.0, 1.0);
+    float reach = clamp(tapReach * backReach - r + 0.5, 0.0, 1.0);
 
     if (tapFar < centreFar && tapRadius > radius) {
       // In front and more blurred: a disc spread over this pixel. Each

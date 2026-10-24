@@ -29,7 +29,9 @@ uniform sampler2D source_texture;
 uniform EasuInfo {
   /// xy: the source's size in pixels. zw: one over it.
   vec4 source;
-  /// x: the grain the composite left out, as `LookSettings.grain`. yzw unused.
+  /// x: the grain the composite left out, as `LookSettings.grain`. y: which
+  /// of sixty-one patterns it takes this frame, nought for static grain, as
+  /// the composite's. zw unused.
   vec4 params;
 }
 easu_info;
@@ -144,6 +146,8 @@ void main() {
   vec3 color = clamp(sum / max(weight, 1e-6), lo, hi);
 
   float grain = easu_info.params.x;
-  color += vec3((Hash(TargetFragCoord()) - 0.5) * grain);
+  color += vec3(
+      (Hash(TargetFragCoord() + easu_info.params.y * vec2(17.0, 31.0)) - 0.5) *
+      grain);
   frag_color = vec4(color, 1.0);
 }

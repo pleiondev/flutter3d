@@ -2701,6 +2701,7 @@ final class _FxaaNode extends RenderNode {
         target: smoothed,
         source: source,
         resources: frame.resources,
+        settings: _settings.smaa,
       );
       if (sharpens) {
         _renderer._encodeFxaa(

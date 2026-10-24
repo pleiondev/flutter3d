@@ -72,6 +72,10 @@ final class ReflectionSettings {
     this.thickness = 0.12,
     this.intensity = 0.7,
     this.debugOnly = false,
+    this.fadeStart = 0.0,
+    this.fadeEnd = 0.0,
+    this.glossyRoughness = 0.0,
+    this.debugView = ReflectionDebugView.none,
   });
 
   /// Whether the screen-space reflection pass runs. Off by default.
@@ -112,6 +116,41 @@ final class ReflectionSettings {
   /// contributing nothing at all.
   final bool debugOnly;
 
+  /// The depth, in metres along the view axis, at which reflections start
+  /// to fade out. Read only when [fadeEnd] is beyond it.
+  final double fadeStart;
+
+  /// The depth by which reflections are gone, in metres along the view axis.
+  /// Nought, the default, or anything not beyond [fadeStart], is no fade.
+  ///
+  /// A floor running away to the horizon spends the whole march on the
+  /// pixels furthest off, where a reflection is a few texels nobody reads,
+  /// and its far end is where a miss shows as a hard line. A fade over the
+  /// last few metres trades both for the environment's own reflection.
+  final double fadeEnd;
+
+  /// The roughness by which a glossy reflection is gone, or nought (the
+  /// default) for the sharp reflection, which is gone by 0.25.
+  ///
+  /// Given, the hit is read through a disc as wide as the GGX lobe is where
+  /// the ray lands, so a satin floor shows a soft reflection that widens with
+  /// distance from what it reflects, as a real one does, rather than the
+  /// ghost of a mirror. Half is a polished stone floor; past 0.6 the lobe is
+  /// wider than eight taps can fill and the reflection turns to grain.
+  final double glossyRoughness;
+
+  /// What the pass draws instead of the picture, for finding out why a
+  /// reflection is or is not there. [ReflectionDebugView.none], the default,
+  /// is the picture; [debugOnly] is [ReflectionDebugView.reflection].
+  final ReflectionDebugView debugView;
+
+  /// [debugView], or [ReflectionDebugView.reflection] when [debugOnly] says
+  /// so.
+  ReflectionDebugView get resolvedDebugView =>
+      debugOnly && debugView == ReflectionDebugView.none
+      ? ReflectionDebugView.reflection
+      : debugView;
+
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
   ReflectionSettings copyWith({
@@ -121,6 +160,10 @@ final class ReflectionSettings {
     double? thickness,
     double? intensity,
     bool? debugOnly,
+    double? fadeStart,
+    double? fadeEnd,
+    double? glossyRoughness,
+    ReflectionDebugView? debugView,
   }) => ReflectionSettings(
     enabled: enabled ?? this.enabled,
     steps: steps ?? this.steps,
@@ -128,6 +171,10 @@ final class ReflectionSettings {
     thickness: thickness ?? this.thickness,
     intensity: intensity ?? this.intensity,
     debugOnly: debugOnly ?? this.debugOnly,
+    fadeStart: fadeStart ?? this.fadeStart,
+    fadeEnd: fadeEnd ?? this.fadeEnd,
+    glossyRoughness: glossyRoughness ?? this.glossyRoughness,
+    debugView: debugView ?? this.debugView,
   );
 
   @override
@@ -139,11 +186,67 @@ final class ReflectionSettings {
           other.stride == stride &&
           other.thickness == thickness &&
           other.intensity == intensity &&
-          other.debugOnly == debugOnly;
+          other.debugOnly == debugOnly &&
+          other.fadeStart == fadeStart &&
+          other.fadeEnd == fadeEnd &&
+          other.glossyRoughness == glossyRoughness &&
+          other.debugView == debugView;
 
   @override
-  int get hashCode =>
-      Object.hash(enabled, steps, stride, thickness, intensity, debugOnly);
+  int get hashCode => Object.hash(
+    enabled,
+    steps,
+    stride,
+    thickness,
+    intensity,
+    debugOnly,
+    fadeStart,
+    fadeEnd,
+    glossyRoughness,
+    debugView,
+  );
+}
+
+/// What the screen-space reflection pass shows instead of the picture.
+///
+/// A final class with const instances, like [AmbientOcclusionMethod]: the
+/// [code] goes into a uniform four backends read, and a view a later release
+/// adds is a new constant rather than a new case in a closed set.
+final class ReflectionDebugView {
+  const ReflectionDebugView._(this.name, this.code);
+
+  /// The picture, no debug view.
+  static const ReflectionDebugView none = ReflectionDebugView._('none', 0);
+
+  /// Only what the march found, on black, weighted as it is in the picture.
+  static const ReflectionDebugView reflection = ReflectionDebugView._(
+    'reflection',
+    1,
+  );
+
+  /// How much of a hit is trusted, nought to one in grey: the fade at the
+  /// edge of the frame, with the ray's length, with roughness and with
+  /// depth, times the intensity.
+  static const ReflectionDebugView confidence = ReflectionDebugView._(
+    'confidence',
+    2,
+  );
+
+  /// How far each ray went before it hit, as a share of the march's reach
+  /// in grey; black where it found nothing.
+  static const ReflectionDebugView distance = ReflectionDebugView._(
+    'distance',
+    3,
+  );
+
+  /// The view's lower-case name.
+  final String name;
+
+  /// What the shader is handed for it.
+  final int code;
+
+  @override
+  String toString() => 'ReflectionDebugView.$name';
 }
 
 /// Contact shadows: a short march toward the light, in screen space —
@@ -940,11 +1043,49 @@ final class DepthOfFieldSettings {
     this.samples = 24,
     this.maxRadius = 16.0,
     this.sensorWidth = 0.036,
+    this.blades = 0,
+    this.bladeRotation = 0.0,
+    this.bladeCurvature = 0.0,
   });
 
   /// Off by default: it is a full-screen gather of two dozen taps, and a scene
   /// either wants a lens or wants everything sharp.
   final bool enabled;
+
+  /// How many blades the iris has, three to sixteen, or nought (the default)
+  /// for a round aperture.
+  ///
+  /// **The shape of an out-of-focus highlight is the shape of the iris.** A
+  /// lens stopped down from wide open closes its blades into a polygon, and
+  /// every point of light behind the subject images to that polygon: six
+  /// blades turn the lights of a street into hexagons, which is what a
+  /// product shot against a window is recognised by. The gather reads its
+  /// taps inside the polygon and asks whether the polygon around each tap
+  /// reaches here, so the shape comes out right way round for an odd count
+  /// as well as an even one.
+  ///
+  /// Nought, one and two are the round aperture, and so is anything the
+  /// shader cannot draw as a polygon: the same arithmetic to the bit as
+  /// before blades existed, which is what keeps every recorded frame.
+  final int blades;
+
+  /// How far the iris is turned, in radians. Nought puts a corner of the
+  /// polygon on the picture's positive x axis, to the right of the centre.
+  final double bladeRotation;
+
+  /// How round the blades are, nought to one: nought draws a polygon with
+  /// straight sides, one a circle, and between them the curved blades of a
+  /// modern lens, whose corners soften as they are stopped down less.
+  final double bladeCurvature;
+
+  /// A copy taking [quality]'s taps and largest circle, the rest as it is.
+  ///
+  /// The tier says how much the gather may spend, not what the lens is: the
+  /// circle of confusion is the same at every tier until it reaches the
+  /// tier's bound, and only the grain of the disc and how far it may spread
+  /// change.
+  DepthOfFieldSettings withQuality(DepthOfFieldQuality quality) =>
+      copyWith(samples: quality.samples, maxRadius: quality.maxRadius);
 
   /// What the lens is focused on, in world metres. Things at this distance
   /// image to a point; everything either side of it spreads.
@@ -1040,6 +1181,9 @@ final class DepthOfFieldSettings {
     int? samples,
     double? maxRadius,
     double? sensorWidth,
+    int? blades,
+    double? bladeRotation,
+    double? bladeCurvature,
     bool clearFocalLength = false,
   }) => DepthOfFieldSettings(
     enabled: enabled ?? this.enabled,
@@ -1049,6 +1193,9 @@ final class DepthOfFieldSettings {
     samples: samples ?? this.samples,
     maxRadius: maxRadius ?? this.maxRadius,
     sensorWidth: sensorWidth ?? this.sensorWidth,
+    blades: blades ?? this.blades,
+    bladeRotation: bladeRotation ?? this.bladeRotation,
+    bladeCurvature: bladeCurvature ?? this.bladeCurvature,
   );
 
   @override
@@ -1061,7 +1208,10 @@ final class DepthOfFieldSettings {
           other.aperture == aperture &&
           other.samples == samples &&
           other.maxRadius == maxRadius &&
-          other.sensorWidth == sensorWidth;
+          other.sensorWidth == sensorWidth &&
+          other.blades == blades &&
+          other.bladeRotation == bladeRotation &&
+          other.bladeCurvature == bladeCurvature;
 
   @override
   int get hashCode => Object.hash(
@@ -1072,7 +1222,78 @@ final class DepthOfFieldSettings {
     samples,
     maxRadius,
     sensorWidth,
+    blades,
+    bladeRotation,
+    bladeCurvature,
   );
+}
+
+/// How much a depth-of-field gather may spend: its taps and the largest
+/// circle it draws. [DepthOfFieldSettings.withQuality] takes one.
+///
+/// A final class with const instances, like [AmbientOcclusionMethod], so a
+/// tier a later release adds is a new constant rather than a new case in a
+/// closed set.
+final class DepthOfFieldQuality {
+  /// A tier of [samples] taps reaching at most [maxRadius] texels.
+  const DepthOfFieldQuality({
+    required this.name,
+    required this.samples,
+    required this.maxRadius,
+  });
+
+  /// Twelve taps to eight texels: a phone's background softened, grainy
+  /// where it is wide.
+  static const DepthOfFieldQuality low = DepthOfFieldQuality(
+    name: 'low',
+    samples: 12,
+    maxRadius: 8.0,
+  );
+
+  /// Twenty-four taps to sixteen texels, what [DepthOfFieldSettings] is by
+  /// default.
+  static const DepthOfFieldQuality medium = DepthOfFieldQuality(
+    name: 'medium',
+    samples: 24,
+    maxRadius: 16.0,
+  );
+
+  /// Forty-eight taps to twenty-four texels: a highlight's polygon reads with
+  /// its sides straight.
+  static const DepthOfFieldQuality high = DepthOfFieldQuality(
+    name: 'high',
+    samples: 48,
+    maxRadius: 24.0,
+  );
+
+  /// Every tap the shader has, sixty-four, to thirty-two texels: a still.
+  static const DepthOfFieldQuality ultra = DepthOfFieldQuality(
+    name: 'ultra',
+    samples: 64,
+    maxRadius: 32.0,
+  );
+
+  /// The tier's lower-case name.
+  final String name;
+
+  /// Taps in the gather, as [DepthOfFieldSettings.samples].
+  final int samples;
+
+  /// The largest circle, in texels, as [DepthOfFieldSettings.maxRadius].
+  final double maxRadius;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DepthOfFieldQuality &&
+      other.name == name &&
+      other.samples == samples &&
+      other.maxRadius == maxRadius;
+
+  @override
+  int get hashCode => Object.hash(name, samples, maxRadius);
+
+  @override
+  String toString() => 'DepthOfFieldQuality.$name';
 }
 
 /// `R6`'s motion blur: what moved during the exposure, smeared along the way
@@ -3232,6 +3453,7 @@ final class LookSettings {
     this.lut,
     this.lutStrength = 1.0,
     this.displayTransform,
+    this.animatedGrain = false,
   });
 
   /// Pivoted about mid grey, so raising it does not also raise exposure.
@@ -3260,11 +3482,21 @@ final class LookSettings {
 
   /// Amplitude of per-pixel noise, 0 to about 0.1.
   ///
-  /// **Static, not animated**, and that is a decision rather than an omission:
-  /// grain that moves needs the frame number in the uniform, and a shader that
-  /// reads a frame counter is a shader whose golden differs every run. If
-  /// moving grain is wanted it needs a way to be pinned for a test first.
+  /// **Static unless [animatedGrain] says otherwise**, and that is a
+  /// decision rather than an omission: grain that moves needs the frame
+  /// number in the uniform, and a shader that reads a frame counter is a
+  /// shader whose golden differs every run unless the counter is pinned.
   final double grain;
+
+  /// Whether the [grain] moves from frame to frame, as film grain does.
+  /// Off by default.
+  ///
+  /// **Pinned by the renderer's frame number**, which is how a test holds
+  /// it still: the pattern is a function of `Renderer.frameIndex` and the
+  /// pixel, the same on every run for the same frame, and it repeats every
+  /// sixty-one frames. Static grain over a moving picture reads as dirt on
+  /// the screen; moving grain over a still one reads as film.
+  final bool animatedGrain;
 
   /// Radial colour dispersion, in screen widths at the corner. 0.005 is
   /// visible without reading as a fault.
@@ -3433,6 +3665,7 @@ final class LookSettings {
     TextureHandle? lut,
     double? lutStrength,
     DisplayTransform? displayTransform,
+    bool? animatedGrain,
     bool clearLift = false,
     bool clearGamma = false,
     bool clearGain = false,
@@ -3458,6 +3691,7 @@ final class LookSettings {
     displayTransform: clearDisplayTransform
         ? null
         : (displayTransform ?? this.displayTransform),
+    animatedGrain: animatedGrain ?? this.animatedGrain,
   );
 
   @override
@@ -3480,7 +3714,8 @@ final class LookSettings {
           other.dither == dither &&
           other.lut == lut &&
           other.lutStrength == lutStrength &&
-          other.displayTransform == displayTransform;
+          other.displayTransform == displayTransform &&
+          other.animatedGrain == animatedGrain;
 
   @override
   int get hashCode => Object.hash(
@@ -3501,6 +3736,7 @@ final class LookSettings {
     lut,
     lutStrength,
     displayTransform,
+    animatedGrain,
   );
 }
 
@@ -3552,6 +3788,7 @@ final class AntiAliasSettings {
     this.blend = 0.75,
     this.sharpen = 0.0,
     this.temporal = const TemporalSettings(),
+    this.smaa = const SmaaSettings(),
   });
 
   /// Whether the edge-smoothing pass runs. Off by default.
@@ -3605,6 +3842,10 @@ final class AntiAliasSettings {
   /// offers.
   final double sharpen;
 
+  /// How [EdgeSmoothing.smaa] finds and follows its edges, read only when
+  /// [method] is SMAA. Its default is the ultra preset the pass always ran.
+  final SmaaSettings smaa;
+
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
   AntiAliasSettings copyWith({
@@ -3614,6 +3855,7 @@ final class AntiAliasSettings {
     double? blend,
     double? sharpen,
     TemporalSettings? temporal,
+    SmaaSettings? smaa,
   }) => AntiAliasSettings(
     enabled: enabled ?? this.enabled,
     method: method ?? this.method,
@@ -3621,6 +3863,7 @@ final class AntiAliasSettings {
     blend: blend ?? this.blend,
     sharpen: sharpen ?? this.sharpen,
     temporal: temporal ?? this.temporal,
+    smaa: smaa ?? this.smaa,
   );
 
   @override
@@ -3632,11 +3875,86 @@ final class AntiAliasSettings {
           other.temporal == temporal &&
           other.contrastThreshold == contrastThreshold &&
           other.blend == blend &&
-          other.sharpen == sharpen;
+          other.sharpen == sharpen &&
+          other.smaa == smaa;
 
   @override
-  int get hashCode =>
-      Object.hash(enabled, method, temporal, contrastThreshold, blend, sharpen);
+  int get hashCode => Object.hash(
+    enabled,
+    method,
+    temporal,
+    contrastThreshold,
+    blend,
+    sharpen,
+    smaa,
+  );
+}
+
+/// SMAA's thresholds and reach, tuned at run time — [AntiAliasSettings.smaa].
+///
+/// The presets are the method's own: [low], [medium], [high] and [ultra],
+/// the last the default and what the pass ran before these were settings. A
+/// lower threshold finds fainter edges and smooths more texture with them; a
+/// shorter search reaches the end of fewer long shallow edges, which then
+/// stay a little stepped in the middle.
+final class SmaaSettings {
+  /// The ultra preset unless given otherwise: a luma step of a tenth, a step
+  /// half the largest beside it, and thirty-two pixels of search each way.
+  const SmaaSettings({
+    this.threshold = 0.1,
+    this.localContrast = 2.0,
+    this.searchSteps = 32,
+  });
+
+  /// A luma step of 0.15, searched four pixels each way.
+  static const SmaaSettings low = SmaaSettings(threshold: 0.15, searchSteps: 4);
+
+  /// A luma step of 0.1, searched eight pixels each way.
+  static const SmaaSettings medium = SmaaSettings(searchSteps: 8);
+
+  /// A luma step of 0.1, searched sixteen pixels each way.
+  static const SmaaSettings high = SmaaSettings(searchSteps: 16);
+
+  /// A luma step of 0.1, searched thirty-two pixels each way: the default.
+  static const SmaaSettings ultra = SmaaSettings();
+
+  /// The smallest step in luma, nought to one on the encoded picture, that
+  /// is an edge.
+  final double threshold;
+
+  /// How many times smaller than the largest step beside it a step may be
+  /// and still count: what keeps the pass off the inside of a high-contrast
+  /// texture. Two is the method's own; higher lets more of a texture's inner
+  /// steps through.
+  final double localContrast;
+
+  /// The most pixels the search along an edge walks either way, one to
+  /// sixty-four. An edge longer than twice this is smoothed as though it
+  /// ended there.
+  final int searchSteps;
+
+  /// Returns a copy with the given fields replaced; null leaves a field as
+  /// it is.
+  SmaaSettings copyWith({
+    double? threshold,
+    double? localContrast,
+    int? searchSteps,
+  }) => SmaaSettings(
+    threshold: threshold ?? this.threshold,
+    localContrast: localContrast ?? this.localContrast,
+    searchSteps: searchSteps ?? this.searchSteps,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SmaaSettings &&
+          other.threshold == threshold &&
+          other.localContrast == localContrast &&
+          other.searchSteps == searchSteps;
+
+  @override
+  int get hashCode => Object.hash(threshold, localContrast, searchSteps);
 }
 
 /// How [AntiAliasSettings] finds and smooths an edge — `P1`.

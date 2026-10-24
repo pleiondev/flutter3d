@@ -14,6 +14,15 @@
 - **PointShadow gains `rows`**: each atlas row's own share of a tile,
   bias, normal offset and radius. `FragInfo.emissive.w` carries the
   colour slots' linear flags.
+- **DofInfo gains `shape`**: the iris's blade count, rotation and
+  curvature.
+- **ReflectionInfo's spare lanes carry the fade with depth, the glossy
+  roughness and the debug view** (`camera.w`, `forward.w`, `screen.z`,
+  `screen.w`); no member moves.
+- **The grain's frame rides in `CompositeInfo.output_encode.w` and
+  `EasuInfo.params.y`**, nought for static grain.
+- **SmaaInfo gains `search`**: how far the weights pass walks, one to
+  sixty-four, nought for thirty-two.
 
 ## 1.0.0-rc.2
 

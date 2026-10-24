@@ -67,6 +67,23 @@
 - **`capturePhoto(alpha:)`.** An open `PhotoAlpha`, `opaque` by default;
   `keep` hands the frame's coverage on, premultiplied, marked on
   `PhotoRows.alpha`.
+- **A highlight out of focus takes the shape of the iris.**
+  `DepthOfFieldSettings.blades`, `bladeRotation` and `bladeCurvature`
+  draw the polygon of a stopped-down lens; nought blades, the default, is
+  the round aperture to the bit. `DepthOfFieldQuality` (`low`, `medium`,
+  `high`, `ultra`) and `withQuality` set the taps and the largest circle.
+- **A reflection fades with depth, goes glossy, and says why it is
+  there.** `ReflectionSettings.fadeStart`/`fadeEnd` thin it out with
+  distance; `glossyRoughness` keeps it on rougher floors, read through
+  the GGX lobe; `debugView` takes an open `ReflectionDebugView`
+  (`reflection`, `confidence`, `distance`). All off by default.
+- **Grain can move.** `LookSettings.animatedGrain`, off by default,
+  changes the grain's pattern every frame, pinned to `Renderer.frameIndex`
+  so a frame is the same on every run; it comes round every 61 frames.
+- **SMAA is tuned at run time.** `AntiAliasSettings.smaa` takes a
+  `SmaaSettings` (threshold, local contrast, search steps) with the
+  method's presets `low`, `medium`, `high` and `ultra`; the default is
+  ultra, what the pass always ran.
 
 ## 1.0.0-rc.2
 
