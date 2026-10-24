@@ -1,5 +1,19 @@
 ## 1.0.0-rc.3
 
+- **One pipeline file for the phone, the desktop and the headset.** A
+  node of an `f3d.pipeline` takes an optional `when:` (`tier`, `backend`,
+  `view` tags, `eye`), and a new `offWhen` list switches steps off where
+  its `when` holds; both are optional fields of version 2, which an rc.2
+  reader keeps as unknown. `PipelineCondition`, `PipelineFacts`,
+  `PipelineStepsOff`, `PipelineDocument.stepsOffFor` and `resolvedFor`
+  read them; `RendererSteps.fromDocument` places a conditional node that
+  runs in the frames it holds for (per view in a stereo frame), and
+  `settingsFor(facts:)` and `pipelineFacts()` ask about this renderer's.
+  A key a later minor adds to `when` makes it not hold.
+- **A view names the pipeline it draws with.** `CameraViewSettings`
+  gains `pipeline`, `tags` and `eye`: a view leading a frame switches off
+  what its pipeline's `off` and matching `offWhen` say, so a mirror drawn
+  by a view of its own drops its post-processing.
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.
