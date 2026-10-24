@@ -54,9 +54,19 @@ final class NativePhysics extends PhysicsBackend
     ),
   };
 
+  /// The core's hinges and sliders: its revolute and prismatic joints take a
+  /// motor.
+  @override
+  Set<JointType> get motorTypes => _motorTypes;
+
+  static final Set<JointType> _motorTypes = Set<JointType>.unmodifiable(
+    <JointType>{JointType.hinge, JointType.slider},
+  );
+
   @override
   JointHandle join(JointRequest request) {
-    final JointRequest(:dynamics, :type, :a, :b, :anchor, :axis) = request;
+    final JointRequest(:dynamics, :type, :a, :b, :anchor, :axis, :motor) =
+        request;
     final native = _native(dynamics);
     final kind = _nativeJoint(type);
     if (kind == null) {
@@ -66,6 +76,7 @@ final class NativePhysics extends PhysicsBackend
         'the core solves ${jointTypes.map((t) => t.name).join(', ')}',
       );
     }
+    if (motor != null) _motorFits(type);
     final ha = native.handleOf(a);
     final hb = native.handleOf(b);
     if (ha == null || hb == null) {
@@ -78,6 +89,7 @@ final class NativePhysics extends PhysicsBackend
       anchor: anchor,
       axis: axis,
     );
+    if (motor != null) native.native.setJointMotor(joint, motor);
     return JointHandle(type, joint.raw);
   }
 
@@ -85,6 +97,24 @@ final class NativePhysics extends PhysicsBackend
   void unjoin(JointRelease request) => _native(
     request.dynamics,
   ).native.removeJoint(NativeJoint(request.joint.id));
+
+  @override
+  void setMotor(JointMotorChange request) {
+    _motorFits(request.joint.type);
+    _native(
+      request.dynamics,
+    ).native.setJointMotor(NativeJoint(request.joint.id), request.motor);
+  }
+
+  void _motorFits(JointType type) {
+    if (motorTypes.contains(type)) return;
+    throw ArgumentError.value(
+      type,
+      'type',
+      'the core drives ${motorTypes.map((t) => t.name).join(' and ')} '
+          'joints with a motor',
+    );
+  }
 
   @override
   Registration constrain(ConstraintRequest request) {
