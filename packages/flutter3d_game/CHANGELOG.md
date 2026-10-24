@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **The facade shows the rc.3 additions a game reaches for.**
+  `OrthographicFit`, `DepthOfFieldQuality`, `ReflectionDebugView`,
+  `SmaaSettings`, the spring and look goals (`SpringBoneGoal`,
+  `SpringJoint`, `SpringCollider`, `LookAtGoal`, `LookJoint`), and from
+  the simulation the authored navigation links and the steering
+  (`NavLinkDef`, `NavLinkKind`, `NavTriangles`, `Steering`,
+  `FlockWeights`).
 - **What a game sounds like can be read.** `CaptionTable` maps a sound's
   name to its caption, read through the game's strings when it is given a
   `translate`, and puts what a step was heard as into one line;

@@ -4,6 +4,19 @@
   `TextureColorSpace`, `AssetLoadState`, `AssetLoadTransition` and
   `PhotoAlpha` are exported.
 - **`ModelImageLight` and `BackdropFit`** are exported.
+- **The rest of what the core gained in rc.3 is exported too:**
+  `OrthographicFit`; `DepthOfFieldQuality`, `ReflectionDebugView` and
+  `SmaaSettings`; the spring and look goals (`SpringBoneGoal`,
+  `SpringJoint`, `SpringCollider`, `LookAtGoal`, `LookJoint`); and the
+  diagnostics a person reaches for while a frame is wrong
+  (`ValueTracer`, `ValueTrace`, `ValueFinding`, `ValueFault`,
+  `ValueRange`, `UncheckedResource`, `ShaderReflection`,
+  `MaterialReflection`, `DepthConflictProbe`, `DepthPrecision`,
+  `CoplanarOverlapFinder`, `CoplanarOverlap`, `CoplanarSurface`).
+- **A model path can name the hub.** `loadModelAsset` and
+  `loadModelByPath` read `hub:<uuid>@<n>` as a `HubAssetSource`, so
+  `Model3D(source: 'hub:…')` and a level's `asset` load a hub model with
+  no generated file.
 
 ## 1.0.0-rc.2
 

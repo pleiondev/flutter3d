@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A hub model loads.** `HubAssetSource.read` reads through
+  `HubClient.shared` (the device's cache, then the hub and its mirrors,
+  every file hash-checked) with the source's `cache` policy, and tells
+  `AssetRead` its progress; it refused every read as `offline` before.
 - **Breaking: fine metal ridges stop shimmering, by default.**
   `RenderSettings.specularAntiAliasing`, on, widens the metal-rough
   model's lobe by how fast the interpolated normal turns across the
