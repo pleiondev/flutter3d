@@ -101,7 +101,7 @@ Future<void> main() async {
       unread.add(reported);
     },
   ).read();
-  runApp(_DungeonApp(config: config, configIssue: unread.lastOrNull?.message));
+  runApp(DungeonApp(config: config, configIssue: unread.lastOrNull?.message));
 }
 
 /// How this build is played — fingers or keys, a pointer that can be taken
@@ -110,8 +110,10 @@ final Playing _playing = Playing.ofPlatform();
 
 /// The app around the game: its title, the game's own strings, and the one
 /// screen.
-class _DungeonApp extends StatelessWidget {
-  const _DungeonApp({this.config, this.configIssue});
+class DungeonApp extends StatelessWidget {
+  /// The crypt, with [config] as the player left it, drawn through [device]
+  /// when one is handed in and through the platform's own otherwise.
+  const DungeonApp({super.key, this.config, this.configIssue, this.device});
 
   /// What the player changed, read before the first frame; the defaults
   /// when null.
@@ -119,6 +121,10 @@ class _DungeonApp extends StatelessWidget {
 
   /// Why [config] could not be read, if it could not.
   final String? configIssue;
+
+  /// A device for the view to borrow instead of opening one: what a test
+  /// with no GPU hands in.
+  final GraphicsDevice? device;
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +136,11 @@ class _DungeonApp extends StatelessWidget {
         DefaultMaterialLocalizations.delegate,
         DefaultWidgetsLocalizations.delegate,
       ],
-      home: _GameScreen(config: config, configIssue: configIssue),
+      home: _GameScreen(
+        config: config,
+        configIssue: configIssue,
+        device: device,
+      ),
     );
   }
 }
@@ -138,20 +148,22 @@ class _DungeonApp extends StatelessWidget {
 /// The crypt being played: the view, the HUD over it, the touch controls
 /// where there are no keys, and the menus.
 class _GameScreen extends StatefulWidget {
-  const _GameScreen({this.config, this.configIssue});
+  const _GameScreen({this.config, this.configIssue, this.device});
 
-  /// See [_DungeonApp.config].
+  /// See [DungeonApp.config].
   final GameSettings? config;
 
-  /// See [_DungeonApp.configIssue].
+  /// See [DungeonApp.configIssue].
   final String? configIssue;
+
+  /// See [DungeonApp.device].
+  final GraphicsDevice? device;
 
   @override
   State<_GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<_GameScreen>
-    with SingleTickerProviderStateMixin {
+class _GameScreenState extends State<_GameScreen> {
   /// Radians of view movement per unit of mouse motion.
   ///
   /// A setting, and settings belong to the application. `Player` takes it as a
@@ -205,7 +217,13 @@ class _GameScreenState extends State<_GameScreen>
   /// phases. The shooter is a plugin of it ([_shooter]) and steps in its
   /// `physics` phase; what this game does around a step is its own systems
   /// — see [_addSystems] for the order, which is the order `_step` had.
+  ///
+  /// The view's loop, made when its device opens with [_plugins] installed;
+  /// everything that reads it comes after [_engineReady].
   late final EngineLoop _loop;
+
+  /// The engine the view made, once its device is open.
+  Flutter3dEngine? _engine;
 
   /// The genre, installed into [_loop]: it steps whichever simulation the
   /// level up now has, and nothing here calls `sim.step` itself.
@@ -223,15 +241,6 @@ class _GameScreenState extends State<_GameScreen>
   /// Times the shooter's step alone, for `rp-06` — started just before
   /// `shooter.step` and stopped just after it.
   final Stopwatch _stepWatch = Stopwatch();
-
-  /// Nullable, because the device may never open.
-  ///
-  /// It used to be `late final`, assigned only on the success path of
-  /// [_openGraphics] — and `dispose` called it unconditionally. So a player
-  /// who met the renderer-failure panel, read it, and closed the screen got a
-  /// `LateInitializationError` thrown over the top of the real error. The
-  /// platformer met the same bug first, and this is its fix.
-  Ticker? _ticker;
 
   /// The level, once it has loaded. Null while it is loading or if it failed.
   /// The run: which level is up, what happened to it, and where next.
@@ -308,7 +317,14 @@ class _GameScreenState extends State<_GameScreen>
   bool _taughtFirstShot = false;
 
   final CameraNode _camera = CameraNode(name: 'player');
+
+  /// What the view draws before a level is up; each level's own scene
+  /// replaces it as the level arrives (`Flutter3dEngine.scene`).
+  final Scene _waiting = Scene(name: 'waiting');
   late final CameraView _view;
+
+  /// The view's renderer, once the weapons it draws over the crypt are
+  /// loaded: null until then, and on a device that never opened.
   Renderer? _renderer;
   Object? _initError;
 
@@ -338,6 +354,9 @@ class _GameScreenState extends State<_GameScreen>
   /// How long since the last frame, and how long since the first.
   final FrameClock _frames = FrameClock();
   int _steps = 0;
+
+  /// The loop's step when the frame began, so [_steps] counts the frame's.
+  int _stepAtFrame = 0;
 
   // Scratch vectors, reused every step. Allocating these per frame is the
   // easiest way to hand the collector work it does not need.
@@ -562,22 +581,41 @@ class _GameScreenState extends State<_GameScreen>
           ShooterActions.fire,
         );
     }
-    _loop = EngineLoop(
-      input: _input,
-      drainLook: _drainLook,
-      // What the crypt looks and sounds like, and what it says to a screen
-      // reader: view plugins hearing the shooter's events on the frame
-      // channel, after the frame's steps and before it is drawn. The scene
-      // the soundtrack plays through is asked for each event, since the
-      // speakers replace the silent scene once they open.
-      plugins: <Flutter3dPlugin>[
-        _shooter,
-        _reactions.plugin,
-        _soundtrack.plugin(scene: () => _shown ? _audio : _unheard),
-        SpokenEvents(cryptSpoken),
-      ],
-      registries: <PluginRegistry>[EntityKinds()],
+    // `P12`: the frame this game draws, pass by pass and draw by draw, for
+    // whichever renderer is open when somebody asks.
+    registerRenderExtensions(() => _renderer);
+
+    _settings = GameSettingsController(
+      settings: _config,
+      actions: controls,
+      file: _settingsFile,
+      apply: _applyConfig,
     );
+    _applyConfig(_config);
+  }
+
+  /// What the view installs into its loop: the shooter, and what the crypt
+  /// looks and sounds like, and what it says to a screen reader — view
+  /// plugins hearing the shooter's events on the frame channel, after the
+  /// frame's steps and before it is drawn. The scene the soundtrack plays
+  /// through is asked for each event, since the speakers replace the silent
+  /// scene once they open.
+  late final PluginSettings _plugins = PluginSettings(
+    plugins: <Flutter3dPlugin>[
+      _shooter,
+      _reactions.plugin,
+      _soundtrack.plugin(scene: () => _shown ? _audio : _unheard),
+      SpokenEvents(cryptSpoken),
+    ],
+    registries: <PluginRegistry>[EntityKinds()],
+  );
+
+  /// The view's device is open and its loop made: this game's half of the
+  /// loop goes in, and everything that hangs off the device is built.
+  void _engineReady(Flutter3dEngine engine) {
+    _engine = engine;
+    _loop = engine.loop;
+    _view = engine.view;
     _rewinding = _rewind.attach(_loop);
     // The monsters' animation markers are this game's event, published by
     // the strides it hangs on the actors (see `_beforeStep`).
@@ -599,58 +637,28 @@ class _GameScreenState extends State<_GameScreen>
     _addSystems();
     // `rp-02`: harmless where the VM service is off (a release build, or a
     // debug run nobody attaches to) — `registerExtension` just adds an
-    // entry nothing ever asks for.
+    // entry nothing ever asks for. Once the loop it rewinds exists.
     registerTimelineExtensions(
       _timeline,
       frameTimes: _frameTimes,
       bugReport: _remoteBugReport,
     );
-    // `P12`: the frame this game draws, pass by pass and draw by draw, for
-    // whichever renderer is open when somebody asks.
-    registerRenderExtensions(() => _renderer);
-
-    _view = CameraView(camera: _camera);
-
-    _settings = GameSettingsController(
-      settings: _config,
-      actions: controls,
-      file: _settingsFile,
-      apply: _applyConfig,
-    );
-    _applyConfig(_config);
-
-    unawaited(_openGraphics());
+    unawaited(_openGraphics(engine));
   }
 
-  /// Builds the device and everything that hangs off it.
+  /// Builds everything that hangs off the view's device.
   ///
-  /// Asynchronous only because loading the shader bundle is, since flutter_gpu
-  /// 3.47. Nothing else here waits for anything, and the order is the order it
-  /// ran in when `initState` did it directly — the ticker still starts after
-  /// the renderer exists, and the level still loads after the ticker.
+  /// Asynchronous because the weapon models are. The order is the order it
+  /// ran in before the view: the renderer is this game's once the weapons
+  /// are, and the level loads after that.
   ///
-  /// `build` is safe in the gap: it returns the panel whenever `_renderer` is
-  /// null, which is exactly the state this leaves behind until it finishes, and
-  /// which is also the state a failure leaves permanently.
-  Future<void> _openGraphics() async {
-    // The device first, because the weapon models and the fallback textures are
-    // uploaded through it. A failure here is the same failure as a missing
-    // shader bundle — `_renderer` stays null and `build` shows the panel — so
-    // there is nothing further to set up.
-    final GraphicsDevice device;
-    try {
-      // Which backend this is was decided at compile time by
-      // `src/backend.dart`. The size is ignored by a backend that sizes itself
-      // per frame, and is the canvas for one that does not.
-      device = await openDevice(width: kRenderWidth, height: kRenderHeight);
-    } catch (error) {
-      if (mounted) setState(() => _initError = error);
-      return;
-    }
-    if (!mounted) return;
-
-    // Awaited before the view exists, so the player is never handed a block
-    // that turns into a pistol a moment later.
+  /// `build` is safe in the gap: it shows the panel over the view whenever
+  /// `_renderer` is null, which is exactly the state this leaves behind until
+  /// it finishes, and which is also the state a failure leaves permanently.
+  Future<void> _openGraphics(Flutter3dEngine engine) async {
+    final device = engine.device;
+    // Awaited before the game is shown, so the player is never handed a
+    // block that turns into a pistol a moment later.
     final weapons = await dungeonWeaponModels(device);
     if (!mounted) return;
 
@@ -670,7 +678,7 @@ class _GameScreenState extends State<_GameScreen>
     // already been built.
     setState(() {
       try {
-        _renderer = Renderer.create(device: device);
+        _renderer = engine.renderer;
         _vision = ColorVisionLook(device);
       } catch (error) {
         _initError = error;
@@ -686,7 +694,6 @@ class _GameScreenState extends State<_GameScreen>
       ..renderSteps.addNode(_weaponView.plugin);
 
     _openRun(device);
-    _ticker = createTicker(_onTick)..start();
     unawaited(_openAudio());
     unawaited(_openElements(device));
     unawaited(_begin());
@@ -1248,7 +1255,6 @@ class _GameScreenState extends State<_GameScreen>
     unawaited(_soloud?.close());
     _settings.dispose();
     _keyboard.dispose();
-    _ticker?.dispose();
     _devices.close();
     super.dispose();
   }
@@ -1320,10 +1326,14 @@ class _GameScreenState extends State<_GameScreen>
     _system = Accommodations.of(context);
   }
 
-  void _onTick(Duration _) {
-    // The ticker's argument is the frame's scheduled time, not the present;
-    // `FrameClock` says why the wall is measured instead.
-    final dt = _frames.nextFrameSeconds();
+  /// Before the view steps the loop: the pad read, the pause decided and a
+  /// skipped cutscene run, so the frame that reads a press is the frame it
+  /// acts in.
+  void _beforeFrame(EngineFrame frame) {
+    // The seconds the view hands the loop this frame; the wall clock beside
+    // it only for the frame rate on the HUD and the fog's alternation.
+    final dt = frame.seconds;
+    _frames.nextFrameSeconds();
     if (_fogAlternates) {
       final phase = (_frames.elapsedSeconds / 2.0).floor().isEven;
       if (phase != _fogOn) _fogOn = phase;
@@ -1386,14 +1396,21 @@ class _GameScreenState extends State<_GameScreen>
       _skipCutscene();
     }
     _skipAsked = false;
-    // The steps, then the frame's phases — the elements, the visuals, the
-    // photo camera, the overlays; see [_addSystems].
-    _steps = _loop.frame(dt);
+    // The view runs the steps next, then the frame's phases — the elements,
+    // the visuals, the photo camera, the overlays; see [_addSystems].
+    _stepAtFrame = _loop.step;
+  }
+
+  /// After the view has stepped the loop and before it draws: how the
+  /// machine kept up, the camera placed, and the HUD told.
+  void _afterFrame(EngineFrame frame) {
+    _steps = _loop.step - _stepAtFrame;
     _pace.note(
       dropped: _loop.lostSteps,
-      dt: dt,
+      dt: frame.seconds,
       stepSeconds: _loop.stepSeconds,
     );
+    _placeCamera();
     // Not while a photo is drawn: a rebuild draws a frame on the renderer
     // the tiles are drawn on — see `capturePhoto`.
     if (!_photo.isBusy) setState(() {});
@@ -1421,7 +1438,7 @@ class _GameScreenState extends State<_GameScreen>
   ///
   /// Once a frame, after the steps, in the frame phases: the elements and
   /// the visuals in `animate`, the photo camera in `camera`, the overlays in
-  /// `render`. These were the lines after `advance` in [_onTick], and each
+  /// `render`. These were the lines after `advance` in the frame, and each
   /// reads the world the steps left and changes none of it, so their order
   /// among themselves is the phases' and not the old line order.
   void _addSystems() {
@@ -1742,8 +1759,171 @@ class _GameScreenState extends State<_GameScreen>
     _smoothedPosition.push(body.position);
   }
 
+  /// Whether the crypt is being played: a level up and the player in it,
+  /// which is when the keys and the pointer are the game's.
+  bool _inGame = false;
+
   @override
   Widget build(BuildContext context) {
+    final loaded = _loaded;
+    final body = _body;
+    final playing =
+        _renderer != null &&
+        _runOrNull?.state is RunPlaying<LevelReady> &&
+        loaded != null &&
+        body != null;
+    _inGame = playing;
+    // The level up is the scene drawn; between levels, nothing — a scene the
+    // run has let go is not one to draw from.
+    _engine?.scene = playing ? loaded.scene : _waiting;
+    final RenderSettings Function()? settings = playing
+        ? () => _renderSettings(loaded, body)
+        : null;
+    // Kept for the photo, which draws the same frame larger.
+    _frameSettings = settings;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Focus(
+        focusNode: _keyboard,
+        autofocus: true,
+        onKeyEvent: (_, KeyEvent event) => _onKey(event),
+        child: Listener(
+          // Wherever the pointer can be captured, which now includes a
+          // desktop browser: `_playing.capturesPointer` asks the capture
+          // backend rather than a list of platforms. The pointer reaches here
+          // on the web because the platform view holding the frame is
+          // `pointer-events: none` — see `WebGlDevice.present`, which sets it
+          // for this reason.
+          //
+          // **The capture must stay inside this handler.** A browser refuses
+          // `requestPointerLock` without a user gesture behind it, and this
+          // press is the gesture; asking after an `await` on anything slow is
+          // asking outside it.
+          onPointerDown: (_) {
+            if (!_inGame) return;
+            _keyboard.requestFocus();
+            if (!_playing.capturesPointer) return;
+            if (_devices.isCaptured) {
+              _devices.pressPointer(ShooterActions.fire);
+              _pointerFiring = true;
+            } else {
+              _devices.captureMouse();
+            }
+          },
+          onPointerUp: (_) {
+            if (!_inGame || !_playing.capturesPointer) return;
+            _devices.releasePointer(ShooterActions.fire);
+            _pointerFiring = false;
+          },
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              Flutter3dView(
+                scene: _waiting,
+                camera: _camera,
+                device: DeviceSettings(
+                  device: widget.device,
+                  // The canvas of a backend that does not size itself per
+                  // frame; the layout's size everywhere else.
+                  canvasSize: fixedResolution
+                      ? const CanvasSize.fixed(kRenderWidth, kRenderHeight)
+                      : const CanvasSize.layout(),
+                ),
+                // No origin shift: a crypt is a few hundred metres across,
+                // and a recorded run moves no body the run did not.
+                loop: LoopSettings(
+                  input: _input,
+                  drainLook: _drainLook,
+                  originShift: null,
+                ),
+                plugins: _plugins,
+                view: ViewSettings(
+                  settings: settings?.call() ?? const RenderSettings(),
+                  errorBuilder: (BuildContext context, failure) =>
+                      RendererFailure(error: failure.error),
+                ),
+                onCreated: _engineReady,
+                onBeforeFrame: _beforeFrame,
+                onFrame: _afterFrame,
+              ),
+              _screen(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What the crypt is drawn with while [loaded] is up and [body] is the
+  /// player's.
+  RenderSettings _renderSettings(
+    LoadedLevel loaded,
+    CharacterController body,
+  ) => RenderSettings(
+      // The player's colour vision, from the settings panel: a
+      // correction for what their eyes run together; in photo
+      // mode the filter over it, except while the picture itself
+      // is drawn, which puts the filter on its own.
+      look: _photoLook(
+        _vision?.of(_config) ?? const LookSettings(),
+      ),
+      // The high-contrast look, from the settings panel's switch
+      // or, until the player touches it, the system's own.
+      highContrast: highContrastOf(_config, _system),
+      // Off, and no longer for either of the reasons written here
+      // before. Rough stone stopped being the problem when the
+      // surface buffer began carrying perceptual roughness in its
+      // blue channel and `reflections.frag` started fading the
+      // march out over it. The hit test stopped being one too: it
+      // measured `thickness` in window depth, which is not a
+      // distance — a few centimetres of stone near the camera and
+      // metres across the room, so a ray passing well behind a
+      // distant wall counted as landing on it and painted a
+      // highlight through solid rock. That is fixed; the march now
+      // asks how far behind in metres. See `ReflectionSettings`.
+      //
+      // What keeps it off here is a cost rather than a defect. SSR
+      // needs the surface buffer, and attaching it turns MSAA off
+      // for the whole scene pass, so the crypt would trade the
+      // antialiasing of every edge in the frame for a wet look on
+      // the floor. That is a decision about how the crypt should
+      // look, and nothing has drawn one with it on to judge.
+      reflections: const ReflectionSettings(),
+      // A level's own decals and mirrors, when it placed any —
+      // the cistern's still water. Each costs a pass, so only
+      // where the document asks for one.
+      decals: DecalSettings(enabled: loaded.wantsDecals),
+      planarReflections: PlanarReflectionSettings(
+        enabled: loaded.reflectors.isNotEmpty,
+      ),
+      // From the document, held at its density at the eye and
+      // lying thicker on the floor — see `cryptFog`. A crypt
+      // without fog is a crypt with a visible far wall, and the
+      // far wall is the thing an author least wants seen.
+      fog: cryptFog(
+        loaded.level,
+        eye: body.halfExtents.y + _eyeOffset,
+        on: _fogOn,
+      ),
+      // Metered from the frame, which a crypt lit by torches is
+      // the case for: a room with a torch in view is exposed to
+      // the torchlit walls, and a corridor with none in view
+      // brightens until it can be seen, the way eyes do. The
+      // engine's default rates — a slow climb into the dark, a
+      // quick fall back into the light.
+      autoExposure: const AutoExposureSettings(enabled: true),
+      // The sensor: while the power-up lasts, whatever walks
+      // behind a wall is drawn through it as a silhouette. The
+      // actors are on their own layer for exactly this, and a
+      // mask of zero — the default — draws nothing extra.
+      xray: _inventory.hasSensor
+          ? const XraySettings(layerMask: DungeonLayers.actors)
+          : const XraySettings(),
+    );
+
+  /// What is shown over the view: the panel until the renderer and the run
+  /// exist, then the run's own screen.
+  Widget _screen() {
     // **`bloc: null` does not mean "wait".** It means "find one in the tree",
     // and nothing above this ever provides a `RunCubit` — it is owned by this
     // State. So every build before the renderer started threw
@@ -1810,10 +1990,8 @@ class _GameScreenState extends State<_GameScreen>
   /// reason it always did — the null checks here are what promote `_renderer`,
   /// `loaded` and `body` for the rest of the method.
   Widget _game(RunStatus<LevelReady> run) {
-    final renderer = _renderer;
     final loaded = _loaded;
     final body = _body;
-    if (renderer == null) return RendererFailure(error: _initError);
 
     if (run is RunFailed<LevelReady>) {
       // **The way out, which this screen had not been given.** Of the three
@@ -1834,382 +2012,282 @@ class _GameScreenState extends State<_GameScreen>
       return const LoadingScreen();
     }
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Focus(
-        focusNode: _keyboard,
-        autofocus: true,
-        onKeyEvent: (_, KeyEvent event) {
-          // Photo mode before the settings: Escape there means "back to the
-          // crypt", and the panel would take it as "open me".
-          if (event is KeyDownEvent &&
-              !_settings.value.isOpen &&
-              !_photo.isBusy &&
-              (event.logicalKey == LogicalKeyboardKey.keyP ||
-                  (_photo.isActive &&
-                      event.logicalKey == LogicalKeyboardKey.escape))) {
-            _togglePhoto();
-            return KeyEventResult.handled;
-          }
-          final photoSays = _photo.key(
-            event,
-            onCapture: (int scale) => unawaited(_takePhoto(scale)),
-          );
-          if (photoSays != null) {
-            setState(() {});
-            return photoSays;
-          }
-          // The settings get the key first — the rebinding, Escape, and the
-          // panel keeping the keys while it is open. See `settingsKeys` for why
-          // that is the order.
-          final settingsSay = settingsKeys(
-            event,
-            _settings,
-            opening: _openSettings,
-          );
-          if (settingsSay != null) return settingsSay;
-          // **R**, because a dead player pressing keys is looking for a way
-          // back into the game rather than into a menu. This was the whole of
-          // what was missing: dying printed a word and left the only exit as
-          // closing the application.
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.keyR &&
-              _runIsOver) {
-            unawaited(_run.restart());
-            return KeyEventResult.handled;
-          }
-          // N, out of the sanctum: on into the depths, levels nobody built,
-          // each made from its seed as it is reached — see `Depths`.
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.keyN &&
-              _crawlIsOut) {
-            _run.run.depthsFrom = _depthsSeed;
-            unawaited(_run.run.load(Depths.first(_depthsSeed)));
-            return KeyEventResult.handled;
-          }
-          // G toggles the fog in place. A before-and-after has to come from
-          // one process at one camera position, which is exactly what the
-          // measurement I threw away did not have.
-          //
-          // **G rather than F, which is where this used to be.** The default
-          // bindings put `use` on both E *and* F, and this branch does not
-          // report the key as handled — so a player who reached for F to open
-          // a door opened it and turned the level's fog off at the same time,
-          // and the far wall the fog exists to hide appeared and disappeared
-          // with every doorway. G is bound to nothing in the table and is not
-          // a weapon slot, so a measurement toggle is only ever a measurement
-          // toggle.
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.keyG) {
-            setState(() => _fogOn = !_fogOn);
-            return KeyEventResult.handled;
-          }
-          // B shows what every monster running a behaviour tree has decided:
-          // its path through the tree over its head and where it is going,
-          // and the same in words in the corner. Reads the boards and
-          // writes nothing, so a run watched with it on is the same run.
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.keyB) {
-            setState(() => _treesOn = !_treesOn);
-            return KeyEventResult.handled;
-          }
-          // M shows the map the run has drawn so far. The game keeps running
-          // underneath, as it did in the games this one is drawn from: a map
-          // that pauses the fight is a menu, and this is not one.
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.keyM) {
-            setState(() => _mapOn = !_mapOn);
-            return KeyEventResult.handled;
-          }
-          return _devices.handleKeyEvent(event);
-        },
-        child: Listener(
-          // Wherever the pointer can be captured, which now includes a desktop
-          // browser: `_playing.capturesPointer` asks the capture backend rather
-          // than a list of platforms. The pointer reaches here on the web
-          // because the platform view holding the frame is `pointer-events:
-          // none` — see `WebGlDevice.present`, which sets it for this reason.
-          //
-          // **The capture must stay inside this handler.** A browser refuses
-          // `requestPointerLock` without a user gesture behind it, and this
-          // press is the gesture; asking after an `await` on anything slow is
-          // asking outside it.
-          onPointerDown: (_) {
-            _keyboard.requestFocus();
-            if (!_playing.capturesPointer) return;
-            if (_devices.isCaptured) {
-              _devices.pressPointer(ShooterActions.fire);
-              _pointerFiring = true;
-            } else {
-              _devices.captureMouse();
-            }
-          },
-          onPointerUp: (_) {
-            if (!_playing.capturesPointer) return;
-            _devices.releasePointer(ShooterActions.fire);
-            _pointerFiring = false;
-          },
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              SceneSurface(
-                renderer: renderer,
-                scene: loaded.scene,
-                view: _view,
-                onBeforeDraw: _placeCamera,
-                // Kept for the photo, which draws the same frame larger.
-                settings: _frameSettings = () => RenderSettings(
-                  // The player's colour vision, from the settings panel: a
-                  // correction for what their eyes run together; in photo
-                  // mode the filter over it, except while the picture itself
-                  // is drawn, which puts the filter on its own.
-                  look: _photoLook(
-                    _vision?.of(_config) ?? const LookSettings(),
-                  ),
-                  // The high-contrast look, from the settings panel's switch
-                  // or, until the player touches it, the system's own.
-                  highContrast: highContrastOf(_config, _system),
-                  // Off, and no longer for either of the reasons written here
-                  // before. Rough stone stopped being the problem when the
-                  // surface buffer began carrying perceptual roughness in its
-                  // blue channel and `reflections.frag` started fading the
-                  // march out over it. The hit test stopped being one too: it
-                  // measured `thickness` in window depth, which is not a
-                  // distance — a few centimetres of stone near the camera and
-                  // metres across the room, so a ray passing well behind a
-                  // distant wall counted as landing on it and painted a
-                  // highlight through solid rock. That is fixed; the march now
-                  // asks how far behind in metres. See `ReflectionSettings`.
-                  //
-                  // What keeps it off here is a cost rather than a defect. SSR
-                  // needs the surface buffer, and attaching it turns MSAA off
-                  // for the whole scene pass, so the crypt would trade the
-                  // antialiasing of every edge in the frame for a wet look on
-                  // the floor. That is a decision about how the crypt should
-                  // look, and nothing has drawn one with it on to judge.
-                  reflections: const ReflectionSettings(),
-                  // A level's own decals and mirrors, when it placed any —
-                  // the cistern's still water. Each costs a pass, so only
-                  // where the document asks for one.
-                  decals: DecalSettings(enabled: loaded.wantsDecals),
-                  planarReflections: PlanarReflectionSettings(
-                    enabled: loaded.reflectors.isNotEmpty,
-                  ),
-                  // From the document, held at its density at the eye and
-                  // lying thicker on the floor — see `cryptFog`. A crypt
-                  // without fog is a crypt with a visible far wall, and the
-                  // far wall is the thing an author least wants seen.
-                  fog: cryptFog(
-                    loaded.level,
-                    eye: body.halfExtents.y + _eyeOffset,
-                    on: _fogOn,
-                  ),
-                  // Metered from the frame, which a crypt lit by torches is
-                  // the case for: a room with a torch in view is exposed to
-                  // the torchlit walls, and a corridor with none in view
-                  // brightens until it can be seen, the way eyes do. The
-                  // engine's default rates — a slow climb into the dark, a
-                  // quick fall back into the light.
-                  autoExposure: const AutoExposureSettings(enabled: true),
-                  // The sensor: while the power-up lasts, whatever walks
-                  // behind a wall is drawn through it as a silhouette. The
-                  // actors are on their own layer for exactly this, and a
-                  // mask of zero — the default — draws nothing extra.
-                  xray: _inventory.hasSensor
-                      ? const XraySettings(layerMask: DungeonLayers.actors)
-                      : const XraySettings(),
-                ),
-                presentFrame: presentFrame,
-              ),
-              // Hold to fire and drag to aim, which is what a captured pointer
-              // already does at once — so the two are the same gesture here
-              // rather than two that fight over the button.
-              //
-              // **On a phone it aims and does not fire.** A finger dragging to
-              // look is the same gesture as a mouse dragging to look, but a
-              // mouse has a second button and a thumb does not: firing on every
-              // drag would empty the weapon every time the player turned round.
-              // So a touch build gets a trigger of its own, below.
-              if (_playing.usesDragLook)
-                Positioned.fill(
-                  child: Listener(
-                    behavior: HitTestBehavior.opaque,
-                    onPointerDown: (_) {
-                      _keyboard.requestFocus();
-                      _dragLook.begin();
-                      if (!_playing.touch) {
-                        _devices.pressPointer(ShooterActions.fire);
-                        _pointerFiring = true;
-                      }
-                    },
-                    onPointerMove: (PointerMoveEvent event) =>
-                        _dragLook.moved(event.delta),
-                    onPointerUp: (_) {
-                      _dragLook.end();
-                      if (!_playing.touch) {
-                        _devices.releasePointer(ShooterActions.fire);
-                        _pointerFiring = false;
-                      }
-                    },
-                    onPointerCancel: (_) {
-                      _dragLook.end();
-                      if (!_playing.touch) {
-                        _devices.releasePointer(ShooterActions.fire);
-                        _pointerFiring = false;
-                      }
-                    },
-                  ),
-                ),
-              // Above the drag layer, so a thumb on a control is not also a
-              // turn of the view.
-              //
-              // **`TouchCrypt` rather than a bare stick and row.** The shared
-              // layout offered this game two buttons, which was three quarters
-              // of its arsenal and the whole of its automap out of reach on a
-              // phone; the file it moved to says why six controls of four
-              // different kinds needed a layout of their own.
-              if (_playing.touch)
-                TouchCrypt(
-                  state: _input,
-                  arsenal: _arsenal,
-                  mapOn: _mapOn,
-                  onMap: () => setState(() => _mapOn = !_mapOn),
-                ),
-              // Above the stick in turn, and only once the run is over: R and
-              // a pad's Start were the whole of the way back in, and a phone
-              // has neither. Over the stick because the stick is what a thumb
-              // would land on otherwise, and a dead body does not walk.
-              if (_playing.touch && _runIsOver)
-                TapToRestart(onRestart: () => unawaited(_run.restart())),
-              SettingsOverlay(
-                settings: _settings,
-                sections: SettingsSection.standard(
-                  // Only the sliders this game's own sounds can be heard
-                  // through. `busesIn` reads the bank, so a soundtrack
-                  // arriving one day brings its slider with it.
-                  buses: busesIn(Sounds.all),
-                  padConnected: _pad.isConnected,
-                  // The map's own section: every action the shooter
-                  // declares, crouch and reload among them, and what a
-                  // rebind took.
-                  defaultActions: shooterActionMap,
-                  // **This game had no credits screen at all**, and did not
-                  // need one until the monsters arrived: everything else in
-                  // it is generated by a script in `tool/`.
-                  credits: CreditsSection(credits: credits.models),
-                  // What the HUD's colours mean, each one the player can
-                  // move.
-                  colors: dungeonColours,
-                  // Cloud saves and sending runs, both off until answered.
-                  privacy: _cloud.consents,
-                ),
-                opening: _openSettings,
-              ),
-              if (_photo.isActive) PhotoBar(mode: _photo),
-              if (!_photo.isActive)
-                Hud(
-                  // Nothing to capture in a browser, so nothing to prompt for.
-                  captured: !_playing.capturesPointer || _devices.isCaptured,
-                  fps: _frames.fps,
-                  steps: _steps,
-                  dropped: _loop.lostSteps,
-                  behind: _pace.isBehind,
-                  voices: _audio.voiceCount,
-                  particles: _particles.aliveCount,
-                  position: body.position,
-                  grounded: body.isGrounded,
-                  weapon: _arsenal.current,
-
-                  hitFlash: _effects.hitFlash,
-                  painFlash: _effects.painFlash,
-                  health: _playerHealth,
-                  kills: _run.run.crawl.kills,
-                  monstersLeft: _actors?.aliveCount ?? 0,
-                  message: _effects.message,
-                  messageOpacity: (_effects.messageFor / 0.6).clamp(0.0, 1.0),
-                  keys: _inventory.keys,
-                  armor: _playerHealth.armor,
-                  ammo: _arsenal.currentAmmo,
-                  pouches: <AmmoType, int>{
-                    for (final type in _arsenal.carrying)
-                      if (type != AmmoType.none) type: _arsenal.ammoOf(type),
-                  },
-                  powers: _inventory.powers,
-                  keyColours: <String, Color>{
-                    for (final key in _inventory.keys)
-                      key: dungeonColours.colorOf(
-                        'key.$key',
-                        _config,
-                        fallback: keyPipColours[key] ?? Colors.white70,
-                      ),
-                  },
-                ),
-              if (_sim?.cutscene case final Cutscene cutscene)
-                CutsceneOverlay(
-                  fade: _viewOf(
-                    cutscene,
-                  ).fadeOf(cutscene.player, alpha: _loop.alpha),
-                  subtitle: _viewOf(cutscene).subtitleOf(cutscene.player),
-                  skipHint: _playing.touch ? 'Skip' : 'Space to skip',
-                  onSkip: () => _skipAsked = true,
-                ),
-              if (_treesOn && _actors != null)
-                Positioned(
-                  left: 12,
-                  top: 96,
-                  child: IgnorePointer(
-                    child: Text(
-                      BehaviorOverlay(_actors!).describe().join('\n'),
-                      key: const ValueKey<String>('behaviour-overlay'),
-                      style: const TextStyle(
-                        color: Color(0xFFFFD27A),
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ),
-                ),
-              if (_mapOn && _sim?.automap != null && _player != null)
-                Positioned.fill(
-                  child: Padding(
-                    padding: const EdgeInsets.all(48.0),
-                    child: AutomapView(
-                      automap: _sim!.automap!,
-                      position: body.position,
-                      yaw: _player!.yaw,
-                    ),
-                  ),
-                ),
-              // The end of the *game*, not of a level: the sanctum is the one
-              // with nowhere to go next, which the document says and this
-              // widget must not guess at.
-              //
-              // **This was three seconds of `You are out.` over a corridor.**
-              // Five levels of crypt, and the reward was a caption that faded
-              // and left the crosshair up on a level with nothing left in it.
-              //
-              // Last in the stack, because this game draws its HUD and its map
-              // after its settings panel, and a sheet placed anywhere earlier
-              // would have the crosshair, the ammunition count and possibly a
-              // map over it. `IgnorePointer` for the same reason the
-              // platformer's `Ending` is inside one: the tap layer that starts
-              // the crawl again is underneath, and a scroll view covering the
-              // screen would swallow the tap.
-              if (_crawlIsOut)
-                IgnorePointer(
-                  child: CryptEnding(
-                    kills: _run.run.crawl.kills,
-                    seconds: _run.run.crawl.seconds,
-                    levels: _run.run.crawl.levels,
-                    bestStreak: _run.run.crawl.bestStreak,
-                    touch: _playing.touch,
-                  ),
-                ),
-            ],
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        // Hold to fire and drag to aim, which is what a captured pointer
+        // already does at once — so the two are the same gesture here
+        // rather than two that fight over the button.
+        //
+        // **On a phone it aims and does not fire.** A finger dragging to
+        // look is the same gesture as a mouse dragging to look, but a
+        // mouse has a second button and a thumb does not: firing on every
+        // drag would empty the weapon every time the player turned round.
+        // So a touch build gets a trigger of its own, below.
+        if (_playing.usesDragLook)
+          Positioned.fill(
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (_) {
+                _keyboard.requestFocus();
+                _dragLook.begin();
+                if (!_playing.touch) {
+                  _devices.pressPointer(ShooterActions.fire);
+                  _pointerFiring = true;
+                }
+              },
+              onPointerMove: (PointerMoveEvent event) =>
+                  _dragLook.moved(event.delta),
+              onPointerUp: (_) {
+                _dragLook.end();
+                if (!_playing.touch) {
+                  _devices.releasePointer(ShooterActions.fire);
+                  _pointerFiring = false;
+                }
+              },
+              onPointerCancel: (_) {
+                _dragLook.end();
+                if (!_playing.touch) {
+                  _devices.releasePointer(ShooterActions.fire);
+                  _pointerFiring = false;
+                }
+              },
+            ),
           ),
+        // Above the drag layer, so a thumb on a control is not also a
+        // turn of the view.
+        //
+        // **`TouchCrypt` rather than a bare stick and row.** The shared
+        // layout offered this game two buttons, which was three quarters
+        // of its arsenal and the whole of its automap out of reach on a
+        // phone; the file it moved to says why six controls of four
+        // different kinds needed a layout of their own.
+        if (_playing.touch)
+          TouchCrypt(
+            state: _input,
+            arsenal: _arsenal,
+            mapOn: _mapOn,
+            onMap: () => setState(() => _mapOn = !_mapOn),
+          ),
+        // Above the stick in turn, and only once the run is over: R and
+        // a pad's Start were the whole of the way back in, and a phone
+        // has neither. Over the stick because the stick is what a thumb
+        // would land on otherwise, and a dead body does not walk.
+        if (_playing.touch && _runIsOver)
+          TapToRestart(onRestart: () => unawaited(_run.restart())),
+        SettingsOverlay(
+          settings: _settings,
+          sections: SettingsSection.standard(
+            // Only the sliders this game's own sounds can be heard
+            // through. `busesIn` reads the bank, so a soundtrack
+            // arriving one day brings its slider with it.
+            buses: busesIn(Sounds.all),
+            padConnected: _pad.isConnected,
+            // The map's own section: every action the shooter
+            // declares, crouch and reload among them, and what a
+            // rebind took.
+            defaultActions: shooterActionMap,
+            // **This game had no credits screen at all**, and did not
+            // need one until the monsters arrived: everything else in
+            // it is generated by a script in `tool/`.
+            credits: CreditsSection(credits: credits.models),
+            // What the HUD's colours mean, each one the player can
+            // move.
+            colors: dungeonColours,
+            // Cloud saves and sending runs, both off until answered.
+            privacy: _cloud.consents,
+          ),
+          opening: _openSettings,
         ),
-      ),
+        if (_photo.isActive) PhotoBar(mode: _photo),
+        if (!_photo.isActive)
+          Hud(
+            // Nothing to capture in a browser, so nothing to prompt for.
+            captured: !_playing.capturesPointer || _devices.isCaptured,
+            fps: _frames.fps,
+            steps: _steps,
+            dropped: _loop.lostSteps,
+            behind: _pace.isBehind,
+            voices: _audio.voiceCount,
+            particles: _particles.aliveCount,
+            position: body.position,
+            grounded: body.isGrounded,
+            weapon: _arsenal.current,
+
+            hitFlash: _effects.hitFlash,
+            painFlash: _effects.painFlash,
+            health: _playerHealth,
+            kills: _run.run.crawl.kills,
+            monstersLeft: _actors?.aliveCount ?? 0,
+            message: _effects.message,
+            messageOpacity: (_effects.messageFor / 0.6).clamp(0.0, 1.0),
+            keys: _inventory.keys,
+            armor: _playerHealth.armor,
+            ammo: _arsenal.currentAmmo,
+            pouches: <AmmoType, int>{
+              for (final type in _arsenal.carrying)
+                if (type != AmmoType.none) type: _arsenal.ammoOf(type),
+            },
+            powers: _inventory.powers,
+            keyColours: <String, Color>{
+              for (final key in _inventory.keys)
+                key: dungeonColours.colorOf(
+                  'key.$key',
+                  _config,
+                  fallback: keyPipColours[key] ?? Colors.white70,
+                ),
+            },
+          ),
+        if (_sim?.cutscene case final Cutscene cutscene)
+          CutsceneOverlay(
+            fade: _viewOf(
+              cutscene,
+            ).fadeOf(cutscene.player, alpha: _loop.alpha),
+            subtitle: _viewOf(cutscene).subtitleOf(cutscene.player),
+            skipHint: _playing.touch ? 'Skip' : 'Space to skip',
+            onSkip: () => _skipAsked = true,
+          ),
+        if (_treesOn && _actors != null)
+          Positioned(
+            left: 12,
+            top: 96,
+            child: IgnorePointer(
+              child: Text(
+                BehaviorOverlay(_actors!).describe().join('\n'),
+                key: const ValueKey<String>('behaviour-overlay'),
+                style: const TextStyle(
+                  color: Color(0xFFFFD27A),
+                  fontSize: 12,
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
+          ),
+        if (_mapOn && _sim?.automap != null && _player != null)
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.all(48.0),
+              child: AutomapView(
+                automap: _sim!.automap!,
+                position: body.position,
+                yaw: _player!.yaw,
+              ),
+            ),
+          ),
+        // The end of the *game*, not of a level: the sanctum is the one
+        // with nowhere to go next, which the document says and this
+        // widget must not guess at.
+        //
+        // **This was three seconds of `You are out.` over a corridor.**
+        // Five levels of crypt, and the reward was a caption that faded
+        // and left the crosshair up on a level with nothing left in it.
+        //
+        // Last in the stack, because this game draws its HUD and its map
+        // after its settings panel, and a sheet placed anywhere earlier
+        // would have the crosshair, the ammunition count and possibly a
+        // map over it. `IgnorePointer` for the same reason the
+        // platformer's `Ending` is inside one: the tap layer that starts
+        // the crawl again is underneath, and a scroll view covering the
+        // screen would swallow the tap.
+        if (_crawlIsOut)
+          IgnorePointer(
+            child: CryptEnding(
+              kills: _run.run.crawl.kills,
+              seconds: _run.run.crawl.seconds,
+              levels: _run.run.crawl.levels,
+              bestStreak: _run.run.crawl.bestStreak,
+              touch: _playing.touch,
+            ),
+          ),
+      ],
     );
+  }
+
+  /// A key while the crypt is being played; ignored while it is not.
+  KeyEventResult _onKey(KeyEvent event) {
+    if (!_inGame) return KeyEventResult.ignored;
+    // Photo mode before the settings: Escape there means "back to the
+    // crypt", and the panel would take it as "open me".
+    if (event is KeyDownEvent &&
+        !_settings.value.isOpen &&
+        !_photo.isBusy &&
+        (event.logicalKey == LogicalKeyboardKey.keyP ||
+            (_photo.isActive &&
+                event.logicalKey == LogicalKeyboardKey.escape))) {
+      _togglePhoto();
+      return KeyEventResult.handled;
+    }
+    final photoSays = _photo.key(
+      event,
+      onCapture: (int scale) => unawaited(_takePhoto(scale)),
+    );
+    if (photoSays != null) {
+      setState(() {});
+      return photoSays;
+    }
+    // The settings get the key first — the rebinding, Escape, and the
+    // panel keeping the keys while it is open. See `settingsKeys` for why
+    // that is the order.
+    final settingsSay = settingsKeys(
+      event,
+      _settings,
+      opening: _openSettings,
+    );
+    if (settingsSay != null) return settingsSay;
+    // **R**, because a dead player pressing keys is looking for a way
+    // back into the game rather than into a menu. This was the whole of
+    // what was missing: dying printed a word and left the only exit as
+    // closing the application.
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyR &&
+        _runIsOver) {
+      unawaited(_run.restart());
+      return KeyEventResult.handled;
+    }
+    // N, out of the sanctum: on into the depths, levels nobody built,
+    // each made from its seed as it is reached — see `Depths`.
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyN &&
+        _crawlIsOut) {
+      _run.run.depthsFrom = _depthsSeed;
+      unawaited(_run.run.load(Depths.first(_depthsSeed)));
+      return KeyEventResult.handled;
+    }
+    // G toggles the fog in place. A before-and-after has to come from
+    // one process at one camera position, which is exactly what the
+    // measurement I threw away did not have.
+    //
+    // **G rather than F, which is where this used to be.** The default
+    // bindings put `use` on both E *and* F, and this branch does not
+    // report the key as handled — so a player who reached for F to open
+    // a door opened it and turned the level's fog off at the same time,
+    // and the far wall the fog exists to hide appeared and disappeared
+    // with every doorway. G is bound to nothing in the table and is not
+    // a weapon slot, so a measurement toggle is only ever a measurement
+    // toggle.
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyG) {
+      setState(() => _fogOn = !_fogOn);
+      return KeyEventResult.handled;
+    }
+    // B shows what every monster running a behaviour tree has decided:
+    // its path through the tree over its head and where it is going,
+    // and the same in words in the corner. Reads the boards and
+    // writes nothing, so a run watched with it on is the same run.
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyB) {
+      setState(() => _treesOn = !_treesOn);
+      return KeyEventResult.handled;
+    }
+    // M shows the map the run has drawn so far. The game keeps running
+    // underneath, as it did in the games this one is drawn from: a map
+    // that pauses the fight is a menu, and this is not one.
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyM) {
+      setState(() => _mapOn = !_mapOn);
+      return KeyEventResult.handled;
+    }
+    return _devices.handleKeyEvent(event);
   }
 
   /// Whether the steps being run are a skipped cutscene's: stepped, and not
