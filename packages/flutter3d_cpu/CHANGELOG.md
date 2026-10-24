@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Two frames' disagreement is a picture.** `differenceImage(a, b)`
+  paints in red every pixel `compareFrames` counts as differing, as
+  bright as its distance, over the first frame in dim grey: where a
+  parity report's GPU and software frames disagree, not only how much.
 - **The software device draws what the shaders gained.** Each lamp's
   shadow row (its share of a tile, bias, normal offset and radius), an
   area light's shadow and a colour slot's linear flags read as the GPU
