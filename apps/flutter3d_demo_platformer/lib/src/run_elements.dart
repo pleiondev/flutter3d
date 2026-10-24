@@ -55,7 +55,7 @@ final class RunPool {
     required this.density,
   });
 
-  /// The hazard's name in the level, which the dressing names it by.
+  /// The hazard's name in the level: the one its dressing is said on.
   final String name;
 
   /// The core's liquid.
@@ -146,15 +146,16 @@ final class RunElements {
     return taken;
   }
 
-  /// The elements of [level] — what its [Dressing] names, in the pits its
-  /// [mechanisms] put there — or null for a level dressed in nothing.
+  /// The elements of [level] — what its hazards and its braziers say
+  /// ([Dressing.of]), in the pits its [mechanisms] put there — or null for a
+  /// level dressed in nothing.
   /// [runner] is who wades and burns.
   static RunElements? build(
     Level level,
     MechanismWorld mechanisms,
     Runner runner,
   ) {
-    final dressing = Dressing.of(level.name);
+    final dressing = Dressing.of(level);
     if (dressing.isEmpty) return null;
     final elements = RunElements._(NativeWorld(), runner)
       .._stage(level, mechanisms, dressing);

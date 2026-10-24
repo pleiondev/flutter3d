@@ -333,7 +333,14 @@
       "type": "hazard",
       "name": "the shallow pour",
       "at": [0.0, -1.25, 48.0],
-      "props": {"size": [44.0, 2.5, 16.0], "damage": 30.0},
+      "props": {
+        "size": [44.0, 2.5, 16.0],
+        "damage": 30.0,
+        "liquid": "molten",
+        "surface": -2.44,
+        "pours": [{"at": [9.0, 39.2], "rate": 0.04, "culvert": 0.3, "width": 1.0}],
+        "coals": [[-19.0, -2.5, 43.0], [19.0, -2.5, 53.0], [-8.5, -2.5, 54.0]]
+      },
       "id": "b66ba0a0"
     },
     {
@@ -550,7 +557,14 @@
       "type": "hazard",
       "name": "the tap hole",
       "at": [0.0, -3.0, 113.0],
-      "props": {"size": [44.0, 6.0, 18.0], "instant": true},
+      "props": {
+        "size": [44.0, 6.0, 18.0],
+        "instant": true,
+        "liquid": "molten",
+        "surface": -5.7,
+        "pours": [{"at": [-9.0, 103.2], "rate": 0.04, "culvert": 0.3, "width": 1.0}],
+        "coals": [[-17.0, -6.0, 110.0], [8.0, -6.0, 116.0], [18.0, -6.0, 106.0]]
+      },
       "id": "6d3a0338"
     },
     {
