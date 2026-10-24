@@ -175,6 +175,10 @@ final class _MountHost implements _SceneHost {
   @override
   Size? get viewSize => null;
 
+  // Read by no screen reader: nothing of it is on the glass.
+  @override
+  void announce(Object owner, SceneAnnouncement? announcement) {}
+
   // No picture to draw an anchored child over.
   @override
   _AnchorBoard? get anchors => null;

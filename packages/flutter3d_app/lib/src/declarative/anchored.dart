@@ -365,19 +365,6 @@ class _RenderAnchors extends RenderBox
     markNeedsPaint();
   }
 
-  /// The overlays attached now, marked to paint after every frame.
-  static final Set<_RenderAnchors> _live = <_RenderAnchors>{};
-
-  /// The binding the beat that marks them is registered with: once, since
-  /// a persistent frame callback is never taken out.
-  static WidgetsBinding? _beat;
-
-  static void _repaintAll(Duration _) {
-    for (final anchors in _live) {
-      anchors.markNeedsPaint();
-    }
-  }
-
   List<_Anchored3DState> _members;
   set members(List<_Anchored3DState> value) {
     if (identical(value, _members)) return;
@@ -398,19 +385,12 @@ class _RenderAnchors extends RenderBox
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _live.add(this);
-    final binding = WidgetsBinding.instance;
-    if (!identical(_beat, binding)) {
-      _beat = binding;
-      // Run after the frame is drawn, in a phase where marking asks for no
-      // frame of its own.
-      binding.addPersistentFrameCallback(_repaintAll);
-    }
+    _AfterEveryFrame.add(markNeedsPaint);
   }
 
   @override
   void detach() {
-    _live.remove(this);
+    _AfterEveryFrame.remove(markNeedsPaint);
     super.detach();
   }
 

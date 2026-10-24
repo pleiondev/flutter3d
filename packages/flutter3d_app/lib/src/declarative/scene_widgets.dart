@@ -80,6 +80,7 @@ import 'package:flutter3d_particles/flutter3d_particles.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show LocalSimulation, SimulationHandle, TimeSource;
 
+import '../surface/scene_semantics.dart';
 import '../view/flutter3d_view.dart';
 import '../view/frame_info.dart';
 import '../view/view_settings.dart';
@@ -148,6 +149,10 @@ abstract interface class _SceneHost {
   /// out: the [Scene3D]'s own box. Null before that and under a mount,
   /// which is drawn nowhere a widget can see.
   Size? get viewSize;
+
+  /// Says what [owner]'s node is called to a screen reader, or no longer
+  /// when [announcement] is null ([Spatial3D.semanticsLabel]).
+  void announce(Object owner, SceneAnnouncement? announcement);
 
   /// Where an [Anchored3D] puts its child over the picture: the
   /// [Scene3D]'s board; null under a mount, which has no picture.
@@ -246,7 +251,16 @@ final class Scene3D extends StatefulWidget {
     this.time,
     this.xr,
     this.gestures = const Scene3DGestures(),
+    this.semantics = false,
   });
+
+  /// Whether the scene's children reach a screen reader: each 3D widget
+  /// with a `semanticsLabel` is announced at the rectangle it covers on the
+  /// glass, refreshed as the camera moves, and the view's own picture is
+  /// left out of the semantics tree, since it is what the announcements
+  /// stand for (`SceneSemantics`). False, the default, announces nothing,
+  /// as before.
+  final bool semantics;
 
   /// The scene's contents: [Node3D], [Mesh3D], [Model3D], [Light3D] and
   /// [Camera3D], nested as the graph is.
@@ -400,6 +414,28 @@ class _Scene3DState extends State<Scene3D>
   @override
   late final _AnchorBoard anchors = _AnchorBoard(() => _camera);
 
+  /// What the 3D widgets announce, by the widget's state; the semantics
+  /// layer listens.
+  final Map<Object, SceneAnnouncement> _announcements =
+      <Object, SceneAnnouncement>{};
+  final ValueNotifier<int> _announced = ValueNotifier<int>(0);
+
+  @override
+  void announce(Object owner, SceneAnnouncement? announcement) {
+    final before = _announcements[owner];
+    if (announcement == null) {
+      if (_announcements.remove(owner) == null) return;
+    } else {
+      _announcements[owner] = announcement;
+      if (before != null &&
+          before.label == announcement.label &&
+          identical(before.node, announcement.node)) {
+        return;
+      }
+    }
+    _announced.value++;
+  }
+
   @override
   Size? get viewSize => switch (mounted ? context.findRenderObject() : null) {
     final RenderBox box when box.hasSize => box.size,
@@ -464,6 +500,7 @@ class _Scene3DState extends State<Scene3D>
   void dispose() {
     _view?.dispose();
     anchors.dispose();
+    _announced.dispose();
     super.dispose();
   }
 
@@ -488,35 +525,41 @@ class _Scene3DState extends State<Scene3D>
               ),
             ),
           ),
-        Flutter3dView(
-          scene: _scene,
-          camera: _defaultCamera,
-          device: widget.device.copyWith(onDeviceRestored: _restored),
-          // The scene draws through its own camera; a failure the caller
-          // did not give is the view's, in the app's language.
-          view: controller == null
-              ? widget.view.copyWith(clearViews: true)
-              : widget.view.copyWith(views: <CameraView>[_viewFor(_camera)]),
-          loop: widget.loop,
-          plugins: widget.plugins,
-          log: widget.log,
-          focusNode: widget.focusNode,
-          autofocus: widget.autofocus,
-          onKeyEvent: widget.onKeyEvent,
-          restorationId: widget.restorationId,
-          saveState: widget.saveState,
-          restoreState: widget.restoreState,
-          onPausedChanged: widget.onPausedChanged,
-          onListenerMoved: widget.onListenerMoved,
-          onCreated: _created,
-          onBeforeFrame: widget.onBeforeFrame,
-          onFrame: _beforeFrame,
-          time: widget.time,
-          xr: widget.xr,
+        // The picture is what the announcements stand for: with them on,
+        // a screen reader meets the objects, not one window-sized image.
+        ExcludeSemantics(
+          excluding: widget.semantics,
+          child: Flutter3dView(
+            scene: _scene,
+            camera: _defaultCamera,
+            device: widget.device.copyWith(onDeviceRestored: _restored),
+            // The scene draws through its own camera; a failure the caller
+            // did not give is the view's, in the app's language.
+            view: controller == null
+                ? widget.view.copyWith(clearViews: true)
+                : widget.view.copyWith(views: <CameraView>[_viewFor(_camera)]),
+            loop: widget.loop,
+            plugins: widget.plugins,
+            log: widget.log,
+            focusNode: widget.focusNode,
+            autofocus: widget.autofocus,
+            onKeyEvent: widget.onKeyEvent,
+            restorationId: widget.restorationId,
+            saveState: widget.saveState,
+            restoreState: widget.restoreState,
+            onPausedChanged: widget.onPausedChanged,
+            onListenerMoved: widget.onListenerMoved,
+            onCreated: _created,
+            onBeforeFrame: widget.onBeforeFrame,
+            onFrame: _beforeFrame,
+            time: widget.time,
+            xr: widget.xr,
+          ),
         ),
         // Over the picture, under the gestures: an anchored child takes its
         // own taps, and a tap beside it still reaches the scene.
         _AnchorOverlay(anchors),
+        if (widget.semantics && controller != null) _SceneSemanticsLayer(this),
       ],
     );
     return _withGestures(stack);
@@ -590,7 +633,14 @@ abstract base class Spatial3D extends StatefulWidget {
     this.scale,
     this.visible = true,
     this.children = const <Widget>[],
+    this.semanticsLabel,
   });
+
+  /// What a screen reader calls this node, under a [Scene3D] whose
+  /// `semantics` is on: "left wheel", not "3D object". Announced at the
+  /// rectangle its subtree covers on the glass, refreshed as the camera
+  /// moves; null announces nothing.
+  final String? semanticsLabel;
 
   /// Where the node stands: in the world at the root of a scene, in the
   /// parent's space below another widget. Null leaves it where it is.
@@ -651,6 +701,10 @@ abstract class _SpatialState<W extends Spatial3D, N extends SceneNode>
     if (widget.scale case final s?) node.setScale(s.x, s.y, s.z);
     node.isVisible = widget.visible;
     apply(node, _scope!);
+    _scope!.host.announce(this, switch (widget.semanticsLabel) {
+      final label? => SceneAnnouncement(id: this, label: label, node: node),
+      null => null,
+    });
   }
 
   @override
@@ -681,6 +735,7 @@ abstract class _SpatialState<W extends Spatial3D, N extends SceneNode>
 
   @override
   void dispose() {
+    _scope?.host.announce(this, null);
     _node?.removeFromParent();
     super.dispose();
   }
@@ -704,6 +759,7 @@ final class Node3D extends Spatial3D {
     super.scale,
     super.visible,
     super.children,
+    super.semanticsLabel,
     this.name,
   });
 
@@ -748,6 +804,7 @@ final class Mesh3D extends Spatial3D {
     super.scale,
     super.visible,
     super.children,
+    super.semanticsLabel,
     this.castsShadow = true,
     this.drawOrder = 0,
     this.name,
@@ -1183,6 +1240,35 @@ class _Camera3DState extends _SpatialState<Camera3D, CameraNode> {
 bool _reduceMotion(BuildContext context) =>
     MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
+/// What runs after every frame Flutter draws, for a widget over the view
+/// that must follow a camera moved in frames the scene's own callbacks do
+/// not hear: a view drawing on request draws them without stepping.
+///
+/// **Run in a phase where marking asks for no frame of its own**: a render
+/// object marked here paints in the next frame, whenever one comes, and an
+/// idle view stays idle.
+abstract final class _AfterEveryFrame {
+  static final Set<VoidCallback> _callbacks = <VoidCallback>{};
+
+  /// The binding the one persistent callback is registered with: once,
+  /// since a persistent frame callback is never taken out.
+  static WidgetsBinding? _binding;
+
+  static void add(VoidCallback callback) {
+    _callbacks.add(callback);
+    final binding = WidgetsBinding.instance;
+    if (identical(_binding, binding)) return;
+    _binding = binding;
+    binding.addPersistentFrameCallback((_) {
+      for (final callback in List<VoidCallback>.of(_callbacks)) {
+        callback();
+      }
+    });
+  }
+
+  static void remove(VoidCallback callback) => _callbacks.remove(callback);
+}
+
 /// Something the scene advances by the seconds between frames.
 abstract interface class _Animated {
   void advance(double seconds);
@@ -1269,6 +1355,7 @@ final class Model3D extends Spatial3D {
     super.scale,
     super.visible,
     super.children,
+    super.semanticsLabel,
     this.asset,
     this.variant,
     this.parts = const <String, Part3D>{},
@@ -1868,4 +1955,89 @@ final class _ModelLook {
       }
     }
   }
+}
+
+/// The announcements of a [Scene3D]'s children, projected through the
+/// camera drawn through and published over the view (`SceneSemantics`).
+///
+/// **Refreshed as the camera moves**: after each frame Flutter draws the
+/// rectangles are projected again, and the layer builds again only when
+/// one of them moved by half a pixel or more, or an announcement changed,
+/// so a still scene costs a projection a frame and no semantics update.
+class _SceneSemanticsLayer extends StatefulWidget {
+  const _SceneSemanticsLayer(this.scene);
+
+  final _Scene3DState scene;
+
+  @override
+  State<_SceneSemanticsLayer> createState() => _SceneSemanticsLayerState();
+}
+
+class _SceneSemanticsLayerState extends State<_SceneSemanticsLayer> {
+  List<SemanticObject> _objects = const <SemanticObject>[];
+  bool _scheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _AfterEveryFrame.add(_check);
+    widget.scene._announced.addListener(_schedule);
+    _schedule();
+  }
+
+  @override
+  void dispose() {
+    _AfterEveryFrame.remove(_check);
+    widget.scene._announced.removeListener(_schedule);
+    super.dispose();
+  }
+
+  List<SemanticObject> _project() {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return const <SemanticObject>[];
+    return semanticObjectsFor(
+      List<SceneAnnouncement>.of(widget.scene._announcements.values),
+      camera: widget.scene._camera,
+      size: box.size,
+    );
+  }
+
+  /// After a frame: built again only when what a screen reader meets moved.
+  void _check() {
+    if (!mounted || _scheduled) return;
+    if (!_same(_project(), _objects)) _schedule();
+  }
+
+  /// Builds again after this frame, outside the build an announcement is
+  /// made in.
+  void _schedule() {
+    if (_scheduled) return;
+    _scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (mounted) setState(() => _objects = _project());
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  static bool _same(List<SemanticObject> a, List<SemanticObject> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      final x = a[i];
+      final y = b[i];
+      if (!identical(x.id, y.id) ||
+          x.label != y.label ||
+          (x.bounds.left - y.bounds.left).abs() >= 0.5 ||
+          (x.bounds.top - y.bounds.top).abs() >= 0.5 ||
+          (x.bounds.right - y.bounds.right).abs() >= 0.5 ||
+          (x.bounds.bottom - y.bounds.bottom).abs() >= 0.5) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      SceneSemantics(objects: _objects, child: const SizedBox.expand());
 }
