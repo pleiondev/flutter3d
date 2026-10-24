@@ -1,3 +1,14 @@
+## 1.0.0-rc.3
+
+- **A permission refused names what it is for.** `PluginGrants.refusalOf`
+  puts the reason a manifest gives under `permissionReasons` beside each
+  permission it names, `network (to fetch the wind of the day)`, so the
+  person deciding whether to grant it reads why. A data plugin's manifest
+  reads and writes back the keys rc.2 refused (`optionalDependsOn`,
+  `conflicts`, `requires`, `permissionReasons`) and `nativeApis`; the
+  manifest's `requires` names the device and stays apart from the
+  document's own, which names sections.
+
 ## 1.0.0-rc.2
 
 - **Breaking: every file a data plugin fetches is pinned, and plain http

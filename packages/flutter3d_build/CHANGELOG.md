@@ -1,3 +1,14 @@
+## 1.0.0-rc.3
+
+- **`doctor` and `plugin.report` show a plugin's manifest.** Its backends
+  by `BackendId`, the native APIs it names, what it requires of the
+  device, its dependencies, optional ones and conflicts, and each
+  permission with its reason, read from the manifest its conformance
+  report carries (`ConformanceReportFile.manifest`). `doctor` gives each
+  installed plugin with a report a line (`projectPluginChecks`): a
+  problem when its `conflicts` names another plugin the project installs,
+  a note when a permission has no reason.
+
 ## 1.0.0-rc.2
 
 - **Breaking: the plugin author's server says the version it is.**

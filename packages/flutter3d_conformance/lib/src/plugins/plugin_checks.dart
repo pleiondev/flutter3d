@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show DeviceFeature, DeviceLimits;
 import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -235,6 +237,14 @@ List<PluginCheckOutcome> _manifest(PluginSession session) {
       '${PluginPermission.values.map((p) => p.name).join(', ')}',
     );
   }
+  for (final permission in manifest.permissionReasons.keys) {
+    if (manifest.permissions.any((p) => p.name == permission)) continue;
+    problems.add(
+      'it gives a reason under "permissionReasons" for $permission, which '
+      'its permissions do not ask for',
+    );
+  }
+  problems.addAll(_requirementProblems(manifest));
   final budget = budgetProblemOf(manifest);
   if (budget != null) problems.add(budget);
 
@@ -255,6 +265,20 @@ List<PluginCheckOutcome> _manifest(PluginSession session) {
           !read.permissions.containsAll(manifest.permissions))
         'permissions',
       if (read.description != manifest.description) 'description',
+      if (!_sameShape(read.optionalDependsOn, manifest.optionalDependsOn))
+        'optionalDependsOn',
+      if (!_sameShape(read.conflicts, manifest.conflicts)) 'conflicts',
+      if (!_sameShape(
+        <String>[for (final r in read.requires) '$r'],
+        <String>[for (final r in manifest.requires) '$r'],
+      ))
+        'requires',
+      if (jsonEncode(_sorted(read.permissionReasons)) !=
+          jsonEncode(_sorted(manifest.permissionReasons)))
+        'permissionReasons',
+      if (read.nativeApis.length != manifest.nativeApis.length ||
+          !read.nativeApis.containsAll(manifest.nativeApis))
+        'nativeApis',
       if (jsonEncode(_sorted(read.extra)) !=
           jsonEncode(_sorted(manifest.extra)))
         'its open keys',
@@ -274,7 +298,13 @@ List<PluginCheckOutcome> _manifest(PluginSession session) {
   }
 
   try {
-    session.build();
+    final loop = session.build();
+    final status = loop.plugins.statuses.firstWhere((s) => s.id == manifest.id);
+    // Left off by a key of its own manifest — a conflict with a plugin
+    // the harness installs beside it — without anything thrown.
+    if (!status.enabled && status.refusedBy != null) {
+      problems.add('it is refused at install: ${status.reason}');
+    }
   } on Object catch (error) {
     problems.add('it is refused at install: ${_describe(error)}');
   }
@@ -288,6 +318,28 @@ List<PluginCheckOutcome> _manifest(PluginSession session) {
                 '${manifest.touches.name}) reads, writes back and installs'
           : problems.join('. '),
     ),
+  ];
+}
+
+/// Why [manifest]'s `requires` names something no device of this engine
+/// reports: a feature that is not a `DeviceFeature`, a limit that is not a
+/// `DeviceLimits` key. Such a plugin would be switched off on every device,
+/// which is not a plugin that runs.
+List<String> _requirementProblems(PluginManifest manifest) {
+  final features = <String>{for (final f in DeviceFeature.values) f.name};
+  final limits = const DeviceLimits().toMap().keys.toSet();
+  String? problem(PluginRequirement requirement) => switch (requirement) {
+    PluginRequirement(isLimit: true, :final name) when !limits.contains(name) =>
+      'its "requires" names the limit "$name", which no device reports; a '
+          'limit is one of DeviceLimits\' keys, such as maxColorAttachments',
+    PluginRequirement(isLimit: false, :final name)
+        when !features.contains(name) =>
+      'its "requires" names the feature "$name", which no device reports; a '
+          'feature is a DeviceFeature by name, such as compute or 3d-textures',
+    _ => null,
+  };
+  return <String>[
+    for (final requirement in manifest.requires) ?problem(requirement),
   ];
 }
 

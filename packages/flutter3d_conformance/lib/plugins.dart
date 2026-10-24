@@ -85,7 +85,7 @@
 library;
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show Flutter3dPlugin, FormatSpec;
+    show Flutter3dPlugin, FormatSpec, PluginFormatException, PluginManifest;
 import 'package:test/test.dart' show fail, markTestSkipped, tearDownAll, test;
 
 import 'src/plugins/harness.dart';
@@ -203,16 +203,26 @@ const FormatSpec conformanceReportFormat = FormatSpec(
 ///
 /// `{"format": "f3d.conformance", "version": 1, "requires": [],
 /// "generator": "flutter3d_conformance", "plugin": ..., "suite": "1.0",
-/// "badge": "conformant@1.0" | null, "outcomes": [...]}`. Keys are only
-/// added within a version.
+/// "badge": "conformant@1.0" | null, "manifest": {...}, "outcomes": [...]}`.
+/// Keys are only added within a version.
+///
+/// **The manifest the checks were judged on**, as [PluginManifest.toJson]
+/// writes it, when [manifest] is given: its backends, native APIs,
+/// requirements, dependencies, conflicts and permissions with their
+/// reasons, which `plugin.report` and `doctor` show beside the badge. A
+/// Dart plugin's manifest is code, so this file is where a tool that does
+/// not run the plugin reads it. Since 1.0.0-rc.3, an optional key of
+/// version 1.
 Map<String, Object?> conformanceReport(
   String plugin,
-  List<PluginCheckOutcome> outcomes,
-) => <String, Object?>{
+  List<PluginCheckOutcome> outcomes, {
+  PluginManifest? manifest,
+}) => <String, Object?>{
   ...conformanceReportFormat.envelope(generator: 'flutter3d_conformance'),
   'plugin': plugin,
   'suite': conformanceSuiteVersion,
   'badge': badgeFor(outcomes),
+  'manifest': ?manifest?.toJson(),
   'outcomes': <Object?>[
     for (final o in outcomes)
       <String, Object?>{
@@ -266,7 +276,24 @@ void recordRenderOutcomes(String plugin, List<PluginCheckOutcome> ran) {
     isOurs: (o) =>
         o.check.startsWith('render.') && backends.contains(o.backend),
   );
-  writeConformanceReportFile(plugin, () => conformanceReport(plugin, merged));
+  // The render suite sees no manifest of its own: the plugin suite's, if
+  // it wrote one, stays.
+  final kept = readConformanceReportManifest(plugin);
+  writeConformanceReportFile(
+    plugin,
+    () => conformanceReport(plugin, merged, manifest: _manifestOf(kept)),
+  );
+}
+
+/// [json] read as a manifest, or null where there is none or it does not
+/// read with this build.
+PluginManifest? _manifestOf(Map<String, Object?>? json) {
+  if (json == null) return null;
+  try {
+    return PluginManifest.fromJson(json);
+  } on PluginFormatException {
+    return null;
+  }
 }
 
 /// What every [runPluginConformance] of this test run found so far, in the
@@ -306,7 +333,10 @@ void runPluginConformance(
       _reported,
       isOurs: (o) => !o.check.startsWith('render.'),
     );
-    writeConformanceReportFile(plugin, () => conformanceReport(plugin, merged));
+    writeConformanceReportFile(
+      plugin,
+      () => conformanceReport(plugin, merged, manifest: session.manifest),
+    );
   });
   final declared = session.manifest.backends.toList();
   for (final check in pluginChecks) {

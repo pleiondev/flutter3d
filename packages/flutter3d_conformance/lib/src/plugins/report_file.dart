@@ -7,6 +7,9 @@ library;
 /// Reads nothing: a browser has no package directory.
 List<Object?> readConformanceReportOutcomes(String plugin) => const <Object?>[];
 
+/// Reads nothing: a browser has no package directory.
+Map<String, Object?>? readConformanceReportManifest(String plugin) => null;
+
 /// Writes nothing: a browser has no package directory.
 void writeConformanceReportFile(
   String plugin,

@@ -411,14 +411,16 @@ void main() {
         ),
       );
     }
+    // The four keys 1.0.0-rc.2 reserved are read since 1.0.0-rc.3
+    // (manifest_keys_test.dart); a key is reserved only until it is read.
     expect(
-      PluginManifest.reservedKeys,
-      containsAll(<String>[
+      PluginManifest.reservedKeys.intersection(<String>{
         'optionalDependsOn',
         'conflicts',
         'requires',
         'permissionReasons',
-      ]),
+      }),
+      isEmpty,
     );
     final kept = PluginManifest.fromJson(<String, Object?>{
       'id': 'acme_ink',

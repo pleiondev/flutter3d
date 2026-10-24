@@ -6,6 +6,17 @@
   back on their own through `readbackLevel`; a float level is refused by
   `floatReadback`. Uploads and readbacks alone, so a device that draws
   nothing runs them; each declines by the feature it reads.
+- **`plugin.manifest` holds the new manifest keys, and the report carries
+  the manifest.** A `requires` entry must name a `DeviceFeature` or a
+  `DeviceLimits` key some device reports, a reason under
+  `permissionReasons` must stand beside a permission the plugin asks for,
+  the round trip covers `optionalDependsOn`, `conflicts`, `requires`,
+  `permissionReasons` and `nativeApis`, and a plugin left off by its own
+  `conflicts` beside the harness's plugins fails as refused.
+  `conformanceReport(manifest:)` writes the manifest the checks were
+  judged on into `<package>.conformance.json`, an optional key of
+  version 1, and the render suite keeps the one already there, so
+  `plugin.report` and `doctor` show it.
 
 ## 1.0.0-rc.2
 
