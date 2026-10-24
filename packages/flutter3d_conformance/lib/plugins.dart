@@ -21,7 +21,7 @@
 /// );
 /// ```
 ///
-/// ## The 8 plugin checks
+/// ## The 9 plugin checks
 ///
 /// * **plugin.manifest** — the id is well formed, the plugin API version installs on
 ///   this engine, every permission is one the engine knows, a budget reads,
@@ -55,6 +55,10 @@
 ///   harness's registries, whether the plugin places nodes in the frame:
 ///   one that does names `render.nodes` in its outcome's `requires`, and the
 ///   render suite's checks on `cpu` are then part of its badge.
+/// * **plugin.lifecycle** — whole frames on the first backend it declares,
+///   then switched off, then on again, with no `PluginFaulted` naming it: no
+///   frame-phase system quarantined, no node of its own quarantined, no step
+///   failed. Neither quarantine stops a loop, so no other check sees one.
 ///
 /// ## The badge
 ///
@@ -106,6 +110,7 @@ const List<String> pluginCheckNames = <String>[
   'plugin.budget',
   'plugin.materials',
   'plugin.render',
+  'plugin.lifecycle',
 ];
 
 /// Runs every plugin check against the plugin [create] makes, and returns

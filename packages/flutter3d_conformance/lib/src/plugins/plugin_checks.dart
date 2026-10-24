@@ -35,6 +35,7 @@ final List<PluginCheck> pluginChecks = <PluginCheck>[
   const PluginCheck(name: 'plugin.budget', run: _budget),
   const PluginCheck(name: 'plugin.materials', run: _materials),
   const PluginCheck(name: 'plugin.render', run: _render),
+  const PluginCheck(name: 'plugin.lifecycle', run: _lifecycle),
 ];
 
 /// The backends a plugin that names none is installed on: no backend at all
@@ -809,6 +810,73 @@ List<PluginCheckOutcome> _budget(PluginSession session) {
     ];
   }
 }
+
+// ----------------------------------------------------------------- lifecycle
+
+/// The plugin lives through frames and a switch without a fault: on the
+/// first backend it declares, or none, [_backendSteps] whole frames, then
+/// as many switched off, then as many switched on again, with no
+/// `PluginFaulted` naming it.
+///
+/// **What no other check sees.** A frame-phase system that throws is
+/// quarantined and the frame goes on, and a render node the renderer
+/// quarantines is reported and left out: neither stops a loop, so a check
+/// that only steps would pass a plugin whose overlay throws every frame.
+/// The engine reports both on the frame channel, and this listens there. A
+/// step-phase system that throws fails the frame, which fails this too.
+List<PluginCheckOutcome> _lifecycle(PluginSession session) {
+  PluginCheckOutcome outcome(String says, {required bool passed}) =>
+      PluginCheckOutcome(check: 'plugin.lifecycle', passed: passed, says: says);
+  try {
+    final manifest = session.manifest;
+    final declared = manifest.backends.toList();
+    final backend = declared.isEmpty ? null : declared.first;
+    final loop = session.build(backend: backend);
+    final faults = <PluginFaulted>[];
+    loop.events.onFrame<PluginFaulted>(
+      'conformance.lifecycle',
+      (Delivered<PluginFaulted> delivered) => faults.add(delivered.event),
+    );
+    void frames() {
+      for (var i = 0; i < _backendSteps; i++) {
+        loop.frame(loop.stepSeconds);
+      }
+    }
+
+    frames();
+    loop.plugins.disable(manifest.id);
+    frames();
+    loop.plugins.enable(manifest.id);
+    frames();
+    // What the last frame's phases reported is handed out by the next.
+    loop.frame(0.0);
+    final own = <PluginFaulted>[
+      for (final fault in faults)
+        if (fault.plugin == manifest.id) fault,
+    ];
+    if (own.isNotEmpty) {
+      return <PluginCheckOutcome>[
+        outcome('it faulted: ${own.map(_faultSays).join('; ')}', passed: false),
+      ];
+    }
+    return <PluginCheckOutcome>[
+      outcome(
+        'it ran ${3 * _backendSteps} frames on '
+        '${backend ?? 'no backend'}, switched off and on between, with no '
+        'system or node of its own faulted',
+        passed: true,
+      ),
+    ];
+  } on Object catch (error) {
+    return <PluginCheckOutcome>[
+      outcome('running its frames threw: ${_describe(error)}', passed: false),
+    ];
+  }
+}
+
+String _faultSays(PluginFaulted fault) =>
+    '${fault.kind.name} "${fault.subject}" threw ${fault.error}'
+    '${fault.quarantined ? ' and was quarantined' : ''}';
 
 // -------------------------------------------------------------------- render
 

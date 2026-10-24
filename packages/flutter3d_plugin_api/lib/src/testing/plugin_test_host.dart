@@ -232,6 +232,8 @@ final class TestSystem {
     this.reads = const <String>[],
     this.writes = const <String>[],
     this.owner,
+    this.runIf,
+    this.inSet = const <String>[],
   });
 
   /// The name it was added under.
@@ -257,10 +259,32 @@ final class TestSystem {
 
   /// The plugin id that added it, or null for the application.
   final String? owner;
+
+  /// The condition it runs under, or null for every time.
+  final RunCondition? runIf;
+
+  /// The sets it said it is in.
+  final List<String> inSet;
 }
 
-/// A loop that writes down the phases, systems and assimilations added to
-/// it, and runs nothing.
+/// One set a [TestLoop] was asked to configure, with its settings and who
+/// configured it.
+final class TestSystemSet {
+  /// The set [name] configured with [settings], by [owner].
+  const TestSystemSet(this.name, this.settings, {this.owner});
+
+  /// The set's name.
+  final String name;
+
+  /// Its order and condition.
+  final SystemSetSettings settings;
+
+  /// The plugin id that configured it, or null for the application.
+  final String? owner;
+}
+
+/// A loop that writes down the phases, systems, sets and assimilations
+/// added to it, and runs nothing.
 ///
 /// It refuses what the engine's loop refuses by name: a name already
 /// taken ([NameTakenException]) and, through a plugin's view, a name
@@ -281,6 +305,10 @@ final class TestLoop extends LoopRegistry {
   /// The systems added, by name, in the order they were.
   Map<String, TestSystem> get systems =>
       Map<String, TestSystem>.unmodifiable(_store.systems);
+
+  /// The sets configured, by name, in the order they were.
+  Map<String, TestSystemSet> get sets =>
+      Map<String, TestSystemSet>.unmodifiable(_store.sets);
 
   /// The assimilations added, by name, in the order they were.
   Map<String, Assimilation> get assimilations =>
@@ -331,11 +359,25 @@ final class TestLoop extends LoopRegistry {
       reads: settings.reads,
       writes: settings.writes,
       owner: _owner,
+      runIf: settings.runIf,
+      inSet: settings.inSet,
     );
     _store.systems[name] = entry;
     return _track(
       Registration(() {
         if (identical(_store.systems[name], entry)) _store.systems.remove(name);
+      }),
+    );
+  }
+
+  @override
+  Registration configureSet(String name, SystemSetSettings settings) {
+    _named(name, 'the system set', _store.sets.keys);
+    final entry = TestSystemSet(name, settings, owner: _owner);
+    _store.sets[name] = entry;
+    return _track(
+      Registration(() {
+        if (identical(_store.sets[name], entry)) _store.sets.remove(name);
       }),
     );
   }
@@ -365,6 +407,7 @@ final class TestLoop extends LoopRegistry {
 final class _TestLoopStore {
   final List<TestPhase> phases = <TestPhase>[];
   final Map<String, TestSystem> systems = <String, TestSystem>{};
+  final Map<String, TestSystemSet> sets = <String, TestSystemSet>{};
   final Map<String, Assimilation> assimilations = <String, Assimilation>{};
 }
 

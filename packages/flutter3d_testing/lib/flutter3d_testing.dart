@@ -75,7 +75,8 @@ export 'package:flutter3d_plugin_api/testing.dart'
         TestPhase,
         TestSnapshots,
         TestSubscription,
-        TestSystem;
+        TestSystem,
+        TestSystemSet;
 
 export 'src/draw.dart';
 export 'src/fakes/fake_hub_server.dart';

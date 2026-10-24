@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
+import 'package:flutter3d_core/flutter3d_core.dart' show RestoredContext;
 import 'package:flutter3d_hardware/testing.dart' show FakeBackend;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -575,6 +576,35 @@ void main() {
     expect(identical(engine!.renderer.fallbackAlbedo, albedo), isFalse);
   });
 
+  testWidgets('a node the application placed is told its device came back', (
+    tester,
+  ) async {
+    // Mutation: drop the node restore from `Renderer.recoverFromLoss`. The
+    // view reinstalls its plugins, but a node the application placed itself
+    // is placed by nobody again and keeps the handles the loss spent.
+    final device = FakeBackend();
+    final node = _Restorable();
+    await tester.pumpWidget(
+      _view(device, onCreated: (e) => e.renderer.renderSteps.addNode(node)),
+    );
+    await tester.pump();
+    device
+      ..lose(
+        const DeviceLoss(reason: DeviceLossReason.unknown, isRecoverable: true),
+      )
+      ..lose(
+        const DeviceLoss(
+          reason: DeviceLossReason.unknown,
+          isRecoverable: true,
+          restored: true,
+        ),
+      );
+    await tester.pump();
+    expect(node.heard, hasLength(1));
+    expect(node.heard.single.device, same(device));
+    expect(node.heard.single.sameDevice, isTrue);
+  });
+
   testWidgets('a borrowed device lost for good is shown as a failure', (
     tester,
   ) async {
@@ -871,6 +901,20 @@ void main() {
 }
 
 /// A plugin, for [backends], that writes down the backend its host names.
+/// A node that writes down every restore it hears and draws nothing.
+final class _Restorable extends RenderNode {
+  final List<RestoredContext> heard = <RestoredContext>[];
+
+  @override
+  String get name => 'app.restorable';
+
+  @override
+  void execute(RenderFrame frame) {}
+
+  @override
+  void restored(RestoredContext context) => heard.add(context);
+}
+
 final class _BackendPlugin extends Flutter3dPlugin {
   _BackendPlugin(this.backends);
 

@@ -108,6 +108,20 @@ final class _Good extends Flutter3dPlugin {
   }
 }
 
+/// Everything [_Good] does, and a frame-phase overlay that throws every
+/// time it runs: quarantined on the first frame, which stops no loop.
+final class _Overlay extends _Good {
+  _Overlay(super.world);
+
+  @override
+  void install(PluginHost host) {
+    super.install(host);
+    host.loop.addSystem('$id.overlay', LoopPhase.ui, (_) {
+      throw StateError('the overlay broke');
+    });
+  }
+}
+
 /// Reads a counter kept outside the world, the way a plugin reads a clock:
 /// the same step gives another answer each time it runs.
 final class _Clocked extends Flutter3dPlugin {
@@ -670,6 +684,27 @@ void main() {
       expect(read.requires, <String>['render.nodes']);
       expect(read.backend, 'cpu');
       expect(read.check, 'plugin.render');
+    });
+
+    test('a plugin whose overlay throws fails lifecycle, naming the system, '
+        'though every other check passes', () {
+      // Mutation: drop `plugin.lifecycle` from `pluginChecks`, or listen for
+      // nothing in it. A frame-phase system that throws is quarantined and
+      // stops no loop, so no other check fails and the plugin keeps its
+      // badge.
+      final world = _World();
+      final outcomes = checkPluginConformance(
+        () => _Overlay(world),
+        harness: world.harness(),
+      );
+      final lifecycle = _only(outcomes, 'plugin.lifecycle');
+      expect(lifecycle.passed, isFalse);
+      expect(lifecycle.says, contains('system "good.overlay"'));
+      expect(lifecycle.says, contains('quarantined'));
+      expect(outcomes.where((o) => !o.passed).map((o) => o.check), <String>[
+        'plugin.lifecycle',
+      ]);
+      expect(earnsBadge(outcomes), isFalse);
     });
 
     test('an entry that is not an outcome is refused, saying so', () {

@@ -267,6 +267,15 @@ abstract base class LoopContext {
 /// Work added to a phase.
 typedef LoopSystem = void Function(LoopContext context);
 
+/// Whether a system, or every system of a set, runs this time: asked with
+/// the context the system would be handed, each time it is about to run.
+///
+/// **In a step phase it is part of the simulation**, as the system is: it
+/// reads the world, the step and the input, and never a clock, so a replay
+/// skips the same systems on the same steps. A condition that throws is
+/// the system throwing (see [LoopRegistry]).
+typedef RunCondition = bool Function(LoopContext context);
+
 /// How a system added by `LoopRegistry.addSystem` is ordered and what state
 /// it declares.
 ///
@@ -276,22 +285,40 @@ typedef LoopSystem = void Function(LoopContext context);
 /// field here, with its default, breaks nobody. `final`, made with a `const`
 /// constructor: `SystemSettings(after: ['physics'])`.
 final class SystemSettings {
-  /// Settings naming [after], [before], [reads] and [writes], each empty by
-  /// default.
+  /// Settings naming [after], [before], [reads], [writes] and [inSet], each
+  /// empty by default, and [runIf], none by default.
   const SystemSettings({
     this.after = const <String>[],
     this.before = const <String>[],
     this.reads = const <String>[],
     this.writes = const <String>[],
+    this.runIf,
+    this.inSet = const <String>[],
   });
 
-  /// Systems of the same phase this one runs after. A name nothing
-  /// registered is ignored.
+  /// Systems of the same phase this one runs after, or sets whose systems
+  /// in the same phase it runs after. A name nothing registered is ignored.
   final List<String> after;
 
-  /// Systems of the same phase this one runs before. A name nothing
-  /// registered is ignored.
+  /// Systems of the same phase this one runs before, or sets whose systems
+  /// in the same phase it runs before. A name nothing registered is
+  /// ignored.
   final List<String> before;
+
+  /// Asked each time the system is about to run; it runs only when this
+  /// answers true, and every condition of the sets it is in does too. Null,
+  /// the default, runs it every time.
+  ///
+  /// A system that does not run is not taken out: it keeps its place, and
+  /// the systems ordered after it still wait for it.
+  final RunCondition? runIf;
+
+  /// The sets the system is in: names, namespaced like a system's, that
+  /// other systems order against (`after: ['acme.ai']`) and that
+  /// `LoopRegistry.configureSet` gives an order and a condition. A set is
+  /// what its systems share; nothing needs adding before a system names
+  /// one. Empty, the default, is in none.
+  final List<String> inSet;
 
   /// The state the system reads: a component's or a resource's registered
   /// name, a field's id (`f3d.heat`), a genre's simulation
@@ -303,26 +330,35 @@ final class SystemSettings {
   /// The state the system writes, named as [reads] are.
   final List<String> writes;
 
-  /// These settings with the given fields replaced.
+  /// These settings with the given fields replaced. [runIf] is kept when
+  /// none is given: settings without a condition are made afresh.
   SystemSettings copyWith({
     List<String>? after,
     List<String>? before,
     List<String>? reads,
     List<String>? writes,
+    RunCondition? runIf,
+    List<String>? inSet,
   }) => SystemSettings(
     after: after ?? this.after,
     before: before ?? this.before,
     reads: reads ?? this.reads,
     writes: writes ?? this.writes,
+    runIf: runIf ?? this.runIf,
+    inSet: inSet ?? this.inSet,
   );
 
+  /// Equal when every name list is, in order, and [runIf] is the same
+  /// function: two closures written alike are two conditions.
   @override
   bool operator ==(Object other) =>
       other is SystemSettings &&
       _sameNames(other.after, after) &&
       _sameNames(other.before, before) &&
       _sameNames(other.reads, reads) &&
-      _sameNames(other.writes, writes);
+      _sameNames(other.writes, writes) &&
+      other.runIf == runIf &&
+      _sameNames(other.inSet, inSet);
 
   @override
   int get hashCode => Object.hash(
@@ -330,6 +366,8 @@ final class SystemSettings {
     Object.hashAll(before),
     Object.hashAll(reads),
     Object.hashAll(writes),
+    runIf,
+    Object.hashAll(inSet),
   );
 
   static bool _sameNames(List<String> a, List<String> b) =>
@@ -339,7 +377,69 @@ final class SystemSettings {
   @override
   String toString() =>
       'SystemSettings(after: $after, before: $before, reads: $reads, '
-      'writes: $writes)';
+      'writes: $writes${runIf == null ? '' : ', runIf: given'}'
+      '${inSet.isEmpty ? '' : ', inSet: $inSet'})';
+}
+
+/// How the systems of a set are ordered and when they run, as
+/// `LoopRegistry.configureSet` gives them.
+///
+/// **A settings object from the start**, for the reason [SystemSettings] is
+/// one: a field added here in a minor, with its default, breaks no registry
+/// and no caller, where a parameter added to `configureSet` would break
+/// every registry outside the engine. `final`, made with a `const`
+/// constructor: `SystemSetSettings(after: ['acme.input'])`.
+final class SystemSetSettings {
+  /// Settings naming [after] and [before], each empty by default, and
+  /// [runIf], none by default.
+  const SystemSetSettings({
+    this.after = const <String>[],
+    this.before = const <String>[],
+    this.runIf,
+  });
+
+  /// Systems, or other sets, that every system of the set runs after, each
+  /// within its own phase. A name nothing registered is ignored.
+  final List<String> after;
+
+  /// Systems, or other sets, that every system of the set runs before, each
+  /// within its own phase. A name nothing registered is ignored.
+  final List<String> before;
+
+  /// Asked each time a system of the set is about to run; the system runs
+  /// only when this answers true, beside its own condition. Null, the
+  /// default, adds none.
+  final RunCondition? runIf;
+
+  /// These settings with the given fields replaced. [runIf] is kept when
+  /// none is given.
+  SystemSetSettings copyWith({
+    List<String>? after,
+    List<String>? before,
+    RunCondition? runIf,
+  }) => SystemSetSettings(
+    after: after ?? this.after,
+    before: before ?? this.before,
+    runIf: runIf ?? this.runIf,
+  );
+
+  /// Equal when both name lists are, in order, and [runIf] is the same
+  /// function.
+  @override
+  bool operator ==(Object other) =>
+      other is SystemSetSettings &&
+      SystemSettings._sameNames(other.after, after) &&
+      SystemSettings._sameNames(other.before, before) &&
+      other.runIf == runIf;
+
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(after), Object.hashAll(before), runIf);
+
+  @override
+  String toString() =>
+      'SystemSetSettings(after: $after, before: $before'
+      '${runIf == null ? '' : ', runIf: given'})';
 }
 
 /// The loop's phases and the systems in them.
@@ -359,6 +459,16 @@ final class SystemSettings {
 ///
 /// A constraint naming a system that is not registered is ignored: "before
 /// fire" from a plugin that works with or without the fire plugin.
+///
+/// ## A system that throws
+///
+/// **In a frame phase it is quarantined**: the engine's loop leaves it out
+/// of every frame after, runs the rest, and publishes a [PluginFaulted] on
+/// the frame channel naming it and its plugin. **In a step phase it fails
+/// the step**: the error reaches whoever ran the step, after the same event
+/// (with `quarantined` false), since a simulation that skipped a system
+/// would be another simulation. Adding the system again — its plugin
+/// switched off and on — lets it run again.
 abstract base class LoopRegistry extends PluginRegistry {
   /// For the engine's loop, which extends this; a plugin is handed one
   /// through its host.
@@ -390,7 +500,10 @@ abstract base class LoopRegistry extends PluginRegistry {
   /// replay is a different picture. The engine's loop names every pair of
   /// systems in one step phase where one writes what the other reads or
   /// writes and neither is ordered against the other, through `after` and
-  /// `before` or a chain of them.
+  /// `before`, the sets they are in ([configureSet]), or a chain of them.
+  ///
+  /// [settings]' `runIf` and `inSet` say when the system runs and which
+  /// sets it is in; by default it runs every time and is in none.
   ///
   /// Throws a [NameTakenException] for a name already used, and an
   /// [ArgumentError] for a phase that does not exist.
@@ -400,6 +513,28 @@ abstract base class LoopRegistry extends PluginRegistry {
     LoopSystem system, {
     SystemSettings settings = const SystemSettings(),
   });
+
+  /// Gives the set called [name] — the systems whose [SystemSettings.inSet]
+  /// names it — an order and a condition, from [settings], until the result
+  /// is cancelled.
+  ///
+  /// **The order is each member's, within its own phase**: a set ordered
+  /// `after: ['acme.input']` puts every member after `acme.input` and after
+  /// every member of a set of that name in the same phase, as if each had
+  /// said so. The condition is asked beside each member's own. A set needs
+  /// no configuring to be ordered against; this adds what it shares.
+  ///
+  /// The engine's loop reads the sets in its check for unordered pairs, so
+  /// two systems a set orders are ordered. Through the view of a plugin
+  /// that touches only the view, a set's order and condition reach its
+  /// frame-phase members only: such a plugin may not change the step.
+  ///
+  /// Throws a [NameTakenException] for a set configured already. A registry
+  /// that has no sets says so with an [UnsupportedError], the default.
+  Registration configureSet(String name, SystemSetSettings settings) =>
+      throw UnsupportedError(
+        '$runtimeType has no system sets: "$name" cannot be configured here',
+      );
 
   /// Adds [assimilation] to the step under [name], unique in the loop: it
   /// runs in the [LoopPhase.input] phase of every step, after the step's

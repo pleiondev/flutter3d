@@ -129,6 +129,95 @@ void main() {
       ..applyPending(1);
     expect(host.snapshots.parts, isEmpty);
   });
+
+  test("the test loop writes down a system's condition and sets, and the "
+      'sets configured', () {
+    // Mutation: leave `runIf` and `inSet` out of the `TestSystem` the fake
+    // writes, or `configureSet` out of `TestLoop` — the registry's default
+    // throws an UnsupportedError and the plugin is left off.
+    final host = PluginTestHost()..install([_Thinks()]);
+    expect(host.manager.isEnabled('mind'), isTrue);
+    final think = host.loop.systems['mind.think']!;
+    expect(think.inSet, <String>['mind.ai']);
+    expect(think.runIf, same(_Thinks.awake));
+    final set = host.loop.sets['mind.ai']!;
+    expect(set.owner, 'mind');
+    expect(set.settings.after, <String>['mind.sense']);
+
+    host.manager
+      ..disable('mind')
+      ..applyPending(1);
+    expect(host.loop.sets, isEmpty);
+  });
+
+  test('a set is configured once, and a plugin configures its own', () {
+    final host = PluginTestHost()..install([_Thinks()]);
+    expect(
+      () => host.loop.configureSet('mind.ai', const SystemSetSettings()),
+      throwsA(isA<NameTakenException>()),
+    );
+    final strays = PluginTestHost()..install([_Strays()]);
+    expect(strays.manager.isEnabled('strays'), isFalse);
+    expect(strays.loop.sets, isEmpty);
+  });
+
+  test('settings are equal by their names and the very same condition', () {
+    expect(
+      const SystemSettings(inSet: <String>['a.b']),
+      const SystemSettings(inSet: <String>['a.b']),
+    );
+    expect(
+      const SystemSettings(runIf: _Thinks.awake),
+      const SystemSettings(runIf: _Thinks.awake),
+    );
+    expect(
+      SystemSettings(runIf: (_) => true),
+      isNot(SystemSettings(runIf: (_) => true)),
+    );
+    expect(
+      const SystemSetSettings(
+        after: <String>['x'],
+      ).copyWith(runIf: _Thinks.awake),
+      const SystemSetSettings(after: <String>['x'], runIf: _Thinks.awake),
+    );
+  });
+}
+
+final class _Thinks extends Flutter3dPlugin {
+  static bool awake(LoopContext context) => context.step > 0;
+
+  @override
+  PluginManifest get manifest =>
+      PluginManifest(id: 'mind', apiVersion: PluginApiVersion.current);
+
+  @override
+  void install(PluginHost host) {
+    host.loop
+      ..addSystem(
+        'mind.think',
+        LoopPhase.rules,
+        (_) {},
+        settings: const SystemSettings(
+          inSet: <String>['mind.ai'],
+          runIf: awake,
+        ),
+      )
+      ..configureSet(
+        'mind.ai',
+        const SystemSetSettings(after: <String>['mind.sense']),
+      );
+  }
+}
+
+/// Configures a set outside its namespace.
+final class _Strays extends Flutter3dPlugin {
+  @override
+  PluginManifest get manifest =>
+      PluginManifest(id: 'strays', apiVersion: PluginApiVersion.current);
+
+  @override
+  void install(PluginHost host) =>
+      host.loop.configureSet('mind.other', const SystemSetSettings());
 }
 
 final class _Parts extends Flutter3dPlugin {
