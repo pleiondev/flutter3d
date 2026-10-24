@@ -283,6 +283,10 @@ const Map<String, String> reexportsAllowed = <String, String>{
       'the ghost tools a lap is recorded and played with (`GhostRecorder`, '
       '`GhostTape`, `GhostPlayback`), by name: the kit\'s '
       '`recordVehicle` and its lap document are written over them',
+  'flutter3d_physics_native -> flutter3d_physics':
+      '`JointMotor` alone, by name: declared by the physics since 1.0.0-rc.3 '
+      'so any backend takes a motor, and still exported here, where '
+      '`NativeWorld.setJointMotor` took it since 1.0',
   'flutter3d_game_physics -> flutter3d_net':
       'a party\'s seat, which the game\'s `stage` callback is handed: the '
       'seat alone, by name, and the relay stays `flutter3d_net`\'s',
@@ -591,13 +595,12 @@ Set<String> undeclaredHookImports(
 /// imports that way any more is a finding, so the list only shrinks.
 const Map<String, String> hookImportsPending = <String, String>{
   'flutter3d_demo_dungeon -> flutter3d_build':
-      'the demo hooks move to `flutter3d_build_hooks`, with `hooks` '
-      'declared, when each demo moves onto the 1.0 entry points',
-  'flutter3d_demo_dungeon -> hooks': 'as the build tool above',
+      'the hook converts the models through `buildAssets`, which lives in '
+      '`flutter3d_build`; it moves when the asset converter has a light '
+      'home beside `flutter3d_build_hooks`',
   'flutter3d_demo_platformer -> flutter3d_build': 'as the dungeon\'s',
-  'flutter3d_demo_platformer -> hooks': 'as the dungeon\'s',
   'flutter3d_demo_racing -> flutter3d_build': 'as the dungeon\'s',
-  'flutter3d_demo_racing -> hooks': 'as the dungeon\'s',
+  'flutter3d_demo_racing -> hooks': 'as the build tool above',
 };
 
 // ------------------------------------------------------- applications' copies
@@ -617,31 +620,7 @@ const Map<String, String> hookImportsPending = <String, String>{
 /// Copies of a package's type an application still declares, as
 /// `'<application>: <Name>'`, each with why it waits. An entry that is no
 /// longer such a copy is a finding, so the list only shrinks.
-const Map<String, String> applicationCopiesPending = <String, String>{
-  'flutter3d_demo_racing: ElementSounds':
-      'the racing game\'s copy of the sounds folded into '
-      '`flutter3d_game_physics`; it goes when the game moves onto the 1.0 '
-      'entry points',
-  'flutter3d_demo_racing: Looks':
-      'the game\'s own materials under the name of the editor\'s look '
-      'mapping: renamed when the game moves',
-  'flutter3d_demo_river: Level':
-      'the river\'s level table under the simulation\'s name for a level '
-      'document: renamed when the game moves',
-  'flutter3d_demo_river: RunState':
-      'the river\'s run under the platformer genre\'s name: renamed when the '
-      'game moves',
-  'flutter3d_demo_sandbox: Facing':
-      'a block face\'s step under the name of the simulation\'s actor '
-      'heading: renamed when the game moves',
-  'flutter3d_demo_sandbox: Surface':
-      'a block\'s colour record under the name of the software shaders\' '
-      'surface: renamed when the game moves',
-  'flutter3d_lesson_viewer: OpenKind':
-      'the viewer\'s copy of the open entity kind; it goes when the viewers '
-      'come off their copies',
-  'flutter3d_stereo_lesson_viewer: OpenKind': 'as the lesson viewer\'s',
-};
+const Map<String, String> applicationCopiesPending = <String, String>{};
 
 List<(String, String, String)> applicationCopies(
   Map<String, Set<String>> declared, {

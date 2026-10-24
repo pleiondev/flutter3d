@@ -1921,15 +1921,6 @@ const Map<String, String> readsSimulationWorld = <String, String>{
   'flutter3d_effects/lib/src/elements.dart':
       'the elements\' view and hearing take the native world itself; they '
       'move to probes and published components when probes land',
-  'flutter3d_demo_platformer/lib/src/elements.dart':
-      'the demo copies the world for its own scene; it moves to published '
-      'state with the demos on the one view',
-  'flutter3d_demo_hollow/lib/reel_main.dart':
-      'the reel asks which roof burns; a probe answers it once the demos '
-      'move to the one view',
-  'flutter3d_demo_reef/lib/main.dart':
-      'the depth gauge computes pressure from the world; a probe reads it '
-      'once the demos move to the one view',
 };
 
 /// Version constants that number something other than a file a reader opens,
@@ -2643,6 +2634,11 @@ const Map<String, String> hookParametersAllowed = <String, String>{
       'flutter3d_app: the runtime\'s own frame wait (`xrWaitFrame`, `requestAnimationFrame`), which takes nothing; what grows is the `XrFrame` it answers',
   'XrSwapchain.release':
       'flutter3d_app: the runtime\'s own release of an image (`xrReleaseSwapchainImage`); $_endsItself',
+  'MaterialSourceCompile':
+      'flutter3d_app: a material\'s source compiled for a backend, the two '
+      'inputs of the run-time compiler it stands in for (`runtimeMaterialBundle`); '
+      'a test hands its own, and what a later compiler needs arrives through '
+      'the backend\'s registry, not this call',
 };
 
 /// Hooks whose methods still take a list of parameters, by class, with the
@@ -3141,6 +3137,18 @@ const Map<String, String> hookValueParameters = <String, String>{
   'DataSection.read': 'flutter3d_plugin_api: $_dataSectionStep',
   'DataSection.load': 'flutter3d_plugin_api: $_dataSectionStep',
   'DataSection.install': 'flutter3d_plugin_api: $_dataSectionStep',
+  // 1.0.0-rc.3.
+  'LevelRebuild':
+      'flutter3d_app: a level rebuilt from the bytes its file changed to, '
+      '$_codec',
+  'ModelAssetCache.load':
+      'flutter3d_app: a model read by its source path, $_ioSeam',
+  'ModelAssetCache.sizeOf':
+      'flutter3d_app: the bytes a loaded model holds, $_ofItsInput',
+  'Model3D.onLoadState': 'flutter3d_app: $_valueChanged',
+  'RootMotion.onDelta':
+      'flutter3d_app: the travel a frame\'s root motion made, in the '
+      'widget\'s parent space; $_valueChanged',
 };
 
 const String _dataSectionStep =
@@ -3217,6 +3225,17 @@ const Map<String, String> hookContextTypes = <String, String>{
   'Damage': _madeEvent,
   'Delivered': _madeEvent,
   'DeviceLostEvent': _madeEvent,
+  'Drag3DUpdate': _madeEvent,
+  'EditorDocumentClosed': _madeEvent,
+  'EditorDocumentOpened': _madeEvent,
+  'EditorDocumentSaved': _madeEvent,
+  'EditorDocumentSaving': _madeEvent,
+  'EditorEvent': _madeEvent,
+  'EditorPlayStarted': _madeEvent,
+  'EditorPlayStopped': _madeEvent,
+  'EditorRedone': _madeEvent,
+  'EditorSelectionChanged': _madeEvent,
+  'EditorUndone': _madeEvent,
   'EffectRender': _madeForCall,
   'ElementBurnerOut': _madeEvent,
   'ElementBurntOut': _madeEvent,
@@ -3256,9 +3275,11 @@ const Map<String, String> hookContextTypes = <String, String>{
   'GizmoDrag': _madeForCall,
   'GridArrival': _madeEvent,
   'HeadlessStart': _madeEvent,
+  'Hover3D': _madeEvent,
   'ImageTextureNode': _visited,
   'InvertTextureNode': _visited,
   'JetLanding': _madeEvent,
+  'JointMotorChange': _madeForCall,
   'JointRelease': _madeEvent,
   'LevelCheck': _madeForCall,
   'LevelPresent': _madeEvent,
@@ -3293,6 +3314,7 @@ const Map<String, String> hookContextTypes = <String, String>{
   'ParticleMotion': _madeForCall,
   'ParticleStep': _madeForCall,
   'PartyStep': _madeForCall,
+  'PassedMarker': _madeEvent,
   'PeerBytes': _madeEvent,
   'PeerBytesDelivery': _madeForCall,
   'PeerDelivery': _madeForCall,
@@ -3301,6 +3323,7 @@ const Map<String, String> hookContextTypes = <String, String>{
   'PeerSendBytes': _madeForCall,
   'PipeFlow': _madeForCall,
   'PipelineStall': _madeEvent,
+  'PluginFaulted': _madeEvent,
   'PluginHost': _hostMade,
   'PluginScope': _hostMade,
   'PredictedStep': _madeForCall,
@@ -3819,6 +3842,8 @@ const List<String> _hardwareExtensionSide = <String>[
   'encodeMaterialSection',
   'hardwareFormats',
   'indexWindow',
+  'checkReadbackLevel',
+  'floatReadbackFormats',
   'readbackFormats',
   'readbackRegionOf',
 ];
@@ -4271,7 +4296,43 @@ final Map<String, String> facadeGapAllowed = <String, String>{
         'the physics a loaded level\'s collision world is made of, its stock '
         'backend and the obstacles and liquid a jet meets: a simulation\'s, '
         'exported by `flutter3d_game`',
+  for (final facade in <String>[
+    'flutter3d_app',
+    'flutter3d_game',
+    ..._gameKits,
+  ])
+    for (final name in _runtimeShadersBehindTheView)
+      '$facade:$name':
+          'the run-time shaders a view builds for its data plugins, read off '
+          '`Flutter3dEngine.runtimeShaders` to say which is in use and why a '
+          'material is off: an engine wired by hand builds its own and '
+          'imports `flutter3d_core/data_plugins.dart`, which declares them',
+  for (final name in <String>['CombineRule', 'QueryFilter'])
+    'flutter3d_app:$name':
+        'how a body combines its contacts and which colliders a query meets, '
+        'set on the simulation\'s bodies and queries: exported by '
+        '`flutter3d_game`',
+  'flutter3d_game_physics:JointMotor':
+      'the motor of a native joint, named by the `NativeWorld` a ragdoll is '
+      'given: a game that drives one imports `flutter3d_physics_native`, '
+      'which still exports it',
 };
+
+const List<String> _runtimeShadersBehindTheView = <String>[
+  'MaterialCompileRequest',
+  'MaterialCompileResult',
+  'MaterialCompiler',
+  'MaterialCompilerRegistry',
+  'MaterialStageSource',
+  'PackedStage',
+  'PreparedAttribute',
+  'PreparedBlock',
+  'PreparedMember',
+  'PreparedSampler',
+  'PreparedStage',
+  'RuntimeRenderStep',
+  'RuntimeShaders',
+];
 
 const List<String> _simulationBehindTheView = <String>[
   'ActionDeclaration',

@@ -330,7 +330,15 @@ const Set<String> pluginContractRoots = <String>{
 /// about a system's order and state: the registry is the engine's to
 /// implement, so its call grows by a field of this, never by a parameter
 /// that breaks every subclass.
-const int pluginApiTypeBudget = 83;
+/// Seven more at 1.0.0-rc.3, each the contract of a key or a hook the
+/// release added: `PluginRequirement` and `PluginDevice`, the manifest's
+/// `requires` and the device a host holds it to; `SystemSetSettings` and
+/// `RunCondition`, a set's order and a system's condition as settings
+/// rather than parameters; `PluginFaulted`, `PluginFaultKind` and
+/// `PluginFaultSource`, a node or a system that threw, reported as an event
+/// rather than out of the frame. The editor's events live in `editor.dart`,
+/// outside this count.
+const int pluginApiTypeBudget = 90;
 
 /// The packages of the simulation stack: what steps a run, which a server
 /// replays with no window and no GPU.

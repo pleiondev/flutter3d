@@ -5087,6 +5087,10 @@ const Map<String, String> namesComputeBackends = <String, String>{
   'flutter3d_app/lib/src/backend_web.dart':
       'the web build\'s composition root: it registers WebGPU, opening its '
       'device and presenting its frames, so nothing above it names WebGPU',
+  'flutter3d_app/lib/src/view/runtime_shaders_web.dart':
+      'the web half of the view\'s run-time shaders: WebGPU\'s material host '
+      'and its fullscreen stage\'s location, which only the WebGPU package '
+      'has, beside the composition root that opened the device',
   'flutter3d/example/lib/src/spike/backend_web.dart':
       'the example\'s own composition root, which opens WebGPU to show it',
   'flutter3d_effects/lib/src/liquid_kernel_placement.dart':

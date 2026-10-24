@@ -700,8 +700,9 @@ List<NamingProblem> refusedSpellingsIn(String snapshot) {
         if (!isHeader &&
             short == 'listen' &&
             parameterListOf(line) != null &&
+            // An abstract `listen` a registry declares answers one too.
             !RegExp(
-              r'^(?:static\s+)?Registration\s',
+              r'^(?:static\s+|abstract\s+)?Registration\s',
             ).hasMatch(splitAnnotations(line).rest)) {
           out.add((
             subject: subject,

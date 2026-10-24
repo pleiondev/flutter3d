@@ -677,10 +677,34 @@ _parameters(String inner) {
 }
 
 void _classifyExport(String uri, ApiBlock a, ApiBlock b, _Add add) {
-  String key(String line) =>
-      line.startsWith('export ') ? line : line.split(' ').first;
+  // A re-export one package further is keyed by its URI: the show lists it
+  // passes through change with every name a facade adds, and what they let
+  // through together is what a caller sees.
+  String key(String line) => line.startsWith('export ')
+      ? line.split(' ').take(2).join(' ')
+      : line.split(' ').first;
   final old = <String, String>{for (final m in a.members) key(m): m};
   final now = <String, String>{for (final m in b.members) key(m): m};
+  for (final k in old.keys.where(
+    (String k) =>
+        k.startsWith('export ') && now.containsKey(k) && old[k] != now[k],
+  )) {
+    final was = _admitted(old[k]!);
+    final is_ = _admitted(now[k]!);
+    final narrower = was == null
+        ? is_ != null
+        : is_ != null && was.difference(is_).isNotEmpty;
+    final wider = is_ == null
+        ? was != null
+        : was != null && is_.difference(was).isNotEmpty;
+    if (narrower || wider) {
+      add(
+        uri,
+        '${narrower ? 'narrower' : 'wider'} re-export: ${now[k]}',
+        narrower ? Bump.major : Bump.minor,
+      );
+    }
+  }
   for (final k in old.keys.where((String k) => !now.containsKey(k))) {
     add(
       k.startsWith('export ') ? uri : k,
@@ -711,6 +735,25 @@ void _classifyExport(String uri, ApiBlock a, ApiBlock b, _Add add) {
       narrower ? Bump.major : Bump.minor,
     );
   }
+}
+
+/// What a re-export [line] lets through: the names every one of its `show`
+/// lists has, or null for one with none, which lets everything through.
+Set<String>? _admitted(String line) {
+  final lists = line
+      .split(' show ')
+      .skip(1)
+      .map(
+        (String list) => list
+            .split(RegExp(r' hide | \('))
+            .first
+            .split(',')
+            .map((String s) => s.trim())
+            .where((String s) => s.isNotEmpty)
+            .toSet(),
+      );
+  if (lists.isEmpty) return null;
+  return lists.reduce((Set<String> a, Set<String> b) => a.intersection(b));
 }
 
 Set<String>? _combinatorNames(String header, String word) {
@@ -793,7 +836,7 @@ int _closing(String s, int open) {
     }
     if (c == "'" || c == '"') {
       quote = c;
-    } else if (_opens.contains(c) && !(c == '<' && _isOperatorAt(s, i))) {
+    } else if (_opens.contains(c) && !(c == '<' && _isNotBracketAt(s, i))) {
       depth++;
     } else if (_closes.contains(c) && !(c == '>' && _isArrowAt(s, i))) {
       depth--;
@@ -810,13 +853,21 @@ int _opening(String s, int close) {
     final c = s[i];
     if (_closes.contains(c) && !(c == '>' && _isArrowAt(s, i))) {
       depth++;
-    } else if (_opens.contains(c) && !(c == '<' && _isOperatorAt(s, i))) {
+    } else if (_opens.contains(c) && !(c == '<' && _isNotBracketAt(s, i))) {
       depth--;
       if (depth == 0) return i;
     }
   }
   return 0;
 }
+
+/// Whether the `<` at [i] opens no type arguments: part of an operator's
+/// name, or of a left shift in a default value (`int layer = 1 << 0`),
+/// which no type is ever spelt with.
+bool _isNotBracketAt(String s, int i) =>
+    _isOperatorAt(s, i) ||
+    (i + 1 < s.length && s[i + 1] == '<') ||
+    (i > 0 && s[i - 1] == '<');
 
 /// Whether the `>` at [i] is not a bracket: the end of `=>`, or part of an
 /// operator's name (`operator >`, `operator >=`, `operator >>`).
@@ -850,7 +901,7 @@ List<String> _splitTop(String s) {
     }
     if (c == "'" || c == '"') {
       quote = c;
-    } else if (_opens.contains(c)) {
+    } else if (_opens.contains(c) && !(c == '<' && _isNotBracketAt(s, i))) {
       depth++;
     } else if (_closes.contains(c) && !(c == '>' && _isArrowAt(s, i))) {
       depth--;
@@ -2431,6 +2482,37 @@ List<(String, String)> proveApiDetectorsWork() {
     Bump.major,
     'a re-exported name dropped',
   );
+  // A facade that re-exports a facade carries its re-exports one package
+  // further, filtered by its own show list: a name added to that list
+  // rewrites the line and lets nothing more through. Mutation: key the line
+  // whole again, and it reads as one re-export gone and another new.
+  expect(
+    'api classifier',
+    verdict(
+      'export package:q/q.dart show Ab, Vec\n'
+          '  Ab\n'
+          '  export package:v/v.dart show Vec show Ab, Vec\n',
+      'export package:q/q.dart show Ab, Cd, Vec\n'
+          '  Ab\n'
+          '  Cd\n'
+          '  export package:v/v.dart show Vec show Ab, Cd, Vec\n',
+    ),
+    Bump.minor,
+    'a name added to a facade over a facade',
+  );
+  expect(
+    'api classifier',
+    verdict(
+      'export package:q/q.dart show Ab, Vec\n'
+          '  Ab\n'
+          '  export package:v/v.dart show Vec, Mat show Ab, Vec, Mat\n',
+      'export package:q/q.dart show Ab, Vec\n'
+          '  Ab\n'
+          '  export package:v/v.dart show Vec, Mat show Ab, Vec\n',
+    ),
+    Bump.major,
+    'a name a re-export one package further let through, dropped',
+  );
   expect(
     'api classifier',
     verdict(
@@ -2527,6 +2609,20 @@ List<(String, String)> proveApiDetectorsWork() {
     ),
     Bump.minor,
     'a field added to a final settings class with a const constructor',
+  );
+  // A left shift in a default value is no type argument: read as one, it
+  // swallowed every parameter after it into one, and a constructor that
+  // only grew looked rewritten. Mutation: count `<<` as a bracket again.
+  expect(
+    'api classifier',
+    verdict(
+      'final class Body\n'
+          '  Body({int layer = 1 << 0, Object? data})\n',
+      'final class Body\n'
+          '  Body({int layer = 1 << 0, Object? data, bool still = false})\n',
+    ),
+    Bump.minor,
+    'a constructor with a shifted default that gained a parameter',
   );
   expect(
     'api classifier',
