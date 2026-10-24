@@ -490,7 +490,9 @@ class _HollowScreenState extends State<_HollowScreen> {
           scene: _scene,
           camera: _camera,
           device: DeviceSettings(device: widget.device),
-          loop: LoopSettings(input: _input),
+          // No origin shift: the valley is a few hundred metres across, and
+          // a recorded run moves no body the run did not.
+          loop: LoopSettings(input: _input, originShift: null),
           view: ViewSettings(
             settings: _settings,
             placeholder: const ColoredBox(color: Color(0xFF14161A)),

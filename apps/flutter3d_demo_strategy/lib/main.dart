@@ -837,7 +837,9 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
                 ? const CanvasSize.fixed(kRenderWidth, kRenderHeight)
                 : const CanvasSize.layout(),
           ),
-          loop: const LoopSettings(timing: strategyWorld),
+          // No origin shift: the map is a hundred and sixty metres across,
+          // and a recorded match moves no body the match did not.
+          loop: const LoopSettings(timing: strategyWorld, originShift: null),
           plugins: _plugins,
           view: const ViewSettings(settings: _settings),
           onCreated: _engineReady,
