@@ -111,14 +111,23 @@ final class RiverGame extends FlameGame
   /// open; the tests leave it off, having no app bundle to load them from.
   /// [billboards] draws the reeds on the banks and the flash of a blast,
   /// Flame sprites standing in the scene, once they have been drawn.
+  ///
+  /// [worldProperties] is what the river is in: Earth's air and gravity unless told,
+  /// and what everything thrown in it falls by.
   RiverGame({
     int seed = defaultSeed,
     this.models = false,
     this.billboards = false,
     this.speakers,
-  }) : course = Course(seed: seed) {
+    WorldProperties? worldProperties,
+  }) : course = Course(seed: seed),
+       worldProperties = worldProperties ?? WorldProperties.standard {
     clearColor = LinearColor.fromSrgb(_haze.x, _haze.y, _haze.z);
   }
+
+  /// The world the river is in: its gravity, which every shard, splash and
+  /// spark thrown in it falls by, and its air.
+  final WorldProperties worldProperties;
 
   /// Whether the craft models are loaded over the primitives once the river
   /// is open.
