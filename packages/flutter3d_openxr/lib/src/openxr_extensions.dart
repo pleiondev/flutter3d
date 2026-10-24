@@ -24,9 +24,6 @@ abstract final class OpenXrExtensions {
   /// `XR_EXT_hand_tracking`.
   static const String handTracking = 'XR_EXT_hand_tracking';
 
-  /// `XR_EXT_eye_gaze_interaction`.
-  static const String eyeGaze = 'XR_EXT_eye_gaze_interaction';
-
   /// `XR_FB_passthrough`: the cameras as a layer.
   static const String passthrough = 'XR_FB_passthrough';
 
@@ -42,37 +39,25 @@ abstract final class OpenXrExtensions {
   /// `XR_FB_display_refresh_rate`.
   static const String refreshRate = 'XR_FB_display_refresh_rate';
 
-  /// `XR_FB_swapchain_update_state` and `XR_FB_foveation`, with the
-  /// configuration and Vulkan halves: foveation on a swapchain.
-  static const List<String> foveation = <String>[
-    'XR_FB_swapchain_update_state',
-    'XR_FB_foveation',
-    'XR_FB_foveation_configuration',
-    'XR_FB_foveation_vulkan',
-  ];
-
-  /// Interaction profiles beyond the core ones, bound where enabled.
+  /// Interaction profiles beyond the core ones, bound where enabled: hands
+  /// as controllers, Pico 4's and Touch Plus.
   static const List<String> profiles = <String>[
     'XR_EXT_hand_interaction',
     'XR_BD_controller_interaction',
-    'XR_HTC_vive_focus3_controller_interaction',
-    'XR_FB_touch_controller_pro',
     'XR_META_touch_controller_plus',
   ];
 
   /// Every extension a session asks for: each enabled where the runtime
-  /// lists it.
+  /// lists it, and each one the shim uses.
   static Set<String> get requested => <String>{
     vulkan,
     androidCreateInstance,
     handTracking,
-    eyeGaze,
     passthrough,
     cylinderLayer,
     localFloor,
     unbounded,
     refreshRate,
-    ...foveation,
     ...profiles,
   };
 
@@ -80,12 +65,11 @@ abstract final class OpenXrExtensions {
   ///
   /// Immersive VR always: a head-mounted display is what was asked for.
   /// Immersive AR and passthrough where the room shows through, by a blend
-  /// mode or the passthrough layer. Hands and eye gaze where the extension
-  /// is enabled and the system says it tracks them. Haptics and quad
-  /// layers are core OpenXR; cylinder layers need their extension. Anchors,
-  /// planes, scene meshes, light estimation and depth occlusion are the
-  /// vendors' spatial extensions, which this version does not bind, so
-  /// they are refused by name.
+  /// mode or the passthrough layer. Hands where the extension is enabled
+  /// and the system says it tracks them. Haptics and quad layers are core
+  /// OpenXR; cylinder layers need their extension. Eye gaze, anchors,
+  /// planes, scene meshes, light estimation and depth occlusion are
+  /// extensions this version does not bind, so they are refused by name.
   static Set<XrCapability> capabilitiesOf(OpenXrSystemInfo system) {
     final has = system.extensions.contains;
     final showsRoom =
@@ -98,14 +82,9 @@ abstract final class OpenXrExtensions {
         XrCapability.passthrough,
       ],
       if (has(handTracking) && system.handTracking) XrCapability.hands,
-      if (has(eyeGaze) && system.eyeGaze) XrCapability.eyeGaze,
       XrCapability.haptics,
       XrCapability.quadLayers,
       if (has(cylinderLayer)) XrCapability.cylinderLayers,
     };
   }
-
-  /// Whether [system] can foveate a swapchain.
-  static bool foveates(OpenXrSystemInfo system) =>
-      foveation.every(system.extensions.contains);
 }

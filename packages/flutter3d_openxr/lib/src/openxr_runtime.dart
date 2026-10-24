@@ -60,44 +60,6 @@ final class OpenXrBlendMode {
   String toString() => 'OpenXrBlendMode.$name';
 }
 
-/// How much of the edge of each eye's image a runtime draws at a lower
-/// rate: `XR_FB_foveation`'s levels.
-///
-/// **Off unless asked for.** Foveation changes the picture at the rim of
-/// the lens, so a session uses it only when its settings name a level.
-final class OpenXrFoveation {
-  const OpenXrFoveation._(this.name, this.level);
-
-  /// Every pixel drawn at full rate.
-  static const OpenXrFoveation none = OpenXrFoveation._('none', 0);
-
-  /// The outermost rim at a lower rate.
-  static const OpenXrFoveation low = OpenXrFoveation._('low', 1);
-
-  /// A wider rim.
-  static const OpenXrFoveation medium = OpenXrFoveation._('medium', 2);
-
-  /// Most of the image outside the centre.
-  static const OpenXrFoveation high = OpenXrFoveation._('high', 3);
-
-  /// Every value this version names, in declaration order.
-  static const List<OpenXrFoveation> values = <OpenXrFoveation>[
-    none,
-    low,
-    medium,
-    high,
-  ];
-
-  /// The stable name, and the wire name.
-  final String name;
-
-  /// `XrFoveationLevelFB`.
-  final int level;
-
-  @override
-  String toString() => 'OpenXrFoveation.$name';
-}
-
 /// What a session asks the loader for before anything else:
 /// `xrCreateInstance` and `xrGetSystem`.
 final class OpenXrOpenRequest {
@@ -158,7 +120,6 @@ final class OpenXrSystemInfo {
     required Set<String> swapchainFormats,
     this.runtimeVersion = '',
     this.handTracking = false,
-    this.eyeGaze = false,
     Set<XrSpace>? spaces,
     List<double> refreshRates = const <double>[],
   }) : extensions = Set<String>.unmodifiable(extensions),
@@ -202,10 +163,6 @@ final class OpenXrSystemInfo {
 
   /// Whether the system tracks hands (`XrSystemHandTrackingPropertiesEXT`).
   final bool handTracking;
-
-  /// Whether it tracks where the eyes look
-  /// (`XrSystemEyeGazeInteractionPropertiesEXT`).
-  final bool eyeGaze;
 
   /// The reference spaces it makes (`xrEnumerateReferenceSpaces`).
   final Set<XrSpace> spaces;
@@ -418,7 +375,6 @@ final class OpenXrSwapchainCreate {
     required this.height,
     required this.format,
     this.arraySize = 1,
-    this.foveation = OpenXrFoveation.none,
   });
 
   /// Pixels across.
@@ -433,9 +389,6 @@ final class OpenXrSwapchainCreate {
   /// The format, by `TextureFormat.name`; one of
   /// [OpenXrSystemInfo.swapchainFormats].
   final String format;
-
-  /// The foveation applied to it, where the runtime has `XR_FB_foveation`.
-  final OpenXrFoveation foveation;
 }
 
 /// A swapchain the runtime made: its id for the calls that follow and how

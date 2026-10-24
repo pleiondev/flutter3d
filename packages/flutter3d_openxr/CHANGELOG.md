@@ -27,6 +27,14 @@
   `XR_FB_passthrough` layer under an opaque projection;
   `OpenXrSettings.blendMode` chooses for itself. The display rate is asked
   for where the runtime lets the app choose (`refreshRate:`).
+- **Only what the shim binds is asked for.** The instance enables the
+  extensions the shim uses and nothing else, and a capability is reported
+  only for one of them: eye gaze, anchors, planes, scene meshes, light
+  estimation, depth occlusion and foveation are refused by name until a
+  minor binds them.
+- **A lesson in a headset.** `example/` stands the inner planets in front
+  of the learner with a curved panel of text beside them; the trigger or a
+  pinch goes on, with a pulse in the hand.
 - **Testable without a headset.** Every native call sits behind
   `OpenXrRuntime`; `package:flutter3d_openxr/testing.dart` has
   `FakeOpenXrRuntime`, which answers in OpenXR's order and keeps every

@@ -16,14 +16,13 @@ import 'openxr_runtime.dart';
 import 'openxr_swapchain.dart';
 
 /// What an [OpenXrSession] does beyond what `XrSessionRequest` asks: the
-/// composition, the display's rate and the foveation.
+/// composition, the display's rate and how the frame reaches the runtime.
 final class OpenXrSettings {
   /// The runtime's own choices, with nothing a look changes turned on.
   const OpenXrSettings({
     this.applicationName = 'flutter3d',
     this.blendMode,
     this.refreshRate,
-    this.foveation = OpenXrFoveation.none,
     this.sharing,
     this.startTimeout = const Duration(seconds: 10),
     this.pollInterval = const Duration(milliseconds: 5),
@@ -41,11 +40,6 @@ final class OpenXrSettings {
   /// The display rate to ask for, hertz, where the runtime lets the app
   /// choose (`XR_FB_display_refresh_rate`); null for the runtime's own.
   final double? refreshRate;
-
-  /// How much of each eye's rim is drawn at a lower rate, where the runtime
-  /// foveates (`XR_FB_foveation`). [OpenXrFoveation.none] by default:
-  /// foveation changes the picture.
-  final OpenXrFoveation foveation;
 
   /// The sharing mode the projection's images must take, or null for zero
   /// copy where it exists (`OpenXrSwapchain.demand`).
@@ -467,9 +461,6 @@ final class OpenXrSession extends XrSession {
           height: descriptor.height,
           arraySize: descriptor.depthOrArrayLayers,
           format: _formatFor(descriptor.format),
-          foveation: OpenXrExtensions.foveates(system)
-              ? settings.foveation
-              : OpenXrFoveation.none,
         ),
       ),
       descriptor: descriptor,

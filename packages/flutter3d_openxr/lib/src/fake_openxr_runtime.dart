@@ -130,7 +130,6 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
       blendModes: system.blendModes,
       swapchainFormats: system.swapchainFormats,
       handTracking: system.handTracking,
-      eyeGaze: system.eyeGaze,
       spaces: system.spaces,
       refreshRates: system.refreshRates,
     );
