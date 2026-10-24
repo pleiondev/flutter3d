@@ -5,9 +5,10 @@
 #
 #   Linux, x86-64, no GPU
 #     fast             tool/ci.sh --fast, on every push
-#     full             tool/ci.sh --no-benchmarks: every suite, the
+#     full [PART,…]    tool/ci.sh --no-benchmarks: every suite, the
 #                      browsers, Impeller under Xvfb, the shader tables,
-#                      the generators
+#                      the generators; given parts (tool/ci.sh --part),
+#                      only those, which is how ci.yml runs it
 #     floor            tool/ci.sh --fast on the oldest Flutter SUPPORT.md names
 #     flat-dart        tool/flat_dart_check.sh, with no Flutter in sight
 #     goldens-cpu [SCENE…]
@@ -409,11 +410,16 @@ case "$KIND" in
     exec tool/ci.sh --fast
     ;;
   full)
+    # In parts on the runner: the whole is more than its six hours. Each
+    # part gets the same tools; they are cached, and a part that does not
+    # use one pays a checksum for it.
     shader_tools
     chrome
     xvfb
-    apitool
-    exec tool/ci.sh --no-benchmarks
+    case ",${ARG:-checks}," in
+      *,checks,*) apitool ;;
+    esac
+    exec tool/ci.sh --no-benchmarks ${ARG:+--part "$ARG"}
     ;;
   benchmarks)
     # The `benchmark` tag, wall-clock thresholds among it, in a job of its

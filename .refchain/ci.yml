@@ -53,16 +53,38 @@ pipeline:
     - name: check
       when: { branch: [main, 1.0.0, 4.3Z] }
       jobs:
-        # The Linux runner takes a suite in about twice a developer
-        # machine's time, so the two long jobs get the forge's ceiling of six
-        # hours: `fast` alone was 83 minutes there.
-        full:
+        # tool/ci.sh --no-benchmarks, in the parts its header lists. The
+        # Linux runner takes a suite in about twice a developer machine's
+        # time (`fast` alone was 83 minutes there), and the whole of it ran
+        # past the forge's ceiling of six hours. Each part runs the five
+        # setup steps, about ten minutes, then its own; together the parts
+        # are every step once, which test/ci_parts_test.dart holds. The
+        # figures are that runner's, from the last run of the whole.
+        full-checks: # structure, generators, analysis, publishing: ~1 h 30 min
           os: [linux]
-          timeout: 360
-          steps: [tool/refchain_ci.sh full]
+          timeout: 180
+          steps: ["tool/refchain_ci.sh full checks"]
           screenshots: ["**/test/**/failures/*.png"]
-        # The `benchmark` tag, out of `full`: some of it holds wall-clock
-        # thresholds, and the Linux runner takes one job at a time.
+        full-packages: # every package's suite: ~2 h 20 min
+          os: [linux]
+          timeout: 300
+          steps: ["tool/refchain_ci.sh full packages"]
+          screenshots: ["**/test/**/failures/*.png"]
+        full-browsers-apps: # Chrome, the examples, the applications: ~2 h 10 min
+          os: [linux]
+          timeout: 300
+          steps: ["tool/refchain_ci.sh full browsers,apps"]
+          screenshots: ["**/test/**/failures/*.png"]
+        full-corpus-apps: # the 0.8.5 applications and examples: ~2 h 15 min
+          os: [linux]
+          timeout: 300
+          steps: ["tool/refchain_ci.sh full corpus-apps"]
+        full-corpus-site: # the 0.8.5 guide pages: under an hour
+          os: [linux]
+          timeout: 180
+          steps: ["tool/refchain_ci.sh full corpus-site"]
+        # The `benchmark` tag, out of the `full-*` jobs: some of it holds
+        # wall-clock thresholds, and the Linux runner takes one job at a time.
         benchmarks:
           os: [linux]
           timeout: 90

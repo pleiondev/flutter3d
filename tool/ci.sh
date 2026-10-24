@@ -39,15 +39,32 @@
 #     web build below is here rather than there for the opposite reason —
 #     anything that runs `flutter` can do it.
 #
-# Four ways to run part of it:
+# Five ways to run part of it:
 #
-#   tool/ci.sh --dry-run             every step's name and command, run none
+#   tool/ci.sh --dry-run             every step's name, part and command,
+#                                    run none
 #   tool/ci.sh --only 'tool|root'    the steps whose name matches, the rest
 #                                    named as skipped
 #   tool/ci.sh --fast                analysis and the plain-Dart suites, with
 #                                    the shader bundles analysis reads
 #   tool/ci.sh --no-benchmarks       everything but the `benchmark` tag, for
 #                                    a CI that runs it as a job of its own
+#   tool/ci.sh --part packages       the steps of one part, or of several
+#                                    (`--part browsers,apps`), with the
+#                                    `setup` steps every part builds on
+#
+# **The parts are for a CI whose jobs have a ceiling.** Every step belongs to
+# exactly one, set by `PART=` before it below, so a new package, application
+# or service lands in its loop's part the day it is committed and the parts
+# together are the whole script; `setup` is what the others read (the
+# workspace resolved, the shader bundles and the effects' materials built)
+# and runs with any of them. They are: `checks` (structure, generators,
+# analysis, publishing, the services, the tools, the templates), `packages`
+# (every package's suite), `browsers` (the suites in Chrome, the examples),
+# `apps` (the applications and the web build), `corpus-apps` and
+# `corpus-site` (the 0.8.5 corpus in two halves) and `benchmarks`.
+# `.refchain/ci.yml` runs them as jobs of their own; test/ci_parts_test.dart
+# holds that it runs each once.
 #
 # `--dry-run` is how a change to this file, or to the workflow that calls it,
 # is proved to resolve without forty minutes of suites; `--only` is the step
@@ -63,15 +80,25 @@ DRY_RUN=false
 ONLY=""
 FAST=false
 BENCHMARKS=true
+PARTS=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=true; shift ;;
     --only) ONLY="$2"; shift 2 ;;
     --fast) FAST=true; shift ;;
     --no-benchmarks) BENCHMARKS=false; shift ;;
+    --part) PARTS="$2"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+
+# The parts a step can be in; `setup` runs with every one of them.
+KNOWN_PARTS="checks packages browsers apps corpus-apps corpus-site benchmarks"
+for part in ${PARTS//,/ }; do
+  [[ " $KNOWN_PARTS " == *" $part "* ]] ||
+    { echo "unknown part: $part (the parts are: $KNOWN_PARTS)" >&2; exit 2; }
+done
+PART=checks
 
 # What `--fast` runs: these steps by name, and every suite the package loop
 # runs under `dart test`, which it marks through `fast_step`.
@@ -89,10 +116,14 @@ step() {
     [[ "$DRY_RUN" == true ]] || echo "── $name (skipped: not --only)"
     return
   fi
+  if [[ -n "$PARTS" && "$PART" != setup && ",$PARTS," != *",$PART,"* ]]; then
+    [[ "$DRY_RUN" == true ]] || echo "── $name (skipped: in $PART, not --part $PARTS)"
+    return
+  fi
   echo ""
   echo "── $name"
   if [[ "$DRY_RUN" == true ]]; then
-    echo "   $*"
+    echo "   [$PART] $*"
     return
   fi
   if ! "$@"; then
@@ -133,7 +164,9 @@ step "structure" dart run tool/structure.dart
 # `build/`, and those are nobody's style.
 step "format" bash -c 'git ls-files -z -- "packages/*.dart" "apps/*.dart" "tool/*.dart" | xargs -0 dart format --output=none --set-exit-if-changed'
 
+PART=setup
 step "pub get" flutter pub get
+PART=checks
 
 # **The one structure rule that needs the workspace resolved.** The API
 # snapshots are parsed by the analyzer, which `tool/api` depends on, so on a
@@ -165,6 +198,7 @@ step "doc blocks" in_dir tool/api dart run api_snapshot:doc_blocks
 # this replaced stays for the wider engine-development surface it alone
 # offers (cross-package includes, a discoverable manifest, the binding
 # table); this package's own single, fixed bundle needs none of that.
+PART=setup
 step "shaders" in_dir packages/flutter3d_impeller dart run bin/build_shader_bundle.dart
 
 # The example's own loadable bundle — the engine's build script pointed at the
@@ -180,6 +214,7 @@ step "plugin example shaders" in_dir packages/flutter3d_plugin_runtime/example/g
 # The water's material, which `flutter3d_effects`' own hook compiles on every
 # application build — and which `dart test` there, which runs no hook, reads.
 step "effects materials" in_dir packages/flutter3d_effects dart run tool/build_materials.dart
+PART=checks
 
 # **And the one structure rule that could not fire where the scan runs.** The
 # bundle is gitignored, so a fresh checkout has none and the freshness rule
@@ -351,6 +386,7 @@ FLAT_DART="$(dart run tool/structure.dart --flat-dart)"
 # 1.0.0-rc.1 merged them into `flutter3d_game_kit`, `flutter3d_game_ui`,
 # `flutter3d_camera` and `flutter3d_post`, which this loop walks like the
 # rest; a suite in `test/<library>/` is found by the `find` below.
+PART=packages
 for package in packages/*/; do
   name="$(basename "$package")"
   # Matched on the files rather than on the directory, for the reason the
@@ -395,6 +431,7 @@ done
 # binary carries was not regenerated. The journey test against Postgres is
 # `-t db` and is not run here: this script starts no database, and a step that
 # skips when one is missing would be green whether or not the journey works.
+PART=checks
 step "pub get cloud/server" in_dir cloud/server dart pub get
 step "analyze cloud/server" in_dir cloud/server dart analyze --fatal-infos
 step "migrations cloud/server" in_dir cloud/server dart run tool/embed_migrations.dart --check
@@ -405,7 +442,10 @@ step "test cloud/server" in_dir cloud/server dart test -x db
 # packages' native build hooks take minutes on a runner that has never run
 # them — minutes that used to sit inside one test's setUpAll. Built before the
 # applications' loop below, so that test only starts it.
+# In the applications' part, which is where the test that starts it runs.
+PART=apps
 step "build share server" bash tool/build_share_server.sh
+PART=checks
 
 # **The lessons service, same reason as the models one above.** `edu-02`'s own
 # public page and iframe embed for a lesson document — `flutter3d_lessons`,
@@ -465,6 +505,7 @@ step "test root" dart test
 # Chrome, because that is what `flutter test --platform chrome` drives. A
 # machine without it fails this step rather than skipping it, for the reason the
 # shader bundle does.
+PART=browsers
 step "test flutter3d_webgl (browser)" in_dir packages/flutter3d_webgl flutter test --platform chrome
 
 # **The same step, written before there is anything for it to catch.**
@@ -599,6 +640,7 @@ done
 # Every kind `flutter3d create plugin` writes, generated against this tree,
 # analysed, and its own unit and conformance tests run: a template is a
 # string nobody compiles until somebody creates a plugin from it.
+PART=checks
 step "plugin templates compile" bash -c \
   'packages/flutter3d_build/tool/compile_plugin_kinds.sh "$(mktemp -d)"'
 
@@ -621,6 +663,7 @@ step "plugin templates compile" bash -c \
 # Locally, `flutter test --tags golden` in either application.
 GOLDEN_EXCLUDE=(--exclude-tags golden)
 
+PART=apps
 for app in apps/*/; do
   [ -n "$(find "$app/test" -name '*_test.dart' -print -quit 2>/dev/null)" ] || continue
   step "test $(basename "$app")" in_dir "$app" flutter test "${GOLDEN_EXCLUDE[@]}"
@@ -651,7 +694,18 @@ step "build web (wasm)" in_dir apps/flutter3d_demo_dungeon \
 # table does not carry, and fails the step. Tens of minutes, most of them
 # `dart fix` resolving each project; it needs the tag in the checkout (a
 # fetch with tags), and reports land in the scratch directory it names.
-step "migrate the 0.8.5 corpus" bash -c \
+#
+# **In two halves, by name, which together are the whole.** On the forge's
+# Linux runner the eight projects it finished took 43 minutes and the step
+# was still going when the job reached its six hours, so each half is a part
+# of its own: the applications and the packages' examples, whose names start
+# with anything but `s`, and the guide pages, `site_*`. The corpus is the
+# tag's, so its names do not move.
+PART=corpus-apps
+step "migrate the 0.8.5 corpus (applications)" env 'CORPUS_ONLY=[!s]*' bash -c \
+  'packages/flutter3d_build/tool/migrate_corpus.sh "$(mktemp -d)"'
+PART=corpus-site
+step "migrate the 0.8.5 corpus (site)" env 'CORPUS_ONLY=site_*' bash -c \
   'packages/flutter3d_build/tool/migrate_corpus.sh "$(mktemp -d)"'
 
 # **The benchmarks, compiled rather than run.**
@@ -666,6 +720,7 @@ step "migrate the 0.8.5 corpus" bash -c \
 #
 # The figures themselves are taken on a named machine and written into
 # `doc/model-editor.md` §6 with the date, the way `ARCHITECTURE.md` §14 asks.
+PART=checks
 step "benchmarks compile" bash -c '
   set -e
   out="$(mktemp -d)"
@@ -700,6 +755,7 @@ step "benchmarks compile" bash -c '
 # machine: the refchain host runs them as a job of their own, on a runner that
 # takes one job at a time (`.refchain/ci.yml`, `benchmarks`), and asks this
 # script for the rest with `--no-benchmarks`.
+PART=benchmarks
 if [[ "$BENCHMARKS" == true ]]; then
   step "benchmark frame allocations (cpu)" bash tool/benchmarks.sh allocations
   step "benchmarks" bash tool/benchmarks.sh tagged

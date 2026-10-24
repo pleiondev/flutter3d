@@ -10,7 +10,10 @@ them, which a job cannot install for itself because it is not root.
 | job | runner | what | when |
 |---|---|---|---|
 | `fast` | linux | `tool/ci.sh --fast`: structure, format, analysis, the plain-Dart suites | every push; the merge request check |
-| `full` | linux | `tool/ci.sh --no-benchmarks`: every suite, the browser suites in Chrome, Impeller on Linux under Xvfb, the shader tables, the generators, the 0.8.5 migration corpus | heads of main, 1.0.0, 4.3Z |
+| `full-checks` | linux | `tool/ci.sh --no-benchmarks --part checks`: structure, the shader tables and generators, Impeller on Linux under Xvfb, analysis, the publish check with `dart_apitool`, the services, the tools, the plugin templates | heads of main, 1.0.0, 4.3Z |
+| `full-packages` | linux | `--part packages`: every package's suite | heads of main, 1.0.0, 4.3Z |
+| `full-browsers-apps` | linux | `--part browsers,apps`: the browser suites in Chrome, the examples, the applications, the web build | heads of main, 1.0.0, 4.3Z |
+| `full-corpus-apps`, `full-corpus-site` | linux | `--part corpus-apps`, `--part corpus-site`: the 0.8.5 migration corpus, its applications and examples, and its guide pages | heads of main, 1.0.0, 4.3Z |
 | `benchmarks` | linux | the `benchmark` tag (wall-clock thresholds among it) and the frame's allocation count, alone on a runner that takes one job at a time | heads of main, 1.0.0, 4.3Z |
 | `goldens-cpu` | linux | the golden scenes through the software backend, under Xvfb | heads of main, 1.0.0, 4.3Z |
 | `windows-native` | windows | the native physics suite under MSVC, the wgpu sidecar on WARP | heads of main, 1.0.0, 4.3Z |
@@ -134,8 +137,14 @@ with `"os"` (and the label, which only names the runner) set to `linux`,
 `windows` or `macos` for the runner in question. Not `deploy`: a runner with
 that label takes nothing but deployment jobs.
 
-The 0.8.5 migration step in `full` reads the tag `v0.8.5`, so the tags have
-to be on the host as well as the branches: `git push refchain --tags`.
+The `full-*` jobs are `tool/ci.sh --no-benchmarks` in parts, because the
+whole of it ran past the forge's six hours on the Linux runner; each part
+builds the workspace and the shader bundles first, about ten minutes, and
+`test/ci_parts_test.dart` holds that the parts are every step once.
+
+The 0.8.5 migration steps in `full-corpus-*` read the tag `v0.8.5`, so the
+tags have to be on the host as well as the branches: `git push refchain
+--tags`.
 
 ## What this replaces on GitHub
 
@@ -149,7 +158,7 @@ forge does not:
 - `tape_parity.yml` on main (not on tags: the forge's stages here run on
   branches)
 - `nightly.yml`: `impeller` (the `gpu` job) and `linux-impeller` (a step of
-  `full`); not the Galaxy A55 pacing, which needs the phone
+  `full-checks`); not the Galaxy A55 pacing, which needs the phone
 
 They stay where they are for now, and these have no forge counterpart yet:
 `canary.yml` and `nightly-badge.yml` (the forge has no schedule),
