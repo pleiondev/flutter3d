@@ -13,4 +13,5 @@ library;
 // import alone.
 export 'package:flutter3d_sim/flutter3d_sim.dart' show Probe;
 export 'src/experiment/check_question.dart';
+export 'src/experiment/check_session.dart';
 export 'src/experiment/experiment_document.dart';

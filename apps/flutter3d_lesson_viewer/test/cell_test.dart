@@ -5,7 +5,7 @@
 ///
 /// **The row's own acceptance is split.** "A student clears the lesson
 /// within three attempts at the question" is checked here, against a real
-/// `CheckSpec` parsed from the shipped document. "The result is visible to
+/// `CheckQuestion` read from the shipped document. "The result is visible to
 /// the instructor through `edu-03`" is not: `edu-03` is LTI/xAPI, explicitly
 /// out of scope for the standing goal this row serves ("без Moodle").
 ///
@@ -14,8 +14,8 @@ library;
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_education/experiment.dart' show CheckQuestion;
 import 'package:flutter3d_lesson_viewer/main.dart';
-import 'package:flutter3d_lesson_viewer/src/check_prompt.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -92,7 +92,7 @@ void main() {
   test('every step carries a real, gradeable question', () async {
     final ready = await _opened();
     for (final step in ready.player.steps) {
-      final spec = CheckSpec.fromStep(step);
+      final spec = CheckQuestion.fromStepProperties(step.properties);
       expect(spec, isNotNull, reason: '${step.name} names no check');
       expect(spec!.attempts, 3);
       expect(spec.accepts('nonsense answer'), isFalse);
@@ -104,7 +104,9 @@ void main() {
     () async {
       final ready = await _opened();
       _advance(ready, 2);
-      final spec = CheckSpec.fromStep(ready.player.current!)!;
+      final spec = CheckQuestion.fromStepProperties(
+        ready.player.current!.properties,
+      )!;
       expect(spec.accepts('  Выработка Энергии  '), isTrue);
       // What mitochondria make is ATP; a pupil who says so is right.
       expect(spec.accepts('синтез АТФ'), isTrue);
@@ -117,7 +119,9 @@ void main() {
     // knows that should not be marked wrong.
     final ready = await _opened();
     _advance(ready, 1);
-    final spec = CheckSpec.fromStep(ready.player.current!)!;
+    final spec = CheckQuestion.fromStepProperties(
+      ready.player.current!.properties,
+    )!;
     for (final answer in <String>['цитоплазма', 'цитозоль', 'гиалоплазма']) {
       expect(spec.accepts(answer), isTrue, reason: answer);
     }

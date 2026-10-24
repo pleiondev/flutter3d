@@ -7,6 +7,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
@@ -15,6 +16,7 @@ import 'package:flutter3d_app_example/src/twin/open_meteo.dart';
 import 'package:flutter3d_app_example/src/twin/rest_poller.dart';
 import 'package:flutter3d_app_example/twin_main.dart';
 import 'package:flutter3d_hardware/testing.dart' show FakeBackend;
+import 'package:flutter3d_sim/flutter3d_sim.dart' show RuleDocument;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -64,6 +66,9 @@ void main() {
       MaterialApp(
         home: TwinScreen(
           source: source,
+          rules: RuleDocument.parse(
+            File('assets/twin/site.f3d.rule').readAsStringSync(),
+          ),
           device: DeviceSettings(
             device: FakeBackend(),
             presenter: _noPresenter,
@@ -77,6 +82,8 @@ void main() {
     expect(polls, 1);
     expect(find.text('Air, measured: 15.0 °C'), findsOneWidget);
     expect(find.textContaining('waiting'), findsOneWidget);
+    // The water at 15 °C raises neither rule.
+    expect(find.text('Rules: all clear'), findsOneWidget);
     answer.complete();
     await _refreshes(tester, 30);
     expect(find.text('Air, measured: 21.5 °C'), findsOneWidget);

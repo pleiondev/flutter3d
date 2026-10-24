@@ -17,6 +17,12 @@
 /// draw an `edu_clip_plane` and does not read `bindings`/`edu_data_source`:
 /// each is a separate, later step.
 ///
+/// **The questions of an experiment**, with
+/// `--dart-define=experiment=assets/levels/pendulum.f3d.experiment`: the
+/// `check` of each `f3d.experiment` step is asked on the lesson step of the
+/// same name, in place of the `check` the level carries. Every answer goes
+/// to the screen's `onAnswered`, which a host wires to a gradebook.
+///
 /// **Beside a laboratory run elsewhere**, with
 /// `--dart-define=observe=wss://relay.example/?code=K7Q2&owner=…`, it joins
 /// that party on the relay's observer path and shows over the lesson what
@@ -33,6 +39,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_education/experiment.dart'
+    show CheckAttempt, CheckSession, ExperimentDocument;
 import 'package:flutter3d_education/lesson.dart';
 import 'package:flutter3d_net/flutter3d_net.dart' show PeerWire, observeParty;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -57,6 +65,10 @@ const String kLevel = String.fromEnvironment(
   'level',
   defaultValue: 'assets/levels/tour.json',
 );
+
+/// The experiment whose questions this build asks, as a bundled asset
+/// path; empty, the default, asks the `check` the level's steps carry.
+const String kExperiment = String.fromEnvironment('experiment');
 
 /// The laboratory this build watches beside the lesson, if any: a relay
 /// with the party's code and the owner's token as its query,
@@ -202,6 +214,7 @@ final class LessonReady extends LessonState {
     this.player, {
     this.widgetSurfaces,
     this.nodes = const <String, SceneNode>{},
+    this.checks,
   });
 
   /// The level's scene, with [camera] already added to it.
@@ -223,6 +236,10 @@ final class LessonReady extends LessonState {
   /// what a step's `visible`/`hidden` list reaches through
   /// `applyLessonStepTo`.
   final Map<String, SceneNode> nodes;
+
+  /// The questions the steps ask: an experiment's when one was opened
+  /// beside the level, or null for the `check` each step carries.
+  final CheckSession? checks;
 }
 
 /// The lesson could not be opened; the screen says why.
@@ -248,10 +265,14 @@ class LessonCubit extends Cubit<LessonState> {
   /// level's widget surfaces resolved through [widgetRegistry], and emits
   /// [LessonReady]; anything thrown on the way is emitted as
   /// [LessonFailed]. Emits nothing once the cubit is closed.
+  ///
+  /// With [experiment], the asset of an `f3d.experiment`, the lesson asks
+  /// that experiment's questions on the steps of the same names.
   Future<void> open(
     GraphicsDevice device, {
     required CameraNode camera,
     String asset = kLevel,
+    String experiment = kExperiment,
     Map<String, WidgetBuilder> widgetRegistry = const <String, WidgetBuilder>{},
   }) async {
     try {
@@ -281,6 +302,13 @@ class LessonCubit extends Cubit<LessonState> {
       final steps = sequenceName == null
           ? const <EntityDef>[]
           : orderedSteps(level, sequenceName);
+      final checks = experiment.isEmpty
+          ? null
+          : CheckSession.forExperiment(
+              ExperimentDocument.parse(
+                await rootBundle.loadString(experiment),
+              ),
+            );
 
       final widgetSurfaces = WidgetSurfaceVisuals(
         loaded.scene,
@@ -319,6 +347,7 @@ class LessonCubit extends Cubit<LessonState> {
           LessonPlayer(steps),
           widgetSurfaces: widgetSurfaces,
           nodes: nodes,
+          checks: checks,
         ),
       );
     } catch (error) {
@@ -344,6 +373,7 @@ class LessonScreen extends StatefulWidget {
     super.key,
     this.device = const DeviceSettings(),
     this.observe,
+    this.onAnswered,
   });
 
   /// The device the view draws with: its own by default, a test's in a test.
@@ -352,6 +382,11 @@ class LessonScreen extends StatefulWidget {
   /// Reaches a laboratory running elsewhere, whose readings the screen
   /// shows over the lesson ([LessonObserver]); null watches none.
   final Future<PeerWire> Function()? observe;
+
+  /// Hears every answer a student gives to the lesson's questions: where a
+  /// host reports them to a learning platform (`CheckReporter.record` of
+  /// `flutter3d_education_lti`). Null hears nothing.
+  final ValueChanged<CheckAttempt>? onAnswered;
 
   @override
   State<LessonScreen> createState() => _LessonScreenState();
@@ -476,11 +511,17 @@ class _LessonScreenState extends State<LessonScreen> {
         fit: StackFit.expand,
         children: <Widget>[
           switch (state) {
-            LessonReady(:final camera, :final player, :final nodes) =>
+            LessonReady(
+              :final camera,
+              :final player,
+              :final nodes,
+              :final checks,
+            ) =>
               LessonView(
                 camera: camera,
                 player: player,
                 nodes: nodes,
+                checks: _checksOf(player, checks),
                 child: view,
               ),
             _ => view,
@@ -504,6 +545,17 @@ class _LessonScreenState extends State<LessonScreen> {
       ),
     );
   }
+
+  /// The session the lesson's prompts answer into, made once a lesson is
+  /// ready and heard by [LessonScreen.onAnswered].
+  CheckSession? _checks;
+
+  CheckSession _checksOf(LessonPlayer player, CheckSession? opened) =>
+      _checks ??= () {
+        final session = opened ?? CheckSession.forLesson(player.steps);
+        session.onAnswer((attempt) => widget.onAnswered?.call(attempt));
+        return session;
+      }();
 
   Widget _didNotStart(Object error) => DidNotStart(
     error,

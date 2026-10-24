@@ -1,0 +1,44 @@
+{
+  "format": "f3d.rule",
+  "version": 1,
+  "requires": [],
+  "generator": "flutter3d",
+  "name": "tank",
+  "title": "The tank on the site",
+  "rules": [
+    {
+      "id": "tank.warm",
+      "inputs": {
+        "T": {
+          "probe": "tank.water",
+          "unit": "°C"
+        }
+      },
+      "when": "T > 25 [°C]",
+      "clear": "T < 24 [°C]",
+      "severity": "warning",
+      "message": "The water is above 25 °C.",
+      "acknowledge": true
+    },
+    {
+      "id": "tank.freezing",
+      "inputs": {
+        "T": {
+          "probe": "tank.water",
+          "unit": "°C"
+        },
+        "air": {
+          "probe": "site.air",
+          "unit": "K"
+        }
+      },
+      "when": "T < 1 [°C] && air < 273.15 [K]",
+      "severity": "alarm",
+      "message": "The water is close to freezing.",
+      "panel": {
+        "group": "frost"
+      }
+    }
+  ],
+  "dashboard": "site"
+}

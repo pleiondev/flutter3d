@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter3d_app_example/src/twin/open_meteo.dart';
 import 'package:flutter3d_app_example/src/twin/rest_poller.dart';
@@ -46,14 +47,23 @@ ExternalStateInput _air(double celsius, {double at = 0}) =>
       kind: ReadingKind.measured,
     );
 
-/// A loop at the twin's rate with the twin in it, fed from [queue].
-(EngineLoop, SiteTwin) _twin(List<ExternalStateInput> queue) {
+/// The rules the app ships, read from the file it bundles.
+RuleDocument _siteRules() =>
+    RuleDocument.parse(File('assets/twin/site.f3d.rule').readAsStringSync());
+
+/// A loop at the twin's rate with the twin in it, fed from [queue], running
+/// [rules] when given.
+(EngineLoop, SiteTwin) _twin(
+  List<ExternalStateInput> queue, {
+  RuleDocument? rules,
+}) {
   final loop = EngineLoop(
     input: InputState(),
     timing: const WorldTiming(stepRate: SiteTwin.stepRate),
   );
   final twin = SiteTwin.install(
     loop,
+    rules: rules,
     readings: () {
       final taken = List<ExternalStateInput>.of(queue);
       queue.clear();
@@ -221,6 +231,47 @@ void main() {
       // Mutation: feed the queue from a system rather than through the
       // loop's step input. The reading lands on no tape, and the scrub
       // back to step 30 replays a run without the 25 °C air.
+    });
+  });
+
+  group('the rules', () {
+    test('the bundled file reads, and names the tank\'s probe', () {
+      final rules = _siteRules();
+      expect(rules.rules.map((r) => r.id), <String>[
+        'tank.warm',
+        'tank.freezing',
+      ]);
+      expect(rules.rules.map((r) => r.shownOn).toSet(), <String>{
+        SiteTwin.waterProbe,
+      });
+    });
+
+    test('the water crossing 25 °C trips the warning on that step, colours '
+        'the tank, and waits to be acknowledged', () {
+      final queue = <ExternalStateInput>[_air(40)];
+      final (loop, twin) = _twin(queue, rules: _siteRules());
+      final trips = <int>[];
+      loop.onStepEnd((summary) {
+        if (summary.events.any((event) => event is RuleTripped)) {
+          trips.add(summary.step);
+        }
+      });
+      var crossed = -1;
+      for (var step = 0; step < 4000 && crossed < 0; step++) {
+        loop.runSteps(1);
+        if (_celsius(loop, SiteTwin.waterProbe) > 25) crossed = step;
+      }
+      expect(crossed, greaterThan(0));
+      expect(trips, <int>[crossed]);
+      expect(twin.rules!.stateOf('tank.warm'), RuleState.active);
+      final indicator = loop.published.read(RuleIndicator.codec, twin.tank)!;
+      expect(indicator.rule, 'tank.warm');
+      expect(indicator.color, RuleSeverity.warning.color);
+
+      twin.acknowledge('tank.warm');
+      loop.runSteps(1);
+      expect(twin.rules!.stateOf('tank.warm'), RuleState.acknowledged);
+      expect(loop.published.read(RuleIndicator.codec, twin.tank)!.flash, 0.5);
     });
   });
 }
