@@ -17,6 +17,17 @@
   journalled at its step (`LoopVirtualTime`) and a replay makes it there.
   `timeScale` and a source's own scale multiply, and the docs now say so
   and which is journalled.
+- **A ladder carries an agent up a wall.** A level's `nav_link` entities
+  (`NavLinkDef`, checked by `NavLinkKind`) are baked into the mesh as
+  authored links beside the jumps: their ends `WorldPosition`s in the
+  level and float32 relative to its origin in the bake, each with a
+  `kind`, one way or both, priced at its length or its `cost`.
+  `NavMesh.bake(offMeshLinks:)`, `bakeLevel` reading the level's,
+  `NavMesh.unplacedLinks` for an end with no floor near it,
+  `NavMeshRoute.crossings` naming the link of each jump, and an actor at
+  the foot of an authored link carried to its far end. A route takes one
+  whatever the body's reach; a mesh baked without one keeps its digest,
+  and `rebake` places them again.
 
 ## 1.0.0-rc.2
 

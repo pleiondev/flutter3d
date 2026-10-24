@@ -37,9 +37,17 @@ import 'navmesh_config.dart';
 import 'open_field.dart';
 import 'span_field.dart';
 
-/// A jump from one polygon to another the walk does not join.
+/// A jump from one polygon to another the walk does not join, or a way
+/// between them put there by hand: a ladder, a door, a teleporter.
+///
+/// **Two sources, one list.** The bake finds jumps from a body's reach and
+/// leaves [kind] null; a level's authored links (`NavLinkDef`) come through
+/// with the word the level gave them, which is what a body asks when it
+/// reaches one: climb, open, step through. A route takes an authored link
+/// whatever its reach, since the level says the way is there.
 final class NavMeshLink {
-  /// A jump from polygon [from] at [start] to polygon [to] at [end].
+  /// A link from polygon [from] at [start] to polygon [to] at [end]; a jump
+  /// unless it has a [kind].
   const NavMeshLink({
     required this.from,
     required this.to,
@@ -47,6 +55,8 @@ final class NavMeshLink {
     required this.end,
     required this.rise,
     required this.gap,
+    this.kind,
+    this.cost,
   });
 
   /// The polygons it leaves and lands on.
@@ -68,10 +78,21 @@ final class NavMeshLink {
   /// The horizontal distance from [start] to [end], in metres.
   final double gap;
 
+  /// What the level called an authored link — `ladder`, `door` — or null
+  /// for a jump the bake found.
+  final String? kind;
+
+  /// What crossing an authored link costs a route, in metres of walking;
+  /// null prices it as the straight line from [start] to [end].
+  final double? cost;
+
+  /// Whether the level put this link here rather than the bake finding it.
+  bool get authored => kind != null;
+
   @override
   String toString() =>
-      'NavMeshLink($from -> $to, rise ${rise.toStringAsFixed(2)}, '
-      'gap ${gap.toStringAsFixed(2)})';
+      'NavMeshLink(${kind == null ? '' : '$kind '}$from -> $to, rise '
+      '${rise.toStringAsFixed(2)}, gap ${gap.toStringAsFixed(2)})';
 }
 
 /// The eight directions the scan goes, in the order it goes them: the

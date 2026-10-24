@@ -841,6 +841,21 @@ final class ActorSystem {
       final landing = route.points[jump + 1];
       final dx = takeOff.x - _feet.x;
       final dz = takeOff.z - _feet.z;
+      if (body.isGrounded &&
+          route.crossings.first.authored &&
+          dx * dx + dz * dz <= within * within) {
+        // At the foot of a link the level put there — a ladder, a door —
+        // the body is carried to its far end in the step it arrives. No
+        // state is kept for a climb under way, so a snapshot holds nothing
+        // new and a run restored at the foot climbs in the same step.
+        body.teleport(
+          _landing
+            ..setFrom(landing)
+            ..y += half,
+        );
+        _wish.setZero();
+        return true;
+      }
       if (dx * dx + dz * dz <= within * within) {
         // At the take-off, within half a cell of where the bake measured the
         // jump from: run at the landing, and go once running at it. **Air
@@ -880,6 +895,7 @@ final class ActorSystem {
   final Vector3 _feet = Vector3.zero();
   final Vector3 _goalFeet = Vector3.zero();
   final Vector3 _onMesh = Vector3.zero();
+  final Vector3 _landing = Vector3.zero();
 
   /// Turns [_wish] into the velocity [avoidance] picks for [actor].
   ///

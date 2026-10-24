@@ -35,6 +35,7 @@ final class NavMeshRoute {
     this.corridor,
     this.points, {
     required this.jumps,
+    this.crossings = const <NavMeshLink>[],
     required this.complete,
   });
 
@@ -48,8 +49,14 @@ final class NavMeshRoute {
 
   /// Where the route jumps: each `i` here makes the leg from `points[i]` to
   /// `points[i + 1]` a [NavMeshLink]'s flight rather than a walk. Empty for
-  /// a route found without a reach.
+  /// a route that crosses no link: one found without a reach, over a mesh
+  /// with no authored links.
   final List<int> jumps;
+
+  /// The link each of [jumps] crosses, in the same order: a jump the bake
+  /// found, or a ladder or a door the level put there
+  /// ([NavMeshLink.authored]), which a body crosses its own way.
+  final List<NavMeshLink> crossings;
 
   /// False when the goal cannot be reached from the start. The route then
   /// ends at the point nearest the goal on the polygon nearest it, so a body
@@ -158,22 +165,29 @@ NavMeshRoute? findRoute(
       open.push(q, g + guess(q));
     }
 
-    if (jumps == null) continue;
     for (final i in mesh.linksFrom(p)) {
       final link = mesh.links[i];
       final q = link.to;
       if (closed[q] != 0 || price(mesh.areaOf(q)).isInfinite) continue;
-      if (!jumps.takes(rise: link.rise, gap: link.gap)) continue;
+      // An authored link is the level's way, taken by any body; a jump is
+      // the body's own, taken within its reach.
+      if (!link.authored &&
+          (jumps == null || !jumps.takes(rise: link.rise, gap: link.gap))) {
+        continue;
+      }
       final run = millimetres(
         link.start.x - entry[p * 3],
         link.start.y - entry[p * 3 + 1],
         link.start.z - entry[p * 3 + 2],
       );
-      final flight = millimetres(
-        link.end.x - link.start.x,
-        link.end.y - link.start.y,
-        link.end.z - link.start.z,
-      );
+      final flight = switch (link.cost) {
+        final cost? => (cost * 1000.0).round(),
+        null => millimetres(
+          link.end.x - link.start.x,
+          link.end.y - link.start.y,
+          link.end.z - link.start.z,
+        ),
+      };
       final g = cost[p] + (run * perMetre).round() + flight;
       if (cost[q] >= 0 && cost[q] <= g) continue;
       cost[q] = g;
@@ -202,6 +216,7 @@ NavMeshRoute? findRoute(
   // Walked stretches between jumps, each pulled tight on its own.
   final points = <Vector3>[];
   final jumpsAt = <int>[];
+  final crossings = <NavMeshLink>[];
   var stretch = <int>[polygons.first];
   var stretchStart = from.clone();
   for (var i = 1; i < polygons.length; i++) {
@@ -214,12 +229,19 @@ NavMeshRoute? findRoute(
       _pullString(mesh, stretch, stretchStart, mesh.links[link].start.clone()),
     );
     jumpsAt.add(points.length - 1);
+    crossings.add(mesh.links[link]);
     stretch = <int>[polygons[i]];
     stretchStart = mesh.links[link].end.clone();
   }
   points.addAll(_pullString(mesh, stretch, stretchStart, end));
 
-  return NavMeshRoute._(polygons, points, jumps: jumpsAt, complete: complete);
+  return NavMeshRoute._(
+    polygons,
+    points,
+    jumps: jumpsAt,
+    crossings: crossings,
+    complete: complete,
+  );
 }
 
 /// Twice the signed area of `apex → a → b` in plan: positive when it turns
