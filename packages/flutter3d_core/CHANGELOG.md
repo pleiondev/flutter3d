@@ -67,6 +67,10 @@
   images, rotation, intensity, coefficients, and `yaw`) and
   `sceneImageLight`; `EnvironmentMap.fromImageLight` decodes the faces as
   sRGB into a half-float cube with the file's chain.
+- **A picture behind the scene.** `SkySettings(backdrop:, backdropFit:)`
+  draws a 2D texture in the sky's place, pinned to the view and fitted by
+  `BackdropFit.cover`, `contain` or `stretch` (an open set); it wins over a
+  cube and the air while set.
 
 ## 1.0.0-rc.2
 

@@ -181,6 +181,7 @@ const List<RequiredShader> requiredShaders = <RequiredShader>[
   RequiredShader(name: 'ShadowTileResetVertex', fragment: false),
   RequiredShader(name: 'Sky', fragment: true),
   RequiredShader(name: 'SkyCube', fragment: true),
+  RequiredShader(name: 'SkyBackdrop', fragment: true),
   RequiredShader(name: 'SkyVertex', fragment: false),
   RequiredShader(name: 'SkyCubeVertex', fragment: false),
   RequiredShader(name: 'SkyPhysical', fragment: true),

@@ -316,6 +316,7 @@ Map<String, CpuStage> builtinCpuShaders() {
     'SkyCubeVertex': const CpuStage.vertex(SkyCubeVertexShader()),
     'Sky': const CpuStage.fragment(SkyShader()),
     'SkyCube': const CpuStage.fragment(SkyCubeShader()),
+    'SkyBackdrop': const CpuStage.fragment(SkyBackdropShader()),
     // `P5`. The same pass-through vertex stage as the gradient's: see
     // [SkyPhysicalShader] for why one class answers to both names.
     'SkyPhysicalVertex': const CpuStage.vertex(SkyVertexShader()),

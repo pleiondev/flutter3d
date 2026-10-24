@@ -115,6 +115,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         AtmosphereCycle,
         AtmosphereKey,
         AutoExposureSettings,
+        BackdropFit,
         BakedPoses,
         BlendPoint,
         BloomSettings,

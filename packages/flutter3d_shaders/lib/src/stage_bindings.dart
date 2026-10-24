@@ -712,6 +712,10 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     samplers: <String>{'base_color_texture'},
   ),
   'Sky': StageBindings(blocks: <String>{}, samplers: <String>{}),
+  'SkyBackdrop': StageBindings(
+    blocks: <String>{},
+    samplers: <String>{'backdrop_texture'},
+  ),
   'SkyCube': StageBindings(
     blocks: <String>{},
     samplers: <String>{'sky_texture'},

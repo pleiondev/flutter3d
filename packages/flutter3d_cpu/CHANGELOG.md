@@ -10,6 +10,7 @@
   in its format's texels; it counted four bytes and refused every
   half-float face.
 - **`ShadowCatcher`**, the shadow catcher's stage, read as the GPU's.
+- **`SkyBackdrop`**, the backdrop's stage.
 
 ## 1.0.0-rc.2
 

@@ -120008,6 +120008,84 @@ fn main(@location(6) v_ray: vec3<f32>, @location(10) v_tint: vec4<f32>) -> @loca
         ),
       ],
     ),
+    'SkyBackdrop': WebGpuStage(
+      wgsl: r'''
+var<private> v_ray_1: vec3<f32>;
+@group(1) @binding(0) 
+var backdrop_texture_tex: texture_2d<f32>;
+@group(1) @binding(1) 
+var backdrop_texture_smp: sampler;
+var<private> frag_color: vec4<f32>;
+var<private> v_tint_1: vec4<f32>;
+
+fn main_1() {
+    var uv: vec2<f32>;
+    var texel: vec3<f32>;
+    var linear: vec3<f32>;
+    var phi_30_: bool;
+    var phi_38_: bool;
+    var phi_45_: bool;
+
+    let _e19 = v_ray_1;
+    uv = _e19.xy;
+    let _e22 = uv[0u];
+    let _e23 = (_e22 < 0f);
+    phi_30_ = _e23;
+    if !(_e23) {
+        let _e26 = uv[0u];
+        phi_30_ = (_e26 > 1f);
+    }
+    let _e29 = phi_30_;
+    phi_38_ = _e29;
+    if !(_e29) {
+        let _e32 = uv[1u];
+        phi_38_ = (_e32 < 0f);
+    }
+    let _e35 = phi_38_;
+    phi_45_ = _e35;
+    if !(_e35) {
+        let _e38 = uv[1u];
+        phi_45_ = (_e38 > 1f);
+    }
+    let _e41 = phi_45_;
+    if _e41 {
+        discard;
+    }
+    let _e42 = uv;
+    let _e43 = textureSample(backdrop_texture_tex, backdrop_texture_smp, _e42);
+    texel = _e43.xyz;
+    let _e45 = texel;
+    let _e48 = texel;
+    let _e54 = texel;
+    linear = mix((_e45 / vec3(12.92f)), pow(((_e48 + vec3(0.055f)) / vec3(1.055f)), vec3<f32>(2.4f, 2.4f, 2.4f)), step(vec3<f32>(0.04045f, 0.04045f, 0.04045f), _e54));
+    let _e57 = linear;
+    let _e58 = v_tint_1;
+    let _e60 = (_e57 * _e58.xyz);
+    frag_color = vec4<f32>(_e60.x, _e60.y, _e60.z, 1f);
+    return;
+}
+
+@fragment 
+fn main(@location(6) v_ray: vec3<f32>, @location(10) v_tint: vec4<f32>) -> @location(0) vec4<f32> {
+    v_ray_1 = v_ray;
+    v_tint_1 = v_tint;
+    main_1();
+    let _e5 = frag_color;
+    return _e5;
+}
+''',
+      attributes: <WebGpuAttribute>[],
+      blocks: <WebGpuBlock>[],
+      samplers: <WebGpuSampler>[
+        WebGpuSampler(
+          name: 'backdrop_texture',
+          group: 1,
+          textureBinding: 0,
+          samplerBinding: 1,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+      ],
+    ),
     'SkyPhysical': WebGpuStage(
       wgsl: r'''
 var<private> v_rayleigh_1: vec4<f32>;

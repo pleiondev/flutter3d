@@ -10,6 +10,8 @@
   unturned environment is the whole number it was.
 - **`ShadowCatcher`**: a fragment stage that writes the share of the
   light the shadow maps take away as coverage, in the base colour.
+- **`SkyBackdrop`**: a picture behind the scene, read through the cube
+  sky's vertex stage with its coordinates where the ray was.
 
 ## 1.0.0-rc.2
 

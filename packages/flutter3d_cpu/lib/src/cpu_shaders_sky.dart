@@ -1,5 +1,6 @@
-/// The sky, gradient, cube-mapped and physical: `sky.vert`, `sky_cube.vert`,
-/// `sky.frag`, `sky_cube.frag` and `sky_physical.frag`.
+/// The sky, gradient, cube-mapped and physical, and the backdrop: `sky.vert`,
+/// `sky_cube.vert`, `sky.frag`, `sky_cube.frag`, `sky_physical.frag` and
+/// `sky_backdrop.frag`.
 library;
 
 import 'dart:math' as math;
@@ -160,6 +161,31 @@ final class SkyCubeShader extends CpuFragmentShader {
       toLinear(texel.x) * tint.x,
       toLinear(texel.y) * tint.y,
       toLinear(texel.z) * tint.z,
+      1.0,
+    );
+  }
+}
+
+/// `sky_backdrop.frag`: a picture behind the scene, its coordinates written
+/// where [SkyCubeShader] reads a ray — `SkySettings.backdrop`.
+final class SkyBackdropShader extends CpuFragmentShader {
+  /// Keeps no state, so one const instance serves every draw;
+  /// `builtinCpuShaders` files it under `SkyBackdrop`.
+  const SkyBackdropShader();
+
+  @override
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
+    final u = v[0];
+    final w = v[1];
+    // Outside the picture is the clear colour: the GLSL discards.
+    if (u < 0.0 || u > 1.0 || w < 0.0 || w > 1.0) return null;
+    final picture = b.textures['backdrop_texture'];
+    if (picture == null) return Vector4(0.0, 0.0, 0.0, 1.0);
+    final texel = picture.sample(u, w);
+    return Vector4(
+      toLinear(texel.x) * v[3],
+      toLinear(texel.y) * v[4],
+      toLinear(texel.z) * v[5],
       1.0,
     );
   }

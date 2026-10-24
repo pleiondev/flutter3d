@@ -419,6 +419,10 @@
     "type": "fragment",
     "file": "shaders/sky_cube.frag"
   },
+  "SkyBackdrop": {
+    "type": "fragment",
+    "file": "shaders/sky_backdrop.frag"
+  },
   "SkyPhysicalVertex": {
     "type": "vertex",
     "file": "shaders/sky_physical.vert"
