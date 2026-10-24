@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:flutter3d_core/formats.dart';
 
 import 'context.dart';
+import 'coplanar_lint.dart';
 import 'materials.dart';
 import 'output.dart';
 import 'ply_mesh.dart';
@@ -63,6 +64,9 @@ Future<void> convertModelInput(
   if (converted == null) return;
   final (modelPath, document) = converted;
   _reportDocument(document, report);
+  // `A5`: surfaces that will fight in depth, named before anyone sees the
+  // shimmer.
+  coplanarOverlaps(document).map(coplanarWarning).forEach(report.warn);
 
   final materials = <SceneMaterial>[
     // STL and PLY carry no material, only the default the reader gives.
