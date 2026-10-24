@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A world streams its cells by distance.** `CellStreamer` asks a
+  `ResourceCache` for the cells within `loadRadius` of a viewer, nearest
+  first, ranks what it holds and waits for by distance, lets go of what is
+  past `unloadRadius` (telling `onLeave` first) and asks for nothing more
+  while the memory budget is over; `stateOf` answers each cell's
+  `AssetLoadState`. Cells are any key, found and measured by two functions
+  (`flutter3d_sim`'s `CellGrid` has both). `ResourceCache.trim` evicts what
+  nobody holds while the budget is over, which a release alone does not.
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

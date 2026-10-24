@@ -573,6 +573,25 @@ final class ResourceCache<K, V> {
     return doomed.length;
   }
 
+  /// Evicts what nobody holds, least wanted and longest released first,
+  /// while [budget] is over for its category or in all. Returns how many
+  /// were removed; none without a budget.
+  ///
+  /// **What a release does not do by itself.** The cache brings the budget
+  /// down when a value arrives; a handle released while the budget is over
+  /// leaves its value cached until the next arrival. A streaming scheduler
+  /// that releases what it walked away from calls this, so the budget is
+  /// back under before it decides whether to ask for more.
+  int trim() {
+    if (budget == null) return 0;
+    final before = _entries.length;
+    final categories = <MemoryCategory>{
+      for (final entry in _entries.values) entry.category,
+    };
+    categories.forEach(_trimFor);
+    return before - _entries.length;
+  }
+
   /// Drops everything, held or not.
   ///
   /// **"Outstanding handles keep working" is true of the Dart object and false
