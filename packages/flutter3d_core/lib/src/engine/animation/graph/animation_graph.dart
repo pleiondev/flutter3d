@@ -1,10 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:flutter3d_core/formats.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
 import 'package:vector_math/vector_math.dart';
 
 import '../animation_layer.dart';
 import '../animation_target.dart';
+import '../marker_listeners.dart';
 import '../pose.dart';
 import 'animation_goals.dart';
 import 'animation_parameters.dart';
@@ -120,6 +123,18 @@ final class AnimationGraph {
   /// and two feet down at once is the sound of a seam.
   List<PassedMarker> get passed => List<PassedMarker>.unmodifiable(_passed);
   final List<PassedMarker> _passed = <PassedMarker>[];
+
+  /// Tells [listener] of each marker [passed] holds, as [evaluate] passes
+  /// it, until the registration is cancelled: the same markers in the same
+  /// order, heard once the step's pose is made, so a listener that reads
+  /// [pose] or [rootDelta] reads this step's.
+  ///
+  /// **Pushed, so nobody polls [passed]** — a widget or a sound that wants a
+  /// footstep without stepping the graph itself. [restore] passes nothing
+  /// and tells nobody; a layer's graph tells its own listeners.
+  Registration onMarker(void Function(PassedMarker marker) listener) =>
+      _markerListeners.add(listener);
+  final MarkerListeners _markerListeners = MarkerListeners();
 
   /// The node whose travel along the floor is taken out of the pose and
   /// handed over as [rootDelta] — root motion — or null for none.
@@ -247,6 +262,7 @@ final class AnimationGraph {
     if (_previous >= 0 && _fadeElapsed >= _fadeDuration) _previous = -1;
     if (_previous < 0) _takeTransition();
     _finish(step, stepping: true);
+    _markerListeners.fire(_passed);
     return pose;
   }
 
@@ -912,27 +928,41 @@ final class _Check {
   final AnimationCondition condition;
 }
 
-/// A marker an [AnimationGraph] passed in its last step: the state it was
-/// in and the marker's name.
+/// A marker an [AnimationGraph] or an `AnimationPlayer` passed in its last
+/// step: the state it was in and the marker's name, and for a player the
+/// clip.
 final class PassedMarker {
-  /// The marker [name], passed in the state named [state].
-  const PassedMarker({required this.state, required this.name});
+  /// The marker [name], passed in the state named [state] — in [clip] of a
+  /// player's clips, when a player passed it.
+  const PassedMarker({required this.state, required this.name, this.clip});
 
-  /// The name of the state whose clip carries the marker.
+  /// The name of the state whose clip carries the marker. A player has no
+  /// states: there it is the clip's name, as `AnimationPlayer.clipNames`
+  /// spells it.
   final String state;
 
   /// The marker's own name: `step`, `hit`, whatever the clip calls it.
   final String name;
 
+  /// The index in `AnimationPlayer.clips` of the clip that carries the
+  /// marker, for one a player passed; null for one a graph passed, whose
+  /// [state] says where it was.
+  final int? clip;
+
   @override
   bool operator ==(Object other) =>
-      other is PassedMarker && other.state == state && other.name == name;
+      other is PassedMarker &&
+      other.state == state &&
+      other.name == name &&
+      other.clip == clip;
 
   @override
-  int get hashCode => Object.hash(state, name);
+  int get hashCode => Object.hash(state, name, clip);
 
   @override
-  String toString() => 'PassedMarker($state, $name)';
+  String toString() => clip == null
+      ? 'PassedMarker($state, $name)'
+      : 'PassedMarker($state, $name, clip $clip)';
 }
 
 /// A marker of a state, by the share of the state's cycle it sits at.
