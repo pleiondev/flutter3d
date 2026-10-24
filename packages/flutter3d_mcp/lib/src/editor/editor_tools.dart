@@ -369,6 +369,82 @@ List<EditorTool> get _renderTools {
         };
       },
     ),
+    _tool(
+      mcpTool(
+        name: 'render_parity',
+        description:
+            'The running game\'s frame drawn again on the software reference '
+            'rasteriser and compared with the GPU frame: how many pixels '
+            'differ and by how much, what the software frame could not copy, '
+            'and a picture of where they part (red). With path, writes the '
+            'bug-report bundle there: both frames, the difference and, with '
+            'capture, the frame pass by pass. The game must pass parityFrame '
+            'to registerRenderExtensions.',
+        inputSchema: ObjectSchema(
+          properties: <String, Schema>{
+            'vmService': vmService,
+            'path': StringSchema(
+              description: 'where to write the bundle .json; none written '
+                  'when left out',
+            ),
+            'capture': BooleanSchema(
+              description: 'true to record the GPU frame pass by pass into '
+                  'the bundle',
+            ),
+            'channel': IntegerSchema(
+              description: 'how many steps a channel may differ by; default 8',
+              minimum: 0,
+              maximum: 255,
+            ),
+            'notes': StringSchema(
+              description: 'what was happening, written into the bundle',
+            ),
+          },
+        ),
+      ),
+      (EditorSession session, Map<String, Object?> arguments) async {
+        final address = at(session, arguments);
+        if (address == null) {
+          return Answer(
+            did: false,
+            says: 'no game is running: call play first, or give vmService',
+            png: null,
+          );
+        }
+        String? path;
+        if (arguments['path'] case final String asked when asked.isNotEmpty) {
+          final ResolvedPath(path: resolved, :refused) = session.root
+              .tryResolve(asked);
+          if (resolved == null) {
+            return Answer(did: false, says: refused!, png: null);
+          }
+          path = resolved;
+        }
+        final answer = await session.play.ask(
+          address,
+          'ext.flutter3d.render.parity',
+          args: <String, String>{
+            for (final MapEntry(:key, :value) in arguments.entries)
+              if (key != 'vmService' && key != 'path' && value != null)
+                key: '$value',
+          },
+        );
+        final told = switch (answer) {
+          GameExtensionReply(:final Map<String, Object?> json, refused: null) =>
+            parityAnswer(json, path: path),
+          _ => null,
+        };
+        return told == null
+            ? Answer(
+                did: false,
+                says:
+                    answer.refused ??
+                    'the game did not answer with a parity bundle',
+                png: null,
+              )
+            : Answer(did: true, says: told.says, png: told.png);
+      },
+    ),
   ];
 }
 
