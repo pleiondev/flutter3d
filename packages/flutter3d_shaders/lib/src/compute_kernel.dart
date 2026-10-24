@@ -563,6 +563,14 @@ final class ComputeKernel {
     return null;
   }
 
+  /// The operations of `kernelTolerances` this kernel computes, read off
+  /// its typed tree: `sqrt`, `sin`, `cos` and `pow` where it calls them,
+  /// and `/` where it divides f32s (a `%` of f32s among them). An integer
+  /// division is exact on every placement and is not one.
+  late final Set<String> inexactOperations = Set<String>.unmodifiable(
+    _inexact(_tree),
+  );
+
   /// How many workgroups along x cover [invocations] invocations.
   int groupsFor(int invocations) {
     final x = workgroupSize.x;
@@ -622,4 +630,73 @@ Map<String, ComputeKernel> kernelsOf(ShaderBundle bundle) {
     }
   }
   return kernels;
+}
+
+Set<String> _inexact(KKernel kernel) {
+  final found = <String>{};
+  void expr(KExpr e) {
+    switch (e) {
+      case KBinary(:final op, :final left, :final right, :final type):
+        final float =
+            left.type == KType.f32 ||
+            left.type.scalar == KType.f32 ||
+            right.type == KType.f32 ||
+            right.type.scalar == KType.f32;
+        if ((op == '/' || op == '%') && float && type != KType.boolean) {
+          found.add('/');
+        }
+        expr(left);
+        expr(right);
+      case KCall(:final function, :final arguments):
+        if (const <String>{'sqrt', 'sin', 'cos', 'pow'}.contains(function)) {
+          found.add(function);
+        }
+        arguments.forEach(expr);
+      case KUnary(:final operand):
+        expr(operand);
+      case KSwizzle(:final target):
+        expr(target);
+      case KBufferRead(:final index) || KSharedRead(:final index):
+        expr(index);
+      case KAtomic(:final index, :final value):
+        expr(index);
+        if (value != null) expr(value);
+      case KTextureLoad(:final x, :final y):
+        expr(x);
+        expr(y);
+      default:
+        break;
+    }
+  }
+
+  void block(List<KStmt> statements) {
+    for (final s in statements) {
+      switch (s) {
+        case KDeclare(:final value) || KAssign(:final value):
+          expr(value);
+        case KBufferWrite(:final index, :final value) ||
+            KSharedWrite(:final index, :final value) ||
+            KAtomicStore(:final index, :final value):
+          expr(index);
+          expr(value);
+        case KImageStore(:final x, :final y, :final value):
+          expr(x);
+          expr(y);
+          expr(value);
+        case KIf(:final condition, :final then, :final otherwise):
+          expr(condition);
+          block(then);
+          block(otherwise);
+        case KFor(:final from, :final to, :final body):
+          expr(from);
+          expr(to);
+          block(body);
+        default:
+          break;
+      }
+    }
+  }
+
+  block(kernel.body);
+  return found;
 }

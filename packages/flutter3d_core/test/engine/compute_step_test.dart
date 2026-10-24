@@ -116,6 +116,12 @@ compute Wide {
     expect(needs.requirements, <ComputeRequirement>{
       ComputeRequirement.bitExact,
     });
+    // Mutation: scan the text for "/", and the engine's splat sort, which
+    // divides integers, is kept off a GPU by a bit-exact requirement.
+    expect(
+      kernelNeeds(engineKernels.values.toList()).inexactOperations,
+      isEmpty,
+    );
   });
 
   test('the splat sort is placed on the drawing device or nowhere', () {

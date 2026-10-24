@@ -567,4 +567,32 @@ out[t] = s[3u - t];
       expect(result.exitCode, 0, reason: '${result.stderr}\n${file.path}');
     }
   });
+
+  test('the inexact operations are read off the tree', () {
+    // Mutation: count every "/" in the text, as a scan of the source did,
+    // and an integer division keeps a bit-exact workload off every GPU.
+    final kernel = ComputeKernel.parse('''
+kernel 3
+compute Ops {
+  workgroup 1;
+  buffer out: f32[] read_write;
+  buffer n: u32[] read_write;
+  kernel {
+    // sqrt(x) in a comment is not a call, nor a / b.
+    n[0] = n[1] / 3u;
+    n[2] = n[3] % 3u;
+    out[0] = sin(out[1]);
+  }
+}
+''');
+    expect(kernel.inexactOperations, <String>{'sin'});
+    final divides = ComputeKernel.parse('''
+compute Div {
+  workgroup 1;
+  buffer out: f32[] read_write;
+  kernel { out[0] = out[1] / 2.0; out[2] = pow(out[3], 2.0); }
+}
+''');
+    expect(divides.inexactOperations, <String>{'/', 'pow'});
+  });
 }
