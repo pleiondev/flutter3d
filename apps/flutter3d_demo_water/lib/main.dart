@@ -314,7 +314,10 @@ class _WaterScreenState extends State<_WaterScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF14161A),
       body: Listener(
-        onPointerDown: (_) => _dragged = 0.0,
+        onPointerDown: (_) {
+          _keyboard.requestFocus();
+          _dragged = 0.0;
+        },
         onPointerUp: (PointerUpEvent event) {
           if (playing != null && _dragged < 6.0) {
             _dropAt(playing, event.localPosition);
