@@ -1,5 +1,5 @@
 name: flutter3d_lab_pendulum
-description: "edu-04: a live pendulum lab — a real swinging PendulumSimulation, a WidgetSurface parameter panel, a real tap raycast to reach it."
+description: "edu-04: a live pendulum lab — the pendulum.f3d.experiment document on the accurate profile with a hand-moved clock, a WidgetSurface parameter panel, a real tap raycast to reach it."
 publish_to: 'none'
 version: 0.1.0
 resolution: workspace
@@ -11,8 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The backend chooser with its software fallback, and `SceneSurface`/
-  # `WidgetSurface` beside it. See
+  # `Flutter3dView`, `ProbeBuilder` and `WidgetSurface`. See
   # `lib/src/pendulum_lab_panel.dart` for the one thing built here that
   # `flutter3d_app` does not carry.
   flutter3d_app:
@@ -24,15 +23,13 @@ dependencies:
   flutter3d:
     path: ../../packages/flutter3d
 
-  # `PendulumSimulation`/`PendulumLabRun` — `edu-04`'s own physics, plain
-  # Dart, moved out of `flutter3d_sim` into its own package for the reason
-  # `flutter3d_education/lab.dart`'s own doc comment gives: a lab experiment is domain
-  # content, not simulation infrastructure.
+  # `PendulumSimulation` — `edu-04`'s own physics, plain Dart — and the
+  # experiment document (`ExperimentDocument`) the lab is read from.
   flutter3d_education:
     path: ../../packages/flutter3d_education
 
-  # `DataSourceTrace` — `edu-05`'s mechanism, reused here for the one
-  # parameter a tap on the panel changes.
+  # `ManualTime`, the clock the student moves, and the `EngineLoop` the
+  # pendulum is installed into.
   flutter3d_sim:
     path: ../../packages/flutter3d_sim
 
@@ -55,5 +52,11 @@ dev_dependencies:
   flutter3d_game_ui:
     path: ../../packages/flutter3d_game_ui
 
+  # A device that draws nothing, for the lab's screen in a test.
+  flutter3d_hardware:
+    path: ../../packages/flutter3d_hardware
+
 flutter:
   uses-material-design: true
+  assets:
+    - assets/pendulum.f3d.experiment
