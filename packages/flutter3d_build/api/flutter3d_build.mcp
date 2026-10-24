@@ -23,6 +23,6 @@ tool plugin.create
   arg name required {"type":"string"}
 
 tool plugin.report
-  says Say what the plugin package is — its name and discovery marker — how each check went in its last conformance run, and whether it earns the conformance badge.
+  says Say what the plugin package is — its name and discovery marker, and its manifest: backends, native APIs, what it requires of the device, its dependencies, optional ones and conflicts, and each permission with its reason — how each check went in its last conformance run, and whether it earns the conformance badge.
   hints readOnly
   arg directory required {"type":"string"}

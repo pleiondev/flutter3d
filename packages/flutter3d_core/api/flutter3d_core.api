@@ -88,6 +88,8 @@ const DataSection renderStepsSection = _RenderStepsSection()
 
 ShaderBundle runtimeMaterialBundle(String source, {required String? backend, required String from, Map<String, String>? engineSources, PackedStage? webGpuHost, int? webGpuFullscreenUvLocation, MaterialCompilerRegistry? compilers})
 
+const String runtimeShaderHeadersAsset = 'flutter3d_generated/shaders/engine_glsl.json'
+
 const String runtimeShaderSdk = 'flutter3d run time'
 
 PackedStage spliceMaterialWgsl(MaterialProgram program, PackedStage host, {required String from})
@@ -231,6 +233,7 @@ final class AnimationGraph
   AnimationPose evaluate(double dt)
   List<PassedMarker> get passed
   Map<String, Object?> save()
+  Registration onMarker(void Function(PassedMarker marker) listener)
   String get state
   String? get fadingFrom
   Vector3 rootDeltaIn(Matrix4 poseToScene)
@@ -376,6 +379,7 @@ final class AnimationPlayer
   AnimationPlayer({required this.clips, required this.targets, List<MorphSink?>? morphs, this.pointers})
   AnimationWrap wrap
   List<String> get clipNames
+  Registration onMarker(void Function(PassedMarker marker) listener)
   String toString()
   Vector3? rootMotionDelta(int rootNodeIndex, {required double fromSeconds, required double toSeconds})
   bool crossFadeToNamed(String name, {Duration fade = AnimationLayer.defaultFade})
@@ -553,6 +557,25 @@ final class AssetCancel
   bool get isCanceled
   void cancel()
   void throwIfCanceled(Object? key)
+
+final class AssetLoadState
+  String toString()
+  final String name
+  final bool isSettled
+  static AssetLoadState? byName(String name)
+  static const AssetLoadState decoded = AssetLoadState._('decoded')
+  static const AssetLoadState failed = AssetLoadState._('failed', isSettled: true)
+  static const AssetLoadState loading = AssetLoadState._('loading')
+  static const AssetLoadState queued = AssetLoadState._('queued')
+  static const AssetLoadState uploaded = AssetLoadState._('uploaded', isSettled: true)
+  static const List<AssetLoadState> values = <AssetLoadState>[queued, loading, decoded, uploaded, failed]
+
+final class AssetLoadTransition<K>
+  String toString()
+  const AssetLoadTransition({required this.key, required this.state, this.previous})
+  final AssetLoadState state
+  final AssetLoadState? previous
+  final K key
 
 final class AssetProgress
   String toString()
@@ -2548,6 +2571,7 @@ abstract final class Ktx2SupercompressionScheme
   static const int zstandard = 2
 
 final class Ktx2Texture
+  TextureColorSpace get colorSpace
   factory Ktx2Texture.parse(Uint8List bytes, {formats.UniversalTarget? universalTarget})
   final List<ByteData> levels
   final TextureFormat format
@@ -2600,6 +2624,7 @@ final class LightGroup
 final class LightNode extends SceneNode
   LightNode({this.type = LightType.directional, this.color = LinearColor.white, double? intensity, this.range = 0.0, bool? castsShadow, this.innerConeAngle = 0.0, this.outerConeAngle = math.pi / 4.0, super.name})
   LightNode.lumens(double lumens, {LightType type = LightType.point, LinearColor color = LinearColor.white, double range = 0.0, bool? castsShadow, double innerConeAngle = 0.0, double outerConeAngle = math.pi / 4.0, String? name})
+  LightShadow? shadow
   LightType type
   LinearColor color
   Vector3 readDirection([Vector3? out])
@@ -2628,6 +2653,18 @@ final class LightPackContext
   final Float32List row
   final LightNode light
   final int code
+
+final class LightShadow
+  LightShadow copyWith({double? bias, double? normalOffset, int? resolution, double? distance, double? softness, bool clearBias = false, bool clearNormalOffset = false, bool clearResolution = false, bool clearDistance = false, bool clearSoftness = false})
+  String toString()
+  bool operator ==(Object other)
+  const LightShadow({this.bias, this.normalOffset, this.resolution, this.distance, this.softness})
+  final double? bias
+  final double? distance
+  final double? normalOffset
+  final double? softness
+  final int? resolution
+  int get hashCode
 
 final class LightShaftSettings
   LightShaftSettings copyWith({bool? enabled, int? steps, double? distance, double? strength, LinearColor? color, double? anisotropy, bool clearColor = false})
@@ -3862,7 +3899,9 @@ final class OrbitController
   ClipDistances suggestedDepthRange()
   OrbitController(this.node, {Vector3? target, this.distance = 3.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.05, this.maxDistance = 1e5, this.minPitch = -_kMaxPitch, this.maxPitch = _kMaxPitch, this.minYaw, this.maxYaw, this.framingFieldOfView = math.pi / 4})
   SceneNode node
+  bool get isMoving
   bool get isTurning
+  double autoRotateSpeed
   double distance
   double maxDistance
   double maxPitch
@@ -4012,9 +4051,10 @@ final class PassSkip
 final class PassedMarker
   String toString()
   bool operator ==(Object other)
-  const PassedMarker({required this.state, required this.name})
+  const PassedMarker({required this.state, required this.name, this.clip})
   final String name
   final String state
+  final int? clip
   int get hashCode
 
 final class PerspectiveProjection extends Projection
@@ -4026,6 +4066,14 @@ final class PerspectiveProjection extends Projection
   final double far
   final double fieldOfView
   final double near
+
+final class PhotoAlpha
+  String toString()
+  final String name
+  static PhotoAlpha? byName(String name)
+  static const List<PhotoAlpha> values = <PhotoAlpha>[opaque, keep]
+  static const PhotoAlpha keep = PhotoAlpha._('keep')
+  static const PhotoAlpha opaque = PhotoAlpha._('opaque')
 
 final class PhotoCaptureReport
   const PhotoCaptureReport({required this.width, required this.height, required this.tilesX, required this.tilesY, required this.margin, required this.exposure, required this.setAside})
@@ -4080,7 +4128,8 @@ final class PhotoPlan
   final RenderSettings tile
 
 final class PhotoRows
-  const PhotoRows({required this.bytes, required this.top, required this.count, required this.width})
+  const PhotoRows({required this.bytes, required this.top, required this.count, required this.width, this.alpha = PhotoAlpha.opaque})
+  final PhotoAlpha alpha
   final Uint8List bytes
   final int count
   final int top
@@ -4598,6 +4647,7 @@ abstract base class RenderNode extends FrameGraphNode
   ViewRuns get viewRuns
   abstract void execute(RenderFrame frame)
   const RenderNode()
+  void restored(RestoredContext context)
 
 abstract base mixin class RenderServices
   RenderServices()
@@ -4803,7 +4853,7 @@ final class Renderer with RenderServices
   void relinkShaders()
   void warmUp({required int width, required int height, required Scene scene, required List<CameraView> views, RenderSettings settings = const RenderSettings()})
 
-final class RendererSteps extends RenderStepRegistry
+final class RendererSteps extends RenderStepRegistry with PluginFaultSource
   Future<void> whenPlaced()
   GraphicsDevice get device
   Iterable<PluginRegistry> get companions
@@ -4825,6 +4875,7 @@ final class RendererSteps extends RenderStepRegistry
   Registration addStep(RenderStep step)
   Registration addWorkload(ComputeWorkload workload, {RenderAnchor? at})
   Registration fromDocument(PipelineDocument document)
+  Registration onFault(void Function(PluginFaulted fault) listener)
   Registration provide(RenderStep step)
   RenderAnchor? anchorNamed(String name)
   RenderSettings settingsFor(PipelineDocument document, RenderSettings settings)
@@ -4836,14 +4887,17 @@ final class RendererSteps extends RenderStepRegistry
   WorkloadStep? workloadStep(ComputeWorkload workload)
 
 final class ResourceCache<K, V>
+  AssetLoadState? loadStateOf(K key)
   Future<ResourceHandle<V>> acquire(K key, {ResourcePriority priority = ResourcePriority.normal})
   Iterable<K> get keys
   MemoryCategory categoryOf(K key)
-  ResourceCache({required this.load, this.dispose, this.budget, this.sizeOf, MemoryCategory Function(K key)? categoryOf, this.maxConcurrentLoads})
+  ResourceCache({required this.load, this.dispose, this.budget, this.sizeOf, MemoryCategory Function(K key)? categoryOf, this.maxConcurrentLoads, this.onIssue})
   ResourceRequest<K, V> request(K key, {ResourcePriority priority = ResourcePriority.normal})
+  Stream<AssetLoadTransition<K>> get loadStates
   bool contains(K key)
   bool isLoaded(K key)
   final Future<V> Function(K key) load
+  final IssueSink? onIssue
   final MemoryBudget? budget
   final int Function(V value)? sizeOf
   final int? maxConcurrentLoads
@@ -4852,6 +4906,7 @@ final class ResourceCache<K, V>
   int get length
   int referenceCount(K key)
   void clear()
+  void reportLoadState(K key, AssetLoadState state)
 
 final class ResourceDesc
   RenderTargetDescriptor resolve(int frameWidth, int frameHeight)
@@ -4923,6 +4978,12 @@ final class ResourceVersion
   final ResourceId id
   final int version
   int get hashCode
+
+final class RestoredContext
+  const RestoredContext({required this.device, required this.deviceResources, this.sameDevice = true})
+  final DeviceResources deviceResources
+  final GraphicsDevice device
+  final bool sameDevice
 
 final class RgbTriple
   String toString()
@@ -5220,10 +5281,11 @@ final class ShadowCubeAtlas
 
 final class ShadowCubeLight
   bool get isSpot
-  const ShadowCubeLight({required this.row, required this.position, required this.range, required this.viewProjections})
+  const ShadowCubeLight({required this.row, required this.position, required this.range, required this.viewProjections, this.resolution})
   final List<vm.Matrix4> viewProjections
   final double range
   final int row
+  final int? resolution
   final vm.Vector3 position
 
 final class ShadowFaceScheduler
@@ -5817,6 +5879,17 @@ final class TextureCodecs extends PluginRegistry
   TextureCodecs forPlugin(PluginScope scope)
   TextureCodecs()
 
+final class TextureColorSpace
+  String toString()
+  bool get isLinear
+  final String name
+  static TextureColorSpace of(TextureHandle texture)
+  static TextureColorSpace? byName(String name)
+  static TextureHandle assign(TextureHandle texture, TextureColorSpace space)
+  static const List<TextureColorSpace> values = <TextureColorSpace>[srgb, linear]
+  static const TextureColorSpace linear = TextureColorSpace._('linear')
+  static const TextureColorSpace srgb = TextureColorSpace._('srgb')
+
 final class TextureDecodeContext
   const TextureDecodeContext({required this.bytes, this.maxDimension, this.onIssue})
   final IssueSink? onIssue
@@ -6189,7 +6262,7 @@ const List<ModelWriter> builtInModelWriters = <ModelWriter>[F3dModelWriter(), Gl
 
 bool canDecodeFileName(String fileName, {List<ModelDecoder> decoders = const <ModelDecoder>[]})
 
-Future<PhotoCaptureReport> capturePhoto({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, required FutureOr<void> Function(PhotoRows rows) onRows, RenderSettings settings = const RenderSettings(), PhotoFilter filter = PhotoFilter.none, LinearColor? clearColor, int layerMask = RenderLayers.all, int tileWidth = 1024, int tileHeight = 1024, int margin = 32, void Function(double progress)? onProgress})
+Future<PhotoCaptureReport> capturePhoto({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, required FutureOr<void> Function(PhotoRows rows) onRows, RenderSettings settings = const RenderSettings(), PhotoFilter filter = PhotoFilter.none, LinearColor? clearColor, int layerMask = RenderLayers.all, int tileWidth = 1024, int tileHeight = 1024, int margin = 32, void Function(double progress)? onProgress, PhotoAlpha alpha = PhotoAlpha.opaque})
 
 const Map<String, TextureFormat> captureTextureFormats = …
 
@@ -6221,7 +6294,7 @@ Future<ModelDocument> decodeModel(ModelLoadRequest request, {AssetRead read = As
 
 Future<ModelDocument> decodeModelBytes(ModelLoadRequest request, Uint8List bytes, AssetUriResolver resolveUri)
 
-Future<ModelDocument> decodeModelInIsolate(ModelLoadRequest request, {AssetRead read = AssetRead.whole})
+Future<ModelDocument> decodeModelInIsolate(ModelLoadRequest request, {AssetRead read = AssetRead.whole, void Function(AssetLoadState state)? onLoadState, IssueSink? onIssue})
 
 Vector3 decodeOctahedral(double u, double v, [Vector3? out])
 
@@ -6671,9 +6744,9 @@ const String universalBlockRgba = 'endpoint-weight-4x4-v1/rgba'
 
 Future<PackedMap?> uploadCoatMap(GraphicsDevice device, MaterialExtensions layers, {required Future<Rgba8Image?> Function(TextureBinding binding) image})
 
-Future<TextureHandle> uploadEncodedImage(GraphicsDevice device, Uint8List encoded, {required ImageDecoder decodeImage, TextureSampling sampling = const TextureSampling(), IssueSink? onIssue, int? maxDimension, bool platformDecode = true, TextureCodecs? codecs})
+Future<TextureHandle> uploadEncodedImage(GraphicsDevice device, Uint8List encoded, {required ImageDecoder decodeImage, TextureSampling sampling = const TextureSampling(), IssueSink? onIssue, int? maxDimension, bool platformDecode = true, TextureCodecs? codecs, TextureColorSpace? colorSpace})
 
-TextureHandle uploadRgba8(GraphicsDevice device, Rgba8Image image, {TextureSampling sampling = const TextureSampling()})
+TextureHandle uploadRgba8(GraphicsDevice device, Rgba8Image image, {TextureSampling sampling = const TextureSampling(), TextureColorSpace colorSpace = TextureColorSpace.srgb})
 
 Future<PackedMap?> uploadSheenMap(GraphicsDevice device, MaterialExtensions layers, {required Future<Rgba8Image?> Function(TextureBinding binding) image})
 

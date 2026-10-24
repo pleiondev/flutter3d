@@ -209,6 +209,27 @@ final class EditorComponent
   final String kind
   final String title
 
+final class EditorEventFault
+  String toString()
+  const EditorEventFault({required this.event, required this.plugin, required this.error, required this.stackTrace})
+  final EditorEvent event
+  final Object error
+  final StackTrace stackTrace
+  final String? plugin
+
+final class EditorEvents extends EditorEventRegistry
+  EditorEvents forPlugin(PluginScope scope)
+  EditorEvents()
+  Registration listen(void Function(EditorEvent event) listener)
+  Registration onFault(void Function(EditorEventFault fault) hear)
+  String? redo(Editing editing)
+  String? undo(Editing editing)
+  bool noteSelection(Editing editing)
+  static List<EditorSelectedPiece> selectionOf(Editing editing)
+  void closed(Editing editing)
+  void emit(EditorEvent event)
+  void opened(Editing editing)
+
 abstract base class EditorGizmo
   DocumentCommand? dragged(GizmoDrag drag)
   abstract List<GizmoMark> marksFor(GizmoContext context)
@@ -302,6 +323,7 @@ final class EditorPieces extends EditorRegistry
   String published(String name, {String what = 'name'})
   String? descriptionOf(String name)
   String? refusalOf(Piece piece, String key, Object? value, {String? type})
+  late final EditorEvents events
   late final EditorHints hints
   static DocumentCommand? askToolMode(EditorToolMode mode, ToolModeEvent event, ToolModeInput input)
   static List<GizmoMark> previewOf(EditorToolMode mode, ToolModeInput input)

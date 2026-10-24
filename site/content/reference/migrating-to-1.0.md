@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3231 places,
+only in a major version. To get there, and on to this release, the API changed in 3237 places,
 386 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -233,7 +233,28 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — no entries yet from 1.0.0-rc.2 to the release after 1.0.0-rc.2: code written against 1.0.0-rc.2 needs no change so far.*
+*Generated from `flutter3d_build/lib/migrations/` — 6 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 6 nothing to do.*
+
+### `flutter3d_mcp`
+
+- <a id="mcp-editorMcpSchemaVersion-1.4"></a>**`editorMcpSchemaVersion`** (nothing to do). The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0, for `editor.events`; a host that reads 1.3.0 calls every tool as before. Code that compared the constant with `'1.3.0'` reads the newer number; a host compares it as a version.
+
+### `flutter3d_physics`
+
+- <a id="physics-RigidBody-inverseMass"></a>**`RigidBody.inverseMass`** (nothing to do). RigidBody.inverseMass is a getter of the same type where it was a final field, answering 0 while the body is kinematic. Every read compiles as it did; RigidBody is final, so nothing overrides it.
+
+### `flutter3d_physics_native`
+
+- <a id="physics_native-JointMotor"></a>**`JointMotor`** (nothing to do). JointMotor is declared by flutter3d_physics now, so a motor reaches any backend, and flutter3d_physics_native still exports it under the same name. Nothing to change.
+
+### `flutter3d_plugin_api`
+
+- <a id="plugin_api-PluginManifest-reservedKeys"></a>**`PluginManifest.reservedKeys`** (nothing to do). The four keys it held (optionalDependsOn, conflicts, requires, permissionReasons) are read now, so the set is empty. Code that checked a key against it reads the key from the manifest instead.
+
+### `flutter3d_sim`
+
+- <a id="sim-EngineLoop-frame-quarantine"></a>**`EngineLoop.frame`** (nothing to do). A frame-phase system that throws is quarantined and the frame goes on, where it used to throw out of frame(). Code that caught that throw listens for PluginFaulted on the frame channel, or reads EngineLoop.quarantinedSystems.
+- <a id="sim-EngineLoop-time"></a>**`EngineLoop.time`** (nothing to do). EngineLoop.time is a getter and a setter of the same type where it was a field, so that a VirtualTime set as the loop's clock is journalled. Every read and write compiles as it did.
 
 *Generated from `flutter3d_build/lib/migrations/` — 1136 entries from 1.0.0-rc.1 to 1.0.0-rc.2, 78 by hand: 491 `dart fix`, 306 `migrate`, 78 by hand, 241 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 

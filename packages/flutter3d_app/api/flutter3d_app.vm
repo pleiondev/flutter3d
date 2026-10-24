@@ -8,7 +8,8 @@ extension ext.flutter3d.assets.put
   -> added environment instances path refused texture
 
 extension ext.flutter3d.assets.swap
-  -> environments models refreshed refused renderers textures
+  last bool
+  -> compiled environments levels models pipelines refreshed refused renderers textures
 
 extension ext.flutter3d.material.set
   fields string

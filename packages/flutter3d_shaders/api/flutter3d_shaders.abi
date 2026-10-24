@@ -647,6 +647,7 @@ stage BlinnPhong block PointShadow member lights 2304 96 6 Vector4
 stage BlinnPhong block PointShadow member params 2528 16 1 Vector4
 stage BlinnPhong block PointShadow member params2 2544 16 1 Vector4
 stage BlinnPhong block PointShadow member params3 2560 16 1 Vector4
+stage BlinnPhong block PointShadow member rows 2576 96 6 Vector4
 stage BlinnPhong block PointShadow member slots 2400 128 8 Vector4
 stage BlinnPhong sampler base_color_texture sampler2D
 stage BlinnPhong sampler emissive_texture sampler2D
@@ -705,6 +706,7 @@ stage BlinnPhongDebug block PointShadow member lights 2304 96 6 Vector4
 stage BlinnPhongDebug block PointShadow member params 2528 16 1 Vector4
 stage BlinnPhongDebug block PointShadow member params2 2544 16 1 Vector4
 stage BlinnPhongDebug block PointShadow member params3 2560 16 1 Vector4
+stage BlinnPhongDebug block PointShadow member rows 2576 96 6 Vector4
 stage BlinnPhongDebug block PointShadow member slots 2400 128 8 Vector4
 stage BlinnPhongDebug sampler base_color_texture sampler2D
 stage BlinnPhongDebug sampler emissive_texture sampler2D
@@ -763,6 +765,7 @@ stage BlinnPhongOpaque block PointShadow member lights 2304 96 6 Vector4
 stage BlinnPhongOpaque block PointShadow member params 2528 16 1 Vector4
 stage BlinnPhongOpaque block PointShadow member params2 2544 16 1 Vector4
 stage BlinnPhongOpaque block PointShadow member params3 2560 16 1 Vector4
+stage BlinnPhongOpaque block PointShadow member rows 2576 96 6 Vector4
 stage BlinnPhongOpaque block PointShadow member slots 2400 128 8 Vector4
 stage BlinnPhongOpaque sampler base_color_texture sampler2D
 stage BlinnPhongOpaque sampler emissive_texture sampler2D
@@ -821,6 +824,7 @@ stage BlinnPhongOpaqueDebug block PointShadow member lights 2304 96 6 Vector4
 stage BlinnPhongOpaqueDebug block PointShadow member params 2528 16 1 Vector4
 stage BlinnPhongOpaqueDebug block PointShadow member params2 2544 16 1 Vector4
 stage BlinnPhongOpaqueDebug block PointShadow member params3 2560 16 1 Vector4
+stage BlinnPhongOpaqueDebug block PointShadow member rows 2576 96 6 Vector4
 stage BlinnPhongOpaqueDebug block PointShadow member slots 2400 128 8 Vector4
 stage BlinnPhongOpaqueDebug sampler base_color_texture sampler2D
 stage BlinnPhongOpaqueDebug sampler emissive_texture sampler2D
@@ -1007,6 +1011,7 @@ stage Impostor block PointShadow member lights 2304 96 6 Vector4
 stage Impostor block PointShadow member params 2528 16 1 Vector4
 stage Impostor block PointShadow member params2 2544 16 1 Vector4
 stage Impostor block PointShadow member params3 2560 16 1 Vector4
+stage Impostor block PointShadow member rows 2576 96 6 Vector4
 stage Impostor block PointShadow member slots 2400 128 8 Vector4
 stage Impostor sampler base_color_texture sampler2D
 stage Impostor sampler light_list_texture sampler2D
@@ -1054,6 +1059,7 @@ stage ImpostorDebug block PointShadow member lights 2304 96 6 Vector4
 stage ImpostorDebug block PointShadow member params 2528 16 1 Vector4
 stage ImpostorDebug block PointShadow member params2 2544 16 1 Vector4
 stage ImpostorDebug block PointShadow member params3 2560 16 1 Vector4
+stage ImpostorDebug block PointShadow member rows 2576 96 6 Vector4
 stage ImpostorDebug block PointShadow member slots 2400 128 8 Vector4
 stage ImpostorDebug sampler base_color_texture sampler2D
 stage ImpostorDebug sampler light_list_texture sampler2D
@@ -1119,6 +1125,7 @@ stage Lambert block PointShadow member lights 2304 96 6 Vector4
 stage Lambert block PointShadow member params 2528 16 1 Vector4
 stage Lambert block PointShadow member params2 2544 16 1 Vector4
 stage Lambert block PointShadow member params3 2560 16 1 Vector4
+stage Lambert block PointShadow member rows 2576 96 6 Vector4
 stage Lambert block PointShadow member slots 2400 128 8 Vector4
 stage Lambert sampler base_color_texture sampler2D
 stage Lambert sampler emissive_texture sampler2D
@@ -1176,6 +1183,7 @@ stage LambertDebug block PointShadow member lights 2304 96 6 Vector4
 stage LambertDebug block PointShadow member params 2528 16 1 Vector4
 stage LambertDebug block PointShadow member params2 2544 16 1 Vector4
 stage LambertDebug block PointShadow member params3 2560 16 1 Vector4
+stage LambertDebug block PointShadow member rows 2576 96 6 Vector4
 stage LambertDebug block PointShadow member slots 2400 128 8 Vector4
 stage LambertDebug sampler base_color_texture sampler2D
 stage LambertDebug sampler emissive_texture sampler2D
@@ -1233,6 +1241,7 @@ stage LambertOpaque block PointShadow member lights 2304 96 6 Vector4
 stage LambertOpaque block PointShadow member params 2528 16 1 Vector4
 stage LambertOpaque block PointShadow member params2 2544 16 1 Vector4
 stage LambertOpaque block PointShadow member params3 2560 16 1 Vector4
+stage LambertOpaque block PointShadow member rows 2576 96 6 Vector4
 stage LambertOpaque block PointShadow member slots 2400 128 8 Vector4
 stage LambertOpaque sampler base_color_texture sampler2D
 stage LambertOpaque sampler emissive_texture sampler2D
@@ -1290,6 +1299,7 @@ stage LambertOpaqueDebug block PointShadow member lights 2304 96 6 Vector4
 stage LambertOpaqueDebug block PointShadow member params 2528 16 1 Vector4
 stage LambertOpaqueDebug block PointShadow member params2 2544 16 1 Vector4
 stage LambertOpaqueDebug block PointShadow member params3 2560 16 1 Vector4
+stage LambertOpaqueDebug block PointShadow member rows 2576 96 6 Vector4
 stage LambertOpaqueDebug block PointShadow member slots 2400 128 8 Vector4
 stage LambertOpaqueDebug sampler base_color_texture sampler2D
 stage LambertOpaqueDebug sampler emissive_texture sampler2D
@@ -1546,6 +1556,7 @@ stage Pbr block PointShadow member lights 2304 96 6 Vector4
 stage Pbr block PointShadow member params 2528 16 1 Vector4
 stage Pbr block PointShadow member params2 2544 16 1 Vector4
 stage Pbr block PointShadow member params3 2560 16 1 Vector4
+stage Pbr block PointShadow member rows 2576 96 6 Vector4
 stage Pbr block PointShadow member slots 2400 128 8 Vector4
 stage Pbr sampler base_color_texture sampler2D
 stage Pbr sampler emissive_texture sampler2D
@@ -1606,6 +1617,7 @@ stage PbrDebug block PointShadow member lights 2304 96 6 Vector4
 stage PbrDebug block PointShadow member params 2528 16 1 Vector4
 stage PbrDebug block PointShadow member params2 2544 16 1 Vector4
 stage PbrDebug block PointShadow member params3 2560 16 1 Vector4
+stage PbrDebug block PointShadow member rows 2576 96 6 Vector4
 stage PbrDebug block PointShadow member slots 2400 128 8 Vector4
 stage PbrDebug sampler base_color_texture sampler2D
 stage PbrDebug sampler emissive_texture sampler2D
@@ -1679,6 +1691,7 @@ stage PbrLayered block PointShadow member lights 2304 96 6 Vector4
 stage PbrLayered block PointShadow member params 2528 16 1 Vector4
 stage PbrLayered block PointShadow member params2 2544 16 1 Vector4
 stage PbrLayered block PointShadow member params3 2560 16 1 Vector4
+stage PbrLayered block PointShadow member rows 2576 96 6 Vector4
 stage PbrLayered block PointShadow member slots 2400 128 8 Vector4
 stage PbrLayered sampler base_color_texture sampler2D
 stage PbrLayered sampler coat_texture sampler2D
@@ -1755,6 +1768,7 @@ stage PbrLayeredDebug block PointShadow member lights 2304 96 6 Vector4
 stage PbrLayeredDebug block PointShadow member params 2528 16 1 Vector4
 stage PbrLayeredDebug block PointShadow member params2 2544 16 1 Vector4
 stage PbrLayeredDebug block PointShadow member params3 2560 16 1 Vector4
+stage PbrLayeredDebug block PointShadow member rows 2576 96 6 Vector4
 stage PbrLayeredDebug block PointShadow member slots 2400 128 8 Vector4
 stage PbrLayeredDebug sampler base_color_texture sampler2D
 stage PbrLayeredDebug sampler coat_texture sampler2D
@@ -1831,6 +1845,7 @@ stage PbrLayeredOpaque block PointShadow member lights 2304 96 6 Vector4
 stage PbrLayeredOpaque block PointShadow member params 2528 16 1 Vector4
 stage PbrLayeredOpaque block PointShadow member params2 2544 16 1 Vector4
 stage PbrLayeredOpaque block PointShadow member params3 2560 16 1 Vector4
+stage PbrLayeredOpaque block PointShadow member rows 2576 96 6 Vector4
 stage PbrLayeredOpaque block PointShadow member slots 2400 128 8 Vector4
 stage PbrLayeredOpaque sampler base_color_texture sampler2D
 stage PbrLayeredOpaque sampler coat_texture sampler2D
@@ -1907,6 +1922,7 @@ stage PbrLayeredOpaqueDebug block PointShadow member lights 2304 96 6 Vector4
 stage PbrLayeredOpaqueDebug block PointShadow member params 2528 16 1 Vector4
 stage PbrLayeredOpaqueDebug block PointShadow member params2 2544 16 1 Vector4
 stage PbrLayeredOpaqueDebug block PointShadow member params3 2560 16 1 Vector4
+stage PbrLayeredOpaqueDebug block PointShadow member rows 2576 96 6 Vector4
 stage PbrLayeredOpaqueDebug block PointShadow member slots 2400 128 8 Vector4
 stage PbrLayeredOpaqueDebug sampler base_color_texture sampler2D
 stage PbrLayeredOpaqueDebug sampler coat_texture sampler2D
@@ -1970,6 +1986,7 @@ stage PbrOpaque block PointShadow member lights 2304 96 6 Vector4
 stage PbrOpaque block PointShadow member params 2528 16 1 Vector4
 stage PbrOpaque block PointShadow member params2 2544 16 1 Vector4
 stage PbrOpaque block PointShadow member params3 2560 16 1 Vector4
+stage PbrOpaque block PointShadow member rows 2576 96 6 Vector4
 stage PbrOpaque block PointShadow member slots 2400 128 8 Vector4
 stage PbrOpaque sampler base_color_texture sampler2D
 stage PbrOpaque sampler emissive_texture sampler2D
@@ -2030,6 +2047,7 @@ stage PbrOpaqueDebug block PointShadow member lights 2304 96 6 Vector4
 stage PbrOpaqueDebug block PointShadow member params 2528 16 1 Vector4
 stage PbrOpaqueDebug block PointShadow member params2 2544 16 1 Vector4
 stage PbrOpaqueDebug block PointShadow member params3 2560 16 1 Vector4
+stage PbrOpaqueDebug block PointShadow member rows 2576 96 6 Vector4
 stage PbrOpaqueDebug block PointShadow member slots 2400 128 8 Vector4
 stage PbrOpaqueDebug sampler base_color_texture sampler2D
 stage PbrOpaqueDebug sampler emissive_texture sampler2D
@@ -2222,6 +2240,7 @@ stage Toon block PointShadow member lights 2304 96 6 Vector4
 stage Toon block PointShadow member params 2528 16 1 Vector4
 stage Toon block PointShadow member params2 2544 16 1 Vector4
 stage Toon block PointShadow member params3 2560 16 1 Vector4
+stage Toon block PointShadow member rows 2576 96 6 Vector4
 stage Toon block PointShadow member slots 2400 128 8 Vector4
 stage Toon sampler base_color_texture sampler2D
 stage Toon sampler emissive_texture sampler2D
@@ -2280,6 +2299,7 @@ stage ToonDebug block PointShadow member lights 2304 96 6 Vector4
 stage ToonDebug block PointShadow member params 2528 16 1 Vector4
 stage ToonDebug block PointShadow member params2 2544 16 1 Vector4
 stage ToonDebug block PointShadow member params3 2560 16 1 Vector4
+stage ToonDebug block PointShadow member rows 2576 96 6 Vector4
 stage ToonDebug block PointShadow member slots 2400 128 8 Vector4
 stage ToonDebug sampler base_color_texture sampler2D
 stage ToonDebug sampler emissive_texture sampler2D
@@ -2338,6 +2358,7 @@ stage ToonOpaque block PointShadow member lights 2304 96 6 Vector4
 stage ToonOpaque block PointShadow member params 2528 16 1 Vector4
 stage ToonOpaque block PointShadow member params2 2544 16 1 Vector4
 stage ToonOpaque block PointShadow member params3 2560 16 1 Vector4
+stage ToonOpaque block PointShadow member rows 2576 96 6 Vector4
 stage ToonOpaque block PointShadow member slots 2400 128 8 Vector4
 stage ToonOpaque sampler base_color_texture sampler2D
 stage ToonOpaque sampler emissive_texture sampler2D
@@ -2396,6 +2417,7 @@ stage ToonOpaqueDebug block PointShadow member lights 2304 96 6 Vector4
 stage ToonOpaqueDebug block PointShadow member params 2528 16 1 Vector4
 stage ToonOpaqueDebug block PointShadow member params2 2544 16 1 Vector4
 stage ToonOpaqueDebug block PointShadow member params3 2560 16 1 Vector4
+stage ToonOpaqueDebug block PointShadow member rows 2576 96 6 Vector4
 stage ToonOpaqueDebug block PointShadow member slots 2400 128 8 Vector4
 stage ToonOpaqueDebug sampler base_color_texture sampler2D
 stage ToonOpaqueDebug sampler emissive_texture sampler2D
@@ -2591,6 +2613,7 @@ stage VolumetricFog block PointShadow member lights 2304 96 6 Vector4
 stage VolumetricFog block PointShadow member params 2528 16 1 Vector4
 stage VolumetricFog block PointShadow member params2 2544 16 1 Vector4
 stage VolumetricFog block PointShadow member params3 2560 16 1 Vector4
+stage VolumetricFog block PointShadow member rows 2576 96 6 Vector4
 stage VolumetricFog block PointShadow member slots 2400 128 8 Vector4
 stage VolumetricFog block VolumeFogInfo
 stage VolumetricFog block VolumeFogInfo member albedo 432 16 1 Vector4

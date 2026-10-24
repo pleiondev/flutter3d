@@ -4,6 +4,25 @@
 
 library package:flutter3d_app/flutter3d_app.dart
 
+@immutable final class AnchorLeader3D
+  bool operator ==(Object other)
+  const AnchorLeader3D({this.color = const Color(0xFFFFFFFF), this.width = 1.0})
+  final Color color
+  final double width
+  int get hashCode
+
+final class Anchored3D extends StatefulWidget
+  State<Anchored3D> createState()
+  const Anchored3D({super.key, this.node, this.position, required this.child, this.offset = Offset.zero, this.alignment = Alignment.center, this.occlude = true, this.clamp = false, this.leader})
+  final Alignment alignment
+  final AnchorLeader3D? leader
+  final Offset offset
+  final SceneNode? node
+  final Widget child
+  final WorldPosition? position
+  final bool clamp
+  final bool occlude
+
 typedef AssetBytes = Future<ByteData> Function(AssetRequest request);
 
 abstract base class BinaryStorage
@@ -82,6 +101,17 @@ final class DidNotStart extends StatelessWidget
   final Object error
   final String? explaining
 
+final class Drag3D
+  const Drag3D({this.onUpdate, this.onEnd})
+  final VoidCallback? onEnd
+  final void Function(Drag3DUpdate update)? onUpdate
+
+final class Drag3DUpdate
+  String toString()
+  const Drag3DUpdate({required this.localPosition, required this.delta})
+  final Offset delta
+  final Offset localPosition
+
 final class EngineFrame
   const EngineFrame({required this.engine, required this.frame})
   double get seconds
@@ -141,6 +171,7 @@ final class Flutter3dEngine
   Registration keepDrawing()
   Renderer get renderer
   Scene get scene
+  Tap3D? hitTest(Offset position, {PointerDeviceKind kind = PointerDeviceKind.touch, int buttons = kPrimaryButton})
   ValueListenable<PublishedState> get published
   final CameraView view
   final DeviceRegistry devices
@@ -148,15 +179,37 @@ final class Flutter3dEngine
   final EngineLoop loop
   final List<String> backendRefusals
   final ModelDecoders decoders
+  final RuntimeShaders runtimeShaders
   final SimulationHandle simulation
   final bool ownsDevice
   final bool ownsRenderer
   set scene(Scene value)
   void requestFrame()
 
+final class Flutter3dScope extends StatefulWidget
+  State<Flutter3dScope> createState()
+  const Flutter3dScope({super.key, required this.child, this.device = const DeviceSettings(), this.frameRateCap, this.decoders, this.assetBudget, this.maxConcurrentLoads})
+  final DeviceSettings device
+  final MemoryBudget? assetBudget
+  final ModelDecoders? decoders
+  final Widget child
+  final double? frameRateCap
+  final int? maxConcurrentLoads
+  static Flutter3dScopeData? maybeOf(BuildContext context)
+  static Flutter3dViewFailure? failureOf(BuildContext context)
+  static bool isUnder(BuildContext context)
+
+final class Flutter3dScopeData
+  final DeviceRegistry devices
+  final GraphicsDevice device
+  final List<String> backendRefusals
+  final ModelAssetCache assets
+  final Renderer renderer
+  final int generation
+
 final class Flutter3dView extends StatefulWidget
   State<Flutter3dView> createState()
-  const Flutter3dView({super.key, this.scene, this.camera, this.onCreated, this.onBeforeFrame, this.onFrame, this.device = const DeviceSettings(), this.view = const ViewSettings(), this.loop = const LoopSettings(), this.plugins = const PluginSettings(), this.log, this.focusNode, this.autofocus = false, this.onKeyEvent, this.restorationId, this.saveState, this.restoreState, this.onPausedChanged, this.onListenerMoved, this.time, this.xr})
+  const Flutter3dView({super.key, this.scene, this.camera, this.onCreated, this.onBeforeFrame, this.onFrame, this.device = const DeviceSettings(), this.view = const ViewSettings(), this.loop = const LoopSettings(), this.plugins = const PluginSettings(), this.log, this.focusNode, this.autofocus = false, this.onKeyEvent, this.restorationId, this.saveState, this.restoreState, this.onPausedChanged, this.onListenerMoved, this.time, this.xr, this.onTap})
   final CameraNode? camera
   final DeviceSettings device
   final EngineLog? log
@@ -176,6 +229,7 @@ final class Flutter3dView extends StatefulWidget
   final void Function(Flutter3dEngine engine)? onCreated
   final void Function(ListenerPose ears)? onListenerMoved
   final void Function(Object? saved)? restoreState
+  final void Function(Tap3D tap)? onTap
   final void Function(bool paused)? onPausedChanged
 
 final class Flutter3dViewFailure
@@ -227,16 +281,21 @@ final class HotMaterials
 
 final class HotSwap
   DeviceClass? deviceClass
-  Future<HotMaterials> loadMaterial(String sourcePath, {required GraphicsDevice device, ShaderBundleSource? read})
+  Future<HotMaterials> loadMaterial(String sourcePath, {required GraphicsDevice device, ShaderBundleSource? read, MaterialSourceRead? readSource, MaterialSourceCompile? compileSource})
   Future<HotSwapReport> swap()
   Future<ModelSwapReport?> put(String path, Uint8List bytes)
   Future<String?> putEnvironment(String path, Uint8List bytes)
   Future<String?> putTexture(String path, Uint8List bytes)
   Future<SwappableEnvironment> loadEnvironment(String path, {required GraphicsDevice device, int size = 32, int levels = 4})
   Future<SwappableModel> loadModel(String sourcePath, {required GraphicsDevice device, ModelDecoders? decoders, LightingModels? lightingModels})
+  Future<SwappablePipeline> loadPipeline(String path, {required Renderer renderer, PipelineBytesSource? read})
   Future<SwappableTexture> loadTexture(String path, {required GraphicsDevice device, TextureSampling sampling = const TextureSampling(), TextureCodecs? codecs})
   HotSwap({this.enabled = kDebugMode})
+  HotSwapReport? get lastReport
+  Registration registerMaterialSource(String path, LoadedShaderLibrary library, {required String? backend, required MaterialSourceRead readSource, MaterialSourceCompile? compile, String? loadedFrom, void Function(ByteData bytes)? onRefreshed})
+  Registration watch(Stream<Object?> changes, {Duration settle = const Duration(milliseconds: 100), void Function(HotSwapReport report)? onSwapped})
   SwappableEnvironment registerEnvironment(String path, BuiltEnvironment environment, {required TextureBytesSource read, required EnvironmentBuild build, Uint8List? loadedFrom})
+  SwappableLevel registerLevel(String path, {required LevelBytesSource read, required LevelRebuild rebuild, EngineLoop? loop, Uint8List? loadedFrom})
   SwappableModel registerModel(String path, ModelAsset asset, {required ModelBytesSource read, required ModelBuild build, GraphicsDevice? device, Uint8List? loadedFrom})
   SwappableTexture registerTexture(String path, TextureHandle texture, {required TextureBytesSource read, required TextureBuild build, Uint8List? loadedFrom})
   bool hasEnvironment(String path)
@@ -249,6 +308,8 @@ final class HotSwap
   static final HotSwap instance
   void clearMaterial({String? name})
   void forgetEnvironment(SwappableEnvironment environment)
+  void forgetLevel(SwappableLevel level)
+  void forgetPipeline(SwappablePipeline pipeline)
   void forgetTexture(SwappableTexture texture)
   void registerLibrary(LoadedShaderLibrary library, {required ShaderBundleSource read, ByteData? loadedFrom, void Function(ByteData bytes)? onRefreshed})
   void registerRenderer(Renderer renderer)
@@ -256,14 +317,34 @@ final class HotSwap
 
 @immutable final class HotSwapReport
   Map<String, Object?> toJson()
-  const HotSwapReport({required this.renderers, required this.refreshed, required this.refused, this.models = const <ModelSwapReport>[], this.textures = const <String>[], this.environments = const <String>[]})
+  const HotSwapReport({required this.renderers, required this.refreshed, required this.refused, this.models = const <ModelSwapReport>[], this.textures = const <String>[], this.environments = const <String>[], this.compiled = const <String>[], this.pipelines = const <String>[], this.levels = const <String>[]})
   final List<ModelSwapReport> models
+  final List<String> compiled
   final List<String> environments
+  final List<String> levels
+  final List<String> pipelines
   final List<String> refreshed
   final List<String> refused
   final List<String> textures
   final int renderers
   static const HotSwapReport none = HotSwapReport(renderers: 0, refreshed: <String>[], refused: <String>[])
+
+final class Hover3D
+  String toString()
+  const Hover3D({required this.phase, required this.hit, required this.localPosition, required this.kind})
+  final HitResult hit
+  final Hover3DPhase phase
+  final Offset localPosition
+  final PointerDeviceKind kind
+
+final class Hover3DPhase
+  String toString()
+  final String name
+  static Hover3DPhase? byName(String name)
+  static const Hover3DPhase enter = Hover3DPhase._('enter')
+  static const Hover3DPhase exit = Hover3DPhase._('exit')
+  static const Hover3DPhase move = Hover3DPhase._('move')
+  static const List<Hover3DPhase> values = <Hover3DPhase>[enter, move, exit]
 
 final class IssueLog
   IssueLog()
@@ -273,6 +354,8 @@ final class IssueLog
   final List<String> issues
   void add(Issue issue)
   void clear()
+
+typedef LevelBytesSource = Future<Uint8List?> Function();
 
 typedef LevelDocumentText = Future<String> Function(AssetRequest request);
 
@@ -294,22 +377,28 @@ final class LevelLoader
   static const int tilingAnisotropy = LevelScene.tilingAnisotropy
   void rebuildBrushes(LoadedLevel loaded, {required GraphicsDevice device, required List<Brush> brushes, List<int>? origins})
 
+typedef LevelRebuild = Future<void> Function(Uint8List bytes);
+
 final class Light3D extends Spatial3D
   State<Light3D> createState()
-  const Light3D({super.key, this.type = LightType.directional, this.direction, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.innerConeAngle, this.outerConeAngle, super.position, super.children})
-  const Light3D.directional({super.key, required this.direction, this.color, this.intensity, this.castsShadow})
-  const Light3D.lamp({super.key, required super.position, this.color = lampColor, this.intensity = lampIntensity, this.range = 0.0, this.castsShadow})
-  const Light3D.point({super.key, required super.position, this.color, this.intensity, this.range = 0.0, this.castsShadow})
-  const Light3D.spot({super.key, required super.position, this.direction, this.color, this.intensity, this.range = 0.0, this.innerConeAngle, this.outerConeAngle, this.castsShadow})
-  const Light3D.sun({super.key, this.direction, this.color = sunColor, this.intensity = sunIlluminance, this.castsShadow = true})
+  const Light3D({super.key, this.type = LightType.directional, this.direction, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.innerConeAngle, this.outerConeAngle, this.shadow, this.width, this.height, super.position, super.children})
+  const Light3D.area({super.key, required super.position, this.direction, double this.width = 1.0, double this.height = 1.0, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.shadow})
+  const Light3D.directional({super.key, required this.direction, this.color, this.intensity, this.castsShadow, this.shadow})
+  const Light3D.lamp({super.key, required super.position, this.color = lampColor, this.intensity = lampIntensity, this.range = 0.0, this.castsShadow, this.shadow})
+  const Light3D.point({super.key, required super.position, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.shadow})
+  const Light3D.spot({super.key, required super.position, this.direction, this.color, this.intensity, this.range = 0.0, this.innerConeAngle, this.outerConeAngle, this.castsShadow, this.shadow})
+  const Light3D.sun({super.key, this.direction, this.color = sunColor, this.intensity = sunIlluminance, this.castsShadow = true, this.shadow})
+  final LightShadow? shadow
   final LightType type
   final LinearColor? color
   final Vector3? direction
   final bool? castsShadow
   final double range
+  final double? height
   final double? innerConeAngle
   final double? intensity
   final double? outerConeAngle
+  final double? width
   static Vector3 get sunDirection
   static const LinearColor lampColor = LinearColor(1.0, 0.72, 0.42)
   static const LinearColor sunColor = LinearColor(1.0, 0.94, 0.86)
@@ -391,6 +480,10 @@ final class Material3D extends StatefulWidget
   final double? roughness
   final void Function(engine.RenderMaterial material)? onCreated
 
+typedef MaterialSourceCompile = ShaderBundle Function(String source, {required String from});
+
+typedef MaterialSourceRead = Future<String?> Function();
+
 final class MemoryBinaryStorage extends BinaryStorage
   Future<Uint8List?> read(String name)
   Future<void> remove(String name)
@@ -421,13 +514,15 @@ final class MemoryStorage extends Storage
 
 final class Mesh3D extends Spatial3D
   State<Mesh3D> createState()
-  const Mesh3D({super.key, this.shape, this.geometry, this.material, super.position, super.rotation, super.scale, super.visible, super.children, this.castsShadow = true, this.drawOrder = 0, this.name, this.onTap})
+  const Mesh3D({super.key, this.shape, this.geometry, this.material, super.position, super.rotation, super.scale, super.visible, super.children, super.semanticsLabel, this.castsShadow = true, this.drawOrder = 0, this.name, this.onTap, this.onHover, this.onLongPress})
   final MeshGeometry? geometry
   final Shape? shape
   final String? name
   final bool castsShadow
   final engine.RenderMaterial? material
   final int drawOrder
+  final void Function(Hover3D hover)? onHover
+  final void Function(Tap3D press)? onLongPress
   final void Function(Tap3D tap)? onTap
 
 final class Mirror3D extends Spatial3D
@@ -442,19 +537,40 @@ final class Mirror3D extends Spatial3D
 
 final class Model3D extends Spatial3D
   State<Model3D> createState()
-  const Model3D({super.key, this.source, this.load, this.placeholder, this.animation, this.playing = true, this.speed = 1.0, this.respectReduceMotion = true, this.onLoaded, this.onProgress, this.onError, this.errorBuilder, this.onTap, super.position, super.rotation, super.scale, super.visible, super.children})
+  const Model3D({super.key, this.source, this.load, this.placeholder, this.animation, this.playing = true, this.speed = 1.0, this.respectReduceMotion = true, this.onLoaded, this.onProgress, this.onLoadState, this.onError, this.errorBuilder, this.onTap, this.time, this.animationGraph, this.animationMachine, this.controller, this.onMarker, this.rootMotion = RootMotion.off, super.position, super.rotation, super.scale, super.visible, super.children, super.semanticsLabel, this.asset, this.variant, this.parts = const <String, Part3D>{}, this.morphs = const <String, double>{}, this.shareMaterials = true, this.onHover, this.onLongPress})
+  final AnimationStateMachine? animationMachine
+  final Duration? time
   final Future<ModelAsset> Function(GraphicsDevice device)? load
+  final Map<String, Part3D> parts
+  final Map<String, double> morphs
+  final Model3DController? controller
+  final ModelAsset? asset
+  final RootMotion rootMotion
   final String? animation
+  final String? animationGraph
   final String? source
+  final String? variant
   final Widget Function(BuildContext context, Model3DFailure failure)? errorBuilder
   final Widget? placeholder
   final bool playing
   final bool respectReduceMotion
+  final bool shareMaterials
   final double speed
+  final void Function(AssetLoadState state)? onLoadState
   final void Function(AssetProgress progress)? onProgress
+  final void Function(Hover3D hover)? onHover
   final void Function(Model3DFailure failure)? onError
   final void Function(ModelInstance instance)? onLoaded
+  final void Function(PassedMarker marker)? onMarker
+  final void Function(Tap3D press)? onLongPress
   final void Function(Tap3D tap)? onTap
+
+final class Model3DController extends ChangeNotifier
+  AnimationGraph? get graph
+  AnimationParameters? get parameters
+  AnimationPlayer? get player
+  Model3DController()
+  ModelInstance? get instance
 
 final class Model3DFailure
   String toString()
@@ -462,6 +578,20 @@ final class Model3DFailure
   final Object error
   final StackTrace stackTrace
   final String? source
+
+final class ModelAssetCache
+  Future<ResourceHandle<ModelAsset>> acquire(String source, {ResourcePriority priority = ResourcePriority.normal})
+  Iterable<String> get sources
+  ModelAssetCache({required this.device, ModelDecoders? decoders, LightingModels? lightingModels, Future<ModelAsset> Function(String source)? load, this.budget, int Function(ModelAsset asset)? sizeOf, int? maxConcurrentLoads})
+  ResourceRequest<String, ModelAsset> request(String source, {ResourcePriority priority = ResourcePriority.normal})
+  bool contains(String source)
+  bool get isDisposed
+  bool isLoaded(String source)
+  final GraphicsDevice device
+  final MemoryBudget? budget
+  int evictUnused()
+  int referenceCount(String source)
+  void dispose()
 
 typedef ModelBuild = Future<ModelAsset> Function(Uint8List bytes);
 
@@ -490,15 +620,17 @@ final class ModelVisuals
 
 final class Node3D extends Spatial3D
   State<Node3D> createState()
-  const Node3D({super.key, super.position, super.rotation, super.scale, super.visible, super.children, this.name})
+  const Node3D({super.key, super.position, super.rotation, super.scale, super.visible, super.children, super.semanticsLabel, this.name})
   final String? name
 
 final class OrbitCamera3D extends Spatial3D
   State<OrbitCamera3D> createState()
-  const OrbitCamera3D({super.key, this.target, this.distance = 5.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.5, this.maxDistance = 100.0, this.turnSpeed = 0.008, this.zoomSpeed = 0.002, this.damping = 6.0, this.projection = const PerspectiveProjection(), this.holdsFrames = true, super.children})
+  const OrbitCamera3D({super.key, this.target, this.distance = 5.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.5, this.maxDistance = 100.0, this.turnSpeed = 0.008, this.zoomSpeed = 0.002, this.damping = 6.0, this.projection = const PerspectiveProjection(), this.holdsFrames = true, this.controller, this.minPitch, this.maxPitch, this.minYaw, this.maxYaw, this.pans = false, super.children})
+  final OrbitCamera3DController? controller
   final Projection projection
   final Vector3? target
   final bool holdsFrames
+  final bool pans
   final double distance
   final double maxDistance
   final double minDistance
@@ -507,6 +639,41 @@ final class OrbitCamera3D extends Spatial3D
   final double yaw
   final double zoomSpeed
   final double? damping
+  final double? maxPitch
+  final double? maxYaw
+  final double? minPitch
+  final double? minYaw
+
+final class OrbitCamera3DController extends ChangeNotifier
+  OrbitCamera3DController({bool this._autoRotate = false, double this._autoRotateSpeed = defaultAutoRotateSpeed, bool this._enabled = true})
+  WorldPosition get target
+  bool get isAttached
+  bool get isAutoRotating
+  bool get isEnabled
+  bool get isMoving
+  double get autoRotateSpeed
+  double get distance
+  double get pitch
+  double get yaw
+  set autoRotateSpeed(double value)
+  set isAutoRotating(bool value)
+  set isEnabled(bool value)
+  static const Duration defaultDuration = Duration(milliseconds: 400)
+  static const double defaultAutoRotateSpeed = 0.4
+  void flyTo({Vector3? target, double? distance, double? yaw, double? pitch, Duration duration = defaultDuration})
+  void frame(Aabb3 bounds, {double margin = 1.25, Duration duration = defaultDuration})
+  void pan(Offset delta)
+  void reset({Duration duration = defaultDuration})
+
+@immutable final class Part3D
+  String toString()
+  bool operator ==(Object other)
+  const Part3D({this.visible = true, this.tint, this.layerMask})
+  const Part3D.hidden()
+  final LinearColor? tint
+  final bool visible
+  final int? layerMask
+  int get hashCode
 
 final class Particles3D extends Spatial3D
   State<Particles3D> createState()
@@ -540,6 +707,8 @@ final class PhotoTaken
   const PhotoTaken({required this.report, required this.saved})
   final PhotoCaptureReport? report
   final PhotoSaved saved
+
+typedef PipelineBytesSource = Future<Uint8List?> Function();
 
 final class PluginSettings
   PluginSettings copyWith({Iterable<Flutter3dPlugin>? plugins, Iterable<FormatSpec>? formats, Iterable<PluginRegistry>? registries, Future<ByteData?> Function(String asset)? readBundle, bool clearReadBundle = false})
@@ -586,9 +755,19 @@ final class RendererFailure extends StatelessWidget
   const RendererFailure({super.key, required this.error})
   final Object? error
 
+final class RootMotion
+  String toString()
+  bool get isOn
+  const RootMotion.callback(void Function(Vector3 delta) this.onDelta, {this.joint})
+  const RootMotion.moveNode({this.joint})
+  final String? joint
+  final bool moves
+  final void Function(Vector3 delta)? onDelta
+  static const RootMotion off = RootMotion._off()
+
 final class Scene3D extends StatefulWidget
   State<Scene3D> createState()
-  const Scene3D({super.key, this.children = const <Widget>[], this.clearColor, this.materials, this.onCreated, this.onBeforeFrame, this.onFrame, this.device = const DeviceSettings(), this.view = const ViewSettings(), this.loop = const LoopSettings(), this.plugins = const PluginSettings(), this.log, this.focusNode, this.autofocus = false, this.onKeyEvent, this.restorationId, this.saveState, this.restoreState, this.onPausedChanged, this.onListenerMoved, this.time, this.xr})
+  const Scene3D({super.key, this.children = const <Widget>[], this.clearColor, this.materials, this.onCreated, this.onBeforeFrame, this.onFrame, this.device = const DeviceSettings(), this.view = const ViewSettings(), this.loop = const LoopSettings(), this.plugins = const PluginSettings(), this.log, this.focusNode, this.autofocus = false, this.onKeyEvent, this.restorationId, this.saveState, this.restoreState, this.onPausedChanged, this.onListenerMoved, this.time, this.xr, this.gestures = const Scene3DGestures(), this.semantics = false})
   final DeviceSettings device
   final EngineLog? log
   final FocusNode? focusNode
@@ -598,12 +777,14 @@ final class Scene3D extends StatefulWidget
   final LoopSettings loop
   final Object? Function()? saveState
   final PluginSettings plugins
+  final Scene3DGestures gestures
   final ShaderLibrary? materials
   final String? restorationId
   final TimeSource? time
   final ViewSettings view
   final XrSettings? xr
   final bool autofocus
+  final bool semantics
   final void Function(EngineFrame frame)? onBeforeFrame
   final void Function(EngineFrame frame)? onFrame
   final void Function(ListenerPose ears)? onListenerMoved
@@ -617,6 +798,10 @@ final class Scene3DController
   Renderer get renderer
   Scene get scene
   final Flutter3dEngine engine
+
+final class Scene3DGestures
+  const Scene3DGestures({this.claimDrag})
+  final Drag3D? Function(Tap3D start)? claimDrag
 
 @immutable final class SceneAnnouncement
   const SceneAnnouncement({required this.id, required this.label, required this.node, this.hint, this.selected = false, this.onTap})
@@ -688,9 +873,10 @@ final class SimulationPlacement
   final void Function(SeatInput input)? applyInput
 
 abstract base class Spatial3D extends StatefulWidget
-  const Spatial3D({super.key, this.position, this.rotation, this.scale, this.visible = true, this.children = const <Widget>[]})
+  const Spatial3D({super.key, this.position, this.rotation, this.scale, this.visible = true, this.children = const <Widget>[], this.semanticsLabel})
   final List<Widget> children
   final Quaternion? rotation
+  final String? semanticsLabel
   final Vector3? position
   final Vector3? scale
   final bool visible
@@ -713,10 +899,21 @@ final class SwappableEnvironment extends _Watched
   ValueListenable<BuiltEnvironment> get changes
   void applyTo(Scene scene)
 
+final class SwappableLevel extends _Watched
+  final EngineLoop? loop
+
 final class SwappableModel extends _Watched
   ModelAsset get asset
   ModelInstance instantiate(Scene scene, {SceneNode? parent, String? name, bool shareMaterials = true})
   ModelInstance track(ModelInstance instance)
+
+final class SwappablePipeline extends _Watched
+  PipelineDocument get document
+  RenderSettings settingsFor(RenderSettings settings)
+  ValueListenable<PipelineDocument> get changes
+  bool get isCanceled
+  final Renderer renderer
+  void cancel()
 
 final class SwappableTexture extends _Watched
   TextureHandle get texture
@@ -1084,13 +1281,15 @@ String? applicationDirectory({required String appName, required TargetPlatform p
 
 String? applicationFolder(String appName)
 
-Future<ui.Image> capturePhotoImage({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, RenderSettings settings = const RenderSettings(), LinearColor? clearColor, int tileWidth = 1024, int tileHeight = 1024})
+Future<ui.Image> capturePhotoImage({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, RenderSettings settings = const RenderSettings(), LinearColor? clearColor, int tileWidth = 1024, int tileHeight = 1024, PhotoAlpha alpha = PhotoAlpha.opaque})
 
 BinaryStorage defaultBinaryStorage(String appName, {IssueSink? onIssue})
 
 PhotoShelf defaultPhotoShelf(String appName)
 
 Storage defaultStorage(String appName, {IssueSink? onIssue})
+
+Stream<Object?> fileChanges(String directory)
 
 const bool fixedResolution = false
 
@@ -1136,7 +1335,7 @@ Map<String, Object?> renderStats(FrameCapture capture)
 
 Directory? resolveApplicationDirectory({required String appName, required IssueSink onIssue})
 
-Future<PhotoTaken> savePhoto({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, required PhotoShelf shelf, required String name, RenderSettings settings = const RenderSettings(), PhotoFilter filter = PhotoFilter.none, LinearColor? clearColor, int tileWidth = 1024, int tileHeight = 1024, void Function(double progress)? onProgress})
+Future<PhotoTaken> savePhoto({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, required PhotoShelf shelf, required String name, RenderSettings settings = const RenderSettings(), PhotoFilter filter = PhotoFilter.none, LinearColor? clearColor, int tileWidth = 1024, int tileHeight = 1024, void Function(double progress)? onProgress, PhotoAlpha alpha = PhotoAlpha.opaque})
 
 List<SemanticObject> semanticObjectsFor(List<SceneAnnouncement> announcements, {required CameraNode camera, required Size size})
 
@@ -1189,7 +1388,7 @@ export package:flutter3d_physics/flutter3d_physics.dart show ClothObstacle, Coll
   SweptContact
   WorldMirror
 
-export package:flutter3d_sim/flutter3d_sim.dart show ActorHurt, AvoidanceNeighbor, AvoidanceVelocity, Brush, CollisionLayers, ContactEvent, DisplayTime, DualAxisValue, EngineLoop, EntityDef, EntityKind, EntityRegistry, FocusPoint, FrameCadence, GameEvent, HeightfieldTiles, InputAction, InputFrame, InputState, InputTape, InputTapePlayback, InputTapeRecorder, IsolateSimulation, JsonLinearColorWriter, Level, LevelCheck, LevelCollision, LevelIssue, LevelLight, LevelMaterial, LevelRecipe, LevelRule, LevelVisibility, Lightmap, LightmapLayout, LightmapTexel, LightmapUv, LocalSimulation, LogTime, ManualTime, NavBody, NavMeshLink, PlayerStart, Prefab, SeatInput, ShadowCasting, SimulationFactory, SimulationHandle, SimulationQuestion, SimulationSetup, TileLevelChooser, TimeSource, UnorderedAccess, UnorderedAccessException, WorldTiming, XrControl, XrControlReading, XrHand, XrPlane, XrPlaneOrientation, XrPoseInput, XrSceneMesh
+export package:flutter3d_sim/flutter3d_sim.dart show ActorHurt, AvoidanceNeighbor, AvoidanceVelocity, Brush, CollisionLayers, ContactEvent, DisplayTime, DualAxisValue, EngineLoop, EntityDef, EntityKind, EntityRegistry, FocusPoint, FrameCadence, GameEvent, HeightfieldTiles, InputAction, InputFrame, InputState, InputTape, InputTapePlayback, InputTapeRecorder, IsolateSimulation, JsonLinearColorWriter, Level, LevelCheck, LevelCollision, LevelIssue, LevelLight, LevelMaterial, LevelRecipe, LevelRule, LevelVisibility, Lightmap, LightmapLayout, LightmapTexel, LightmapUv, LocalSimulation, LogTime, ManualTime, NavBody, NavMeshLink, PlayerStart, Prefab, SeatInput, ShadowCasting, SimulationFactory, SimulationHandle, SimulationQuestion, SimulationSetup, TileLevelChooser, TimeSource, UnorderedAccess, UnorderedAccessException, VirtualTime, WorldTiming, XrControl, XrControlReading, XrHand, XrPlane, XrPlaneOrientation, XrPoseInput, XrSceneMesh
   ActorHurt
   AvoidanceNeighbor
   AvoidanceVelocity
@@ -1244,6 +1443,7 @@ export package:flutter3d_sim/flutter3d_sim.dart show ActorHurt, AvoidanceNeighbo
   TimeSource
   UnorderedAccess
   UnorderedAccessException
+  VirtualTime
   WorldTiming
   XrControl
   XrControlReading

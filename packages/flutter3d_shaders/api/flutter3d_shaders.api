@@ -777,6 +777,7 @@ final class PointShadowBlock extends UniformBlock
   final Float32List params
   final Float32List params2
   final Float32List params3
+  final Float32List rows
   final Float32List slots
   late final Map<String, Float32List> members
 

@@ -382,11 +382,22 @@ final class DepthTarget
 
 @immutable final class DeviceError
   String toString()
-  const DeviceError({required this.kind, required this.operation, required this.message, required this.exception})
+  const DeviceError({required this.kind, required this.operation, required this.message, required this.exception, this.subject})
   final DeviceErrorKind kind
   final Flutter3dException exception
+  final Object? subject
   final String message
   final String operation
+
+@immutable final class DeviceErrorFilter
+  String toString()
+  bool admits(DeviceErrorKind kind)
+  final String name
+  static DeviceErrorFilter? byName(String name)
+  static const DeviceErrorFilter internal = DeviceErrorFilter._('internal', <DeviceErrorKind>[DeviceErrorKind.internal])
+  static const DeviceErrorFilter outOfMemory = DeviceErrorFilter._('out-of-memory', <DeviceErrorKind>[DeviceErrorKind.outOfMemory])
+  static const DeviceErrorFilter validation = DeviceErrorFilter._('validation', <DeviceErrorKind>[DeviceErrorKind.validation, DeviceErrorKind.shaderCompile])
+  static const List<DeviceErrorFilter> values = <DeviceErrorFilter>[validation, outOfMemory, internal]
 
 @immutable final class DeviceErrorKind
   String toString()
@@ -505,6 +516,14 @@ final class DepthTarget
   int get hashCode
   static final DeviceFeatures none
   void require(DeviceFeature feature, {required String backend, String? reason})
+
+@immutable final class DeviceFrameInfo
+  String toString()
+  bool operator ==(Object other)
+  const DeviceFrameInfo({required this.frameId, this.targetPresentTime})
+  final Duration? targetPresentTime
+  final int frameId
+  int get hashCode
 
 @immutable final class DeviceLimits
   Map<String, int> toMap()
@@ -677,8 +696,10 @@ abstract base class GraphicsDevice with TextureAllocator
   ComputePipelineHandle createComputePipeline(ShaderHandle shader)
   ComputePipelineHandle createComputePipelineFrom(ComputePipelineDescriptor descriptor)
   Future<ByteData> readBuffer(StorageBuffer buffer)
+  Future<ByteData> readbackLevel(TextureCopyLocation source, {required int width, required int height})
   Future<ComputePipelineHandle> createComputePipelineAsync(ShaderHandle shader)
   Future<ComputePipelineHandle> createComputePipelineFromAsync(ComputePipelineDescriptor descriptor)
+  Future<List<DeviceError>> popErrorScope()
   Future<List<int>> readQueryResults(QuerySet querySet, {int first = 0, int? count})
   Future<MappedBuffer> mapBuffer(StorageBuffer buffer, MapMode mode, {int offsetInBytes = 0, int? sizeInBytes})
   Future<PipelineHandle> createPipelineAsync(ShaderHandle vertex, ShaderHandle fragment, {VertexLayoutDescriptor? layout})
@@ -730,6 +751,9 @@ abstract base class GraphicsDevice with TextureAllocator
   abstract void releaseGeometry(GeometryBuffer geometry)
   bool get isLost
   bool get isSoftware
+  void beginFrameWith(DeviceFrameInfo frame)
+  void endFrame()
+  void pushErrorScope(DeviceErrorFilter filter)
   void releaseComputePipeline(ComputePipelineHandle pipeline)
   void releaseFence(GpuFence fence)
   void releasePipeline(PipelineHandle pipeline)
@@ -1718,6 +1742,8 @@ abstract base class WorkloadRecorder
 
 ImageExtent cappedImageSize(int width, int height, {int? maxDimension})
 
+void checkReadbackLevel(TextureCopyLocation source, {required int width, required int height, Set<TextureFormat> alsoReads = const <TextureFormat>{}})
+
 Map<String, String> decodeKernelSection(ShaderBundle bundle)
 
 Map<String, String> decodeMaterialSection(ShaderBundle bundle)
@@ -1737,6 +1763,8 @@ const List<BlendFactor> extendedBlendFactors = <BlendFactor>[BlendFactor.source1
 const List<BlendOperation> extendedBlendOperations = <BlendOperation>[BlendOperation.min, BlendOperation.max]
 
 const List<TextureFormat> extendedTextureFormats = …
+
+const Set<TextureFormat> floatReadbackFormats = …
 
 const List<FormatSpec> hardwareFormats = <FormatSpec>[ShaderBundle.format, Trace.format]
 
@@ -1865,6 +1893,7 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback
   final FakeShaderLibrary shaders
   final FramebufferOrigin framebufferOrigin
   final List<ByteData> uploadedPixels
+  final List<DeviceFrameInfo> frameInfos
   final List<FakeComputePass> computePasses
   final List<FakeCubeTarget> createdCubeRenderTargets
   final List<FakeGeometryOverwrite> overwrites
@@ -1887,13 +1916,16 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback
   final Set<String> refusingPipelines
   final Set<TextureFormat> unsupportedFormats
   final int? refusedBuilds
+  int endedFrames
   int frames
   int get liveHandleCount
   int get preferredSampleCount
   set supportsOffscreenMsaa(bool supported)
   void Function(RenderPassDescriptor descriptor)? onBeginRenderPass
   void beginFrame()
+  void beginFrameWith(DeviceFrameInfo frame)
   void dispose()
+  void endFrame()
   void finishOldestFrame()
   void lose(DeviceLoss loss)
   void onFrameComplete(void Function() whenDone)
@@ -2065,8 +2097,10 @@ final class MaskedDevice extends GraphicsDevice
   FramebufferOrigin get framebufferOrigin
   Future<ByteData> readBuffer(StorageBuffer buffer)
   Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})
+  Future<ByteData> readbackLevel(TextureCopyLocation source, {required int width, required int height})
   Future<ComputePipelineHandle> createComputePipelineAsync(ShaderHandle shader)
   Future<ComputePipelineHandle> createComputePipelineFromAsync(ComputePipelineDescriptor descriptor)
+  Future<List<DeviceError>> popErrorScope()
   Future<List<int>> readQueryResults(QuerySet querySet, {int first = 0, int? count})
   Future<LoadedShaderLibrary> loadShaders(ByteData bytes)
   Future<MappedBuffer> mapBuffer(StorageBuffer buffer, MapMode mode, {int offsetInBytes = 0, int? sizeInBytes})
@@ -2113,9 +2147,12 @@ final class MaskedDevice extends GraphicsDevice
   final Set<DeviceFeature> disabledFeatures
   int get preferredSampleCount
   void beginFrame()
+  void beginFrameWith(DeviceFrameInfo frame)
   void dispose()
+  void endFrame()
   void onFrameComplete(void Function() whenDone)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
+  void pushErrorScope(DeviceErrorFilter filter)
   void releaseComputePipeline(ComputePipelineHandle pipeline)
   void releaseFence(GpuFence fence)
   void releaseGeometry(GeometryBuffer geometry)
@@ -2253,8 +2290,10 @@ final class RecordingDevice extends GraphicsDevice with SynchronousBufferReadbac
   FramebufferOrigin get framebufferOrigin
   Future<ByteData> readBuffer(StorageBuffer buffer)
   Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})
+  Future<ByteData> readbackLevel(TextureCopyLocation source, {required int width, required int height})
   Future<ComputePipelineHandle> createComputePipelineAsync(ShaderHandle shader)
   Future<ComputePipelineHandle> createComputePipelineFromAsync(ComputePipelineDescriptor descriptor)
+  Future<List<DeviceError>> popErrorScope()
   Future<List<int>> readQueryResults(QuerySet querySet, {int first = 0, int? count})
   Future<LoadedShaderLibrary> loadShaders(ByteData bytes)
   Future<MappedBuffer> mapBuffer(StorageBuffer buffer, MapMode mode, {int offsetInBytes = 0, int? sizeInBytes})
@@ -2300,9 +2339,12 @@ final class RecordingDevice extends GraphicsDevice with SynchronousBufferReadbac
   final List<TraceEvent> events
   int get preferredSampleCount
   void beginFrame()
+  void beginFrameWith(DeviceFrameInfo frame)
   void dispose()
+  void endFrame()
   void onFrameComplete(void Function() whenDone)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
+  void pushErrorScope(DeviceErrorFilter filter)
   void releaseComputePipeline(ComputePipelineHandle pipeline)
   void releaseFence(GpuFence fence)
   void releaseGeometry(GeometryBuffer geometry)

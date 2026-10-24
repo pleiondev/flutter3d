@@ -26,6 +26,7 @@ base class EditorMcpServer extends ToolTableServer<EditorSession, Answer>
 
 final class EditorSession
   Answer editExperiment(Map<String, Object?> json)
+  Answer eventsSince({int since = 0, Set<String>? kinds})
   Answer generate(LevelRecipe recipe)
   Answer openExperiment(String path)
   Answer optimizeLights({List<LightView>? views, bool apply = true})
@@ -39,6 +40,7 @@ final class EditorSession
   Answer setCutscene(String name, Map<String, Object?> sequence, Vector3? at)
   Answer undo()
   Answer undoExperiment({bool redo = false})
+  EditorEvents get events
   EditorSession(this.editing, {PlaySession? play, EditorPieces? pieces, ProjectRoot? root})
   ExperimentEditing? experiment
   Future<Answer> generateLevel(LevelRules rules, {required int seed})
@@ -46,6 +48,7 @@ final class EditorSession
   Future<Answer> report(Vector3? from, Vector3? at)
   Future<Answer> save(String? path)
   Future<Answer> screenshot(Vector3? from, Vector3? at, {String? debugView})
+  Future<void> close()
   String experimentListing()
   String get selection
   String listing()
@@ -124,6 +127,7 @@ final class PlaySession
   Future<String?> sendSaved(String document)
   Future<void> close()
   PlaySession({required this.levelPath, this.projectRootOf = projectRootOnDisk, this.newRun = _newRun, this.devices = flutterDevices, this.push = pushLevel, this.waitFor = const Duration(minutes: 3), this.ask = callGameExtension, this.runFlutter = _runFlutterIn})
+  Registration onPlaying(void Function(bool running) hear)
   String status({int lines = 40})
   String? get vmService
   final Duration waitFor
@@ -143,7 +147,7 @@ Map<String, Object?> commandInputSchema(PluginCommandInfo command)
 
 const Map<String, Object?> editorAnswerSchema = …
 
-const String editorMcpSchemaVersion = '1.3.0'
+const String editorMcpSchemaVersion = '1.4.0'
 
 const String editorMcpVersion = '1.0.0-rc.2'
 
@@ -195,6 +199,7 @@ base class EditorMcpServer extends ToolTableServer<EditorSession, Answer>
 
 final class EditorSession
   Answer editExperiment(Map<String, Object?> json)
+  Answer eventsSince({int since = 0, Set<String>? kinds})
   Answer generate(LevelRecipe recipe)
   Answer openExperiment(String path)
   Answer optimizeLights({List<LightView>? views, bool apply = true})
@@ -208,6 +213,7 @@ final class EditorSession
   Answer setCutscene(String name, Map<String, Object?> sequence, Vector3? at)
   Answer undo()
   Answer undoExperiment({bool redo = false})
+  EditorEvents get events
   EditorSession(this.editing, {PlaySession? play, EditorPieces? pieces, ProjectRoot? root})
   ExperimentEditing? experiment
   Future<Answer> generateLevel(LevelRules rules, {required int seed})
@@ -215,6 +221,7 @@ final class EditorSession
   Future<Answer> report(Vector3? from, Vector3? at)
   Future<Answer> save(String? path)
   Future<Answer> screenshot(Vector3? from, Vector3? at, {String? debugView})
+  Future<void> close()
   String experimentListing()
   String get selection
   String listing()
@@ -378,6 +385,7 @@ final class PlaySession
   Future<String?> sendSaved(String document)
   Future<void> close()
   PlaySession({required this.levelPath, this.projectRootOf = projectRootOnDisk, this.newRun = _newRun, this.devices = flutterDevices, this.push = pushLevel, this.waitFor = const Duration(minutes: 3), this.ask = callGameExtension, this.runFlutter = _runFlutterIn})
+  Registration onPlaying(void Function(bool running) hear)
   String status({int lines = 40})
   String? get vmService
   final Duration waitFor
@@ -454,7 +462,7 @@ String describeType({required String family, String? kind})
 
 const Map<String, Object?> editorAnswerSchema = …
 
-const String editorMcpSchemaVersion = '1.3.0'
+const String editorMcpSchemaVersion = '1.4.0'
 
 const String editorMcpVersion = '1.0.0-rc.2'
 

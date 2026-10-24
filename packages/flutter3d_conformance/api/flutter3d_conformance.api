@@ -128,6 +128,8 @@ List<ConformanceCheck> get featureOutputChecks
 
 List<ConformanceCheck> get fieldResidenceChecks
 
+List<ConformanceCheck> get frameChecks
+
 Future<double> fuzzDifference(int seed, {required DeviceFactory device, required DeviceFactory reference, int threshold = 8})
 
 Future<List<FuzzFinding>> fuzzSeed(int seed, DeviceFactory makeDevice)
@@ -198,7 +200,7 @@ String? badgeFor(List<PluginCheckOutcome> outcomes)
 
 List<PluginCheckOutcome> checkPluginConformance(Flutter3dPlugin Function() create, {PluginHarness harness = const PluginHarness()})
 
-Map<String, Object?> conformanceReport(String plugin, List<PluginCheckOutcome> outcomes)
+Map<String, Object?> conformanceReport(String plugin, List<PluginCheckOutcome> outcomes, {PluginManifest? manifest})
 
 const FormatSpec conformanceReportFormat = FormatSpec(id: 'f3d.conformance', version: 1, suffixes: <String>['.conformance.json'], fixture: 'test/fixtures/v<N>/glow.conformance.json')
 
@@ -210,7 +212,7 @@ bool earnsBadge(List<PluginCheckOutcome> outcomes, {String suite = conformanceSu
 
 List<PluginCheckOutcome> mergedOutcomes(String plugin, List<PluginCheckOutcome> ran, {required bool Function(PluginCheckOutcome outcome) isOurs})
 
-const List<String> pluginCheckNames = <String>['plugin.manifest', 'plugin.switch', 'plugin.names', 'plugin.determinism', 'plugin.backends', 'plugin.budget', 'plugin.materials', 'plugin.render']
+const List<String> pluginCheckNames = …
 
 void recordRenderOutcomes(String plugin, List<PluginCheckOutcome> ran)
 

@@ -268,13 +268,6 @@ final class JointLimits
   final double upper
   int get hashCode
 
-final class JointMotor
-  bool operator ==(Object other)
-  const JointMotor({required this.speed, required this.maxForce})
-  final double maxForce
-  final double speed
-  int get hashCode
-
 final class JointSoftness
   bool operator ==(Object other)
   const JointSoftness({required this.stiffness, required this.ratio})
@@ -823,9 +816,11 @@ final class NativePhysics extends PhysicsBackend with JointPhysics, ConstraintPh
   Registration constrain(ConstraintRequest request)
   RigidDynamics dynamics(DynamicsRequest request)
   Set<JointType> get jointTypes
+  Set<JointType> get motorTypes
   String get name
   void attach(CollisionWorld world)
   void release(CollisionWorld world)
+  void setMotor(JointMotorChange request)
   void unjoin(JointRelease request)
 
 final class NativeRagdoll
@@ -997,6 +992,7 @@ final class NativeWorld
   List<NativeWheelState> wheelsOf(NativeVehicle vehicle)
   Matrix3 inertiaTensorOf(NativeBody body)
   NativeBody addBody({required Vector3 position, NativeBodyType type = NativeBodyType.dynamic, double mass = 1.0})
+  NativeBodyType typeOf(NativeBody body)
   NativeChar charOf(NativeBody body)
   NativeCharacterMove moveCharacter({required NativeShape shape, required Vector3 position, required Vector3 move, Vector3? velocity, double maxSlopeCos = 0.7071067811865476, double stepHeight = 0.35, bool mayStep = true, int mask = 0xffffffff, int fromAbove = 0, NativeBody? ignore})
   NativeCompound createCompound(List<NativeCompoundPart> parts)
@@ -1109,6 +1105,7 @@ final class NativeWorld
   void setBullet(NativeBody body, {bool bullet = true})
   void setBurner(NativeBody body, NativeBurner? burner)
   void setCollisionFilter(NativeBody body, {required int layer, required int mask})
+  void setCombineRules(NativeBody body, {CombineRule? friction, CombineRule? restitution})
   void setCompound(NativeBody body, NativeCompound compound)
   void setDamping(NativeBody body, {double linear = 0, double angular = 0})
   void setDrag(NativeBody body, double coefficient)
@@ -1156,6 +1153,7 @@ final class NativeWorld
   void setShape(NativeBody body, NativeShape shape)
   void setSleep({required double speed, required double timeSeconds})
   void setTemperature(NativeBody body, double temperature)
+  void setType(NativeBody body, NativeBodyType type)
   void setVelocity(NativeBody body, Vector3 value)
   void setWaterRest({double energy = 5e-4, double seconds = 1})
   void setWheel(NativeVehicle vehicle, int wheel, {double steer = 0.0, double drive = 0.0, double brake = 0.0})
@@ -1327,6 +1325,9 @@ Future<PhysicsStart> startPhysics({String asked = askedPhysics, int threads = 1,
 Vector3 turnBy(Quaternion q, Vector3 v)
 
 PhysicsBackend usePhysics({String asked = askedPhysics})
+
+export package:flutter3d_physics/flutter3d_physics.dart show JointMotor
+  JointMotor
 
 library package:flutter3d_physics_native/internal.dart
 

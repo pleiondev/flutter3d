@@ -345,9 +345,9 @@ final class CollisionWorld
   WorldProperties properties
   WorldRays? rays
   WorldSweeps? sweeps
-  bool depenetrate(Vector3 center, Vector3 halfExtents, Vector3 out, {int mask = Layers.all, Collider? ignore, ContactFilter? allow})
-  bool rayCast(Vector3 origin, Vector3 direction, double maxDistance, RayHit out, {int mask = Layers.all, Collider? ignore, bool includeTriggers = false})
-  bool sweep(CollisionShape shape, Vector3 origin, Vector3 delta, SweepHit out, {int mask = Layers.all, Collider? ignore, ContactFilter? allow})
+  bool depenetrate(Vector3 center, Vector3 halfExtents, Vector3 out, {int mask = Layers.all, Collider? ignore, ContactFilter? allow, QueryFilter? filter})
+  bool rayCast(Vector3 origin, Vector3 direction, double maxDistance, RayHit out, {int mask = Layers.all, Collider? ignore, bool includeTriggers = false, QueryFilter? filter})
+  bool sweep(CollisionShape shape, Vector3 origin, Vector3 delta, SweepHit out, {int mask = Layers.all, Collider? ignore, ContactFilter? allow, QueryFilter? filter})
   final List<WorldMirror> mirrors
   final PhysicsBackend backend
   int get colliderCount
@@ -357,11 +357,24 @@ final class CollisionWorld
   int? idOf(Collider collider)
   set materials(MaterialCatalog value)
   void clear()
-  void overlap(CollisionShape shape, Vector3 position, List<Collider> out, {int mask = Layers.all, Collider? ignore, bool includeTriggers = true})
+  void overlap(CollisionShape shape, Vector3 position, List<Collider> out, {int mask = Layers.all, Collider? ignore, bool includeTriggers = true, QueryFilter? filter})
   void remove(Collider collider)
   void removeLater(Collider collider)
   void shiftOrigin(WorldPosition to)
   void update()
+
+final class CombineRule
+  String toString()
+  double combine(double a, double b)
+  final String name
+  static CombineRule? between(CombineRule? a, CombineRule? b)
+  static CombineRule? byName(String name)
+  static const CombineRule average = CombineRule._('average')
+  static const CombineRule geometricMean = CombineRule._('geometricMean')
+  static const CombineRule max = CombineRule._('max')
+  static const CombineRule min = CombineRule._('min')
+  static const CombineRule multiply = CombineRule._('multiply')
+  static const List<CombineRule> values = <CombineRule>[geometricMean, average, min, multiply, max]
 
 final class ConstraintForce
   ConstraintForce({RigidBody? body, this.dt = 0.0, Vector3? out})
@@ -643,11 +656,27 @@ final class JointHandle
   final int id
   int get hashCode
 
+final class JointMotor
+  String toString()
+  bool operator ==(Object other)
+  const JointMotor({required this.speed, required this.maxForce})
+  final double maxForce
+  final double speed
+  int get hashCode
+
+final class JointMotorChange
+  const JointMotorChange(this.joint, this.motor, {required this.dynamics})
+  final JointHandle joint
+  final JointMotor? motor
+  final RigidDynamics dynamics
+
 abstract base mixin class JointPhysics
   JointPhysics()
+  Set<JointType> get motorTypes
   abstract JointHandle join(JointRequest request)
   abstract Set<JointType> get jointTypes
   abstract void unjoin(JointRelease request)
+  void setMotor(JointMotorChange request)
 
 final class JointRelease
   const JointRelease(this.joint, {required this.dynamics})
@@ -655,7 +684,8 @@ final class JointRelease
   final RigidDynamics dynamics
 
 final class JointRequest
-  const JointRequest(this.type, this.a, this.b, {required this.dynamics, required this.anchor, this.axis})
+  const JointRequest(this.type, this.a, this.b, {required this.dynamics, required this.anchor, this.axis, this.motor})
+  final JointMotor? motor
   final JointType type
   final RigidBody a
   final RigidBody b
@@ -988,6 +1018,14 @@ final class Pusher
   final RigidDynamics dynamics
   void push(Collider by, Vector3 velocity, {double strength = 1.0, double margin = 0.02})
 
+final class QueryFilter
+  String toString()
+  const QueryFilter({this.mask = Layers.all, this.ignore, this.triggers, this.allow})
+  final Collider? ignore
+  final ContactFilter? allow
+  final bool? triggers
+  final int mask
+
 final class RayHit
   Collider? collider
   RayHit()
@@ -1034,15 +1072,19 @@ final class RevolvedVessel implements VesselShape
 
 final class RigidBody
   Collider get collider
+  CombineRule? frictionCombine
+  CombineRule? restitutionCombine
   Map<String, Object?> save()
   Quaternion get orientation
-  RigidBody({required CollisionWorld world, required CollisionShape shape, required Vector3 position, this.mass = 1.0, double? restitution, double? friction, PhysicalMaterial? material, this.canRotate = false, Quaternion? orientation, this.angularDamping = 0.0, int layer = 1 << 0, int mask = Layers.all, Object? userData})
+  RigidBody({required CollisionWorld world, required CollisionShape shape, required Vector3 position, this.mass = 1.0, double? restitution, double? friction, PhysicalMaterial? material, this.canRotate = false, Quaternion? orientation, this.angularDamping = 0.0, int layer = 1 << 0, int mask = Layers.all, Object? userData, bool kinematic = false, this.frictionCombine, this.restitutionCombine})
   Vector3 get position
   bool get isAsleep
+  bool get isKinematic
   bool get isMovable
   bool get rotates
   double angularDamping
   double friction
+  double get inverseMass
   double restitution
   final Matrix3 inverseInertiaOriented
   final Vector3 angularVelocity
@@ -1050,8 +1092,8 @@ final class RigidBody
   final Vector3 inverseInertiaLocal
   final Vector3 velocity
   final bool canRotate
-  final double inverseMass
   final double mass
+  set isKinematic(bool value)
   set orientation(Quaternion value)
   void applyForce(Vector3 force)
   void applyImpulse(Vector3 impulse, {Vector3? at})

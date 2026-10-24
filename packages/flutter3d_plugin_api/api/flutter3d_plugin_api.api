@@ -20,6 +20,48 @@ abstract base class EditorCommandValue
   abstract String get name
   const EditorCommandValue()
 
+final class EditorDocumentClosed extends EditorEvent
+  String get name
+  const EditorDocumentClosed(super.path)
+
+final class EditorDocumentOpened extends EditorEvent
+  String get name
+  const EditorDocumentOpened(super.path)
+
+final class EditorDocumentSaved extends EditorEvent
+  Map<String, Object?> get details
+  String get name
+  const EditorDocumentSaved(super.path, {required this.to})
+  final String to
+
+final class EditorDocumentSaving extends EditorEvent
+  Map<String, Object?> get details
+  String get name
+  const EditorDocumentSaving(super.path, {required this.to})
+  final String to
+
+abstract base class EditorEvent
+  Map<String, Object?> get details
+  Map<String, Object?> toJson()
+  String toString()
+  abstract String get name
+  const EditorEvent(this.path)
+  final String path
+
+abstract base class EditorEventRegistry extends PluginRegistry
+  Registration onDocumentClosed(void Function(EditorDocumentClosed event) listener)
+  Registration onDocumentOpened(void Function(EditorDocumentOpened event) listener)
+  Registration onDocumentSaved(void Function(EditorDocumentSaved event) listener)
+  Registration onDocumentSaving(void Function(EditorDocumentSaving event) listener)
+  Registration onPlayStarted(void Function(EditorPlayStarted event) listener)
+  Registration onPlayStopped(void Function(EditorPlayStopped event) listener)
+  Registration onRedone(void Function(EditorRedone event) listener)
+  Registration onSelectionChanged(void Function(EditorSelectionChanged event) listener)
+  Registration onUndone(void Function(EditorUndone event) listener)
+  abstract EditorEventRegistry forPlugin(PluginScope scope)
+  abstract Registration listen(void Function(EditorEvent event) listener)
+  const EditorEventRegistry()
+
 abstract base class EditorHintRegistry extends PluginRegistry
   abstract EditorHintRegistry forPlugin(PluginScope scope)
   abstract List<ComponentHints> get components
@@ -29,6 +71,42 @@ abstract base class EditorHintRegistry extends PluginRegistry
   abstract Registration addEntityKind(EntityKindHints hints)
   abstract Registration addMaterial(MaterialHints hints)
   const EditorHintRegistry()
+
+final class EditorPlayStarted extends EditorEvent
+  String get name
+  const EditorPlayStarted(super.path)
+
+final class EditorPlayStopped extends EditorEvent
+  String get name
+  const EditorPlayStopped(super.path)
+
+final class EditorRedone extends EditorEvent
+  Map<String, Object?> get details
+  String get name
+  const EditorRedone(super.path, {required this.step})
+  final String step
+
+final class EditorSelectedPiece
+  Map<String, Object?> toJson()
+  String toString()
+  bool operator ==(Object other)
+  const EditorSelectedPiece({required this.kind, required this.index, this.id})
+  final String kind
+  final String? id
+  final int index
+  int get hashCode
+
+final class EditorSelectionChanged extends EditorEvent
+  EditorSelectionChanged(super.path, {required List<EditorSelectedPiece> selection})
+  Map<String, Object?> get details
+  String get name
+  final List<EditorSelectedPiece> selection
+
+final class EditorUndone extends EditorEvent
+  Map<String, Object?> get details
+  String get name
+  const EditorUndone(super.path, {required this.step})
+  final String step
 
 final class EntityKindHints
   Map<String, Object?> get defaults
@@ -378,6 +456,7 @@ final class LoopPhase
 
 abstract base class LoopRegistry extends PluginRegistry
   Registration addAssimilation(String name, Assimilation assimilation, {List<String> after = const <String>[], List<String> before = const <String>[]})
+  Registration configureSet(String name, SystemSetSettings settings)
   abstract LoopRegistry forPlugin(PluginScope scope)
   abstract Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
   abstract Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemSettings settings = const SystemSettings()})
@@ -439,6 +518,12 @@ final class PluginDependency
   final VersionRange range
   int get hashCode
 
+final class PluginDevice
+  const PluginDevice({this.features = const <String>{}, this.limits = const <String, int>{}, this.nativeApi})
+  final Map<String, int> limits
+  final Set<String> features
+  final String? nativeApi
+
 final class PluginDisabled extends PluginChange
   Map<String, Object?> toJson()
   PluginDisabled at(int step)
@@ -456,6 +541,29 @@ final class PluginEnabled extends PluginChange
   const PluginEnabled({required super.step, required this.plugin, required super.affectsSimulation})
   final String plugin
   int get hashCode
+
+final class PluginFaultKind
+  String toString()
+  final String name
+  static PluginFaultKind? byName(String name)
+  static const List<PluginFaultKind> values = <PluginFaultKind>[node, system]
+  static const PluginFaultKind node = PluginFaultKind._('node')
+  static const PluginFaultKind system = PluginFaultKind._('system')
+
+base mixin PluginFaultSource on PluginRegistry
+  abstract Registration onFault(void Function(PluginFaulted fault) listener)
+
+final class PluginFaulted extends BusEvent
+  String get name
+  String toString()
+  const PluginFaulted({required this.plugin, required this.subject, required this.kind, required this.error, this.stackTrace, this.quarantined = true})
+  final Object error
+  final PluginFaultKind kind
+  final StackTrace? stackTrace
+  final String subject
+  final String? plugin
+  final bool quarantined
+  static const String eventName = 'plugin.faulted'
 
 final class PluginFormatException extends Flutter3dFormatException
   String toString()
@@ -492,7 +600,7 @@ final class PluginManager
   List<PluginStatus> get statuses
   List<String> get order
   Map<String, int> get simulationVersions
-  PluginManager({required this.loop, required this.events, Iterable<PluginRegistry> registries = const <PluginRegistry>[], String? backend, this.apiVersion = PluginApiVersion.current, this.profile = SimulationProfile.deterministic})
+  PluginManager({required this.loop, required this.events, Iterable<PluginRegistry> registries = const <PluginRegistry>[], String? backend, this.apiVersion = PluginApiVersion.current, this.profile = SimulationProfile.deterministic, this.device})
   PluginsSet stateAt(int step)
   bool get hasPending
   bool isEnabled(String id)
@@ -500,6 +608,7 @@ final class PluginManager
   final EventRegistry events
   final LoopRegistry loop
   final PluginApiVersion apiVersion
+  final PluginDevice? device
   final SimulationProfile profile
   void disable(String id)
   void enable(String id)
@@ -509,31 +618,43 @@ final class PluginManager
   void schedule(Iterable<PluginChange> changes)
 
 final class PluginManifest
+  List<PluginDependency> get conflictingPlugins
   List<PluginDependency> get dependencies
+  List<PluginDependency> get optionalDependencies
   List<String> get dependencyIds
+  List<String> get optionalDependencyIds
+  List<String> get summary
   Map<String, Object?> toJson()
   String get namespace
   String qualify(String name, {required String what})
   String toString()
+  String? deviceRefusal(PluginDevice? device)
   String? get idProblem
   String? nameProblem(String name, {required String what})
+  bool conflictsWith(PluginManifest other)
   bool get isEngine
   bool runsOn(BackendId? backend)
-  const PluginManifest({required this.id, required this.apiVersion, this.version = PluginVersion.none, this.simulationVersion = 1, this.dependsOn = const <String>[], Set<String> backends = const <BackendId>{}, this.touches = PluginTouches.simulation, this.permissions = const <PluginPermission>{}, this.description, this.extra = const <String, Object?>{}})
+  bool runsOnNativeApi(String? api)
+  const PluginManifest({required this.id, required this.apiVersion, this.version = PluginVersion.none, this.simulationVersion = 1, this.dependsOn = const <String>[], Set<String> backends = const <BackendId>{}, this.touches = PluginTouches.simulation, this.permissions = const <PluginPermission>{}, this.description, this.extra = const <String, Object?>{}, this.optionalDependsOn = const <String>[], this.conflicts = const <String>[], this.requires = const <PluginRequirement>[], this.permissionReasons = const <String, String>{}, this.nativeApis = const <String>{}})
   factory PluginManifest.fromJson(Map<String, Object?> json)
+  final List<PluginRequirement> requires
+  final List<String> conflicts
   final List<String> dependsOn
+  final List<String> optionalDependsOn
   final Map<String, Object?> extra
+  final Map<String, String> permissionReasons
   final PluginApiVersion apiVersion
   final PluginTouches touches
   final PluginVersion version
   final Set<BackendId> backends
   final Set<PluginPermission> permissions
+  final Set<String> nativeApis
   final String id
   final String? description
   final int simulationVersion
   static const Set<String> engineNamespaces = …
   static const Set<String> reservedAreas = …
-  static const Set<String> reservedKeys = <String>{'optionalDependsOn', 'conflicts', 'requires', 'permissionReasons'}
+  static const Set<String> reservedKeys = <String>{}
   static const String reservedNamespace = 'f3d'
 
 final class PluginPermission
@@ -554,6 +675,23 @@ abstract base class PluginRegistry
   abstract PluginRegistry forPlugin(PluginScope scope)
   const PluginRegistry()
 
+final class PluginRequirement
+  String toString()
+  String? refusalOn(PluginDevice device)
+  bool get isLimit
+  bool operator ==(Object other)
+  const PluginRequirement.colorAttachments(int count)
+  const PluginRequirement.feature(this.name)
+  const PluginRequirement.limit(this.name, int this.minimum)
+  factory PluginRequirement.parse(String text)
+  final String name
+  final int? minimum
+  int get hashCode
+  static PluginRequirement? byName(String name)
+  static const List<PluginRequirement> values = <PluginRequirement>[compute, texture3D]
+  static const PluginRequirement compute = PluginRequirement.feature('compute')
+  static const PluginRequirement texture3D = PluginRequirement.feature('3d-textures')
+
 abstract base class PluginScope
   abstract PluginManifest get manifest
   abstract int get rank
@@ -563,10 +701,11 @@ abstract base class PluginScope
 final class PluginStatus
   String get id
   String toString()
-  const PluginStatus({required this.manifest, required this.enabled, this.reason, this.error})
+  const PluginStatus({required this.manifest, required this.enabled, this.reason, this.error, this.refusedBy})
   final Object? error
   final PluginManifest manifest
   final String? reason
+  final String? refusedBy
   final bool enabled
 
 final class PluginTouches
@@ -789,6 +928,8 @@ abstract base class RenderStepRegistry extends PluginRegistry
   List<String> get nodeNames
   const RenderStepRegistry()
 
+typedef RunCondition = bool Function(LoopContext context);
+
 abstract base class SceneBindingRegistry extends PluginRegistry
   SceneBindingSpec? bindingOf(String component)
   abstract List<SceneBindingSpec> get bindings
@@ -915,15 +1056,27 @@ final class SnapshotRestoreContext
   final Object? data
   final int version
 
-final class SystemSettings
+final class SystemSetSettings
   String toString()
-  SystemSettings copyWith({List<String>? after, List<String>? before, List<String>? reads, List<String>? writes})
+  SystemSetSettings copyWith({List<String>? after, List<String>? before, RunCondition? runIf, bool clearRunIf = false})
   bool operator ==(Object other)
-  const SystemSettings({this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[]})
+  const SystemSetSettings({this.after = const <String>[], this.before = const <String>[], this.runIf})
   final List<String> after
   final List<String> before
+  final RunCondition? runIf
+  int get hashCode
+
+final class SystemSettings
+  String toString()
+  SystemSettings copyWith({List<String>? after, List<String>? before, List<String>? reads, List<String>? writes, RunCondition? runIf, List<String>? inSet, bool clearRunIf = false})
+  bool operator ==(Object other)
+  const SystemSettings({this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[], this.runIf, this.inSet = const <String>[]})
+  final List<String> after
+  final List<String> before
+  final List<String> inSet
   final List<String> reads
   final List<String> writes
+  final RunCondition? runIf
   int get hashCode
 
 final class VersionRange
@@ -1030,9 +1183,11 @@ final class TestLoop extends LoopRegistry
   LoopRegistry forPlugin(PluginScope scope)
   Map<String, Assimilation> get assimilations
   Map<String, TestSystem> get systems
+  Map<String, TestSystemSet> get sets
   Registration addAssimilation(String name, Assimilation assimilation, {List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemSettings settings = const SystemSettings()})
+  Registration configureSet(String name, SystemSetSettings settings)
   TestLoop()
 
 final class TestPhase
@@ -1057,15 +1212,23 @@ final class TestSubscription
   final Type type
 
 final class TestSystem
-  const TestSystem({required this.name, required this.phase, required this.system, this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[], this.owner})
+  const TestSystem({required this.name, required this.phase, required this.system, this.after = const <String>[], this.before = const <String>[], this.reads = const <String>[], this.writes = const <String>[], this.owner, this.runIf, this.inSet = const <String>[]})
   final List<String> after
   final List<String> before
+  final List<String> inSet
   final List<String> reads
   final List<String> writes
   final LoopPhase phase
   final LoopSystem system
+  final RunCondition? runIf
   final String name
   final String? owner
+
+final class TestSystemSet
+  const TestSystemSet(this.name, this.settings, {this.owner})
+  final String name
+  final String? owner
+  final SystemSetSettings settings
 
 library package:flutter3d_plugin_api/tools.dart
 

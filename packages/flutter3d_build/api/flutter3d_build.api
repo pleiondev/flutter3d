@@ -185,6 +185,8 @@ List<DoctorCheck> projectAssetChecks(Directory project)
 
 List<DoctorCheck> projectPlatformChecks(Directory project)
 
+List<DoctorCheck> projectPluginChecks(Directory project)
+
 List<DoctorCheck> projectShaderChecks(Directory project, {String? dart, String? engineRevision})
 
 Map<String, String> projectTemplate(String name, {ProjectKind kind = ProjectKind.scene})
@@ -407,12 +409,14 @@ final class ConformanceOutcome
 
 final class ConformanceReportFile
   List<String> get lines
-  const ConformanceReportFile({required this.path, required this.plugin, required this.suite, required this.badge, required this.outcomes})
+  const ConformanceReportFile({required this.path, required this.plugin, required this.suite, required this.badge, required this.outcomes, this.manifest, this.manifestProblem})
   final List<ConformanceOutcome> outcomes
+  final PluginManifest? manifest
   final String path
   final String plugin
   final String suite
   final String? badge
+  final String? manifestProblem
   static ConformanceReportFile? readIn(String directory, String package)
 
 final class ConformanceRun

@@ -545,7 +545,7 @@ void applyNormalMap(Surface s, Float32List v, ShaderBindings b, FragmentContext 
 
 void applyOcclusionMap(Surface s, Float32List v, ShaderBindings b, FragmentContext c, {bool transformed = false})
 
-double atlasDistance(ShaderBindings b, double u, double v, double ox, double oy, double tileX, double tileY, double range, double inset)
+double atlasDistance(ShaderBindings b, double u, double v, double ox, double oy, double tileX, double tileY, double range, double inset, double scale)
 
 double attenuation(double distance, double range)
 
@@ -562,6 +562,12 @@ ClusterSpan clusterAt(ShaderBindings bindings, Vector3 world)
 int clusterRow(ShaderBindings bindings, Vector3 world, int slot)
 
 bool clustered(ShaderBindings bindings)
+
+const double colorMapBaseColor = 2.0
+
+const double colorMapEmissive = 4.0
+
+bool colorMapIsLinear(ShaderBindings b, double flag)
 
 ContributorLightSample contributorLight(ShaderBindings bindings, int index, Vector3 world)
 

@@ -878,6 +878,7 @@ final class EngineLoop extends LoopRegistry
   InputTapePlayback? playback
   List<LoopChange> get journal
   List<LoopPhase> phases(PhaseKind kind)
+  List<PluginFaulted> get quarantinedSystems
   List<ProbeReading> get probeReadings
   List<String> systemsIn(LoopPhase phase)
   List<UnorderedAccess> unorderedAccess()
@@ -889,6 +890,7 @@ final class EngineLoop extends LoopRegistry
   Registration addPhase(LoopPhase phase, {List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addSystem(String name, LoopPhase phase, LoopSystem system, {SystemSettings settings = const SystemSettings()})
   Registration carryWithOrigin(CollisionWorld world)
+  Registration configureSet(String name, SystemSetSettings settings)
   Registration onChange(void Function(LoopChange change) observer)
   Registration onOriginShift(void Function(OriginShifted shift) hook)
   Registration onPublished(void Function(PublishedState state) listener)
@@ -898,7 +900,8 @@ final class EngineLoop extends LoopRegistry
   Snapshot capture()
   Snapshots get snapshots
   SubsystemRegistry get subsystems
-  TimeSource time
+  SystemSetSettings? setSettings(String name)
+  TimeSource get time
   WorldPosition get origin
   WorldTiming get timing
   bool get checksDeterminism
@@ -927,6 +930,7 @@ final class EngineLoop extends LoopRegistry
   int get lostSteps
   int get step
   int? frameAtVsync(Duration vsync, {double? seconds})
+  set time(TimeSource source)
   set timeScale(double scale)
   void changeTiming(WorldTiming timing)
   void keep({required int window, int every = 1})
@@ -2047,6 +2051,18 @@ final class LoopTimeScale extends LoopChange
   bool operator ==(Object other)
   const LoopTimeScale({required this.step, required this.scale})
   final double scale
+  final int step
+  int get hashCode
+
+final class LoopVirtualTime extends LoopChange
+  LoopVirtualTime at(int step)
+  Map<String, Object?> toJson()
+  String toString()
+  bool get affectsSimulation
+  bool operator ==(Object other)
+  const LoopVirtualTime({required this.step, required this.speed, required this.paused})
+  final bool paused
+  final double speed
   final int step
   int get hashCode
 
@@ -3309,6 +3325,22 @@ final class UnorderedAccessException extends PluginException
   String toString()
   UnorderedAccessException(this.pairs)
   final List<UnorderedAccess> pairs
+
+final class VirtualTime extends TimeSource
+  Registration onChange(void Function() listener)
+  String toString()
+  VirtualTime({this.source = const TimeSource.realTime(), double speed = 1.0, bool paused = false, double maxStepSeconds = 0.25})
+  bool get isPaused
+  double elapsed(FrameSpan span)
+  double get clampedSeconds
+  double get maxStepSeconds
+  double get seconds
+  double get speed
+  final TimeSource source
+  set isPaused(bool value)
+  set maxStepSeconds(double value)
+  set speed(double value)
+  void reset()
 
 final class VisibilityFormatException extends Flutter3dFormatException
   String toString()
