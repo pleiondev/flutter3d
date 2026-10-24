@@ -15,6 +15,7 @@ import 'character_mover.dart';
 import 'collider.dart';
 import 'collision_shape.dart';
 import 'physics_backend.dart';
+import 'query_filter.dart';
 import 'ray_hit.dart';
 import 'spatial_grid.dart';
 import 'sweep_hit.dart';
@@ -167,6 +168,10 @@ final class CollisionWorld {
   final Vector3 _queryMin = Vector3.zero();
   final Vector3 _queryMax = Vector3.zero();
   final Vector3 _candidateNormal = Vector3.zero();
+
+  /// What an overlap hands a [QueryFilter]'s `allow` for a normal: it has
+  /// no face to name. Never written.
+  final Vector3 _noNormal = Vector3.zero();
 
   /// The scratch handed to a [ContactFilter]. One per world, rewritten before
   /// each call; see [SweptContact] for why it is not allocated per contact.
@@ -500,6 +505,17 @@ final class CollisionWorld {
 
   // MARK: - Queries
 
+  /// The filter's ignored collider when the query ignores another as well:
+  /// the one a core's single `ignore` cannot carry, so such a query is
+  /// walked here. Null when there is no second one.
+  static Collider? _secondIgnore(Collider? ignore, QueryFilter? filter) {
+    final other = filter?.ignore;
+    if (ignore == null || other == null || identical(other, ignore)) {
+      return null;
+    }
+    return other;
+  }
+
   /// Sweeps [shape] from [origin] along [delta] against everything solid.
   ///
   /// Against whatever faces the other shape declares through
@@ -514,6 +530,10 @@ final class CollisionWorld {
   /// in that world; anything comparing `normal.y` against a walkable limit is
   /// still right, and anything assuming two of the three components are zero is
   /// not. See [SweepHit.normal].
+  ///
+  /// **Meets only what blocks** unless [filter] says `triggers: true`: a
+  /// sweep moves a body, and a trigger stops nothing. [filter] adds its
+  /// rules to [mask], [ignore] and [allow], as [QueryFilter] says.
   bool sweep(
     CollisionShape shape,
     Vector3 origin,
@@ -522,10 +542,16 @@ final class CollisionWorld {
     int mask = Layers.all,
     Collider? ignore,
     ContactFilter? allow,
+    QueryFilter? filter,
   }) {
     out.reset();
     if (delta.x == 0.0 && delta.y == 0.0 && delta.z == 0.0) return false;
-    if (allow == null) {
+    final layers = filter == null ? mask : mask & filter.mask;
+    final skip = ignore ?? filter?.ignore;
+    final alsoSkip = _secondIgnore(ignore, filter);
+    final triggers = filter?.triggers ?? false;
+    final judge = bothFilters(allow, filter?.allow);
+    if (judge == null && !triggers && alsoSkip == null) {
       if (sweeps case final WorldSweeps elsewhere) {
         return elsewhere.sweep(
           (_sweepQuery ??= SweepQuery(
@@ -538,8 +564,8 @@ final class CollisionWorld {
             ..origin = origin
             ..delta = delta
             ..out = out
-            ..mask = mask
-            ..ignore = ignore,
+            ..mask = layers
+            ..ignore = skip,
         );
       }
     }
@@ -557,10 +583,10 @@ final class CollisionWorld {
     );
 
     void consider(Collider other) {
-      if (identical(other, ignore)) return;
-      if (!other.isSolid) return;
-      if ((mask & other.layer) == 0) return;
-      _sweepAgainst(origin, shape, delta, other, out, allow);
+      if (identical(other, skip) || identical(other, alsoSkip)) return;
+      if (!triggers && !other.isSolid) return;
+      if ((layers & other.layer) == 0) return;
+      _sweepAgainst(origin, shape, delta, other, out, judge);
     }
 
     _staticGrid.forEachInBox(_queryMin, _queryMax, (int i) {
@@ -726,6 +752,12 @@ final class CollisionWorld {
   /// Exact per shape, unlike [sweep]: this decides whether a shot hit, and a
   /// bounding box would let the player kill a monster by shooting past its
   /// shoulder.
+  ///
+  /// **Meets only what blocks** unless asked: [includeTriggers], or a
+  /// [filter] whose `triggers` is given, which wins. [filter] adds its
+  /// layers and its ignored collider to [mask] and [ignore], and its `allow`
+  /// is asked about each hit with the face the ray met, the nearest one it
+  /// accepts being the answer.
   bool rayCast(
     Vector3 origin,
     Vector3 direction,
@@ -734,9 +766,15 @@ final class CollisionWorld {
     int mask = Layers.all,
     Collider? ignore,
     bool includeTriggers = false,
+    QueryFilter? filter,
   }) {
+    final layers = filter == null ? mask : mask & filter.mask;
+    final skip = ignore ?? filter?.ignore;
+    final alsoSkip = _secondIgnore(ignore, filter);
+    final triggers = filter?.triggers ?? includeTriggers;
+    final judge = filter?.allow;
     final rays = this.rays;
-    if (rays != null && !includeTriggers) {
+    if (rays != null && !triggers && judge == null && alsoSkip == null) {
       return rays.rayCast(
         (_rayQuery ??= RayQuery(
             origin: origin,
@@ -748,17 +786,17 @@ final class CollisionWorld {
           ..direction = direction
           ..maxDistance = maxDistance
           ..out = out
-          ..mask = mask
-          ..ignore = ignore,
+          ..mask = layers
+          ..ignore = skip,
       );
     }
     out.reset();
     var nearest = maxDistance;
 
     void consider(Collider other) {
-      if (identical(other, ignore)) return;
-      if (!includeTriggers && !other.isSolid) return;
-      if ((mask & other.layer) == 0) return;
+      if (identical(other, skip) || identical(other, alsoSkip)) return;
+      if (!triggers && !other.isSolid) return;
+      if ((layers & other.layer) == 0) return;
 
       final distance = other.shape.rayCast(
         other.position,
@@ -768,6 +806,10 @@ final class CollisionWorld {
         _candidateNormal,
       );
       if (distance < 0.0 || distance > nearest) return;
+      if (judge != null) {
+        _contact.set(other, _candidateNormal);
+        if (!judge(_contact)) return;
+      }
 
       nearest = distance;
       out.distance = distance;
@@ -795,6 +837,13 @@ final class CollisionWorld {
   ///
   /// Exact, and the list is filled rather than returned so a caller inside the
   /// step can reuse it.
+  ///
+  /// **Meets triggers too** unless asked not to: [includeTriggers], or a
+  /// [filter] whose `triggers` is given, which wins — an overlap is how a
+  /// game asks what a volume is standing in. [filter] adds its layers and
+  /// its ignored collider to [mask] and [ignore], and its `allow` is asked
+  /// about each collider overlapped, with a zero normal: an overlap has no
+  /// face.
   void overlap(
     CollisionShape shape,
     Vector3 position,
@@ -802,7 +851,13 @@ final class CollisionWorld {
     int mask = Layers.all,
     Collider? ignore,
     bool includeTriggers = true,
+    QueryFilter? filter,
   }) {
+    final layers = filter == null ? mask : mask & filter.mask;
+    final skip = ignore ?? filter?.ignore;
+    final alsoSkip = _secondIgnore(ignore, filter);
+    final triggers = filter?.triggers ?? includeTriggers;
+    final judge = filter?.allow;
     out.clear();
     final half = shape.boundsHalfExtents;
     _queryMin.setValues(
@@ -817,10 +872,14 @@ final class CollisionWorld {
     );
 
     void consider(Collider other) {
-      if (identical(other, ignore)) return;
-      if (!includeTriggers && !other.isSolid) return;
-      if ((mask & other.layer) == 0) return;
+      if (identical(other, skip) || identical(other, alsoSkip)) return;
+      if (!triggers && !other.isSolid) return;
+      if ((layers & other.layer) == 0) return;
       if (!shape.overlaps(position, other.shape, other.position)) return;
+      if (judge != null) {
+        _contact.set(other, _noNormal);
+        if (!judge(_contact)) return;
+      }
       out.add(other);
     }
 
@@ -843,6 +902,11 @@ final class CollisionWorld {
   /// Needed because nothing guarantees a clean state — a lift can close on the
   /// player, a level can spawn them badly, and floating point can leave them a
   /// hair inside a wall after a slide.
+  ///
+  /// **Pushes out of only what blocks** unless [filter] says
+  /// `triggers: true`: standing in a trigger is not being stuck in it.
+  /// [filter] adds its rules to [mask], [ignore] and [allow], as
+  /// [QueryFilter] says; `allow` is asked with the way it would push.
   bool depenetrate(
     Vector3 center,
     Vector3 halfExtents,
@@ -850,7 +914,13 @@ final class CollisionWorld {
     int mask = Layers.all,
     Collider? ignore,
     ContactFilter? allow,
+    QueryFilter? filter,
   }) {
+    final layers = filter == null ? mask : mask & filter.mask;
+    final skip = ignore ?? filter?.ignore;
+    final alsoSkip = _secondIgnore(ignore, filter);
+    final triggers = filter?.triggers ?? false;
+    final judge = bothFilters(allow, filter?.allow);
     out.setZero();
     var corrected = false;
     _asBox.halfExtents.setFrom(halfExtents);
@@ -860,16 +930,16 @@ final class CollisionWorld {
     final at = _depenetrateAt..setFrom(center);
 
     void resolve(Collider other) {
-      if (identical(other, ignore)) return;
-      if (!other.isSolid) return;
-      if ((mask & other.layer) == 0) return;
+      if (identical(other, skip) || identical(other, alsoSkip)) return;
+      if (!triggers && !other.isSolid) return;
+      if ((layers & other.layer) == 0) return;
 
       // Once per convex part, the same way a sweep is — a body standing on a
       // field of ground is inside the reach of two or three triangles at once
       // and each of them has its own way out.
       final parts = _partsOf(other, _queryMin, _queryMax);
       for (var p = 0; p < parts; p++) {
-        if (_pushOutOfPart(other, _parts[p], at, allow)) corrected = true;
+        if (_pushOutOfPart(other, _parts[p], at, judge)) corrected = true;
       }
     }
 
