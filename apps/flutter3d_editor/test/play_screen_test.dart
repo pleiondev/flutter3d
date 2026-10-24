@@ -119,7 +119,12 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('play.reload')));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    expect(game.calls.last['method'], 's0.reloadSources');
+    // The reload is followed by the asset swap's question, so it is looked
+    // for among the calls rather than taken as the last of them.
+    expect(
+      game.calls.map((Map<String, Object?> c) => c['method']),
+      contains('s0.reloadSources'),
+    );
 
     await tester.tap(find.byKey(const ValueKey<String>('play.timeline')));
     expect(timelines, <String>['ws://game/ws']);
