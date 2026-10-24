@@ -31,6 +31,10 @@ dependencies:
     path: ../../packages/flutter3d_audio
   flutter3d_mesh:
     path: ../../packages/flutter3d_mesh
+  # The viewer pages' measurements, exploded view, element tree, bookmarks,
+  # gizmo and navigation cube.
+  flutter3d_viewer_kit:
+    path: ../../packages/flutter3d_viewer_kit
   flutter3d_particles:
     path: ../../packages/flutter3d_particles
   flutter3d_physics:
