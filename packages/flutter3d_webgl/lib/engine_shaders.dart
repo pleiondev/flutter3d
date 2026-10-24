@@ -14346,7 +14346,9 @@ precision highp samplerCube;
 // Image-based lighting is here when a scene supplies an environment, and the
 // flat hemispheric ambient stands in when it does not. `frame_params.w` carries
 // the number of levels in the environment cube and is zero when there is none —
-// the slot that block reserved for exactly this kind of frame-wide parameter.
+// the slot that block reserved for exactly this kind of frame-wide parameter —
+// with the scene environment's turn about +Y in its fraction
+// (`EnvironmentDirection`).
 //
 // **The environment sampler is always bound**, to a one-texel cube when a scene
 // has no environment. A sampler a shader declares and nobody binds is a native
@@ -17638,6 +17640,27 @@ void ReadLayersOnMaps(Surface s) {
 /// is rough enough to stand in for irradiance. Built by `EnvironmentMap`.
 uniform samplerCube environment_texture;
 
+/// The scene environment's levels, out of `frame_params.w`: its whole part.
+/// The fraction is the environment's turn — see [EnvironmentDirection].
+float EnvironmentLevels() { return floor(frag_info.frame_params.w); }
+
+/// Where to read [environment_texture] for light arriving along [d]:
+/// [d] turned back by `Scene.environmentRotation` about +Y.
+///
+/// **The turn rides in the levels' fraction**, as half a turn's share of a
+/// whole one, because `frame_params.w` is the last unspent component of a
+/// block six shaders share and the level count is a whole number. An
+/// unturned environment, and every probe, is that whole number, and the
+/// direction comes back as it went in.
+vec3 EnvironmentDirection(vec3 d) {
+  float w = frag_info.frame_params.w;
+  float turn = (w - floor(w)) * 4.0 * 3.14159265358979;
+  if (turn == 0.0) return d;
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
 /// The split-sum BRDF: the scale and bias to apply to F0, whose sum is the
 /// lobe's directional albedo `Ess`.
 ///
@@ -17832,9 +17855,11 @@ vec3 TransmittedRadiance(Surface s, float levels) {
   vec3 red = thin ? -s.v : refract(-s.v, s.n, 1.0 / max(ior - spread, 1.0));
   vec3 green = thin ? -s.v : refract(-s.v, s.n, 1.0 / ior);
   vec3 blue = thin ? -s.v : refract(-s.v, s.n, 1.0 / (ior + spread));
-  return vec3(textureLod(environment_texture, red, lod).r,
-              textureLod(environment_texture, green, lod).g,
-              textureLod(environment_texture, blue, lod).b);
+  return vec3(textureLod(environment_texture, EnvironmentDirection(red), lod).r,
+              textureLod(environment_texture, EnvironmentDirection(green), lod)
+                  .g,
+              textureLod(environment_texture, EnvironmentDirection(blue), lod)
+                  .b);
 }
 
 /// Whether this draw has the copy of the scene to read — `M3`.
@@ -18178,7 +18203,7 @@ void main() {
                  g_transmission);
 #endif
 
-  float levels = frag_info.frame_params.w;
+  float levels = EnvironmentLevels();
 #ifdef F3D_LAYERED
   // What the coat reflects of the environment; nothing without one, since
   // the flat ambient has no specular part for it to have. The sheen's
@@ -18213,9 +18238,12 @@ void main() {
     // The roughest level stands in for irradiance. Not a true Lambert
     // convolution — see `EnvironmentMap.diffuseLevel`, which says the same
     // thing from the other side and states what it costs.
-    vec3 irradiance = textureLod(environment_texture, s.n, levels).rgb;
-    vec3 prefiltered =
-        textureLod(environment_texture, reflected, s.roughness * levels).rgb;
+    vec3 irradiance =
+        textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
+    vec3 prefiltered = textureLod(environment_texture,
+                                  EnvironmentDirection(reflected),
+                                  s.roughness * levels)
+                           .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -18265,7 +18293,8 @@ void main() {
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
-                                      reflect(-s.v, g_coat_n),
+                                      EnvironmentDirection(
+                                          reflect(-s.v, g_coat_n)),
                                       g_coat_roughness * levels)
                                .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
@@ -18273,7 +18302,9 @@ void main() {
                   g_coat *
                   frag_info.material.z * indirectOcclusion;
     sheenIncoming =
-        textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
+        textureLod(environment_texture, EnvironmentDirection(s.n),
+                   g_sheen_roughness * levels)
+            .rgb *
         frag_info.material.z;
 #endif
   }
@@ -18371,7 +18402,9 @@ precision highp samplerCube;
 // Image-based lighting is here when a scene supplies an environment, and the
 // flat hemispheric ambient stands in when it does not. `frame_params.w` carries
 // the number of levels in the environment cube and is zero when there is none —
-// the slot that block reserved for exactly this kind of frame-wide parameter.
+// the slot that block reserved for exactly this kind of frame-wide parameter —
+// with the scene environment's turn about +Y in its fraction
+// (`EnvironmentDirection`).
 //
 // **The environment sampler is always bound**, to a one-texel cube when a scene
 // has no environment. A sampler a shader declares and nobody binds is a native
@@ -21663,6 +21696,27 @@ void ReadLayersOnMaps(Surface s) {
 /// is rough enough to stand in for irradiance. Built by `EnvironmentMap`.
 uniform samplerCube environment_texture;
 
+/// The scene environment's levels, out of `frame_params.w`: its whole part.
+/// The fraction is the environment's turn — see [EnvironmentDirection].
+float EnvironmentLevels() { return floor(frag_info.frame_params.w); }
+
+/// Where to read [environment_texture] for light arriving along [d]:
+/// [d] turned back by `Scene.environmentRotation` about +Y.
+///
+/// **The turn rides in the levels' fraction**, as half a turn's share of a
+/// whole one, because `frame_params.w` is the last unspent component of a
+/// block six shaders share and the level count is a whole number. An
+/// unturned environment, and every probe, is that whole number, and the
+/// direction comes back as it went in.
+vec3 EnvironmentDirection(vec3 d) {
+  float w = frag_info.frame_params.w;
+  float turn = (w - floor(w)) * 4.0 * 3.14159265358979;
+  if (turn == 0.0) return d;
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
 /// The split-sum BRDF: the scale and bias to apply to F0, whose sum is the
 /// lobe's directional albedo `Ess`.
 ///
@@ -21857,9 +21911,11 @@ vec3 TransmittedRadiance(Surface s, float levels) {
   vec3 red = thin ? -s.v : refract(-s.v, s.n, 1.0 / max(ior - spread, 1.0));
   vec3 green = thin ? -s.v : refract(-s.v, s.n, 1.0 / ior);
   vec3 blue = thin ? -s.v : refract(-s.v, s.n, 1.0 / (ior + spread));
-  return vec3(textureLod(environment_texture, red, lod).r,
-              textureLod(environment_texture, green, lod).g,
-              textureLod(environment_texture, blue, lod).b);
+  return vec3(textureLod(environment_texture, EnvironmentDirection(red), lod).r,
+              textureLod(environment_texture, EnvironmentDirection(green), lod)
+                  .g,
+              textureLod(environment_texture, EnvironmentDirection(blue), lod)
+                  .b);
 }
 
 /// Whether this draw has the copy of the scene to read — `M3`.
@@ -22203,7 +22259,7 @@ void main() {
                  g_transmission);
 #endif
 
-  float levels = frag_info.frame_params.w;
+  float levels = EnvironmentLevels();
 #ifdef F3D_LAYERED
   // What the coat reflects of the environment; nothing without one, since
   // the flat ambient has no specular part for it to have. The sheen's
@@ -22238,9 +22294,12 @@ void main() {
     // The roughest level stands in for irradiance. Not a true Lambert
     // convolution — see `EnvironmentMap.diffuseLevel`, which says the same
     // thing from the other side and states what it costs.
-    vec3 irradiance = textureLod(environment_texture, s.n, levels).rgb;
-    vec3 prefiltered =
-        textureLod(environment_texture, reflected, s.roughness * levels).rgb;
+    vec3 irradiance =
+        textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
+    vec3 prefiltered = textureLod(environment_texture,
+                                  EnvironmentDirection(reflected),
+                                  s.roughness * levels)
+                           .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -22290,7 +22349,8 @@ void main() {
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
-                                      reflect(-s.v, g_coat_n),
+                                      EnvironmentDirection(
+                                          reflect(-s.v, g_coat_n)),
                                       g_coat_roughness * levels)
                                .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
@@ -22298,7 +22358,9 @@ void main() {
                   g_coat *
                   frag_info.material.z * indirectOcclusion;
     sheenIncoming =
-        textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
+        textureLod(environment_texture, EnvironmentDirection(s.n),
+                   g_sheen_roughness * levels)
+            .rgb *
         frag_info.material.z;
 #endif
   }
@@ -33830,7 +33892,9 @@ precision highp samplerCube;
 // Image-based lighting is here when a scene supplies an environment, and the
 // flat hemispheric ambient stands in when it does not. `frame_params.w` carries
 // the number of levels in the environment cube and is zero when there is none —
-// the slot that block reserved for exactly this kind of frame-wide parameter.
+// the slot that block reserved for exactly this kind of frame-wide parameter —
+// with the scene environment's turn about +Y in its fraction
+// (`EnvironmentDirection`).
 //
 // **The environment sampler is always bound**, to a one-texel cube when a scene
 // has no environment. A sampler a shader declares and nobody binds is a native
@@ -37122,6 +37186,27 @@ void ReadLayersOnMaps(Surface s) {
 /// is rough enough to stand in for irradiance. Built by `EnvironmentMap`.
 uniform samplerCube environment_texture;
 
+/// The scene environment's levels, out of `frame_params.w`: its whole part.
+/// The fraction is the environment's turn — see [EnvironmentDirection].
+float EnvironmentLevels() { return floor(frag_info.frame_params.w); }
+
+/// Where to read [environment_texture] for light arriving along [d]:
+/// [d] turned back by `Scene.environmentRotation` about +Y.
+///
+/// **The turn rides in the levels' fraction**, as half a turn's share of a
+/// whole one, because `frame_params.w` is the last unspent component of a
+/// block six shaders share and the level count is a whole number. An
+/// unturned environment, and every probe, is that whole number, and the
+/// direction comes back as it went in.
+vec3 EnvironmentDirection(vec3 d) {
+  float w = frag_info.frame_params.w;
+  float turn = (w - floor(w)) * 4.0 * 3.14159265358979;
+  if (turn == 0.0) return d;
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
 /// The split-sum BRDF: the scale and bias to apply to F0, whose sum is the
 /// lobe's directional albedo `Ess`.
 ///
@@ -37316,9 +37401,11 @@ vec3 TransmittedRadiance(Surface s, float levels) {
   vec3 red = thin ? -s.v : refract(-s.v, s.n, 1.0 / max(ior - spread, 1.0));
   vec3 green = thin ? -s.v : refract(-s.v, s.n, 1.0 / ior);
   vec3 blue = thin ? -s.v : refract(-s.v, s.n, 1.0 / (ior + spread));
-  return vec3(textureLod(environment_texture, red, lod).r,
-              textureLod(environment_texture, green, lod).g,
-              textureLod(environment_texture, blue, lod).b);
+  return vec3(textureLod(environment_texture, EnvironmentDirection(red), lod).r,
+              textureLod(environment_texture, EnvironmentDirection(green), lod)
+                  .g,
+              textureLod(environment_texture, EnvironmentDirection(blue), lod)
+                  .b);
 }
 
 /// Whether this draw has the copy of the scene to read — `M3`.
@@ -37662,7 +37749,7 @@ void main() {
                  g_transmission);
 #endif
 
-  float levels = frag_info.frame_params.w;
+  float levels = EnvironmentLevels();
 #ifdef F3D_LAYERED
   // What the coat reflects of the environment; nothing without one, since
   // the flat ambient has no specular part for it to have. The sheen's
@@ -37697,9 +37784,12 @@ void main() {
     // The roughest level stands in for irradiance. Not a true Lambert
     // convolution — see `EnvironmentMap.diffuseLevel`, which says the same
     // thing from the other side and states what it costs.
-    vec3 irradiance = textureLod(environment_texture, s.n, levels).rgb;
-    vec3 prefiltered =
-        textureLod(environment_texture, reflected, s.roughness * levels).rgb;
+    vec3 irradiance =
+        textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
+    vec3 prefiltered = textureLod(environment_texture,
+                                  EnvironmentDirection(reflected),
+                                  s.roughness * levels)
+                           .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -37749,7 +37839,8 @@ void main() {
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
-                                      reflect(-s.v, g_coat_n),
+                                      EnvironmentDirection(
+                                          reflect(-s.v, g_coat_n)),
                                       g_coat_roughness * levels)
                                .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
@@ -37757,7 +37848,9 @@ void main() {
                   g_coat *
                   frag_info.material.z * indirectOcclusion;
     sheenIncoming =
-        textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
+        textureLod(environment_texture, EnvironmentDirection(s.n),
+                   g_sheen_roughness * levels)
+            .rgb *
         frag_info.material.z;
 #endif
   }
@@ -37852,7 +37945,9 @@ precision highp samplerCube;
 // Image-based lighting is here when a scene supplies an environment, and the
 // flat hemispheric ambient stands in when it does not. `frame_params.w` carries
 // the number of levels in the environment cube and is zero when there is none —
-// the slot that block reserved for exactly this kind of frame-wide parameter.
+// the slot that block reserved for exactly this kind of frame-wide parameter —
+// with the scene environment's turn about +Y in its fraction
+// (`EnvironmentDirection`).
 //
 // **The environment sampler is always bound**, to a one-texel cube when a scene
 // has no environment. A sampler a shader declares and nobody binds is a native
@@ -41144,6 +41239,27 @@ void ReadLayersOnMaps(Surface s) {
 /// is rough enough to stand in for irradiance. Built by `EnvironmentMap`.
 uniform samplerCube environment_texture;
 
+/// The scene environment's levels, out of `frame_params.w`: its whole part.
+/// The fraction is the environment's turn — see [EnvironmentDirection].
+float EnvironmentLevels() { return floor(frag_info.frame_params.w); }
+
+/// Where to read [environment_texture] for light arriving along [d]:
+/// [d] turned back by `Scene.environmentRotation` about +Y.
+///
+/// **The turn rides in the levels' fraction**, as half a turn's share of a
+/// whole one, because `frame_params.w` is the last unspent component of a
+/// block six shaders share and the level count is a whole number. An
+/// unturned environment, and every probe, is that whole number, and the
+/// direction comes back as it went in.
+vec3 EnvironmentDirection(vec3 d) {
+  float w = frag_info.frame_params.w;
+  float turn = (w - floor(w)) * 4.0 * 3.14159265358979;
+  if (turn == 0.0) return d;
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
 /// The split-sum BRDF: the scale and bias to apply to F0, whose sum is the
 /// lobe's directional albedo `Ess`.
 ///
@@ -41338,9 +41454,11 @@ vec3 TransmittedRadiance(Surface s, float levels) {
   vec3 red = thin ? -s.v : refract(-s.v, s.n, 1.0 / max(ior - spread, 1.0));
   vec3 green = thin ? -s.v : refract(-s.v, s.n, 1.0 / ior);
   vec3 blue = thin ? -s.v : refract(-s.v, s.n, 1.0 / (ior + spread));
-  return vec3(textureLod(environment_texture, red, lod).r,
-              textureLod(environment_texture, green, lod).g,
-              textureLod(environment_texture, blue, lod).b);
+  return vec3(textureLod(environment_texture, EnvironmentDirection(red), lod).r,
+              textureLod(environment_texture, EnvironmentDirection(green), lod)
+                  .g,
+              textureLod(environment_texture, EnvironmentDirection(blue), lod)
+                  .b);
 }
 
 /// Whether this draw has the copy of the scene to read — `M3`.
@@ -41684,7 +41802,7 @@ void main() {
                  g_transmission);
 #endif
 
-  float levels = frag_info.frame_params.w;
+  float levels = EnvironmentLevels();
 #ifdef F3D_LAYERED
   // What the coat reflects of the environment; nothing without one, since
   // the flat ambient has no specular part for it to have. The sheen's
@@ -41719,9 +41837,12 @@ void main() {
     // The roughest level stands in for irradiance. Not a true Lambert
     // convolution — see `EnvironmentMap.diffuseLevel`, which says the same
     // thing from the other side and states what it costs.
-    vec3 irradiance = textureLod(environment_texture, s.n, levels).rgb;
-    vec3 prefiltered =
-        textureLod(environment_texture, reflected, s.roughness * levels).rgb;
+    vec3 irradiance =
+        textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
+    vec3 prefiltered = textureLod(environment_texture,
+                                  EnvironmentDirection(reflected),
+                                  s.roughness * levels)
+                           .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -41771,7 +41892,8 @@ void main() {
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
-                                      reflect(-s.v, g_coat_n),
+                                      EnvironmentDirection(
+                                          reflect(-s.v, g_coat_n)),
                                       g_coat_roughness * levels)
                                .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
@@ -41779,7 +41901,9 @@ void main() {
                   g_coat *
                   frag_info.material.z * indirectOcclusion;
     sheenIncoming =
-        textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
+        textureLod(environment_texture, EnvironmentDirection(s.n),
+                   g_sheen_roughness * levels)
+            .rgb *
         frag_info.material.z;
 #endif
   }
@@ -53301,7 +53425,9 @@ precision highp samplerCube;
 // Image-based lighting is here when a scene supplies an environment, and the
 // flat hemispheric ambient stands in when it does not. `frame_params.w` carries
 // the number of levels in the environment cube and is zero when there is none —
-// the slot that block reserved for exactly this kind of frame-wide parameter.
+// the slot that block reserved for exactly this kind of frame-wide parameter —
+// with the scene environment's turn about +Y in its fraction
+// (`EnvironmentDirection`).
 //
 // **The environment sampler is always bound**, to a one-texel cube when a scene
 // has no environment. A sampler a shader declares and nobody binds is a native
@@ -56593,6 +56719,27 @@ void ReadLayersOnMaps(Surface s) {
 /// is rough enough to stand in for irradiance. Built by `EnvironmentMap`.
 uniform samplerCube environment_texture;
 
+/// The scene environment's levels, out of `frame_params.w`: its whole part.
+/// The fraction is the environment's turn — see [EnvironmentDirection].
+float EnvironmentLevels() { return floor(frag_info.frame_params.w); }
+
+/// Where to read [environment_texture] for light arriving along [d]:
+/// [d] turned back by `Scene.environmentRotation` about +Y.
+///
+/// **The turn rides in the levels' fraction**, as half a turn's share of a
+/// whole one, because `frame_params.w` is the last unspent component of a
+/// block six shaders share and the level count is a whole number. An
+/// unturned environment, and every probe, is that whole number, and the
+/// direction comes back as it went in.
+vec3 EnvironmentDirection(vec3 d) {
+  float w = frag_info.frame_params.w;
+  float turn = (w - floor(w)) * 4.0 * 3.14159265358979;
+  if (turn == 0.0) return d;
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
 /// The split-sum BRDF: the scale and bias to apply to F0, whose sum is the
 /// lobe's directional albedo `Ess`.
 ///
@@ -56787,9 +56934,11 @@ vec3 TransmittedRadiance(Surface s, float levels) {
   vec3 red = thin ? -s.v : refract(-s.v, s.n, 1.0 / max(ior - spread, 1.0));
   vec3 green = thin ? -s.v : refract(-s.v, s.n, 1.0 / ior);
   vec3 blue = thin ? -s.v : refract(-s.v, s.n, 1.0 / (ior + spread));
-  return vec3(textureLod(environment_texture, red, lod).r,
-              textureLod(environment_texture, green, lod).g,
-              textureLod(environment_texture, blue, lod).b);
+  return vec3(textureLod(environment_texture, EnvironmentDirection(red), lod).r,
+              textureLod(environment_texture, EnvironmentDirection(green), lod)
+                  .g,
+              textureLod(environment_texture, EnvironmentDirection(blue), lod)
+                  .b);
 }
 
 /// Whether this draw has the copy of the scene to read — `M3`.
@@ -57133,7 +57282,7 @@ void main() {
                  g_transmission);
 #endif
 
-  float levels = frag_info.frame_params.w;
+  float levels = EnvironmentLevels();
 #ifdef F3D_LAYERED
   // What the coat reflects of the environment; nothing without one, since
   // the flat ambient has no specular part for it to have. The sheen's
@@ -57168,9 +57317,12 @@ void main() {
     // The roughest level stands in for irradiance. Not a true Lambert
     // convolution — see `EnvironmentMap.diffuseLevel`, which says the same
     // thing from the other side and states what it costs.
-    vec3 irradiance = textureLod(environment_texture, s.n, levels).rgb;
-    vec3 prefiltered =
-        textureLod(environment_texture, reflected, s.roughness * levels).rgb;
+    vec3 irradiance =
+        textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
+    vec3 prefiltered = textureLod(environment_texture,
+                                  EnvironmentDirection(reflected),
+                                  s.roughness * levels)
+                           .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -57220,7 +57372,8 @@ void main() {
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
-                                      reflect(-s.v, g_coat_n),
+                                      EnvironmentDirection(
+                                          reflect(-s.v, g_coat_n)),
                                       g_coat_roughness * levels)
                                .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
@@ -57228,7 +57381,9 @@ void main() {
                   g_coat *
                   frag_info.material.z * indirectOcclusion;
     sheenIncoming =
-        textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
+        textureLod(environment_texture, EnvironmentDirection(s.n),
+                   g_sheen_roughness * levels)
+            .rgb *
         frag_info.material.z;
 #endif
   }
@@ -57324,7 +57479,9 @@ precision highp samplerCube;
 // Image-based lighting is here when a scene supplies an environment, and the
 // flat hemispheric ambient stands in when it does not. `frame_params.w` carries
 // the number of levels in the environment cube and is zero when there is none —
-// the slot that block reserved for exactly this kind of frame-wide parameter.
+// the slot that block reserved for exactly this kind of frame-wide parameter —
+// with the scene environment's turn about +Y in its fraction
+// (`EnvironmentDirection`).
 //
 // **The environment sampler is always bound**, to a one-texel cube when a scene
 // has no environment. A sampler a shader declares and nobody binds is a native
@@ -60616,6 +60773,27 @@ void ReadLayersOnMaps(Surface s) {
 /// is rough enough to stand in for irradiance. Built by `EnvironmentMap`.
 uniform samplerCube environment_texture;
 
+/// The scene environment's levels, out of `frame_params.w`: its whole part.
+/// The fraction is the environment's turn — see [EnvironmentDirection].
+float EnvironmentLevels() { return floor(frag_info.frame_params.w); }
+
+/// Where to read [environment_texture] for light arriving along [d]:
+/// [d] turned back by `Scene.environmentRotation` about +Y.
+///
+/// **The turn rides in the levels' fraction**, as half a turn's share of a
+/// whole one, because `frame_params.w` is the last unspent component of a
+/// block six shaders share and the level count is a whole number. An
+/// unturned environment, and every probe, is that whole number, and the
+/// direction comes back as it went in.
+vec3 EnvironmentDirection(vec3 d) {
+  float w = frag_info.frame_params.w;
+  float turn = (w - floor(w)) * 4.0 * 3.14159265358979;
+  if (turn == 0.0) return d;
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
 /// The split-sum BRDF: the scale and bias to apply to F0, whose sum is the
 /// lobe's directional albedo `Ess`.
 ///
@@ -60810,9 +60988,11 @@ vec3 TransmittedRadiance(Surface s, float levels) {
   vec3 red = thin ? -s.v : refract(-s.v, s.n, 1.0 / max(ior - spread, 1.0));
   vec3 green = thin ? -s.v : refract(-s.v, s.n, 1.0 / ior);
   vec3 blue = thin ? -s.v : refract(-s.v, s.n, 1.0 / (ior + spread));
-  return vec3(textureLod(environment_texture, red, lod).r,
-              textureLod(environment_texture, green, lod).g,
-              textureLod(environment_texture, blue, lod).b);
+  return vec3(textureLod(environment_texture, EnvironmentDirection(red), lod).r,
+              textureLod(environment_texture, EnvironmentDirection(green), lod)
+                  .g,
+              textureLod(environment_texture, EnvironmentDirection(blue), lod)
+                  .b);
 }
 
 /// Whether this draw has the copy of the scene to read — `M3`.
@@ -61156,7 +61336,7 @@ void main() {
                  g_transmission);
 #endif
 
-  float levels = frag_info.frame_params.w;
+  float levels = EnvironmentLevels();
 #ifdef F3D_LAYERED
   // What the coat reflects of the environment; nothing without one, since
   // the flat ambient has no specular part for it to have. The sheen's
@@ -61191,9 +61371,12 @@ void main() {
     // The roughest level stands in for irradiance. Not a true Lambert
     // convolution — see `EnvironmentMap.diffuseLevel`, which says the same
     // thing from the other side and states what it costs.
-    vec3 irradiance = textureLod(environment_texture, s.n, levels).rgb;
-    vec3 prefiltered =
-        textureLod(environment_texture, reflected, s.roughness * levels).rgb;
+    vec3 irradiance =
+        textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
+    vec3 prefiltered = textureLod(environment_texture,
+                                  EnvironmentDirection(reflected),
+                                  s.roughness * levels)
+                           .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -61243,7 +61426,8 @@ void main() {
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
-                                      reflect(-s.v, g_coat_n),
+                                      EnvironmentDirection(
+                                          reflect(-s.v, g_coat_n)),
                                       g_coat_roughness * levels)
                                .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
@@ -61251,7 +61435,9 @@ void main() {
                   g_coat *
                   frag_info.material.z * indirectOcclusion;
     sheenIncoming =
-        textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
+        textureLod(environment_texture, EnvironmentDirection(s.n),
+                   g_sheen_roughness * levels)
+            .rgb *
         frag_info.material.z;
 #endif
   }
@@ -72780,7 +72966,9 @@ precision highp samplerCube;
 // Image-based lighting is here when a scene supplies an environment, and the
 // flat hemispheric ambient stands in when it does not. `frame_params.w` carries
 // the number of levels in the environment cube and is zero when there is none —
-// the slot that block reserved for exactly this kind of frame-wide parameter.
+// the slot that block reserved for exactly this kind of frame-wide parameter —
+// with the scene environment's turn about +Y in its fraction
+// (`EnvironmentDirection`).
 //
 // **The environment sampler is always bound**, to a one-texel cube when a scene
 // has no environment. A sampler a shader declares and nobody binds is a native
@@ -76072,6 +76260,27 @@ void ReadLayersOnMaps(Surface s) {
 /// is rough enough to stand in for irradiance. Built by `EnvironmentMap`.
 uniform samplerCube environment_texture;
 
+/// The scene environment's levels, out of `frame_params.w`: its whole part.
+/// The fraction is the environment's turn — see [EnvironmentDirection].
+float EnvironmentLevels() { return floor(frag_info.frame_params.w); }
+
+/// Where to read [environment_texture] for light arriving along [d]:
+/// [d] turned back by `Scene.environmentRotation` about +Y.
+///
+/// **The turn rides in the levels' fraction**, as half a turn's share of a
+/// whole one, because `frame_params.w` is the last unspent component of a
+/// block six shaders share and the level count is a whole number. An
+/// unturned environment, and every probe, is that whole number, and the
+/// direction comes back as it went in.
+vec3 EnvironmentDirection(vec3 d) {
+  float w = frag_info.frame_params.w;
+  float turn = (w - floor(w)) * 4.0 * 3.14159265358979;
+  if (turn == 0.0) return d;
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
 /// The split-sum BRDF: the scale and bias to apply to F0, whose sum is the
 /// lobe's directional albedo `Ess`.
 ///
@@ -76266,9 +76475,11 @@ vec3 TransmittedRadiance(Surface s, float levels) {
   vec3 red = thin ? -s.v : refract(-s.v, s.n, 1.0 / max(ior - spread, 1.0));
   vec3 green = thin ? -s.v : refract(-s.v, s.n, 1.0 / ior);
   vec3 blue = thin ? -s.v : refract(-s.v, s.n, 1.0 / (ior + spread));
-  return vec3(textureLod(environment_texture, red, lod).r,
-              textureLod(environment_texture, green, lod).g,
-              textureLod(environment_texture, blue, lod).b);
+  return vec3(textureLod(environment_texture, EnvironmentDirection(red), lod).r,
+              textureLod(environment_texture, EnvironmentDirection(green), lod)
+                  .g,
+              textureLod(environment_texture, EnvironmentDirection(blue), lod)
+                  .b);
 }
 
 /// Whether this draw has the copy of the scene to read — `M3`.
@@ -76612,7 +76823,7 @@ void main() {
                  g_transmission);
 #endif
 
-  float levels = frag_info.frame_params.w;
+  float levels = EnvironmentLevels();
 #ifdef F3D_LAYERED
   // What the coat reflects of the environment; nothing without one, since
   // the flat ambient has no specular part for it to have. The sheen's
@@ -76647,9 +76858,12 @@ void main() {
     // The roughest level stands in for irradiance. Not a true Lambert
     // convolution — see `EnvironmentMap.diffuseLevel`, which says the same
     // thing from the other side and states what it costs.
-    vec3 irradiance = textureLod(environment_texture, s.n, levels).rgb;
-    vec3 prefiltered =
-        textureLod(environment_texture, reflected, s.roughness * levels).rgb;
+    vec3 irradiance =
+        textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
+    vec3 prefiltered = textureLod(environment_texture,
+                                  EnvironmentDirection(reflected),
+                                  s.roughness * levels)
+                           .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -76699,7 +76913,8 @@ void main() {
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
-                                      reflect(-s.v, g_coat_n),
+                                      EnvironmentDirection(
+                                          reflect(-s.v, g_coat_n)),
                                       g_coat_roughness * levels)
                                .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
@@ -76707,7 +76922,9 @@ void main() {
                   g_coat *
                   frag_info.material.z * indirectOcclusion;
     sheenIncoming =
-        textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
+        textureLod(environment_texture, EnvironmentDirection(s.n),
+                   g_sheen_roughness * levels)
+            .rgb *
         frag_info.material.z;
 #endif
   }
@@ -76804,7 +77021,9 @@ precision highp samplerCube;
 // Image-based lighting is here when a scene supplies an environment, and the
 // flat hemispheric ambient stands in when it does not. `frame_params.w` carries
 // the number of levels in the environment cube and is zero when there is none —
-// the slot that block reserved for exactly this kind of frame-wide parameter.
+// the slot that block reserved for exactly this kind of frame-wide parameter —
+// with the scene environment's turn about +Y in its fraction
+// (`EnvironmentDirection`).
 //
 // **The environment sampler is always bound**, to a one-texel cube when a scene
 // has no environment. A sampler a shader declares and nobody binds is a native
@@ -80096,6 +80315,27 @@ void ReadLayersOnMaps(Surface s) {
 /// is rough enough to stand in for irradiance. Built by `EnvironmentMap`.
 uniform samplerCube environment_texture;
 
+/// The scene environment's levels, out of `frame_params.w`: its whole part.
+/// The fraction is the environment's turn — see [EnvironmentDirection].
+float EnvironmentLevels() { return floor(frag_info.frame_params.w); }
+
+/// Where to read [environment_texture] for light arriving along [d]:
+/// [d] turned back by `Scene.environmentRotation` about +Y.
+///
+/// **The turn rides in the levels' fraction**, as half a turn's share of a
+/// whole one, because `frame_params.w` is the last unspent component of a
+/// block six shaders share and the level count is a whole number. An
+/// unturned environment, and every probe, is that whole number, and the
+/// direction comes back as it went in.
+vec3 EnvironmentDirection(vec3 d) {
+  float w = frag_info.frame_params.w;
+  float turn = (w - floor(w)) * 4.0 * 3.14159265358979;
+  if (turn == 0.0) return d;
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
+
 /// The split-sum BRDF: the scale and bias to apply to F0, whose sum is the
 /// lobe's directional albedo `Ess`.
 ///
@@ -80290,9 +80530,11 @@ vec3 TransmittedRadiance(Surface s, float levels) {
   vec3 red = thin ? -s.v : refract(-s.v, s.n, 1.0 / max(ior - spread, 1.0));
   vec3 green = thin ? -s.v : refract(-s.v, s.n, 1.0 / ior);
   vec3 blue = thin ? -s.v : refract(-s.v, s.n, 1.0 / (ior + spread));
-  return vec3(textureLod(environment_texture, red, lod).r,
-              textureLod(environment_texture, green, lod).g,
-              textureLod(environment_texture, blue, lod).b);
+  return vec3(textureLod(environment_texture, EnvironmentDirection(red), lod).r,
+              textureLod(environment_texture, EnvironmentDirection(green), lod)
+                  .g,
+              textureLod(environment_texture, EnvironmentDirection(blue), lod)
+                  .b);
 }
 
 /// Whether this draw has the copy of the scene to read — `M3`.
@@ -80636,7 +80878,7 @@ void main() {
                  g_transmission);
 #endif
 
-  float levels = frag_info.frame_params.w;
+  float levels = EnvironmentLevels();
 #ifdef F3D_LAYERED
   // What the coat reflects of the environment; nothing without one, since
   // the flat ambient has no specular part for it to have. The sheen's
@@ -80671,9 +80913,12 @@ void main() {
     // The roughest level stands in for irradiance. Not a true Lambert
     // convolution — see `EnvironmentMap.diffuseLevel`, which says the same
     // thing from the other side and states what it costs.
-    vec3 irradiance = textureLod(environment_texture, s.n, levels).rgb;
-    vec3 prefiltered =
-        textureLod(environment_texture, reflected, s.roughness * levels).rgb;
+    vec3 irradiance =
+        textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
+    vec3 prefiltered = textureLod(environment_texture,
+                                  EnvironmentDirection(reflected),
+                                  s.roughness * levels)
+                           .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -80723,7 +80968,8 @@ void main() {
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
     vec3 coatPrefiltered = textureLod(environment_texture,
-                                      reflect(-s.v, g_coat_n),
+                                      EnvironmentDirection(
+                                          reflect(-s.v, g_coat_n)),
                                       g_coat_roughness * levels)
                                .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
@@ -80731,7 +80977,9 @@ void main() {
                   g_coat *
                   frag_info.material.z * indirectOcclusion;
     sheenIncoming =
-        textureLod(environment_texture, s.n, g_sheen_roughness * levels).rgb *
+        textureLod(environment_texture, EnvironmentDirection(s.n),
+                   g_sheen_roughness * levels)
+            .rgb *
         frag_info.material.z;
 #endif
   }
@@ -90145,11 +90393,21 @@ layout(std140) uniform ReflectionInfo {
   vec4 screen;
   /// The environment the lit pass reflected, so that a hit can take its place
   /// — see the end of [main]. x: its levels, nought when the lit pass read
-  /// none. y: the strength it was read at, `Scene.ambientIntensity`. zw:
-  /// unused.
+  /// none. y: the strength it was read at, `Scene.ambientIntensity` times
+  /// `Scene.environmentIntensity`. z: its turn about +Y in radians,
+  /// `Scene.environmentRotation`. w: unused.
   vec4 environment;
 }
 reflection_info;
+
+/// [d] turned back by [turn] radians about +Y: where the environment, turned
+/// by [turn], keeps what arrives along [d]. `EnvironmentDirection` in
+/// `pbr.glsl`, which the lit pass read it through.
+vec3 TurnedBack(vec3 d, float turn) {
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
 
 vec3 DecodeOctahedral(vec2 e) {
   e = e * 2.0 - 1.0;
@@ -90410,7 +90668,10 @@ void main() {
   float levels = reflection_info.environment.x;
   vec3 environment =
       levels > 0.0
-          ? textureLod(environment_texture, ray, roughness * levels).rgb *
+          ? textureLod(environment_texture,
+                       TurnedBack(ray, reflection_info.environment.z),
+                       roughness * levels)
+                    .rgb *
                 reflection_info.environment.y
           : vec3(0.0);
   vec3 replaced = environment * confidence * fresnel;

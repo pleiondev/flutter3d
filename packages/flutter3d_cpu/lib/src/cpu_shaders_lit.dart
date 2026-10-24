@@ -352,7 +352,12 @@ final class _Layers {
 
   /// `TransmittedRadiance`: the environment through the surface, bent by
   /// the index when there is a volume and spread by the dispersion.
-  Vector3 transmitted(Surface s, BoundTexture environment, double levels) {
+  Vector3 transmitted(
+    Surface s,
+    BoundTexture environment,
+    double levels, {
+    double turn = 0.0,
+  }) {
     final ior = f0Ior;
     final spread = _spread(ior);
     final lod = s.roughness * (ior * 2.0 - 2.0).clamp(0.0, 1.0) * levels;
@@ -363,9 +368,9 @@ final class _Layers {
     final green = ray(1.0 / ior);
     final blue = ray(1.0 / (ior + spread));
     return Vector3(
-      environment.sampleCube(red.x, red.y, red.z, lod).x,
-      environment.sampleCube(green.x, green.y, green.z, lod).y,
-      environment.sampleCube(blue.x, blue.y, blue.z, lod).z,
+      environment.sampleTurned(red, lod, turn).x,
+      environment.sampleTurned(green, lod, turn).y,
+      environment.sampleTurned(blue, lod, turn).z,
     );
   }
 
@@ -1003,7 +1008,13 @@ final class PbrShader extends CpuFragmentShader {
     var coatAmbient = Vector3.zero();
     var sheenIncoming = s.ambient.clone();
 
-    final levels = b.vec4('FragInfo', 'frame_params', Vector4.zero()).w;
+    // The levels are the whole part and the scene environment's turn the
+    // fraction, as `EnvironmentLevels` and `EnvironmentDirection` read them.
+    final levelsAndTurn = b
+        .vec4('FragInfo', 'frame_params', Vector4.zero())
+        .w;
+    final levels = levelsAndTurn.floorToDouble();
+    final turn = (levelsAndTurn - levels) * 4.0 * math.pi;
     final environment = b.textures['environment_texture'];
     if (levels > 0.0 && environment != null) {
       // The term that made metal black: a metal has no diffuse response, so
@@ -1029,17 +1040,11 @@ final class PbrShader extends CpuFragmentShader {
       final nDotV = bent.dot(s.view);
       final reflected = bent * (2.0 * nDotV) - s.view;
 
-      final irradiance = environment.sampleCube(
-        s.normal.x,
-        s.normal.y,
-        s.normal.z,
-        levels,
-      );
-      final prefiltered = environment.sampleCube(
-        reflected.x,
-        reflected.y,
-        reflected.z,
+      final irradiance = environment.sampleTurned(s.normal, levels, turn);
+      final prefiltered = environment.sampleTurned(
+        reflected,
         s.roughness * levels,
+        turn,
       );
       // The surface's own `n·v`, clamped to 1e-4 as `pbr.frag` passes it —
       // not this raw one clamped to zero. They part only at grazing angles,
@@ -1085,7 +1090,7 @@ final class PbrShader extends CpuFragmentShader {
         final _Rgb(r: tr, g: tg, b: tb) = layers.transmittance;
         final passed = sceneBound || pane
             ? Vector3.zero()
-            : (layers.transmitted(s, environment, levels)..multiply(
+            : (layers.transmitted(s, environment, levels, turn: turn)..multiply(
                 Vector3(
                   tr * (1.0 - math.min(reflects.x, 1.0)),
                   tg * (1.0 - math.min(reflects.y, 1.0)),
@@ -1101,11 +1106,10 @@ final class PbrShader extends CpuFragmentShader {
         // The coat's own reflection of the environment, on its normal.
         final n = layers.coatNormal;
         final coatReflected = n * (2.0 * n.dot(s.view)) - s.view;
-        final coatPrefiltered = environment.sampleCube(
-          coatReflected.x,
-          coatReflected.y,
-          coatReflected.z,
+        final coatPrefiltered = environment.sampleTurned(
+          coatReflected,
           layers.coatRoughness * levels,
+          turn,
         );
         final coatAb = _envBrdf(b, layers.coatRoughness, layers.coatNDotV);
         coatAmbient =
@@ -1116,11 +1120,10 @@ final class PbrShader extends CpuFragmentShader {
                     strength *
                     indirectOcclusion,
               );
-        final incoming = environment.sampleCube(
-          s.normal.x,
-          s.normal.y,
-          s.normal.z,
+        final incoming = environment.sampleTurned(
+          s.normal,
           layers.sheenRoughness * levels,
+          turn,
         );
         sheenIncoming = Vector3(incoming.x, incoming.y, incoming.z)
           ..scale(strength);
@@ -1360,4 +1363,16 @@ final class _Lobe {
 
   /// The visibility term, a unitless factor.
   final double vis;
+}
+
+/// The environment read as a turned one: `EnvironmentDirection` in
+/// `pbr.glsl`.
+extension on BoundTexture {
+  /// The cube along [d] turned back by [turn] radians about +Y, at [lod].
+  Vector4 sampleTurned(Vector3 d, double lod, double turn) {
+    if (turn == 0.0) return sampleCube(d.x, d.y, d.z, lod);
+    final c = math.cos(turn);
+    final s = math.sin(turn);
+    return sampleCube(c * d.x - s * d.z, d.y, s * d.x + c * d.z, lod);
+  }
 }

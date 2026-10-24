@@ -779,6 +779,9 @@ extension _MeshEncode on Renderer {
         : scene.environment == null || environment == null
         ? 0
         : scene.environmentLevels;
+    // The scene's own environment is turned and dimmed by its own two
+    // knobs; a probe is the room as captured and takes neither.
+    final ownEnvironment = probe == null && environmentLevels > 0;
 
     // Which of the scene's lights *this* draw is lit by. The frame's own eight
     // when they are all the scene has, and the eight that reach this object
@@ -858,8 +861,13 @@ extension _MeshEncode on Renderer {
       // brings its own: a captured room is read at the strength the frame drew
       // it, and the flat term a scene dims to six per cent is not consulted
       // while a probe is bound. See `ReflectionProbeNode.intensity`.
+      // `Scene.environmentIntensity` scales the environment's share alone,
+      // so only while the scene's own cube is the term that runs.
       _materialData[2] =
-          probe?.intensity ?? luxToEngine(scene.ambientIntensity);
+          probe?.intensity ??
+          (ownEnvironment
+              ? luxToEngine(scene.ambientIntensity) * scene.environmentIntensity
+              : luxToEngine(scene.ambientIntensity));
       _materialData[3] = settings.specular;
 
       // `P7`: a masked material's edge as multisample coverage, where the
@@ -942,7 +950,17 @@ extension _MeshEncode on Renderer {
       // spent: the environment's level count, and zero when there is none.
       // One number carrying both the roughness scale and the "is there one"
       // flag, so the shader needs no second uniform and no second branch.
-      _frameParams[3] = environmentLevels.toDouble();
+      //
+      // `Scene.environmentRotation` rides in the same number's fraction, as
+      // half a turn's share, so the levels are its floor and an unturned
+      // environment is the whole number it always was: `EnvironmentDirection` in
+      // `pbr.glsl` takes them apart.
+      _frameParams[3] = ownEnvironment
+          ? _environmentLevelsAndTurn(
+              environmentLevels,
+              scene.environmentRotation,
+            )
+          : environmentLevels.toDouble();
 
       // `gfx-15n`, and it rides here for the reason `surface.glsl` gives:
       // this is the last unspent component of a block six shaders share, and
@@ -1761,4 +1779,13 @@ extension _MeshEncode on Renderer {
     // the quantity a normal offset has to clear — see `surface.glsl`.
     _pointShadowParams3[1] = _cubeShadowTile > 0 ? 1.0 / _cubeShadowTile : 0.0;
   }
+}
+
+/// [levels] with [rotation] in its fraction, as `frame_params.w` carries
+/// both: the turn's share of a whole one, halved so it never reaches the
+/// next level, added to the count. An unturned environment is the whole
+/// number, the bytes every recorded frame was drawn with.
+double _environmentLevelsAndTurn(int levels, double rotation) {
+  final turn = (rotation / (2.0 * math.pi)) % 1.0;
+  return levels + turn * 0.5;
 }

@@ -344,6 +344,35 @@ final class Scene {
   /// that guessed would guess wrong on the one cube that matters.
   int environmentLevels = 0;
 
+  /// How bright [environment] is, as a ratio: what it gives times this.
+  ///
+  /// **On top of [ambientIntensity], not instead of it.** The ambient
+  /// strength is the scene's indirect light whichever term supplies it; this
+  /// scales the environment's share alone, so a studio photograph exposed a
+  /// stop too dark is set to two here without lifting the flat ambient a
+  /// scene falls back to when the environment goes. One by default, which
+  /// is the environment as it was drawn before this existed.
+  ///
+  /// Not read for a draw a reflection probe lights: a probe is the room's
+  /// light already measured, at `ReflectionProbeNode.intensity`.
+  double environmentIntensity = 1.0;
+
+  /// How far [environment] is turned about the up axis, in radians.
+  ///
+  /// **The light turns, not the scene.** A positive angle carries what the
+  /// environment shows at +Z towards +X — anticlockwise seen from above, the
+  /// right-hand turn about +Y — so a studio whose key softbox lights a
+  /// product from the wrong side is turned until it lights it from the right
+  /// one, without rebuilding the cube or moving the product. Its reflections
+  /// and its diffuse light turn together, since both are read from the one
+  /// cube along a turned direction.
+  ///
+  /// About the up axis only: that is the turn a photographed environment
+  /// wants, since its horizon is level. Nought by default, the environment
+  /// as it was uploaded. Not applied to a reflection probe, which captured
+  /// the room the way it stands.
+  double environmentRotation = 0.0;
+
   /// Convenience for the common case of one node under the root.
   T add<T extends SceneNode>(T node) {
     root.add(node);

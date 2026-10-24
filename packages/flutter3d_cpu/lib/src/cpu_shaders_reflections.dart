@@ -215,7 +215,16 @@ final class ReflectionsShader extends CpuFragmentShader {
     final cube = b.textures['environment_texture'];
     final Vector3 composed;
     if (levels > 0.0 && cube != null) {
-      final texel = cube.sampleCube(ray.x, ray.y, ray.z, roughness * levels);
+      // Turned back as the lit pass read it — `TurnedBack` in the GLSL.
+      final turn = environment.z;
+      final cosine = math.cos(turn);
+      final sine = math.sin(turn);
+      final texel = cube.sampleCube(
+        cosine * ray.x - sine * ray.z,
+        ray.y,
+        sine * ray.x + cosine * ray.z,
+        roughness * levels,
+      );
       final replaced =
           Vector3(texel.x, texel.y, texel.z) *
           (environment.y * confidence * fresnel);

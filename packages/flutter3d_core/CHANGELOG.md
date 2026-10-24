@@ -43,6 +43,14 @@
 - **`capturePhoto(alpha:)`.** An open `PhotoAlpha`, `opaque` by default;
   `keep` hands the frame's coverage on, premultiplied, marked on
   `PhotoRows.alpha`.
+- **A panorama can be read between its pixels.**
+  `EnvironmentMap.equirectToCubeFaces(bilinear: true)` blends the four
+  pixels around each direction, across the seam; nearest stays the
+  default, so the recorded cubes are the same bytes.
+- **The environment turns and dims.** `Scene.environmentRotation` turns
+  it about +Y in radians, reflections and diffuse light together, and
+  `Scene.environmentIntensity` scales its share over `ambientIntensity`.
+  Nought and one by default; a reflection probe takes neither.
 
 ## 1.0.0-rc.2
 

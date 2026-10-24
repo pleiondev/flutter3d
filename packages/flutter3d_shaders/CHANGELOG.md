@@ -3,6 +3,11 @@
 - **PointShadow gains `rows`**: each atlas row's own share of a tile,
   bias, normal offset and radius. `FragInfo.emissive.w` carries the
   colour slots' linear flags.
+- **The metal-rough stages read the environment turned.**
+  `FragInfo.frame_params.w` carries the scene environment's turn about +Y
+  in its fraction (`EnvironmentLevels`, `EnvironmentDirection` in
+  `pbr.glsl`); `ReflectionInfo.environment.z` carries it in radians. An
+  unturned environment is the whole number it was.
 
 ## 1.0.0-rc.2
 

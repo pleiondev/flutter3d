@@ -4,6 +4,8 @@
   shadow row (its share of a tile, bias, normal offset and radius), an
   area light's shadow and a colour slot's linear flags read as the GPU
   stages read them.
+- **The software device turns the environment** as the lit and
+  reflection stages read `Scene.environmentRotation`.
 
 ## 1.0.0-rc.2
 
