@@ -201,6 +201,7 @@ export 'src/view/view_settings.dart'
         PluginSettings,
         SimulationPlacement,
         ViewSettings;
+export 'src/viewer/network_asset_source.dart';
 export 'src/widget_surface/widget_surface.dart';
 export 'src/widget_surface/widget_surface_pipeline.dart';
 export 'src/widget_surface/widget_surface_visuals.dart';
