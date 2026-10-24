@@ -72,6 +72,10 @@ final class ReflectionSettings {
     this.thickness = 0.12,
     this.intensity = 0.7,
     this.debugOnly = false,
+    this.fadeStart = 0.0,
+    this.fadeEnd = 0.0,
+    this.glossyRoughness = 0.0,
+    this.debugView = ReflectionDebugView.none,
   });
 
   /// Whether the screen-space reflection pass runs. Off by default.
@@ -112,6 +116,41 @@ final class ReflectionSettings {
   /// contributing nothing at all.
   final bool debugOnly;
 
+  /// The depth, in metres along the view axis, at which reflections start
+  /// to fade out. Read only when [fadeEnd] is beyond it.
+  final double fadeStart;
+
+  /// The depth by which reflections are gone, in metres along the view axis.
+  /// Nought, the default, or anything not beyond [fadeStart], is no fade.
+  ///
+  /// A floor running away to the horizon spends the whole march on the
+  /// pixels furthest off, where a reflection is a few texels nobody reads,
+  /// and its far end is where a miss shows as a hard line. A fade over the
+  /// last few metres trades both for the environment's own reflection.
+  final double fadeEnd;
+
+  /// The roughness by which a glossy reflection is gone, or nought (the
+  /// default) for the sharp reflection, which is gone by 0.25.
+  ///
+  /// Given, the hit is read through a disc as wide as the GGX lobe is where
+  /// the ray lands, so a satin floor shows a soft reflection that widens with
+  /// distance from what it reflects, as a real one does, rather than the
+  /// ghost of a mirror. Half is a polished stone floor; past 0.6 the lobe is
+  /// wider than eight taps can fill and the reflection turns to grain.
+  final double glossyRoughness;
+
+  /// What the pass draws instead of the picture, for finding out why a
+  /// reflection is or is not there. [ReflectionDebugView.none], the default,
+  /// is the picture; [debugOnly] is [ReflectionDebugView.reflection].
+  final ReflectionDebugView debugView;
+
+  /// [debugView], or [ReflectionDebugView.reflection] when [debugOnly] says
+  /// so.
+  ReflectionDebugView get resolvedDebugView =>
+      debugOnly && debugView == ReflectionDebugView.none
+      ? ReflectionDebugView.reflection
+      : debugView;
+
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
   ReflectionSettings copyWith({
@@ -121,6 +160,10 @@ final class ReflectionSettings {
     double? thickness,
     double? intensity,
     bool? debugOnly,
+    double? fadeStart,
+    double? fadeEnd,
+    double? glossyRoughness,
+    ReflectionDebugView? debugView,
   }) => ReflectionSettings(
     enabled: enabled ?? this.enabled,
     steps: steps ?? this.steps,
@@ -128,6 +171,10 @@ final class ReflectionSettings {
     thickness: thickness ?? this.thickness,
     intensity: intensity ?? this.intensity,
     debugOnly: debugOnly ?? this.debugOnly,
+    fadeStart: fadeStart ?? this.fadeStart,
+    fadeEnd: fadeEnd ?? this.fadeEnd,
+    glossyRoughness: glossyRoughness ?? this.glossyRoughness,
+    debugView: debugView ?? this.debugView,
   );
 
   @override
@@ -139,11 +186,67 @@ final class ReflectionSettings {
           other.stride == stride &&
           other.thickness == thickness &&
           other.intensity == intensity &&
-          other.debugOnly == debugOnly;
+          other.debugOnly == debugOnly &&
+          other.fadeStart == fadeStart &&
+          other.fadeEnd == fadeEnd &&
+          other.glossyRoughness == glossyRoughness &&
+          other.debugView == debugView;
 
   @override
-  int get hashCode =>
-      Object.hash(enabled, steps, stride, thickness, intensity, debugOnly);
+  int get hashCode => Object.hash(
+    enabled,
+    steps,
+    stride,
+    thickness,
+    intensity,
+    debugOnly,
+    fadeStart,
+    fadeEnd,
+    glossyRoughness,
+    debugView,
+  );
+}
+
+/// What the screen-space reflection pass shows instead of the picture.
+///
+/// A final class with const instances, like [AmbientOcclusionMethod]: the
+/// [code] goes into a uniform four backends read, and a view a later release
+/// adds is a new constant rather than a new case in a closed set.
+final class ReflectionDebugView {
+  const ReflectionDebugView._(this.name, this.code);
+
+  /// The picture, no debug view.
+  static const ReflectionDebugView none = ReflectionDebugView._('none', 0);
+
+  /// Only what the march found, on black, weighted as it is in the picture.
+  static const ReflectionDebugView reflection = ReflectionDebugView._(
+    'reflection',
+    1,
+  );
+
+  /// How much of a hit is trusted, nought to one in grey: the fade at the
+  /// edge of the frame, with the ray's length, with roughness and with
+  /// depth, times the intensity.
+  static const ReflectionDebugView confidence = ReflectionDebugView._(
+    'confidence',
+    2,
+  );
+
+  /// How far each ray went before it hit, as a share of the march's reach
+  /// in grey; black where it found nothing.
+  static const ReflectionDebugView distance = ReflectionDebugView._(
+    'distance',
+    3,
+  );
+
+  /// The view's lower-case name.
+  final String name;
+
+  /// What the shader is handed for it.
+  final int code;
+
+  @override
+  String toString() => 'ReflectionDebugView.$name';
 }
 
 /// Contact shadows: a short march toward the light, in screen space —

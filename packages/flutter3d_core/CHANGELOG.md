@@ -48,6 +48,11 @@
   draw the polygon of a stopped-down lens; nought blades, the default, is
   the round aperture to the bit. `DepthOfFieldQuality` (`low`, `medium`,
   `high`, `ultra`) and `withQuality` set the taps and the largest circle.
+- **A reflection fades with depth, goes glossy, and says why it is
+  there.** `ReflectionSettings.fadeStart`/`fadeEnd` thin it out with
+  distance; `glossyRoughness` keeps it on rougher floors, read through
+  the GGX lobe; `debugView` takes an open `ReflectionDebugView`
+  (`reflection`, `confidence`, `distance`). All off by default.
 
 ## 1.0.0-rc.2
 

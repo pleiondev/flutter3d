@@ -1405,17 +1405,23 @@ extension _PostPasses on Renderer {
     _reflectionParams[3] = options.intensity;
     _reflectionScreen[0] = 1.0 / width;
     _reflectionScreen[1] = 1.0 / height;
-    _reflectionScreen[3] = options.debugOnly ? 1.0 : 0.0;
+    // Glossy past 0.25 only when asked: nought keeps the sharp window.
+    _reflectionScreen[2] = math.max(options.glossyRoughness, 0.0);
+    _reflectionScreen[3] = options.resolvedDebugView.code.toDouble();
 
     _reflectionCameraData[0] = _reflectionCamera.x;
     _reflectionCameraData[1] = _reflectionCamera.y;
     _reflectionCameraData[2] = _reflectionCamera.z;
+    // The fade with depth, in the two spare lanes; no fade unless its end is
+    // beyond its start.
+    _reflectionCameraData[3] = options.fadeStart;
     // With the position, the axis the buffer measures its depths along; see
     // `WorldAt`.
     view.camera.readForward(_reflectionForward);
     _reflectionForwardData[0] = _reflectionForward.x;
     _reflectionForwardData[1] = _reflectionForward.y;
     _reflectionForwardData[2] = _reflectionForward.z;
+    _reflectionForwardData[3] = options.fadeEnd;
 
     // The cube the lit pass reflected, and the strength it read it at — the
     // same choice `_encodeNode` makes for a draw with no probe. **No levels

@@ -6,6 +6,8 @@
   stages read them.
 - **The depth of field reads the iris.** `DepthOfFieldShader.apertureReach`
   is the shader's polygon, public so a test holds it against its geometry.
+- **The reflections read the fade, the gloss and the debug views** as the
+  GPU stage does.
 
 ## 1.0.0-rc.2
 

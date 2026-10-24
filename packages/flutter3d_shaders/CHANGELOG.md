@@ -5,6 +5,9 @@
   colour slots' linear flags.
 - **DofInfo gains `shape`**: the iris's blade count, rotation and
   curvature.
+- **ReflectionInfo's spare lanes carry the fade with depth, the glossy
+  roughness and the debug view** (`camera.w`, `forward.w`, `screen.z`,
+  `screen.w`); no member moves.
 
 ## 1.0.0-rc.2
 

@@ -77,7 +77,8 @@ final class ReflectionsShader extends CpuFragmentShader {
     final scene = Vector3(sampled.x, sampled.y, sampled.z);
 
     final screen = b.vec4('ReflectionInfo', 'screen', Vector4.zero());
-    final debugOnly = screen.w > 0.5;
+    final debugView = screen.w;
+    final debugOnly = debugView > 0.5;
     final background = debugOnly ? Vector3.zero() : scene;
 
     Vector4 done(Vector3 rgb) => Vector4(rgb.x, rgb.y, rgb.z, 1.0);
@@ -86,13 +87,22 @@ final class ReflectionsShader extends CpuFragmentShader {
 
     final normal = decodeSurfaceNormal(surface.x, surface.y);
     final roughness = surface.z;
-    final polish = 1.0 - smoothstep(0.05, 0.25, roughness);
+    // Glossy past 0.25 when asked, and faded with depth; see the GLSL.
+    final glossyLimit = screen.z;
+    final camera = b.vec4('ReflectionInfo', 'camera', Vector4.zero());
+    final forward = b.vec4('ReflectionInfo', 'forward', Vector4.zero());
+    var polish =
+        1.0 -
+        smoothstep(0.05, glossyLimit > 0.0 ? glossyLimit : 0.25, roughness);
+    final fadeStart = camera.w;
+    final fadeEnd = forward.w;
+    if (fadeEnd > fadeStart) {
+      polish *= 1.0 - smoothstep(fadeStart, fadeEnd, surface.w);
+    }
     if (polish <= 0.0) return done(background);
 
     final inverse = b.mat4('ReflectionInfo', 'inverse_view_projection');
-    final camera = b.vec4('ReflectionInfo', 'camera', Vector4.zero());
     final eye = Vector3(camera.x, camera.y, camera.z);
-    final forward = b.vec4('ReflectionInfo', 'forward', Vector4.zero());
     final axis = Vector3(forward.x, forward.y, forward.z);
 
     // The two halves of the origin convention, kept next to each other so they
@@ -185,6 +195,38 @@ final class ReflectionsShader extends CpuFragmentShader {
           final landed = uvOf(hi) ?? _ScreenUv(su, sv);
           final tex = sceneMap.sample(landed.u, landed.v);
           hitColour = Vector3(tex.x, tex.y, tex.z);
+          if (glossyLimit > 0.0 && roughness > 0.05) {
+            // The lobe's width where the ray lands, eight taps on the golden
+            // spiral; see the GLSL.
+            var across = axis.cross(ray);
+            final acrossLength = across.length;
+            across = acrossLength > 1e-4
+                ? across / acrossLength
+                : Vector3(1.0, 0.0, 0.0);
+            final edge = uvOf(
+              hi + across * (travelled * roughness * roughness),
+            );
+            final spread = math.min(
+              edge == null
+                  ? 0.0
+                  : math.sqrt(
+                      (edge.u - landed.u) * (edge.u - landed.u) +
+                          (edge.v - landed.v) * (edge.v - landed.v),
+                    ),
+              32.0 * screen.x,
+            );
+            var blurred = hitColour.clone();
+            for (var k = 1; k <= 8; k++) {
+              final r = math.sqrt((k - 0.5) / 8.0) * spread;
+              final a = k * 2.39996323;
+              final tap = sceneMap.sample(
+                (landed.u + math.cos(a) * r).clamp(0.0, 1.0),
+                (landed.v + math.sin(a) * r).clamp(0.0, 1.0),
+              );
+              blurred += Vector3(tap.x, tap.y, tap.z);
+            }
+            hitColour = blurred / 9.0;
+          }
           final border =
               1.0 -
               math.max(
@@ -228,6 +270,11 @@ final class ReflectionsShader extends CpuFragmentShader {
     } else {
       composed = scene + reflection;
     }
+    if (debugView > 2.5) {
+      // How far the ray went before it hit; black where it found nothing.
+      return done(Vector3.all(hit > 0.0 ? travelled / reach : 0.0));
+    }
+    if (debugView > 1.5) return done(Vector3.all(confidence));
     return done(debugOnly ? reflection : composed);
   }
 }
