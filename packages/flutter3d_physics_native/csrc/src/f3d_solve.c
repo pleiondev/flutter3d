@@ -131,6 +131,77 @@ void f3d_clear_losses(F3dWorld *world) {
   world->loss_capacity = 0;
 }
 
+int f3d_body_set_combine(F3dWorld *world, F3dBody body, uint32_t friction_rule,
+                         uint32_t restitution_rule) {
+  if (f3d_slot_of(world, body) == NULL || friction_rule > F3D_COMBINE_MAX ||
+      restitution_rule > F3D_COMBINE_MAX) {
+    return 0;
+  }
+  const int none = friction_rule == F3D_COMBINE_DEFAULT &&
+                   restitution_rule == F3D_COMBINE_DEFAULT;
+  for (uint32_t i = 0; i < world->mix_count; i++) {
+    F3dBodyMix *mix = &world->mixes[i];
+    if (mix->body != body) continue;
+    if (!none) {
+      mix->friction = (uint8_t)friction_rule;
+      mix->restitution = (uint8_t)restitution_rule;
+    } else {
+      /* Taken off, the rest keep their order. */
+      for (uint32_t j = i + 1; j < world->mix_count; j++) {
+        world->mixes[j - 1] = world->mixes[j];
+      }
+      world->mix_count--;
+    }
+    return 1;
+  }
+  if (none) return 1;
+  if (world->mix_count == world->mix_capacity) {
+    const uint32_t capacity =
+        world->mix_capacity > 0 ? world->mix_capacity * 2u : 8u;
+    F3dBodyMix *grown =
+        (F3dBodyMix *)f3d_realloc(world->mixes, sizeof(F3dBodyMix) * capacity);
+    if (grown == NULL) return 0;
+    world->mixes = grown;
+    world->mix_capacity = capacity;
+  }
+  F3dBodyMix *mix = &world->mixes[world->mix_count++];
+  mix->body = body;
+  mix->friction = (uint8_t)friction_rule;
+  mix->restitution = (uint8_t)restitution_rule;
+  return 1;
+}
+
+void f3d_clear_mixes(F3dWorld *world) {
+  f3d_free(world->mixes);
+  world->mixes = NULL;
+  world->mix_count = 0;
+  world->mix_capacity = 0;
+}
+
+/* The rule a pair combines by: the one a body named over none, the later
+ * in F3dCombineRule of two that differ, [otherwise] with neither. */
+static uint32_t rule_of(uint8_t a, uint8_t b, uint32_t otherwise) {
+  const uint32_t rule = a > b ? a : b;
+  return rule == F3D_COMBINE_DEFAULT ? otherwise : rule;
+}
+
+/* [a] and [b] combined by [rule]. */
+static f3d_real combined(uint32_t rule, f3d_real a, f3d_real b) {
+  switch (rule) {
+    case F3D_COMBINE_AVERAGE:
+      return (a + b) * F3D_R(0.5);
+    case F3D_COMBINE_MIN:
+      return f3d_min(a, b);
+    case F3D_COMBINE_MULTIPLY:
+      return a * b;
+    case F3D_COMBINE_MAX:
+      return f3d_max(a, b);
+    case F3D_COMBINE_GEOMETRIC_MEAN:
+    default:
+      return f3d_sqrt(a * b);
+  }
+}
+
 typedef struct SolverPoint {
   /* From each centre to the point at the step's start, in the world. */
   F3dVec3 ra, rb;
@@ -1111,6 +1182,15 @@ void f3d_step_solve(F3dWorld *world, f3d_real dt) {
     if (f3d_slot_of(world, loss->body) == NULL) continue;
     bodies[(uint32_t)(loss->body & 0xffffffffu)].bounce_most = loss->bounce_most;
   }
+  /* And its combine rules, the same way. */
+  const int mixing = world->mix_count > 0;
+  for (uint32_t i = 0; i < world->mix_count; i++) {
+    const F3dBodyMix *mix = &world->mixes[i];
+    if (f3d_slot_of(world, mix->body) == NULL) continue;
+    SolverBody *sb = &bodies[(uint32_t)(mix->body & 0xffffffffu)];
+    sb->friction_rule = mix->friction;
+    sb->restitution_rule = mix->restitution;
+  }
   /* Room for what the reports read, every manifold's nought until the
    * solver says otherwise; without it the step is solved as ever and the
    * reports say nought. */
@@ -1133,9 +1213,21 @@ void f3d_step_solve(F3dWorld *world, f3d_real dt) {
     sc->tangent[0] = square_to(m->normal);
     sc->tangent[1] = f3d_cross(m->normal, sc->tangent[0]);
     /* Friction the geometric mean, so either surface can make it slippery;
-     * restitution the larger, so either can make it bounce. */
-    sc->friction = f3d_sqrt(sa->friction * sb->friction);
-    sc->restitution = f3d_max(sa->restitution, sb->restitution);
+     * restitution the larger, so either can make it bounce — unless a body
+     * named a rule of its own. */
+    if (mixing) {
+      sc->friction = combined(
+          rule_of(bodies[a].friction_rule, bodies[b].friction_rule,
+                  F3D_COMBINE_GEOMETRIC_MEAN),
+          sa->friction, sb->friction);
+      sc->restitution = combined(
+          rule_of(bodies[a].restitution_rule, bodies[b].restitution_rule,
+                  F3D_COMBINE_MAX),
+          sa->restitution, sb->restitution);
+    } else {
+      sc->friction = f3d_sqrt(sa->friction * sb->friction);
+      sc->restitution = f3d_max(sa->restitution, sb->restitution);
+    }
     /* And no more than the lossier of the two lets come back: a loss
      * factor only ever takes from a bounce. */
     if (lossy) {

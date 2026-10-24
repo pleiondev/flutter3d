@@ -79,6 +79,7 @@ void f3d_world_destroy(F3dWorld *world) {
   f3d_pool_destroy(world->pool);
   f3d_clear_laws(world);
   f3d_clear_losses(world);
+  f3d_clear_mixes(world);
   for (uint32_t i = 0; i < F3D_MAX_THREADS; i++) f3d_free(world->lanes[i].items);
   f3d_free(world);
 }
@@ -469,6 +470,38 @@ int f3d_body_move_kinematic(F3dWorld *world, F3dBody body, f3d_real x,
                        (z - s->position.z) / dt);
   s->spin = spin;
   f3d_wake(world, s);
+  return 1;
+}
+
+int f3d_body_set_type(F3dWorld *world, F3dBody body, F3dBodyType type) {
+  F3dSlot *s = f3d_slot_of(world, body);
+  if (s == NULL) return 0;
+  if (type != F3D_BODY_DYNAMIC && type != F3D_BODY_KINEMATIC) return 0;
+  if (s->type != F3D_BODY_DYNAMIC && s->type != F3D_BODY_KINEMATIC) return 0;
+  if (s->type == (uint8_t)type) return 1;
+  if (type == F3D_BODY_DYNAMIC && !(s->mass > F3D_R(0.0))) return 0;
+  s->type = (uint8_t)type;
+  if (type == F3D_BODY_KINEMATIC) {
+    set3(&s->velocity, F3D_R(0.0), F3D_R(0.0), F3D_R(0.0));
+    set3(&s->spin, F3D_R(0.0), F3D_R(0.0), F3D_R(0.0));
+    set3(&s->force, F3D_R(0.0), F3D_R(0.0), F3D_R(0.0));
+    set3(&s->torque, F3D_R(0.0), F3D_R(0.0), F3D_R(0.0));
+  }
+  f3d_refresh_mass(world, s);
+  if (type == F3D_BODY_DYNAMIC && !f3d_turns(s)) {
+    set3(&s->spin, F3D_R(0.0), F3D_R(0.0), F3D_R(0.0));
+  }
+  /* Its pairs found again: one with a body at rest that neither side moved
+   * was not kept while neither was dynamic. */
+  world->pairs_ready = 0;
+  f3d_wake(world, s);
+  return 1;
+}
+
+int f3d_body_get_type(const F3dWorld *world, F3dBody body, uint32_t *out) {
+  const F3dSlot *s = f3d_slot_of(world, body);
+  if (s == NULL) return 0;
+  out[0] = s->type;
   return 1;
 }
 

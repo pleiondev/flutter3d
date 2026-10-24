@@ -95,6 +95,28 @@ abstract final class BodyType {
   static const int kinematic = 2;
 }
 
+/// `F3dCombineRule`: how a contact combines its two bodies' friction, or
+/// their restitution, in the order a pair that names two picks the later.
+abstract final class CombineRules {
+  /// None of the body's own.
+  static const int none = 0;
+
+  /// The geometric mean.
+  static const int geometricMean = 1;
+
+  /// The average.
+  static const int average = 2;
+
+  /// The smaller.
+  static const int min = 3;
+
+  /// The product.
+  static const int multiply = 4;
+
+  /// The larger.
+  static const int max = 5;
+}
+
 /// `F3dShapeKind`: what a body collides as, and what its sizes a, b and c
 /// mean.
 abstract final class ShapeKind {

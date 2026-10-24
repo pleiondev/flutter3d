@@ -2021,6 +2021,21 @@ F3D_API int f3d_body_move_kinematic(F3dWorld *world, F3dBody body, f3d_real x,
                                     f3d_real qy, f3d_real qz, f3d_real qw,
                                     f3d_real dt);
 
+/* Switches [body] between dynamic and kinematic, and wakes it. Made
+ * kinematic it stops: its velocity and spin are zeroed and the forces and
+ * torques gathered for the next step dropped, so a body frozen stays where
+ * it was until it is driven. Made dynamic it keeps the velocity it was
+ * driven at, and its spin where it may turn. 1, nothing changed, for the
+ * type it has; 0 for a handle not valid, a type other than dynamic or
+ * kinematic, a body that is neither (a fixed one, a mesh), or a body of
+ * no mass made dynamic. Its type is in a snapshot, as every body's is. */
+F3D_API int f3d_body_set_type(F3dWorld *world, F3dBody body,
+                              F3dBodyType type);
+
+/* The body's type into out[0]. 0 for a handle not valid. */
+F3D_API int f3d_body_get_type(const F3dWorld *world, F3dBody body,
+                              uint32_t *out);
+
 /* Sets the body's velocity to (x, y, z), m/s, and wakes it. 0 for a handle
  * not valid or a value not finite. */
 F3D_API int f3d_body_set_velocity(F3dWorld *world, F3dBody body, f3d_real x,
@@ -2171,6 +2186,37 @@ F3D_API int f3d_body_set_restitution(F3dWorld *world, F3dBody body,
  * nought. */
 F3D_API int f3d_body_set_loss_factor(F3dWorld *world, F3dBody body,
                                      f3d_real loss_factor);
+
+/* How a contact combines its two bodies' friction, or their restitution,
+ * into the pair's: an F3dCombineRule a body names with
+ * f3d_body_set_combine. */
+typedef enum F3dCombineRule {
+  /* None of its own: the other body's, or with neither the default —
+   * friction the geometric mean, restitution the larger. */
+  F3D_COMBINE_DEFAULT = 0,
+  /* √(a·b): either can make it slippery. */
+  F3D_COMBINE_GEOMETRIC_MEAN = 1,
+  /* (a + b) / 2. */
+  F3D_COMBINE_AVERAGE = 2,
+  /* The smaller. */
+  F3D_COMBINE_MIN = 3,
+  /* a · b. */
+  F3D_COMBINE_MULTIPLY = 4,
+  /* The larger: either can make it bounce. */
+  F3D_COMBINE_MAX = 5,
+} F3dCombineRule;
+
+/* The rules [body]'s contacts combine friction and restitution by, each an
+ * F3dCombineRule: a body that names one beside a body that names none
+ * combines by it, and two that name different ones by whichever comes
+ * later in the enum: the larger over the product over the smaller over
+ * the average over the geometric mean. Set up rather
+ * than state, as a loss factor is: not in a snapshot, kept across a
+ * restore, and a world that sets none steps to the bits it did before.
+ * 1, or 0 for a stale handle or a rule past F3D_COMBINE_MAX. */
+F3D_API int f3d_body_set_combine(F3dWorld *world, F3dBody body,
+                                 uint32_t friction_rule,
+                                 uint32_t restitution_rule);
 
 /* What the body is, [layer], and what it meets, [mask]: two bodies collide
  * when each one's layer has a bit in the other's mask. Defaults 1 and every
