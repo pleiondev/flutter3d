@@ -175,6 +175,10 @@ final class _MountHost implements _SceneHost {
   @override
   Size? get viewSize => null;
 
+  // No picture to draw an anchored child over.
+  @override
+  _AnchorBoard? get anchors => null;
+
   // A mount has no loop: a [Binding3D] under one names its simulation.
   @override
   SimulationHandle? get simulation => null;

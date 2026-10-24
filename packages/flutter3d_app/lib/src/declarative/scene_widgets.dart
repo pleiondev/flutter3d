@@ -64,7 +64,15 @@ import 'package:flutter/gestures.dart'
         PointerScrollEvent,
         PointerSignalEvent,
         kPrimaryButton;
-import 'package:flutter/rendering.dart' show RenderPositionedBox;
+import 'package:flutter/rendering.dart'
+    show
+        BoxHitTestResult,
+        ContainerBoxParentData,
+        ContainerRenderObjectMixin,
+        PaintingContext,
+        PipelineOwner,
+        RenderBoxContainerDefaultsMixin,
+        RenderPositionedBox;
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
@@ -77,6 +85,7 @@ import '../view/frame_info.dart';
 import '../view/view_settings.dart';
 import '../xr/xr_driver.dart' show XrSettings;
 
+part 'anchored.dart';
 part 'orbit_controller.dart';
 part 'scene_widgets_bindings.dart';
 part 'scene_widgets_features.dart';
@@ -139,6 +148,10 @@ abstract interface class _SceneHost {
   /// out: the [Scene3D]'s own box. Null before that and under a mount,
   /// which is drawn nowhere a widget can see.
   Size? get viewSize;
+
+  /// Where an [Anchored3D] puts its child over the picture: the
+  /// [Scene3D]'s board; null under a mount, which has no picture.
+  _AnchorBoard? get anchors;
 
   /// Told when [tappable], [hoverable], [longPressable] or [orbits] gained
   /// their first entry or lost
@@ -385,6 +398,9 @@ class _Scene3DState extends State<Scene3D>
   Flutter3dEngine? get engine => _controller?.engine;
 
   @override
+  late final _AnchorBoard anchors = _AnchorBoard(() => _camera);
+
+  @override
   Size? get viewSize => switch (mounted ? context.findRenderObject() : null) {
     final RenderBox box when box.hasSize => box.size,
     _ => null,
@@ -447,6 +463,7 @@ class _Scene3DState extends State<Scene3D>
   @override
   void dispose() {
     _view?.dispose();
+    anchors.dispose();
     super.dispose();
   }
 
@@ -497,6 +514,9 @@ class _Scene3DState extends State<Scene3D>
           time: widget.time,
           xr: widget.xr,
         ),
+        // Over the picture, under the gestures: an anchored child takes its
+        // own taps, and a tap beside it still reaches the scene.
+        _AnchorOverlay(anchors),
       ],
     );
     return _withGestures(stack);
