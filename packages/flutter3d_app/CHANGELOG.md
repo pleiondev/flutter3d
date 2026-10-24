@@ -68,6 +68,12 @@
   a scheme of the application's choosing (`NetworkAssetSource.factory`),
   reads a file and the files beside it with progress, byte ranges, a
   cancel that aborts, and a `NetworkAssetCache` that revalidates by `ETag`.
+- **A video or a camera on a surface.** `VideoTexture` is one texture a
+  material keeps; `write(VideoFrame)` converts RGBA, BGRA, NV12, NV21 or
+  three-plane YUV (with a camera's own strides, by BT.601, BT.709 or
+  BT.2020, in either range) and overwrites it in place, dropping a frame
+  that arrives while the last is still writing. Its colour space is
+  recorded on the texture.
 
 ## 1.0.0-rc.2
 

@@ -1,0 +1,214 @@
+/// `VideoTexture`: a frame of a video or a camera in the layout its source
+/// delivered, converted and written into one texture a material keeps.
+/// Known colours through NV12, NV21, three planes with Android's strides,
+/// BGRA with padded rows, both colour equations and both ranges; a frame
+/// of the wrong size refused; a late frame dropped; the colour space kept.
+///
+///     flutter test test/video_texture_test.dart
+library;
+
+import 'dart:typed_data';
+
+import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+CpuDevice _device() => CpuDevice(
+  width: 4,
+  height: 4,
+  shaders: CpuShaderLibrary(builtinCpuShaders()),
+);
+
+/// The RGBA of the pixel at [x], [y] of [texture].
+Future<List<int>> _pixel(
+  GraphicsDevice device,
+  TextureHandle texture,
+  int x,
+  int y,
+  int width,
+) async {
+  final bytes = (await device.readback(texture)).buffer.asUint8List();
+  final at = (y * width + x) * 4;
+  return bytes.sublist(at, at + 4);
+}
+
+/// A 2×2 NV12 frame of one colour: luma [y] everywhere, one chroma pair.
+VideoFrame _nv12(
+  int y,
+  int u,
+  int v, {
+  bool vFirst = false,
+  YuvMatrix matrix = YuvMatrix.bt601,
+  bool fullRange = false,
+}) => VideoFrame.twoPlane(
+  luma: VideoPlane(Uint8List.fromList(<int>[y, y, y, y]), rowStride: 2),
+  chroma: VideoPlane(
+    Uint8List.fromList(vFirst ? <int>[v, u] : <int>[u, v]),
+    rowStride: 2,
+  ),
+  width: 2,
+  height: 2,
+  vFirst: vFirst,
+  matrix: matrix,
+  fullRange: fullRange,
+);
+
+Matcher _near(List<int> rgba) => pairwiseCompare<int, int>(
+  rgba,
+  (int expected, int actual) => (expected - actual).abs() <= 2,
+  'within 2 of',
+);
+
+void main() {
+  test('the video range\'s white and black are white and black', () async {
+    final device = _device();
+    final screen = VideoTexture(device, width: 2, height: 2);
+    await screen.write(_nv12(235, 128, 128));
+    expect(
+      await _pixel(device, screen.texture, 1, 1, 2),
+      _near(<int>[255, 255, 255, 255]),
+    );
+    await screen.write(_nv12(16, 128, 128));
+    expect(
+      await _pixel(device, screen.texture, 0, 0, 2),
+      _near(<int>[0, 0, 0, 255]),
+    );
+  });
+
+  test('red by BT.601 in NV12, and the same red with its chroma swapped in '
+      'NV21', () async {
+    // Mutation: read V where U is, and red comes out blue.
+    final device = _device();
+    final screen = VideoTexture(device, width: 2, height: 2);
+    await screen.write(_nv12(81, 90, 240));
+    expect(
+      await _pixel(device, screen.texture, 0, 0, 2),
+      _near(<int>[255, 0, 0, 255]),
+    );
+    await screen.write(_nv12(81, 90, 240, vFirst: true));
+    expect(
+      await _pixel(device, screen.texture, 0, 0, 2),
+      _near(<int>[255, 0, 0, 255]),
+    );
+  });
+
+  test('BT.709 and the full range read by their own equations', () async {
+    final device = _device();
+    final screen = VideoTexture(device, width: 2, height: 2);
+    // BT.709's red in the video range.
+    await screen.write(_nv12(63, 102, 240, matrix: YuvMatrix.bt709));
+    expect(
+      await _pixel(device, screen.texture, 0, 0, 2),
+      _near(<int>[255, 0, 0, 255]),
+    );
+    // Full-range mid grey stays mid grey; in the video range it would not.
+    await screen.write(_nv12(128, 128, 128, fullRange: true));
+    expect(
+      await _pixel(device, screen.texture, 0, 0, 2),
+      _near(<int>[128, 128, 128, 255]),
+    );
+  });
+
+  test('three planes with Android\'s strides: padded rows, chroma two '
+      'bytes apart', () async {
+    final device = _device();
+    final screen = VideoTexture(device, width: 2, height: 2);
+    // Rows of 4 bytes for 2 luma samples; U and V interleaved in one
+    // buffer, each plane a view starting at its own byte.
+    final chroma = Uint8List.fromList(<int>[90, 240, 0, 0]);
+    await screen.write(
+      VideoFrame.threePlane(
+        luma: VideoPlane(
+          Uint8List.fromList(<int>[81, 81, 9, 9, 81, 81, 9, 9]),
+          rowStride: 4,
+        ),
+        u: VideoPlane(chroma, rowStride: 4, pixelStride: 2),
+        v: VideoPlane(
+          Uint8List.sublistView(chroma, 1),
+          rowStride: 4,
+          pixelStride: 2,
+        ),
+        width: 2,
+        height: 2,
+      ),
+    );
+    expect(
+      await _pixel(device, screen.texture, 1, 1, 2),
+      _near(<int>[255, 0, 0, 255]),
+    );
+  });
+
+  test('BGRA with padded rows comes out RGBA', () async {
+    final device = _device();
+    final screen = VideoTexture(device, width: 1, height: 2);
+    await screen.write(
+      VideoFrame.bgra(
+        Uint8List.fromList(<int>[
+          10, 20, 30, 255, 0, 0, 0, 0, // row 0 and its padding
+          40, 50, 60, 255, 0, 0, 0, 0,
+        ]),
+        width: 1,
+        height: 2,
+        rowStride: 8,
+      ),
+    );
+    expect(await _pixel(device, screen.texture, 0, 1, 1), <int>[
+      60,
+      50,
+      40,
+      255,
+    ]);
+  });
+
+  test('every frame reaches the same texture, which keeps its colour '
+      'space', () async {
+    final device = _device();
+    final screen = VideoTexture(
+      device,
+      width: 2,
+      height: 2,
+      colorSpace: TextureColorSpace.linear,
+    );
+    final texture = screen.texture;
+    await screen.write(_nv12(16, 128, 128));
+    await screen.write(_nv12(235, 128, 128));
+    expect(screen.texture, same(texture));
+    expect(screen.framesWritten, 2);
+    expect(TextureColorSpace.of(texture), TextureColorSpace.linear);
+    expect(
+      TextureColorSpace.of(VideoTexture(device, width: 1, height: 1).texture),
+      TextureColorSpace.srgb,
+    );
+  });
+
+  test('a frame asked while the last is still writing is dropped', () async {
+    final device = _device();
+    final screen = VideoTexture(device, width: 2, height: 2);
+    final first = screen.write(_nv12(16, 128, 128));
+    final second = screen.write(_nv12(235, 128, 128));
+    expect(await first, isTrue);
+    expect(await second, isFalse);
+    expect(screen.framesDropped, 1);
+  });
+
+  test('a frame of another size, or a plane too short, is refused', () async {
+    final device = _device();
+    final screen = VideoTexture(device, width: 4, height: 4);
+    await expectLater(screen.write(_nv12(16, 128, 128)), throwsArgumentError);
+    expect(
+      () => convertVideoFrame(
+        VideoFrame.twoPlane(
+          luma: VideoPlane(Uint8List(3), rowStride: 2),
+          chroma: VideoPlane(Uint8List(2), rowStride: 2),
+          width: 2,
+          height: 2,
+        ),
+        Uint8List(16),
+      ),
+      throwsArgumentError,
+    );
+    screen.dispose();
+    await expectLater(screen.write(_nv12(16, 128, 128)), throwsStateError);
+  });
+}

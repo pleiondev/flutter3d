@@ -185,6 +185,8 @@ export 'src/surface/memory_pressure.dart';
 export 'src/surface/scene_semantics.dart';
 export 'src/surface/scene_surface.dart';
 export 'src/surface/status_screens.dart';
+export 'src/video/video_frame.dart';
+export 'src/video/video_texture.dart';
 export 'src/view/asset_cache.dart';
 export 'src/view/flutter3d_view.dart';
 export 'src/view/frame_info.dart';
