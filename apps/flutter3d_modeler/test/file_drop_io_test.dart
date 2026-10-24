@@ -91,7 +91,7 @@ void main() {
       // will report a drop inside it — see `_DropTargetState._onDropEvent`.
       await send('entered', <double>[10, 10]);
       await send('performOperation', <String>[file.path]);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await _until(() => dropped.isNotEmpty);
     });
 
     expect(dropped, hasLength(1));
@@ -201,9 +201,20 @@ void main() {
           // `file_drop_io_test.dart`'s own first test already needs.
           await send('entered', <double>[10, 10]);
           await send('performOperation', <String>[file.path]);
-          await Future<void>.delayed(const Duration(milliseconds: 50));
         });
-        await tester.pump();
+        // The file is read and decoded on the real event loop, a frame at a
+        // time, until the label changes or ten seconds pass.
+        final opened = find.text('dropped.f3dproj');
+        for (
+          var waited = 0;
+          waited < 500 && opened.evaluate().isEmpty;
+          waited++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
 
         // The top bar's own document-name label — `ui/shell.dart`'s own
         // `Text(isDirty ? '• $documentName' : documentName)` — is the one
@@ -216,6 +227,20 @@ void main() {
       },
     );
   });
+}
+
+/// Waits on the real event loop until [done] holds, or ten seconds pass.
+///
+/// **Not a fixed sleep.** Reading a dropped file is real `dart:io`, and the
+/// 20 ms this file used to wait was a desk's figure: on the forge's Linux
+/// runner, busy beside other suites, the file had not been read by then and
+/// the drop was reported missing. A condition that never holds still fails,
+/// at the `expect` after this returns.
+Future<void> _until(bool Function() done) async {
+  final watch = Stopwatch()..start();
+  while (!done() && watch.elapsed < const Duration(seconds: 10)) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
 }
 
 /// Answers every read with nothing and every write as if it landed —
