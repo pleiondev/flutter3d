@@ -33,8 +33,11 @@ void main() {
       expect(dependencies.length, greaterThan(1)); // the manifest, plus GLSL
     },
     // A real impellerc invocation, not a mock — genuinely slower than the
-    // suite's other tests, and worth the honesty.
-    timeout: const Timeout(Duration(minutes: 2)),
+    // suite's other tests, and worth the honesty. About a minute on a Mac;
+    // the same build is the `shaders` step of tool/ci.sh, which took
+    // 7 min 19 s on the forge's Linux runner (x86-64, no GPU), where two
+    // minutes ran out with the compiler still going.
+    timeout: const Timeout(Duration(minutes: 15)),
   );
 
   // What an installed package looks like from inside the pub cache: a root

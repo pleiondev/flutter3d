@@ -5313,7 +5313,8 @@ const Map<String, String> slowTestsPending = <String, String>{
   'packages/flutter3d_impeller/test/metal_bindings_test.dart':
       'every stage compiled by impellerc and its Metal reflection read',
   'packages/flutter3d_impeller/test/shader_bundle_build_test.dart':
-      'a real impellerc build of the shader bundle',
+      'a real impellerc build of the shader bundle: 7 min 19 s on the '
+      'forge\'s Linux runner',
   'packages/flutter3d_impeller/test/stage_bindings_test.dart':
       'every stage compiled by impellerc and compared with the committed '
       'table',
