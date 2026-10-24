@@ -357,6 +357,14 @@ const Map<String, double> _budgets = <String, double>{
   // 1.143% measured against Impeller on 2026-10-20, fifteen spheres'
   // silhouettes, which Impeller multisamples and this rasteriser does not.
   'occlusion-affects': 1.25,
+  // 41 R4. 0.510% and 0.513% measured against Impeller on 2026-10-24: the
+  // boxes' silhouettes, which Impeller multisamples, and the grain of the
+  // eight-tap penumbras, whose rotation lands per pixel on each.
+  'light-shadow-rows': 0.56,
+  'area-light-shadow': 0.56,
+  // 41 N1. 0.986% measured on 2026-10-24, every pixel on the three panels'
+  // edges: the greys inside, decoded once each, agree.
+  'texture-color-space': 1.08,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.

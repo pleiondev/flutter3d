@@ -949,6 +949,38 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     stage: GoldenStages.areaLightGloss,
   ),
 
+  // 41 R4. Two lamps' shadows, one at the frame's settings and one at its
+  // own resolution and softness.
+  const GoldenScene(
+    name: 'light-shadow-rows',
+    source: 'Cube',
+    lights: <String>{'none'},
+    bloom: false,
+    ground: false,
+    stage: GoldenStages.lightShadowRows,
+  ),
+
+  // 41 R4. A rectangle light's shadow, softened by its own size.
+  const GoldenScene(
+    name: 'area-light-shadow',
+    source: 'Cube',
+    lights: <String>{'none'},
+    bloom: false,
+    ground: false,
+    stage: GoldenStages.areaLightShadow,
+  ),
+
+  // 41 N1. A grey read as sRGB and as linear light, each decoded once.
+  const GoldenScene(
+    name: 'texture-color-space',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenStages.textureColorSpace,
+  ),
+
   // S1. The last of eight frames of a walk under kept and scrolled cascades.
   const GoldenScene(
     name: 'cascade-walk',
