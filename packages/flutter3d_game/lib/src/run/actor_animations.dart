@@ -58,14 +58,25 @@ final class ActorAnimations extends ActorStrides {
 
   /// Steps [graph] for [actor] from now on. [scale] is the model's size: a
   /// stride authored for a model drawn at half size walks half as far.
-  void attach(Actor actor, AnimationGraph graph, {double scale = 1.0}) =>
-      _animated[actor] = _Animated(graph, scale);
+  void attach(Actor actor, AnimationGraph graph, {double scale = 1.0}) {
+    _animated.remove(actor)?.markers.cancel();
+    _animated[actor] = _Animated(graph, scale, _listen(actor, graph));
+  }
 
   /// Stops stepping [actor]'s graph — for an actor removed from the world.
   void detach(Actor actor) {
-    _animated.remove(actor);
+    _animated.remove(actor)?.markers.cancel();
     _asked.remove(actor);
   }
+
+  /// [actor]'s markers onto [events], heard through the graph's own
+  /// `onMarker` as its step passes them — in order with the shots and
+  /// deaths of the same step, since the graph is stepped inside it.
+  Registration _listen(Actor actor, AnimationGraph graph) => graph.onMarker((
+    PassedMarker passed,
+  ) {
+    events?.publish(AnimationMarkerPassed(actor, passed.state, passed.name));
+  });
 
   /// The graph stepped for [actor], posed as the last step left it.
   AnimationGraph? graphOf(Actor actor) => _animated[actor]?.graph;
@@ -80,9 +91,6 @@ final class ActorAnimations extends ActorStrides {
     final graph = animated.graph;
     write?.call(ActorAnimationWrite(actor: actor, graph: graph, wish: wish));
     graph.evaluate(dt);
-    for (final passed in graph.passed) {
-      events?.publish(AnimationMarkerPassed(actor, passed.state, passed.name));
-    }
     if (graph.rootNode == null) return null;
     return graph.rootDeltaIn(
       animated.facing..setFromTranslationRotationScale(
@@ -120,6 +128,7 @@ final class ActorAnimations extends ActorStrides {
     return _animated[actor] = _Animated(
       graph,
       scaleOf?.call(actor) ?? 1.0,
+      _listen(actor, graph),
       made: true,
     );
   }
@@ -144,7 +153,11 @@ final class ActorAnimations extends ActorStrides {
     final actors = given.actors;
     final saved = from is Map ? from : const <String, Object?>{};
     final present = actors.toSet();
-    _animated.removeWhere((actor, animated) => !present.contains(actor));
+    _animated.removeWhere((actor, animated) {
+      if (present.contains(actor)) return false;
+      animated.markers.cancel();
+      return true;
+    });
     _asked.removeWhere((actor) => !_animated.containsKey(actor));
     for (final actor in present) {
       final state = saved['${actor.ordinal}'];
@@ -152,7 +165,7 @@ final class ActorAnimations extends ActorStrides {
       if (state is Map<String, Object?>) {
         (animated ?? _made(actor))?.graph.restore(state);
       } else if (animated != null && animated.made) {
-        _animated.remove(actor);
+        _animated.remove(actor)?.markers.cancel();
         _asked.remove(actor);
       }
     }
@@ -217,9 +230,12 @@ final class AnimationMarkerPassed extends GameEvent {
 }
 
 final class _Animated {
-  _Animated(this.graph, this.scale, {this.made = false});
+  _Animated(this.graph, this.scale, this.markers, {this.made = false});
 
   final AnimationGraph graph;
+
+  /// The graph's markers heard onto the bus, cancelled when the actor goes.
+  final Registration markers;
 
   /// The model's size, a multiplier on the authored stride.
   final double scale;

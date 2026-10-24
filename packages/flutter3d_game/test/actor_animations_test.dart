@@ -208,6 +208,31 @@ void main() {
     expect(perStep[14] + perStep[15], 1, reason: 'the first near step 15');
   });
 
+  test("the bus hears the graph's own onMarker, and stops hearing it when "
+      'the actor goes', () {
+    // Mutation: read `graph.passed` after the strides' own evaluate again,
+    // and a graph stepped by any other hand — a cut-scene, a test — passes
+    // its markers to nobody.
+    final s = _stage();
+    final graph = s.animations.graphOf(s.walker)!;
+    graph.evaluate(0.5);
+    expect(
+      <String>[
+        for (final e in s.events.take().whereType<AnimationMarkerPassed>())
+          '${e.marker} in ${e.state}',
+      ],
+      <String>['step in walk'],
+    );
+
+    s.animations.detach(s.walker);
+    graph.evaluate(0.5);
+    expect(
+      s.events.take().whereType<AnimationMarkerPassed>(),
+      isEmpty,
+      reason: 'a detached actor leaves no listener on its graph',
+    );
+  });
+
   test('a run restored from a save steps on to the same place and steps', () {
     List<String> run(_Animated s, int steps) => <String>[
       for (var i = 0; i < steps; i++)
