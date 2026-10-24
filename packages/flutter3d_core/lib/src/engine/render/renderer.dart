@@ -35,6 +35,7 @@ import 'package:flutter3d_shaders/kernel.dart' show ComputeKernel;
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../formats/engine_words.dart';
+import '../assets/texture_color_space.dart';
 import '../geometry/device_mesh.dart';
 import '../scene/camera_node.dart';
 import '../scene/decal_node.dart';

@@ -356,11 +356,15 @@ Surface? readSurface(
           dvdy: uv.dvdy,
         );
 
-  // Texture and tint are sRGB; the vertex colour is authored linear, per glTF.
+  // Texture and tint are sRGB — the texture unless its upload said linear
+  // light, `ColorMapToLinear` — and the vertex colour is authored linear, per
+  // glTF.
+  final linearLight = colorMapIsLinear(bindings, kColorMapBaseColor);
+  double decoded(double channel) => linearLight ? channel : toLinear(channel);
   final albedo = Vector3(
-    toLinear(texel.x) * toLinear(tint.x) * v[kVColour],
-    toLinear(texel.y) * toLinear(tint.y) * v[kVColour + 1],
-    toLinear(texel.z) * toLinear(tint.z) * v[kVColour + 2],
+    decoded(texel.x) * toLinear(tint.x) * v[kVColour],
+    decoded(texel.y) * toLinear(tint.y) * v[kVColour + 1],
+    decoded(texel.z) * toLinear(tint.z) * v[kVColour + 2],
   );
   final textured = texel.w * tint.w * v[kVColour + 3];
 
@@ -566,11 +570,28 @@ void applyEmissiveMap(
   final texel = map.sample(mu, mv, du: uv.du, dv: uv.dv);
   final factor = b.vec4('FragInfo', 'emissive', Vector4.zero());
   final strength = b.vec4('FragInfo', 'material2', Vector4.zero()).w;
+  final linearLight = colorMapIsLinear(b, kColorMapEmissive);
+  double decoded(double channel) => linearLight ? channel : toLinear(channel);
   s.emissive = Vector3(
-    toLinear(texel.x) * factor.x * strength,
-    toLinear(texel.y) * factor.y * strength,
-    toLinear(texel.z) * factor.z * strength,
+    decoded(texel.x) * factor.x * strength,
+    decoded(texel.y) * factor.y * strength,
+    decoded(texel.z) * factor.z * strength,
   );
+}
+
+/// The flags in `FragInfo.emissive.w` that say a colour slot's texture holds
+/// linear light, from `surface.glsl`.
+const double kColorMapBaseColor = 2.0;
+
+/// See [kColorMapBaseColor].
+const double kColorMapEmissive = 4.0;
+
+/// `ColorMapToLinear`'s test: whether the colour slot whose flag is [flag]
+/// holds a texture of linear light, read as it stands rather than decoded
+/// from sRGB.
+bool colorMapIsLinear(ShaderBindings b, double flag) {
+  final flags = b.vec4('FragInfo', 'emissive', Vector4.zero()).w;
+  return (flags / flag).floor() % 2 == 1;
 }
 
 /// Perturbs the normal by the tangent-space map.
@@ -631,7 +652,8 @@ void applyNormalMap(
   final y = texel.y * 2.0 - 1.0;
   // A two-channel map rebuilds z from the unit length, before the scale —
   // `emissive.w`, as `ApplyNormalMap` reads it.
-  final sz = b.vec4('FragInfo', 'emissive', Vector4.zero()).w > 0.5
+  // The lowest of its flags; the colour slots' are above it.
+  final sz = b.vec4('FragInfo', 'emissive', Vector4.zero()).w % 2.0 > 0.5
       ? math.sqrt(math.max(1.0 - x * x - y * y, 0.0))
       : texel.z * 2.0 - 1.0;
   final sx = x * scale;

@@ -8,8 +8,10 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import '../platform/background.dart';
 import 'image_decoder.dart';
 import 'ktx2/ktx2.dart';
+import 'texture_color_space.dart';
 
 export 'image_decoder.dart';
+export 'texture_color_space.dart';
 
 /// Whether this build has no isolates in it — see `model_loader.dart`'s own
 /// copy of this constant for why it replaces `kIsWeb` here (mcp-03n).
@@ -151,6 +153,12 @@ Rgba8Image fitRgba8Image(Rgba8Image image, {required int maxDimension}) {
 /// the device's own largest texture is the ceiling ([textureDecodeCap]). A
 /// KTX2 file is not rescaled — its blocks were encoded at their size — but
 /// one that carries a chain starts at the first level that fits.
+///
+/// **[colorSpace] is what the texels mean** (41 N1), recorded against the
+/// texture for a colour slot to read ([TextureColorSpace.of]). Null takes
+/// the file's own: a KTX2 file of floats holds linear light
+/// ([Ktx2Texture.colorSpace]), and every other image is sRGB, as glTF says
+/// a colour texture is.
 Future<TextureHandle> uploadEncodedImage(
   GraphicsDevice device,
   Uint8List encoded, {
@@ -160,6 +168,43 @@ Future<TextureHandle> uploadEncodedImage(
   int? maxDimension,
   bool platformDecode = true,
   TextureCodecs? codecs,
+  TextureColorSpace? colorSpace,
+}) async {
+  if (isKtx2File(encoded) && codecs?.codecFor(encoded) == null) {
+    final (texture, fileSpace) = await _uploadKtx2(
+      device,
+      sampling,
+      encoded,
+      textureDecodeCap(device, maxDimension: maxDimension),
+    );
+    return TextureColorSpace.assign(texture, colorSpace ?? fileSpace);
+  }
+  return TextureColorSpace.assign(
+    await _uploadEncoded(
+      device,
+      encoded,
+      decodeImage: decodeImage,
+      sampling: sampling,
+      onIssue: onIssue,
+      maxDimension: maxDimension,
+      platformDecode: platformDecode,
+      codecs: codecs,
+    ),
+    colorSpace ?? TextureColorSpace.srgb,
+  );
+}
+
+/// [uploadEncodedImage] for every image but a KTX2 file, before its colour
+/// space is recorded.
+Future<TextureHandle> _uploadEncoded(
+  GraphicsDevice device,
+  Uint8List encoded, {
+  required ImageDecoder decodeImage,
+  required TextureSampling sampling,
+  required IssueSink? onIssue,
+  required int? maxDimension,
+  required bool platformDecode,
+  required TextureCodecs? codecs,
 }) async {
   if (encoded.isEmpty) {
     throw const ImageFormatException('there are no bytes to decode');
@@ -199,10 +244,6 @@ Future<TextureHandle> uploadEncodedImage(
       image.height,
       ByteData.sublistView(image.pixels),
     );
-  }
-
-  if (isKtx2File(encoded)) {
-    return _uploadKtx2(device, sampling, encoded, cap);
   }
 
   if (platformDecode && device is EncodedImageUpload) {
@@ -260,16 +301,23 @@ Future<TextureHandle> uploadEncodedImage(
 /// [image] uploaded through [device], with a mip chain when [sampling] asks
 /// for one — [uploadEncodedImage]'s own tail, for pixels that never were an
 /// encoded file: a map packed from several (`packed_maps.dart`).
+///
+/// [colorSpace] is what its texels mean to a colour slot (41 N1): sRGB
+/// unless said otherwise.
 TextureHandle uploadRgba8(
   GraphicsDevice device,
   Rgba8Image image, {
   TextureSampling sampling = const TextureSampling(),
-}) => _uploadRgba8(
-  device,
-  sampling,
-  image.width,
-  image.height,
-  ByteData.sublistView(image.pixels),
+  TextureColorSpace colorSpace = TextureColorSpace.srgb,
+}) => TextureColorSpace.assign(
+  _uploadRgba8(
+    device,
+    sampling,
+    image.width,
+    image.height,
+    ByteData.sublistView(image.pixels),
+  ),
+  colorSpace,
 );
 
 /// The tail [uploadEncodedImage] shares between a [decodeImage] result and an
@@ -323,7 +371,10 @@ TextureHandle _uploadRgba8(
 /// cooked asset for every device family, so which GPU format it becomes is
 /// decided here, from what this device says it samples, and carried into the
 /// transcode.
-Future<TextureHandle> _uploadKtx2(
+///
+/// Answers the texture with the colour space the file's format implies
+/// ([Ktx2Texture.colorSpace]).
+Future<(TextureHandle, TextureColorSpace)> _uploadKtx2(
   GraphicsDevice device,
   TextureSampling sampling,
   Uint8List encoded,
@@ -376,7 +427,10 @@ Future<TextureHandle> _uploadKtx2(
   final width = _halved(texture.pixelWidth, skip);
   final height = _halved(texture.pixelHeight, skip);
   if (format == TextureFormat.r8g8b8a8UNormInt && levels.length == 1) {
-    return _uploadRgba8(device, sampling, width, height, levels.single);
+    return (
+      _uploadRgba8(device, sampling, width, height, levels.single),
+      texture.colorSpace,
+    );
   }
 
   if (!device.textureFormatSupport(format).sampled) {
@@ -403,12 +457,15 @@ Future<TextureHandle> _uploadKtx2(
           levels.length > 1
       ? levels.sublist(1)
       : null;
-  return device.createTextureFromPixels(
-    width: width,
-    height: height,
-    format: format,
-    pixels: levels.first,
-    mipLevels: chain,
+  return (
+    device.createTextureFromPixels(
+      width: width,
+      height: height,
+      format: format,
+      pixels: levels.first,
+      mipLevels: chain,
+    ),
+    texture.colorSpace,
   );
 }
 

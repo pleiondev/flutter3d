@@ -25,6 +25,8 @@ import 'dart:typed_data';
 import 'package:flutter3d_core/formats.dart' as formats;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
+import '../texture_color_space.dart';
+
 export 'package:flutter3d_core/formats.dart'
     show
         Ktx2FormatException,
@@ -91,6 +93,20 @@ final class Ktx2Texture {
 
   /// Level 0 (the base, largest image) first.
   final List<ByteData> levels;
+
+  /// What a colour slot reads the texels as — 41 N1: linear light for a
+  /// file of floats (half or full, or ASTC's HDR blocks), which hold
+  /// radiance rather than an encoded colour, and sRGB for every other,
+  /// whichever transfer its `vkFormat` names, since [_engineFormat] samples
+  /// both as the same bits and the slot decodes.
+  TextureColorSpace get colorSpace => switch (format) {
+    TextureFormat.r16g16b16a16Float ||
+    TextureFormat.r32Float ||
+    TextureFormat.r32g32b32a32Float ||
+    TextureFormat.astc4x4HDR ||
+    TextureFormat.astc8x8HDR => TextureColorSpace.linear,
+    _ => TextureColorSpace.srgb,
+  };
 }
 
 /// The best format [device] samples for a universal-block texture — `gfx-83n`,

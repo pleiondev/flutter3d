@@ -65,9 +65,13 @@ uniform FragInfo {
   /// rgb: albedo tint applied on top of the texture. w: opacity.
   vec4 base_color;
 
-  /// rgb: emissive factor, already linear. w: one when the normal map has
-  /// two channels (x, y) and its z is rebuilt — see `ApplyNormalMap`. It sits
-  /// here because this was the block's one unspent lane.
+  /// rgb: emissive factor, already linear. w: flags, summed — one when the
+  /// normal map has two channels (x, y) and its z is rebuilt (see
+  /// `ApplyNormalMap`), two when the base colour texture holds linear light
+  /// and four when the emissive texture does (`TextureColorSpace.linear`,
+  /// see `ColorMapToLinear`). They sit here because this was the block's
+  /// one unspent lane; nought, every texture sRGB and no normal rebuilt, is
+  /// what it held before any of them.
   vec4 emissive;
 
   /// xyz: camera position in world space, needed for every specular term.
@@ -273,13 +277,31 @@ struct LightSample {
   vec3 ltc;
 };
 
+/// The flags in `frag_info.emissive.w` that say a colour slot's texture
+/// holds linear light — `TextureColorSpace.linear` on the Dart side.
+#define kColorMapBaseColor 2.0
+#define kColorMapEmissive 4.0
+
+/// [texel], read from the colour slot whose flag is [flag], in linear light:
+/// decoded from sRGB, as every authored texture is, unless the texture was
+/// uploaded as linear light — a video frame, a render of the engine's own —
+/// which is read as it stands rather than decoded a second time.
+///
+/// A choice between two values rather than a blend, so a slot holding an
+/// sRGB texture computes the very bits `SrgbToLinear` always gave it.
+vec3 ColorMapToLinear(vec3 texel, float flag) {
+  bool linearLight = mod(floor(frag_info.emissive.w / flag), 2.0) > 0.5;
+  return linearLight ? texel : SrgbToLinear(texel);
+}
+
 Surface ReadSurface() {
   Surface s;
 
   vec4 texel = texture(base_color_texture, MapUv(kMapBaseColor), MaterialLodBias());
   // Vertex colour is authored linear per the glTF spec, unlike the base colour
-  // texture and the tint, which are sRGB.
-  s.albedo = SrgbToLinear(texel.rgb) *
+  // texture and the tint, which are sRGB — the texture unless it says it holds
+  // linear light (`ColorMapToLinear`).
+  s.albedo = ColorMapToLinear(texel.rgb, kColorMapBaseColor) *
              SrgbToLinear(frag_info.base_color.rgb) *
              v_color.rgb;
   s.alpha = texel.a * frag_info.base_color.a * v_color.a;
