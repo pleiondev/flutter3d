@@ -30,7 +30,7 @@ class _PlayAClipState extends State<PlayAClip> {
         const Light3D.sun(),
         // A rebuild changes the clip of the instance already loaded.
         Model3D(
-          source: 'assets_src/models/RobotExpressive.glb',
+          source: 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1',
           animation: clip,
         ),
       ],

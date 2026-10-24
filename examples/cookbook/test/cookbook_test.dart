@@ -3,6 +3,7 @@
 /// recipe, forty lines of code or fewer.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -42,6 +43,7 @@ import 'package:flutter3d_cookbook/tap_to_pick.dart';
 import 'package:flutter3d_cookbook/ten_times_faster.dart';
 import 'package:flutter3d_cookbook/twin_over_rest.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_hub/flutter3d_hub.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Each recipe by its file's name, as the widget its `main` runs.
@@ -140,7 +142,99 @@ List<int> rgbAt((ByteData, int) frame, int x, int y) {
   return <int>[for (var c = 0; c < 3; c++) bytes.getUint8(at + c)];
 }
 
+/// The robot on the hub: the reference the recipes load it by.
+const String robotOnHub = 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1';
+
+/// The SHA-256 of `assets_src/models/RobotExpressive.glb`, the file the hub
+/// serves for [robotOnHub]. A client refuses the file if it is wrong.
+const String robotHash =
+    '047f5e5fb3bb6d378bd1df16ca6137f2a596c99b3a1b5690b4020c05aaf6f319';
+
+/// The hub, as the client's HTTP layout puts it, serving the robot from
+/// this checkout: what the recipes load from in a test.
+MemoryHubTransport hubOnDisk() {
+  final hub = Uri.parse('https://models.pleion.dev/');
+  final reference = HubReference.parse(robotOnHub.substring('hub:'.length));
+  final robot = File('assets_src/models/RobotExpressive.glb').readAsBytesSync();
+  Uint8List json(Object value) =>
+      Uint8List.fromList(utf8.encode(jsonEncode(value)));
+  return MemoryHubTransport(<Uri, Uint8List>{
+    hub.resolve('hello.json'): json(<String, Object?>{
+      'protocol': '1.0',
+      'server': 'models.pleion.dev',
+    }),
+    hub.resolve(
+      'models/${reference.uuid}/${reference.version}.json',
+    ): json(<String, Object?>{
+      'protocol': '1.0',
+      'uuid': reference.uuid,
+      'version': reference.version,
+      'sha256': robotHash,
+      'bytes': robot.length,
+      'format': 'glb',
+      'url': '../../files/$robotHash.glb',
+      'license': 'CC0-1.0',
+      'author': 'Tomás Laulhé, morph targets by Don McCurdy',
+      'name': 'RobotExpressive',
+    }),
+    hub.resolve('files/$robotHash.glb'): robot,
+  });
+}
+
+/// A client of [transport]'s hub, with no mirror, keeping files in [cache].
+HubClient hubClient(MemoryHubTransport transport, HubCache cache) => HubClient(
+  server: HttpHubServer(HubClient.defaultServer, transport: transport),
+  mirrors: const <HubServer>[],
+  transport: transport,
+  cache: cache,
+);
+
 void main() {
+  // Every recipe that loads the robot loads it from the hub; here the hub is
+  // this checkout's copy, through the same client and the same checks.
+  final hub = hubOnDisk();
+  final cache = MemoryHubCache();
+  setUpAll(() => HubClient.shared = hubClient(hub, cache));
+
+  test('every recipe that loads a model names it on the hub', () {
+    // Mutation: put a recipe back on `assets_src/models/…`.
+    for (final file in Directory('lib').listSync().whereType<File>()) {
+      final source = file.readAsStringSync();
+      if (file.path.endsWith('render_in_an_isolate.dart')) continue;
+      expect(
+        source,
+        isNot(contains('assets_src/models/')),
+        reason: '${file.path} loads a model from the checkout',
+      );
+      for (final match in RegExp(r"'hub:[^']*'").allMatches(source)) {
+        expect(match[0], "'$robotOnHub'", reason: file.path);
+      }
+    }
+  });
+
+  testWidgets('load_and_orbit draws the robot from the hub, and again from '
+      'a warm cache with the network off', (tester) async {
+    await show(tester, const LoadAndOrbit());
+    expect(tester.takeException(), isNull);
+    expect(
+      hub.requests.map((uri) => uri.path),
+      contains('/files/$robotHash.glb'),
+    );
+    expect(cache.files, contains(robotHash));
+    await leave(tester);
+
+    // A program started again with the network off: a new client, the
+    // same cache.
+    final offline = hubOnDisk()..offline = true;
+    HubClient.shared = hubClient(offline, cache);
+    addTearDown(() => HubClient.shared = hubClient(hub, cache));
+    await show(tester, const LoadAndOrbit());
+    expect(tester.takeException(), isNull);
+    expect(find.byType(Flutter3dView), findsWidgets);
+    expect(offline.requests, isEmpty);
+    await leave(tester);
+  });
+
   test('the cookbook is thirty recipes, each one listed here', () {
     final files = Directory('lib')
         .listSync()

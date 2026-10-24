@@ -72,13 +72,25 @@ recipe is written for.
 
 ## The models
 
-The recipes load `assets_src/models/RobotExpressive.glb` (CC0, see
-[`ATTRIBUTION.md`](assets_src/models/ATTRIBUTION.md)) by its path, as a
-project of yours names a model. In your project, `dart run
-flutter3d_build:init` wires the build hook that converts everything under
-`assets_src/` into `flutter3d_generated/` on every build. This directory has
-no hook, so a debug run and the test decode the source directly and print a
-line saying so; a release build of a recipe would need the hook first.
+The recipes load the robot from the model hub, models.pleion.dev, by its
+reference: `Model3D(source: 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1')`.
+There is nothing to download or declare. The first load fetches the file and
+checks its hash, and later loads read it from the device's cache, with the
+network off as well. When the hub does not answer, its mirror does.
+
+Hub references are for examples and prototypes. A project of yours vendors
+its models before release: `flutter3d doctor vendor <reference>` copies the
+file under `assets_src/` with its licence and rewrites the code that named
+it. The build hook (`dart run flutter3d_build:init`) then converts it into
+`flutter3d_generated/` on every build.
+
+The file the hub serves is kept here too, as
+`assets_src/models/RobotExpressive.glb` (CC0, see
+[`ATTRIBUTION.md`](assets_src/models/ATTRIBUTION.md)). The test serves the
+hub from it, through the same client and the same hash check, and checks
+that a second run with the network off draws the robot from the cache. The
+isolate recipe reads it from disk, since it runs where nothing from the UI
+isolate reaches.
 
 The level is `assets/levels/courtyard.json`, a document the application
 reads itself from the bundle, so it is declared under `assets:` in
@@ -91,8 +103,6 @@ the release that brings what it uses, held by the same test:
 
 - A model viewer in one widget, with its own camera, lights and loading
   state (the viewer widget).
-- A model named by its reference on models.pleion.dev rather than bundled.
-  The recipes above move to hub references then.
 - A label that faces the camera over a model (text and billboards).
 - A video on a screen in the scene (external textures).
 - A label or hotspot that follows a part of a model and hides behind it

@@ -39,7 +39,7 @@ class _DayAndNightState extends State<DayAndNight> {
         Camera3D(position: Vector3(0, 3, 10), target: Vector3(0, 2, 0)),
         // Below the horizon the sky still glows, but nothing is lit by it.
         if (toSun.y > 0.0) Light3D.sun(direction: -toSun),
-        Model3D(source: 'assets_src/models/RobotExpressive.glb'),
+        Model3D(source: 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1'),
         Material3D(
           baseColor: LinearColor.fromSrgb(0.35, 0.45, 0.3),
           children: const <Widget>[

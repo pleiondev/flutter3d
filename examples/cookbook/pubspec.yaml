@@ -58,11 +58,17 @@ dev_dependencies:
 
   flutter_lints: ^6.0.0
 
-# The models the recipes load are under `assets_src/`. In a project of your
-# own, `dart run flutter3d_build:init` wires the build hook that converts
-# them into `flutter3d_generated/` on every build. Here a debug build and a
-# test read the sources from disk, which is the fallback `Model3D` takes
-# when nothing has converted them yet.
+  # The hub's client, which the test points at this checkout's copy of the
+  # robot instead of models.pleion.dev.
+  flutter3d_hub:
+    path: ../../packages/flutter3d_hub
+
+# The recipes load their model from the hub, by reference
+# (`hub:<uuid>@<n>`): nothing to download by hand, and nothing to declare.
+# `assets_src/models/` keeps the file the hub serves, which the test serves
+# in its place and the isolate recipe reads from disk; `flutter3d doctor
+# vendor <reference>` is how a project of your own takes a hub model into
+# `assets_src/` for release.
 #
 # A level is a document the application reads itself, from the bundle, so it
 # is declared as an asset.

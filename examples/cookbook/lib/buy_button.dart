@@ -22,7 +22,7 @@ class BuyButton extends StatelessWidget {
             children: <Widget>[
               const OrbitCamera3D(distance: 5.0, pitch: 0.2),
               const Light3D.sun(),
-              Model3D(source: 'assets_src/models/RobotExpressive.glb'),
+              Model3D(source: 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1'),
             ],
           ),
         ),
