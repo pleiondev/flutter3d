@@ -1,0 +1,581 @@
+/// The sidecar's drawing functions, the second half of `csrc/f3d_wgpu.h`
+/// (ABI 5), in the same library as `wgpu_bindings.dart`'s.
+///
+/// Views, samplers, shader modules and bind groups are wgpu's own handles
+/// and cross as `Pointer<Void>`; a descriptor of many fields crosses as an
+/// array of words in the order `csrc/f3d_wgpu_draw.c` gives, built by
+/// `wgpu_words.dart`.
+// The C names, kept.
+// ignore_for_file: non_constant_identifier_names
+@DefaultAsset('package:flutter3d_wgpu/src/wgpu_bindings.dart')
+library;
+
+import 'dart:ffi';
+
+import 'wgpu_bindings.dart';
+
+/// `F3D_WGPU_USE_VERTEX`: a buffer a draw reads vertices from.
+const int wgpuUseVertex = 1;
+
+/// `F3D_WGPU_USE_INDEX`: a buffer a draw reads indices from.
+const int wgpuUseIndex = 2;
+
+/// `F3D_WGPU_USE_UNIFORM`: a buffer bound as a uniform block.
+const int wgpuUseUniform = 4;
+
+/// `F3D_WGPU_USE_STORAGE`: a buffer bound as storage.
+const int wgpuUseStorage = 8;
+
+/// `F3D_WGPU_USE_INDIRECT`: a buffer an indirect draw reads its arguments
+/// from.
+const int wgpuUseIndirect = 16;
+
+/// The C `F3dWgpuImage`: a texture of any format and shape.
+final class F3dWgpuImage extends Opaque {}
+
+/// The C `F3dWgpuPipeline`: a render pipeline with its bind group layouts.
+final class F3dWgpuPipeline extends Opaque {}
+
+/// The C `F3dWgpuRender`: a render pass recording until it ends.
+final class F3dWgpuRender extends Opaque {}
+
+/// The C `F3dWgpuEncoder`: copies recorded until they are submitted.
+final class F3dWgpuEncoder extends Opaque {}
+
+/// A buffer of [size] bytes for [usage], a `wgpuUse*` set; `nullptr` on
+/// failure.
+@Native<Pointer<F3dWgpuBuffer> Function(Pointer<F3dWgpu>, Uint64, Uint32)>()
+external Pointer<F3dWgpuBuffer> f3d_wgpu_buffer_create_for(
+  Pointer<F3dWgpu> gpu,
+  int size,
+  int usage,
+);
+
+/// The device's limits, in the order `f3d_wgpu_draw.c` lists them, into
+/// [out]; returns how many it wrote.
+@Native<Uint32 Function(Pointer<F3dWgpu>, Pointer<Uint64>, Uint32)>()
+external int f3d_wgpu_limits(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Uint64> out,
+  int count,
+);
+
+/// One when the device has [feature], a `WGPUFeatureName`.
+@Native<Int32 Function(Pointer<F3dWgpu>, Uint32)>()
+external int f3d_wgpu_has_feature(Pointer<F3dWgpu> gpu, int feature);
+
+/// An image of webgpu.h's [dimension], [format] and [usage]; `nullptr`,
+/// with the reason kept for `f3d_wgpu_take_error`, when wgpu refuses it.
+@Native<
+  Pointer<F3dWgpuImage> Function(
+    Pointer<F3dWgpu>,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+  )
+>()
+external Pointer<F3dWgpuImage> f3d_wgpu_image_create(
+  Pointer<F3dWgpu> gpu,
+  int dimension,
+  int format,
+  int usage,
+  int width,
+  int height,
+  int depthOrLayers,
+  int mips,
+  int samples,
+);
+
+/// Destroys [image]; `nullptr` is ignored.
+@Native<Void Function(Pointer<F3dWgpuImage>)>()
+external void f3d_wgpu_image_release(Pointer<F3dWgpuImage> image);
+
+/// A view of [image]; `nullptr` with the reason kept when wgpu refuses it.
+@Native<
+  Pointer<Void> Function(
+    Pointer<F3dWgpuImage>,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+  )
+>()
+external Pointer<Void> f3d_wgpu_image_view(
+  Pointer<F3dWgpuImage> image,
+  int dimension,
+  int aspect,
+  int baseMip,
+  int mips,
+  int baseLayer,
+  int layers,
+);
+
+/// Releases a view; `nullptr` is ignored.
+@Native<Void Function(Pointer<Void>)>()
+external void f3d_wgpu_view_release(Pointer<Void> view);
+
+/// Writes [size] bytes of [data] into a box of [image]'s level [mip]; one
+/// on success.
+@Native<
+  Int32 Function(
+    Pointer<F3dWgpu>,
+    Pointer<F3dWgpuImage>,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Pointer<Void>,
+    Uint64,
+    Uint32,
+    Uint32,
+  )
+>()
+external int f3d_wgpu_image_write(
+  Pointer<F3dWgpu> gpu,
+  Pointer<F3dWgpuImage> image,
+  int mip,
+  int x,
+  int y,
+  int z,
+  int w,
+  int h,
+  int d,
+  int aspect,
+  Pointer<Void> data,
+  int size,
+  int bytesPerRow,
+  int rowsPerImage,
+);
+
+/// Reads a box of [image]'s level [mip], layer [layer], tightly packed,
+/// into [out], waiting for the GPU; one on success.
+@Native<
+  Int32 Function(
+    Pointer<F3dWgpu>,
+    Pointer<F3dWgpuImage>,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Pointer<Void>,
+  )
+>()
+external int f3d_wgpu_image_read(
+  Pointer<F3dWgpu> gpu,
+  Pointer<F3dWgpuImage> image,
+  int mip,
+  int layer,
+  int x,
+  int y,
+  int w,
+  int h,
+  int aspect,
+  int bytesPerTexel,
+  Pointer<Void> out,
+);
+
+/// The image's `id<MTLTexture>` on Metal, otherwise `nullptr`.
+@Native<Pointer<Void> Function(Pointer<F3dWgpuImage>)>(isLeaf: true)
+external Pointer<Void> f3d_wgpu_image_native_metal(Pointer<F3dWgpuImage> image);
+
+/// A sampler from [count] words; `nullptr` when wgpu refuses it.
+@Native<Pointer<Void> Function(Pointer<F3dWgpu>, Pointer<Uint32>, Uint32)>()
+external Pointer<Void> f3d_wgpu_sampler_create(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Uint32> words,
+  int count,
+);
+
+/// Releases a sampler; `nullptr` is ignored.
+@Native<Void Function(Pointer<Void>)>()
+external void f3d_wgpu_sampler_release(Pointer<Void> sampler);
+
+/// A shader module from NUL-terminated WGSL, or `nullptr` with wgpu's words
+/// in [error].
+@Native<
+  Pointer<Void> Function(
+    Pointer<F3dWgpu>,
+    Pointer<Uint8>,
+    Pointer<Uint8>,
+    Uint32,
+  )
+>()
+external Pointer<Void> f3d_wgpu_module_create(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Uint8> wgsl,
+  Pointer<Uint8> error,
+  int capacity,
+);
+
+/// Releases a module; `nullptr` is ignored.
+@Native<Void Function(Pointer<Void>)>()
+external void f3d_wgpu_module_release(Pointer<Void> module);
+
+/// A render pipeline from [count] words; `nullptr` with wgpu's words in
+/// [error].
+@Native<
+  Pointer<F3dWgpuPipeline> Function(
+    Pointer<F3dWgpu>,
+    Pointer<Void>,
+    Pointer<Uint8>,
+    Pointer<Void>,
+    Pointer<Uint8>,
+    Pointer<Uint32>,
+    Uint32,
+    Pointer<Uint8>,
+    Uint32,
+  )
+>()
+external Pointer<F3dWgpuPipeline> f3d_wgpu_pipeline_create(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Void> vertexModule,
+  Pointer<Uint8> vertexEntry,
+  Pointer<Void> fragmentModule,
+  Pointer<Uint8> fragmentEntry,
+  Pointer<Uint32> words,
+  int count,
+  Pointer<Uint8> error,
+  int capacity,
+);
+
+/// Releases a pipeline and its layouts; `nullptr` is ignored.
+@Native<Void Function(Pointer<F3dWgpuPipeline>)>()
+external void f3d_wgpu_pipeline_release(Pointer<F3dWgpuPipeline> pipeline);
+
+/// A bind group for [group] of [pipeline]'s layout; `nullptr` with the
+/// reason kept.
+@Native<
+  Pointer<Void> Function(
+    Pointer<F3dWgpuPipeline>,
+    Uint32,
+    Pointer<Uint32>,
+    Pointer<Pointer<Void>>,
+    Pointer<Uint64>,
+    Pointer<Uint64>,
+    Uint32,
+  )
+>()
+external Pointer<Void> f3d_wgpu_bind_group_create(
+  Pointer<F3dWgpuPipeline> pipeline,
+  int group,
+  Pointer<Uint32> bindings,
+  Pointer<Pointer<Void>> resources,
+  Pointer<Uint64> offsets,
+  Pointer<Uint64> sizes,
+  int count,
+);
+
+/// Releases a bind group; `nullptr` is ignored.
+@Native<Void Function(Pointer<Void>)>()
+external void f3d_wgpu_bind_group_release(Pointer<Void> group);
+
+/// A render pass into [views] from [count] words; `nullptr` with the reason
+/// kept.
+@Native<
+  Pointer<F3dWgpuRender> Function(
+    Pointer<F3dWgpu>,
+    Pointer<Uint32>,
+    Uint32,
+    Pointer<Pointer<Void>>,
+    Uint32,
+  )
+>()
+external Pointer<F3dWgpuRender> f3d_wgpu_render_begin(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Uint32> words,
+  int count,
+  Pointer<Pointer<Void>> views,
+  int viewCount,
+);
+
+/// Sets the pass's pipeline.
+@Native<Void Function(Pointer<F3dWgpuRender>, Pointer<F3dWgpuPipeline>)>(
+  isLeaf: true,
+)
+external void f3d_wgpu_render_pipeline(
+  Pointer<F3dWgpuRender> pass,
+  Pointer<F3dWgpuPipeline> pipeline,
+);
+
+/// Sets bind group [index] with its [count] dynamic offsets.
+@Native<
+  Void Function(
+    Pointer<F3dWgpuRender>,
+    Uint32,
+    Pointer<Void>,
+    Pointer<Uint32>,
+    Uint32,
+  )
+>(isLeaf: true)
+external void f3d_wgpu_render_bind_group(
+  Pointer<F3dWgpuRender> pass,
+  int index,
+  Pointer<Void> group,
+  Pointer<Uint32> dynamicOffsets,
+  int count,
+);
+
+/// Sets vertex buffer [slot]; a [size] of nought means to the end.
+@Native<
+  Void Function(
+    Pointer<F3dWgpuRender>,
+    Uint32,
+    Pointer<F3dWgpuBuffer>,
+    Uint64,
+    Uint64,
+  )
+>(isLeaf: true)
+external void f3d_wgpu_render_vertex_buffer(
+  Pointer<F3dWgpuRender> pass,
+  int slot,
+  Pointer<F3dWgpuBuffer> buffer,
+  int offset,
+  int size,
+);
+
+/// Sets the index buffer, of a `WGPUIndexFormat`.
+@Native<
+  Void Function(
+    Pointer<F3dWgpuRender>,
+    Pointer<F3dWgpuBuffer>,
+    Uint32,
+    Uint64,
+    Uint64,
+  )
+>(isLeaf: true)
+external void f3d_wgpu_render_index_buffer(
+  Pointer<F3dWgpuRender> pass,
+  Pointer<F3dWgpuBuffer> buffer,
+  int format,
+  int offset,
+  int size,
+);
+
+/// Sets the viewport.
+@Native<
+  Void Function(
+    Pointer<F3dWgpuRender>,
+    Float,
+    Float,
+    Float,
+    Float,
+    Float,
+    Float,
+  )
+>(isLeaf: true)
+external void f3d_wgpu_render_viewport(
+  Pointer<F3dWgpuRender> pass,
+  double x,
+  double y,
+  double w,
+  double h,
+  double minDepth,
+  double maxDepth,
+);
+
+/// Sets the scissor rectangle.
+@Native<Void Function(Pointer<F3dWgpuRender>, Uint32, Uint32, Uint32, Uint32)>(
+  isLeaf: true,
+)
+external void f3d_wgpu_render_scissor(
+  Pointer<F3dWgpuRender> pass,
+  int x,
+  int y,
+  int w,
+  int h,
+);
+
+/// Sets the stencil reference.
+@Native<Void Function(Pointer<F3dWgpuRender>, Uint32)>(isLeaf: true)
+external void f3d_wgpu_render_stencil_reference(
+  Pointer<F3dWgpuRender> pass,
+  int reference,
+);
+
+/// Sets the blend constant.
+@Native<Void Function(Pointer<F3dWgpuRender>, Double, Double, Double, Double)>(
+  isLeaf: true,
+)
+external void f3d_wgpu_render_blend_constant(
+  Pointer<F3dWgpuRender> pass,
+  double r,
+  double g,
+  double b,
+  double a,
+);
+
+/// Records a draw of the vertices in order.
+@Native<Void Function(Pointer<F3dWgpuRender>, Uint32, Uint32, Uint32, Uint32)>(
+  isLeaf: true,
+)
+external void f3d_wgpu_render_draw(
+  Pointer<F3dWgpuRender> pass,
+  int vertices,
+  int instances,
+  int firstVertex,
+  int firstInstance,
+);
+
+/// Records an indexed draw.
+@Native<
+  Void Function(Pointer<F3dWgpuRender>, Uint32, Uint32, Uint32, Int32, Uint32)
+>(isLeaf: true)
+external void f3d_wgpu_render_draw_indexed(
+  Pointer<F3dWgpuRender> pass,
+  int indices,
+  int instances,
+  int firstIndex,
+  int baseVertex,
+  int firstInstance,
+);
+
+/// Records an indirect draw, indexed when [indexed] is non-zero.
+@Native<
+  Void Function(Pointer<F3dWgpuRender>, Pointer<F3dWgpuBuffer>, Uint64, Int32)
+>(isLeaf: true)
+external void f3d_wgpu_render_draw_indirect(
+  Pointer<F3dWgpuRender> pass,
+  Pointer<F3dWgpuBuffer> buffer,
+  int offset,
+  int indexed,
+);
+
+/// Ends and submits the pass, and frees it; one when nothing in it failed
+/// validation.
+@Native<Int32 Function(Pointer<F3dWgpuRender>)>()
+external int f3d_wgpu_render_end(Pointer<F3dWgpuRender> pass);
+
+/// Starts recording copies.
+@Native<Pointer<F3dWgpuEncoder> Function(Pointer<F3dWgpu>)>()
+external Pointer<F3dWgpuEncoder> f3d_wgpu_encoder_begin(Pointer<F3dWgpu> gpu);
+
+/// Records a buffer-to-buffer copy.
+@Native<
+  Void Function(
+    Pointer<F3dWgpuEncoder>,
+    Pointer<F3dWgpuBuffer>,
+    Uint64,
+    Pointer<F3dWgpuBuffer>,
+    Uint64,
+    Uint64,
+  )
+>(isLeaf: true)
+external void f3d_wgpu_encoder_copy_buffer(
+  Pointer<F3dWgpuEncoder> encoder,
+  Pointer<F3dWgpuBuffer> from,
+  int fromOffset,
+  Pointer<F3dWgpuBuffer> to,
+  int toOffset,
+  int size,
+);
+
+/// Records a clear of a buffer's range to zeros.
+@Native<
+  Void Function(Pointer<F3dWgpuEncoder>, Pointer<F3dWgpuBuffer>, Uint64, Uint64)
+>(isLeaf: true)
+external void f3d_wgpu_encoder_clear_buffer(
+  Pointer<F3dWgpuEncoder> encoder,
+  Pointer<F3dWgpuBuffer> buffer,
+  int offset,
+  int size,
+);
+
+/// Records an image-to-image copy between two five-word locations.
+@Native<
+  Void Function(
+    Pointer<F3dWgpuEncoder>,
+    Pointer<F3dWgpuImage>,
+    Pointer<Uint32>,
+    Pointer<F3dWgpuImage>,
+    Pointer<Uint32>,
+    Uint32,
+    Uint32,
+    Uint32,
+  )
+>(isLeaf: true)
+external void f3d_wgpu_encoder_copy_image(
+  Pointer<F3dWgpuEncoder> encoder,
+  Pointer<F3dWgpuImage> from,
+  Pointer<Uint32> fromLocation,
+  Pointer<F3dWgpuImage> to,
+  Pointer<Uint32> toLocation,
+  int w,
+  int h,
+  int d,
+);
+
+/// Records a buffer-to-image copy.
+@Native<
+  Void Function(
+    Pointer<F3dWgpuEncoder>,
+    Pointer<F3dWgpuBuffer>,
+    Uint64,
+    Uint32,
+    Uint32,
+    Pointer<F3dWgpuImage>,
+    Pointer<Uint32>,
+    Uint32,
+    Uint32,
+    Uint32,
+  )
+>(isLeaf: true)
+external void f3d_wgpu_encoder_copy_buffer_to_image(
+  Pointer<F3dWgpuEncoder> encoder,
+  Pointer<F3dWgpuBuffer> from,
+  int offset,
+  int bytesPerRow,
+  int rowsPerImage,
+  Pointer<F3dWgpuImage> to,
+  Pointer<Uint32> location,
+  int w,
+  int h,
+  int d,
+);
+
+/// Records an image-to-buffer copy.
+@Native<
+  Void Function(
+    Pointer<F3dWgpuEncoder>,
+    Pointer<F3dWgpuImage>,
+    Pointer<Uint32>,
+    Pointer<F3dWgpuBuffer>,
+    Uint64,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+  )
+>(isLeaf: true)
+external void f3d_wgpu_encoder_copy_image_to_buffer(
+  Pointer<F3dWgpuEncoder> encoder,
+  Pointer<F3dWgpuImage> from,
+  Pointer<Uint32> location,
+  Pointer<F3dWgpuBuffer> to,
+  int offset,
+  int bytesPerRow,
+  int rowsPerImage,
+  int w,
+  int h,
+  int d,
+);
+
+/// Submits what was recorded and frees the encoder; one when nothing in it
+/// failed validation.
+@Native<Int32 Function(Pointer<F3dWgpuEncoder>)>()
+external int f3d_wgpu_encoder_submit(Pointer<F3dWgpuEncoder> encoder);

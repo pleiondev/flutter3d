@@ -1,5 +1,5 @@
 name: flutter3d_wgpu
-description: "The compute sidecar for flutter3d: a compute-only GraphicsDevice over wgpu-native through dart:ffi, so compute steps run on the GPU when the drawing device has none."
+description: "wgpu-native for flutter3d through dart:ffi: a compute sidecar for devices without compute, and a drawing device on Direct3D 12, Vulkan or Metal."
 version: 1.0.0-rc.2
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
@@ -51,3 +51,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # The contract suite every backend passes, compute checks among it.
   flutter3d_conformance: '>=1.0.0-rc.2 <1.1.0'
+  # The engine's stages in WGSL (`engine_shaders.dart`, plain Dart), which
+  # the drawing device's conformance run compiles: the same table the
+  # browser's WebGPU backend draws with. Tests only.
+  flutter3d_webgpu: '>=1.0.0-rc.2 <1.1.0'

@@ -5,6 +5,7 @@ library;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 import 'wgpu_adapter.dart';
+import 'wgsl_stages.dart';
 
 /// See `WgpuSidecar.open`: refused, saying why.
 Future<GraphicsDevice> openSidecar({
@@ -28,3 +29,20 @@ String? sidecarAdapterName(GraphicsDevice device) => null;
 
 /// See `WgpuSidecar.adapterInfo`.
 WgpuAdapterInfo? sidecarAdapterInfo(GraphicsDevice device) => null;
+
+/// See `WgpuDrawing.open`: refused, saying why.
+Future<GraphicsDevice> openDrawing({
+  required int width,
+  required int height,
+  required WgslStages stages,
+  WgpuBackend? backend,
+  bool fallbackAdapter = false,
+  DeviceRequest? request,
+}) async => throw const DeviceUnavailableException(
+  'there is no wgpu device in the browser: the browser draws through its '
+  'own WebGPU or WebGL2',
+  backend: 'wgpu',
+);
+
+/// See `WgpuDrawing.adapterInfo`.
+WgpuAdapterInfo? drawingAdapterInfo(GraphicsDevice device) => null;

@@ -32,9 +32,12 @@ import 'package:flutter3d_shaders/kernel.dart';
 
 import 'wgpu_adapter.dart';
 import 'wgpu_bindings.dart' as w;
+import 'wgpu_open.dart';
+
+export 'wgpu_open.dart' show wgpuPowerCode;
 
 /// How a refusal from the sidecar names it.
-const String wgpuBackendName = 'the wgpu sidecar';
+const String wgpuBackendName = wgpuLibraryName;
 
 final class _Buffer {
   _Buffer(this.pointer, this.length);
@@ -57,45 +60,6 @@ final class _Kernel {
   Pointer<w.F3dWgpuKernel> pointer;
 }
 
-/// The C side's number for [preference]: `F3D_WGPU_POWER_NONE`, the API's
-/// default, for [PowerPreference.none] and for null.
-int wgpuPowerCode(PowerPreference? preference) => switch (preference) {
-  PowerPreference.lowPower => w.wgpuPowerLow,
-  PowerPreference.highPerformance => w.wgpuPowerHigh,
-  _ => w.wgpuPowerNone,
-};
-
-/// The C side's number for [backend]; the platform's own order for null.
-int _backendCode(WgpuBackend? backend) => switch (backend) {
-  null => w.wgpuBackendDefault,
-  WgpuBackend.dx12 => w.wgpuBackendDx12,
-  WgpuBackend.vulkan => w.wgpuBackendVulkan,
-  WgpuBackend.metal => w.wgpuBackendMetal,
-  WgpuBackend.gl => w.wgpuBackendGl,
-  _ => throw ArgumentError.value(
-    backend,
-    'backend',
-    'the sidecar opens dx12, vulkan, metal or gl',
-  ),
-};
-
-/// The backend the C side reports for [code].
-WgpuBackend _backendOf(int code) => switch (code) {
-  w.wgpuBackendDx12 => WgpuBackend.dx12,
-  w.wgpuBackendVulkan => WgpuBackend.vulkan,
-  w.wgpuBackendMetal => WgpuBackend.metal,
-  w.wgpuBackendGl => WgpuBackend.gl,
-  _ => WgpuBackend.other,
-};
-
-/// What [openWgpuComputeDevice] tries on this platform when no backend is
-/// asked for, as `f3d_wgpu_open_on` does.
-String _platformOrder() => Platform.isWindows
-    ? 'dx12, then vulkan'
-    : Platform.isMacOS || Platform.isIOS
-    ? 'metal'
-    : 'vulkan, then gl';
-
 /// Opens the sidecar on [backend] (the platform's own, in order, when null)
 /// and on its software adapter when [fallbackAdapter], or throws
 /// [DeviceUnavailableException] saying why: no library in this build, a
@@ -104,63 +68,38 @@ String _platformOrder() => Platform.isWindows
 /// [request] reaches the adapter: its power preference (the API's default
 /// for none and for no request; before 1.0.0-rc.2 the sidecar asked for the
 /// discrete GPU whatever was wanted), `validation` as the instance's
-/// validation and debug flags, and `label` as the device's name.
+/// validation and debug flags, and `label` as the device's name. Since
+/// 1.0.0-rc.3 each backend of the platform's order that found no adapter is
+/// published as an `AdaptersPassedOver`.
 WgpuComputeDevice openWgpuComputeDevice({
   WgpuBackend? backend,
   bool fallbackAdapter = false,
   DeviceRequest? request,
 }) {
-  final int abi;
-  try {
-    abi = w.f3d_wgpu_abi_version();
-  } on ArgumentError catch (_, stack) {
-    Error.throwWithStackTrace(
-      const DeviceUnavailableException(
-        'there is no wgpu sidecar in this build: wgpu-native was not fetched '
-        'for this target, so compute runs on the device or the CPU',
-        backend: wgpuBackendName,
-      ),
-      stack,
-    );
-  }
-  if (abi != w.wgpuAbiVersion) {
-    throw DeviceUnavailableException(
-      'the sidecar library speaks ABI $abi and this build '
-      '${w.wgpuAbiVersion}',
-      backend: wgpuBackendName,
-    );
-  }
-  final label = request?.label;
-  final labelBytes = label == null
-      ? nullptr
-      : label.toNativeUtf8().cast<Uint8>();
-  final Pointer<w.F3dWgpu> gpu;
-  try {
-    gpu = w.f3d_wgpu_open_with(
-      _backendCode(backend),
-      fallbackAdapter ? 1 : 0,
-      wgpuPowerCode(request?.powerPreference),
-      (request?.validation ?? false) ? 1 : 0,
-      labelBytes,
-    );
-  } finally {
-    if (labelBytes != nullptr) calloc.free(labelBytes);
-  }
-  if (gpu == nullptr) {
-    throw DeviceUnavailableException(
-      'wgpu-native found no '
-      '${fallbackAdapter ? 'software ' : ''}adapter on '
-      '${backend?.name ?? _platformOrder()} on this machine',
-      backend: wgpuBackendName,
-    );
-  }
-  return WgpuComputeDevice._(gpu);
+  final passedOver = <BackendPassedOver>[];
+  final gpu = openWgpuNative(
+    backend: backend,
+    fallbackAdapter: fallbackAdapter,
+    request: request,
+    passedOver: passedOver,
+  );
+  return WgpuComputeDevice._(gpu, passedOver);
 }
 
 /// The sidecar: compute only, over wgpu-native.
 final class WgpuComputeDevice extends GraphicsDevice
     with SynchronousBufferReadback {
-  WgpuComputeDevice._(this._gpu);
+  WgpuComputeDevice._(this._gpu, List<BackendPassedOver> passedOver)
+    : _passedOver = List<BackendPassedOver>.unmodifiable(passedOver);
+
+  final List<BackendPassedOver> _passedOver;
+
+  /// The backends of the platform's order that found no adapter before
+  /// this one, since 1.0.0-rc.3.
+  @override
+  late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
+    if (_passedOver.isNotEmpty) AdaptersPassedOver(_passedOver),
+  ];
 
   Pointer<w.F3dWgpu> _gpu;
 
@@ -186,11 +125,7 @@ final class WgpuComputeDevice extends GraphicsDevice
 
   /// The adapter: its name, the backend the sidecar opened it on, and
   /// whether it is a software one.
-  WgpuAdapterInfo get adapterInfo => WgpuAdapterInfo(
-    name: adapterName,
-    backend: _backendOf(w.f3d_wgpu_adapter_backend(_live)),
-    isFallback: w.f3d_wgpu_adapter_is_fallback(_live) != 0,
-  );
+  WgpuAdapterInfo get adapterInfo => wgpuAdapterInfoOf(_live);
 
   /// The last error wgpu reported and nobody took, or empty.
   String _takeError() => _text(

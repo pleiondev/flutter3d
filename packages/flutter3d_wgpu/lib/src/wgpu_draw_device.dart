@@ -1,0 +1,1922 @@
+/// The wgpu device that draws: a [GraphicsDevice] over wgpu-native, on
+/// Direct3D 12, Vulkan or Metal — since 1.0.0-rc.3.
+///
+/// **The browser's WebGPU, natively.** wgpu-native implements webgpu.h, the
+/// C face of the API `flutter3d_webgpu` drives through JavaScript, so this
+/// device keeps that backend's shape: rasteriser state is accumulated and a
+/// pipeline looked up at the draw, a uniform block lands in a frame arena
+/// and rides on its bind group as a dynamic offset, a `sampler2D` is two
+/// bindings, and the stages are the same WGSL with the same reflection
+/// (`wgsl_stages.dart`). What differs is underneath: the calls cross
+/// `dart:ffi` into `csrc/f3d_wgpu_draw.c`, and the frame is shown by copy
+/// (`readback`) rather than by a canvas.
+///
+/// **Where it is for.** A desktop with no Impeller — Linux, where Flutter
+/// GPU is off — draws through it on Vulkan instead of the software
+/// rasteriser; a Windows build gets Direct3D 12. It does not compute: a
+/// frame's compute steps go to the sidecar or the CPU as on every device
+/// without `DeviceFeature.compute`.
+///
+/// **One sample, for now.** Multisampling, storage in render stages,
+/// indirect draws, queries and render bundles are refused by name, as the
+/// base class does for a device without them; each is a feature a later
+/// release can list.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:ffi/ffi.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show LinearColor, UnsupportedCapabilityException;
+import 'package:flutter3d_hardware/backend.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_shaders/backend.dart'
+    show stageBindings, uniformBlocks;
+
+import 'wgpu_adapter.dart';
+import 'wgpu_bindings.dart' as w;
+import 'wgpu_draw_bindings.dart' as d;
+import 'wgpu_formats.dart';
+import 'wgpu_open.dart';
+import 'wgsl_stages.dart';
+
+part 'wgpu_draw_pass.dart';
+
+/// How a refusal from the drawing device names it.
+const String wgpuDrawingBackendName = 'wgpu';
+
+/// A texture: wgpu's image, what it was made as, and its views.
+final class _Image {
+  _Image(this.pointer, this.descriptor, this.wgpuFormat);
+
+  Pointer<d.F3dWgpuImage> pointer;
+  final TextureDescriptor descriptor;
+  final int wgpuFormat;
+
+  /// The whole texture as a binding samples it, made on first need.
+  Pointer<Void> sampled = nullptr;
+
+  /// One level of one layer as an attachment, by `level << 16 | layer`.
+  final Map<int, Pointer<Void>> attachments = <int, Pointer<Void>>{};
+
+  bool get isDepth => descriptor.format.isDepthOrStencil;
+
+  bool get hasStencil =>
+      descriptor.format == TextureFormat.s8UInt ||
+      descriptor.format == TextureFormat.d24UnormS8Uint ||
+      descriptor.format == TextureFormat.d32FloatS8UInt;
+
+  bool get hasDepth => isDepth && descriptor.format != TextureFormat.s8UInt;
+}
+
+/// A buffer: wgpu's, and the bytes it was asked for.
+final class _Buffer {
+  _Buffer(this.pointer, this.length);
+
+  Pointer<w.F3dWgpuBuffer> pointer;
+  final int length;
+}
+
+/// One stage of a library: its reflection, and its module once compiled.
+final class _Stage {
+  _Stage(this.name, this.stage, {required this.isVertex});
+
+  final String name;
+  final WgslStage stage;
+  final bool isVertex;
+  Pointer<Void> module = nullptr;
+
+  /// Why the module would not compile, once it was tried and failed.
+  String? refusal;
+
+  WgslBlock? blockNamed(String name) {
+    for (final block in stage.blocks) {
+      if (block.name == name) return block;
+    }
+    return null;
+  }
+
+  WgslSampler? samplerNamed(String name) {
+    for (final sampler in stage.samplers) {
+      if (sampler.name == name) return sampler;
+    }
+    return null;
+  }
+}
+
+/// One binding of a group, in binding order, and which stages see it.
+final class _Bound {
+  const _Bound.block(this.block, this.visibility, {required this.bindable})
+    : sampler = null;
+
+  const _Bound.sampler(this.sampler, this.visibility, {required this.bindable})
+    : block = null;
+
+  final WgslBlock? block;
+  final WgslSampler? sampler;
+  final int visibility;
+  final bool bindable;
+}
+
+/// One vertex buffer slot of a pipeline.
+final class _VertexBuffer {
+  const _VertexBuffer(this.stride, this.stepMode, this.attributes);
+
+  final int stride;
+  final VertexStepMode stepMode;
+
+  /// Each attribute as (format, offset, location).
+  final List<(VertexFormat, int, int)> attributes;
+}
+
+/// What a [PipelineHandle] carries: two stages, the vertex layout, the
+/// bindings by name and by group, and the native pipelines built for it, one
+/// a draw state.
+final class _Pipeline {
+  _Pipeline({
+    required this.name,
+    required this.vertex,
+    required this.fragment,
+    required this.buffers,
+    required this.blocks,
+    required this.samplers,
+    required this.groups,
+    required this.fragmentOutputs,
+  });
+
+  final String name;
+  final _Stage vertex;
+  final _Stage fragment;
+  final List<_VertexBuffer> buffers;
+  final Map<String, WgslBlock> blocks;
+  final Map<String, WgslSampler> samplers;
+
+  /// Each group's bindings, blocks then samplers, each in binding order.
+  final List<List<_Bound>> groups;
+
+  /// The colour locations the fragment stage writes, or null for all.
+  final Set<int>? fragmentOutputs;
+
+  /// Built pipelines, by the draw state's signature.
+  final Map<String, Pointer<d.F3dWgpuPipeline>> built =
+      <String, Pointer<d.F3dWgpuPipeline>>{};
+}
+
+/// Opens the drawing device on [backend] (the platform's own, in order, when
+/// null), compiling [stages] as its library — the engine's WGSL, which
+/// `flutter3d_webgpu/engine_shaders.dart` holds — or throws
+/// [DeviceUnavailableException] saying why.
+WgpuDevice openWgpuDevice({
+  required int width,
+  required int height,
+  WgslStages stages = const WgslStages(),
+  WgpuBackend? backend,
+  bool fallbackAdapter = false,
+  DeviceRequest? request,
+}) {
+  final passedOver = <BackendPassedOver>[];
+  final gpu = openWgpuNative(
+    backend: backend,
+    fallbackAdapter: fallbackAdapter,
+    request: request,
+    passedOver: passedOver,
+  );
+  return WgpuDevice._(gpu, stages, width, height, passedOver);
+}
+
+/// What the drawing device offers beyond the HAL: the adapter it opened on,
+/// and the `MTLTexture` under a texture where the backend is Metal.
+final class WgpuDeviceExtension extends DeviceExtension {
+  const WgpuDeviceExtension._(this._device);
+
+  final WgpuDevice _device;
+
+  @override
+  String get name => 'wgpu.device';
+
+  /// The adapter: its name, its backend, whether it is a software one.
+  WgpuAdapterInfo get adapter => _device.adapterInfo;
+
+  /// [texture]'s `id<MTLTexture>` as a [NativeHandle] on Metal; null
+  /// elsewhere. Not an export: nothing imports it back yet.
+  NativeHandle? metalTextureOf(TextureHandle texture) {
+    final image = texture.backend;
+    if (image is! _Image) return null;
+    final address = d.f3d_wgpu_image_native_metal(image.pointer);
+    return address == nullptr
+        ? null
+        : NativeHandle(NativeHandleKind.metalTexture, address.address);
+  }
+}
+
+/// The wgpu device that draws; see the library comment.
+final class WgpuDevice extends GraphicsDevice {
+  WgpuDevice._(
+    this._gpu,
+    WgslStages stages,
+    this.width,
+    this.height,
+    List<BackendPassedOver> passedOver,
+  ) : _passedOver = List<BackendPassedOver>.unmodifiable(passedOver) {
+    _library = _WgpuLibrary(this, stages, engine: true);
+  }
+
+  Pointer<w.F3dWgpu> _gpu;
+
+  /// The size the device was opened at: the size a frame is drawn at when
+  /// a caller asks for no other.
+  final int width;
+
+  /// See [width].
+  final int height;
+
+  final List<BackendPassedOver> _passedOver;
+
+  late final _WgpuLibrary _library;
+
+  Pointer<w.F3dWgpu> get _live {
+    if (_gpu == nullptr) {
+      throw StateError('$wgpuDrawingBackendName was disposed');
+    }
+    return _gpu;
+  }
+
+  @override
+  String get backendName => wgpuDrawingBackendName;
+
+  @override
+  BackendId get backendId => BackendId.wgpu;
+
+  /// The adapter wgpu opened, as it names itself, with its backend.
+  WgpuAdapterInfo get adapterInfo => wgpuAdapterInfoOf(_live);
+
+  @override
+  late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
+    WgpuDeviceExtension._(this),
+    if (_passedOver.isNotEmpty) AdaptersPassedOver(_passedOver),
+  ];
+
+  bool _has(int feature) => d.f3d_wgpu_has_feature(_live, feature) != 0;
+
+  // The protected refusals, for the passes in `wgpu_draw_pass.dart`.
+  UnsupportedCapabilityException _refuse(
+    DeviceFeature feature, {
+    String? reason,
+  }) => refuse(feature, reason: reason);
+
+  DeviceResourceException _refuseResource(String operation, String reason) =>
+      refuseResource(operation, reason);
+
+  // ------------------------------------------------------------ what it is
+
+  @override
+  late final DeviceFeatures features = DeviceFeatures(<DeviceFeature>[
+    DeviceFeature.manualMipmaps,
+    DeviceFeature.cubeTextures,
+    DeviceFeature.renderToMipLevel,
+    DeviceFeature.stencil,
+    DeviceFeature.independentBlend,
+    DeviceFeature.textureArrays,
+    DeviceFeature.texture3D,
+    DeviceFeature.renderToArrayLayer,
+    DeviceFeature.textureWrites,
+    DeviceFeature.textureCopy,
+    DeviceFeature.nonIndexedDraw,
+    DeviceFeature.depthBias,
+    DeviceFeature.depthBiasClamp,
+    DeviceFeature.colorWriteMask,
+    DeviceFeature.minMaxBlend,
+    DeviceFeature.samplerCompare,
+    DeviceFeature.samplerLodClamp,
+    DeviceFeature.blendConstant,
+    DeviceFeature.primitiveStrips,
+    DeviceFeature.pointPrimitives,
+    DeviceFeature.indexUint32,
+    DeviceFeature.fractionalViewport,
+    DeviceFeature.exactIntegerClear,
+    DeviceFeature.baseVertexBaseInstance,
+    DeviceFeature.float32Renderable,
+    DeviceFeature.uniformBytes,
+    DeviceFeature.multiDraw,
+    DeviceFeature.buffers,
+    DeviceFeature.bufferCopy,
+    DeviceFeature.bufferTextureCopy,
+    DeviceFeature.uniformBuffers,
+    if (_has(WgpuFeature.float32Filterable)) DeviceFeature.float32Filterable,
+    if (_has(WgpuFeature.float32Blendable)) DeviceFeature.float32Blendable,
+    if (_has(WgpuFeature.rg11b10UfloatRenderable))
+      DeviceFeature.rg11b10Renderable,
+    if (_has(WgpuFeature.textureCompressionBC))
+      DeviceFeature.textureCompressionBC,
+    if (_has(WgpuFeature.textureCompressionETC2))
+      DeviceFeature.textureCompressionETC2,
+    if (_has(WgpuFeature.textureCompressionASTC))
+      DeviceFeature.textureCompressionASTC,
+    if (_has(WgpuFeature.depthClipControl)) DeviceFeature.depthClamp,
+  ]);
+
+  @override
+  late final DeviceLimits limits = () {
+    final out = calloc<Uint64>(32);
+    try {
+      final n = d.f3d_wgpu_limits(_live, out, 32);
+      int at(int i, int fallback) => i < n ? out[i] : fallback;
+      return DeviceLimits(
+        maxTextureDimension1D: at(0, 8192),
+        maxTextureDimension2D: at(1, 8192),
+        maxTextureDimension3D: at(2, 2048),
+        maxTextureArrayLayers: at(3, 256),
+        maxBindGroups: at(4, 4),
+        maxSampledTexturesPerShaderStage: at(5, 16),
+        maxSamplersPerShaderStage: at(6, 16),
+        maxStorageBuffersPerShaderStage: at(7, 8),
+        maxStorageTexturesPerShaderStage: at(8, 4),
+        maxUniformBuffersPerShaderStage: at(9, 12),
+        maxUniformBufferBindingSize: at(10, 65536),
+        maxStorageBufferBindingSize: at(11, 134217728),
+        maxBufferSize: at(12, 268435456),
+        minUniformBufferOffsetAlignment: at(13, 256),
+        minStorageBufferOffsetAlignment: at(14, 256),
+        maxVertexBuffers: at(15, 8),
+        maxVertexAttributes: at(16, 16),
+        maxVertexBufferArrayStride: at(17, 2048),
+        maxInterStageShaderVariables: at(18, 16),
+        maxColorAttachments: math.min(at(19, 8), 8),
+        maxColorAttachmentBytesPerSample: at(20, 32),
+        // One sample: no multisampled target is made here yet.
+        maxSampleCount: 1,
+        // No compute on this device: the sidecar computes.
+        maxComputeWorkgroupStorageSize: 0,
+        maxComputeInvocationsPerWorkgroup: 0,
+        maxComputeWorkgroupSizeX: 0,
+        maxComputeWorkgroupSizeY: 0,
+        maxComputeWorkgroupSizeZ: 0,
+        maxComputeWorkgroupsPerDimension: 0,
+      );
+    } finally {
+      calloc.free(out);
+    }
+  }();
+
+  @override
+  TextureFormatSupport textureFormatSupport(TextureFormat format) =>
+      wgpuTextureFormatSupport(format, has: _has);
+
+  @override
+  TextureFormat get defaultColorFormat => TextureFormat.r8g8b8a8UNormInt;
+
+  @override
+  TextureFormat get defaultDepthStencilFormat => TextureFormat.d24UnormS8Uint;
+
+  @override
+  TextureFormat get hdrColorFormat => TextureFormat.r16g16b16a16Float;
+
+  @override
+  FramebufferOrigin get framebufferOrigin => FramebufferOrigin.topLeft;
+
+  @override
+  DepthRange get depthRange => DepthRange.zeroToOne;
+
+  @override
+  int get preferredSampleCount => 1;
+
+  @override
+  ShaderLibrary get shaders => _library;
+
+  // ---------------------------------------------------------------- errors
+
+  final StreamController<DeviceError> _errors =
+      StreamController<DeviceError>.broadcast();
+
+  /// What wgpu refused after the call: a pass or a copy that did not
+  /// validate, and anything its uncaptured callback kept, each a
+  /// [DeviceErrorKind.validation] with wgpu's words.
+  @override
+  Stream<DeviceError> get errors => _errors.stream;
+
+  String _takeError() {
+    final out = calloc<Uint8>(1024);
+    try {
+      final n = w.f3d_wgpu_take_error(_live, out, 1024);
+      return utf8.decode(
+        out.asTypedList(n < 1023 ? n : 1023),
+        allowMalformed: true,
+      );
+    } finally {
+      calloc.free(out);
+    }
+  }
+
+  void _report(String operation, [String? message]) {
+    final words = message ?? _takeError();
+    if (words.isEmpty) return;
+    final error = DeviceError(
+      kind: DeviceErrorKind.validation,
+      operation: operation,
+      message: words,
+      exception: refuseResource(operation, words),
+    );
+    if (!_errors.isClosed) _errors.add(error);
+  }
+
+  void _hearError() {
+    if (_gpu == nullptr) return;
+    _report('a call outside the device\'s scopes');
+  }
+
+  @override
+  void beginFrame() {
+    _hearLoss();
+    _hearError();
+    _uniforms.reset();
+    _vertices.reset();
+    _indices.reset();
+  }
+
+  @override
+  void endFrame() {
+    _hearLoss();
+    _hearError();
+  }
+
+  @override
+  void onFrameComplete(void Function() whenDone) {
+    // Every submit has been waited on by the next readback; a frame is done
+    // once the queue is idle, which the poll here waits for.
+    if (_gpu != nullptr) w.f3d_wgpu_finish(_gpu);
+    whenDone();
+  }
+
+  // ------------------------------------------------------------------ loss
+
+  final StreamController<DeviceLoss> _lost =
+      StreamController<DeviceLoss>.broadcast();
+
+  bool _lostTold = false;
+
+  @override
+  Stream<DeviceLoss> get lost => _lost.stream;
+
+  @override
+  bool get isLost => _gpu == nullptr || _lostTold;
+
+  void _hearLoss() {
+    if (_gpu == nullptr || _lostTold) return;
+    final out = calloc<Uint8>(512);
+    try {
+      if (w.f3d_wgpu_lost(_gpu, out, 512) == 0) return;
+      _lostTold = true;
+      final message = out.cast<Utf8>().toDartString();
+      _lost.add(
+        DeviceLoss(
+          reason: DeviceLossReason.unknown,
+          message: message.isEmpty ? 'wgpu lost the device' : message,
+        ),
+      );
+    } finally {
+      calloc.free(out);
+    }
+  }
+
+  // --------------------------------------------------------------- arenas
+
+  late final _Arena _uniforms = _Arena(this, d.wgpuUseUniform, 256);
+  late final _Arena _vertices = _Arena(this, d.wgpuUseVertex, 4);
+  late final _Arena _indices = _Arena(this, d.wgpuUseIndex, 4);
+
+  /// A buffer of zeros an unbound uniform block reads.
+  late final _Buffer _zeros = _makeBuffer(65536, d.wgpuUseUniform);
+
+  _Buffer _makeBuffer(int length, int usage) {
+    final pointer = d.f3d_wgpu_buffer_create_for(_live, length, usage);
+    if (pointer == nullptr) {
+      throw refuseResource('buffer', 'wgpu made no buffer of $length bytes');
+    }
+    final buffer = _Buffer(pointer, length);
+    _buffers.add(buffer);
+    return buffer;
+  }
+
+  void _write(_Buffer buffer, int offset, ByteData bytes) {
+    final n = bytes.lengthInBytes;
+    if (n == 0) return;
+    final staged = calloc<Uint8>(n);
+    try {
+      staged
+          .asTypedList(n)
+          .setAll(0, bytes.buffer.asUint8List(bytes.offsetInBytes, n));
+      w.f3d_wgpu_buffer_write(_live, buffer.pointer, offset, staged.cast(), n);
+    } finally {
+      calloc.free(staged);
+    }
+  }
+
+  // ------------------------------------------------------------- textures
+
+  final Set<_Image> _images = <_Image>{};
+  final Set<_Buffer> _buffers = <_Buffer>{};
+
+  int _usageOf(TextureDescriptor descriptor) {
+    final u = descriptor.usage;
+    final transient = descriptor.storageMode == StorageMode.deviceTransient;
+    return (u.contains(TextureUsage.sampled) && !transient
+            ? WgpuTextureUsage.textureBinding
+            : 0) |
+        (u.contains(TextureUsage.renderTarget)
+            ? WgpuTextureUsage.renderAttachment
+            : 0) |
+        (u.contains(TextureUsage.storage)
+            ? WgpuTextureUsage.storageBinding
+            : 0) |
+        (transient ? 0 : WgpuTextureUsage.copySrc | WgpuTextureUsage.copyDst);
+  }
+
+  TextureHandle _allocate(TextureDescriptor descriptor, String call) {
+    final format = wgpuTextureFormat(descriptor.format);
+    final support = textureFormatSupport(descriptor.format);
+    if (format == null || !support.sampled) {
+      throw refuseResource(
+        call,
+        'this device has no ${descriptor.format.name} texture',
+      );
+    }
+    if (descriptor.sampleCount > 1) {
+      throw refuse(
+        DeviceFeature.offscreenMultisample,
+        reason: 'the wgpu device draws one sample',
+      );
+    }
+    if (descriptor.usage.contains(TextureUsage.renderTarget) &&
+        !support.renderable &&
+        !support.depthStencil) {
+      throw refuseResource(
+        call,
+        '${descriptor.format.name} is not renderable on this device',
+      );
+    }
+    if (descriptor.usage.contains(TextureUsage.storage)) {
+      throw refuse(
+        DeviceFeature.storageTextures,
+        reason: 'the wgpu device has no storage textures yet',
+      );
+    }
+    final maxDimension = switch (descriptor.dimension) {
+      TextureDimension.d1 => limits.maxTextureDimension1D,
+      TextureDimension.d3 => limits.maxTextureDimension3D,
+      _ => limits.maxTextureDimension2D,
+    };
+    if (descriptor.width < 1 ||
+        descriptor.height < 1 ||
+        descriptor.width > maxDimension ||
+        descriptor.height > maxDimension) {
+      throw ArgumentError.value(
+        '${descriptor.width}x${descriptor.height}',
+        'descriptor',
+        'is outside 1..$maxDimension texels a side',
+      );
+    }
+    final pointer = d.f3d_wgpu_image_create(
+      _live,
+      wgpuTextureDimension(descriptor.dimension),
+      format,
+      _usageOf(descriptor),
+      descriptor.width,
+      descriptor.height,
+      descriptor.depthOrArrayLayers,
+      descriptor.mipLevelCount,
+      1,
+    );
+    if (pointer == nullptr) {
+      throw refuseResource(call, _takeError());
+    }
+    final image = _Image(pointer, descriptor, format);
+    _images.add(image);
+    return wrapTexture(
+      backend: image,
+      width: descriptor.width,
+      height: descriptor.height,
+      format: descriptor.format,
+      dimension: descriptor.dimension,
+      depthOrArrayLayers: descriptor.depthOrArrayLayers,
+      mipLevelCount: descriptor.mipLevelCount,
+      storageMode: descriptor.storageMode,
+      usage: descriptor.usage,
+      owner: this,
+    );
+  }
+
+  @override
+  TextureHandle createTexture(TextureDescriptor descriptor) {
+    if (descriptor is! RenderTargetDescriptor) {
+      features.require(DeviceFeature.textureWrites, backend: backendName);
+      final shape = switch (descriptor.dimension) {
+        TextureDimension.d2Array => DeviceFeature.textureArrays,
+        TextureDimension.d3 => DeviceFeature.texture3D,
+        TextureDimension.cube => DeviceFeature.cubeTextures,
+        TextureDimension.cubeArray => DeviceFeature.cubeArrayTextures,
+        TextureDimension.d1 => DeviceFeature.texture1D,
+        _ => null,
+      };
+      if (shape != null) features.require(shape, backend: backendName);
+    }
+    descriptor.checkFeatures(features, backend: backendName);
+    return _allocate(descriptor, 'createTexture');
+  }
+
+  @override
+  void releaseTexture(TextureHandle texture) {
+    final image = texture.backend;
+    if (image is! _Image || !_images.remove(image)) return;
+    _freeImage(image);
+  }
+
+  void _freeImage(_Image image) {
+    // A bind group naming one of its views is no good to anybody now.
+    _dropBindGroups();
+    if (image.sampled != nullptr) d.f3d_wgpu_view_release(image.sampled);
+    for (final view in image.attachments.values) {
+      d.f3d_wgpu_view_release(view);
+    }
+    image.attachments.clear();
+    d.f3d_wgpu_image_release(image.pointer);
+    image.pointer = nullptr;
+  }
+
+  /// The whole of [image] as a binding samples it.
+  Pointer<Void> _sampledView(_Image image) {
+    if (image.sampled != nullptr) return image.sampled;
+    final descriptor = image.descriptor;
+    final view = d.f3d_wgpu_image_view(
+      image.pointer,
+      wgpuViewDimension(descriptor.dimension),
+      image.hasDepth ? WgpuAspect.depthOnly : WgpuAspect.all,
+      0,
+      descriptor.mipLevelCount,
+      0,
+      descriptor.dimension == TextureDimension.d3
+          ? 1
+          : descriptor.depthOrArrayLayers,
+    );
+    if (view == nullptr) throw refuseResource('a view', _takeError());
+    return image.sampled = view;
+  }
+
+  /// One level of one layer of [image], drawn into.
+  Pointer<Void> _attachmentView(_Image image, int level, int layer) {
+    final key = level << 16 | layer;
+    final kept = image.attachments[key];
+    if (kept != null) return kept;
+    final view = d.f3d_wgpu_image_view(
+      image.pointer,
+      WgpuViewDimension.d2,
+      WgpuAspect.all,
+      level,
+      1,
+      layer,
+      1,
+    );
+    if (view == nullptr) throw refuseResource('an attachment', _takeError());
+    return image.attachments[key] = view;
+  }
+
+  /// Bytes a row of [width] texels of [format] takes, and how many rows a
+  /// [height]-texel image is, in blocks for a compressed format.
+  static (int, int) _rows(TextureFormat format, int width, int height) {
+    if (format.isCompressed) {
+      final block = format.blockLayout;
+      final wide = (width + block.blockWidth - 1) ~/ block.blockWidth;
+      final high = (height + block.blockHeight - 1) ~/ block.blockHeight;
+      return (wide * block.bytesPerBlock, high);
+    }
+    return (width * format.bytesPerTexel, height);
+  }
+
+  bool _upload(
+    _Image image,
+    ByteData bytes, {
+    required int level,
+    required int x,
+    required int y,
+    required int z,
+    required int width,
+    required int height,
+    int layers = 1,
+    int? bytesPerRow,
+  }) {
+    final format = image.descriptor.format;
+    final (row, rows) = _rows(format, width, height);
+    final stride = bytesPerRow ?? row;
+    final n = bytes.lengthInBytes;
+    final staged = calloc<Uint8>(n < 1 ? 1 : n);
+    try {
+      staged
+          .asTypedList(n)
+          .setAll(0, bytes.buffer.asUint8List(bytes.offsetInBytes, n));
+      return d.f3d_wgpu_image_write(
+            _live,
+            image.pointer,
+            level,
+            x,
+            y,
+            z,
+            width,
+            height,
+            layers,
+            image.hasDepth && image.hasStencil
+                ? WgpuAspect.depthOnly
+                : WgpuAspect.all,
+            staged.cast(),
+            n,
+            stride,
+            rows,
+          ) !=
+          0;
+    } finally {
+      calloc.free(staged);
+    }
+  }
+
+  @override
+  TextureHandle createTextureFromPixels({
+    required int width,
+    required int height,
+    required TextureFormat format,
+    required ByteData pixels,
+    List<ByteData>? mipLevels,
+  }) {
+    final levels = <ByteData>[pixels, ...?mipLevels];
+    for (var level = 0; level < levels.length; level++) {
+      final w = math.max(1, width >> level);
+      final h = math.max(1, height >> level);
+      final (row, rows) = _rows(format, w, h);
+      if (levels[level].lengthInBytes != row * rows) {
+        throw refuseResource(
+          'createTextureFromPixels',
+          '${levels[level].lengthInBytes} bytes are not level $level of a '
+              '${width}x$height ${format.name} texture (${row * rows})',
+        );
+      }
+    }
+    final handle = _allocate(
+      TextureDescriptor(
+        width: width,
+        height: height,
+        format: format,
+        mipLevelCount: levels.length,
+        usage:
+            TextureUsage.sampled |
+            TextureUsage.copySource |
+            TextureUsage.copyDestination,
+      ),
+      'createTextureFromPixels',
+    );
+    final image = handle.backend as _Image;
+    for (var level = 0; level < levels.length; level++) {
+      _upload(
+        image,
+        levels[level],
+        level: level,
+        x: 0,
+        y: 0,
+        z: 0,
+        width: math.max(1, width >> level),
+        height: math.max(1, height >> level),
+      );
+    }
+    return handle;
+  }
+
+  @override
+  TextureHandle createCubeTextureFromPixels({
+    required int size,
+    required TextureFormat format,
+    required List<ByteData> faces,
+    List<List<ByteData>>? mipLevels,
+  }) {
+    if (faces.length != 6) {
+      throw refuseResource(
+        'createCubeTextureFromPixels',
+        'a cube has six faces, and ${faces.length} were given',
+      );
+    }
+    final levels = <List<ByteData>>[faces, ...?mipLevels];
+    for (var level = 0; level < levels.length; level++) {
+      final s = math.max(1, size >> level);
+      final (row, rows) = _rows(format, s, s);
+      if (levels[level].length != 6 ||
+          levels[level].any((ByteData f) => f.lengthInBytes != row * rows)) {
+        throw refuseResource(
+          'createCubeTextureFromPixels',
+          'level $level is not six ${s}x$s ${format.name} faces',
+        );
+      }
+    }
+    final handle = _allocate(
+      TextureDescriptor(
+        width: size,
+        height: size,
+        format: format,
+        dimension: TextureDimension.cube,
+        depthOrArrayLayers: 6,
+        mipLevelCount: levels.length,
+        usage:
+            TextureUsage.sampled |
+            TextureUsage.copySource |
+            TextureUsage.copyDestination,
+      ),
+      'createCubeTextureFromPixels',
+    );
+    final image = handle.backend as _Image;
+    for (var level = 0; level < levels.length; level++) {
+      final s = math.max(1, size >> level);
+      for (var face = 0; face < 6; face++) {
+        _upload(
+          image,
+          levels[level][face],
+          level: level,
+          x: 0,
+          y: 0,
+          z: face,
+          width: s,
+          height: s,
+        );
+      }
+    }
+    return handle;
+  }
+
+  @override
+  TextureHandle createCubeRenderTarget({
+    required int size,
+    required TextureFormat format,
+    int mipLevels = 1,
+  }) {
+    final maxLevels = (math.log(size) / math.ln2).floor() + 1;
+    return _allocate(
+      TextureDescriptor(
+        width: size,
+        height: size,
+        format: format,
+        dimension: TextureDimension.cube,
+        depthOrArrayLayers: 6,
+        mipLevelCount: math.min(mipLevels, maxLevels),
+        usage:
+            TextureUsage.sampled |
+            TextureUsage.renderTarget |
+            TextureUsage.copySource |
+            TextureUsage.copyDestination,
+      ),
+      'createCubeRenderTarget',
+    );
+  }
+
+  @override
+  Future<void> overwriteTexture(
+    TextureHandle target,
+    ByteData rgba, {
+    ScreenRect? region,
+    int mipLevel = 0,
+  }) async {
+    debugCheckLive(target, 'overwriteTexture');
+    if (!readbackFormats.contains(target.format)) {
+      throw refuseResource(
+        'overwriteTexture',
+        'TextureFormat.${target.format.name} is not one of readbackFormats',
+      );
+    }
+    if (mipLevel != 0) {
+      throw refuseResource(
+        'overwriteTexture',
+        'mip level $mipLevel is refused; only the base level (0) may be '
+            'overwritten',
+      );
+    }
+    final rect = region ?? ScreenRect.of(target);
+    if (rect.x < 0 ||
+        rect.y < 0 ||
+        rect.x + rect.width > target.width ||
+        rect.y + rect.height > target.height) {
+      throw ArgumentError(
+        'overwriteTexture: $rect does not fit inside a '
+        '${target.width}x${target.height} texture',
+      );
+    }
+    if (rgba.lengthInBytes != rect.width * rect.height * 4) {
+      throw ArgumentError(
+        'overwriteTexture: ${rgba.lengthInBytes} bytes does not match '
+        '${rect.width}x${rect.height} RGBA8',
+      );
+    }
+    final bytes = target.format == TextureFormat.b8g8r8a8UNormInt
+        ? _swapRedBlue(rgba)
+        : rgba;
+    _upload(
+      target.backend as _Image,
+      bytes,
+      level: 0,
+      x: rect.x,
+      y: rect.y,
+      z: 0,
+      width: rect.width,
+      height: rect.height,
+    );
+  }
+
+  @override
+  void writeTexture(
+    TextureHandle target,
+    ByteData data, {
+    TextureRegion? region,
+    int mipLevel = 0,
+    int? bytesPerRow,
+  }) {
+    features.require(DeviceFeature.textureWrites, backend: backendName);
+    debugCheckLive(target, 'writeTexture');
+    final image = target.backend as _Image;
+    final w = math.max(1, target.width >> mipLevel);
+    final h = math.max(1, target.height >> mipLevel);
+    final r =
+        region ??
+        TextureRegion(
+          width: w,
+          height: h,
+          depthOrArrayLayers: target.dimension == TextureDimension.d3
+              ? math.max(1, target.depthOrArrayLayers >> mipLevel)
+              : target.depthOrArrayLayers,
+        );
+    if (!_upload(
+      image,
+      data,
+      level: mipLevel,
+      x: r.x,
+      y: r.y,
+      z: r.z,
+      width: r.width,
+      height: r.height,
+      layers: r.depthOrArrayLayers,
+      bytesPerRow: bytesPerRow,
+    )) {
+      throw refuseResource('writeTexture', _takeError());
+    }
+  }
+
+  static ByteData _swapRedBlue(ByteData rgba) {
+    final to = Uint8List.fromList(Uint8List.sublistView(rgba));
+    for (var i = 0; i + 3 < to.length; i += 4) {
+      final r = to[i];
+      to[i] = to[i + 2];
+      to[i + 2] = r;
+    }
+    return ByteData.sublistView(to);
+  }
+
+  ByteData _read(
+    _Image image, {
+    required int level,
+    required int layer,
+    required int x,
+    required int y,
+    required int width,
+    required int height,
+  }) {
+    final format = image.descriptor.format;
+    final texel = format.bytesPerTexel;
+    final n = width * height * texel;
+    final out = calloc<Uint8>(n < 1 ? 1 : n);
+    try {
+      final ok = d.f3d_wgpu_image_read(
+        _live,
+        image.pointer,
+        level,
+        layer,
+        x,
+        y,
+        width,
+        height,
+        image.hasDepth ? WgpuAspect.depthOnly : WgpuAspect.all,
+        texel,
+        out.cast(),
+      );
+      if (ok == 0) {
+        _hearLoss();
+        throw refuseResource('readback', 'wgpu would not copy the texture out');
+      }
+      return ByteData.sublistView(Uint8List.fromList(out.asTypedList(n)));
+    } finally {
+      calloc.free(out);
+    }
+  }
+
+  @override
+  Future<ByteData> readback(TextureHandle texture, {ScreenRect? region}) {
+    // What cannot be read is refused here, before any future exists.
+    debugCheckLive(texture, 'readback');
+    final image = texture.backend as _Image;
+    if (readbackConverts(texture, region: region)) {
+      return Future<ByteData>.sync(() => _converted(image));
+    }
+    final rect = readbackRegionOf(texture, region);
+    return Future<ByteData>.sync(() {
+      final bytes = _read(
+        image,
+        level: 0,
+        layer: 0,
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+      );
+      return texture.format == TextureFormat.b8g8r8a8UNormInt
+          ? _swapRedBlue(bytes)
+          : bytes;
+    });
+  }
+
+  /// A whole float (or other) texture, converted to eight-bit RGBA on the
+  /// host: each channel clamped to `[0, 1]` and rounded, a missing channel
+  /// nought and a missing alpha one.
+  ByteData _converted(_Image image) {
+    final descriptor = image.descriptor;
+    final format = descriptor.format;
+    final channels = _channelReader(format);
+    if (channels == null) {
+      throw refuseResource(
+        'readback',
+        'the wgpu device has no conversion from ${format.name}',
+      );
+    }
+    final raw = _read(
+      image,
+      level: 0,
+      layer: 0,
+      x: 0,
+      y: 0,
+      width: descriptor.width,
+      height: descriptor.height,
+    );
+    final count = descriptor.width * descriptor.height;
+    final out = Uint8List(count * 4);
+    final texel = format.bytesPerTexel;
+    for (var i = 0; i < count; i++) {
+      final values = channels(raw, i * texel);
+      for (var c = 0; c < 4; c++) {
+        final v = values[c].isNaN ? 0.0 : values[c].clamp(0.0, 1.0);
+        out[i * 4 + c] = (v * 255).round();
+      }
+    }
+    return ByteData.sublistView(out);
+  }
+
+  static List<double> Function(ByteData, int)? _channelReader(
+    TextureFormat format,
+  ) {
+    double half(ByteData b, int at) =>
+        _halfToDouble(b.getUint16(at, Endian.little));
+    double single(ByteData b, int at) => b.getFloat32(at, Endian.little);
+    double unorm(ByteData b, int at) => b.getUint8(at) / 255;
+    return switch (format) {
+      TextureFormat.r16g16b16a16Float => (ByteData b, int at) => <double>[
+        half(b, at),
+        half(b, at + 2),
+        half(b, at + 4),
+        half(b, at + 6),
+      ],
+      TextureFormat.r16g16Float => (ByteData b, int at) => <double>[
+        half(b, at),
+        half(b, at + 2),
+        0,
+        1,
+      ],
+      TextureFormat.r16Float => (ByteData b, int at) => <double>[
+        half(b, at),
+        0,
+        0,
+        1,
+      ],
+      TextureFormat.r32g32b32a32Float => (ByteData b, int at) => <double>[
+        single(b, at),
+        single(b, at + 4),
+        single(b, at + 8),
+        single(b, at + 12),
+      ],
+      TextureFormat.r32g32Float => (ByteData b, int at) => <double>[
+        single(b, at),
+        single(b, at + 4),
+        0,
+        1,
+      ],
+      TextureFormat.r32Float => (ByteData b, int at) => <double>[
+        single(b, at),
+        0,
+        0,
+        1,
+      ],
+      // Eleven, eleven and ten bits of unsigned float: five of exponent
+      // each, and six, six and five of mantissa.
+      TextureFormat.r11g11b10UFloat => (ByteData b, int at) {
+        final bits = b.getUint32(at, Endian.little);
+        double small(int value, int mantissaBits) {
+          final exponent = value >> mantissaBits;
+          final mantissa = value & ((1 << mantissaBits) - 1);
+          final scale = 1 << mantissaBits;
+          if (exponent == 0) return mantissa / scale * math.pow(2, -14);
+          if (exponent == 31) return mantissa == 0 ? double.infinity : 0;
+          return (1 + mantissa / scale) * math.pow(2, exponent - 15);
+        }
+
+        return <double>[
+          small(bits & 0x7FF, 6),
+          small((bits >> 11) & 0x7FF, 6),
+          small((bits >> 22) & 0x3FF, 5),
+          1,
+        ];
+      },
+      TextureFormat.r10g10b10a2UNormInt => (ByteData b, int at) {
+        final bits = b.getUint32(at, Endian.little);
+        return <double>[
+          (bits & 0x3FF) / 1023,
+          ((bits >> 10) & 0x3FF) / 1023,
+          ((bits >> 20) & 0x3FF) / 1023,
+          ((bits >> 30) & 0x3) / 3,
+        ];
+      },
+      TextureFormat.r8UNormInt => (ByteData b, int at) => <double>[
+        unorm(b, at),
+        0,
+        0,
+        1,
+      ],
+      TextureFormat.r8g8UNormInt => (ByteData b, int at) => <double>[
+        unorm(b, at),
+        unorm(b, at + 1),
+        0,
+        1,
+      ],
+      _ => null,
+    };
+  }
+
+  static double _halfToDouble(int bits) {
+    final sign = (bits & 0x8000) != 0 ? -1.0 : 1.0;
+    final exponent = (bits >> 10) & 0x1F;
+    final mantissa = bits & 0x3FF;
+    if (exponent == 0) return sign * mantissa * math.pow(2, -24);
+    if (exponent == 31) {
+      return mantissa == 0 ? sign * double.infinity : double.nan;
+    }
+    return sign * (1 + mantissa / 1024) * math.pow(2, exponent - 15);
+  }
+
+  @override
+  Future<ByteData> readbackLevel(
+    TextureCopyLocation source, {
+    required int width,
+    required int height,
+  }) async {
+    source.checkFeatures(features, backend: backendName);
+    final texture = source.texture;
+    if (texture.format.sampleKind == TextureSampleKind.depth) {
+      throw refuse(DeviceFeature.depthReadback);
+    }
+    if (floatReadbackFormats.contains(texture.format)) {
+      throw refuse(DeviceFeature.floatReadback);
+    }
+    checkReadbackLevel(source, width: width, height: height);
+    return _read(
+      texture.backend as _Image,
+      level: source.mipLevel,
+      layer: source.z,
+      x: source.x,
+      y: source.y,
+      width: width,
+      height: height,
+    );
+  }
+
+  @override
+  void releaseSampler(SamplerDescriptor sampler) {}
+
+  // --------------------------------------------------------------- buffers
+
+  /// A general buffer for what [descriptor] says it is for; every one can
+  /// also be copied to and from, which is how the host reads and writes it.
+  @override
+  StorageBuffer createBuffer(
+    BufferDescriptor descriptor, {
+    ByteData? contents,
+  }) {
+    features.require(DeviceFeature.buffers, backend: backendName);
+    descriptor.checkFeatures(features, backend: backendName);
+    if (descriptor.lengthInBytes > limits.maxBufferSize) {
+      throw ArgumentError.value(
+        descriptor.lengthInBytes,
+        'lengthInBytes',
+        'is past maxBufferSize (${limits.maxBufferSize})',
+      );
+    }
+    final u = descriptor.usage;
+    final buffer = _makeBuffer(
+      descriptor.lengthInBytes,
+      (u.contains(BufferUsage.vertex) ? d.wgpuUseVertex : 0) |
+          (u.contains(BufferUsage.index) ? d.wgpuUseIndex : 0) |
+          (u.contains(BufferUsage.uniform) ? d.wgpuUseUniform : 0) |
+          (u.contains(BufferUsage.storage) ? d.wgpuUseStorage : 0) |
+          (u.contains(BufferUsage.indirect) ? d.wgpuUseIndirect : 0),
+    );
+    GeometryBuffer? view(BufferUsage use) => u.contains(use)
+        ? wrapGeometry(
+            backend: buffer,
+            offsetInBytes: 0,
+            lengthInBytes: descriptor.lengthInBytes,
+          )
+        : null;
+    final handle = wrapStorageBuffer(
+      backend: buffer,
+      lengthInBytes: descriptor.lengthInBytes,
+      usage: u,
+      asVertices: view(BufferUsage.vertex),
+      asIndices: view(BufferUsage.index),
+      owner: this,
+    );
+    if (contents != null) writeBuffer(handle, 0, contents);
+    return handle;
+  }
+
+  @override
+  void writeBuffer(StorageBuffer target, int offsetInBytes, ByteData bytes) {
+    features.require(DeviceFeature.buffers, backend: backendName);
+    debugCheckLive(target, 'writeBuffer');
+    final n = bytes.lengthInBytes;
+    if (offsetInBytes < 0 || offsetInBytes + n > target.lengthInBytes) {
+      throw ArgumentError(
+        'writeBuffer: $n bytes at $offsetInBytes do not fit in '
+        '${target.lengthInBytes}',
+      );
+    }
+    _write(target.backend as _Buffer, offsetInBytes, bytes);
+  }
+
+  /// The bytes of [buffer] once every pass submitted before is done: the
+  /// copy is started now and the device polled on later turns of the event
+  /// loop, as the sidecar reads.
+  @override
+  Future<ByteData> readBuffer(StorageBuffer buffer) {
+    debugCheckLive(buffer, 'readBuffer');
+    if (!buffer.hostReadable) {
+      throw ArgumentError.value(
+        buffer.usage,
+        'buffer',
+        'was not made with BufferUsage.hostReadable',
+      );
+    }
+    return _readAsync(buffer.backend as _Buffer, buffer.lengthInBytes);
+  }
+
+  Future<ByteData> _readAsync(_Buffer buffer, int n) async {
+    final read = w.f3d_wgpu_read_begin(_live, buffer.pointer, 0, n);
+    if (read == nullptr) {
+      throw refuseResource('readBuffer', 'wgpu made no staging buffer');
+    }
+    final out = calloc<Uint8>(n < 1 ? 1 : n);
+    var turns = 0;
+    try {
+      while (true) {
+        if (_gpu == nullptr) {
+          throw StateError(
+            '$wgpuDrawingBackendName was disposed during a read',
+          );
+        }
+        final state = w.f3d_wgpu_read_poll(read, out.cast(), 0);
+        if (state != 0) {
+          if (state < 0) {
+            _hearLoss();
+            throw refuseResource('readBuffer', 'wgpu would not map the buffer');
+          }
+          return ByteData.sublistView(Uint8List.fromList(out.asTypedList(n)));
+        }
+        await Future<void>.delayed(
+          ++turns < 1000 ? Duration.zero : const Duration(milliseconds: 1),
+        );
+      }
+    } finally {
+      calloc.free(out);
+    }
+  }
+
+  @override
+  void releaseStorageBuffer(StorageBuffer buffer) {
+    final b = buffer.backend;
+    if (b is! _Buffer || !_buffers.remove(b)) return;
+    w.f3d_wgpu_buffer_release(b.pointer);
+    b.pointer = nullptr;
+  }
+
+  // -------------------------------------------------------------- geometry
+
+  @override
+  GeometryBuffer uploadGeometry(ByteData bytes, GeometryUsage usage) {
+    final buffer = _makeBuffer(
+      bytes.lengthInBytes,
+      usage == GeometryUsage.indices ? d.wgpuUseIndex : d.wgpuUseVertex,
+    );
+    _write(buffer, 0, bytes);
+    return wrapGeometry(
+      backend: buffer,
+      offsetInBytes: 0,
+      lengthInBytes: bytes.lengthInBytes,
+      release: releaseGeometry,
+    );
+  }
+
+  @override
+  void overwriteGeometry(
+    GeometryBuffer target,
+    int offsetInBytes,
+    ByteData bytes,
+  ) {
+    debugCheckLive(target, 'overwriteGeometry');
+    if (offsetInBytes < 0 ||
+        offsetInBytes + bytes.lengthInBytes > target.lengthInBytes) {
+      throw ArgumentError(
+        'overwriteGeometry: ${bytes.lengthInBytes} bytes at $offsetInBytes '
+        'do not fit in a ${target.lengthInBytes}-byte buffer',
+      );
+    }
+    _write(
+      target.backend as _Buffer,
+      target.offsetInBytes + offsetInBytes,
+      bytes,
+    );
+  }
+
+  @override
+  void releaseGeometry(GeometryBuffer geometry) {
+    final buffer = geometry.backend;
+    if (buffer is! _Buffer || !_buffers.remove(buffer)) return;
+    w.f3d_wgpu_buffer_release(buffer.pointer);
+    buffer.pointer = nullptr;
+  }
+
+  // -------------------------------------------------------------- shaders
+
+  @override
+  Future<LoadedShaderLibrary> loadShaders(ByteData bytes) async {
+    final bundle = ShaderBundle.decode(bytes);
+    return _WgpuLibrary(this, wgslStagesOf(bundle), engine: false)
+      .._name = bundle.name;
+  }
+
+  /// Compiles [stage]'s module, or records why it would not.
+  Pointer<Void> _moduleOf(_Stage stage) {
+    if (stage.module != nullptr || stage.refusal != null) return stage.module;
+    final source = stage.stage.wgsl.toNativeUtf8().cast<Uint8>();
+    final error = calloc<Uint8>(1024);
+    try {
+      final module = d.f3d_wgpu_module_create(_live, source, error, 1024);
+      if (module == nullptr) {
+        stage.refusal = error.cast<Utf8>().toDartString();
+      }
+      return stage.module = module;
+    } finally {
+      calloc
+        ..free(source)
+        ..free(error);
+    }
+  }
+
+  @override
+  PipelineHandle createPipeline(
+    ShaderHandle vertex,
+    ShaderHandle fragment, {
+    VertexLayoutDescriptor? layout,
+  }) {
+    final v = _stageOf(vertex, wantVertex: true);
+    final f = _stageOf(fragment, wantVertex: false);
+    final spec = layout ?? _derivedLayout(v.stage);
+    final name = '${vertex.name}+${fragment.name}';
+    return wrapPipeline(
+      backend: _Pipeline(
+        name: name,
+        vertex: v,
+        fragment: f,
+        buffers: _resolvedBuffers(vertex.name, v.stage, spec),
+        blocks: _merged<WgslBlock>(
+          v.stage.blocks,
+          f.stage.blocks,
+          (WgslBlock b) => b.name,
+          (WgslBlock a, WgslBlock b) =>
+              a.group == b.group &&
+              a.binding == b.binding &&
+              a.sizeInBytes == b.sizeInBytes,
+          'uniform block',
+          name,
+        ),
+        samplers: _merged<WgslSampler>(
+          v.stage.samplers,
+          f.stage.samplers,
+          (WgslSampler s) => s.name,
+          (WgslSampler a, WgslSampler b) =>
+              a.group == b.group &&
+              a.textureBinding == b.textureBinding &&
+              a.samplerBinding == b.samplerBinding &&
+              a.dimension == b.dimension &&
+              a.comparison == b.comparison,
+          'sampler',
+          name,
+        ),
+        groups: _groupsOf(
+          v,
+          f,
+          vertexKept: vertex.kept,
+          fragmentKept: fragment.kept,
+        ),
+        fragmentOutputs: _fragmentOutputs(f.stage.wgsl),
+      ),
+      name: name,
+      owner: this,
+    );
+  }
+
+  @override
+  void releasePipeline(PipelineHandle pipeline) {
+    final p = pipeline.backend;
+    if (p is! _Pipeline) return;
+    _dropBindGroups();
+    for (final built in p.built.values) {
+      d.f3d_wgpu_pipeline_release(built);
+    }
+    p.built.clear();
+  }
+
+  _Stage _stageOf(ShaderHandle handle, {required bool wantVertex}) {
+    final stage = handle.backend;
+    if (stage is! _Stage) {
+      throw StateError(
+        'the stage "${handle.name}" was not compiled by the wgpu device, so '
+        'there is no WGSL behind it',
+      );
+    }
+    if (stage.isVertex != wantVertex) {
+      throw StateError(
+        'the ${wantVertex ? 'vertex' : 'fragment'} stage of a pipeline must '
+        'be a ${wantVertex ? 'vertex' : 'fragment'} shader, and '
+        '"${handle.name}" is not',
+      );
+    }
+    return stage;
+  }
+
+  static VertexLayoutDescriptor _derivedLayout(WgslStage stage) {
+    // A stage that reads no attribute (a full-screen triangle made from the
+    // vertex index) reads no buffer: a slot in the layout would be one a
+    // draw had to fill.
+    if (stage.attributes.isEmpty) {
+      return const VertexLayoutDescriptor(<BufferLayout>[]);
+    }
+    final ordered = <WgslAttribute>[...stage.attributes]
+      ..sort((WgslAttribute a, WgslAttribute b) => a.location - b.location);
+    var at = 0;
+    final attributes = <InputAttribute>[];
+    for (final attribute in ordered) {
+      attributes.add(
+        InputAttribute(
+          name: attribute.name,
+          format: attribute.format,
+          offsetInBytes: at,
+        ),
+      );
+      at += attribute.format.bytesPerElement;
+    }
+    return VertexLayoutDescriptor(<BufferLayout>[
+      BufferLayout(strideInBytes: at, attributes: attributes),
+    ]);
+  }
+
+  static List<_VertexBuffer> _resolvedBuffers(
+    String stageName,
+    WgslStage stage,
+    VertexLayoutDescriptor layout,
+  ) {
+    final byName = <String, WgslAttribute>{
+      for (final a in stage.attributes) a.name: a,
+    };
+    final fed = <String>{
+      for (final b in layout.buffers)
+        for (final a in b.attributes) a.name,
+    };
+    final missing = <String>[
+      for (final a in stage.attributes)
+        if (!fed.contains(a.name)) a.name,
+    ];
+    if (missing.isNotEmpty) {
+      throw StateError(
+        'the vertex stage "$stageName" reads ${missing.join(', ')}, and the '
+        'layout offered ${layout.buffers.length} buffer(s) naming none of '
+        'them',
+      );
+    }
+    return <_VertexBuffer>[
+      for (final b in layout.buffers)
+        _VertexBuffer(b.strideInBytes, b.stepMode, <(VertexFormat, int, int)>[
+          for (final a in b.attributes)
+            if (byName[a.name] case final WgslAttribute found)
+              (a.format, a.offsetInBytes, found.location),
+        ]),
+    ];
+  }
+
+  static Map<String, T> _merged<T>(
+    List<T> vertex,
+    List<T> fragment,
+    String Function(T) nameOf,
+    bool Function(T, T) same,
+    String what,
+    String pipeline,
+  ) {
+    final merged = <String, T>{for (final v in vertex) nameOf(v): v};
+    for (final f in fragment) {
+      final seen = merged[nameOf(f)];
+      if (seen != null && !same(seen, f)) {
+        throw StateError(
+          'the two stages of $pipeline both declare the $what '
+          '"${nameOf(f)}" and put it in different places',
+        );
+      }
+      merged[nameOf(f)] = f;
+    }
+    return merged;
+  }
+
+  static List<List<_Bound>> _groupsOf(
+    _Stage vertex,
+    _Stage fragment, {
+    StageBindings? vertexKept,
+    StageBindings? fragmentKept,
+  }) {
+    final blocks = <int, Map<int, WgslBlock>>{};
+    final samplers = <int, Map<int, WgslSampler>>{};
+    var highest = -1;
+    for (final stage in <_Stage>[vertex, fragment]) {
+      for (final b in stage.stage.blocks) {
+        (blocks[b.group] ??= <int, WgslBlock>{})[b.binding] = b;
+        highest = math.max(highest, b.group);
+      }
+      for (final s in stage.stage.samplers) {
+        (samplers[s.group] ??= <int, WgslSampler>{})[s.textureBinding] = s;
+        highest = math.max(highest, s.group);
+      }
+    }
+    bool hasBlock(_Stage s, WgslBlock b) => s.stage.blocks.any(
+      (WgslBlock o) => o.group == b.group && o.binding == b.binding,
+    );
+    bool hasSampler(_Stage s, WgslSampler x) => s.stage.samplers.any(
+      (WgslSampler o) =>
+          o.group == x.group && o.textureBinding == x.textureBinding,
+    );
+    int visibility(bool v, bool f) =>
+        (v ? WgpuStage.vertex : 0) | (f ? WgpuStage.fragment : 0);
+    return <List<_Bound>>[
+      for (var group = 0; group <= highest; group++)
+        <_Bound>[
+          for (final b
+              in (blocks[group]?.values.toList() ?? <WgslBlock>[])
+                ..sort((WgslBlock a, WgslBlock c) => a.binding - c.binding))
+            _Bound.block(
+              b,
+              visibility(hasBlock(vertex, b), hasBlock(fragment, b)),
+              bindable:
+                  (hasBlock(vertex, b) &&
+                      (vertexKept?.blocks.contains(b.name) ?? true)) ||
+                  (hasBlock(fragment, b) &&
+                      (fragmentKept?.blocks.contains(b.name) ?? true)),
+            ),
+          for (final s
+              in (samplers[group]?.values.toList() ?? <WgslSampler>[])..sort(
+                (WgslSampler a, WgslSampler c) =>
+                    a.textureBinding - c.textureBinding,
+              ))
+            _Bound.sampler(
+              s,
+              visibility(hasSampler(vertex, s), hasSampler(fragment, s)),
+              bindable:
+                  (hasSampler(vertex, s) &&
+                      (vertexKept?.samplers.contains(s.name) ?? true)) ||
+                  (hasSampler(fragment, s) &&
+                      (fragmentKept?.samplers.contains(s.name) ?? true)),
+            ),
+        ],
+    ];
+  }
+
+  /// The `@location`s the fragment entry point of [wgsl] writes, or null
+  /// where the text does not say.
+  static Set<int>? _fragmentOutputs(String wgsl) {
+    final entry = RegExp(
+      r'@fragment\s+fn\s+\w+\s*\(([^{]*)\{',
+    ).firstMatch(wgsl);
+    if (entry == null) return null;
+    final header = entry.group(1)!;
+    final arrow = header.lastIndexOf('->');
+    if (arrow < 0) return const <int>{};
+    final returned = header.substring(arrow + 2).trim();
+    final location = RegExp(r'@location\s*\(\s*(\d+)[^)]*\)');
+    if (returned.startsWith('@')) {
+      final direct = location.firstMatch(returned);
+      return direct == null
+          ? const <int>{}
+          : <int>{int.parse(direct.group(1)!)};
+    }
+    final type = RegExp(r'^\w+').firstMatch(returned)?.group(0);
+    if (type == null) return null;
+    final body = RegExp(
+      'struct\\s+${RegExp.escape(type)}\\s*\\{([^}]*)\\}',
+    ).firstMatch(wgsl);
+    if (body == null) return null;
+    return <int>{
+      for (final m in location.allMatches(body.group(1)!))
+        int.parse(m.group(1)!),
+    };
+  }
+
+  // -------------------------------------------------------------- samplers
+
+  final Map<SamplerDescriptor, Pointer<Void>> _samplers =
+      <SamplerDescriptor, Pointer<Void>>{};
+
+  Pointer<Void> _samplerFor(SamplerDescriptor options) {
+    final kept = _samplers[options];
+    if (kept != null) return kept;
+    if (options.clampsToBorder) {
+      throw refuse(
+        DeviceFeature.samplerBorderColor,
+        reason: 'webgpu.h has no clamp-to-border address mode',
+      );
+    }
+    final words = calloc<Uint32>(10);
+    final bits = ByteData(4);
+    int floatBits(double v) {
+      bits.setFloat32(0, v, Endian.little);
+      return bits.getUint32(0, Endian.little);
+    }
+
+    final linear =
+        options.minFilter == MinMagFilter.linear &&
+        options.magFilter == MinMagFilter.linear &&
+        options.mipFilter == MipFilter.linear;
+    final anisotropy = linear
+        ? math.max(1, math.min(options.anisotropy, 16))
+        : 1;
+    try {
+      words
+        ..[0] = wgpuAddressMode(options.widthAddressMode)
+        ..[1] = wgpuAddressMode(options.heightAddressMode)
+        ..[2] = wgpuAddressMode(options.depthAddressMode)
+        ..[3] = wgpuFilter(options.magFilter)
+        ..[4] = wgpuFilter(options.minFilter)
+        ..[5] = wgpuMipFilter(options.mipFilter)
+        ..[6] = floatBits(options.lodMinClamp)
+        ..[7] = floatBits(math.min(options.lodMaxClamp, 32))
+        ..[8] = options.compare == null ? 0 : wgpuCompare(options.compare!)
+        ..[9] = anisotropy;
+      final sampler = d.f3d_wgpu_sampler_create(_live, words, 10);
+      if (sampler == nullptr) throw refuseResource('a sampler', _takeError());
+      return _samplers[options] = sampler;
+    } finally {
+      calloc.free(words);
+    }
+  }
+
+  /// A white texel, or a zero depth, in the shape an unbound slot wants.
+  final Map<(WgslTextureDimension, bool), TextureHandle> _blanks =
+      <(WgslTextureDimension, bool), TextureHandle>{};
+
+  Pointer<Void> _blankView(
+    WgslTextureDimension dimension, {
+    bool depth = false,
+  }) {
+    final blank = _blanks[(dimension, depth)] ??= () {
+      final shape = switch (dimension) {
+        WgslTextureDimension.cube => TextureDimension.cube,
+        WgslTextureDimension.cubeArray => TextureDimension.cube,
+        WgslTextureDimension.d2Array => TextureDimension.d2Array,
+        WgslTextureDimension.d3 => TextureDimension.d3,
+        WgslTextureDimension.d1 => TextureDimension.d1,
+        WgslTextureDimension.d2 => TextureDimension.d2,
+      };
+      final layers = shape == TextureDimension.cube ? 6 : 1;
+      final handle = _allocate(
+        TextureDescriptor(
+          width: 1,
+          height: 1,
+          format: depth
+              ? TextureFormat.d32Float
+              : TextureFormat.r8g8b8a8UNormInt,
+          dimension: shape,
+          depthOrArrayLayers: layers,
+          usage: TextureUsage.sampled | TextureUsage.copyDestination,
+        ),
+        'a blank texture',
+      );
+      if (!depth) {
+        for (var layer = 0; layer < layers; layer++) {
+          _upload(
+            handle.backend as _Image,
+            ByteData.sublistView(Uint8List.fromList(<int>[255, 255, 255, 255])),
+            level: 0,
+            x: 0,
+            y: 0,
+            z: layer,
+            width: 1,
+            height: 1,
+          );
+        }
+      }
+      return handle;
+    }();
+    return _sampledView(blank.backend as _Image);
+  }
+
+  // ----------------------------------------------------------- bind groups
+
+  final Map<String, Pointer<Void>> _bindGroups = <String, Pointer<Void>>{};
+
+  void _dropBindGroups() {
+    for (final group in _bindGroups.values) {
+      d.f3d_wgpu_bind_group_release(group);
+    }
+    _bindGroups.clear();
+  }
+
+  // ---------------------------------------------------------------- passes
+
+  @override
+  CommandEncoder beginRenderPass(RenderPassDescriptor descriptor) {
+    descriptor
+      ..checkFeatures(features, backend: backendName)
+      ..checkAttachmentLimit(limits.maxColorAttachments, backend: backendName);
+    return _WgpuPass(this, descriptor);
+  }
+
+  @override
+  TransferEncoder beginTransferPass({String? label}) => _WgpuTransfer(this);
+
+  // ------------------------------------------------------------------ end
+
+  @override
+  void dispose() {
+    if (_gpu == nullptr) return;
+    _dropBindGroups();
+    for (final sampler in _samplers.values) {
+      d.f3d_wgpu_sampler_release(sampler);
+    }
+    _samplers.clear();
+    _library._release();
+    for (final image in _images.toList()) {
+      _freeImage(image);
+    }
+    _images.clear();
+    for (final buffer in _buffers) {
+      w.f3d_wgpu_buffer_release(buffer.pointer);
+    }
+    _buffers.clear();
+    w.f3d_wgpu_close(_gpu);
+    _gpu = nullptr;
+    unawaited(_errors.close());
+    _lost.add(
+      const DeviceLoss(
+        reason: DeviceLossReason.destroyed,
+        message: 'the wgpu device was disposed',
+      ),
+    );
+    unawaited(_lost.close());
+  }
+}
+
+/// A frame's bump allocator over buffers of one usage: what
+/// `bindUniformBlock`, `bindVertexData` and `bindIndexData` land in, each
+/// write at an offset of its own until the frame ends.
+final class _Arena {
+  _Arena(this._device, this._usage, this._alignment);
+
+  final WgpuDevice _device;
+  final int _usage;
+  final int _alignment;
+  static const int _chunk = 1 << 20;
+  final List<_Buffer> _chunks = <_Buffer>[];
+  int _current = 0;
+  int _offset = 0;
+
+  void reset() {
+    _current = 0;
+    _offset = 0;
+  }
+
+  /// [bytes], copied into the arena: the buffer and the offset they landed
+  /// at.
+  (_Buffer, int) write(ByteData bytes) {
+    final n = bytes.lengthInBytes;
+    final size = math.max(n, 4);
+    if (_current < _chunks.length &&
+        _offset + size > _chunks[_current].length) {
+      _current++;
+      _offset = 0;
+    }
+    if (_current >= _chunks.length) {
+      _chunks.add(_device._makeBuffer(math.max(_chunk, size), _usage));
+      _offset = 0;
+    }
+    final buffer = _chunks[_current];
+    final at = _offset;
+    _device._write(buffer, at, bytes);
+    _offset = (at + size + _alignment - 1) ~/ _alignment * _alignment;
+    return (buffer, at);
+  }
+}
+
+/// A library of the device's: the engine's stages, or a loaded bundle's.
+final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
+  _WgpuLibrary(this._device, WgslStages stages, {required this._engine}) {
+    _take(stages);
+  }
+
+  final WgpuDevice _device;
+  final bool _engine;
+  String _name = 'flutter3d';
+  final Map<String, _Stage> _stages = <String, _Stage>{};
+  final Map<String, ShaderHandle> _handles = <String, ShaderHandle>{};
+
+  void _take(WgslStages stages) {
+    for (final MapEntry(:key, :value) in stages.vertex.entries) {
+      _stages[key] = _Stage(key, value, isVertex: true);
+    }
+    for (final MapEntry(:key, :value) in stages.fragment.entries) {
+      _stages[key] = _Stage(key, value, isVertex: false);
+    }
+  }
+
+  @override
+  String get name => _name;
+
+  @override
+  ShaderHandle? operator [](String name) {
+    final stage = _stages[name];
+    if (stage == null) return null;
+    return _handles.putIfAbsent(
+      name,
+      () => wrapShader(
+        backend: stage,
+        name: name,
+        kept: _engine ? stageBindings[name] : stage.stage.declared,
+        layouts: _engine ? uniformBlocks[name] : null,
+        release: (ShaderHandle h) => forgetShader(_handles, h),
+      ),
+    );
+  }
+
+  @override
+  void refresh(ByteData bytes) {
+    final bundle = ShaderBundle.decode(bytes);
+    final stages = wgslStagesOf(bundle);
+    final dropped = _handles.keys.where((n) => !stages.names.contains(n));
+    if (dropped.isNotEmpty) {
+      throw ShaderBundleException(
+        name: bundle.name,
+        reason:
+            'it no longer has the stage "${dropped.first}", which is already '
+            'in use',
+      );
+    }
+    for (final MapEntry(:key, :value) in <String, WgslStage>{
+      ...stages.vertex,
+      ...stages.fragment,
+    }.entries) {
+      final existing = _stages[key];
+      if (existing == null) {
+        _stages[key] = _Stage(
+          key,
+          value,
+          isVertex: stages.vertex.containsKey(key),
+        );
+      } else if (existing.stage.wgsl != value.wgsl) {
+        // A pipeline built from the old module keeps drawing it until it is
+        // linked again; the handle answers the new one from here on.
+        _stages[key] = _Stage(key, value, isVertex: existing.isVertex);
+        _handles.remove(key);
+      }
+    }
+    _name = bundle.name;
+  }
+
+  void _release() {
+    for (final stage in _stages.values) {
+      if (stage.module != nullptr) d.f3d_wgpu_module_release(stage.module);
+      stage.module = nullptr;
+    }
+  }
+
+  WgpuDevice get device => _device;
+}
