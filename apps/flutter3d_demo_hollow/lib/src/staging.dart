@@ -16,8 +16,11 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
         AxisAction,
         BodyPose,
         ButtonPair,
+        EngineLoop,
         GameAction,
         InputState,
+        Probe,
+        ProbeSampler,
         Snapshot;
 
 import 'car.dart';
@@ -578,6 +581,41 @@ final class HollowRun {
         (step) => elements.update(step.dt, eye: eye),
       )
       ..addSystem('hollow.show', LoopPhase.animate, (_) => show());
+  }
+
+  /// The quantity a roof probe reads: one while the hut's thatch is alight,
+  /// nought while it is not.
+  static const String roofAlight = 'hollow.roof.alight';
+
+  /// The id of the probe on hut [k] of [village].
+  static String roofProbe(int k) => 'hollow.roof.$k';
+
+  /// A probe on every hut of [village], read by the valley at the end of
+  /// each of [loop]'s steps: whether its roof burns, published with the
+  /// loop's state for a reader that never touches the world.
+  ///
+  /// **The world is read here, in the valley's own step**, and nowhere a
+  /// reader is: the reel asks the published readings which roof caught,
+  /// and the same readings would answer from a valley in another isolate.
+  void probeRoofs(EngineLoop loop) {
+    final huts = village.huts;
+    final byProbe = <String, NativeBody>{
+      for (var k = 0; k < huts.length; k++) roofProbe(k): huts[k].roof,
+    };
+    loop.probeSamplers.add(
+      roofAlight,
+      ProbeSampler.of((sample) {
+        final roof = byProbe[sample.probe.id];
+        if (roof == null) return null;
+        return Quantity(world.isBurning(roof) ? 1.0 : 0.0, Unit.one);
+      }),
+    );
+    for (var k = 0; k < huts.length; k++) {
+      loop.world.set<Probe>(
+        loop.world.spawn(),
+        Probe(id: roofProbe(k), quantity: roofAlight, unit: Unit.one),
+      );
+    }
   }
 
   /// One step of [dt] and what is drawn of it, in the order [install] runs

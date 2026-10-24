@@ -57,6 +57,9 @@ dev_dependencies:
 
   flutter_lints: ^6.0.0
 
+  # A device with no GPU behind it, for the test that mounts the valley.
+  flutter3d_cpu: '>=1.0.0-rc.2 <1.1.0'
+
   # Read and written by `tool/bake_ground.dart`, which lays the ground's
   # covers out into one picture; the application itself never decodes with it.
   image: ^4.10.1

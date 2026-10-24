@@ -88,11 +88,16 @@ void _step(HollowRun run) {
   run.step(_dt);
 }
 
-/// Which hut's roof is alight, or null.
-int? _alight(HollowRun run) {
-  final huts = run.village.huts;
-  for (var k = 0; k < huts.length; k++) {
-    if (run.world.isBurning(huts[k].roof)) return k;
+/// Which hut's roof is alight by the probes [loop] read at its last step,
+/// or null.
+int? _alight(HollowRun run, EngineLoop loop) {
+  for (var k = 0; k < run.village.huts.length; k++) {
+    for (final reading in loop.probeReadings) {
+      if (reading.probe == HollowRun.roofProbe(k) &&
+          reading.value.single > 0.5) {
+        return k;
+      }
+    }
   }
   return null;
 }
@@ -105,13 +110,18 @@ Future<int> _lava(
 ) async {
   // When, and which roof: within the first five minutes, by which the
   // volcano has erupted twice.
+  // Stepped through a loop only so the roofs' probes are read after each
+  // step; the step itself is the reel's, at its own thirtieth.
   final dry = await _open(device, renderer, looks, CameraNode(name: 'unused'));
+  final loop = EngineLoop(input: dry.input)
+    ..addSystem('reel.valley', LoopPhase.physics, (_) => _step(dry));
+  dry.probeRoofs(loop);
   var steps = 0;
   int? hut;
   while (hut == null && steps < 300 * 30) {
-    _step(dry);
+    loop.runSteps(1);
     steps++;
-    hut = _alight(dry);
+    hut = _alight(dry, loop);
   }
   dry.dispose();
   if (hut == null) {

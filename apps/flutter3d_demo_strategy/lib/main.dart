@@ -49,15 +49,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_audio/flutter3d_audio.dart'
     show AudioDeviceException, AudioListener, Speakers, openSpeakers;
 import 'package:flutter3d_game/flutter3d_game.dart' show SaveFile;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter3d_game_ui/access.dart' show Spoken, SpokenEvents;
-import 'package:flutter3d_sim/flutter3d_sim.dart'
-    show EngineLoop, EntityKinds, InputState;
+import 'package:flutter3d_sim/flutter3d_sim.dart' show EngineLoop, EntityKinds;
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'src/backend.dart';
@@ -104,35 +102,42 @@ void main() => runApp(const StrategyDemo());
 
 /// The application.
 class StrategyDemo extends StatelessWidget {
-  /// Builds it.
-  const StrategyDemo({super.key});
+  /// Builds it, drawing through [device] when one is handed in and through
+  /// the platform's own otherwise, and keeping the match in [storage] (the
+  /// platform's own when null).
+  const StrategyDemo({super.key, this.device, this.storage});
+
+  /// A device for the view to borrow instead of opening one: what a test
+  /// with no GPU hands in.
+  final GraphicsDevice? device;
+
+  /// Where the run is saved; null is the platform's own folder.
+  final Storage? storage;
 
   @override
-  Widget build(BuildContext context) => const MaterialApp(
+  Widget build(BuildContext context) => MaterialApp(
     // What a browser tab shows. Without it the web build's tab was blank,
     // while the three other games each named themselves.
     title: 'Strategy',
     debugShowCheckedModeBanner: false,
-    home: Scaffold(backgroundColor: Color(0xFF10131A), body: _Map()),
+    home: Scaffold(
+      backgroundColor: const Color(0xFF10131A),
+      body: _Map(device: device, storage: storage),
+    ),
   );
 }
 
 class _Map extends StatefulWidget {
-  const _Map();
+  const _Map({required this.device, required this.storage});
+
+  final GraphicsDevice? device;
+  final Storage? storage;
 
   @override
   State<_Map> createState() => _MapState();
 }
 
 class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
-  /// The longest real frame the match will accept, in seconds.
-  ///
-  /// A frame longer than this is not a slow frame — it is a window being
-  /// dragged, a lid being shut, or a debugger sitting on a breakpoint — and
-  /// handing the whole of it to a fixed step asks for a minute of simulation at
-  /// once, which arrives as the entire crowd teleporting.
-  static const double _longestFrame = 0.25;
-
   /// How long the match runs between one autosave and the next, in seconds.
   ///
   /// **A match has no checkpoints to hang a save on**, which is what makes this
@@ -150,7 +155,9 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   /// squad somewhere.
   static const double _slop = 4.0;
 
-  Renderer? _renderer;
+  /// The engine the view made: its device, renderer and loop. Null until the
+  /// device is open.
+  Flutter3dEngine? _engine;
   Staged? _staged;
 
   /// The water, the fires and the thrown stones over the map: a world of
@@ -187,16 +194,30 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   /// Whether the drag under way is pushing the view rather than selecting.
   bool _panning = false;
 
-  late final Scene _scene;
-  late final CameraView _view;
-  late final CameraNode _camera;
-
-  /// The frame source, once there is something to spend a frame on.
+  /// The scene, and the one thing in it that belongs to the view rather than
+  /// to any particular match: a sun does not come out of the document.
   ///
-  /// Nullable rather than `late final`, because there are now two awaits
-  /// between this widget being built and this being started: a widget taken
-  /// away in either gap used to reach `dispose` with nothing here to dispose.
-  Ticker? _ticker;
+  /// And a sky to fill the side the sun is not on. The engine's own ambient
+  /// is a token six per cent, which leaves every face turned from the sun
+  /// and every shadow on the grass pitch black: a castle's north wall reads
+  /// as a hole, a rock as half a rock. A cool fill at about a sixth of the
+  /// sun is what an open hillside under a blue sky actually gets.
+  late final Scene _scene = Scene(name: 'map')
+    ..ambientIntensity = 0.55 * LightNode.legacyUnit
+    ..ambientColor = LinearColor(0.78, 0.86, 1.0)
+    ..add(
+      LightNode(
+        type: LightType.directional,
+        color: LinearColor(1.0, 0.96, 0.88),
+        intensity: 3.2 * LightNode.legacyUnit,
+        name: 'sun',
+      )..lookAt(vm.Vector3(0.35, -1.0, 0.5)),
+    );
+  late final CameraNode _camera = _scene.add(CameraNode(name: 'camera'));
+
+  /// Bumped once a frame, after the loop has run: what the readout and the
+  /// rectangle are rebuilt on, so the view itself is not rebuilt each frame.
+  final ValueNotifier<int> _frames = ValueNotifier<int>(0);
   final Raycaster _ray = Raycaster();
   Size _surface = const Size(1280, 720);
 
@@ -264,7 +285,10 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   /// engine's.
   final StrategyPlugin _plugin = StrategyPlugin(kinds: strategyKinds);
 
-  /// The engine's frame: the fixed steps phase by phase, then the frame's.
+  /// The engine's frame: the fixed steps phase by phase, then the frame's —
+  /// the loop the view made, with [_plugin] and [_spoken] installed in it and
+  /// stepped at [strategyWorld]. It exists once the device is open, and
+  /// everything that reads it (a match staged, a demo begun) comes after.
   ///
   /// **The step order a recorded match was written in, phase by phase.**
   /// What one step of the old hand-written loop did, in order, is what the
@@ -288,10 +312,18 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   /// would mean the batch keeping each unit's previous transform as well — a
   /// second buffer of a thousand matrices, for a unit a few pixels across.
   /// `lostSteps` belongs in a frame overlay this demo does not have.
-  late final EngineLoop _loop = EngineLoop(
-    input: InputState(),
-    timing: strategyWorld,
-    longestFrameSeconds: _longestFrame,
+  ///
+  /// The longest real frame it accepts is the loop's own default, a quarter
+  /// of a second: a frame longer than that is not a slow frame — it is a
+  /// window being dragged, a lid being shut, or a debugger sitting on a
+  /// breakpoint — and handing the whole of it to a fixed step asks for a
+  /// minute of simulation at once, which arrives as the entire crowd
+  /// teleporting.
+  EngineLoop get _loop => _engine!.loop;
+
+  /// The plugins the view installs into its loop, built once so a rebuild
+  /// hands the view the same ones.
+  late final PluginSettings _plugins = PluginSettings(
     plugins: <Flutter3dPlugin>[_plugin, _spoken],
     registries: <PluginRegistry>[EntityKinds()],
   );
@@ -376,13 +408,6 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       });
   }
 
-  /// What the ticker read last, so a frame can be told from a total.
-  ///
-  /// A `Ticker` reports how long it has been running rather than how long the
-  /// last frame took, and the difference between the two is the whole of what a
-  /// fixed step is fed.
-  Duration _since = Duration.zero;
-
   /// Simulated seconds since the run was last written down.
   double _unsaved = 0.0;
 
@@ -402,77 +427,52 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       appName: 'flutter3d_demo_strategy',
       onIssue: printIssue,
     );
-    _systems();
-    _open();
   }
 
-  /// Opens the device, the scene over it, and the run played in that scene.
+  /// The device is open and the view has made its engine: this screen's
+  /// systems go into its loop, and the run is opened in its scene.
+  void _engineReady(Flutter3dEngine engine) {
+    _engine = engine;
+    _systems();
+    unawaited(_open(engine));
+  }
+
+  /// Opens the run played in the view's scene, and the speakers it is heard
+  /// through.
   ///
-  /// **The map is no longer read here**, and that is the change this file came
-  /// with: reading it is `StrategyRun.open`'s job, so that the same sequence
-  /// which reads it can also resume the match that was saved from it. The
-  /// device is opened first because a session asks for one while it loads, and
-  /// the guard below is what the map-first ordering used to buy — a device that
-  /// outlived the widget it was opened for is a device nobody frees.
-  Future<void> _open() async {
-    final device = await openDevice(width: 1280, height: 720);
-    if (!mounted) return device.dispose();
-
-    // The scene, and the one thing in it that belongs to the view rather than
-    // to any particular match: a sun does not come out of the document.
-    //
-    // And a sky to fill the side the sun is not on. The engine's own ambient
-    // is a token six per cent, which leaves every face turned from the sun
-    // and every shadow on the grass pitch black: a castle's north wall reads
-    // as a hole, a rock as half a rock. A cool fill at about a sixth of the
-    // sun is what an open hillside under a blue sky actually gets.
-    _scene = Scene(name: 'map')
-      ..ambientIntensity = 0.55 * LightNode.legacyUnit
-      ..ambientColor = LinearColor(0.78, 0.86, 1.0);
-    _scene.add(
-      LightNode(
-        type: LightType.directional,
-        color: LinearColor(1.0, 0.96, 0.88),
-        intensity: 3.2 * LightNode.legacyUnit,
-        name: 'sun',
-      )..lookAt(vm.Vector3(0.35, -1.0, 0.5)),
-    );
-    _camera = _scene.add(CameraNode(name: 'camera'));
-    _view = CameraView(camera: _camera);
-
+  /// **The map is not read here**: reading it is `StrategyRun.open`'s job, so
+  /// that the same sequence which reads it can also resume the match that was
+  /// saved from it. The device is the view's, open before this is called,
+  /// because a session asks for one while it loads; the view frees it.
+  Future<void> _open(Flutter3dEngine engine) async {
     final run = StrategyRun(
       firstLevel: mapAsset,
-      saves: SaveFile(appName: 'flutter3d_demo_strategy'),
-      openDevice: () async => device,
+      saves: SaveFile(
+        appName: 'flutter3d_demo_strategy',
+        storage: widget.storage,
+      ),
+      openDevice: () async => engine.device,
       onLevelBuilt: (String asset, String levelHash, Staged staged) {
         _place(staged);
         _beginDemo(asset, levelHash, staged);
       },
     );
     _run = run;
-    // Resumes the saved match if there is one, and starts a fresh one if there
-    // is not. Either way the map is whole before anything is put back into it.
-    await run.begin();
-    if (!mounted) return;
-
-    final renderer = Renderer.create(device: device);
     // A machine with no audio device plays the same map, silent.
     final speakers = openSpeakers(bank: StrategySound.bank)
         .then<Speakers?>((Speakers it) => it)
         .onError<AudioDeviceException>(
           (AudioDeviceException _, StackTrace _) => null,
         );
-    await _draw(renderer);
+    // Resumes the saved match if there is one, and starts a fresh one if there
+    // is not. Either way the map is whole before anything is put back into it.
+    await run.begin();
     if (!mounted) {
-      _effects?.dispose();
-      renderer.dispose();
       unawaited(speakers.then((Speakers? it) => it?.close()));
-      return device.dispose();
+      return;
     }
     unawaited(_listen(speakers));
-
-    _ticker = createTicker(_frame)..start();
-    setState(() => _renderer = renderer);
+    setState(() {});
   }
 
   /// Draws the world of the match that is up, through [renderer], in place
@@ -543,27 +543,19 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     _effects = null;
     _world?.dispose();
     _world = mapWorldOf(staged.simulation);
-    final Renderer? renderer = _renderer;
-    if (renderer != null) unawaited(_draw(renderer));
+    if (_engine case final Flutter3dEngine engine) {
+      unawaited(_draw(engine.renderer));
+    }
     _command = CommandPost(simulation: staged.simulation, side: viewerSide);
+    // **The match the loop steps.** Without this the screen ran every phase
+    // over a hillside where nobody moved: the plugin was installed and had
+    // nothing to step, and only a test mounting the game could see it.
+    _plugin.simulation = staged.match;
   }
 
-  /// One frame: whole steps of the match, then the picture over them.
-  void _frame(Duration elapsed) {
-    final Staged? staged = _staged;
-    final CommandPost? command = _command;
-    final StrategyRun? run = _run;
-    if (staged == null || command == null || run == null) return;
-
-    // The wall clock is read here and nowhere else; the loop clamps it to
-    // [_longestFrame], spends it in whole steps, and hands the frame phases
-    // the clamped number — see [_loop] for what runs where.
-    final double frame =
-        (elapsed - _since).inMicroseconds / Duration.microsecondsPerSecond;
-    _since = elapsed;
-    _loop.frame(frame);
-    setState(() {});
-  }
+  /// After every frame the view drew: the readout, the rectangle and the
+  /// lit building are rebuilt on [_frames], over a view that is not.
+  void _afterFrame(EngineFrame _) => _frames.value++;
 
   /// Writes the run down every [_saveEvery] seconds, and lets it go when it
   /// ends.
@@ -724,7 +716,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   /// otherwise queue sixty of them — the cursor would be answered about where
   /// it used to be, more slowly, for ever.
   void _hover(Offset at) {
-    final renderer = _renderer;
+    final Renderer? renderer = _engine?.renderer;
     if (renderer == null || _asking) return;
     _asking = true;
     renderer
@@ -777,16 +769,12 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
-    _ticker?.dispose();
     _sound?.stop();
     unawaited(_speakers?.close());
     _effects?.dispose();
     _world?.dispose();
-    final renderer = _renderer;
-    if (renderer != null) {
-      renderer.dispose();
-      renderer.device.dispose();
-    }
+    _frames.dispose();
+    // The device and the renderer are the view's, and go with it.
     super.dispose();
   }
 
@@ -834,76 +822,107 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final renderer = _renderer;
-    final staged = _staged;
-    final command = _command;
-    if (renderer == null || staged == null || command == null) {
-      return const ColoredBox(color: Color(0xFF10131A));
-    }
-
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    return Listener(
-      onPointerSignal: (PointerSignalEvent event) {
-        if (event is PointerScrollEvent) {
-          staged.camera.zoom(event.scrollDelta.dy * 0.05);
-        }
-      },
-      onPointerDown: _down,
-      onPointerMove: (PointerMoveEvent event) => _drag(event, staged),
-      onPointerUp: (PointerUpEvent _) => _up(),
-      // A pointer taken away mid-drag — the window losing it, a touch
-      // cancelled — is not a click and is not a rectangle. Without this the
-      // next press would stretch a rectangle from wherever the lost one began.
-      onPointerCancel: (PointerCancelEvent _) => setState(() {
-        _bandFrom = null;
-        _bandTo = null;
-      }),
-      child: MouseRegion(
-        onHover: (PointerHoverEvent event) => _sight(event.localPosition),
-        onExit: (PointerExitEvent _) => setState(() {
-          _light(null);
-          _under = null;
-        }),
+  Widget build(BuildContext context) => Stack(
+    children: <Widget>[
+      Positioned.fill(
+        child: Flutter3dView(
+          scene: _scene,
+          camera: _camera,
+          device: DeviceSettings(
+            device: widget.device,
+            // A browser holds the frame to 960×540 for its fill rate; a
+            // desktop draws at whatever size the view was laid out at.
+            canvasSize: fixedResolution
+                ? const CanvasSize.fixed(kRenderWidth, kRenderHeight)
+                : const CanvasSize.layout(),
+          ),
+          // No origin shift: the map is a hundred and sixty metres across,
+          // and a recorded match moves no body the match did not.
+          loop: const LoopSettings(timing: strategyWorld, originShift: null),
+          plugins: _plugins,
+          view: const ViewSettings(settings: _settings),
+          onCreated: _engineReady,
+          onFrame: _afterFrame,
+        ),
+      ),
+      // **Above the view, not around it.** A browser build draws into a
+      // platform view, and a platform view takes every pointer event over
+      // it; a transparent layer on top is an ordinary Flutter widget again.
+      Positioned.fill(
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             _surface = constraints.biggest;
-            final frame = renderer.render(
-              width: (constraints.maxWidth * dpr).round().clamp(1, 8192),
-              height: (constraints.maxHeight * dpr).round().clamp(1, 8192),
-              scene: _scene,
-              views: <CameraView>[_view],
-              settings: _settings,
-            );
-            return Stack(
-              children: <Widget>[
-                Positioned.fill(
-                  child: presentFrame(renderer.device, frame.frame),
-                ),
-                if (_bandFrom case final Offset from)
-                  if (_bandTo case final Offset to)
-                    // Drawn from the corners rather than from the units it
-                    // holds: the selection is decided when the button comes
-                    // up, and a rectangle that highlighted its catch as it
-                    // went would be walking the crowd on every mouse move to
-                    // show an answer that is not final.
-                    Positioned.fromRect(
-                      rect: Rect.fromPoints(from, to),
-                      child: const _Band(),
-                    ),
-                StrategyHud(
-                  readout: readoutOf(
-                    staged.match,
-                    side: viewerSide,
-                    selected: command.count,
-                    under: _under,
-                  ),
-                ),
-              ],
+            return _pointer(
+              ListenableBuilder(
+                listenable: _frames,
+                builder: (BuildContext context, Widget? _) => _overlay(),
+              ),
             );
           },
         ),
       ),
+    ],
+  );
+
+  /// The mouse over the map: the scroll that pulls the view back, the drags
+  /// that push it or stretch a rectangle, the click, and the hover.
+  Widget _pointer(Widget child) => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerSignal: (PointerSignalEvent event) {
+      if (event is PointerScrollEvent) {
+        _staged?.camera.zoom(event.scrollDelta.dy * 0.05);
+      }
+    },
+    onPointerDown: _down,
+    onPointerMove: (PointerMoveEvent event) {
+      if (_staged case final Staged staged) _drag(event, staged);
+    },
+    onPointerUp: (PointerUpEvent _) => _up(),
+    // A pointer taken away mid-drag — the window losing it, a touch
+    // cancelled — is not a click and is not a rectangle. Without this the
+    // next press would stretch a rectangle from wherever the lost one began.
+    onPointerCancel: (PointerCancelEvent _) => setState(() {
+      _bandFrom = null;
+      _bandTo = null;
+    }),
+    child: MouseRegion(
+      onHover: (PointerHoverEvent event) => _sight(event.localPosition),
+      onExit: (PointerExitEvent _) => setState(() {
+        _light(null);
+        _under = null;
+      }),
+      child: child,
+    ),
+  );
+
+  /// What is drawn over the map: the rectangle being dragged and the
+  /// readout, once a match is up.
+  Widget _overlay() {
+    final staged = _staged;
+    final command = _command;
+    if (staged == null || command == null) return const SizedBox.expand();
+    return Stack(
+      children: <Widget>[
+        if (_bandFrom case final Offset from)
+          if (_bandTo case final Offset to)
+            // Drawn from the corners rather than from the units it holds:
+            // the selection is decided when the button comes up, and a
+            // rectangle that highlighted its catch as it went would be
+            // walking the crowd on every mouse move to show an answer that
+            // is not final.
+            Positioned.fromRect(
+              rect: Rect.fromPoints(from, to),
+              child: const _Band(),
+            ),
+        StrategyHud(
+          readout: readoutOf(
+            staged.match,
+            side: viewerSide,
+            selected: command.count,
+            under: _under,
+          ),
+        ),
+      ],
     );
   }
 }
