@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A compute step's inexact operations are read off its kernels' trees**
+  (`ComputeKernel.inexactOperations`), so an integer division no longer
+  keeps a bit-exact workload off a GPU.
+
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

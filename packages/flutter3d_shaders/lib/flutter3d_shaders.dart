@@ -77,7 +77,8 @@ final class RequiredShader {
 /// `H6`. A manifest of its own because neither impellerc nor the WebGL2
 /// generator reads it; a backend that computes answers to these names, and
 /// one that does not answers `supportsCompute` false instead. Checked
-/// against the manifest by `test/manifest_test.dart`.
+/// against the manifest by `test/manifest_test.dart`. Since kernel
+/// language 3 every one is a kernel, `engineKernels` in `kernel.dart`.
 ///
 /// The three `SplatSort` stages are the GPU splat sort — `H11` — and a
 /// computing backend may leave them out: the software rasteriser does, so
