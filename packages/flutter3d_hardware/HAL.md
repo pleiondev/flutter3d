@@ -504,7 +504,9 @@ blocking the CPU, and values only grow. `NativeHandle(kind, address)` is
 what crosses: an IOSurface, an `MTLTexture`, an `AHardwareBuffer`, Vulkan
 memory or a semaphore as a file descriptor or a Win32 handle, and since
 1.0.0-rc.1 a Direct3D 12 resource or fence as an NT handle
-(`d3d12SharedResource`, `d3d12SharedFence`). `NativeHandleKind.isFence`
+(`d3d12SharedResource`, `d3d12SharedFence`), and since 1.0.0-rc.3 a Linux
+dma-buf or an `EGLImageKHR` (`dmaBuf`, `eglImage`), named for a zero-copy
+Linux presenter and taken by no backend yet. `NativeHandleKind.isFence`
 says which kinds are fences; a share never picks one for memory.
 
 **A kind is refused, never substituted.** Several kinds are the same

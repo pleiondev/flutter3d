@@ -112,6 +112,24 @@ final class NativeHandleKind {
     'd3d12SharedFence',
   );
 
+  /// A Linux dma-buf as a POSIX file descriptor: memory the kernel shares
+  /// between a Vulkan device (`VK_EXT_external_memory_dma_buf`), an EGL
+  /// display and a compositor.
+  ///
+  /// **Since 1.0.0-rc.3, and taken by no backend yet.** Named so that a
+  /// zero-copy presenter on Linux (a dma-buf the drawing device exports,
+  /// imported by the GTK embedder or by flutter-pi) has its kind in the
+  /// contract before the path exists; rc.3 presents a Linux frame by copy.
+  static const NativeHandleKind dmaBuf = NativeHandleKind._('dmaBuf');
+
+  /// An `EGLImageKHR`, as a pointer: what an EGL display makes over a
+  /// dma-buf (`EGL_EXT_image_dma_buf_import`) and a GL texture is bound to
+  /// (`glEGLImageTargetTexture2DOES`), which is how Flutter's Linux and
+  /// embedded embedders show a texture made elsewhere.
+  ///
+  /// **Since 1.0.0-rc.3, and taken by no backend yet**, as [dmaBuf].
+  static const NativeHandleKind eglImage = NativeHandleKind._('eglImage');
+
   /// Every kind this version names, in declaration order. A later version
   /// appends.
   static const List<NativeHandleKind> values = <NativeHandleKind>[
@@ -126,6 +144,8 @@ final class NativeHandleKind {
     vulkanSemaphoreWin32,
     d3d12SharedResource,
     d3d12SharedFence,
+    dmaBuf,
+    eglImage,
   ];
 
   /// The kind called [name], or null for one this version does not know.
