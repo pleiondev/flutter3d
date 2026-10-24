@@ -1,3 +1,4 @@
+import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../collider.dart';
@@ -154,9 +155,13 @@ void _near(double actual, double expected, double tolerance, String what) {
 }
 
 /// A world of [backend] with a floor whose top face is at y = 0, and its
-/// dynamics.
+/// dynamics. In a vacuum: the reference has no air, and a check held on
+/// every backend cannot have air drag a block on one of them.
 (CollisionWorld, RigidDynamics) _stage(PhysicsBackend backend) {
-  final world = CollisionWorld(backend: backend);
+  final world = CollisionWorld(
+    backend: backend,
+    properties: WorldProperties.standard.copyWith(airDensity: 1e-30),
+  );
   world.addBox(Vector3(0.0, -0.5, 0.0), Vector3(40.0, 1.0, 40.0));
   final dynamics = backend.dynamics(DynamicsRequest(world));
   backend.attach(world);
@@ -203,10 +208,10 @@ RigidBody _body(
 
 // MARK: - Query filters
 
-/// A world for the query checks: the floor, a wall at x = 3 on layer 2,
-/// an immovable body at x = 1.5 on layer 4, and a trigger at x = 0.75. A
-/// ray from the origin along +x meets the trigger, the body and the wall in
-/// that order; nothing is stepped.
+/// A world for the query checks: the floor, a wall at x = 3 on layer 2, a
+/// kinematic body standing at x = 1.5 on layer 4, and a trigger at
+/// x = 0.75. A ray from the origin along +x meets the trigger, the body and
+/// the wall in that order; nothing is stepped.
 final class _Queries {
   _Queries(PhysicsBackend backend) {
     final (world, dynamics) = _stage(backend);
@@ -229,7 +234,7 @@ final class _Queries {
     body = _body(
       dynamics,
       at: Vector3(1.5, 1.0, 0.0),
-      mass: 0.0,
+      kinematic: true,
       layer: 1 << 2,
     ).collider;
     world.update();
@@ -457,8 +462,10 @@ void _drives(JointPhysics joints, JointType type, String backend) {
   }
 }
 
-/// An immovable post and a wheel beside it on a hinge about y through the
-/// wheel's centre, or on a slider along x, out of the floor's way.
+/// A kinematic post, standing still, and a wheel beside it on a hinge
+/// about y through the wheel's centre, or on a slider along x, out of the
+/// floor's way. Kinematic rather than of no mass: not every backend holds
+/// a body of no mass.
 (RigidDynamics, RigidBody, JointHandle) _jointed(
   PhysicsBackend backend,
   JointType type, {
@@ -466,7 +473,7 @@ void _drives(JointPhysics joints, JointType type, String backend) {
   double mass = 10.0,
 }) {
   final (_, dynamics) = _stage(backend);
-  final post = _body(dynamics, at: Vector3(0.0, 3.0, 0.0), mass: 0.0);
+  final post = _body(dynamics, at: Vector3(0.0, 3.0, 0.0), kinematic: true);
   final wheel = _body(
     dynamics,
     at: Vector3(1.0, 3.0, 0.0),
@@ -492,7 +499,7 @@ void _drives(JointPhysics joints, JointType type, String backend) {
 void _refused(PhysicsBackend backend) {
   final joints = _joints(backend);
   final (_, dynamics) = _stage(backend);
-  final a = _body(dynamics, at: Vector3(0.0, 3.0, 0.0), mass: 0.0);
+  final a = _body(dynamics, at: Vector3(0.0, 3.0, 0.0), kinematic: true);
   final b = _body(dynamics, at: Vector3(1.0, 3.0, 0.0));
   const motor = JointMotor(speed: 1.0, maxForce: 10.0);
   if (joints.motorTypes.isEmpty) {
@@ -624,8 +631,9 @@ void _weak(PhysicsBackend backend) {
 
 /// The highest a ball dropped two metres onto the level, or onto a heavy
 /// slab of [floorRestitution], rises after its first bounce: well over half
-/// a metre for a lively pair, under a third of one for a dead one. A slab,
-/// not an immovable body: the reference meets a body of no mass as nothing.
+/// a metre for a lively pair, under a third of one for a dead one. A slab
+/// that can move, not a body of no mass: the reference meets one of those
+/// as nothing, and the C core refuses it.
 double _bounce(
   PhysicsBackend backend, {
   required double restitution,
