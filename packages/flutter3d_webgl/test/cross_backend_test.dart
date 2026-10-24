@@ -346,7 +346,14 @@ const Map<String, double> _budgets = <String, double>{
   'high-contrast': 0.01,
   // 0.730% measured against Impeller on 2026-10-20, fifteen spheres'
   // silhouettes, which Impeller multisamples and WebGL2 here does not.
-  'occlusion-affects': 0.8,
+  'occlusion-affects': 0.8,  // 41 R4. 0.079% each measured against Impeller on 2026-10-24: the boxes'
+  // silhouettes, which Impeller multisamples and WebGL2 here does not; the
+  // shadows and their penumbras agree inside them.
+  'light-shadow-rows': 0.09,
+  'area-light-shadow': 0.09,
+  // 41 N1. 0.009% measured on 2026-10-24, the panels' corners alone: the
+  // greys, decoded once each, agree.
+  'texture-color-space': 0.01,
 };
 
 /// Scenes budgeted before this set had a picture of them.

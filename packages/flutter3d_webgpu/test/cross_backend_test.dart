@@ -250,7 +250,11 @@ const Map<String, double> _budgets = <String, double>{
   // through a hash that overflowed thirty-two bits.
   'high-contrast': 0.01,
   // 0 of 172800 measured against Impeller on 2026-10-20.
-  'occlusion-affects': 0.01,
+  'occlusion-affects': 0.01,  // 41 R4 and 41 N1. 0 of 172800 each measured against Impeller on
+  // 2026-10-24.
+  'light-shadow-rows': 0.01,
+  'area-light-shadow': 0.01,
+  'texture-color-space': 0.01,
 };
 
 /// Scenes this set holds no picture of, and why the picture was refused.
