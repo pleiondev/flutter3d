@@ -3,7 +3,8 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 /// Something about the loop that changed during a run, at a step boundary,
 /// and was written down so a replay changes it at the same step.
 ///
-/// Three kinds: the time scale, the world's step rate, and the plugins.
+/// Four kinds: the time scale, a [LoopVirtualTime] clock's speed and
+/// pause, the world's step rate, and the plugins.
 /// [affectsSimulation] separates what a replay must make to arrive where the
 /// run did — a step rate, a simulation plugin switched — from what only
 /// paces or decorates it — the time scale, a view plugin.
@@ -44,6 +45,18 @@ abstract base class LoopChange {
         ),
         _ => throw LoopChangeFormatException(
           'a time scale is a number, nought or more',
+        ),
+      },
+      'virtualTime' => switch ((json['speed'], json['paused'])) {
+        (final num speed, final bool paused) when speed >= 0 =>
+          LoopVirtualTime(
+            step: step,
+            speed: speed.toDouble(),
+            paused: paused,
+          ),
+        _ => throw LoopChangeFormatException(
+          'a virtual time has a speed, nought or more, and whether it is '
+          'paused',
         ),
       },
       'stepRate' => switch (json['rate']) {
@@ -108,6 +121,60 @@ final class LoopTimeScale extends LoopChange {
 
   @override
   String toString() => 'time scale $scale at step $step';
+}
+
+/// The loop's clock, a `VirtualTime`, came to run at [speed], [paused] or
+/// not, at [step].
+///
+/// **Paces the run and nothing else**, as [LoopTimeScale] does: a replay
+/// arrives at the same state whatever it does with this, and one that
+/// reads a `VirtualTime` is set to it at the step, so it pauses and slows
+/// where the run did.
+final class LoopVirtualTime extends LoopChange {
+  /// The clock at [speed], [paused] or not, after [step] steps.
+  const LoopVirtualTime({
+    required this.step,
+    required this.speed,
+    required this.paused,
+  }) : super._();
+
+  @override
+  final int step;
+
+  /// Simulated seconds per second of the clock's source: `VirtualTime.speed`.
+  final double speed;
+
+  /// Whether the clock held the world still: `VirtualTime.paused`.
+  final bool paused;
+
+  @override
+  bool get affectsSimulation => false;
+
+  @override
+  LoopVirtualTime at(int step) =>
+      LoopVirtualTime(step: step, speed: speed, paused: paused);
+
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{
+    'kind': 'virtualTime',
+    'step': step,
+    'speed': speed,
+    'paused': paused,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is LoopVirtualTime &&
+      other.step == step &&
+      other.speed == speed &&
+      other.paused == paused;
+
+  @override
+  int get hashCode => Object.hash(step, speed, paused);
+
+  @override
+  String toString() =>
+      'virtual time at $speed${paused ? ', paused' : ''} at step $step';
 }
 
 /// The world's step rate became [rate] at [step].

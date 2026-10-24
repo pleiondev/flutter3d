@@ -1,6 +1,9 @@
 /// Where the loop's time comes from.
 library;
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
+
 /// How many seconds of simulated time a displayed frame brings: the loop's
 /// clock.
 ///
@@ -16,6 +19,14 @@ library;
 /// frame drawn before and of this one ([elapsed]); `FrameCadence` decides
 /// which refreshes are drawn and asks the same question.
 ///
+/// **A source's scale and the loop's multiply.** `EngineLoop.timeScale`
+/// scales what the source hands it, so a frame runs the source's seconds
+/// times the time scale: [TimeSource.scaled] at a half under a time scale
+/// of a half runs a quarter of the world's rate. The time scale is
+/// journalled; [TimeSource.scaled] is not, and a [VirtualTime] is when it
+/// is the loop's `EngineLoop.time` — the source to reach for when a pause
+/// or a slow motion should replay where it happened.
+///
 /// `base`, so a member added later arrives with a default: a source of a
 /// game's own extends this.
 abstract base class TimeSource {
@@ -28,6 +39,10 @@ abstract base class TimeSource {
   /// The wall clock times [factor], a unitless ratio: a half is half speed,
   /// two is double. Throws an [ArgumentError] for a factor that is not finite
   /// or is below nought; nought holds the world still.
+  ///
+  /// Multiplies with `EngineLoop.timeScale`, and unlike it is not
+  /// journalled: a replay does not slow where this did. A [VirtualTime]
+  /// is a scale that is.
   factory TimeSource.scaled(double factor) = _Scaled;
 
   /// The gaps of a recorded log, one a frame: [timestamps] in seconds,
@@ -249,4 +264,140 @@ final class DisplayTime extends TimeSource {
 
   @override
   String toString() => 'TimeSource.display()';
+}
+
+/// Game time: the wall clock, or another source, paused, run at a relative
+/// [speed], and with a hitch clamped to [maxStep].
+///
+/// **The clock a game's pause menu and its slow motion turn.** [paused]
+/// holds the world still while frames go on; [speed] is a unitless ratio
+/// on the source's seconds, a half for slow motion, two for a fast-forward;
+/// [maxStep] caps what one frame may bring, measured before the speed, so a
+/// breakpoint or a stall of the source hands the world one step's worth
+/// and not the seconds it was away ([clampedSeconds] counts what was cut).
+///
+/// **Journalled when it is the loop's clock.** Set as `EngineLoop.time`,
+/// every change to [speed] or [paused] is written in the loop's journal at
+/// the step it was made (`LoopVirtualTime`), as `EngineLoop.timeScale` is,
+/// and a replay that schedules the journal makes it there on the
+/// [VirtualTime] it reads; [maxStep] guards against stalls and is not
+/// journalled. Like the time scale it paces the run and nothing else: the
+/// step is the world's whatever the speed.
+///
+/// **Multiplies with `EngineLoop.timeScale`**: a frame runs this source's
+/// seconds times the time scale. Use one of the two for a game's speed and
+/// leave the other at one, or know that both apply.
+///
+/// [source] is asked every frame, paused or not, so a wall clock does not
+/// hand the length of the pause back when it ends; a log or a hand-moved
+/// source wrapped here keeps walking under a pause.
+final class VirtualTime extends TimeSource {
+  /// Game time over [source] (the wall clock by default), at [speed],
+  /// [paused] or not, a frame clamped to [maxStep] seconds of the source.
+  ///
+  /// Throws an [ArgumentError] for a speed that is not finite or is below
+  /// nought, and for a step that is not finite or not above nought.
+  VirtualTime({
+    this.source = const TimeSource.realTime(),
+    double speed = 1.0,
+    bool paused = false,
+    double maxStep = 0.25,
+  }) : _speed = _checkedSpeed(speed),
+       // A named parameter may not be private, and the field stays private
+       // behind [paused]'s setter, which tells the listeners.
+       // ignore: prefer_initializing_formals
+       _paused = paused,
+       _maxStep = _checkedStep(maxStep);
+
+  /// Where the seconds come from before they are paused, clamped and
+  /// scaled.
+  final TimeSource source;
+
+  /// Simulated seconds per second of [source], a unitless ratio; nought
+  /// holds the world still, as [paused] does.
+  double get speed => _speed;
+  double _speed;
+  set speed(double value) {
+    _checkedSpeed(value);
+    if (value == _speed) return;
+    _speed = value;
+    _changed();
+  }
+
+  /// Whether the world holds still: frames bring nothing.
+  bool get paused => _paused;
+  bool _paused;
+  set paused(bool value) {
+    if (value == _paused) return;
+    _paused = value;
+    _changed();
+  }
+
+  /// The most seconds of [source] one frame may bring, before [speed].
+  double get maxStep => _maxStep;
+  double _maxStep;
+  set maxStep(double value) {
+    _checkedStep(value);
+    if (value == _maxStep) return;
+    _maxStep = value;
+    _changed();
+  }
+
+  /// Simulated seconds this source has handed out in all.
+  double get seconds => _seconds;
+  double _seconds = 0.0;
+
+  /// Seconds of [source] cut by [maxStep] in all, before [speed].
+  double get clampedSeconds => _clamped;
+  double _clamped = 0.0;
+
+  final List<void Function()> _listeners = <void Function()>[];
+
+  /// Calls [listener] after every change to [speed], [paused] or
+  /// [maxStep]; how the loop journals them.
+  Registration onChange(void Function() listener) {
+    _listeners.add(listener);
+    return Registration(() => _listeners.remove(listener));
+  }
+
+  void _changed() {
+    for (final listener in List<void Function()>.of(_listeners)) {
+      listener();
+    }
+  }
+
+  @override
+  double elapsed(FrameSpan span) {
+    final raw = source.elapsed(span);
+    if (_paused) return 0.0;
+    final real = raw.isFinite && raw > 0.0 ? raw : 0.0;
+    final step = real > _maxStep ? _maxStep : real;
+    _clamped += real - step;
+    final brought = step * _speed;
+    _seconds += brought;
+    return brought;
+  }
+
+  /// Resets [source]; the speed, the pause and the totals stay.
+  @override
+  void reset() => source.reset();
+
+  @override
+  String toString() =>
+      'VirtualTime(speed: $_speed${_paused ? ', paused' : ''}, '
+      'maxStep: $_maxStep, over $source)';
+
+  static double _checkedSpeed(double speed) {
+    if (!speed.isFinite || speed < 0.0) {
+      throw ArgumentError.value(speed, 'speed', 'nought or more');
+    }
+    return speed;
+  }
+
+  static double _checkedStep(double step) {
+    if (!step.isFinite || step <= 0.0) {
+      throw ArgumentError.value(step, 'maxStep', 'above nought');
+    }
+    return step;
+  }
 }

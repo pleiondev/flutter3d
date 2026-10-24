@@ -420,6 +420,12 @@ final class EngineLoop extends LoopRegistry {
   List<LoopChange> get journal => List<LoopChange>.unmodifiable(_journal);
 
   /// How many steps a real second runs, as a fraction of the world's rate.
+  ///
+  /// **Multiplies with the clock's own scale.** A frame runs what [time]
+  /// hands it times this: [TimeSource.scaled] or a [VirtualTime] at a half
+  /// under a time scale of a half runs a quarter of the world's rate. This
+  /// is journalled ([LoopTimeScale]), and so is a [VirtualTime] that is
+  /// [time] ([LoopVirtualTime]); [TimeSource.scaled] is not.
   double get timeScale => _timeScale;
 
   /// Sets the time scale from the next frame on, and journals it at the
@@ -833,7 +839,46 @@ final class EngineLoop extends LoopRegistry {
   /// Read by [cadence] too, so the refreshes it draws on bring this clock's
   /// time. [frame] and [runSteps] take their time from their caller and do
   /// not read it.
-  TimeSource time = const TimeSource.realTime();
+  ///
+  /// A [VirtualTime] set here is journalled: each change to its speed or
+  /// its pause is a [LoopVirtualTime] at the step it was made, and a
+  /// [schedule]d one is made on the [VirtualTime] this reads then.
+  TimeSource get time => _time;
+  TimeSource _time = const TimeSource.realTime();
+  set time(TimeSource source) {
+    if (identical(source, _time)) return;
+    _clockChanges?.cancel();
+    _clockChanges = null;
+    _time = source;
+    if (source is VirtualTime) {
+      _clockSeen = (speed: source.speed, paused: source.paused);
+      _clockChanges = source.onChange(() {
+        if (!_settingClock) _journalClock();
+      });
+    }
+  }
+
+  /// What the loop is told of the [VirtualTime] that is [time].
+  Registration? _clockChanges;
+
+  /// The speed and pause last journalled for the [VirtualTime] that is
+  /// [time], so a change to its step alone journals nothing.
+  ({double speed, bool paused})? _clockSeen;
+
+  /// True while a scheduled change sets the clock, which journals once
+  /// after both fields are set rather than once a field.
+  bool _settingClock = false;
+
+  void _journalClock() {
+    final clock = _time;
+    if (clock is! VirtualTime) return;
+    final now = (speed: clock.speed, paused: clock.paused);
+    if (now == _clockSeen) return;
+    _clockSeen = now;
+    _journalChange(
+      LoopVirtualTime(step: _step, speed: now.speed, paused: now.paused),
+    );
+  }
 
   /// Runs [count] steps now, whatever the clock says, through the same door
   /// as [frame]: a cutscene skipped, a rollback re-stepping, a replay.
@@ -1107,6 +1152,18 @@ final class EngineLoop extends LoopRegistry {
           if (scale != _timeScale) {
             _timeScale = scale;
             _journalChange(LoopTimeScale(step: _step, scale: scale));
+          }
+        case LoopVirtualTime(:final speed, :final paused):
+          if (_time case final VirtualTime clock) {
+            _settingClock = true;
+            try {
+              clock
+                ..speed = speed
+                ..paused = paused;
+            } finally {
+              _settingClock = false;
+            }
+            _journalClock();
           }
         case LoopStepRate(:final rate):
           _nextTiming = WorldTiming(stepRate: rate);
