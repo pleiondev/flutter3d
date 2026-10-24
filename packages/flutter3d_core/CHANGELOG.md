@@ -14,6 +14,11 @@
   steps with nothing but sums and square roots, and a snapshot keeps it.
   `SpringBoneGoal.fromVrm` reads the chains of a VRM 1.0
   `VRMC_springBone` extension.
+- **A look is shared down the neck and into the eyes.** `LookAtGoal`
+  turns a chain of `LookJoint`s, chest to head, each taking its share of
+  the yaw and pitch still wanted, clamped to its own limits left, right,
+  up and down, and then turns each eye from where it stands within its
+  own; on the graph's steps and the same on every replay.
 - **A light can carry its own shadow.** `LightNode.shadow` takes a
   `LightShadow` (bias, normal offset, resolution, distance, softness),
   each field null meaning the frame's `ShadowSettings`. The sun's
