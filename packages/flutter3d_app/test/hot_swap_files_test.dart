@@ -97,6 +97,25 @@ void main() {
       expect(changes.hasListener, isFalse);
       await changes.close();
     });
+
+    test('the last report is kept for a tool that asks after the '
+        'swap', () async {
+      // Mutation: forget the report once returned, and an editor asking
+      // after a hot reload hears of no refusal, since the second swap finds
+      // the refused bytes already seen.
+      final swap = HotSwap(enabled: true)
+        ..registerLevel(
+          'assets_src/levels/yard.level.json',
+          read: () async => Uint8List.fromList(<int>[2]),
+          rebuild: (Uint8List bytes) async => throw StateError('no floor'),
+          loadedFrom: Uint8List.fromList(<int>[1]),
+        );
+      expect(swap.lastReport, isNull);
+      final report = await swap.swap();
+      expect(swap.lastReport, same(report));
+      expect(swap.lastReport!.refused.single, contains('no floor'));
+      expect((await swap.swap()).refused, isEmpty);
+    });
   });
 
   group('a material from its source', () {

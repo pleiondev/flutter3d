@@ -76,7 +76,10 @@ typedef EnvironmentBuild = Future<BuiltEnvironment?> Function(Uint8List bytes);
 /// bridge's widget register their renderer and call [swap] from
 /// `reassemble`, which is what a hot reload runs; an application registers
 /// the bundles it loads itself with [registerLibrary]; and a tool reaches the
-/// same thing through the VM service as `ext.flutter3d.assets.swap`.
+/// same thing through the VM service as `ext.flutter3d.assets.swap`, or,
+/// with `last=true`, the report of the swap running or the last one that
+/// ran ([lastReport]): what an editor reads after a hot reload, whose
+/// `reassemble` already swapped, to say what was refused.
 ///
 /// A swap and not a reload in its names because `reload` is a weapon's here:
 /// CONTRIBUTING.md keeps that word out of the packages, and the structure
@@ -113,6 +116,11 @@ final class HotSwap {
   final ValueNotifier<int> swaps = ValueNotifier<int>(0);
 
   Future<HotSwapReport>? _running;
+
+  /// The report of the last [swap] that finished, or null before the first:
+  /// what a hot reload's own swap, run from `reassemble`, said.
+  HotSwapReport? get lastReport => _last;
+  HotSwapReport? _last;
   static bool _extensionRegistered = false;
 
   /// Remembers [renderer] until it is garbage, to relink it on [swap].
@@ -1157,6 +1165,7 @@ final class HotSwap {
     for (final line in refused) {
       debugPrint('flutter3d: kept the last version that loaded, $line');
     }
+    _last = report;
     swaps.value++;
     return report;
   }
@@ -1249,7 +1258,12 @@ final class HotSwap {
     registerFlutter3dExtension(
       'ext.flutter3d.assets.swap',
       (String method, Map<String, String> parameters) async {
-        final report = await instance.swap();
+        final report = parameters['last'] == 'true'
+            ? await (instance._running ??
+                  Future<HotSwapReport>.value(
+                    instance._last ?? HotSwapReport.none,
+                  ))
+            : await instance.swap();
         return developer.ServiceExtensionResponse.result(
           jsonEncode(report.toJson()),
         );
