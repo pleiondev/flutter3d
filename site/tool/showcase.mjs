@@ -61,13 +61,31 @@ export function indexMarkdown(bundle) {
   return lines.join('\n');
 }
 
-/** `a` against `b` as `major.minor.patch`, numerically: 0.10.0 after 0.9.0. */
+/**
+ * `a` against `b` as semver orders them: `major.minor.patch` numerically
+ * (0.10.0 after 0.9.0), a pre-release before its release, and two
+ * pre-releases by their dotted parts, numbers as numbers (1.0.0-rc.2 after
+ * 1.0.0-rc.1). Build metadata after `+` is ignored.
+ */
 export function compareVersions(a, b) {
-  const parts = (v) => v.split(/[+-]/)[0].split('.').map((p) => Number.parseInt(p, 10) || 0);
-  const [x, y] = [parts(a), parts(b)];
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    const d = (x[i] ?? 0) - (y[i] ?? 0);
+  const split = (v) => {
+    const [core, pre] = v.split('+')[0].split(/-(.*)/s);
+    return { core: core.split('.').map((p) => Number.parseInt(p, 10) || 0), pre: pre ? pre.split('.') : [] };
+  };
+  const [x, y] = [split(a), split(b)];
+  for (let i = 0; i < Math.max(x.core.length, y.core.length); i++) {
+    const d = (x.core[i] ?? 0) - (y.core[i] ?? 0);
     if (d !== 0) return d;
+  }
+  if (!x.pre.length || !y.pre.length) return y.pre.length - x.pre.length;
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const [p, q] = [x.pre[i], y.pre[i]];
+    if (p === undefined) return -1;
+    if (q === undefined) return 1;
+    const [m, n] = [/^\d+$/.test(p), /^\d+$/.test(q)];
+    if (m && n && Number(p) !== Number(q)) return Number(p) - Number(q);
+    if (m !== n) return m ? -1 : 1;
+    if (!m && p !== q) return p < q ? -1 : 1;
   }
   return 0;
 }
