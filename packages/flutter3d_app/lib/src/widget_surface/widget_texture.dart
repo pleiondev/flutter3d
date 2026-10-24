@@ -49,11 +49,38 @@ import 'widget_surface_pipeline.dart' show unmountWidgetTree;
 /// caller who draws twice a second should make and a caller who draws once
 /// should not pay for.
 final class WidgetTexture {
-  /// A drawer uploading to [device].
-  const WidgetTexture(this.device);
+  /// A drawer uploading to [device]; [displayReferred] is the field of the
+  /// same name, off by default.
+  const WidgetTexture(this.device, {this.displayReferred = false});
 
   /// Where the pixels end up.
   final GraphicsDevice device;
+
+  /// Whether the materials [material] makes show the widget's colours as
+  /// they are, past the exposure, the tone curve and the grade —
+  /// `RenderMaterial.displayReferred`. Off by default, which shows the
+  /// widget as unlit light, moved by the frame's curve like every other
+  /// surface.
+  ///
+  /// **On for artwork somebody picked for a screen**: a price tag, a
+  /// label, a panel whose brand colour has to match the page around the
+  /// view. Under ACES an unlit white comes out grey and a saturated colour
+  /// dull; past the curve, the swatch is the swatch.
+  final bool displayReferred;
+
+  /// An unlit material showing [texture], one of this drawer's: blended by
+  /// the widget's own alpha, so what the widget left unpainted shows what is
+  /// behind it, and drawn past the tone curve when [displayReferred] says
+  /// so. [name] names the material.
+  RenderMaterial material(TextureHandle texture, {String? name}) =>
+      RenderMaterial(
+        name: name,
+        lighting: LightingModel.unlit,
+        albedo: texture,
+        alphaMode: MaterialAlphaMode.blend,
+        doubleSided: true,
+        displayReferred: displayReferred,
+      );
 
   /// Rasterises [widget] at [width] by [height] and uploads it.
   ///

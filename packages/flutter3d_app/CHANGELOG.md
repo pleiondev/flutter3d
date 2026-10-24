@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A widget in the scene keeps its colours.**
+  `WidgetTexture(displayReferred:)` and its `material(texture)`, and
+  `WidgetSurface(displayReferred:)`, off by default: the widget is drawn
+  past the exposure, the tone curve and the grade. `savePhoto` writes a
+  `PhotoAlpha.glow` cut-out straight, as it does `keep`.
 - **A `Model3D` animates without the game layer.** `time:` is a playhead
   a scrubber sets by rebuilding. `animationGraph:` plays the state
   machine the file keeps (or `animationMachine:` one given), with its
