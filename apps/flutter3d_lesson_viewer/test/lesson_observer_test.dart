@@ -12,6 +12,8 @@ import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_lesson_viewer/main.dart';
 import 'package:flutter3d_lesson_viewer/src/lesson_observer.dart';
+import 'package:flutter3d_lesson_viewer/src/lesson_theme.dart';
+import 'package:flutter3d_lesson_viewer/src/observed_readings.dart';
 import 'package:flutter3d_net/flutter3d_net.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,5 +151,41 @@ void main() {
     expect(find.textContaining('The lab, at'), findsOneWidget);
     expect(find.textContaining('angle: 0.0'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the readings are one labelled panel at AA contrast', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final shown = ValueNotifier<PublishedState?>(
+      PublishedState(
+        step: 3,
+        seconds: 0.05,
+        probes: <ProbeReading>[
+          ProbeReading(
+            probe: 'angle',
+            step: 3,
+            value: <double>[0.0998],
+            unit: Unit.radian,
+          ),
+        ],
+      ),
+    );
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          backgroundColor: LessonTheme.background,
+          body: Center(child: ObservedReadings(shown: shown)),
+        ),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('^Readings from the lab')),
+      findsOneWidget,
+    );
+    expect(find.text('angle: 0.09980 rad'), findsOneWidget);
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    semantics.dispose();
   });
 }

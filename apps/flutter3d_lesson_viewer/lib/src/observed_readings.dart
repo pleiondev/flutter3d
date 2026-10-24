@@ -17,7 +17,7 @@ class ObservedReadings extends StatelessWidget {
   /// The laboratory's last published state, or null before the first.
   final ValueListenable<PublishedState?> shown;
 
-  /// One reading as the panel shows it: `angle: 0.0998 rad`.
+  /// One reading as the panel shows it, to four figures: `angle: 0.09980 rad`.
   static String line(ProbeReading reading) {
     final value = reading.value.length == 1
         ? reading.value.single.toStringAsPrecision(4)
