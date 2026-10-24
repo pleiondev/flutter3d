@@ -1,3 +1,22 @@
+## 1.0.0-rc.3
+
+- **Bodies meeting are heard.** `contacts.dart` turns the `ContactEvent`s
+  a step publishes into impact, scrape and roll cues (`ContactSounds.step`)
+  and plays them on a game's `AudioScene` (`ContactSounds.play`): an impact
+  as loud as the impulse it was struck with and lower for a heavier blow, a
+  scrape held while one body slides over another, a roll held while the
+  game says a body turns over it. `ContactSoundTable` says what each
+  material sounds like by catalogue id, and each side of a meeting is
+  heard, so a crate of oak knocks on an oak floor and knocks and clicks on
+  granite; a `ContactPair` gives a meeting a voice of its own.
+  `ContactSoundTable.standard` hears the engine's `Materials` through seven
+  synthesised recordings the package now ships (`tool/make_contact_sounds.py`).
+- **The same on every replay.** A cue is a function of the contacts and
+  the steps before: its speed's spread is drawn from the contact, never
+  from a generator, so the run and a view reading its events off the tape
+  hear the same cues; a table refuses a sound with a `rateVariance` of its
+  own.
+
 ## 1.0.0-rc.2
 
 - **Breaking: `SkeletonRagdoll(meshWorld:)` is `meshToScene:`.** The
