@@ -2,10 +2,14 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_core/formats.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
 import 'package:vector_math/vector_math.dart';
 
 import 'animation_layer.dart';
 import 'animation_target.dart';
+import 'graph/animation_graph.dart' show PassedMarker;
+import 'marker_listeners.dart';
 import 'morph_sink.dart';
 
 /// The key a clip's own extracted root motion sits under in
@@ -470,6 +474,8 @@ final class AnimationPlayer {
       return;
     }
 
+    final from = _time;
+    final wasReversing = _reversing;
     final advanced = advanceTime(
       seconds: _time,
       deltaSeconds: deltaSeconds * speed,
@@ -482,6 +488,96 @@ final class AnimationPlayer {
     if (advanced.stopped) _playing = false;
 
     apply();
+    if (!_markerListeners.isEmpty) {
+      final travel = deltaSeconds * speed * (wasReversing ? -1.0 : 1.0);
+      _markerListeners.fire(_markersPassed(from, travel, length));
+    }
+  }
+
+  /// Tells [listener] of each marker of the base clip ([AnimationClip.markers])
+  /// that [advance] passes, until the registration is cancelled — a
+  /// footstep, a blow landing, heard where the clip was drawn to land it.
+  ///
+  /// **In clip order, once per pass.** A step that crosses two markers tells
+  /// both, earliest first along the way the playhead went; a looping clip
+  /// tells a marker again each time round, the one at nought as the loop
+  /// wraps onto it; a ping-pong tells it going and coming back; a clip
+  /// played once tells a marker at its very end as it stops there. A marker
+  /// the playhead starts a step on is passed by that step and not by the one
+  /// that landed on it, so one on a step's boundary is told once.
+  ///
+  /// The [PassedMarker]'s state is the clip's name as [clipNames] spells it,
+  /// and its `clip` the clip's index. **The base clip's alone**, as
+  /// `AnimationGraph.passed` is the entered state's: during a crossfade the
+  /// clip being left is quiet, and layers pass none. [seek], [play] and
+  /// [apply] move the playhead without passing anything — a scrubber is not
+  /// footsteps.
+  Registration onMarker(void Function(PassedMarker marker) listener) =>
+      _markerListeners.add(listener);
+  final MarkerListeners _markerListeners = MarkerListeners();
+
+  /// The base clip's markers the playhead passed going [travel] seconds
+  /// (negative backwards) from [from] seconds, by [wrap]'s rule: the same
+  /// segments [advanceTime] walked, each one half open at its far end.
+  List<PassedMarker> _markersPassed(double from, double travel, double length) {
+    final active = clip;
+    if (active == null || travel == 0.0 || !travel.isFinite) {
+      return const <PassedMarker>[];
+    }
+    final markers = active.markers;
+    if (markers.isEmpty) return const <PassedMarker>[];
+    final state = clipNames[_clipIndex];
+    final passed = <PassedMarker>[];
+
+    // Markers in [a, b) going forward, (b, a] going back; [closed] also
+    // takes the far end, where a clip played once stops on it.
+    void segment(double a, double b, {bool closed = false, bool seam = false}) {
+      final forward = b >= a;
+      final ordered = forward ? markers : markers.reversed;
+      for (final marker in ordered) {
+        // A loop's seam is one point: a marker at nought going back is the
+        // one at its end.
+        final at = seam && marker.at == 0.0 ? length : marker.at;
+        final inside = forward
+            ? at >= a && (at < b || closed && at == b)
+            : at <= a && (at > b || closed && at == b);
+        if (inside) {
+          passed.add(
+            PassedMarker(state: state, name: marker.name, clip: _clipIndex),
+          );
+        }
+      }
+    }
+
+    var at = from;
+    var left = travel.abs();
+    var forward = travel > 0.0;
+    switch (wrap) {
+      case AnimationWrap.once:
+        final end = (from + travel).clamp(0.0, length);
+        segment(from, end, closed: end == 0.0 || end == length);
+      case AnimationWrap.loop:
+        while (left > 0.0) {
+          final room = forward ? length - at : at;
+          final span = left < room ? left : room;
+          segment(at, forward ? at + span : at - span, seam: !forward);
+          left -= span;
+          at = forward ? at + span : at - span;
+          if (left > 0.0) at = forward ? 0.0 : length;
+        }
+      case AnimationWrap.pingPong:
+        while (left > 0.0) {
+          final room = forward ? length - at : at;
+          final span = left < room ? left : room;
+          segment(at, forward ? at + span : at - span);
+          left -= span;
+          at = forward ? at + span : at - span;
+          if (left > 0.0) forward = !forward;
+        }
+      default:
+        break;
+    }
+    return passed;
   }
 
   void _advanceLayers(double deltaSeconds) {
