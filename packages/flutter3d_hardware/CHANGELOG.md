@@ -1,3 +1,30 @@
+## 1.0.0-rc.3
+
+- **A device hears where a frame ends.** `GraphicsDevice.endFrame()` does
+  nothing by default and is called by the renderer after a frame's last
+  pass, and after a frame that threw. `beginFrameWith(DeviceFrameInfo)`
+  carries the frame's number (and a target present time, when a caller
+  knows it); its default calls `beginFrame`, so a backend written against
+  1.0.0-rc.2 rotates what it rotated. `DeviceFrameInfo`, not `FrameInfo`,
+  which `flutter3d_app` publishes about a frame shown.
+- **A late refusal says what it concerns, and a scope says which call made
+  it.** `DeviceError.subject` is the handle (or label) the refused call
+  made, null where the backend cannot say. `pushErrorScope(DeviceErrorFilter)`
+  and `popErrorScope()` bracket calls as WebGPU's scopes do; the default
+  catches what arrives on `errors` while a scope is open. `DeviceErrorFilter`
+  is an open set: `validation` (which admits `shaderCompile`),
+  `outOfMemory`, `internal`.
+- **A level or a layer reads back on its own.** `readbackLevel` takes a
+  `TextureCopyLocation` and an extent, the copies' shape, and answers the
+  texture's own texels: the base level through `readback`, any other level
+  or layer through a copy into a buffer, refused by `bufferTextureCopy`
+  where a device has none. A float format is refused by `floatReadback` and
+  a depth format by `depthReadback`, both still reserved.
+  `checkReadbackLevel` and `floatReadbackFormats` are the rules a backend
+  that overrides it asks.
+- **The mask and the recorder forward all of it**, and `FakeBackend` counts
+  `endedFrames` and keeps `frameInfos`.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the layer answers to Direct3D 12 as well,

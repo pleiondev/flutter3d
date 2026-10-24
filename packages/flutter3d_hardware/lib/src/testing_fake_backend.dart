@@ -318,6 +318,13 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
   /// How many times `beginFrame` was called, a count.
   int frames = 0;
 
+  /// How many times `endFrame` was called, a count — since 1.0.0-rc.3. A
+  /// renderer that ends every frame it began leaves it equal to [frames].
+  int endedFrames = 0;
+
+  /// What each `beginFrameWith` was told, in order — since 1.0.0-rc.3.
+  final List<DeviceFrameInfo> frameInfos = <DeviceFrameInfo>[];
+
   int _serial = 0;
 
   /// Frames whose work the GPU has not "finished".
@@ -922,6 +929,17 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
 
   @override
   void beginFrame() => frames++;
+
+  /// Keeps [frame] in [frameInfos], then counts the frame as [beginFrame]
+  /// does.
+  @override
+  void beginFrameWith(DeviceFrameInfo frame) {
+    frameInfos.add(frame);
+    super.beginFrameWith(frame);
+  }
+
+  @override
+  void endFrame() => endedFrames++;
 
   /// Refuses what the contract refuses, records the rest, and answers zeros
   /// unless [answerReadback] says otherwise. A whole texture outside

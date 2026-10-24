@@ -14,7 +14,7 @@
 ///
 /// **Two tiers, and the split is a correction.** This file used to say it was
 /// shader-free as a whole, and that stopped being true the day a check needed a
-/// pipeline: 60 of the 102 link stages and draw. A new
+/// pipeline: 60 of the 107 link stages and draw. A new
 /// backend following the old promise would have met 60 shader checks
 /// it could do nothing about, so the lists say which is which — [coreChecks]
 /// needs clears, uploads and readback alone, [shaderChecks] needs the bundle.
@@ -63,6 +63,7 @@ import 'src/core_checks.dart';
 import 'src/draw_checks.dart';
 import 'src/field_checks.dart';
 import 'src/field_residence_checks.dart';
+import 'src/frame_checks.dart';
 import 'src/geometry_overwrite_checks.dart';
 import 'src/loaded_bundle_checks.dart';
 import 'src/multisample_checks.dart';
@@ -84,6 +85,7 @@ import 'src/xr_checks.dart';
 export 'src/capability_checks.dart' show capabilityChecks, unprobedFeatures;
 export 'src/compute_checks.dart' show computeChecks;
 export 'src/field_residence_checks.dart' show fieldResidenceChecks;
+export 'src/frame_checks.dart' show frameChecks;
 export 'src/fuzz/fuzz.dart'
     show
         FoldPowerOfTwo,
@@ -556,6 +558,9 @@ List<ConformanceCheck> get conformanceChecks => <ConformanceCheck>[
   // the bytes it hands back, and the lifetime every device owes — its
   // dispose told on lost, a second one harmless.
   ...featureOutputChecks,
+  // Since 1.0.0-rc.3: the frame's two ends, error scopes, and readback of
+  // a level or a layer, each passing or declining by feature.
+  ...frameChecks,
 ];
 
 /// [conformanceChecks] and the check that needs the backend's own shaders

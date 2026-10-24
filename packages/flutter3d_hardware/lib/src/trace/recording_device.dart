@@ -429,9 +429,30 @@ final class RecordingDevice extends GraphicsDevice
     inner.beginFrame();
   }
 
+  /// Written as the frame's start, as [beginFrame] is; the frame's id is
+  /// not kept, since a replay numbers nothing.
+  @override
+  void beginFrameWith(DeviceFrameInfo frame) {
+    events.add(const TraceBeginFrame());
+    inner.beginFrameWith(frame);
+  }
+
+  /// Passed through and not written: the next frame's start, or the end of
+  /// the trace, is where a replayed frame ends.
+  @override
+  void endFrame() => inner.endFrame();
+
   @override
   void onFrameComplete(void Function() whenDone) =>
       inner.onFrameComplete(whenDone);
+
+  /// Passed through and not written, with [popErrorScope]: what a scope
+  /// catches is the device's answer, not a call that draws.
+  @override
+  void pushErrorScope(DeviceErrorFilter filter) => inner.pushErrorScope(filter);
+
+  @override
+  Future<List<DeviceError>> popErrorScope() => inner.popErrorScope();
 
   @override
   CommandEncoder beginRenderPass(RenderPassDescriptor descriptor) {
@@ -490,6 +511,16 @@ final class RecordingDevice extends GraphicsDevice
   Future<ByteData> readback(TextureHandle texture, {ScreenRect? region}) {
     events.add(TraceReadback(texture: _texture(texture), region: region));
     return inner.readback(texture, region: region);
+  }
+
+  @override
+  Future<ByteData> readbackLevel(
+    TextureCopyLocation source, {
+    required int width,
+    required int height,
+  }) {
+    _unrecorded('readbackLevel');
+    return inner.readbackLevel(source, width: width, height: height);
   }
 
   @override

@@ -973,11 +973,18 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
   /// [refused], when given, hears the browser's verdict instead of the
   /// ledger: a pipeline the browser would not build is a refusal the frame
   /// draws past, not a complaint the next [beginFrame] throws.
+  ///
+  /// **Inside an application's scope** ([pushErrorScope]) that catches
+  /// validation, the verdict goes to that scope instead of the ledger: this
+  /// guard's own scope is the innermost, so the browser hands it the error,
+  /// and the application's would otherwise never see it. The handle [body]
+  /// made, when it made one of the engine's, is the error's subject.
   T _guard<T>(
     String what,
     T Function() body, {
     void Function(String message)? refused,
   }) {
+    final scope = _scopes.catching(DeviceErrorKind.validation);
     _gpuDevice.pushErrorScope(GpuErrorFilter.validation);
     final T result;
     try {
@@ -989,18 +996,52 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
       _ledger.track(_gpuDevice.popErrorScope().toDart.then((GPUError? _) {}));
       rethrow;
     }
-    _ledger.track(
-      _gpuDevice.popErrorScope().toDart.then((GPUError? error) {
-        if (error == null) return;
-        if (refused != null) {
-          refused(error.message);
-        } else {
-          _ledger.complain(what, error.message);
-        }
-      }),
-    );
+    final subject = switch (result) {
+      TextureHandle() ||
+      GeometryBuffer() ||
+      StorageBuffer() ||
+      PipelineHandle() ||
+      ComputePipelineHandle() ||
+      QuerySet() => result,
+      _ => null,
+    };
+    final verdict = _gpuDevice.popErrorScope().toDart.then((GPUError? error) {
+      if (error == null) return;
+      if (refused != null) {
+        refused(error.message);
+      } else if (scope != null) {
+        scope.file(_scopes, what, error.message, subject: subject);
+      } else {
+        _ledger.complain(what, error.message, subject: subject);
+      }
+    });
+    _ledger.track(verdict);
+    scope?.track(verdict);
     return result;
   }
+
+  /// The application's scopes, beside the browser's; see [pushErrorScope].
+  final WebGpuErrorScopes _scopes = WebGpuErrorScopes(backend: _backend);
+
+  /// The browser's own scope for [filter], and one kept here that this
+  /// device's guarded calls file into — since 1.0.0-rc.3. An error either
+  /// catches does not reach [errors]: the browser hands an error to the
+  /// innermost scope that admits it, and only an error no scope caught is
+  /// `uncapturederror`.
+  @override
+  void pushErrorScope(DeviceErrorFilter filter) {
+    _scopes.push(filter);
+    _gpuDevice.pushErrorScope(filter.name);
+  }
+
+  /// What the matching [pushErrorScope] caught: the guarded calls' verdicts
+  /// made inside it, then the browser's own, once every one has arrived.
+  @override
+  Future<List<DeviceError>> popErrorScope() => _scopes.pop(
+    () => _gpuDevice.popErrorScope().toDart.then(
+      (GPUError? error) => error?.message,
+    ),
+  );
 
   /// [_guard] for the browser's pipeline in one draw state, built for
   /// [handle]'s pair.
@@ -1993,6 +2034,17 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     _uniformArena.reset();
     _vertexArena.reset();
     _indexArena.reset();
+    _reportHeard();
+  }
+
+  /// Hands over on [errors] what the browser has said since the frame began
+  /// — since 1.0.0-rc.3, so a refusal that settled during the frame is
+  /// reported at its end rather than at the start of the next. A verdict
+  /// still on its way is reported by the next [beginFrame], as before.
+  @override
+  void endFrame() => _reportHeard();
+
+  void _reportHeard() {
     final error = _ledger.takeFrame(deviceLost: _isLost);
     if (error != null && !_deviceErrors.isClosed) _deviceErrors.add(error);
   }

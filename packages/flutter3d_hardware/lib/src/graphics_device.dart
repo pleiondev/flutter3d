@@ -5,6 +5,7 @@
 /// enforces it, over every file in this package's `lib/`.
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
@@ -16,11 +17,13 @@ import 'capabilities.dart';
 import 'command_encoder.dart';
 import 'compute.dart';
 import 'device_exceptions.dart';
+import 'format_info.dart';
 import 'formats.dart';
 import 'geometry_buffer.dart';
 import 'gpu_timings.dart';
 import 'pipeline_descriptor.dart';
 import 'pipeline_refusal.dart';
+import 'readback.dart';
 import 'render_target_pool.dart';
 import 'resources.dart';
 import 'sampler.dart';
@@ -1072,6 +1075,330 @@ abstract base class GraphicsDevice with TextureAllocator {
   String? labelOf(Object resource) => _labels[resource];
 
   final Expando<String> _labels = Expando<String>('resource labels');
+
+  // ------------------------------------------------------------------------
+  // 1.0.0-rc.3: the frame's two ends, scopes for late errors, and readback
+  // by level. Every member has a body, so a backend written against
+  // 1.0.0-rc.2 keeps compiling and behaves as it did.
+  // ------------------------------------------------------------------------
+
+  /// [beginFrame], told which frame it is — since 1.0.0-rc.3.
+  ///
+  /// **The renderer calls this one**, once a frame, before anything is
+  /// encoded. A backend that paces its own submissions (a driver that wants
+  /// a frame id to match fences against, or the time the frame is meant to
+  /// be shown) overrides it; one that does not leaves it, and the default
+  /// calls [beginFrame], so a backend written before it rotates what it
+  /// rotated before. [beginFrame] cannot gain a parameter within a major,
+  /// which is why this is a second member and not a widening of it.
+  ///
+  /// The same promise as [beginFrame]: it never throws what the device said
+  /// about an earlier frame.
+  void beginFrameWith(DeviceFrameInfo frame) => beginFrame();
+
+  /// Tells the backend the frame [beginFrame] opened is over — since
+  /// 1.0.0-rc.3.
+  ///
+  /// **Called by the renderer after the last pass of a frame is submitted**,
+  /// and also after a frame that threw, so every [beginFrame] is matched by
+  /// one of these. A backend that batches submissions learns here that
+  /// nothing more is coming this frame, rather than at the next
+  /// [beginFrame] or from its presenter; one whose API answers late may
+  /// hand over here what it heard during the frame. Does nothing by
+  /// default, which is the whole of it on a backend with nothing to flush.
+  ///
+  /// Never throws: a refusal heard here goes on [errors], a loss on [lost].
+  void endFrame() {}
+
+  /// Opens a scope that catches the [DeviceError]s [filter] admits, until
+  /// the matching [popErrorScope] — since 1.0.0-rc.3.
+  ///
+  /// **For a tool that has to know which call caused a refusal.** [errors]
+  /// is the whole device's; a scope pushed before a call and popped after it
+  /// answers for that call alone. Scopes nest, and an error goes to the
+  /// innermost open scope whose filter admits it.
+  ///
+  /// **The API's own scopes where it has them.** WebGPU overrides this
+  /// pair with `pushErrorScope` and `popErrorScope`, and an error a scope
+  /// catches there does not reach [errors]. The default here catches what
+  /// arrives on [errors] while the scope is open, and leaves it on [errors]
+  /// as well: a backend that throws every refusal from its call (the
+  /// software rasteriser, WebGL2, Impeller) has nothing late to catch, and
+  /// its scopes answer empty. The default listens only to a broadcast
+  /// [errors], which is what every backend in this repository answers.
+  void pushErrorScope(DeviceErrorFilter filter) {
+    _errorScopes.add(_ErrorScope(filter));
+    final errors = this.errors;
+    if (_errorListener == null && errors.isBroadcast) {
+      _errorListener = errors.listen(_catchInScope);
+    }
+  }
+
+  /// Closes the scope the last [pushErrorScope] opened, and answers the
+  /// errors it caught, in the order they arrived — since 1.0.0-rc.3.
+  ///
+  /// The future completes once what the device said about the calls made
+  /// inside the scope has arrived: after the API's own pop resolves where
+  /// it has scopes, and after the events already queued on [errors] are
+  /// delivered by default. Completes with a [StateError] when no scope is
+  /// open, as WebGPU's pop rejects.
+  Future<List<DeviceError>> popErrorScope() async {
+    _ErrorScope? scope;
+    for (final open in _errorScopes.reversed) {
+      if (!open.popped) {
+        scope = open;
+        break;
+      }
+    }
+    if (scope == null) {
+      throw StateError('popErrorScope without an open pushErrorScope');
+    }
+    scope.popped = true;
+    // An event added to [errors] before this call is delivered on a later
+    // turn; the scope stays on the stack until it has been.
+    await Future<void>.delayed(Duration.zero);
+    _errorScopes.remove(scope);
+    if (_errorScopes.isEmpty) {
+      final listener = _errorListener;
+      _errorListener = null;
+      await listener?.cancel();
+    }
+    return List<DeviceError>.unmodifiable(scope.caught);
+  }
+
+  final List<_ErrorScope> _errorScopes = <_ErrorScope>[];
+  StreamSubscription<DeviceError>? _errorListener;
+
+  void _catchInScope(DeviceError error) {
+    for (final scope in _errorScopes.reversed) {
+      if (scope.filter.admits(error.kind)) {
+        scope.caught.add(error);
+        return;
+      }
+    }
+  }
+
+  /// The texels of a [width] × [height] box of one level and one layer of a
+  /// texture, from [source]'s corner, **as they stand at this point in the
+  /// queue**, in the texture's own format, rows tightly packed from the top
+  /// — since 1.0.0-rc.3.
+  ///
+  /// **Where [readback] names one picture, this names any**: a mip level
+  /// (`TextureCopyLocation.mipLevel`), a cube face or an array layer
+  /// (`TextureCopyLocation.z`). It takes a [TextureCopyLocation] and an
+  /// extent, the shape the copies already take, rather than a fourth way to
+  /// name part of a texture.
+  ///
+  /// **Its own texels, not RGBA.** A `b8g8r8a8UNormInt` texture answers in
+  /// that order, where [readback] swizzles to RGBA. The formats it reads are
+  /// [readbackFormats] for every device; a float format needs
+  /// `DeviceFeature.floatReadback` and a depth format
+  /// `DeviceFeature.depthReadback`, refused by name where a device lacks
+  /// them. Anything [readback] refuses with an [ArgumentError] (an sRGB
+  /// twin, a transient or multisampled texture, a box outside the level) is
+  /// refused the same way here.
+  ///
+  /// **By default:** the base level of a 2D texture goes through
+  /// [readback]; any other level or layer is copied into a buffer
+  /// (`DeviceFeature.bufferTextureCopy`, with [createBuffer] and
+  /// [readBuffer]) and refused by that feature where the device lacks it.
+  /// A backend overrides it to read a level directly.
+  Future<ByteData> readbackLevel(
+    TextureCopyLocation source, {
+    required int width,
+    required int height,
+  }) async {
+    source.checkFeatures(features, backend: backendName);
+    final texture = source.texture;
+    final format = texture.format;
+    if (format.sampleKind == TextureSampleKind.depth) {
+      throw refuse(DeviceFeature.depthReadback);
+    }
+    final float = floatReadbackFormats.contains(format);
+    if (float && !features.has(DeviceFeature.floatReadback)) {
+      throw refuse(DeviceFeature.floatReadback);
+    }
+    checkReadbackLevel(
+      source,
+      width: width,
+      height: height,
+      alsoReads: float ? floatReadbackFormats : const <TextureFormat>{},
+    );
+    if (!float &&
+        source.mipLevel == 0 &&
+        source.z == 0 &&
+        texture.dimension == TextureDimension.d2) {
+      final rgba = await readback(
+        texture,
+        region: ScreenRect(
+          x: source.x,
+          y: source.y,
+          width: width,
+          height: height,
+        ),
+      );
+      return format == TextureFormat.b8g8r8a8UNormInt
+          ? _swapRedAndBlue(rgba)
+          : rgba;
+    }
+    if (!features.has(DeviceFeature.bufferTextureCopy) ||
+        !features.has(DeviceFeature.buffers)) {
+      throw refuse(
+        DeviceFeature.bufferTextureCopy,
+        reason:
+            'a level or a layer past the first is read through a copy into '
+            'a buffer',
+      );
+    }
+    final row = width * format.bytesPerTexel;
+    final paddedRow = (row + 255) ~/ 256 * 256;
+    final staging = createBuffer(
+      BufferDescriptor(
+        lengthInBytes: paddedRow * height,
+        usage: BufferUsage.copyDestination | BufferUsage.hostReadable,
+        label: 'readbackLevel',
+      ),
+    );
+    try {
+      beginTransferPass(label: 'readbackLevel')
+        ..copyTextureToBuffer(
+          source,
+          staging,
+          BufferTextureLayout(bytesPerRow: paddedRow),
+          width: width,
+          height: height,
+        )
+        ..submit();
+      final padded = await readBuffer(staging);
+      if (paddedRow == row) return padded;
+      final tight = Uint8List(row * height);
+      final from = Uint8List.sublistView(padded);
+      for (var y = 0; y < height; y++) {
+        tight.setRange(y * row, (y + 1) * row, from, y * paddedRow);
+      }
+      return ByteData.sublistView(tight);
+    } finally {
+      releaseStorageBuffer(staging);
+    }
+  }
+}
+
+/// What the renderer tells a device about the frame it starts —
+/// `GraphicsDevice.beginFrameWith`, since 1.0.0-rc.3.
+///
+/// **A class, so it can grow** a field with a default in a minor (a
+/// refresh interval, say) without a new member on the device. Not
+/// `FrameInfo`, which `flutter3d_app` publishes about a frame shown, and not
+/// `FrameTiming`, which `dart:ui` exports.
+@immutable
+final class DeviceFrameInfo {
+  /// The frame numbered [frameId], meant to be shown at [targetPresentTime]
+  /// when the caller knows it.
+  const DeviceFrameInfo({required this.frameId, this.targetPresentTime});
+
+  /// The renderer's frame counter: increasing, and not always by one (a
+  /// frame drawn without the device's frame, `Renderer.renderPost`, takes a
+  /// number too).
+  final int frameId;
+
+  /// When the frame is meant to reach the display, on the clock the caller
+  /// paces frames by (Flutter's frame timestamp); null when it does not
+  /// say, which is what the renderer answers today.
+  final Duration? targetPresentTime;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DeviceFrameInfo &&
+      other.frameId == frameId &&
+      other.targetPresentTime == targetPresentTime;
+
+  @override
+  int get hashCode => Object.hash(frameId, targetPresentTime);
+
+  @override
+  String toString() =>
+      'DeviceFrameInfo($frameId'
+      '${targetPresentTime == null ? '' : ', at $targetPresentTime'})';
+}
+
+/// [rgba] with its first and third byte of every four exchanged: RGBA as
+/// BGRA. A new buffer; [rgba] is left alone.
+ByteData _swapRedAndBlue(ByteData rgba) {
+  final from = Uint8List.sublistView(rgba);
+  final to = Uint8List.fromList(from);
+  for (var i = 0; i + 3 < to.length; i += 4) {
+    to[i] = from[i + 2];
+    to[i + 2] = from[i];
+  }
+  return ByteData.sublistView(to);
+}
+
+/// One open `GraphicsDevice.pushErrorScope`, as the default keeps it.
+final class _ErrorScope {
+  _ErrorScope(this.filter);
+
+  final DeviceErrorFilter filter;
+  final List<DeviceError> caught = <DeviceError>[];
+
+  /// Popped, and waiting for the events queued before the pop.
+  bool popped = false;
+}
+
+/// Which [DeviceError]s a `GraphicsDevice.pushErrorScope` catches — WebGPU's
+/// `GPUErrorFilter`, since 1.0.0-rc.3. An open set: a later minor may name
+/// a filter for a kind it adds.
+@immutable
+final class DeviceErrorFilter {
+  const DeviceErrorFilter._(this.name, this._kinds);
+
+  /// The filter's stable name, WebGPU's spelling.
+  final String name;
+
+  final List<DeviceErrorKind> _kinds;
+
+  /// Whether a scope with this filter catches an error of [kind].
+  bool admits(DeviceErrorKind kind) => _kinds.contains(kind);
+
+  /// Calls the API found invalid, and stages the compiler refused (WebGPU
+  /// reports a module that does not compile as a validation error).
+  static const DeviceErrorFilter validation = DeviceErrorFilter._(
+    'validation',
+    <DeviceErrorKind>[
+      DeviceErrorKind.validation,
+      DeviceErrorKind.shaderCompile,
+    ],
+  );
+
+  /// Memory the API could not find.
+  static const DeviceErrorFilter outOfMemory = DeviceErrorFilter._(
+    'out-of-memory',
+    <DeviceErrorKind>[DeviceErrorKind.outOfMemory],
+  );
+
+  /// The implementation's own failures.
+  static const DeviceErrorFilter internal = DeviceErrorFilter._(
+    'internal',
+    <DeviceErrorKind>[DeviceErrorKind.internal],
+  );
+
+  /// Every filter this version names.
+  static const List<DeviceErrorFilter> values = <DeviceErrorFilter>[
+    validation,
+    outOfMemory,
+    internal,
+  ];
+
+  /// The filter called [name], or null for a name this version does not
+  /// know.
+  static DeviceErrorFilter? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  @override
+  String toString() => 'DeviceErrorFilter.$name';
 }
 
 /// Why a device stopped working — `GraphicsDevice.lost`.
@@ -1116,7 +1443,15 @@ final class DeviceError {
     required this.operation,
     required this.message,
     required this.exception,
+    this.subject,
   });
+
+  /// What the refusal concerns, where the backend knows: the handle it made
+  /// for the call ([TextureHandle], [PipelineHandle], [StorageBuffer] and
+  /// the rest), or the label `setLabel` gave it — since 1.0.0-rc.3. Null
+  /// when the backend cannot say, which is what every error before
+  /// 1.0.0-rc.3 carried. [operation] still names the call.
+  final Object? subject;
 
   /// What sort of refusal: a call the API found invalid, memory it could
   /// not find, a stage it would not compile.

@@ -58,7 +58,11 @@ WgpuBackend get _platformFirst => Platform.isWindows
     : WgpuBackend.vulkan;
 
 void main() {
-  for (final check in <ConformanceCheck>[...computeChecks, ...sharingChecks]) {
+  for (final check in <ConformanceCheck>[
+    ...computeChecks,
+    ...sharingChecks,
+    ...frameChecks,
+  ]) {
     test('sidecar: ${check.name}', () async {
       final device = await _open();
       if (device == null) return;
@@ -304,5 +308,58 @@ void main() {
     }
     expect(device.features.has(DeviceFeature.compute), isTrue);
     device.dispose();
+  });
+
+  // A texture wider than any adapter allows: the sidecar hands the size to
+  // wgpu unchecked, and wgpu refuses it outside the sidecar's own scopes.
+  const tooWide = TextureDescriptor(
+    width: 1 << 20,
+    height: 1,
+    format: TextureFormat.r8g8b8a8UNormInt,
+  );
+
+  test('an error scope catches a deliberate validation error', () async {
+    // Mutation: leave `popErrorScope` to the base class, and the error is
+    // only ever a frame's report on `errors`, never the scope's.
+    final device = await _open();
+    if (device == null) return;
+    final heard = <DeviceError>[];
+    final listening = device.errors.listen(heard.add);
+    try {
+      device
+        ..pushErrorScope(DeviceErrorFilter.outOfMemory)
+        ..pushErrorScope(DeviceErrorFilter.validation)
+        ..createTexture(tooWide);
+      final caught = await device.popErrorScope();
+      expect(caught.single.kind, DeviceErrorKind.validation);
+      expect(caught.single.message, isNotEmpty);
+      expect(await device.popErrorScope(), isEmpty);
+      device.endFrame();
+      await Future<void>.delayed(Duration.zero);
+      expect(heard, isEmpty, reason: 'a caught error is not reported again');
+      await expectLater(device.popErrorScope(), throwsStateError);
+    } finally {
+      await listening.cancel();
+      device.dispose();
+    }
+  });
+
+  test('a refusal outside any scope is reported when the frame ends', () async {
+    // Mutation: hear errors only at `beginFrame`, and a frame's refusal
+    // waits for the next frame to be told.
+    final device = await _open();
+    if (device == null) return;
+    final heard = <DeviceError>[];
+    final listening = device.errors.listen(heard.add);
+    try {
+      device
+        ..createTexture(tooWide)
+        ..endFrame();
+      await Future<void>.delayed(Duration.zero);
+      expect(heard.single.kind, DeviceErrorKind.validation);
+    } finally {
+      await listening.cancel();
+      device.dispose();
+    }
   });
 }

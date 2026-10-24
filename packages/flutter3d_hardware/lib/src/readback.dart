@@ -13,9 +13,12 @@
 /// caller reads.
 library;
 
+import 'dart:math' as math;
+
 import 'formats.dart';
 import 'render_pass_descriptor.dart';
 import 'texture.dart';
+import 'transfer.dart';
 
 /// The formats a readback hands back as they are: four bytes per pixel, one
 /// per channel, which is what `GraphicsDevice.readback` promises.
@@ -95,6 +98,96 @@ bool readbackConverts(TextureHandle texture, {ScreenRect? region}) =>
 /// copies exactly what comes back, so the refusal is the interface's rather
 /// than a property of whichever backend happened to be running.
 ScreenRect readbackRegionOf(TextureHandle texture, ScreenRect? region) {
+  _checkReadable(texture);
+  if (texture.type != TextureType.texture2D) {
+    throw ArgumentError.value(
+      texture,
+      'texture',
+      'is a ${texture.type.name}, and a readback reads one picture. Only a '
+          'texture2D can be read back',
+    );
+  }
+  final resolved = region ?? ScreenRect.of(texture);
+  if (resolved.width <= 0 ||
+      resolved.height <= 0 ||
+      resolved.x < 0 ||
+      resolved.y < 0 ||
+      resolved.x + resolved.width > texture.width ||
+      resolved.y + resolved.height > texture.height) {
+    throw ArgumentError.value(
+      resolved,
+      'region',
+      'does not lie inside the ${texture.width}x${texture.height} texture',
+    );
+  }
+  return resolved;
+}
+
+/// The float colour formats `GraphicsDevice.readbackLevel` reads as their
+/// own texels where a device has `DeviceFeature.floatReadback`, and refuses
+/// by that feature where it does not — since 1.0.0-rc.3.
+const Set<TextureFormat> floatReadbackFormats = <TextureFormat>{
+  TextureFormat.r16Float,
+  TextureFormat.r16g16Float,
+  TextureFormat.r16g16b16a16Float,
+  TextureFormat.r32Float,
+  TextureFormat.r32g32Float,
+  TextureFormat.r32g32b32a32Float,
+  TextureFormat.r11g11b10UFloat,
+};
+
+/// Throws an [ArgumentError] when `GraphicsDevice.readbackLevel` cannot read
+/// a [width] × [height] box from [source] at all — since 1.0.0-rc.3.
+///
+/// What [readbackRegionOf] refuses, for the same reasons and in the same
+/// words (an sRGB twin, a format outside [readbackFormats], a transient or
+/// multisampled texture), and a level, a layer or a box the texture does
+/// not have. A cube's faces and an array's layers are layers here; a 3D
+/// texture's slices are too. The features a format needs are asked before
+/// this, by the caller: a float format refused here is one the device
+/// already said it reads.
+void checkReadbackLevel(
+  TextureCopyLocation source, {
+  required int width,
+  required int height,
+  Set<TextureFormat> alsoReads = const <TextureFormat>{},
+}) {
+  final texture = source.texture;
+  if (!alsoReads.contains(texture.format)) _checkReadable(texture);
+  if (source.mipLevel < 0 || source.mipLevel >= texture.mipLevelCount) {
+    throw ArgumentError.value(
+      source.mipLevel,
+      'mipLevel',
+      'is not one of the ${texture.mipLevelCount} levels of the texture',
+    );
+  }
+  if (source.z < 0 || source.z >= texture.depthOrArrayLayers) {
+    throw ArgumentError.value(
+      source.z,
+      'z',
+      'is not one of the ${texture.depthOrArrayLayers} layers of the texture',
+    );
+  }
+  final levelWidth = math.max(1, texture.width >> source.mipLevel);
+  final levelHeight = math.max(1, texture.height >> source.mipLevel);
+  if (width <= 0 ||
+      height <= 0 ||
+      source.x < 0 ||
+      source.y < 0 ||
+      source.x + width > levelWidth ||
+      source.y + height > levelHeight) {
+    throw ArgumentError.value(
+      '$width x $height from (${source.x}, ${source.y})',
+      'extent',
+      'does not lie inside level ${source.mipLevel}, '
+          '${levelWidth}x$levelHeight',
+    );
+  }
+}
+
+/// What every readback refuses whatever it names: a format with no bytes
+/// of the promised shape, tile memory, an unresolved multisampled texture.
+void _checkReadable(TextureHandle texture) {
   if (_srgbReadbackFormats.contains(texture.format)) {
     throw ArgumentError.value(
       texture,
@@ -135,26 +228,4 @@ ScreenRect readbackRegionOf(TextureHandle texture, ScreenRect? region) {
           'until a pass resolves it. Read back the resolve target',
     );
   }
-  if (texture.type != TextureType.texture2D) {
-    throw ArgumentError.value(
-      texture,
-      'texture',
-      'is a ${texture.type.name}, and a readback reads one picture. Only a '
-          'texture2D can be read back',
-    );
-  }
-  final resolved = region ?? ScreenRect.of(texture);
-  if (resolved.width <= 0 ||
-      resolved.height <= 0 ||
-      resolved.x < 0 ||
-      resolved.y < 0 ||
-      resolved.x + resolved.width > texture.width ||
-      resolved.y + resolved.height > texture.height) {
-    throw ArgumentError.value(
-      resolved,
-      'region',
-      'does not lie inside the ${texture.width}x${texture.height} texture',
-    );
-  }
-  return resolved;
 }

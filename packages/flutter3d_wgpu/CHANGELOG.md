@@ -1,3 +1,13 @@
+## 1.0.0-rc.3
+
+- **What wgpu refused outside the sidecar's own scopes reaches `errors`.**
+  The error wgpu's uncaptured callback kept is reported as a validation
+  `DeviceError`, at `beginFrame` and at the new `endFrame`.
+- **Error scopes catch it.** `pushErrorScope` first hears what came before,
+  and `popErrorScope` takes what wgpu kept since, so a call wgpu refuses
+  inside a validation scope is the scope's and is not reported again. A
+  call the sidecar scopes itself still throws from the call.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the sidecar says which backend it chose.**
