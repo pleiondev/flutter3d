@@ -4,6 +4,16 @@
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.
   `PassedMarker.clip` says which of a player's clips carried it.
+- **Hair swings after the head that carries it.** `SpringBoneGoal` is a
+  chain of `SpringJoint`s laid on an `AnimationGraph`'s pose as one of its
+  goals: each bone's end carries on its swing less its drag, is pulled
+  back towards the clip's pose by its stiffness and down by its gravity,
+  and is kept at the bone's length and out of `SpringCollider` balls and
+  capsules. It swings in the world `poseToWorld` names, so a character
+  who runs or turns leaves its ponytail behind; it moves on the graph's
+  steps with nothing but sums and square roots, and a snapshot keeps it.
+  `SpringBoneGoal.fromVrm` reads the chains of a VRM 1.0
+  `VRMC_springBone` extension.
 - **A light can carry its own shadow.** `LightNode.shadow` takes a
   `LightShadow` (bias, normal offset, resolution, distance, softness),
   each field null meaning the frame's `ShadowSettings`. The sun's
