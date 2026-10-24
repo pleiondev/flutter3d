@@ -408,6 +408,7 @@ final class EngineLoop extends LoopRegistry {
 
   final List<_Phase> _phases = <_Phase>[];
   final List<_System> _systems = <_System>[];
+  final List<_SystemSet> _sets = <_SystemSet>[];
   int _registered = 0;
   bool _ordered = false;
   List<_PhaseRun> _stepRuns = const <_PhaseRun>[];
@@ -1011,11 +1012,13 @@ final class EngineLoop extends LoopRegistry {
       _context.phase = run.phase;
       for (final system in run.systems) {
         try {
-          system.system(_context);
+          if (system.runsIn(_context)) system.system(_context);
         } on Object catch (error, stack) {
           _stepFailed(system, error, stack);
           rethrow;
         }
+        // A system its conditions held back is traced too, so the trace
+        // stays one entry a system.
         if (digest != null) trace!.add(digest());
       }
       world.applyCommands();
@@ -1240,7 +1243,7 @@ final class EngineLoop extends LoopRegistry {
       for (final system in run.systems) {
         if (system.fault != null) continue;
         try {
-          system.system(_context);
+          if (system.runsIn(_context)) system.system(_context);
         } on Object catch (error, stack) {
           _quarantine(system, error, stack);
         }
@@ -1265,16 +1268,11 @@ final class EngineLoop extends LoopRegistry {
     LoopPhase phase,
     LoopSystem system, {
     SystemSettings settings = const SystemSettings(),
-  }) => _addSystem(
-    name,
-    phase,
-    system,
-    settings.after,
-    settings.before,
-    null,
-    reads: settings.reads,
-    writes: settings.writes,
-  );
+  }) => _addSystem(name, phase, system, settings, null);
+
+  @override
+  Registration configureSet(String name, SystemSetSettings settings) =>
+      _configureSet(name, settings, null);
 
   /// Runs [assimilation] as a system of [LoopPhase.input] under [name], each
   /// step handed the step's `InputState.externalThisStep`.
@@ -1288,8 +1286,7 @@ final class EngineLoop extends LoopRegistry {
     name,
     LoopPhase.input,
     _assimilating(assimilation),
-    after,
-    before,
+    SystemSettings(after: after, before: before),
     null,
   );
 
@@ -1355,12 +1352,9 @@ final class EngineLoop extends LoopRegistry {
     String name,
     LoopPhase named,
     LoopSystem system,
-    List<String> after,
-    List<String> before,
-    PluginScope? scope, {
-    List<String> reads = const <String>[],
-    List<String> writes = const <String>[],
-  }) {
+    SystemSettings settings,
+    PluginScope? scope,
+  ) {
     final phase = named.current;
     _refuseOutside(scope, name, 'the system');
     final existing = _systems.where((s) => s.name == name).firstOrNull;
@@ -1384,12 +1378,14 @@ final class EngineLoop extends LoopRegistry {
       name,
       phase,
       system,
-      List<String>.unmodifiable(after),
-      List<String>.unmodifiable(before),
+      List<String>.unmodifiable(settings.after),
+      List<String>.unmodifiable(settings.before),
       scope,
       _registered++,
-      reads: List<String>.unmodifiable(reads),
-      writes: List<String>.unmodifiable(writes),
+      reads: List<String>.unmodifiable(settings.reads),
+      writes: List<String>.unmodifiable(settings.writes),
+      runIf: settings.runIf,
+      inSet: List<String>.unmodifiable(settings.inSet),
     );
     _systems.add(entry);
     _ordered = false;
@@ -1400,6 +1396,37 @@ final class EngineLoop extends LoopRegistry {
     scope?.track(registration);
     return registration;
   }
+
+  Registration _configureSet(
+    String name,
+    SystemSetSettings settings,
+    PluginScope? scope,
+  ) {
+    _refuseOutside(scope, name, 'the system set');
+    final existing = _sets.where((s) => s.name == name).firstOrNull;
+    if (existing != null) {
+      throw NameTakenException(
+        name,
+        what: 'the system set',
+        owner: existing.owner,
+        detail: 'a set is configured once',
+      );
+    }
+    final entry = _SystemSet(name, settings, scope, _registered++);
+    _sets.add(entry);
+    _ordered = false;
+    final registration = Registration(() {
+      _sets.remove(entry);
+      _ordered = false;
+    });
+    scope?.track(registration);
+    return registration;
+  }
+
+  /// The settings the set called [name] was configured with, or null for a
+  /// set nobody configured.
+  SystemSetSettings? setSettings(String name) =>
+      _sets.where((s) => s.name == name).firstOrNull?.settings;
 
   /// The phases of [kind], in the order they run.
   List<LoopPhase> phases(PhaseKind kind) {
@@ -1427,6 +1454,7 @@ final class EngineLoop extends LoopRegistry {
   void _order() {
     final phases = List<_Phase>.of(_phases)..sort(_Entry.compare);
     final systems = List<_System>.of(_systems)..sort(_Entry.compare);
+    _readSets(systems);
     List<_PhaseRun> runsOf(PhaseKind kind) {
       final ordered = orderByConstraints<_Phase>(
         <_Phase>[
@@ -1448,8 +1476,8 @@ final class EngineLoop extends LoopRegistry {
                   if (s.phase == p.phase) s,
               ],
               nameOf: (s) => s.name,
-              after: (s) => s.after,
-              before: (s) => s.before,
+              after: (s) => s.orderedAfter,
+              before: (s) => s.orderedBefore,
               what: 'systems in ${p.phase.name}',
             ),
           ),
@@ -1467,14 +1495,60 @@ final class EngineLoop extends LoopRegistry {
             if (s.phase == run.phase)
               SystemAccess(
                 s.name,
-                after: s.after,
-                before: s.before,
+                after: s.orderedAfter,
+                before: s.orderedBefore,
                 reads: s.reads,
                 writes: s.writes,
               ),
         ]),
     ];
     _ordered = true;
+  }
+
+  /// Reads the sets into each of [systems]: its order with every set it
+  /// names turned into that set's members in its phase and every configured
+  /// set it is in adding its order, and its conditions — its own, then each
+  /// set's in the order it lists them.
+  ///
+  /// A set's members are found by what they say (`SystemSettings.inSet`),
+  /// so a set needs no adding and a member added later joins it at the next
+  /// sort. A name a system declares itself is kept as it is; a set's order
+  /// naming one of its own members is not turned against that member.
+  void _readSets(List<_System> systems) {
+    final configured = <String, _SystemSet>{
+      for (final set in _sets) set.name: set,
+    };
+    for (final system in systems) {
+      final phase = system.phase;
+      List<String> membersOf(String set) => <String>[
+        for (final other in systems)
+          if (!identical(other, system) &&
+              other.phase == phase &&
+              other.inSet.contains(set))
+            other.name,
+      ];
+      final sets = <SystemSetSettings>[
+        for (final name in system.inSet)
+          if (configured[name] case final set? when set.reaches(phase.kind))
+            set.settings,
+      ];
+      List<String> ordered(
+        List<String> own,
+        List<String> Function(SystemSetSettings set) ofSet,
+      ) => <String>[
+        for (final name in own) ...<String>[name, ...membersOf(name)],
+        for (final set in sets)
+          for (final name in ofSet(set))
+            if (name != system.name) ...<String>[name, ...membersOf(name)],
+      ];
+      system
+        ..orderedAfter = ordered(system.after, (set) => set.after)
+        ..orderedBefore = ordered(system.before, (set) => set.before)
+        ..conditions = <RunCondition>[
+          ?system.runIf,
+          for (final set in sets) ?set.runIf,
+        ];
+    }
   }
 
   /// Every pair of systems in one step phase that touch the same state —
@@ -1561,17 +1635,12 @@ final class _ScopedLoop extends LoopRegistry {
         'PluginTouches.simulation',
       );
     }
-    return _loop._addSystem(
-      name,
-      phase,
-      system,
-      settings.after,
-      settings.before,
-      _scope,
-      reads: settings.reads,
-      writes: settings.writes,
-    );
+    return _loop._addSystem(name, phase, system, settings, _scope);
   }
+
+  @override
+  Registration configureSet(String name, SystemSetSettings settings) =>
+      _loop._configureSet(name, settings, _scope);
 
   @override
   Registration addAssimilation(
@@ -1591,8 +1660,7 @@ final class _ScopedLoop extends LoopRegistry {
       name,
       LoopPhase.input,
       _loop._assimilating(assimilation),
-      after,
-      before,
+      SystemSettings(after: after, before: before),
       _scope,
     );
   }
@@ -1684,6 +1752,8 @@ final class _System extends _Entry {
     super.sequence, {
     this.reads = const <String>[],
     this.writes = const <String>[],
+    this.runIf,
+    this.inSet = const <String>[],
   });
 
   final String name;
@@ -1693,10 +1763,45 @@ final class _System extends _Entry {
   final List<String> before;
   final List<String> reads;
   final List<String> writes;
+  final RunCondition? runIf;
+  final List<String> inSet;
+
+  /// [after] and [before] with the sets read in, as the last sort worked
+  /// them out: a set named becomes its members in this phase, and each set
+  /// this system is in adds its configured order.
+  List<String> orderedAfter = const <String>[];
+  List<String> orderedBefore = const <String>[];
+
+  /// [runIf] and the conditions of the configured sets this system is in,
+  /// as the last sort gathered them; every one must answer true for it to
+  /// run.
+  List<RunCondition> conditions = const <RunCondition>[];
+
+  /// Whether every one of [conditions] lets it run in [context].
+  bool runsIn(LoopContext context) {
+    for (final condition in conditions) {
+      if (!condition(context)) return false;
+    }
+    return true;
+  }
 
   /// What it threw in a frame phase, once it threw: from then on it is
   /// quarantined. State of the entry, so adding the system again runs it.
   PluginFaulted? fault;
+}
+
+/// A set configured with `configureSet`: its order and its condition.
+final class _SystemSet extends _Entry {
+  _SystemSet(this.name, this.settings, super.scope, super.sequence);
+
+  final String name;
+  final SystemSetSettings settings;
+
+  /// Whether its order and condition reach members in a phase of [kind]: a
+  /// set configured by a plugin that does not simulate reaches only the
+  /// frame phases, which are the view's.
+  bool reaches(PhaseKind kind) =>
+      kind == PhaseKind.frame || (scope?.manifest.touches.simulates ?? true);
 }
 
 final class _PhaseRun {
