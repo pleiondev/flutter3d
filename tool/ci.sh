@@ -617,6 +617,10 @@ done
 step "test flutter3d_game (browser)" in_dir packages/flutter3d_game flutter test --platform chrome test/accommodations_test.dart test/bindings_test.dart test/desktop_input_test.dart test/game_config_test.dart test/pad_actions_test.dart test/playing_test.dart
 # The touch controls moved to the game's widgets with their tests.
 step "test flutter3d_game_ui (browser)" in_dir packages/flutter3d_game_ui flutter test --platform chrome test/touch/touch_controls_test.dart test/touch/touch_verbs_test.dart
+# The strategy map's ground is painted off the main isolate where there is
+# one; it went to `Isolate.run`, which a browser has not, and the site's map
+# never loaded.
+step "test flutter3d_demo_strategy (browser)" in_dir apps/flutter3d_demo_strategy flutter test --platform chrome test/ground_paint_test.dart
 
 # An example with tests, which until `packages/pad_input/example` there was none of.
 # Its tests are the only ones that mount the tool the gamepad's manual acceptance

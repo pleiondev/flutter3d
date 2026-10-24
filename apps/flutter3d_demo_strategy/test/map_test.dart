@@ -222,4 +222,15 @@ void main() {
     expect(map.level.name, 'Map A');
     expect(map.ground.columns, 81);
   });
+
+  test('main loads the physics core before the map asks for it', () {
+    // A scan, because the failure is the browser's alone: natively the core
+    // is a library already loaded, and in a browser it is a module `main` has
+    // to fetch before anything makes a core world. This game never did, and
+    // the site's map would not load. Mutation: drop `await preparePhysics()`.
+    final String main = File('lib/main.dart').readAsStringSync();
+    final int prepared = main.indexOf('await preparePhysics()');
+    expect(prepared, isNot(-1), reason: 'main never loads the core');
+    expect(prepared, lessThan(main.indexOf('runApp(const StrategyDemo())')));
+  });
 }
