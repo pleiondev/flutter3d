@@ -55,6 +55,12 @@ test('versions compare as numbers, not as text', () => {
   assert.ok(compareVersions('0.10.0', '0.9.0') > 0);
   assert.ok(compareVersions('0.7.4', '0.7.4+1') === 0);
   assert.ok(compareVersions('0.7.3', '0.7.4') < 0);
+  // Mutation: drop the pre-release before comparing. The two candidates
+  // would compare equal and rc.1 could be listed above rc.2.
+  assert.ok(compareVersions('1.0.0-rc.2', '1.0.0-rc.1') > 0);
+  assert.ok(compareVersions('1.0.0-rc.10', '1.0.0-rc.9') > 0);
+  assert.ok(compareVersions('1.0.0', '1.0.0-rc.3') > 0);
+  assert.ok(compareVersions('1.0.0-rc.1', '0.8.5') > 0);
 });
 
 test('the changelog lists releases newest first, changed pages before new ones', () => {
