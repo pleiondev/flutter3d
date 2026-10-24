@@ -299,6 +299,46 @@ final class PhotoFinish {
   }
 }
 
+/// What a photo does with the alpha the frame was drawn with.
+///
+/// **An open set, as [PhotoFilter] is**: a later minor may add a way, and
+/// a sink written against 1.0 that switches on it has a default case.
+final class PhotoAlpha {
+  const PhotoAlpha._(this.name);
+
+  /// Every pixel opaque, whatever the frame's alpha: a saved photo with the
+  /// sky see-through is a picture of the viewer's background. The default.
+  static const PhotoAlpha opaque = PhotoAlpha._('opaque');
+
+  /// The frame's alpha kept, and the colour premultiplied by it: a cut-out
+  /// still of a product over nothing, to lay over a page or a catalogue.
+  ///
+  /// **The alpha is coverage**, as the scene drew it before the composite
+  /// tone-mapped the colour: one where a surface stands, nought where the
+  /// clear shows, and between at an edge the anti-aliasing covered in part.
+  /// The background is whatever the clear and the sky leave, so a cut-out
+  /// draws no sky; with no clear colour given, the capture clears to
+  /// transparent black.
+  static const PhotoAlpha keep = PhotoAlpha._('keep');
+
+  /// Every value this version names, in declaration order.
+  static const List<PhotoAlpha> values = <PhotoAlpha>[opaque, keep];
+
+  /// The value called [name], or null for one this version does not know.
+  static PhotoAlpha? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// What a settings file calls it.
+  final String name;
+
+  @override
+  String toString() => 'PhotoAlpha.$name';
+}
+
 /// One block of a photo's rows, as [capturePhoto] hands it to its sink.
 ///
 /// **A value, not positional parameters**, so a minor adds what a block of
@@ -311,12 +351,18 @@ final class PhotoRows {
     required this.top,
     required this.count,
     required this.width,
+    this.alpha = PhotoAlpha.opaque,
   });
 
-  /// The rows' pixels, RGBA with 8 bits a channel, finished and opaque:
+  /// The rows' pixels, RGBA with 8 bits a channel, finished: opaque, or
+  /// with the colour premultiplied by the alpha where [alpha] keeps it.
   /// `width × count × 4` bytes, the top row first. Owned by the sink once
   /// handed over; the capture writes the next block into a buffer of its own.
   final Uint8List bytes;
+
+  /// What [bytes] did with the frame's alpha: [PhotoAlpha.opaque], every
+  /// alpha 255, unless the capture was asked to keep it.
+  final PhotoAlpha alpha;
 
   /// Which row of the photo [bytes] starts at, counted from the top.
   final int top;
@@ -446,7 +492,9 @@ PhotoPlan photoSettings(
 }
 
 /// Draws [scene] through [camera] at [width] × [height] and hands it to
-/// [onRows] a row of tiles at a time, top to bottom, finished and opaque.
+/// [onRows] a row of tiles at a time, top to bottom, finished and opaque —
+/// or, with [alpha] [PhotoAlpha.keep], with the frame's alpha kept and the
+/// colour premultiplied by it, for a cut-out still.
 ///
 /// Each tile is [tileWidth] × [tileHeight] of the picture drawn with [margin]
 /// pixels more on every side, as a [CameraViewSettings.window] of the whole
@@ -494,6 +542,7 @@ Future<PhotoCaptureReport> capturePhoto({
   int tileHeight = 1024,
   int margin = 32,
   void Function(double progress)? onProgress,
+  PhotoAlpha alpha = PhotoAlpha.opaque,
 }) async {
   if (width <= 0 || height <= 0) {
     throw ArgumentError('A photo of ${width}x$height has no pixels to draw.');
@@ -510,6 +559,9 @@ Future<PhotoCaptureReport> capturePhoto({
   final finish = PhotoFinish.of(chosen.look, width, height);
   final drawWidth = tileWidth + 2 * margin;
   final drawHeight = tileHeight + 2 * margin;
+  final keepAlpha = identical(alpha, PhotoAlpha.keep);
+  // A cut-out with no clear of its own clears to nothing at all.
+  final clear = clearColor ?? (keepAlpha ? LinearColor.transparent : null);
 
   // One depth mapping for the whole photo, the one the screen draws it with.
   // A tile fitting its own near plane to the little it sees would draw the
@@ -537,7 +589,7 @@ Future<PhotoCaptureReport> capturePhoto({
         views: <CameraView>[
           CameraView(
             camera: camera,
-            clearColor: clearColor,
+            clearColor: clear,
             layerMask: layerMask,
             cut: true,
             settings: CameraViewSettings(
@@ -575,14 +627,34 @@ Future<PhotoCaptureReport> capturePhoto({
       }
       onProgress?.call((tileY * tilesX + tileX + 1) / (tilesX * tilesY));
     }
-    // Opaque: a saved photo with the sky see-through is a picture of the
-    // viewer's background, and a clear colour's alpha was never a choice
-    // about the picture.
-    for (var i = 3; i < strip.length; i += 4) {
-      strip[i] = 255;
+    if (keepAlpha) {
+      finish.apply(strip, top, rows);
+      // Premultiplied stays premultiplied: what the finish lifted, the
+      // grain above all, is no brighter than the pixel's coverage.
+      for (var i = 0; i < strip.length; i += 4) {
+        final a = strip[i + 3];
+        if (strip[i] > a) strip[i] = a;
+        if (strip[i + 1] > a) strip[i + 1] = a;
+        if (strip[i + 2] > a) strip[i + 2] = a;
+      }
+    } else {
+      // Opaque: a saved photo with the sky see-through is a picture of the
+      // viewer's background, and a clear colour's alpha was never a choice
+      // about the picture.
+      for (var i = 3; i < strip.length; i += 4) {
+        strip[i] = 255;
+      }
+      finish.apply(strip, top, rows);
     }
-    finish.apply(strip, top, rows);
-    await onRows(PhotoRows(bytes: strip, top: top, count: rows, width: width));
+    await onRows(
+      PhotoRows(
+        bytes: strip,
+        top: top,
+        count: rows,
+        width: width,
+        alpha: alpha,
+      ),
+    );
   }
   return PhotoCaptureReport(
     width: width,

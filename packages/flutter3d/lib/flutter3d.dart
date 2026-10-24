@@ -411,6 +411,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         PassSkip,
         PassedMarker,
         PerspectiveProjection,
+        PhotoAlpha,
         PhotoCaptureReport,
         PhotoFilter,
         PhotoFinish,
