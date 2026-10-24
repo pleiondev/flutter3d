@@ -273,7 +273,7 @@ void main() {
     final asset = await _asset(tester, device, _walk());
     ModelInstance? loaded;
     final heard = <PassedMarker>[];
-    Widget at(double time) => _scene(device, <Widget>[
+    Widget at(Duration time) => _scene(device, <Widget>[
       Model3D(
         key: const ValueKey<String>('walker'),
         load: (GraphicsDevice _) async => asset,
@@ -283,13 +283,13 @@ void main() {
         onLoaded: (ModelInstance i) => loaded = i,
       ),
     ]);
-    await tester.pumpWidget(at(0.25));
+    await tester.pumpWidget(at(const Duration(milliseconds: 250)));
     await _play(tester, 3);
     expect(_at(loaded!.nodes.first).z, closeTo(0.5, 1e-5));
     await _play(tester, 5);
     expect(_at(loaded!.nodes.first).z, closeTo(0.5, 1e-5), reason: 'held');
 
-    await tester.pumpWidget(at(0.75));
+    await tester.pumpWidget(at(const Duration(milliseconds: 750)));
     expect(_at(loaded!.nodes.first).z, closeTo(1.5, 1e-5));
     expect(heard, isEmpty, reason: 'scrubbing past the step is not a step');
     await tester.pumpWidget(const SizedBox());

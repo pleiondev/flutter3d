@@ -308,7 +308,9 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
     final turn = body.orientation;
     final handle = native.addBody(
       position: body.collider.position + _turned(turn, offset),
-      type: body.kinematic ? NativeBodyType.kinematic : NativeBodyType.dynamic,
+      type: body.isKinematic
+          ? NativeBodyType.kinematic
+          : NativeBodyType.dynamic,
       mass: body.mass,
     );
     shape(handle);
@@ -691,10 +693,10 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
     for (final body in bodies) {
       final handle = _mirrors[body]!.handle;
       final kinematic = native.typeOf(handle) == NativeBodyType.kinematic;
-      if (kinematic != body.kinematic) {
+      if (kinematic != body.isKinematic) {
         native.setType(
           handle,
-          body.kinematic ? NativeBodyType.kinematic : NativeBodyType.dynamic,
+          body.isKinematic ? NativeBodyType.kinematic : NativeBodyType.dynamic,
         );
       }
     }
@@ -968,7 +970,7 @@ final class _Mirror {
     _spin.setFrom(body.angularVelocity);
     _turn.setFrom(body.orientation);
     _asleep = body.isAsleep;
-    _kinematic = body.kinematic;
+    _kinematic = body.isKinematic;
     _friction = body.frictionCombine;
     _restitution = body.restitutionCombine;
   }
@@ -977,10 +979,10 @@ final class _Mirror {
   void give(NativeWorld native, RigidBody body) {
     // The switch first: the core keeps the rule for the velocity the body
     // keeps, and whatever velocity the body has now is written after it.
-    if (_kinematic != body.kinematic) {
+    if (_kinematic != body.isKinematic) {
       native.setType(
         handle,
-        body.kinematic ? NativeBodyType.kinematic : NativeBodyType.dynamic,
+        body.isKinematic ? NativeBodyType.kinematic : NativeBodyType.dynamic,
       );
     }
     if (!identical(_friction, body.frictionCombine) ||

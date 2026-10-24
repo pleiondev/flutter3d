@@ -52,7 +52,7 @@ void main() {
       body.angularVelocity.setValues(0.0, 2.0, 0.0);
       expect(body.velocity.y, lessThan(-1.0));
 
-      body.kinematic = true;
+      body.isKinematic = true;
       expect(body.velocity, Vector3.zero());
       expect(body.angularVelocity, Vector3.zero());
       final frozenAt = body.position;
@@ -66,7 +66,7 @@ void main() {
       final body = _box(dynamics, at: Vector3(0.0, 5.0, 0.0));
       body
         ..applyForce(Vector3(1000.0, 0.0, 0.0))
-        ..kinematic = true;
+        ..isKinematic = true;
       _run(dynamics, 10);
       expect(body.position, Vector3(0.0, 5.0, 0.0));
     });
@@ -79,7 +79,7 @@ void main() {
       expect(body.position.x, closeTo(1.5, 1e-5));
       expect(body.position.y, 5.0);
 
-      body.kinematic = false;
+      body.isKinematic = false;
       expect(body.velocity, Vector3(3.0, 0.0, 0.0));
       expect(body.isAsleep, isFalse);
       _run(dynamics, 10);
@@ -91,7 +91,7 @@ void main() {
       final dynamics = Dynamics(world: _ground());
       final body = _box(dynamics, at: Vector3(0.0, 5.0, 0.0), kinematic: true);
       body.angularVelocity.setValues(0.0, 1.0, 0.0);
-      body.kinematic = false;
+      body.isKinematic = false;
       expect(body.angularVelocity, Vector3.zero());
     });
   });
@@ -161,7 +161,7 @@ void main() {
     ];
     _run(dynamics, 15);
     for (final limb in limbs) {
-      limb.kinematic = true;
+      limb.isKinematic = true;
     }
     final held = [for (final limb in limbs) limb.position];
     _run(dynamics, 90);
@@ -169,7 +169,7 @@ void main() {
       expect(limbs[i].position, held[i]);
     }
     for (final limb in limbs) {
-      limb.kinematic = false;
+      limb.isKinematic = false;
     }
     _run(dynamics, 180);
     for (final limb in limbs) {
@@ -182,9 +182,9 @@ void main() {
       final dynamics = Dynamics(world: _ground());
       final body = _box(dynamics, at: Vector3(0.0, 2.0, 0.0));
       expect(body.save().containsKey('kinematic'), isFalse);
-      body.kinematic = true;
+      body.isKinematic = true;
       expect(body.save()['kinematic'], isTrue);
-      body.kinematic = false;
+      body.isKinematic = false;
       expect(body.save().containsKey('kinematic'), isFalse);
     });
 
@@ -194,15 +194,15 @@ void main() {
       body.velocity.setValues(0.5, 0.0, 0.0);
       final saved = body.save();
       body
-        ..kinematic = false
+        ..isKinematic = false
         ..restore(saved);
-      expect(body.kinematic, isTrue);
+      expect(body.isKinematic, isTrue);
       expect(body.velocity, Vector3(0.5, 0.0, 0.0));
 
       // A save from before the switch existed is a body pushed as any other.
       final older = Map<String, Object?>.of(saved)..remove('kinematic');
       body.restore(older);
-      expect(body.kinematic, isFalse);
+      expect(body.isKinematic, isFalse);
       expect(body.isMovable, isTrue);
     });
   });

@@ -1727,9 +1727,7 @@ extension _MeshEncode on Renderer {
   /// (`TextureColorSpace.of`), nought when it is sRGB or absent — the slot's
   /// share of `FragInfo.emissive.w`.
   static double _colorSlotFlag(TextureHandle? texture, double flag) =>
-      texture != null && TextureColorSpace.of(texture).readAsLinear
-      ? flag
-      : 0.0;
+      texture != null && TextureColorSpace.of(texture).isLinear ? flag : 0.0;
 
   /// The frame's half of the `PointShadow` block: everything in it but the
   /// slot table, which is each draw's own packing.

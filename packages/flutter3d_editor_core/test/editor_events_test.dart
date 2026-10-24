@@ -130,7 +130,7 @@ void main() {
   // Mutation: `emit` without the try, so the first throw ends the round.
   test('a listener that throws costs its own hearing, and is reported', () {
     final faults = <EditorEventFault>[];
-    final events = EditorEvents()..onFault = faults.add;
+    final events = EditorEvents()..onFault(faults.add);
     final heard = <String>[];
     events.forPlugin(_Scope('acme.broken', 0)).listen((_) {
       throw StateError('broken');

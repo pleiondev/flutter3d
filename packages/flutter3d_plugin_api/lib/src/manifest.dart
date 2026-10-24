@@ -218,6 +218,22 @@ final class PluginRequirement {
     '3d-textures',
   );
 
+  /// The requirements named here. Any other feature or limit is written
+  /// with [PluginRequirement.feature], [PluginRequirement.limit] or read
+  /// with [PluginRequirement.parse].
+  static const List<PluginRequirement> values = <PluginRequirement>[
+    compute,
+    texture3D,
+  ];
+
+  /// The one of [values] called [name], or null for a name none has.
+  static PluginRequirement? byName(String name) {
+    for (final requirement in values) {
+      if (requirement.name == name) return requirement;
+    }
+    return null;
+  }
+
   /// The feature's or the limit's name, as the device reports it.
   final String name;
 

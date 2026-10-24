@@ -358,7 +358,9 @@ final class HotSwap {
     return level;
   }
 
-  /// Stops watching [level].
+  /// Stops watching [level]: for a game that leaves a level for another,
+  /// whose swap would otherwise rebuild a level no longer played, as
+  /// [forgetPipeline] is for a pipeline put away.
   void forgetLevel(SwappableLevel level) =>
       _levels.removeWhere((SwappableLevel l) => identical(l, level));
 

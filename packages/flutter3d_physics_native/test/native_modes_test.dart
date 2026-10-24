@@ -68,7 +68,7 @@ void main() {
       _run(dynamics, 20);
       expect(body.velocity.y, lessThan(-1.0));
 
-      body.kinematic = true;
+      body.isKinematic = true;
       final held = body.position;
       _run(dynamics, 60);
       final handle = dynamics.handleOf(body)!;
@@ -81,7 +81,7 @@ void main() {
       expect(body.position.x - held.x, closeTo(1.5, 1e-4));
       expect(body.position.y, held.y);
 
-      body.kinematic = false;
+      body.isKinematic = false;
       _run(dynamics, 1);
       expect(dynamics.native.typeOf(handle), NativeBodyType.dynamic);
       expect(body.velocity.x, closeTo(3.0, 1e-3));
@@ -119,15 +119,15 @@ void main() {
       final dynamics = _ground(backend);
       final body = _box(dynamics, at: Vector3(0.0, 3.0, 0.0));
       _run(dynamics, 10);
-      body.kinematic = true;
+      body.isKinematic = true;
       _run(dynamics, 1);
       final bodySave = body.save();
       final saved = dynamics.saveState();
-      body.kinematic = false;
+      body.isKinematic = false;
       _run(dynamics, 20);
       body.restore(bodySave);
       dynamics.restoreState(saved);
-      expect(body.kinematic, isTrue);
+      expect(body.isKinematic, isTrue);
       expect(
         dynamics.native.typeOf(dynamics.handleOf(body)!),
         NativeBodyType.kinematic,

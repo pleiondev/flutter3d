@@ -267,20 +267,20 @@ final class DisplayTime extends TimeSource {
 }
 
 /// Game time: the wall clock, or another source, paused, run at a relative
-/// [speed], and with a hitch clamped to [maxStep].
+/// [speed], and with a hitch clamped to [maxStepSeconds].
 ///
-/// **The clock a game's pause menu and its slow motion turn.** [paused]
+/// **The clock a game's pause menu and its slow motion turn.** [isPaused]
 /// holds the world still while frames go on; [speed] is a unitless ratio
 /// on the source's seconds, a half for slow motion, two for a fast-forward;
-/// [maxStep] caps what one frame may bring, measured before the speed, so a
+/// [maxStepSeconds] caps what one frame may bring, measured before the speed, so a
 /// breakpoint or a stall of the source hands the world one step's worth
 /// and not the seconds it was away ([clampedSeconds] counts what was cut).
 ///
 /// **Journalled when it is the loop's clock.** Set as `EngineLoop.time`,
-/// every change to [speed] or [paused] is written in the loop's journal at
+/// every change to [speed] or [isPaused] is written in the loop's journal at
 /// the step it was made (`LoopVirtualTime`), as `EngineLoop.timeScale` is,
 /// and a replay that schedules the journal makes it there on the
-/// [VirtualTime] it reads; [maxStep] guards against stalls and is not
+/// [VirtualTime] it reads; [maxStepSeconds] guards against stalls and is not
 /// journalled. Like the time scale it paces the run and nothing else: the
 /// step is the world's whatever the speed.
 ///
@@ -293,7 +293,7 @@ final class DisplayTime extends TimeSource {
 /// source wrapped here keeps walking under a pause.
 final class VirtualTime extends TimeSource {
   /// Game time over [source] (the wall clock by default), at [speed],
-  /// [paused] or not, a frame clamped to [maxStep] seconds of the source.
+  /// [isPaused] or not, a frame clamped to [maxStepSeconds] seconds of the source.
   ///
   /// Throws an [ArgumentError] for a speed that is not finite or is below
   /// nought, and for a step that is not finite or not above nought.
@@ -301,20 +301,20 @@ final class VirtualTime extends TimeSource {
     this.source = const TimeSource.realTime(),
     double speed = 1.0,
     bool paused = false,
-    double maxStep = 0.25,
+    double maxStepSeconds = 0.25,
   }) : _speed = _checkedSpeed(speed),
        // A named parameter may not be private, and the field stays private
-       // behind [paused]'s setter, which tells the listeners.
+       // behind [isPaused]'s setter, which tells the listeners.
        // ignore: prefer_initializing_formals
        _paused = paused,
-       _maxStep = _checkedStep(maxStep);
+       _maxStepSeconds = _checkedStep(maxStepSeconds);
 
   /// Where the seconds come from before they are paused, clamped and
   /// scaled.
   final TimeSource source;
 
   /// Simulated seconds per second of [source], a unitless ratio; nought
-  /// holds the world still, as [paused] does.
+  /// holds the world still, as [isPaused] does.
   double get speed => _speed;
   double _speed;
   set speed(double value) {
@@ -325,21 +325,21 @@ final class VirtualTime extends TimeSource {
   }
 
   /// Whether the world holds still: frames bring nothing.
-  bool get paused => _paused;
+  bool get isPaused => _paused;
   bool _paused;
-  set paused(bool value) {
+  set isPaused(bool value) {
     if (value == _paused) return;
     _paused = value;
     _changed();
   }
 
   /// The most seconds of [source] one frame may bring, before [speed].
-  double get maxStep => _maxStep;
-  double _maxStep;
-  set maxStep(double value) {
+  double get maxStepSeconds => _maxStepSeconds;
+  double _maxStepSeconds;
+  set maxStepSeconds(double value) {
     _checkedStep(value);
-    if (value == _maxStep) return;
-    _maxStep = value;
+    if (value == _maxStepSeconds) return;
+    _maxStepSeconds = value;
     _changed();
   }
 
@@ -347,14 +347,14 @@ final class VirtualTime extends TimeSource {
   double get seconds => _seconds;
   double _seconds = 0.0;
 
-  /// Seconds of [source] cut by [maxStep] in all, before [speed].
+  /// Seconds of [source] cut by [maxStepSeconds] in all, before [speed].
   double get clampedSeconds => _clamped;
   double _clamped = 0.0;
 
   final List<void Function()> _listeners = <void Function()>[];
 
-  /// Calls [listener] after every change to [speed], [paused] or
-  /// [maxStep]; how the loop journals them.
+  /// Calls [listener] after every change to [speed], [isPaused] or
+  /// [maxStepSeconds]; how the loop journals them.
   Registration onChange(void Function() listener) {
     _listeners.add(listener);
     return Registration(() => _listeners.remove(listener));
@@ -371,7 +371,7 @@ final class VirtualTime extends TimeSource {
     final raw = source.elapsed(span);
     if (_paused) return 0.0;
     final real = raw.isFinite && raw > 0.0 ? raw : 0.0;
-    final step = real > _maxStep ? _maxStep : real;
+    final step = real > _maxStepSeconds ? _maxStepSeconds : real;
     _clamped += real - step;
     final brought = step * _speed;
     _seconds += brought;
@@ -385,7 +385,7 @@ final class VirtualTime extends TimeSource {
   @override
   String toString() =>
       'VirtualTime(speed: $_speed${_paused ? ', paused' : ''}, '
-      'maxStep: $_maxStep, over $source)';
+      'maxStepSeconds: $_maxStepSeconds, over $source)';
 
   static double _checkedSpeed(double speed) {
     if (!speed.isFinite || speed < 0.0) {
@@ -396,7 +396,7 @@ final class VirtualTime extends TimeSource {
 
   static double _checkedStep(double step) {
     if (!step.isFinite || step <= 0.0) {
-      throw ArgumentError.value(step, 'maxStep', 'above nought');
+      throw ArgumentError.value(step, 'maxStepSeconds', 'above nought');
     }
     return step;
   }

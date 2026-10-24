@@ -283,7 +283,7 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
     final turning =
         mounted &&
         controller != null &&
-        controller.autoRotate &&
+        controller.isAutoRotating &&
         !_reduceMotion(context);
     // The orbit flips the sign at a yaw limit: kept, so a sweep under way
     // is not sent back the other way by a rebuild.
@@ -325,7 +325,7 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
   void _moved() => _scope?.host.engine?.requestFrame();
 
   @override
-  bool get takesHand => _controller?.enabled ?? true;
+  bool get takesHand => _controller?.isEnabled ?? true;
 
   @override
   bool get pans => widget.pans;
@@ -574,6 +574,14 @@ final class Hover3DPhase {
 
   /// Every phase there is now.
   static const List<Hover3DPhase> values = <Hover3DPhase>[enter, move, exit];
+
+  /// The phase [values] spell [name], or null for a name none has.
+  static Hover3DPhase? byName(String name) {
+    for (final phase in values) {
+      if (phase.name == name) return phase;
+    }
+    return null;
+  }
 
   /// The phase's name, as [values] spell it.
   final String name;

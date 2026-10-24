@@ -331,7 +331,7 @@ final class SystemSettings {
   final List<String> writes;
 
   /// These settings with the given fields replaced. [runIf] is kept when
-  /// none is given: settings without a condition are made afresh.
+  /// none is given, and dropped with [clearRunIf].
   SystemSettings copyWith({
     List<String>? after,
     List<String>? before,
@@ -339,12 +339,13 @@ final class SystemSettings {
     List<String>? writes,
     RunCondition? runIf,
     List<String>? inSet,
+    bool clearRunIf = false,
   }) => SystemSettings(
     after: after ?? this.after,
     before: before ?? this.before,
     reads: reads ?? this.reads,
     writes: writes ?? this.writes,
-    runIf: runIf ?? this.runIf,
+    runIf: clearRunIf ? null : (runIf ?? this.runIf),
     inSet: inSet ?? this.inSet,
   );
 
@@ -412,15 +413,16 @@ final class SystemSetSettings {
   final RunCondition? runIf;
 
   /// These settings with the given fields replaced. [runIf] is kept when
-  /// none is given.
+  /// none is given, and dropped with [clearRunIf].
   SystemSetSettings copyWith({
     List<String>? after,
     List<String>? before,
     RunCondition? runIf,
+    bool clearRunIf = false,
   }) => SystemSetSettings(
     after: after ?? this.after,
     before: before ?? this.before,
-    runIf: runIf ?? this.runIf,
+    runIf: clearRunIf ? null : (runIf ?? this.runIf),
   );
 
   /// Equal when both name lists are, in order, and [runIf] is the same

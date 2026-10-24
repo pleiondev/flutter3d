@@ -88,7 +88,7 @@ EditorMcpServer serveEditorMcp(
   shareCommands(pieces, tools, session);
   // A listener that throws is said where the server's own log goes, not
   // into the protocol stream.
-  session.events.onFault = (EditorEventFault fault) => stderr.writeln(fault);
+  session.events.onFault((EditorEventFault fault) => stderr.writeln(fault));
   final server = EditorMcpServer(
     stdioChannel(input: stdin, output: stdout),
     session: session,

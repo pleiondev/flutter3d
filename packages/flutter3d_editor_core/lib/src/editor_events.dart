@@ -66,13 +66,14 @@ final class EditorEvents extends EditorEventRegistry {
   final _EventStore _store;
   final PluginScope? _scope;
 
-  /// Told of each listener that throws, with the event and its plugin; the
-  /// editor application writes it to its console. Null leaves a throw
-  /// unsaid, though it still costs only that listener. Shared by every
-  /// plugin's view.
-  void Function(EditorEventFault fault)? get onFault => _store.onFault;
-  set onFault(void Function(EditorEventFault fault)? value) =>
-      _store.onFault = value;
+  /// Hears each listener that throws, with the event and its plugin, until
+  /// the answer is cancelled; the editor application writes it to its
+  /// console. With nobody hearing, a throw goes unsaid, though it still
+  /// costs only that listener. Shared by every plugin's view.
+  Registration onFault(void Function(EditorEventFault fault) hear) {
+    _store.faults.add(hear);
+    return Registration(() => _store.faults.remove(hear));
+  }
 
   @override
   Registration listen(void Function(EditorEvent event) listener) {
@@ -93,14 +94,15 @@ final class EditorEvents extends EditorEventRegistry {
       try {
         listener.hear(event);
       } on Object catch (error, stackTrace) {
-        _store.onFault?.call(
-          EditorEventFault(
-            event: event,
-            plugin: listener.scope?.manifest.id,
-            error: error,
-            stackTrace: stackTrace,
-          ),
+        final fault = EditorEventFault(
+          event: event,
+          plugin: listener.scope?.manifest.id,
+          error: error,
+          stackTrace: stackTrace,
         );
+        for (final hear in List.of(_store.faults)) {
+          hear(fault);
+        }
       }
     }
   }
@@ -181,7 +183,8 @@ final class _EventStore {
   final List<_Listener> listeners = <_Listener>[];
   final Map<String, List<EditorSelectedPiece>> selections =
       <String, List<EditorSelectedPiece>>{};
-  void Function(EditorEventFault fault)? onFault;
+  final List<void Function(EditorEventFault fault)> faults =
+      <void Function(EditorEventFault fault)>[];
   int sequence = 0;
 }
 

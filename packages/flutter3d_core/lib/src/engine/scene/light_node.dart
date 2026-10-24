@@ -347,19 +347,27 @@ final class LightShadow {
   /// others. Null is the frame's, or an area light's own size.
   final double? softness;
 
-  /// A copy with the given fields replaced.
+  /// A copy with the given fields replaced, and each `clear…` field back to
+  /// null, the frame's.
   LightShadow copyWith({
     double? bias,
     double? normalOffset,
     int? resolution,
     double? distance,
     double? softness,
+    bool clearBias = false,
+    bool clearNormalOffset = false,
+    bool clearResolution = false,
+    bool clearDistance = false,
+    bool clearSoftness = false,
   }) => LightShadow(
-    bias: bias ?? this.bias,
-    normalOffset: normalOffset ?? this.normalOffset,
-    resolution: resolution ?? this.resolution,
-    distance: distance ?? this.distance,
-    softness: softness ?? this.softness,
+    bias: clearBias ? null : (bias ?? this.bias),
+    normalOffset: clearNormalOffset
+        ? null
+        : (normalOffset ?? this.normalOffset),
+    resolution: clearResolution ? null : (resolution ?? this.resolution),
+    distance: clearDistance ? null : (distance ?? this.distance),
+    softness: clearSoftness ? null : (softness ?? this.softness),
   );
 
   @override

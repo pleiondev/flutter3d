@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:flutter3d_editor_play/flutter3d_editor_play.dart';
 import 'package:flutter3d_mcp/kit.dart' show Answer;
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show Registration;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show Demo, DemoFormatException;
 
@@ -116,10 +118,22 @@ final class PlaySession {
 
   FlutterRun? _run;
 
-  /// Told true when a run comes up and false when it stops after that,
-  /// asked to or on its own: how the editor session says `play.started`
-  /// and `play.stopped`. Null tells nobody.
-  void Function(bool running)? onPlaying;
+  /// Hears true when a run comes up and false when it stops after that,
+  /// asked to or on its own, until the answer is cancelled: how the editor
+  /// session says `play.started` and `play.stopped`.
+  Registration onPlaying(void Function(bool running) hear) {
+    _playing.add(hear);
+    return Registration(() => _playing.remove(hear));
+  }
+
+  final List<void Function(bool running)> _playing =
+      <void Function(bool running)>[];
+
+  void _tellPlaying(bool running) {
+    for (final hear in List.of(_playing)) {
+      hear(running);
+    }
+  }
 
   /// The run being watched for [onPlaying], and whether it has come up.
   StreamSubscription<PlayState>? _watching;
@@ -127,16 +141,16 @@ final class PlaySession {
 
   void _watch(FlutterRun run) {
     unawaited(_watching?.cancel());
-    if (_up) onPlaying?.call(false);
+    if (_up) _tellPlaying(false);
     _up = false;
     _watching = run.state.changes.listen((PlayState state) {
       switch (state) {
         case PlayRunning() when !_up:
           _up = true;
-          onPlaying?.call(true);
+          _tellPlaying(true);
         case PlayStopped() when _up:
           _up = false;
-          onPlaying?.call(false);
+          _tellPlaying(false);
         default:
           break;
       }

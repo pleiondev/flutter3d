@@ -876,7 +876,7 @@ final class EngineLoop extends LoopRegistry {
     _clockChanges = null;
     _time = source;
     if (source is VirtualTime) {
-      _clockSeen = (speed: source.speed, paused: source.paused);
+      _clockSeen = (speed: source.speed, paused: source.isPaused);
       _clockChanges = source.onChange(() {
         if (!_settingClock) _journalClock();
       });
@@ -897,7 +897,7 @@ final class EngineLoop extends LoopRegistry {
   void _journalClock() {
     final clock = _time;
     if (clock is! VirtualTime) return;
-    final now = (speed: clock.speed, paused: clock.paused);
+    final now = (speed: clock.speed, paused: clock.isPaused);
     if (now == _clockSeen) return;
     _clockSeen = now;
     _journalChange(
@@ -1237,7 +1237,7 @@ final class EngineLoop extends LoopRegistry {
             try {
               clock
                 ..speed = speed
-                ..paused = paused;
+                ..isPaused = paused;
             } finally {
               _settingClock = false;
             }

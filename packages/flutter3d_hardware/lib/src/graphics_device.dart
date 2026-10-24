@@ -1099,9 +1099,10 @@ abstract base class GraphicsDevice with TextureAllocator {
   /// Tells the backend the frame [beginFrame] opened is over — since
   /// 1.0.0-rc.3.
   ///
-  /// **Called by the renderer after the last pass of a frame is submitted**,
+  /// **The renderer calls it after the last pass of a frame is submitted**,
   /// and also after a frame that threw, so every [beginFrame] is matched by
-  /// one of these. A backend that batches submissions learns here that
+  /// one of these; a backend overrides it, and an application never calls
+  /// it. A backend that batches submissions learns here that
   /// nothing more is coming this frame, rather than at the next
   /// [beginFrame] or from its presenter; one whose API answers late may
   /// hand over here what it heard during the frame. Does nothing by

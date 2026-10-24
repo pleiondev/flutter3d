@@ -4,6 +4,8 @@ import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
 import 'package:flutter3d_editor_play/attach.dart'
     show PlayRunning, PlayState, PlayStopped, PlayedGame;
 import 'package:flutter3d_plugin_api/editor.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show Registration;
 
 import 'editor_log.dart';
 import 'editor_plugins.dart';
@@ -28,6 +30,7 @@ final class DocumentEvents {
   final EditorLog log;
 
   EditorEvents? _events;
+  Registration? _hearingFaults;
   Editing? _open;
   PlayedGame? _watched;
   StreamSubscription<PlayState>? _watching;
@@ -35,9 +38,12 @@ final class DocumentEvents {
 
   /// The plugins that hear from now on.
   set plugins(EditorPlugins installed) {
-    _events = installed.pieces.events
-      ..onFault = (EditorEventFault fault) =>
-          log.add('plugins: $fault', error: true);
+    _hearingFaults?.cancel();
+    final events = installed.pieces.events;
+    _events = events;
+    _hearingFaults = events.onFault(
+      (EditorEventFault fault) => log.add('plugins: $fault', error: true),
+    );
   }
 
   /// Says [editing] opened, closing the document open before it first.

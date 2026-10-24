@@ -32,7 +32,8 @@ const List<List<double>> diskTaps = <List<double>>[
 /// The clamp is applied **after** the offset, holding each tap inside its own
 /// tile individually. Clamping the centre and then offsetting would let the
 /// outer taps walk into a distance measured from a different face, or from a
-/// different light.
+/// different light. [scale] is the share of a tile the row's faces fill, a
+/// fraction: 1 for a row drawn at the full tile.
 double atlasDistance(
   ShaderBindings b,
   double u,
@@ -42,9 +43,9 @@ double atlasDistance(
   double tileX,
   double tileY,
   double range,
-  double inset, [
-  double scale = 1.0,
-]) {
+  double inset,
+  double scale,
+) {
   // `inset` is half a texel of the row, already over its share of the tile;
   // [scale] is that share, the corner of the tile the row's faces fill.
   final localU = (u + ox).clamp(inset, 1.0 - inset);

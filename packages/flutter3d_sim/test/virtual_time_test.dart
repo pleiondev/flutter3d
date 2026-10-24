@@ -16,14 +16,14 @@ FrameSpan _gap(double seconds) =>
 void main() {
   group('VirtualTime', () {
     test('runs at its speed, holds still paused, and clamps a hitch', () {
-      final time = VirtualTime(maxStep: 0.1);
+      final time = VirtualTime(maxStepSeconds: 0.1);
       expect(time.elapsed(_gap(0.02)), closeTo(0.02, 1e-9));
       time.speed = 0.5;
       expect(time.elapsed(_gap(0.02)), closeTo(0.01, 1e-9));
-      time.paused = true;
+      time.isPaused = true;
       expect(time.elapsed(_gap(0.02)), 0.0);
       time
-        ..paused = false
+        ..isPaused = false
         ..speed = 2.0;
       // Mutation: scale before clamping, and a hitch at double speed runs
       // two maximum steps.
@@ -42,7 +42,7 @@ void main() {
     test('refuses a speed or a step it cannot run', () {
       expect(() => VirtualTime(speed: -1.0), throwsArgumentError);
       expect(() => VirtualTime(speed: double.nan), throwsArgumentError);
-      expect(() => VirtualTime(maxStep: 0.0), throwsArgumentError);
+      expect(() => VirtualTime(maxStepSeconds: 0.0), throwsArgumentError);
       expect(() => VirtualTime()..speed = double.infinity, throwsArgumentError);
     });
 
@@ -52,12 +52,12 @@ void main() {
       final registration = time.onChange(() => heard++);
       time
         ..speed = 1.0
-        ..paused = false;
+        ..isPaused = false;
       expect(heard, 0, reason: 'nothing changed');
       time
         ..speed = 0.5
-        ..paused = true
-        ..maxStep = 0.5;
+        ..isPaused = true
+        ..maxStepSeconds = 0.5;
       expect(heard, 3);
       registration.cancel();
       time.speed = 2.0;
@@ -88,7 +88,7 @@ void main() {
       loop.runSteps(3);
       time.speed = 0.25;
       loop.runSteps(2);
-      time.paused = true;
+      time.isPaused = true;
       expect(loop.journal, <LoopChange>[
         const LoopVirtualTime(step: 3, speed: 0.25, paused: false),
         const LoopVirtualTime(step: 5, speed: 0.25, paused: true),
@@ -105,9 +105,9 @@ void main() {
         ..schedule(written);
       replay.runSteps(4);
       expect(replayTime.speed, 0.25);
-      expect(replayTime.paused, isFalse);
+      expect(replayTime.isPaused, isFalse);
       replay.runSteps(2);
-      expect(replayTime.paused, isTrue);
+      expect(replayTime.isPaused, isTrue);
       expect(
         replay.journal.map((c) => c.toJson()),
         loop.journal.map((c) => c.toJson()),

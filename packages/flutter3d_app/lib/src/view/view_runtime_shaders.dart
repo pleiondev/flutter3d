@@ -87,7 +87,7 @@ Map<String, String>? _headers(
       final Map<String, Object?> headers
           when headers.values.every((Object? text) => text is String) =>
         headers.cast<String, String>(),
-      _ => throw const FormatException(
+      _ => throw const DocumentFormatException(
         'not one object from a header\'s path to its text',
       ),
     };

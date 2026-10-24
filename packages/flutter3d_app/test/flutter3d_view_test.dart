@@ -10,7 +10,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
-import 'package:flutter3d_core/flutter3d_core.dart' show RestoredContext;
 import 'package:flutter3d_hardware/testing.dart' show FakeBackend;
 import 'package:flutter_test/flutter_test.dart';
 

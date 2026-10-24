@@ -48,12 +48,11 @@ abstract base class LoopChange {
         ),
       },
       'virtualTime' => switch ((json['speed'], json['paused'])) {
-        (final num speed, final bool paused) when speed >= 0 =>
-          LoopVirtualTime(
-            step: step,
-            speed: speed.toDouble(),
-            paused: paused,
-          ),
+        (final num speed, final bool paused) when speed >= 0 => LoopVirtualTime(
+          step: step,
+          speed: speed.toDouble(),
+          paused: paused,
+        ),
         _ => throw LoopChangeFormatException(
           'a virtual time has a speed, nought or more, and whether it is '
           'paused',
@@ -144,7 +143,7 @@ final class LoopVirtualTime extends LoopChange {
   /// Simulated seconds per second of the clock's source: `VirtualTime.speed`.
   final double speed;
 
-  /// Whether the clock held the world still: `VirtualTime.paused`.
+  /// Whether the clock held the world still: `VirtualTime.isPaused`.
   final bool paused;
 
   @override

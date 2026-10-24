@@ -99,7 +99,7 @@ void main() {
       ),
       TextureColorSpace.linear,
     );
-    expect(TextureColorSpace.linear.readAsLinear, isTrue);
-    expect(TextureColorSpace.srgb.readAsLinear, isFalse);
+    expect(TextureColorSpace.linear.isLinear, isTrue);
+    expect(TextureColorSpace.srgb.isLinear, isFalse);
   });
 }

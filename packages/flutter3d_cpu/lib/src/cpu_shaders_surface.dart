@@ -359,7 +359,7 @@ Surface? readSurface(
   // Texture and tint are sRGB — the texture unless its upload said linear
   // light, `ColorMapToLinear` — and the vertex colour is authored linear, per
   // glTF.
-  final linearLight = colorMapIsLinear(bindings, kColorMapBaseColor);
+  final linearLight = colorMapIsLinear(bindings, colorMapBaseColor);
   double decoded(double channel) => linearLight ? channel : toLinear(channel);
   final albedo = Vector3(
     decoded(texel.x) * toLinear(tint.x) * v[kVColour],
@@ -570,7 +570,7 @@ void applyEmissiveMap(
   final texel = map.sample(mu, mv, du: uv.du, dv: uv.dv);
   final factor = b.vec4('FragInfo', 'emissive', Vector4.zero());
   final strength = b.vec4('FragInfo', 'material2', Vector4.zero()).w;
-  final linearLight = colorMapIsLinear(b, kColorMapEmissive);
+  final linearLight = colorMapIsLinear(b, colorMapEmissive);
   double decoded(double channel) => linearLight ? channel : toLinear(channel);
   s.emissive = Vector3(
     decoded(texel.x) * factor.x * strength,
@@ -581,10 +581,10 @@ void applyEmissiveMap(
 
 /// The flags in `FragInfo.emissive.w` that say a colour slot's texture holds
 /// linear light, from `surface.glsl`.
-const double kColorMapBaseColor = 2.0;
+const double colorMapBaseColor = 2.0;
 
-/// See [kColorMapBaseColor].
-const double kColorMapEmissive = 4.0;
+/// See [colorMapBaseColor].
+const double colorMapEmissive = 4.0;
 
 /// `ColorMapToLinear`'s test: whether the colour slot whose flag is [flag]
 /// holds a texture of linear light, read as it stands rather than decoded

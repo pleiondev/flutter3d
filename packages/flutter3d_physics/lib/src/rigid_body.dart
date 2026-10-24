@@ -56,7 +56,7 @@ final class RigidBody {
   /// immovable. Restitution and friction come from [material] where not
   /// given, else nought and `MaterialCatalog.defaultFriction`. It does not
   /// turn unless [canRotate], and is driven rather than pushed while
-  /// [kinematic].
+  /// [isKinematic].
   RigidBody({
     required CollisionWorld world,
     required CollisionShape shape,
@@ -129,7 +129,7 @@ final class RigidBody {
   /// crate bolted to the floor is.
   final double mass;
 
-  /// 1/mass, or zero for immovable — and zero while [kinematic], which is how
+  /// 1/mass, or zero for immovable — and zero while [isKinematic], which is how
   /// a driven body's infinite mass reaches the solver. Kept because every
   /// line of the solver wants it and none of them wants the division.
   double get inverseMass => _kinematic ? 0.0 : _inverseMass;
@@ -151,8 +151,8 @@ final class RigidBody {
   ///
   /// Kept in [save] as an optional field, written only while true, so the
   /// save of a body that never switched is what it always was.
-  bool get kinematic => _kinematic;
-  set kinematic(bool value) {
+  bool get isKinematic => _kinematic;
+  set isKinematic(bool value) {
     if (value == _kinematic) return;
     _kinematic = value;
     if (value) {
@@ -319,7 +319,7 @@ final class RigidBody {
   double _still = 0.0;
 
   /// Whether anything can move it: its mass is positive and it is not
-  /// [kinematic]. An immovable body ignores impulses and is never woken.
+  /// [isKinematic]. An immovable body ignores impulses and is never woken.
   bool get isMovable => inverseMass > 0.0;
 
   /// Wakes it, and resets the clock that would put it back to sleep.
@@ -420,7 +420,7 @@ final class RigidBody {
   /// anyway would change the digest of every saved level that holds a crate —
   /// the simulation's run digests fold these maps in — for no information.
   ///
-  /// **[kinematic] only while it is**, for the same reason: a save of a body
+  /// **[isKinematic] only while it is**, for the same reason: a save of a body
   /// that never switched is what it always was.
   Map<String, Object?> save() => <String, Object?>{
     'at': <double>[position.x, position.y, position.z],
@@ -611,7 +611,7 @@ extension RigidBodyIntegration on RigidBody {
     refreshInertia();
   }
 
-  /// Carries a [kinematic] body through one step at its velocity, and turns
+  /// Carries a [isKinematic] body through one step at its velocity, and turns
   /// it at its spin where it [canRotate]: all that moves a driven body.
   /// Into [moved], how far it went. Called by `Dynamics`, not by a game.
   void carry(double dt, Vector3 moved) {

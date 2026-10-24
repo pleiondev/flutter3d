@@ -265,7 +265,7 @@ void main() {
 
       await tester.dragFrom(_middle, const Offset(-40.0, 0.0));
       await tester.pump();
-      expect(orbit.autoRotate, isFalse);
+      expect(orbit.isAutoRotating, isFalse);
       expect(told, 1);
       final released = orbit.yaw;
       await _refreshes(tester, 30);

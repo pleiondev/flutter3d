@@ -74,7 +74,7 @@ final class TextureColorSpace {
 
   /// Whether a colour slot reads texels in this space as they stand, rather
   /// than decoding them from sRGB: true for [linear] alone.
-  bool get readAsLinear => identical(this, linear);
+  bool get isLinear => identical(this, linear);
 
   @override
   String toString() => 'TextureColorSpace.$name';

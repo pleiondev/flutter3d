@@ -61,10 +61,12 @@ final class EditorSession {
        pieces = pieces ?? EditorPieces(),
        root = root ?? ProjectRoot.around(editing.path) {
     _journalling = events.listen(_journal.add);
-    this.play.onPlaying = (bool running) => events.emit(
-      running
-          ? EditorPlayStarted(editing.path)
-          : EditorPlayStopped(editing.path),
+    _hearingPlay = this.play.onPlaying(
+      (bool running) => events.emit(
+        running
+            ? EditorPlayStarted(editing.path)
+            : EditorPlayStopped(editing.path),
+      ),
     );
     events.opened(editing);
   }
@@ -108,6 +110,9 @@ final class EditorSession {
   final _EventJournal _journal = _EventJournal();
   late final Registration _journalling;
 
+  /// How [play] tells this session a run came up or stopped.
+  late final Registration _hearingPlay;
+
   /// What was said after the cursor [since], of [kinds] only when given, as
   /// JSON: the events in order, each with its `sequence`; `next` to pass as
   /// [since] next time; and `missed` when more were said than were kept
@@ -123,6 +128,8 @@ final class EditorSession {
     events.closed(editing);
     _journalling.cancel();
     await play.close();
+    // After the run is stopped, so the stop is still said.
+    _hearingPlay.cancel();
   }
 
   /// The experiment document open beside the level, or null for none: what

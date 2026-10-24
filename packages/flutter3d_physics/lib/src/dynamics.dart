@@ -357,7 +357,7 @@ final class Dynamics extends RigidDynamics {
       // Driven, not pushed: carried at the velocity its game gave it, and
       // what it moves into is pushed out of it by the separation below, as
       // a lift's passengers are.
-      if (body.kinematic) {
+      if (body.isKinematic) {
         body.carry(dt, _moved[body] ??= Vector3.zero());
         continue;
       }
@@ -764,7 +764,7 @@ final class Dynamics extends RigidDynamics {
           // A kinematic body is met here, as the level and a lift are: it
           // has infinite mass, and its game, not the solver, says how it
           // moves.
-          if (otherBody != null && !otherBody.kinematic) continue;
+          if (otherBody != null && !otherBody.isKinematic) continue;
           contactBetween(
             body.collider.shape,
             body.collider.position,
@@ -814,7 +814,7 @@ final class Dynamics extends RigidDynamics {
         final other = bodies[j];
         if (!body.isMovable && !other.isMovable) continue;
         // Met against the level, above.
-        if (other.kinematic) continue;
+        if (other.isKinematic) continue;
         if (body.isAsleep && other.isAsleep) continue;
         contactBetween(
           body.collider.shape,

@@ -21,9 +21,9 @@ part of 'scene_widgets.dart';
 /// **Every move is eased**, over a [Duration] that defaults to
 /// [defaultDuration]; [Duration.zero] jumps. A hand on the view outranks a
 /// move still playing, as `OrbitController.animateTo` says, and a drag stops
-/// [autoRotate].
+/// [isAutoRotating].
 ///
-/// **Listenable**: it tells its listeners when [autoRotate] or [enabled]
+/// **Listenable**: it tells its listeners when [isAutoRotating] or [isEnabled]
 /// changes, the drag that stopped the turntable included, so a play button
 /// beside the view shows the state it is in.
 final class OrbitCamera3DController extends ChangeNotifier {
@@ -58,16 +58,16 @@ final class OrbitCamera3DController extends ChangeNotifier {
   /// holds still, as decoration should, and turns again when the platform
   /// stops asking. While it turns it holds a view that draws on request
   /// drawing (`Flutter3dEngine.keepDrawing`).
-  bool get autoRotate => _autoRotate;
+  bool get isAutoRotating => _autoRotate;
   bool _autoRotate;
-  set autoRotate(bool value) {
+  set isAutoRotating(bool value) {
     if (value == _autoRotate) return;
     _autoRotate = value;
     _orbit?._controllerChanged();
     notifyListeners();
   }
 
-  /// How fast [autoRotate] turns, in radians a second; positive turns the
+  /// How fast [isAutoRotating] turns, in radians a second; positive turns the
   /// camera the way a drag to the left does. Within yaw limits the
   /// turntable sweeps between them (`OrbitController.autoRotateSpeed`).
   double get autoRotateSpeed => _autoRotateSpeed;
@@ -81,9 +81,9 @@ final class OrbitCamera3DController extends ChangeNotifier {
   /// Whether a drag, a pinch or a scroll moves the view. False leaves the
   /// camera to this controller alone, for a guided tour or a view locked
   /// while a dialog is up; the moves below work either way.
-  bool get enabled => _enabled;
+  bool get isEnabled => _enabled;
   bool _enabled;
-  set enabled(bool value) {
+  set isEnabled(bool value) {
     if (value == _enabled) return;
     _enabled = value;
     _orbit?._controllerChanged();
@@ -170,5 +170,5 @@ final class OrbitCamera3DController extends ChangeNotifier {
   }
 
   /// A drag took the view: the turntable stops, and listeners hear it.
-  void _grabbed() => autoRotate = false;
+  void _grabbed() => isAutoRotating = false;
 }

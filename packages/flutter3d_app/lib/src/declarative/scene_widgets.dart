@@ -1581,8 +1581,8 @@ final class Model3D extends Spatial3D {
   /// reaches. A model still loading answers nothing.
   final void Function(Tap3D tap)? onTap;
 
-  /// Where [animation]'s playhead stands, in seconds into the clip, clamped
-  /// to it; null lets the clip play with time.
+  /// Where [animation]'s playhead stands, how far into the clip, clamped to
+  /// it; null lets the clip play with time.
   ///
   /// **A scrubber, without a controller**: set, the clip is sought there on
   /// every build and does not advance by itself, whatever [playing] says,
@@ -1590,7 +1590,7 @@ final class Model3D extends Spatial3D {
   /// passes no markers and moves no root ([onMarker], [rootMotion]): a
   /// playhead dragged back is not a walk backwards. A graph has no single
   /// playhead, and ignores it.
-  final double? time;
+  final Duration? time;
 
   /// The name of the animation graph the file keeps
   /// (`AnimationGraphJson.graphsIn`, the root `extras` of a glTF or the
@@ -1964,7 +1964,9 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
       _playingClip = clip;
     }
     player.speed = widget.speed;
-    if (widget.time case final time?) _animator?.seek(time);
+    if (widget.time case final time?) {
+      _animator?.seek(time.inMicroseconds / Duration.microsecondsPerSecond);
+    }
   }
 
   @override
