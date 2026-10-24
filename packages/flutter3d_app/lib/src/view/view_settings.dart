@@ -277,6 +277,7 @@ final class ViewSettings {
     this.views,
     this.frames = FrameDemand.continuous,
     this.frameRateCap,
+    this.lowPowerFrameRateCap,
     this.placeholder = const SizedBox.expand(),
     this.errorBuilder,
     this.warmUp = true,
@@ -324,6 +325,15 @@ final class ViewSettings {
   /// or less.
   final double? frameRateCap;
 
+  /// Frames a second this view is drawn at most while the device saves its
+  /// battery (Low Power Mode, `DeviceReading.lowPower`), held to whole
+  /// refreshes as [frameRateCap] is; the lower of the two caps wins.
+  ///
+  /// Null, the default, leaves the frame rate alone and never reads the
+  /// device. Where the platform cannot say (Android, the web), nothing
+  /// changes either.
+  final double? lowPowerFrameRateCap;
+
   /// What shows while the device opens.
   final Widget placeholder;
 
@@ -357,6 +367,7 @@ final class ViewSettings {
     List<CameraView>? views,
     FrameDemand? frames,
     double? frameRateCap,
+    double? lowPowerFrameRateCap,
     Widget? placeholder,
     Widget Function(BuildContext context, Flutter3dViewFailure failure)?
     errorBuilder,
@@ -364,6 +375,7 @@ final class ViewSettings {
     void Function(double done)? onWarmUpProgress,
     bool clearViews = false,
     bool clearFrameRateCap = false,
+    bool clearLowPowerFrameRateCap = false,
     bool clearErrorBuilder = false,
     bool clearOnWarmUpProgress = false,
   }) => ViewSettings(
@@ -373,6 +385,9 @@ final class ViewSettings {
     views: clearViews ? null : views ?? this.views,
     frames: frames ?? this.frames,
     frameRateCap: clearFrameRateCap ? null : frameRateCap ?? this.frameRateCap,
+    lowPowerFrameRateCap: clearLowPowerFrameRateCap
+        ? null
+        : lowPowerFrameRateCap ?? this.lowPowerFrameRateCap,
     placeholder: placeholder ?? this.placeholder,
     errorBuilder: clearErrorBuilder ? null : errorBuilder ?? this.errorBuilder,
     warmUp: warmUp ?? this.warmUp,
@@ -391,6 +406,7 @@ final class ViewSettings {
           _sameList(other.views, views) &&
           other.frames == frames &&
           other.frameRateCap == frameRateCap &&
+          other.lowPowerFrameRateCap == lowPowerFrameRateCap &&
           other.placeholder == placeholder &&
           other.warmUp == warmUp;
 
@@ -402,6 +418,7 @@ final class ViewSettings {
     views == null ? null : Object.hashAll(views!),
     frames,
     frameRateCap,
+    lowPowerFrameRateCap,
     placeholder,
     warmUp,
   );

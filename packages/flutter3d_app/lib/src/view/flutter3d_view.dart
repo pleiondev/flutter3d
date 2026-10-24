@@ -46,6 +46,7 @@ import '../backend_native.dart'
     if (dart.library.js_interop) '../backend_web.dart'
     show platformDevices, presentFrame, presentsInOneWidget;
 import '../declarative/scene_widgets.dart' show Tap3D;
+import '../device/device_readings.dart' show DeviceReadings;
 import '../l10n/app_localizations.dart';
 import '../surface/scene_surface.dart';
 import '../widget_surface/widget_texture.dart';
@@ -1269,10 +1270,15 @@ class _Flutter3dViewState extends State<Flutter3dView>
     final vsync = _vsync = _ticks + elapsed;
     // A cap of nought or less is none, and a display that says nought hertz
     // does not know its rate: the cadence measures it from the timestamps.
-    final cap = widget.view.frameRateCap;
+    final cap = _usable(widget.view.frameRateCap);
+    // The device is read only when a low-power cap is set, and at most once
+    // a second (`DeviceReadings.read`); the lower of the two caps wins.
+    final saving = _usable(widget.view.lowPowerFrameRateCap);
     final hertz = View.maybeOf(context)?.display.refreshRate;
     _cadence
-      ..cap = cap != null && cap > 0.0 && cap.isFinite ? cap : null
+      ..cap = saving != null && DeviceReadings.instance.read().lowPower == true
+          ? math.min(saving, cap ?? saving)
+          : cap
       ..refreshRate = hertz != null && hertz > 0.0 && hertz.isFinite
           ? hertz
           : null;
@@ -1646,6 +1652,10 @@ final class _Follower {
   Registration onScene;
   int holders = 0;
 }
+
+/// [cap] as a cadence takes it: null for nought, less, or not finite.
+double? _usable(double? cap) =>
+    cap != null && cap > 0.0 && cap.isFinite ? cap : null;
 
 /// The clock a paused view counts its refreshes against: no time passes.
 final class _StandingStill extends TimeSource {
