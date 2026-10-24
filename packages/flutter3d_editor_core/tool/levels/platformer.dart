@@ -24,6 +24,22 @@ const String _levels = 'apps/flutter3d_demo_platformer/assets/levels';
 Iterable<(int, T)> _counted<T>(List<T> items) =>
     items.indexed.map(((int, T) e) => (e.$1 + 1, e.$2));
 
+/// One pour into a pit from the ledge at `[x, z]`: [rate] m³/s, through a
+/// culvert [culvert] metres under the ledge's top and [width] metres wide.
+List<Row> _pours(
+  List<num> at, {
+  required num rate,
+  required num culvert,
+  required num width,
+}) => <Row>[
+  <String, Object?>{'at': at, 'rate': rate, 'culvert': culvert, 'width': width},
+];
+
+/// Logs (or [raft]s) afloat in a pit, each at `[x, z]`.
+List<Row> _afloat(List<List<num>> at, {bool raft = false}) => <Row>[
+  for (final a in at) <String, Object?>{'at': a, if (raft) 'raft': true},
+];
+
 // MARK: - First steps
 
 /// The level you play first. **A teaching level, and the teaching is the
@@ -1128,6 +1144,37 @@ Map<String, String> ascent(GeneratorSource _) {
       ..coin(<num>[x, 5.2, 230.0]);
   }
 
+  // What the drops hold: cold water a little below their lips, poured from
+  // the cliff by the gulf, with a raft and a log afloat.
+  k
+    ..dress('the first drop', <String, Object?>{
+      'liquid': 'water',
+      'surface': -1.05,
+    })
+    ..dress('the gulf', <String, Object?>{
+      'liquid': 'water',
+      'surface': -1.05,
+      'pours': _pours(<num>[-45.0, 55.3], rate: 0.2, culvert: 0.3, width: 1.0),
+      'afloat': <Row>[
+        <String, Object?>{
+          'at': <num>[-40.0, 62.0],
+          'raft': true,
+        },
+        <String, Object?>{
+          'at': <num>[22.0, 61.0],
+        },
+      ],
+    })
+    ..dress('the crevasse', <String, Object?>{
+      'liquid': 'water',
+      'surface': -1.05,
+      'afloat': <Row>[
+        <String, Object?>{
+          'at': <num>[-6.0, 140.0],
+        },
+      ],
+    });
+
   return <String, String>{
     '$_levels/ascent.json': k.write(
       name: 'Ascent',
@@ -1472,6 +1519,44 @@ Map<String, String> cisterns(GeneratorSource _) {
   }
   k.exitAt('the outflow', <num>[0.0, 4.7, 165.0], 'The cisterns drain.');
 
+  // Every pit is water, fed by a culvert and carrying logs; the deep one
+  // carries rafts instead.
+  k
+    ..dress('the shallows', <String, Object?>{
+      'liquid': 'water',
+      'surface': -0.85,
+      'pours': _pours(<num>[-12.0, 0.6], rate: 0.08, culvert: 0.3, width: 1.5),
+      'afloat': _afloat(<List<num>>[
+        <num>[-7.0, 16.0],
+        <num>[10.0, 18.0],
+      ]),
+    })
+    ..dress('the race', <String, Object?>{
+      'liquid': 'water',
+      'surface': -0.8,
+      'pours': _pours(<num>[14.0, 65.4], rate: 0.08, culvert: 0.25, width: 1.5),
+      'afloat': _afloat(<List<num>>[
+        <num>[-14.0, 47.0],
+      ]),
+    })
+    ..dress('the deep', <String, Object?>{
+      'liquid': 'water',
+      'surface': -0.45,
+      'afloat': _afloat(<List<num>>[
+        <num>[-16.0, 88.0],
+        <num>[-15.5, 104.0],
+        <num>[11.8, 100.0],
+      ], raft: true),
+    })
+    ..dress('the spill', <String, Object?>{
+      'liquid': 'water',
+      'surface': -0.45,
+      'pours': _pours(<num>[12.0, 143.6], rate: 0.08, culvert: 0.7, width: 1.5),
+      'afloat': _afloat(<List<num>>[
+        <num>[9.0, 134.0],
+      ]),
+    });
+
   return <String, String>{
     '$_levels/cisterns.json': k.write(
       name: 'Cisterns',
@@ -1492,6 +1577,18 @@ Map<String, String> cisterns(GeneratorSource _) {
       ],
       fog: const <num>[0.04, 0.09, 0.10],
       density: 0.006,
+      // The braziers that burn along the walls, a pair at each landing.
+      braziers: <Row>[
+        for (final at in const <List<num>>[
+          <num>[-17.5, 0.0, -12.0],
+          <num>[17.5, 0.0, -12.0],
+          <num>[-17.5, 0.0, 28.0],
+          <num>[17.5, 0.0, 28.0],
+          <num>[-17.5, 4.0, 168.0],
+          <num>[17.5, 4.0, 168.0],
+        ])
+          <String, Object?>{'at': at},
+      ],
       next: 'assets/levels/foundry.json',
       tool: 'tool/make_cisterns.py',
     ),
@@ -1835,6 +1932,30 @@ Map<String, String> foundry(GeneratorSource _) {
     k.coin(<num>[x, 0.8, 170.0], 'the last coin $i');
   }
   k.exitAt('the shipping door', <num>[0.0, 0.7, 174.0], 'The foundry cools.');
+
+  // The pours are molten metal, run in from a spout, with coal glowing on
+  // their floors.
+  k
+    ..dress('the shallow pour', <String, Object?>{
+      'liquid': 'molten',
+      'surface': -2.44,
+      'pours': _pours(<num>[9.0, 39.2], rate: 0.04, culvert: 0.3, width: 1.0),
+      'coals': const <List<num>>[
+        <num>[-19.0, -2.5, 43.0],
+        <num>[19.0, -2.5, 53.0],
+        <num>[-8.5, -2.5, 54.0],
+      ],
+    })
+    ..dress('the tap hole', <String, Object?>{
+      'liquid': 'molten',
+      'surface': -5.7,
+      'pours': _pours(<num>[-9.0, 103.2], rate: 0.04, culvert: 0.3, width: 1.0),
+      'coals': const <List<num>>[
+        <num>[-17.0, -6.0, 110.0],
+        <num>[8.0, -6.0, 116.0],
+        <num>[18.0, -6.0, 106.0],
+      ],
+    });
 
   return <String, String>{
     '$_levels/foundry.json': k.write(

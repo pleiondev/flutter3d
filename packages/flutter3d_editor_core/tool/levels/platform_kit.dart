@@ -182,6 +182,13 @@ final class PlatformKit {
     if (instant) 'instant': true else 'damage': damage ?? 45.0,
   });
 
+  /// Writes what the hazard named [hazard] holds into its own properties:
+  /// its liquid and surface, where it is poured, what floats and what burns
+  /// in it. The game dresses a pit from these, whatever the level is called.
+  void dress(String hazard, Row props) => entities
+      .firstWhere((e) => e['type'] == 'hazard' && e['name'] == hazard)
+      .addAll(props);
+
   void mover(
     String kind,
     String name,
@@ -572,6 +579,7 @@ final class PlatformKit {
     required String tool,
     List<num> fog = const <num>[0.05, 0.07, 0.12],
     num density = 0.004,
+    List<Row> braziers = const <Row>[],
     String? next,
   }) {
     final walledIn = _buried();
@@ -591,6 +599,7 @@ final class PlatformKit {
       'brushes': brushes,
       'lights': lights,
       'entities': <Row>[...entities, ..._filling],
+      if (braziers.isNotEmpty) 'braziers': braziers,
       if (next != null && next.isNotEmpty) 'next': next,
     };
     return '${DocumentText.compact(asWritten(document))}\n';

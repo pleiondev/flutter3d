@@ -638,12 +638,7 @@
       "type": "hazard",
       "name": "the first drop",
       "at": [0.0, -4.0, 27.0],
-      "props": {
-        "size": [122.0, 6.0, 4.0],
-        "instant": true,
-        "liquid": "water",
-        "surface": -1.05
-      },
+      "props": {"size": [122.0, 6.0, 4.0], "instant": true, "liquid": "water", "surface": -1.05},
       "id": "77f882bb"
     },
     {
@@ -768,8 +763,13 @@
         "instant": true,
         "liquid": "water",
         "surface": -1.05,
-        "pours": [{"at": [-45.0, 55.3], "rate": 0.2, "culvert": 0.3, "width": 1.0}],
-        "afloat": [{"at": [-40.0, 62.0], "raft": true}, {"at": [22.0, 61.0]}]
+        "pours": [
+          {"at": [-45.0, 55.3], "rate": 0.2, "culvert": 0.3, "width": 1.0}
+        ],
+        "afloat": [
+          {"at": [-40.0, 62.0], "raft": true},
+          {"at": [22.0, 61.0]}
+        ]
       },
       "id": "7d144adc"
     },
@@ -1223,7 +1223,9 @@
         "instant": true,
         "liquid": "water",
         "surface": -1.05,
-        "afloat": [{"at": [-6.0, 140.0]}]
+        "afloat": [
+          {"at": [-6.0, 140.0]}
+        ]
       },
       "id": "b1d255ca"
     },

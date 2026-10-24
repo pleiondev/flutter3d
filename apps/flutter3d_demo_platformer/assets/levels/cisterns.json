@@ -237,8 +237,13 @@
         "damage": 15.0,
         "liquid": "water",
         "surface": -0.85,
-        "pours": [{"at": [-12.0, 0.6], "rate": 0.08, "culvert": 0.3, "width": 1.5}],
-        "afloat": [{"at": [-7.0, 16.0]}, {"at": [10.0, 18.0]}]
+        "pours": [
+          {"at": [-12.0, 0.6], "rate": 0.08, "culvert": 0.3, "width": 1.5}
+        ],
+        "afloat": [
+          {"at": [-7.0, 16.0]},
+          {"at": [10.0, 18.0]}
+        ]
       },
       "id": "8b523336"
     },
@@ -300,8 +305,12 @@
         "damage": 30.0,
         "liquid": "water",
         "surface": -0.8,
-        "pours": [{"at": [14.0, 65.4], "rate": 0.08, "culvert": 0.25, "width": 1.5}],
-        "afloat": [{"at": [-14.0, 47.0]}]
+        "pours": [
+          {"at": [14.0, 65.4], "rate": 0.08, "culvert": 0.25, "width": 1.5}
+        ],
+        "afloat": [
+          {"at": [-14.0, 47.0]}
+        ]
       },
       "id": "c20725b1"
     },
@@ -541,8 +550,12 @@
         "instant": true,
         "liquid": "water",
         "surface": -0.45,
-        "pours": [{"at": [12.0, 143.6], "rate": 0.08, "culvert": 0.7, "width": 1.5}],
-        "afloat": [{"at": [9.0, 134.0]}]
+        "pours": [
+          {"at": [12.0, 143.6], "rate": 0.08, "culvert": 0.7, "width": 1.5}
+        ],
+        "afloat": [
+          {"at": [9.0, 134.0]}
+        ]
       },
       "id": "8e8924c9"
     },
