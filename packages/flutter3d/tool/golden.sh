@@ -191,8 +191,12 @@ SCENE_TIMEOUT=${FLUTTER3D_SCENE_TIMEOUT:-90}
 # comparison of every shadow scene would stop meaning anything. It would also
 # not have helped much — clearing the whole 6144x4096 atlas measures 66ms; the
 # cost is rasterising casters into the tiles, not the atlas itself.
+#
+# Half an hour since fog-torches: volumetric fog round a grid of clustered
+# lights takes three to four minutes on an M3 Pro, and the forge's Linux runner, three to four times
+# slower at this, ran out of fifteen twice where the scene passes untouched.
 if [[ "$CPU" == true ]]; then
-  SCENE_TIMEOUT=${FLUTTER3D_SCENE_TIMEOUT:-900}
+  SCENE_TIMEOUT=${FLUTTER3D_SCENE_TIMEOUT:-1800}
 fi
 
 # Kills the example app and *waits for it to be gone*.
