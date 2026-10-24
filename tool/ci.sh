@@ -529,8 +529,17 @@ step "test webgpu_spike (browser)" in_dir tool/webgpu_spike flutter test --platf
 # Chrome rather than the VM only — the VM run above stays, because these are the
 # packages whose failures need thousands of steps in a loop and the browser is
 # the slower place to do that.
-step "test flutter3d_physics (browser)" in_dir packages/flutter3d_physics dart test -p chrome
-step "test flutter3d_sim (browser)" in_dir packages/flutter3d_sim dart test -p chrome
+#
+# **Three minutes where the VM has one, because the browser has one thread.**
+# Every suite of a run is an iframe of one page, and package:test gives a
+# suite's loading the suite's timeout. A suite that starts loading while
+# another is inside a long synchronous test waits for it: on the forge's
+# Linux runner, which runs compiled JavaScript about four times slower than
+# a Mac, the accurate cloth draped over a ball held the page for 63 s and
+# `dynamics_test.dart` failed to load at 60 s with nothing wrong in it.
+# `--timeout 3x` scales the minute of dart_test.yaml for these two runs only.
+step "test flutter3d_physics (browser)" in_dir packages/flutter3d_physics dart test -p chrome --timeout 3x
+step "test flutter3d_sim (browser)" in_dir packages/flutter3d_sim dart test -p chrome --timeout 3x
 # The browser's model decoder in a Web Worker: compiled the way an
 # application compiles it and held to the in-place decode of the same bytes.
 # Its files are `@TestOn('browser')` under `test/web/`, so the core's VM run
