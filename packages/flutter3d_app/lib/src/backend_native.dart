@@ -10,15 +10,21 @@
 /// nothing here would have to change for it to be tried.
 library;
 
+import 'dart:io' show Platform;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_impeller/flutter3d_impeller.dart';
+import 'package:flutter3d_wgpu/flutter3d_wgpu.dart'
+    show WgpuDrawingDevice, registerWgpuDrawingBackend;
 
 import 'backend_report.dart';
 import 'cpu_frame_presenter.dart';
 import 'materials/material_language_stage.dart';
 import 'surface/scene_surface.dart';
+import 'wgpu_engine_stages.dart';
+import 'wgpu_frame_presenter.dart';
 
 /// Whether this build's frames are best drawn at a size the application
 /// fixes.
@@ -41,6 +47,10 @@ const bool fixedResolution = false;
 /// an image any number of widgets show.
 const bool presentsInOneWidget = false;
 
+/// Whether [platformDevices] offers the wgpu drawing device: on Linux and
+/// Windows, where Flutter GPU is off or young — since 1.0.0-rc.3.
+bool get wgpuDrawsHere => Platform.isLinux || Platform.isWindows;
+
 /// A registry holding this platform's backends: Impeller, preferred, and the
 /// software rasteriser as the fallback, each with its presenter.
 ///
@@ -52,6 +62,21 @@ const bool presentsInOneWidget = false;
 /// real backends adds it to a registry of its own and hands that over.
 DeviceRegistry<FramePresenter> platformDevices() {
   final registry = DeviceRegistry<FramePresenter>();
+  // Since 1.0.0-rc.3, on the desktops where Flutter GPU is off or young:
+  // wgpu-native on Vulkan (Linux) or Direct3D 12 (Windows), tried after
+  // Impeller and before the software rasteriser, its frame shown by copy.
+  // Added first so Impeller, added after it, is tried before it.
+  if (wgpuDrawsHere) {
+    registerWgpuDrawingBackend(registry, stages: () => wgpuEngineStages);
+    registry.addPresenter<WgpuDrawingDevice>(
+      (
+        GraphicsDevice device,
+        TextureHandle frame, {
+        BoxFit fit = BoxFit.fill,
+        FilterQuality quality = FilterQuality.none,
+      }) => WgpuFrame(device: device, frame: frame, fit: fit, quality: quality),
+    );
+  }
   registerGpuBackend(registry);
   // `P8`: a bundle built from a `.f3dmat` draws here with no Dart of its own.
   registerCpuBackend(registry, materialCompiler: materialLanguageCompiler);
