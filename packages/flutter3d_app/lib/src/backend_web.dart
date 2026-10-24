@@ -18,6 +18,7 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_webgl/flutter3d_webgl.dart';
 import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart';
 
+import 'backend_report.dart';
 import 'surface/scene_surface.dart';
 
 /// Whether this build's frames are best drawn at a size the application
@@ -160,6 +161,7 @@ Future<GraphicsDevice> openDevice({
     onIssue: (issue) => debugPrint('flutter3d_app: $issue'),
   );
   _openedFrom[device] = from;
+  reportBackendChoice(device);
   return device;
 }
 

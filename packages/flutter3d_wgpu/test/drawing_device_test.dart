@@ -1,0 +1,209 @@
+/// The drawing device as an application meets it: added to a registry and
+/// opened at the size asked, drawing a bundle's own WGSL, and saying which
+/// adapter it is on.
+///
+/// A machine with no adapter skips each test with the reason.
+library;
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
+import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
+import 'package:test/test.dart';
+
+/// A full-screen triangle filled with the colour in `Tint`.
+const String _vertex = '''
+@vertex fn main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
+  let x = f32((i << 1u) & 2u) * 2.0 - 1.0;
+  let y = f32(i & 2u) * 2.0 - 1.0;
+  return vec4<f32>(x, y, 0.0, 1.0);
+}
+''';
+
+const String _fragment = '''
+struct Tint { colour: vec4<f32>, }
+@group(0) @binding(0) var<uniform> tint: Tint;
+@fragment fn main() -> @location(0) vec4<f32> { return tint.colour; }
+''';
+
+ByteData _bundle() {
+  final section = jsonEncode(<String, Object>{
+    'version': 1,
+    'vertex': <String, Object>{
+      'FillVertex': <String, Object>{
+        'wgsl': _vertex,
+        'attributes': <Object>[],
+        'blocks': <Object>[],
+        'samplers': <Object>[],
+      },
+    },
+    'fragment': <String, Object>{
+      'Fill': <String, Object>{
+        'wgsl': _fragment,
+        'attributes': <Object>[],
+        'blocks': <Object>[
+          <String, Object>{
+            'name': 'Tint',
+            'group': 0,
+            'binding': 0,
+            'size': 16,
+            'members': <Object>[
+              <String, Object>{'name': 'colour', 'offset': 0, 'size': 16},
+            ],
+          },
+        ],
+        'samplers': <Object>[],
+      },
+    },
+  });
+  return ShaderBundle(
+    name: 'fill',
+    sdk: '3.12.0',
+    stages: const <ShaderBundleStage>[
+      ShaderBundleStage('FillVertex'),
+      ShaderBundleStage('Fill', fragment: true),
+    ],
+    sections: <String, ByteData>{
+      ShaderBundle.webgpuSection: ByteData.sublistView(
+        Uint8List.fromList(utf8.encode(section)),
+      ),
+    },
+  ).encode();
+}
+
+Future<GraphicsDevice?> _open({int width = 8, int height = 8}) async {
+  try {
+    return await WgpuDrawing.open(
+      width: width,
+      height: height,
+      stages: const WgslStages(),
+    );
+  } on DeviceUnavailableException catch (refused) {
+    markTestSkipped('no wgpu adapter here: ${refused.message}');
+    return null;
+  }
+}
+
+void main() {
+  test(
+    'a registry opens it at the size asked, and it names its adapter',
+    () async {
+      // Mutation: register it under another id, or open it at a fixed size,
+      // and a tool asking for `wgpu` at 32 by 16 gets something else.
+      final registry = DeviceRegistry();
+      registerWgpuDrawingBackend(registry, stages: () => const WgslStages());
+      final GraphicsDevice device;
+      try {
+        device = await registry.openById(
+          BackendId.wgpu,
+          const DeviceRequest(width: 32, height: 16),
+        );
+      } on DeviceUnavailableException catch (refused) {
+        markTestSkipped('no wgpu adapter here: ${refused.message}');
+        return;
+      }
+      expect(device.backendId, BackendId.wgpu);
+      final adapter = WgpuDrawing.adapterInfo(device)!;
+      expect(adapter.name, isNotEmpty);
+      expect(adapter.backend, isNot(WgpuBackend.other));
+      expect(
+        WgpuDrawing.adapterInfo(
+          MaskedDevice(device, disabledFeatures: const <DeviceFeature>[]),
+        ),
+        isNotNull,
+        reason: 'the adapter answers through a wrapper, by its extension',
+      );
+      expect(BackendChoice.of(device)?.passedOver, isEmpty);
+      device.dispose();
+    },
+  );
+
+  test('a bundle\'s own WGSL draws, its block filled by name', () async {
+    // Mutation: drop the uniform block's landing in the arena, and the
+    // triangle draws the zeros an unbound block reads.
+    final device = await _open();
+    if (device == null) return;
+    final library = await device.loadShaders(_bundle());
+    final vertex = library['FillVertex']!;
+    final fragment = library['Fill']!;
+    final pipeline = device.createPipeline(vertex, fragment);
+    final target = device.createTexture(
+      const RenderTargetDescriptor(
+        width: 8,
+        height: 8,
+        format: TextureFormat.r8g8b8a8UNormInt,
+      ),
+    );
+    final pass = device.beginRenderPass(
+      RenderPassDescriptor(colors: <ColorTarget>[ColorTarget(texture: target)]),
+    )..bindPipeline(pipeline);
+    expect(
+      pass.bindUniformBlock(fragment, 'Tint', <String, Float32List>{
+        'colour': Float32List.fromList(<double>[0, 1, 0, 1]),
+      }),
+      isTrue,
+    );
+    pass
+      ..drawNonIndexed(vertexCount: 3)
+      ..submit();
+    final pixels = Uint8List.sublistView(await device.readback(target));
+    expect(pixels.sublist(4 * 36, 4 * 36 + 4), <int>[0, 255, 0, 255]);
+    expect(device.pipelineRefusals.drain(), isEmpty);
+    device.dispose();
+  });
+
+  test(
+    'a module wgpu will not compile is a refused pipeline, not a throw',
+    () async {
+      // Mutation: throw from the draw, and one bad material fails every frame
+      // where the contract skips its draws and tells the refusal once.
+      final device = await _open();
+      if (device == null) return;
+      final broken = ShaderBundle.decode(_bundle());
+      final section = utf8
+          .decode(
+            Uint8List.sublistView(broken.section(ShaderBundle.webgpuSection)!),
+          )
+          .replaceFirst('return tint.colour;', 'return nonsense;');
+      final library = await device.loadShaders(
+        ShaderBundle(
+          name: 'broken',
+          sdk: broken.sdk,
+          stages: broken.stages,
+          sections: <String, ByteData>{
+            ShaderBundle.webgpuSection: ByteData.sublistView(
+              Uint8List.fromList(utf8.encode(section)),
+            ),
+          },
+        ).encode(),
+      );
+      final pipeline = device.createPipeline(
+        library['FillVertex']!,
+        library['Fill']!,
+      );
+      final target = device.createTexture(
+        const RenderTargetDescriptor(
+          width: 8,
+          height: 8,
+          format: TextureFormat.r8g8b8a8UNormInt,
+        ),
+      );
+      device.beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[ColorTarget(texture: target)],
+          ),
+        )
+        ..bindPipeline(pipeline)
+        ..drawNonIndexed(vertexCount: 3)
+        ..drawNonIndexed(vertexCount: 3)
+        ..submit();
+      final refusals = device.pipelineRefusals.drain();
+      expect(refusals, hasLength(1));
+      expect(refusals.single.reason, PipelineRefusalReason.compile);
+      expect(device.pipelineRefusals.isRefused(pipeline), isTrue);
+      device.dispose();
+    },
+  );
+}

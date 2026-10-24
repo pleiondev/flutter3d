@@ -60,8 +60,12 @@
 /// memory (plain: not shared, not 64-bit), `i32` globals initialised by one
 /// `i32.const`, exports, a start function taking and returning nothing,
 /// code, active data segments at an `i32.const` offset; custom sections are
-/// skipped. Tables, element segments, `call_indirect`, passive data, and
-/// imported memories, tables and globals are refused. A block yields
+/// skipped, except `f3d.abi_hash` ([wasmAbiHashSection], since 1.0.0-rc.3):
+/// the [wasmAbiHash] of the module's imports as the engine it was built
+/// against links them, which a toolchain writes with [withWasmAbiHash] and
+/// decode refuses when this engine does not reproduce it. A module without
+/// one loads as before. Tables, element segments, `call_indirect`, passive
+/// data, and imported memories, tables and globals are refused. A block yields
 /// nothing or one `i32`. The instructions are the control instructions,
 /// `call`, `drop`, `select`, the local and global instructions, the `i32`
 /// loads and stores of 8, 16 and 32 bits, `memory.size`, `memory.grow`,
@@ -137,6 +141,7 @@ export 'abi.dart';
 export 'interpreter.dart';
 export 'js_runtime_stub.dart'
     if (dart.library.js_interop) 'js_runtime_web.dart';
-export 'module.dart' show WasmModule;
+export 'module.dart'
+    show WasmModule, wasmAbiHash, wasmAbiHashSection, withWasmAbiHash;
 export 'render.dart';
 export 'system.dart';

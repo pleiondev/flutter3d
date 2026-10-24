@@ -25,6 +25,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Issue, IssueSink, Registration, Severity;
 import 'package:meta/meta.dart';
 
+import 'backend_choice.dart';
 import 'backend_id.dart';
 import 'capabilities.dart';
 import 'compute_placement.dart';
@@ -421,12 +422,21 @@ final class DeviceRegistry<P extends Object> {
     BackendId? only,
   }) async {
     final refusals = <String>[];
+    final passedOver = <BackendPassedOver>[];
+    GraphicsDevice chose(GraphicsDevice device) {
+      recordBackendChoice(device, passedOver);
+      return device;
+    }
+
     for (final entry in _preferred.reversed.toList()) {
       if (only != null && entry.id != only) continue;
       try {
-        return await _openHeld(entry.open, request, only: only);
+        return chose(await _openHeld(entry.open, request, only: only));
       } catch (error) {
         refusals.add('${entry.id}: $error');
+        passedOver.add(
+          BackendPassedOver('${entry.id}', '$error', id: entry.id),
+        );
         onIssue?.call(
           Issue(
             '${entry.id} would not start ($error), trying the next backend',
@@ -437,7 +447,7 @@ final class DeviceRegistry<P extends Object> {
     if (_fallbacks.isNotEmpty && (only == null || _fallbacks.last.id == only)) {
       final fallback = _fallbacks.last;
       try {
-        return await _openHeld(fallback.open, request, only: only);
+        return chose(await _openHeld(fallback.open, request, only: only));
       } catch (error) {
         refusals.add('${fallback.id}: $error');
       }
@@ -515,6 +525,10 @@ final class DeviceRegistry<P extends Object> {
         try {
           return await _openHeld(entry.open, request);
         } catch (error) {
+          recordComputePassedOver(
+            device,
+            BackendPassedOver(entry.name, '$error', placement: placement),
+          );
           onIssue?.call(
             Issue(
               '${entry.name} (${placement.name} compute) would not start: '

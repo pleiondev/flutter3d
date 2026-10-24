@@ -24,6 +24,33 @@
   that overrides it asks.
 - **The mask and the recorder forward all of it**, and `FakeBackend` counts
   `endedFrames` and keeps `frameInfos`.
+- **A device can be held to the contract it implements.**
+  `ValidatingDevice(inner, {onViolation})` wraps any device and checks each
+  call before it reaches the backend: a handle given back or made by
+  another device, a frame whose ends do not match, a pass, error scope or
+  declaration left open at `endFrame`, a call after `submit`, a draw with
+  no pipeline or nothing to count, a write outside what it writes. Between
+  `pushDeclared` and `popDeclared` it checks a user's reads and writes
+  against what it declared, which is what a frame-graph node's `reads` and
+  `writes` mean and what nothing enforced before. Each rule is a `HalRule`;
+  a break is a `HalContractViolation`, thrown, or handed to `onViolation`
+  and kept in `violations`.
+- **What a backend offers beyond the HAL is reached by type.**
+  `extensions` lists a backend's `DeviceExtension`s and `extension<T>()`
+  answers the one of that type, through a mask, a recorder or a validator,
+  where a cast to the backend's class stopped at the first wrapper.
+  `FakeBackend(extensions:)` takes a list for a test.
+- **A Linux frame's memory has its kinds.** `NativeHandleKind.dmaBuf` and
+  `eglImage` are named for a zero-copy Linux presenter; no backend takes
+  them yet.
+- **A device says why it is the one it is.** `BackendChoice.of(device)`
+  answers, for a device a `DeviceRegistry` opened, the backends tried and
+  passed over before it (`passedOver`), the compute devices that would not
+  start beside it (`computePassedOver`, filled in as frames ask), and the
+  adapters its own backend skipped (`adaptersPassedOver`, from an
+  `AdaptersPassedOver` extension the backend publishes), each a
+  `BackendPassedOver` with its reason; `describe()` is the one line a bug
+  report wants.
 
 ## 1.0.0-rc.2
 

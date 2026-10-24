@@ -114,6 +114,23 @@ void main() {
     );
   });
 
+  test('the Linux kinds are named, both memory, after every older kind', () {
+    // Mutation: drop either from `values`, and a Linux presenter's report
+    // reads back as a kind from a newer version; put them before the older
+    // kinds, and the order a report was written in moves.
+    expect(NativeHandleKind.byName('dmaBuf'), same(NativeHandleKind.dmaBuf));
+    expect(
+      NativeHandleKind.byName('eglImage'),
+      same(NativeHandleKind.eglImage),
+    );
+    expect(NativeHandleKind.dmaBuf.isFence, isFalse);
+    expect(NativeHandleKind.eglImage.isFence, isFalse);
+    expect(NativeHandleKind.values.skip(11).map((k) => k.name), <String>[
+      'dmaBuf',
+      'eglImage',
+    ]);
+  });
+
   test('every device here refuses to import a Direct3D 12 handle', () {
     // No backend takes the D3D12 kinds yet. Mutation: give the default
     // import a body that answers, and a handle no device can open becomes

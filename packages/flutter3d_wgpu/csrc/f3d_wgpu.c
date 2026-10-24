@@ -15,59 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "webgpu/webgpu.h"
-#include "webgpu/wgpu.h"
-
-#define F3D_WGPU_MAX_BINDINGS 16u
-/* Bind groups a kernel keeps; the least recently used goes first. */
-#define F3D_WGPU_GROUPS 8u
-/* Staging buffers kept for readback between reads. */
-#define F3D_WGPU_STAGING 8u
-
-typedef struct Staging {
-  WGPUBuffer buffer;
-  uint64_t size;
-} Staging;
-
-struct F3dWgpu {
-  WGPUInstance instance;
-  WGPUAdapter adapter;
-  WGPUDevice device;
-  WGPUQueue queue;
-  /* F3D_WGPU_BACKEND_*, and whether the adapter is a CPU one. */
-  uint32_t backend;
-  int fallback;
-  char name[256];
-  char error[1024];
-  /* Set once wgpu says the device is gone, with its words; [closing] set
-   * by f3d_wgpu_close, so the callbacks its releases cancel tell nothing. */
-  int lost;
-  int closing;
-  char lost_message[512];
-  /* Every resource's id, never reused: what a kept bind group is keyed
-   * by, so a buffer freed and another made at its address never matches. */
-  uint64_t next_id;
-  uint64_t tick;
-  /* Every live kernel, so a released buffer leaves no group behind. */
-  F3dWgpuKernel *kernels;
-  Staging staging[F3D_WGPU_STAGING];
-};
-
-struct F3dWgpuBuffer {
-  F3dWgpu *gpu;
-  WGPUBuffer buffer;
-  uint64_t size;
-  uint64_t id;
-};
-
-struct F3dWgpuTexture {
-  F3dWgpu *gpu;
-  WGPUTexture texture;
-  WGPUTextureView view;
-  uint32_t width;
-  uint32_t height;
-  uint64_t id;
-};
+#include "f3d_wgpu_internal.h"
 
 /* A bind group a kernel made, and what it binds. */
 typedef struct Group {
@@ -283,6 +231,22 @@ F3dWgpu *f3d_wgpu_open_with(uint32_t backend, int fallback, uint32_t power, int 
   descriptor.deviceLostCallbackInfo.callback = device_lost;
   descriptor.deviceLostCallbackInfo.userdata1 = gpu;
   if (label != NULL) descriptor.label = view_of(label);
+  /* Every optional feature the drawing device reports, where the adapter
+   * has it (ABI 5): asking for one it lacks would fail the device. */
+  const WGPUFeatureName wanted[] = {
+      WGPUFeatureName_Float32Filterable,      WGPUFeatureName_Float32Blendable,
+      WGPUFeatureName_RG11B10UfloatRenderable, WGPUFeatureName_Depth32FloatStencil8,
+      WGPUFeatureName_TextureCompressionBC,   WGPUFeatureName_TextureCompressionETC2,
+      WGPUFeatureName_TextureCompressionASTC, WGPUFeatureName_DepthClipControl,
+      WGPUFeatureName_IndirectFirstInstance,
+  };
+  WGPUFeatureName granted[sizeof wanted / sizeof wanted[0]];
+  size_t granted_count = 0;
+  for (size_t i = 0; i < sizeof wanted / sizeof wanted[0]; i++) {
+    if (wgpuAdapterHasFeature(gpu->adapter, wanted[i])) granted[granted_count++] = wanted[i];
+  }
+  descriptor.requiredFeatureCount = granted_count;
+  descriptor.requiredFeatures = granted;
   WGPURequestDeviceCallbackInfo device_info;
   memset(&device_info, 0, sizeof device_info);
   Waiting wd = {0, NULL};
@@ -376,12 +340,6 @@ uint32_t f3d_wgpu_take_error(F3dWgpu *gpu, char *out, uint32_t capacity) {
   gpu->error[0] = '\0';
   return (uint32_t)n;
 }
-
-typedef struct Scope {
-  int done;
-  int failed;
-  char message[512];
-} Scope;
 
 static void scope_popped(WGPUPopErrorScopeStatus status, WGPUErrorType type,
                          WGPUStringView message, void *userdata1, void *userdata2) {
@@ -940,14 +898,8 @@ int f3d_wgpu_pass_submit(F3dWgpuPass *pass) {
   F3dWgpu *gpu = pass->gpu;
   wgpuComputePassEncoderEnd(pass->pass);
   wgpuComputePassEncoderRelease(pass->pass);
-  WGPUCommandBuffer commands = wgpuCommandEncoderFinish(pass->encoder, NULL);
-  if (commands != NULL) {
-    wgpuQueueSubmit(gpu->queue, 1, &commands);
-    wgpuCommandBufferRelease(commands);
-  }
-  wgpuCommandEncoderRelease(pass->encoder);
   Scope scope;
-  const int failed = pop_failed(gpu, &scope) || pass->failed;
+  const int failed = !f3d_wgpu_submit_scoped(gpu, pass->encoder, &scope) || pass->failed;
   if (failed && scope.message[0] != '\0') {
     snprintf(gpu->error, sizeof gpu->error, "%s", scope.message);
   }
@@ -956,3 +908,30 @@ int f3d_wgpu_pass_submit(F3dWgpuPass *pass) {
 }
 
 void f3d_wgpu_finish(F3dWgpu *gpu) { wgpuDevicePoll(gpu->device, 1, NULL); }
+
+/* The helpers f3d_wgpu_draw.c shares, under the names the internal header
+ * gives them. */
+WGPUStringView f3d_wgpu_view_of(const char *s) { return view_of(s); }
+
+void f3d_wgpu_copy_message(char *out, size_t capacity, WGPUStringView message) {
+  copy_message(out, capacity, message);
+}
+
+void f3d_wgpu_push_scope(F3dWgpu *gpu) { push_scope(gpu); }
+
+int f3d_wgpu_pop_failed(F3dWgpu *gpu, Scope *scope) { return pop_failed(gpu, scope); }
+
+int f3d_wgpu_map_wait(F3dWgpu *gpu, WGPUBuffer staging, uint64_t size) {
+  return map_wait(gpu, staging, size);
+}
+
+uint64_t f3d_wgpu_padded(uint64_t size) { return padded(size); }
+
+int f3d_wgpu_submit_scoped(F3dWgpu *gpu, WGPUCommandEncoder encoder, Scope *scope) {
+  WGPUCommandBuffer commands = wgpuCommandEncoderFinish(encoder, NULL);
+  wgpuCommandEncoderRelease(encoder);
+  const int failed = pop_failed(gpu, scope) || commands == NULL;
+  if (!failed) wgpuQueueSubmit(gpu->queue, 1, &commands);
+  if (commands != NULL) wgpuCommandBufferRelease(commands);
+  return !failed;
+}

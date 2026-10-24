@@ -34,6 +34,10 @@
 /// file appears in the new backend, and that is all.
 library;
 
+/// Why a device is the one it is: what a registry passed over before it.
+export 'src/backend_choice.dart'
+    hide recordBackendChoice, recordComputePassedOver;
+
 /// The name a backend is matched by, and the engine's five.
 export 'src/backend_id.dart';
 
@@ -61,6 +65,10 @@ export 'src/compute_workload.dart';
 /// frame from one — both as a backend registers into, not a list this
 /// package or an assembly layer has to already know every entry of.
 export 'src/device_exceptions.dart';
+
+/// What one backend offers beyond the HAL, reached by type through any
+/// wrapper.
+export 'src/device_extension.dart';
 export 'src/device_registry.dart';
 
 /// An encoded image decoded and uploaded by the device itself, and the
@@ -124,4 +132,8 @@ export 'src/texture.dart' hide wrapTexture;
 /// Copies between buffers and textures.
 export 'src/transfer.dart';
 export 'src/uniform_block.dart';
+
+/// A device that holds every caller to the HAL's contract, and a user of it
+/// to the reads and writes it declared.
+export 'src/validating_device.dart';
 export 'src/vertex_layout_spec.dart';

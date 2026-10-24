@@ -13,6 +13,28 @@
   and `popErrorScope` takes what wgpu kept since, so a call wgpu refuses
   inside a validation scope is the scope's and is not reported again. A
   call the sidecar scopes itself still throws from the call.
+- **wgpu-native draws.** `WgpuDrawing.open` is a whole `GraphicsDevice`
+  on Direct3D 12, Vulkan or Metal over the engine's stages in WGSL
+  (`WgslStages`, the document a bundle's `webgpu` section already is,
+  read by `wgslStagesOf` and `decodeWgslStages`). It keeps the browser
+  backend's shape: state accumulated and a pipeline looked up at the
+  draw, uniform blocks in a frame arena bound with dynamic offsets, a
+  `sampler2D` as two bindings. It passes the contract suite on Metal with
+  everything it does not list declined by name: one sample, no compute
+  (the sidecar computes), no storage in render stages, no indirect draws,
+  queries or render bundles yet. `registerWgpuDrawingBackend` adds it to
+  a registry under `BackendId.wgpu`; its frame is shown by copy.
+- **A refused submit no longer ends the process.** wgpu-native aborts on
+  a command buffer it refuses at submit, so every pass, copy and compute
+  dispatch is now validated when it is finished and dropped, with the
+  reason on `errors` (or thrown, for the sidecar's compute), rather than
+  submitted. The C surface is at ABI 5.
+- **The adapters passed over are reported.** The platform's backends are
+  tried one at a time from Dart, and each that found no adapter is
+  published as an `AdaptersPassedOver` extension on the device, which
+  `BackendChoice` reads. Both devices ask wgpu for the optional features
+  the adapter has (32-bit float filtering and blending, the packed float
+  target, the compressed families, depth clip control).
 
 ## 1.0.0-rc.2
 

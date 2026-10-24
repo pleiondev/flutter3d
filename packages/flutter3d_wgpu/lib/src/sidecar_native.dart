@@ -1,10 +1,12 @@
-/// Opening the sidecar natively.
+/// Opening the sidecar, and since 1.0.0-rc.3 the drawing device, natively.
 library;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 import 'wgpu_adapter.dart';
 import 'wgpu_device.dart';
+import 'wgpu_draw_device.dart';
+import 'wgsl_stages.dart';
 
 /// See `WgpuSidecar.open`.
 Future<GraphicsDevice> openSidecar({
@@ -30,3 +32,24 @@ String? sidecarAdapterName(GraphicsDevice device) =>
 /// See `WgpuSidecar.adapterInfo`.
 WgpuAdapterInfo? sidecarAdapterInfo(GraphicsDevice device) =>
     device is WgpuComputeDevice ? device.adapterInfo : null;
+
+/// See `WgpuDrawing.open`.
+Future<GraphicsDevice> openDrawing({
+  required int width,
+  required int height,
+  required WgslStages stages,
+  WgpuBackend? backend,
+  bool fallbackAdapter = false,
+  DeviceRequest? request,
+}) async => openWgpuDevice(
+  width: width,
+  height: height,
+  stages: stages,
+  backend: backend,
+  fallbackAdapter: fallbackAdapter,
+  request: request,
+);
+
+/// See `WgpuDrawing.adapterInfo`.
+WgpuAdapterInfo? drawingAdapterInfo(GraphicsDevice device) =>
+    device.extension<WgpuDeviceExtension>()?.adapter;

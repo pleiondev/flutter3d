@@ -23,6 +23,7 @@ import '../backend_id.dart';
 import '../capabilities.dart';
 import '../command_encoder.dart';
 import '../compute.dart';
+import '../device_extension.dart';
 import '../formats.dart';
 import '../geometry_buffer.dart';
 import '../gpu_timings.dart';
@@ -105,6 +106,11 @@ final class RecordingDevice extends GraphicsDevice
 
   @override
   String? labelOf(Object resource) => inner.labelOf(resource);
+
+  /// [inner]'s. A call made through an extension reaches the backend
+  /// directly and is not in the trace.
+  @override
+  Iterable<DeviceExtension> get extensions => inner.extensions;
 
   @override
   void releasePipeline(PipelineHandle pipeline) =>

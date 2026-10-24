@@ -16,6 +16,13 @@
 /// and in a build where wgpu-native could not be fetched,
 /// [WgpuSidecar.open] refuses with the reason, and the frame places its
 /// compute on the CPU.
+///
+/// **And a device that draws, since 1.0.0-rc.3.** [WgpuDrawing.open] opens
+/// wgpu-native as a whole drawing device — Direct3D 12, Vulkan or Metal —
+/// over the engine's stages in WGSL ([WgslStages], the document a bundle's
+/// `webgpu` section is), passing the contract suite as the other backends
+/// do. Its frame is shown by copy; [registerWgpuDrawingBackend] adds it to
+/// a registry, which is how a Linux build draws on its GPU.
 library;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
@@ -25,8 +32,16 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'src/sidecar_native.dart'
     if (dart.library.js_interop) 'src/sidecar_web.dart';
 import 'src/wgpu_adapter.dart';
+import 'src/wgsl_stages.dart';
 
 export 'src/wgpu_adapter.dart';
+
+/// The wgpu drawing device as a type, for a presenter added for it.
+export 'src/wgpu_drawing_device.dart';
+
+/// The drawing device's stages: WGSL beside its reflection, and the reader
+/// of a bundle's `webgpu` section.
+export 'src/wgsl_stages.dart';
 
 /// Opening the sidecar, and what only it can answer.
 abstract final class WgpuSidecar {
@@ -81,6 +96,62 @@ abstract final class WgpuSidecar {
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device) =>
       sidecarAdapterInfo(device);
 }
+
+/// Opening the wgpu device that draws, and what only it can answer — since
+/// 1.0.0-rc.3.
+abstract final class WgpuDrawing {
+  /// A drawing device on the best adapter of [backend] (the platform's own,
+  /// in order, when null), whose library is [stages]: the engine's WGSL,
+  /// which `flutter3d_webgpu`'s `engine_shaders.dart` holds for the browser
+  /// and which wgpu-native compiles as it is. [width] and [height] are the
+  /// size it starts at.
+  ///
+  /// Throws [DeviceUnavailableException] saying why where there is none:
+  /// the browser, a build without wgpu-native, no adapter.
+  static Future<GraphicsDevice> open({
+    required int width,
+    required int height,
+    required WgslStages stages,
+    WgpuBackend? backend,
+    bool fallbackAdapter = false,
+    DeviceRequest? request,
+  }) => openDrawing(
+    width: width,
+    height: height,
+    stages: stages,
+    backend: backend,
+    fallbackAdapter: fallbackAdapter,
+    request: request,
+  );
+
+  /// The adapter [device] opened on, or null for a device that is not the
+  /// wgpu drawing device.
+  static WgpuAdapterInfo? adapterInfo(GraphicsDevice device) =>
+      drawingAdapterInfo(device);
+}
+
+/// Adds the wgpu drawing device to [registry] under [BackendId.wgpu],
+/// opened over [stages] at the size each request asks — preferred, or the
+/// fallback when [asFallback]. The registration takes it out again.
+///
+/// [stages] is called the first time the backend is tried, so a registry
+/// that never reaches it never builds the table.
+Registration registerWgpuDrawingBackend(
+  DeviceRegistry registry, {
+  required WgslStages Function() stages,
+  WgpuBackend? backend,
+  bool asFallback = false,
+}) => registry.addBackend(
+  BackendId.wgpu,
+  (DeviceRequest request) => WgpuDrawing.open(
+    width: request.width,
+    height: request.height,
+    stages: stages(),
+    backend: backend,
+    request: request,
+  ),
+  asFallback: asFallback,
+);
 
 /// Adds the sidecar to [registry] as [ComputePlacement.sidecar]: a frame
 /// drawn on a device without compute places its compute steps there before

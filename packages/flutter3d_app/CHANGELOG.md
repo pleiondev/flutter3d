@@ -5,6 +5,18 @@
   `WidgetSurface(displayReferred:)`, off by default: the widget is drawn
   past the exposure, the tone curve and the grade. `savePhoto` writes a
   `PhotoAlpha.glow` cut-out straight, as it does `keep`.
+- **`openDevice` says what it passed over.** When the device it opened is
+  not the first backend or adapter it tried, it prints one line with the
+  choice and every refusal, with why (`drew on cpu (the software
+  rasteriser); backends passed over: impeller: …`), and the same answer
+  stays on the device as `BackendChoice.of(device)`.
+- **Linux and Windows draw on the GPU without Impeller.** `platformDevices`
+  adds `flutter3d_wgpu`'s drawing device there, tried after Impeller and
+  before the software rasteriser: wgpu-native on Vulkan or Direct3D 12,
+  compiling the same WGSL the browser's WebGPU backend draws with. Its
+  frame is shown by copy (`WgpuFrame`, read back and decoded each build),
+  which needs no runner code. The engine's lit frame through it matches
+  the software rasteriser's at the pixel checked.
 - **A `Model3D` animates without the game layer.** `time:` is a playhead
   a scrubber sets by rebuilding. `animationGraph:` plays the state
   machine the file keeps (or `animationMachine:` one given), with its

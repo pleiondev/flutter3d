@@ -28,7 +28,8 @@ extern "C" {
  * and reported (f3d_wgpu_open_on, f3d_wgpu_adapter_backend,
  * f3d_wgpu_adapter_is_fallback). 4: the request reaches the adapter and
  * a loss is told (f3d_wgpu_open_with, f3d_wgpu_lost, f3d_wgpu_lose).
- * 5: a kernel binds a uniform block (F3D_WGPU_UNIFORM). */
+ * 5: a kernel binds a uniform block (F3D_WGPU_UNIFORM), and drawing —
+ * the second half of this file, after the compute half. */
 #define F3D_WGPU_ABI_VERSION 5
 
 typedef struct F3dWgpu F3dWgpu;
@@ -170,6 +171,184 @@ F3D_WGPU_EXPORT int f3d_wgpu_pass_submit(F3dWgpuPass *pass);
 
 /* Waits for everything submitted. */
 F3D_WGPU_EXPORT void f3d_wgpu_finish(F3dWgpu *gpu);
+
+/* ------------------------------------------------------------------------
+ * Drawing (ABI 5).
+ *
+ * Still narrow, and in plain integers: a format, a usage, a topology or a
+ * blend factor is webgpu.h's own number (WGPUTextureFormat, WGPUTextureUsage
+ * and the rest, of the release this file is built against, which is
+ * pinned), handed through untouched, so this file translates nothing the
+ * Dart side already decided. A descriptor with many fields — a pipeline, a
+ * pass, a sampler — crosses as an array of 32-bit words in the order its
+ * function's comment in f3d_wgpu_draw.c gives, a float as its bits; a
+ * struct whose layout two compilers had to agree on would be the one thing
+ * here that could drift. Views, samplers, shader modules and bind groups
+ * are wgpu's own handles, opaque on the Dart side.
+ * ---------------------------------------------------------------------- */
+
+typedef struct F3dWgpuImage F3dWgpuImage;
+typedef struct F3dWgpuPipeline F3dWgpuPipeline;
+typedef struct F3dWgpuRender F3dWgpuRender;
+typedef struct F3dWgpuEncoder F3dWgpuEncoder;
+
+/* What a buffer of f3d_wgpu_buffer_create_for may be used as, combined.
+ * Every one is also a copy source and destination. */
+enum {
+  F3D_WGPU_USE_VERTEX = 1,
+  F3D_WGPU_USE_INDEX = 2,
+  F3D_WGPU_USE_UNIFORM = 4,
+  F3D_WGPU_USE_STORAGE = 8,
+  F3D_WGPU_USE_INDIRECT = 16,
+};
+
+/* A buffer of [size] bytes for [usage], an F3D_WGPU_USE_* set. */
+F3D_WGPU_EXPORT F3dWgpuBuffer *f3d_wgpu_buffer_create_for(F3dWgpu *gpu, uint64_t size,
+                                                          uint32_t usage);
+
+/* The device's limits in the order f3d_wgpu_draw.c lists them, into
+ * [out], at most [count]; returns how many it wrote. */
+F3D_WGPU_EXPORT uint32_t f3d_wgpu_limits(F3dWgpu *gpu, uint64_t *out, uint32_t count);
+
+/* 1 when the device has [feature], a WGPUFeatureName. */
+F3D_WGPU_EXPORT int f3d_wgpu_has_feature(F3dWgpu *gpu, uint32_t feature);
+
+/* An image: [dimension] a WGPUTextureDimension, [format] a
+ * WGPUTextureFormat, [usage] WGPUTextureUsage bits. NULL, with the reason
+ * kept for f3d_wgpu_take_error, when wgpu refuses it. */
+F3D_WGPU_EXPORT F3dWgpuImage *f3d_wgpu_image_create(F3dWgpu *gpu, uint32_t dimension,
+                                                    uint32_t format, uint32_t usage,
+                                                    uint32_t width, uint32_t height,
+                                                    uint32_t depth_or_layers, uint32_t mips,
+                                                    uint32_t samples);
+F3D_WGPU_EXPORT void f3d_wgpu_image_release(F3dWgpuImage *image);
+
+/* A view of [mips] levels from [base_mip] and [layers] layers from
+ * [base_layer]: [dimension] a WGPUTextureViewDimension, [aspect] a
+ * WGPUTextureAspect. Released with f3d_wgpu_view_release. */
+F3D_WGPU_EXPORT void *f3d_wgpu_image_view(F3dWgpuImage *image, uint32_t dimension,
+                                          uint32_t aspect, uint32_t base_mip, uint32_t mips,
+                                          uint32_t base_layer, uint32_t layers);
+F3D_WGPU_EXPORT void f3d_wgpu_view_release(void *view);
+
+/* Writes [size] bytes of [data], rows [bytes_per_row] apart and images
+ * [rows_per_image] rows apart, into the [w] × [h] × [d] box at
+ * ([x], [y], [z]) of level [mip], through the queue; 1 on success. */
+F3D_WGPU_EXPORT int f3d_wgpu_image_write(F3dWgpu *gpu, F3dWgpuImage *image, uint32_t mip,
+                                         uint32_t x, uint32_t y, uint32_t z, uint32_t w,
+                                         uint32_t h, uint32_t d, uint32_t aspect,
+                                         const void *data, uint64_t size,
+                                         uint32_t bytes_per_row, uint32_t rows_per_image);
+
+/* Reads the [w] × [h] box at ([x], [y]) of level [mip], layer [layer],
+ * [bytes_per_texel] a texel, tightly packed rows from the top, once every
+ * pass submitted before is done; 1 on success. */
+F3D_WGPU_EXPORT int f3d_wgpu_image_read(F3dWgpu *gpu, F3dWgpuImage *image, uint32_t mip,
+                                        uint32_t layer, uint32_t x, uint32_t y, uint32_t w,
+                                        uint32_t h, uint32_t aspect, uint32_t bytes_per_texel,
+                                        void *out);
+
+/* The image's id<MTLTexture> where the backend is Metal, else NULL. */
+F3D_WGPU_EXPORT void *f3d_wgpu_image_native_metal(F3dWgpuImage *image);
+
+/* A sampler from [count] words: address mode u, v, w (WGPUAddressMode),
+ * mag and min filter (WGPUFilterMode), mipmap filter
+ * (WGPUMipmapFilterMode), lod min and max (float bits), compare
+ * (WGPUCompareFunction, 0 for none), max anisotropy. */
+F3D_WGPU_EXPORT void *f3d_wgpu_sampler_create(F3dWgpu *gpu, const uint32_t *words,
+                                              uint32_t count);
+F3D_WGPU_EXPORT void f3d_wgpu_sampler_release(void *sampler);
+
+/* A shader module from WGSL, or NULL with wgpu's words in [error]. */
+F3D_WGPU_EXPORT void *f3d_wgpu_module_create(F3dWgpu *gpu, const char *wgsl, char *error,
+                                             uint32_t capacity);
+F3D_WGPU_EXPORT void f3d_wgpu_module_release(void *module);
+
+/* A render pipeline over two modules' entry points, from [count] words
+ * laid out as f3d_wgpu_draw.c's comment on it says (the bind group
+ * layouts, the vertex buffers, the primitive, depth and stencil, the
+ * multisample state and the colour targets); NULL with wgpu's words in
+ * [error]. */
+F3D_WGPU_EXPORT F3dWgpuPipeline *f3d_wgpu_pipeline_create(
+    F3dWgpu *gpu, void *vertex_module, const char *vertex_entry, void *fragment_module,
+    const char *fragment_entry, const uint32_t *words, uint32_t count, char *error,
+    uint32_t capacity);
+F3D_WGPU_EXPORT void f3d_wgpu_pipeline_release(F3dWgpuPipeline *pipeline);
+
+/* A bind group for group [group] of [pipeline]'s layout: [count] entries,
+ * [bindings][i] bound to [resources][i] — an F3dWgpuBuffer (with
+ * [offsets][i] and [sizes][i], a size of nought meaning to the end), a
+ * view or a sampler, as the layout declared the binding. NULL with the
+ * reason kept for f3d_wgpu_take_error. */
+F3D_WGPU_EXPORT void *f3d_wgpu_bind_group_create(F3dWgpuPipeline *pipeline, uint32_t group,
+                                                 const uint32_t *bindings,
+                                                 void *const *resources,
+                                                 const uint64_t *offsets,
+                                                 const uint64_t *sizes, uint32_t count);
+F3D_WGPU_EXPORT void f3d_wgpu_bind_group_release(void *group);
+
+/* A render pass into [views], from [count] words as f3d_wgpu_draw.c's
+ * comment on it says (each colour attachment, then the depth attachment,
+ * naming views by their index in [views]). Recorded until
+ * f3d_wgpu_render_end submits it. */
+F3D_WGPU_EXPORT F3dWgpuRender *f3d_wgpu_render_begin(F3dWgpu *gpu, const uint32_t *words,
+                                                     uint32_t count, void *const *views,
+                                                     uint32_t view_count);
+F3D_WGPU_EXPORT void f3d_wgpu_render_pipeline(F3dWgpuRender *pass, F3dWgpuPipeline *pipeline);
+F3D_WGPU_EXPORT void f3d_wgpu_render_bind_group(F3dWgpuRender *pass, uint32_t index, void *group,
+                                                const uint32_t *dynamic_offsets,
+                                                uint32_t count);
+F3D_WGPU_EXPORT void f3d_wgpu_render_vertex_buffer(F3dWgpuRender *pass, uint32_t slot,
+                                                   F3dWgpuBuffer *buffer, uint64_t offset,
+                                                   uint64_t size);
+/* [format] a WGPUIndexFormat. */
+F3D_WGPU_EXPORT void f3d_wgpu_render_index_buffer(F3dWgpuRender *pass, F3dWgpuBuffer *buffer,
+                                                  uint32_t format, uint64_t offset,
+                                                  uint64_t size);
+F3D_WGPU_EXPORT void f3d_wgpu_render_viewport(F3dWgpuRender *pass, float x, float y, float w,
+                                              float h, float min_depth, float max_depth);
+F3D_WGPU_EXPORT void f3d_wgpu_render_scissor(F3dWgpuRender *pass, uint32_t x, uint32_t y,
+                                             uint32_t w, uint32_t h);
+F3D_WGPU_EXPORT void f3d_wgpu_render_stencil_reference(F3dWgpuRender *pass,
+                                                       uint32_t reference);
+F3D_WGPU_EXPORT void f3d_wgpu_render_blend_constant(F3dWgpuRender *pass, double r, double g,
+                                                    double b, double a);
+F3D_WGPU_EXPORT void f3d_wgpu_render_draw(F3dWgpuRender *pass, uint32_t vertices,
+                                          uint32_t instances, uint32_t first_vertex,
+                                          uint32_t first_instance);
+F3D_WGPU_EXPORT void f3d_wgpu_render_draw_indexed(F3dWgpuRender *pass, uint32_t indices,
+                                                  uint32_t instances, uint32_t first_index,
+                                                  int32_t base_vertex, uint32_t first_instance);
+F3D_WGPU_EXPORT void f3d_wgpu_render_draw_indirect(F3dWgpuRender *pass, F3dWgpuBuffer *buffer,
+                                                   uint64_t offset, int indexed);
+/* Ends and submits the pass, and frees it; 1 when nothing in it failed
+ * validation, the reason kept for f3d_wgpu_take_error otherwise. */
+F3D_WGPU_EXPORT int f3d_wgpu_render_end(F3dWgpuRender *pass);
+
+/* Copies, recorded in order and submitted together. A location is five
+ * words: the level, x, y, z (or layer) and the aspect (WGPUTextureAspect). */
+F3D_WGPU_EXPORT F3dWgpuEncoder *f3d_wgpu_encoder_begin(F3dWgpu *gpu);
+F3D_WGPU_EXPORT void f3d_wgpu_encoder_copy_buffer(F3dWgpuEncoder *encoder, F3dWgpuBuffer *from,
+                                                  uint64_t from_offset, F3dWgpuBuffer *to,
+                                                  uint64_t to_offset, uint64_t size);
+F3D_WGPU_EXPORT void f3d_wgpu_encoder_clear_buffer(F3dWgpuEncoder *encoder,
+                                                   F3dWgpuBuffer *buffer, uint64_t offset,
+                                                   uint64_t size);
+F3D_WGPU_EXPORT void f3d_wgpu_encoder_copy_image(F3dWgpuEncoder *encoder, F3dWgpuImage *from,
+                                                 const uint32_t *from_location,
+                                                 F3dWgpuImage *to, const uint32_t *to_location,
+                                                 uint32_t w, uint32_t h, uint32_t d);
+F3D_WGPU_EXPORT void f3d_wgpu_encoder_copy_buffer_to_image(
+    F3dWgpuEncoder *encoder, F3dWgpuBuffer *from, uint64_t offset, uint32_t bytes_per_row,
+    uint32_t rows_per_image, F3dWgpuImage *to, const uint32_t *location, uint32_t w,
+    uint32_t h, uint32_t d);
+F3D_WGPU_EXPORT void f3d_wgpu_encoder_copy_image_to_buffer(
+    F3dWgpuEncoder *encoder, F3dWgpuImage *from, const uint32_t *location, F3dWgpuBuffer *to,
+    uint64_t offset, uint32_t bytes_per_row, uint32_t rows_per_image, uint32_t w, uint32_t h,
+    uint32_t d);
+/* Submits what was recorded and frees the encoder; 1 when nothing in it
+ * failed validation, the reason kept for f3d_wgpu_take_error otherwise. */
+F3D_WGPU_EXPORT int f3d_wgpu_encoder_submit(F3dWgpuEncoder *encoder);
 
 #ifdef __cplusplus
 }

@@ -10,7 +10,8 @@ library;
 
 import 'dart:ffi';
 
-/// `F3D_WGPU_ABI_VERSION` this file was written against.
+/// `F3D_WGPU_ABI_VERSION` this file and `wgpu_draw_bindings.dart` were
+/// written against.
 const int wgpuAbiVersion = 5;
 
 /// Power preferences, as `f3d_wgpu.h` numbers them. `F3D_WGPU_POWER_NONE`:
