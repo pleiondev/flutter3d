@@ -1,8 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Issue, IssueSink, Severity;
+
 import '../../formats/asset_source.dart' show ResourceLoadCanceledException;
 
 import '../render/memory_report.dart' show MemoryCategory;
+import 'asset_load_state.dart';
 import 'memory_budget.dart';
 
 /// How much a resource matters to whoever asked for it: which load starts
@@ -181,6 +185,9 @@ final class _CacheEntry<V> {
   /// entries of one priority: the one released longest ago goes first.
   int lastUsed = 0;
 
+  /// Where its load stands, as [ResourceCache.loadStateOf] answers.
+  AssetLoadState state = AssetLoadState.queued;
+
   void rerank() {
     if (waiting.isEmpty && holders.isEmpty) return;
     var most = const ResourcePriority(-0x7fffffff);
@@ -225,9 +232,16 @@ final class _CacheEntry<V> {
 ///  * **Cancellation.** [request] hands back a [ResourceRequest] whose
 ///    [ResourceRequest.cancel] calls it off; [acquire] is a request whose
 ///    handle is awaited.
+///
+/// **Where each load stands** is [loadStateOf] for one key and [loadStates]
+/// for every move, an [AssetLoadState] each: queued while it waits for a
+/// slot, loading once [load] runs, decoded if [load] says so through
+/// [reportLoadState], uploaded when it is done, failed when it threw. A
+/// failure is said through [onIssue], once, and to whoever awaited it.
 final class ResourceCache<K, V> {
   /// A cache loading with [load] and freeing with [dispose], evicting over
-  /// [budget] by [sizeOf] when both are given.
+  /// [budget] by [sizeOf] when both are given, saying a load that failed to
+  /// [onIssue].
   ///
   /// Asserts that [maxConcurrentLoads], when given, is at least one.
   ResourceCache({
@@ -237,6 +251,7 @@ final class ResourceCache<K, V> {
     this.sizeOf,
     MemoryCategory Function(K key)? categoryOf,
     this.maxConcurrentLoads,
+    this.onIssue,
   }) : assert(
          maxConcurrentLoads == null || maxConcurrentLoads > 0,
          'a cache that may run no load at a time loads nothing',
@@ -276,6 +291,75 @@ final class ResourceCache<K, V> {
 
   /// How many loads may run at once, or null for as many as are asked.
   final int? maxConcurrentLoads;
+
+  /// Told once of each load that failed, an error naming the key and what
+  /// [load] threw; null tells nobody but whoever awaited the load.
+  ///
+  /// **The one channel for a failure.** [loadStates] says only that the
+  /// load failed ([AssetLoadState.failed]); why is here. A load called off
+  /// ([ResourceRequest.cancel]) has not failed and is not said.
+  final IssueSink? onIssue;
+
+  /// Every move of every load, as it happens: a key asked for, started,
+  /// decoded, done or failed. Broadcast, delivered asynchronously in the
+  /// order the moves were made; a listener that joins late hears what moves
+  /// after it joined, and [loadStateOf] answers where a load stands now.
+  ///
+  /// An entry that leaves the cache (evicted, cleared, called off before it
+  /// started) moves nowhere: [loadStateOf] answers null for it from then.
+  Stream<AssetLoadTransition<K>> get loadStates => _transitions.stream;
+  final StreamController<AssetLoadTransition<K>> _transitions =
+      StreamController<AssetLoadTransition<K>>.broadcast();
+
+  /// Where the load of [key] stands, or null for a key the cache holds no
+  /// entry for: never asked, evicted, or failed and forgotten.
+  AssetLoadState? loadStateOf(K key) => _entries[key]?.state;
+
+  /// Says that the load of [key], which [load] is running, has reached
+  /// [state]: [AssetLoadState.decoded] once the bytes are the engine's
+  /// types, or [AssetLoadState.uploaded] early, before [load] returns.
+  ///
+  /// Does nothing for a key that is not loading now (called off, cleared,
+  /// already done), so a load that outlived its entry may say it all the
+  /// same. Throws an [ArgumentError] for a state the cache says itself
+  /// (queued, loading, failed) and for one that would go back.
+  void reportLoadState(K key, AssetLoadState state) {
+    if (identical(state, AssetLoadState.queued) ||
+        identical(state, AssetLoadState.loading) ||
+        identical(state, AssetLoadState.failed)) {
+      throw ArgumentError.value(
+        state,
+        'state',
+        'the cache says ${state.name} itself',
+      );
+    }
+    final entry = _entries[key];
+    // Loading or decoded: what a load running now stands at, whether or not
+    // [load] has returned its future yet.
+    if (entry == null ||
+        !(identical(entry.state, AssetLoadState.loading) ||
+            identical(entry.state, AssetLoadState.decoded))) {
+      return;
+    }
+    if (AssetLoadState.values.indexOf(state) <
+        AssetLoadState.values.indexOf(entry.state)) {
+      throw ArgumentError.value(
+        state,
+        'state',
+        'the load of $key is ${entry.state.name} already',
+      );
+    }
+    _move(key, entry, state);
+  }
+
+  void _move(K key, _CacheEntry<V> entry, AssetLoadState state) {
+    final previous = entry.state;
+    if (identical(previous, state)) return;
+    entry.state = state;
+    _transitions.add(
+      AssetLoadTransition<K>(key: key, state: state, previous: previous),
+    );
+  }
 
   final Map<K, _CacheEntry<V>> _entries = <K, _CacheEntry<V>>{};
   final List<K> _queue = <K>[];
@@ -328,6 +412,9 @@ final class ResourceCache<K, V> {
         _made++,
       );
       _entries[key] = entry;
+      _transitions.add(
+        AssetLoadTransition<K>(key: key, state: AssetLoadState.queued),
+      );
       _schedule(key, entry);
     }
     entry.refCount++;
@@ -363,6 +450,9 @@ final class ResourceCache<K, V> {
     _queue.add(key);
     entry.done.future.then(
       (V value) {
+        // Said before the next load starts, so the moves stream in the order
+        // they were made.
+        if (_entries[key] == entry) _move(key, entry, AssetLoadState.uploaded);
         _finished();
         // Cleared away while it loaded. Handed to whoever still waits for it,
         // outside the cache, as a value [clear] dropped always was; given to
@@ -377,11 +467,19 @@ final class ResourceCache<K, V> {
         budget?.charge(entry.category, size);
         _trimFor(entry.category);
       },
-      onError: (Object _, StackTrace _) {
+      onError: (Object error, StackTrace _) {
+        if (_entries[key] == entry) {
+          _move(key, entry, AssetLoadState.failed);
+          if (error is! ResourceLoadCanceledException) {
+            onIssue?.call(
+              Issue('$key did not load: $error', severity: Severity.error),
+            );
+          }
+          // Forgotten whether or not anybody still waits, so the next
+          // request tries again rather than replaying this failure.
+          _entries.remove(key);
+        }
         _finished();
-        // Forgotten whether or not anybody still waits, so the next request
-        // tries again rather than replaying this failure.
-        if (_entries[key] == entry) _entries.remove(key);
       },
     );
   }
@@ -405,6 +503,7 @@ final class ResourceCache<K, V> {
       final key = _queue.removeAt(best);
       final entry = _entries[key]!;
       _running++;
+      _move(key, entry, AssetLoadState.loading);
       final Future<V> loading;
       try {
         loading = load(key);

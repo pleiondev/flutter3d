@@ -15,6 +15,7 @@ import 'dart:io';
 
 import 'package:vm_service/vm_service.dart';
 
+import 'asset_swap.dart';
 import 'devices.dart';
 import 'game_events.dart';
 import 'play_state.dart';
@@ -187,8 +188,21 @@ final class FlutterRun with PlayedGame {
   /// and swaps changed models from `reassemble`. What the tool said about it,
   /// "Reloaded 3 of 812 libraries" or why it refused, or null when nothing is
   /// running.
+  ///
+  /// After a reload that went in, what the game's own asset swap refused in
+  /// it: each file in the console, their count in the answer.
   @override
-  Future<String?> hotSwap() => _restart(fullRestart: false);
+  Future<String?> hotSwap() async {
+    final restart = await _restarting(fullRestart: false);
+    if (restart == null) return null;
+    final service = _service;
+    if (!restart.went || service == null) return restart.said;
+    final refused = await refusedByAssetSwap(service);
+    for (final line in refused) {
+      _print('kept the last version that loaded, $line');
+    }
+    return sayRefusedAssets(restart.said, refused);
+  }
 
   /// A hot restart: the game starts over from `main`, with the new code.
   @override
@@ -246,7 +260,14 @@ final class FlutterRun with PlayedGame {
     await service?.dispose();
   }
 
-  Future<String?> _restart({required bool fullRestart}) async {
+  Future<String?> _restart({required bool fullRestart}) async =>
+      (await _restarting(fullRestart: fullRestart))?.said;
+
+  /// The tool's restart or reload: what it said, and whether the new code
+  /// went in; null when nothing is running.
+  Future<({String said, bool went})?> _restarting({
+    required bool fullRestart,
+  }) async {
     final appId = _appId;
     if (appId == null) return null;
     final result = await _send('app.restart', <String, Object?>{
@@ -257,11 +278,15 @@ final class FlutterRun with PlayedGame {
     });
     // "Reloaded 3 of 812 libraries" as well as a refusal: after a press of
     // the button, the console is where somebody looks to see it happened.
+    final went = switch (result) {
+      {'code': 0} => true,
+      _ => false,
+    };
     if (result case {'message': final String message} when message.isNotEmpty) {
       _print(message);
-      return message;
+      return (said: message, went: went);
     }
-    return '';
+    return (said: '', went: went);
   }
 
   Future<Object?> _send(String method, Map<String, Object?> params) {

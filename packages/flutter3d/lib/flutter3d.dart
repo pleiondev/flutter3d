@@ -102,6 +102,8 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         AntiAliasSettings,
         AssetByteRange,
         AssetCancel,
+        AssetLoadState,
+        AssetLoadTransition,
         AssetProgress,
         AssetRead,
         AssetRequest,
