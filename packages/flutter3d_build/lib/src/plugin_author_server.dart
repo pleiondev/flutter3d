@@ -18,6 +18,8 @@ import 'dart:io';
 import 'package:dart_mcp/server.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart' show BackendId;
 import 'package:flutter3d_mcp/kit.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show PluginFormatException, PluginManifest;
 import 'package:yaml/yaml.dart';
 
 import 'mcp_tool.dart';
@@ -113,6 +115,8 @@ final class ConformanceReportFile {
     required this.suite,
     required this.badge,
     required this.outcomes,
+    this.manifest,
+    this.manifestProblem,
   });
 
   /// The file it was read from.
@@ -129,6 +133,14 @@ final class ConformanceReportFile {
 
   /// Every outcome, in the order the checks ran.
   final List<ConformanceOutcome> outcomes;
+
+  /// The manifest the checks were judged on, as the suite wrote it beside
+  /// them since 1.0.0-rc.3; null for a report without one (an older suite)
+  /// or one that does not read ([manifestProblem] says why).
+  final PluginManifest? manifest;
+
+  /// Why the report's manifest does not read with this build, or null.
+  final String? manifestProblem;
 
   /// The report of [package] in [directory], `<package>.conformance.json`,
   /// or null when there is none: absent, since a plugin whose suite has not
@@ -159,6 +171,13 @@ final class ConformanceReportFile {
       );
     }
     final outcomes = json['outcomes'];
+    final (
+      PluginManifest? manifest,
+      String? manifestProblem,
+    ) = switch (json['manifest']) {
+      final Map<String, Object?> written => _manifestOf(written),
+      _ => (null, null),
+    };
     return ConformanceReportFile(
       path: file.path,
       plugin: '${json['plugin'] ?? package}',
@@ -178,7 +197,17 @@ final class ConformanceReportFile {
               says: '${outcome['says'] ?? ''}',
             ),
       ],
+      manifest: manifest,
+      manifestProblem: manifestProblem,
     );
+  }
+
+  static (PluginManifest?, String?) _manifestOf(Map<String, Object?> json) {
+    try {
+      return (PluginManifest.fromJson(json), null);
+    } on PluginFormatException catch (refused) {
+      return (null, refused.message);
+    }
   }
 
   /// One line a check, in the order the checks ran: passed, declined or
@@ -551,6 +580,16 @@ final class PluginWorkshop {
         'suite writes): call plugin.conformance',
       );
     } else {
+      // What a person installing the plugin reads, before the checks.
+      lines.addAll(switch (report) {
+        ConformanceReportFile(:final PluginManifest manifest) => <String>[
+          'manifest of ${manifest.id}:',
+          ...manifest.summary,
+        ],
+        ConformanceReportFile(manifestProblem: final String problem) =>
+          <String>['the manifest does not read: $problem'],
+        _ => const <String>[_noManifest],
+      });
       lines
         ..addAll(report.lines)
         ..add(switch (report.badge) {
@@ -567,6 +606,10 @@ final class PluginWorkshop {
     return Answer(did: true, says: lines.join('\n'));
   }
 }
+
+const String _noManifest =
+    'no manifest in the report, which a suite older than 1.0.0-rc.3 wrote: '
+    'call plugin.conformance again';
 
 /// The package [pubspec] names, which is the report's file name; `plugin`
 /// when it names none.
@@ -662,10 +705,13 @@ final List<PluginAuthorTool> pluginAuthorTools = <PluginAuthorTool>[
     mcpTool(
       name: 'plugin.report',
       description:
-          'Say what the plugin package is — its name and discovery marker — '
-          'how each check went in its last conformance run, and whether it '
-          'earns the conformance badge. Read from the '
-          '<package>.conformance.json its suite wrote, which is the judge.',
+          'Say what the plugin package is — its name and discovery marker, '
+          'and its manifest: backends, native APIs, what it requires of the '
+          'device, its dependencies, optional ones and conflicts, and each '
+          'permission with its reason — how each check went in its last '
+          'conformance run, and whether it earns the conformance badge. Read '
+          'from the <package>.conformance.json its suite wrote, which is the '
+          'judge.',
       inputSchema: ObjectSchema(
         properties: <String, Schema>{
           'directory': _directory('the plugin package'),

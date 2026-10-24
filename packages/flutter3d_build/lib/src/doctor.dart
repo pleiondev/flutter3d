@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter3d_hardware/shader_bundle.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show PluginManifest;
 import 'package:flutter3d_shaders/compile.dart' show engineRevisionAt;
 import 'package:flutter3d_shaders/flutter3d_shaders.dart'
     show EngineBundleStamp;
@@ -17,6 +19,7 @@ import 'init.dart' show unlistedGeneratedAssets;
 import 'layout.dart';
 import 'manifest.dart' show ManifestFormatException;
 import 'migrate/data.dart' show dataFilesBehind;
+import 'plugin_author_server.dart' show ConformanceReportFile;
 import 'plugin_discovery.dart';
 
 /// The Dart every pubspec's floor names (SUPPORT.md, "The Flutter and Dart
@@ -276,7 +279,8 @@ List<DoctorCheck> runDoctorChecks({
     );
     checks
       ..addAll(projectAssetChecks(project))
-      ..addAll(projectPlatformChecks(project));
+      ..addAll(projectPlatformChecks(project))
+      ..addAll(projectPluginChecks(project));
     final behind = dataFilesBehind(project);
     checks.add(
       behind.isEmpty
@@ -408,6 +412,86 @@ List<DoctorCheck> projectShaderChecks(
     );
   }
   return checks;
+}
+
+/// What `doctor` says about the manifest of each plugin the project
+/// installs: one line a plugin, showing its backends, the native APIs it
+/// names, what it requires of the device, its dependencies, optional ones
+/// and conflicts, and each permission with its reason
+/// (`PluginManifest.summary`).
+///
+/// **Read from the plugin's conformance report.** A Dart plugin's manifest
+/// is code, which `doctor` does not run; the suite writes the manifest it
+/// judged into `<package>.conformance.json` beside the pubspec, and that is
+/// what is read here, as `plugin.report` reads it. A plugin without a
+/// report, or with one an older suite wrote, has no line.
+///
+/// A plugin whose `conflicts` names another the project installs is a
+/// problem: the engine starts with it switched off. A permission without a
+/// reason is a note, since a person installing the plugin reads the bare
+/// name.
+List<DoctorCheck> projectPluginChecks(Directory project) {
+  final PluginDiscovery discovery;
+  try {
+    discovery = discoverPlugins(project);
+  } on PluginDiscoveryException {
+    return const <DoctorCheck>[];
+  }
+  final manifests = <PluginManifest>[
+    for (final package in discovery.packages) ?_reportedManifest(package),
+  ];
+  return <DoctorCheck>[
+    for (final manifest in manifests)
+      _pluginCheck(manifest, <PluginManifest>[
+        for (final other in manifests)
+          if (other.id != manifest.id && manifest.conflictsWith(other)) other,
+      ]),
+  ];
+}
+
+/// The manifest [package]'s conformance report carries, or null when it
+/// has no report, the report does not read, or it carries none.
+PluginManifest? _reportedManifest(PluginPackage package) {
+  try {
+    return ConformanceReportFile.readIn(package.root, package.name)?.manifest;
+  } on FormatException {
+    return null;
+  }
+}
+
+DoctorCheck _pluginCheck(
+  PluginManifest manifest,
+  List<PluginManifest> conflicting,
+) {
+  final name = 'Plugin ${manifest.id}';
+  final detail = manifest.summary.join('; ');
+  if (conflicting.isNotEmpty) {
+    final others = conflicting.map((PluginManifest m) => m.id).join(', ');
+    return DoctorCheck(
+      name,
+      DoctorStatus.problem,
+      'its manifest\'s "conflicts" names $others, which the project '
+      'installs too, so the engine starts with it switched off; $detail',
+      fix:
+          'remove one of the two from the dependencies, or leave it out '
+          'under `flutter3d_plugins: without:`',
+    );
+  }
+  final unexplained = <String>[
+    for (final p in manifest.permissions)
+      if (!manifest.permissionReasons.containsKey(p.name)) p.name,
+  ];
+  if (unexplained.isNotEmpty) {
+    return DoctorCheck(
+      name,
+      DoctorStatus.note,
+      detail,
+      fix:
+          'its manifest asks for ${unexplained.join(', ')} without a reason '
+          'under "permissionReasons"; the plugin\'s author can add one',
+    );
+  }
+  return DoctorCheck(name, DoctorStatus.ok, detail);
 }
 
 /// Whether [project]'s `hook/build.dart` runs `buildAssets`.
