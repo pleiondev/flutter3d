@@ -315,21 +315,14 @@ final class WaterRun {
     return null;
   }
 
-  /// A rock of three hundred kilograms dropped from five metres over
-  /// [at], or over the pond somewhere when it is null.
+  /// A [valleyStone] dropped from five metres over [at], or over the pond
+  /// somewhere when it is null.
   void dropStone([Vector3? at]) {
     final x = at?.x ?? pondX + (_scatter.nextDouble() - 0.5) * 8.0;
     final z = at?.z ?? pondZ + (_scatter.nextDouble() - 0.5) * 6.0;
     final y = (at?.y ?? 0.0) + 5.0;
-    // A rock, not a marble: a squat block with its corners worn round, so
-    // it settles where it lands instead of rolling about the pond's bowl.
-    // Granite, 2600 kg/m³.
     final body = elements.addBody(
-      Solid.box(
-        Vector3(0.24, 0.14, 0.19),
-        material: NativeMaterial.stone(),
-        density: 2600.0,
-      ).rounded(0.06),
+      valleyStone(),
       at: Vector3(x, y, z),
       look: _stoneLook(),
     );
@@ -353,16 +346,12 @@ final class WaterRun {
     return node;
   }
 
-  /// A log put in the stream near the spring, to ride it over the falls.
+  /// A [streamLog] put in the stream near the spring, to ride it over the
+  /// falls.
   void dropLog() {
     final z = 3.0 + _scatter.nextDouble() * 2.0;
-    // Pine, 440 kg/m³.
     final body = elements.addBody(
-      Solid.box(
-        Vector3(0.7, 0.15, 0.15),
-        material: NativeMaterial.wood(),
-        density: 440.0,
-      ),
+      streamLog(),
       at: Vector3(streamX(z), 7.5, z),
       look: _logLook(),
     );
@@ -498,6 +487,20 @@ final class WaterRun {
   /// it.
   void dispose() => elements.dispose();
 }
+
+/// A rock, not a marble: a squat block with its corners worn round, so it
+/// settles where it lands instead of rolling about the pond's bowl. Granite,
+/// as heavy as the catalogue's granite is dense: about a hundred and thirty
+/// kilograms.
+Solid valleyStone() => Solid.of(
+  NativeShape.box(Vector3(0.24, 0.14, 0.19)),
+  Materials.granite,
+).rounded(0.06);
+
+/// A log of pine 1.4 m long, as heavy as the catalogue's pine is dense: it
+/// floats.
+Solid streamLog() =>
+    Solid.of(NativeShape.box(Vector3(0.7, 0.15, 0.15)), Materials.pine);
 
 /// A `Vector4` holding a colour sRGB-encoded, as the linear colour it names.
 LinearColor _fromSrgb(Vector4 c) => LinearColor.fromSrgb(c.x, c.y, c.z, c.w);

@@ -53,6 +53,9 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+  # A device with no GPU behind it, for the test that plays the valley.
+  flutter3d_cpu: '>=1.0.0-rc.2 <1.1.0'
+
 # The valley draws no icon of its own, but `flutter3d_game` asks for the
 # Material icon font and `flutter3d_game_ui`'s widgets draw from it, showing a
 # box without it. A release build shakes it down to the glyphs used.
