@@ -160,14 +160,16 @@ final class ScreenBoundsDemo extends ShowcaseDemo {
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            SceneSurface(
-              renderer: context.renderer,
+            Flutter3dView(
+              device: DeviceSettings(
+                device: context.device,
+                renderer: context.renderer,
+              ),
               scene: _scene,
-              view: context.view,
-              settings: () => const RenderSettings(),
-              onBeforeDraw: () =>
+              camera: context.camera,
+              view: ViewSettings(views: <CameraView>[context.view]),
+              onBeforeFrame: (EngineFrame _) =>
                   context.orbit.syncProjectionDepth(context.camera),
-              presentFrame: presentFrame,
             ),
             IgnorePointer(child: CustomPaint(painter: _RingPainter(this))),
           ],
