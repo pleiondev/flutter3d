@@ -457,6 +457,28 @@ final class OrthographicProjection extends Projection {
     return (halfWidth / zoom, halfHeight / zoom);
   }
 
+  /// This view as drawn into a [width] × [height] pixel target, with nothing
+  /// left that depends on the target's size: [pixelsPerUnit] and [zoom]
+  /// folded into a stretched box of the extents they give.
+  ///
+  /// The same matrix at that size; the renderer resolves a camera's lens to
+  /// it before the frame (`CameraNode.drawnProjection`), so a matrix built
+  /// from the aspect alone — a cull, a shadow cascade, a pick — sees the
+  /// view the frame draws. Without a [pixelsPerUnit] the view is fitted
+  /// from the aspect already, and this is returned as it is.
+  OrthographicProjection resolvedAt(int width, int height) {
+    if (pixelsPerUnit == null || width < 1 || height < 1) return this;
+    final request = ProjectionRequest.size(width, height);
+    return OrthographicProjection.stretch(
+      width: viewWidthFor(request),
+      height: viewHeightFor(request),
+      near: near,
+      far: far,
+      offsetX: offsetX,
+      offsetY: offsetY,
+    );
+  }
+
   /// Half extents of the box as [fit] places it in a window [aspect] wide
   /// over tall.
   (double, double) _fitted(double aspect) {

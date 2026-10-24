@@ -4288,6 +4288,18 @@ final class Renderer with RenderServices {
       ),
   ];
 
+  /// Tells each of [views]' cameras the size in pixels of the view it lands
+  /// on in a [width] × [height] frame — `A4`: a lens at a `pixelsPerUnit`
+  /// depends on it, and every matrix the frame builds from the camera, the
+  /// cull's and the shadows' among them, has to see the same view. Called
+  /// before anything of a frame is planned.
+  static void _noteDrawnSizes(List<CameraView> views, int width, int height) {
+    for (final view in views) {
+      final rect = _viewportPixels(view.viewportFraction, width, height);
+      view.camera.drawnAt(rect.width, rect.height);
+    }
+  }
+
   /// The width over the height of the pixels [view] lands on in a
   /// [width] × [height] frame.
   static double _aspectOfView(CameraView view, int width, int height) {
@@ -5667,6 +5679,7 @@ final class Renderer with RenderServices {
     required List<CameraView> views,
     RenderSettings settings = const RenderSettings(),
   }) {
+    _noteDrawnSizes(views, width, height);
     final opened = _openWindows(views, width, height, settings);
     try {
       return _renderFrame(
