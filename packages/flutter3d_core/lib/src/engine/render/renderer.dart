@@ -370,10 +370,11 @@ final class Renderer with RenderServices {
   /// that came back (or a new one opened in its place) takes over
   /// [replacing]'s [renderSteps] — the registry a plugin host holds — so a
   /// plugin installed again after the loss adds its steps to this renderer.
-  /// What was added to the old one was made on the lost device: whoever owns
-  /// the plugins cancels and installs them again, which is what
-  /// `Flutter3dView` does. [replacing] draws nothing more and is disposed by
-  /// its owner.
+  /// What was added to the old one was made on the lost device: every node
+  /// placed in it is told so (`RenderNode.restored`) once this renderer is
+  /// made, and whoever owns the plugins may also cancel and install them
+  /// again, which is what `Flutter3dView` does. [replacing] draws nothing
+  /// more and is disposed by its owner.
   factory Renderer.create({
     required GraphicsDevice device,
     TextureHandle? fallbackAlbedo,
@@ -440,11 +441,24 @@ final class Renderer with RenderServices {
         const SolidColorTexture.texel(0.0, 0.0, 0.0).upload,
         onMade: (TextureHandle made) => renderer._fallbackBlack = made,
       );
-    return renderer
+    renderer
       .._baseShaders = library
       .._shaders = library
       .._attachSteps()
       .._listenForGpuTimings();
+    // The nodes taken over were made on the lost device: each is told it
+    // draws on this one now, which a borrowed renderer's owner relies on,
+    // since nothing installs its plugins again.
+    if (replacing != null) {
+      renderer.renderSteps._restoreNodes(
+        RestoredContext(
+          device: device,
+          deviceResources: resources,
+          sameDevice: identical(device, replacing.device),
+        ),
+      );
+    }
+    return renderer;
   }
 
   /// What this renderer made on [device] that nothing would ask for again,
@@ -2704,10 +2718,11 @@ final class Renderer with RenderServices {
   /// What stays is everything that is not on the device: [renderSteps] and
   /// the nodes plugins placed in it, the settings slots, [pacing], the frame
   /// count, the listener. A plugin node that holds a texture of its own made
-  /// it on the lost device too: its owner switches the plugin off and on, or
-  /// the node registers what it holds in [deviceResources]. The meshes and
-  /// textures of a scene are the scene's, and are loaded again by whoever
-  /// loaded them.
+  /// it on the lost device too: once the recipes have run, every node placed
+  /// in [renderSteps] is told (`RenderNode.restored`) and makes its own
+  /// again, or registered what it holds in [deviceResources] in the first
+  /// place. The meshes and textures of a scene are the scene's, and are
+  /// loaded again by whoever loaded them.
   ///
   /// Returns what the recipes did; a recipe that threw is in
   /// [DeviceRecreation.failed] and leaves its resource as it was, and a
@@ -2720,6 +2735,9 @@ final class Renderer with RenderServices {
     final made = deviceResources.recreate(device);
     if (fallbackAlbedo != null) _fallbackAlbedo = fallbackAlbedo;
     if (fallbackNormal != null) _fallbackNormal = fallbackNormal;
+    renderSteps._restoreNodes(
+      RestoredContext(device: device, deviceResources: deviceResources),
+    );
     return made;
   }
 

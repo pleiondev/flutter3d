@@ -28,6 +28,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../scene/projection.dart' show PixelJitter, jitterOffset;
+import 'device_resources.dart' show DeviceResources;
 import 'engine_light_units.dart' show nitsPerEngineUnit;
 import 'frame_graph.dart';
 import 'frame_resources.dart';
@@ -305,6 +306,59 @@ abstract base class RenderNode extends FrameGraphNode {
   /// Read for the nodes placed through `RendererSteps`; the engine's own
   /// passes walk the views themselves.
   ViewRuns get viewRuns => ViewRuns.perView;
+
+  /// Called once the device this node drew on is drawing again after a
+  /// loss: the same device come back empty (`Renderer.recoverFromLoss`), or
+  /// a new one a renderer made with `Renderer.create(replacing:)` took over.
+  ///
+  /// **The node's own device state is spent by then.** A texture it made, a
+  /// pipeline it linked, a buffer it filled went with the context; here it
+  /// drops them and makes them again on [RestoredContext.device], or marks
+  /// them to be made by the next [execute]. A node that holds nothing of the
+  /// device, or registered what it holds in [RestoredContext.deviceResources]
+  /// when it first made it, needs nothing here: the default does nothing.
+  ///
+  /// **Why a hook rather than a reinstall.** A view that owns its renderer
+  /// switches its plugins off and on after a loss, which places their nodes
+  /// again; a renderer borrowed from somebody else, or recovered by its
+  /// owner directly, does not, and a node it held kept its spent handles.
+  /// The renderer calls this on every node placed through `RendererSteps`,
+  /// in the order they were placed, the application's first.
+  ///
+  /// A node that throws here is quarantined as one that throws in [execute]
+  /// is: left out of the frames after, with the plugin that placed it named.
+  /// A node already quarantined is not called.
+  void restored(RestoredContext context) {}
+}
+
+/// What [RenderNode.restored] is told: the device that is drawing again, and
+/// where a node registers what it wants made again after the next loss.
+///
+/// **One object rather than parameters, so it can grow**: a field added here
+/// breaks no node, a parameter added to [RenderNode.restored] would break
+/// every one. Made by the renderer.
+final class RestoredContext {
+  /// A restore onto [device], with the renderer's [deviceResources]; the
+  /// renderer's to make.
+  const RestoredContext({
+    required this.device,
+    required this.deviceResources,
+    this.sameDevice = true,
+  });
+
+  /// The device the node draws on from now on: the one it drew on, empty, or
+  /// a new one opened in its place ([sameDevice] says which).
+  final GraphicsDevice device;
+
+  /// Whether [device] is the device the node drew on before the loss, come
+  /// back with nothing in it, rather than a new one.
+  final bool sameDevice;
+
+  /// The renderer's registry of what it makes again after a loss, with how
+  /// to make each: a node that uploads something once registers it here
+  /// with `DeviceResources.add`, and the next restore makes it before this
+  /// hook is called.
+  final DeviceResources deviceResources;
 }
 
 /// How often a frame runs a [RenderNode]: [perView] or [once].

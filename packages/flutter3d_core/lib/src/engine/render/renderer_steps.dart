@@ -945,6 +945,23 @@ final class RendererSteps extends RenderStepRegistry {
   @override
   RendererSteps forPlugin(PluginScope scope) =>
       RendererSteps._scoped(this, scope);
+
+  /// Hands every node placed here [context] (`RenderNode.restored`), in the
+  /// order they were placed: the application's, then each plugin's by rank.
+  /// A node that throws is quarantined, naming its owner; one already
+  /// quarantined is passed over, since no frame runs it.
+  void _restoreNodes(RestoredContext context) {
+    final placed = List<_AnchoredNode>.of(_store.nodes)
+      ..sort(_AnchoredNode.compare);
+    for (final entry in placed) {
+      if (entry.failure != null) continue;
+      try {
+        entry.node.restored(context);
+      } on Object catch (error, stack) {
+        entry.fail(error, stack);
+      }
+    }
+  }
 }
 
 /// What a renderer's [RendererSteps] and all its scoped views share.
