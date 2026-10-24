@@ -30,7 +30,9 @@ import '../jump_links.dart';
 import 'contours.dart';
 import 'distance_field.dart';
 import 'mesh_links.dart';
+import 'nav_triangles.dart';
 import 'navmesh_config.dart';
+import 'off_mesh_links.dart';
 import 'open_field.dart';
 import 'poly_mesh.dart';
 import 'regions.dart';
@@ -86,6 +88,8 @@ final class NavMesh {
     required this._columnStart,
     required this._floors,
     this.links = const <NavMeshLink>[],
+    this._offMeshDefs = const <NavLinkDef>[],
+    this.unplacedLinks = const <NavLinkDef>[],
   });
 
   /// What the mesh was baked to. Part of [digest].
@@ -122,8 +126,18 @@ final class NavMesh {
   final Int32List _floors;
 
   /// The jumps the bake found between polygons the walk does not join —
-  /// none unless it was given a reach. See [NavMeshLink].
+  /// none unless it was given a reach — and the links the level put there
+  /// by hand, after them. See [NavMeshLink].
   final List<NavMeshLink> links;
+
+  /// The authored links the mesh was baked with, which [rebake] places
+  /// again on the polygons it cuts.
+  final List<NavLinkDef> _offMeshDefs;
+
+  /// The authored links the bake was given and could not place: an end with
+  /// no polygon under it or near it, or both ends on one polygon, where
+  /// walking is the way. Empty when every one is in [links].
+  final List<NavLinkDef> unplacedLinks;
 
   /// Indices into [links] of the jumps that leave [polygon], in [links]'
   /// order.
@@ -426,10 +440,12 @@ final class NavMesh {
       ..add(_columnStart)
       ..add(_floors);
     // Only when there are some, so a walked mesh keeps the digest it had
-    // before links existed.
-    if (links.isNotEmpty) {
+    // before links existed; and the jumps apart from the authored links, so
+    // a mesh with jumps keeps the digest it had before those existed.
+    final jumps = links.where((link) => !link.authored);
+    if (jumps.isNotEmpty) {
       digest.add(<double>[
-        for (final link in links) ...<double>[
+        for (final link in jumps) ...<double>[
           link.from.toDouble(),
           link.to.toDouble(),
           link.start.x,
@@ -438,6 +454,23 @@ final class NavMesh {
           link.end.x,
           link.end.y,
           link.end.z,
+        ],
+      ]);
+    }
+    final authored = links.where((link) => link.authored);
+    if (authored.isNotEmpty) {
+      digest.add(<Object?>[
+        for (final link in authored) ...<Object?>[
+          link.kind,
+          link.from,
+          link.to,
+          link.start.x,
+          link.start.y,
+          link.start.z,
+          link.end.x,
+          link.end.y,
+          link.end.z,
+          link.cost,
         ],
       ]);
     }
@@ -450,7 +483,8 @@ final class NavMesh {
   /// Bakes the level's architecture and its ground.
   ///
   /// Recipes are expanded first, as everything that uses a level does — see
-  /// `expandRecipes`.
+  /// `expandRecipes`. The level's `nav_link` entities are its authored links
+  /// (`NavLinkDef.inLevel`), baked with [offMeshLinks] after them.
   static NavMesh bakeLevel(
     Level level, {
     NavMeshSettings settings = const NavMeshSettings(),
@@ -458,15 +492,23 @@ final class NavMesh {
     int groundArea = NavArea.ground,
     JumpReach? jumps,
     double maxFall = 2.0,
-  }) => bake(
-    expandRecipes(level).brushes,
-    ground: level.heightfield,
-    settings: settings,
-    areaOf: areaOf,
-    groundArea: groundArea,
-    jumps: jumps,
-    maxFall: maxFall,
-  );
+    Iterable<NavLinkDef> offMeshLinks = const <NavLinkDef>[],
+  }) {
+    final expanded = expandRecipes(level);
+    return bake(
+      expanded.brushes,
+      ground: level.heightfield,
+      settings: settings,
+      areaOf: areaOf,
+      groundArea: groundArea,
+      jumps: jumps,
+      maxFall: maxFall,
+      offMeshLinks: <NavLinkDef>[
+        ...NavLinkDef.inLevel(expanded),
+        ...offMeshLinks,
+      ],
+    );
+  }
 
   /// Bakes one mesh per width of body among [bodies] — each a radius and a
   /// height — narrowest first, for `ActorSystem.navMeshes`.
@@ -482,6 +524,7 @@ final class NavMesh {
     int Function(Brush brush)? areaOf,
     JumpReach? jumps,
     double maxFall = 2.0,
+    Iterable<NavLinkDef> offMeshLinks = const <NavLinkDef>[],
   }) {
     // The widest radius and tallest height of each erosion, by erosion: a
     // map only looked up and then read in sorted order.
@@ -508,6 +551,7 @@ final class NavMesh {
           areaOf: areaOf,
           jumps: jumps,
           maxFall: maxFall,
+          offMeshLinks: offMeshLinks,
         ),
     ];
   }
@@ -524,6 +568,14 @@ final class NavMesh {
   /// capable reach a level's bodies have, and let each route filter by its
   /// own body's. Without it the mesh is walked only.
   ///
+  /// [offMeshLinks] are the ways the level puts there by hand — see
+  /// `NavLinkDef` — placed on the polygons under their ends after the jumps;
+  /// those that find none are in [unplacedLinks].
+  ///
+  /// [triangles] are baked beside the brushes: a building read from a glb,
+  /// placed in the level by the application, routes on this mesh rather than
+  /// on a graph of the application's own. See `NavTriangles`.
+  ///
   /// **From brushes, not from the collision world**, for `NavGrid`'s reason:
   /// the collision world has doors in it, and a mesh baked with a door closed
   /// is a mesh with a wall where the door is.
@@ -536,9 +588,17 @@ final class NavMesh {
     JumpReach? jumps,
     double maxFall = 2.0,
     NavLattice? lattice,
+    Iterable<NavLinkDef> offMeshLinks = const <NavLinkDef>[],
+    NavTriangles? triangles,
   }) {
     final grid =
-        lattice ?? NavLattice.of(brushes, settings: settings, ground: ground);
+        lattice ??
+        NavLattice.of(
+          brushes,
+          settings: settings,
+          ground: ground,
+          triangles: triangles,
+        );
     final tiles = _tileCounts(settings, grid);
     final all = NavWindow(x0: 0, z0: 0, x1: tiles.across, z1: tiles.down);
     final baked = _bakeWindow(
@@ -551,6 +611,7 @@ final class NavMesh {
       window: NavWindow(x0: 0, z0: 0, x1: grid.columns, z1: grid.rows),
       regionTiles: all,
       contourTiles: all,
+      triangles: triangles,
     );
     final floors = _standingFloors(baked.open);
     final walked = _assemble(
@@ -560,30 +621,56 @@ final class NavMesh {
       floors.start,
       floors.values,
     );
-    if (jumps == null) return walked;
+    final defs = List<NavLinkDef>.unmodifiable(offMeshLinks);
+    if (jumps == null && defs.isEmpty) return walked;
+    final unplaced = <NavLinkDef>[];
     return _assemble(
       settings,
       grid,
       baked.contours,
       floors.start,
       floors.values,
-      links: List<NavMeshLink>.unmodifiable(
-        bakeMeshLinks(
-          baked.open,
-          baked.solid,
-          settings: settings,
-          reach: jumps,
-          maxFall: maxFall,
-          polygonAt: walked.polygonAt,
-        ),
-      ),
+      links: List<NavMeshLink>.unmodifiable(<NavMeshLink>[
+        if (jumps != null)
+          ...bakeMeshLinks(
+            baked.open,
+            baked.solid,
+            settings: settings,
+            reach: jumps,
+            maxFall: maxFall,
+            polygonAt: walked.polygonAt,
+          ),
+        ...walked._placeOffMesh(defs, unplaced),
+      ]),
+      offMeshDefs: defs,
+      unplacedLinks: List<NavLinkDef>.unmodifiable(unplaced),
     );
   }
+
+  /// [defs] placed on this mesh's polygons, the ends it could not place into
+  /// [unplaced]: an end on a floor's eroded rim goes to the nearest point of
+  /// the mesh within a body's radius and a cell.
+  List<NavMeshLink> _placeOffMesh(
+    List<NavLinkDef> defs,
+    List<NavLinkDef> unplaced,
+  ) => defs.isEmpty
+      ? const <NavMeshLink>[]
+      : placeOffMeshLinks(
+          defs,
+          polygonAt: polygonAt,
+          nearest: (at, out) => nearestPolygon(
+            at,
+            out,
+            within: settings.agentRadius + settings.cellSize,
+          ),
+          unplaced: unplaced,
+        );
 
   /// This mesh with the part of it over the world rectangle from
   /// `(minX, minZ)` to `(maxX, maxZ)` baked again from [brushes] and
   /// [ground] — the whole level as it now is, and the same [areaOf] and
-  /// [groundArea] it was baked with.
+  /// [groundArea] it was baked with — and its [triangles], when it was
+  /// baked with some.
   ///
   /// **The same mesh as baking the changed level whole**, on this mesh's
   /// lattice, digest for digest: a tile's regions are its own, so the tiles
@@ -595,7 +682,8 @@ final class NavMesh {
   ///
   /// Refused for a mesh baked without tiles ([NavMeshSettings.tileSize]),
   /// with jumps, or with [NavMeshSettings.minIslandArea]: an island is a fact
-  /// about all of a floor, and a jump about everything within a flight.
+  /// about all of a floor, and a jump about everything within a flight. The
+  /// authored links are placed again on the polygons cut.
   /// The level may not grow past the lattice: what is outside it is not
   /// baked.
   NavMesh rebake(
@@ -607,6 +695,7 @@ final class NavMesh {
     required double minZ,
     required double maxX,
     required double maxZ,
+    NavTriangles? triangles,
   }) {
     final size = settings.tileSize;
     if (size <= 0) {
@@ -615,7 +704,7 @@ final class NavMesh {
         'NavMeshConfig.tileSize to bake a part of it again',
       );
     }
-    if (links.isNotEmpty) {
+    if (links.any((link) => !link.authored)) {
       throw UnsupportedError('a mesh with jumps is baked again whole');
     }
     if (settings.minIslandCells > 1) {
@@ -668,6 +757,7 @@ final class NavMesh {
       ),
       regionTiles: regioned,
       contourTiles: outlined,
+      triangles: triangles,
     );
 
     final contours = List<List<Contour>>.of(_tileContours);
@@ -709,12 +799,26 @@ final class NavMesh {
       }
     }
     start[_columns * _rows] = out.length;
+    final walked = _assemble(
+      settings,
+      lattice,
+      contours,
+      start,
+      Int32List.fromList(out),
+    );
+    if (_offMeshDefs.isEmpty) return walked;
+    final unplaced = <NavLinkDef>[];
     return _assemble(
       settings,
       lattice,
       contours,
       start,
       Int32List.fromList(out),
+      links: List<NavMeshLink>.unmodifiable(
+        walked._placeOffMesh(_offMeshDefs, unplaced),
+      ),
+      offMeshDefs: _offMeshDefs,
+      unplacedLinks: List<NavLinkDef>.unmodifiable(unplaced),
     );
   }
 
@@ -742,6 +846,7 @@ final class NavMesh {
     required NavWindow window,
     required NavWindow regionTiles,
     required NavWindow contourTiles,
+    NavTriangles? triangles,
   }) {
     final solid =
         SpanField.rasterise(
@@ -752,6 +857,7 @@ final class NavMesh {
             groundArea: groundArea,
             lattice: lattice,
             window: window,
+            triangles: triangles,
           )
           ..filterLowHangingObstacles(settings.walkableClimb)
           ..filterLowHeight(settings.walkableHeight);
@@ -808,6 +914,8 @@ final class NavMesh {
     Int32List columnStart,
     Int32List floors, {
     List<NavMeshLink> links = const <NavMeshLink>[],
+    List<NavLinkDef> offMeshDefs = const <NavLinkDef>[],
+    List<NavLinkDef> unplacedLinks = const <NavLinkDef>[],
   }) {
     final parts = buildPolyMesh(<Contour>[
       for (final tile in tileContours) ...tile,
@@ -823,6 +931,8 @@ final class NavMesh {
       columnStart: columnStart,
       floors: floors,
       links: links,
+      offMeshDefs: offMeshDefs,
+      unplacedLinks: unplacedLinks,
     );
   }
 

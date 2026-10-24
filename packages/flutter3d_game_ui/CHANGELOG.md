@@ -1,3 +1,26 @@
+## 1.0.0-rc.3
+
+- **A health bar follows its actor and hides behind a wall.** `ActorHud`
+  stands a widget over a node or a `WorldPosition` in a `Scene3D`, lifted
+  above it, kept at the edge of the view while the actor is off it and
+  hidden while a surface is in the way: the game's skin over `Anchored3D`,
+  which does the anchoring. `ActorHealthBar` is one, told to a screen
+  reader as "Health" and a percentage (`Flutter3dGameLocalizations.health`).
+- **A footstep shows a caption.** `Spoken.sounds` makes a `SpokenEvents`
+  row of the sounds a cue sheet decides, put into words by a
+  `CaptionTable`; `SpokenEvents(captions:)` writes each sentence into a
+  `CaptionLog` as well as saying it (`speak: false` only captions), and
+  `GameplayCaptions` draws the log's lines over the game.
+- **A level in a second locale shows its strings.** `GameStrings` holds a
+  game's own words by key and language, read in the locale Flutter
+  resolved (region, then language, then the table's fallback), from the
+  table a level keeps under `strings` (`GameStrings.inLevel`; the level
+  reader keeps the key and writes it back) or a file of the game's.
+  `GameStringsScope` puts one over a subtree, `GameText` draws a key
+  through it, a cutscene's subtitle is read through it, and
+  `translatorFor` hands a `CaptionTable` the captions in the same
+  language. A text that is no key shows as written.
+
 ## 1.0.0-rc.2
 
 - **Breaking: one concept has one spelling.** A field of view is

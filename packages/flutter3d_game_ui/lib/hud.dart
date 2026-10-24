@@ -1,7 +1,9 @@
 /// Heads-up display pieces for a game on flutter3d: the panel and its lines,
 /// tallies and banners, a speedometer, a minimap of a course, the automap of
 /// what a player has walked, hints said at the moment they are true, a beacon that makes an objective findable in the dark,
-/// and the same HUD on a stereo surface.
+/// and the same HUD on a stereo surface. [ActorHud] and [ActorHealthBar]
+/// stand over an actor in a `Scene3D`, as the game's skin over
+/// `Anchored3D`.
 ///
 /// **Widgets over the picture, not geometry in it.** The engine hands back a
 /// texture and Flutter composites over it, so a HUD costs no draw calls and
@@ -17,6 +19,7 @@
 /// game puts in its tree, and the beacon is one call when a level is built.
 library;
 
+export 'src/hud/actor_hud.dart';
 export 'src/hud/automap_view.dart';
 export 'src/hud/hud_pieces.dart';
 export 'src/hud/mini_map.dart';

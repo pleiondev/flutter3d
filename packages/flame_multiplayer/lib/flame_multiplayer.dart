@@ -38,7 +38,8 @@
 ///
 /// A game calls them from its own fixed step — Flame's `HasFixedStep` in
 /// the bridged games — so what happens first within a step stays the
-/// game's to say.
+/// game's to say. [StepHands] reads that step's hands the same from a
+/// rollback and from a party: fresh, held, or dropped with its machine.
 library;
 
 // The network core, so a game reaching for the turns or the feed still
@@ -73,3 +74,4 @@ export 'package:flutter3d_net/flutter3d_net.dart'
 export 'src/baton_stream.dart';
 export 'src/party.dart';
 export 'src/peer_feed.dart';
+export 'src/step_hands.dart';

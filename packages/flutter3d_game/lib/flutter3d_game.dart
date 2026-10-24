@@ -1572,6 +1572,7 @@ export 'src/screens/settings_file.dart';
 export 'src/screens/settings_keys.dart';
 export 'src/screens/touch_platform.dart';
 export 'src/screens/volumes.dart';
+export 'src/ui/captions.dart';
 export 'src/visuals/actor_visuals.dart';
 export 'src/visuals/behaviour_overlay.dart';
 export 'src/visuals/fixture_visuals.dart';

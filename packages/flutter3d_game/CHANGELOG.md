@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **What a game sounds like can be read.** `CaptionTable` maps a sound's
+  name to its caption, read through the game's strings when it is given a
+  `translate`, and puts what a step was heard as into one line;
+  `CaptionLog` holds the lines on screen by step, so a replay shows the
+  same captions at the same steps. `flutter3d_game_ui` draws them.
 - **An actor's markers are heard from its graph.** `ActorAnimations`
   publishes `AnimationMarkerPassed` through `AnimationGraph.onMarker`, and
   lets go when the actor is detached.

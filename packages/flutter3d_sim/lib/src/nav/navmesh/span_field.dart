@@ -10,12 +10,14 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 
 import '../../level/brush.dart';
 import '../../level/heightfield.dart';
 import '../../math/tolerances.dart';
+import 'nav_triangles.dart';
 import 'navmesh_config.dart';
 
 /// The area of a span nobody walks on.
@@ -55,22 +57,28 @@ final class NavLattice {
     required this.rows,
   });
 
-  /// The lattice of [brushes]' solid ones and [ground] — `NavGrid.bake`'s.
+  /// The lattice of [brushes]' solid ones and [ground] — `NavGrid.bake`'s —
+  /// widened to [triangles] when given, with a voxel of room under their
+  /// lowest point for the floor laid there.
   factory NavLattice.of(
     Iterable<Brush> brushes, {
     required NavMeshSettings settings,
     Heightfield? ground,
+    NavTriangles? triangles,
   }) {
     final solid = <Brush>[
       for (final brush in brushes)
         if (brush.solid) brush,
     ];
-    if (solid.isEmpty && ground == null) return empty;
+    final meshed = triangles == null || triangles.isEmpty
+        ? null
+        : _trianglesBox(triangles, settings.cellHeight);
+    if (solid.isEmpty && ground == null && meshed == null) return empty;
     final samples = ground?.copyOfSamples();
     final groundLow = samples == null || samples.isEmpty
         ? null
         : samples.reduce(math.min).toDouble();
-    final box = solid.fold(
+    final brushed = solid.fold(
       ground == null
           ? const _PlanBox(
               minX: double.infinity,
@@ -94,6 +102,7 @@ final class NavLattice {
         maxZ: math.max(box.maxZ, brush.max.z),
       ),
     );
+    final box = meshed == null ? brushed : brushed.union(meshed);
     final cs = settings.cellSize;
     return NavLattice(
       originX: box.minX,
@@ -170,6 +179,40 @@ final class _PlanBox {
 
   /// The far side's z, in metres.
   final double maxZ;
+
+  /// The box round this and [other].
+  _PlanBox union(_PlanBox other) => _PlanBox(
+    minX: math.min(minX, other.minX),
+    minY: math.min(minY, other.minY),
+    minZ: math.min(minZ, other.minZ),
+    maxX: math.max(maxX, other.maxX),
+    maxZ: math.max(maxZ, other.maxZ),
+  );
+}
+
+/// The box round [triangles]' vertices, its floor a voxel of [cellHeight]
+/// below the lowest, so a floor face there has a voxel of solid under it.
+_PlanBox _trianglesBox(NavTriangles triangles, double cellHeight) {
+  final p = triangles.positions;
+  var minX = double.infinity;
+  var minY = double.infinity;
+  var minZ = double.infinity;
+  var maxX = double.negativeInfinity;
+  var maxZ = double.negativeInfinity;
+  for (final i in triangles.indices) {
+    minX = math.min(minX, p[i * 3]);
+    minY = math.min(minY, p[i * 3 + 1]);
+    minZ = math.min(minZ, p[i * 3 + 2]);
+    maxX = math.max(maxX, p[i * 3]);
+    maxZ = math.max(maxZ, p[i * 3 + 2]);
+  }
+  return _PlanBox(
+    minX: minX,
+    minY: minY - cellHeight,
+    minZ: minZ,
+    maxX: maxX,
+    maxZ: maxZ,
+  );
 }
 
 /// A rectangle of a lattice's columns, `[x0, x1)` by `[z0, z1)` — or of its
@@ -258,6 +301,9 @@ final class SpanField {
   /// bit for bit: every position is worked out from the lattice's origin and
   /// the column's index in the lattice, never from the window's corner, so a
   /// part baked again agrees with the whole baked once.
+  ///
+  /// [triangles] are rasterised beside the brushes — see [NavTriangles] for
+  /// which of their faces are floors.
   static SpanField rasterise(
     Iterable<Brush> brushes, {
     required NavMeshSettings settings,
@@ -266,6 +312,7 @@ final class SpanField {
     required int groundArea,
     NavLattice? lattice,
     NavWindow? window,
+    NavTriangles? triangles,
   }) {
     final solid = <Brush>[
       for (final brush in brushes)
@@ -274,7 +321,13 @@ final class SpanField {
     final cs = settings.cellSize;
     final ch = settings.cellHeight;
     final grid =
-        lattice ?? NavLattice.of(solid, settings: settings, ground: ground);
+        lattice ??
+        NavLattice.of(
+          solid,
+          settings: settings,
+          ground: ground,
+          triangles: triangles,
+        );
     final samples = ground?.copyOfSamples();
     final groundLow = samples == null || samples.isEmpty
         ? null
@@ -404,6 +457,20 @@ final class SpanField {
       }
     }
 
+    if (triangles != null && !triangles.isEmpty) {
+      _rasteriseTriangles(
+        triangles,
+        raw,
+        grid: grid,
+        window: w,
+        columns: columns,
+        cellSize: cs,
+        steepest: steepest,
+        floorVoxel: floorVoxel,
+        topVoxel: topVoxel,
+      );
+    }
+
     return SpanField._(
       originX: minX,
       originY: minY,
@@ -416,6 +483,142 @@ final class SpanField {
       offsetZ: w.z0,
       spans: <List<SolidSpan>>[for (final column in raw) _merged(column)],
     );
+  }
+
+  /// Each triangle of [triangles] into the columns of [window] it reaches:
+  /// clipped to each column's square in plan, edges included, a span from
+  /// the lowest to the highest of what is left, topped by the triangles'
+  /// area where the face is a floor.
+  ///
+  /// **Edges included**, so a wall standing on the line between two columns
+  /// fills both: a vertical face has no area in plan, and a clip that kept
+  /// only what is strictly inside would let it fall between them.
+  static void _rasteriseTriangles(
+    NavTriangles triangles,
+    List<List<SolidSpan>> raw, {
+    required NavLattice grid,
+    required NavWindow window,
+    required int columns,
+    required double cellSize,
+    required double steepest,
+    required int Function(double y) floorVoxel,
+    required int Function(double y) topVoxel,
+  }) {
+    final p = triangles.positions;
+    final index = triangles.indices;
+    final cs = cellSize;
+    // Scratch for the clip, three numbers a point: a triangle clipped by
+    // four lines has at most seven corners.
+    var from = Float64List(7 * 3);
+    var to = Float64List(7 * 3);
+
+    for (var t = 0; t < index.length; t += 3) {
+      final a = index[t] * 3;
+      final b = index[t + 1] * 3;
+      final c = index[t + 2] * 3;
+      final ux = p[b] - p[a];
+      final uy = p[b + 1] - p[a + 1];
+      final uz = p[b + 2] - p[a + 2];
+      final vx = p[c] - p[a];
+      final vy = p[c + 1] - p[a + 1];
+      final vz = p[c + 2] - p[a + 2];
+      // The face's normal, up when it is wound counter-clockwise seen from
+      // above; a floor when it is up and no steeper than the slope allows.
+      final nx = uy * vz - uz * vy;
+      final ny = uz * vx - ux * vz;
+      final nz = ux * vy - uy * vx;
+      final floor = ny > 0.0 && math.sqrt(nx * nx + nz * nz) <= steepest * ny;
+      final area = floor ? triangles.area : nullArea;
+
+      final lowX = math.min(p[a], math.min(p[b], p[c]));
+      final highX = math.max(p[a], math.max(p[b], p[c]));
+      final lowZ = math.min(p[a + 2], math.min(p[b + 2], p[c + 2]));
+      final highZ = math.max(p[a + 2], math.max(p[b + 2], p[c + 2]));
+      // Every column whose square touches the box, edges included.
+      final x0 = math.max(window.x0, ((lowX - grid.originX) / cs).ceil() - 1);
+      final x1 = math.min(window.x1 - 1, ((highX - grid.originX) / cs).floor());
+      final z0 = math.max(window.z0, ((lowZ - grid.originZ) / cs).ceil() - 1);
+      final z1 = math.min(window.z1 - 1, ((highZ - grid.originZ) / cs).floor());
+
+      for (var cz = math.max(0, z0); cz <= math.min(grid.rows - 1, z1); cz++) {
+        final squareZ0 = grid.originZ + cz * cs;
+        final squareZ1 = squareZ0 + cs;
+        for (
+          var cx = math.max(0, x0);
+          cx <= math.min(grid.columns - 1, x1);
+          cx++
+        ) {
+          final squareX0 = grid.originX + cx * cs;
+          final squareX1 = squareX0 + cs;
+          for (final (i, corner) in <int>[a, b, c].indexed) {
+            from[i * 3] = p[corner];
+            from[i * 3 + 1] = p[corner + 1];
+            from[i * 3 + 2] = p[corner + 2];
+          }
+          var n = 3;
+          // x ≥ x0, x ≤ x1, z ≥ z0, z ≤ z1, each as `sign * (coordinate −
+          // bound) ≥ 0`.
+          for (final (axis, bound, sign) in <(int, double, double)>[
+            (0, squareX0, 1.0),
+            (0, squareX1, -1.0),
+            (2, squareZ0, 1.0),
+            (2, squareZ1, -1.0),
+          ]) {
+            n = _clip(from, n, to, axis, bound, sign);
+            final swap = from;
+            from = to;
+            to = swap;
+            if (n == 0) break;
+          }
+          if (n == 0) continue;
+          var lowY = double.infinity;
+          var highY = double.negativeInfinity;
+          for (var i = 0; i < n; i++) {
+            lowY = math.min(lowY, from[i * 3 + 1]);
+            highY = math.max(highY, from[i * 3 + 1]);
+          }
+          // A voxel under the face, so a floor is the top of something.
+          final bottom = math.max(0, floorVoxel(lowY) - 1);
+          raw[(cz - window.z0) * columns + (cx - window.x0)].add(
+            SolidSpan(bottom, math.max(bottom + 1, topVoxel(highY)), area),
+          );
+        }
+      }
+    }
+  }
+
+  /// The polygon of [n] points in [from] cut by the line where coordinate
+  /// [axis] is [bound], keeping the side where `sign * (coordinate − bound)`
+  /// is nought or more, into [to]; answers how many points are left.
+  static int _clip(
+    Float64List from,
+    int n,
+    Float64List to,
+    int axis,
+    double bound,
+    double sign,
+  ) {
+    var out = 0;
+    for (var i = 0; i < n; i++) {
+      final j = (i + 1) % n;
+      final di = sign * (from[i * 3 + axis] - bound);
+      final dj = sign * (from[j * 3 + axis] - bound);
+      if (di >= 0.0) {
+        to[out * 3] = from[i * 3];
+        to[out * 3 + 1] = from[i * 3 + 1];
+        to[out * 3 + 2] = from[i * 3 + 2];
+        out++;
+      }
+      if ((di >= 0.0) != (dj >= 0.0) && di != dj) {
+        final s = di / (di - dj);
+        for (var k = 0; k < 3; k++) {
+          to[out * 3 + k] =
+              from[i * 3 + k] + (from[j * 3 + k] - from[i * 3 + k]) * s;
+        }
+        out++;
+      }
+    }
+    return out;
   }
 
   /// Joins spans that overlap or touch.

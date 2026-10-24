@@ -28,6 +28,28 @@
   An acknowledgement is input (`RuleBook.acknowledgement`, on the tape),
   and the probe's entity carries a published `RuleIndicator` whose
   `color` and `flash` a scene binding maps to a material.
+- **A ladder carries an agent up a wall.** A level's `nav_link` entities
+  (`NavLinkDef`, checked by `NavLinkKind`) are baked into the mesh as
+  authored links beside the jumps: their ends `WorldPosition`s in the
+  level and float32 relative to its origin in the bake, each with a
+  `kind`, one way or both, priced at its length or its `cost`.
+  `NavMesh.bake(offMeshLinks:)`, `bakeLevel` reading the level's,
+  `NavMesh.unplacedLinks` for an end with no floor near it,
+  `NavMeshRoute.crossings` naming the link of each jump, and an actor at
+  the foot of an authored link carried to its far end. A route takes one
+  whatever the body's reach; a mesh baked without one keeps its digest,
+  and `rebake` places them again.
+- **A building read from a glb routes on the engine's mesh.**
+  `NavMesh.bake(triangles:)` and `rebake(triangles:)` take `NavTriangles`
+  beside the brushes: float32 positions in the level's frame and indices,
+  a face a floor when it faces up by its winding and is no steeper than
+  the slope, every other face solid. A bake without triangles keeps its
+  digest.
+- **Arrive, pursue and flock.** `Steering.arrive` slows inside a radius
+  and stops on the point, `Steering.pursue` leads a moving target by the
+  time to reach it, `Steering.flock` adds separation, alignment and
+  cohesion by `FlockWeights`; each answers the velocity a body wants in
+  plan, the preferred velocity `Avoidance.velocity` takes.
 
 ## 1.0.0-rc.2
 
