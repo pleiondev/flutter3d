@@ -43,6 +43,23 @@
 - **`capturePhoto(alpha:)`.** An open `PhotoAlpha`, `opaque` by default;
   `keep` hands the frame's coverage on, premultiplied, marked on
   `PhotoRows.alpha`.
+- **A first-draw hitch names the material that paid.** `PipelineStall`
+  gains `materialName` and `node`, the `RenderMaterial.name` and the node
+  of the draw whose bind linked the pipeline, and `toJson`; the depth
+  pre-draw's pipelines are timed and reported like the lit ones.
+- **A stage can be asked what it takes.** `Renderer.reflectShader(name)`
+  and `Renderer.reflectMaterial(material)` answer a `ShaderReflection`
+  (blocks with their member layouts, samplers; null where the library
+  cannot say) and a `MaterialReflection`, the pair a material draws
+  through.
+- **The pass that wrote the NaN is named.** `Renderer.valueTracer` takes a
+  `ValueTracer`, which reads back every resource each pass writes, after
+  the pass, and names the first that left a NaN, an infinity or a value
+  outside its range (`ValueTrace.first`: pass, resource, texel, value).
+  A node declares a range with `FrameGraphBuilder.declareRange` and a
+  `ValueRange`; the engine's scene colour, bloom and occlusion have
+  theirs. Debug builds only unless asked, and only where floats can be
+  read back: a resource that cannot be is listed as unchecked, with why.
 
 ## 1.0.0-rc.2
 

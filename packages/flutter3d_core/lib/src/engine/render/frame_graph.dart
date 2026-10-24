@@ -16,6 +16,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Flutter3dFormatException, PluginException;
 
 import 'resource_desc.dart';
+import 'value_range.dart';
 
 part 'frame_graph_compile.dart';
 part 'frame_graph_snapshot.dart';
@@ -245,6 +246,7 @@ final class FrameGraphBuilder {
   List<ResourceId>? _writes;
   List<ResourceId>? _keeps;
   List<ResourceDesc>? _created;
+  Map<String, ValueRange>? _ranges;
   PlacementRequest? _placement;
 
   /// The node needs [id] produced before it runs; see
@@ -286,6 +288,14 @@ final class FrameGraphBuilder {
   /// place does not run, and is reported as [PassSkip.unsupported].
   void place(PlacementRequest request) => _placement = request;
 
+  /// The values [id] holds once this node has written it lie in [range] —
+  /// `B3`. Nothing at all in a frame drawn without a `ValueTracer`; under
+  /// one, the first pass that leaves a NaN, an infinity or a value outside
+  /// the range in [id] is reported by name. A later declaration of the same
+  /// name by a later node replaces this one.
+  void declareRange(ResourceId id, ValueRange range) =>
+      (_ranges ??= <String, ValueRange>{})[id.name] = range;
+
   /// What was declared, as the compile reads it. The lists are the
   /// builder's own, which nothing else holds: copying them would be a
   /// second allocation per list per node per frame.
@@ -296,6 +306,7 @@ final class FrameGraphBuilder {
     keeps: _keeps ?? const <ResourceId>[],
     created: _created ?? const <ResourceDesc>[],
     placement: _placement,
+    ranges: _ranges ?? const <String, ValueRange>{},
   );
 }
 
@@ -308,6 +319,7 @@ final class NodeDeclarations {
     required this.keeps,
     required this.created,
     required this.placement,
+    this.ranges = const <String, ValueRange>{},
   });
 
   /// What [node] declared, through its [FrameGraphNode.setup].
@@ -378,6 +390,10 @@ final class NodeDeclarations {
 
   /// Where the node asked to run, or null for the frame's own device.
   final PlacementRequest? placement;
+
+  /// The ranges the node declared for what it writes, by resource name —
+  /// [FrameGraphBuilder.declareRange].
+  final Map<String, ValueRange> ranges;
 }
 
 /// What a node asks of where it runs: a compute step's wish for the
@@ -686,10 +702,17 @@ final class CompiledFrameGraph {
     this.skipped = const <SkippedPass>[],
     this._created = const <String, ResourceDesc>{},
     this._placements = const <String, Object>{},
+    this._ranges = const <String, ValueRange>{},
   });
 
   final Map<String, ResourceDesc> _created;
   final Map<String, Object> _placements;
+  final Map<String, ValueRange> _ranges;
+
+  /// The range a surviving node declared for [id] with
+  /// [FrameGraphBuilder.declareRange], the last one's when several did, or
+  /// null — `B3`.
+  ValueRange? rangeOf(ResourceId id) => _ranges[id.name];
 
   /// How to make each resource a surviving node declared with
   /// [FrameGraphBuilder.create], in the order the nodes run.

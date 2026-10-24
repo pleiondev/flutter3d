@@ -187,7 +187,13 @@ final class FrameGraph {
       key
         ..add(d.created.length)
         ..addAll(d.created)
-        ..add(d.placement);
+        ..add(d.placement)
+        ..add(d.ranges.length);
+      for (final MapEntry(key: name, value: range) in d.ranges.entries) {
+        key
+          ..add(name)
+          ..add(range);
+      }
     }
     ids(outputs);
     // A placer answers per compile, and the same placer asked the same
@@ -243,6 +249,7 @@ final class FrameGraph {
       skipped: compiled.skipped,
       created: compiled._created,
       placements: compiled._placements,
+      ranges: compiled._ranges,
     );
   }
 
@@ -675,6 +682,11 @@ final class FrameGraph {
       created: Map<String, ResourceDesc>.unmodifiable(created),
       placements: Map<String, Object>.unmodifiable(<String, Object>{
         for (final node in order) node.name: ?placements[node.name],
+      }),
+      // `B3`: what the surviving nodes said their writes hold, the later
+      // node's word winning.
+      ranges: Map<String, ValueRange>.unmodifiable(<String, ValueRange>{
+        for (final node in order) ...?declared[node]?.ranges,
       }),
     );
   }

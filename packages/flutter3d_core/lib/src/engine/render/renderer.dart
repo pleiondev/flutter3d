@@ -40,6 +40,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../../formats/engine_words.dart';
 import '../assets/texture_color_space.dart';
 import '../debug/shader_reflection.dart';
+import '../debug/value_trace.dart';
 import '../geometry/device_mesh.dart';
 import '../scene/camera_node.dart';
 import '../scene/decal_node.dart';
@@ -792,6 +793,12 @@ final class Renderer with RenderServices {
   /// pipeline builds it reports — `A1.4`, `A1.7`. Read at the top of each
   /// [render]; change it between frames.
   FramePacing pacing = const FramePacing();
+
+  /// Checks every resource each pass writes, after the pass, for a NaN, an
+  /// infinity or a value outside its range — `B3`; null, the default, checks
+  /// nothing. A debug tool: see [ValueTracer] for what it costs and on which
+  /// backends it can read. Set it between frames.
+  ValueTracer? valueTracer;
 
   int _heldFrames = 0;
 
@@ -6468,6 +6475,10 @@ final class Renderer with RenderServices {
     final compileFailures = List<NodeFailure>.of(_compileFailures);
     _compileFailures.clear();
     final nodeFailures = <NodeFailure>[];
+    // `B3`: in a debug build, or one that asked, every write checked after
+    // the pass that made it.
+    final tracer = valueTracer?.active ?? false ? valueTracer : null;
+    tracer?.beginFrame(_frameIndex);
     try {
       for (var i = 0; i < frameGraph.order.length; i++) {
         resources.beginNode(i);
@@ -6600,6 +6611,19 @@ final class Renderer with RenderServices {
           drawCalls: drawCalls,
           triangles: triangles,
         );
+        // Before `endNode` for the reason the capture is: a texture whose
+        // last reader this was goes back to the pool there.
+        if (tracer != null) {
+          for (final id in frameGraph.writtenBy(i)) {
+            tracer.checkWrite(
+              passIndex: i,
+              pass: node.name,
+              resource: id.name,
+              texture: resources.tryTexture(id),
+              declared: frameGraph.rangeOf(id),
+            );
+          }
+        }
         resources.endNode(i);
       }
     } catch (error, stack) {
@@ -6634,6 +6658,9 @@ final class Renderer with RenderServices {
       _abandonFrame();
       rethrow;
     } finally {
+      // Traced up to wherever the frame got: the one that threw is the one
+      // somebody wanted traced.
+      tracer?.endFrame();
       // Cleared whichever way the frame ended: a counter left pointing at a
       // frame that is over would be incremented by the next `drawFullscreen`
       // somebody makes outside one — `renderPost` is exactly that call — and
