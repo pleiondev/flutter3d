@@ -33,6 +33,11 @@
 /// * `pick` — which draws put the pixel at `x`, `y` on the screen: the
 ///   picking pass's node and its draws, taken together with a fresh capture
 ///   of the same frame, which it then holds for `draw` to open.
+/// * `parity` — the game's frame drawn again on the software reference
+///   rasteriser and compared, as a bug-report bundle under `bundle`
+///   (`parity_probe.dart`). Only with `parityFrame` given, which says what
+///   the game draws; `capture=true` adds the frame's capture, `notes` free
+///   text, `channel` the threshold.
 ///
 /// Every answer carries `frame`, a count of captures this game has taken, so
 /// a caller can see whether two answers are about the same frame.
@@ -51,6 +56,7 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart' show CpuDevice;
 import 'package:flutter3d_plugin_api/internal.dart'
     show registerFlutter3dExtension;
 
+import 'parity_probe.dart';
 import 'render_inspection.dart';
 
 /// Registers `ext.flutter3d.render.*` against whatever [renderer] answers at
@@ -65,14 +71,22 @@ import 'render_inspection.dart';
 /// [scene], when given, is what `memory` adds the meshes and textures of —
 /// the renderer holds neither, so without it the report covers the
 /// renderer's own targets, pool and pipelines.
+///
+/// [parityFrame], when given, answers what the game draws — its scene,
+/// views, size and settings — for `parity`, which draws that frame on the
+/// game's renderer and on the software reference and compares them. The
+/// renderer keeps none of them between frames, so without it `parity`
+/// refuses and says so.
 void registerRenderExtensions(
   Renderer? Function() renderer, {
   Duration timeout = const Duration(seconds: 2),
   Scene? Function()? scene,
+  ParityFrame? Function()? parityFrame,
 }) {
   _inspector.renderer = renderer;
   _inspector.timeout = timeout;
   _inspector.scene = scene ?? () => null;
+  _inspector.parityFrame = parityFrame ?? () => null;
   if (_registered) return;
   _registered = true;
 
@@ -257,6 +271,23 @@ void registerRenderExtensions(
     ),
     answers: const <String>{'views', 'wipeSides'},
   );
+  registerFlutter3dExtension('ext.flutter3d.render.parity', (
+    method,
+    parameters,
+  ) async {
+    final answer = await renderParity(
+      _inspector.renderer(),
+      _inspector.parityFrame(),
+      parameters,
+    );
+    if (isRefusal(answer)) {
+      return developer.ServiceExtensionResponse.error(
+        developer.ServiceExtensionResponse.extensionError,
+        answer['refused']! as String,
+      );
+    }
+    return developer.ServiceExtensionResponse.result(jsonEncode(answer));
+  }, answers: const <String>{'bundle'});
   registerFlutter3dExtension('ext.flutter3d.render.pick', (
     method,
     parameters,
@@ -307,6 +338,7 @@ final class _Unavailable extends _Capture {
 final class _Inspector {
   Renderer? Function() renderer = () => null;
   Scene? Function() scene = () => null;
+  ParityFrame? Function() parityFrame = () => null;
   Duration timeout = const Duration(seconds: 2);
 
   (int, FrameCapture)? _held;

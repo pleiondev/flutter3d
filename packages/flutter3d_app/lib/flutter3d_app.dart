@@ -163,6 +163,7 @@ export 'src/backend_native.dart'
     show fixedResolution, openDevice, platformDevices, presentFrame;
 export 'src/declarative/scene_widgets.dart';
 export 'src/diagnostics/issues.dart';
+export 'src/diagnostics/parity_probe.dart';
 export 'src/diagnostics/render_extensions.dart';
 export 'src/diagnostics/render_inspection.dart';
 export 'src/hot_swap/hot_swap.dart';
