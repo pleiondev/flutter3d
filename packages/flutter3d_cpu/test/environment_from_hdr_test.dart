@@ -88,15 +88,19 @@ CpuDevice _device() => CpuDevice(
 );
 
 /// The red of the centre pixel of a white metal slab of [roughness] facing
-/// −Z, lit by the environment [build] makes and nothing else.
+/// −Z (+Z when [facing] is one), seen from that side, lit by the
+/// environment [build] makes on [device] (a new one when null) and nothing
+/// else.
 double _centre(
   EnvironmentCube Function(CpuDevice device) build, {
   required double roughness,
+  CpuDevice? device,
+  double facing = -1.0,
 }) {
-  final device = _device();
+  final on = device ?? _device();
   final slab = MeshNode(
     DeviceMesh.upload(
-      device,
+      on,
       CuboidShape(size: Vector3(4.0, 4.0, 0.1)).build(),
     ),
     RenderMaterial(
@@ -106,9 +110,9 @@ double _centre(
     ),
   );
   final camera = CameraNode()
-    ..setPosition(0.0, 0.0, -3.0)
+    ..setPosition(0.0, 0.0, 3.0 * facing)
     ..lookAt(Vector3.zero());
-  final cube = build(device);
+  final cube = build(on);
   final scene = Scene()
     ..add(slab)
     ..add(camera)
@@ -116,8 +120,8 @@ double _centre(
     ..ambientIntensity = LightNode.legacyUnit
     ..environment = cube.texture
     ..environmentLevels = cube.levels;
-  final probe = _Probe(device);
-  Renderer.create(device: device)
+  final probe = _Probe(on);
+  Renderer.create(device: on)
     ..renderSteps.addNode(probe)
     ..render(
       width: _width,
@@ -244,4 +248,109 @@ void main() {
       throwsArgumentError,
     );
   });
+  group('fromImageLight', () {
+    // A file's own levels: six faces each, decoded by the caller's decoder.
+    // Here a face's bytes are its face index and its side, and the decoder
+    // paints +Z an sRGB red of 255 and the rest black.
+    Future<Rgba8Image?> decode(Uint8List bytes) async {
+      if (bytes.length != 2) return null;
+      final side = bytes[1];
+      final pixels = Uint8List(side * side * 4);
+      for (var i = 0; i < side * side; i++) {
+        pixels
+          ..[i * 4] = bytes[0] == 4 ? 255 : 0
+          ..[i * 4 + 3] = 255;
+      }
+      return Rgba8Image(width: side, height: side, pixels: pixels);
+    }
+
+    _Lit document({required int levels, int size = 8}) => _Lit(
+      images: <EncodedImage>[
+        for (var level = 0; level < levels; level++)
+          for (var face = 0; face < 6; face++)
+            EncodedImage(
+              bytes: Uint8List.fromList(<int>[face, math.max(1, size >> level)]),
+            ),
+      ],
+      light: ModelImageLight(
+        specularImageSize: size,
+        specularImages: <List<int>>[
+          for (var level = 0; level < levels; level++)
+            <int>[for (var face = 0; face < 6; face++) level * 6 + face],
+        ],
+      ),
+    );
+
+    test('the file\'s levels are the chain, read as linear light', () async {
+      final device = _device();
+      final cube = await EnvironmentMap.fromImageLight(
+        device,
+        document(levels: 3),
+        decodeImage: decode,
+      );
+      expect(cube.levels, 2);
+      expect(cube.texture.format, TextureFormat.r16g16b16a16Float);
+      // A mirror facing −Z, seen from −Z, reflects −Z: black. Turned half
+      // way round it would see +Z's red; the cube itself is what the file
+      // said, so reflect +Z by facing the other way.
+      final red = _centre(
+        (d) => cube,
+        roughness: 0.0,
+        device: device,
+        facing: 1.0,
+      );
+      // sRGB 255 is linear one.
+      expect(red, closeTo(1.0, 0.05));
+    });
+
+    test('a single level is convolved into a chain', () async {
+      final cube = await EnvironmentMap.fromImageLight(
+        _device(),
+        document(levels: 1),
+        decodeImage: decode,
+      );
+      expect(cube.levels, greaterThan(0));
+    });
+
+    test('a face of the wrong size is refused by name', () async {
+      final lit = document(levels: 2);
+      final wrong = _Lit(
+        images: <EncodedImage>[
+          ...lit.images.take(6),
+          for (var face = 0; face < 6; face++)
+            EncodedImage(bytes: Uint8List.fromList(<int>[face, 3])),
+        ],
+        light: lit.imageLights.single,
+      );
+      await expectLater(
+        EnvironmentMap.fromImageLight(_device(), wrong, decodeImage: decode),
+        throwsFormatException,
+      );
+    });
+  });
+}
+
+/// A document holding [images] and one image-based light, the one its
+/// scene names.
+final class _Lit extends ModelDocument {
+  _Lit({required this.images, required ModelImageLight light})
+    : imageLights = <ModelImageLight>[light];
+
+  @override
+  final List<EncodedImage> images;
+
+  @override
+  final List<ModelImageLight> imageLights;
+
+  @override
+  int? get sceneImageLight => 0;
+
+  @override
+  List<ModelSurface> get surfaces => const <ModelSurface>[];
+
+  @override
+  List<SurfaceMaterial> get materials => const <SurfaceMaterial>[];
+
+  @override
+  List<String> get warnings => const <String>[];
 }

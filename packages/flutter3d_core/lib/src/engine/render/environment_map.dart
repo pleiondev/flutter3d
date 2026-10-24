@@ -367,11 +367,29 @@ abstract final class EnvironmentMap {
         'does not hold width x height RGB pixels',
       );
     }
+    return _convolveOnDevice(
+      device,
+      _hdrFaces(image, size),
+      size: size,
+      levels: levels,
+    );
+  }
+
+  /// [base], six float faces of [size], uploaded as half floats and
+  /// convolved on [device] into a cube of [levels] levels below its base
+  /// (trimmed as a probe's are): [fromHdr]'s device half, and
+  /// [fromImageLight]'s for a file that gives a single level.
+  static EnvironmentCube _convolveOnDevice(
+    GraphicsDevice device,
+    List<Float32List> base, {
+    required int size,
+    required int levels,
+  }) {
     final vertex = device.shaders['FullscreenVertex'];
     final convolve = device.shaders['ProbePrefilter'];
     if (vertex == null || convolve == null) {
       throw StateError(
-        'EnvironmentMap.fromHdr convolves through the "ProbePrefilter" and '
+        'A float environment is convolved through the "ProbePrefilter" and '
         '"FullscreenVertex" stages, and the device\'s bundle lacks one. '
         'Rebuild the backend\'s shader bundle.',
       );
@@ -380,7 +398,6 @@ abstract final class EnvironmentMap {
     // The chain every backend allocates stops one short of one by one —
     // `_newProbeState`'s rule, for the reason it gives.
     final chain = math.min(levels, math.max(1, size.bitLength - 2));
-    final base = _hdrFaces(image, size);
     // The copies each level reads: the level above it, box-filtered.
     final halves = <List<Float32List>>[];
     var side = size;
@@ -484,6 +501,101 @@ abstract final class EnvironmentMap {
         ..releaseTexture(capture);
     }
     return EnvironmentCube(filtered, chain);
+  }
+
+  /// The environment a model file lights itself with — glTF's
+  /// `EXT_lights_image_based`, as [ModelDocument.imageLights] read it.
+  ///
+  /// [light] is an index into those, and the one the file's own scene
+  /// names by default ([ModelDocument.sceneImageLight]), or the first. Its
+  /// faces are decoded with [decodeImage] and read as colour textures are
+  /// in glTF, sRGB-encoded, into linear half floats; the file's own levels
+  /// are its roughness chain and are uploaded as they are, mirror first.
+  /// A file that gives only the sharpest level is convolved on the device
+  /// as [fromHdr] convolves, into five levels, or through eight bits on
+  /// the host where the device cannot draw into a mip level.
+  ///
+  /// The cube says nothing of the light's turn or strength: give
+  /// `Scene.environmentRotation` the light's [ModelImageLight.yaw] and
+  /// `Scene.environmentIntensity` its [ModelImageLight.intensity] beside
+  /// it.
+  ///
+  /// Throws `UnsupportedCapabilityException` where the device has no cube
+  /// textures, an [ArgumentError] where the document has no such light or
+  /// the light has no levels, a [FormatException] for a face the decoder
+  /// cannot read or whose size is not its level's, and the device's
+  /// `DeviceResourceException` where the upload refuses.
+  static Future<EnvironmentCube> fromImageLight(
+    GraphicsDevice device,
+    ModelDocument document, {
+    int? light,
+    required ImageDecoder decodeImage,
+  }) async {
+    _requireCubes(device);
+    final lights = document.imageLights;
+    final index = light ?? document.sceneImageLight ?? 0;
+    if (index < 0 || index >= lights.length) {
+      throw ArgumentError.value(
+        index,
+        'light',
+        'is not one of the ${lights.length} image-based lights the '
+            'document holds',
+      );
+    }
+    final chosen = lights[index];
+    final size = chosen.specularImageSize;
+    if (chosen.specularImages.isEmpty || size < 1) {
+      throw ArgumentError.value(
+        index,
+        'light',
+        'names an image-based light with no specular levels',
+      );
+    }
+
+    final levels = <List<Float32List>>[];
+    for (var level = 0; level < chosen.specularImages.length; level++) {
+      final side = math.max(1, size >> level);
+      final faces = <Float32List>[];
+      for (final image in chosen.specularImages[level]) {
+        final decoded = await decodeImage(document.images[image].bytes);
+        if (decoded == null) {
+          throw FormatException(
+            'image $image, a face of level $level of an image-based light, '
+            'is not an image the decoder reads',
+          );
+        }
+        if (decoded.width != side || decoded.height != side) {
+          throw FormatException(
+            'image $image is ${decoded.width}x${decoded.height}, and level '
+            '$level of a light $size texels across is ${side}x$side',
+          );
+        }
+        faces.add(_srgbToLinear(decoded.pixels));
+      }
+      levels.add(faces);
+    }
+
+    if (levels.length > 1) {
+      final texture = device.createCubeTextureFromPixels(
+        size: size,
+        format: TextureFormat.r16g16b16a16Float,
+        faces: <ByteData>[for (final face in levels.first) _halfFloats(face)],
+        mipLevels: <List<ByteData>>[
+          for (final level in levels.skip(1))
+            <ByteData>[for (final face in level) _halfFloats(face)],
+        ],
+      );
+      return EnvironmentCube(texture, levels.length - 1);
+    }
+    if (device.features.has(DeviceFeature.renderToMipLevel)) {
+      return _convolveOnDevice(device, levels.first, size: size, levels: 5);
+    }
+    return _upload(
+      device,
+      <ByteData>[for (final face in levels.first) _bytesOf(face)],
+      size: size,
+      levels: 4,
+    );
   }
 
   /// Taps per texel below the mirror level: what [prefilter] and a probe
@@ -800,6 +912,35 @@ List<Float32List> _halved(List<Float32List> faces, int side) {
         return out;
       }(),
   ];
+}
+
+/// RGBA8 [pixels], sRGB-encoded, as linear floats with alpha at one.
+Float32List _srgbToLinear(Uint8List pixels) {
+  final table = Float32List(256);
+  for (var i = 0; i < 256; i++) {
+    final c = i / 255.0;
+    table[i] = c <= 0.04045
+        ? c / 12.92
+        : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  }
+  final out = Float32List(pixels.length);
+  for (var i = 0; i < pixels.length; i += 4) {
+    out
+      ..[i] = table[pixels[i]]
+      ..[i + 1] = table[pixels[i + 1]]
+      ..[i + 2] = table[pixels[i + 2]]
+      ..[i + 3] = 1.0;
+  }
+  return out;
+}
+
+/// Linear floats as the RGBA8 the host prefilter reads, clamped.
+ByteData _bytesOf(Float32List floats) {
+  final out = ByteData(floats.length);
+  for (var i = 0; i < floats.length; i++) {
+    out.setUint8(i, (floats[i] * 255.0).round().clamp(0, 255));
+  }
+  return out;
 }
 
 /// [floats] as the bytes of `TextureFormat.r16g16b16a16Float`, little-endian.

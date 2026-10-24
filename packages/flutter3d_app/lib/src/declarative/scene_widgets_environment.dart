@@ -3,13 +3,14 @@ part of 'scene_widgets.dart';
 // ------------------------------------------------------------ environment
 
 /// Where an [Environment3D]'s light comes from: a Radiance image, a file's
-/// bytes, a Flutter asset, the scene's own sky, or a cube built some other
-/// way.
+/// bytes, a Flutter asset, the scene's own sky, a model file's own
+/// image-based light, or a cube built some other way.
 ///
 /// **Compared by what it holds**, so a parent that builds the same source
 /// again on every frame does not rebuild the cube: the same image, the same
 /// bytes object, the same asset key and bundle, the same sky, the same
-/// function. A source that holds something else is another environment.
+/// function, the same document. A source that holds something else is
+/// another environment.
 final class EnvironmentSource {
   /// A Radiance image already decoded, kept in floats where the device
   /// can (`EnvironmentMap.fromHdr`).
@@ -19,7 +20,9 @@ final class EnvironmentSource {
       _asset = null,
       _bundle = null,
       _sky = null,
-      _load = null;
+      _load = null,
+      _model = null,
+      _light = null;
 
   /// A panorama file's bytes: a Radiance `.hdr`, told apart by its header
   /// and kept in floats where the device can, or any image the engine's
@@ -30,7 +33,9 @@ final class EnvironmentSource {
       _asset = null,
       _bundle = null,
       _sky = null,
-      _load = null;
+      _load = null,
+      _model = null,
+      _light = null;
 
   /// A panorama in the application's assets under [key], read from
   /// [bundle] (the root bundle when null) and then as
@@ -43,7 +48,9 @@ final class EnvironmentSource {
       _hdr = null,
       _bytes = null,
       _sky = null,
-      _load = null;
+      _load = null,
+      _model = null,
+      _light = null;
 
   /// The environment [sky] makes of itself (`EnvironmentMap.fromSky`): no
   /// photograph, the gradient's own light.
@@ -53,7 +60,9 @@ final class EnvironmentSource {
       _bytes = null,
       _asset = null,
       _bundle = null,
-      _load = null;
+      _load = null,
+      _model = null,
+      _light = null;
 
   /// A cube [load] makes on the scene's device, for one built another way:
   /// [Environment3D]'s size and levels are not consulted, and the cube is
@@ -66,7 +75,27 @@ final class EnvironmentSource {
       _bytes = null,
       _asset = null,
       _bundle = null,
-      _sky = null;
+      _sky = null,
+      _model = null,
+      _light = null;
+
+  /// The environment a model file lights itself with
+  /// (`EnvironmentMap.fromImageLight`): [light] of the document's
+  /// `imageLights`, the one its scene names when null. Its own turn and
+  /// strength are added to [Environment3D.rotation] and multiplied into
+  /// [Environment3D.intensity]; [Environment3D.size] and
+  /// [Environment3D.levels] are the file's, and not consulted.
+  const EnvironmentSource.model(ModelDocument document, {int? light})
+    : _model = document,
+      // A named parameter cannot be private, so the field is set here.
+      // ignore: prefer_initializing_formals
+      _light = light,
+      _hdr = null,
+      _bytes = null,
+      _asset = null,
+      _bundle = null,
+      _sky = null,
+      _load = null;
 
   final HdrImage? _hdr;
   final Uint8List? _bytes;
@@ -74,10 +103,31 @@ final class EnvironmentSource {
   final AssetBundle? _bundle;
   final SkySettings? _sky;
   final Future<EnvironmentCube> Function(GraphicsDevice device)? _load;
+  final ModelDocument? _model;
+  final int? _light;
 
   /// Builds the cube on [device], [size] a side with [levels] convolved
-  /// levels, in floats where the source and the device allow.
-  Future<EnvironmentCube> _build(
+  /// levels, in floats where the source and the device allow, and the
+  /// file's own image-based light when the source is a model's.
+  Future<(EnvironmentCube, ModelImageLight?)> _build(
+    GraphicsDevice device, {
+    required int size,
+    required int levels,
+  }) async {
+    if (_model case final document?) {
+      final cube = await EnvironmentMap.fromImageLight(
+        device,
+        document,
+        light: _light,
+        decodeImage: defaultImageDecoder,
+      );
+      final index = _light ?? document.sceneImageLight ?? 0;
+      return (cube, document.imageLights[index]);
+    }
+    return (await _cube(device, size: size, levels: levels), null);
+  }
+
+  Future<EnvironmentCube> _cube(
     GraphicsDevice device, {
     required int size,
     required int levels,
@@ -138,7 +188,9 @@ final class EnvironmentSource {
       other._asset == _asset &&
       identical(other._bundle, _bundle) &&
       other._sky == _sky &&
-      other._load == _load;
+      other._load == _load &&
+      identical(other._model, _model) &&
+      other._light == _light;
 
   @override
   int get hashCode => Object.hash(
@@ -148,6 +200,8 @@ final class EnvironmentSource {
     identityHashCode(_bundle),
     _sky,
     _load,
+    identityHashCode(_model),
+    _light,
   );
 
   @override
@@ -157,6 +211,8 @@ final class EnvironmentSource {
       'EnvironmentSource.bytes(${bytes.length} bytes)',
     EnvironmentSource(_asset: final key?) => 'EnvironmentSource.asset($key)',
     EnvironmentSource(_sky: final sky?) => 'EnvironmentSource.sky($sky)',
+    EnvironmentSource(_model: final document?) =>
+      'EnvironmentSource.model($document, light: $_light)',
     _ => 'EnvironmentSource.load()',
   };
 }
@@ -239,6 +295,11 @@ class _Environment3DState extends State<Environment3D> {
   _Scene3DScope? _scope;
   EnvironmentCube? _cube;
 
+  /// The source's own turn and strength, a model file's light's; nought
+  /// and one for every other source.
+  double _turn = 0.0;
+  double _strength = 1.0;
+
   /// Which build is the current one: a build that finishes after another
   /// has started, or after the widget has gone, releases its cube instead
   /// of drawing it.
@@ -283,20 +344,27 @@ class _Environment3DState extends State<Environment3D> {
       widget.source
           ._build(device, size: widget.size, levels: widget.levels)
           .then(
-            (cube) => _arrived(scope, generation, cube),
+            (built) => _arrived(scope, generation, built.$1, built.$2),
             onError: (Object error, StackTrace stackTrace) =>
                 _failed(scope, generation, error, stackTrace),
           ),
     );
   }
 
-  void _arrived(_Scene3DScope scope, int generation, EnvironmentCube cube) {
+  void _arrived(
+    _Scene3DScope scope,
+    int generation,
+    EnvironmentCube cube,
+    ModelImageLight? light,
+  ) {
     if (!mounted || generation != _generation) {
       scope.device.releaseTexture(cube.texture);
       return;
     }
     final previous = _cube;
     _cube = cube;
+    _turn = light?.yaw ?? 0.0;
+    _strength = light?.intensity ?? 1.0;
     scope.host.scene
       ..environment = cube.texture
       ..environmentLevels = cube.levels;
@@ -341,8 +409,8 @@ class _Environment3DState extends State<Environment3D> {
   void _applyKnobs(_Scene3DScope scope) {
     if (_cube == null) return;
     scope.host.scene
-      ..environmentRotation = widget.rotation
-      ..environmentIntensity = widget.intensity;
+      ..environmentRotation = widget.rotation + _turn
+      ..environmentIntensity = widget.intensity * _strength;
     scope.host.engine?.requestFrame();
   }
 

@@ -20,6 +20,8 @@ final class GltfAsset extends ModelDocument {
     this.lights = const <ModelLight>[],
     this.cameras = const <ModelCamera>[],
     this.splats = const <ModelSplat>[],
+    this.imageLights = const <ModelImageLight>[],
+    this.sceneImageLight,
     this.asset,
     this.variants = const <String>[],
   });
@@ -62,6 +64,14 @@ final class GltfAsset extends ModelDocument {
   /// `KHR_gaussian_splatting` primitives, one per node that draws one.
   @override
   final List<ModelSplat> splats;
+
+  /// `EXT_lights_image_based`'s lights.
+  @override
+  final List<ModelImageLight> imageLights;
+
+  /// The light the default scene names through `EXT_lights_image_based`.
+  @override
+  final int? sceneImageLight;
 
   @override
   final DocumentAsset? asset;

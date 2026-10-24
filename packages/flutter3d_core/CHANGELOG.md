@@ -62,6 +62,11 @@
   is see-through where the lights reach and darkens by the share of their
   strength a shadow takes; the base colour is the shadow's, its alpha the
   strength. Drawn blended; not in `builtIn`.
+- **A glTF file's own environment is read.** `EXT_lights_image_based`
+  becomes `ModelDocument.imageLights` (`ModelImageLight`: the levels' face
+  images, rotation, intensity, coefficients, and `yaw`) and
+  `sceneImageLight`; `EnvironmentMap.fromImageLight` decodes the faces as
+  sRGB into a half-float cube with the file's chain.
 
 ## 1.0.0-rc.2
 

@@ -61,6 +61,8 @@
 - **`ShadowCatcher3D(size:, opacity:, color:)`**: a square that shows only
   the shadows on it, so a product over a transparent page stands on
   something.
+- **`EnvironmentSource.model(document)`**: a file's own image-based
+  light, its turn and strength on top of the widget's.
 
 ## 1.0.0-rc.2
 

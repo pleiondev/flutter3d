@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_core/formats.dart' show encodeCompressedPng;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -236,4 +237,85 @@ void main() {
     // uploaded again for a change of strength.
     expect(again.mesh, same(mesh));
   });
+
+  testWidgets('a model file\'s own light lights the scene, its turn and '
+      'strength on top of the widget\'s', (tester) async {
+    final device = _device();
+    Scene3DController? controller;
+    EnvironmentCube? loaded;
+    Uint8List face(int side, int level) {
+      final rgba = Uint8List(side * side * 4);
+      for (var i = 0; i < side * side; i++) {
+        rgba
+          ..[i * 4] = 200 - level * 50
+          ..[i * 4 + 3] = 255;
+      }
+      return encodeCompressedPng(side, side, rgba);
+    }
+
+    final half = math.sqrt(0.5);
+    final document = _Lit(
+      images: <EncodedImage>[
+        for (var level = 0; level < 2; level++)
+          for (var f = 0; f < 6; f++)
+            EncodedImage(bytes: face(4 >> level, level)),
+      ],
+      light: ModelImageLight(
+        specularImageSize: 4,
+        specularImages: <List<int>>[
+          <int>[0, 1, 2, 3, 4, 5],
+          <int>[6, 7, 8, 9, 10, 11],
+        ],
+        rotation: Quaternion(0.0, half, 0.0, half),
+        intensity: 2.0,
+      ),
+    );
+    await tester.pumpWidget(
+      _scene(
+        device,
+        <Widget>[
+          Environment3D(
+            source: EnvironmentSource.model(document),
+            rotation: 0.5,
+            intensity: 1.5,
+            onLoaded: (cube) => loaded = cube,
+          ),
+        ],
+        onCreated: (c) => controller = c,
+      ),
+    );
+    // The faces are decoded by the engine's image decoder, off the frame.
+    for (var i = 0; i < 100 && loaded == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(loaded, isNotNull);
+    final scene = controller!.scene;
+    expect(scene.environmentLevels, 1);
+    expect(scene.environmentRotation, closeTo(0.5 + math.pi / 2, 1e-6));
+    expect(scene.environmentIntensity, closeTo(3.0, 1e-9));
+  });
+}
+
+/// A document holding [images] and one image-based light.
+final class _Lit extends ModelDocument {
+  _Lit({required this.images, required ModelImageLight light})
+    : imageLights = <ModelImageLight>[light];
+
+  @override
+  final List<EncodedImage> images;
+
+  @override
+  final List<ModelImageLight> imageLights;
+
+  @override
+  List<ModelSurface> get surfaces => const <ModelSurface>[];
+
+  @override
+  List<SurfaceMaterial> get materials => const <SurfaceMaterial>[];
+
+  @override
+  List<String> get warnings => const <String>[];
 }
