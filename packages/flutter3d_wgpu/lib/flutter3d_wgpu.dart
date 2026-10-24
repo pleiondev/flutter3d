@@ -36,6 +36,9 @@ import 'src/wgsl_stages.dart';
 
 export 'src/wgpu_adapter.dart';
 
+/// The wgpu drawing device as a type, for a presenter added for it.
+export 'src/wgpu_drawing_device.dart';
+
 /// The drawing device's stages: WGSL beside its reflection, and the reader
 /// of a bundle's `webgpu` section.
 export 'src/wgsl_stages.dart';

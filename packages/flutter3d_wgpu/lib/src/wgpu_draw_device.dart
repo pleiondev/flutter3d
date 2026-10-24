@@ -40,6 +40,7 @@ import 'package:flutter3d_shaders/backend.dart'
 import 'wgpu_adapter.dart';
 import 'wgpu_bindings.dart' as w;
 import 'wgpu_draw_bindings.dart' as d;
+import 'wgpu_drawing_device.dart';
 import 'wgpu_formats.dart';
 import 'wgpu_open.dart';
 import 'wgsl_stages.dart';
@@ -214,7 +215,7 @@ final class WgpuDeviceExtension extends DeviceExtension {
 }
 
 /// The wgpu device that draws; see the library comment.
-final class WgpuDevice extends GraphicsDevice {
+final class WgpuDevice extends WgpuDrawingDevice {
   WgpuDevice._(
     this._gpu,
     WgslStages stages,
@@ -229,9 +230,11 @@ final class WgpuDevice extends GraphicsDevice {
 
   /// The size the device was opened at: the size a frame is drawn at when
   /// a caller asks for no other.
+  @override
   final int width;
 
   /// See [width].
+  @override
   final int height;
 
   final List<BackendPassedOver> _passedOver;
@@ -252,6 +255,7 @@ final class WgpuDevice extends GraphicsDevice {
   BackendId get backendId => BackendId.wgpu;
 
   /// The adapter wgpu opened, as it names itself, with its backend.
+  @override
   WgpuAdapterInfo get adapterInfo => wgpuAdapterInfoOf(_live);
 
   @override

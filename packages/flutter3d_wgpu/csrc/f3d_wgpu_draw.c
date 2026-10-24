@@ -20,7 +20,7 @@
 /* Bind groups a pipeline layout has at most. */
 #define F3D_WGPU_MAX_GROUPS 4u
 /* Entries one group's layout has at most. */
-#define F3D_WGPU_MAX_ENTRIES 24u
+#define F3D_WGPU_MAX_ENTRIES 64u
 #define F3D_WGPU_MAX_VERTEX_BUFFERS 8u
 #define F3D_WGPU_MAX_ATTRIBUTES 16u
 #define F3D_WGPU_MAX_TARGETS 8u
@@ -444,9 +444,11 @@ F3dWgpuPipeline *f3d_wgpu_pipeline_create(F3dWgpu *gpu, void *vertex_module,
 
   const uint32_t groups = take(&w);
   if (groups > F3D_WGPU_MAX_GROUPS) {
-    f3d_wgpu_pop_failed(gpu, &(Scope){0});
-    if (capacity > 0) snprintf(error, capacity, "%u bind groups; at most %u", groups,
-                               F3D_WGPU_MAX_GROUPS);
+    Scope ignored;
+    f3d_wgpu_pop_failed(gpu, &ignored);
+    if (capacity > 0) {
+      snprintf(error, capacity, "%u bind groups; at most %u", groups, F3D_WGPU_MAX_GROUPS);
+    }
     free(p);
     return NULL;
   }
@@ -454,17 +456,27 @@ F3dWgpuPipeline *f3d_wgpu_pipeline_create(F3dWgpu *gpu, void *vertex_module,
   WGPUBindGroupLayout layouts[F3D_WGPU_MAX_GROUPS];
   for (uint32_t g = 0; g < groups; g++) {
     const uint32_t n = take(&w);
+    if (n > F3D_WGPU_MAX_ENTRIES) {
+      Scope ignored;
+      f3d_wgpu_pop_failed(gpu, &ignored);
+      if (capacity > 0) {
+        snprintf(error, capacity, "group %u has %u bindings; at most %u", g, n,
+                 F3D_WGPU_MAX_ENTRIES);
+      }
+      p->group_count = g;
+      pipeline_free(p);
+      return NULL;
+    }
     WGPUBindGroupLayoutEntry entries[F3D_WGPU_MAX_ENTRIES];
     memset(entries, 0, sizeof entries);
     GroupLayout *group = &p->groups[g];
-    group->count = n > F3D_WGPU_MAX_ENTRIES ? F3D_WGPU_MAX_ENTRIES : n;
+    group->count = n;
     for (uint32_t i = 0; i < n; i++) {
       const uint32_t binding = take(&w);
       const uint32_t visibility = take(&w);
       const uint32_t kind = take(&w);
       const uint32_t a = take(&w);
       const uint32_t b = take(&w);
-      if (i >= F3D_WGPU_MAX_ENTRIES) continue;
       group->bindings[i] = binding;
       group->kinds[i] = kind;
       WGPUBindGroupLayoutEntry *e = &entries[i];
