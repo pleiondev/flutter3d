@@ -140,6 +140,8 @@ export 'src/procgen/exit_reachable.dart';
 export 'src/procgen/generate_async.dart';
 export 'src/procgen/generate_level.dart';
 export 'src/procgen/wfc.dart';
+export 'src/rules/rule.dart';
+export 'src/rules/rule_book.dart';
 export 'src/save/data_source_trace.dart';
 export 'src/save/demo.dart';
 export 'src/save/entity_tracks.dart';
