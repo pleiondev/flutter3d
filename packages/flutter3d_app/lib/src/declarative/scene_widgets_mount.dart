@@ -146,8 +146,15 @@ final class _MountHost implements _SceneHost {
   // A mount draws nothing and so is tapped and dragged by nobody: what a
   // widget registers here is kept and never called.
   @override
-  final Map<MeshNode, void Function(Tap3D tap)> tappable =
-      <MeshNode, void Function(Tap3D tap)>{};
+  final Map<MeshNode, _Answer<Tap3D>> tappable = <MeshNode, _Answer<Tap3D>>{};
+
+  @override
+  final Map<MeshNode, _Answer<Hover3D>> hoverable =
+      <MeshNode, _Answer<Hover3D>>{};
+
+  @override
+  final Map<MeshNode, _Answer<Tap3D>> longPressable =
+      <MeshNode, _Answer<Tap3D>>{};
 
   @override
   final List<_Orbit> orbits = <_Orbit>[];
@@ -163,6 +170,18 @@ final class _MountHost implements _SceneHost {
   // A mount has no view to hold or ask: its game advances and draws it.
   @override
   Flutter3dEngine? get engine => null;
+
+  // Drawn by the game, at a size only the game knows.
+  @override
+  Size? get viewSize => null;
+
+  // Read by no screen reader: nothing of it is on the glass.
+  @override
+  void announce(Object owner, SceneAnnouncement? announcement) {}
+
+  // No picture to draw an anchored child over.
+  @override
+  _AnchorBoard? get anchors => null;
 
   // A mount has no loop: a [Binding3D] under one names its simulation.
   @override
