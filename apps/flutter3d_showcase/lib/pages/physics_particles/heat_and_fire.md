@@ -24,9 +24,10 @@ elements as solids of a shape, a material and a density, and fixed: nothing
 here needs to move to burn. A fixed body's mass is its thermal mass, and it
 is what burns away. The heater has no density, so no mass, which makes it a
 reservoir: whatever heat it gives, it stays at the temperature it was set to.
-The boards are twenty centimetres square and four thick, one pine at
-500 kg/m³ and one steel at 7800, each with the core's preset for its
-material.
+The boards are twenty centimetres square and four thick, one wood and one
+steel, each made of its catalogue material with `Solid.of`: the core's
+preset for how it burns, and the catalogue's density for how heavy it is,
+545 kg/m³ and 7854.
 
 {{code bench}}
 
