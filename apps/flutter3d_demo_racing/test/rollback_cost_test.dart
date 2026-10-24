@@ -78,22 +78,38 @@ void main() {
     }
     final snapshot = live.sim.save();
 
-    live.sim.restore(snapshot);
-    for (var i = 0; i < 10; i++) {
-      _step(live);
+    // Twenty of them, so the code a trial runs is compiled and optimised
+    // before any trial is timed, not only seen once.
+    for (var round = 0; round < 20; round++) {
+      live.sim.restore(snapshot);
+      for (var i = 0; i < 10; i++) {
+        _step(live);
+      }
     }
 
     final results = <int, double>{};
+    // The fastest of each k's trials, in microseconds: what the
+    // structural check below compares. A mean takes in whatever else
+    // the machine did meanwhile; the forge's Linux runner, busy beside
+    // other suites, once measured ten steps faster than one that way.
+    final fastest = <int, int>{};
     for (var k = 1; k <= 10; k++) {
       const trials = 20;
       final watch = Stopwatch();
       for (var trial = 0; trial < trials; trial++) {
         live.sim.restore(snapshot);
+        final before = watch.elapsedMicroseconds;
         watch.start();
         for (var step = 0; step < k; step++) {
           _step(live);
         }
         watch.stop();
+        final took = watch.elapsedMicroseconds - before;
+        fastest.update(
+          k,
+          (int best) => took < best ? took : best,
+          ifAbsent: () => took,
+        );
       }
       results[k] = watch.elapsedMicroseconds / trials / 1000.0;
     }
@@ -104,6 +120,6 @@ void main() {
     );
 
     expect(results[8], isNotNull);
-    expect(results[10]!, greaterThanOrEqualTo(results[1]!));
+    expect(fastest[10]!, greaterThanOrEqualTo(fastest[1]!));
   });
 }

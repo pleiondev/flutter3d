@@ -65,27 +65,42 @@ void main() {
     }
     final snapshot = live.staged.sim.save();
 
-    // One warm-up restore + full run, outside the loop below, so the JIT has
-    // already seen every code path a measured trial takes — otherwise k=1's
-    // number would be paying for compilation the later k's would not.
-    live.staged.sim.restore(snapshot);
-    for (var i = 0; i < 10; i++) {
-      live.staged.sim.step(_dt);
-      live.input.endStep();
+    // Warm-up restores + full runs, outside the loop below, so the JIT has
+    // already compiled and optimised every code path a measured trial takes
+    // — otherwise k=1's number would be paying for compilation the later k's
+    // would not. Twenty of them: after one, the optimiser arrived mid-table.
+    for (var round = 0; round < 20; round++) {
+      live.staged.sim.restore(snapshot);
+      for (var i = 0; i < 10; i++) {
+        live.staged.sim.step(_dt);
+        live.input.endStep();
+      }
     }
 
     final results = <int, double>{};
+    // The fastest of each k's trials, in microseconds: what the
+    // structural check below compares. A mean takes in whatever else
+    // the machine did meanwhile; the forge's Linux runner, busy beside
+    // other suites, once measured ten steps faster than one that way.
+    final fastest = <int, int>{};
     for (var k = 1; k <= 10; k++) {
       const trials = 20;
       final watch = Stopwatch();
       for (var trial = 0; trial < trials; trial++) {
         live.staged.sim.restore(snapshot);
+        final before = watch.elapsedMicroseconds;
         watch.start();
         for (var step = 0; step < k; step++) {
           live.staged.sim.step(_dt);
           live.input.endStep();
         }
         watch.stop();
+        final took = watch.elapsedMicroseconds - before;
+        fastest.update(
+          k,
+          (int best) => took < best ? took : best,
+          ifAbsent: () => took,
+        );
       }
       results[k] = watch.elapsedMicroseconds / trials / 1000.0;
     }
@@ -104,6 +119,6 @@ void main() {
     // Structural check rather than a hard number: restoring once and running
     // more steps costs at least as much as running fewer, since a step never
     // runs backwards in time to give memory back.
-    expect(results[10]!, greaterThanOrEqualTo(results[1]!));
+    expect(fastest[10]!, greaterThanOrEqualTo(fastest[1]!));
   });
 }
