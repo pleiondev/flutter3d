@@ -35,6 +35,7 @@ export 'src/webgl_device.dart' show WebGlDevice;
 export 'src/webgl_frame_presenter.dart';
 export 'src/webgl_section_compiler.dart';
 export 'src/webgl_shaders.dart' show ShaderSources;
+export 'src/webgl_xr.dart';
 
 // The encoder, the bundle and transfer encoders, the shader library, the
 // handle types (`WebGl*`) and the capability gates (`webglGate*`,

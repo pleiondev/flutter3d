@@ -3,6 +3,10 @@
 - **A canvas per placement.** `WebGlFramePresenter` copies the frame onto
   a canvas of its own, so one device and one context show in any number
   of widgets, and the picture is kept out of Flutter's focus traversal.
+- **A frame for a browser's XR session.** `canvasShowing(frame)` blits a
+  frame onto the device's canvas and hands the canvas back, upright, for
+  `WebXrSession` in `flutter3d_app` to upload into its own XR-compatible
+  context.
 
 ## 1.0.0-rc.2
 

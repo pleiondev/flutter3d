@@ -30,6 +30,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
 import 'package:vector_math/vector_math.dart' show Vector3;
 
 import 'xr_anchor.dart';
+import 'xr_hit_test.dart';
 import 'xr_layers.dart';
 import 'xr_swapchain.dart';
 
@@ -89,6 +90,10 @@ final class XrCapability extends Capability {
   /// A curved layer around the viewer ([XrCylinderLayer]).
   static const XrCapability cylinderLayers = XrCapability._('cylinderLayers');
 
+  /// Rays cast against the room ([XrSession.hitTest]): where the floor, a
+  /// table or a wall the runtime has found is along a ray. Since rc.3.
+  static const XrCapability hitTest = XrCapability._('hitTest');
+
   /// Every value this version names, in declaration order. A later version
   /// appends; nothing is removed or renamed within a major.
   static const List<XrCapability> values = <XrCapability>[
@@ -106,6 +111,7 @@ final class XrCapability extends Capability {
     haptics,
     quadLayers,
     cylinderLayers,
+    hitTest,
   ];
 
   /// The value called [name], or null for a name this version does not
@@ -606,6 +612,17 @@ abstract base class XrSession {
   /// Plays [haptic] on a controller. Refused by default
   /// ([XrCapability.haptics]).
   void vibrate(XrHaptic haptic) => throw refusal(XrCapability.haptics);
+
+  /// Where the ray [request] states meets the room, nearest first: empty
+  /// when it meets nothing the runtime has found. Refused by default
+  /// ([XrCapability.hitTest]).
+  ///
+  /// **On the base, not on one runtime's session**, so a phone's AR of a
+  /// later minor (ARKit's raycast, ARCore's hit test) answers the same call
+  /// a WebXR page makes, and an application asks one question of all of
+  /// them. Since rc.3.
+  Future<List<XrHit>> hitTest(XrHitTestRequest request) =>
+      Future<List<XrHit>>.error(refusal(XrCapability.hitTest));
 
   /// The refusal of [capability] by this runtime.
   UnsupportedCapabilityException refusal(XrCapability capability) =>

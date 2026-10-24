@@ -10,6 +10,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart' show XrPoseSources;
 import 'package:vector_math/vector_math.dart' show Quaternion, Vector3;
 
 import 'xr_anchor.dart';
+import 'xr_hit_test.dart';
 import 'xr_session.dart';
 import 'xr_swapchain.dart';
 
@@ -34,11 +35,14 @@ final class FakeXrSession extends XrSession {
     this.startSeconds = 100.0,
     XrFrame Function(FakeXrSession session, int index)? frameAt,
     Map<String, XrAnchor>? anchorStore,
+    List<XrHit> Function(FakeXrSession session, XrHitTestRequest request)?
+    hitTest,
   }) : capabilities = Set<XrCapability>.unmodifiable(
          capabilities ?? XrCapability.values.toSet(),
        ),
        frameAt = frameAt ?? standardFrame,
-       anchorStore = anchorStore ?? <String, XrAnchor>{};
+       anchorStore = anchorStore ?? <String, XrAnchor>{},
+       hitsFor = hitTest ?? floorHits;
 
   @override
   String get runtimeName => 'fake XR runtime';
@@ -58,6 +62,15 @@ final class FakeXrSession extends XrSession {
   /// The anchors the runtime keeps, by id: hand the same map to the next
   /// session to restore them there.
   final Map<String, XrAnchor> anchorStore;
+
+  /// What a ray cast against the room meets ([hitTest]): the floor of the
+  /// session's space by default ([floorHits]).
+  final List<XrHit> Function(FakeXrSession session, XrHitTestRequest request)
+  hitsFor;
+
+  /// The last frame [waitFrame] handed out; null before the first.
+  XrFrame? get lastFrame => _lastFrame;
+  XrFrame? _lastFrame;
 
   XrSessionState _state = XrSessionState.idle;
   final StreamController<XrSessionState> _states =
@@ -108,7 +121,49 @@ final class FakeXrSession extends XrSession {
     if (!_state.draws) {
       throw StateError('the session is ${_state.name}: no frames to wait for');
     }
-    return frameAt(this, _next++);
+    return _lastFrame = frameAt(this, _next++);
+  }
+
+  @override
+  Future<List<XrHit>> hitTest(XrHitTestRequest request) async {
+    if (!capabilities.contains(XrCapability.hitTest)) {
+      throw refusal(XrCapability.hitTest);
+    }
+    return List<XrHit>.unmodifiable(hitsFor(this, request));
+  }
+
+  /// The default answer to [request]: where its ray meets the floor of the
+  /// session's space (y = 0), facing up, or nothing when it never does. A
+  /// ray in [XrSpace.viewer] starts from the head of the last frame handed
+  /// out ([lastFrame]; 1.6 m up, looking down −z, before the first).
+  static List<XrHit> floorHits(
+    FakeXrSession session,
+    XrHitTestRequest request,
+  ) {
+    final space = session.request?.space ?? XrSpace.localFloor;
+    var origin = request.origin;
+    var direction = request.direction;
+    if (request.space == XrSpace.viewer) {
+      final head =
+          session.lastFrame?.poses[XrPoseSources.head] ??
+          RigidPose(
+            position: Vector3(0.0, 1.6, 0.0),
+            orientation: Quaternion.identity(),
+          );
+      origin = head.orientation.rotated(origin)..add(head.position);
+      direction = head.orientation.rotated(direction);
+    }
+    if (direction.y >= 0 || origin.y <= 0) return const <XrHit>[];
+    final distance = -origin.y / direction.y;
+    final point = origin + direction * distance;
+    return <XrHit>[
+      XrHit(
+        pose: RigidPose(position: point, orientation: Quaternion.identity()),
+        space: space,
+        distance: distance,
+        planeId: 'floor',
+      ),
+    ];
   }
 
   @override

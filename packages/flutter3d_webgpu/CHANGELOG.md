@@ -21,6 +21,10 @@
   its own for the device in every placement, so one device shows in any
   number of widgets, and the picture is kept out of Flutter's focus
   traversal.
+- **A frame for a browser's XR session.** `canvasShowing(frame)` copies a
+  frame into a canvas the device keeps for XR and hands it back, for
+  `WebXrSession` in `flutter3d_app` to upload in the same task. An element,
+  so no WebGPU type is in the signature.
 
 ## 1.0.0-rc.2
 
