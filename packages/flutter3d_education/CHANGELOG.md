@@ -1,3 +1,13 @@
+## 1.0.0-rc.3
+
+- **A lesson asks its questions and remembers the answers.**
+  `CheckSession` holds the `check` questions of an experiment
+  (`forExperiment`) or a lesson level (`forLesson`) as one student answers
+  them: attempts spent, `CheckOutcome` per question, and every
+  `CheckAttempt` handed to a listener, carrying what a gradebook's
+  `CheckAnswer` takes. A question stepped away from and back to keeps its
+  spent attempts.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a lab's numbers carry their units.** A
