@@ -334,9 +334,86 @@ final class WgpuComputeDevice extends GraphicsDevice
     reason: 'the sidecar makes 2D RGBA8 textures only',
   );
 
-  /// Hears a loss wgpu reported since the last frame; see [lost].
+  /// Hears a loss wgpu reported since the last frame, and a refusal; see
+  /// [lost] and [errors].
   @override
-  void beginFrame() => _hearLoss();
+  void beginFrame() {
+    _hearLoss();
+    _hearError();
+  }
+
+  /// The same as [beginFrame], at the frame's end — since 1.0.0-rc.3: a
+  /// refusal wgpu kept during the frame is reported here rather than at the
+  /// start of the next one.
+  @override
+  void endFrame() {
+    _hearLoss();
+    _hearError();
+  }
+
+  // ----------------------------------------------------------------- errors
+
+  final StreamController<DeviceError> _errors =
+      StreamController<DeviceError>.broadcast();
+
+  /// What wgpu refused outside the sidecar's own scopes — since
+  /// 1.0.0-rc.3: the error its uncaptured callback kept, as one
+  /// [DeviceErrorKind.validation] (the sidecar keeps the words, not the
+  /// type), heard at [beginFrame], [endFrame] and around an error scope.
+  /// A call the sidecar scopes itself (a kernel that does not compile, a
+  /// submit wgpu refuses) still throws from the call.
+  @override
+  Stream<DeviceError> get errors => _errors.stream;
+
+  final List<({DeviceErrorFilter filter, List<DeviceError> caught})> _scopes =
+      <({DeviceErrorFilter filter, List<DeviceError> caught})>[];
+
+  /// Opens a scope over what wgpu keeps — since 1.0.0-rc.3. What it kept
+  /// before the scope opened is heard first, so it is not counted against
+  /// the calls inside.
+  @override
+  void pushErrorScope(DeviceErrorFilter filter) {
+    _hearError();
+    _scopes.add((filter: filter, caught: <DeviceError>[]));
+  }
+
+  /// What the scope caught: the error wgpu kept since it opened, when the
+  /// scope's filter admits a validation error. wgpu calls its uncaptured
+  /// callback inside the call that failed, so the error is there by the
+  /// time the call returns. Not caught here, it goes to the scope outside,
+  /// or to [errors].
+  @override
+  Future<List<DeviceError>> popErrorScope() async {
+    if (_scopes.isEmpty) {
+      throw StateError('popErrorScope without an open pushErrorScope');
+    }
+    _hearError();
+    return List<DeviceError>.unmodifiable(_scopes.removeLast().caught);
+  }
+
+  /// Takes the error wgpu kept, if any, and hands it to the innermost scope
+  /// that admits it, or to [errors].
+  void _hearError() {
+    if (_gpu == nullptr) return;
+    final message = _takeError();
+    if (message.isEmpty) return;
+    final error = DeviceError(
+      kind: DeviceErrorKind.validation,
+      operation: 'a call outside the sidecar\'s scopes',
+      message: message,
+      exception: refuseResource(
+        'a call outside the sidecar\'s scopes',
+        message,
+      ),
+    );
+    for (final scope in _scopes.reversed) {
+      if (scope.filter.admits(error.kind)) {
+        scope.caught.add(error);
+        return;
+      }
+    }
+    if (!_errors.isClosed) _errors.add(error);
+  }
 
   @override
   void onFrameComplete(void Function() whenDone) => whenDone();
@@ -949,6 +1026,7 @@ final class WgpuComputeDevice extends GraphicsDevice
     _buffers.clear();
     w.f3d_wgpu_close(_gpu);
     _gpu = nullptr;
+    unawaited(_errors.close());
     _lost.add(
       const DeviceLoss(
         reason: DeviceLossReason.destroyed,
