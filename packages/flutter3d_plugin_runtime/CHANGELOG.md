@@ -8,6 +8,14 @@
   `conflicts`, `requires`, `permissionReasons`) and `nativeApis`; the
   manifest's `requires` names the device and stays apart from the
   document's own, which names sections.
+- **A Wasm module can say what it was linked against.** `wasmAbiHash`
+  hashes a module's imports with their signatures in the host's
+  vocabulary, its kind and its entry export; `withWasmAbiHash` stamps the
+  hash into a custom section, `f3d.abi_hash`, and `WasmModule.decode`
+  refuses a module whose stamp this engine does not reproduce, naming
+  both hashes and the imports. `WasmModule.abiHash` and `declaredAbiHash`
+  read the two. A module without the section loads as it did, and an
+  import a minor adds changes no existing module's hash.
 
 ## 1.0.0-rc.2
 

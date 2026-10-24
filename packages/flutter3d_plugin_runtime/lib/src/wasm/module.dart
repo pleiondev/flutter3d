@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../sha256.dart';
 import 'abi.dart';
 
 // The instructions a compiled body is made of. Most keep the opcode Wasm
@@ -271,6 +272,76 @@ Map<String, String> get wasmSignatures {
   };
 }
 
+/// The custom section a toolchain writes the module's ABI hash into —
+/// since 1.0.0-rc.3: 64 lowercase hexadecimal digits, the [wasmAbiHash] of
+/// the module's own imports as the engine it was built against wrote them.
+const String wasmAbiHashSection = 'f3d.abi_hash';
+
+/// The hash of the host's side of [imports] for a module of [kind], as 64
+/// lowercase hexadecimal digits — since 1.0.0-rc.3.
+///
+/// **What a module was linked against, in one number.** The SHA-256 of a
+/// versioned text listing the kind, the signature of the export the host
+/// calls it through, and each import's name and signature in the host's
+/// vocabulary ([wasmSignatures]), sorted, once each; a name the host does
+/// not offer is listed as `?`. Two engines give the same hash for the same
+/// imports exactly when they would link them the same way, so a toolchain
+/// writes it into the module ([withWasmAbiHash]) and [WasmModule.decode]
+/// refuses a module whose hash this engine does not reproduce, naming both.
+/// The imports a module leaves out never enter it: a minor that adds an
+/// import changes no existing module's hash.
+String wasmAbiHash(
+  Iterable<String> imports, {
+  WasmModuleKind kind = WasmModuleKind.step,
+}) {
+  final signatures = wasmSignatures;
+  final names = imports.toSet().toList()..sort();
+  final text = StringBuffer()
+    ..writeln('f3d-wasm-abi-hash 1')
+    ..writeln('kind ${kind.name}')
+    ..writeln('entry ${kind.entry}=${signatures[kind.entry] ?? '?'}');
+  for (final name in names) {
+    text.writeln('import f3d.$name=${signatures[name] ?? '?'}');
+  }
+  return sha256Hex(utf8.encode(text.toString()));
+}
+
+/// [module] with a [wasmAbiHashSection] custom section appended, holding
+/// the [wasmAbiHash] of its imports on this engine — since 1.0.0-rc.3: what
+/// a plugin's build calls on a module it packs. [module] is decoded as a
+/// module of [kind] first, so a module this engine refuses is never
+/// stamped; one that already carries the section is refused, rather than
+/// carry two.
+Uint8List withWasmAbiHash(
+  Uint8List module, {
+  WasmModuleKind kind = WasmModuleKind.step,
+}) {
+  final decoded = WasmModule.decode(module, kind: kind);
+  if (decoded.declaredAbiHash != null) {
+    throw const WasmException(
+      'the module already carries an f3d.abi_hash section',
+    );
+  }
+  List<int> u32(int value) {
+    final out = <int>[];
+    var v = value;
+    do {
+      final byte = v & 0x7F;
+      v >>= 7;
+      out.add(v == 0 ? byte : byte | 0x80);
+    } while (v != 0);
+    return out;
+  }
+
+  final name = utf8.encode(wasmAbiHashSection);
+  final body = <int>[
+    ...u32(name.length),
+    ...name,
+    ...ascii.encode(decoded.abiHash),
+  ];
+  return Uint8List.fromList(<int>[...module, 0, ...u32(body.length), ...body]);
+}
+
 /// One function body, validated and flattened into jumps.
 ///
 /// [ops] holds an instruction per slot; [a] and [b] its immediates. A branch
@@ -385,7 +456,17 @@ final class WasmModule {
     required this.memoryExport,
     required this.start,
     required this._data,
+    required this.declaredAbiHash,
   });
+
+  /// What the module's [wasmAbiHashSection] says, or null for a module
+  /// without one — since 1.0.0-rc.3. [decode] has already refused a module
+  /// whose section disagrees with [abiHash].
+  final String? declaredAbiHash;
+
+  /// The [wasmAbiHash] of the module's imports on this engine: what a
+  /// toolchain writes into its [wasmAbiHashSection] — since 1.0.0-rc.3.
+  String get abiHash => wasmAbiHash(importNames, kind: kind);
 
   /// The bytes it was decoded from, for a runtime that compiles them itself.
   final Uint8List bytes;
@@ -588,6 +669,38 @@ final class _Decoder {
   int? _start;
   final List<DataSegment> _data = <DataSegment>[];
   _Reader? _code;
+  String? _abiHash;
+
+  /// A custom section: skipped, unless it is the module's ABI hash.
+  void _customSection(_Reader r) {
+    if (r.name() != wasmAbiHashSection) return;
+    if (_abiHash != null) _refuse('the module has two f3d.abi_hash sections');
+    final raw = r.take(r.end - r.position);
+    final text = raw.length == 64 ? ascii.decode(raw, allowInvalid: true) : '';
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(text)) {
+      _refuse(
+        'the f3d.abi_hash section holds ${raw.length} bytes that are not '
+        '64 lowercase hexadecimal digits',
+      );
+    }
+    _abiHash = text;
+  }
+
+  /// Refuses a module whose ABI hash this engine does not reproduce.
+  void _checkAbiHash() {
+    final declared = _abiHash;
+    if (declared == null) return;
+    final here = wasmAbiHash(_importNames, kind: kind);
+    if (declared != here) {
+      _refuse(
+        'the module\'s f3d.abi_hash says it was linked against imports '
+        'hashing to ${declared.substring(0, 12)}…, and this engine\'s '
+        'hash of the same imports (${_importNames.isEmpty ? 'none' : _importNames.map((n) => 'f3d.$n').join(', ')}) '
+        'is ${here.substring(0, 12)}…: the toolchain built it against an '
+        'engine that links them differently. Rebuild it against this one',
+      );
+    }
+  }
 
   /// Reads one value type, refusing every one this module's kind does not
   /// compute in, with the reason.
@@ -639,7 +752,8 @@ final class _Decoder {
       if (id != 0 && !seen.add(id)) _refuse('section $id appears twice');
       switch (id) {
         case 0:
-          break; // custom: names, producers — nothing the engine reads
+          // Names, producers: nothing the engine reads, but the ABI hash.
+          _customSection(body);
         case 1:
           _typeSection(body);
         case 2:
@@ -668,7 +782,6 @@ final class _Decoder {
           _code = body;
         case 11:
           _dataSection(body);
-        // ignore: no-equal-switch-case, each skipped section keeps its own reason.
         case 12:
           break; // the data count, which only bulk memory needs
         default:
@@ -677,6 +790,7 @@ final class _Decoder {
     }
     final functions = _codeSection();
     _checkExports();
+    _checkAbiHash();
     final start = _start;
     if (start != null &&
         _functionTypes[start] != const FunctionType.i32(0, 0)) {
@@ -700,6 +814,7 @@ final class _Decoder {
       memoryExport: _memoryExport,
       start: start,
       data: List<DataSegment>.unmodifiable(_data),
+      declaredAbiHash: _abiHash,
     );
   }
 
