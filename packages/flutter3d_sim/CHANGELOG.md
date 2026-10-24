@@ -28,6 +28,12 @@
   the foot of an authored link carried to its far end. A route takes one
   whatever the body's reach; a mesh baked without one keeps its digest,
   and `rebake` places them again.
+- **A building read from a glb routes on the engine's mesh.**
+  `NavMesh.bake(triangles:)` and `rebake(triangles:)` take `NavTriangles`
+  beside the brushes: float32 positions in the level's frame and indices,
+  a face a floor when it faces up by its winding and is no steeper than
+  the slope, every other face solid. A bake without triangles keeps its
+  digest.
 
 ## 1.0.0-rc.2
 

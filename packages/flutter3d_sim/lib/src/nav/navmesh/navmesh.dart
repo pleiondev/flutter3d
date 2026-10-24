@@ -30,6 +30,7 @@ import '../jump_links.dart';
 import 'contours.dart';
 import 'distance_field.dart';
 import 'mesh_links.dart';
+import 'nav_triangles.dart';
 import 'navmesh_config.dart';
 import 'off_mesh_links.dart';
 import 'open_field.dart';
@@ -571,6 +572,10 @@ final class NavMesh {
   /// `NavLinkDef` — placed on the polygons under their ends after the jumps;
   /// those that find none are in [unplacedLinks].
   ///
+  /// [triangles] are baked beside the brushes: a building read from a glb,
+  /// placed in the level by the application, routes on this mesh rather than
+  /// on a graph of the application's own. See `NavTriangles`.
+  ///
   /// **From brushes, not from the collision world**, for `NavGrid`'s reason:
   /// the collision world has doors in it, and a mesh baked with a door closed
   /// is a mesh with a wall where the door is.
@@ -584,9 +589,16 @@ final class NavMesh {
     double maxFall = 2.0,
     NavLattice? lattice,
     Iterable<NavLinkDef> offMeshLinks = const <NavLinkDef>[],
+    NavTriangles? triangles,
   }) {
     final grid =
-        lattice ?? NavLattice.of(brushes, settings: settings, ground: ground);
+        lattice ??
+        NavLattice.of(
+          brushes,
+          settings: settings,
+          ground: ground,
+          triangles: triangles,
+        );
     final tiles = _tileCounts(settings, grid);
     final all = NavWindow(x0: 0, z0: 0, x1: tiles.across, z1: tiles.down);
     final baked = _bakeWindow(
@@ -599,6 +611,7 @@ final class NavMesh {
       window: NavWindow(x0: 0, z0: 0, x1: grid.columns, z1: grid.rows),
       regionTiles: all,
       contourTiles: all,
+      triangles: triangles,
     );
     final floors = _standingFloors(baked.open);
     final walked = _assemble(
@@ -656,7 +669,8 @@ final class NavMesh {
   /// This mesh with the part of it over the world rectangle from
   /// `(minX, minZ)` to `(maxX, maxZ)` baked again from [brushes] and
   /// [ground] — the whole level as it now is, and the same [areaOf] and
-  /// [groundArea] it was baked with.
+  /// [groundArea] it was baked with — and its [triangles], when it was
+  /// baked with some.
   ///
   /// **The same mesh as baking the changed level whole**, on this mesh's
   /// lattice, digest for digest: a tile's regions are its own, so the tiles
@@ -681,6 +695,7 @@ final class NavMesh {
     required double minZ,
     required double maxX,
     required double maxZ,
+    NavTriangles? triangles,
   }) {
     final size = settings.tileSize;
     if (size <= 0) {
@@ -742,6 +757,7 @@ final class NavMesh {
       ),
       regionTiles: regioned,
       contourTiles: outlined,
+      triangles: triangles,
     );
 
     final contours = List<List<Contour>>.of(_tileContours);
@@ -830,6 +846,7 @@ final class NavMesh {
     required NavWindow window,
     required NavWindow regionTiles,
     required NavWindow contourTiles,
+    NavTriangles? triangles,
   }) {
     final solid =
         SpanField.rasterise(
@@ -840,6 +857,7 @@ final class NavMesh {
             groundArea: groundArea,
             lattice: lattice,
             window: window,
+            triangles: triangles,
           )
           ..filterLowHangingObstacles(settings.walkableClimb)
           ..filterLowHeight(settings.walkableHeight);
