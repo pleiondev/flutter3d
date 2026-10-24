@@ -28,7 +28,7 @@ import 'convert.dart';
 ///
 /// [report] hears why a specific image was left as it arrived — every
 /// refusal here is a real, named gap (an odd size, an alpha channel `etc2`
-/// cannot carry yet), never a silent skip.
+/// and `astc` cannot carry yet), never a silent skip.
 Future<ModelDocument> encodeDocumentTextures(
   ModelDocument document,
   TextureFamily family, {
@@ -114,6 +114,18 @@ EncodedImage _encodeOne(
       }
       vkFormat = VkFormat.etc2R8g8b8UNormBlock;
       encode = encodeEtc2Rgb8;
+    case TextureFamily.astc:
+      // The encoder writes LDR RGB direct blocks, which carry no alpha: a
+      // cut-out would come back solid, so it is refused the way ETC2's is.
+      if (hasAlpha) {
+        report?.call(
+          '$label: has alpha, and ASTC with alpha is not encoded yet — '
+          'left as it arrived',
+        );
+        return image;
+      }
+      vkFormat = VkFormat.astc4x4UNormBlock;
+      encode = encodeAstc4x4;
     default:
       // Unreachable: `none`/`auto` return before this function is called.
       return image;

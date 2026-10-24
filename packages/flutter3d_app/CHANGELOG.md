@@ -17,6 +17,19 @@
   frame is shown by copy (`WgpuFrame`, read back and decoded each build),
   which needs no runner code. The engine's lit frame through it matches
   the software rasteriser's at the pixel checked.
+- **The device says how hot it is.** `DeviceReadings.instance.read()`
+  answers a `DeviceReading`: the `ThermalState` (nominal, fair, serious,
+  critical) on iOS, macOS and Android 11+, Android 12's ADPF `headroom`
+  forecast ten seconds ahead, Low Power Mode on iOS and macOS, and
+  `thermalPressure`, one number on the headroom's scale for a quality
+  policy on every platform. Read through `dart:ffi` from what the process
+  already loads, at most once a second; the web, Windows and Linux answer
+  `DeviceReading.unknown`. `ScriptedDeviceReadings` is a test's.
+- **A view can slow down while the device saves its battery.**
+  `ViewSettings(lowPowerFrameRateCap:)` holds the view to that many frames
+  a second, in whole refreshes, while Low Power Mode is on; the lower of it
+  and `frameRateCap` wins. Off by default: a view that names no low-power
+  cap never reads the device.
 - **A `Model3D` animates without the game layer.** `time:` is a playhead
   a scrubber sets by rebuilding. `animationGraph:` plays the state
   machine the file keeps (or `animationMachine:` one given), with its

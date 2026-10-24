@@ -61,6 +61,19 @@ final class ScriptedGamepad extends GamepadPlatform {
     _connections.add(PadConnection.disconnected);
   }
 
+  /// Every rumble asked of a plugged-in pad, oldest first: what a test
+  /// reads to see that a crash shook the controller.
+  final List<PadRumbleContext> rumbles = <PadRumbleContext>[];
+
+  /// Takes the rumble of a slot holding a pad, and answers false for an
+  /// empty one, as a backend does for a pad that is not there.
+  @override
+  Future<bool> rumble(PadRumbleContext context) async {
+    if (_slots[context.index] == null) return false;
+    rumbles.add(context);
+    return true;
+  }
+
   @override
   void read(PadSnapshot out) => readPad(PadReadContext(index: 0, out: out));
 

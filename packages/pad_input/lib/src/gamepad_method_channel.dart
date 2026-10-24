@@ -42,6 +42,22 @@ final class MethodChannelGamepad extends GamepadPlatform {
     'dev.flutter3d/gamepad/events',
   );
 
+  /// The channel `dev.flutter3d/gamepad/rumble` a rumble is asked over:
+  /// `rumble` with the `slot`, the Android `device`, the `strong` and `weak`
+  /// strengths and the `millis` to run, answered true when a motor took it.
+  @visibleForTesting
+  final MethodChannel rumbleChannel = const MethodChannel(
+    'dev.flutter3d/gamepad/rumble',
+  );
+
+  /// Platforms whose native side runs a pad's motors. Windows and Linux
+  /// read pads and run no motors yet, and are not asked.
+  static const Set<TargetPlatform> _rumbles = <TargetPlatform>{
+    TargetPlatform.android,
+    TargetPlatform.macOS,
+    TargetPlatform.iOS,
+  };
+
   /// Platforms with a native implementation.
   ///
   /// A **whitelist**, never try-and-see: subscribing where nothing is listening
@@ -100,6 +116,37 @@ final class MethodChannelGamepad extends GamepadPlatform {
     final out = context.out;
     _ensureListening();
     slots.fill(index, out);
+  }
+
+  /// Asks the native side to run the slot's motors.
+  ///
+  /// On Android the slots are Dart's, so the request names the device the
+  /// slot holds and an empty slot is not asked at all; on Apple's platforms
+  /// the native side numbers the slots and the slot is enough. A platform
+  /// without the handler, or one that refuses, answers false.
+  @override
+  Future<bool> rumble(PadRumbleContext context) async {
+    if (!isSupported || !_rumbles.contains(defaultTargetPlatform)) {
+      return false;
+    }
+    final pads = slots;
+    final device = pads is AndroidPads ? pads.deviceOf(context.index) : null;
+    if (pads is AndroidPads && device == null) return false;
+    final rumble = context.rumble;
+    try {
+      return await rumbleChannel.invokeMethod<bool>('rumble', <String, Object?>{
+            'slot': context.index,
+            'device': device,
+            'strong': rumble.strong,
+            'weak': rumble.weak,
+            'millis': rumble.isStop ? 0 : rumble.duration.inMilliseconds,
+          }) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
   }
 
   @override

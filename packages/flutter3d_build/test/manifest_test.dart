@@ -112,7 +112,7 @@ rules:
         () => AssetBuildManifest.parse('''
 rules:
   - glob: "*.glb"
-    textures: astc
+    textures: pvrtc
 '''),
         throwsA(
           isA<ManifestFormatException>()

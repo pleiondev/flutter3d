@@ -10,6 +10,12 @@
   as DOT or Mermaid. `checkPipeline`, `diffPipelines`, `drawPipelineGraph`
   and `standardPipeline` are the same from `cli.dart`, and
   `dart run flutter3d_build:pipeline` the alias.
+- **ASTC is a texture family.** `TextureFamily.astc` (`--textures astc`,
+  `textures: astc` in a manifest or a hook's define) writes ASTC 4×4 KTX2
+  with its mip chain for an opaque image, and leaves an image with alpha
+  as it arrived with a line saying why, as `etc2` does. A build hook still
+  picks ETC2 for a phone on its own; ASTC is the choice of a project that
+  knows its devices sample it.
 - **`doctor` and `plugin.report` show a plugin's manifest.** Its backends
   by `BackendId`, the native APIs it names, what it requires of the
   device, its dependencies, optional ones and conflicts, and each
