@@ -397,6 +397,9 @@ base class Flutter3dGameLocalizations {
 
   /// The speedometer's unit.
   String get kilometersPerHour => 'km/h';
+
+  /// What an actor's health bar is called to a screen reader.
+  String get health => 'Health';
 }
 
 final Map<int, String> _englishKeys = <int, String>{
@@ -633,6 +636,9 @@ final class _Russian extends Flutter3dGameLocalizations {
 
   @override
   String get kilometersPerHour => 'км/ч';
+
+  @override
+  String get health => 'Здоровье';
 }
 
 final class _Delegate

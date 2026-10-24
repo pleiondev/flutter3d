@@ -1,3 +1,12 @@
+## 1.0.0-rc.3
+
+- **A health bar follows its actor and hides behind a wall.** `ActorHud`
+  stands a widget over a node or a `WorldPosition` in a `Scene3D`, lifted
+  above it, kept at the edge of the view while the actor is off it and
+  hidden while a surface is in the way: the game's skin over `Anchored3D`,
+  which does the anchoring. `ActorHealthBar` is one, told to a screen
+  reader as "Health" and a percentage (`Flutter3dGameLocalizations.health`).
+
 ## 1.0.0-rc.2
 
 - **Breaking: one concept has one spelling.** A field of view is
