@@ -306,6 +306,44 @@ void main() {
     });
   });
 
+  group('an area light', () {
+    /// The lamp scene lit by a two-metre panel facing the floor instead.
+    Future<Uint8List> panelFrame({
+      bool castsShadow = true,
+      LightShadow? shadow,
+    }) async {
+      final device = _device();
+      final renderer = Renderer.create(device: device);
+      final it = _lampScene(device);
+      it.lamp
+        ..type = LightType.area
+        ..width = 2.0
+        ..height = 2.0
+        ..castsShadow = castsShadow
+        ..shadow = shadow
+        ..setLocalForward(Vector3(0.0, -1.0, 0.0));
+      return _draw(device, renderer, it.scene, camera: _steep);
+    }
+
+    test('casts a shadow when asked, and only then', () async {
+      // Mutation: leave `LightType.area` out of `_collectShadowCandidates`,
+      // as it was, and the panel lights straight through the box.
+      expect(LightNode(type: LightType.area).castsShadow, isFalse);
+      final lit = await panelFrame(castsShadow: false);
+      final dark = _darkened(lit, await panelFrame());
+      expect(dark.length, greaterThan(40), reason: 'the panel casts nothing');
+    });
+
+    test('its size softens its shadow with nothing set', () async {
+      // A softness of nought is the fixed kernel a point lamp has; left
+      // null, the panel's own size runs the blocker search. Mutation: drop
+      // the area branch of `_shadowRadiusOf` and the two are one picture.
+      final sized = await panelFrame();
+      final pinned = await panelFrame(shadow: const LightShadow(softness: 0.0));
+      expect(sized, isNot(pinned));
+    });
+  });
+
   test('LightShadow compares by value', () {
     expect(
       const LightShadow(bias: 0.1, resolution: 256),

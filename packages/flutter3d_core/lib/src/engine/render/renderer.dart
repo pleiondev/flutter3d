@@ -4016,7 +4016,10 @@ final class Renderer with RenderServices {
 
     for (final light in scene.lights) {
       final spot = light.type.base == LightType.spot;
-      if (light.type.base != LightType.point && !spot) continue;
+      // A rectangle casts through a cube row from its centre, as a point
+      // light does, softened by its own size (`_shadowRadiusOf`).
+      final area = light.type.base == LightType.area;
+      if (light.type.base != LightType.point && !spot && !area) continue;
       if (!light.castsShadow) continue;
       if (!light.isVisibleInHierarchy || light.intensity <= 0.0) continue;
 

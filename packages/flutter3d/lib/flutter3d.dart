@@ -289,6 +289,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         LightGroup,
         LightNode,
         LightPackContext,
+        LightShadow,
         LightShaftSettings,
         LightTypeHook,
         LightTypes,

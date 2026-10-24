@@ -142,8 +142,9 @@ extension _LightList on Renderer {
   /// shape as [_writeShadowSlots] gives it, one for a spot's single tile. A
   /// draw learns its lights' rows from its own slot table; the air has no
   /// draw, only the cell's list of rows, so the row carries it. A rectangle's
-  /// row keeps them, because its cone texel holds an edge, and it is never
-  /// given an atlas row.
+  /// row keeps them, because its cone texel holds an edge: a rectangle that
+  /// holds an atlas row shadows the surfaces its draws light, through their
+  /// slot tables, and lights the air unshadowed.
   void _writeShadowRow(LightNode light, Float32List rows, int at) {
     if (light.type.base == LightType.area) return;
     final row = _shadowRowOf[light];
