@@ -953,7 +953,7 @@ class _RaceScreenState extends State<_RaceScreen>
     try {
       speakers = await openSpeakers(
         // The game's own sounds and the water's and the fires'.
-        bank: SoundBank(<SoundDef>[...Sounds.all, ...ElementSounds.all]),
+        bank: SoundBank(<SoundDef>[...Sounds.all, ...trackCues.all]),
         mixer: _audio.mixer,
         maxVoices: 32,
       );
