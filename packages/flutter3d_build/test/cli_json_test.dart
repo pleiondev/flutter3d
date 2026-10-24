@@ -27,6 +27,8 @@ void main() {
     expect(cliJsonBodies.keys.toSet(), <String>{
       'convert',
       'doctor',
+      // Its keys are held in doctor_vendor_test.dart, against a fake hub.
+      'doctor vendor',
       'plugins',
       'shaders',
     });

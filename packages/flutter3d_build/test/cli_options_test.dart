@@ -83,7 +83,10 @@ void main() {
     'decode-worker': <(String, String)>[
       ('decode_worker_command.dart', 'Future<int> runDecodeWorker('),
     ],
-    'doctor': <(String, String)>[('doctor.dart', 'int runDoctor(')],
+    'doctor': <(String, String)>[
+      ('doctor.dart', 'int runDoctor('),
+      ('doctor_vendor.dart', 'Future<int> runDoctorVendor('),
+    ],
     'help': <(String, String)>[],
   };
 

@@ -142,6 +142,10 @@ dependencies:
   # The foundation's value types and their crossings into `vector_math`.
   flutter3d_foundation: '>=1.0.0-rc.2 <1.1.0'
 
+  # The hub's client, for `doctor vendor`: the model fetched and its hash
+  # checked as every hub load is. Already beneath `flutter3d_core`.
+  flutter3d_hub: '>=1.0.0-rc.2 <1.1.0'
+
 dev_dependencies:
   test: ^1.25.0
   flutter_lints: ^6.0.0
