@@ -5,13 +5,15 @@
 /// render stages.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show StorageTextureAccess, TextureFormat;
 import 'package:flutter3d_shaders/kernel.dart'
     show ComputeKernel, KernelBindingKind, WorkgroupSize;
 
 import 'webgpu_bundle_section.dart'
-    show WebGpuBlock, WebGpuSampler, WebGpuTextureDimension;
+    show WebGpuBlock, WebGpuBlockMember, WebGpuSampler, WebGpuTextureDimension;
 
 /// A storage texture a compute stage declares: where it is bound, how the
 /// stage may touch it, and the one format the layout names.
@@ -86,7 +88,13 @@ final class WebGpuComputeStage {
     this.textures = const <WebGpuSampler>[],
     this.storageTextures = const <WebGpuStorageTextureBinding>[],
     this.loadedTextures = const <WebGpuLoadedTexture>[],
+    this.kernel,
   });
+
+  /// The kernel this stage was translated from; null for a stage the
+  /// generator wrote from GLSL. A kernel's uniform blocks are packed by its
+  /// own layout, integers and all ([webgpuBlockBytes]).
+  final ComputeKernel? kernel;
 
   /// The stage's WGSL source, as the translator wrote it.
   final String wgsl;
@@ -158,7 +166,24 @@ WebGpuComputeStage webgpuKernelStage(ComputeKernel kernel) {
             readOnly: !b.writable,
           ),
     ],
-    blocks: const <WebGpuBlock>[],
+    blocks: <WebGpuBlock>[
+      for (final b in wgsl.bindings)
+        if (b.block case final block?)
+          WebGpuBlock(
+            name: b.name,
+            group: 0,
+            binding: b.index,
+            sizeInBytes: block.sizeInBytes,
+            members: <WebGpuBlockMember>[
+              for (final m in block.members)
+                WebGpuBlockMember(
+                  name: m.name,
+                  offsetInBytes: m.offsetInBytes,
+                  sizeInBytes: m.components * 4,
+                ),
+            ],
+          ),
+    ],
     loadedTextures: <WebGpuLoadedTexture>[
       for (final b in wgsl.bindings)
         if (b.kind == KernelBindingKind.texture)
@@ -176,7 +201,42 @@ WebGpuComputeStage webgpuKernelStage(ComputeKernel kernel) {
           ),
     ],
     workgroupSize: wgsl.workgroupSize,
+    kernel: kernel,
   );
+}
+
+/// The bytes `ComputeEncoder.bindUniformBlock` writes for [block] of
+/// [stage] from [members]: a kernel's block by the kernel's own layout,
+/// an integer member's float taken as its value
+/// (`KernelUniformBlock.pack`), every other block float by float at its
+/// members' offsets.
+///
+/// Throws [StateError] naming a member a generated stage's block does not
+/// have, and [ArgumentError] for one a kernel's block does not have.
+ByteData webgpuBlockBytes(
+  WebGpuComputeStage stage,
+  WebGpuBlock block,
+  Map<String, Float32List> members,
+) {
+  if (stage.kernel?.binding(block.name)?.block case final layout?) {
+    return layout.pack(members);
+  }
+  final data = Float32List(block.sizeInBytes ~/ 4);
+  members.forEach((name, values) {
+    final member = block.members.where((m) => m.name == name);
+    if (member.isEmpty) {
+      throw StateError(
+        'uniform block "${block.name}" has no member "$name" in a compute '
+        'stage',
+      );
+    }
+    data.setRange(
+      member.first.offsetInBytes ~/ 4,
+      member.first.offsetInBytes ~/ 4 + values.length,
+      values,
+    );
+  });
+  return ByteData.sublistView(data);
 }
 
 /// A compute stage's module, beside what its pipeline layout is built from.

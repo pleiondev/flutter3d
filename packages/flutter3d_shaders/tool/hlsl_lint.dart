@@ -200,8 +200,10 @@ List<_Stage> _renderStages(ShaderSet shaders) {
   }
 }
 
-/// The compute manifest's stages, includes resolved, as
-/// `flutter3d_webgpu/tool/generate_compute_shaders.dart` reads them.
+/// The compute manifest's GLSL stages, includes resolved, as
+/// `flutter3d_webgpu/tool/generate_compute_shaders.dart` reads them. A
+/// stage of type `kernel` is written in the kernel language
+/// (`engineKernels`) and never passes through HLSL.
 List<_Stage> _computeStages() {
   final root = '${packageRoot('flutter3d_shaders')}/shaders';
   final manifest =
@@ -217,11 +219,12 @@ List<_Stage> _computeStages() {
   };
   return <_Stage>[
     for (final MapEntry(key: name, value: raw) in manifest.entries)
-      _Stage(
+      if ((raw! as Map<String, Object?>)['type'] != 'kernel')
+        _Stage(
         name,
         ShaderStageKind.compute,
         resolveIncludes(
-          sources[((raw! as Map<String, Object?>)['file']! as String)
+          sources[((raw as Map<String, Object?>)['file']! as String)
               .replaceFirst('shaders/', '')]!,
           sources,
           from: name,
