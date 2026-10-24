@@ -31,6 +31,11 @@ dependencies:
   flutter3d_stereo:
     path: ../../packages/flutter3d_stereo
 
+  # The relay's observer path: watching a laboratory that runs elsewhere
+  # (`lib/src/lesson_observer.dart`).
+  flutter3d_net:
+    path: ../../packages/flutter3d_net
+
   flutter_bloc: ^9.1.1
 
 dev_dependencies:

@@ -16,6 +16,13 @@
 /// pipeline the dungeon's terminal (`wg-02`) already proved. It does not
 /// draw an `edu_clip_plane` and does not read `bindings`/`edu_data_source`:
 /// each is a separate, later step.
+///
+/// **Beside a laboratory run elsewhere**, with
+/// `--dart-define=observe=wss://relay.example/?code=K7Q2&owner=…`, it joins
+/// that party on the relay's observer path and shows over the lesson what
+/// the laboratory's probes read, as the laboratory publishes them. It draws
+/// the readings, not the laboratory's bodies: a published pose names an
+/// entity of the laboratory's world, not a node of the lesson's level.
 library;
 
 import 'dart:async';
@@ -27,13 +34,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_education/lesson.dart';
+import 'package:flutter3d_net/flutter3d_net.dart' show PeerWire, observeParty;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter3d_stereo/flutter3d_stereo.dart' show LessonPlayer;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'src/lesson_loading_screen.dart';
+import 'src/lesson_observer.dart';
 import 'src/lesson_theme.dart';
 import 'src/lesson_view.dart';
+import 'src/observed_readings.dart';
 
 /// The lesson this build opens, as a bundled asset path.
 ///
@@ -48,20 +58,38 @@ const String kLevel = String.fromEnvironment(
   defaultValue: 'assets/levels/tour.json',
 );
 
+/// The laboratory this build watches beside the lesson, if any: a relay
+/// with the party's code and the owner's token as its query,
+/// `wss://relay.example/?code=K7Q2&owner=…` ([ObservedLab.parse]). Empty,
+/// the default, watches nothing.
+const String kObserve = String.fromEnvironment('observe');
+
 void main() => runApp(const LessonViewerApp());
 
 /// The viewer as an application: [LessonScreen] in a bare [MaterialApp].
 class LessonViewerApp extends StatelessWidget {
-  /// The viewer on [kLevel].
+  /// The viewer on [kLevel], watching [kObserve] when it names a laboratory.
   const LessonViewerApp({super.key});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'A lesson',
     debugShowCheckedModeBanner: false,
-    home: const LessonScreen(),
+    home: LessonScreen(observe: watching(ObservedLab.parse(kObserve))),
   );
 }
+
+/// How the screen reaches [lab]: a seat on the relay's observer path, the
+/// laboratory's party's slot 0 feeding it. Null for no laboratory.
+Future<PeerWire> Function()? watching(ObservedLab? lab) => switch (lab) {
+  null => null,
+  final lab => () async => (await observeParty(
+    lab.relay,
+    lab.code,
+    owner: lab.owner,
+    simulation: LessonObserver.viewer,
+  )).wire,
+};
 
 /// `tour.json`'s own `view-caption` `widget_surface` — authored alongside the
 /// level's steps, never resolved by any registry until now: `_open` (below)
@@ -310,11 +338,20 @@ class LessonCubit extends Cubit<LessonState> {
 /// lesson [kLevel] loaded into it once it has, and the lesson's controls
 /// over it when it is ready.
 class LessonScreen extends StatefulWidget {
-  /// The screen, drawing with [device]; it reads the lesson to open itself.
-  const LessonScreen({super.key, this.device = const DeviceSettings()});
+  /// The screen, drawing with [device] and watching the laboratory
+  /// [observe] reaches; it reads the lesson to open itself.
+  const LessonScreen({
+    super.key,
+    this.device = const DeviceSettings(),
+    this.observe,
+  });
 
   /// The device the view draws with: its own by default, a test's in a test.
   final DeviceSettings device;
+
+  /// Reaches a laboratory running elsewhere, whose readings the screen
+  /// shows over the lesson ([LessonObserver]); null watches none.
+  final Future<PeerWire> Function()? observe;
 
   @override
   State<LessonScreen> createState() => _LessonScreenState();
@@ -376,8 +413,43 @@ class _LessonScreenState extends State<LessonScreen> {
   /// lesson's widget surfaces release their meshes and textures to that
   /// device, so `close` disposes them before it awaits anything — once a
   /// redraw still going through them has finished.
+  /// The laboratory the lesson watches, once reached.
+  LessonObserver? _observer;
+
+  /// Why the laboratory could not be reached, if it could not.
+  Object? _watchError;
+
+  /// Says again that the lesson watches, until the laboratory answers.
+  Timer? _joining;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.observe case final observe?) unawaited(_watch(observe));
+  }
+
+  Future<void> _watch(Future<PeerWire> Function() observe) async {
+    try {
+      final wire = await observe();
+      if (!mounted) return;
+      final observer = LessonObserver(wire);
+      _joining = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (observer.started) {
+          timer.cancel();
+        } else {
+          observer.join();
+        }
+      });
+      setState(() => _observer = observer);
+    } on Object catch (error) {
+      if (mounted) setState(() => _watchError = error);
+    }
+  }
+
   @override
   void dispose() {
+    _joining?.cancel();
+    _observer?.close();
     unawaited((_ticking ?? Future<void>.value()).whenComplete(_lesson.close));
     _viewFocus.dispose();
     _reduceMotion.dispose();
@@ -415,6 +487,19 @@ class _LessonScreenState extends State<LessonScreen> {
           },
           if (state is LessonLoading) _loading(),
           if (state case LessonFailed(:final error)) _didNotStart(error),
+          if (state is LessonReady &&
+              (_observer != null || _watchError != null))
+            Positioned(
+              top: 16.0,
+              right: 16.0,
+              child: switch (_observer) {
+                final observer? => ObservedReadings(shown: observer.shown),
+                null => Text(
+                  'The lab could not be reached: $_watchError',
+                  style: const TextStyle(color: LessonTheme.error),
+                ),
+              },
+            ),
         ],
       ),
     );
