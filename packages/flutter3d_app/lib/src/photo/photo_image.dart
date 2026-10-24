@@ -12,7 +12,9 @@ import 'package:flutter3d/flutter3d.dart';
 /// are gathered into one buffer and decoded once, so the CPU, WebGPU and
 /// Impeller devices all answer the same way, where a device's own frame
 /// image is Impeller's alone. The picture is finished and opaque, as a photo
-/// is, and drawn in tiles of [tileWidth] × [tileHeight] like any photo, so a
+/// is — or, with [alpha] [PhotoAlpha.keep], keeps the frame's alpha for a
+/// cut-out over whatever the image is drawn on (a premultiplied image, as
+/// `dart:ui` takes one) — and drawn in tiles of [tileWidth] × [tileHeight] like any photo, so a
 /// device whose targets are smaller than the still is told a smaller tile.
 ///
 /// **The renderer is held until this returns**, as `capturePhoto` says: a
@@ -32,6 +34,7 @@ Future<ui.Image> capturePhotoImage({
   LinearColor? clearColor,
   int tileWidth = 1024,
   int tileHeight = 1024,
+  PhotoAlpha alpha = PhotoAlpha.opaque,
 }) async {
   // `capturePhoto` refuses a size with no pixels; the buffer only has to
   // exist until it does.
@@ -46,6 +49,7 @@ Future<ui.Image> capturePhotoImage({
     clearColor: clearColor,
     tileWidth: tileWidth,
     tileHeight: tileHeight,
+    alpha: alpha,
     onRows: (rows) => pixels.setAll(rows.top * rows.width * 4, rows.bytes),
   );
   final decoded = Completer<ui.Image>();

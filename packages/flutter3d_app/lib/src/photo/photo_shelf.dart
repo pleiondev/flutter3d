@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
@@ -156,6 +157,12 @@ final class PhotoTaken {
 /// that fails part way abandons the file rather than leaving the first half
 /// of a picture in the player's Pictures folder, and the failure comes back
 /// as a [PhotoSaved] that says so.
+///
+/// **[alpha] [PhotoAlpha.keep] saves a cut-out**: the frame's alpha kept,
+/// the background transparent where nothing was drawn (with no
+/// [clearColor], the capture clears to transparent black). The PNG holds
+/// the colour unpremultiplied, as the format says a PNG does; the rows
+/// `capturePhoto` hands over are premultiplied and are divided here.
 Future<PhotoTaken> savePhoto({
   required Renderer renderer,
   required Scene scene,
@@ -170,6 +177,7 @@ Future<PhotoTaken> savePhoto({
   int tileWidth = 1024,
   int tileHeight = 1024,
   void Function(double progress)? onProgress,
+  PhotoAlpha alpha = PhotoAlpha.opaque,
 }) async {
   final saving = await shelf.open(name);
   try {
@@ -186,7 +194,11 @@ Future<PhotoTaken> savePhoto({
       tileWidth: tileWidth,
       tileHeight: tileHeight,
       onProgress: onProgress,
-      onRows: (rows) => png.addRows(rows.bytes, rows.count),
+      alpha: alpha,
+      onRows: (rows) {
+        if (identical(rows.alpha, PhotoAlpha.keep)) _unpremultiply(rows.bytes);
+        png.addRows(rows.bytes, rows.count);
+      },
     );
     png.close();
     return PhotoTaken(report: report, saved: await saving.close());
@@ -199,5 +211,17 @@ Future<PhotoTaken> savePhoto({
         message: 'The picture was not taken: $error',
       ),
     );
+  }
+}
+
+/// [rgba]'s colour divided by its alpha in place, as a PNG keeps it; a
+/// pixel with no alpha keeps no colour.
+void _unpremultiply(Uint8List rgba) {
+  for (var i = 0; i < rgba.length; i += 4) {
+    final a = rgba[i + 3];
+    if (a == 255) continue;
+    for (var c = i; c < i + 3; c++) {
+      rgba[c] = a == 0 ? 0 : math.min(255, (rgba[c] * 255 / a).round());
+    }
   }
 }

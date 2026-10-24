@@ -38,10 +38,12 @@ import 'surface/scene_surface.dart';
 /// where the number is.
 const bool fixedResolution = true;
 
-/// Whether a device shows in one widget only: true here, where a device is
-/// one canvas and a canvas one element of the page. `Flutter3dView` refuses
-/// a second live view on one device by it.
-const bool presentsInOneWidget = true;
+/// Whether a device shows in one widget only: false here too, since rc.3.
+/// A device's own canvas is one element of the page, but the WebGL2 and
+/// WebGPU presenters no longer show it: each owns a canvas of its own and
+/// copies the frame into it, so one device shows in every view that
+/// borrows it, and a page of them holds one context.
+const bool presentsInOneWidget = false;
 
 /// Whether this build may try WebGPU before settling for WebGL2.
 ///
