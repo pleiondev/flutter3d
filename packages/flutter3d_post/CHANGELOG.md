@@ -1,3 +1,20 @@
+## 1.0.0-rc.3
+
+- **New: a shockwave.** `ShockwaveAddon` in `distortion.dart`: a ring
+  spawned on the addon (`spawn(Shockwave(x:, y:))`) runs out across the
+  finished picture, bending it, with red read from further out than blue at
+  its crest. Up to four rings at once; with none in flight its step draws
+  nothing. Its stage is this package's own, `assets_src/post_shockwave.f3dmat`,
+  built through `RuntimeShaders` on the software rasteriser, WebGL2 and
+  WebGPU and compiled by the build for Impeller.
+- **New: colour vision as a step.** `ColorVisionAddon` in
+  `accessibility.dart` draws `ColorVision`'s matrix, a simulation or a
+  correction, over the finished picture after everything else, the
+  high-contrast look and the shockwave included, so it composes with a
+  grade in `LookSettings.lut` instead of taking its place. Its `compare`
+  line is the debug view: the left share of the picture as it came, beside
+  what someone missing a cone sees. Off until a vision is set.
+
 ## 1.0.0-rc.2
 
 - **Breaking: the sky and the outlines are steps in this package's

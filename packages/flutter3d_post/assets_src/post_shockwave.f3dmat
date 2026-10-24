@@ -1,0 +1,36 @@
+f3dmat 2
+fullscreen PostShockwave {
+  uniform vec4 wave0 = vec4(0.5, 0.5, 0.0, 0.0);
+  uniform vec4 wave1 = vec4(0.5, 0.5, 0.0, 0.0);
+  uniform vec4 wave2 = vec4(0.5, 0.5, 0.0, 0.0);
+  uniform vec4 wave3 = vec4(0.5, 0.5, 0.0, 0.0);
+  uniform float thickness = 0.08;
+  uniform float fringe = 0.0;
+  uniform float aspect = 1.0;
+  fragment {
+    let scale = vec2(aspect, 1.0);
+    let band = max(thickness, 0.0001);
+    let d0 = (uv - wave0.xy) * scale;
+    let r0 = max(length(d0), 0.0001);
+    let x0 = (r0 - wave0.z) / band;
+    let p0 = x0 * (1.0 - x0 * x0) * step(abs(x0), 1.0) * wave0.w;
+    let d1 = (uv - wave1.xy) * scale;
+    let r1 = max(length(d1), 0.0001);
+    let x1 = (r1 - wave1.z) / band;
+    let p1 = x1 * (1.0 - x1 * x1) * step(abs(x1), 1.0) * wave1.w;
+    let d2 = (uv - wave2.xy) * scale;
+    let r2 = max(length(d2), 0.0001);
+    let x2 = (r2 - wave2.z) / band;
+    let p2 = x2 * (1.0 - x2 * x2) * step(abs(x2), 1.0) * wave2.w;
+    let d3 = (uv - wave3.xy) * scale;
+    let r3 = max(length(d3), 0.0001);
+    let x3 = (r3 - wave3.z) / band;
+    let p3 = x3 * (1.0 - x3 * x3) * step(abs(x3), 1.0) * wave3.w;
+    let push = d0 / r0 * p0 + d1 / r1 * p1 + d2 / r2 * p2 + d3 / r3 * p3;
+    let offset = push / scale;
+    let middle = sample(scene, uv - offset);
+    let outer = sample(scene, uv - offset * (1.0 + fringe));
+    let inner = sample(scene, uv - offset * (1.0 - fringe));
+    return vec4(outer.r, middle.g, inner.b, middle.a);
+  }
+}
