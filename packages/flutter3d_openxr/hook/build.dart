@@ -41,8 +41,10 @@ void main(List<String> args) async {
       sources: const <String>['csrc/f3d_openxr.c'],
       includes: includes,
       std: 'c11',
+      // Android's libc carries the threads; it has no libpthread.
       flags: switch (os) {
-        OS.linux || OS.android => const <String>['-ldl', '-lpthread'],
+        OS.linux => const <String>['-ldl', '-lpthread'],
+        OS.android => const <String>['-ldl'],
         _ => const <String>[],
       },
     ).run(input: input, output: output, logger: logger);
