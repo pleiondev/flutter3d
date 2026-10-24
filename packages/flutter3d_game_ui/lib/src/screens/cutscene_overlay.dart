@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../access/flash_limit.dart';
+import '../l10n/game_strings.dart';
 import '../theme/game_ui_theme.dart';
 
 /// What a cutscene puts over the picture: the dark of its fade, the words of
@@ -20,7 +21,9 @@ import '../theme/game_ui_theme.dart';
 /// out, at any speed, is untouched.
 ///
 /// **The words sit on [GameUiTheme.panel]**, and so does the way out, so
-/// they read over a bright frame as over a dark one.
+/// they read over a bright frame as over a dark one. A subtitle that is a
+/// key of the [GameStrings] the overlay is under is shown in the app's
+/// language.
 final class CutsceneOverlay extends StatefulWidget {
   /// An overlay darkened by [fade], showing [subtitle] when there is one and
   /// [skipHint] always, calling [onSkip] when skipped.
@@ -99,7 +102,7 @@ class _CutsceneOverlayState extends State<CutsceneOverlay> {
                         vertical: 8,
                       ),
                       child: Text(
-                        said,
+                        GameStrings.textOf(context, said),
                         key: const ValueKey<String>('cutscene:subtitle'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: theme.text, fontSize: 22),

@@ -6,6 +6,9 @@
 /// * [Flutter3dGameLocalizations]: every default string a widget here would
 ///   otherwise have typed in English, with English and Russian shipped and
 ///   a delegate an app lists beside Flutter's own.
+/// * [GameStrings], [GameStringsScope] and [GameText]: the game's own words
+///   — keys in its levels, cues and labels — in the app's language, from a
+///   table a level keeps under `strings` or the game's own.
 /// * [Wcag] and [ContrastPair]: the numbers WCAG 2.2 at level AA asks of
 ///   these widgets, and the pairs of colours the theme holds to them over
 ///   any frame ([GameUiTheme.contrastPairs]).
@@ -15,5 +18,6 @@
 library;
 
 export 'src/l10n/game_localizations.dart';
+export 'src/l10n/game_strings.dart';
 export 'src/theme/contrast.dart';
 export 'src/theme/game_ui_theme.dart';
