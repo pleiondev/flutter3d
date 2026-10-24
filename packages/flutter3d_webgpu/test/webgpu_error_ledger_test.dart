@@ -192,4 +192,86 @@ void main() {
     expect(await ledger.debugDrain(), isNull);
     expect(ledger.inFlight, 0);
   });
+
+  test('a complaint alone names its subject; several name none', () {
+    // Mutation: drop `subject` from the frame's error, and a tool cannot
+    // tell which texture the browser refused.
+    final texture = Object();
+    final ledger = _ledger()
+      ..complain('createTexture', 'too big', subject: texture);
+    expect(ledger.takeFrame()?.subject, same(texture));
+    ledger
+      ..complain('createTexture', 'too big', subject: texture)
+      ..complain('createBuffer', 'too big', subject: Object());
+    expect(ledger.takeFrame()?.subject, isNull);
+  });
+
+  group('error scopes', () {
+    WebGpuErrorScopes scopes() => WebGpuErrorScopes(backend: 'WebGPU');
+
+    test('a guarded call files into the scope open when it was made', () async {
+      // Mutation: file every guarded verdict in the ledger, as before scopes,
+      // and a scope around `createTexture` answers nothing: the guard's own
+      // scope caught the browser's error first.
+      final open = scopes()..push(DeviceErrorFilter.validation);
+      final scope = open.catching(DeviceErrorKind.validation)!;
+      final verdict = Completer<void>();
+      final texture = Object();
+      scope.track(
+        verdict.future.then(
+          (_) => scope.file(open, 'createTexture', 'too big', subject: texture),
+        ),
+      );
+      final popped = open.pop(() async => null);
+      verdict.complete();
+      final caught = await popped;
+      expect(caught.single.operation, 'createTexture');
+      expect(caught.single.kind, DeviceErrorKind.validation);
+      expect(caught.single.subject, same(texture));
+      expect(open.depth, 0);
+    });
+
+    test('the browser\'s own verdict is the scope\'s, of its kind', () async {
+      final open = scopes()..push(DeviceErrorFilter.outOfMemory);
+      final caught = await open.pop(() async => 'no memory for the buffer');
+      expect(caught.single.kind, DeviceErrorKind.outOfMemory);
+      expect(caught.single.message, 'no memory for the buffer');
+    });
+
+    test('a guarded call skips a scope that does not catch validation', () {
+      final open = scopes()
+        ..push(DeviceErrorFilter.validation)
+        ..push(DeviceErrorFilter.outOfMemory);
+      expect(
+        open.catching(DeviceErrorKind.validation)?.filter,
+        DeviceErrorFilter.validation,
+      );
+      expect(scopes().catching(DeviceErrorKind.validation), isNull);
+    });
+
+    test('a pop with no scope open is a StateError, and asks nothing', () {
+      var asked = false;
+      expect(
+        scopes().pop(() async {
+          asked = true;
+          return null;
+        }),
+        throwsStateError,
+      );
+      expect(asked, isFalse);
+    });
+
+    test('the device pushes and pops the browser\'s scope with its own', () {
+      // Held by reading the source, as the ledger's wiring is: the device
+      // opens only in a browser with WebGPU.
+      final source = File('lib/src/webgpu_device.dart').readAsStringSync();
+      for (final wired in <String>[
+        '_gpuDevice.pushErrorScope(filter.name);',
+        '_scopes.pop(',
+        '_scopes.catching(DeviceErrorKind.validation)',
+      ]) {
+        expect(source, contains(wired), reason: wired);
+      }
+    });
+  });
 }

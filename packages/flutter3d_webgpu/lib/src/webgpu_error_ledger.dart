@@ -33,7 +33,11 @@ import 'dart:async';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show BackendId, ShaderCompileException, ShaderDiagnostic;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
-    show DeviceError, DeviceErrorKind, DeviceResourceException;
+    show
+        DeviceError,
+        DeviceErrorFilter,
+        DeviceErrorKind,
+        DeviceResourceException;
 
 /// The verdicts one `WebGpuDevice` is waiting for, and the complaints it has
 /// not yet handed over.
@@ -77,9 +81,11 @@ final class WebGpuErrorLedger {
     _inFlight.add(settled);
   }
 
-  /// Files what the browser said of [what].
-  void complain(String what, String message) =>
-      _hold(_Complaint(what, message));
+  /// Files what the browser said of [what]; [subject] is the handle the call
+  /// made, where it made one, and becomes `DeviceError.subject` when the
+  /// frame's error is this complaint alone.
+  void complain(String what, String message, {Object? subject}) =>
+      _hold(_Complaint(what, message, subject: subject));
 
   /// Files what the browser's compiler said of the WGSL of [shader]; [log]
   /// is where and what (`line 3, column 7: …`), and [diagnostic] the same as
@@ -146,9 +152,8 @@ final class WebGpuErrorLedger {
         ),
       );
     }
-    final reason = taken.length == 1 && dropped == 0
-        ? taken.first.message
-        : said;
+    final alone = taken.length == 1 && dropped == 0;
+    final reason = alone ? taken.first.message : said;
     return DeviceError(
       kind: DeviceErrorKind.validation,
       operation: taken.first.what,
@@ -158,6 +163,7 @@ final class WebGpuErrorLedger {
         backend: backend,
         reason: reason,
       ),
+      subject: alone ? taken.first.subject : null,
     );
   }
 
@@ -179,12 +185,129 @@ final class WebGpuErrorLedger {
 /// One thing the browser said: of [what], [message]; [shader] when it was
 /// the compiler, about that stage.
 final class _Complaint {
-  const _Complaint(this.what, this.message, {this.shader, this.diagnostic});
+  const _Complaint(
+    this.what,
+    this.message, {
+    this.shader,
+    this.diagnostic,
+    this.subject,
+  });
 
   final String what;
   final String message;
   final String? shader;
   final ShaderDiagnostic? diagnostic;
+  final Object? subject;
 
   String get said => '$what: $message';
+}
+
+/// The error scopes an application pushed on one `WebGpuDevice`, beside the
+/// browser's own — since 1.0.0-rc.3.
+///
+/// **Two kinds of call, one answer.** A call the device does not guard (a
+/// draw, a write) is caught by the browser's own scope, which the device
+/// pushes and pops with this; [pop] waits for that verdict. A call the
+/// device guards pushes a validation scope of its own inside the
+/// application's, and the browser hands the verdict to the innermost scope,
+/// the guard's: so a guarded call asks [catching] for the application's
+/// scope that was open when it was made, and files its verdict there rather
+/// than in the ledger. [pop] waits for those too, so a scope answers for
+/// every call made inside it, guarded or not.
+///
+/// Pure Dart, as the ledger is: the browser's half is a future the device
+/// hands in.
+final class WebGpuErrorScopes {
+  /// No scope open.
+  WebGpuErrorScopes({required this.backend});
+
+  /// Who refused, as the errors' exceptions say it.
+  final String backend;
+
+  final List<WebGpuErrorScope> _open = <WebGpuErrorScope>[];
+
+  /// How many scopes are open.
+  int get depth => _open.length;
+
+  /// Opens a scope for [filter]; the device pushes the browser's in the
+  /// same turn.
+  void push(DeviceErrorFilter filter) => _open.add(WebGpuErrorScope._(filter));
+
+  /// The innermost open scope that catches [kind], or null when none does —
+  /// where a guarded call made now files its verdict.
+  WebGpuErrorScope? catching(DeviceErrorKind kind) {
+    for (final scope in _open.reversed) {
+      if (scope.filter.admits(kind)) return scope;
+    }
+    return null;
+  }
+
+  /// Closes the innermost scope and answers what it caught: what the
+  /// guarded calls inside it filed, then the browser's own verdict, the
+  /// message of [browser] (null for none). Throws a [StateError] when no
+  /// scope is open, before the device pops the browser's.
+  Future<List<DeviceError>> pop(Future<String?> Function() browser) async {
+    if (_open.isEmpty) {
+      throw StateError('popErrorScope without an open pushErrorScope');
+    }
+    final scope = _open.removeLast();
+    final said = await browser();
+    await Future.wait(List<Future<void>>.of(scope._pending));
+    return List<DeviceError>.unmodifiable(<DeviceError>[
+      ...scope._caught,
+      if (said != null)
+        _errorOf(scope.filter, 'a call inside an error scope', said),
+    ]);
+  }
+
+  DeviceError _errorOf(
+    DeviceErrorFilter filter,
+    String what,
+    String message, {
+    Object? subject,
+  }) => DeviceError(
+    kind: switch (filter) {
+      DeviceErrorFilter.outOfMemory => DeviceErrorKind.outOfMemory,
+      DeviceErrorFilter.internal => DeviceErrorKind.internal,
+      _ => DeviceErrorKind.validation,
+    },
+    operation: what,
+    message: message,
+    exception: DeviceResourceException(
+      operation: what,
+      backend: backend,
+      reason: message,
+    ),
+    subject: subject,
+  );
+}
+
+/// One application scope: what guarded calls filed into it, and the
+/// verdicts still on their way.
+final class WebGpuErrorScope {
+  WebGpuErrorScope._(this.filter);
+
+  /// What the scope catches.
+  final DeviceErrorFilter filter;
+
+  final List<DeviceError> _caught = <DeviceError>[];
+  final Set<Future<void>> _pending = <Future<void>>{};
+
+  /// Waits for [verdict] before the scope answers: a guarded call's, which
+  /// may [file] into it.
+  void track(Future<void> verdict) {
+    late final Future<void> settled;
+    settled = verdict
+        .then<void>((_) {}, onError: (Object _) {})
+        .whenComplete(() => _pending.remove(settled));
+    _pending.add(settled);
+  }
+
+  /// What the browser said of [what], a guarded call made inside the scope.
+  void file(
+    WebGpuErrorScopes scopes,
+    String what,
+    String message, {
+    Object? subject,
+  }) => _caught.add(scopes._errorOf(filter, what, message, subject: subject));
 }
