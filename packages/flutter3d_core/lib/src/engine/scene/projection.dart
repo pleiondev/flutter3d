@@ -237,28 +237,56 @@ final class PerspectiveProjection extends Projection {
 
 /// Which side of the box an [OrthographicProjection] was given holds when
 /// the window's shape is not the box's — `A4`.
-enum OrthographicFit {
+///
+/// A final class with const instances rather than an enum, so a mode added
+/// later breaks nobody's switch.
+final class OrthographicFit {
+  const OrthographicFit._(this.name);
+
+  /// The mode's name, as [byName] reads it.
+  final String name;
+
   /// The box's height fills the window's; the width follows the aspect.
   /// What an orthographic view has always done, and the default.
-  height,
+  static const OrthographicFit height = OrthographicFit._('height');
 
   /// The box's width fills the window's; the height follows the aspect. A
   /// side-scroller that must show a whole level's width on a phone held
   /// upright.
-  width,
+  static const OrthographicFit width = OrthographicFit._('width');
 
   /// The whole box is visible, touching the window on one side and with a
   /// margin on the other. A product drawing or a board game that must never
   /// lose an edge.
-  contain,
+  static const OrthographicFit contain = OrthographicFit._('contain');
 
   /// The box fills the window, overflowing it on one side. A backdrop that
   /// must never show a margin.
-  cover,
+  static const OrthographicFit cover = OrthographicFit._('cover');
 
   /// The box is the window, squashed or stretched to its shape. Only right
   /// where the picture is resampled afterwards, as a render texture is.
-  stretch,
+  static const OrthographicFit stretch = OrthographicFit._('stretch');
+
+  /// Every mode, in the order above.
+  static const List<OrthographicFit> values = <OrthographicFit>[
+    height,
+    width,
+    contain,
+    cover,
+    stretch,
+  ];
+
+  /// The mode called [name], or null for none.
+  static OrthographicFit? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  @override
+  String toString() => 'OrthographicFit.$name';
 }
 
 /// A parallel projection: a view volume [height] world units tall whose
@@ -443,19 +471,14 @@ final class OrthographicProjection extends Projection {
     // Which side holds for contain and cover: the window wider than the box
     // holds the height to contain it and the width to cover it.
     final windowWider = aspect > boxAspect;
-    return switch (fit) {
-      OrthographicFit.height => (halfHeight * aspect, halfHeight),
-      OrthographicFit.width => (halfWidth, halfWidth / aspect),
-      OrthographicFit.stretch => (halfWidth, halfHeight),
-      OrthographicFit.contain =>
-        windowWider
-            ? (halfHeight * aspect, halfHeight)
-            : (halfWidth, halfWidth / aspect),
-      OrthographicFit.cover =>
-        windowWider
-            ? (halfWidth, halfWidth / aspect)
-            : (halfHeight * aspect, halfHeight),
-    };
+    final holdsWidth =
+        fit == OrthographicFit.width ||
+        (fit == OrthographicFit.contain && !windowWider) ||
+        (fit == OrthographicFit.cover && windowWider);
+    if (fit == OrthographicFit.stretch) return (halfWidth, halfHeight);
+    return holdsWidth
+        ? (halfWidth, halfWidth / aspect)
+        : (halfHeight * aspect, halfHeight);
   }
 
   @override
