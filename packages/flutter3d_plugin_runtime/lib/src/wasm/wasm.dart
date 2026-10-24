@@ -64,8 +64,8 @@
 /// the [wasmAbiHash] of the module's imports as the engine it was built
 /// against links them, which a toolchain writes with [withWasmAbiHash] and
 /// decode refuses when this engine does not reproduce it. A module without
-/// one loads as before. Tables, element segments, `call_indirect`, passive data, and
-/// imported memories, tables and globals are refused. A block yields
+/// one loads as before. Tables, element segments, `call_indirect`, passive
+/// data, and imported memories, tables and globals are refused. A block yields
 /// nothing or one `i32`. The instructions are the control instructions,
 /// `call`, `drop`, `select`, the local and global instructions, the `i32`
 /// loads and stores of 8, 16 and 32 bits, `memory.size`, `memory.grow`,
