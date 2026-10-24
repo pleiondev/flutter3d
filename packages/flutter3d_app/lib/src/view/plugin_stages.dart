@@ -30,8 +30,9 @@ import 'package:flutter3d/flutter3d.dart';
 /// )
 /// ```
 ///
-/// `Flutter3dView` builds no `RuntimeShaders` of its own yet: an application
-/// with data plugins puts one in `PluginSettings.registries`.
+/// A `Flutter3dView` with no `RuntimeShaders` in `PluginSettings.registries`
+/// builds its own, which reads these stages the same way; this is for one an
+/// application builds itself.
 Future<ByteData?> readPluginStage(String stage) async {
   try {
     return await loadRevalidatedAsset(pluginMaterialAssetFor(stage));
