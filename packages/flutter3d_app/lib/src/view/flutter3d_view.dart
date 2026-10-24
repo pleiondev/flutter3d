@@ -1009,7 +1009,12 @@ class _Flutter3dViewState extends State<Flutter3dView>
   /// settings and history are kept. On a new device a new renderer takes
   /// over the old one's steps; the old one is dropped rather than disposed,
   /// since what it held went with the device, and giving it back to a
-  /// device that no longer has it is not a call to make.
+  /// device that no longer has it is not a call to make. Either way every
+  /// node still placed — the application's own, which no reinstall places
+  /// again — is told by the renderer (`RenderNode.restored`).
+  ///
+  /// A borrowed renderer is its owner's to recover, with the same two calls,
+  /// and its nodes are told the same way.
   void _recover(Flutter3dEngine engine, {bool sameDevice = false}) {
     if (!engine.ownsRenderer) {
       // A borrowed renderer is its owner's to make again.
