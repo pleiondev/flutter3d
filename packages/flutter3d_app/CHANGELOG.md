@@ -53,6 +53,21 @@
   `alpha: PhotoAlpha.keep`; the PNG keeps the transparent background.
 - **One device shows in many views on the web.** The second live view on
   a device is no longer refused.
+- **A product page is one widget.** `ModelViewer3D(src:)` reads a URL with
+  nothing registered, a scheme the application registered, or an asset;
+  frames the model on the orbit's controller, with limits and a turntable;
+  shows a `poster` and its progress (`ModelViewerProgress`); pins
+  `Hotspot3D`s to surface points an `onTap` hands it; takes `variant`,
+  `parts` and a `ViewerEnvironment` preset; captures a still
+  (`ModelViewer3DController.capture`); and opens Quick Look or Scene Viewer
+  through `ViewerAr`, from an app or a web page. In a list it yields: a
+  vertical drag scrolls, the turntable holds while the page moves, and the
+  wheel scrolls rather than zooms. Under a `Flutter3dScope` a page of
+  viewers reads a model once.
+- **A model reads over the network.** `NetworkAssetSource`, registered under
+  a scheme of the application's choosing (`NetworkAssetSource.factory`),
+  reads a file and the files beside it with progress, byte ranges, a
+  cancel that aborts, and a `NetworkAssetCache` that revalidates by `ETag`.
 
 ## 1.0.0-rc.2
 
