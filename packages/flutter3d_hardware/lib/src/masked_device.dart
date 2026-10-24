@@ -48,12 +48,14 @@ import 'capabilities.dart';
 import 'command_encoder.dart';
 import 'compute.dart';
 import 'compute_checks.dart';
+import 'format_info.dart';
 import 'formats.dart';
 import 'geometry_buffer.dart';
 import 'gpu_timings.dart';
 import 'graphics_device.dart';
 import 'pipeline_descriptor.dart';
 import 'pipeline_refusal.dart';
+import 'readback.dart';
 import 'resources.dart';
 import 'sampler.dart';
 import 'shader.dart';
@@ -432,6 +434,26 @@ final class MaskedDevice extends GraphicsDevice {
   Future<ByteData> readback(TextureHandle texture, {ScreenRect? region}) =>
       inner.readback(texture, region: region);
 
+  /// [inner]'s, with a float or depth format refused by its feature when
+  /// the mask removes it. A level past the base is [inner]'s to read, by
+  /// whatever path it has.
+  @override
+  Future<ByteData> readbackLevel(
+    TextureCopyLocation source, {
+    required int width,
+    required int height,
+  }) async {
+    source.checkFeatures(features, backend: backendName);
+    final format = source.texture.format;
+    if (format.sampleKind == TextureSampleKind.depth) {
+      _require(DeviceFeature.depthReadback);
+    }
+    if (floatReadbackFormats.contains(format)) {
+      _require(DeviceFeature.floatReadback);
+    }
+    return inner.readbackLevel(source, width: width, height: height);
+  }
+
   @override
   void releaseSampler(SamplerDescriptor sampler) =>
       inner.releaseSampler(sampler);
@@ -498,8 +520,22 @@ final class MaskedDevice extends GraphicsDevice {
   void beginFrame() => inner.beginFrame();
 
   @override
+  void beginFrameWith(DeviceFrameInfo frame) => inner.beginFrameWith(frame);
+
+  @override
+  void endFrame() => inner.endFrame();
+
+  @override
   void onFrameComplete(void Function() whenDone) =>
       inner.onFrameComplete(whenDone);
+
+  /// [inner]'s scopes: the errors are its own, and so is any scope its API
+  /// keeps.
+  @override
+  void pushErrorScope(DeviceErrorFilter filter) => inner.pushErrorScope(filter);
+
+  @override
+  Future<List<DeviceError>> popErrorScope() => inner.popErrorScope();
 
   @override
   CommandEncoder beginRenderPass(RenderPassDescriptor descriptor) {
