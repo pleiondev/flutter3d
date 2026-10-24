@@ -107,14 +107,20 @@ abstract final class EnvironmentMap {
   /// RGBE-decoded half of this) will read too.
   ///
   /// Faces come out in [_directionFor]'s own order, so a caller hands them
-  /// to [prefilter] unchanged. **Nearest-texel, not bilinear** — this is the
+  /// to [prefilter] unchanged. **Nearest-texel by default** — this is the
   /// convolution's base level, and [prefilter] already reads it through
   /// [_Cube.sample], which is nearest for the same reason stated there: nine
   /// times out of ten in this pipeline a texel is one tap among dozens
   /// averaged together, and interpolating it first buys nothing a golden can
-  /// see. A caller wanting a sharp base level of a real photograph would
-  /// want bilinear here specifically; this is the version worth having
-  /// first.
+  /// see, and the golden sets were recorded from these bytes.
+  ///
+  /// **[bilinear] for a sharp base level of a real photograph**: the four
+  /// panorama pixels around each direction, weighted by where it falls
+  /// between them, wrapping across the seam at the panorama's left and right
+  /// edges and clamped at the poles. The mirror level is the base level, so
+  /// this is what a polished product shows of a studio; nearest leaves its
+  /// softboxes stair-stepped wherever a face samples the panorama more
+  /// finely than the panorama holds.
   ///
   /// Returns null when [panorama] does not hold `width × height` pixels, or
   /// when either dimension or [size] is not positive — the same "cost a
@@ -125,6 +131,7 @@ abstract final class EnvironmentMap {
     required int width,
     required int height,
     required int size,
+    bool bilinear = false,
   }) {
     if (width <= 0 || height <= 0 || size <= 0) return null;
     if (panorama.lengthInBytes != width * height * 4) return null;
@@ -137,6 +144,21 @@ abstract final class EnvironmentMap {
         for (var x = 0; x < size; x++) {
           final u = (x + 0.5) / size * 2.0 - 1.0;
           final dir = _directionFor(face, u, v);
+          final dst = (y * size + x) * 4;
+
+          if (bilinear) {
+            final tap = _EquirectTap.at(dir, width, height);
+            for (var c = 0; c < 4; c++) {
+              final value = tap.blend(
+                panorama.getUint8(tap.i00 * 4 + c).toDouble(),
+                panorama.getUint8(tap.i10 * 4 + c).toDouble(),
+                panorama.getUint8(tap.i01 * 4 + c).toDouble(),
+                panorama.getUint8(tap.i11 * 4 + c).toDouble(),
+              );
+              data.setUint8(dst + c, value.round().clamp(0, 255));
+            }
+            continue;
+          }
 
           // Longitude about the up axis, zero at −Z so a panorama's own
           // centre column faces the same way `_directionFor(4, 0, 0)` (+Z)
@@ -158,7 +180,6 @@ abstract final class EnvironmentMap {
           );
 
           final src = (py * width + px) * 4;
-          final dst = (y * size + x) * 4;
           data
             ..setUint8(dst, panorama.getUint8(src))
             ..setUint8(dst + 1, panorama.getUint8(src + 1))
@@ -467,6 +488,56 @@ final class _Cube {
       data.getUint8(at + 2) / 255.0,
       data.getUint8(at + 3) / 255.0,
     );
+  }
+}
+
+/// Where a direction falls in an equirectangular panorama, as the four
+/// pixels around it and the weights between them.
+///
+/// The same longitude and latitude `EnvironmentMap.equirectToCubeFaces`
+/// takes for its nearest pixel, measured to pixel centres: across the seam
+/// at the left and right edges the neighbour is the pixel on the other edge,
+/// since longitude wraps, and above the first row or below the last the
+/// rows are clamped, since latitude does not.
+final class _EquirectTap {
+  _EquirectTap._(this.i00, this.i10, this.i01, this.i11, this.tx, this.ty);
+
+  factory _EquirectTap.at(Vector3 dir, int width, int height) {
+    final lon = math.atan2(dir.x, -dir.z);
+    final lat = math.asin(dir.y.clamp(-1.0, 1.0));
+    final fx = (lon / (2 * math.pi) + 0.5) * width - 0.5;
+    final fy = (0.5 - lat / math.pi) * height - 0.5;
+    final x0 = fx.floor();
+    final y0 = fy.floor();
+    final left = x0 % width;
+    final right = (x0 + 1) % width;
+    final top = y0.clamp(0, height - 1);
+    final bottom = (y0 + 1).clamp(0, height - 1);
+    return _EquirectTap._(
+      top * width + left,
+      top * width + right,
+      bottom * width + left,
+      bottom * width + right,
+      fx - x0,
+      fy - y0,
+    );
+  }
+
+  /// Pixel indices: top left, top right, bottom left, bottom right.
+  final int i00;
+  final int i10;
+  final int i01;
+  final int i11;
+
+  /// How far towards the right and the bottom pixel, nought to one.
+  final double tx;
+  final double ty;
+
+  /// The four values weighted by where the direction fell between them.
+  double blend(double a00, double a10, double a01, double a11) {
+    final top = a00 + (a10 - a00) * tx;
+    final bottom = a01 + (a11 - a01) * tx;
+    return top + (bottom - top) * ty;
   }
 }
 
