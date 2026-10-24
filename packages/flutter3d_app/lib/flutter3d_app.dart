@@ -148,6 +148,7 @@ export 'package:flutter3d_sim/flutter3d_sim.dart'
         TimeSource,
         UnorderedAccess,
         UnorderedAccessException,
+        VirtualTime,
         WorldTiming,
         XrControl,
         XrControlReading,
