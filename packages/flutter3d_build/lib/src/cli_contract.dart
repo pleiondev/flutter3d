@@ -216,6 +216,7 @@ const Map<String, CliOptionSet> cliOptions = <String, CliOptionSet>{
   'pipeline': CliOptionSet(
     flags: <String>{'--json'},
     valued: <String>{'--backend', '--tier', '--view', '--eye', '--format'},
+  ),
   'render': CliOptionSet(
     flags: <String>{'--turntable', '--frames', '--shadows', '--json'},
     valued: <String>{
@@ -470,6 +471,8 @@ diff and graph read the conditions only when one of --backend, --tier,
 
 Exit codes: 0 done (check: every backend runs every pass); 1 a file could
 not be read or applied; 2 usage; 3 check found a pass a backend cannot run.
+''';
+
 /// What `flutter3d help render` prints.
 const String renderUsage = '''
 Usage: flutter3d render <model...> [-o <dir>] [options]
