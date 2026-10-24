@@ -1,0 +1,69 @@
+name: flutter3d_openxr
+description: "OpenXR for flutter3d: an XrSession over the OpenXR loader, for Meta Quest, Android XR and Pico headsets on Android and SteamVR on the desktop."
+version: 1.0.0-rc.2
+resolution: workspace
+repository: https://github.com/pleiondev/flutter3d
+homepage: https://flutter3d.pleion.dev
+issue_tracker: https://github.com/pleiondev/flutter3d/issues
+topics:
+  - vr
+  - xr
+  - openxr
+  - ffi
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+  flutter: '>=3.44.0'
+
+# Declared rather than left to pub.dev's detector: the OpenXR loader through
+# `dart:ffi` where a runtime can exist. macOS builds the shim too, which
+# finds no loader and refuses, so a desktop test run exercises the native
+# refusal; iOS and the web have no OpenXR at all.
+platforms:
+  android:
+  linux:
+  macos:
+  windows:
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The contract this package is a runtime of: `XrSession`, its frames,
+  # layers and swapchains.
+  flutter3d_app: '>=1.0.0-rc.2 <1.1.0'
+  # The poses' and controls' tape names: `XrPoseSources`, `XrControl`.
+  flutter3d_sim: '>=1.0.0-rc.2 <1.1.0'
+  # `RigidPose`, `UnsupportedCapabilityException`.
+  flutter3d_foundation: '>=1.0.0-rc.2 <1.1.0'
+  # The device a frame is drawn on, and 2K's sharing vocabulary.
+  flutter3d_hardware: ^1.0.0-rc.2
+  vector_math: ^2.2.0
+  # Memory for the calls: strings, structs and the frame's bytes.
+  ffi: ^2.1.0
+  # The build hook (`tool/hook/openxr_sdk.dart`): `native_toolchain_c`
+  # compiles `csrc/` with the target's own C compiler; `archive` unpacks the
+  # pinned OpenXR SDK and Vulkan headers and `crypto` checks their sha256.
+  archive: ^4.2.0
+  code_assets: ^2.1.0
+  crypto: ^3.0.6
+  hooks: ^2.0.0
+  logging: ^1.3.0
+  native_toolchain_c: ^0.19.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # A device that holds real pixels, so the copy into the runtime's images
+  # is checked byte for byte.
+  flutter3d_cpu: '>=1.0.0-rc.2 <1.1.0'
+  # `Flutter3dView(xr:)` driven by the session over the fake runtime.
+  flutter3d: '>=1.0.0-rc.2 <1.1.0'
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.flutter3d.openxr
+        pluginClass: OpenXrPlugin
