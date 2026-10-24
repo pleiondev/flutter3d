@@ -17,6 +17,9 @@ dependencies:
   flutter3d_app:
     path: ../../packages/flutter3d_app
 
+  # The build hook's own entry point (`hook/build.dart`): a hook imports only
+  # what the package's dependencies list.
+  hooks: ^2.0.0
 
   # Rendering.
   flutter3d:
